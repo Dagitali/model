@@ -21,7 +21,8 @@
 # - Production: main pushes publish annotated releases to PyPI through the
 #   pypi environment, after GitHub Release publication.
 # - Both index paths require matching trusted publishers.
-# - Configure production environment reviewers before enabling publishing.
+# - Configure release and pypi environment reviewers before publishing.
+# - Keep historical releases from replacing the latest release.
 # - Manual runs validate by default. Publishing requires explicit opt-in.
 # - Serialize production delivery separately from development builds.
 # - Skip duplicate automatic releases and recheck the annotated tag object
@@ -133,10 +134,28 @@ jobs:
     outputs:
       digest: ${{ steps.bundle.outputs.digest }}
     steps:
-      - name: Check out repository
+      - name: Check out repository history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # Pinned v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
+
+      - name: Verify the selected source before building
+        env:
+          MODE: ${{ needs.select-release.outputs.mode }}
+          TAG: ${{ needs.select-release.outputs.tag }}
+          EXPECTED_TAG_OBJECT: ${{ needs.select-release.outputs.tag_object }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code HEAD
+          if [[ "$MODE" == release ]]; then
+            ref="refs/tags/$TAG"
+            test "$(git cat-file -t "$ref")" = tag
+            test "$(git rev-parse "$ref")" = "$EXPECTED_TAG_OBJECT"
+            test "$(git rev-parse "$ref^{commit}")" = "$GITHUB_SHA"
+            git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main
+          fi
 
       - name: Set up project
         uses: ./.github/actions/setup-python-project
@@ -145,8 +164,8 @@ jobs:
 
       - name: Validate source and public contract
         run: |
-          uv run python -m unittest
-          uv run python tools/conformance.py
+          make setup
+          make check
 
       - name: Set an isolated development version
         if: needs.select-release.outputs.mode == 'develop'
@@ -199,6 +218,7 @@ jobs:
     if: needs.select-release.outputs.mode == 'release' && (github.event_name == 'push' || inputs.publish)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment: release
     permissions:
       contents: write
     steps:
@@ -221,9 +241,15 @@ jobs:
           echo "$DIGEST  SHA256SUMS" | sha256sum -c -
           sha256sum -c SHA256SUMS
           test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
+          main_commit=$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq '.object.sha')
+          latest_args=()
+          if [[ "$main_commit" != "$GITHUB_SHA" ]]; then
+            latest_args+=(--latest=false)
+          fi
           current_tag=$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq '.object.sha')
           test "$current_tag" = "$EXPECTED_TAG_OBJECT"
-          gh release create "$TAG" --verify-tag --title "MODEL $TAG" --generate-notes ./*.whl ./*.tar.gz python-sbom.json SHA256SUMS
+          gh release create "$TAG" --verify-tag --title "MODEL $TAG" --generate-notes \
+            "${latest_args[@]}" ./*.whl ./*.tar.gz python-sbom.json SHA256SUMS
 
   testpypi:
     name: Publish to TestPyPI using OIDC
