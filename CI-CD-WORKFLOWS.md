@@ -17,21 +17,32 @@ The [workflow files](.github/workflows/) define how MODEL tests and publishes ch
 branch rules, environment reviewers and publisher settings separately in GitHub and on each index.
 
 - [Workflow Overview](#workflow-overview)
-- [Review and Permissions](#review-and-permissions)
+- [PR Gates and CI](#pr-gates-and-ci)
+  - [PR Gates](#pr-gates)
+  - [CI](#ci)
+- [Security and Inventory](#security-and-inventory)
+  - [Security Checks](#security-checks)
+  - [SBOM](#sbom)
+- [Disposable Installation Test](#disposable-installation-test)
+- [Release Validation and Publication](#release-validation-and-publication)
+  - [Review and Permissions](#review-and-permissions)
+- [How the Workflows Interact](#how-the-workflows-interact)
 - [Required Checks and Local Validation](#required-checks-and-local-validation)
 
 ## Workflow Overview
 
-| Workflow | Trigger | Evidence and Side Effects |
-|---|---|---|
-| [PR Gates](.github/workflows/pr.yml) | GitFlow pushes, PRs and merge groups for `develop` or `main` | Read-only routing checks on PRs, dated records, guardrails, Ruff, SDK conformance and branch coverage on Python 3.13 and 3.14. |
-| [CI](.github/workflows/ci.yml) | Integration PRs and merge groups, integration and release branch pushes, version tags or manual run | Popo guardrails, Ruff, repository meta-tests, strict typing for the SDK and selected tools, installed-client type checks, actionlint, nine OS and Python combinations, real desktop VS Code test, Node.js tests, wheel and source installs on all three operating systems with Python 3.13, SDK, VSIX and roadmap artifact. |
-| [Disposable Installation Test](.github/workflows/deployment-test.yml) | Manual | Fresh installations of both distribution formats on Linux, Windows and macOS with Python 3.10, 3.13 and 3.14. |
-| [Security](.github/workflows/security.yml) | Monday at 07:23 UTC or manual | Audit runtime and quality dependencies separately with pip-audit. Review the pinned Popo Git revision separately. Keep the JSON report even when advisories fail the step. |
-| [SBOM](.github/workflows/sbom.yml) | Integration PRs, integration branch pushes or manual | Validated CycloneDX JSON inventory of the installed Python environment. |
-| [CD](.github/workflows/cd.yml) | Push to `develop`, `main` or a release tag, or dispatch on `main` | Build, test and upload eligible distributions through separate GitHub environments. Review [publication rules](docs/publishing.md) first. |
+| Workflow | Trigger | Responsibility |
+| --- | --- | --- |
+| [PR Gates](.github/workflows/pr.yml) | GitFlow pushes, integration PRs and merge groups | Check routing, release records, source quality and coverage. |
+| [CI](.github/workflows/ci.yml) | Integration PRs and merge groups, pushes to `develop`, `main`, release and hotfix branches, version tags or manual dispatch | Test dependencies, platforms, clients and distributions. |
+| [Security](.github/workflows/security.yml) | Monday at 07:23 UTC or manual dispatch | Audit runtime and quality dependencies. |
+| [SBOM](.github/workflows/sbom.yml) | Pushes and PRs targeting `main` or `develop`, or manual dispatch | Generate a validated dependency inventory. |
+| [Installation](.github/workflows/deployment-test.yml) | Manual dispatch | Test clean installations across platforms. |
+| [CD](.github/workflows/cd.yml) | Push to `develop`, `main` or a release tag, or dispatch on `main` | Validate releases and publish eligible builds. |
 
-## Review and Permissions
+## PR Gates and CI
+
+### PR Gates
 
 Feature work starts from `develop` and returns through a PR.  `Guard pull request target` requires a
 same-repository release or hotfix head for `main`.  The optional `PR_TARGET_RULES` variable can
@@ -44,11 +55,58 @@ change GitHub branch protection.
 versions must match a stable package version.  A new release needs a dated heading and
 `docs/releases/vX.Y.Z.md` with a matching MODEL heading.
 
+Source checks run Ruff, SDK conformance and branch coverage on Python 3.13 and 3.14.  The default
+Python version also runs repository guardrails and type checks.
+
+### CI
+
+CI runs Popo guardrails, Ruff, actionlint, repository meta-tests and strict typing for the SDK and
+selected tools.  The locked matrix covers Python 3.10, 3.13 and 3.14 on Linux, macOS and Windows.  A
+separate Linux job resolves the newest runtime dependencies permitted by `pyproject.toml` for each
+Python version.  It reports the installed versions and runs the suite outside the locked
+environment.  See [dependency coverage](.github/CI-CD-ALIGNMENT.md#dependency-coverage).
+
+CI tests wheel and source installations on each operating system with Python 3.13.  The Linux
+artifact job checks typed clients against both formats.  CI also exercises the desktop VS Code
+extension and Node.js clients, then uploads the Python packages, SDK, VSIX and roadmap.
+
+## Security and Inventory
+
+### Security Checks
+
+The scheduled and manual audits use pip-audit separately for locked runtime and quality packages.
+Review Popo by its pinned Git revision.  Each job retains its JSON report when advisories fail the
+check.
+
+### SBOM
+
+The inventory job installs MODEL in non-editable mode from the lockfile and runs CycloneDX in an
+isolated environment.  It validates the JSON before upload.  CD generates a separate inventory from
+the built wheel.
+
+## Disposable Installation Test
+
+Run the manual workflow to test both distribution formats outside the checkout on all nine platform
+and interpreter combinations.  This workflow has no publication permissions.
+
+## Release Validation and Publication
+
+Review the [publication rules](docs/publishing.md) before merging delivery changes.  Manual runs
+validate by default.  Production uploads require a successful GitHub release.
+
+### Review and Permissions
+
 Only CD upload jobs may request an OIDC token.  Each downloads artifacts from the current run,
 verifies the manifest digest and file hashes, then stages only the expected wheel and source
 archive.  Upload jobs do not check out repository code.  Only the release creation job can write
 repository contents.  PRs never use deployment environments.  Use the
 [alignment notes](.github/CI-CD-ALIGNMENT.md) when reviewing workflow changes.
+
+## How the Workflows Interact
+
+PR Gates and CI run independently.  A merge to `develop` triggers TestPyPI delivery.  CD validates
+its own build and verifies the published files against that build.  A successful CI run does not
+authorize publication.
 
 ## Required Checks and Local Validation
 
@@ -67,4 +125,4 @@ uv run python tools/test_dist.py build/check
 
 The tests create temporary Git repositories and virtual environments.  They never tag the working
 repository or contact an upload endpoint.  To reproduce a failure, inspect the failing job and its
-artifact first.  A merge to `develop` is a deployment trigger.
+artifact first.

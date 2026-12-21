@@ -1,14 +1,14 @@
-# MODEL 1.0.0-rc.1 candidate report
+# MODEL 1.0.0-rc.1 Candidate Report
 
 RC1 records the [adopted 1.x contract](COMPATIBILITY.md) for the existing MODEL dialects. Stable 1.0.0 remains planned. See the [manual](MANUAL.md), [language specification](spec/SPEC.md), [compatibility policy](COMPATIBILITY.md) and [benchmarks](BENCHMARKS.md).
 
-- [Findings and corrections](#findings-and-corrections)
-- [How to reproduce the checks](#how-to-reproduce-the-checks)
-- [Audit results and limits](#audit-results-and-limits)
-- [Validation history](#validation-history)
-- [Rechecking the candidate](#rechecking-the-candidate)
+- [Findings and Corrections](#findings-and-corrections)
+- [How to Reproduce the Checks](#how-to-reproduce-the-checks)
+- [Audit Results and Limits](#audit-results-and-limits)
+- [Validation History](#validation-history)
+- [Rechecking the Candidate](#rechecking-the-candidate)
 
-## Findings and corrections
+## Findings and Corrections
 
 | Area | Finding | RC1 correction |
 |---|---|---|
@@ -18,7 +18,7 @@ RC1 records the [adopted 1.x contract](COMPATIBILITY.md) for the existing MODEL 
 | Syntax | The general single-line and unquoted-token rules did not describe proof continuations and citation strings. | The reference specifies those exceptions. |
 | Distribution | Release checks assumed a single numeric version across package systems. | Candidate ordering, tag checks, separate artifact versions and a local installation self-test. |
 
-## How to reproduce the checks
+## How to Reproduce the Checks
 
 Install the wheel into a fresh environment.  Run these commands in the extracted MODEL directory
 using that environment.  The full developer suite also uses optional external tools described in
@@ -36,7 +36,7 @@ The ZIP includes SHA256SUMS for the four distribution files.  On macOS, run
 `shasum -a 256 -c SHA256SUMS` from the extracted MODEL directory.  These hashes detect file changes.
 They do not authenticate the publisher.
 
-## Audit results and limits
+## Audit Results and Limits
 
 The structural grammar check traverses 285 reachable productions, checking references, unique names
 and balanced delimiters.  It does not certify grammar completeness or absence of ambiguity.  The
@@ -50,7 +50,7 @@ output included 334 PROVED, 3 REFUTED, 5 UNKNOWN and 1 VERIFIED.  Sixteen files 
 obligations.  Only checking for a successful process exit would lose these distinctions.  Matching
 counts cannot ensure every individual proof has identical content.
 
-## Validation history
+## Validation History
 
 The local trial covered macOS arm64 with CPython 3.13.15.  The
 [initial GitHub matrix](https://github.com/Dagitali/model/actions/runs/50849382631) passed all nine
@@ -64,7 +64,7 @@ These checks cover the linked revisions.  Verify the complete workflow on the in
 commit before promotion.  The GitHub project remains private during candidate testing.  No registry
 publication or visibility change runs as part of candidate validation.
 
-## Rechecking the candidate
+## Rechecking the Candidate
 
 Follow the [release checklist](docs/releases/README.md) against the exact proposed commit.  Keep the
 commit ID, workflow run, compatibility results and artifact digests with the review.  For a partial

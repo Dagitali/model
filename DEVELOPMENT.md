@@ -1,20 +1,20 @@
-# Developing and validating MODEL
+# Developing and Validating MODEL
 
 The Python package uses uv_build and includes text ontologies as package data.  The repository
 deliberately does not depend on a published copy of itself.  Project metadata specifies dependency
 ranges.  The candidate includes uv.lock.  Use `uv sync --frozen` to reproduce its dependency
 selection.
 
-- [Local checks](#local-checks)
-- [Update the roadmap for every release](#update-the-roadmap-for-every-release)
-- [Build the distributions](#build-the-distributions)
+- [Local Checks](#local-checks)
+- [Update the Roadmap for Every Release](#update-the-roadmap-for-every-release)
+- [Build the Distributions](#build-the-distributions)
 - [Automation](#automation)
 - [Components](#components)
-- [Language server and client](#language-server-and-client)
-- [Distribution readiness](#distribution-readiness)
-- [Python quality checks](#python-quality-checks)
+- [Language Server and Client](#language-server-and-client)
+- [Distribution Readiness](#distribution-readiness)
+- [Python Quality Checks](#python-quality-checks)
 
-## Local checks
+## Local Checks
 
 Use Git, uv and GNU Make from the repository root.  Python 3.13 is the development default.  The
 runtime matrix includes 3.10, 3.13 and 3.14.  The optional quality group supports 3.13 and 3.14 and
@@ -41,7 +41,7 @@ npm install --no-save --ignore-scripts vscode-textmate@9 vscode-oniguruma@2
 node tools/test_grammar.cjs
 ```
 
-## Update the roadmap for every release
+## Update the Roadmap for Every Release
 
 Edit the root ROADMAP.md when bumping the package version.  Move the current release from planned to
 delivered, describe what shipped, and link its guide.  Keep unfinished work under a later target and
@@ -49,7 +49,7 @@ retain prior history.  Review the next milestone.  The release verifier rejects 
 duplicates and out-of-order rows.  It compares the source distribution and VS Code copy byte for
 byte with the root file.  CI also publishes the standalone roadmap with the build artifacts.
 
-## Build the distributions
+## Build the Distributions
 
 ```sh
 uv run node sdk/node/test.mjs
@@ -93,7 +93,7 @@ backtracking.  After editing a bundled project, refresh its lock, rebuild its ar
 the Markdown in projects/artifacts.  Run model sync projects/lesson --frozen --offline to check the
 published example.
 
-## Language server and client
+## Language Server and Client
 
 The stdio server lives in modellang_core/server.py.  The document index, completion and proof
 analysis are in modellang_core/editor.py.  Run python -m unittest tests.test_editor to exercise the
@@ -115,7 +115,7 @@ host.  Give that host an isolated profile and a disposable workspace containing 
 examples/proofs/squares.model.  It edits a test buffer, reverts it and writes result.txt.  Keep the
 generated node_modules out of the release archive.
 
-## Distribution readiness
+## Distribution Readiness
 
 The private GitHub repository is `Dagitali/model`.  A checkout can be created with
 `gh repo clone Dagitali/model`.  Work from the directory containing `pyproject.toml`.  Build from a
@@ -130,7 +130,7 @@ TestPyPI build in an isolated environment with dependencies installed separately
 GitHub build does not reserve a registry name.  Never install the unrelated distribution named
 `model` for this language.
 
-## Python quality checks
+## Python Quality Checks
 
 Run `make help` for focused commands.  The [Python guide](docs/python-style.md) distinguishes the
 enforced strict set from the full-package audit.  Use `make coverage` for branch evidence and

@@ -13,6 +13,7 @@
 - Align Python formatting and lint rules with Popo and type-check release tooling.
 - Rename the Python distribution to `modellang-core` and the import to `modellang_core`.  Keep the
   commands `model` and `model-lsp`.
+- Test the newest permitted runtime dependencies separately from the locked CI matrix.
 - Test clean wheel and source installations on Linux, macOS and Windows in regular CI.
 - Add GitFlow pull request checks, isolated installation tests, dependency auditing, SBOMs and
   environment-scoped Trusted Publishing.

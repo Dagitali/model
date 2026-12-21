@@ -1,12 +1,12 @@
-# Compatibility and migration policy
+# Compatibility and Migration Policy
 
-## Adopted contract for the 1.0 line
+## Adopted Contract for the 1.0 Line
 
 The [language specification](spec/SPEC.md) governs syntax and semantics together with the [EBNF](spec/model.ebnf). The [SDK v1 schema](spec/sdk-v1.json) and [reasoning contract](REASONING.md) govern structured requests, evidence and results. The [conformance cases](spec/conformance.json) and [SDK cases](spec/sdk-v1-cases.json) exercise the contract. Preserve prior expected results when adding cases. Document a corrected expectation with the defect, rationale and affected dialects.
 
 The CLI remains `model`. The Python distribution is `modellang-core` with the `modellang_core` import. Standard help uses `model --help`, `model COMMAND --help` or `:help` in the REPL. Running `model` opens the REPL. Installation and repository names do not select a file dialect.
 
-## Version boundaries
+## Version Boundaries
 
 | Surface | Candidate | Policy for stable 1.x |
 |---|---|---|
@@ -19,7 +19,7 @@ The CLI remains `model`. The Python distribution is `modellang-core` with the `m
 
 RC1 is for validation. These 1.x guarantees take effect when stable 1.0.0 ships. A future removal from a stable interface requires a documented replacement, a deprecation notice in a prior minor version and a major release. Soundness fixes may change previously incorrect results. Such fixes require a regression case and release note. Private helpers, exact diagnostic prose, timing, proof step ordering and experimental workflows are outside the stable interface. Use the documented SDK fields and status codes for automation.
 
-## Upgrade an earlier private installation
+## Upgrade an Earlier Private Installation
 
 The Python distribution moved from `dagitali-model` to `modellang-core` during the candidate phase. Change `from model_lang import v1` to `from modellang_core import v1` and update any qualified imports. There is no old-name import shim because another distribution uses that namespace. Use a fresh virtual environment, or remove the old distribution before installing the new one. Both distributions install the same `model` and `model-lsp` executable names. Run `model self-test` afterwards. Existing ontology files, the SDK protocol and the Node.js package name are unchanged.
 
@@ -32,7 +32,7 @@ The Python distribution moved from `dagitali-model` to `modellang-core` during t
 
 RC1 requires no bulk source rewrite. The executable version `1.0.0` is not a valid native file header. A probability comparison continued after an equals sign now recognizes a probability call on the second line. Check files that previously failed at that location.
 
-## Convert an older file
+## Convert an Older File
 
 From a fresh extraction, write the conversion to a different path. Shell redirection truncates the destination before starting the command.
 
