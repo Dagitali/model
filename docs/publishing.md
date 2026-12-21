@@ -20,8 +20,8 @@ passwords or long-lived tokens in GitHub.  See the
 
 - [TestPyPI](#testpypi)
 - [Production](#production)
-- [Verification and recovery](#verification-and-recovery)
-- [Evidence and recovery](#evidence-and-recovery)
+- [Verification and Recovery](#verification-and-recovery)
+- [Evidence and Recovery](#evidence-and-recovery)
 
 ## TestPyPI
 
@@ -45,7 +45,7 @@ it requests both GitHub and PyPI publication.  This workflow never changes repos
 Coordinate project licensing, visibility and publisher registration separately before a stable
 release.
 
-## Verification and recovery
+## Verification and Recovery
 
 The isolated builds verify metadata, install both formats and create a CycloneDX inventory and
 SHA-256 manifest.  After upload, CD compares both registry digests with the build.  If matching
@@ -54,7 +54,7 @@ version with different bytes, or move a tag.  A production failure after GitHub 
 requires reconciliation before another upload.  For a failed development build, rerun all jobs for a
 fresh attempt version.  Keep test and production environments separate.
 
-## Evidence and recovery
+## Evidence and Recovery
 
 Record the triggering SHA, tag when applicable, workflow run and attempt, destination, artifact
 filenames and SHA-256 digests.  Compare the downloaded artifacts against the build manifest and
