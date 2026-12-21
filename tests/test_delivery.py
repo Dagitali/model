@@ -123,3 +123,25 @@ class DeliveryTests(TestCase):
                 self.assertIn('environment:\n      name: ' + name, job)
                 self.assertNotIn('actions/checkout', job)
                 self.assertNotIn('contents: write', job)
+
+    def test_testpypi_verification(self) -> None:
+        """Keep the published wheel check isolated from checkout and publication."""
+        text = (ROOT / '.github/workflows/cd.yml').read_text(encoding='utf8')
+        job = text.split('\n  verify-index:\n', 1)[1]
+        self.assertIn('permissions: {}', job)
+        for forbidden in (
+            'actions/checkout',
+            'id-token:',
+            'environment:',
+            '--extra-index-url',
+        ):
+            self.assertNotIn(forbidden, job)
+        self.assertIn('needs.build.outputs.digest', job)
+        self.assertIn("if: needs.testpypi.result == 'success'", job)
+        self.assertIn('--no-deps --only-binary=:all:', job)
+        download = job.index('https://test.pypi.org/simple/')
+        compare = job.index('cmp "$expected" "$wheel"')
+        install = job.index('install --index-url https://pypi.org/simple/')
+        self.assertLess(download, compare)
+        self.assertLess(compare, install)
+        self.assertLess(install, job.index('model self-test --json'))
