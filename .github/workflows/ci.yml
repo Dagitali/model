@@ -13,6 +13,7 @@
 # - Exercise every explicitly supported Python version.
 # - Build and validate source and wheel distributions.
 # - Smoke-test each distribution in a clean environment outside the checkout.
+# - Test the newest runtime dependencies allowed by package metadata.
 # - Smoke-test installation on each supported operating-system family.
 # - Exercise the editor, language clients, and installed SDK contract.
 #
@@ -266,6 +267,44 @@ jobs:
         run: |
           uv build --out-dir "$RUNNER_TEMP/dist"
           python tools/test_dist.py "$RUNNER_TEMP/dist"
+
+  test-dependency-boundaries:
+    name: Test Python ${{ matrix.python-version }} with newest dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.10', '3.13', '3.14']
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # Pinned v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up project
+        uses: ./.github/actions/setup-python-project
+        with:
+          python-version: ${{ matrix.python-version }}
+          install: 'false'
+
+      - name: Install newest allowed runtime dependencies
+        run: |
+          uv venv --python "$UV_PYTHON" "$RUNNER_TEMP/runtime"
+          uv pip install --python "$RUNNER_TEMP/runtime/bin/python" --resolution highest --upgrade -e .
+
+      - name: Verify installed dependencies
+        run: uv pip check --python "$RUNNER_TEMP/runtime/bin/python"
+
+      - name: Report resolved dependency versions
+        run: uv pip list --python "$RUNNER_TEMP/runtime/bin/python"
+
+      # Use the isolated interpreter directly to avoid syncing locked versions.
+      - name: Run tests
+        run: |
+          "$RUNNER_TEMP/runtime/bin/python" -m unittest discover
 
   desktop:
     runs-on: macos-latest
