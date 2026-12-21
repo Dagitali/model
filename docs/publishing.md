@@ -1,4 +1,4 @@
-# Trusted Publishing for modellang-core
+# Trusted Publishing for `modellang-core`
 
 The distribution is `modellang-core`, the Python namespace is `modellang_core` and the executable is
 `model`.  Register a separate publisher on each service.  Both must identify the workflow that

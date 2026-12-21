@@ -1,4 +1,4 @@
-# Prove your first ontology
+# Prove Your First Ontology
 
 Run the following commands from the repository root in a POSIX shell.
 
@@ -12,7 +12,9 @@ The [example](../../examples/negation.model) declares that Tile is a square.  Th
 derives an explicit negative conclusion about circles.  The rule `record` combines both statements.
 Look for two PROVED lines and the numbered support for each.
 
-## Ask the opposite question
+- [Ask the Opposite Question](#ask-the-opposite-question)
+
+## Ask the Opposite Question
 
 ```python
 from modellang_core import v1

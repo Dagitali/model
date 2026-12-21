@@ -16,6 +16,9 @@ default runtime, audit and SBOM environments.
 and CI commands to detect drift.
 
 - Check local Markdown references, required files and immutable remote action pins.
+- Use Title Case for Markdown headings and match the corresponding contents entries.  Run
+  `make docs` to check headings and links.  Use inline code for case-sensitive identifiers.  The
+  `docs-style` settings preserve release identifiers and the generated lesson name.
 - Check workflow contracts, privileged triggers and the editor client's npm lock pairing.
 - Compare runtime requirements with package metadata.  Verify the default interpreter, supported
   versions, Ruff target and mypy target.
