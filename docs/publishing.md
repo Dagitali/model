@@ -50,6 +50,14 @@ stable syntax, an annotated tag pointing to the event commit, reachability from 
 metadata, roadmap and dated release records.  A main push with no eligible tag skips delivery.  Push
 the approved main commit before its annotated tag.  Do not create or move tags solely to test CD.
 
+If both pushes select the same tag, the later run skips delivery when the GitHub release already
+exists.  Check the original run for any failed upload.  An unexpected lookup error stops delivery.
+Manual validation remains available for existing releases.
+
+CD records the annotated tag object before building.  Immediately before creating the release, it
+checks that both the tag object and its target commit are unchanged.  Replacing an annotation on the
+same commit also stops publication.
+
 A stable tag or tagged main push can create a GitHub release and upload to PyPI.  Manual dispatch on
 `main` requires the annotated tag at HEAD.  Leave `publish` unchecked for validation only.  Enabling
 it requests both GitHub and PyPI publication.  This workflow never changes repository visibility.
