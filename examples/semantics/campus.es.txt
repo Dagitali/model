@@ -1,0 +1,12 @@
+Cada docente es una persona.
+Ada es un docente.
+Ella no es un estudiante.
+Bea es un alumno.
+Bea es una persona.
+Ada asesora a Bea.
+Cada estudiante excepto Bea es un docente.
+Alguna persona no es un estudiante.
+Algún docente es una persona.
+Bea podría ser un docente.
+¿Es Ada una persona?
+¿Es Bea un docente?

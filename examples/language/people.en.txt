@@ -1,0 +1,7 @@
+Every teacher is a person.
+Each student is a person.
+Ada is an instructor.
+Bea is a pupil.
+Ada advises Bea.
+Is Bea a person?
+Does Ada mentor Bea?

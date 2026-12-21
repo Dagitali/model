@@ -1,0 +1,26 @@
+ontology: History
+version: 0.20
+modal:
+  system: T
+  actual: Now
+  valuation: complete
+timeline:
+  Alice:
+    Student:
+      from: 2018-09-01
+      until: 2022-06-01
+    Teacher:
+      from: 2024-09-01
+      until: present
+worlds:
+  Then:
+    at: 2020-01-01
+  Now:
+    at: 2026-01-01
+accessibility:
+  Then: [Then]
+  Now: [Then, Now]
+prove:
+  Now:
+    - contingently Teacher(Alice)
+    - possibly Student(Alice)

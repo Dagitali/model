@@ -1,0 +1,65 @@
+ontology: CategoryTheory
+namespace: StdCategory
+version: 0.27
+classes:
+  - FiniteCategory
+  - VerifiedCategory
+  - Object
+  - Morphism
+  - Identity
+  - Isomorphism
+  - Composition
+  - Law
+is_a:
+  VerifiedCategory: FiniteCategory
+  Identity: Morphism
+  Isomorphism: Morphism
+instances:
+  TotalComposition: Law
+  LeftIdentity: Law
+  RightIdentity: Law
+  Associativity: Law
+relations:
+  object_of:
+    domain: Object
+    range: FiniteCategory
+    cardinality: 0..1
+  morphism_of:
+    domain: Morphism
+    range: FiniteCategory
+    cardinality: 0..1
+  source:
+    domain: Morphism
+    range: Object
+    cardinality: 0..1
+  target:
+    domain: Morphism
+    range: Object
+    cardinality: 0..1
+  identity:
+    domain: Object
+    range: Identity
+    cardinality: 0..1
+  inverse_of:
+    domain: Morphism
+    range: Morphism
+    cardinality: 0..1
+  first:
+    domain: Composition
+    range: Morphism
+    cardinality: 0..1
+  second:
+    domain: Composition
+    range: Morphism
+    cardinality: 0..1
+  result:
+    domain: Composition
+    range: Morphism
+    cardinality: 0..1
+  satisfies:
+    domain: FiniteCategory
+    range: Law
+rules:
+  verify: ?c satisfies TotalComposition ∧ ?c satisfies LeftIdentity ∧ ?c satisfies RightIdentity ∧ ?c satisfies Associativity ⇒ ?c is_a VerifiedCategory
+  iso: ?f inverse_of ?g ⇒ ?f is_a Isomorphism
+  inverse: ?f inverse_of ?g ⇒ ?g inverse_of ?f

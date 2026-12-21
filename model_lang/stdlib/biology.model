@@ -1,0 +1,102 @@
+ontology: Biology
+namespace: StdBiology
+version: 0.27
+classes:
+  - BiologicalEntity
+  - Organism
+  - Animal
+  - Vertebrate
+  - Mammal
+  - Bird
+  - Plant
+  - Fungus
+  - AnatomicalStructure
+  - Cell
+  - Tissue
+  - Organ
+  - OrganSystem
+  - Heart
+  - MuscleTissue
+  - CardiacMuscleCell
+  - CardiovascularSystem
+  - Taxon
+  - Domain
+  - Kingdom
+  - Phylum
+  - Class
+  - Order
+  - Family
+  - Genus
+  - Species
+is_a:
+  Organism: BiologicalEntity
+  Animal: Organism
+  Vertebrate: Animal
+  Mammal: Vertebrate
+  Bird: Vertebrate
+  Plant: Organism
+  Fungus: Organism
+  AnatomicalStructure: BiologicalEntity
+  Cell: AnatomicalStructure
+  Tissue: AnatomicalStructure
+  Organ: AnatomicalStructure
+  OrganSystem: AnatomicalStructure
+  Heart: Organ
+  MuscleTissue: Tissue
+  CardiacMuscleCell: Cell
+  CardiovascularSystem: OrganSystem
+  Domain: Taxon
+  Kingdom: Taxon
+  Phylum: Taxon
+  Class: Taxon
+  Order: Taxon
+  Family: Taxon
+  Genus: Taxon
+  Species: Taxon
+relations:
+  parent_taxon:
+    domain: Taxon
+    range: Taxon
+    cardinality: 0..1
+  subtaxon_of:
+    domain: Taxon
+    range: Taxon
+  classified_as:
+    domain: Organism
+    range: Taxon
+    cardinality: 0..1
+  in_taxon:
+    domain: Organism
+    range: Taxon
+  direct_part_of:
+    domain: BiologicalEntity
+    range: BiologicalEntity
+  has_component:
+    domain: BiologicalEntity
+    range: BiologicalEntity
+  part_of:
+    domain: BiologicalEntity
+    range: BiologicalEntity
+  has_part:
+    domain: BiologicalEntity
+    range: BiologicalEntity
+rules:
+  taxon_parent: ?x parent_taxon ?y ⇒ ?x subtaxon_of ?y
+  lineage: ?x subtaxon_of ?y ∧ ?y subtaxon_of ?z ⇒ ?x subtaxon_of ?z
+  membership: ?x classified_as ?t ⇒ ?x in_taxon ?t
+  ancestor_membership: ?x in_taxon ?t ∧ ?t subtaxon_of ?u ⇒ ?x in_taxon ?u
+  component: ?x direct_part_of ?y ⇒ ?y has_component ?x
+  component_inverse: ?y has_component ?x ⇒ ?x direct_part_of ?y
+  immediate: ?x direct_part_of ?y ⇒ ?x part_of ?y
+  nested: ?x part_of ?y ∧ ?y part_of ?z ⇒ ?x part_of ?z
+  whole: ?x part_of ?y ⇒ ?y has_part ?x
+  part: ?y has_part ?x ⇒ ?x part_of ?y
+  proper_part: ?x is_a BiologicalEntity ⇒ ¬?x part_of ?x
+  proper_taxon: ?x is_a Taxon ⇒ ¬?x subtaxon_of ?x
+  organ: ?x is_a Organ ⇒ ¬?x is_a Organism
+  tissue: ?x is_a Tissue ⇒ ¬?x is_a Organ
+  cell: ?x is_a Cell ⇒ ¬?x is_a Organ
+  system: ?x is_a OrganSystem ⇒ ¬?x is_a Organ
+  taxon: ?x is_a Taxon ⇒ ¬?x is_a BiologicalEntity
+  mammal: ?x is_a Mammal ⇒ ¬?x is_a Bird
+  bird: ?x is_a Bird ⇒ ¬?x is_a Mammal

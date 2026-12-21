@@ -1,0 +1,688 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MODEL SDK v1 JSON Lines message",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/response"
+    }
+  ],
+  "$defs": {
+    "check": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "method": {
+          "const": "check"
+        },
+        "params": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "source"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "file"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "version",
+        "id",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    "ask": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "method": {
+          "const": "ask"
+        },
+        "params": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string"
+                },
+                "goal": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "source",
+                "goal"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "goal": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "file",
+                "goal"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "version",
+        "id",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    "select": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "method": {
+          "const": "select"
+        },
+        "params": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string"
+                },
+                "query": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "source",
+                "query"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "query": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "file",
+                "query"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "version",
+        "id",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    "request": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/check"
+        },
+        {
+          "$ref": "#/$defs/ask"
+        },
+        {
+          "$ref": "#/$defs/select"
+        },
+        {
+          "$ref": "#/$defs/infer"
+        }
+      ]
+    },
+    "checkResult": {
+      "type": "object",
+      "properties": {
+        "ontology": {
+          "type": "string"
+        },
+        "valid": {
+          "const": true
+        },
+        "facts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rules": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "ontology",
+        "valid",
+        "facts",
+        "rules"
+      ],
+      "additionalProperties": false
+    },
+    "askResult": {
+      "type": "object",
+      "properties": {
+        "ontology": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "PROVED",
+            "DISPROVED",
+            "UNKNOWN",
+            "INCONCLUSIVE"
+          ]
+        },
+        "explanation": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "ontology",
+        "status",
+        "explanation"
+      ],
+      "additionalProperties": false
+    },
+    "selectResult": {
+      "type": "object",
+      "properties": {
+        "ontology": {
+          "type": "string"
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "required": [
+        "ontology",
+        "columns",
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "enum": [
+            "INVALID_JSON",
+            "INVALID_REQUEST",
+            "UNSUPPORTED_VERSION",
+            "UNKNOWN_METHOD",
+            "INVALID_PARAMS",
+            "FILE_ERROR",
+            "MODEL_ERROR",
+            "INTERNAL_ERROR",
+            "ENGINE_MISMATCH",
+            "MISSING_CONTEXT"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "response": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "result": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/checkResult"
+                },
+                {
+                  "$ref": "#/$defs/askResult"
+                },
+                {
+                  "$ref": "#/$defs/selectResult"
+                },
+                {
+                  "$ref": "#/$defs/inferResult"
+                }
+              ]
+            }
+          },
+          "required": [
+            "version",
+            "id",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "id": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "error": {
+              "$ref": "#/$defs/error"
+            }
+          },
+          "required": [
+            "version",
+            "id",
+            "error"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "infer": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "method": {
+          "const": "infer"
+        },
+        "params": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string"
+                },
+                "operation": {
+                  "enum": [
+                    "prove",
+                    "select",
+                    "evaluate"
+                  ]
+                },
+                "expression": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "engine": {
+                  "enum": [
+                    "auto",
+                    "logic",
+                    "modal",
+                    "fuzzy",
+                    "probability",
+                    "information",
+                    "causal"
+                  ]
+                },
+                "world": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "source",
+                "operation",
+                "expression"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "operation": {
+                  "enum": [
+                    "prove",
+                    "select",
+                    "evaluate"
+                  ]
+                },
+                "expression": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "engine": {
+                  "enum": [
+                    "auto",
+                    "logic",
+                    "modal",
+                    "fuzzy",
+                    "probability",
+                    "information",
+                    "causal"
+                  ]
+                },
+                "world": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "file",
+                "operation",
+                "expression"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "version",
+        "id",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    "inferResult": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "ontology": {
+              "type": "string"
+            },
+            "operation": {
+              "const": "prove"
+            },
+            "expression": {
+              "type": "string",
+              "minLength": 1
+            },
+            "engines": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "logic",
+                  "modal",
+                  "fuzzy",
+                  "probability",
+                  "information",
+                  "causal"
+                ]
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "status": {
+              "enum": [
+                "PROVED",
+                "DISPROVED",
+                "REFUTED",
+                "UNKNOWN",
+                "INCONCLUSIVE"
+              ]
+            },
+            "method": {
+              "type": "string",
+              "minLength": 1
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            }
+          },
+          "required": [
+            "ontology",
+            "operation",
+            "expression",
+            "engines",
+            "status",
+            "method",
+            "evidence"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "ontology": {
+              "type": "string"
+            },
+            "operation": {
+              "const": "evaluate"
+            },
+            "expression": {
+              "type": "string",
+              "minLength": 1
+            },
+            "engines": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "logic",
+                  "modal",
+                  "fuzzy",
+                  "probability",
+                  "information",
+                  "causal"
+                ]
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "status": {
+              "enum": [
+                "EVALUATED"
+              ]
+            },
+            "method": {
+              "type": "string",
+              "minLength": 1
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ontology",
+            "operation",
+            "expression",
+            "engines",
+            "status",
+            "method",
+            "evidence",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "ontology": {
+              "type": "string"
+            },
+            "operation": {
+              "const": "select"
+            },
+            "expression": {
+              "type": "string",
+              "minLength": 1
+            },
+            "engines": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "logic",
+                  "modal",
+                  "fuzzy",
+                  "probability",
+                  "information",
+                  "causal"
+                ]
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "status": {
+              "enum": [
+                "ANSWERED"
+              ]
+            },
+            "method": {
+              "type": "string",
+              "minLength": 1
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "columns": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "required": [
+            "ontology",
+            "operation",
+            "expression",
+            "engines",
+            "status",
+            "method",
+            "evidence",
+            "columns",
+            "rows"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

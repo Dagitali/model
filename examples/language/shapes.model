@@ -1,0 +1,48 @@
+ontology: Shapes
+version: 0.8
+individuals:
+  - S
+attributes:
+  sides:
+    domain: Quadrilateral
+    range: PositiveInteger
+    cardinality: 0..1
+vocabulary:
+  Circle:
+    en: circle | circles
+    es: un círculo | círculos
+  Quadrilateral:
+    en: quadrilateral | quadrilaterals | four-sided polygon
+    es: un cuadrilátero | cuadriláteros | polígono de cuatro lados
+  Rectangle:
+    en: rectangle | rectangles
+    es: un rectángulo | rectángulos
+  Square:
+    en: square | squares | regular quadrilateral | regular quadrilaterals
+    es: un cuadrado | cuadrados | cuadrilátero regular | cuadriláteros regulares
+  sides:
+    en: sides | edges
+    es: lados
+axioms:
+  negative_1: ∀ ?x. Square(?x) ⇒ ¬Circle(?x)
+
+classes:
+  - Circle
+  - Quadrilateral
+  - Rectangle
+  - Square
+
+is_a:
+  Rectangle: Quadrilateral
+  Square: Rectangle
+
+has_a:
+  Quadrilateral:
+    sides: 4
+
+instances:
+  S: Square
+
+proofs:
+  - S is_a Rectangle
+  - S has_a sides 4

@@ -1,0 +1,29 @@
+ontology: Geometry
+version: 0.27
+classes:
+  - Square
+  - Rectangle
+  - Rhombus
+  - Parallelogram
+  - Quadrilateral
+rules:
+  as_rectangle: ?x is_a Square ⇒ ?x is_a Rectangle
+  as_rhombus: ?x is_a Square ⇒ ?x is_a Rhombus
+  rectangle_parallel: ?x is_a Rectangle ⇒ ?x is_a Parallelogram
+  rhombus_parallel: ?x is_a Rhombus ⇒ ?x is_a Parallelogram
+  four_sides: ?x is_a Parallelogram ⇒ ?x is_a Quadrilateral
+  recognize_square:
+    given:
+      - ?x is_a Rectangle
+      - ?x is_a Rhombus
+    infer: ?x is_a Square
+theorems:
+  square_has_four_sides:
+    given:
+      - ?x is_a Square
+    prove: ?x is_a Quadrilateral
+  both_imply_square:
+    given:
+      - ?x is_a Rectangle
+      - ?x is_a Rhombus
+    prove: ?x is_a Square

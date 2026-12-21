@@ -1,0 +1,45 @@
+ontology: Geometry
+version: 0.22
+classes:
+  Quadrilateral:
+    Parallelogram:
+      Rectangle
+      Rhombus
+  Square
+is_a:
+  Square: [Rectangle, Rhombus]
+attributes:
+  width:
+    domain: Rectangle
+    range: PositiveInteger
+    cardinality: 1
+  height:
+    domain: Rectangle
+    range: PositiveInteger
+    cardinality: 1
+instances:
+  Tile: Square
+  Panel: Rectangle
+properties:
+  Tile:
+    width: 3
+    height: 3
+  Panel:
+    width: 4
+    height: 3
+axioms:
+  intersection: ∀ ?x. Rectangle(?x) ∧ Rhombus(?x) ⇒ Square(?x)
+rules:
+  equal_sides: ?x is_a Square ∧ ?x has_a width ?n ⇒ ?x has_a height ?n
+discover:
+  scope: Quadrilateral
+  relationships:
+    - implication
+    - equivalence
+    - inheritance
+    - symmetry
+    - transitivity
+conjectures:
+  rectangle_is_square:
+    statement: ∀ ?x. Rectangle(?x) ⇒ Square(?x)
+    strategy: automatic

@@ -1,0 +1,23 @@
+ontology: Geometry
+version: 0.19
+
+# A simplified theory of nondegenerate geodesic triangles, in degrees.
+contexts:
+  Geometry:
+    assumes:
+      - MetricSpace
+      - MetricSpace ∧ ParallelPostulate ⇒ TriangleAngleSum = 180
+      - MetricSpace ∧ PositiveCurvature ⇒ TriangleAngleSum > 180
+  Euclidean:
+    extends: Geometry
+    assumes:
+      - ParallelPostulate
+  Spherical:
+    extends: Geometry
+    assumes:
+      - PositiveCurvature
+prove:
+  Euclidean:
+    - TriangleAngleSum = 180
+  Spherical:
+    - TriangleAngleSum > 180

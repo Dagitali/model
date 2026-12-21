@@ -1,0 +1,16 @@
+ontology: EcologyEducation
+version: 0.27
+analogy:
+  source: ecology.model
+  target: education.model
+  map:
+    Organism: Person
+    Plant: Student
+    Tree: Graduate
+    Habitat: School
+    grows_in: studies_at
+    Oak: Ada
+    Meadow: Academy
+  theorems:
+    - living_tree
+    - rooted

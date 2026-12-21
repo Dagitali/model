@@ -1,0 +1,15 @@
+ontology: Measurements
+version: 0.27
+imports:
+  si: std.si
+prove:
+  - si.Metre is_a si.LengthUnit
+  - si.Second is_a si.TimeUnit
+  - si.Newton is_a si.ForceUnit
+  - ¬si.Newton is_a si.BaseUnit
+  - si.Pascal is_a si.DerivedUnit
+  - si.Kelvin is_a si.TemperatureUnit
+queries:
+  bases:
+    select: ?u
+    where: ?u is_a si.BaseUnit

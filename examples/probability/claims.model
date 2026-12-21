@@ -1,0 +1,14 @@
+ontology: Interpretations
+version: 0.21
+
+# Quoted claims for review. None of these are premises.
+claims:
+  asserted_wording: Teacher(Alice)
+  necessary: □Teacher(Alice)
+  possible: ◇Teacher(Alice)
+  likely: likely(Teacher(Alice))
+  quantitative: probability(Teacher(Alice)) = 4/5
+  attributed: reported(Teacher(Alice))
+  belief: believe(Teacher(Alice))
+  unknown: not_known(Teacher(Alice))
+  negative: ¬Teacher(Alice)

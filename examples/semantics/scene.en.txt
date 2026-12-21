@@ -1,0 +1,7 @@
+Lunch follows Class.
+Breakfast occurs before Class.
+Library contains Desk.
+Chair is to the right of Desk.
+Is Breakfast before Lunch?
+Is Desk inside Library?
+Is Desk left of Chair?

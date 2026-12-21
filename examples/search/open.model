@@ -1,0 +1,12 @@
+ontology: Logic
+version: 0.24
+classes:
+  - Bird
+  - Feathered
+  - Animal
+axioms:
+  feathers: ∀ ?x. Bird(?x) ⇒ Feathered(?x)
+lemmas:
+  bird_animal: ∀ ?x. Bird(?x) ⇒ Animal(?x)
+strategies:
+  bird_animal: automatic

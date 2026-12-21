@@ -1,0 +1,73 @@
+# MODEL 0.34 · Interactive editing
+
+## Set up the tools
+
+Install the CLI from the extracted MODEL directory. The wheel includes the Python language server. The VSIX includes the JavaScript client and its runtime dependencies. You do not need Node.js to use the extension.
+
+```sh
+uv tool install dist/dagitali_model-1.0.0rc1-py3-none-any.whl
+model --version
+```
+
+Alternatively, install the wheel with pip in a dedicated environment. In VS Code, use **Extensions → … → Install from VSIX** and choose `dist/model-language-0.99.1.vsix`. The extension starts the command `model lsp` when a local .model file opens in a trusted workspace. If VS Code cannot find model, set **MODEL › Server Path** in User Settings to the full path of the model executable and reload the window. Use `command -v model` in a shell or `Get-Command model` in PowerShell to locate it. The setting takes an executable path without arguments. In a remote workspace install the CLI on the host running the extension.
+
+## Use the workbench
+
+Open [geometry.model](examples/construct/geometry.model) in the editor. Three editor title buttons are also available in the Command Palette.
+
+1. **MODEL: Construct Proof** lists goals, numbered context rows and applicable rules. Choose as_rhombus and then Suggest a verified step. Accept or decline the suggestion, undo a step or select another goal. Finish both goals to export a new .modelproof file. The [proof guide](CONSTRUCTION.md) covers the positive Horn fragment and source verification.
+2. **MODEL: Open Knowledge Graph** opens the [explorer](EXPLORER.md) beside the file. The graph reflects open editor buffers and refreshes after MODEL text edits. Each refresh resets the explored view. Try [transfer.model](examples/analogy/transfer.model) for the analogy view.
+3. **MODEL: Start REPL** opens the [interactive shell](REPL.md) in a dedicated terminal. It loads the saved active file. If there are unsaved edits, choose whether to save first or start empty. With no active MODEL file the shell starts empty. Changes in the terminal stay in its own process. Use :reload to read subsequent saves.
+
+Proof construction uses current buffers. Dismissing the picker retains steps until the document closes, the linked source changes or the server stops. The server rejects stale actions. Save the same source and dependencies before checking an exported certificate against disk. The editor never inserts derived claims into your source.
+
+## Follow a proof
+
+1. Open [squares.model](examples/proofs/squares.model). A **PROVED · Explore proof** link appears above the theorem when CodeLens is enabled.
+2. Click the link. Choose **Open complete derivation** to inspect solver evidence and the checked Horn explanation alongside the source. Choose **Go to goal** to return to its declaration. Use **MODEL: Explore Proofs** in the Command Palette to choose any goal in the active file.
+3. In the proof block, replace the second rule with the first one. The compiler flags an invalid application. Undo the edit and the proof result returns.
+4. Open [campus.model](examples/semantics/campus.model). Ada's membership follows from a rule. Bea's tentative membership leaves her goal UNKNOWN. Open [strategies.model](examples/proofs/strategies.model) for solver traces with induction hypotheses and individual checks.
+
+Proof links run native proof obligations on demand, independently of formatting. A displayed result belongs to the current in-memory analysis. Use `model prove FILE --certificate` and `model verify FILE.modelproof --against FILE` for portable Horn verification. Substitute the actual generated certificate name in the second command. Solver-only claims have the native trace. A proof preview is an unsaved snapshot.
+
+## Edit and navigate
+
+| Action | Behavior |
+|---|---|
+| Problems | Current syntax, type, import, consistency and lint diagnostics. Refuted goals are errors. Unresolved goals and blocked analogy transfers are warnings. An invalid dependency points back to the import. |
+| Trigger Suggest | Section names, keywords and declarations from the current file. A period after an import alias lists symbols in the imported file. |
+| Type a backslash | Complete mathematical symbols such as \forall, \exists, \implies, \iff, \in, \subseteq, \nat, \real and \divides. |
+| Hover | See a declaration, property signature or keyword description. |
+| Go to Definition | Navigate to a declaration or open the file behind an import. |
+| Find All References | Inspect references by source file and import alias. |
+| Rename Symbol | Preview coordinated edits to classes, individuals and properties. The server parses the affected sources with proposed edits before returning a workspace edit. |
+| Go to Symbol in Editor | List hierarchical declarations and named claims. |
+| Format Document | Normalize key spacing and trailing whitespace without flattening hierarchies, reordering statements or deleting comments. |
+
+To enable automatic formatting when you save, merge these language-specific settings into your user settings.
+
+```json
+{
+  "[model-lang]": {
+    "editor.defaultFormatter": "dagitali.model-language",
+    "editor.formatOnSave": true,
+    "editor.codeLens": true
+  }
+}
+```
+
+For complete canonical rewriting, use `model format` and a separate output path. It can discard comments. The interactive formatter is intentionally conservative.
+
+## Imports and refactoring
+
+Open the folder containing your .model sources. Edit [gallery.model](examples/modules/gallery.model) and follow geo.Square to its local declaration. Local imports see open, unsaved buffers. Standard modules and locked package sources are resolved from disk. For the project example, run `model sync projects/lesson --frozen --offline` from the extracted directory before opening projects/lesson/src/main.model. Use `model lock` after intentional edits to a locked project. The server does not change locks, fetch packages or invoke AI adapters.
+
+Rename is limited to hierarchical declarations. It excludes managed dependencies, standard modules and table sources. Variables, rule names, aliases and arbitrary strings are outside rename support. Rename checks syntax and binding, not meaning. Review the preview and rerun proofs, especially for public names. Generated concept URIs change with names unless pinned. Labels and comments stay untouched. To preserve a public URI, assign the old URI to the new symbol explicitly.
+
+## Other LSP clients and scope
+
+Launch `model lsp` or `model-lsp` with stdin and stdout connected to the editor. The server uses Content-Length framing, JSON-RPC 2.0, local file URIs, UTF-16 positions, full-text synchronization and push diagnostics. The custom request `model/proofs` accepts a textDocument identifier and returns line, status, goal and detail records. CodeLens invokes the VS Code client command `model.explore`.
+
+The versioned request `model/graph` returns a standalone graph document. `model/construct` supports open, focus, hint, apply, undo, reset and export actions. Send textDocument with uri and version. Subsequent actions require the latest returned revision and numbered choices use one-based indices.
+
+The index targets native hierarchical syntax. Legacy syntax, table rows and implicit declarations have limited navigation. References operate on open documents and up to 500 .model files under relevant workspace folders, skipping hidden folders, virtual environments and generated directories. Analysis runs serially, so large ontologies and slow proof searches can delay feedback. The server has no background package installer. Choose a trusted interpreter and workspace.

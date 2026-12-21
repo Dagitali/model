@@ -1,0 +1,8 @@
+:help meteorology
+:meteorology report
+:meteorology compare Local with Reference
+:meteorology compare Local with Check
+:meteorology compare Speed with HourlySpeed
+:ask Local met.agrees_with Reference
+:ask Reference met.provided_by Archive
+:quit

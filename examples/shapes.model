@@ -1,0 +1,35 @@
+ontology: Shapes
+version: 0.2
+
+is_a:
+  Square: [Rectangle, Rhombus]
+  Rectangle: Quadrilateral
+  Rhombus: Quadrilateral
+
+has_a:
+  Quadrilateral:
+    side_count: 4
+  Rectangle:
+    right_angle_count: 4
+  Rhombus:
+    equal_side_count: 4
+
+instances:
+  S: Square
+  R: Rectangle
+
+theorems:
+  four_sides:
+    given: ?x is_a Square
+    prove: ?x has_a side_count 4
+
+proofs:
+  - S has_a equal_side_count 4
+  - S has_a right_angle_count 4
+
+queries:
+  rectangles:
+    select: ?shape, ?n
+    where:
+      - ?shape is_a Rectangle
+      - ?shape has_a side_count ?n

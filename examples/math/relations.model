@@ -1,0 +1,23 @@
+ontology: Relations
+version: 0.5
+
+sets:
+  X: {1, 2, 3}
+
+binary_relations:
+  le:
+    on: X
+    rule: (?x, ?y) ↦ ?x ≤ ?y
+  same_parity:
+    on: X
+    graph: {(1,1), (2,2), (3,3), (1,3), (3,1)}
+
+evaluate:
+  le_symmetric: symmetric(le)
+  le_antisymmetric: antisymmetric(le)
+  parity_antisymmetric: antisymmetric(same_parity)
+
+theorems:
+  partial_order: reflexive(le) ∧ antisymmetric(le) ∧ transitive(le)
+  equivalence: reflexive(same_parity) ∧ symmetric(same_parity) ∧ transitive(same_parity)
+  comparison: le(1,3) ∧ ¬le(3,1)

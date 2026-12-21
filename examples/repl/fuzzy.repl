@@ -1,0 +1,8 @@
+:help fuzzy
+:fuzzy report
+:fuzzy degree Warm at 24
+:fuzzy degree Warm and Hot at 24
+:fuzzy degree not (Warm and Hot) at 24
+:fuzzy cut Warm at 1/2
+:fuzzy cut Quiet at 1/2
+:quit

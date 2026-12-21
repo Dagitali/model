@@ -1,0 +1,21 @@
+ontology: Education
+version: 0.19
+classes:
+  - Person
+  Student:
+    is: Person
+  Teacher:
+    is: Person
+instances:
+  Alice: Person
+timeline:
+  Alice:
+    Student:
+      from: 2018-09-01
+      until: 2022-06-01
+    Teacher:
+      from: 2024-09-01
+      until: present
+temporal:
+  - Alice.Student before Alice.Teacher
+  - Alice.Teacher after Alice.Student

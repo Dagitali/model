@@ -1,0 +1,23 @@
+ontology: Campus
+version: 0.8
+
+classes:
+  - Learner
+  - Employee
+
+individuals:
+  - Jose
+
+vocabulary:
+  Learner:
+    en: student | learner | pupil
+    es: un estudiante | alumno
+    fr: étudiant
+  Employee:
+    en: employee | staff member
+    es: un empleado
+    fr: employé
+  Jose:
+    en: Joseph
+    es: José
+    fr: Joseph

@@ -1,0 +1,9 @@
+ontology: Arithmetic
+version: 0.25
+natural_functions:
+  twice(?n): ?n + ?n
+  successor(?n): ?n + 1
+theorems:
+  double_value: ∀ ?n: Natural. twice(?n) = 2 * ?n
+  increasing: ∀ ?n: Natural. successor(?n) > ?n
+  commute: ∀ ?x: Natural. ∀ ?y: Natural. ?x + ?y = ?y + ?x

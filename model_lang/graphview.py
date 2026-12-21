@@ -1,0 +1,169 @@
+"""Normalize graph statements independently of source spelling and blank node IDs."""
+
+import json
+from rdflib import RDF, RDFS, OWL, SKOS, BNode
+from rdflib.namespace import PROV, DCTERMS
+from .exchange import M
+
+
+def records(g):
+    for s, p, o in g:
+        if isinstance(s, BNode) or p == M.identifier or o == OWL.Ontology:
+            continue
+        if isinstance(o, BNode):
+            yield s, g.value(o, OWL.onProperty), g.value(o, OWL.hasValue)
+        else:
+            yield s, p, o
+
+
+def evidence(g):
+    for b in g.subjects(RDF.type, RDF.Statement):
+        yield (
+            tuple(g.value(b, p) for p in (RDF.subject, RDF.predicate, RDF.object)),
+            tuple(
+                str(g.value(b, p)) if g.value(b, p) is not None else ""
+                for p in (
+                    PROV.wasDerivedFrom,
+                    DCTERMS.bibliographicCitation,
+                    M.confidence,
+                )
+            ),
+        )
+
+
+def meaning(g):
+    annotations = {
+        json.dumps([[t.n3() for t in triple], info], ensure_ascii=False)
+        for triple, info in evidence(g)
+    }
+    edges = set()
+    classes = set(g.subjects(RDF.type, OWL.Class))
+    props = set(g.subjects(RDF.type, OWL.DatatypeProperty)) | set(
+        g.subjects(RDF.type, OWL.ObjectProperty)
+    )
+    for s, p, o in records(g):
+        if p in (SKOS.prefLabel, SKOS.altLabel):
+            annotations.add(" ".join(x.n3() for x in (s, p, o)))
+        elif p == OWL.equivalentClass:
+            edges.update([(s, RDFS.subClassOf, o), (o, RDFS.subClassOf, s)])
+        elif p == OWL.equivalentProperty:
+            edges.update([(s, p, o), (o, p, s)])
+        else:
+            edges.add((s, p, o))
+    while True:
+        old = len(edges)
+        index = {}
+        for s, p, o in edges:
+            index.setdefault(s, []).append((p, o))
+        for s, p, o in list(edges):
+            if p in (RDFS.subClassOf, RDF.type) and o in classes:
+                for q, v in index[o]:
+                    if q == RDFS.subClassOf and v != s:
+                        edges.add((s, p, v))
+                    if q in props:
+                        edges.add((s, q, v))
+            if p in props:
+                for q, v in index[p]:
+                    if q == OWL.equivalentProperty:
+                        edges.add((s, v, o))
+            if p == OWL.equivalentProperty:
+                for q, v in index[o]:
+                    if q == p and v != s:
+                        edges.add((s, p, v))
+        if len(edges) == old:
+            break
+    return {
+        " ".join(t.n3() for t in row)
+        for row in edges
+        if not (row[1] == RDFS.subClassOf and row[0] == row[2])
+    }, annotations
+
+
+def diff(before, after):
+    a, m = meaning(before)
+    b, n = meaning(after)
+    return dict(
+        equivalent=a == b,
+        added=sorted(b - a),
+        removed=sorted(a - b),
+        metadata_added=sorted(n - m),
+        metadata_removed=sorted(m - n),
+    )
+
+
+def html(g):
+    names = {
+        s: str(o)
+        for s, o in g.subject_objects(M.identifier)
+        if not isinstance(s, BNode)
+    }
+    nodes = []
+    links = []
+    ids = {}
+
+    def node(s):
+        if s not in ids:
+            kind = (
+                "Class"
+                if (s, RDF.type, OWL.Class) in g
+                else "Individual"
+                if (s, RDF.type, OWL.NamedIndividual) in g
+                else "Property"
+                if s in names
+                else "Value"
+            )
+            ids[s] = len(nodes)
+            nodes.append([names.get(s, str(s)), kind, s.n3()])
+        return ids[s]
+
+    for s in sorted(names):
+        if (s, RDF.type, OWL.Ontology) not in g:
+            node(s)
+    labels = {
+        RDF.type: "is a",
+        RDFS.subClassOf: "subclass of",
+        OWL.equivalentClass: "equivalent",
+        OWL.equivalentProperty: "equivalent",
+        RDFS.domain: "domain",
+        RDFS.range: "range",
+        M.minimum: "min",
+        M.maximum: "max",
+    }
+    notes = list(evidence(g))
+    for s, p, o in sorted(records(g)):
+        if p in (SKOS.prefLabel, SKOS.altLabel) or (p == RDF.type and o not in names):
+            continue
+        links.append(
+            [
+                node(s),
+                labels.get(p, names.get(p, str(p))),
+                node(o),
+                [info for t, info in notes if t == (s, p, o)],
+            ]
+        )
+    title = names.get(next(g.subjects(RDF.type, OWL.Ontology)), "MODEL")
+    return PAGE.replace(
+        "DATA_HERE", json.dumps([title, nodes, links]).replace("<", "\\u003c")
+    )
+
+
+PAGE = """<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>MODEL · Graph explorer</title>
+<style>
+*{box-sizing:border-box}body{font:16px system-ui;color:#152f41;background:#f4f5ef;margin:5vw auto;padding:0 4%;max-width:1150px}header{color:#007565;letter-spacing:.15em;font:bold 13px monospace}h1{font:46px Georgia;margin:12px 0 20px}main{display:grid;grid-template-columns:230px 1fr;gap:24px}input,button{font:inherit;color:inherit;border:1px solid #ced7d4;padding:12px;background:white;border-radius:8px;overflow-wrap:anywhere}input,nav button{display:block;width:100%;text-align:left;margin-bottom:5px}button{cursor:pointer}button:hover{border-color:#007565}button.active{background:#133545;color:white}small{display:block;font-size:12px;opacity:.8}article{background:white;padding:24px;border-radius:16px;overflow-wrap:anywhere}h2{margin:0}code{color:#52646b}section{display:grid;grid-template-columns:1fr minmax(80px,22%) 1fr;align-items:center;margin-top:20px}span{text-align:center;color:#006f60;font-size:13px;border-bottom:2px solid;padding-bottom:4px}aside{border-left:3px solid #dd9f45;padding:8px 12px;background:#fff8ea;margin:10px 0;font-size:14px}footer{margin:18px 0;color:#516372;font-size:14px}@media(max-width:650px){main{display:block}nav{max-height:180px;overflow:auto}article{padding:12px;margin-top:15px}button{padding:8px;font-size:14px}}
+</style><header>MODEL / 09 &nbsp; KNOWLEDGE GRAPH</header><h1></h1><main><div><input type=search placeholder="Find a node" aria-label="Find a node"><nav></nav></div><article aria-live=polite></article></main><footer>Choose a node to explore its direct connections. Arrows show direction. Gold notes identify sources.</footer>
+<script>
+const [title,nodes,links]=DATA_HERE, $=s=>document.querySelector(s);
+$('h1').textContent=title;
+function add(parent,tag,txt){let e=document.createElement(tag);e.textContent=txt;parent.append(e);return e}
+function button(parent,i,current){let b=add(parent,'button',nodes[i][0]);add(b,'small',nodes[i][1]);if(i===current)b.className='active';b.onclick=()=>show(i);return b}
+function show(i){
+const a=$('article'),nav=$('nav');nav.replaceChildren();a.replaceChildren();
+nodes.forEach((n,k)=>{if(n.join(' ').toLowerCase().includes($('input').value.toLowerCase()))button(nav,k,i)});
+if(!nodes.length)return;
+add(a,'h2',nodes[i][0]);add(a,'code',nodes[i][2]);
+for(const [x,p,y,notes] of links){if(x!==i&&y!==i&&!(nodes[i][1]==='Property'&&nodes[i][0]===p))continue;
+let r=add(a,'section','');button(r,x,i);add(r,'span',p+(p==='equivalent'?' ↔':' →'));button(r,y,i);
+for(const [src,cite,score] of notes)add(a,'aside',[cite,src,score&&'Confidence '+score].filter(Boolean).join(' · '))}
+$('input').oninput=()=>show(i)}
+show(Math.max(0,nodes.findIndex(n=>n[1]==='Individual')))
+</script></html>"""

@@ -1,0 +1,9 @@
+Ada Lovelace is a mathematician. Every mathematician is a researcher.
+If someone is a researcher, then they are a scholar.
+
+Alice is a student. Bob is a teacher.
+Bob teaches Alice. Alice is a member of Club.
+Club has twelve members.
+
+She is a researcher. Alice might be a teacher.
+Conjecture: Ada Lovelace is a researcher.

@@ -1,0 +1,10 @@
+{
+  "name": "@dagitali/model",
+  "version": "1.0.0-rc.1",
+  "description": "Node.js client for the local MODEL SDK v1 protocol",
+  "type": "module",
+  "exports": { ".": "./index.mjs", "./v1": "./index.mjs" },
+  "files": ["index.mjs", "README.md"],
+  "engines": { "node": ">=18" },
+  "scripts": { "test": "node test.mjs" }
+}

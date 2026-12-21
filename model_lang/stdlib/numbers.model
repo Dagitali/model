@@ -1,0 +1,15 @@
+ontology: Numbers
+namespace: StdNumbers
+version: 0.7
+classes:
+  Integer:
+    NaturalNumber:
+      PositiveWhole
+    Even
+    Odd
+axioms:
+  parity: ∀ ?n. Integer(?n) ⇒ (Even(?n) ⇔ ¬Odd(?n))
+sets:
+  Digits: {0,1,2,3,4,5,6,7,8,9}
+  EvenDigits: {0,2,4,6,8}
+  OddDigits: Digits ∖ EvenDigits

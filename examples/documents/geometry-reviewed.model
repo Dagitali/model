@@ -1,0 +1,141 @@
+ontology: Geometry
+version: 0.26
+classes:
+  - DocumentEntity
+  - Quadrilateral
+  - Rectangle
+  - Rhombus
+individuals:
+  - Panel
+  - Tile
+is_a:
+  Quadrilateral: [DocumentEntity]
+  Rectangle: [Quadrilateral]
+  Rhombus: [Quadrilateral]
+attributes:
+  sides:
+    domain: DocumentEntity
+    range: Natural
+    cardinality: 0..1
+definitions:
+  Square(?x): Rectangle(?x) ∧ Rhombus(?x)
+facts:
+  - Panel is_a Rectangle
+  - Panel is_a Square
+  - Tile is_a Rectangle
+  - Tile is_a Rhombus
+rules:
+  s0003: ?x is_a Quadrilateral ⇒ ?x has_a sides 4
+  s0005: ?x is_a Rectangle ∧ ?x is_a Rhombus ⇒ ?x is_a Square
+conjectures:
+  s0011:
+    statement: ∀ ?x. Square(?x) ⇒ Quadrilateral(?x)
+  s0012:
+    statement: Square(Tile)
+provenance:
+  s0001:
+    statement: Rectangle subclass Quadrilateral
+    source: <urn:sha256:bf4194a8093f66fb1413f0bac7c4017300c58eb3341aac82e905f25a6efee61d>
+    citation: s0001
+  s0002:
+    statement: Rhombus subclass Quadrilateral
+    source: <urn:sha256:bf4194a8093f66fb1413f0bac7c4017300c58eb3341aac82e905f25a6efee61d>
+    citation: s0002
+  s0006:
+    statement: Tile is_a Rectangle
+    source: <urn:sha256:bf4194a8093f66fb1413f0bac7c4017300c58eb3341aac82e905f25a6efee61d>
+    citation: s0006
+  s0007:
+    statement: Tile is_a Rhombus
+    source: <urn:sha256:bf4194a8093f66fb1413f0bac7c4017300c58eb3341aac82e905f25a6efee61d>
+    citation: s0007
+  s0008:
+    statement: Panel is_a Rectangle
+    source: <urn:sha256:bf4194a8093f66fb1413f0bac7c4017300c58eb3341aac82e905f25a6efee61d>
+    citation: s0008
+  s0009:
+    statement: Panel is_a Square
+    source: <urn:sha256:bf4194a8093f66fb1413f0bac7c4017300c58eb3341aac82e905f25a6efee61d>
+    citation: s0009
+citations:
+  file: "geometry.md"
+  source: urn:sha256:bf4194a8093f66fb1413f0bac7c4017300c58eb3341aac82e905f25a6efee61d
+  passages:
+    s0001:
+      paragraph: 1
+      start: 18
+      end: 53
+      heading: "Quadrilaterals"
+      quote: "Every rectangle is a quadrilateral."
+      target: is_a / Rectangle is_a Quadrilateral
+    s0002:
+      paragraph: 1
+      start: 54
+      end: 87
+      heading: "Quadrilaterals"
+      quote: "Every rhombus is a quadrilateral."
+      target: is_a / Rhombus is_a Quadrilateral
+    s0003:
+      paragraph: 1
+      start: 88
+      end: 123
+      heading: "Quadrilaterals"
+      quote: "Every quadrilateral has four sides."
+      target: rules / s0003: ?x is_a Quadrilateral ⇒ ?x has_a sides 4
+    s0004:
+      paragraph: 2
+      start: 125
+      end: 174
+      heading: "Quadrilaterals"
+      quote: "A square is defined as a rectangle and a rhombus."
+      target: definitions / Square(?x): Rectangle(?x) ∧ Rhombus(?x)
+    s0005:
+      paragraph: 2
+      start: 175
+      end: 238
+      heading: "Quadrilaterals"
+      quote: "If something is a rectangle and a rhombus, then it is a square."
+      target: rules / s0005: ?x is_a Rectangle ∧ ?x is_a Rhombus ⇒ ?x is_a Square
+    s0006:
+      paragraph: 3
+      start: 257
+      end: 277
+      heading: "Observations"
+      quote: "Tile is a rectangle."
+      target: facts / Tile is_a Rectangle
+    s0007:
+      paragraph: 3
+      start: 278
+      end: 296
+      heading: "Observations"
+      quote: "Tile is a rhombus."
+      target: facts / Tile is_a Rhombus
+    s0008:
+      paragraph: 3
+      start: 297
+      end: 318
+      heading: "Observations"
+      quote: "Panel is a rectangle."
+      target: facts / Panel is_a Rectangle
+    s0009:
+      paragraph: 3
+      start: 319
+      end: 334
+      heading: "Observations"
+      quote: "It is a square."
+      replacement: "Panel is a square."
+      target: facts / Panel is_a Square
+    s0011:
+      paragraph: 4
+      start: 376
+      end: 420
+      heading: "Questions"
+      quote: "Conjecture: Every square is a quadrilateral."
+      target: conjectures / s0011: ∀ ?x. Square(?x) ⇒ Quadrilateral(?x)
+    s0012:
+      paragraph: 4
+      start: 421
+      end: 438
+      heading: "Questions"
+      quote: "Is Tile a square?"
+      target: conjectures / s0012: Square(Tile)

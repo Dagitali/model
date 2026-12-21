@@ -1,0 +1,11 @@
+ontology: Triangular
+version: 0.23
+sequences:
+  triangular:
+    values: [1, 3, 6, 10, 15, 21, 28]
+induction:
+  triangular_formula:
+    sequence: triangular
+    start: 1
+    base: 1
+    step: previous + n + 1

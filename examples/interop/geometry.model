@@ -1,0 +1,36 @@
+ontology: Geometry
+version: 0.9
+base_uri: <https://example.org/geometry#>
+classes:
+  - Square
+  - Rectangle
+  - Quadrilateral
+  - RegularQuadrilateral
+is_a:
+  Square: Rectangle
+  Rectangle: Quadrilateral
+equivalent:
+  Square: RegularQuadrilateral
+attributes:
+  sides:
+    domain: Quadrilateral
+    range: PositiveInteger
+    cardinality: 0..1
+has_a:
+  Quadrilateral:
+    sides: 4
+instances:
+  S: RegularQuadrilateral
+vocabulary:
+  Square:
+    en: square | squares
+    es: un cuadrado | cuadrados
+provenance:
+  drawing:
+    statement: S is_a RegularQuadrilateral
+    source: <urn:example:worksheet:1>
+    citation: Geometry worksheet, exercise 1
+    confidence: 0.98
+proofs:
+  - S is_a Square
+  - S has_a sides 4

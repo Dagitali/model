@@ -1,0 +1,8 @@
+ontology: SquareSums
+version: 0.23
+induction:
+  sum_of_squares:
+    start: 0
+    base: 0
+    step: previous + (n + 1)^2
+    formula: n * (n + 1) * (2*n + 1) / 6

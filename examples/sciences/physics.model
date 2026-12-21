@@ -1,0 +1,30 @@
+ontology: Cart
+version: 0.27
+imports:
+  ph: std.physics
+  si: std.si
+facts:
+  - CartOne is_a ph.NewtonianSystem
+  - CartOne is_a ph.ConstantMassSystem
+  - Lab is_a ph.InertialFrame
+  - CartOne ph.observedIn Lab
+  - Push is_a ph.NetForce
+  - Push ph.measuredIn si.Newton
+physics:
+  quantities:
+    F: vector N
+    m: scalar kg
+    a: vector m/s^2
+    v: vector m/s
+    p: vector kg*m/s
+    K: scalar J
+  equations:
+    second_law: F = m*a
+    momentum: p = m*v
+    kinetic_energy: K = m*dot(v,v)/2
+prove:
+  - CartOne ph.secondLawAppliesIn Lab
+  - Push is_a ph.VectorQuantity
+  - ¬Push is_a ph.ScalarQuantity
+  - Push ph.measuredIn si.Newton
+  - si.Newton is_a si.ForceUnit

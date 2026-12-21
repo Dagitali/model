@@ -1,0 +1,31 @@
+ontology: Shapes
+version: 0.2
+
+is_a[4]{subclass,superclass}:
+  Square,Rectangle
+  Square,Rhombus
+  Rectangle,Quadrilateral
+  Rhombus,Quadrilateral
+
+has_a{class,property,value}:
+  Quadrilateral,side_count,4
+  Rectangle,right_angle_count,4
+  Rhombus,equal_side_count,4
+
+instances{entity,class}:
+  S,Square
+  R,Rectangle
+
+theorems{name,if,then}:
+  four_sides,?x is_a Square,?x has_a side_count 4
+
+proofs:
+  - S has_a equal_side_count 4
+  - S has_a right_angle_count 4
+
+queries:
+  rectangles:
+    select: ?shape, ?n
+    where:
+      - ?shape is_a Rectangle
+      - ?shape has_a side_count ?n

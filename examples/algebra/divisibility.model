@@ -1,0 +1,29 @@
+ontology: Divisibility
+version: 0.6
+
+evaluate:
+  greatest_common_factor: gcf(48, 180)
+  least_common_multiple: lcm(48, 180)
+  clock: mod(10 + 5, 12)
+  negative_residue: mod(-1, 12)
+
+theorems:
+  common: divides(12,48) ∧ divides(12,180)
+  product: gcf(48,180) * lcm(48,180) = 48 * 180
+  same_hour: congruent(15, 3, 12)
+  multiples: ∀ ?n: Integer. divides(4, ?n) ⇒ divides(2, ?n + 6)
+  odd: ∀ ?n: Integer. ¬(2*?n = 1)
+  parity: ∀ ?n: Integer. divides(2, ?n^2) ⇒ divides(2, ?n)
+
+strategies:
+  multiples:
+    method: direct
+    steps:
+      - mod(?n, 2) = 0
+      - congruent(?n + 6, ?n, 2)
+  odd: contradiction
+  parity:
+    method: contraposition
+    steps:
+      - mod(?n, 2) = 1
+      - mod(?n^2, 2) = 1

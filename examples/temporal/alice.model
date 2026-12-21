@@ -1,0 +1,12 @@
+ontology: AliceHistory
+version: 0.19
+timeline:
+  Alice:
+    Student:
+      from: 2020-01-01
+      until: 2021-01-01
+    Teacher:
+      from: 2024-01-01
+      until: present
+ordering:
+  - Alice.Student before Alice.Teacher

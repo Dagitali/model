@@ -1,0 +1,8 @@
+{
+  "name": "model-client-build",
+  "private": true,
+  "dependencies": {
+    "esbuild": "^0.25.12",
+    "vscode-languageclient": "^9.0.1"
+  }
+}

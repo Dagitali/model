@@ -1,0 +1,66 @@
+ontology: Example
+version: 0.11
+individuals:
+  - Breakfast
+  - Chair
+  - Class
+  - Desk
+  - Library
+  - Lunch
+relations:
+  before:
+    domain: Event
+    range: Event
+    cardinality: 0..*
+  inside:
+    domain: Object
+    range: Object
+    cardinality: 0..*
+  leftOf:
+    domain: Object
+    range: Object
+    cardinality: 0..*
+vocabulary:
+  Event:
+    en: event | events
+    es: un evento | eventos
+  Object:
+    en: object | objects
+    es: un objeto | objetos
+  before:
+    en: precedes | occurs before
+    es: precede a | ocurre antes de
+  inside:
+    en: lies inside
+    es: está dentro de
+  leftOf:
+    en: lies left of
+    es: está a la izquierda de
+axioms:
+  strict_time: ∀ ?x. ¬before(?x,?x)
+
+classes:
+  - Event
+  - Object
+
+instances:
+  Breakfast: Event
+  Chair: Object
+  Class: Event
+  Desk: Object
+  Library: Object
+  Lunch: Event
+
+facts:
+  - Breakfast has_a before Class
+  - Class has_a before Lunch
+  - Desk has_a inside Library
+  - Desk has_a leftOf Chair
+
+rules:
+  temporal_order: ?x has_a before ?y ∧ ?y has_a before ?z ⇒ ?x has_a before ?z
+
+proofs:
+  - Breakfast has_a before Lunch
+  - Desk has_a inside Library
+  - Desk has_a leftOf Chair

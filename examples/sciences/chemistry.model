@@ -1,0 +1,31 @@
+ontology: ChemistryLesson
+version: 0.27
+imports:
+  chem: std.chemistry
+  si: std.si
+chemistry:
+  formulas:
+    Water: H2O
+    OxygenGas: O2
+    LimestoneComponent: CaCO3
+  equations:
+    iron_oxide: 4 Fe + 3 O2 -> 2 Fe2O3
+  calculations:
+    water_mass: molar-mass H2O
+    water_amount: convert 36.03 g of H2O to mol
+    oxide_amount: stoich 4 mol of Fe to mol of Fe2O3 in iron_oxide
+facts:
+  - SampleAmount is_a chem.AmountOfSubstance
+  - SampleAmount chem.measuredIn si.Mole
+prove:
+  - Water is_a chem.ChemicalSubstance
+  - ¬Water is_a chem.Element
+  - Water chem.containsElement chem.Oxygen
+  - Water has_a chem.atomCount 3
+  - chem.Oxygen has_a chem.atomicNumber 8
+  - ¬OxygenGas is_a chem.Compound
+  - SampleAmount chem.measuredIn si.Mole
+queries:
+  composition:
+    select: ?element
+    where: Water chem.containsElement ?element

@@ -1,0 +1,8 @@
+:help geology
+:geology report
+:geology compare 155 ± 3 Ma with 151 ± 2 Ma
+:geology compare Base with Cap
+:geology time Base
+:ask Base geo.contains_element chem.Silicon
+:geology date 1/4 remaining with half-life 50 Ma
+:quit

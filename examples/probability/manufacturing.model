@@ -1,0 +1,17 @@
+ontology: Quality
+version: 0.21
+bayesian:
+  Manufacturing:
+    source: Illustrative inspection model
+    priors:
+      Defective: 0.02
+    likelihoods:
+      Alarm:
+        Defective: 0.95
+        not Defective: 0.05
+    evidence:
+      - Alarm
+    infer:
+      - Defective
+prove:
+  - posterior(Manufacturing) = 19/68

@@ -1,0 +1,7 @@
+ontology: Transferred
+version: 0.27
+imports:
+  domain: education.model
+theorems:
+  living_tree: (∀ ?x. (domain.Graduate(?x) ⇒ domain.Person(?x)))
+  rooted: (∀ ?x, ?y. (domain.studies_at(?x, ?y) ⇒ domain.Person(?x)))

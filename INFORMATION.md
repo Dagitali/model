@@ -1,0 +1,59 @@
+# Information theory
+
+How much does a partial observation tell us? Suppose X is a fair bit. A channel either reveals X or outputs the erasure symbol 2, each with probability 1/2. The receiver sees Y. Seeing 0 or 1 resolves all uncertainty about X. Seeing 2 leaves a full bit of uncertainty. The average remaining uncertainty is half a bit.
+
+```model
+ontology: Signal
+version: 0.27
+joint_distributions:
+  Channel:
+    distribution[4]{X,Y,probability}:
+      0, 0, 1/4
+      1, 1, 1/4
+      0, 2, 1/4
+      1, 2, 1/4
+evaluate:
+  gain: information_gain(X given Y)
+prove:
+  - conditional_entropy(X given Y) = 1/2
+  - mutual_information(X, Y) = entropy(X) - conditional_entropy(X given Y)
+```
+
+## Read the results
+
+| Expression | Meaning | Bits |
+|---|---|---:|
+| `entropy(X)` | Uncertainty before observing Y | 1 |
+| `entropy(Y)` | Uncertainty in the channel output | 3/2 |
+| `joint_entropy(X, Y)` | Uncertainty in the pair | 2 |
+| `conditional_entropy(X given Y)` | Average uncertainty remaining about X | 1/2 |
+| `conditional_entropy(Y given X)` | Uncertainty about whether the channel erases X | 1 |
+| `mutual_information(X, Y)` | Information shared by X and Y | 1/2 |
+| `information_gain(X given Y)` | Expected reduction in uncertainty about X from observing Y | 1/2 |
+
+Information gain averages over all possible observations. It equals mutual information. Conditional entropy depends on the order of the inputs.
+
+## Run the example
+
+```sh
+model information --help
+model information report examples/probability/information.model
+model information entropy examples/probability/dice.model Die
+model information joint-entropy examples/probability/information.model X and Y
+model information conditional-entropy examples/probability/information.model X given Y
+model information mutual-information examples/probability/information.model X and Y
+model information information-gain examples/probability/information.model X from Y
+model prove examples/probability/information.model
+```
+
+The [complete example](examples/probability/information.model) includes ten proofs. For interactive use, run `model`, enter `:help information` and `:load examples/probability/information.model`, then try `:information information-gain X from Y`. See the [sample session](examples/repl/information.repl).
+
+## Choose a distribution
+
+- A single variable can use an existing `random_variables` table. A fair die has entropy log₂(6), about 2.585 bits.
+- For two variables, declare one paired table with distinct, unused variable names and numeric outcomes. The row count must match the header. Each pair can appear once. Probabilities must sum to one. MODEL derives the marginals, so `expectation(X)` works without repeating the data. Separate marginals alone leave dependence unspecified.
+- For [weighted worlds](PROBABILITY.md), use Boolean events such as `entropy(Rain)` or `mutual_information(Rain, Cloudy)`. Each event must have a known truth value in every positive-weight world. Keep both inputs in the same representation.
+
+## Precision and scope
+
+Shannon entropy sums −p log₂(p) for positive probabilities. Zero masses contribute zero. MODEL uses exact rational inputs and symbolic logarithms. CLI approximations are for display. An unresolved symbolic comparison returns UNKNOWN. The native syntax supports finite discrete distributions and pairs. Continuous entropy, larger joint tables with three or more variables, and controlled-English translation of these measures are outside this release.

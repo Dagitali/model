@@ -1,0 +1,19 @@
+ontology: Shapes
+version: 0.10
+classes:
+  - Square
+  - Rectangle
+  - Quadrilateral
+rules:
+  square_is_rectangle: ?x is_a Square ⇒ ?x is_a Rectangle
+  rectangle_is_quadrilateral: ?x is_a Rectangle ⇒ ?x is_a Quadrilateral
+theorems:
+  square_is_quadrilateral:
+    given:
+      - ?x is_a Square
+    prove:
+      - ?x is_a Quadrilateral
+    proof:
+      - apply: square_is_rectangle
+      - apply: rectangle_is_quadrilateral
+      - qed

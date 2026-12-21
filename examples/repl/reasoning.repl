@@ -1,0 +1,6 @@
+:help infer
+:infer prove Sunny --world Clear
+:infer evaluate entropy(Sunny) --engine information
+:infer prove entropy(Sunny) = 2 * probability(Sunny)
+:infer evaluate degree(Warm, 24) --json
+:quit

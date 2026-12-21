@@ -1,0 +1,21 @@
+{
+  "format": "MODEL-session/1",
+  "lock": "7ac22d58967bac89cb77f17b5d4d27a81dccf11570fe905be3da6e564d2e8c9c",
+  "focus": 1,
+  "steps": [
+    [
+      [
+        "Geometry.as_rhombus",
+        [
+          0
+        ],
+        [
+          "isa",
+          "?x",
+          "Geometry.Rhombus"
+        ]
+      ]
+    ],
+    []
+  ]
+}

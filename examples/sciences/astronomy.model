@@ -1,0 +1,33 @@
+ontology: SolarSystem
+version: 0.27
+imports:
+  astro: std.astronomy
+  ph: std.physics
+  si: std.si
+# Rounded teaching values. See ASTRONOMY.md for sources.
+astronomy:
+  bodies:
+    Sun: Star
+    Earth: TerrestrialPlanet orbiting Sun
+    Moon: NaturalSatellite orbiting Earth
+    Mars: TerrestrialPlanet orbiting Sun
+  mean_distances:
+    Earth: 1 au
+    Moon: 384400 km
+    Mars: 228000000 km
+  periods:
+    Earth: 365.25 d
+    Mars: 687 d
+prove:
+  - Sun is_a astro.Star
+  - Earth is_a astro.Planet
+  - ¬Earth is_a astro.Star
+  - Moon astro.orbits Earth
+  - Earth astro.has_satellite Moon
+  - Moon astro.in_system_of Sun
+  - Earth astro.closer_on_average_than Mars
+  - Earth astro.shorter_period_than Mars
+  - Moon_mean_distance is_a ph.Distance
+  - Moon_mean_distance ph.measuredIn si.Metre
+  - Earth_orbital_period is_a ph.Time
+  - Earth_orbital_period ph.measuredIn si.Second

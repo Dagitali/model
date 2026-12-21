@@ -1,0 +1,20 @@
+ontology: Geometry
+version: 0.24
+classes:
+  Polygon:
+    Quadrilateral:
+      Parallelogram:
+        Rectangle:
+          Square
+  LivingThing:
+    Mammal:
+      Otter
+instances:
+  Tile: Square
+  Pip: Otter
+theorems:
+  square_polygon: ∀ ?x. Square(?x) ⇒ Polygon(?x)
+  tile_shape: Polygon(Tile)
+strategies:
+  square_polygon: automatic
+  tile_shape: automatic

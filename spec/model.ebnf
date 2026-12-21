@@ -1,0 +1,379 @@
+(* MODEL 0.27. Terminals are quoted. Brackets mark optional syntax, braces
+   mark repetition. NL, INDENT and DEDENT are layout tokens. Whitespace
+   between words is required. Aliases and validation rules are in SPEC.md. *)
+source = native | legacy ;
+native = analogyPlan | section, { section } ;
+(* Canonical field order. Each field occurs once. *)
+analogyPlan = "ontology", ":", id, NL, "version", ":", ("0.27" | "0.27.0"), NL,
+              "analogy", block, "source", ":", relativePath, NL,
+              "target", ":", relativePath, NL,
+              "map", block, correspondence, { correspondence }, DEDENT,
+              [ "theorems", block, "-", id, NL, { "-", id, NL }, DEDENT ], DEDENT ;
+correspondence = id, ":", id, NL ;
+section = header | imports | classes | individuals | signatures | hierarchy
+        | properties | assertions | implications | queries | table | formulas
+        | values | finiteMap | symbols | algebra | strategies | vocabulary | identity | provenance | uncertain | symbolic
+        | timeline | intervals | ordering | temporal | contexts | scopedProofs | spatial
+        | modal | worlds | accessibility | agents | laws | counterfactuals | probabilitySection | fuzzy | discoverySection | inductionSection | naturalFunctions | citations | physics | chemistry | biology | geology | meteorology | astronomy | computerScience | categories ;
+categories = "categories", block, categoryDecl, {categoryDecl}, DEDENT ;
+categoryDecl = id, block, categoryPart, {categoryPart}, DEDENT ;
+categoryPart = "objects", block, objectEntry, {objectEntry}, DEDENT
+             | "objects", ":", "[]", NL
+             | "morphisms", block, arrowEntry, {arrowEntry}, DEDENT
+             | "composition", block, compositeEntry, {compositeEntry}, DEDENT ;
+objectEntry = id, ":", id, NL ;
+arrowEntry = id, ":", id, ("->" | "→"), id, NL ;
+compositeEntry = id, "then", id, ":", id, NL ;
+computerScience = "computer_science", block, csSection, [csSection], DEDENT ;
+csSection = "arrays", block, csArray, {csArray}, DEDENT
+          | "searches", block, csRun, {csRun}, DEDENT ;
+csArray = id, ":", csList, NL ;
+csList = "[", [csInteger, {",", csInteger}], "]" ;
+csInteger = ? signed or unsigned decimal integer ? ;
+csRun = id, block, csField, {csField}, DEDENT ;
+csField = "find", ":", csInteger, "in", id, "using", ("BinarySearch" | "LinearSearch"), NL
+        | "trace", ":", csList, NL
+        | "expect", ":", ("absent" | "index", csIndex), NL ;
+csIndex = ? nonnegative decimal index without leading zeros except zero itself ? ;
+astronomy = "astronomy", block, astroPart, {astroPart}, DEDENT ;
+astroPart = "bodies", block, astroBody, {astroBody}, DEDENT
+          | ("mean_distances" | "periods"), block, astroMeasure, {astroMeasure}, DEDENT ;
+astroBody = id, ":", id, ["orbiting", id], NL ;
+astroMeasure = id, ":", astroNumber, astroUnit, NL ;
+astroNumber = ? positive integer, decimal, rational or scientific numeral as in SI.md ? ;
+astroUnit = ? SI length, au or ly for distance, s, min, h, d or a for period ? ;
+meteorology = "meteorology", block, weatherReport, {weatherReport}, DEDENT ;
+weatherReport = id, block, weatherField, weatherField, weatherField, weatherField, DEDENT ;
+weatherField = ("at" | "from"), ":", id, NL | "time", ":", weatherTime, NL
+             | "readings", block, weatherReading, {weatherReading}, DEDENT ;
+weatherReading = id, ":", id, weatherNumber, weatherUnit, ["over", weatherNumber, ("s" | "min" | "h")], NL ;
+weatherTime = ? YYYY-MM-DDThh:mm with optional seconds and mandatory Z or signed hh:mm offset ? ;
+weatherNumber = ? signed integer, decimal, rational or scientific numeral as in SI.md ? ;
+weatherUnit = ? quantity-specific symbol listed in METEOROLOGY.md ? ;
+geology = "geology", block, geoPart, {geoPart}, DEDENT ;
+geoPart = "rocks", block, geoRock, {geoRock}, DEDENT
+        | ("ages" | "thicknesses"), block, geoMeasure, {geoMeasure}, DEDENT
+        | "sections", block, geoSection, {geoSection}, DEDENT ;
+geoRock = id, ":", id, ["containing", id, {",", id}], NL ;
+geoMeasure = id, ":", geoNumber, [("±" | "+/-"), geoNumber], geoUnit, NL ;
+geoNumber = ? nonnegative integer, decimal, scientific numeral or rational as in SI.md ? ;
+geoUnit = ? a, ka, Ma, Ga for ages or an SI length unit for thicknesses ? ;
+geoSection = id, ":", ("upright" | "overturned" | "unknown"), "[", id, ",", id, {",", id}, "]", NL ;
+biology = "biology", block, biologyPart, {biologyPart}, DEDENT ;
+biologyPart = taxonomy | organisms | anatomy ;
+taxonomy = "taxonomy", block, taxon, {taxon}, DEDENT ;
+taxon = id, ":", rank, [ "in", ref ], NL ;
+rank = "domain" | "kingdom" | "phylum" | "class" | "order" | "family" | "genus" | "species" ;
+organisms = "organisms", block, organism, {organism}, DEDENT ;
+organism = id, ":", ref, NL ;
+anatomy = "anatomy", block, structure, {structure}, DEDENT ;
+structure = id, ":", id, [ "part_of", ref ], NL ;
+(* BIOLOGY.md lists the anatomy classes and describes the direct-edge shorthand. *)
+chemistry = "chemistry", block, chemistryPart, {chemistryPart}, DEDENT ;
+chemistryPart = ("formulas" | "equations" | "calculations"), block,
+                chemistryRow, {chemistryRow}, DEDENT ;
+chemistryRow = id, ":", chemistryValue, NL ;
+chemistryValue = ? section-specific formula, balanced equation or calculation per CHEMISTRY.md ? ;
+physics = "physics", block, [ quantities ], equations, DEDENT ;
+quantities = "quantities", block, quantity, {quantity}, DEDENT ;
+quantity = id, ":", ("scalar" | "vector"), unitExpression, NL ;
+equations = "equations", block, equation, {equation}, DEDENT ;
+equation = id, ":", mechanicsExpression, "=", mechanicsExpression, NL ;
+unitExpression = unitFactor, {("*" | "·" | "/"), unitFactor} ;
+unitFactor = ("1" | unitSymbol | "(", unitExpression, ")"), ["^", signedExponent] ;
+unitSymbol = ? SI unit symbol with optional permitted prefix per SI.md ? ;
+signedExponent = ? signed or unsigned decimal integer between -12 and 12 ? ;
+mechanicsExpression = mechanicsProduct, {("+" | "-"), mechanicsProduct} ;
+mechanicsProduct = mechanicsPower, {("*" | "/"), mechanicsPower} ;
+mechanicsPower = { "+" | "-" }, mechanicsOperand, [("^" | "**"), signedExponent] ;
+mechanicsOperand = id | decimal | "(", mechanicsExpression, ")"
+    | ("dot" | "cross"), "(", mechanicsExpression, ",", mechanicsExpression, ")" ;
+header = "ontology", ":", id, NL | "version", ":", version, NL
+       | "namespace", ":", id, NL ;
+version = "0.2" | "0.2.0" | "0.3" | "0.3.0" | "0.4" | "0.4.0"
+        | "0.5" | "0.5.0" | "0.6" | "0.6.0" | "0.7" | "0.7.0" | "0.8" | "0.8.0" | "0.9" | "0.9.0" | "0.10" | "0.10.0" | "0.11" | "0.11.0" | "0.12" | "0.12.0" | "0.13" | "0.13.0" | "0.14" | "0.14.0" | "0.15" | "0.15.0" | "0.16" | "0.16.0" | "0.17" | "0.17.0" | "0.18" | "0.18.0" | "0.19" | "0.19.0" | "0.20" | "0.20.0" | "0.21" | "0.21.0" | "0.22" | "0.22.0" | "0.23" | "0.23.0" | "0.24" | "0.24.0" | "0.25" | "0.25.0" | "0.26" | "0.26.0" | "0.27" | "0.27.0" ;
+citations = "citations", block, "file", ":", citationString, NL,
+    "source", ":", "urn:sha256:", ? 64 lowercase hex digits ?, NL,
+    "passages", block, passage, {passage}, DEDENT, DEDENT ;
+passage = id, block, "paragraph", ":", digits, NL, "start", ":", digits, NL,
+    "end", ":", digits, NL, ["heading", ":", citationString, NL],
+    "quote", ":", citationString, NL, ["replacement", ":", citationString, NL],
+    "target", ":", ? existing section and statement as specified in DOCUMENTS.md ?, NL, DEDENT ;
+citationString = ? nonempty JSON string with number signs escaped as Unicode ? ;
+naturalFunctions = "natural_functions", block, naturalFunction, {naturalFunction}, DEDENT ;
+naturalFunction = id, "(", "?", id, ")", ":", naturalPolynomial, NL ;
+naturalPolynomial = naturalProduct, {"+", naturalProduct} ;
+naturalProduct = naturalPower, {"*", naturalPower} ;
+naturalPower = (numeral | "?", id | "(", naturalPolynomial, ")"), [("^" | "**"), numeral] ;
+inductionSection = "structures", block, structureDecl, {structureDecl}, DEDENT
+    | "induction", block, inductiveGoal, {inductiveGoal}, DEDENT ;
+structureDecl = id, block, constructorBlock, measureBlock, DEDENT ;
+constructorBlock = "constructors", block, constructorRow, {constructorRow}, DEDENT ;
+constructorRow = id, ":", "[", [id, {",", id}], "]", NL ;
+measureBlock = "measures", block, measureDecl, {measureDecl}, DEDENT ;
+measureDecl = id, block, measureRow, {measureRow}, DEDENT ;
+measureRow = id, ":", inductionExpr, NL ;
+inductiveGoal = id, block, (naturalPlan | structurePlan), DEDENT ;
+(* Field order within each mapping is insignificant. *)
+naturalPlan = "start", ":", digits, NL, "base", ":", inductionExpr, NL,
+    "step", ":", inductionExpr, NL, ("formula", ":", inductionExpr | "sequence", ":", id), NL ;
+structurePlan = "structure", ":", id, NL, "claim", ":", inductionExpr, "=", inductionExpr, NL ;
+inductionExpr = ? exact polynomial syntax and bounds in INDUCTION.md ? ;
+discoverySection = "sequences", block, sampleSeries, {sampleSeries}, DEDENT
+    | "conjectures", block, namedConjecture, {namedConjecture}, DEDENT
+    | "discover", block, discoveryField, {discoveryField}, DEDENT ;
+sampleSeries = id, block, "values", ":", "[", sampleInt, ",", sampleInt, {",", sampleInt}, "]", NL, DEDENT ;
+sampleInt = ["-"], digits ;
+namedConjecture = id, block, statementField, ["strategy", ":", "automatic", NL], DEDENT ;
+statementField = "statement", ":", formula, NL ;
+discoveryField = "scope", ":", id, NL
+    | "relationships", block, discoveryKind, {discoveryKind}, DEDENT
+    | "sequences", block, sequencePlan, {sequencePlan}, DEDENT ;
+discoveryKind = "-", ("implication" | "inheritance" | "equivalence" | "symmetry" | "transitivity"), NL ;
+sequencePlan = id, block, "methods", block, patternMethod, {patternMethod}, DEDENT, DEDENT ;
+patternMethod = "-", ("differences" | "recurrence" | "polynomial"), NL ;
+fuzzy = "fuzzy", block, fuzzySet, {fuzzySet}, DEDENT ;
+fuzzySet = id, ":", fuzzyShape, NL | id, block, fuzzyGrade, {fuzzyGrade}, DEDENT ;
+fuzzyGrade = id, ":", exactNumber, NL ;
+fuzzyShape = ("rising" | "falling"), "(", fuzzyPair, ")"
+           | "triangle", "(", fuzzyPair, ",", exactNumber, ")"
+           | "trapezoid", "(", fuzzyPair, ",", fuzzyPair, ")" ;
+fuzzyPair = exactNumber, ",", exactNumber ;
+fuzzyDegree = "degree", "(", fuzzyOr, ",", (exactNumber | id), ")" ;
+fuzzyOr = fuzzyAnd, {("or" | "∨"), fuzzyAnd} ;
+fuzzyAnd = fuzzyUnary, {("and" | "∧"), fuzzyUnary} ;
+fuzzyUnary = ("not" | "¬"), fuzzyUnary | id | "(", fuzzyOr, ")" ;
+fuzzyComparison = fuzzyDegree, comparisonOperator, (fuzzyDegree | exactNumber)
+                | exactNumber, comparisonOperator, fuzzyDegree ;
+comparisonOperator = "=" | "!=" | "≠" | "<" | ">" | "<=" | ">=" | "≤" | "≥" ;
+probabilitySection = "random_variables", block, variableTable, {variableTable}, DEDENT
+    | "joint_distributions", block, jointTable, {jointTable}, DEDENT
+    | "causal", block, causalGraph, {causalGraph}, DEDENT
+    | "bayesian", block, bayesModel, {bayesModel}, DEDENT
+    | "claims", block, quotedClaim, {quotedClaim}, DEDENT ;
+exactNumber = ["-"], (decimal | numeral, "/", numeral) ;
+variableTable = id, block, "distribution[", numeral, "]{value,probability}", block,
+    outcomeRow, {outcomeRow}, DEDENT, DEDENT ;
+jointTable = id, block, "distribution[", numeral, "]{", id, ",", id, ",probability}", block,
+    jointRow, {jointRow}, DEDENT, DEDENT ;
+jointRow = exactNumber, ",", exactNumber, ",", exactNumber, NL ;
+outcomeRow = exactNumber, ",", exactNumber, NL ;
+causalGraph = id, block, causalField, {causalField}, DEDENT ;
+causalField = "source", ":", ? inline text ?, NL
+    | "hidden", ":", "[", id, {",", id}, "]", NL
+    | "variables", block, causalVariable, {causalVariable}, DEDENT ;
+causalVariable = priorRow | id, "given", id, {",", id}, block, causalRow, {causalRow}, DEDENT ;
+causalRow = ? one binary digit per parent ?, ":", exactNumber, NL ;
+causalLiteral = ["not"], id ;
+causalCondition = causalLiteral | "do", "(", causalLiteral, ")" ;
+bayesModel = id, block, bayesField, {bayesField}, DEDENT ;
+bayesField = "source", ":", ? inline text ?, NL
+    | "conditionally_independent", ":", ("true" | "false"), NL
+    | "priors", block, priorRow, DEDENT
+    | "likelihoods", block, likelihood, {likelihood}, DEDENT
+    | "evidence", block, observation, {observation}, DEDENT
+    | "infer", block, "-", id, NL, DEDENT ;
+priorRow = id, ":", exactNumber, NL ;
+likelihood = id, block, (priorRow, "not", priorRow | "not", priorRow, priorRow), DEDENT ;
+observation = "-", ["not"], id, NL ;
+quotedClaim = id, ":", ? canonical expression from the probability translator ?, NL ;
+probEvent = ? Boolean fragment of modalFormula without modal operators ?, 
+    [ "given", ? Boolean event ? ] ;
+informationInput = id | ? Boolean event over weighted worlds ? ;
+probCall = "probability", "(", probEvent, ")"
+    | "entropy", "(", informationInput, ")"
+    | ("joint_entropy" | "mutual_information"), "(", informationInput, ",", informationInput, ")"
+    | ("conditional_entropy" | "information_gain"), "(", informationInput, "given", informationInput, ")"
+    | "causal", "(", id, ",", id, ["given", causalCondition, {",", causalCondition}], ")"
+    | "adjusted", "(", id, ",", id, "given", causalLiteral, ")"
+    | "effect", "(", id, ",", id, "on", id, ")"
+    | ("posterior" | "expectation" | "variance" | "standard_deviation"), "(", id, ")" ;
+probTerm = probCall | exactNumber | "(", probExpr, ")" ;
+probProduct = probTerm, {"*", probTerm} ;
+probExpr = probProduct, {("+" | "-"), probProduct} ;
+independence = "independent", "(", ? Boolean event ?, ",", ? Boolean event ?, ")" ;
+probGoal = independence | probExpr, comparisonOperator, probExpr ;
+modal = "modal", block, modalField, {modalField}, DEDENT ;
+modalField = ("actual" | "system" | "valuation"), ":", id, NL | "domain", ":", modalList, NL ;
+modalList = "[", [id, {",", id}], "]" ;
+worlds = "worlds", block, world, {world}, DEDENT ;
+world = id, block, worldField, {worldField}, DEDENT ;
+worldField = "weight", ":", exactNumber, NL | "facts", (":", modalList, NL | modalBody) | "context", ":", id, NL | "at", ":", civilDay, NL ;
+accessibility = "accessibility", block, successors, {successors}, DEDENT ;
+agents = "agents", block, agentDecl, {agentDecl}, DEDENT ;
+agentDecl = id, block, agentField, [agentField], DEDENT ;
+agentField = "knowledge", block, knowledgeCell, {knowledgeCell}, DEDENT
+           | "belief", ":", modalList, NL
+           | "belief", block, successors, {successors}, DEDENT ;
+knowledgeCell = "-", modalList, NL ;
+successors = id, ":", modalList, NL ;
+counterfactuals = "counterfactuals", block, scenario, {scenario}, DEDENT ;
+scenario = id, block, scenarioField, {scenarioField}, DEDENT ;
+scenarioField = ("from" | "select"), ":", id, NL | ("assuming" | "rules" | "infer"), modalBody ;
+laws = "laws", modalBody ;
+modalBody = block, modalBullet, {modalBullet}, DEDENT ;
+modalBullet = "-", modalFormula, NL ;
+modalFormula = modalUnary, { ("⇔" | "⇒" | "∨" | "∧"), modalUnary } ;
+modalUnary = id, ("knows" | "believes"), modalUnary
+           | ("□" | "◇" | "@" | "¬" | "contingently" | "impossibly"), modalUnary
+           | "(", modalFormula, ")" | condition | id, "(", id, ")" | id, "⊆", id ;
+(* Precedence, aliases, frame requirements and scoped resolution are in MODAL.md. *)
+timeline = "timeline", block, subjectHistory, {subjectHistory}, DEDENT ;
+subjectHistory = id, block, datedRole, {datedRole}, DEDENT ;
+datedRole = id, block, (bounds | "undated", NL), DEDENT ;
+intervals = "intervals", block, period, {period}, DEDENT ;
+period = id, block, bounds, DEDENT ;
+bounds = "at", ":", civilDay, NL | "from", ":", civilDay, NL, "until", ":", (civilDay | "present"), NL ;
+civilDay = ? ISO Gregorian date YYYY-MM-DD ? ;
+ordering = "ordering", block, precedence, {precedence}, DEDENT ;
+precedence = "-", ref, "before", ref, NL ;
+temporal = "temporal", block, timeGoal, {timeGoal}, DEDENT ;
+timeGoal = "-", ref, ("before" | "after" | "during" | "overlaps" | "starts" | "finishes" | "meets" | "equals"), ref, NL ;
+contexts = "contexts", block, scope, {scope}, DEDENT ;
+scope = id, block, scopeField, {scopeField}, DEDENT ;
+scopeField = "extends", ":", id, NL | "assumes", block, scopedClaim, {scopedClaim}, DEDENT ;
+scopedProofs = "prove", block, scopedGoals, {scopedGoals}, DEDENT ;
+scopedGoals = id, (block, scopedClaim, {scopedClaim}, DEDENT | modalBody) ;
+scopedClaim = "-", [condition, {"∧", condition}, "⇒"], condition, NL ;
+condition = ["¬"], id | id, ("=" | ">" | "<" | "≥" | "≤" | "≠"), ["-"], digits ;
+spatial = "spatial", block, spaceDomain, {spaceDomain}, DEDENT ;
+spaceDomain = ref, ":", "[", id, {",", id}, "]", NL ;
+symbolic = ("constraints" | "goals"), block, constraint, {constraint}, DEDENT ;
+constraint = id, ":", openFormula, NL ;
+openFormula = intTerm, ">", intTerm | digits, "∣", intTerm
+            | intTerm, "∈", id | id, "⊆", id
+            | ("Even" | "Prime"), "(", intTerm, ")"
+            | ["¬"], id | id, ("⇒" | "⇔" | "∨" | "⊕" | "∧"), id ;
+intTerm = id | ["-"], digits ;
+uncertain = "uncertain", block, pending, {pending}, DEDENT ;
+pending = id, ":", ("possible" | "likely"), id, "is_a", id, NL ;
+identity = "base_uri", ":", address, NL
+         | "uris", block, uriBinding, {uriBinding}, DEDENT
+         | "equivalent", block, alignment, {alignment}, DEDENT ;
+uriBinding = id, ":", address, NL ;
+address = ? absolute URI, optionally delimited by < and >, required around fragments ? ;
+alignment = ref, ":", (ref | "[", ref, {",", ref}, "]"), NL ;
+provenance = "provenance", block, record, {record}, DEDENT ;
+record = id, block, evidenceField, {evidenceField}, DEDENT ;
+evidenceField = "statement", ":", atom, NL | "source", ":", address, NL
+              | "citation", ":", ? one line of text ?, NL | "confidence", ":", decimal, NL ;
+vocabulary = "vocabulary", block, concept, {concept}, DEDENT ;
+concept = id, block, labels, {labels}, DEDENT ;
+labels = languageCode, ":", label, {"|", label}, NL ;
+languageCode = ? two or three lowercase ASCII letters ? ;
+label = ? Unicode word, optionally followed by words, spaces, apostrophes and hyphens ? ;
+imports = "imports", block, import, { import }, DEDENT ;
+import = id, ":", ( relativePath | standard | packageImport ), NL ;
+packageImport = "pkg.", ? lowercase package name from model.toml ? ;
+standard = "std.logic" | "std.sets" | "std.numbers" | "std.algebra" | "std.geometry" | "std.relations" | "std.functions" | "std.number_theory" | "std.probability" | "std.statistics" ;
+classes = "classes", block, class, { class }, DEDENT ;
+class = [ "-" ], id, ( [ ":" ], NL | block, (class, { class } | classField, { classField }), DEDENT ) ;
+classField = ("is" | "equivalent_to" | "disjoint_with" | "implies"), ":", (ref | "[", ref, {",", ref}, "]"), NL
+           | "has", block, slot, {slot}, DEDENT
+           | "where", block, fixedValue, {fixedValue}, DEDENT
+           | "iff", ":", "true", NL ;
+slot = id, ":", ("Natural" | "PositiveInteger" | "Boolean"), NL ;
+fixedValue = id, ":", ("true" | "false" | digits), NL ;
+individuals = "individuals", block, individual, { individual }, DEDENT ;
+individual = "-", id, NL ;
+signatures = ("attributes" | "relations"), block, signature, {signature}, DEDENT ;
+signature = id, block, field, {field}, DEDENT ;
+field = ("domain" | "range"), ":", ref, NL
+      | "cardinality", ":", digits, [ "..", (digits | "*") ], NL ;
+hierarchy = ("instances" | "instance_of" | "is_a"), block, link, {link}, DEDENT ;
+link = constant, ":", (constant | "[", constant, {",", constant}, "]"), NL ;
+properties = ("properties" | "has_a"), block, owner, {owner}, DEDENT ;
+owner = constant, block, property, {property}, DEDENT ;
+property = ref, ":", constant, NL ;
+assertions = ("facts" | "proofs"), block, bullet, {bullet}, DEDENT
+          | "prove", block, goalBullet, {goalBullet}, DEDENT ;
+bullet = "-", atom, NL ;
+goalBullet = "-", (atom | probGoal | fuzzyComparison), NL ;
+implications = ("rules" | "theorems"), block, inference, {inference}, DEDENT ;
+inference = id, ( ":", body, "⇒", body, NL | block, clause, clause, [script], DEDENT ) ;
+script = "proof", block, { "-", "apply", ":", ref, NL }, "-", "qed", NL, DEDENT ;
+clause = ("given" | "infer" | "prove" | "if" | "then" | "where"),
+         (":", body, NL | block, bullet, {bullet}, DEDENT) ;
+queries = "queries", block, query, {query}, DEDENT ;
+query = id, block, (selection, clause | clause, selection), DEDENT ;
+selection = "select", ":", variable, {",", variable}, NL ;
+body = atom, { ("∧" | "and"), atom } ;
+atom = [ "¬" | "not" ], unsignedAtom ;
+unsignedAtom = term, ("is_a" | "instance_of" | "is a"), ref
+     | term, [ "has_a" | "has" ], ref, term | term, ("∈" | "⊆"), term ;
+table = tableName, ["[", digits, "]"], "{", id, {",", ref}, "}",
+        block, row, {row}, DEDENT ;
+tableName = "is_a" | "instances" | "facts" | "rules" | "theorems" | "properties" | "has_a" ;
+row = cell, {",", cell}, NL ;
+cell = body | constant ;
+formulas = "definitions", block, definition, {definition}, DEDENT
+         | ("axioms" | "lemmas" | "theorems"), block, statement, {statement}, DEDENT ;
+definition = id, "(", variable, ")", ":", formula, NL ;
+statement = id, ":", (formula | expression), NL ;
+formula = implication, { "⇔", implication } ;
+implication = disjunction, [ "⇒", implication ] ;
+disjunction = conjunction, { "∨", conjunction } ;
+conjunction = primary, { "∧", primary } ;
+primary = term, ("=" | "≠"), term | ref, "(", term, [",", term], ")"
+        | term, "is_a", ref | term, ["has_a"], ref, term
+        | "(", formula, ")" | "¬", primary
+        | quantifier, variable, {",",variable}, ".", formula ;
+quantifier = "∀" | "∃" ;
+values = ("numbers" | "sets" | "tuples"), block, binding, {binding}, DEDENT
+       | "evaluate", block, evaluation, {evaluation}, DEDENT ;
+binding = id, ":", expression, NL ;
+evaluation = id, ":", (expression | probExpr | independence | fuzzyDegree), NL ;
+finiteMap = ("functions" | "binary_relations"), block, map, {map}, DEDENT ;
+map = id, block, mapField, {mapField}, DEDENT ;
+mapField = ("domain" | "codomain" | "on" | "graph"), ":", expression, NL
+         | "rule", ":", (variable | "(",variable,",",variable,")"), ("↦" | "->"), expression, NL ;
+symbols = "symbols", block, symbol, {symbol}, DEDENT ;
+symbol = id, ":", numericType, NL ;
+algebra = "algebra", block, operation, {operation}, DEDENT ;
+operation = id, ":", ("expand" | "factor" | "simplify" | "solve"), "(", expression, [",",id], ")", NL ;
+strategies = "strategies", block, plan, {plan}, DEDENT ;
+plan = id, ( ":", (method | "automatic"), NL | block, (methodField, steps | steps, methodField), DEDENT ) ;
+method = "direct" | "induction" | "contradiction" | "contraposition" | "cases" | "structural_induction" ;
+methodField = "method", ":", method, NL ;
+steps = "steps", block, step, {step}, DEDENT ;
+step = "-", expression, NL ;
+
+(* Mathematical expressions have a separate precedence grammar. *)
+expression = conditional, {"⇔", conditional} ;
+conditional = alternatives, ["⇒", conditional] ;
+alternatives = conditions, {"∨", conditions} ;
+conditions = negation, {"∧", negation} ;
+negation = "¬", negation | comparison ;
+comparison = union, [ ("=" | "≠" | "<" | ">" | "≤" | "≥" | "∈" | "∉" | "⊆" | "⊂" | "∣"), union ] ;
+union = intersection, { ("∪" | "∖"), intersection } ;
+intersection = cartesian, {"∩", cartesian} ;
+cartesian = sum, {"×", sum} ;
+sum = product, {("+" | "-"), product} ;
+product = signed, {("*" | "/"), signed} ;
+signed = ("+" | "-"), signed | power ;
+power = operand, ["^", signed] ;
+operand = numericType | decimal | "true" | "false" | variable | ref
+        | ref, "(", [arguments], ")" | "(", arguments, ")" | "∅" | "{", [arguments], "}"
+        | quantifier, variable, (":" | "∈"), operand, ".", expression ;
+arguments = expression, {",", expression} ;
+numericType = "Natural" | "Integer" | "Rational" | "Real" | "ℕ" | "ℤ" | "ℚ" | "ℝ" ;
+
+legacy = "ontology", id, ".", NL, { legacyStatement, ".", NL } ;
+legacyStatement = ["prove"], atom | ("rule" | "theorem"), id, ":", "if", body, "then", atom
+                | "select", variable, {",",variable}, "where", body ;
+block = ":", NL, INDENT ;
+term = variable | constant ;
+constant = ref | numeral ;
+ref = id, [".", id] ;
+variable = "?", id ;
+id = letter, {letter | digit} ;
+decimal = numeral, [".", digits] ;
+numeral = "0" | nonzero, {digit} ;
+digits = digit, {digit} ;
+digit = "0" | nonzero ;
+nonzero = "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
+letter = ? ASCII alphabetic or underscore ? ;
+relativePath = ? nonempty relative filename ending in .model, excluding comments and newlines ? ;
+NL = ? logical line boundary including implicit final newline ? ;
+INDENT = ? increase of two leading spaces ? ;
+DEDENT = ? return by one indentation level ? ;

@@ -1,0 +1,24 @@
+ontology: Functions
+version: 0.5
+
+sets:
+  X: {-2, -1, 0, 1, 2}
+  Y: {0, 1, 2, 3, 4}
+
+functions:
+  square:
+    domain: X
+    codomain: Y
+    rule: ?x ↦ ?x^2
+
+evaluate:
+  inputs: domain(square)
+  allowed: codomain(square)
+  outputs: range(square)
+  pairs: graph(square)
+  restricted: image(square, {-2, 0})
+
+theorems:
+  not_onto: range(square) ⊂ codomain(square)
+  not_injective: ∃ ?x ∈ X. ∃ ?y ∈ X. ?x ≠ ?y ∧ square(?x) = square(?y)
+  nonnegative: ∀ ?x ∈ X. square(?x) ≥ 0

@@ -1,0 +1,7 @@
+Cada cuadrado es un rectángulo.
+Todos los rectángulos son cuadriláteros.
+Cada cuadrilátero tiene cuatro lados.
+Ningún cuadrado es un círculo.
+S es un cuadrado.
+¿Es S un rectángulo?
+¿Tiene S 4 lados?

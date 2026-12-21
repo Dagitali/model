@@ -1,0 +1,27 @@
+ontology: Sets
+version: 0.2
+
+facts:
+  - C ⊆ B
+  - B ⊆ A
+  - 7 ∈ C
+
+rules:
+  transitivity: ?x ⊆ ?y ∧ ?y ⊆ ?z ⇒ ?x ⊆ ?z
+  membership:
+    given:
+      - ?x member_of ?a
+      - ?a subset_of ?b
+    infer: ?x member_of ?b
+
+theorems:
+  nested:
+    given:
+      - ?c ⊆ ?b
+      - ?b ⊆ ?a
+      - ?x ∈ ?c
+    prove: ?x ∈ ?a
+
+proofs:
+  - 7 ∈ A
+  - C ⊆ A

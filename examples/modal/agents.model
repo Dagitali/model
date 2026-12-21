@@ -1,0 +1,43 @@
+ontology: RainReport
+version: 0.27
+modal:
+  actual: Actual
+  valuation: complete
+worlds:
+  Actual:
+    facts: [Raining, Cloudy]
+  Dry:
+    facts: [Cloudy]
+agents:
+  Alice:
+    knowledge:
+      - [Actual]
+      - [Dry]
+    belief:
+      Actual: [Actual]
+      Dry: [Dry]
+  Bob:
+    knowledge:
+      - [Actual, Dry]
+    belief: [Dry]
+prove:
+  Actual:
+    - Raining
+    - Alice knows Raining
+    - Bob knows Cloudy
+    - not (Bob knows Raining)
+    - not (Bob knows not Raining)
+    - Bob believes not Raining
+    - Alice knows (Bob believes not Raining)
+    - Bob believes (Alice knows not Raining)
+    - not (Bob knows (Alice knows Raining))
+  Dry:
+    - Alice knows not Raining
+    - actually Raining
+laws:
+  - Alice knows P implies P
+  - Bob knows P implies Bob knows (Bob knows P)
+  - not (Bob knows P) implies Bob knows not (Bob knows P)
+  - Bob believes P implies not (Bob believes not P)
+  - Bob believes P implies Bob believes (Bob believes P)
+  - not (Bob believes P) implies Bob believes not (Bob believes P)

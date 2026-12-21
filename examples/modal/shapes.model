@@ -1,0 +1,22 @@
+ontology: Shapes
+version: 0.20
+modal:
+  system: S5
+  domain: [ABCD, EFGH]
+worlds:
+  Actual:
+    facts:
+      - Square ⊆ Rectangle
+      - Square(ABCD)
+  Alternative:
+    facts:
+      - Square ⊆ Rectangle
+      - Square(EFGH)
+accessibility:
+  Actual: [Actual, Alternative]
+  Alternative: [Actual, Alternative]
+prove:
+  Actual:
+    - □(Square ⊆ Rectangle)
+    - Rectangle(ABCD)
+    - ◇Rectangle(EFGH)

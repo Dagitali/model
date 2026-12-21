@@ -1,0 +1,165 @@
+{
+  "format": "MODEL-Horn/1",
+  "payload": {
+    "claims": [
+      {
+        "given": [],
+        "goal": [
+          "isa",
+          "Geometry.S",
+          "Geometry.Square"
+        ],
+        "name": "goal_1",
+        "steps": [
+          [
+            "equivalent(Geometry.RegularQuadrilateral,Geometry.Square)",
+            [
+              0
+            ],
+            [
+              "isa",
+              "Geometry.S",
+              "Geometry.Square"
+            ]
+          ]
+        ]
+      },
+      {
+        "given": [],
+        "goal": [
+          "Geometry.sides",
+          "Geometry.S",
+          "4"
+        ],
+        "name": "goal_2",
+        "steps": [
+          [
+            "equivalent(Geometry.RegularQuadrilateral,Geometry.Square)",
+            [
+              0
+            ],
+            [
+              "isa",
+              "Geometry.S",
+              "Geometry.Square"
+            ]
+          ],
+          [
+            "Geometry.is_a(Square,Rectangle)",
+            [
+              1
+            ],
+            [
+              "isa",
+              "Geometry.S",
+              "Geometry.Rectangle"
+            ]
+          ],
+          [
+            "Geometry.is_a(Rectangle,Quadrilateral)",
+            [
+              2
+            ],
+            [
+              "isa",
+              "Geometry.S",
+              "Geometry.Quadrilateral"
+            ]
+          ],
+          [
+            "Geometry.has_a(Quadrilateral,sides,4)",
+            [
+              3
+            ],
+            [
+              "Geometry.sides",
+              "Geometry.S",
+              "4"
+            ]
+          ]
+        ]
+      }
+    ],
+    "facts": [
+      [
+        "isa",
+        "Geometry.S",
+        "Geometry.RegularQuadrilateral"
+      ]
+    ],
+    "lock": "93d8477bae034b06cae8d9b6bd6023436e1dbb139348ca7c59dac061ef6b5f5a",
+    "rules": {
+      "Geometry.has_a(Quadrilateral,sides,4)": [
+        [
+          [
+            "isa",
+            "?x",
+            "Geometry.Quadrilateral"
+          ]
+        ],
+        [
+          "Geometry.sides",
+          "?x",
+          "4"
+        ]
+      ],
+      "Geometry.is_a(Rectangle,Quadrilateral)": [
+        [
+          [
+            "isa",
+            "?x",
+            "Geometry.Rectangle"
+          ]
+        ],
+        [
+          "isa",
+          "?x",
+          "Geometry.Quadrilateral"
+        ]
+      ],
+      "Geometry.is_a(Square,Rectangle)": [
+        [
+          [
+            "isa",
+            "?x",
+            "Geometry.Square"
+          ]
+        ],
+        [
+          "isa",
+          "?x",
+          "Geometry.Rectangle"
+        ]
+      ],
+      "equivalent(Geometry.RegularQuadrilateral,Geometry.Square)": [
+        [
+          [
+            "isa",
+            "?x",
+            "Geometry.RegularQuadrilateral"
+          ]
+        ],
+        [
+          "isa",
+          "?x",
+          "Geometry.Square"
+        ]
+      ],
+      "equivalent(Geometry.Square,Geometry.RegularQuadrilateral)": [
+        [
+          [
+            "isa",
+            "?x",
+            "Geometry.Square"
+          ]
+        ],
+        [
+          "isa",
+          "?x",
+          "Geometry.RegularQuadrilateral"
+        ]
+      ]
+    }
+  },
+  "sha256": "2c828734f3d0107d43cd60b545bde1d809b6c76c285c518d566431900132559c"
+}

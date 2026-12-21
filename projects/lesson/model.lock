@@ -1,0 +1,42 @@
+{
+  "format": "MODEL-packages/1",
+  "packages": {
+    "base": {
+      "commit": "",
+      "dependencies": {},
+      "namespace": "Foundation",
+      "sha256": "847a35b91805285198a7be22e27370f5bf1c3564ee7637c36f04bc3e03fc5cca",
+      "version": "1.2.0"
+    },
+    "geometry": {
+      "commit": "",
+      "dependencies": {
+        "base": {
+          "path": "../base",
+          "version": "^1.0.0"
+        }
+      },
+      "namespace": "Geometry",
+      "sha256": "c7107415c56c20329d75d4952a22c14c4c1834770194ae288186d621fd2e54e6",
+      "version": "0.4.2"
+    },
+    "lesson": {
+      "commit": "",
+      "dependencies": {
+        "base": {
+          "path": "../base",
+          "version": ">=1.1.0,<2.0.0"
+        },
+        "geometry": {
+          "path": "../geometry",
+          "version": "~0.4.0"
+        }
+      },
+      "namespace": "Lesson",
+      "sha256": "cae5417a23211d246d5456f646060d3988157069f04010a86f0235313de147ac",
+      "version": "1.0.0"
+    }
+  },
+  "root": "lesson",
+  "standard": {}
+}

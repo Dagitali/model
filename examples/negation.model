@@ -1,0 +1,15 @@
+ontology: Shapes
+version: 0.2
+facts:
+  - Tile is_a Square
+  - ¬Tile has_a sides 3
+rules:
+  exclude: ?x is_a Square ⇒ ¬?x is_a Circle
+  record: ?x is_a Square ∧ ¬?x is_a Circle ⇒ ?x is_a NonCircularSquare
+proofs:
+  - ¬Tile is_a Circle
+  - Tile is_a NonCircularSquare
+queries:
+  noncircles:
+    select: ?x
+    where: ¬?x is_a Circle

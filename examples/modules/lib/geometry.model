@@ -1,0 +1,23 @@
+ontology: Geometry
+version: 0.3
+namespace: Geo
+
+classes:
+  Polygon:
+    Quadrilateral:
+      Rectangle:
+      Rhombus:
+  Square
+
+is_a:
+  Square: [Rectangle, Rhombus]
+
+attributes:
+  side_count:
+    domain: Polygon
+    range: PositiveInteger
+    cardinality: 1
+
+has_a:
+  Quadrilateral:
+    side_count: 4

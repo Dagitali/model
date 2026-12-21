@@ -1,0 +1,185 @@
+{
+  "format": "MODEL-Horn/1",
+  "payload": {
+    "lock": "7ac22d58967bac89cb77f17b5d4d27a81dccf11570fe905be3da6e564d2e8c9c",
+    "facts": [],
+    "rules": {
+      "Geometry.as_rectangle": [
+        [
+          [
+            "isa",
+            "?x",
+            "Geometry.Square"
+          ]
+        ],
+        [
+          "isa",
+          "?x",
+          "Geometry.Rectangle"
+        ]
+      ],
+      "Geometry.as_rhombus": [
+        [
+          [
+            "isa",
+            "?x",
+            "Geometry.Square"
+          ]
+        ],
+        [
+          "isa",
+          "?x",
+          "Geometry.Rhombus"
+        ]
+      ],
+      "Geometry.rectangle_parallel": [
+        [
+          [
+            "isa",
+            "?x",
+            "Geometry.Rectangle"
+          ]
+        ],
+        [
+          "isa",
+          "?x",
+          "Geometry.Parallelogram"
+        ]
+      ],
+      "Geometry.rhombus_parallel": [
+        [
+          [
+            "isa",
+            "?x",
+            "Geometry.Rhombus"
+          ]
+        ],
+        [
+          "isa",
+          "?x",
+          "Geometry.Parallelogram"
+        ]
+      ],
+      "Geometry.four_sides": [
+        [
+          [
+            "isa",
+            "?x",
+            "Geometry.Parallelogram"
+          ]
+        ],
+        [
+          "isa",
+          "?x",
+          "Geometry.Quadrilateral"
+        ]
+      ],
+      "Geometry.recognize_square": [
+        [
+          [
+            "isa",
+            "?x",
+            "Geometry.Rectangle"
+          ],
+          [
+            "isa",
+            "?x",
+            "Geometry.Rhombus"
+          ]
+        ],
+        [
+          "isa",
+          "?x",
+          "Geometry.Square"
+        ]
+      ]
+    },
+    "claims": [
+      {
+        "name": "Geometry.square_has_four_sides",
+        "given": [
+          [
+            "isa",
+            "?x",
+            "Geometry.Square"
+          ]
+        ],
+        "goal": [
+          "isa",
+          "?x",
+          "Geometry.Quadrilateral"
+        ],
+        "steps": [
+          [
+            "Geometry.as_rhombus",
+            [
+              0
+            ],
+            [
+              "isa",
+              "?x",
+              "Geometry.Rhombus"
+            ]
+          ],
+          [
+            "Geometry.rhombus_parallel",
+            [
+              1
+            ],
+            [
+              "isa",
+              "?x",
+              "Geometry.Parallelogram"
+            ]
+          ],
+          [
+            "Geometry.four_sides",
+            [
+              2
+            ],
+            [
+              "isa",
+              "?x",
+              "Geometry.Quadrilateral"
+            ]
+          ]
+        ]
+      },
+      {
+        "name": "Geometry.both_imply_square",
+        "given": [
+          [
+            "isa",
+            "?x",
+            "Geometry.Rectangle"
+          ],
+          [
+            "isa",
+            "?x",
+            "Geometry.Rhombus"
+          ]
+        ],
+        "goal": [
+          "isa",
+          "?x",
+          "Geometry.Square"
+        ],
+        "steps": [
+          [
+            "Geometry.recognize_square",
+            [
+              0,
+              1
+            ],
+            [
+              "isa",
+              "?x",
+              "Geometry.Square"
+            ]
+          ]
+        ]
+      }
+    ]
+  },
+  "sha256": "6e08a111418cafdd953df2d51bd4ed3e4f112465a98536e833a187e1a3aa99aa"
+}

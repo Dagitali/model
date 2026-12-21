@@ -1,0 +1,10 @@
+ontology: Arithmetic
+version: 0.24
+theorems:
+  consecutive: ∀ ?n: Natural. 2 ∣ (?n * (?n + 1))
+  sign: ∀ ?x: Integer. ?x = 0 ∨ ?x^2 > 0
+  odd: ∀ ?x: Integer. ¬(2 * ?x = 1)
+strategies:
+  consecutive: automatic
+  sign: automatic
+  odd: automatic

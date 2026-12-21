@@ -1,0 +1,6 @@
+projects/**/*.toml text eol=lf
+projects/**/*.model text eol=lf
+projects/**/*.lock text eol=lf
+*.modelpkg binary
+examples/documents/*.md text eol=lf
+examples/documents/*.txt text eol=lf

@@ -1,0 +1,106 @@
+# MODEL 0.4 • First-order logic
+
+Use Python 3.10+ and the Z3 Python bindings. Install the dependency with `python3 -m pip install -r requirements.txt` in a virtual environment. The earlier languages still work without Z3. Run `python3 model.py run examples/logic/geometry.model` for a complete example.
+
+## Four kinds of statement
+
+```text
+ontology: Shapes
+version: 0.4
+
+classes:
+  - Rectangle
+  - Rhombus
+
+individuals:
+  - S
+
+definitions:
+  Square(?x): Rectangle(?x) ∧ Rhombus(?x)
+
+axioms:
+  specimen: Rectangle(S) ∧ Rhombus(S)
+
+lemmas:
+  classification: Square(S)
+
+theorems:
+  existence: ∃ ?x. Square(?x)
+  inclusion: ∀ ?x. Square(?x) ⇒ Rectangle(?x)
+```
+
+| Section | Contract |
+|---|---|
+| definitions | Introduces a fresh unary class. The body is necessary and sufficient for membership. |
+| axioms | Adds a named premise. MODEL checks consistency with the rest of the theory. |
+| lemmas | Checks each claim in order. Only a successful lemma becomes a named premise for later proofs. |
+| theorems | Checks each claim independently given the premises and proved lemmas. A theorem never becomes an assumption. |
+
+A definition D(?x) with body F expands to ∀ ?x. D(?x) ⇔ F. Its parameter is bound implicitly. Refer to base classes and earlier definitions only. Do not predeclare D under classes. Definitions cannot refer to themselves. Axioms, lemmas and theorems require closed formulas with no free variables. Give each statement one line. The order of evaluation is definitions, axioms, lemmas and then theorems, regardless of section order.
+
+## Operators
+
+| Meaning | Symbol | Alternatives |
+|---|---|---|
+| Universal | ∀ ?x. | forall ?x. |
+| Existential | ∃ ?x. | exists ?x. |
+| Equal | = | |
+| Unequal | ≠ | != |
+| Negation | ¬ | not |
+| Conjunction | ∧ | and |
+| Disjunction, inclusive | ∨ | or |
+| Implication | ⇒ | →, ->, =>, implies |
+| Biconditional | ⇔ | ↔, <->, <=>, iff |
+
+Use ?x, ?y after a quantifier to bind multiple variables. The scope extends as far right as possible within the current parentheses. Nested binders must use fresh names. Parenthesize a quantified operand when its scope should end before the next operator. Precedence from tightest to loosest is atomic comparisons, negation, conjunction, disjunction, implication and biconditional. Implication associates right. Other binary connectives associate left.
+
+Predicate calls use C(a) for class membership and R(a,b) for relationships or attributes. Native forms such as a is_a C and a has_a R b are also accepted. Use explicit quantifiers in single-line formula theorems. Structured given/prove blocks and tabular Horn theorems retain their previous implicit universal closure. Keep those alternative theorem layouts separate from a single-line formula block. Avoid operator words as identifiers in formulas.
+
+### Compact grammar
+
+```ebnf
+formula     = implication, { "⇔", implication } ;
+implication = disjunction, [ "⇒", implication ] ;
+disjunction = conjunction, { "∨", conjunction } ;
+conjunction = primary, { "∧", primary } ;
+primary     = atom | "(", formula, ")" | "¬", primary
+            | ("∀" | "∃"), variable, { ",", variable }, ".", formula ;
+atom        = name, "(", term, [ ",", term ], ")"
+            | term, ("=" | "≠"), term
+            | term, "is_a", name | term, [ "has_a" ], name, term ;
+term        = variable | name | numeral | "true" | "false" ;
+variable    = "?", identifier ;
+name        = identifier, [ ".", identifier ] ;
+```
+
+Identifiers, imports, numeric syntax and relationship declarations follow MODULES.md. Quantified variables range over individuals. Compare like sorts. Attribute values can be literal Booleans or numerals. General scalar quantifiers, arithmetic expressions and functions are outside this version.
+
+## Meaning of a result
+
+MODEL uses classical first-order logic with equality over a nonempty domain. There can be unnamed individuals. Two individual names may denote the same object unless their difference follows from the premises. No domain closure or unique-name assumption is added. If every known object is a rectangle, it still need not follow that every possible object is a rectangle.
+
+The solver first checks the premises for consistency. Given consistent premises T and a goal G, it tests T ∧ ¬G and, if needed, T ∧ G.
+
+| Result | Interpretation |
+|---|---|
+| PROVED | No model of the premises falsifies the goal. |
+| REFUTED | No model of the premises satisfies the goal. |
+| UNKNOWN | There are models of the premises on both sides of the question. |
+| INCONCLUSIVE | The solver could not settle at least one necessary check. |
+
+An inconsistent theory stops execution before any goal is reported as proved. The support printed after a proof or refutation is a solver-reported subset of supporting premises. It may vary across runs and need not be minimal. It is not an independently checked proof certificate. The solver has a five-second budget per satisfiability call. Unrestricted first-order reasoning is undecidable. The consistency check may itself be inconclusive.
+
+## Try a missing premise
+
+In examples/logic/geometry.model remove the separation axiom. The specimen is still a square. The statements that S differs from C and that circles and squares are disjoint are now UNKNOWN. Add an axiom asserting Circle(S) while retaining separation to trigger an inconsistent-premises error.
+
+The mentors example derives the existence of two distinct people with just one named individual. The query can return the named student with an unnamed mentor because unprojected variables are existentially quantified.
+
+## Interaction with existing features
+
+- The 0.3 module loader and type checks still apply. A 0.4 entry can import 0.3 or 0.4 modules. Imported definitions and axioms contribute to the shared theory. Imported lemmas, theorems and commands are never assumed or executed by the entry file.
+- Snapshot validation still runs on the materialized facts and Horn closure before classical reasoning. Counts refer to distinct stored values. Axiom-only consequences and equality aliases do not change snapshot cardinalities. Cardinalities do not become logical axioms. Domain and range signatures do constrain the classical theory.
+- Facts and Horn rules are also passed to the solver. The initial inferred count describes the Horn closure alone. The check command verifies the snapshot and consistency. The run command additionally attempts obligations, ground proofs and queries.
+- Queries return entailed rows, projecting only named individuals, known numeric literals and Boolean values. They do not enumerate unnamed witnesses. At most 10,000 candidate tuples per projection are accepted. Each may require a solver check. Use small examples.
+- The ir command exports the linked formula trees without solving. The format command preserves formula sections and can convert eligible data sections to tables. Keep the output beside the input when relative imports are present.
+- Exit status 0 means success. Status 1 indicates unproved obligations. Status 2 indicates an input, schema, dependency, consistency or query error. Controlled English remains the 0.2 subset.

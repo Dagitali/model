@@ -1,0 +1,19 @@
+{
+  "name":"MODEL","scopeName":"source.model",
+  "patterns":[
+    {"name":"entity.name.namespace.model","match":"\\bpkg\\.[a-z][a-z0-9_-]*"},
+    {"name":"string.other.link.model","match":"<[A-Za-z][A-Za-z0-9+.-]*:[^<> ]+>"},
+    {"name":"comment.line.number-sign.model","match":"#.*$"},
+    {"name":"keyword.control.section.model","match":"^(?:ontology|physics|chemistry|biology|geology|meteorology|astronomy|computer_science|categories|version|namespace|base_uri|uris|equivalent|provenance|uncertain|joint_distributions|random_variables|bayesian|causal|fuzzy|claims|sequences|discover|conjectures|structures|induction|natural_functions|citations|analogy|modal|worlds|accessibility|agents|laws|counterfactuals|timeline|ordering|intervals|temporal|contexts|spatial|constraints|goals|vocabulary|imports|classes|individuals|attributes|relations|is_a|has_a|properties|instances|instance_of|prove|facts|rules|axioms|definitions|lemmas|theorems|proofs|queries|sets|numbers|tuples|functions|binary_relations|evaluate|symbols|algebra|strategies)(?=\\s*[:{\\[]|\\s+)"},
+    {"name":"variable.parameter.model","match":"\\?[A-Za-z_][A-Za-z_0-9]*"},
+    {"name":"support.type.model","match":"\\b(?:Natural|PositiveInteger|Integer|Rational|Real|Boolean)\\b|[ℕℤℚℝ]"},
+    {"name":"entity.name.namespace.model","match":"\\bstd\\.(?:geometry|logic|sets|numbers|algebra|relations|functions|number_theory|probability|statistics)\\b"},
+    {"name":"keyword.control.model","match":"\\b(?:forall|exists|knows|believes|implies|and|or|not|iff|if|then|rule|theorem|prove|where|select|infer|given|is_a|has_a|is|has|instance_of|equivalent_to|disjoint_with|part_of|depends_on|weight|entropy|joint_entropy|conditional_entropy|mutual_information|information_gain|degree|triangle|trapezoid|rising|falling|probability|given|independent|expectation|variance|standard_deviation|priors|likelihoods|evidence|posterior|necessarily|possibly|impossibly|contingently|actually|assuming|valuation|system|from|until|at|extends|assumes|inside|contains|adjacent_to|left_of|right_of|above|below|intersects|disjoint_from|domain|range|cardinality|method|steps|induction|contradiction|automatic|contraposition|direct|cases|structural_induction|apply|proof|qed|possible|likely|element_of|subset_of|intersection)\\b"},
+    {"name":"constant.language.model","match":"\\b(?:true|false)\\b|∅"},
+    {"name":"constant.numeric.model","match":"\\b[0-9]+(?:\\.[0-9]+)?\\b"},
+    {"name":"entity.name.function.model","match":"[A-Za-z_][A-Za-z_0-9]*(?=\\s*\\()"},
+    {"name":"entity.name.tag.model","match":"[A-Za-z_][A-Za-z_0-9]*(?=\\s*:)"},
+    {"name":"keyword.operator.model","match":"[∣≡□◇@∀∃¬∧∨⇒⇔↔→↦≠∈∉⊂⊆∪∩∖×≤≥−÷=+*/^<>!-]"},
+    {"name":"entity.name.type.model","match":"\\b[A-Z][A-Za-z_0-9]*\\b"}
+  ]
+}

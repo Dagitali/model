@@ -1,0 +1,36 @@
+ontology: Geometry
+version: 0.4
+
+classes:
+  - Rectangle
+  - Rhombus
+  - Circle
+
+individuals:
+  - S
+  - C
+
+definitions:
+  Square(?x): Rectangle(?x) ∧ Rhombus(?x)
+
+axioms:
+  specimen: Rectangle(S) ∧ Rhombus(S)
+  round: Circle(C)
+  separation: ∀ ?x. Circle(?x) ⇒ ¬Rectangle(?x)
+
+lemmas:
+  inclusion: ∀ ?x. Square(?x) ⇒ Rectangle(?x)
+  example: Square(S)
+
+theorems:
+  existence: ∃ ?x. Square(?x)
+  distinct: S ≠ C
+  reflexive: ∀ ?x. ?x = ?x
+  disjoint: ∀ ?x. ¬(Circle(?x) ∧ Square(?x))
+  characterization: ∀ ?x. Square(?x) ⇔ (Rhombus(?x) ∧ Rectangle(?x))
+  cases: ∀ ?x. Rectangle(?x) ∨ ¬Square(?x)
+
+queries:
+  known_squares:
+    select: ?shape
+    where: ?shape is_a Square

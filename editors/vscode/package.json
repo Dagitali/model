@@ -1,0 +1,131 @@
+{
+  "name": "model-language",
+  "displayName": "MODEL Language",
+  "description": "MODEL live proof diagnostics, guided construction, interactive knowledge graphs and REPL.",
+  "version": "0.99.1",
+  "publisher": "dagitali",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "model-lang",
+        "aliases": [
+          "MODEL",
+          "model-lang"
+        ],
+        "extensions": [
+          ".model"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "model-lang",
+        "scopeName": "source.model",
+        "path": "./syntaxes/model.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "model-lang",
+        "path": "./snippets.json"
+      }
+    ],
+    "configurationDefaults": {
+      "[model-lang]": {
+        "editor.insertSpaces": true,
+        "editor.tabSize": 2,
+        "editor.detectIndentation": false
+      }
+    },
+    "problemMatchers": [
+      {
+        "name": "model-lint",
+        "owner": "model-lang",
+        "fileLocation": "absolute",
+        "pattern": {
+          "regexp": "^(.+):(\\d+):(\\d+): ([EW]\\d+) (.+)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "code": 4,
+          "message": 5
+        }
+      }
+    ],
+    "commands": [
+      {
+        "command": "model.explore",
+        "title": "MODEL: Explore Proofs"
+      },
+      {
+        "command": "model.construct",
+        "title": "MODEL: Construct Proof",
+        "icon": "$(checklist)"
+      },
+      {
+        "command": "model.graph",
+        "title": "MODEL: Open Knowledge Graph",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "model.repl",
+        "title": "MODEL: Start REPL",
+        "icon": "$(terminal)"
+      }
+    ],
+    "configuration": {
+      "title": "MODEL",
+      "properties": {
+        "model.serverPath": {
+          "type": "string",
+          "scope": "machine",
+          "default": "model",
+          "description": "Path to the MODEL CLI executable. Reload the window after changing."
+        }
+      }
+    },
+    "menus": {
+      "editor/title": [
+        {
+          "command": "model.construct",
+          "when": "editorLangId == model-lang && resourceScheme == file",
+          "group": "navigation@1"
+        },
+        {
+          "command": "model.graph",
+          "when": "editorLangId == model-lang && resourceScheme == file",
+          "group": "navigation@2"
+        },
+        {
+          "command": "model.repl",
+          "when": "editorLangId == model-lang && resourceScheme == file",
+          "group": "navigation@3"
+        }
+      ]
+    }
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:model-lang",
+    "onCommand:model.explore",
+    "onCommand:model.construct",
+    "onCommand:model.graph",
+    "onCommand:model.repl"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    }
+  }
+}

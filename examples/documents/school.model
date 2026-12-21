@@ -1,0 +1,130 @@
+ontology: School
+version: 0.26
+classes:
+  - DocumentEntity
+  - Mathematician
+  - Researcher
+  - Scholar
+  - Student
+  - Teacher
+individuals:
+  - AdaLovelace
+  - Alice
+  - Bob
+  - Club
+is_a:
+  Mathematician: [Researcher]
+attributes:
+  members:
+    domain: DocumentEntity
+    range: Natural
+    cardinality: 0..1
+relations:
+  member_of:
+    domain: DocumentEntity
+    range: DocumentEntity
+  teaches:
+    domain: DocumentEntity
+    range: DocumentEntity
+facts:
+  - AdaLovelace is_a Mathematician
+  - Alice is_a DocumentEntity
+  - Alice is_a Student
+  - Alice member_of Club
+  - Bob is_a DocumentEntity
+  - Bob is_a Teacher
+  - Bob teaches Alice
+  - Club has_a members 12
+  - Club is_a DocumentEntity
+rules:
+  s0003: ?x is_a Researcher ⇒ ?x is_a Scholar
+conjectures:
+  s0011:
+    statement: Researcher(AdaLovelace)
+provenance:
+  s0001:
+    statement: AdaLovelace is_a Mathematician
+    source: <urn:sha256:4b9b4f6ed8c05f56c6b5399a2d335e41ccc929a1c0e990aad53cb96bf127c1db>
+    citation: s0001
+  s0002:
+    statement: Mathematician subclass Researcher
+    source: <urn:sha256:4b9b4f6ed8c05f56c6b5399a2d335e41ccc929a1c0e990aad53cb96bf127c1db>
+    citation: s0002
+  s0004:
+    statement: Alice is_a Student
+    source: <urn:sha256:4b9b4f6ed8c05f56c6b5399a2d335e41ccc929a1c0e990aad53cb96bf127c1db>
+    citation: s0004
+  s0005:
+    statement: Bob is_a Teacher
+    source: <urn:sha256:4b9b4f6ed8c05f56c6b5399a2d335e41ccc929a1c0e990aad53cb96bf127c1db>
+    citation: s0005
+  s0006:
+    statement: Bob teaches Alice
+    source: <urn:sha256:4b9b4f6ed8c05f56c6b5399a2d335e41ccc929a1c0e990aad53cb96bf127c1db>
+    citation: s0006
+  s0007:
+    statement: Alice member_of Club
+    source: <urn:sha256:4b9b4f6ed8c05f56c6b5399a2d335e41ccc929a1c0e990aad53cb96bf127c1db>
+    citation: s0007
+  s0008:
+    statement: Club has_a members 12
+    source: <urn:sha256:4b9b4f6ed8c05f56c6b5399a2d335e41ccc929a1c0e990aad53cb96bf127c1db>
+    citation: s0008
+citations:
+  file: "school.txt"
+  source: urn:sha256:4b9b4f6ed8c05f56c6b5399a2d335e41ccc929a1c0e990aad53cb96bf127c1db
+  passages:
+    s0001:
+      paragraph: 1
+      start: 0
+      end: 32
+      quote: "Ada Lovelace is a mathematician."
+      target: facts / AdaLovelace is_a Mathematician
+    s0002:
+      paragraph: 1
+      start: 33
+      end: 69
+      quote: "Every mathematician is a researcher."
+      target: is_a / Mathematician is_a Researcher
+    s0003:
+      paragraph: 1
+      start: 70
+      end: 122
+      quote: "If someone is a researcher, then they are a scholar."
+      target: rules / s0003: ?x is_a Researcher ⇒ ?x is_a Scholar
+    s0004:
+      paragraph: 2
+      start: 124
+      end: 143
+      quote: "Alice is a student."
+      target: facts / Alice is_a Student
+    s0005:
+      paragraph: 2
+      start: 144
+      end: 161
+      quote: "Bob is a teacher."
+      target: facts / Bob is_a Teacher
+    s0006:
+      paragraph: 2
+      start: 162
+      end: 180
+      quote: "Bob teaches Alice."
+      target: facts / Bob teaches Alice
+    s0007:
+      paragraph: 2
+      start: 181
+      end: 207
+      quote: "Alice is a member of Club."
+      target: facts / Alice member_of Club
+    s0008:
+      paragraph: 2
+      start: 208
+      end: 232
+      quote: "Club has twelve members."
+      target: facts / Club has_a members 12
+    s0011:
+      paragraph: 3
+      start: 281
+      end: 322
+      quote: "Conjecture: Ada Lovelace is a researcher."
+      target: conjectures / s0011: Researcher(AdaLovelace)

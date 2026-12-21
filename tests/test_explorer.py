@@ -1,0 +1,128 @@
+from contextlib import redirect_stderr, redirect_stdout
+import io
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from model_lang import explore, explorer_html
+from model_lang.explorer import command
+
+D = Path(__file__).resolve().parents[1] / "examples"
+PLAN = D / "analogy/transfer.model"
+
+
+def view(example, title):
+    return next(
+        g for g in explore(D / (example + ".model"))["views"] if g["title"] == title
+    )
+
+
+def pairs(g):
+    return {
+        (g["nodes"][e["source"]]["label"], g["nodes"][e["target"]]["label"])
+        for e in g["edges"]
+    }
+
+
+class Explorer(unittest.TestCase):
+    def test_ontology(self):
+        links = pairs(view("analogy/ecology", "Ontology"))
+        self.assertTrue(
+            {
+                ("Tree", "Plant"),
+                ("Oak", "Tree"),
+                ("Oak", "Meadow"),
+                ("Plant", "grows_in"),
+                ("grows_in", "Habitat"),
+            }
+            <= links
+        )
+
+    def test_inference(self):
+        g = view("analogy/ecology", "Inferences")
+        self.assertEqual(
+            pairs(g),
+            {
+                ("Oak is a Tree", "Oak is a Plant"),
+                ("Oak is a Plant", "Oak is a Organism"),
+            },
+        )
+        self.assertEqual(sum(n["kind"] == "Derived" for n in g["nodes"]), 2)
+
+    def test_lemma(self):
+        g = view("search/logic", "Proofs")
+        self.assertIn(("bird_animal", "nonanimal"), pairs(g))
+        self.assertIn("step 1", g["nodes"][0]["detail"])
+
+    def test_arithmetic(self):
+        g = view("search/arithmetic", "Proofs")
+        self.assertIn("Natural", g["nodes"][0]["detail"])
+        self.assertEqual(g["nodes"][0]["status"], "PROVED")
+
+    def test_unknown(self):
+        g = view("search/open", "Proofs")
+        self.assertEqual(g["nodes"][0]["status"], "UNKNOWN")
+        self.assertEqual(g["edges"], [])
+
+    def test_mappings(self):
+        g = view("analogy/transfer", "Analogies")
+        self.assertIn(("Tree", "Graduate"), pairs(g))
+        self.assertEqual(sum(e["label"] == "maps to" for e in g["edges"]), 7)
+        self.assertEqual(sum(n["status"] == "PROVED" for n in g["nodes"]), 6)
+
+    def test_transfer(self):
+        for name, status in [("transfer", "TRANSFERRED"), ("partial", "BLOCKED")]:
+            g = view("analogy/" + name, "Proofs")
+            results = [n for n in g["nodes"] if n["kind"] == "Transfer"]
+            self.assertEqual([n["status"] for n in results], [status, status])
+            for node in results:
+                self.assertEqual(
+                    {e["label"] for e in g["edges"] if e["target"] == node["id"]},
+                    {"original", "translation"},
+                )
+                if status == "BLOCKED":
+                    self.assertIn("unverified mapping", node["detail"])
+
+    def test_references(self):
+        for source in [
+            "standard.model",
+            "geometry.model",
+            "analogy/transfer.model",
+            "analogy/partial.model",
+            "search/logic.model",
+        ]:
+            for g in explore(D / source)["views"]:
+                self.assertEqual(
+                    [n["id"] for n in g["nodes"]], list(range(len(g["nodes"])))
+                )
+                for e in g["edges"]:
+                    for k in ("source", "target"):
+                        self.assertIn(e[k], range(len(g["nodes"])))
+
+    def test_escaping(self):
+        data = explore(PLAN)
+        data["name"] = "</script><script>alert(1)</script>"
+        html = explorer_html(data)
+        self.assertEqual(html.count("</script>"), 1)
+        self.assertNotIn("innerHTML", html)
+        self.assertNotIn("/*DATA*/", html)
+        self.assertIn("default-src 'none'", html)
+
+    def test_json(self):
+        with redirect_stdout(io.StringIO()) as f:
+            self.assertEqual(command([str(PLAN), "--json"]), 0)
+        self.assertEqual(json.loads(f.getvalue())["status"], "VERIFIED")
+
+    def test_no_overwrite(self):
+        with TemporaryDirectory() as d, redirect_stderr(io.StringIO()):
+            p = Path(d) / "sample.html"
+            args = [str(PLAN), "-o", str(p)]
+            self.assertEqual(command(args), 0)
+            initial = p.read_bytes()
+            self.assertEqual(command(args), 2)
+            self.assertEqual(initial, p.read_bytes())
+
+    def test_error(self):
+        with redirect_stderr(io.StringIO()):
+            self.assertEqual(command([str(D / "missing.model")]), 2)

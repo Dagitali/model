@@ -1,0 +1,14 @@
+ontology: Functions
+namespace: StdFunctions
+version: 0.10
+imports:
+  n: std.numbers
+functions:
+  successor:
+    domain: n.Digits
+    codomain: n.Digits
+    rule: ?x ↦ mod(?x+1,10)
+  predecessor:
+    domain: n.Digits
+    codomain: n.Digits
+    rule: ?x ↦ mod(?x+9,10)

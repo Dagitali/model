@@ -1,0 +1,47 @@
+ontology: Diagrams
+version: 0.27
+imports:
+  cat: std.category
+categories:
+  Chain:
+    objects:
+      A: idA
+      B: idB
+      C: idC
+      D: idD
+    morphisms:
+      f: A -> B
+      g: B -> C
+      h: C -> D
+      fg: A -> C
+      gh: B -> D
+      fgh: A -> D
+    composition:
+      f then g: fg
+      g then h: gh
+      fg then h: fgh
+      f then gh: fgh
+  Toggle:
+    objects:
+      Bit: keep
+    morphisms:
+      flip: Bit -> Bit
+    composition:
+      flip then flip: keep
+prove:
+  - Chain is_a cat.VerifiedCategory
+  - Chain cat.satisfies cat.Associativity
+  - Chain cat.satisfies cat.LeftIdentity
+  - Chain cat.satisfies cat.RightIdentity
+  - A cat.identity idA
+  - idA is_a cat.Isomorphism
+  - f cat.source A
+  - f cat.target B
+  - f_then_g cat.result fg
+  - idA_then_f cat.result f
+  - f_then_idB cat.result f
+  - fg_then_h cat.result fgh
+  - f_then_gh cat.result fgh
+  - Toggle is_a cat.VerifiedCategory
+  - flip cat.inverse_of flip
+  - flip is_a cat.Isomorphism

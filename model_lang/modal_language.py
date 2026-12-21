@@ -1,0 +1,175 @@
+"""Controlled English for modal formula fragments, without inventing a frame."""
+
+import argparse
+import json
+from pathlib import Path
+import re
+import sys
+from .logic import ID
+from .modal import parse_formula, query, require
+from .syntax import parse
+
+PREFIX = {
+    "necessarily, ": "□",
+    "it is necessary that ": "□",
+    "possibly, ": "◇",
+    "it is possible that ": "◇",
+    "it is impossible that ": "¬◇",
+    "contingently, ": "contingently ",
+    "actually, ": "@",
+    "it is not the case that ": "¬",
+}
+VERBS = {"might": "◇", "may": "◇", "must": "□", "cannot": "¬◇"}
+WEATHER = {
+    "it rains": "Raining",
+    "it is raining": "Raining",
+    "it is not raining": "¬Raining",
+    "the ground is wet": "GroundWet",
+    "the ground must be wet": "□GroundWet",
+}
+
+
+def cap(word):
+    return word[0].upper() + word[1:]
+
+
+def encode(text):
+    def clause(s):
+        lower = s.lower()
+        if lower in WEATHER:
+            return WEATHER[lower]
+        if m := re.fullmatch(r"If (.+?), (?:then )?(.+)", s, re.I):
+            return f"({clause(m[1])} ⇒ {clause(m[2])})"
+        if m := re.fullmatch(rf"({ID}) (knows|believes) that (.+)", s, re.I):
+            return f"{m[1]} {m[2].lower()} {clause(m[3])}"
+        for phrase, op in PREFIX.items():
+            if lower.startswith(phrase):
+                return op + clause(s[len(phrase) :])
+        if m := re.fullmatch(rf"every ({ID}) is (?:an? )?({ID})", s, re.I):
+            return f"({cap(m[1])} ⊆ {cap(m[2])})"
+        if m := re.fullmatch(
+            rf"({ID}) (is|might be|may be|must be|cannot be) (?:an? )?({ID})", s, re.I
+        ):
+            require(
+                m[1].lower() not in {"it", "he", "she", "they", "someone"},
+                "supply a named individual",
+            )
+            verb = m[2].lower().split()[0]
+            return VERBS.get(verb, "") + f"{cap(m[3])}({m[1]})"
+        if re.fullmatch(ID, s):
+            return s
+        raise ValueError("outside modal English: " + s)
+
+    formula = clause(" ".join(text.split()).removesuffix("."))
+    parse_formula(formula)
+    return formula
+
+
+def decode(text):
+    def clause(t):
+        match t:
+            case ("atom", name):
+                return {"Raining": "it rains", "GroundWet": "the ground is wet"}.get(
+                    name, name
+                )
+            case ("member", c, x):
+                return f"{x} is {'an' if c[0].lower() in 'aeiou' else 'a'} {c}"
+            case ("subset", c, d):
+                return f"every {c} is {'an' if d[0].lower() in 'aeiou' else 'a'} {d}"
+            case ("¬", ("◇", a)):
+                return "it is impossible that " + clause(a)
+            case ("¬", ("atom", "Raining")):
+                return "it is not raining"
+            case ("¬", a):
+                return "it is not the case that " + clause(a)
+            case (op, agent, a) if op in ("knows", "believes"):
+                return f"{agent} {op} that " + clause(a)
+            case ("□", ("atom", "GroundWet")):
+                return "the ground must be wet"
+            case ("⇒", a, b):
+                return f"if {clause(a)}, then {clause(b)}"
+            case (op, a) if op in ("□", "◇", "@", "contingent"):
+                return {
+                    "□": "necessarily, ",
+                    "◇": "it is possible that ",
+                    "@": "actually, ",
+                    "contingent": "contingently, ",
+                }[op] + clause(a)
+        raise ValueError("formula is outside the reversible modal English fragment")
+
+    tree = parse_formula(text)
+    sentence = clause(tree)
+    if sentence.startswith(
+        (
+            "it ",
+            "the ",
+            "if ",
+            "every ",
+            "necessarily, ",
+            "actually, ",
+            "contingently, ",
+        )
+    ):
+        sentence = cap(sentence)
+    require(
+        parse_formula(encode(sentence)) == tree,
+        "English rendering would change the formula",
+    )
+    return sentence + "."
+
+
+def inspect_frame(program, args):
+    schema = getattr(program[1], "schema", {})
+    frame = schema.get("modal", {}).get(schema.get("namespace"))
+    require(frame, "expected a modal frame")
+    if args == ["agents"]:
+        return frame.get("agents", {})
+    require(len(args) >= 3 and args[0] == "ask", "expected agents or ask WORLD FORMULA")
+    return query(frame, args[1], " ".join(args[2:]))
+
+
+def command(argv):
+    parser = argparse.ArgumentParser(prog="model modal", description=__doc__)
+    actions = parser.add_subparsers(dest="action", required=True)
+    for action in ("encode", "decode", "roundtrip"):
+        actions.add_parser(action).add_argument("text")
+    actions.add_parser(
+        "agents", help="show each agent's knowledge and belief alternatives"
+    ).add_argument("file", type=Path)
+    ask = actions.add_parser("ask", help="evaluate a formula at a named world")
+    ask.add_argument("file", type=Path)
+    ask.add_argument("world")
+    ask.add_argument("formula")
+    try:
+        args = parser.parse_args(argv)
+        if args.action in ("ask", "agents"):
+            program = parse(args.file.read_text(encoding="utf8"), args.file)
+            request = (
+                ["agents"]
+                if args.action == "agents"
+                else ["ask", args.world, args.formula]
+            )
+            print(
+                json.dumps(
+                    inspect_frame(program, request), ensure_ascii=False, indent=2
+                )
+            )
+        elif args.action == "encode":
+            print(encode(args.text))
+        elif args.action == "decode":
+            print(decode(args.text))
+        else:
+            formula = encode(args.text)
+            print(
+                json.dumps(
+                    dict(formula=formula, english=decode(formula), verified=True),
+                    ensure_ascii=False,
+                    indent=2,
+                )
+            )
+        return 0
+    except SystemExit as exc:
+        return exc.code
+    except (ValueError, OSError, RecursionError) as exc:
+        print(f"model modal: {exc}", file=sys.stderr)
+        return 2

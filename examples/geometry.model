@@ -1,0 +1,17 @@
+ontology: Geometry
+version: 0.2
+
+is_a:
+  Square: Rectangle
+  Rectangle: Quadrilateral
+
+has_a:
+  Quadrilateral:
+    side_count: 4
+
+instances:
+  S: Square
+
+proofs:
+  - S is_a Rectangle
+  - S has_a side_count 4

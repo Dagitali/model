@@ -1,0 +1,7 @@
+ontology: Counting
+version: 0.25
+natural_functions:
+  triple(?n): ((?n + ?n) + ?n)
+theorems:
+  triple_value: (∀ ?n: Natural. (triple(?n) = (3 * ?n)))
+  larger: (∀ ?n: Natural. (?n < (?n + 1)))

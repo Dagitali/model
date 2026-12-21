@@ -1,0 +1,31 @@
+ontology: Foundations
+version: 0.7
+
+imports:
+  logic: std.logic
+  sets: std.sets
+  num: std.numbers
+  alg: std.algebra
+  geo: std.geometry
+
+instances:
+  S: geo.Square
+  A: sets.Set
+  B: sets.Set
+  Item: sets.Element
+  Claim: logic.TrueStatement
+
+facts:
+  - Item sets.member_of A
+  - A sets.subset_of B
+
+evaluate:
+  squares: range(alg.square)
+  odds: num.OddDigits
+
+theorems:
+  truth: ¬logic.FalseStatement(Claim)
+  inclusion: sets.member_of(Item, B)
+  digits: card(num.Digits) = 10
+  values: alg.square(-2) = 4
+  geometry: geo.sides(S, 4)

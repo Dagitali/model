@@ -1,0 +1,18 @@
+ontology: Trees
+version: 0.23
+structures:
+  Tree:
+    constructors:
+      Leaf: []
+      Branch: [left, right]
+    measures:
+      leaves:
+        Leaf: 1
+        Branch: left.leaves + right.leaves
+      branches:
+        Leaf: 0
+        Branch: left.branches + right.branches + 1
+induction:
+  leaf_count:
+    structure: Tree
+    claim: leaves = branches + 1

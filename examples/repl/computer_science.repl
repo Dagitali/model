@@ -1,0 +1,6 @@
+:help computer-science
+:computer-science report
+:computer-science trace Lookup
+:computer-science trace Missing
+:ask Lookup is_a cs.VerifiedRun
+:quit

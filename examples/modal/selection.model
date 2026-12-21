@@ -1,0 +1,24 @@
+ontology: Outdoors
+version: 0.20
+modal:
+  system: K
+worlds:
+  Actual:
+    facts:
+      - ¬Raining
+  Rainy:
+    facts: [Raining, GroundWet]
+  Dry:
+    facts:
+      - ¬Raining
+      - ¬GroundWet
+accessibility:
+  Actual: [Rainy, Dry]
+counterfactuals:
+  WetGround:
+    from: Actual
+    select: accessible
+    assuming:
+      - Raining
+    infer:
+      - GroundWet

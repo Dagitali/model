@@ -1,0 +1,35 @@
+ontology: Weather
+version: 0.20
+modal:
+  system: S4
+  actual: Actual
+  valuation: open
+worlds:
+  Actual:
+    facts: [Raining, Cloudy]
+  Alternative:
+    facts:
+      - Cloudy
+      - ¬Raining
+accessibility:
+  Actual: [Actual, Alternative]
+  Alternative: [Alternative]
+prove:
+  Actual:
+    - necessarily Cloudy
+    - possibly Raining
+    - contingently Raining
+    - impossibly Sunny
+  Alternative:
+    - actually Raining
+laws:
+  - □(P ⇒ Q) ∧ □P ⇒ □Q
+  - □P ⇒ □□P
+counterfactuals:
+  WetGround:
+    assuming:
+      - Raining
+    rules:
+      - Raining ⇒ GroundWet
+    infer:
+      - GroundWet

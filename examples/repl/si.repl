@@ -1,0 +1,9 @@
+:help si
+:si convert 1 km to m
+:si add 25 cm to 1 m
+:si subtract 25 cm from 1 m
+:si check N against kg*m/s^2
+:si dimension Pa
+:si convert 0 °C to K
+:si convert 5 °C to K --interval
+:quit

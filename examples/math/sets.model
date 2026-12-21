@@ -1,0 +1,27 @@
+ontology: Sets
+version: 0.5
+
+sets:
+  U: {1, 2, 3, 4, 5, 6}
+  A: {1, 2, 3}
+  B: {2, 4, 6}
+  C: A ∩ B
+
+tuples:
+  point: (1, 4)
+  triple: (1, 2, 3)
+
+evaluate:
+  union_result: A ∪ B
+  common: C
+  remaining: complement(A, U)
+  ordered_pairs: C × B
+  difference: A ∖ B
+
+theorems:
+  proper: C ⊂ A
+  de_morgan: complement(A ∪ B, U) = complement(A, U) ∩ complement(B, U)
+  ordered: point ∈ A × B
+  different: point ≠ (4, 1)
+  counting: card(A × B) = card(A) * card(B)
+  inclusion: ∀ ?x ∈ C. ?x ∈ A ∧ ?x ∈ B

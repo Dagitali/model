@@ -1,0 +1,31 @@
+ontology: Structures
+version: 0.20
+modal:
+  system: S5
+contexts:
+  Geometry:
+    assumes:
+      - MetricSpace
+  Flat:
+    extends: Geometry
+    assumes:
+      - ParallelPostulate
+      - AngleSum = 180
+  Curved:
+    extends: Geometry
+    assumes:
+      - PositiveCurvature
+      - AngleSum > 180
+worlds:
+  Euclidean:
+    context: Flat
+  Spherical:
+    context: Curved
+accessibility:
+  Euclidean: [Euclidean, Spherical]
+  Spherical: [Euclidean, Spherical]
+prove:
+  Euclidean:
+    - □MetricSpace
+    - ◇(AngleSum > 180)
+    - contingently (AngleSum = 180)

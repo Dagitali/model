@@ -1,0 +1,16 @@
+ontology: Education
+version: 0.27
+classes:
+  - Person
+  Student:
+    Graduate
+  School
+relations:
+  studies_at:
+    domain: Student
+    range: School
+instances:
+  Ada: Graduate
+  Academy: School
+facts:
+  - Ada studies_at Academy

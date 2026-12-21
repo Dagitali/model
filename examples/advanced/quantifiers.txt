@@ -1,0 +1,3 @@
+Some square is a rectangle. No rectangle is a circle.
+Not every rectangle is a square. Every square is a rectangle.
+Prove that no square is a circle.

@@ -1,0 +1,17 @@
+ontology: Example
+version: 0.18
+classes:
+  Human:
+    is: Mortal
+  - Mortal
+  - Musician
+  - Philosopher
+individuals:
+  - Socrates
+facts:
+  - Socrates instance_of Human
+  - Socrates instance_of Philosopher
+uncertain:
+  uncertain_1: possible Socrates is_a Musician
+prove:
+  - Socrates instance_of Mortal

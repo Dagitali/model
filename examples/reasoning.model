@@ -1,0 +1,21 @@
+ontology: Forecast
+version: 0.27
+modal:
+  actual: Clear
+  valuation: complete
+worlds:
+  Clear:
+    weight: 1/2
+    facts: [Sunny]
+  Overcast:
+    weight: 1/2
+    facts: []
+fuzzy:
+  Warm: triangle(10, 20, 30)
+evaluate:
+  uncertainty: entropy(Sunny)
+  forecast: probability(Sunny)
+  warmth: degree(Warm, 24)
+prove:
+  - entropy(Sunny) = 2 * probability(Sunny)
+  - degree(Warm, 24) = 3/5

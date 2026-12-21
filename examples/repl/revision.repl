@@ -1,0 +1,18 @@
+A square is a rectangle.
+It has four equal sides.
+Is it also a rhombus?
+:learn
+:approve 1
+Tile is a square.
+Block is a square.
+Tile is a diamond.
+:rule alternative: ?x is_a Diamond ⇒ ?x is_a Rhombus
+:rule kite: ?x is_a Rhombus ⇒ ?x is_a Kite
+Is Block a kite?
+:impact 1
+:retract 1
+:changes
+:beliefs
+:undo
+:beliefs
+:quit

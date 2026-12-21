@@ -1,0 +1,6 @@
+Every Square is a Rectangle.
+Every Rectangle is a Quadrilateral.
+Every Quadrilateral has side_count 4.
+S is a Square.
+Is S a Rectangle?
+Does S have side_count 4?

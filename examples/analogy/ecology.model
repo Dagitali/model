@@ -1,0 +1,19 @@
+ontology: Ecology
+version: 0.27
+classes:
+  Organism:
+    Plant:
+      Tree
+  Habitat
+relations:
+  grows_in:
+    domain: Plant
+    range: Habitat
+instances:
+  Oak: Tree
+  Meadow: Habitat
+facts:
+  - Oak grows_in Meadow
+theorems:
+  living_tree: ∀ ?x. Tree(?x) ⇒ Organism(?x)
+  rooted: ∀ ?x, ?y. grows_in(?x, ?y) ⇒ Organism(?x)

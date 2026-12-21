@@ -1,0 +1,12 @@
+Every teacher is a person.
+Ada is an instructor.
+She is not a student.
+Bea is a pupil.
+The student is a person.
+Bea is mentored by Ada.
+Every student except Bea is a teacher.
+Not every person is a student.
+Some teachers are people.
+Bea might be a teacher.
+Is Ada a person?
+Is Bea a teacher?

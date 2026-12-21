@@ -1,0 +1,10 @@
+ontology Sets.
+# The direction of each relation is significant.
+A has subset B.
+B has subset C.
+C has member 7.
+rule transfer: if ?a has subset ?b and ?b has member ?x then ?a has member ?x.
+rule transitive: if ?a has subset ?b and ?b has subset ?c then ?a has subset ?c.
+theorem nested: if ?a has subset ?b and ?b has subset ?c and ?c has member ?x then ?a has member ?x.
+prove A has member 7.
+select ?set where ?set has member 7.

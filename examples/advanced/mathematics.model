@@ -1,0 +1,11 @@
+ontology: Example
+version: 0.18
+constraints:
+  constraints_1: 6 ∣ x
+  constraints_2: A ⊆ B
+  constraints_3: x > y
+  constraints_4: x ∈ A
+goals:
+  goals_1: Even(x)
+  goals_2: Prime(7)
+  goals_3: x ∈ B

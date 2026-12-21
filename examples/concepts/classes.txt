@@ -1,0 +1,1 @@
+Every square is a rectangle. Every rectangle is a quadrilateral. ABCD is a square. Prove that ABCD is a quadrilateral.

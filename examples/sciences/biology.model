@@ -1,0 +1,38 @@
+ontology: CatAnatomy
+version: 0.27
+imports:
+  bio: std.biology
+biology:
+  taxonomy:
+    Eukaryota: domain
+    Animalia: kingdom in Eukaryota
+    Chordata: phylum in Animalia
+    Mammalia: class in Chordata
+    Carnivora: order in Mammalia
+    Felidae: family in Carnivora
+    Felis: genus in Felidae
+    Felis_catus: species in Felis
+  organisms:
+    Luna: Felis_catus
+  anatomy:
+    Circulation: CardiovascularSystem part_of Luna
+    LunaHeart: Heart part_of Circulation
+    Myocardium: MuscleTissue part_of LunaHeart
+    MuscleCell: CardiacMuscleCell part_of Myocardium
+rules:
+  mammal: ?x bio.in_taxon Mammalia ⇒ ?x is_a bio.Mammal
+prove:
+  - Luna is_a bio.Vertebrate
+  - ¬Luna is_a bio.Bird
+  - Luna bio.in_taxon Felidae
+  - Felis_catus bio.subtaxon_of Chordata
+  - LunaHeart is_a bio.Organ
+  - ¬LunaHeart is_a bio.Organism
+  - Luna has_a bio.has_component Circulation
+  - Luna has_a bio.has_part MuscleCell
+  - MuscleCell bio.part_of LunaHeart
+  - ¬MuscleCell is_a bio.Organ
+queries:
+  organs:
+    select: ?part
+    where: Luna bio.has_part ?part ∧ ?part is_a bio.Organ

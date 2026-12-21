@@ -1,0 +1,46 @@
+ontology: Weather
+version: 0.27
+imports:
+  met: std.meteorology
+  si: std.si
+meteorology:
+  Field:
+    at: Ridge
+    time: 2026-12-21T09:00-05:00
+    from: Sensor
+    readings:
+      Local: pressure 1013.25 hPa
+      Air: temperature -2 °C
+      Moisture: humidity 85 %
+      Rain: precipitation 5 mm over 1 h
+      Speed: wind_speed 18 km/h over 10 min
+      Bearing: wind_direction 360 °
+  Network:
+    at: Ridge
+    time: 2026-12-21T14:00Z
+    from: Archive
+    readings:
+      Reference: pressure 101325 Pa
+      OtherAir: temperature 271.15 K
+      OtherRain: precipitation 0.5 cm over 60 min
+      HourlySpeed: wind_speed 5 m/s over 1 h
+      SeaLevel: sea_level_pressure 101325 Pa
+  Backup:
+    at: Ridge
+    time: 2026-12-21T14:00Z
+    from: Spare
+    readings:
+      Check: pressure 101300 Pa
+prove:
+  - Local is_a met.Observation
+  - Local met.observed_at Ridge
+  - Local met.observed_on UTC_20261221140000
+  - Reference met.provided_by Archive
+  - Local met.normalized_unit si.Pascal
+  - Air met.normalized_unit si.Kelvin
+  - Rain met.normalized_unit si.Metre
+  - Local met.agrees_with Reference
+  - OtherAir met.agrees_with Air
+  - Rain met.agrees_with OtherRain
+  - Local met.differs_from Check
+  - ¬Check met.agrees_with Local

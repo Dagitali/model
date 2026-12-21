@@ -1,0 +1,848 @@
+[
+  {
+    "name": "header-0.2",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.2\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.2.0",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.2.0\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.3",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.3\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.3.0",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.3.0\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.4",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.4\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.4.0",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.4.0\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.5",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.5\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.5.0",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.5.0\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.6",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.6\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.6.0",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.6.0\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.7",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.7\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.7.0",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.7.0\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.8",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.8\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.8.0",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.8.0\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.9",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.9\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.9.0",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.9.0\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.10",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.10\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.10.0",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.10.0\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.11",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.11\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.11.0",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.11.0\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.12",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.12\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.12.0",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.12.0\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.13",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.13\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.13.0",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.13.0\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.14",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.14\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.14.0",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.14.0\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.15",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.15\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.15.0",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.15.0\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.16",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.16\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.16.0",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.16.0\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.17",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.17\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.17.0",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.17.0\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.18",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.18\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.18.0",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.18.0\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.19",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.19\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.19.0",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.19.0\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.20",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.20\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.20.0",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.20.0\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.21",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.21\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.21.0",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.21.0\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.22",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.22\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.22.0",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.22.0\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.23",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.23\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.23.0",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.23.0\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.24",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.24\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.24.0",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.24.0\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.25",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.25\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.25.0",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.25.0\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.26",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.26\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.26.0",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.26.0\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.27",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.27\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "header-0.27.0",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.27.0\n"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Test"
+    }
+  },
+  {
+    "name": "legacy",
+    "method": "check",
+    "params": {
+      "file": "examples/legacy/geometry.model"
+    },
+    "expected": {
+      "valid": true,
+      "ontology": "Geometry"
+    }
+  },
+  {
+    "name": "implicit",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nfacts:\n  - A is_a B # inline\n"
+    },
+    "expected": {
+      "valid": true,
+      "facts": 1
+    }
+  },
+  {
+    "name": "unsupported",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 1.0\n"
+    },
+    "error": "MODEL_ERROR",
+    "contains": "unsupported language version"
+  },
+  {
+    "name": "tabs",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nfacts:\n\t- A is_a B\n"
+    },
+    "error": "MODEL_ERROR",
+    "contains": "two spaces"
+  },
+  {
+    "name": "skip",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nfacts:\n    - A is_a B\n"
+    },
+    "error": "MODEL_ERROR",
+    "contains": "two spaces"
+  },
+  {
+    "name": "duplicate",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nfacts:\n  - A is_a B\nfacts:\n  - C is_a D\n"
+    },
+    "error": "MODEL_ERROR",
+    "contains": "duplicate"
+  },
+  {
+    "name": "unsafe",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nrules:\n  bad: ?x is_a A ⇒ ?y is_a B\n"
+    },
+    "error": "MODEL_ERROR",
+    "contains": "unbound"
+  },
+  {
+    "name": "contradiction",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nfacts:\n  - A is_a B\n  - ¬A is_a B\n"
+    },
+    "error": "MODEL_ERROR",
+    "contains": "contradiction"
+  },
+  {
+    "name": "bad-grade",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.27\nfuzzy:\n  Loud:\n    City: 5/4\n"
+    },
+    "error": "MODEL_ERROR",
+    "contains": "[0, 1]"
+  },
+  {
+    "name": "bad-joint",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.27\njoint_distributions:\n  XY:\n    distribution[1]{X,Y,probability}:\n      1, 0, 1/3\n"
+    },
+    "error": "MODEL_ERROR",
+    "contains": "sum to 1"
+  },
+  {
+    "name": "bad-weights",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.27\nworlds:\n  Here:\n    facts: []\n    weight: 1/3\n"
+    },
+    "error": "MODEL_ERROR",
+    "contains": "sum to 1"
+  },
+  {
+    "name": "conflicting-variable",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.27\njoint_distributions:\n  Invalid:\n    distribution[1]{X,X,probability}:\n      0, 0, 1\n"
+    },
+    "error": "MODEL_ERROR",
+    "contains": "distinct"
+  },
+  {
+    "name": "zero-denominator",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nversion: 0.27\nfuzzy:\n  X:\n    Sample: 1/0\n"
+    },
+    "error": "MODEL_ERROR",
+    "contains": "zero denominator"
+  },
+  {
+    "name": "unknown-section",
+    "method": "check",
+    "params": {
+      "source": "ontology: Test\nimpossible_section:\n  - A is_a B\n"
+    },
+    "error": "MODEL_ERROR",
+    "contains": "unknown"
+  },
+  {
+    "name": "derived",
+    "method": "infer",
+    "params": {
+      "operation": "prove",
+      "expression": "Tile is_a NonCircularSquare",
+      "file": "examples/negation.model"
+    },
+    "expected": {
+      "status": "PROVED"
+    }
+  },
+  {
+    "name": "negative",
+    "method": "infer",
+    "params": {
+      "operation": "prove",
+      "expression": "Tile is_a Circle",
+      "file": "examples/negation.model"
+    },
+    "expected": {
+      "status": "DISPROVED"
+    }
+  },
+  {
+    "name": "open",
+    "method": "infer",
+    "params": {
+      "operation": "prove",
+      "expression": "Tile is_a Blue",
+      "file": "examples/negation.model"
+    },
+    "expected": {
+      "status": "UNKNOWN"
+    }
+  },
+  {
+    "name": "modal",
+    "method": "infer",
+    "params": {
+      "operation": "prove",
+      "expression": "Sunny",
+      "file": "examples/reasoning.model",
+      "world": "Overcast"
+    },
+    "expected": {
+      "status": "REFUTED"
+    }
+  },
+  {
+    "name": "agent",
+    "method": "infer",
+    "params": {
+      "operation": "prove",
+      "expression": "Bob believes not Raining",
+      "file": "examples/modal/agents.model"
+    },
+    "expected": {
+      "status": "PROVED"
+    }
+  },
+  {
+    "name": "mixed",
+    "method": "infer",
+    "params": {
+      "operation": "prove",
+      "expression": "entropy(Sunny) = 2 * probability(Sunny)",
+      "file": "examples/reasoning.model"
+    },
+    "expected": {
+      "status": "PROVED"
+    }
+  },
+  {
+    "name": "membership",
+    "method": "infer",
+    "params": {
+      "operation": "prove",
+      "expression": "degree(Warm, 24) = 1",
+      "file": "examples/reasoning.model"
+    },
+    "expected": {
+      "status": "REFUTED"
+    }
+  },
+  {
+    "name": "adjustment",
+    "method": "infer",
+    "params": {
+      "operation": "prove",
+      "expression": "adjusted(Shop, Sale given Promotion) = causal(Shop, Sale given do(Promotion))",
+      "file": "examples/probability/causal.model"
+    },
+    "expected": {
+      "status": "PROVED"
+    }
+  },
+  {
+    "name": "information",
+    "method": "infer",
+    "params": {
+      "operation": "prove",
+      "expression": "information_gain(X given Y) = 1/2",
+      "file": "examples/probability/information.model"
+    },
+    "expected": {
+      "status": "PROVED"
+    }
+  },
+  {
+    "name": "typed",
+    "method": "infer",
+    "params": {
+      "operation": "prove",
+      "expression": "flip is_a cat.Isomorphism",
+      "file": "examples/math/category.model"
+    },
+    "expected": {
+      "status": "PROVED"
+    }
+  },
+  {
+    "name": "empty-select",
+    "method": "infer",
+    "params": {
+      "operation": "select",
+      "expression": "?x where ?x is_a Circle",
+      "file": "examples/negation.model"
+    },
+    "expected": {
+      "rows": [],
+      "status": "ANSWERED"
+    }
+  },
+  {
+    "name": "different-semantics",
+    "method": "infer",
+    "params": {
+      "operation": "prove",
+      "expression": "degree(Warm, 24) = probability(Sunny)",
+      "file": "examples/reasoning.model"
+    },
+    "error": "ENGINE_MISMATCH"
+  }
+]

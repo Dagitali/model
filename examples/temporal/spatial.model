@@ -1,0 +1,23 @@
+ontology: Atlas
+version: 0.19
+classes:
+  - Place
+spatial:
+  Place: [inside, adjacent_to, left_of, above, intersects, disjoint_from]
+instances:
+  Place: [Room, Building, Campus, Hall, Plaza]
+facts:
+  - Room inside Building
+  - Building inside Campus
+  - Building adjacent_to Plaza
+  - Room left_of Hall
+  - Hall above Plaza
+  - Plaza intersects Campus
+  - Room disjoint_from Plaza
+prove:
+  - Campus contains Room
+  - Plaza adjacent_to Building
+  - Hall right_of Room
+  - Plaza below Hall
+  - Campus intersects Plaza
+  - Plaza disjoint_from Room

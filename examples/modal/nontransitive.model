@@ -1,0 +1,17 @@
+ontology: Nontransitive
+version: 0.20
+modal:
+  system: T
+worlds:
+  A:
+    facts: []
+  B:
+    facts: []
+  C:
+    facts: []
+accessibility:
+  A: [A, B]
+  B: [B, C]
+  C: [C]
+laws:
+  - []P -> [][]P

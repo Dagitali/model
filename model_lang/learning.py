@@ -1,0 +1,221 @@
+"""Find sufficient, reviewable changes to a positive Horn theory."""
+
+from collections import deque
+from dataclasses import dataclass
+import re
+
+from .kernel import require
+from .logic import close, matches, substitute, variables
+from .syntax import atom, compact
+
+MARKER = re.compile(r"^\s*(.+?)\s+# MODEL assumption (\d+)\s*$")
+
+
+def assumptions(text):
+    """Return the user-visible labels of approved premises in editable source."""
+    for i, line in enumerate(text.splitlines(), 1):
+        if m := MARKER.fullmatch(line):
+            entry = m[1]
+            if entry.startswith("- "):
+                yield i, m[2], entry[2:]
+            elif entry.startswith(f"assumption_{m[2]}:"):
+                yield i, m[2], entry.partition(":")[2].strip()
+
+
+def support(facts, payload):
+    """Attribute only rows actually used by this replayed proof."""
+    if len(payload["claims"]) > 1:
+        yield from dict.fromkeys(
+            label
+            for claim in payload["claims"]
+            for label in support(facts, dict(payload, claims=[claim]))
+        )
+        return
+    claim = payload["claims"][0]
+    steps = claim["steps"]
+    used = {j for _, refs, _ in steps for j in refs}
+    if not steps and claim["goal"] in payload["facts"]:
+        used.add(payload["facts"].index(claim["goal"]))
+    labels = {facts[tuple(a)] for j, a in enumerate(payload["facts"]) if j in used}
+    prefix = getattr(facts, "schema", {}).get("namespace", "")
+    rules = {name for name, _, _ in steps}
+    for line, n, entry in assumptions(getattr(facts, "original", "")):
+        if (
+            f"{prefix} fact line {line}".strip() in labels
+            or (prefix + "." if prefix else "") + f"assumption_{n}" in rules
+        ):
+            yield f"ASSUMPTION {n} · {entry}"
+
+
+@dataclass(frozen=True)
+class Proposal:
+    reason: str
+    body: tuple
+    head: tuple
+
+    @property
+    def statement(self):
+        condition = " ∧ ".join(map(compact, self.body))
+        return (condition + " ⇒ " if condition else "") + compact(self.head)
+
+    def fragment(self, source):
+        n = 1
+        while (
+            f"assumption_{n}" in source
+            or f"# MODEL assumption {n}" in source
+            or f"# MODEL retracted {n}" in source
+        ):
+            n += 1
+        prefix = f"rules:\n  assumption_{n}: " if self.body else "facts:\n  - "
+        return f"{prefix}{self.statement}  # MODEL assumption {n}"
+
+
+def missing(goal, rules, known, index):
+    """Follow matching heads backwards, looking for a single missing premise."""
+    queue = deque([goal])
+    seen = {goal}
+    while queue and len(seen) <= 64:
+        target = queue.popleft()
+        for r in rules:
+            binding = matches((r.head,), {target[0]: [target]})
+            if not binding:
+                continue
+            for i, premise in enumerate(r.body):
+                other = r.body[:i] + r.body[i + 1 :]
+                for env, _ in matches(other, index, initial=binding[0][0]):
+                    if not variables([premise]) <= env.keys():
+                        continue
+                    need = substitute(premise, env)
+                    if need in known or need in seen:
+                        continue
+                    seen.add(need)
+                    yield r.name, need
+                    if len(seen) >= 64:
+                        return
+                    queue.append(need)
+
+
+def supported(facts):
+    schema = getattr(facts, "schema", {})
+    return (
+        not schema.get("formulas")
+        and not schema.get("induction")
+        and len(schema.get("namespaces", [])) <= 1
+    )
+
+
+def diagnose(program, request):
+    _, facts, rules, _ = program
+    kind, arg = request
+    given = arg.body if kind == "theorem" else ()
+    goal = arg.head if given else arg
+    known, _ = close(dict.fromkeys([*facts, *given]), rules)
+    for rule in rules:
+        binding = matches((rule.head,), {goal[0]: [goal]})
+        if not binding:
+            continue
+        env = binding[0][0]
+        missing_terms = [
+            compact(substitute(a, env))
+            for a in rule.body
+            if substitute(a, env) not in known
+        ]
+        if missing_terms:
+            return f"Rule {rule.name} has unresolved conditions · " + " ∧ ".join(
+                missing_terms
+            )
+    return "No matching rule concludes " + compact(goal) + "."
+
+
+def propose(program, request, custom=None):
+    _, facts, rules, _ = program
+    schema = getattr(facts, "schema", {})
+    require(supported(facts), "Learning requires a standalone positive Horn ontology.")
+    kind, arg = request
+    given = arg.body if kind == "theorem" else ()
+    goal = arg.head if given else arg
+    known, index = close(dict.fromkeys([*facts, *given]), rules)
+    require(goal not in known, "The goal already follows.")
+    prefix = schema.get("namespace", "")
+
+    def local(atom):
+        if not prefix:
+            return atom
+        return tuple(
+            x.replace("¬" + prefix + ".", "¬").removeprefix(prefix + ".") for x in atom
+        )
+
+    if custom is not None:
+        sides = custom.split("⇒")
+        require(len(sides) <= 2, "Use one fact or one Horn rule.")
+        head = atom(sides[-1])
+        body = (
+            tuple(atom(term) for term in sides[0].split("∧")) if len(sides) == 2 else ()
+        )
+        require(
+            not variables([head]) - variables(body), "Unbound variable in conclusion."
+        )
+        if not body:
+            require(
+                head != local(goal), "Provide evidence other than the requested fact."
+            )
+        elif given:
+            # Reject direct restatements even when a variable has been renamed.
+            renamed = {v: "?x" for v in variables(body)}
+            target = local(goal)
+            require(
+                not (
+                    substitute(head, renamed) == target
+                    and set(substitute(x, renamed) for x in body)
+                    == set(map(local, given))
+                ),
+                "Provide a rule other than the requested implication.",
+            )
+        yield Proposal("Your proposed premise. Should MODEL assume it?", body, head)
+        return
+    found = False
+    for label, need in missing(goal, rules, known, index):
+        body = given if variables([need]) else ()
+        found = True
+        yield Proposal(
+            f"Rule {label} needs {compact(local(need))}.",
+            tuple(map(local, body)),
+            local(need),
+        )
+    if found:
+        return
+
+    # A bridge is only a hypothesis. Avoid restating a universal goal.
+    _, subject, value = goal
+    if not any(matches((r.head,), {goal[0]: [goal]}) for r in rules):
+        candidates = [a for a in known if a[1] == subject and a not in given]
+        if not candidates or len(candidates) > 16:
+            return
+        # Drop a consequence if the other conditions already imply it.
+        for a in list(candidates):
+            others = [x for x in candidates if x != a]
+            if others and a in close(dict.fromkeys(others), rules)[0]:
+                candidates.remove(a)
+
+        def generic(atom):
+            p, x, y = local(atom)
+            return (
+                p,
+                "?x",
+                (
+                    "?x"
+                    if atom[0].removeprefix("¬") != "isa" and atom[2] == subject
+                    else y
+                ),
+            )
+
+        body = tuple(map(generic, candidates))
+        head = generic(goal)
+        if head in body or (given and body == tuple(map(local, given))):
+            return
+        label = value if goal[0].removeprefix("¬") == "isa" else goal[0]
+        yield Proposal(
+            f"No rule concludes {label} here. Should these conditions suffice for every matching object?",
+            body,
+            head,
+        )

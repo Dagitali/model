@@ -1,0 +1,21 @@
+ontology: Weather
+version: 0.21
+worlds:
+  Sunny:
+    weight: 0.50
+    facts: [Clear, Warm]
+  Cloudy:
+    weight: 0.30
+    facts: [Overcast, Warm]
+  Rainy:
+    weight: 0.20
+    facts: [Overcast, Raining]
+modal:
+  valuation: complete
+evaluate:
+  rain: probability(Raining)
+  warm: probability(Warm)
+  cloudy: probability(Overcast)
+  conditional: probability(Raining given Overcast)
+prove:
+  - probability(Raining given Overcast) = 2/5

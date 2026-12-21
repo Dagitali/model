@@ -1,0 +1,28 @@
+ontology: Signal
+version: 0.27
+# X is a fair bit. Y reveals X half the time and otherwise returns 2.
+joint_distributions:
+  Channel:
+    distribution[4]{X,Y,probability}:
+      0, 0, 1/4
+      1, 1, 1/4
+      0, 2, 1/4
+      1, 2, 1/4
+evaluate:
+  input: entropy(X)
+  output: entropy(Y)
+  joint: joint_entropy(X, Y)
+  remaining: conditional_entropy(X given Y)
+  shared: mutual_information(X, Y)
+  gain: information_gain(X given Y)
+prove:
+  - entropy(X) = 1
+  - entropy(Y) = 3/2
+  - joint_entropy(X, Y) = 2
+  - conditional_entropy(X given Y) = 1/2
+  - conditional_entropy(Y given X) = 1
+  - mutual_information(X, Y) = 1/2
+  - information_gain(X given Y) = entropy(X) - conditional_entropy(X given Y)
+  - joint_entropy(X, Y) = entropy(Y) + conditional_entropy(X given Y)
+  - mutual_information(X, Y) = mutual_information(Y, X)
+  - expectation(X) = 1/2

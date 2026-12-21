@@ -1,0 +1,38 @@
+ontology: SearchLab
+version: 0.27
+imports:
+  cs: std.computer_science
+computer_science:
+  arrays:
+    Primes: [2, 3, 5, 7, 11, 13, 17]
+    Unordered: [13, 5, 2, 7]
+  searches:
+    Lookup:
+      find: 13 in Primes using BinarySearch
+      trace: [3, 5]
+      expect: index 5
+    Missing:
+      find: 4 in Primes using BinarySearch
+      trace: [3, 1, 2]
+      expect: absent
+    Scan:
+      find: 2 in Unordered using LinearSearch
+      expect: index 2
+prove:
+  - cs.MergeSort is_a cs.Algorithm
+  - cs.CountingSort is_a cs.SortingAlgorithm
+  - ¬cs.CountingSort is_a cs.ComparisonSort
+  - Primes is_a cs.DataStructure
+  - ¬Unordered is_a cs.SortedArray
+  - Lookup cs.satisfies cs.Precondition
+  - Lookup is_a cs.Found
+  - Primes has_a cs.length 7
+  - Lookup has_a cs.result_index 5
+  - Lookup has_a cs.probes 2
+  - Lookup has_a cs.probe_limit 3
+  - Lookup is_a cs.VerifiedRun
+  - Lookup cs.probe_complexity cs.Logarithmic
+  - Missing is_a cs.Absent
+  - Missing is_a cs.VerifiedRun
+  - Scan cs.probe_complexity cs.Linear
+  - Scan is_a cs.VerifiedRun

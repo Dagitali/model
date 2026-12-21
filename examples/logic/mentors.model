@@ -1,0 +1,32 @@
+ontology: Mentors
+version: 0.4
+
+classes:
+  - Student
+  - Person
+
+is_a:
+  Student: Person
+
+relations:
+  mentors:
+    domain: Person
+    range: Student
+
+instances:
+  Ada: Student
+
+axioms:
+  supervision: forall ?s. Student(?s) implies (exists ?m. mentors(?m, ?s) and ?m != ?s)
+
+lemmas:
+  ada_has_mentor: exists ?m. mentors(?m, Ada) and ?m != Ada
+
+theorems:
+  two_people: exists ?x, ?y. Person(?x) and Person(?y) and not (?x = ?y)
+  typed: forall ?m, ?s. mentors(?m, ?s) implies (Person(?m) and Student(?s))
+
+queries:
+  supervised:
+    select: ?s
+    where: ?m mentors ?s

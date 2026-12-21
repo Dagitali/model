@@ -1,0 +1,18 @@
+ontology: Lists
+version: 0.23
+structures:
+  List:
+    constructors:
+      Nil: []
+      Cons: [tail]
+    measures:
+      length:
+        Nil: 0
+        Cons: tail.length + 1
+      doubled:
+        Nil: 0
+        Cons: tail.doubled + 2
+induction:
+  twice:
+    structure: List
+    claim: doubled = 2 * length

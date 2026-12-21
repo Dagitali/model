@@ -1,0 +1,11 @@
+ontology GeometryProofs.
+# Inclusive definitions of rectangle and square.
+rule inclusion: if ?x is a Square then ?x is a Rectangle.
+rule classification: if ?x is a Rectangle then ?x is a Quadrilateral.
+rule sides: if ?x is a Quadrilateral then ?x has side_count 4.
+
+theorem four_sides: if ?s is a Square then ?s has side_count 4.
+S is a Square.
+R is a Rectangle.
+prove S has side_count 4.
+select ?shape, ?n where ?shape is a Rectangle and ?shape has side_count ?n.

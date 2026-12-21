@@ -1,0 +1,35 @@
+ontology: Outcrop
+version: 0.27
+imports:
+  geo: std.geology
+  chem: std.chemistry
+  ph: std.physics
+  si: std.si
+geology:
+  rocks:
+    Base: Sandstone containing Quartz, Calcite
+    Cap: Shale
+    Intrusion: Granite containing Quartz
+    Sample: Marble containing Calcite
+  ages:
+    Base: 155 ± 3 Ma
+    Cap: 151 ± 2 Ma
+    Intrusion: 100 ± 1 Ma
+  thicknesses:
+    Base: 250 ± 5 cm
+  sections:
+    Bluff: upright [Base, Cap]
+facts:
+  - Intrusion geo.cuts Cap
+prove:
+  - Base is_a geo.SedimentaryRock
+  - Intrusion is_a geo.IgneousRock
+  - Sample is_a geo.MetamorphicRock
+  - ¬Sample is_a geo.Mineral
+  - Base geo.contains_element chem.Silicon
+  - Base geo.formed_during geo.Jurassic
+  - Base geo.formed_during geo.Mesozoic
+  - Base geo.older_than Cap
+  - Cap geo.older_than Intrusion
+  - Base_thickness is_a ph.Distance
+  - Base_thickness ph.measuredIn si.Metre

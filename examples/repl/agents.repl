@@ -1,0 +1,7 @@
+:help modal
+:modal agents
+:modal ask Actual Alice knows Raining
+:modal ask Actual Bob knows Raining
+:modal ask Actual Bob believes not Raining
+:modal ask Actual Alice knows (Bob believes not Raining)
+:quit

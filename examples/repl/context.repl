@@ -1,0 +1,15 @@
+A square is a rectangle.
+It has four equal sides.
+Is it also a rhombus?
+Why?
+:rule recognize: ?x is_a Rectangle ∧ ?x has_a equal_side_count 4 ⇒ ?x is_a Rhombus
+Is every square a rhombus?
+Why?
+:alias diamond = Rhombus
+Tile and Block are squares.
+Is it a diamond?
+:choose 2
+Why?
+:context
+:show
+:quit

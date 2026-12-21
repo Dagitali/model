@@ -1,0 +1,103 @@
+# Knowledge and belief in MODEL 0.47.0
+
+Alice looks outside and sees rain. Bob relies on an incorrect report that says it is dry. Can Alice know that Bob believes something false?
+
+**Yes.** Alice knows what the weather is and what Bob believes. These are different claims. The [complete example](examples/modal/agents.model) checks both, including a claim about what Bob believes Alice knows.
+
+## A two-world example
+
+```model
+ontology: RainReport
+version: 0.27
+modal:
+  actual: Actual
+  valuation: complete
+worlds:
+  Actual:
+    facts: [Raining, Cloudy]
+  Dry:
+    facts: [Cloudy]
+agents:
+  Alice:
+    knowledge:
+      - [Actual]
+      - [Dry]
+  Bob:
+    knowledge:
+      - [Actual, Dry]
+    belief: [Dry]
+prove:
+  Actual:
+    - Raining
+    - Alice knows Raining
+    - Bob knows Cloudy
+    - not (Bob knows Raining)
+    - not (Bob knows not Raining)
+    - Bob believes not Raining
+    - Alice knows (Bob believes not Raining)
+```
+
+Alice can distinguish the two worlds. Bob cannot distinguish them using his knowledge. He considers only Dry when evaluating a belief. Under `complete`, the omission of Raining in Dry makes that proposition false there.
+
+| Claim at Actual | Result | Reason |
+|---|---|---|
+| `Raining` | PROVED | Rain is an explicit fact at Actual. |
+| `Bob knows Cloudy` | PROVED | Both worlds are cloudy. |
+| `Bob knows Raining` | REFUTED | Dry is a knowledge alternative for Bob. |
+| `Bob knows not Raining` | REFUTED | Actual is also a knowledge alternative. |
+| `Bob believes not Raining` | PROVED | Bob's only belief alternative is Dry. |
+| `Alice knows (Bob believes not Raining)` | PROVED | From Actual, Alice checks Actual. There, Bob checks Dry. |
+
+Change the valuation to `open`. The omission of rain in Dry now leaves the weather undecided. The claim `Bob believes not Raining` becomes UNKNOWN. To state explicitly that it is dry under open valuation, give Dry a block list of facts with `- Cloudy` and `- not Raining` on separate indented lines.
+
+## Query the model
+
+Run these commands in the extracted MODEL directory. Quotes keep the shell from interpreting parentheses.
+
+```sh
+model prove examples/modal/agents.model
+model modal agents examples/modal/agents.model
+model modal ask examples/modal/agents.model Actual 'Bob knows Raining'
+model modal ask examples/modal/agents.model Actual 'Alice knows (Bob believes not Raining)'
+model modal roundtrip 'Alice knows that Bob believes that it is not raining.'
+```
+
+In the REPL use `:help modal`, or try the [recorded commands](examples/repl/agents.repl).
+
+```text
+:load examples/modal/agents.model
+:modal agents
+:modal ask Actual Bob believes not Raining
+:modal ask Actual Bob believes (Alice knows not Raining)
+```
+
+An `alternatives` entry records the evaluation world, agent, operator and worlds checked. Each nested expression starts at the outer operator's alternative. For the last example, Bob moves from Actual to Dry, then Alice checks Dry from Dry. The `actually` operator returns to the designated actual world. For example, `Bob believes (actually Raining)` is true in this model.
+
+The JSON query result reports PROVED when every permitted valuation satisfies the claim, REFUTED when every permitted valuation contradicts it, and UNKNOWN when the premises leave it undecided or a solver check is inconclusive. A countermodel includes the agent relations. The command `model modal ask` exits successfully for a well-formed query, including a refuted claim. Use `model prove` to require all declared goals and laws to pass.
+
+## Choose the alternatives
+
+**Knowledge (S5).** Each list under `knowledge` groups worlds that the agent cannot distinguish. Every world must occur exactly once. The relation is reflexive, symmetric and transitive. Knowledge therefore implies truth at the world where it is evaluated.
+
+**Belief (KD45).** Every world must have at least one belief alternative. A single list such as `belief: [Dry]` supplies the same alternatives everywhere. To vary them, give a row for every world.
+
+```yaml
+belief:
+  Actual: [Actual]
+  Dry: [Dry]
+```
+
+The relation must be serial, transitive and Euclidean. MODEL checks that a world and each of its belief alternatives have the same set of belief alternatives. A belief can be false at its origin. Both systems support positive and negative introspection. These are idealized reasoning assumptions.
+
+The two relations are independent. MODEL imposes no rule that an agent must believe everything it knows. A missing relation is an error when queried. Global `accessibility` and `modal.system` still govern ordinary necessity and possibility.
+
+## Scope and laws
+
+- `not (Bob knows P)` denies knowledge of P. `Bob knows not P` asserts knowledge of its negation.
+- `Alice knows P and Q` means `(Alice knows P) and Q`. Use `Alice knows (P and Q)` to put both facts within her knowledge.
+- A goal uses the world's premises. A `laws` entry ignores those premises and checks every world under all permitted valuations on the declared frame. The example verifies knowledge factivity, belief consistency and introspection. Adding `- Bob believes P implies P` under `laws` produces a countermodel at Actual.
+- The checker handles finite frames with explicit alternatives. It does not infer an agent's mental state from text or update beliefs after announcements. The controlled-English translator accepts nested `knows that` and `believes that` clauses within its reversible fragment.
+
+For background, see [Epistemic Logic in the Stanford Encyclopedia of Philosophy](https://plato.stanford.edu/entries/logic-epistemic/).
+
+[Modal logic](MODAL.md) · [REPL](REPL.md) · [Roadmap](ROADMAP.md)

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>MODEL · Knowledge explorer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#172c40;background:#f5f7f9;font:14px system-ui,sans-serif}
+header,nav,.tools,footer,.links button{display:flex;align-items:center;gap:10px}
+header{background:#10283b;color:white;padding:16px 24px;flex-wrap:wrap}
+strong{letter-spacing:3px;font-size:16px}header svg{width:30px;height:30px}
+h1{font-size:17px;font-weight:500;margin:0 0 0 12px;padding-left:20px;border-left:1px solid #536676;overflow-wrap:anywhere}
+#state{margin-left:auto;font:600 12px ui-monospace,monospace;letter-spacing:1px}
+nav{background:white;padding:0 22px;border-bottom:1px solid #d5dee5;gap:18px;overflow:auto}
+button,input,select{font:inherit;background:white;color:inherit;padding:8px 12px;border-radius:7px;border:1px solid #ccd7df;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#e1f3f0;color:#006758}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1d80ac}
+nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:white;padding:14px 5px 12px;font-weight:600}
+nav button[aria-pressed=true]{border-color:#078072;background:white}
+.tools{padding:14px 22px;flex-wrap:wrap}
+input{width:225px;cursor:text}#fit{margin-left:auto}
+main{display:grid;grid-template-columns:minmax(0,1fr) 305px;margin:0 20px;border:1px solid #d5dfe6;border-radius:12px;overflow:hidden;background:white}
+#canvas{position:relative;background:radial-gradient(#cedbe4 .8px, transparent 1px) 0 0/17px 17px,#f9fbfd}
+#plot{width:100%;height:max(490px,calc(100vh - 230px));display:block;touch-action:none;cursor:grab}
+#plot:active{cursor:grabbing}
+aside{border-left:1px solid #d5dfe6;padding:20px;overflow:auto;max-height:max(490px,calc(100vh - 230px));overflow-wrap:anywhere}
+h2{font-size:20px;line-height:1.24;margin:10px 0}h3,small{font:600 11px ui-monospace,monospace;letter-spacing:1px;color:#536778;text-transform:uppercase}
+h3{margin:22px 0 10px}p{line-height:1.6;white-space:pre-wrap}#detail{font:13px/1.6 ui-monospace,monospace;color:#3e5666}
+.links button{width:100%;text-align:left;display:block;margin:6px 0}
+.links span{display:block;color:#546c7d;font-size:12px;margin-bottom:3px}
+footer{padding:12px 22px;color:#526779;font-size:12px;justify-content:space-between;flex-wrap:wrap}
+g[role=button]{cursor:pointer;outline:none}g[role=button]:focus rect{stroke:#0d4163;stroke-width:3}
+text{pointer-events:none}#empty{position:absolute;inset:30% 10% auto;text-align:center;color:#526779}
+@media(max-width:800px){main{grid-template-columns:1fr;margin:0 10px}aside{border:0;border-top:1px solid #ccd7df;max-height:none}#plot{height:55vh}header,nav,.tools{padding-left:12px;padding-right:12px}input{width:100%}h1{font-size:15px}nav{gap:12px}}
+</style>
+<header><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 23L16 6L26 23Z" stroke="#70d7c3" stroke-width="2" fill="none"/><g fill="#a1ebd9"><circle cx="6" cy="23" r="4"/><circle cx="16" cy="6" r="4"/><circle cx="26" cy="23" r="4"/></g></svg><strong>MODEL</strong><h1 id="title"></h1><span id="state"></span></header>
+<nav aria-label="Graph views"></nav>
+<div class="tools">
+<input type="search" placeholder="Search nodes and evidence" aria-label="Search nodes and evidence">
+<select aria-label="Scope" id="scope"></select>
+<select aria-label="Trace direction" id="mode"><option value="all">Whole graph</option><option value="near">Neighbors</option><option value="in">Trace upstream</option><option value="out">Trace downstream</option></select>
+<button id="fit">Fit</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="reset">Reset</button>
+</div>
+<main><div id="canvas"><svg id="plot" aria-label="Directed knowledge graph">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#617d92"/></marker></defs>
+<g id="scene"></g></svg><div id="empty" hidden>No matching nodes. Try another search or reset the view.</div></div>
+<aside aria-label="Node inspector"></aside></main>
+<footer><span id="counts" aria-live="polite"></span><span>Choose a node to inspect its links · Drag to pan · Scroll to zoom</span></footer>
+<script>
+"use strict";
+const data={"name": "EcologyEducation", "file": "transfer.model", "status": "VERIFIED", "views": [{"title": "Analogies", "nodes": [{"id": 0, "label": "Habitat", "kind": "Class", "detail": "Ecology.Habitat", "status": "VERIFIED", "scope": "Source \u00b7 Ecology"}, {"id": 1, "label": "School", "kind": "Class", "detail": "Education.School", "status": "VERIFIED", "scope": "Target \u00b7 Education"}, {"id": 2, "label": "Meadow", "kind": "Individual", "detail": "Ecology.Meadow", "status": "VERIFIED", "scope": "Source \u00b7 Ecology"}, {"id": 3, "label": "Academy", "kind": "Individual", "detail": "Education.Academy", "status": "VERIFIED", "scope": "Target \u00b7 Education"}, {"id": 4, "label": "Oak", "kind": "Individual", "detail": "Ecology.Oak", "status": "VERIFIED", "scope": "Source \u00b7 Ecology"}, {"id": 5, "label": "Ada", "kind": "Individual", "detail": "Education.Ada", "status": "VERIFIED", "scope": "Target \u00b7 Education"}, {"id": 6, "label": "Organism", "kind": "Class", "detail": "Ecology.Organism", "status": "VERIFIED", "scope": "Source \u00b7 Ecology"}, {"id": 7, "label": "Person", "kind": "Class", "detail": "Education.Person", "status": "VERIFIED", "scope": "Target \u00b7 Education"}, {"id": 8, "label": "Plant", "kind": "Class", "detail": "Ecology.Plant", "status": "VERIFIED", "scope": "Source \u00b7 Ecology"}, {"id": 9, "label": "Student", "kind": "Class", "detail": "Education.Student", "status": "VERIFIED", "scope": "Target \u00b7 Education"}, {"id": 10, "label": "Tree", "kind": "Class", "detail": "Ecology.Tree", "status": "VERIFIED", "scope": "Source \u00b7 Ecology"}, {"id": 11, "label": "Graduate", "kind": "Class", "detail": "Education.Graduate", "status": "VERIFIED", "scope": "Target \u00b7 Education"}, {"id": 12, "label": "grows_in", "kind": "Relation", "detail": "Ecology.grows_in", "status": "VERIFIED", "scope": "Source \u00b7 Ecology"}, {"id": 13, "label": "studies_at", "kind": "Relation", "detail": "Education.studies_at", "status": "VERIFIED", "scope": "Target \u00b7 Education"}, {"id": 14, "label": "Education.studies_at : Education.Student \u2192 Education.School [0..*]", "kind": "Signature", "detail": "Ecology.grows_in\nEducation.studies_at : Education.Student \u2192 Education.School [0..*]\n\nEducation.studies_at", "status": "PROVED", "scope": "Mapping checks"}, {"id": 15, "label": "studies_at(Ada, Academy)", "kind": "Fact", "detail": "Ecology fact line 16\nstudies_at(Ada, Academy)\n\nEducation fact line 16 Education.Ada has Education.studies_at Education.Academy", "status": "PROVED", "scope": "Mapping checks"}, {"id": 16, "label": "School(Academy)", "kind": "Fact", "detail": "Ecology fact line 14\nSchool(Academy)\n\nEducation fact line 14 Education.Academy is a Education.School", "status": "PROVED", "scope": "Mapping checks"}, {"id": 17, "label": "Graduate(Ada)", "kind": "Fact", "detail": "Ecology fact line 13\nGraduate(Ada)\n\nEducation fact line 13 Education.Ada is a Education.Graduate", "status": "PROVED", "scope": "Mapping checks"}, {"id": 18, "label": "if ?x is a Education.Student then ?x is a Education.Person", "kind": "Rule", "detail": "Ecology.is_a(Plant,Organism)\nif ?x is a Education.Student then ?x is a Education.Person\n\nrule Education.is_a(Student,Person)", "status": "PROVED", "scope": "Mapping checks"}, {"id": 19, "label": "if ?x is a Education.Graduate then ?x is a Education.Student", "kind": "Rule", "detail": "Ecology.is_a(Tree,Plant)\nif ?x is a Education.Graduate then ?x is a Education.Student\n\nrule Education.is_a(Graduate,Student)", "status": "PROVED", "scope": "Mapping checks"}], "edges": [{"source": 0, "target": 1, "label": "maps to"}, {"source": 2, "target": 3, "label": "maps to"}, {"source": 4, "target": 5, "label": "maps to"}, {"source": 6, "target": 7, "label": "maps to"}, {"source": 8, "target": 9, "label": "maps to"}, {"source": 10, "target": 11, "label": "maps to"}, {"source": 12, "target": 13, "label": "maps to"}, {"source": 1, "target": 14, "label": "checked in"}, {"source": 9, "target": 14, "label": "checked in"}, {"source": 13, "target": 14, "label": "checked in"}, {"source": 3, "target": 15, "label": "checked in"}, {"source": 5, "target": 15, "label": "checked in"}, {"source": 13, "target": 15, "label": "checked in"}, {"source": 3, "target": 16, "label": "checked in"}, {"source": 1, "target": 16, "label": "checked in"}, {"source": 5, "target": 17, "label": "checked in"}, {"source": 11, "target": 17, "label": "checked in"}, {"source": 7, "target": 18, "label": "checked in"}, {"source": 9, "target": 18, "label": "checked in"}, {"source": 11, "target": 19, "label": "checked in"}, {"source": 9, "target": 19, "label": "checked in"}]}, {"title": "Ontology", "nodes": [{"id": 0, "label": "Habitat", "kind": "Class", "detail": "Ecology.Habitat", "status": "", "scope": "Source \u00b7 Ecology"}, {"id": 1, "label": "Organism", "kind": "Class", "detail": "Ecology.Organism", "status": "", "scope": "Source \u00b7 Ecology"}, {"id": 2, "label": "Plant", "kind": "Class", "detail": "Ecology.Plant", "status": "", "scope": "Source \u00b7 Ecology"}, {"id": 3, "label": "Tree", "kind": "Class", "detail": "Ecology.Tree", "status": "", "scope": "Source \u00b7 Ecology"}, {"id": 4, "label": "grows_in", "kind": "Relation", "detail": "Ecology.grows_in", "status": "", "scope": "Source \u00b7 Ecology"}, {"id": 5, "label": "Meadow", "kind": "Individual", "detail": "Ecology.Meadow", "status": "", "scope": "Source \u00b7 Ecology"}, {"id": 6, "label": "Oak", "kind": "Individual", "detail": "Ecology.Oak", "status": "", "scope": "Source \u00b7 Ecology"}, {"id": 7, "label": "Graduate", "kind": "Class", "detail": "Education.Graduate", "status": "", "scope": "Target \u00b7 Education"}, {"id": 8, "label": "Person", "kind": "Class", "detail": "Education.Person", "status": "", "scope": "Target \u00b7 Education"}, {"id": 9, "label": "School", "kind": "Class", "detail": "Education.School", "status": "", "scope": "Target \u00b7 Education"}, {"id": 10, "label": "Student", "kind": "Class", "detail": "Education.Student", "status": "", "scope": "Target \u00b7 Education"}, {"id": 11, "label": "studies_at", "kind": "Relation", "detail": "Education.studies_at", "status": "", "scope": "Target \u00b7 Education"}, {"id": 12, "label": "Academy", "kind": "Individual", "detail": "Education.Academy", "status": "", "scope": "Target \u00b7 Education"}, {"id": 13, "label": "Ada", "kind": "Individual", "detail": "Education.Ada", "status": "", "scope": "Target \u00b7 Education"}], "edges": [{"source": 2, "target": 4, "label": "domain"}, {"source": 4, "target": 0, "label": "range"}, {"source": 2, "target": 1, "label": "is a"}, {"source": 3, "target": 2, "label": "is a"}, {"source": 6, "target": 5, "label": "grows_in"}, {"source": 5, "target": 0, "label": "instance of"}, {"source": 6, "target": 3, "label": "instance of"}, {"source": 10, "target": 11, "label": "domain"}, {"source": 11, "target": 9, "label": "range"}, {"source": 10, "target": 8, "label": "is a"}, {"source": 7, "target": 10, "label": "is a"}, {"source": 13, "target": 12, "label": "studies_at"}, {"source": 12, "target": 9, "label": "instance of"}, {"source": 13, "target": 7, "label": "instance of"}]}, {"title": "Inferences", "nodes": [{"id": 0, "label": "Oak is a Tree", "kind": "Fact", "detail": "Ecology.Oak is a Ecology.Tree\nEcology fact line 13", "status": "", "scope": "Source \u00b7 Ecology"}, {"id": 1, "label": "Meadow is a Habitat", "kind": "Fact", "detail": "Ecology.Meadow is a Ecology.Habitat\nEcology fact line 14", "status": "", "scope": "Source \u00b7 Ecology"}, {"id": 2, "label": "Oak has grows_in Meadow", "kind": "Fact", "detail": "Ecology.Oak has Ecology.grows_in Ecology.Meadow\nEcology fact line 16", "status": "", "scope": "Source \u00b7 Ecology"}, {"id": 3, "label": "Oak is a Plant", "kind": "Derived", "detail": "Ecology.Oak is a Ecology.Plant\nEcology.is_a(Tree,Plant): if ?x is a Ecology.Tree then ?x is a Ecology.Plant", "status": "", "scope": "Source \u00b7 Ecology"}, {"id": 4, "label": "Oak is a Organism", "kind": "Derived", "detail": "Ecology.Oak is a Ecology.Organism\nEcology.is_a(Plant,Organism): if ?x is a Ecology.Plant then ?x is a Ecology.Organism", "status": "", "scope": "Source \u00b7 Ecology"}, {"id": 5, "label": "Ada is a Graduate", "kind": "Fact", "detail": "Education.Ada is a Education.Graduate\nEducation fact line 13", "status": "", "scope": "Target \u00b7 Education"}, {"id": 6, "label": "Academy is a School", "kind": "Fact", "detail": "Education.Academy is a Education.School\nEducation fact line 14", "status": "", "scope": "Target \u00b7 Education"}, {"id": 7, "label": "Ada has studies_at Academy", "kind": "Fact", "detail": "Education.Ada has Education.studies_at Education.Academy\nEducation fact line 16", "status": "", "scope": "Target \u00b7 Education"}, {"id": 8, "label": "Ada is a Student", "kind": "Derived", "detail": "Education.Ada is a Education.Student\nEducation.is_a(Graduate,Student): if ?x is a Education.Graduate then ?x is a Education.Student", "status": "", "scope": "Target \u00b7 Education"}, {"id": 9, "label": "Ada is a Person", "kind": "Derived", "detail": "Education.Ada is a Education.Person\nEducation.is_a(Student,Person): if ?x is a Education.Student then ?x is a Education.Person", "status": "", "scope": "Target \u00b7 Education"}], "edges": [{"source": 0, "target": 3, "label": "is_a(Tree,Plant)"}, {"source": 3, "target": 4, "label": "is_a(Plant,Organism)"}, {"source": 5, "target": 8, "label": "is_a(Graduate,Student)"}, {"source": 8, "target": 9, "label": "is_a(Student,Person)"}]}, {"title": "Proofs", "nodes": [{"id": 0, "label": "living_tree", "kind": "Theorem", "detail": "(\u2200 ?x. (Tree(?x) \u21d2 Organism(?x)))\nbackward chaining\nAntecedent satisfiable", "status": "PROVED", "scope": "Source \u00b7 Ecology"}, {"id": 1, "label": "is_a(Plant,Organism)", "kind": "Rule", "detail": "rule Ecology.is_a(Plant,Organism)", "status": "", "scope": "Source \u00b7 Ecology"}, {"id": 2, "label": "is_a(Tree,Plant)", "kind": "Rule", "detail": "rule Ecology.is_a(Tree,Plant)", "status": "", "scope": "Source \u00b7 Ecology"}, {"id": 3, "label": "living_tree", "kind": "Theorem", "detail": "(\u2200 ?x. (Graduate(?x) \u21d2 Person(?x)))\nbackward chaining\nAntecedent satisfiable", "status": "PROVED", "scope": "Target \u00b7 Education"}, {"id": 4, "label": "is_a(Student,Person)", "kind": "Rule", "detail": "rule Education.is_a(Student,Person)", "status": "", "scope": "Target \u00b7 Education"}, {"id": 5, "label": "is_a(Graduate,Student)", "kind": "Rule", "detail": "rule Education.is_a(Graduate,Student)", "status": "", "scope": "Target \u00b7 Education"}, {"id": 6, "label": "living_tree", "kind": "Transfer", "detail": "(\u2200 ?x. (Tree(?x) \u21d2 Organism(?x)))\n\u2192 (\u2200 ?x. (Graduate(?x) \u21d2 Person(?x)))\n", "status": "TRANSFERRED", "scope": "Comparison"}, {"id": 7, "label": "rooted", "kind": "Theorem", "detail": "(\u2200 ?x, ?y. (grows_in(?x, ?y) \u21d2 Organism(?x)))\ndirect\nAntecedent satisfiable", "status": "PROVED", "scope": "Source \u00b7 Ecology"}, {"id": 8, "label": "grows_in", "kind": "Signature", "detail": "signature Ecology.grows_in", "status": "", "scope": "Source \u00b7 Ecology"}, {"id": 9, "label": "rooted", "kind": "Theorem", "detail": "(\u2200 ?x, ?y. (studies_at(?x, ?y) \u21d2 Person(?x)))\ndirect\nAntecedent satisfiable", "status": "PROVED", "scope": "Target \u00b7 Education"}, {"id": 10, "label": "studies_at", "kind": "Signature", "detail": "signature Education.studies_at", "status": "", "scope": "Target \u00b7 Education"}, {"id": 11, "label": "rooted", "kind": "Transfer", "detail": "(\u2200 ?x, ?y. (grows_in(?x, ?y) \u21d2 Organism(?x)))\n\u2192 (\u2200 ?x, ?y. (studies_at(?x, ?y) \u21d2 Person(?x)))\n", "status": "TRANSFERRED", "scope": "Comparison"}], "edges": [{"source": 1, "target": 0, "label": "supports"}, {"source": 2, "target": 0, "label": "supports"}, {"source": 4, "target": 3, "label": "supports"}, {"source": 5, "target": 3, "label": "supports"}, {"source": 0, "target": 6, "label": "original"}, {"source": 3, "target": 6, "label": "translation"}, {"source": 8, "target": 7, "label": "supports"}, {"source": 1, "target": 7, "label": "supports"}, {"source": 10, "target": 9, "label": "supports"}, {"source": 4, "target": 9, "label": "supports"}, {"source": 7, "target": 11, "label": "original"}, {"source": 9, "target": 11, "label": "translation"}]}]};
+const $=s=>document.querySelector(s),plot=$('#plot'),scene=$('#scene'),scope=$('#scope'),query=$('input'),mode=$('#mode'),panel=$('aside');
+const make=(tag,parent,text)=>{const el=document.createElement(tag);el.textContent=text;parent.append(el);return el};
+function svg(tag,attrs,parent=scene,text=''){
+ const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+ for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);
+ el.textContent=text;parent.append(el);return el;
+}
+$('#title').textContent=data.name;document.title=data.name+' · MODEL';
+$('#state').textContent=data.status||data.file;
+$('#state').style.color=data.status==='BLOCKED'?'#ffc897':'#91e3d2';
+let view,selected,scale=1,tx=0,ty=0,width,height,drag;
+const clip=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
+function tab(v){
+ view=v;selected=0;scope.replaceChildren(new Option('All scopes',''));
+ for(const s of new Set(v.nodes.map(n=>n.scope)))scope.add(new Option(s,s));
+ scope.hidden=scope.length<3;
+ for(const b of $('nav').children)b.setAttribute('aria-pressed',b.textContent===v.title);
+ query.value='';mode.value='all';draw();
+}
+for(const v of data.views)make('button',$('nav'),v.title).onclick=()=>tab(v);
+function transform(){scene.setAttribute('transform',`translate(${tx} ${ty}) scale(${scale})`)}
+function fit(){scale=Math.min(1.25,(plot.clientWidth-28)/width,(plot.clientHeight-28)/height);tx=(plot.clientWidth-width*scale)/2;ty=(plot.clientHeight-height*scale)/2;transform()}
+function zoom(r,x=plot.clientWidth/2,y=plot.clientHeight/2){
+ const next=Math.min(4,Math.max(.025,scale*r));tx=x+(tx-x)*next/scale;ty=y+(ty-y)*next/scale;scale=next;transform();
+}
+$('#fit').onclick=fit;$('#plus').onclick=()=>zoom(1.25);$('#minus').onclick=()=>zoom(.8);
+$('#reset').onclick=()=>tab(view);window.onresize=fit;
+plot.onwheel=e=>{e.preventDefault();const b=plot.getBoundingClientRect();zoom(Math.exp(-e.deltaY*.0015),e.clientX-b.left,e.clientY-b.top)};
+plot.onpointerdown=e=>{if(e.target.closest('g[role]'))return;drag=[e.clientX-tx,e.clientY-ty];plot.setPointerCapture(e.pointerId)};
+plot.onpointermove=e=>{if(drag){tx=e.clientX-drag[0];ty=e.clientY-drag[1];transform()}};
+plot.onpointerup=plot.onpointercancel=()=>drag=null;
+function choose(id,reveal=false){
+ selected=id;
+ if(reveal){query.value='';scope.value=''}
+ draw(reveal||mode.value!=='all');
+}
+function color(n){
+ if(['UNKNOWN','REFUTED','BLOCKED','UNVERIFIED','MISMATCH'].includes(n.status))return '#ae4819';
+ if(n.scope.startsWith('Source')||['Fact','Individual','Rule'].includes(n.kind))return '#325aa4';
+ return n.kind==='Transfer'||n.kind==='Derived'?'#7442a5':'#007466';
+}
+function inspect(n){
+ panel.replaceChildren();panel.scrollTop=0;if(!n)return;
+ make('small',panel,n.scope);make('h2',panel,n.label);
+ make('b',panel,[n.kind,n.status].filter(Boolean).join(' · ')).style.color=color(n);
+ make('p',panel,n.detail).id='detail';
+ for(const inbound of [true,false]){
+  const links=view.edges.filter(e=>(inbound?e.target:e.source)===n.id);
+  if(!links.length)continue;
+  make('h3',panel,(inbound?'Incoming':'Outgoing')+' · '+links.length);
+  const list=make('div',panel,'');list.className='links';
+  for(const e of links){
+   const other=view.nodes[inbound?e.source:e.target],b=make('button',list,'');
+   make('span',b,(inbound?'← ':'→ ')+e.label+' · '+other.scope);
+   b.append(other.label);b.onclick=()=>choose(other.id,true);
+  }
+ }
+}
+function draw(refit=true){
+ const q=query.value.trim().toLowerCase();
+ let nodes=view.nodes.filter(n=>(!scope.value||scope.value===n.scope)&&[n.label,n.detail,n.kind,n.status,n.scope].join(' ').toLowerCase().includes(q));
+ let ids=new Set(nodes.map(n=>n.id));
+ if(!ids.has(selected))selected=nodes[0]?.id;
+ let edges=view.edges.filter(e=>ids.has(e.source)&&ids.has(e.target));
+ const parents=new Map(),children=new Map();
+ for(const id of ids){parents.set(id,[]);children.set(id,[])}
+ for(const {source:a,target:b} of edges){parents.get(b).push(a);children.get(a).push(b)}
+ if(mode.value!=='all'&&nodes.length){
+  ids=new Set([selected]);
+  if(mode.value==='near'){for(const i of [...parents.get(selected),...children.get(selected)])ids.add(i)}
+  else for(const i of ids)for(const j of (mode.value==='in'?parents:children).get(i))ids.add(j);
+  nodes=nodes.filter(n=>ids.has(n.id));edges=edges.filter(e=>ids.has(e.source)&&ids.has(e.target));
+ }
+ scene.replaceChildren();inspect(view.nodes[selected]);$('#empty').hidden=!!nodes.length;
+ $('#counts').textContent=nodes.length+' of '+view.nodes.length+' nodes · '+edges.length+' links · '+data.file;
+ // Layer acyclic paths. Remaining cyclic components share a column.
+ const depth=new Map(),remaining=new Map(),queue=[];
+ for(const id of ids){depth.set(id,0);const degree=parents.get(id).filter(i=>ids.has(i)).length;remaining.set(id,degree);if(!degree)queue.push(id)}
+ for(const i of queue)for(const j of children.get(i))if(ids.has(j)){
+  depth.set(j,Math.max(depth.get(j),depth.get(i)+1));remaining.set(j,remaining.get(j)-1);if(!remaining.get(j))queue.push(j);
+ }
+ const cols=new Map(),pos=new Map();
+ for(const n of nodes){const d=depth.get(n.id);if(!cols.has(d))cols.set(d,[]);cols.get(d).push(n)}
+ const W=218,H=64,D=342,S=89;
+ width=Math.max(1,(cols.size-1)*D+W+60);height=Math.max(1,...Array.from(cols.values(),c=>c.length*S))+16;
+ for(const [d,col] of [...cols].sort(([a],[b])=>a-b)){
+  const avg=n=>{const ys=parents.get(n.id).filter(i=>pos.has(i)).map(i=>pos.get(i).y);return ys.length?ys.reduce((a,b)=>a+b)/ys.length:Infinity};
+  col.sort((a,b)=>avg(a)-avg(b));
+  col.forEach((n,i)=>pos.set(n.id,{x:d*D+18,y:(height-col.length*S)/2+i*S+12}));
+ }
+ const offsets=new Map();
+ for(const e of edges){
+  const a=pos.get(e.source),b=pos.get(e.target),hot=[e.source,e.target].includes(selected);
+  const x=a.x+W,y=a.y+H/2,u=b.x,v=b.y+H/2;
+  const cycle=u<x,loop=e.source===e.target;
+  const path=loop?`M${x} ${y-14}c38 -28 38 56 0 28`:cycle?`M${x} ${y}C${x+44} ${y} ${u+W+44} ${v} ${u+W} ${v}`:`M${x} ${y}C${(x+u)/2} ${y} ${(x+u)/2} ${v} ${u} ${v}`;
+  const line=svg('path',{d:path,stroke:hot?'#047a77':'#a4b6c5','stroke-width':hot?2.5:1.4,fill:'none','marker-end':'url(#arrow)'});
+  svg('title',{},line,e.label);
+  const key=x+':'+y,offset=offsets.get(key)||0;offsets.set(key,offset+1);
+  if(!cycle&&(hot||children.get(e.source).length===1)&&offset<4)svg('text',{x:x+9,y:y-6+offset*13,'font-size':11,fill:'#38576a',stroke:'#f9fbfd','stroke-width':4,'paint-order':'stroke'},scene,clip(e.label,16));
+ }
+ for(const n of nodes){
+  const {x,y}=pos.get(n.id),active=selected===n.id,c=color(n);
+  const g=svg('g',{transform:`translate(${x} ${y})`,role:'button',tabindex:0,'aria-label':[n.scope,n.kind,n.label,n.status].join(' '),'aria-pressed':active});
+  svg('title',{},g,n.label+' · '+n.scope);
+  svg('rect',{width:W,height:H,rx:9,fill:active?'#15374b':'white',stroke:active?'#15374b':'#bccdd7'},g);
+  svg('circle',{cx:14,cy:17,r:4,fill:active?'#8fe2cf':c},g);
+  svg('text',{x:24,y:21,'font-size':10,'font-weight':650,fill:active?'#c1e9eb':c},g,clip([n.kind.toUpperCase(),n.status||n.scope].filter(Boolean).join(' · '),28));
+  svg('text',{x:11,y:45,'font-size':14,'font-weight':600,fill:active?'white':'#152e45'},g,clip(n.label,24));
+  g.onclick=()=>choose(n.id);g.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();choose(n.id);scene.querySelector('[aria-pressed=true]')?.focus()}};
+ }
+ if(refit)fit();
+}
+query.oninput=scope.onchange=mode.onchange=()=>draw();
+tab(data.views[0]);
+</script>
+</html>
+

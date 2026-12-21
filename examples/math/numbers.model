@@ -1,0 +1,21 @@
+ontology: Numbers
+version: 0.5
+
+numbers:
+  third: 1 / 3
+  result: 2 + 3 * 4^2
+
+evaluate:
+  precedence: result
+  exact: third + 1/6
+  negative: -2^2
+
+theorems:
+  hierarchy: ℕ ⊂ ℤ ∧ ℤ ⊂ ℚ ∧ ℚ ⊂ ℝ
+  fraction: third ∈ ℚ ∧ third ∉ ℤ
+  decimal: 0.1 + 0.2 = 0.3
+  whole: ∀ ?n: Natural. ?n + 1 > 0
+  integer: ∀ ?n: Integer. ?n * (?n + 1) ≥ 0
+  rational: ∀ ?q: Rational. ?q + ?q = 2 * ?q
+  real: ∀ ?x: Real. ?x^2 ≥ 0
+  root: ∃ ?x ∈ ℝ. ?x^2 = 2

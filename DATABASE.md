@@ -1,0 +1,122 @@
+# MODEL knowledge databases
+
+A .model file describes an ontology. A .modeldb file stores immutable revisions of one or more ontologies in SQLite. Use the MODEL commands to write the database. Direct SQL writes bypass validation and proof checking.
+
+## Follow a deduction across revisions
+
+Run these from the project root after uv sync. The supplied database already contains both imports.
+
+```sh
+db=examples/database/shared.modeldb
+uv run model db history "$db" Routes
+uv run model db storage "$db" Routes --at 2
+uv run model db query "$db" 'SELECT ?end FROM Routes AS OF 1 WHERE A direct+ ?end'
+uv run model db query "$db" 'SELECT ?end FROM Routes WHERE A direct+ ?end'
+uv run model db why "$db" Routes 'A reachable D'
+uv run model db plan "$db" 'SELECT ?end FROM Routes WHERE A reachable ?end'
+```
+
+The first query returns Routes.B and Routes.C. In revision 2 the new connection from C to D also makes Routes.D reachable. The first rule turns a direct connection into a reachable pair. The onward rule extends that pair by one direct connection. The why command traces a stored conclusion to its supporting facts. A query using direct+ computes paths on demand without adding facts to the database.
+
+## Build and recover a database
+
+Use new filenames for initialization, backup and restore.
+
+```sh
+uv run model db init demo.modeldb
+uv run model db import demo.modeldb examples/database/routes.model
+uv run model db import demo.modeldb examples/database/extended.model --dry-run
+uv run model db import demo.modeldb examples/database/extended.model
+uv run model db export demo.modeldb Routes --at 1 > first.model
+uv run model db export demo.modeldb Routes --format json > snapshot.json
+uv run model db backup demo.modeldb saved.modeldb
+uv run model db restore saved.modeldb copy.modeldb
+uv run model db revert copy.modeldb Routes --at 1
+```
+
+Each import supplies a complete replacement for its scope. Import multiple paths in one command for an atomic batch. An error rolls back the batch. A dry run computes the proposed changes and rolls them back. Reverting creates a new revision, so version 2 remains available in the copy as well. Use the per-scope version from history for AS OF or --at. The global id can differ. The --at option also accepts a timestamp with an offset, such as 2026-12-21T04:00:00+00:00, selecting the latest qualifying revision.
+
+The default export returns the original root source. Keep its dependencies available when importing that file. Use --format ir for linked intermediate representation or --format json for an inspection snapshot with module sources and proof dependencies. To transport every scope and revision use backup and restore. Import accepts MODEL source.
+
+## Query syntax
+
+```ebnf
+query = "SELECT", projection, "FROM", name, [ "AS OF", integer ],
+        "WHERE", pattern, { "AND", pattern },
+        [ "AT", date | "DURING", date, "TO", date ],
+        [ "ORDER BY", variable, [ "ASC" | "DESC" ] ], [ "LIMIT", integer ] ;
+projection = "*" | "COUNT(*)" | variable, { ",", variable } ;
+pattern = term, [ "has_a" ], predicate, [ "+" ], term ;
+```
+
+For valid-time semantics and revision selection together see [Time and context](TEMPORAL.md).
+
+Variables begin with ?. A repeated variable requires equality. Use local names, import aliases or qualified names for constants. Typed results retain namespace qualifiers. Use is_a for class membership and has_a before an attribute. A relation with + follows one or more edges. A cycle may reach its starting point. Recursive SQL uses UNION to discard repeated pairs. Unknown facts give no match and remain logically undecided.
+
+```sql
+SELECT ?s FROM Routes WHERE ?s is_a Stop
+SELECT ?via, ?end FROM Routes WHERE A direct ?via AND ?via direct ?end ORDER BY ?end DESC LIMIT 5
+SELECT COUNT(*) FROM Routes WHERE A reachable ?end
+```
+
+Projection removes duplicates. COUNT(*) counts distinct complete bindings. Ordering is lexical. A query covers one linked scope, up to 32 patterns and an explicit limit up to 1,000,000. The interface accepts only the MODEL SELECT fragment. The planner considers bound terms, recursion and predicate counts. The plan command exposes the parameterized statement and SQLite access plan. Indexes support both subject and object lookups within a revision and predicate.
+
+## Python transactions
+
+```python
+from pathlib import Path
+from model_lang import Database
+
+with Database(":memory:") as db:
+    with db.transaction():
+        for name in ("routes", "extended"):
+            path = Path("examples/database") / f"{name}.model"
+            db.load(path.read_text(encoding="utf8"), path)
+    print(db.query("SELECT ?s FROM Routes WHERE A reachable ?s"))
+```
+
+An exception escaping the transaction rolls it back. Keep write transactions short because SQLite serializes writers.
+
+## Upgrade a database in 0.16
+
+Run these commands from the project root with an unused destination filename.
+
+```sh
+uv run model db migrate examples/database/routes.modeldb upgraded.modeldb
+uv run model db history upgraded.modeldb
+uv run model db storage upgraded.modeldb Routes --at 2
+uv run model db query upgraded.modeldb 'SELECT ?end FROM Routes AS OF 1 WHERE A direct+ ?end'
+uv run model db why upgraded.modeldb Routes 'A reachable D' --at 2
+```
+
+The example retains both original revision IDs and timestamps. Revision 1 reaches B and C. Revision 2 also reaches D. Together they use 13 stored proof rows for 22 logical rows. The report counts rows, so a smaller count need not imply a smaller SQLite file.
+
+MODEL reads a consistent snapshot of schema 1 or 2 and builds a separate schema 2 file. Every scope retains its source, module snapshots, linked intermediate representation, bindings, revision metadata and proof dependencies. Each revision can share unchanged steps with the preceding revision of that scope or a revert target. The default can renumber independent steps to place shared steps first. Use `--keep-order` for exact ordinals and JSON export order. This can reduce sharing. Backup remains the way to preserve the original schema.
+
+In Python, call `db.migrate("upgraded.modeldb", keep_order=True)` outside a write transaction. Pick a new destination on a filesystem supporting hard links. MODEL creates a temporary database in the destination directory and links the completed file into place without overwriting an existing path. Allow space for the new file and its transaction journal. Keep the original until you have reviewed the results. Concurrent edits after the read snapshot begins are excluded, and on some SQLite journal modes a long read can delay writers.
+
+Migration checks SQLite integrity and foreign keys, replays stored Horn derivations, recomputes closure from stored facts and rules, and compares revision records and proof dependencies before publishing. It trusts the stored intermediate representation and premise labels. It does not recompile source, resolve external imports or repeat solver proofs. Large histories can take time because every revision is checked.
+
+## Shared proof storage in 0.15
+
+New databases use schema 2. In the supplied shared.modeldb example the second revision references nine earlier rows and writes four new ones. Use `db.storage("Routes", at=2)` in Python or the storage command above to inspect a revision. The original routes.modeldb remains a schema 1 compatibility example. MODEL 0.15 and 0.16 read and write those files using full snapshots. Backup and restore preserve the schema. Use migrate to upgrade a copy. Clients before 0.15 cannot open schema 2.
+
+The database stores assertions and their positive Horn closure. Tentative statements and arbitrary solver consequences remain outside that closure. When rules, prior assertions and their support labels remain unchanged, each new fact triggers inference. Removing facts, changing rules, moving premise labels or promoting conclusions to assertions can trigger a rebuild. Use --rebuild to force one.
+
+Within one open Database connection, MODEL caches the last checked proof. If the revision and SQLite change counters still match, it verifies only the added steps against the checked prefix. Rollback clears the cache. Reopening the database or detecting another writer forces full replay on reuse. A standalone CLI import starts with an empty cache. A batch of files in one command can reuse checked steps.
+
+Each revision references up to 32 groups of proof rows. At the limit the next import writes a complete proof to bound lookup cost. Reverting references the earlier groups directly. Source, linked modules, intermediate representation and bindings are still saved per revision. Shared row counts measure proof reuse, not the percentage of disk bytes saved.
+
+## Reproduce the measurements
+
+Run `uv run model db benchmark --nodes 64 --repeat 7`. The [recorded run](examples/database/benchmark.json) used Python 3.13.15 and SQLite 3.53.1 on macOS. Each trial added one connection to a 63-node chain. MODEL checked that the reopened and cached proofs matched and that the rebuilt closure contained the same facts.
+
+| Operation | Median time |
+|---|---:|
+| Append on the same connection | 3.461 ms |
+| Append after reopening | 12.257 ms |
+| Forced rebuild | 21.228 ms |
+| Indexed lookup | 0.070 ms |
+| Recursive traversal | 0.330 ms |
+
+The append wrote 64 of 2,079 proof rows and reused 2,015. Timings exclude process startup and opening the connection. Results depend on graph shape, hardware and cache state.

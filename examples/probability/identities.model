@@ -1,0 +1,10 @@
+ontology: ProbabilityLaws
+version: 0.21
+prove:
+  - probability(A) >= 0
+  - probability(A) <= 1
+  - probability(A or not A) = 1
+  - probability(A and not A) = 0
+  - probability(not A) =
+      1 - probability(A)
+  - probability(A or B) = probability(A) + probability(B) - probability(A and B)

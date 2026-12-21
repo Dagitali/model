@@ -1,0 +1,8 @@
+:help information
+:information report
+:information entropy X
+:information joint-entropy X and Y
+:information conditional-entropy X given Y
+:information mutual-information X and Y
+:information information-gain X from Y
+:quit

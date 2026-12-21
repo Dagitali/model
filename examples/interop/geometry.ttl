@@ -1,0 +1,52 @@
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix mdl: <urn:model:metadata:> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://example.org/geometry#> a owl:Ontology ;
+    mdl:identifier "Geometry" .
+
+<https://example.org/geometry#Rectangle> a owl:Class ;
+    rdfs:subClassOf <https://example.org/geometry#Quadrilateral> ;
+    mdl:identifier "Rectangle" .
+
+<https://example.org/geometry#S> a owl:NamedIndividual,
+        <https://example.org/geometry#RegularQuadrilateral> ;
+    mdl:identifier "S" .
+
+<https://example.org/geometry#Square> a owl:Class ;
+    rdfs:subClassOf <https://example.org/geometry#Rectangle> ;
+    skos:altLabel "squares"@en,
+        "cuadrados"@es ;
+    skos:prefLabel "square"@en,
+        "un cuadrado"@es ;
+    mdl:identifier "Square" .
+
+<https://example.org/geometry#sides> a owl:DatatypeProperty ;
+    rdfs:domain <https://example.org/geometry#Quadrilateral> ;
+    rdfs:range xsd:positiveInteger ;
+    mdl:identifier "sides" ;
+    mdl:maximum 1 .
+
+<https://example.org/geometry#Quadrilateral> a owl:Class ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:hasValue "4"^^xsd:positiveInteger ;
+            owl:onProperty <https://example.org/geometry#sides> ] ;
+    mdl:identifier "Quadrilateral" .
+
+<https://example.org/geometry#RegularQuadrilateral> a owl:Class ;
+    owl:equivalentClass <https://example.org/geometry#Square> ;
+    mdl:identifier "RegularQuadrilateral" .
+
+[] a rdf:Statement ;
+    dcterms:bibliographicCitation "Geometry worksheet, exercise 1" ;
+    rdf:object <https://example.org/geometry#RegularQuadrilateral> ;
+    rdf:predicate rdf:type ;
+    rdf:subject <https://example.org/geometry#S> ;
+    prov:wasDerivedFrom <urn:example:worksheet:1> ;
+    mdl:confidence 0.98 ;
+    mdl:identifier "drawing" .

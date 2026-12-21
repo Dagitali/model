@@ -1,0 +1,12 @@
+A square is a rectangle.
+It has four equal sides.
+Is it also a rhombus?
+:learn
+:approve 1
+Why?
+:assumptions
+Tile is a square.
+Is it a rhombus?
+Why?
+:show
+:quit

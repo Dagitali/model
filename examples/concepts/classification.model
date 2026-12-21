@@ -1,0 +1,39 @@
+ontology: Classification
+version: 0.17
+
+classes:
+  Shape:
+    has:
+      sides: PositiveInteger
+      equal_sides: Boolean
+  Quadrilateral:
+    is: Shape
+    where:
+      sides: 4
+    iff: true
+  Rectangle:
+    is: Quadrilateral
+  Rhombus:
+    is: Quadrilateral
+    where:
+      equal_sides: true
+    iff: true
+  Square:
+    is: [Rectangle, Rhombus]
+    iff: true
+    equivalent_to: RegularQuadrilateral
+    implies: Symmetric
+  - RegularQuadrilateral
+  - Symmetric
+
+instance_of:
+  Tile: Rectangle
+  Frame: Shape
+facts:
+  - Tile has_a equal_sides true
+  - Frame has_a sides 4
+prove:
+  - Tile instance_of Square
+  - Tile instance_of RegularQuadrilateral
+  - Tile instance_of Symmetric
+  - Frame instance_of Quadrilateral

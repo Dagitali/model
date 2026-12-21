@@ -1,0 +1,7 @@
+All regular quadrilaterals are rectangles.
+Every rectangle is a quadrilateral.
+Each quadrilateral has four sides.
+No square is a circle.
+S is a square.
+Is S a rectangle?
+Does S have 4 sides?

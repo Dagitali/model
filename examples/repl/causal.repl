@@ -1,0 +1,7 @@
+:help causal
+:causal report
+:causal query Shop Sale given Promotion
+:causal query Shop Sale given do(Promotion)
+:causal adjusted Shop Sale given Promotion
+:causal effect Shop Promotion on Sale
+:quit

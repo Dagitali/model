@@ -1,0 +1,120 @@
+# MODEL 0.20 • Modal logic on finite frames
+
+See [Knowledge and belief](AGENTS_LOGIC.md) for agent-specific alternatives and nested claims introduced in MODEL 0.47.0.
+
+## Start with the weather
+
+Run these commands after `uv sync` in the extracted MODEL directory.
+
+```sh
+uv run model prove examples/modal/weather.model
+uv run model modal ask examples/modal/weather.model Actual 'contingently Raining'
+uv run model modal ask examples/modal/weather.model Alternative 'actually Raining'
+```
+
+In [weather.model](examples/modal/weather.model) Actual can access itself and Alternative. Both are cloudy. Rain holds at Actual and fails at Alternative. From Actual, cloudiness is necessary and rain is contingent. From Alternative, rain fails locally but holds at the designated actual world.
+
+```yaml
+ontology: Weather
+version: 0.20
+modal:
+  actual: Actual
+  system: S4
+  valuation: complete
+worlds:
+  Actual:
+    facts: [Raining, Cloudy]
+  Alternative:
+    facts:
+      - Cloudy
+      - ¬Raining
+accessibility:
+  Actual: [Actual, Alternative]
+  Alternative: [Alternative]
+prove:
+  Actual:
+    - necessarily Cloudy
+    - possibly Raining
+    - contingently Raining
+    - impossibly Sunny
+```
+
+Declare a world without premises using `facts: []`. The inline list holds identifiers. Use an indented list for formulas or negated facts. Choose the actual world explicitly when possible. Otherwise MODEL uses Actual if present, then the first declared world. Omitted rows in accessibility have no outgoing edges. The listed graph is fixed and edges are never added to repair a frame.
+
+## Valuations and results
+
+The default **open** valuation admits every assignment consistent with the premises. A world may have formulas as premises, including implications and modal expressions. **Complete** accepts signed Boolean facts and named memberships. It sets each unlisted Boolean atom to false at that world. This convention does not assign integer values. Inconsistent premises are rejected.
+
+- PROVED means every admissible assignment satisfies the goal.
+- REFUTED means every admissible assignment falsifies the goal.
+- UNKNOWN normally means both outcomes are possible. The countermodel shows an assignment making the goal false. Solver timeouts can also yield UNKNOWN.
+
+The [open version](examples/modal/open.model) intentionally leaves impossibly Sunny unresolved. Compare revisions of the bundled database.
+
+```sh
+db=examples/modal/weather.modeldb
+uv run model db modal "$db" Weather Actual 'impossibly Sunny' --at 1
+uv run model db modal "$db" Weather Actual 'impossibly Sunny' --at 2
+```
+
+Revision 1 returns UNKNOWN. Revision 2 returns PROVED. The same API in Python is `db.modal("Weather", "Actual", "impossibly Sunny", at=2)`. A revision number or timestamp selects the stored frame. Local facts stay out of timeless database rows. The query evaluates its formula against the saved frame. Use model prove to run all declared goals, laws and scenarios. The ask and db modal commands report query results as JSON. The prove command exits with 1 if any obligation is unresolved or refuted.
+
+## Formula reference
+
+At world w let R(w) be its accessible worlds. Truth is evaluated under one assignment at a time.
+
+| Spelling | Alternate spelling | Truth condition |
+|---|---|---|
+| necessarily P | □P or []P | P holds at every member of R(w). |
+| possibly P | ◇P or <>P | P holds at some member of R(w). |
+| impossibly P | ¬◇P or !<>P | No member of R(w) satisfies P. |
+| contingently P | ◇P ∧ ◇¬P | Both outcomes occur among the successors in the same assignment. |
+| actually P | @P | P holds at the designated actual world. |
+
+An empty successor set makes necessity true and possibility false. Modal possibility carries no probability. An unassigned proposition may be undecided even when the frame has exactly one successor. Contingency then fails because no single assignment gives that successor both truth values.
+
+Prefix operators bind most tightly, followed by ∧, ∨, ⇒, ⇔. Implication associates to the right. Use parentheses to make nesting clear. ASCII forms include not, and, or, implies, iff, !, &, |, -> and <->. Atoms are Boolean names, unary membership such as Teacher(Alice), class inclusion such as Square ⊆ Rectangle, or comparisons between a named integer and a literal. Use subset_of for ASCII inclusion. Names are case-sensitive.
+
+## Frame validity and countermodels
+
+| System | Required edges |
+|---|---|
+| K (default) | Any declared relation |
+| D | At least one successor per world |
+| T | Every world reaches itself |
+| B | Reflexive and symmetric |
+| S4 | Reflexive and transitive |
+| S5 | Reflexive, symmetric and transitive |
+
+A laws list checks each expression at **every world under every valuation on the supplied finite frame**. This deliberately ignores the world's asserted facts and complete defaults. A single falsifying assignment refutes a law. A successful result on one graph does not establish validity over every possible frame in the system.
+
+```sh
+uv run model prove examples/modal/nontransitive.model
+```
+
+This [negative example](examples/modal/nontransitive.model) exits with 1. The T graph contains A → B and B → C but lacks A → C. All worlds reach themselves. Assign P true at A and B and false at C. At A, □P is true while □□P is false. Changing only the system to S4 makes the frame invalid. The diagnostic identifies the missing edge. Countermodels show relevant assignments, edges, actual world and domain. Unused atoms may be omitted. Solver support lists are explanations rather than portable proof certificates.
+
+## Context, time and mathematics
+
+- [structures.model](examples/modal/structures.model) uses context to import local assumptions and all their ancestors into one world. Sibling assumptions remain isolated. A context and world must have different names. The numeric angle-sum claims here are assumptions. No geometry laws are built in.
+- [history.model](examples/modal/history.model) uses at with a Gregorian date to load local, positive class memberships from the corresponding timeline snapshot, including inherited memberships. Other predicates and unrelated global facts do not enter a world automatically. Dates do not create accessibility edges.
+- [shapes.model](examples/modal/shapes.model) declares a finite domain under modal. Inclusion means that every listed member satisfying the left class satisfies the right class at the same world. Inclusion requires a nonempty domain. Membership names must lie in that domain if one is specified. An individual has the same name across worlds but its memberships may vary.
+
+## Hypothetical scenarios
+
+Each named counterfactual has assuming and infer lists. The optional from field defaults to the actual world.
+
+1. With local rules and no selection, MODEL uses an isolated open valuation over the frame. Only the stated assumptions and rules are available. The WetGround example includes Raining ⇒ GroundWet. No conclusion is committed to Actual.
+2. With `select: accessible`, the [selection example](examples/modal/selection.model) filters the successors of the origin by the assumptions and any local rules. At least one compatible successor must be possible. The conclusion must hold at every compatible successor in each assignment admitting a match. MODEL reports an error if none can match.
+
+A scenario without a selection policy or rules is rejected. Neither mode chooses a closest world or infers causal laws.
+
+## Controlled English
+
+```sh
+uv run model modal encode 'Necessarily, every square is a rectangle.'
+uv run model modal decode '¬◇Student(Alice)'
+uv run model modal roundtrip 'If it rains, the ground must be wet.'
+```
+
+These commands translate one formula fragment. Supply the frame and domain in the ontology where the formula is used. The round trip verifies the normalized syntax tree. In Python use encode_modal and decode_modal from model_lang. Supported phrases include “Alice might be a teacher”, “Alice must be a person”, “Alice cannot be a student”, modal prefixes and the rain/wet-ground conditional. Probability expressions and arbitrary prose are outside this grammar. Use model modal explicitly because the earlier general English translator treats “might” as tentative evidence.

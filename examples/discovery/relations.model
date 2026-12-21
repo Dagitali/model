@@ -1,0 +1,23 @@
+ontology: Connections
+version: 0.22
+classes:
+  - Point
+relations:
+  connected:
+    domain: Point
+    range: Point
+instances:
+  A: Point
+  B: Point
+  C: Point
+facts:
+  - A connected B
+  - B connected C
+rules:
+  reverse: ?x connected ?y ⇒ ?y connected ?x
+  chain: ?x connected ?y ∧ ?y connected ?z ⇒ ?x connected ?z
+discover:
+  scope: Point
+  relationships:
+    - symmetry
+    - transitivity

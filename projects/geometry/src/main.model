@@ -1,0 +1,8 @@
+ontology: Geometry
+version: 0.12
+imports:
+  b: pkg.base
+classes:
+  - Square
+is_a:
+  Square: b.Polygon

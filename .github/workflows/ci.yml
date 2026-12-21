@@ -1,0 +1,160 @@
+name: MODEL validation
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+env:
+  PYTHONUTF8: "1"
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ['3.10', '3.13', '3.14']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run --python ${{ matrix.python }} python -m unittest discover -v
+      - run: uv run python tools/conformance.py
+      - run: uv run model sync projects/lesson --frozen --offline
+      - run: uv run model test projects/lesson
+      - run: uv run model db query examples/database/routes.modeldb "SELECT ?end FROM Routes WHERE A direct+ ?end"
+      - run: uv run python -m unittest tests.test_repl tests.test_workbench tests.test_conversation tests.test_discourse tests.test_learning tests.test_revision tests.test_negation tests.test_si tests.test_physics tests.test_chemistry tests.test_biology tests.test_geology tests.test_meteorology tests.test_astronomy tests.test_computer_science tests.test_category tests.test_causal tests.test_agents tests.test_fuzzy tests.test_information tests.test_reasoning
+      - run: uv run model construct examples/construct/geometry.model --check examples/construct/geometry.modelproof
+      - run: uv run model construct examples/proofs/squares.model --do next --do next
+      - run: uv run model explore examples/analogy/transfer.model -o comparison.html
+      - run: uv run model analogy verify examples/analogy/transfer.model
+      - run: uv run model prove examples/analogy/translated.model
+      - run: uv run model document trace examples/documents/geometry-reviewed.model --against examples/documents/geometry.md
+      - run: uv run model document build examples/documents/geometry.md --strict --review examples/documents/geometry.decisions.json
+      - run: uv run model discover examples/documents/geometry.model --prove
+      - run: uv run model lean export examples/lean/arithmetic.model
+      - run: uv run model lean import examples/lean/counting.lean
+      - run: uv run model prove examples/lean/counting.model
+      - run: uv run model search examples/search/geometry.model --goal tile_shape --json
+      - run: uv run model prove examples/search/arithmetic.model
+      - run: uv run model prove examples/induction/triangular.model
+      - run: uv run model prove examples/induction/trees.model
+      - run: uv run model discover examples/discovery/geometry.model --prove
+      - run: uv run model conjecture examples/discovery/sequences.model --explain
+      - run: uv run model prove examples/probability/identities.model
+      - run: uv run model run examples/probability/manufacturing.model
+      - run: uv run model prove examples/modal/weather.model
+      - run: uv run model prove examples/modal/structures.model
+      - run: uv run model prove examples/temporal/geometry.model
+      - run: uv run model roundtrip examples/temporal/alice.model
+      - run: uv run model roundtrip examples/advanced/socrates.model
+      - run: uv run model prove examples/advanced/mathematics.model
+      - run: uv run model prove examples/concepts/geometry.model
+      - run: uv run model roundtrip examples/concepts/classification.model
+      - run: uv run model db migrate examples/database/routes.modeldb upgraded.modeldb
+      - run: uv run model db benchmark --nodes 12 --repeat 1
+      - run: uv run model build projects/lesson
+      - run: uv run model lint examples/standard.model
+      - run: uv run model prove examples/standard.model
+      - run: uv run model translate examples/language/shapes.en.txt --lang en --to es
+      - run: uv run model prove examples/language/shapes.model
+  desktop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - name: Test the bundled extension in a desktop VS Code host
+        run: |
+          set -eu
+          host="$RUNNER_TEMP/editor"
+          mkdir -p "$host"/{profile/User,extensions,sample,vscode}
+          cp examples/proofs/squares.model "$host/sample"
+          python tools/build_vsix.py
+          unzip -q dist/*.vsix -d "$host"
+          printf '{"model.serverPath":"%s/.venv/bin/model","telemetry.telemetryLevel":"off","update.mode":"none","extensions.autoUpdate":false}' "$PWD" > "$host/profile/User/settings.json"
+          curl --fail --location --retry 3 https://update.code.visualstudio.com/latest/linux-x64/stable -o "$host/code.tar.gz"
+          tar -xzf "$host/code.tar.gz" --strip-components=1 -C "$host/vscode"
+          xvfb-run -a "$host/vscode/bin/code" --disable-gpu --disable-updates --skip-welcome --skip-release-notes \
+            --user-data-dir "$host/profile" --extensions-dir "$host/extensions" \
+            --extensionDevelopmentPath="$host/extension" --extensionTestsPath="$PWD/tools/test_editor.cjs" "$host/sample"
+          test -s "$host/sample/result.txt"
+          cat "$host/sample/result.txt"
+  artifacts:
+    needs: [test, desktop]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: uvx ruff check .
+      - run: uvx ruff format --check .
+      - run: npm install --no-save --ignore-scripts vscode-textmate@9 vscode-oniguruma@2
+      - run: node tools/test_grammar.cjs
+      - run: npm ci --prefix tools/client --ignore-scripts
+      - run: node tools/client/build.cjs
+      - run: uv run node tools/client/test.cjs
+      - run: uv run node sdk/node/test.mjs
+      - run: uv build
+      - run: npm pack ./sdk/node --ignore-scripts --pack-destination dist
+      - run: python tools/build_vsix.py
+      - run: python tools/verify_release.py
+      - if: startsWith(github.ref, 'refs/tags/')
+        run: python tools/verify_release.py "$GITHUB_REF_NAME"
+      - name: Test installed wheel outside checkout
+        run: |
+          uv venv "$RUNNER_TEMP/model-test"
+          uv pip install --python "$RUNNER_TEMP/model-test/bin/python" dist/*.whl
+          cp examples/standard.model examples/sciences/biology.model examples/sciences/geology.model examples/sciences/meteorology.model examples/sciences/astronomy.model examples/sciences/computer_science.model examples/math/category.model examples/probability/causal.model examples/modal/agents.model examples/math/fuzzy.model examples/probability/information.model examples/reasoning.model "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP"
+          model-test/bin/model --version
+          model-test/bin/model self-test --json
+          model-test/bin/model chemistry balance 'Fe + O2 -> Fe2O3'
+          model-test/bin/model chemistry convert 36.03 g of H2O to mol
+          model-test/bin/model biology lineage biology.model Luna
+          model-test/bin/model prove biology.model
+          model-test/bin/model prove geology.model
+          model-test/bin/model prove meteorology.model
+          model-test/bin/model prove astronomy.model
+          model-test/bin/model prove computer_science.model
+          model-test/bin/model prove category.model
+          model-test/bin/model prove causal.model
+          model-test/bin/model prove agents.model
+          model-test/bin/model prove fuzzy.model
+          model-test/bin/model prove information.model
+          model-test/bin/model infer prove reasoning.model 'entropy(Sunny) = 2 * probability(Sunny)' --json
+          model-test/bin/model information entropy information.model X
+          model-test/bin/model fuzzy degree fuzzy.model Warm at 24
+          model-test/bin/model modal ask agents.model Actual 'Alice knows (Bob believes not Raining)'
+          model-test/bin/model causal effect causal.model Shop Promotion on Sale
+          model-test/bin/model category compose category.model f then g
+          model-test/bin/model computer-science trace computer_science.model Lookup
+          model-test/bin/model astronomy report astronomy.model
+          model-test/bin/model meteorology report meteorology.model
+          model-test/bin/model geology report geology.model
+          model-test/bin/model si convert 1 km to m
+          model-test/bin/model physics check 'F = m*a'
+          model-test/bin/model prove standard.model
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MODEL-distributions
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+            dist/*.vsix
+            dist/*.tgz
+            ROADMAP.md

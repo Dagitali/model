@@ -1,0 +1,89 @@
+{
+  "base_uri": "urn:model:Shapes:",
+  "classes": [
+    "Shapes.Quadrilateral",
+    "Shapes.Rectangle",
+    "Shapes.Square"
+  ],
+  "commands": [
+    [
+      "theorem",
+      null,
+      {
+        "body": [
+          [
+            "isa",
+            "?x",
+            "Shapes.Square"
+          ]
+        ],
+        "head": [
+          "isa",
+          "?x",
+          "Shapes.Quadrilateral"
+        ],
+        "name": "Shapes.square_is_quadrilateral"
+      }
+    ]
+  ],
+  "equivalent": [],
+  "evaluate": [],
+  "facts": [],
+  "formulas": [],
+  "individuals": [],
+  "mathematics": {},
+  "namespace": "Shapes",
+  "namespaces": [
+    "Shapes"
+  ],
+  "ontology": "Shapes",
+  "predicates": {},
+  "provenance": {},
+  "rules": [
+    {
+      "body": [
+        [
+          "isa",
+          "?x",
+          "Shapes.Rectangle"
+        ]
+      ],
+      "head": [
+        "isa",
+        "?x",
+        "Shapes.Quadrilateral"
+      ],
+      "name": "Shapes.rectangle_is_quadrilateral"
+    },
+    {
+      "body": [
+        [
+          "isa",
+          "?x",
+          "Shapes.Square"
+        ]
+      ],
+      "head": [
+        "isa",
+        "?x",
+        "Shapes.Rectangle"
+      ],
+      "name": "Shapes.square_is_rectangle"
+    }
+  ],
+  "scripts": {
+    "Shapes.square_is_quadrilateral": [
+      "square_is_rectangle",
+      "rectangle_is_quadrilateral"
+    ]
+  },
+  "strategies": {},
+  "symbols": {},
+  "uris": {
+    "Shapes.Quadrilateral": "urn:model:Shapes:Quadrilateral",
+    "Shapes.Rectangle": "urn:model:Shapes:Rectangle",
+    "Shapes.Square": "urn:model:Shapes:Square"
+  },
+  "version": "0.10",
+  "vocabulary": {}
+}

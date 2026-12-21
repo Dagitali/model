@@ -1,0 +1,3 @@
+Joseph is a pupil.
+Joseph is not an employee.
+Is Joseph a student?

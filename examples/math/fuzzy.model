@@ -1,0 +1,39 @@
+ontology: Comfort
+version: 0.27
+# Illustrative temperatures in degrees Celsius.
+fuzzy:
+  Cool: falling(10, 20)
+  Warm: triangle(10, 20, 30)
+  Hot: rising(20, 30)
+  Comfortable: trapezoid(15, 19, 23, 27)
+  Quiet:
+    Library: 9/10
+    Cafe: 1/2
+    Stadium: 1/10
+# Separate forecast event with a Boolean truth value in each world.
+modal:
+  valuation: complete
+worlds:
+  Mild:
+    weight: 1/4
+    facts: [Warm]
+  Cold:
+    weight: 3/4
+    facts: []
+evaluate:
+  warmth: degree(Warm, 24)
+  heat: degree(Hot, 24)
+  overlap: degree(Warm and Hot, 24)
+  comfort: degree(Comfortable, 24)
+  forecast: probability(Warm)
+prove:
+  - degree(Warm, 24) = 3/5
+  - degree(Hot, 24) = 2/5
+  - degree(Warm and Hot, 24) = 2/5
+  - degree(Warm or Hot, 24) = 3/5
+  - degree(not Warm, 24) = 2/5
+  - degree(Warm and not Hot, 24) = 3/5
+  - degree(not (Warm and Hot), 24) = degree(not Warm or not Hot, 24)
+  - degree(Comfortable, 24) = 3/4
+  - degree(Quiet, Cafe) >= 1/2
+  - probability(Warm) = 1/4

@@ -1,0 +1,35 @@
+ontology: Reading
+version: 0.3
+
+classes:
+  - Person
+  - Student
+  - Book
+
+is_a:
+  Student: Person
+
+attributes:
+  active:
+    domain: Person
+    range: Boolean
+    cardinality: 1
+
+relations:
+  reads:
+    domain: Person
+    range: Book
+    cardinality: 0..2
+
+instances:
+  Alice: Student
+  Intro: Book
+
+properties:
+  Alice:
+    active: true
+    reads: Intro
+
+proofs:
+  - Alice is_a Person
+  - Alice reads Intro

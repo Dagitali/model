@@ -1,0 +1,3 @@
+Socrates is a human. He is a philosopher.
+Every human is mortal. Socrates may be a musician.
+Prove that Socrates is mortal.

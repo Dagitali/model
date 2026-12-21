@@ -1,0 +1,36 @@
+# Compatibility and migration policy
+
+## Version boundaries
+
+| Surface | Candidate | Policy proposed for stable 1.x |
+|---|---|---|
+| Executable | 1.0.0-rc.1 | Minor releases add features. Patches correct defects. Document any change to proof outcomes. |
+| Python distribution | 1.0.0rc1 | Keep the `model` and `model-lsp` entry points. |
+| Native files | 0.2 through 0.27 | Preserve the semantics of a declared dialect. Add incompatible syntax under a new opt-in dialect. |
+| Legacy files | 0.1 | Preserve the period-terminated reader. Use explicit conversion for rewriting. |
+| Python and Node.js SDK | v1 | Preserve documented methods, required fields, verdicts and diagnostic codes. Version incompatible protocol changes separately. |
+| VS Code extension | 0.99.1 | Candidate-specific numeric extension version. Install from the bundled VSIX. |
+
+RC1 is for validation. The proposed 1.x guarantees take effect when stable 1.0.0 ships. A future removal from a stable interface requires a documented replacement, a deprecation notice in a prior minor version and a major release. Soundness fixes may change previously incorrect results. Such fixes require a regression case and release note. Private helpers, exact diagnostic prose, timing, proof step ordering and experimental workflows are outside the stable interface. Use the documented SDK fields and status codes for automation.
+
+## Upgrade from 0.50.0
+
+1. Keep your existing environment and a backup of source files, lockfiles, databases and proof certificates. Record important proof outcomes and query rows with your current installation.
+2. Install RC1 into a separate environment as shown in the [manual](MANUAL.md). Run `model --version` and `model self-test`.
+3. Keep current headers, import roots and lockfiles. Run `model check FILE`, `model prove FILE` on files with obligations, and `model run FILE` for evaluations and queries. Compare negative and unknown outcomes as carefully as successful ones.
+4. Verify saved certificates using `model verify FILE.modelproof`. Follow the [database migration guide](DATABASE.md) if the database format requires upgrading. Use a new destination. To roll back, reactivate the old environment and restore the old files.
+
+RC1 requires no bulk source rewrite. The executable version `1.0.0` is not a valid native file header. A probability comparison continued after an equals sign now recognizes a probability call on the second line. Check files that previously failed at that location.
+
+## Convert an older file
+
+From a fresh extraction, write the conversion to a different path. Shell redirection truncates the destination before starting the command.
+
+```sh
+model prove examples/legacy/geometry.model
+model format examples/legacy/geometry.model > geometry-native.model
+model check geometry-native.model
+model prove geometry-native.model
+```
+
+The converted file uses 0.2. Both versions prove the same two claims. Formatting can discard comments or alter layout. Review the result before adopting it. When moving to a typed module, declare classes, instances, signatures and imports explicitly. See [typed modules](MODULES.md).

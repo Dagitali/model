@@ -1,0 +1,4 @@
+x is greater than y. x is divisible by 6.
+x belongs to A. A is a subset of B.
+Prove that x belongs to B. Prove that x is an even integer.
+Prove that 7 is a prime number.

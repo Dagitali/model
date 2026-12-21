@@ -1,0 +1,9 @@
+:help chemistry
+:chemistry count Ca(OH)2
+:chemistry count CuSO4·5H2O
+:chemistry molar-mass H2O
+:chemistry convert 36.03 g of H2O to mol
+:chemistry balance Fe + O2 -> Fe2O3
+:chemistry check 4 Fe + 3 O2 -> 2 Fe2O3
+:chemistry stoich 4 mol of Fe to mol of Fe2O3 in 4 Fe + 3 O2 -> 2 Fe2O3
+:quit

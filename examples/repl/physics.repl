@@ -1,0 +1,8 @@
+:help physics
+:physics symbols
+:physics check F = m*a
+:physics check v = v0 + a*t
+:physics check K = m*dot(v,v)/2
+:physics check tau = cross(r,F)
+:si check N against kg*m/s^2
+:quit

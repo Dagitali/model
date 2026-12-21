@@ -1,0 +1,79 @@
+{
+  "format": "MODEL-Horn/1",
+  "payload": {
+    "claims": [
+      {
+        "given": [
+          [
+            "isa",
+            "?x",
+            "Shapes.Square"
+          ]
+        ],
+        "goal": [
+          "isa",
+          "?x",
+          "Shapes.Quadrilateral"
+        ],
+        "name": "Shapes.square_is_quadrilateral",
+        "steps": [
+          [
+            "Shapes.square_is_rectangle",
+            [
+              0
+            ],
+            [
+              "isa",
+              "?x",
+              "Shapes.Rectangle"
+            ]
+          ],
+          [
+            "Shapes.rectangle_is_quadrilateral",
+            [
+              1
+            ],
+            [
+              "isa",
+              "?x",
+              "Shapes.Quadrilateral"
+            ]
+          ]
+        ]
+      }
+    ],
+    "facts": [],
+    "lock": "58a6c20d3ac95c605e07787ba1a172814cd6cb454cbed7efac9d871f8eaf9410",
+    "rules": {
+      "Shapes.rectangle_is_quadrilateral": [
+        [
+          [
+            "isa",
+            "?x",
+            "Shapes.Rectangle"
+          ]
+        ],
+        [
+          "isa",
+          "?x",
+          "Shapes.Quadrilateral"
+        ]
+      ],
+      "Shapes.square_is_rectangle": [
+        [
+          [
+            "isa",
+            "?x",
+            "Shapes.Square"
+          ]
+        ],
+        [
+          "isa",
+          "?x",
+          "Shapes.Rectangle"
+        ]
+      ]
+    }
+  },
+  "sha256": "603e7488db376a72b79de255df219654a3b846f54c5a0f5fc35f27955e927646"
+}

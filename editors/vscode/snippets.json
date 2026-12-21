@@ -1,0 +1,81 @@
+{
+  "Package import": {
+    "prefix": "pkgimport",
+    "body": ["imports:", "  ${1:g}: pkg.${2:geometry}"]
+  },
+  "Uncertain membership": {
+    "prefix":"uncertain",
+    "body":["uncertain:", "  ${1:claim}: ${2|possible,likely|} ${3:Bea} is_a ${4:Teacher}"]
+  },
+  "New ontology": {
+    "prefix": "ontology",
+    "body": [
+      "ontology: ${1:Example}",
+      "version: 0.14",
+      "",
+      "$0"
+    ]
+  },
+  "Import standard ontology": {
+    "prefix": "stdimport",
+    "body": [
+      "imports:",
+      "  ${1:geo}: std.${2|geometry,sets,numbers,logic,algebra,functions,relations,number_theory,probability,statistics|}"
+    ]
+  },
+  "Named claim": {
+    "prefix": "theorem",
+    "body": [
+      "theorems:",
+      "  ${1:identity}: ∀ ?x: ${2:Real}. ${3:?x = ?x}"
+    ]
+  },
+  "Induction": {
+    "prefix": "induction",
+    "body": [
+      "theorems:",
+      "  ${1:even_product}: ∀ ?n: Natural. divides(2, ?n * (?n + 1))",
+      "",
+      "strategies:",
+      "  ${1}: induction"
+    ]
+  },
+  "Typed relationship": {
+    "prefix": "relation",
+    "body": [
+      "relations:",
+      "  ${1:contains}:",
+      "    domain: ${2:Collection}",
+      "    range: ${3:Item}",
+      "    cardinality: ${4:1..*}"
+    ]
+  },
+  "Vocabulary": {
+    "prefix": "vocabulary",
+    "body": [
+      "vocabulary:",
+      "  ${1:Square}:",
+      "    en: ${2:square | squares}",
+      "    es: ${3:un cuadrado | cuadrados}"
+    ]
+  },
+  "Statement evidence": {
+    "prefix": "provenance",
+    "body": [
+      "provenance:",
+      "  ${1:observation}:",
+      "    statement: ${2:S is_a Square}",
+      "    source: <${3:urn:example:source}>",
+      "    citation: ${4:Worksheet}",
+      "    confidence: ${5:1}"
+    ]
+  },
+  "Rule proof": {
+    "prefix": "proof",
+    "body": [
+      "proof:",
+      "  - apply: ${1:rule_name}",
+      "  - qed"
+    ]
+  }
+}

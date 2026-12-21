@@ -1,0 +1,7 @@
+:help category
+:category report
+:category table Toggle
+:category compose f then g
+:ask Chain is_a cat.VerifiedCategory
+:ask flip is_a cat.Isomorphism
+:quit

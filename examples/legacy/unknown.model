@@ -1,0 +1,5 @@
+ontology Converse.
+rule inclusion: if ?x is a Square then ?x is a Rectangle.
+R is a Rectangle.
+prove R is a Square.
+theorem converse: if ?s is a Rectangle then ?s is a Square.

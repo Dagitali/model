@@ -1,0 +1,35 @@
+ontology: Gallery
+version: 0.3
+
+imports:
+  geo: lib/geometry.model
+  cat: lib/catalog.model
+
+classes:
+  - Exhibit
+
+instances:
+  S: geo.Square
+  R: geo.Rectangle
+
+facts:
+  - cat.Sample is_a cat.Collection
+  - cat.Sample cat.contains S
+  - cat.Sample cat.contains R
+
+rules:
+  displayed: ?c cat.contains ?shape ⇒ ?shape is_a Exhibit
+
+theorems:
+  four_sides: ?x is_a geo.Square ⇒ ?x has_a geo.side_count 4
+
+proofs:
+  - S is_a Exhibit
+  - S is_a geo.Rhombus
+
+queries:
+  exhibits:
+    select: ?shape, ?n
+    where:
+      - ?shape is_a Exhibit
+      - ?shape has_a geo.side_count ?n

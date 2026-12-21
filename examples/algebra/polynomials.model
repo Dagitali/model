@@ -1,0 +1,19 @@
+ontology: Polynomials
+version: 0.6
+
+symbols:
+  x: Real
+  y: Real
+  n: Integer
+
+algebra:
+  expanded: expand((x + y)^3)
+  collected: simplify(3*x^2 - 2*x + 5*x - x^2)
+  factored: factor(x^2 - 5*x + 6)
+  zeros: solve(x^2 - 5*x + 6 = 0, x)
+  nonpositive: solve(x^2 - 5*x + 6 ≤ 0, x)
+  real_roots: solve(x^2 = 2, x)
+  integer_roots: solve(n^2 = 2, n)
+
+theorems:
+  identity: ∀ ?x: Real. (?x - 2) * (?x - 3) = ?x^2 - 5*?x + 6

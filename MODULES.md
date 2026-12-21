@@ -1,0 +1,111 @@
+# MODEL 0.3 • Modules and typed ontologies
+
+Use `version: 0.3` or `version: 0.3.0` to opt into strict declarations. The native 0.2 blocks, tables and proof syntax carry forward. This reference supersedes the 0.2 provisions on implicit names, numeric individuals, properties, imports and name resolution.
+
+## Start with one file
+
+```text
+ontology: Reading
+version: 0.3
+
+classes:
+  - Person
+  - Student
+  - Book
+
+is_a:
+  Student: Person
+
+attributes:
+  active:
+    domain: Person
+    range: Boolean
+    cardinality: 1
+
+relations:
+  reads:
+    domain: Person
+    range: Book
+    cardinality: 0..2
+
+instances:
+  Alice: Student
+  Intro: Book
+
+properties:
+  Alice:
+    active: true
+    reads: Intro
+
+proofs:
+  - Alice is_a Person
+  - Alice reads Intro
+```
+
+Save this as reading.model and run `python3 model.py check reading.model`. Alice inherits membership in Person, so the required active flag applies. Remove the active line to see a minimum violation. Change the reads value to Alice to see a range violation. Use `run` to print both proofs after the checks succeed.
+
+## Names and imports
+
+An ontology name supplies the default namespace. Override it with an identifier such as `namespace: Geo`. The namespace is the stable prefix used in the linked program, diagnostics and results. Each importing file chooses its own short aliases.
+
+```text
+imports:
+  geo: lib/geometry.model
+  cat: lib/catalog.model
+```
+
+Use geo.Square to reference the exported Square class. Use cat.Sample cat.contains S to link an imported individual to a local one. Every declared class, individual, attribute and relation is exported. Only direct imports are addressable. No implicit search across imports takes place. Names without a prefix are local. A reference contains at most one dot. Rule names and query labels are local to a module.
+
+Files must be UTF-8 .model files declaring 0.3. Paths are relative to the importing file. The entry file's directory bounds the entire project, including resolved symlinks. Absolute paths, network imports, missing files, cycles, more than 64 active modules and distinct files claiming the same namespace are rejected. A shared dependency loads once per resolved path. Use a filename when imports are present. In Python pass the corresponding file path to parse(source, path) or run(source, path).
+
+Imported facts and rules participate in a single closure. Imported commands are linked and checked for valid references, but only the entry file's queries and proof requests run. For example, gallery.model imports geometry directly and through catalog. Its five facts yield ten more facts and the query returns Gallery.R and Gallery.S with four sides each.
+
+## Types and declarations
+
+| Construct | Meaning |
+|---|---|
+| classes | Explicit class names, flat or nested. Declare every local class, including parents. |
+| individuals | Optional list of named individuals with no required starting classification. |
+| instances | A local membership assertion also declares its subject as an individual. |
+| attributes | Named predicates from an individual of a domain class to a scalar. |
+| relations | Named predicates from an individual of a domain class to an individual of a range class. |
+| properties / facts | Assert individual values or links using declared predicates. |
+| has_a | Assert a fixed value or link for every member of a class. |
+
+Names are case-sensitive. The same local symbol cannot be a class, individual and predicate. Attributes and relations also cannot share a name. Natural, PositiveInteger, Boolean, true, false and isa are reserved as local data names. Natural accepts decimal numerals from zero. PositiveInteger starts at one. Boolean accepts true and false. Numerals have no leading zeros except zero itself. For a numeric individual from 0.2, use a name such as N2 and store 2 as an attribute.
+
+Use one dash entry per unclassified individual.
+
+```text
+individuals:
+  - Sample
+```
+
+A relation never silently asserts the type of an endpoint. Domain and range memberships must be independently established by facts or inference. Overlapping class memberships are legal. There is no implicit disjointness.
+
+## When checks happen
+
+1. Parsing and linking check declarations, resolve names, check scalar literals, validate bounds and reject variables used across incompatible scalar and individual positions. Rule heads assigning variables to a predicate must establish its expected types from the body. The checker uses explicit membership, signatures, single-premise class inclusions and PositiveInteger as a subtype of Natural. For more complex implications, add the relevant class condition explicitly.
+2. The engine computes the combined closure and verifies derivations. For each actual relationship, it checks domain and range. The checks cover inferred facts as well as direct assertions. A rule with a constant endpoint may require a runtime check when it fires.
+3. For every known member of each domain class the engine counts distinct values of its predicate. The count must be inside the inclusive bounds. Repeated derivations do not inflate counts. Only named, known members are counted. There is no requirement that a class have a member.
+4. The run command then evaluates entry-file obligations and queries. Hypothetical theorem assumptions stay separate from the validated snapshot. Cardinality constraints are data checks, never logical proof premises.
+
+| Cardinality | Allowed count per subject |
+|---|---|
+| omitted or 0..* | Any count |
+| 1 | Exactly one |
+| 0..1 | Optional single value |
+| 1..* | At least one |
+| 2..4 | Two through four |
+
+Minimum counts apply to the loaded snapshot. An absent required value makes the snapshot invalid even though its absence cannot prove a negative statement. An unrelated unprovable claim yields UNKNOWN.
+
+## Commands and compatibility
+
+- check parses, links, derives and validates the snapshot. It skips proof and query execution.
+- run performs the same checks and executes the entry commands.
+- ir emits linked JSON including schemas, individuals and canonical names. It does not compute closure.
+- format rewrites the entry file and retains its schema and import declarations. With --table it converts eligible data blocks. Keep the output in the original directory or update relative paths.
+- encode defaults to 0.2 because controlled English supplies no complete type schema. decode rejects 0.3 to avoid silently dropping schema information.
+
+Exit codes are 0 for success, 1 for unknown proof obligations and 2 for invalid input or schema violations. The implementation is for small trusted files. It does not perform general theorem proving about schema consistency.

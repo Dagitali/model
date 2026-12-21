@@ -1,0 +1,14 @@
+ontology: ConsecutiveIntegers
+version: 0.6
+
+# Two consecutive natural numbers always have an even product.
+theorems:
+  even_product: ∀ ?n: Natural. divides(2, ?n * (?n + 1))
+
+strategies:
+  even_product:
+    method: induction
+    steps:
+      - (?n + 1) * (?n + 2) = ?n * (?n + 1) + 2 * (?n + 1)
+      - divides(2, 2 * (?n + 1))
+      - divides(2, ?n * (?n + 1) + 2 * (?n + 1))

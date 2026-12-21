@@ -1,0 +1,201 @@
+{
+  "format": "MODEL-review/1",
+  "source": {
+    "file": "geometry.md",
+    "sha256": "bf4194a8093f66fb1413f0bac7c4017300c58eb3341aac82e905f25a6efee61d",
+    "format": "md"
+  },
+  "sentences": [
+    {
+      "id": "s0001",
+      "paragraph": 1,
+      "heading": "Quadrilaterals",
+      "start": 18,
+      "end": 53,
+      "quote": "Every rectangle is a quadrilateral.",
+      "kind": "subclass",
+      "terms": [
+        "Rectangle",
+        "Quadrilateral"
+      ],
+      "role": "premise",
+      "decision": "include"
+    },
+    {
+      "id": "s0002",
+      "paragraph": 1,
+      "heading": "Quadrilaterals",
+      "start": 54,
+      "end": 87,
+      "quote": "Every rhombus is a quadrilateral.",
+      "kind": "subclass",
+      "terms": [
+        "Rhombus",
+        "Quadrilateral"
+      ],
+      "role": "premise",
+      "decision": "include"
+    },
+    {
+      "id": "s0003",
+      "paragraph": 1,
+      "heading": "Quadrilaterals",
+      "start": 88,
+      "end": 123,
+      "quote": "Every quadrilateral has four sides.",
+      "kind": "class_attribute",
+      "terms": [
+        "Quadrilateral",
+        "sides",
+        "4"
+      ],
+      "role": "premise",
+      "decision": "include"
+    },
+    {
+      "id": "s0004",
+      "paragraph": 2,
+      "heading": "Quadrilaterals",
+      "start": 125,
+      "end": 174,
+      "quote": "A square is defined as a rectangle and a rhombus.",
+      "kind": "definition",
+      "terms": [
+        "Square",
+        "Rectangle",
+        "Rhombus"
+      ],
+      "role": "premise",
+      "decision": "include"
+    },
+    {
+      "id": "s0005",
+      "paragraph": 2,
+      "heading": "Quadrilaterals",
+      "start": 175,
+      "end": 238,
+      "quote": "If something is a rectangle and a rhombus, then it is a square.",
+      "kind": "rule",
+      "terms": [
+        "Rectangle",
+        "Rhombus",
+        "Square"
+      ],
+      "role": "premise",
+      "decision": "include"
+    },
+    {
+      "id": "s0006",
+      "paragraph": 3,
+      "heading": "Observations",
+      "start": 257,
+      "end": 277,
+      "quote": "Tile is a rectangle.",
+      "kind": "membership",
+      "terms": [
+        "Tile",
+        "Rectangle"
+      ],
+      "role": "premise",
+      "decision": "include"
+    },
+    {
+      "id": "s0007",
+      "paragraph": 3,
+      "heading": "Observations",
+      "start": 278,
+      "end": 296,
+      "quote": "Tile is a rhombus.",
+      "kind": "membership",
+      "terms": [
+        "Tile",
+        "Rhombus"
+      ],
+      "role": "premise",
+      "decision": "include"
+    },
+    {
+      "id": "s0008",
+      "paragraph": 3,
+      "heading": "Observations",
+      "start": 297,
+      "end": 318,
+      "quote": "Panel is a rectangle.",
+      "kind": "membership",
+      "terms": [
+        "Panel",
+        "Rectangle"
+      ],
+      "role": "premise",
+      "decision": "include"
+    },
+    {
+      "id": "s0009",
+      "paragraph": 3,
+      "heading": "Observations",
+      "start": 319,
+      "end": 334,
+      "quote": "It is a square.",
+      "decision": "replace",
+      "reason": "name the referent explicitly",
+      "replacement": "Panel is a square."
+    },
+    {
+      "id": "s0010",
+      "paragraph": 3,
+      "heading": "Observations",
+      "start": 335,
+      "end": 360,
+      "quote": "Panel might be a rhombus.",
+      "decision": "exclude",
+      "reason": "qualified or attributed claim"
+    },
+    {
+      "id": "s0011",
+      "paragraph": 4,
+      "heading": "Questions",
+      "start": 376,
+      "end": 420,
+      "quote": "Conjecture: Every square is a quadrilateral.",
+      "kind": "subclass",
+      "terms": [
+        "Square",
+        "Quadrilateral"
+      ],
+      "role": "conjecture",
+      "decision": "include"
+    },
+    {
+      "id": "s0012",
+      "paragraph": 4,
+      "heading": "Questions",
+      "start": 421,
+      "end": 438,
+      "quote": "Is Tile a square?",
+      "kind": "membership",
+      "terms": [
+        "Tile",
+        "Square"
+      ],
+      "role": "conjecture",
+      "decision": "include"
+    }
+  ],
+  "summary": {
+    "include": 10,
+    "hold": 2
+  },
+  "proposals": {
+    "s0001": "is_a / Rectangle is_a Quadrilateral",
+    "s0002": "is_a / Rhombus is_a Quadrilateral",
+    "s0003": "rules / s0003: ?x is_a Quadrilateral ⇒ ?x has_a sides 4",
+    "s0004": "definitions / Square(?x): Rectangle(?x) ∧ Rhombus(?x)",
+    "s0005": "rules / s0005: ?x is_a Rectangle ∧ ?x is_a Rhombus ⇒ ?x is_a Square",
+    "s0006": "facts / Tile is_a Rectangle",
+    "s0007": "facts / Tile is_a Rhombus",
+    "s0008": "facts / Panel is_a Rectangle",
+    "s0011": "conjectures / s0011: ∀ ?x. Square(?x) ⇒ Quadrilateral(?x)",
+    "s0012": "conjectures / s0012: Square(Tile)"
+  },
+  "validation": "consistent"
+}

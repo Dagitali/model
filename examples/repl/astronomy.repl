@@ -1,0 +1,7 @@
+:help astronomy
+:astronomy report
+:astronomy orbit Moon
+:astronomy convert 1 au to km
+:astronomy light-time 1 au
+:ask Moon astro.in_system_of Sun
+:quit

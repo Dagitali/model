@@ -1,0 +1,21 @@
+ontology: Routes
+version: 0.14
+classes:
+  - Stop
+relations:
+  direct:
+    domain: Stop
+    range: Stop
+  reachable:
+    domain: Stop
+    range: Stop
+instances:
+  Stop: [A, B, C, D]
+facts:
+  - A direct B
+  - B direct C
+rules:
+  first: ?x direct ?y ⇒ ?x reachable ?y
+  onward: ?x reachable ?y ∧ ?y direct ?z ⇒ ?x reachable ?z
+proofs:
+  - A reachable C

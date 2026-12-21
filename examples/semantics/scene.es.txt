@@ -1,0 +1,7 @@
+Class precede a Lunch.
+Class ocurre después de Breakfast.
+Desk está dentro de Library.
+Desk está a la izquierda de Chair.
+¿Ocurre Breakfast antes de Lunch?
+¿Está Desk dentro de Library?
+¿Está Desk a la izquierda de Chair?

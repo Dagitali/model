@@ -1,0 +1,28 @@
+ontology: Foundations
+version: 0.10
+imports:
+  r: std.relations
+  f: std.functions
+  nt: std.number_theory
+  p: std.probability
+  s: std.statistics
+  a: std.algebra
+  n: std.numbers
+instances:
+  F: a.Field
+theorems:
+  ring: a.Ring(F)
+  partial_order: reflexive(r.le) and antisymmetric(r.le) and transitive(r.le)
+  equivalence: reflexive(r.parity) ∧ symmetric(r.parity) ∧ transitive(r.parity)
+  inverse_law: inverse(f.successor) = f.predecessor
+  identity: forall ?x element_of n.Digits. (?x,?x) element_of graph(compose(f.successor,f.predecessor))
+  digits: (nt.PrimeDigits union nt.CompositeDigits) subset_of n.Digits
+  disjoint: nt.PrimeDigits intersection nt.CompositeDigits = ∅
+  divisible: (3 divides 9) equivalent nt.divisor(3,9)
+  factors: gcf(12,18) * lcm(12,18) = 216
+  even: probability(p.die,p.Even) = 1/2
+  normalized: probability(p.die,p.Outcomes) = 1
+  empty_event: probability(p.die,∅) = 0
+  moments: s.DieMean = 7/2 ∧ s.DieVariance = 35/12
+  sample: s.SampleMean = 2 ∧ s.PopulationVariance = 1/2
+  additivity: probability(p.die,{1,2} ∪ {3}) = probability(p.die,{1,2}) + probability(p.die,{3})

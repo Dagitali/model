@@ -1,0 +1,13 @@
+ontology: Example
+version: 0.18
+classes:
+  - Circle
+  - Rectangle
+  Square:
+    is: Rectangle
+axioms:
+  axioms_1: ∃ ?x. Rectangle(?x) ∧ ¬Square(?x)
+  axioms_2: ∀ ?x. Circle(?x) ⇒ ¬Rectangle(?x)
+  axioms_3: ∃ ?x. Rectangle(?x) ∧ Square(?x)
+theorems:
+  theorems_1: ∀ ?x. Circle(?x) ⇒ ¬Square(?x)

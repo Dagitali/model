@@ -1,0 +1,26 @@
+ontology: Calendar
+version: 0.19
+intervals:
+  Term:
+    from: 2024-01-01
+    until: 2024-06-01
+  Opening:
+    at: 2024-01-01
+  LeapDay:
+    at: 2024-02-29
+  Closing:
+    at: 2024-05-31
+  Workshop:
+    from: 2024-05-01
+    until: 2024-07-01
+  Summer:
+    from: 2024-06-01
+    until: 2024-09-01
+temporal:
+  - Opening starts Term
+  - Closing finishes Term
+  - LeapDay during Term
+  - Opening before LeapDay
+  - LeapDay after Opening
+  - Term overlaps Workshop
+  - Term meets Summer

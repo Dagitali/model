@@ -1,0 +1,28 @@
+{
+  "python": "3.13.15",
+  "sqlite": "3.53.1",
+  "system": "Darwin",
+  "nodes": 64,
+  "repetitions": 7,
+  "queries_per_run": 10,
+  "storage": {
+    "scope": "Chain",
+    "version": 2,
+    "schema": 2,
+    "segments": 2,
+    "logical_edges": 2079,
+    "written_edges": 64,
+    "shared_edges": 2015
+  },
+  "derived": 2016,
+  "incremental_processed": 64,
+  "rebuild_processed": 2079,
+  "median_ms": {
+    "initial_load": 19.104,
+    "append_one_edge": 3.461,
+    "reopened_append": 12.257,
+    "forced_rebuild": 21.228,
+    "indexed_lookup": 0.07,
+    "recursive_lookup": 0.33
+  }
+}

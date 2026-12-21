@@ -1,0 +1,29 @@
+ontology: Store
+version: 0.27
+causal:
+  Shop:
+    source: Fictional promotion and sales example
+    variables:
+      Demand: 1/2
+      Promotion given Demand:
+        0: 1/4
+        1: 3/4
+      Sale given Demand, Promotion:
+        00: 1/10
+        01: 3/10
+        10: 7/10
+        11: 9/10
+evaluate:
+  observed: causal(Shop, Sale given Promotion)
+  promoted: causal(Shop, Sale given do(Promotion))
+  baseline: causal(Shop, Sale given do(not Promotion))
+  adjusted_rate: adjusted(Shop, Sale given Promotion)
+  causal_effect: effect(Shop, Promotion on Sale)
+prove:
+  - causal(Shop, Sale given Promotion) = 3/4
+  - causal(Shop, Sale given not Promotion) = 1/4
+  - causal(Shop, Sale given do(Promotion)) = 3/5
+  - causal(Shop, Sale given do(not Promotion)) = 2/5
+  - adjusted(Shop, Sale given Promotion) = causal(Shop, Sale given do(Promotion))
+  - effect(Shop, Promotion on Sale) = 1/5
+  - causal(Shop, Sale given Promotion) - causal(Shop, Sale given not Promotion) > effect(Shop, Promotion on Sale)

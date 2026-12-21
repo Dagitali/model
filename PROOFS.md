@@ -1,0 +1,121 @@
+# Proof construction and replay in MODEL 0.10
+
+Start with [squares.model](examples/proofs/squares.model). Its two named rules say every square is a rectangle and every rectangle is a quadrilateral. Its theorem concerns an arbitrary object, so it requires no example square.
+
+```yaml
+theorems:
+  square_is_quadrilateral:
+    given:
+      - ?x is_a Square
+    prove:
+      - ?x is_a Quadrilateral
+    proof:
+      - apply: square_is_rectangle
+      - apply: rectangle_is_quadrilateral
+      - qed
+```
+
+## Try it
+
+Run from the project root with Python 3.10 or later. After installing the package you can omit the uv run prefix. The example directory includes generated artifacts for inspection. Repeating the commands replaces the corresponding files.
+
+```sh
+uv sync
+uv run model explain examples/proofs/squares.model
+uv run model explain examples/proofs/squares.model --level formal
+uv run model explain examples/proofs/squares.model --format latex > proof.tex
+uv run model compile examples/proofs/squares.model
+uv run model prove examples/proofs/squares.model --certificate
+uv run model verify examples/proofs/squares.modelproof
+uv run model verify examples/proofs/squares.modelproof --against examples/proofs/squares.model
+uv run model verify examples/proofs/squares.modellock --against examples/proofs/squares.model
+python3 -IS model_lang/kernel.py examples/proofs/squares.modelproof
+```
+
+The last command runs the checker with Python's isolated mode and site packages disabled. Copy only kernel.py and a certificate to replay on another machine. Keep an independently obtained source tree for checking the intended assumptions.
+
+## Logical contract
+
+The portable fragment is positive, function-free Horn logic. An atom is a triple of predicate, subject and object. Class membership uses isa as its predicate and the class name as its last component. Ground facts contain no variables. Rules have a nonempty conjunction of atoms as premises and one conclusion. Every variable in the conclusion must occur in the premises.
+
+For a rule with premises B₁ … Bₙ and conclusion H, a step supplies an earlier row for each premise. The checker requires one simultaneous substitution σ such that every supplied row is exactly σ(Bᵢ). It then requires the new row to equal σ(H). This preserves entailment at each step. The checker starts a fresh context for each claim and only accepts if the goal occurs in that context after replay. It treats variables from the claim's assumptions as arbitrary fixed symbols. Universal generalization is valid because the initial facts are ground and the rule variables are local to each application.
+
+A named apply step selects a local rule or a namespace-qualified rule. It must yield exactly one distinct new conclusion. The last result must be the goal. A lone qed suffices for a goal already available. Omit proof to use automatic forward chaining. Scripts are validated during parsing. The formatter keeps scripted theorems hierarchical even with --table. Theorems never become axioms.
+
+## Trust boundary
+
+| Command | What success establishes |
+|---|---|
+| check | Well-formed input, script validation and the applicable consistency checks |
+| prove | The requested obligations succeeded using the native engine and, for typed formulas, Z3 |
+| prove --certificate | Each goal has a replayable positive Horn derivation |
+| verify | The embedded claims follow from the embedded premises |
+| verify --against | In addition, the regenerated source manifest, premises, claims and derivations match |
+| compile | The source passed input checks and MODEL wrote an inspection IR and module manifest |
+
+Standalone replay checks logical consequence. It does not validate the truth, authorship, consistency or provenance of the premises. A checksum detects accidental changes. Anyone can change the premises and recompute it. Use --against with a trusted source. Recompiling after editing even a comment changes the manifest. The manifest covers decoded UTF-8 source with normalized line endings, dialects, namespaces and transitive imports, including bundled modules. The separate uv.lock pins Python dependencies.
+
+The proof, explanation and Lean commands use native 0.2 or later Horn sources. They reject programs with first-order formulas, including imported axioms, and goals that require facts beyond explicit Horn closure. Queries are outside the certificate. Numeric computations, type constraints and validation checks are outside replay. Use ordinary prove for the broader solver fragment. A failed generation can leave artifacts from an earlier run, so check exit status before consumption.
+
+## File formats
+
+All files use UTF-8. The three generated artifacts are JSON.
+
+| Suffix | Meaning |
+|---|---|
+| .model | Editable ontology, proof requests and optional scripts |
+| .modelir | Linked inspection form identical to model ir, with statements, rules, commands and metadata |
+| .modellock | MODEL-lock/1 records module identities, versions, normalized source digests and import edges |
+| .modelproof | MODEL-Horn/1 carries facts, rules, claims, lock digest and a SHA-256 payload checksum |
+
+Each claim contains a name, given atoms, a goal and a list of steps. A step is a three-element array containing the rule key, a list of zero-based row indices and the conclusion. Number global facts first, then this claim's assumptions, then its derived rows. A rule value pairs its premise array with its head. The checksum covers compact Python JSON with sorted keys, ASCII escapes and no separator whitespace. See the bundled [certificate](examples/proofs/squares.modelproof).
+
+## Lean 4
+
+```sh
+uv run model export examples/proofs/squares.model --format lean > Proof.lean
+lean Proof.lean
+```
+
+The [generated theorem](examples/proofs/squares.lean) quantifies over an arbitrary type D. Classes are unary predicates and properties are binary predicates. Each used premise is an explicit parameter. Each step is a Lean application with a typed intermediate result. The output requires no Mathlib, placeholders, external axioms or custom tactics. Constants, including numbers, are abstract elements of D. This validates the logical chain without assigning arithmetic meaning to its constants. Lean is optional and runs separately.
+
+## Broader proof strategies
+
+Run `uv run model prove examples/proofs/strategies.model` to see the seven approaches. Each solver obligation must succeed before the reasoning continues. Steps in a solver strategy are distinct from named Horn rule applications.
+
+| Strategy | Obligation |
+|---|---|
+| direct | Establish the conclusion under the antecedent |
+| contradiction | Derive inconsistency from the negation |
+| contraposition | Establish the negated antecedent under the negated conclusion |
+| induction | Check P(0) and P(n) implying P(n+1) for natural n |
+| cases | Check the zero and nonzero branches of a universal numeric claim |
+| structural_induction | Check P(0) for an empty tree, then P(l) and P(r) implying P(l+r+1) for nonnegative subtree sizes |
+| Omit the strategy | Let the native engine select automatic deduction |
+
+The two new strategies accept a single universal numeric binder without intermediate steps. Structural induction is specialized to natural-valued binary-tree sizes. Every natural size occurs, as can be seen by repeatedly adding one node with an empty right subtree. Arbitrary recursive datatypes are outside this release.
+
+## Mathematical library
+
+Run `uv run model prove examples/proofs/foundations.model` for fifteen checked examples. The [module inventory](spec/SPEC.md) lists all nineteen standard imports. These are small reusable models. The algebra hierarchy classifies structures without verifying their full operation laws. The number theory module uses finite digit sets.
+
+| Operation | Meaning |
+|---|---|
+| compose(f,g) | Apply g then f. The codomain of g must be contained in the domain of f. |
+| inverse(f) | Reverse a finite bijection. Reject missing or repeated outputs. |
+| probability(p,A) | Sum the masses of an event within a finite sample space. Require nonnegative masses totaling exactly one. |
+| expectation(p), variance(p) | Exact first moment and second central moment for numeric outcomes |
+| mean(t), population_variance(t) | Arithmetic mean and variance with divisor n over a nonempty numeric tuple, retaining duplicates |
+
+Use parenthesized expressions for compound comparisons. In mathematical expressions the following pairs normalize to the same operator.
+
+| Text | Symbol |
+|---|---|
+| forall, exists | ∀, ∃ |
+| implies, iff | ⇒, ⇔ |
+| element_of, subset_of | ∈, ⊆ |
+| union, intersection | ∪, ∩ |
+| divides | ∣ |
+| equivalent | ≡ |
+
+Here ≡ means logical equivalence. Use congruent(a,b,m) for modular congruence and the equivalent section for ontology alignment. The original divides(a,b) function remains available.

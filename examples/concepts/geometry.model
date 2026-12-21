@@ -1,0 +1,32 @@
+ontology: Geometry
+version: 0.17
+
+classes:
+  Polygon:
+    has:
+      sides: Natural
+  Triangle:
+    is: Polygon
+    where:
+      sides: 3
+    disjoint_with: Quadrilateral
+  Quadrilateral:
+    is: Polygon
+    where:
+      sides: 4
+  Rectangle:
+    is: Quadrilateral
+    where:
+      right_angles: 4
+  Square:
+    is: Rectangle
+    where:
+      equal_sides: true
+
+instances:
+  ABCD: Square
+
+prove:
+  - ABCD is_a Rectangle
+  - ABCD is_a Polygon
+  - ABCD has_a sides 4

@@ -1,0 +1,1170 @@
+{
+  "examples/advanced/mathematics.model": {
+    "check": {
+      "ontology": "Example",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 3
+    }
+  },
+  "examples/advanced/quantifiers.model": {
+    "check": {
+      "ontology": "Example",
+      "valid": true,
+      "facts": 0,
+      "rules": 1
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 1
+    }
+  },
+  "examples/advanced/socrates.model": {
+    "check": {
+      "ontology": "Example",
+      "valid": true,
+      "facts": 2,
+      "rules": 1
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 1
+    }
+  },
+  "examples/algebra/divisibility.model": {
+    "check": {
+      "ontology": "Divisibility",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 6
+    }
+  },
+  "examples/algebra/induction.model": {
+    "check": {
+      "ontology": "ConsecutiveIntegers",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 1
+    }
+  },
+  "examples/algebra/polynomials.model": {
+    "check": {
+      "ontology": "Polynomials",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 1
+    }
+  },
+  "examples/analogy/ecology.model": {
+    "check": {
+      "ontology": "Ecology",
+      "valid": true,
+      "facts": 3,
+      "rules": 2
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 2
+    }
+  },
+  "examples/analogy/education.model": {
+    "check": {
+      "ontology": "Education",
+      "valid": true,
+      "facts": 3,
+      "rules": 2
+    },
+    "exit": 2,
+    "verdicts": {}
+  },
+  "examples/analogy/incomplete.model": {
+    "check": {
+      "ontology": "Education",
+      "valid": true,
+      "facts": 3,
+      "rules": 1
+    },
+    "exit": 2,
+    "verdicts": {}
+  },
+  "examples/analogy/partial.model": {
+    "check": {
+      "ontology": "EcologyEducation",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 1,
+    "verdicts": {}
+  },
+  "examples/analogy/transfer.model": {
+    "check": {
+      "ontology": "EcologyEducation",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "VERIFIED": 1
+    }
+  },
+  "examples/analogy/translated.model": {
+    "check": {
+      "ontology": "Transferred",
+      "valid": true,
+      "facts": 3,
+      "rules": 2
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 2
+    }
+  },
+  "examples/concepts/classification.model": {
+    "check": {
+      "ontology": "Classification",
+      "valid": true,
+      "facts": 4,
+      "rules": 13
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 4
+    }
+  },
+  "examples/concepts/components.model": {
+    "check": {
+      "ontology": "Components",
+      "valid": true,
+      "facts": 8,
+      "rules": 1
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 1
+    }
+  },
+  "examples/concepts/geometry.model": {
+    "check": {
+      "ontology": "Geometry",
+      "valid": true,
+      "facts": 1,
+      "rules": 8
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 3
+    }
+  },
+  "examples/construct/geometry.model": {
+    "check": {
+      "ontology": "Geometry",
+      "valid": true,
+      "facts": 0,
+      "rules": 6
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 2
+    }
+  },
+  "examples/database/extended.model": {
+    "check": {
+      "ontology": "Routes",
+      "valid": true,
+      "facts": 7,
+      "rules": 2
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 1
+    }
+  },
+  "examples/database/routes.model": {
+    "check": {
+      "ontology": "Routes",
+      "valid": true,
+      "facts": 6,
+      "rules": 2
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 1
+    }
+  },
+  "examples/discovery/geometry.model": {
+    "check": {
+      "ontology": "Geometry",
+      "valid": true,
+      "facts": 6,
+      "rules": 6
+    },
+    "exit": 2,
+    "verdicts": {}
+  },
+  "examples/discovery/initial.model": {
+    "check": {
+      "ontology": "Geometry",
+      "valid": true,
+      "facts": 3,
+      "rules": 6
+    },
+    "exit": 2,
+    "verdicts": {}
+  },
+  "examples/discovery/relations.model": {
+    "check": {
+      "ontology": "Connections",
+      "valid": true,
+      "facts": 5,
+      "rules": 2
+    },
+    "exit": 2,
+    "verdicts": {}
+  },
+  "examples/discovery/sequences.model": {
+    "check": {
+      "ontology": "Patterns",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 2,
+    "verdicts": {}
+  },
+  "examples/documents/geometry-reviewed.model": {
+    "check": {
+      "ontology": "Geometry",
+      "valid": true,
+      "facts": 4,
+      "rules": 5
+    },
+    "exit": 2,
+    "verdicts": {}
+  },
+  "examples/documents/geometry.model": {
+    "check": {
+      "ontology": "Geometry",
+      "valid": true,
+      "facts": 3,
+      "rules": 5
+    },
+    "exit": 2,
+    "verdicts": {}
+  },
+  "examples/documents/school.model": {
+    "check": {
+      "ontology": "School",
+      "valid": true,
+      "facts": 9,
+      "rules": 2
+    },
+    "exit": 2,
+    "verdicts": {}
+  },
+  "examples/geometry.model": {
+    "check": {
+      "ontology": "Geometry",
+      "valid": true,
+      "facts": 1,
+      "rules": 3
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 2
+    }
+  },
+  "examples/induction/divergent.model": {
+    "check": {
+      "ontology": "Triangular",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 1,
+    "verdicts": {
+      "REFUTED": 1
+    }
+  },
+  "examples/induction/lists.model": {
+    "check": {
+      "ontology": "Lists",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 1
+    }
+  },
+  "examples/induction/squares.model": {
+    "check": {
+      "ontology": "SquareSums",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 1
+    }
+  },
+  "examples/induction/trees.model": {
+    "check": {
+      "ontology": "Trees",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 1
+    }
+  },
+  "examples/induction/triangular.model": {
+    "check": {
+      "ontology": "Triangular",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 1
+    }
+  },
+  "examples/interop/geometry.model": {
+    "check": {
+      "ontology": "Geometry",
+      "valid": true,
+      "facts": 1,
+      "rules": 5
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 2
+    }
+  },
+  "examples/language/campus.model": {
+    "check": {
+      "ontology": "Campus",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 2,
+    "verdicts": {}
+  },
+  "examples/language/shapes.model": {
+    "check": {
+      "ontology": "Shapes",
+      "valid": true,
+      "facts": 1,
+      "rules": 3
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 2
+    }
+  },
+  "examples/lean/arithmetic.model": {
+    "check": {
+      "ontology": "Arithmetic",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 3
+    }
+  },
+  "examples/lean/counting.model": {
+    "check": {
+      "ontology": "Counting",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 2
+    }
+  },
+  "examples/lean/false.model": {
+    "check": {
+      "ontology": "Negative",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 1,
+    "verdicts": {
+      "REFUTED": 1
+    }
+  },
+  "examples/lean/shapes.model": {
+    "check": {
+      "ontology": "Shapes",
+      "valid": true,
+      "facts": 1,
+      "rules": 2
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 2
+    }
+  },
+  "examples/legacy/geometry.model": {
+    "check": {
+      "ontology": "Geometry",
+      "valid": true,
+      "facts": 1,
+      "rules": 3
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 2
+    }
+  },
+  "examples/legacy/geometry_proofs.model": {
+    "check": {
+      "ontology": "GeometryProofs",
+      "valid": true,
+      "facts": 2,
+      "rules": 3
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 2
+    }
+  },
+  "examples/legacy/sets.model": {
+    "check": {
+      "ontology": "Sets",
+      "valid": true,
+      "facts": 3,
+      "rules": 2
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 2
+    }
+  },
+  "examples/legacy/unknown.model": {
+    "check": {
+      "ontology": "Converse",
+      "valid": true,
+      "facts": 1,
+      "rules": 1
+    },
+    "exit": 1,
+    "verdicts": {
+      "UNKNOWN": 2
+    }
+  },
+  "examples/logic/geometry.model": {
+    "check": {
+      "ontology": "Geometry",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 8
+    }
+  },
+  "examples/logic/mentors.model": {
+    "check": {
+      "ontology": "Mentors",
+      "valid": true,
+      "facts": 1,
+      "rules": 1
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 3
+    }
+  },
+  "examples/math/category.model": {
+    "check": {
+      "ontology": "Diagrams",
+      "valid": true,
+      "facts": 184,
+      "rules": 6
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 16
+    }
+  },
+  "examples/math/functions.model": {
+    "check": {
+      "ontology": "Functions",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 3
+    }
+  },
+  "examples/math/fuzzy.model": {
+    "check": {
+      "ontology": "Comfort",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 10
+    }
+  },
+  "examples/math/numbers.model": {
+    "check": {
+      "ontology": "Numbers",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 8
+    }
+  },
+  "examples/math/relations.model": {
+    "check": {
+      "ontology": "Relations",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 3
+    }
+  },
+  "examples/math/sets.model": {
+    "check": {
+      "ontology": "Sets",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 6
+    }
+  },
+  "examples/modal/agents.model": {
+    "check": {
+      "ontology": "RainReport",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 17
+    }
+  },
+  "examples/modal/history.model": {
+    "check": {
+      "ontology": "History",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 2
+    }
+  },
+  "examples/modal/nontransitive.model": {
+    "check": {
+      "ontology": "Nontransitive",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 1,
+    "verdicts": {
+      "REFUTED": 1
+    }
+  },
+  "examples/modal/open.model": {
+    "check": {
+      "ontology": "Weather",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 1,
+    "verdicts": {
+      "PROVED": 7,
+      "UNKNOWN": 1
+    }
+  },
+  "examples/modal/selection.model": {
+    "check": {
+      "ontology": "Outdoors",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 1
+    }
+  },
+  "examples/modal/shapes.model": {
+    "check": {
+      "ontology": "Shapes",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 3
+    }
+  },
+  "examples/modal/structures.model": {
+    "check": {
+      "ontology": "Structures",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 3
+    }
+  },
+  "examples/modal/weather.model": {
+    "check": {
+      "ontology": "Weather",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 8
+    }
+  },
+  "examples/modules/gallery.model": {
+    "check": {
+      "ontology": "Gallery",
+      "valid": true,
+      "facts": 5,
+      "rules": 7
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 3
+    }
+  },
+  "examples/modules/lib/catalog.model": {
+    "check": {
+      "ontology": "Catalog",
+      "valid": true,
+      "facts": 0,
+      "rules": 6
+    },
+    "exit": 2,
+    "verdicts": {}
+  },
+  "examples/modules/lib/geometry.model": {
+    "check": {
+      "ontology": "Geometry",
+      "valid": true,
+      "facts": 0,
+      "rules": 6
+    },
+    "exit": 2,
+    "verdicts": {}
+  },
+  "examples/modules/reading.model": {
+    "check": {
+      "ontology": "Reading",
+      "valid": true,
+      "facts": 4,
+      "rules": 1
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 2
+    }
+  },
+  "examples/negation.model": {
+    "check": {
+      "ontology": "Shapes",
+      "valid": true,
+      "facts": 2,
+      "rules": 2
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 2
+    }
+  },
+  "examples/numbers.model": {
+    "check": {
+      "ontology": "Numbers",
+      "valid": true,
+      "facts": 25,
+      "rules": 5
+    },
+    "exit": 2,
+    "verdicts": {}
+  },
+  "examples/probability/causal.model": {
+    "check": {
+      "ontology": "Store",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 7
+    }
+  },
+  "examples/probability/claims.model": {
+    "check": {
+      "ontology": "Interpretations",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 2,
+    "verdicts": {}
+  },
+  "examples/probability/dice.model": {
+    "check": {
+      "ontology": "Dice",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 2
+    }
+  },
+  "examples/probability/identities.model": {
+    "check": {
+      "ontology": "ProbabilityLaws",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 6
+    }
+  },
+  "examples/probability/information.model": {
+    "check": {
+      "ontology": "Signal",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 10
+    }
+  },
+  "examples/probability/initial.model": {
+    "check": {
+      "ontology": "Weather",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 2,
+    "verdicts": {}
+  },
+  "examples/probability/manufacturing.model": {
+    "check": {
+      "ontology": "Quality",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 1
+    }
+  },
+  "examples/probability/weather.model": {
+    "check": {
+      "ontology": "Weather",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 1
+    }
+  },
+  "examples/proofs/foundations.model": {
+    "check": {
+      "ontology": "Foundations",
+      "valid": true,
+      "facts": 1,
+      "rules": 9
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 15
+    }
+  },
+  "examples/proofs/squares.model": {
+    "check": {
+      "ontology": "Shapes",
+      "valid": true,
+      "facts": 0,
+      "rules": 2
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 1
+    }
+  },
+  "examples/proofs/strategies.model": {
+    "check": {
+      "ontology": "Strategies",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 7
+    }
+  },
+  "examples/reasoning.model": {
+    "check": {
+      "ontology": "Forecast",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 2
+    }
+  },
+  "examples/sciences/astronomy.model": {
+    "check": {
+      "ontology": "SolarSystem",
+      "valid": true,
+      "facts": 77,
+      "rules": 76
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 12
+    }
+  },
+  "examples/sciences/biology.model": {
+    "check": {
+      "ontology": "CatAnatomy",
+      "valid": true,
+      "facts": 25,
+      "rules": 45
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 10
+    }
+  },
+  "examples/sciences/chemistry.model": {
+    "check": {
+      "ontology": "ChemistryLesson",
+      "valid": true,
+      "facts": 308,
+      "rules": 37
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 7
+    }
+  },
+  "examples/sciences/computer_science.model": {
+    "check": {
+      "ontology": "SearchLab",
+      "valid": true,
+      "facts": 46,
+      "rules": 21
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 17
+    }
+  },
+  "examples/sciences/geology.model": {
+    "check": {
+      "ontology": "Outcrop",
+      "valid": true,
+      "facts": 401,
+      "rules": 91
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 11
+    }
+  },
+  "examples/sciences/meteorology.model": {
+    "check": {
+      "ontology": "Weather",
+      "valid": true,
+      "facts": 104,
+      "rules": 50
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 12
+    }
+  },
+  "examples/sciences/physics.model": {
+    "check": {
+      "ontology": "Cart",
+      "valid": true,
+      "facts": 64,
+      "rules": 56
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 5
+    }
+  },
+  "examples/sciences/si.model": {
+    "check": {
+      "ontology": "Measurements",
+      "valid": true,
+      "facts": 58,
+      "rules": 32
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 6
+    }
+  },
+  "examples/search/arithmetic.model": {
+    "check": {
+      "ontology": "Arithmetic",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 3
+    }
+  },
+  "examples/search/geometry.model": {
+    "check": {
+      "ontology": "Geometry",
+      "valid": true,
+      "facts": 2,
+      "rules": 6
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 2
+    }
+  },
+  "examples/search/logic.model": {
+    "check": {
+      "ontology": "Logic",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 3
+    }
+  },
+  "examples/search/open.model": {
+    "check": {
+      "ontology": "Logic",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 1,
+    "verdicts": {
+      "UNKNOWN": 1
+    }
+  },
+  "examples/semantics/campus.model": {
+    "check": {
+      "ontology": "Example",
+      "valid": true,
+      "facts": 4,
+      "rules": 1
+    },
+    "exit": 1,
+    "verdicts": {
+      "PROVED": 1,
+      "UNKNOWN": 1
+    }
+  },
+  "examples/semantics/scene.model": {
+    "check": {
+      "ontology": "Example",
+      "valid": true,
+      "facts": 10,
+      "rules": 1
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 3
+    }
+  },
+  "examples/sets.model": {
+    "check": {
+      "ontology": "Sets",
+      "valid": true,
+      "facts": 3,
+      "rules": 2
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 3
+    }
+  },
+  "examples/shapes.model": {
+    "check": {
+      "ontology": "Shapes",
+      "valid": true,
+      "facts": 2,
+      "rules": 7
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 3
+    }
+  },
+  "examples/shapes_table.model": {
+    "check": {
+      "ontology": "Shapes",
+      "valid": true,
+      "facts": 2,
+      "rules": 7
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 3
+    }
+  },
+  "examples/standard.model": {
+    "check": {
+      "ontology": "Foundations",
+      "valid": true,
+      "facts": 7,
+      "rules": 20
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 5
+    }
+  },
+  "examples/temporal/alice.model": {
+    "check": {
+      "ontology": "AliceHistory",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 2,
+    "verdicts": {}
+  },
+  "examples/temporal/education.model": {
+    "check": {
+      "ontology": "Education",
+      "valid": true,
+      "facts": 1,
+      "rules": 2
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 2
+    }
+  },
+  "examples/temporal/geometry.model": {
+    "check": {
+      "ontology": "Geometry",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 2
+    }
+  },
+  "examples/temporal/initial.model": {
+    "check": {
+      "ontology": "Education",
+      "valid": true,
+      "facts": 1,
+      "rules": 2
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 2
+    }
+  },
+  "examples/temporal/intervals.model": {
+    "check": {
+      "ontology": "Calendar",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 7
+    }
+  },
+  "examples/temporal/spatial.model": {
+    "check": {
+      "ontology": "Atlas",
+      "valid": true,
+      "facts": 12,
+      "rules": 12
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 6
+    }
+  }
+}

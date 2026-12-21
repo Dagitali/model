@@ -1,0 +1,19 @@
+ontology: Components
+version: 0.17
+classes:
+  - Component
+relations:
+  part_of:
+    domain: Component
+    range: Component
+  depends_on:
+    domain: Component
+    range: Component
+instances:
+  Component: [Hub, Wheel, Bicycle, Battery, Controller]
+facts:
+  - Hub part_of Wheel
+  - Wheel part_of Bicycle
+  - Controller depends_on Battery
+prove:
+  - Hub part_of Bicycle

@@ -1,0 +1,16 @@
+Tile is_a Square
+:rule square_rectangle: ?x is_a Square ⇒ ?x is_a Rectangle
+:rule four_sides: ?x is_a Rectangle ⇒ ?x is_a Quadrilateral
+:ask Tile is_a Quadrilateral
+:select ?shape where ?shape is_a Rectangle
+:begin
+proofs:
+  - Tile is_a Quadrilateral
+:end
+:proof
+hint
+next
+next
+:back
+:show
+:quit

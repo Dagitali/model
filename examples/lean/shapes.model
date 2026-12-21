@@ -1,0 +1,15 @@
+ontology: Shapes
+version: 0.25
+classes:
+  - Rectangle
+  - Rhombus
+  - Square
+is_a:
+  Square: [Rectangle, Rhombus]
+instances:
+  Tile: Square
+definitions:
+  Both(?x): Rectangle(?x) ∧ Rhombus(?x)
+theorems:
+  inclusion: ∀ ?x. Square(?x) ⇒ Both(?x)
+  example_tile: Both(Tile)
