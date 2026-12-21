@@ -18,7 +18,27 @@ STABLE = rf'{NUMBER}\.{NUMBER}\.{NUMBER}'
 VERSION = rf'{STABLE}(?:-rc\.[1-9][0-9]*)?'
 
 
-def read_version(root: Path) -> str:
+def read_version(
+    root: Path,
+) -> str:
+    """
+    Read the static version and normalize release candidates.
+
+    Parameters
+    ----------
+    root : Path
+        Repository root.
+
+    Returns
+    -------
+    str
+        Version used in public release notes.
+
+    Raises
+    ------
+    ValueError
+        If the project version is missing.
+    """
     text = (root / 'pyproject.toml').read_text(encoding='utf8')
     m = re.search(r'^version = "([^"]+)"$', text, re.M)
     if not m:
@@ -26,7 +46,30 @@ def read_version(root: Path) -> str:
     return re.sub(r'rc([0-9]+)$', r'-rc.\1', m[1])
 
 
-def records(root: Path, branch: str = '') -> str:
+def records(
+    root: Path,
+    branch: str = '',
+) -> str:
+    """
+    Validate release notes, dates, roadmap and branch identity.
+
+    Parameters
+    ----------
+    root : Path
+        Repository root.
+    branch : str, optional
+        Source branch for GitFlow version matching.
+
+    Returns
+    -------
+    str
+        Validated public version.
+
+    Raises
+    ------
+    ValueError
+        If records disagree or a release branch is invalid.
+    """
     current = read_version(root)
     validate((root / 'ROADMAP.md').read_text(encoding='utf8'), current)
     seen = set()
@@ -60,11 +103,59 @@ def records(root: Path, branch: str = '') -> str:
     return current
 
 
-def git(*args: str) -> str:
+def git(
+    *args: str,
+) -> str:
+    """
+    Read a Git command result from the current checkout.
+
+    Parameters
+    ----------
+    *args : str
+        Git subcommand and arguments.
+
+    Returns
+    -------
+    str
+        Standard output without surrounding whitespace.
+
+    Raises
+    ------
+    subprocess.CalledProcessError
+        If Git exits unsuccessfully.
+    """
     return subprocess.check_output(['git', *args], text=True).strip()
 
 
-def select(ref: str, sha: str, requested: str = '') -> tuple[str, str]:
+def select(
+    ref: str,
+    sha: str,
+    requested: str = '',
+) -> tuple[str, str]:
+    """
+    Resolve the permitted delivery route for a GitHub event.
+
+    Parameters
+    ----------
+    ref : str
+        Fully qualified event reference.
+    sha : str
+        Checked out event commit.
+    requested : str, optional
+        Annotated tag requested by a manual dispatch.
+
+    Returns
+    -------
+    tuple
+        Delivery mode and tag, empty when no tag is needed.
+
+    Raises
+    ------
+    ValueError
+        If the route, tag or commit is invalid.
+    subprocess.CalledProcessError
+        If Git cannot verify release ancestry.
+    """
     if ref == 'refs/heads/develop' and not requested:
         return 'develop', ''
     if ref == 'refs/heads/main':
@@ -101,7 +192,33 @@ def select(ref: str, sha: str, requested: str = '') -> tuple[str, str]:
     return 'release', tag
 
 
-def development_version(version: str, run: str, attempt: str) -> str:
+def development_version(
+    version: str,
+    run: str,
+    attempt: str,
+) -> str:
+    """
+    Compute an isolated development version for a workflow run.
+
+    Parameters
+    ----------
+    version : str
+        Current public version.
+    run : str
+        Positive workflow run identifier.
+    attempt : str
+        Attempt number from one through 9999.
+
+    Returns
+    -------
+    str
+        Development version for the upcoming release.
+
+    Raises
+    ------
+    ValueError
+        If a version or workflow identifier is invalid.
+    """
     if (
         not re.fullmatch(VERSION, version)
         or not re.fullmatch(r'[1-9]\d*', run)
@@ -115,8 +232,28 @@ def development_version(version: str, run: str, attempt: str) -> str:
     return f'{major}.{minor}.{patch}.dev{run}{int(attempt):04d}'
 
 
-def prepare(root: Path, version: str, new: str) -> None:
-    # Only the ephemeral build checkout is changed. The CLI and LSP report the wheel version.
+def prepare(
+    root: Path,
+    version: str,
+    new: str,
+) -> None:
+    """
+    Update version literals in a disposable delivery checkout.
+
+    Parameters
+    ----------
+    root : Path
+        Repository root.
+    version : str
+        Current public version.
+    new : str
+        Version for the development build.
+
+    Raises
+    ------
+    ValueError
+        If a required version literal cannot be found.
+    """
     py = version.replace('-rc.', 'rc')
     for name, before, after in [
         ('pyproject.toml', f'version = "{py}"', f'version = "{new}"'),
@@ -131,6 +268,14 @@ def prepare(root: Path, version: str, new: str) -> None:
 
 
 def main() -> None:
+    """
+    Validate records or route the current delivery event.
+
+    Raises
+    ------
+    ValueError
+        If validation fails or event metadata disagrees with Git.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mode', choices=['records', 'delivery', 'prepare'])
     parser.add_argument('--branch', default='')

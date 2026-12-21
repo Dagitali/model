@@ -6,7 +6,9 @@ import os
 import sys
 
 
-def propose(payload):
+def propose(
+    payload,
+):
     name = os.environ.get('MODEL_LOCAL_LLM')
     if not name:
         raise ValueError('set MODEL_LOCAL_LLM to a model served locally')

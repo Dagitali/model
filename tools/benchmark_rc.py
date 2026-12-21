@@ -1,4 +1,6 @@
-"""Measure validated in-process SDK operations. Use an installed MODEL wheel."""
+"""
+Measure validated in-process SDK operations. Use an installed MODEL wheel.
+"""
 
 import argparse
 import json
@@ -13,7 +15,9 @@ from modellang_core import v1
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def measure(repeats):
+def measure(
+    repeats,
+):
     tests = [
         (
             'logic',

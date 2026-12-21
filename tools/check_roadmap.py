@@ -3,10 +3,43 @@
 import re
 
 
-def validate(text: str, version: str) -> None:
+def validate(
+    text: str,
+    version: str,
+) -> None:
+    """
+    Compare ordered roadmap entries to package metadata.
+
+    Parameters
+    ----------
+    text : str
+        Complete roadmap Markdown.
+    version : str
+        Current implementation version.
+
+    Raises
+    ------
+    ValueError
+        If a milestone is stale, duplicated, missing or out of order.
+    """
     version = re.sub(r'rc([0-9]+)$', r'-rc.\1', version)
 
-    def number(label: str) -> tuple[int, ...]:
+    def number(
+        label: str,
+    ) -> tuple[int, ...]:
+        """
+        Order candidates before the corresponding stable version.
+
+        Parameters
+        ----------
+        label : str
+            Public milestone version.
+
+        Returns
+        -------
+        tuple of int
+            Numeric sort key.
+        """
         base, _, candidate = label.partition('-rc.')
         return (*map(int, base.split('.')), 0 if candidate else 1, int(candidate or 0))
 

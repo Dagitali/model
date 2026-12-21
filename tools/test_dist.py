@@ -1,4 +1,4 @@
-"""Install exactly one MODEL wheel and sdist independently outside the checkout."""
+"""Test MODEL installations independently outside the checkout."""
 
 import argparse
 import os
@@ -9,7 +9,28 @@ import tempfile
 from pathlib import Path
 
 
-def smoke(folder: Path) -> None:
+def smoke(
+    folder: Path,
+    *,
+    check_types: bool = False,
+) -> None:
+    """
+    Install the wheel and source archive in independent environments.
+
+    Parameters
+    ----------
+    folder : Path
+        Directory with exactly one wheel and one source archive.
+    check_types : bool, optional
+        Run the development mypy against the installed client.
+
+    Raises
+    ------
+    ValueError
+        If the artifacts or CLI version disagree with metadata.
+    subprocess.CalledProcessError
+        If installation, metadata validation or a self-test fails.
+    """
     match = re.search(
         r'^version = "([^"]+)"$',
         Path('pyproject.toml').read_text(encoding='utf8'),
@@ -18,6 +39,7 @@ def smoke(folder: Path) -> None:
     if not match:
         raise ValueError('Missing distribution version')
     version = match[1]
+    client_source = Path('tests/e2e/typed_client.py').read_bytes()
     wheels = list(folder.glob('*.whl'))
     sources = list(folder.glob('*.tar.gz'))
     prefix = f'modellang_core-{version}'
@@ -29,9 +51,29 @@ def smoke(folder: Path) -> None:
     for package in wheels + sources:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
+            client = root / 'typed_client.py'
+            client.write_bytes(client_source)
             bindir = root / 'env' / ('Scripts' if os.name == 'nt' else 'bin')
 
-            def run(*args: str | Path, root: Path = root) -> None:
+            def run(
+                *args: str | Path,
+                root: Path = root,
+            ) -> None:
+                """
+                Run a check outside the repository.
+
+                Parameters
+                ----------
+                *args : str or Path
+                    Executable and its arguments.
+                root : Path, optional
+                    Temporary working directory.
+
+                Raises
+                ------
+                subprocess.CalledProcessError
+                    If the command exits unsuccessfully.
+                """
                 subprocess.run(args, check=True, cwd=root)
 
             run('uv', 'venv', '--python', sys.executable, 'env')
@@ -39,13 +81,18 @@ def smoke(folder: Path) -> None:
             cli = bindir / ('model.exe' if os.name == 'nt' else 'model')
             run('uv', 'pip', 'install', '--python', python, package.resolve())
             run('uv', 'pip', 'check', '--python', python)
-            run(
-                python,
-                '-I',
-                '-c',
-                "from modellang_core import v1; from importlib.metadata import version; import sys; assert v1.API_VERSION == 1 and version('modellang-core') == sys.argv[1]",
-                version,
-            )
+            run(python, '-I', client, version)
+            if check_types:
+                run(
+                    sys.executable,
+                    '-m',
+                    'mypy',
+                    '--strict',
+                    '--no-incremental',
+                    '--python-executable',
+                    python,
+                    client,
+                )
             run(cli, 'self-test', '--json')
             result = subprocess.check_output(
                 [cli, '--version'], cwd=root, text=True
@@ -58,4 +105,6 @@ def smoke(folder: Path) -> None:
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('folder', type=Path)
-    smoke(parser.parse_args().folder)
+    parser.add_argument('--check-types', action='store_true')
+    args = parser.parse_args()
+    smoke(args.folder, check_types=args.check_types)

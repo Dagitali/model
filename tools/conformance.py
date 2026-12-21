@@ -13,8 +13,12 @@ from modellang_core.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def grammar(text):
-    """Check EBNF references and layout delimiters without guessing lexical rules."""
+def grammar(
+    text,
+):
+    """
+    Check EBNF references and layout delimiters without guessing lexical rules.
+    """
     clean = re.sub(r'\(\*.*?\*\)|"[^"]*"|\?[^?]*\?', ' ', text, flags=re.S)
     graph = {}
     rules = clean.split(';')
@@ -50,7 +54,9 @@ def grammar(text):
     return len(graph)
 
 
-def run_case(case):
+def run_case(
+    case,
+):
     params = dict(case['params'])
     if 'file' in params:
         params['file'] = ROOT / params['file']

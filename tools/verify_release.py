@@ -25,6 +25,8 @@ validate(roadmap.decode('utf8'), version)
 with ZipFile(dist / f'modellang_core-{version}-py3-none-any.whl') as whl:
     prefix = f'modellang_core-{version}.dist-info/'
     meta = BytesParser().parsebytes(whl.read(prefix + 'METADATA'))
+    assert 'modellang_core/py.typed' in whl.namelist()
+    assert 'modellang_core/contracts.py' in whl.namelist()
     assert meta['Version'] == version
     assert meta['Name'] == 'modellang-core'
     scripts = whl.read(prefix + 'entry_points.txt').decode().replace(' ', '')
@@ -148,6 +150,10 @@ with tarfile.open(dist / f'modellang_core-{version}.tar.gz') as archive:
         'tools/conformance.py',
         'tools/benchmark_rc.py',
         'tests/test_conformance.py',
+        'tests/e2e/typed_client.py',
+        'modellang_core/py.typed',
+        'docs/api/README.md',
+        'docs/python-style.md',
         'MANUAL.md',
         'COMPATIBILITY.md',
         'RELEASE.md',
