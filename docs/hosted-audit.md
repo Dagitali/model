@@ -1,4 +1,4 @@
-# Hosted settings review
+# Hosted Settings Review
 
 Repository files describe intended behavior.  Verify these settings separately in GitHub before
 changing required checks or publishing a release.

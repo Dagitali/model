@@ -1,9 +1,9 @@
-# Change playbooks
+# Change Playbooks
 
-- [Change a language feature](#change-a-language-feature)
-- [Update a runtime dependency](#update-a-runtime-dependency)
+- [Change a Language Feature](#change-a-language-feature)
+- [Update a Runtime Dependency](#update-a-runtime-dependency)
 
-## Change a language feature
+## Change a Language Feature
 
 1. Reproduce the old behavior with a small input and identify its language header.
 2. Record expected verdicts, diagnostics and serialized output.  Check the
@@ -12,7 +12,7 @@
    together.
 4. Run `make check` and capture any changed SDK or proof output in the PR.
 
-## Update a runtime dependency
+## Update a Runtime Dependency
 
 1. Edit both the project requirement and its mirror in `requirements.txt`.
 2. Run `uv lock` and inspect version, platform and hash changes.

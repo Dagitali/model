@@ -1,4 +1,4 @@
-# Release records
+# Release Records
 
 - [MODEL v1.0.0-rc.1](v1.0.0-rc.1.md)
 

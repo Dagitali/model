@@ -1,4 +1,4 @@
-# MODEL documentation
+# MODEL Documentation
 
 | Goal | Guides |
 | --- | --- |

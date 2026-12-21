@@ -1,14 +1,14 @@
-# Repository guardrails
+# Repository Guardrails
 
 Run `make setup` then `make check` from a checkout.  The quality group in
 [pyproject.toml](../pyproject.toml) requires Python 3.13 or 3.14.  Runtime installation continues to
 support Python 3.10.  The lock selects Popo v0.25.1 by Git commit and keeps quality tools out of the
 default runtime, audit and SBOM environments.
 
-- [Shared policy](#shared-policy)
-- [Additional checks](#additional-checks)
+- [Shared Policy](#shared-policy)
+- [Additional Checks](#additional-checks)
 
-## Shared policy
+## Shared Policy
 
 `make guardrails` runs `popo check-all --profile guardrails`.  The optional
 [pre-commit hook](../.pre-commit-config.yaml), [CI](../.github/workflows/ci.yml) and
@@ -27,7 +27,7 @@ and CI commands to detect drift.
 quotes.  E501 is excluded because embedded MODEL programs and diagnostics can exceed the formatter
 width.  Review changes to solver behavior separately from style fixes.
 
-## Additional checks
+## Additional Checks
 
 `make workflows` requires actionlint on PATH.  CI installs 1.7.12 for this step.  `make records`
 uses MODEL's release checker because release candidates use `X.Y.Z-rc.N` and require both roadmap

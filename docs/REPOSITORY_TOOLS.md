@@ -1,4 +1,4 @@
-# Repository tools
+# Repository Tools
 
 Install Git, uv and GNU Make.  Building all artifacts also requires Node.js 22+ and npm.  Run
 `make setup` from the repository root.  On POSIX shells activate with `. .venv/bin/activate` for

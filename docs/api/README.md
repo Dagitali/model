@@ -1,4 +1,4 @@
-# MODEL public interfaces
+# MODEL Public Interfaces
 
 For structured Python calls, import `v1` from `modellang_core`.  The same operations are available
 over [JSON Lines](../../SDK.md) through `model sdk`.  The
@@ -17,10 +17,10 @@ calls raise `v1.SDKError` for invalid requests or MODEL diagnostics.  The wire s
 error envelope and continues with the next line.  An UNKNOWN verdict is a successful evaluation of a
 claim for which the engine lacks decisive evidence.
 
-- [Typed clients](#typed-clients)
-- [Lower-level interfaces](#lower-level-interfaces)
+- [Typed Clients](#typed-clients)
+- [Lower-Level Interfaces](#lower-level-interfaces)
 
-## Typed clients
+## Typed Clients
 
 The wheel includes `py.typed` and [result definitions](../../modellang_core/contracts.py).  The
 following example uses the [negation fixture](../../examples/negation.model).
@@ -39,7 +39,7 @@ modules are being typed incrementally.  The [consumer test](../../tests/e2e/test
 checks the four operations against installed packages.  See the [Python policy](../python-style.md)
 for the strict checking scope.
 
-## Lower-level interfaces
+## Lower-Level Interfaces
 
 Use `parse` to obtain the program, `close` to derive ground facts and `verify` to replay the
 resulting Horn proof.  `dump_ir` and `serialize` expose logical and source representations.  See

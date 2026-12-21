@@ -1,4 +1,4 @@
-# MODEL configuration
+# MODEL Configuration
 
 | Decision | Source | Verification |
 | --- | --- | --- |

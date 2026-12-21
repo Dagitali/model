@@ -1,4 +1,4 @@
-# Change impact map
+# Change Impact Map
 
 Run `make check` for the shared baseline.  Use these additional checks to investigate failures or
 validate work outside the Python suite.  Run commands after activating the development environment.

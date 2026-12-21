@@ -1,4 +1,4 @@
-# Repository safety
+# Repository Safety
 
 The shared [guardrails](guardrails.md) inspect workflow triggers, remote action pins, dependency
 declarations and the editor client lockfile.  Review every permission change and the code behind a

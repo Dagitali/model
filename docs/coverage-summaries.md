@@ -1,4 +1,4 @@
-# Reading coverage
+# Reading Coverage
 
 Run `make coverage` after `make setup`.  The PR workflow uses this command on Python 3.13 and 3.14.
 Coverage measures branches as well as statements in `modellang_core`.  The report omits empty and

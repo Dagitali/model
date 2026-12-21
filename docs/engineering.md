@@ -1,4 +1,4 @@
-# Shared engineering guidance
+# Shared Engineering Guidance
 
 Dagitali Engineering maintains the
 [agent workflow](https://github.com/Dagitali/engineering/blob/main/development/agent-assisted-workflow.md),

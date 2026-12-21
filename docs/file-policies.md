@@ -1,4 +1,4 @@
-# File policies
+# File Policies
 
 Keep a descriptive module docstring at the start of each maintained Python package or tool module.
 Preserve shebangs and encoding directives.  Run `make check-file-headers` to inspect module

@@ -1,4 +1,4 @@
-# MODEL tutorials
+# MODEL Tutorials
 
 1. [Prove your first ontology](first-ontology.md) and inspect evidence through Python.
 2. [Try the three-package lesson](../../PACKAGES.md#try-the-three-package-lesson) to resolve imports.

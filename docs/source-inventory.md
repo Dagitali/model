@@ -1,4 +1,4 @@
-# Source inventory
+# Source Inventory
 
 | Source | Maintained contract | Local evidence |
 | --- | --- | --- |

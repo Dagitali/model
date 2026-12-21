@@ -1,4 +1,4 @@
-# Release contracts
+# Release Contracts
 
 The [release policy](../tools/release_policy.py) checks the static project version against dated
 changelog entries, versioned notes and the delivered roadmap.  Use `make records` before preparing

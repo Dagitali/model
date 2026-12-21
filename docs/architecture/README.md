@@ -1,4 +1,4 @@
-# Architecture guide
+# Architecture Guide
 
 Read the [component map](../../ARCHITECTURE.md) for ownership and the
 [design decisions](../../DESIGN.md) for compatibility constraints.  Use the
