@@ -1,10 +1,36 @@
-# Contributing to MODEL
+<!--
+CONTRIBUTING.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Contributor setup, validation, packaging, and review workflow.
+
+Maintainer Notes
+- Keep commands synchronized with Make and avoid private or local-only references.
+- Keep local links and documented behavior consistent with repository sources.
+-->
+
+# Contributing Guidelines
+
+Use the [issue forms](https://github.com/Dagitali/model/issues/new/choose) for reproducible bugs and
+proposed changes.  For security concerns, follow the [private reporting process](SECURITY.md).
+
+- [Development Workflow](#development-workflow)
+- [Protected Branches and PR Routing](#protected-branches-and-pr-routing)
+- [Before Review](#before-review)
+- [Public API and Type Checking](#public-api-and-type-checking)
+- [Testing](#testing)
+
+## Development Workflow
 
 Start from an up-to-date `develop` branch.  Use `git flow feature start NAME` or
 `git switch -c feature/NAME develop`.  Push only the feature branch.  Open a draft PR into `develop`
 using the [template](.github/PULL_REQUEST_TEMPLATE.md).  Document tests, compatibility and rollback
 before marking it ready.  Leave integration to reviewed pull requests.  Do not finish locally into a
 protected branch.
+
+## Protected Branches and PR Routing
 
 Use `bugfix/NAME` for ordinary corrections.  Create `release/X.Y.Z` from `develop` for release
 preparation and `hotfix/X.Y.Z` from `main` for urgent stable fixes.  Omit the leading `v` in branch
@@ -17,10 +43,7 @@ entries in [Unreleased](CHANGELOG.md), then add the dated release, versioned not
 when preparing a release.  Merging into `develop` triggers TestPyPI.  Review
 [publisher configuration](docs/publishing.md) before merging delivery changes.
 
-- [Before review](#before-review)
-- [Public API and type checking](#public-api-and-type-checking)
-
-## Before review
+## Before Review
 
 Follow the [code of conduct](CODE_OF_CONDUCT.md).  Keep sensitive reports in the
 [private reporting process](SECURITY.md).  Use a short imperative commit subject and keep mechanical
@@ -32,12 +55,14 @@ edits run `make workflows` with actionlint installed.  The
 [impact map](docs/architecture/change-impact-map.md) lists focused tests and documentation by
 component.  Include results, skips and migration risks in the PR.
 
-## Public API and type checking
+## Public API and Type Checking
 
 Treat package exports, SDK results, CLI exit codes and diagnostic locations as compatibility
 surfaces.  Give new public callables precise parameter and return annotations, NumPy-style
 documentation and regression cases.  Follow the [Python guide](docs/python-style.md).  Keep examples
 on supported [public interfaces](docs/api/README.md).
+
+## Testing
 
 Run `make typecheck test-meta` before review.  Keep isolated tests in `tests/unit`, interface tests
 in `tests/integration`, policy tests in `tests/meta` and installed-client fixtures in `tests/e2e`.
