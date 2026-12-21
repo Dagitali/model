@@ -2,6 +2,12 @@
 
 RC1 records the [adopted 1.x contract](COMPATIBILITY.md) for the existing MODEL dialects. Stable 1.0.0 remains planned. See the [manual](MANUAL.md), [language specification](spec/SPEC.md), [compatibility policy](COMPATIBILITY.md) and [benchmarks](BENCHMARKS.md).
 
+- [Findings and corrections](#findings-and-corrections)
+- [How to reproduce the checks](#how-to-reproduce-the-checks)
+- [Audit results and limits](#audit-results-and-limits)
+- [Validation history](#validation-history)
+- [Rechecking the candidate](#rechecking-the-candidate)
+
 ## Findings and corrections
 
 | Area | Finding | RC1 correction |
@@ -14,7 +20,9 @@ RC1 records the [adopted 1.x contract](COMPATIBILITY.md) for the existing MODEL 
 
 ## How to reproduce the checks
 
-Install the wheel into a fresh environment. Run these commands in the extracted MODEL directory using that environment. The full developer suite also uses optional external tools described in [development](DEVELOPMENT.md).
+Install the wheel into a fresh environment.  Run these commands in the extracted MODEL directory
+using that environment.  The full developer suite also uses optional external tools described in
+[development](DEVELOPMENT.md).
 
 ```sh
 model self-test --json
@@ -24,16 +32,40 @@ python tools/benchmark_rc.py --repeats 15
 python tools/verify_release.py v1.0.0-rc.1
 ```
 
-The ZIP includes SHA256SUMS for the four distribution files. On macOS, run `shasum -a 256 -c SHA256SUMS` from the extracted MODEL directory. These hashes detect file changes. They do not authenticate the publisher.
+The ZIP includes SHA256SUMS for the four distribution files.  On macOS, run
+`shasum -a 256 -c SHA256SUMS` from the extracted MODEL directory.  These hashes detect file changes.
+They do not authenticate the publisher.
 
 ## Audit results and limits
 
-The structural grammar check traverses 285 reachable productions, checking references, unique names and balanced delimiters. It does not certify grammar completeness or absence of ambiguity. The [portable cases](spec/conformance.json) specify request parameters and required result fields or diagnostic codes, covering dialect headers, malformed input and semantic distinctions. [SDK cases](spec/sdk-v1-cases.json) exercise the v1 contract.
+The structural grammar check traverses 285 reachable productions, checking references, unique names
+and balanced delimiters.  It does not certify grammar completeness or absence of ambiguity.  The
+[portable cases](spec/conformance.json) specify request parameters and required result fields or
+diagnostic codes, covering dialect headers, malformed input and semantic distinctions.
+[SDK cases](spec/sdk-v1-cases.json) exercise the v1 contract.
 
-The [compatibility baseline](spec/compatibility-0.50.json) captures the 0.50.0 wheel's validation summary, proof exit code and verdict counts for each of 100 examples. RC1 matched all 100. The output included 334 PROVED, 3 REFUTED, 5 UNKNOWN and 1 VERIFIED. Sixteen files had no proof obligations. Only checking for a successful process exit would lose these distinctions. Matching counts cannot ensure every individual proof has identical content.
+The [compatibility baseline](spec/compatibility-0.50.json) captures the 0.50.0 wheel's validation
+summary, proof exit code and verdict counts for each of 100 examples.  RC1 matched all 100.  The
+output included 334 PROVED, 3 REFUTED, 5 UNKNOWN and 1 VERIFIED.  Sixteen files had no proof
+obligations.  Only checking for a successful process exit would lose these distinctions.  Matching
+counts cannot ensure every individual proof has identical content.
 
 ## Validation history
 
-The local trial covered macOS arm64 with CPython 3.13.15. The [initial GitHub matrix](https://github.com/Dagitali/model/actions/runs/50849382631) passed all nine combinations of Linux, macOS and Windows with Python 3.10, 3.13 and 3.14. The first desktop job did not produce its completion marker. A [macOS desktop run](https://github.com/Dagitali/model/actions/runs/50849937684/job/156943969836) passed in VS Code 1.151.1 using the extension extracted from the VSIX. That test checks the proof lens, definitions, references, hover, completion, rename and live diagnostics.
+The local trial covered macOS arm64 with CPython 3.13.15.  The
+[initial GitHub matrix](https://github.com/Dagitali/model/actions/runs/50849382631) passed all nine
+combinations of Linux, macOS and Windows with Python 3.10, 3.13 and 3.14.  The first desktop job did
+not produce its completion marker.  A
+[macOS desktop run](https://github.com/Dagitali/model/actions/runs/50849937684/job/156943969836)
+passed in VS Code 1.151.1 using the extension extracted from the VSIX.  That test checks the proof
+lens, definitions, references, hover, completion, rename and live diagnostics.
 
-These checks cover the linked revisions. Verify the complete workflow on the intended release commit before promotion. The GitHub project remains private during candidate testing. No registry publication or visibility change runs as part of candidate validation.
+These checks cover the linked revisions.  Verify the complete workflow on the intended release
+commit before promotion.  The GitHub project remains private during candidate testing.  No registry
+publication or visibility change runs as part of candidate validation.
+
+## Rechecking the candidate
+
+Follow the [release checklist](docs/releases/README.md) against the exact proposed commit.  Keep the
+commit ID, workflow run, compatibility results and artifact digests with the review.  For a partial
+upload or digest mismatch, follow the [delivery runbook](docs/runbooks/README.md).

@@ -1,6 +1,15 @@
 # MODEL release roadmap
 
-These are implementation versions. Native files continue to use their own language headers. Planned versions are sequencing targets and may change. The science series keeps its proposed order, with a separate milestone for each remaining reasoning and interoperability feature.
+These are implementation versions.  Native files continue to use their own language headers.
+Planned versions are sequencing targets and may change.  The science series keeps its proposed
+order, with a separate milestone for each remaining reasoning and interoperability feature.
+
+When recording a delivered milestone, follow the
+[release record checklist](docs/releases/README.md).  Run `make records` to compare the roadmap with
+the project version and changelog.
+
+- [Delivered milestones](#delivered-milestones)
+- [Planned releases](#planned-releases)
 
 ## Delivered milestones
 
@@ -43,4 +52,8 @@ These are implementation versions. Native files continue to use their own langua
 |---|---|---|
 | 1.0.0 | Stable language specification and reference implementation | Verify the candidate across the supported platform matrix, resolve blocking regressions and ratify the language and SDK contracts. |
 
-The [science previews](SCIENCES.md) are runnable examples. The standard library now includes std.si, std.physics, std.chemistry, std.biology, std.geology, std.meteorology, std.astronomy, std.computer_science and std.category. The versioned SDK supports validation, ground questions, projected queries and unified reasoning. Lean and RDF exchange remain available. The graph explorer originally targeted 0.24.0 and shipped in 0.28.0.
+The [science previews](SCIENCES.md) are runnable examples.  The standard library now includes
+std.si, std.physics, std.chemistry, std.biology, std.geology, std.meteorology, std.astronomy,
+std.computer_science and std.category.  The versioned SDK supports validation, ground questions,
+projected queries and unified reasoning.  Lean and RDF exchange remain available.  The graph
+explorer originally targeted 0.24.0 and shipped in 0.28.0.

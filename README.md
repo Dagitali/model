@@ -2,83 +2,190 @@
 
 **Mathematical Ontology Decoder/Encoder Language**
 
-This is a release candidate. Start with the [user manual](MANUAL.md), [candidate report](RELEASE.md), [migration policy](COMPATIBILITY.md) or [language reference](spec/SPEC.md). Keep existing file headers. Run `model self-test` after installation.
+This is a release candidate.  Start with the [user manual](MANUAL.md),
+[candidate report](RELEASE.md), [migration policy](COMPATIBILITY.md) or
+[language reference](spec/SPEC.md).  Keep existing file headers.  Run `model self-test` after
+installation.
 
-MODEL describes relationships, derives facts, solves polynomial problems and checks named mathematical claims. The source distribution includes a Python package, a command-line interface, nineteen standard ontologies, a VS Code extension and a versioned language specification.
+MODEL describes relationships, derives facts, solves polynomial problems and checks named
+mathematical claims.  The source distribution includes a Python package, a command-line interface,
+nineteen standard ontologies, a VS Code extension and a versioned language specification.
 
-Try [explicit negation](spec/SPEC.md#explicit-negation-and-three-outcomes) with `model run examples/negation.model` or `model < examples/repl/negation.repl`. See the [scientific ontology previews](SCIENCES.md).
+Try [explicit negation](spec/SPEC.md#explicit-negation-and-three-outcomes) with
+`model run examples/negation.model` or `model < examples/repl/negation.repl`.  See the
+[scientific ontology previews](SCIENCES.md).
+
+Browse the [documentation index](docs/README.md) or [get help](SUPPORT.md).  Contributors can start
+with [development setup](DEVELOPMENT.md) and the [architecture map](ARCHITECTURE.md).  Report
+suspected vulnerabilities [privately](SECURITY.md).
+
+- [Unified reasoning](#unified-reasoning)
+- [Information theory](#information-theory)
+- [Fuzzy logic](#fuzzy-logic)
+- [Knowledge and belief](#knowledge-and-belief)
+- [Causal inference](#causal-inference)
+- [Public SDK](#public-sdk)
+- [Category theory](#category-theory)
+- [Computer science](#computer-science)
+- [Astronomy](#astronomy)
+- [Meteorology](#meteorology)
+- [Geology](#geology)
+- [Biology](#biology)
+- [Chemistry](#chemistry)
+- [Classical mechanics](#classical-mechanics)
+- [SI units and dimensional analysis](#si-units-and-dimensional-analysis)
+- [Contributing and delivery](#contributing-and-delivery)
+- [Project names](#project-names)
+  - [Possible future package structure](#possible-future-package-structure)
+- [Start here](#start-here)
+- [Ask MODEL a question](#ask-model-a-question)
+- [Keep the subject in context](#keep-the-subject-in-context)
+- [Investigate an unknown answer](#investigate-an-unknown-answer)
+- [Construct a proof interactively](#construct-a-proof-interactively)
+- [Explore a knowledge graph](#explore-a-knowledge-graph)
+- [Transfer a theorem across domains](#transfer-a-theorem-across-domains)
+- [Build an ontology from a document](#build-an-ontology-from-a-document)
+- [Translate and verify Lean 4 declarations](#translate-and-verify-lean-4-declarations)
+- [Find a proof](#find-a-proof)
+- [Prove formulas by induction](#prove-formulas-by-induction)
+- [Discover and test conjectures](#discover-and-test-conjectures)
+- [Reason about uncertainty](#reason-about-uncertainty)
+- [Explore possible worlds](#explore-possible-worlds)
+- [Explore time and context](#explore-time-and-context)
+- [Translate and compare English statements](#translate-and-compare-english-statements)
+- [Define classes and explain a conclusion](#define-classes-and-explain-a-conclusion)
+- [Query an ontology](#query-an-ontology)
+- [Explore proofs in VS Code](#explore-proofs-in-vs-code)
+- [Resolve and build a package in 0.12](#resolve-and-build-a-package-in-012)
+- [Compare meanings in 0.11](#compare-meanings-in-011)
+- [Check a proof in 0.10](#check-a-proof-in-010)
+- [Explore the 0.9 knowledge graph](#explore-the-09-knowledge-graph)
+- [From two languages to one proof](#from-two-languages-to-one-proof)
+- [A first proof](#a-first-proof)
+- [Command reference](#command-reference)
+- [References](#references)
+- [Algebra and proof construction in 0.6](#algebra-and-proof-construction-in-06)
+- [Mathematical structures in 0.5](#mathematical-structures-in-05)
+- [First-order logic in 0.4](#first-order-logic-in-04)
+- [Earlier examples and regression suite](#earlier-examples-and-regression-suite)
+- [Typed modules in 0.3](#typed-modules-in-03)
+- [One ontology, two layouts (0.2)](#one-ontology-two-layouts-02)
+- [Converting files](#converting-files)
+- [Limits](#limits)
 
 ## Unified reasoning
 
-Use `model infer` to prove a claim, compute a value or select rows. For example, `model infer prove examples/reasoning.model Sunny --world Clear` returns the supporting world fact. Add `--json` to use the same result as the Python and Node.js SDKs. See [Unified reasoning](REASONING.md) for supported engines and cross-domain examples.
+Use `model infer` to prove a claim, compute a value or select rows.  For example,
+`model infer prove examples/reasoning.model Sunny --world Clear` returns the supporting world fact.
+Add `--json` to use the same result as the Python and Node.js SDKs.  See
+[Unified reasoning](REASONING.md) for supported engines and cross-domain examples.
 
 ## Information theory
 
-Run `model information report examples/probability/information.model` to see how a partial observation reduces uncertainty about a fair bit. The [information theory guide](INFORMATION.md) covers paired distributions, Boolean events and exact proofs.
+Run `model information report examples/probability/information.model` to see how a partial
+observation reduces uncertainty about a fair bit.  The [information theory guide](INFORMATION.md)
+covers paired distributions, Boolean events and exact proofs.
 
 ## Fuzzy logic
 
-Run `model fuzzy degree examples/math/fuzzy.model Warm at 24` to measure how well 24°C fits the example's definition of warmth. The [fuzzy logic guide](FUZZY.md) covers membership functions, logical operators and alpha cuts.
+Run `model fuzzy degree examples/math/fuzzy.model Warm at 24` to measure how well 24°C fits the
+example's definition of warmth.  The [fuzzy logic guide](FUZZY.md) covers membership functions,
+logical operators and alpha cuts.
 
 ## Knowledge and belief
 
-Try `model modal ask examples/modal/agents.model Actual 'Alice knows (Bob believes not Raining)'`. The [knowledge and belief guide](AGENTS_LOGIC.md) shows how MODEL evaluates nested claims and explains why a belief can be false.
+Try `model modal ask examples/modal/agents.model Actual 'Alice knows (Bob believes not Raining)'`.
+The [knowledge and belief guide](AGENTS_LOGIC.md) shows how MODEL evaluates nested claims and
+explains why a belief can be false.
 
 ## Causal inference
 
-Try `model causal report examples/probability/causal.model`, then `model causal effect examples/probability/causal.model Shop Promotion on Sale`. The [causal inference guide](CAUSAL.md) explains why a 50-point observed gap becomes a 20-point modeled effect in this fictional example.
+Try `model causal report examples/probability/causal.model`, then
+`model causal effect examples/probability/causal.model Shop Promotion on Sale`.  The
+[causal inference guide](CAUSAL.md) explains why a 50-point observed gap becomes a 20-point modeled
+effect in this fictional example.
 
 ## Public SDK
 
-Use `from modellang_core import v1` in Python or install the bundled Node.js client. Both expose `check`, `ask` and `select`. See the [SDK guide](SDK.md) for examples, the `model sdk` JSON Lines protocol and conformance tests.
+Use `from modellang_core import v1` in Python or install the bundled Node.js client.  Both expose
+`check`, `ask` and `select`.  See the [SDK guide](SDK.md) for examples, the `model sdk` JSON Lines
+protocol and conformance tests.
 
 ## Category theory
 
-Run `model category compose examples/math/category.model f then g` and `model category report examples/math/category.model`. The [category theory guide](CATEGORY.md) shows how MODEL checks both identity laws, tests every composable triple and recognizes isomorphisms.
+Run `model category compose examples/math/category.model f then g` and
+`model category report examples/math/category.model`.  The [category theory guide](CATEGORY.md)
+shows how MODEL checks both identity laws, tests every composable triple and recognizes
+isomorphisms.
 
 ## Computer science
 
-Run `model computer-science trace examples/sciences/computer_science.model Lookup` to inspect each binary search probe. The [computer science guide](COMPUTER_SCIENCE.md) explains how to supply an index trace and prove the outcome of a particular search.
+Run `model computer-science trace examples/sciences/computer_science.model Lookup` to inspect each
+binary search probe.  The [computer science guide](COMPUTER_SCIENCE.md) explains how to supply an
+index trace and prove the outcome of a particular search.
 
 ## Astronomy
 
-Trace the Moon's orbit with `model astronomy orbit examples/sciences/astronomy.model Moon`. Use `model astronomy light-time 1 au` to compute a one-way travel time in vacuum. See the [astronomy guide](ASTRONOMY.md) for the distinction between a direct orbit and membership in a larger system.
+Trace the Moon's orbit with `model astronomy orbit examples/sciences/astronomy.model Moon`.  Use
+`model astronomy light-time 1 au` to compute a one-way travel time in vacuum.  See the
+[astronomy guide](ASTRONOMY.md) for the distinction between a direct orbit and membership in a
+larger system.
 
 ## Meteorology
 
-Try `model meteorology compare examples/sciences/meteorology.model Local with Reference`. See how two sources express the same station pressure in different units and time zones in the [meteorology guide](METEOROLOGY.md).
+Try `model meteorology compare examples/sciences/meteorology.model Local with Reference`.  See how
+two sources express the same station pressure in different units and time zones in the
+[meteorology guide](METEOROLOGY.md).
 
 ## Geology
 
-Try `model geology time 155 ± 3 Ma` and `model prove examples/sciences/geology.model`. The [geology guide](GEOLOGY.md) shows how a section can establish which layer is older even when measured ages overlap.
+Try `model geology time 155 ± 3 Ma` and `model prove examples/sciences/geology.model`.  The
+[geology guide](GEOLOGY.md) shows how a section can establish which layer is older even when
+measured ages overlap.
 
 ## Biology
 
-Try `model run examples/sciences/biology.model` or `model biology lineage examples/sciences/biology.model Luna`. In the REPL, load the file and ask `Is MuscleCell part of LunaHeart?` followed by `Why?`. See [Biology](BIOLOGY.md) for taxonomic ranks, direct components and nested anatomical relationships.
+Try `model run examples/sciences/biology.model` or
+`model biology lineage examples/sciences/biology.model Luna`.  In the REPL, load the file and ask
+`Is MuscleCell part of LunaHeart?` followed by `Why?`.  See [Biology](BIOLOGY.md) for taxonomic
+ranks, direct components and nested anatomical relationships.
 
 ## Chemistry
 
-Try `model chemistry count 'Ca(OH)2'`, `model chemistry balance 'Fe + O2 -> Fe2O3'` or `model run examples/sciences/chemistry.model`. Inside MODEL use `:help chemistry`. See the [chemistry guide](CHEMISTRY.md) for formula-based proofs, mass conversions and stoichiometry.
+Try `model chemistry count 'Ca(OH)2'`, `model chemistry balance 'Fe + O2 -> Fe2O3'` or
+`model run examples/sciences/chemistry.model`.  Inside MODEL use `:help chemistry`.  See the
+[chemistry guide](CHEMISTRY.md) for formula-based proofs, mass conversions and stoichiometry.
 
 ## Classical mechanics
 
-Try `model physics check 'F = m*a'`, `model physics laws` or `model run examples/sciences/physics.model`. In the REPL use `:help physics`. The [physics guide](PHYSICS.md) explains the difference between dimensional checks and proof obligations. See [ROADMAP.md](ROADMAP.md) for delivered and planned releases.
+Try `model physics check 'F = m*a'`, `model physics laws` or
+`model run examples/sciences/physics.model`.  In the REPL use `:help physics`.  The
+[physics guide](PHYSICS.md) explains the difference between dimensional checks and proof
+obligations.  See [ROADMAP.md](ROADMAP.md) for delivered and planned releases.
 
 ## SI units and dimensional analysis
 
-Try `model si convert 1 km to m`, `model si check N against 'kg*m/s^2'` and `model run examples/sciences/si.model`. Inside the REPL type `:help si`. Read the [SI guide](SI.md) and the [release roadmap](ROADMAP.md).
+Try `model si convert 1 km to m`, `model si check N against 'kg*m/s^2'` and
+`model run examples/sciences/si.model`.  Inside the REPL type `:help si`.  Read the
+[SI guide](SI.md) and the [release roadmap](ROADMAP.md).
 
 ## Contributing and delivery
 
-See [Contributing](CONTRIBUTING.md), [CI and delivery](CI-CD-WORKFLOWS.md) and the [changelog](CHANGELOG.md).
+See [Contributing](CONTRIBUTING.md), [CI and delivery](CI-CD-WORKFLOWS.md) and the
+[changelog](CHANGELOG.md).
 
 ## Project names
 
-The GitHub repository is `Dagitali/model`. The Python distribution is `modellang-core`, the import is `modellang_core`, and the executable is `model`. For this private candidate, install from the checkout or a built wheel. The package named `model` on the Python package indexes belongs to a different project.
+The GitHub repository is `Dagitali/model`.  The Python distribution is `modellang-core`, the import
+is `modellang_core`, and the executable is `model`.  For this private candidate, install from the
+checkout or a built wheel.  The package named `model` on the Python package indexes belongs to a
+different project.
 
 ### Possible future package structure
 
-Today one Python distribution, `modellang-core`, includes all six capabilities. The names below describe potential boundaries within this repository or across separate projects. Only the core package is built today. The command names remain `model` and `model-lsp`.
+Today one Python distribution, `modellang-core`, includes all six capabilities.  The names below
+describe potential boundaries within this repository or across separate projects.  Only the core
+package is built today.  The command names remain `model` and `model-lsp`.
 
 | Distribution | Responsibility |
 |---|---|
@@ -91,7 +198,8 @@ Today one Python distribution, `modellang-core`, includes all six capabilities. 
 
 ## Start here
 
-From the extracted MODEL directory, use Python 3.10 or newer with uv. The first sync needs access to the dependency packages.
+From the extracted MODEL directory, use Python 3.10 or newer with uv.  The first sync needs access
+to the dependency packages.
 
 ```sh
 uv sync
@@ -100,11 +208,17 @@ uv run model lint examples/standard.model
 uv run model prove examples/standard.model
 ```
 
-The last command proves five claims using five standard imports. For an isolated command available outside this directory, use `uv tool install .` or `uv tool install dist/modellang_core-1.0.0rc1-py3-none-any.whl`. With pip, run `python3 -m pip install .` in a virtual environment. The distribution is named modellang-core, the Python package modellang_core, and the command model. The source launcher is `python3 model.py`. For 0.36.0 measurement scripts, see the [new command grammar](SI.md#measurement-grammar-in-0370).
+The last command proves five claims using five standard imports.  For an isolated command available
+outside this directory, use `uv tool install .` or
+`uv tool install dist/modellang_core-1.0.0rc1-py3-none-any.whl`.  With pip, run
+`python3 -m pip install .` in a virtual environment.  The distribution is named modellang-core, the
+Python package modellang_core, and the command model.  The source launcher is `python3 model.py`.
+For 0.36.0 measurement scripts, see the [new command grammar](SI.md#measurement-grammar-in-0370).
 
 ## Ask MODEL a question
 
-Run `model` after installing the CLI, or `uv run model` in this directory. Enter these lines one at a time.
+Run `model` after installing the CLI, or `uv run model` in this directory.  Enter these lines one at
+a time.
 
 ```text
 Every square is a rectangle.
@@ -114,11 +228,17 @@ Is Tile a quadrilateral?
 Why?
 ```
 
-MODEL shows its formal translation, proves the claim and explains both rule applications. Try `Is every rectangle a square?` to see what remains unknown.
+MODEL shows its formal translation, proves the claim and explains both rule applications.  Try
+`Is every rectangle a square?` to see what remains unknown.
 
-Use `model --help` for an overview, `model repl --help` for examples and `model prove --help` for proof options. Use `-h` as the short option. The CLI help subcommand was removed in 0.33.0. Inside the REPL, enter `:help` for commands, `:help retract` for a topic or `:quit` to exit. The explicit `model repl [FILE]` entry point remains available.
+Use `model --help` for an overview, `model repl --help` for examples and `model prove --help` for
+proof options.  Use `-h` as the short option.  The CLI help subcommand was removed in 0.33.0.
+Inside the REPL, enter `:help` for commands, `:help retract` for a topic or `:quit` to exit.  The
+explicit `model repl [FILE]` entry point remains available.
 
-See the [REPL guide](REPL.md) for controlled English, native syntax, undo and proof mode. The [VS Code guide](EDITOR.md) covers live proof diagnostics, interactive graphs, guided construction and the integrated terminal.
+See the [REPL guide](REPL.md) for controlled English, native syntax, undo and proof mode.  The
+[VS Code guide](EDITOR.md) covers live proof diagnostics, interactive graphs, guided construction
+and the integrated terminal.
 
 ## Keep the subject in context
 
@@ -128,13 +248,22 @@ It has four equal sides.
 Is it also a rhombus?
 ```
 
-Here “it” means an arbitrary square. The answer is UNKNOWN until a rule connects the two properties to Rhombus. Try `uv run model < examples/repl/context.repl` in a POSIX shell to see that proof and a clarification between two individuals. Use `:context` to inspect the current subject and session aliases.
+Here “it” means an arbitrary square.  The answer is UNKNOWN until a rule connects the two properties
+to Rhombus.  Try `uv run model < examples/repl/context.repl` in a POSIX shell to see that proof and
+a clarification between two individuals.  Use `:context` to inspect the current subject and session
+aliases.
 
 ## Investigate an unknown answer
 
-After an UNKNOWN answer, type `:learn`. MODEL tests possible premises on a copy. Check each proposal against your domain before using `:approve 1`, or dismiss the list with `:reject`. Type `Why?` to see which approved premises the proof uses. Run `uv run model < examples/repl/learning.repl` in a POSIX shell for the [guided example](LEARNING.md).
+After an UNKNOWN answer, type `:learn`.  MODEL tests possible premises on a copy.  Check each
+proposal against your domain before using `:approve 1`, or dismiss the list with `:reject`.  Type
+`Why?` to see which approved premises the proof uses.  Run
+`uv run model < examples/repl/learning.repl` in a POSIX shell for the [guided example](LEARNING.md).
 
-Preview the consequences of removing an approved assumption with `:impact 1`. Use `:retract 1` to apply the change and `:undo` to restore it. Try `uv run model < examples/repl/revision.repl` to see how an independent proof keeps one conclusion valid. See [Revising assumptions](REPL.md#revising-assumptions).
+Preview the consequences of removing an approved assumption with `:impact 1`.  Use `:retract 1` to
+apply the change and `:undo` to restore it.  Try `uv run model < examples/repl/revision.repl` to see
+how an independent proof keeps one conclusion valid.  See
+[Revising assumptions](REPL.md#revising-assumptions).
 
 ## Construct a proof interactively
 
@@ -142,21 +271,28 @@ Preview the consequences of removing an approved assumption with `:impact 1`. Us
 uv run model construct examples/construct/geometry.model
 ```
 
-Try `choices`, `apply as_rhombus` and `hint`. Use `next` to take one verified step or `undo` to try another path. The [guided proof tutorial](CONSTRUCTION.md) covers all goals, saved sessions and replayable certificates.
+Try `choices`, `apply as_rhombus` and `hint`.  Use `next` to take one verified step or `undo` to try
+another path.  The [guided proof tutorial](CONSTRUCTION.md) covers all goals, saved sessions and
+replayable certificates.
 
 ## Explore a knowledge graph
 
-Open the [interactive comparison](examples/explorer/transfer.html) in a browser or generate your own offline snapshot.
+Open the [interactive comparison](examples/explorer/transfer.html) in a browser or generate your own
+offline snapshot.
 
 ```sh
 uv run model explore examples/search/geometry.model -o geometry.html
 ```
 
-Select a fact or theorem and trace its premises. The [explorer guide](EXPLORER.md) covers navigation, proof statuses, comparisons and JSON export. MODEL extends native atoms with explicit negation while retaining existing version headers.
+Select a fact or theorem and trace its premises.  The [explorer guide](EXPLORER.md) covers
+navigation, proof statuses, comparisons and JSON export.  MODEL extends native atoms with explicit
+negation while retaining existing version headers.
 
 ## Transfer a theorem across domains
 
-MODEL 0.27 compares two ontologies and checks whether the target proves each mapped premise and translated claim. Try [the analogy guide](ANALOGY.md) to see why removing one subclass relationship blocks two transfers.
+MODEL 0.27 compares two ontologies and checks whether the target proves each mapped premise and
+translated claim.  Try [the analogy guide](ANALOGY.md) to see why removing one subclass relationship
+blocks two transfers.
 
 ```sh
 uv run model analogy verify examples/analogy/transfer.model
@@ -165,7 +301,8 @@ uv run model prove examples/analogy/translated.model
 
 ## Build an ontology from a document
 
-[MODEL 0.26](DOCUMENTS.md) reads English text, Markdown and Word documents. Review proposed statements, then check the evidence behind an inferred fact.
+[MODEL 0.26](DOCUMENTS.md) reads English text, Markdown and Word documents.  Review proposed
+statements, then check the evidence behind an inferred fact.
 
 ```sh
 uv run model document review examples/documents/geometry.md
@@ -177,7 +314,9 @@ uv run model db why examples/documents/examples.modeldb Geometry 'Tile has_a sid
 
 ## Translate and verify Lean 4 declarations
 
-[MODEL 0.25](LEAN.md) translates a subset of mathematical declarations in both directions. Import and export use Python. Verification and round trips also need Lean 4 on PATH. The verification report lists the axioms used by each generated proof.
+[MODEL 0.25](LEAN.md) translates a subset of mathematical declarations in both directions.  Import
+and export use Python.  Verification and round trips also need Lean 4 on PATH.  The verification
+report lists the axioms used by each generated proof.
 
 ```sh
 uv run model lean roundtrip examples/lean/shapes.model
@@ -187,7 +326,9 @@ uv run model lean verify examples/lean/arithmetic.model
 
 ## Find a proof
 
-[MODEL 0.24](SEARCH.md) selects premises, constructs intermediate lemmas and rechecks each successful step in a fresh solver. Add `automatic` under `strategies` for a named goal, or use the search command directly.
+[MODEL 0.24](SEARCH.md) selects premises, constructs intermediate lemmas and rechecks each
+successful step in a fresh solver.  Add `automatic` under `strategies` for a named goal, or use the
+search command directly.
 
 ```sh
 uv run model search examples/search/geometry.model --goal tile_shape
@@ -197,7 +338,9 @@ uv run model db search examples/search/examples.modeldb Logic --at 1
 
 ## Prove formulas by induction
 
-[MODEL 0.23](INDUCTION.md) checks polynomial formulas against explicitly defined recurrences and proves identities on recursive structures. The triangular example reuses a polynomial generated by the discovery engine.
+[MODEL 0.23](INDUCTION.md) checks polynomial formulas against explicitly defined recurrences and
+proves identities on recursive structures.  The triangular example reuses a polynomial generated by
+the discovery engine.
 
 ```sh
 uv run model prove examples/induction/triangular.model
@@ -207,7 +350,8 @@ uv run model db induction examples/induction/examples.modeldb Triangular --at 1
 
 ## Discover and test conjectures
 
-[MODEL 0.22](DISCOVERY.md) generates candidates from a class hierarchy, binary relations or integer sequences. Compare what the observations suggest with what the premises entail.
+[MODEL 0.22](DISCOVERY.md) generates candidates from a class hierarchy, binary relations or integer
+sequences.  Compare what the observations suggest with what the premises entail.
 
 ```sh
 uv run model discover examples/discovery/geometry.model --prove --explain
@@ -218,7 +362,8 @@ uv run model db query examples/discovery/examples.modeldb 'DISCOVER CONJECTURES 
 
 ## Reason about uncertainty
 
-[MODEL 0.21](PROBABILITY.md) computes exact probabilities, updates a binary hypothesis from evidence and checks probability identities across all distributions over up to ten Boolean events.
+[MODEL 0.21](PROBABILITY.md) computes exact probabilities, updates a binary hypothesis from evidence
+and checks probability identities across all distributions over up to ten Boolean events.
 
 ```sh
 uv run model run examples/probability/weather.model
@@ -228,7 +373,8 @@ uv run model prove examples/probability/identities.model
 
 ## Explore possible worlds
 
-[MODEL 0.20](MODAL.md) checks claims at a world and laws on an entire finite frame. Compare what is true now with what must be true at every accessible world.
+[MODEL 0.20](MODAL.md) checks claims at a world and laws on an entire finite frame.  Compare what is
+true now with what must be true at every accessible world.
 
 ```sh
 uv run model prove examples/modal/weather.model
@@ -238,7 +384,9 @@ uv run model modal roundtrip 'Alice might be a teacher.'
 
 ## Explore time and context
 
-Version 0.19 introduces [timelines, spatial relations and local assumptions](TEMPORAL.md). The example database records a correction to an enrollment date. Add AS OF 1 after Education to inspect the earlier revision.
+Version 0.19 introduces [timelines, spatial relations and local assumptions](TEMPORAL.md).  The
+example database records a correction to an enrollment date.  Add AS OF 1 after Education to inspect
+the earlier revision.
 
 ```sh
 uv run model db query examples/temporal/education.modeldb 'SELECT ?x FROM Education WHERE ?x is_a Student AT 2020-01-01'
@@ -248,7 +396,8 @@ uv run model understand examples/temporal/alice.txt --report
 
 ## Translate and compare English statements
 
-The [0.18 guide](ADVANCED.md) covers paraphrases, quantifiers, references, mathematical constraints and counterexamples.
+The [0.18 guide](ADVANCED.md) covers paraphrases, quantifiers, references, mathematical constraints
+and counterexamples.
 
 ```sh
 uv run model understand examples/advanced/socrates.txt --report
@@ -258,7 +407,8 @@ uv run model equivalent examples/advanced/strong.txt examples/advanced/weak.txt
 
 ## Define classes and explain a conclusion
 
-Version 0.17 adds [class definitions and controlled English](CONCEPTS.md). Try a short argument about squares, then verify the class hierarchy and inherited properties in the geometry example.
+Version 0.17 adds [class definitions and controlled English](CONCEPTS.md).  Try a short argument
+about squares, then verify the class hierarchy and inherited properties in the geometry example.
 
 ```sh
 uv run model encode --concepts examples/concepts/classes.txt --name Shapes > shapes.model
@@ -269,9 +419,12 @@ uv run model roundtrip examples/concepts/classification.model
 
 ## Query an ontology
 
-Version 0.16 can upgrade an existing database to shared proof storage. Run `uv run model db migrate examples/database/routes.modeldb upgraded.modeldb` to try it on the bundled v0.14 example. Add `--keep-order` to preserve exact proof step numbers.
+Version 0.16 can upgrade an existing database to shared proof storage.  Run
+`uv run model db migrate examples/database/routes.modeldb upgraded.modeldb` to try it on the bundled
+v0.14 example.  Add `--keep-order` to preserve exact proof step numbers.
 
-The [database guide](DATABASE.md) walks through two stored revisions, a recursive route query and the proof of a newly reachable destination.
+The [database guide](DATABASE.md) walks through two stored revisions, a recursive route query and
+the proof of a newly reachable destination.
 
 ```sh
 uv run model db query examples/database/shared.modeldb 'SELECT ?end FROM Routes WHERE A direct+ ?end'
@@ -279,7 +432,9 @@ uv run model db query examples/database/shared.modeldb 'SELECT ?end FROM Routes 
 
 ## Explore proofs in VS Code
 
-Install the Python wheel and VSIX from dist, then open examples/proofs/squares.model. Click the proof link above the theorem to review the derivation. The [editor guide](EDITOR.md) covers diagnostics, Unicode completion, formatting, navigation, refactoring and the stdio server.
+Install the Python wheel and VSIX from dist, then open examples/proofs/squares.model.  Click the
+proof link above the theorem to review the derivation.  The [editor guide](EDITOR.md) covers
+diagnostics, Unicode completion, formatting, navigation, refactoring and the stdio server.
 
 ## Resolve and build a package in 0.12
 
@@ -290,7 +445,8 @@ uv run model docs projects/lesson
 uv run model build projects/lesson
 ```
 
-[Ontology packages](PACKAGES.md) explains how the example shares a dependency between two packages, resolves versions, checks integrity and installs a portable archive.
+[Ontology packages](PACKAGES.md) explains how the example shares a dependency between two packages,
+resolves versions, checks integrity and installs a portable archive.
 
 ## Compare meanings in 0.11
 
@@ -301,7 +457,8 @@ uv run model prove scene.model
 uv run model decode scene.model --lang es
 ```
 
-Read [From controlled language to meaning](SEMANTICS.md) for pronouns, word senses, temporal and spatial statements, exceptions, uncertain claims and the review workflow.
+Read [From controlled language to meaning](SEMANTICS.md) for pronouns, word senses, temporal and
+spatial statements, exceptions, uncertain claims and the review workflow.
 
 ## Check a proof in 0.10
 
@@ -312,11 +469,13 @@ uv run model verify examples/proofs/squares.modelproof --against examples/proofs
 uv run model prove examples/proofs/foundations.model
 ```
 
-See [Proof construction and replay](PROOFS.md) for explicit scripts, the standalone kernel, portable artifacts, Lean 4 export and the limits of each proof method.
+See [Proof construction and replay](PROOFS.md) for explicit scripts, the standalone kernel, portable
+artifacts, Lean 4 export and the limits of each proof method.
 
 ## Explore the 0.9 knowledge graph
 
-Open the [interactive geometry example](examples/interop/geometry.html) in a browser or run the proof locally.
+Open the [interactive geometry example](examples/interop/geometry.html) in a browser or run the
+proof locally.
 
 ```sh
 uv run model prove examples/interop/geometry.model
@@ -326,7 +485,8 @@ uv run model diff examples/interop/geometry.model copy.model
 uv run model graph copy.model > geometry.html
 ```
 
-[Graph exchange](INTEROPERABILITY.md) covers persistent URIs, equivalence, evidence, comparison and the supported RDF, OWL, JSON-LD and TOON representations.
+[Graph exchange](INTEROPERABILITY.md) covers persistent URIs, equivalence, evidence, comparison and
+the supported RDF, OWL, JSON-LD and TOON representations.
 
 ## From two languages to one proof
 
@@ -338,7 +498,8 @@ uv run model decode english.model --lang es
 uv run model translate examples/language/people.en.txt --lang en --to es
 ```
 
-Both encodings produce the same program. Read [Natural language](NATURAL_LANGUAGE.md) for supported sentence forms, custom dictionaries, ambiguity handling and the optional local chat adapter.
+Both encodings produce the same program.  Read [Natural language](NATURAL_LANGUAGE.md) for supported
+sentence forms, custom dictionaries, ambiguity handling and the optional local chat adapter.
 
 ## A first proof
 
@@ -358,7 +519,9 @@ theorems:
   four_sides: geo.sides(S, 4)
 ```
 
-Run `uv run model prove square.model`. A square is a rectangle and a rhombus, both subclasses of quadrilateral. The imported ontology gives every quadrilateral four sides. Try changing 4 to 5. With no uniqueness or exclusion axiom, that new claim is UNKNOWN.
+Run `uv run model prove square.model`.  A square is a rectangle and a rhombus, both subclasses of
+quadrilateral.  The imported ontology gives every quadrilateral four sides.  Try changing 4 to 5.
+With no uniqueness or exclusion axiom, that new claim is UNKNOWN.
 
 ## Command reference
 
@@ -375,7 +538,12 @@ Run `uv run model prove square.model`. A square is a rectangle and a rhombus, bo
 | model suggest FILE --adapter PATH | Request a review-only JSON proposal from a trusted adapter. |
 | model decode FILE | Render supported 0.8 statements with --lang en or --lang es. Earlier files retain their English decoder. |
 
-Use - for standard input without imports. Exit codes are 0 for success, 1 for warnings or unproved goals and 2 for invalid input, missing dependencies or consistency failures. Diagnostics use one-based Unicode columns. E001 identifies errors. When no precise token is available, the location points to the affected declaration or the start of the file for a global error. W001 flags trailing spaces, W002 an alias with no direct reference, W003 self-inclusion and W004 a repeated fact. An unreferenced import can still contribute premises.
+Use - for standard input without imports.  Exit codes are 0 for success, 1 for warnings or unproved
+goals and 2 for invalid input, missing dependencies or consistency failures.  Diagnostics use
+one-based Unicode columns.  E001 identifies errors.  When no precise token is available, the
+location points to the affected declaration or the start of the file for a global error.  W001 flags
+trailing spaces, W002 an alias with no direct reference, W003 self-inclusion and W004 a repeated
+fact.  An unreferenced import can still contribute premises.
 
 ## References
 
@@ -393,7 +561,9 @@ python3 model.py run examples/algebra/divisibility.model
 python3 model.py run examples/algebra/induction.model
 ```
 
-[ALGEBRA.md](ALGEBRA.md) covers symbolic calculations, exact solution sets, integer operations, four proof methods and examples of unsuccessful proofs. Try changing the induction example to a false assertion. Use run to test each proof. The check command checks inputs and consistency only.
+[ALGEBRA.md](ALGEBRA.md) covers symbolic calculations, exact solution sets, integer operations, four
+proof methods and examples of unsuccessful proofs.  Try changing the induction example to a false
+assertion.  Use run to test each proof.  The check command checks inputs and consistency only.
 
 ## Mathematical structures in 0.5
 
@@ -406,7 +576,9 @@ python3 model.py run examples/math/relations.model
 python3 model.py run examples/math/numbers.model
 ```
 
-[MATHEMATICS.md](MATHEMATICS.md) is the 0.5 reference and classroom guide. Use evaluate for calculated values and theorems for claims. The finite evaluator uses exact fractions. Numeric quantifiers over infinite domains go to Z3. Use check for consistency and run to test the claims.
+[MATHEMATICS.md](MATHEMATICS.md) is the 0.5 reference and classroom guide.  Use evaluate for
+calculated values and theorems for claims.  The finite evaluator uses exact fractions.  Numeric
+quantifiers over infinite domains go to Z3.  Use check for consistency and run to test the claims.
 
 ## First-order logic in 0.4
 
@@ -416,7 +588,9 @@ python3 model.py run examples/logic/geometry.model
 python3 model.py run examples/logic/mentors.model
 ```
 
-[LOGIC.md](LOGIC.md) explains quantifiers, equality, connectives, definitions, axioms, lemmas, theorems and solver outcomes. Try removing one axiom from the geometry example and see which conclusions still follow. The first-order examples use Z3 locally.
+[LOGIC.md](LOGIC.md) explains quantifiers, equality, connectives, definitions, axioms, lemmas,
+theorems and solver outcomes.  Try removing one axiom from the geometry example and see which
+conclusions still follow.  The first-order examples use Z3 locally.
 
 ## Earlier examples and regression suite
 
@@ -438,7 +612,10 @@ python3 model.py run examples/modules/gallery.model
 python3 model.py ir examples/modules/gallery.model
 ```
 
-The gallery imports a geometry vocabulary and a catalog. It checks a required positive side count for every polygon and at least one polygon per collection. A proof uses both modules and the final query lists the two exhibits. See [MODULES.md](MODULES.md) for the syntax, import boundaries, verification stages and migration details. Existing 0.1 and 0.2 programs remain supported.
+The gallery imports a geometry vocabulary and a catalog.  It checks a required positive side count
+for every polygon and at least one polygon per collection.  A proof uses both modules and the final
+query lists the two exhibits.  See [MODULES.md](MODULES.md) for the syntax, import boundaries,
+verification stages and migration details.  Existing 0.1 and 0.2 programs remain supported.
 
 ## One ontology, two layouts (0.2)
 
@@ -468,7 +645,9 @@ proofs:
   - S has_a side_count 4
 ```
 
-Run `python3 model.py run demo.model`. The theorem checks an arbitrary square. The proof checks S. Delete the instances and proofs sections and the universal theorem still succeeds. Delete the Rectangle-to-Quadrilateral relationship and the theorem becomes UNKNOWN.
+Run `python3 model.py run demo.model`.  The theorem checks an arbitrary square.  The proof checks S.
+Delete the instances and proofs sections and the universal theorem still succeeds.  Delete the
+Rectangle-to-Quadrilateral relationship and the theorem becomes UNKNOWN.
 
 Replace the is_a block with the following table for the same result.
 
@@ -478,7 +657,9 @@ is_a{subclass,superclass}:
   Rectangle,Quadrilateral
 ```
 
-For multiple inheritance use `Square: [Rectangle, Rhombus]`. Each parent contributes its rules. In examples/shapes.model, the number of right angles comes from Rectangle and the number of equal sides comes from Rhombus.
+For multiple inheritance use `Square: [Rectangle, Rhombus]`.  Each parent contributes its rules.  In
+examples/shapes.model, the number of right angles comes from Rectangle and the number of equal sides
+comes from Rhombus.
 
 ## Converting files
 
@@ -491,10 +672,19 @@ python3 model.py format examples/legacy/sets.model > migrated.model
 python3 model.py ir examples/shapes.model > shapes.json
 ```
 
-Use a different output path from the input. Shell redirection truncates the destination first. Use - for standard input. The default English encoder emits 0.2. Add --legacy to emit 0.1 or --table for tables. The Python function model.encode retains its legacy return value for compatibility. The CLI compiles that result to native syntax.
+Use a different output path from the input.  Shell redirection truncates the destination first.  Use
+- for standard input.  The default English encoder emits 0.2.  Add --legacy to emit 0.1 or --table
+for tables.  The Python function model.encode retains its legacy return value for compatibility.
+The CLI compiles that result to native syntax.
 
-Format rewrites the logical program. It drops comments, flattens class trees, groups commands by purpose and may change proof order or labels for generated rules. User-named rules are retained except for reserved english_N labels on simple English patterns. Tables are used for eligible blocks. The ir command emits inspection JSON with sorted facts and named rules, without source lines. This is an output format only.
+Format rewrites the logical program.  It drops comments, flattens class trees, groups commands by
+purpose and may change proof order or labels for generated rules.  User-named rules are retained
+except for reserved english_N labels on simple English patterns.  Tables are used for eligible
+blocks.  The ir command emits inspection JSON with sorted facts and named rules, without source
+lines.  This is an output format only.
 
 ## Limits
 
-Use small trusted inputs. Inference and finite enumeration can be expensive. Solver support lists are not independently verified proof certificates. The references above document semantic and size limits.
+Use small trusted inputs.  Inference and finite enumeration can be expensive.  Solver support lists
+are not independently verified proof certificates.  The references above document semantic and size
+limits.

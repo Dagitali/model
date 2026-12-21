@@ -1,11 +1,15 @@
 # MODEL CI and delivery
 
+- [Workflow responsibilities](#workflow-responsibilities)
+- [Review and permissions](#review-and-permissions)
+- [Local verification](#local-verification)
+
 ## Workflow responsibilities
 
 | Workflow | Trigger | Evidence and side effects |
 |---|---|---|
-| [PR Gates](.github/workflows/pr.yml) | GitFlow pushes, PRs and merge groups for `develop` or `main` | Read-only routing checks on PRs, dated records, Ruff, SDK conformance and branch coverage on Python 3.13 and 3.14. |
-| [CI](.github/workflows/ci.yml) | Integration PRs and merge groups, integration and release branch pushes, version tags or manual run | Nine OS and Python combinations, real desktop VS Code test, Node.js tests, wheel and source installs, SDK, VSIX and roadmap artifact. |
+| [PR Gates](.github/workflows/pr.yml) | GitFlow pushes, PRs and merge groups for `develop` or `main` | Read-only routing checks on PRs, dated records, guardrails, Ruff, SDK conformance and branch coverage on Python 3.13 and 3.14. |
+| [CI](.github/workflows/ci.yml) | Integration PRs and merge groups, integration and release branch pushes, version tags or manual run | Popo guardrails, Ruff, strict typing for release tools, actionlint, nine OS and Python combinations, real desktop VS Code test, Node.js tests, wheel and source installs, SDK, VSIX and roadmap artifact. |
 | [Disposable install](.github/workflows/deployment-test.yml) | Manual | Fresh installations of both distribution formats on Linux, Windows and macOS with Python 3.10, 3.13 and 3.14. |
 | [Security](.github/workflows/security.yml) | Monday at 07:23 UTC or manual | Audit resolved external Python runtime dependencies with pip-audit. Keep the JSON report even when advisories fail the step. |
 | [SBOM](.github/workflows/sbom.yml) | Integration PRs, integration branch pushes or manual | Validated CycloneDX JSON inventory of the installed Python environment. |
@@ -13,24 +17,37 @@
 
 ## Review and permissions
 
-Feature work starts from `develop` and returns through a PR. `Guard pull request target` requires a same-repository release or hotfix head for `main`. The optional `PR_TARGET_RULES` variable can tighten exact-target rules using a full-match `head_pattern` and optional Boolean `same_repository`. The queue inherits routing from PRs. The guard uses no checkout. Updating this workflow does not change GitHub branch protection.
+Feature work starts from `develop` and returns through a PR.  `Guard pull request target` requires a
+same-repository release or hotfix head for `main`.  The optional `PR_TARGET_RULES` variable can
+tighten exact-target rules using a full-match `head_pattern` and optional Boolean `same_repository`.
+The queue inherits routing from PRs.  The guard uses no checkout.  Updating this workflow does not
+change GitHub branch protection.
 
-`Validate release records` checks the [changelog](CHANGELOG.md), dated version records and [roadmap](ROADMAP.md). The current RC is allowed in the changelog. Release and hotfix branch versions must match a stable package version. A new release needs a dated heading and `docs/releases/vX.Y.Z.md` with a matching MODEL heading.
+`Validate release records` checks the [changelog](CHANGELOG.md), dated version records and
+[roadmap](ROADMAP.md).  The current RC is allowed in the changelog.  Release and hotfix branch
+versions must match a stable package version.  A new release needs a dated heading and
+`docs/releases/vX.Y.Z.md` with a matching MODEL heading.
 
-Only CD upload jobs may request an OIDC token. Each downloads artifacts from the current run, verifies the manifest digest and file hashes, then stages only the expected wheel and source archive. Upload jobs do not check out repository code. Only the release creation job can write repository contents. PRs never use deployment environments. Use the [alignment notes](.github/CI-CD-ALIGNMENT.md) when reviewing workflow changes.
+Only CD upload jobs may request an OIDC token.  Each downloads artifacts from the current run,
+verifies the manifest digest and file hashes, then stages only the expected wheel and source
+archive.  Upload jobs do not check out repository code.  Only the release creation job can write
+repository contents.  PRs never use deployment environments.  Use the
+[alignment notes](.github/CI-CD-ALIGNMENT.md) when reviewing workflow changes.
 
 ## Local verification
 
-Run from a clean checkout. Use a new, empty output directory for the artifact tests.
+Run from a clean checkout with actionlint installed.  See the
+[guardrails profile](docs/guardrails.md) for individual checks.  Use a new, empty output directory
+for the artifact tests.
 
 ```sh
-uv sync --frozen
-uv run python tools/release_policy.py records
-uv run python -m unittest
-uv run python tools/conformance.py
-actionlint .github/workflows/*.yml
+make setup
+make check
+make workflows
 uv build --out-dir build/check
 uv run python tools/test_dist.py build/check
 ```
 
-The tests create temporary Git repositories and virtual environments. They never tag the working repository or contact an upload endpoint. To reproduce a failure, inspect the failing job and its artifact first. A merge to `develop` is a deployment trigger.
+The tests create temporary Git repositories and virtual environments.  They never tag the working
+repository or contact an upload endpoint.  To reproduce a failure, inspect the failing job and its
+artifact first.  A merge to `develop` is a deployment trigger.

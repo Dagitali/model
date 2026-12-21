@@ -1,10 +1,19 @@
 # MODEL changelog
 
+- [\[Unreleased\]](#unreleased)
+- [\[1.0.0-rc.1\] - 2026-12-21](#100-rc1---2026-12-21)
+
 ## [Unreleased]
 
-- Rename the Python distribution to `modellang-core` and the import to `modellang_core`. Keep the commands `model` and `model-lsp`.
-- Add GitFlow pull request checks, isolated installation tests, dependency auditing, SBOMs and environment-scoped Trusted Publishing.
+- Add locked Popo checks, local Make targets, optional Git hooks and a documentation index.
+- Align Python formatting and lint rules with Popo and type-check release tooling.
+- Rename the Python distribution to `modellang-core` and the import to `modellang_core`.  Keep the
+  commands `model` and `model-lsp`.
+- Add GitFlow pull request checks, isolated installation tests, dependency auditing, SBOMs and
+  environment-scoped Trusted Publishing.
 
 ## [1.0.0-rc.1] - 2026-12-21
 
-The [first release candidate](docs/releases/v1.0.0-rc.1.md) establishes the language and SDK contracts, adds compatibility tests and corrects continued probability proofs. See the [roadmap](ROADMAP.md) for earlier development milestones.
+The [first release candidate](docs/releases/v1.0.0-rc.1.md) establishes the language and SDK
+contracts, adds compatibility tests and corrects continued probability proofs.  See the
+[roadmap](ROADMAP.md) for earlier development milestones.
