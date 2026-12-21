@@ -1,0 +1,13 @@
+# Hosted settings review
+
+Repository files describe intended behavior.  Verify these settings separately in GitHub before
+changing required checks or publishing a release.
+
+1. Compare required check names on develop and main with current workflow results,
+   including merge queue runs where enabled.
+2. Review who can bypass branch rules or approve deployments to testpypi and pypi.
+3. Compare repository, workflow and environment names with both registry publishers.
+4. Record the date, commit and any discrepancies without credentials or private tokens.
+
+See the [workflow guide](../CI-CD-WORKFLOWS.md) and [publishing routes](publishing.md).  This
+checklist does not establish that any hosted setting has been inspected.
