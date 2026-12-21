@@ -1,17 +1,30 @@
-# MODEL language support 0.34
+# MODEL Language Support 0.34
 
-Install the modellang-core 1.0.0-rc.1 Python wheel from the release archive, then install model-language-0.99.1.vsix using **Extensions → … → Install from VSIX**. Open a .model file in a trusted workspace. If needed, select MODEL with the language mode picker.
+Install the modellang-core 1.0.0-rc.1 Python wheel from the release archive, then install
+model-language-0.99.1.vsix using **Extensions → … → Install from VSIX**.  Open a .model file in a
+trusted workspace.  If needed, select MODEL with the language mode picker.
 
-The extension runs `model lsp`. If the CLI is outside your PATH, set `model.serverPath` in User Settings to the absolute path of the model executable and reload the window. The VSIX includes the JavaScript client. It does not install a Python interpreter or fetch ontology packages.
+The extension runs `model lsp`.  If the CLI is outside your PATH, set `model.serverPath` in User
+Settings to the absolute path of the model executable and reload the window.  The VSIX includes the
+JavaScript client.  It does not install a Python interpreter or fetch ontology packages.
 
-- Choose **MODEL: Construct Proof** to select a goal, apply rules, ask for a verified hint and export a completed positive Horn proof. Dismiss and reopen the picker to continue on unchanged source.
-- Choose **MODEL: Open Knowledge Graph** for an interactive view beside the editor. Graphs follow MODEL text edits.
-- Choose **MODEL: Start REPL** to experiment on a copy of the saved ontology. Try `Every square is a rectangle.` in an empty session. Type `:help` for shell commands or `:proof` for guided construction.
+- Choose **MODEL: Construct Proof** to select a goal, apply rules, ask for a verified hint and
+  export a completed positive Horn proof.  Dismiss and reopen the picker to continue on unchanged
+  source.
+- Choose **MODEL: Open Knowledge Graph** for an interactive view beside the editor.  Graphs follow
+  MODEL text edits.
+- Choose **MODEL: Start REPL** to experiment on a copy of the saved ontology.  Try
+  `Every square is a rectangle.` in an empty session.  Type `:help` for shell commands or `:proof`
+  for guided construction.
 - Inspect proof warnings and refutations in Problems as you edit.
 - Type a backslash followed by forall, exists, implies or nat for mathematical completion.
-- Use Go to Definition, Find All References and Rename Symbol on hierarchical declarations. Rename excludes installed dependencies and tables.
+- Use Go to Definition, Find All References and Rename Symbol on hierarchical declarations.  Rename
+  excludes installed dependencies and tables.
 - Choose Format Document, or enable editor.formatOnSave for model-lang.
-- Click a proof link above a goal or run **MODEL: Explore Proofs**. Choose a derivation, jump to the goal or return to the list of goals.
-- Run model sync for projects with locked dependencies. Use model lock after intentional project changes.
+- Click a proof link above a goal or run **MODEL: Explore Proofs**.  Choose a derivation, jump to
+  the goal or return to the list of goals.
+- Run model sync for projects with locked dependencies.  Use model lock after intentional project
+  changes.
 
-Read EDITOR.md in the release archive for the full tutorial, supported refactorings and limitations. THIRD_PARTY.md contains the bundled client licenses.
+Read EDITOR.md in the release archive for the full tutorial, supported refactorings and limitations.
+THIRD_PARTY.md contains the bundled client licenses.
