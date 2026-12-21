@@ -4,11 +4,13 @@ The Python package uses uv_build and includes text ontologies as package data. T
 
 ## Local checks
 
+RC1 uses Ruff 0.15.1 for local and hosted checks. Review lint and formatting changes together before upgrading the pinned version.
+
 ```sh
 uv sync
 uv run python -m unittest discover -v
-uvx ruff check .
-uvx ruff format --check .
+uvx ruff@0.15.1 check .
+uvx ruff@0.15.1 format --check .
 uv run model prove examples/standard.model
 uv run model self-test
 uv run python tools/conformance.py
