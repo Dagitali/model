@@ -30,7 +30,7 @@ jobs:
       - run: make setup
       - id: popo
         run: make guardrails
-      - run: make lint types
+      - run: make typecheck lint test-meta
       - name: Validate workflow syntax
         run: |
           GOBIN="$RUNNER_TEMP" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
@@ -144,8 +144,8 @@ jobs:
       - run: node tools/client/build.cjs
       - run: uv run node tools/client/test.cjs
       - run: uv run node sdk/node/test.mjs
-      - run: make build
-      - run: python tools/test_dist.py dist
+      - run: make setup build
+      - run: .venv/bin/python tools/test_dist.py dist --check-types
       - if: startsWith(github.ref, 'refs/tags/')
         run: python tools/verify_release.py "$GITHUB_REF_NAME"
       - name: Test installed wheel outside checkout

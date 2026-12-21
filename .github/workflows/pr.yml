@@ -129,10 +129,10 @@ jobs:
       - run: make setup
       - run: make lint
       - if: matrix.python-version == '3.13'
-        run: make guardrails types
+        run: make guardrails
+      - if: matrix.python-version == '3.13'
+        run: make typecheck
       - name: Exercise the public contract
         run: make conformance
       - name: Run unit tests with branch coverage
-        run: |
-          .venv/bin/coverage run -m unittest
-          .venv/bin/coverage report --skip-covered
+        run: make coverage
