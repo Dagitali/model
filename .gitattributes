@@ -1,3 +1,7 @@
+* text=auto eol=lf
+*.vsix binary
+*.whl binary
+*.tgz binary
 projects/**/*.toml text eol=lf
 projects/**/*.model text eol=lf
 projects/**/*.lock text eol=lf
