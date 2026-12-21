@@ -80,6 +80,11 @@ checks = [
     "check-repository-safety", "check-guardrail-parity", "check-python-policy",
 ]
 
+[tool.popo.docs-style]
+title-case = true
+# Preserve release identifiers, the SDK version and the generated lesson project name.
+brands = ["rc", "v1", "lesson"]
+
 [tool.popo.files]
 required = [
     "AGENTS.md", ".github/copilot-instructions.md", "CONTRIBUTING.md",
