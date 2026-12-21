@@ -13,7 +13,8 @@
 - Align Python formatting and lint rules with Popo and type-check release tooling.
 - Rename the Python distribution to `modellang-core` and the import to `modellang_core`.  Keep the
   commands `model` and `model-lsp`.
-- Test the newest permitted runtime dependencies separately from the locked CI matrix.
+- Test the newest and lowest direct runtime dependencies separately from the locked CI matrix.
+  Lower-bound tests use the locked Z3 version and require RDFLib 7.1.4 or later on Python 3.14.
 - Check Markdown heading capitalization with Popo and validate distribution metadata in CI.
 - Test clean wheel and source installations on Linux with each supported Python version and on macOS
   and Windows with the default version.

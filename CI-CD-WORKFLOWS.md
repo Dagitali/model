@@ -61,10 +61,12 @@ Python version also runs repository guardrails and type checks.
 ### CI
 
 CI runs Popo guardrails, Ruff, actionlint, repository meta-tests and strict typing for the SDK and
-selected tools.  The locked matrix covers Python 3.10, 3.13 and 3.14 on Linux, macOS and Windows.  A
-separate Linux job resolves the newest runtime dependencies permitted by `pyproject.toml` for each
-Python version.  It reports the installed versions and runs the suite outside the locked
-environment.  See [dependency coverage](.github/CI-CD-ALIGNMENT.md#dependency-coverage).
+selected tools.  The locked matrix covers Python 3.10, 3.13 and 3.14 on Linux, macOS and Windows.
+
+A separate Linux matrix tests the newest allowed dependencies and the lowest direct dependencies on
+each interpreter.  Each job reports the installed versions and runs the suite in a fresh
+environment.  See [dependency coverage](.github/CI-CD-ALIGNMENT.md#dependency-coverage) for the
+lower-bound constraints on Z3 and RDFLib.
 
 CI tests wheel and source installations on Linux with every supported Python version and on macOS
 and Windows with Python 3.13.  The Linux artifact job checks distribution metadata with Twine and
