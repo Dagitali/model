@@ -70,4 +70,4 @@ Separate numbers and units with spaces. Append `over 10 min` or another positive
 
 Comparisons use exact rational values and ignore source identity when deciding equality. They neither average readings nor infer which sensor is accurate. There is no rounding tolerance, calibration model, interpolation or forecast. The report command displays the original quantity expression and its canonical value. The logical model records classes, report links, location, UTC instant, source and comparison results. The `normalized_unit` relation exposes Pascal, Kelvin and Metre for the corresponding SI quantities. Comparison commands operate on the entry file's local readings.
 
-[Standard ontology](model_lang/stdlib/meteorology.model) · [Example](examples/sciences/meteorology.model) · [SI conversions](SI.md) · [Roadmap](ROADMAP.md)
+[Standard ontology](modellang_core/stdlib/meteorology.model) · [Example](examples/sciences/meteorology.model) · [SI conversions](SI.md) · [Roadmap](ROADMAP.md)

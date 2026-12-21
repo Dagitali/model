@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase, skipUnless
 import zipfile
 
-from model_lang.resolver import matches
+from modellang_core.resolver import matches
 from tests.test_release import invoke
 
 
@@ -184,7 +184,7 @@ class Packages(TestCase):
         file.write_text(file.read_text() + "imports:\n  stdgeo: std.geometry\n")
         self.ok("lock", self.app)
         data = json.loads(self.lock.read_text())
-        stdlib = Path(__file__).resolve().parents[1] / "model_lang/stdlib"
+        stdlib = Path(__file__).resolve().parents[1] / "modellang_core/stdlib"
         expected = {
             p.stem: hashlib.sha256(p.read_bytes()).hexdigest()
             for p in stdlib.glob("*.model")
@@ -204,7 +204,7 @@ class Packages(TestCase):
                 'path = "../base"', 'git = "https://example.invalid/base.git"'
             )
         )
-        with patch("model_lang.resolver.git") as git:
+        with patch("modellang_core.resolver.git") as git:
             self.assertIn("offline", self.bad("lock", self.app, "--offline"))
             git.assert_not_called()
 

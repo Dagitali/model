@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 from unittest import TestCase
-from model_lang import Database, compile_passage, decode_passage, equivalent, parse
+from modellang_core import Database, compile_passage, decode_passage, equivalent, parse
 from tests.test_release import invoke
 
 ROOT = Path("examples/advanced")

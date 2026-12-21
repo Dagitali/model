@@ -1,6 +1,6 @@
 # MODEL language support 0.34
 
-Install the dagitali-model 1.0.0-rc.1 Python wheel from the release archive, then install model-language-0.99.1.vsix using **Extensions → … → Install from VSIX**. Open a .model file in a trusted workspace. If needed, select MODEL with the language mode picker.
+Install the modellang-core 1.0.0-rc.1 Python wheel from the release archive, then install model-language-0.99.1.vsix using **Extensions → … → Install from VSIX**. Open a .model file in a trusted workspace. If needed, select MODEL with the language mode picker.
 
 The extension runs `model lsp`. If the CLI is outside your PATH, set `model.serverPath` in User Settings to the absolute path of the model executable and reload the window. The VSIX includes the JavaScript client. It does not install a Python interpreter or fetch ontology packages.
 

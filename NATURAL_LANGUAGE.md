@@ -64,7 +64,7 @@ vocabulary:
 
 The first label is preferred for output. Supply a Spanish article for noun gender. Use the English article explicitly if the initial-letter heuristic is wrong. Labels may be shared across concepts, but input then requires an explicit choice within the expected kind. The optional --vocab file replaces the bundled dictionary. It may contain only a name, version, flat classes, individuals, attributes, relations and vocabulary. Premises or imports in dictionary files are rejected. This prevents a vocabulary file from silently asserting facts.
 
-The bundled dictionary is model_lang/vocabulary.model. Encoded files include the selected declarations, relevant labels and role signatures. The decoder renders statements and questions, not metadata, unused declarations or constraints. Retain the original dictionary when re-encoding. Decoding rejects unsupported formulas, queries, imports and computations instead of silently omitting their meaning. The 0.1 and 0.2 English path remains available without language options.
+The bundled dictionary is modellang_core/vocabulary.model. Encoded files include the selected declarations, relevant labels and role signatures. The decoder renders statements and questions, not metadata, unused declarations or constraints. Retain the original dictionary when re-encoding. Decoding rejects unsupported formulas, queries, imports and computations instead of silently omitting their meaning. The 0.1 and 0.2 English path remains available without language options.
 
 ## Validation and review
 
@@ -93,7 +93,7 @@ MODEL rejects malformed or multiline proposals, count mismatches, changed parses
 ## Python interface
 
 ```python
-from model_lang import compile_text, render_text, translate
+from modellang_core import compile_text, render_text, translate
 
 text = "Every square is a rectangle.\nS is a square.\nIs S a rectangle?"
 program = compile_text(text, lang="en", name="Demo")

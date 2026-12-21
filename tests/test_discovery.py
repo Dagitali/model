@@ -5,7 +5,7 @@ import sys
 import unittest
 from tempfile import TemporaryDirectory
 
-from model_lang import Database, discover, parse, close
+from modellang_core import Database, discover, parse, close
 
 ROOT = Path(__file__).resolve().parents[1]
 D = ROOT / "examples/discovery"

@@ -29,7 +29,7 @@ uv run model prove examples/proofs/squares.model --certificate
 uv run model verify examples/proofs/squares.modelproof
 uv run model verify examples/proofs/squares.modelproof --against examples/proofs/squares.model
 uv run model verify examples/proofs/squares.modellock --against examples/proofs/squares.model
-python3 -IS model_lang/kernel.py examples/proofs/squares.modelproof
+python3 -IS modellang_core/kernel.py examples/proofs/squares.modelproof
 ```
 
 The last command runs the checker with Python's isolated mode and site packages disabled. Copy only kernel.py and a certificate to replay on another machine. Keep an independently obtained source tree for checking the intended assumptions.

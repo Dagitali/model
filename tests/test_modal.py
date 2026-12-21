@@ -5,9 +5,9 @@ from itertools import product
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
-from model_lang import parse, Database, encode_modal, decode_modal
-from model_lang.editor import Doc, Workspace
-from model_lang.modal import parse_formula, query, validate_frame, Checker
+from modellang_core import parse, Database, encode_modal, decode_modal
+from modellang_core.editor import Doc, Workspace
+from modellang_core.modal import parse_formula, query, validate_frame, Checker
 from tests.test_release import invoke
 
 ROOT = Path("examples/modal")

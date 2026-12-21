@@ -3,7 +3,7 @@ revision = 5
 requires-python = ">=3.10"
 
 [[package]]
-name = "dagitali-model"
+name = "modellang-core"
 version = "1.0.0rc1"
 source = { editable = "." }
 dependencies = [

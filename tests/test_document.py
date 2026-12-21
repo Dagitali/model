@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from zipfile import ZipFile
 
-from model_lang import (
+from modellang_core import (
     Database,
     review_document,
     build_document,
@@ -15,7 +15,7 @@ from model_lang import (
     parse,
     close,
 )
-from model_lang.document import command
+from modellang_core.document import command
 
 D = Path(__file__).resolve().parents[1] / "examples" / "documents"
 G = D / "geometry.md"

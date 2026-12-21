@@ -2,9 +2,9 @@ from contextlib import redirect_stderr, redirect_stdout
 import io
 from pathlib import Path
 from unittest import TestCase
-from model_lang import Repl
-from model_lang.cli import main, ACTIONS, SUBCOMMANDS
-from model_lang.packages import COMMANDS
+from modellang_core import Repl
+from modellang_core.cli import main, ACTIONS, SUBCOMMANDS
+from modellang_core.packages import COMMANDS
 from tests.test_release import invoke
 
 D = Path(__file__).resolve().parents[1] / "examples"

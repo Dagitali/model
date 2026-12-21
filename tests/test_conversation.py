@@ -5,10 +5,10 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from model_lang import Repl
-from model_lang.cli import main, ACTIONS, SUBCOMMANDS
-from model_lang.packages import COMMANDS
-from model_lang.kernel import replay
+from modellang_core import Repl
+from modellang_core.cli import main, ACTIONS, SUBCOMMANDS
+from modellang_core.packages import COMMANDS
+from modellang_core.kernel import replay
 from tests.test_release import invoke
 
 D = Path(__file__).resolve().parents[1] / "examples"
@@ -32,7 +32,7 @@ class Conversation(TestCase):
     def test_replayed_explanation(self):
         self.send(*SQUARES)
         before = self.session.source
-        with patch("model_lang.certificates.replay", wraps=replay) as checker:
+        with patch("modellang_core.certificates.replay", wraps=replay) as checker:
             result = self.send("Is Tile a quadrilateral?")
             checker.assert_called_once()
         self.assertIn("PROVED", result)

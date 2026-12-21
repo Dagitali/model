@@ -4,7 +4,7 @@ from fractions import Fraction as F
 from pathlib import Path
 from unittest import TestCase
 
-from model_lang.si import BASE, CATALOG, PREFIX, add, convert, dimension, parse_unit
+from modellang_core.si import BASE, CATALOG, PREFIX, add, convert, dimension, parse_unit
 from tests.test_release import invoke
 from tools.build_si import ontology
 
@@ -13,7 +13,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class MeasurementTests(TestCase):
     def test_generated(self):
-        self.assertEqual((ROOT / "model_lang/stdlib/si.model").read_text(), ontology())
+        self.assertEqual(
+            (ROOT / "modellang_core/stdlib/si.model").read_text(), ontology()
+        )
         self.assertEqual(len({s for s, *_ in CATALOG}), 29)
 
     def test_import(self):

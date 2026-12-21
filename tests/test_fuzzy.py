@@ -6,8 +6,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from model_lang import parse, v1
-from model_lang.fuzzy import cut, degree, membership, result
+from modellang_core import parse, v1
+from modellang_core.fuzzy import cut, degree, membership, result
 from tests.test_release import invoke
 
 ROOT = Path(__file__).resolve().parents[1]

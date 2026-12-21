@@ -3,8 +3,8 @@
 from pathlib import Path
 from unittest import TestCase
 
-from model_lang.certificates import checked
-from model_lang.geology import (
+from modellang_core.certificates import checked
+from modellang_core.geology import (
     compare,
     date,
     evaluate,
@@ -14,7 +14,7 @@ from model_lang.geology import (
     STANDARD,
     KINDS,
 )
-from model_lang.logic import close
+from modellang_core.logic import close
 from tests.test_release import invoke
 
 ROOT = Path(__file__).resolve().parents[1]

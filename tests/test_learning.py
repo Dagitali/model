@@ -5,8 +5,8 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from model_lang import Repl
-from model_lang.kernel import replay
+from modellang_core import Repl
+from modellang_core.kernel import replay
 from tests.test_release import invoke
 
 D = Path(__file__).resolve().parents[1] / "examples"
@@ -35,7 +35,7 @@ class LearningTests(TestCase):
     def test_hypothetical(self):
         self.send(*BRIDGE)
         original = self.shell.source
-        with patch("model_lang.certificates.replay", wraps=replay) as verifier:
+        with patch("modellang_core.certificates.replay", wraps=replay) as verifier:
             report = self.send(":learn")
             verifier.assert_called_once()
         self.assertIn(

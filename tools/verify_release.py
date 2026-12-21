@@ -21,11 +21,18 @@ if len(sys.argv) > 1 and sys.argv[1] != "v" + public:
     raise SystemExit("Git tag must match pyproject.toml")
 roadmap = (root / "ROADMAP.md").read_bytes()
 validate(roadmap.decode("utf8"), version)
-with ZipFile(dist / f"dagitali_model-{version}-py3-none-any.whl") as whl:
-    prefix = f"dagitali_model-{version}.dist-info/"
+with ZipFile(dist / f"modellang_core-{version}-py3-none-any.whl") as whl:
+    prefix = f"modellang_core-{version}.dist-info/"
     meta = BytesParser().parsebytes(whl.read(prefix + "METADATA"))
     assert meta["Version"] == version
-    assert "model_lang.cli:main" in whl.read(prefix + "entry_points.txt").decode()
+    assert meta["Name"] == "modellang-core"
+    scripts = whl.read(prefix + "entry_points.txt").decode().replace(" ", "")
+    for script in (
+        "model=modellang_core.cli:main",
+        "model-lsp=modellang_core.server:serve",
+    ):
+        assert script in scripts.splitlines(), script
+    assert not any(path.startswith("model_lang/") for path in whl.namelist())
     for name in [
         "algebra",
         "sets",
@@ -47,11 +54,11 @@ with ZipFile(dist / f"dagitali_model-{version}-py3-none-any.whl") as whl:
         "computer_science",
         "category",
     ]:
-        assert whl.read(f"model_lang/stdlib/{name}.model")
-    assert whl.read("model_lang/vocabulary.model")
+        assert whl.read(f"modellang_core/stdlib/{name}.model")
+    assert whl.read("modellang_core/vocabulary.model")
     assert (
-        whl.read("model_lang/elements.csv")
-        == (root / "model_lang/elements.csv").read_bytes()
+        whl.read("modellang_core/elements.csv")
+        == (root / "modellang_core/elements.csv").read_bytes()
     )
     for part in (
         "v1",
@@ -115,12 +122,12 @@ with ZipFile(dist / f"dagitali_model-{version}-py3-none-any.whl") as whl:
         "selftest",
         "editor",
     ):
-        assert whl.read(f"model_lang/{part}.py")
-    assert b"/*DATA*/" in whl.read("model_lang/explorer.html")
+        assert whl.read(f"modellang_core/{part}.py")
+    assert b"/*DATA*/" in whl.read("modellang_core/explorer.html")
     assert whl.testzip() is None
-with tarfile.open(dist / f"dagitali_model-{version}.tar.gz") as archive:
+with tarfile.open(dist / f"modellang_core-{version}.tar.gz") as archive:
     package = json.load(
-        archive.extractfile(f"dagitali_model-{version}/sdk/node/package.json")
+        archive.extractfile(f"modellang_core-{version}/sdk/node/package.json")
     )
     assert package["version"] == public, "Node SDK version differs from MODEL"
     for item in (
@@ -131,7 +138,7 @@ with tarfile.open(dist / f"dagitali_model-{version}.tar.gz") as archive:
         "compatibility-0.50.json",
     ):
         assert json.load(
-            archive.extractfile(f"dagitali_model-{version}/spec/{item}")
+            archive.extractfile(f"modellang_core-{version}/spec/{item}")
         ) == json.loads((root / "spec" / item).read_text(encoding="utf8"))
     for name in [
         "spec/model.ebnf",
@@ -223,7 +230,7 @@ with tarfile.open(dist / f"dagitali_model-{version}.tar.gz") as archive:
         "examples/sciences/biology.model",
         "examples/repl/biology.repl",
         "tests/test_biology.py",
-        "model_lang/elements.csv",
+        "modellang_core/elements.csv",
         "tools/build_chemistry.py",
         "examples/sciences/chemistry.model",
         "examples/repl/chemistry.repl",
@@ -327,8 +334,8 @@ with tarfile.open(dist / f"dagitali_model-{version}.tar.gz") as archive:
         "tests/test_release.py",
         "editors/vscode/package.json",
     ]:
-        assert archive.getmember(f"dagitali_model-{version}/" + name)
-    if archive.extractfile(f"dagitali_model-{version}/ROADMAP.md").read() != roadmap:
+        assert archive.getmember(f"modellang_core-{version}/" + name)
+    if archive.extractfile(f"modellang_core-{version}/ROADMAP.md").read() != roadmap:
         raise SystemExit("Stale ROADMAP.md in source archive")
 with ZipFile(dist / f"model-language-{editor_version}.vsix") as vsix:
     if vsix.read("extension/ROADMAP.md") != roadmap:

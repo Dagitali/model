@@ -3,7 +3,14 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
-from model_lang import compile_text, render_text, translate, suggest, parse, serialize
+from modellang_core import (
+    compile_text,
+    render_text,
+    translate,
+    suggest,
+    parse,
+    serialize,
+)
 from tests.test_release import invoke
 from tools.local_chat_adapter import propose
 

@@ -3,7 +3,7 @@
 from fractions import Fraction as F
 from pathlib import Path
 from unittest import TestCase
-from model_lang.chemistry import (
+from modellang_core.chemistry import (
     ELEMENTS,
     composition,
     molar_mass,
@@ -11,8 +11,8 @@ from model_lang.chemistry import (
     convert,
     stoich,
 )
-from model_lang.certificates import checked
-from model_lang import Repl
+from modellang_core.certificates import checked
+from modellang_core import Repl
 from tests.test_release import invoke
 from tools.build_chemistry import ontology
 
@@ -28,7 +28,7 @@ class FormulaTests(TestCase):
         self.assertEqual(len({item[1] for item in ELEMENTS.values()}), 118)
         self.assertEqual(sum(data[2] is not None for data in ELEMENTS.values()), 84)
         self.assertEqual(
-            (ROOT / "model_lang/stdlib/chemistry.model").read_text(), ontology()
+            (ROOT / "modellang_core/stdlib/chemistry.model").read_text(), ontology()
         )
 
     def test_groups(self):

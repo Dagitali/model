@@ -30,7 +30,7 @@ Try `model causal report examples/probability/causal.model`, then `model causal 
 
 ## Public SDK
 
-Use `from model_lang import v1` in Python or install the bundled Node.js client. Both expose `check`, `ask` and `select`. See the [SDK guide](SDK.md) for examples, the `model sdk` JSON Lines protocol and conformance tests.
+Use `from modellang_core import v1` in Python or install the bundled Node.js client. Both expose `check`, `ask` and `select`. See the [SDK guide](SDK.md) for examples, the `model sdk` JSON Lines protocol and conformance tests.
 
 ## Category theory
 
@@ -70,7 +70,20 @@ Try `model si convert 1 km to m`, `model si check N against 'kg*m/s^2'` and `mod
 
 ## Project names
 
-The GitHub repository is `Dagitali/model`. The Python distribution is `dagitali-model`, the import is `model_lang`, and the executable is `model`. For this private candidate, install from the checkout or a built wheel. The package named `model` on the Python package indexes belongs to a different project.
+The GitHub repository is `Dagitali/model`. The Python distribution is `modellang-core`, the import is `modellang_core`, and the executable is `model`. For this private candidate, install from the checkout or a built wheel. The package named `model` on the Python package indexes belongs to a different project.
+
+### Possible future package structure
+
+Today one Python distribution, `modellang-core`, includes all six capabilities. The names below describe potential boundaries within this repository or across separate projects. Only the core package is built today. The command names remain `model` and `model-lsp`.
+
+| Distribution | Responsibility |
+|---|---|
+| `modellang-core` | Language implementation and reasoning engine |
+| `modellang-cli` | Command-line interface and REPL |
+| `modellang-sdk` | Programmatic interfaces |
+| `modellang-lsp` | Language server |
+| `modellang-stdlib` | Standard ontologies |
+| `modellang-lean` | Lean interoperability |
 
 ## Start here
 
@@ -83,7 +96,7 @@ uv run model lint examples/standard.model
 uv run model prove examples/standard.model
 ```
 
-The last command proves five claims using five standard imports. For an isolated command available outside this directory, use `uv tool install .` or `uv tool install dist/dagitali_model-1.0.0rc1-py3-none-any.whl`. With pip, run `python3 -m pip install .` in a virtual environment. The distribution is named dagitali-model, the Python package model_lang, and the command model. The source launcher is `python3 model.py`. For 0.36.0 measurement scripts, see the [new command grammar](SI.md#measurement-grammar-in-0370).
+The last command proves five claims using five standard imports. For an isolated command available outside this directory, use `uv tool install .` or `uv tool install dist/modellang_core-1.0.0rc1-py3-none-any.whl`. With pip, run `python3 -m pip install .` in a virtual environment. The distribution is named modellang-core, the Python package modellang_core, and the command model. The source launcher is `python3 model.py`. For 0.36.0 measurement scripts, see the [new command grammar](SI.md#measurement-grammar-in-0370).
 
 ## Ask MODEL a question
 

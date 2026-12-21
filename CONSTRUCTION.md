@@ -71,7 +71,7 @@ An interactive session or a batch of repeated --do commands exits with 0 when co
 ## Python
 
 ```python
-from model_lang import ProofSession
+from modellang_core import ProofSession
 
 session = ProofSession("examples/construct/geometry.model")
 session.apply("as_rhombus")

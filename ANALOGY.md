@@ -68,7 +68,7 @@ The first revision records the incomplete target. The latest records both succes
 
 ```python
 from pathlib import Path
-from model_lang import suggest_analogies, verify_analogy, transfer_analogy
+from modellang_core import suggest_analogies, verify_analogy, transfer_analogy
 
 d = Path("examples/analogy")
 a, b = d / "ecology.model", d / "education.model"

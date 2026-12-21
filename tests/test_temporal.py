@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from model_lang import Database, compile_time, decode_time, parse
+from modellang_core import Database, compile_time, decode_time, parse
 from tests.test_release import invoke
 
 ROOT = Path("examples/temporal")

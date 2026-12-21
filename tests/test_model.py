@@ -2,7 +2,7 @@ import io
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
-import model_lang as model
+import modellang_core as model
 
 
 def evaluate(s):

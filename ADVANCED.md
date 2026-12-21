@@ -14,7 +14,7 @@ uv run model roundtrip philosophy.model
 
 MODEL resolves He to Socrates and derives that Socrates is mortal. The musician claim stays in uncertain. The goal contributes no premise. The report retains sentence numbers, wording, referents and status. Derived Horn facts list the rule and premises. Use prove for first-order and mathematical goals. The report does not enumerate arbitrary solver consequences.
 
-Use `model encode --advanced` as an alternative to understand. Pass a hyphen for standard input. In Python, `model_lang.compile_passage(text, name="Example")` returns the report dictionary, including the model string. Use `decode_passage(source)` to recover normalized English and `equivalent(left, right)` to compare English passages. The earlier vocabulary translator and the 0.17 class-description grammar remain available.
+Use `model encode --advanced` as an alternative to understand. Pass a hyphen for standard input. In Python, `modellang_core.compile_passage(text, name="Example")` returns the report dictionary, including the model string. Use `decode_passage(source)` to recover normalized English and `equivalent(left, right)` to compare English passages. The earlier vocabulary translator and the 0.17 class-description grammar remain available.
 
 ## Writing statements
 

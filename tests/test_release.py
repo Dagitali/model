@@ -9,8 +9,8 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from model_lang.cli import main
-from model_lang.syntax import parse, serialize, dump_ir
+from modellang_core.cli import main
+from modellang_core.syntax import parse, serialize, dump_ir
 
 
 def invoke(*args, source=""):

@@ -46,7 +46,7 @@ Run `model run examples/sciences/si.model` to check six claims and list the seve
 - Each dimension is a vector of exponents in the order m, kg, s, A, K, mol, cd. The check operation compares dimensions only. Conversion and addition also reject distinct known quantity kinds such as Hz and Bq. Compound expressions generally lack kind information. Matching dimensions cannot establish physical equivalence, for example between torque and energy.
 - Successful operations exit with 0. Invalid quantities or incompatible dimensions exit with 1. CLI usage errors exit with 2.
 
-Python callers can import convert, add, dimension and parse_unit from model_lang.si. Pass decimal strings to convert and add. Both return fractions.Fraction. Regenerate the ontology with `python tools/build_si.py` after editing the catalogue.
+Python callers can import convert, add, dimension and parse_unit from modellang_core.si. Pass decimal strings to convert and add. Both return fractions.Fraction. Regenerate the ontology with `python tools/build_si.py` after editing the catalogue.
 
 ## References
 

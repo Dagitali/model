@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 from unittest import TestCase
-from model_lang import (
+from modellang_core import (
     compile_text,
     render_text,
     translate,
@@ -10,7 +10,7 @@ from model_lang import (
     serialize,
     dump_ir,
 )
-from model_lang.semantics import compare, review
+from modellang_core.semantics import compare, review
 from tests.test_release import invoke
 
 HERE = Path("examples/semantics")

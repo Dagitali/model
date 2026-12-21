@@ -5,8 +5,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from model_lang import explore, explorer_html
-from model_lang.explorer import command
+from modellang_core import explore, explorer_html
+from modellang_core.explorer import command
 
 D = Path(__file__).resolve().parents[1] / "examples"
 PLAN = D / "analogy/transfer.model"

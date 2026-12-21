@@ -65,7 +65,7 @@ Projection removes duplicates. COUNT(*) counts distinct complete bindings. Order
 
 ```python
 from pathlib import Path
-from model_lang import Database
+from modellang_core import Database
 
 with Database(":memory:") as db:
     with db.transaction():

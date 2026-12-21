@@ -45,7 +45,7 @@ The verifier checks the wheel metadata, command entry point, packaged ontologies
 
 ## Components
 
-- model_lang/cli.py contains the command dispatcher and controlled-English adapter.
+- modellang_core/cli.py contains the command dispatcher and controlled-English adapter.
 - syntax.py, logic.py and modules.py parse, link and check ontologies.
 - formulas.py, mathematics.py, algebra.py, integers.py, prover.py and strategies.py implement mathematical reasoning.
 - language.py and vocabulary.model implement the controlled-language translator. tools/local_chat_adapter.py is an optional example adapter.
@@ -55,13 +55,13 @@ The verifier checks the wheel metadata, command entry point, packaged ontologies
 
 No license has been selected. Before public distribution, choose licensing terms and confirm ownership of the package and editor publisher names.
 
-When Lean 4 is on PATH the integration tests also compile three generated files. The reference toolchain is Lean 4.24.0. Run the standalone verifier with python3 -IS model_lang/kernel.py examples/proofs/squares.modelproof.
+When Lean 4 is on PATH the integration tests also compile three generated files. The reference toolchain is Lean 4.24.0. Run the standalone verifier with python3 -IS modellang_core/kernel.py examples/proofs/squares.modelproof.
 
 Package tests use temporary local projects and a local Git repository. Install Git to exercise tag backtracking. After editing a bundled project, refresh its lock, rebuild its archive and regenerate the Markdown in projects/artifacts. Run model sync projects/lesson --frozen --offline to check the published example.
 
 ## Language server and client
 
-The stdio server lives in model_lang/server.py. The document index, completion and proof analysis are in model_lang/editor.py. Run python -m unittest tests.test_editor to exercise the server.
+The stdio server lives in modellang_core/server.py. The document index, completion and proof analysis are in modellang_core/editor.py. Run python -m unittest tests.test_editor to exercise the server.
 
 The VSIX includes a checked-in JavaScript bundle. Use Node.js 22 or later to rebuild after editing editors/vscode/client.js. Work from the source root with the CLI installed and on PATH.
 
@@ -78,4 +78,4 @@ The client test connects a real JSON-RPC stream to model lsp and supplies in-mem
 
 The private GitHub repository is `Dagitali/model`. A checkout can be created with `gh repo clone Dagitali/model`. Work from the directory containing `pyproject.toml`. Build from a clean checkout so previously built versions cannot enter the release set.
 
-For a future registry release, confirm the distribution name `dagitali-model` separately on each service, settle the project license, and review the wheel and source archive contents. Keep TestPyPI and PyPI credentials and environments separate. Prefer distinct trusted publishers with protected environments. Check the metadata and rendered description before any upload. Verify the TestPyPI build in an isolated environment with dependencies installed separately, run `model self-test`, and compare artifact hashes before approving a production upload. A successful GitHub build does not reserve a registry name. Never install the unrelated distribution named `model` for this language.
+For a future registry release, confirm the distribution name `modellang-core` separately on each service, settle the project license, and review the wheel and source archive contents. Keep TestPyPI and PyPI credentials and environments separate. Prefer distinct trusted publishers with protected environments. Check the metadata and rendered description before any upload. Verify the TestPyPI build in an isolated environment with dependencies installed separately, run `model self-test`, and compare artifact hashes before approving a production upload. A successful GitHub build does not reserve a registry name. Never install the unrelated distribution named `model` for this language.

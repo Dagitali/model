@@ -4,8 +4,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from model_lang import run
-from model_lang.syntax import parse
+from modellang_core import run
+from modellang_core.syntax import parse
 
 HEADER = "ontology: Test\nversion: 0.3\n"
 BASE = (

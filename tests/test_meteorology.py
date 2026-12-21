@@ -2,9 +2,9 @@
 
 from pathlib import Path
 from unittest import TestCase
-from model_lang.certificates import checked
-from model_lang.logic import close
-from model_lang.meteorology import timestamp, compare, parse_reading
+from modellang_core.certificates import checked
+from modellang_core.logic import close
+from modellang_core.meteorology import timestamp, compare, parse_reading
 from tests.test_release import invoke
 
 ROOT = Path(__file__).resolve().parents[1]

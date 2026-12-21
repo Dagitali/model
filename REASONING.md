@@ -38,7 +38,7 @@ Auto mode combines the numeric functions of the probability, causal and informat
 ## Call an SDK
 
 ```python
-from model_lang import v1
+from modellang_core import v1
 
 result = v1.infer("prove", "Sunny", file="examples/reasoning.model", world="Clear")
 assert result["status"] == "PROVED"

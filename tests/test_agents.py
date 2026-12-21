@@ -6,9 +6,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from model_lang import Database, decode_modal, encode_modal, parse
-from model_lang.modal import collect_agents, parse_formula, query
-from model_lang.syntax import tree
+from modellang_core import Database, decode_modal, encode_modal, parse
+from modellang_core.modal import collect_agents, parse_formula, query
+from modellang_core.syntax import tree
 from tests.test_release import invoke
 
 ROOT = Path(__file__).resolve().parents[1]

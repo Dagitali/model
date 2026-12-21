@@ -9,8 +9,8 @@ import sys
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from model_lang.editor import point
-from model_lang.server import Server, receive
+from modellang_core.editor import point
+from modellang_core.server import Server, receive
 from tests.test_release import invoke
 
 SOURCE = Path("examples/proofs/squares.model").read_text()
@@ -195,7 +195,7 @@ class EditorTests(TestCase):
             data = json.dumps(msg, ensure_ascii=False).encode()
             frames.append(f"Content-Length: {len(data)}\r\n\r\n".encode() + data)
         proc = subprocess.run(
-            [sys.executable, "-m", "model_lang.server"],
+            [sys.executable, "-m", "modellang_core.server"],
             input=b"".join(frames),
             capture_output=True,
             timeout=30,

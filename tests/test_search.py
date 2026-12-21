@@ -6,8 +6,8 @@ import subprocess
 import sys
 import unittest
 
-from model_lang import Database, parse, run, search_proofs
-from model_lang.editor import Doc
+from modellang_core import Database, parse, run, search_proofs
+from modellang_core.editor import Doc
 
 ROOT = Path(__file__).resolve().parents[1]
 D = ROOT / "examples" / "search"

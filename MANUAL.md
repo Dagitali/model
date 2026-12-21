@@ -7,7 +7,7 @@ MODEL records premises and asks what follows from them. Begin with a small file 
 Extract the ZIP and open a terminal in the MODEL directory. Use Python 3.10 or later. The first installation needs access to the dependencies or a populated package cache. With uv, install the command in an isolated environment.
 
 ```sh
-uv tool install ./dist/dagitali_model-1.0.0rc1-py3-none-any.whl
+uv tool install ./dist/modellang_core-1.0.0rc1-py3-none-any.whl
 model --version
 model self-test
 ```
@@ -17,11 +17,11 @@ If you use pip instead, create a fresh environment. On macOS or Linux run the fo
 ```sh
 python3 -m venv .model-env
 . .model-env/bin/activate
-python -m pip install ./dist/dagitali_model-1.0.0rc1-py3-none-any.whl
+python -m pip install ./dist/modellang_core-1.0.0rc1-py3-none-any.whl
 model self-test --json
 ```
 
-On Windows use `py -m venv .model-env` and run `.model-env\Scripts\python.exe -m pip install .\dist\dagitali_model-1.0.0rc1-py3-none-any.whl`. Use `.model-env\Scripts\model.exe` for the commands below. The self-test checks dependency loading, standard library reasoning, SI dimensions and symbolic probability. If the shell finds an earlier executable, check `command -v model` or `Get-Command model` and the active environment.
+On Windows use `py -m venv .model-env` and run `.model-env\Scripts\python.exe -m pip install .\dist\modellang_core-1.0.0rc1-py3-none-any.whl`. Use `.model-env\Scripts\model.exe` for the commands below. The self-test checks dependency loading, standard library reasoning, SI dimensions and symbolic probability. If the shell finds an earlier executable, check `command -v model` or `Get-Command model` and the active environment.
 
 ## Build a small ontology
 

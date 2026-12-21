@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from model_lang.repl import Repl, command
+from modellang_core.repl import Repl, command
 
 D = Path(__file__).resolve().parents[1] / "examples"
 

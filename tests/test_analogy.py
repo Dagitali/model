@@ -4,14 +4,14 @@ from contextlib import redirect_stderr
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from model_lang.analogy import (
+from modellang_core.analogy import (
     command,
     read_plan,
     suggest_analogies,
     verify_analogy,
     transfer_analogy,
 )
-from model_lang.database import Database
+from modellang_core.database import Database
 
 D = Path(__file__).resolve().parents[1] / "examples/analogy"
 A, B, P = D / "ecology.model", D / "education.model", D / "transfer.model"

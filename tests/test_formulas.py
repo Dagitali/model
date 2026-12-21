@@ -3,8 +3,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import io
 import unittest
-from model_lang import run
-from model_lang.syntax import parse, serialize, dump_ir
+from modellang_core import run
+from modellang_core.syntax import parse, serialize, dump_ir
 
 BASE = """ontology: Logic
 version: 0.4

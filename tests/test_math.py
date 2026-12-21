@@ -6,8 +6,8 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from model_lang import run
-from model_lang.syntax import parse
+from modellang_core import run
+from modellang_core.syntax import parse
 
 BASE = "ontology: T\nversion: 0.5\n"
 

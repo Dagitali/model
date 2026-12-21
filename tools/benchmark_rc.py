@@ -7,7 +7,7 @@ import statistics
 import time
 from importlib.metadata import version
 from pathlib import Path
-from model_lang import v1
+from modellang_core import v1
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -74,7 +74,7 @@ def measure(repeats):
             "samples_ms": samples,
         }
     return dict(
-        package=version("dagitali-model"),
+        package=version("modellang-core"),
         python=platform.python_version(),
         system=platform.system(),
         machine=platform.machine(),

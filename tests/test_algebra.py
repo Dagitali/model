@@ -2,8 +2,8 @@ from contextlib import redirect_stdout
 import io
 import unittest
 
-import model_lang as model
-from model_lang.syntax import parse
+import modellang_core as model
+from modellang_core.syntax import parse
 
 HEAD = "ontology: Test\nversion: 0.6\n"
 ALG = """symbols:

@@ -6,10 +6,10 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from model_lang import ProofSession
-from model_lang.certificates import certificate, checked
-from model_lang.construct import command
-from model_lang.kernel import digest, replay
+from modellang_core import ProofSession
+from modellang_core.certificates import certificate, checked
+from modellang_core.construct import command
+from modellang_core.kernel import digest, replay
 
 D = Path(__file__).resolve().parents[1] / "examples"
 G = D / "construct/geometry.model"
@@ -38,7 +38,7 @@ class Construction(unittest.TestCase):
 
     def test_hint_replayed(self):
         s = ProofSession(G)
-        with patch("model_lang.certificates.replay", wraps=replay) as checker:
+        with patch("modellang_core.certificates.replay", wraps=replay) as checker:
             s.hint()
             self.assertEqual(
                 len(checker.call_args.args[0]["payload"]["claims"][0]["steps"]), 3

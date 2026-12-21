@@ -5,7 +5,7 @@
 Install the CLI from the extracted MODEL directory. The wheel includes the Python language server. The VSIX includes the JavaScript client and its runtime dependencies. You do not need Node.js to use the extension.
 
 ```sh
-uv tool install dist/dagitali_model-1.0.0rc1-py3-none-any.whl
+uv tool install dist/modellang_core-1.0.0rc1-py3-none-any.whl
 model --version
 ```
 

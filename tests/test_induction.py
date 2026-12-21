@@ -3,9 +3,9 @@ import io
 from pathlib import Path
 import unittest
 
-from model_lang import Database, discover, parse, run
-from model_lang.editor import Doc
-from model_lang.certificates import certificate
+from modellang_core import Database, discover, parse, run
+from modellang_core.editor import Doc
+from modellang_core.certificates import certificate
 
 D = Path(__file__).resolve().parents[1] / "examples" / "induction"
 T = (D / "triangular.model").read_text()

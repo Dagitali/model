@@ -70,7 +70,7 @@ Declare each array once. Values can be negative or repeated. An empty array uses
 
 Both use zero probes for empty input. A probe is one inspected array position. Sortedness validation and the independent absence check can each scan the entire array. The table counts search probes only. The checker stores a trace for display.
 
-The [standard ontology](model_lang/stdlib/computer_science.model) classifies algorithms, arrays, stacks, queues, trees and graphs. It retains MergeSort and CountingSort as classification examples. Executable trace checking covers binary and linear search on finite integer arrays.
+The [standard ontology](modellang_core/stdlib/computer_science.model) classifies algorithms, arrays, stacks, queues, trees and graphs. It retains MergeSort and CountingSort as classification examples. Executable trace checking covers binary and linear search on finite integer arrays.
 
 The compiler records `length`, `probes`, `probe_limit` and a `result_index` for a hit. It emits `Found` or `Absent` and checks `ValidTrace`, `Postcondition` and `ProbeBound`. The ontology derives `Precondition` from the algorithm and array facts and combines all four conditions to derive `VerifiedRun`.
 

@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from model_lang import (
+from modellang_core import (
     Database,
     export_lean,
     import_lean,
@@ -16,8 +16,8 @@ from model_lang import (
     parse,
     run,
 )
-from model_lang.lean import command
-from model_lang.logic import close
+from modellang_core.lean import command
+from modellang_core.logic import close
 
 D = Path(__file__).resolve().parents[1] / "examples" / "lean"
 A = (D / "arithmetic.model").read_text()
@@ -59,7 +59,7 @@ class Interchange(unittest.TestCase):
             self.assertTrue(run(src, prove_only=True))
 
     def test_import_not_trusted(self):
-        with patch("model_lang.lean.subprocess.run") as exe:
+        with patch("modellang_core.lean.subprocess.run") as exe:
             source = import_lean("theorem wrong (n : Nat) : n + 1 = n := by rfl")
             exe.assert_not_called()
         self.assertIn("theorems:", source)
@@ -113,7 +113,7 @@ class Interchange(unittest.TestCase):
             self.assertEqual(export_lean(db.export("Arithmetic")), export_lean(A))
 
     def test_lean_precedence(self):
-        from model_lang.lean import Reader
+        from modellang_core.lean import Reader
 
         self.assertEqual(
             Reader("A x → B x ↔ C x", {"A", "B", "C"}, set(), ["x"]).read(),
@@ -123,11 +123,11 @@ class Interchange(unittest.TestCase):
             Reader("A x ↔ B x ↔ C x", {"A", "B", "C"}, set(), ["x"]).read()
 
     def test_reject_unavailable_lean(self):
-        with patch("model_lang.lean.subprocess.run", side_effect=FileNotFoundError):
+        with patch("modellang_core.lean.subprocess.run", side_effect=FileNotFoundError):
             with self.assertRaisesRegex(ValueError, "not found"):
                 verify_lean(A)
         with patch(
-            "model_lang.lean.subprocess.run",
+            "modellang_core.lean.subprocess.run",
             side_effect=subprocess.TimeoutExpired("lean", 30),
         ):
             with self.assertRaisesRegex(ValueError, "timed out"):
@@ -141,7 +141,7 @@ class Interchange(unittest.TestCase):
         ):
             with (
                 patch(
-                    "model_lang.lean.subprocess.run",
+                    "modellang_core.lean.subprocess.run",
                     return_value=subprocess.CompletedProcess([], 0, text, ""),
                 ),
                 self.assertRaises(ValueError),

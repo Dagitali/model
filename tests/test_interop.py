@@ -2,8 +2,8 @@ from pathlib import Path
 import json
 from unittest import TestCase
 from rdflib.compare import isomorphic
-from model_lang.exchange import build, restore, encode, read_graph, FORMATS
-from model_lang.graphview import diff, html
+from modellang_core.exchange import build, restore, encode, read_graph, FORMATS
+from modellang_core.graphview import diff, html
 from tests.test_release import invoke
 
 FILE = "examples/interop/geometry.model"

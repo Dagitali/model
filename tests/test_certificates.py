@@ -8,8 +8,8 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from unittest import TestCase, skipUnless
-from model_lang.kernel import replay, digest
-from model_lang.certificates import checked, certificate
+from modellang_core.kernel import replay, digest
+from modellang_core.certificates import checked, certificate
 from tests.test_release import invoke
 
 FILE = "examples/proofs/squares.model"
@@ -36,7 +36,7 @@ class ProofTests(TestCase):
             path.write_text(SRC)
             self.assertEqual(invoke("prove", str(path), "--certificate")[0], 0)
             proof = str(path.with_suffix(".modelproof"))
-            command = [sys.executable, "-IS", "model_lang/kernel.py", proof]
+            command = [sys.executable, "-IS", "modellang_core/kernel.py", proof]
             self.assertIn("VERIFIED", subprocess.check_output(command, text=True))
             self.assertEqual(invoke("verify", proof, "--against", str(path))[0], 0)
             path.write_text(SRC + "# changed\n")
@@ -169,7 +169,7 @@ proofs:
 
     def test_bad_distributions(self):
         src = (
-            Path("model_lang/stdlib/probability.model")
+            Path("modellang_core/stdlib/probability.model")
             .read_text()
             .replace("1/6", "1/5")
         )

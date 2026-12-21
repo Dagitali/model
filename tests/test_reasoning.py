@@ -3,8 +3,8 @@
 from pathlib import Path
 from unittest import TestCase
 import json
-from model_lang import v1
-from model_lang.protocol import dispatch
+from modellang_core import v1
+from modellang_core.protocol import dispatch
 from tests.test_release import invoke
 
 ROOT = Path(__file__).resolve().parents[1]

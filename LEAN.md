@@ -79,7 +79,7 @@ Imports, arbitrary recursive definitions, custom tactics as declarations, genera
 
 ```python
 from pathlib import Path
-from model_lang import export_lean, import_lean, verify_lean, lean_roundtrip
+from modellang_core import export_lean, import_lean, verify_lean, lean_roundtrip
 
 path = Path("examples/lean/shapes.model")
 source = path.read_text()

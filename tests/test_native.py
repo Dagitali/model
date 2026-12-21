@@ -3,8 +3,8 @@ from contextlib import redirect_stdout
 from pathlib import Path
 import unittest
 
-import model_lang as model
-from model_lang.syntax import parse, dump_ir, serialize
+import modellang_core as model
+from modellang_core.syntax import parse, dump_ir, serialize
 
 
 def read(name):

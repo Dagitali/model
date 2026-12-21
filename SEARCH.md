@@ -76,7 +76,7 @@ The default budget is 64 solver calls per attempted goal, including replays. Use
 
 ```python
 from pathlib import Path
-from model_lang import search_proofs
+from modellang_core import search_proofs
 
 path = Path("examples/search/geometry.model")
 report = search_proofs(path.read_text(), path, goal="tile_shape")[0]

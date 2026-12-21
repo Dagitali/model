@@ -4,12 +4,12 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from model_lang import Repl
-from model_lang.certificates import certificate, checked
-from model_lang.exchange import build
-from model_lang.kernel import replay
-from model_lang.presentation import lean
-from model_lang.syntax import parse, serialize, atom
+from modellang_core import Repl
+from modellang_core.certificates import certificate, checked
+from modellang_core.exchange import build
+from modellang_core.kernel import replay
+from modellang_core.presentation import lean
+from modellang_core.syntax import parse, serialize, atom
 from tests.test_release import invoke
 
 D = Path(__file__).resolve().parents[1] / "examples"

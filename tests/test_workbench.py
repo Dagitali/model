@@ -1,8 +1,8 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
-from model_lang.server import Server
-from model_lang.kernel import replay
+from modellang_core.server import Server
+from modellang_core.kernel import replay
 
 D = Path(__file__).resolve().parents[1] / "examples"
 SOURCE = (D / "construct/geometry.model").read_text()

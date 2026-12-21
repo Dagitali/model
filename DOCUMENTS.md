@@ -91,7 +91,7 @@ The native `citations` block stores a filename, a SHA-256 source URI and a passa
 Text offsets refer to decoded UTF-8 without a leading byte-order mark. Markdown headings and simple list items are recognized. Fenced and four-space-indented code is skipped. DOCX extraction reads main-body paragraphs, including table cells, joins text runs and separates paragraphs with two newlines. Word title and heading styles provide context. Resolve tracked changes first. Headers, footnotes, comments, images and PDFs are outside this reader. Paragraph and character offsets for Word refer to extracted text. Limits are 8 MiB per input and uncompressed Word body, 3,000 sentences and 500 normalized characters per automatically interpreted sentence.
 
 ```python
-from model_lang import review_document, build_document, trace_document
+from modellang_core import review_document, build_document, trace_document
 
 path = "examples/documents/geometry.md"
 review = review_document(path)

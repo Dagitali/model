@@ -5,14 +5,14 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from fractions import Fraction as F
 import json
-from model_lang import (
+from modellang_core import (
     parse,
     Database,
     encode_probability,
     decode_probability,
     serialize,
 )
-from model_lang.probability import engine
+from modellang_core.probability import engine
 from tests.test_release import invoke
 
 ROOT = Path("examples/probability")

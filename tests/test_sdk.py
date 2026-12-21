@@ -5,9 +5,9 @@ import json
 from pathlib import Path
 from unittest import TestCase
 
-import model_lang
-from model_lang import v1
-from model_lang.protocol import dispatch, serve
+import modellang_core
+from modellang_core import v1
+from modellang_core.protocol import dispatch, serve
 from tests.test_release import invoke
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,7 +22,7 @@ class SDKTests(TestCase):
     def test_public_api(self):
         self.assertEqual(v1.API_VERSION, 1)
         for key in ("parse", "close", "verify", "dump_ir", "serialize"):
-            self.assertIs(getattr(v1, key), getattr(model_lang, key))
+            self.assertIs(getattr(v1, key), getattr(modellang_core, key))
 
     def test_shared_cases(self):
         for i, case in enumerate(CASES):

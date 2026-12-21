@@ -6,8 +6,8 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from model_lang import Database
-from model_lang.benchmark import chain
+from modellang_core import Database
+from modellang_core.benchmark import chain
 from tests.test_release import invoke
 
 OLD = Path("examples/database/routes.modeldb")
@@ -91,7 +91,7 @@ class MigrationTests(TestCase):
         self.assertEqual(self.out.read_text(), "existing")
 
     def test_publish_failure(self):
-        with patch("model_lang.migration.os.link", side_effect=OSError("failed")):
+        with patch("modellang_core.migration.os.link", side_effect=OSError("failed")):
             with self.assertRaises(OSError):
                 self.db.migrate(self.out)
         self.assertEqual(list(self.root.iterdir()), [self.file])

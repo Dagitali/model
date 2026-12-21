@@ -5,10 +5,10 @@ from io import StringIO
 from pathlib import Path
 from unittest import TestCase
 
-from model_lang import Repl
-from model_lang.certificates import checked
-from model_lang.physics import check, LAWS, SYMBOLS
-from model_lang.si import parse_unit
+from modellang_core import Repl
+from modellang_core.certificates import checked
+from modellang_core.physics import check, LAWS, SYMBOLS
+from modellang_core.si import parse_unit
 from tests.test_release import invoke
 from tools.check_roadmap import validate
 

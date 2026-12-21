@@ -4,9 +4,9 @@ from itertools import product
 from pathlib import Path
 from unittest import TestCase
 
-from model_lang.category import check_table, evaluate
-from model_lang.certificates import checked
-from model_lang.logic import close
+from modellang_core.category import check_table, evaluate
+from modellang_core.certificates import checked
+from modellang_core.logic import close
 from tests.test_release import invoke
 
 ROOT = Path(__file__).resolve().parents[1]

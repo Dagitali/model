@@ -4,9 +4,9 @@ from pathlib import Path
 from unittest import TestCase
 from fractions import Fraction as F
 from math import log2
-from model_lang import parse, v1
-from model_lang.information import entropy
-from model_lang.probability import engine
+from modellang_core import parse, v1
+from modellang_core.information import entropy
+from modellang_core.probability import engine
 from tests.test_release import invoke
 
 ROOT = Path(__file__).resolve().parents[1]

@@ -4,8 +4,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from model_lang import Repl
-from model_lang.revision import without
+from modellang_core import Repl
+from modellang_core.revision import without
 from tests.test_learning import BRIDGE, D
 from tests.test_release import invoke
 

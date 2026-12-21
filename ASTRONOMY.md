@@ -68,4 +68,4 @@ The example uses rounded teaching values. An astronomical unit is a fixed length
 - [NASA JPL, Astrodynamic Parameters](https://ssd.jpl.nasa.gov/astro_par.html) gives the astronomical unit and speed of light.
 - [NASA, Earth Facts](https://science.nasa.gov/earth/facts/), [Moon Facts](https://science.nasa.gov/moon/facts/) and [Mars Facts](https://science.nasa.gov/mars/facts/) supply the rounded distances and periods.
 
-[Standard ontology](model_lang/stdlib/astronomy.model) · [SI conversions](SI.md) · [Roadmap](ROADMAP.md)
+[Standard ontology](modellang_core/stdlib/astronomy.model) · [SI conversions](SI.md) · [Roadmap](ROADMAP.md)

@@ -67,7 +67,7 @@ An invalid category prevents the file from loading. The command exits with statu
 
 ## Proof vocabulary and scope
 
-The checker emits `TotalComposition`, `LeftIdentity`, `RightIdentity` and `Associativity` as law facts for a valid declaration. The [standard ontology](model_lang/stdlib/category.model) combines them to derive `VerifiedCategory`. Each pair has a generated name such as `f_then_g` with `first`, `second` and `result` relations. Avoid identifiers that collide with these generated names. Morphisms also expose `source`, `target` and `morphism_of`. The `inverse_of` relation requires both composites to be the appropriate identities.
+The checker emits `TotalComposition`, `LeftIdentity`, `RightIdentity` and `Associativity` as law facts for a valid declaration. The [standard ontology](modellang_core/stdlib/category.model) combines them to derive `VerifiedCategory`. Each pair has a generated name such as `f_then_g` with `first`, `second` and `result` relations. Avoid identifiers that collide with these generated names. Morphisms also expose `source`, `target` and `morphism_of`. The `inverse_of` relation requires both composites to be the appropriate identities.
 
 A discrete category needs only an object mapping. Use `objects: []` for the empty category. Multiple categories can share a file with distinct names for all their objects and arrows. Use the `categories` block to define the complete finite table. Additional logical assertions outside the block do not extend that table.
 

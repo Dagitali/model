@@ -4,9 +4,9 @@ from itertools import combinations_with_replacement
 from pathlib import Path
 from unittest import TestCase
 
-from model_lang.certificates import checked
-from model_lang.computer_science import search, integers
-from model_lang.logic import close
+from modellang_core.certificates import checked
+from modellang_core.computer_science import search, integers
+from modellang_core.logic import close
 from tests.test_release import invoke
 
 ROOT = Path(__file__).resolve().parents[1]

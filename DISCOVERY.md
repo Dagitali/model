@@ -41,7 +41,7 @@ uv run model discover examples/discovery/geometry.model --ask 'What relationship
 uv run model discover examples/discovery/relations.model --prove --json
 ```
 
-The English template accepts “between” or “among” and a list of local class names with optional regular plural endings. It filters generated class candidates and invokes the prover. Unknown and ambiguous names produce errors. Use `--json` for structured output. The Python equivalent is `model_lang.discover(source, path=None, prove=True, question=None)`.
+The English template accepts “between” or “among” and a list of local class names with optional regular plural endings. It filters generated class candidates and invokes the prover. Unknown and ambiguous names produce errors. Use `--json` for structured output. The Python equivalent is `modellang_core.discover(source, path=None, prove=True, question=None)`.
 
 ## Read the evidence
 

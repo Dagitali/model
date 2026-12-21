@@ -40,7 +40,7 @@ Snapshots embed ontology names, statements and proof details. Regenerate after e
 
 ```python
 from pathlib import Path
-from model_lang import explore, explorer_html
+from modellang_core import explore, explorer_html
 
 data = explore(Path("examples/search/logic.model"))
 html = explorer_html(data)

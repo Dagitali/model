@@ -5,9 +5,9 @@ from io import StringIO
 from pathlib import Path
 from unittest import TestCase
 
-from model_lang import Repl, close
-from model_lang.biology import describe, RANKS
-from model_lang.certificates import checked
+from modellang_core import Repl, close
+from modellang_core.biology import describe, RANKS
+from modellang_core.certificates import checked
 from tests.test_release import invoke
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -103,7 +103,7 @@ class BiologyTests(TestCase):
         self.assertEqual((status, err), (0, ""))
         self.assertEqual(out.count("PROVED goal"), 10)
         source = SMALL + "prove:\n  - Wall b.direct_part_of Kit\n  - Kit is_a b.Heart\n"
-        from model_lang.conversation import answer
+        from modellang_core.conversation import answer
 
         program = checked(source, FILE)
         self.assertEqual(answer(program, program[3][0])[0], "UNKNOWN")

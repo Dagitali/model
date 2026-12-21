@@ -3,7 +3,7 @@ requires = ["uv_build>=0.9,<0.14"]
 build-backend = "uv_build"
 
 [project]
-name = "dagitali-model"
+name = "modellang-core"
 version = "1.0.0rc1"
 description = "Mathematical Ontology Decoder/Encoder Language"
 readme = "README.md"
@@ -16,11 +16,11 @@ Documentation = "https://github.com/Dagitali/model/blob/main/MANUAL.md"
 Issues = "https://github.com/Dagitali/model/issues"
 
 [project.scripts]
-model = "model_lang.cli:main"
-model-lsp = "model_lang.server:serve"
+model = "modellang_core.cli:main"
+model-lsp = "modellang_core.server:serve"
 
 [tool.uv.build-backend]
-module-name = "model_lang"
+module-name = "modellang_core"
 module-root = ""
 source-include = ["sdk/node/*.mjs","sdk/node/*.json","sdk/node/*.md","projects/*/model.toml","projects/*/model.lock","projects/*/src/main.model","projects/artifacts/*","*.md","model.py","requirements.txt","tests/**/*.py","examples/**/*","spec/**/*","tools/*.py","tools/*.cjs","tools/client/*.cjs","tools/client/*.json","editors/vscode/**/*",".github/workflows/*.yml"]
 

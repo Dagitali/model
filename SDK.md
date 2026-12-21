@@ -7,7 +7,7 @@ Use Python in process or call the same engine from Node.js and other languages o
 From the MODEL directory, use a virtual environment with Python 3.10 or newer. Install the Python wheel and, for JavaScript, install the Node.js client using Node.js 18 or newer.
 
 ```sh
-python -m pip install dist/dagitali_model-1.0.0rc1-py3-none-any.whl
+python -m pip install dist/modellang_core-1.0.0rc1-py3-none-any.whl
 model --version
 npm install ./sdk/node
 ```
@@ -19,7 +19,7 @@ The Node.js package is also bundled as `dist/dagitali-model-1.0.0-rc.1.tgz`. It 
 The [example file](examples/negation.model) says that Tile is a square and includes a rule excluding circles. Both calls return `DISPROVED` for the proposed circle and a human-readable explanation.
 
 ```python
-from model_lang import v1
+from modellang_core import v1
 
 path = "examples/negation.model"
 print(v1.check(file=path))
@@ -58,7 +58,7 @@ Checking validates the declarations and premise consistency. Use `model prove FI
 
 Use `PROVED` for an entailed goal, `DISPROVED` for an entailed opposite, `UNKNOWN` when neither follows, and `INCONCLUSIVE` when the solver cannot decide. These are successful answers. Query rows contain string tokens in projection order, with duplicates removed and rows sorted lexicographically. Qualified names retain their namespace.
 
-Python callers can also import `parse`, `close`, `verify`, `serialize` and `dump_ir` from `model_lang.v1`. These expose the existing engine functions and Python-specific objects. Existing root imports continue to work. The portable contract covers the three structured operations. Use result fields and error codes in programs. Explanations, diagnostic text and internal Python object layouts may evolve. Incompatible changes to the portable interface require a new API version.
+Python callers can also import `parse`, `close`, `verify`, `serialize` and `dump_ir` from `modellang_core.v1`. These expose the existing engine functions and Python-specific objects. Existing root imports continue to work. The portable contract covers the three structured operations. Use result fields and error codes in programs. Explanations, diagnostic text and internal Python object layouts may evolve. Incompatible changes to the portable interface require a new API version.
 
 ## Local protocol
 

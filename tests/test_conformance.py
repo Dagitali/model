@@ -4,8 +4,8 @@ import json
 from unittest import TestCase
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from model_lang import v1
-from model_lang.syntax import parse
+from modellang_core import v1
+from modellang_core.syntax import parse
 from tools.conformance import grammar, run_case
 from tools.check_roadmap import validate
 from tests.test_release import invoke

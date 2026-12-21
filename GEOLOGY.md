@@ -43,7 +43,7 @@ Type `model` to open the shell. Use `:help geology` for examples or `model geolo
 
 ## Reading the evidence
 
-- Describe specimens as `Rock` or use one of the three classes and their subtypes in the table below. Composition records observations. Quartz alone cannot identify a rock. Mineral names denote ideal compositions in the [standard module](model_lang/stdlib/geology.model). The chemistry parser derives element membership from each formula.
+- Describe specimens as `Rock` or use one of the three classes and their subtypes in the table below. Composition records observations. Quartz alone cannot identify a rock. Mineral names denote ideal compositions in the [standard module](modellang_core/stdlib/geology.model). The chemistry parser derives element membership from each formula.
 - Sections list beds from physical bottom to top. Use `upright` or `overturned` only for a sequence whose depositional order is understood. Use `unknown` to record only `below`. A section name labels a local list. Reusing a bed across sections connects their ordering constraints.
 - `Intrusion geo.cuts Cap` means the intrusion postdates the cap. Both `older_than` and `below` are transitive and irreflexive. Cycles and age bounds that preclude a required order fail validation. MODEL does not reconstruct folding or fault displacement.
 - Assign a formation age only when the dated event corresponds to formation of the unit. A grain may predate the bed containing it. The compiler compares ages within each block. Named REPL comparisons also consult derived relations.

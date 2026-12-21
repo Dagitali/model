@@ -5,9 +5,9 @@ from itertools import product
 from pathlib import Path
 from unittest import TestCase
 
-from model_lang import parse
-from model_lang.causal import worlds
-from model_lang.probability import engine
+from modellang_core import parse
+from modellang_core.causal import worlds
+from modellang_core.probability import engine
 from tests.test_release import invoke
 
 ROOT = Path(__file__).resolve().parents[1]

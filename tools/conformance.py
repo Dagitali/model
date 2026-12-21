@@ -4,10 +4,10 @@ import json
 import contextlib
 import io
 from collections import Counter
-from model_lang.cli import main
+from modellang_core.cli import main
 import re
 from pathlib import Path
-from model_lang import v1
+from modellang_core import v1
 
 ROOT = Path(__file__).resolve().parents[1]
 

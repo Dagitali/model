@@ -7,9 +7,9 @@ import sqlite3
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from model_lang import Database, parse, close
-from model_lang.inference import extend
-from model_lang.benchmark import measure
+from modellang_core import Database, parse, close
+from modellang_core.inference import extend
+from modellang_core.benchmark import measure
 from tests.test_release import invoke
 
 ROUTES = Path("examples/database/routes.model")
@@ -245,7 +245,7 @@ class DatabaseTests(TestCase):
         self.assertEqual(len(self.db.history()), 1)
 
     def test_checkpoint(self):
-        from model_lang.benchmark import chain
+        from modellang_core.benchmark import chain
 
         for n in range(2, 37):
             self.db.load(chain(n))

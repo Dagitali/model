@@ -4,10 +4,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from model_lang import Database, parse, dump_ir, serialize, close
-from model_lang.concept_language import encode, decode, reasons
-from model_lang.editor import Doc, Workspace
-from model_lang.language import validate_program
+from modellang_core import Database, parse, dump_ir, serialize, close
+from modellang_core.concept_language import encode, decode, reasons
+from modellang_core.editor import Doc, Workspace
+from modellang_core.language import validate_program
 from tests.test_release import invoke
 
 ROOT = Path("examples/concepts")
