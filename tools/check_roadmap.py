@@ -43,9 +43,12 @@ def validate(
         base, _, candidate = label.partition('-rc.')
         return (*map(int, base.split('.')), 0 if candidate else 1, int(candidate or 0))
 
-    delivered, divider, planned = text.partition('## Planned releases')
-    if not divider or '## Delivered milestones' not in delivered:
+    sections = re.split(r'^## Planned Releases[ \t]*$', text, flags=re.I | re.M)
+    if len(sections) != 2 or not re.search(
+        r'^## Delivered Milestones[ \t]*$', sections[0], re.I | re.M
+    ):
         raise ValueError('ROADMAP.md needs delivered and planned sections')
+    delivered, planned = sections
     label = r'\d+\.\d+\.\d+(?:-rc\.[1-9]\d*)?'
     rows = rf'(?m)^\| ({label})(?:–({label}))? \| [^|\n]+ \|'
     for row in text.splitlines():
