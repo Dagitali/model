@@ -1,21 +1,37 @@
-# MODEL CI and delivery
+<!--
+CI-CD-WORKFLOWS.md
+MODEL
 
-- [Workflow responsibilities](#workflow-responsibilities)
-- [Review and permissions](#review-and-permissions)
-- [Local verification](#local-verification)
+Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-## Workflow responsibilities
+Workflow roles, triggers, validation layers, and publication boundaries.
 
-| Workflow | Trigger | Evidence and side effects |
+Maintainer Notes
+- Keep claims grounded in repository sources and preserve consumer-owned policy.
+- Link to detailed guidance rather than maintaining competing copies.
+-->
+
+# CI/CD Workflow Map
+
+The [workflow files](.github/workflows/) define how MODEL tests and publishes changes.  Check
+branch rules, environment reviewers and publisher settings separately in GitHub and on each index.
+
+- [Workflow Overview](#workflow-overview)
+- [Review and Permissions](#review-and-permissions)
+- [Required Checks and Local Validation](#required-checks-and-local-validation)
+
+## Workflow Overview
+
+| Workflow | Trigger | Evidence and Side Effects |
 |---|---|---|
 | [PR Gates](.github/workflows/pr.yml) | GitFlow pushes, PRs and merge groups for `develop` or `main` | Read-only routing checks on PRs, dated records, guardrails, Ruff, SDK conformance and branch coverage on Python 3.13 and 3.14. |
 | [CI](.github/workflows/ci.yml) | Integration PRs and merge groups, integration and release branch pushes, version tags or manual run | Popo guardrails, Ruff, repository meta-tests, strict typing for the SDK and selected tools, installed-client type checks, actionlint, nine OS and Python combinations, real desktop VS Code test, Node.js tests, wheel and source installs, SDK, VSIX and roadmap artifact. |
-| [Disposable install](.github/workflows/deployment-test.yml) | Manual | Fresh installations of both distribution formats on Linux, Windows and macOS with Python 3.10, 3.13 and 3.14. |
+| [Disposable Installation Test](.github/workflows/deployment-test.yml) | Manual | Fresh installations of both distribution formats on Linux, Windows and macOS with Python 3.10, 3.13 and 3.14. |
 | [Security](.github/workflows/security.yml) | Monday at 07:23 UTC or manual | Audit runtime and quality dependencies separately with pip-audit. Review the pinned Popo Git revision separately. Keep the JSON report even when advisories fail the step. |
 | [SBOM](.github/workflows/sbom.yml) | Integration PRs, integration branch pushes or manual | Validated CycloneDX JSON inventory of the installed Python environment. |
 | [CD](.github/workflows/cd.yml) | Push to `develop`, `main` or a release tag, or dispatch on `main` | Build, test and upload eligible distributions through separate GitHub environments. Review [publication rules](docs/publishing.md) first. |
 
-## Review and permissions
+## Review and Permissions
 
 Feature work starts from `develop` and returns through a PR.  `Guard pull request target` requires a
 same-repository release or hotfix head for `main`.  The optional `PR_TARGET_RULES` variable can
@@ -34,7 +50,7 @@ archive.  Upload jobs do not check out repository code.  Only the release creati
 repository contents.  PRs never use deployment environments.  Use the
 [alignment notes](.github/CI-CD-ALIGNMENT.md) when reviewing workflow changes.
 
-## Local verification
+## Required Checks and Local Validation
 
 Run from a clean checkout with actionlint installed.  See the
 [guardrails profile](docs/guardrails.md) for individual checks.  Use a new, empty output directory
@@ -44,6 +60,7 @@ for the artifact tests.
 make setup
 make check
 make workflows
+make test-meta
 uv build --out-dir build/check
 uv run python tools/test_dist.py build/check
 ```
