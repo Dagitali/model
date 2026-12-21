@@ -24,6 +24,8 @@
 # - Configure production environment reviewers before enabling publishing.
 # - Manual runs validate by default. Publishing requires explicit opt-in.
 # - Serialize production delivery separately from development builds.
+# - Skip duplicate automatic releases and recheck the annotated tag object
+#   immediately before publication.
 # - Only the GitHub release job can write repository contents.
 # - Only index publishers can request an OIDC token.
 #
@@ -73,7 +75,8 @@ jobs:
     permissions:
       contents: read
     outputs:
-      mode: ${{ steps.policy.outputs.mode }}
+      mode: ${{ steps.production.outputs.mode || steps.policy.outputs.mode }}
+      tag_object: ${{ steps.production.outputs.tag_object }}
       version: ${{ steps.policy.outputs.version }}
       tag: ${{ steps.policy.outputs.tag }}
     steps:
@@ -88,6 +91,33 @@ jobs:
         env:
           REQUESTED_TAG: ${{ inputs.release_tag }}
         run: python3 tools/release_policy.py delivery
+
+      - name: Record the annotated tag and check for an existing release
+        id: production
+        if: steps.policy.outputs.mode == 'release'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.policy.outputs.tag }}
+        run: |
+          set -euo pipefail
+          tag_object=$(git rev-parse --verify "refs/tags/$TAG^{tag}")
+          echo "tag_object=$tag_object" >> "$GITHUB_OUTPUT"
+
+          # Manual validation can still inspect an existing release.
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+              --header "Authorization: Bearer $GH_TOKEN" \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/tags/$TAG")
+            case "$status" in
+              200)
+                echo "Release $TAG already exists. Inspect the original run for upload failures."
+                echo "mode=skip" >> "$GITHUB_OUTPUT"
+                ;;
+              404) ;;
+              *) echo "Release lookup failed (HTTP $status)." >&2; exit 1 ;;
+            esac
+          fi
 
   build:
     name: Build and test both Python artifacts
@@ -185,11 +215,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.select-release.outputs.tag }}
+          EXPECTED_TAG_OBJECT: ${{ needs.select-release.outputs.tag_object }}
           DIGEST: ${{ needs.build.outputs.digest }}
         run: |
           echo "$DIGEST  SHA256SUMS" | sha256sum -c -
           sha256sum -c SHA256SUMS
           test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
+          current_tag=$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq '.object.sha')
+          test "$current_tag" = "$EXPECTED_TAG_OBJECT"
           gh release create "$TAG" --verify-tag --title "MODEL $TAG" --generate-notes ./*.whl ./*.tar.gz python-sbom.json SHA256SUMS
 
   testpypi:
