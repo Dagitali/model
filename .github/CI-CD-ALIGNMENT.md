@@ -27,3 +27,8 @@ release candidates and roadmap milestones.
 
 Keep routing restrictions and publisher bindings under review.  This configuration does not modify
 branch protections, grant package ownership or approve a merge.
+
+The [source policy](../docs/python-style.md) adds strict checks in stages.  The artifact job checks
+a typed client outside the source tree against both Python formats.  Scheduled security jobs audit
+the runtime and quality dependencies independently.  The registry audit excludes Popo's own Git
+installation and retains its registry dependencies.
