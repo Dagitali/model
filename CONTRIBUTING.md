@@ -18,6 +18,7 @@ when preparing a release.  Merging into `develop` triggers TestPyPI.  Review
 [publisher configuration](docs/publishing.md) before merging delivery changes.
 
 - [Before review](#before-review)
+- [Public API and type checking](#public-api-and-type-checking)
 
 ## Before review
 
@@ -30,3 +31,15 @@ Maintain Python 3.10 compatibility and add type annotations to new release tooli
 edits run `make workflows` with actionlint installed.  The
 [impact map](docs/architecture/change-impact-map.md) lists focused tests and documentation by
 component.  Include results, skips and migration risks in the PR.
+
+## Public API and type checking
+
+Treat package exports, SDK results, CLI exit codes and diagnostic locations as compatibility
+surfaces.  Give new public callables precise parameter and return annotations, NumPy-style
+documentation and regression cases.  Follow the [Python guide](docs/python-style.md).  Keep examples
+on supported [public interfaces](docs/api/README.md).
+
+Run `make typecheck test-meta` before review.  Keep isolated tests in `tests/unit`, interface tests
+in `tests/integration`, policy tests in `tests/meta` and installed-client fixtures in `tests/e2e`.
+Existing top-level tests remain discoverable.  Keep new test packages importable on Python 3.10.
+Reserve dependency installations for the explicit release checks.

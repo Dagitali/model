@@ -9,9 +9,9 @@
 | Workflow | Trigger | Evidence and side effects |
 |---|---|---|
 | [PR Gates](.github/workflows/pr.yml) | GitFlow pushes, PRs and merge groups for `develop` or `main` | Read-only routing checks on PRs, dated records, guardrails, Ruff, SDK conformance and branch coverage on Python 3.13 and 3.14. |
-| [CI](.github/workflows/ci.yml) | Integration PRs and merge groups, integration and release branch pushes, version tags or manual run | Popo guardrails, Ruff, strict typing for release tools, actionlint, nine OS and Python combinations, real desktop VS Code test, Node.js tests, wheel and source installs, SDK, VSIX and roadmap artifact. |
+| [CI](.github/workflows/ci.yml) | Integration PRs and merge groups, integration and release branch pushes, version tags or manual run | Popo guardrails, Ruff, repository meta-tests, strict typing for the SDK and selected tools, installed-client type checks, actionlint, nine OS and Python combinations, real desktop VS Code test, Node.js tests, wheel and source installs, SDK, VSIX and roadmap artifact. |
 | [Disposable install](.github/workflows/deployment-test.yml) | Manual | Fresh installations of both distribution formats on Linux, Windows and macOS with Python 3.10, 3.13 and 3.14. |
-| [Security](.github/workflows/security.yml) | Monday at 07:23 UTC or manual | Audit resolved external Python runtime dependencies with pip-audit. Keep the JSON report even when advisories fail the step. |
+| [Security](.github/workflows/security.yml) | Monday at 07:23 UTC or manual | Audit runtime and quality dependencies separately with pip-audit. Review the pinned Popo Git revision separately. Keep the JSON report even when advisories fail the step. |
 | [SBOM](.github/workflows/sbom.yml) | Integration PRs, integration branch pushes or manual | Validated CycloneDX JSON inventory of the installed Python environment. |
 | [CD](.github/workflows/cd.yml) | Push to `develop`, `main` or a release tag, or dispatch on `main` | Build, test and upload eligible distributions through separate GitHub environments. Review [publication rules](docs/publishing.md) first. |
 

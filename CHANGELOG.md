@@ -5,6 +5,10 @@
 
 ## [Unreleased]
 
+- Ship inline Python typing information and structured SDK result types.  Document exported
+  functions and constructors with NumPy-style parameter and return contracts.
+- Verify SDK clients against installed Python archives and check source conventions, repository
+  policies and coverage through shared Make targets.
 - Add locked Popo checks, local Make targets, optional Git hooks and a documentation index.
 - Align Python formatting and lint rules with Popo and type-check release tooling.
 - Rename the Python distribution to `modellang-core` and the import to `modellang_core`.  Keep the

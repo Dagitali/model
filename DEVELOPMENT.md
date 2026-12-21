@@ -12,6 +12,7 @@ selection.
 - [Components](#components)
 - [Language server and client](#language-server-and-client)
 - [Distribution readiness](#distribution-readiness)
+- [Python quality checks](#python-quality-checks)
 
 ## Local checks
 
@@ -128,3 +129,11 @@ TestPyPI build in an isolated environment with dependencies installed separately
 `model self-test`, and compare artifact hashes before approving a production upload.  A successful
 GitHub build does not reserve a registry name.  Never install the unrelated distribution named
 `model` for this language.
+
+## Python quality checks
+
+Run `make help` for focused commands.  The [Python guide](docs/python-style.md) distinguishes the
+enforced strict set from the full-package audit.  Use `make coverage` for branch evidence and
+`make test-meta` for offline repository checks.  For a release, run `make check-release` after
+`make setup`.  This builds the artifacts and checks a typed client against each installed Python
+distribution.  Use `make check-all` to include workflow validation and the full suite.
