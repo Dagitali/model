@@ -108,8 +108,9 @@ repository contents.  PRs never use deployment environments.  Use the
 ## How the Workflows Interact
 
 PR Gates and CI run independently.  A merge to `develop` triggers TestPyPI delivery.  CD validates
-its own build and verifies the published files against that build.  A successful CI run does not
-authorize publication.
+its own build and compares both published digests with that build.  After a TestPyPI upload, a job
+with no token permissions downloads the development wheel, checks its bytes and tests the installed
+CLI.  A successful CI run does not authorize publication.
 
 ## Required Checks and Local Validation
 
