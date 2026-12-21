@@ -17,7 +17,7 @@
 #   chain risk.
 # - This is dependency auditing, not source review or infrastructure analysis.
 # - Keep audit tooling separate from the environment being inspected.
-# - Exclude the editable project and review Popo by Git revision.
+# - Exclude the local distribution and pip. Review Popo by Git revision.
 # - Advisory queries send dependency names and versions to PyPI; no credentials
 #   are required. Never use automatic fixes in this workflow.
 #
@@ -46,6 +46,7 @@ env:
   AUDIT_FILENAME: audit.json
   DEFAULT_PYTHON_VERSION: '3.13'
   PIP_AUDIT_VERSION: '2.10.1'
+  PACKAGE_DISTRIBUTION_NAME: modellang-core
   QUALITY_AUDIT_FILENAME: quality-audit.json
   QUALITY_AUDIT_ARTIFACT_NAME: quality-audit
 
@@ -73,11 +74,16 @@ jobs:
         uses: ./.github/actions/setup-python-project
         with:
           python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
+          editable: 'false'
 
-      - name: Audit locked dependencies for this Python runtime
+      - name: Prepare runtime requirements
         run: |
-          uv pip freeze --exclude-editable > "$RUNNER_TEMP/runtime.txt"
-          uvx "pip-audit@$PIP_AUDIT_VERSION" --requirement "$RUNNER_TEMP/runtime.txt" \
+          uv pip freeze --exclude "$PACKAGE_DISTRIBUTION_NAME" --exclude pip \
+            > "$RUNNER_TEMP/runtime-requirements.txt"
+
+      - name: Audit resolved runtime dependencies
+        run: |
+          uvx "pip-audit@$PIP_AUDIT_VERSION" --requirement "$RUNNER_TEMP/runtime-requirements.txt" \
             --no-deps --disable-pip --strict --format json --output "$AUDIT_FILENAME"
 
       - name: Upload findings even when vulnerabilities are found
@@ -110,11 +116,14 @@ jobs:
           python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
           install: 'false'
 
-      - name: Audit registry dependencies of the quality group
+      - name: Prepare quality requirements
         run: |
           # Popo is reviewed by Git revision. Keep its registry dependencies.
           uv export --frozen --only-group quality --no-emit-package popo --no-hashes \
             --no-annotate --output-file "$RUNNER_TEMP/quality.txt"
+
+      - name: Audit resolved quality dependencies
+        run: |
           uvx "pip-audit@$PIP_AUDIT_VERSION" --requirement "$RUNNER_TEMP/quality.txt" \
             --no-deps --disable-pip --strict --format json --output "$QUALITY_AUDIT_FILENAME"
 
