@@ -58,33 +58,33 @@ COMMANDS = """:help [TOPIC]  list commands or explain a topic, e.g. :help retrac
 
 HELP = (
     COMMANDS
-    + "\n\n"
+    + '\n\n'
     + ENGLISH_HELP
-    + "\nA square is a rectangle.            set a class subject\nIt has four equal sides.            continue with that subject"
+    + '\nA square is a rectangle.            set a class subject\nIt has four equal sides.            continue with that subject'
 )
 
 
 def lookup(topic, commands=COMMANDS):
-    key = topic.strip().removeprefix(":")
-    if commands == COMMANDS and key == "negation":
+    key = topic.strip().removeprefix(':')
+    if commands == COMMANDS and key == 'negation':
         return """Tile is not a circle.       assert ¬Tile is_a Circle
 :ask not Tile is_a Circle   check the negative literal
 PROVED establishes the claim. DISPROVED establishes its opposite.
 UNKNOWN means neither side follows. Use Why? for evidence."""
-    if commands == COMMANDS and key == "modal":
+    if commands == COMMANDS and key == 'modal':
         return """Use :load examples/modal/agents.model and try
 :modal agents
 :modal ask Actual Alice knows Raining
 :modal ask Actual Bob believes not Raining
 :modal ask Actual Alice knows (Bob believes not Raining)"""
-    if commands == COMMANDS and key == "infer":
+    if commands == COMMANDS and key == 'infer':
         return """Use :load examples/reasoning.model and try
 :infer prove Sunny --world Clear
 :infer evaluate entropy(Sunny) --engine information
 :infer prove entropy(Sunny) = 2 * probability(Sunny)
 :infer evaluate degree(Warm, 24) --json
 Use :infer select ?x where ?x is_a Square with examples/negation.model."""
-    if commands == COMMANDS and key == "information":
+    if commands == COMMANDS and key == 'information':
         return """Use :load examples/probability/information.model and try
 :information report
 :information entropy X
@@ -92,43 +92,43 @@ Use :infer select ?x where ?x is_a Square with examples/negation.model."""
 :information conditional-entropy X given Y
 :information mutual-information X and Y
 :information information-gain X from Y"""
-    if commands == COMMANDS and key == "fuzzy":
+    if commands == COMMANDS and key == 'fuzzy':
         return """Use :load examples/math/fuzzy.model and try
 :fuzzy report
 :fuzzy degree Warm at 24
 :fuzzy degree Warm and not Hot at 24
 :fuzzy cut Warm at 1/2"""
-    if commands == COMMANDS and key == "causal":
+    if commands == COMMANDS and key == 'causal':
         return """Use :load examples/probability/causal.model and try
 :causal report
 :causal query Shop Sale given Promotion
 :causal query Shop Sale given do(Promotion)
 :causal adjusted Shop Sale given Promotion
 :causal effect Shop Promotion on Sale"""
-    if commands == COMMANDS and key == "category":
+    if commands == COMMANDS and key == 'category':
         return """Use :load examples/math/category.model and try
 :category report
 :category table Chain
 :category compose f then g
 :ask Chain is_a cat.VerifiedCategory"""
-    if commands == COMMANDS and key == "computer-science":
+    if commands == COMMANDS and key == 'computer-science':
         return """Use :load examples/sciences/computer_science.model and try
 :computer-science report
 :computer-science trace Lookup
 :ask Lookup is_a cs.VerifiedRun"""
-    if commands == COMMANDS and key == "astronomy":
+    if commands == COMMANDS and key == 'astronomy':
         return """Use :load examples/sciences/astronomy.model and try
 :astronomy report
 :astronomy orbit Moon
 :astronomy convert 1 au to km
 :astronomy light-time 1 au
 :ask Moon astro.in_system_of Sun"""
-    if commands == COMMANDS and key == "meteorology":
+    if commands == COMMANDS and key == 'meteorology':
         return """Use :load examples/sciences/meteorology.model and try
 :meteorology report
 :meteorology compare Local with Reference
 :ask Local met.provided_by Sensor"""
-    if commands == COMMANDS and key == "geology":
+    if commands == COMMANDS and key == 'geology':
         return """Use :load examples/sciences/geology.model and try
 :geology report
 :geology time Base
@@ -136,7 +136,7 @@ Use :infer select ?x where ?x is_a Square with examples/negation.model."""
 :geology date 1/4 remaining with half-life 50 Ma
 :geology scale
 :ask Base geo.contains_element chem.Silicon"""
-    if commands == COMMANDS and key == "biology":
+    if commands == COMMANDS and key == 'biology':
         return """Use :load examples/sciences/biology.model and try
 :biology lineage Luna
 :biology parts Luna
@@ -145,20 +145,20 @@ Is MuscleCell part of LunaHeart?
 Is Luna in Felidae?
 :ask MuscleCell bio.part_of LunaHeart
 :ask Luna has_a bio.has_part MuscleCell"""
-    if commands == COMMANDS and key == "chemistry":
+    if commands == COMMANDS and key == 'chemistry':
         return """:chemistry count Ca(OH)2
 :chemistry molar-mass H2O
 :chemistry convert 36.03 g of H2O to mol
 :chemistry balance Fe + O2 -> Fe2O3
 :chemistry check 4 Fe + 3 O2 -> 2 Fe2O3
 :chemistry stoich 4 mol of Fe to mol of Fe2O3 in 4 Fe + 3 O2 -> 2 Fe2O3"""
-    if commands == COMMANDS and key == "physics":
+    if commands == COMMANDS and key == 'physics':
         return """:physics symbols
 :physics laws
 :physics check F = m*a
 :physics check W = dot(F,r)
 MATCH checks dimensions and shape only."""
-    if commands == COMMANDS and key == "si":
+    if commands == COMMANDS and key == 'si':
         return """:si list
 :si convert 1 km to m
 :si dimension Pa
@@ -167,9 +167,9 @@ MATCH checks dimensions and shape only."""
 :si subtract 25 cm from 1 m
 :si convert 5 °C to K --interval
 Use * for products and ^ for powers. Symbols are case-sensitive."""
-    if commands == COMMANDS and key == "english":
+    if commands == COMMANDS and key == 'english':
         return ENGLISH_HELP
     for row in commands.splitlines():
-        if key and row.split()[0].removeprefix(":") == key:
+        if key and row.split()[0].removeprefix(':') == key:
             return row
-    require(False, "Unknown help topic. Use :help to list commands.")
+    require(False, 'Unknown help topic. Use :help to list commands.')

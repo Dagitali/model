@@ -15,6 +15,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-python-project
+        with:
+          python-version: '3.13'
       - name: Audit locked dependencies for this Python runtime
         run: |
           uv pip freeze --exclude-editable > "$RUNNER_TEMP/runtime.txt"

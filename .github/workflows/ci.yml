@@ -16,6 +16,26 @@ env:
 permissions:
   contents: read
 jobs:
+  guardrails:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-python-project
+        with:
+          install: 'false'
+          python-version: '3.13'
+      - run: make setup
+      - id: popo
+        run: make guardrails
+      - run: make lint types
+      - name: Validate workflow syntax
+        run: |
+          GOBIN="$RUNNER_TEMP" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          PATH="$RUNNER_TEMP:$PATH" make workflows
+
   test:
     timeout-minutes: 25
     strategy:
@@ -106,7 +126,7 @@ jobs:
           cat "$host/sample/result.txt"
   artifacts:
     timeout-minutes: 20
-    needs: [test, desktop]
+    needs: [guardrails, test, desktop]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -118,19 +138,14 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38  # v6
         with:
           node-version: '22'
-      - run: uvx ruff@0.15.1 check .
-      - run: uvx ruff@0.15.1 format --check .
       - run: npm install --no-save --ignore-scripts vscode-textmate@9 vscode-oniguruma@2
       - run: node tools/test_grammar.cjs
       - run: npm ci --prefix tools/client --ignore-scripts
       - run: node tools/client/build.cjs
       - run: uv run node tools/client/test.cjs
       - run: uv run node sdk/node/test.mjs
-      - run: uv build
+      - run: make build
       - run: python tools/test_dist.py dist
-      - run: npm pack ./sdk/node --ignore-scripts --pack-destination dist
-      - run: python tools/build_vsix.py
-      - run: python tools/verify_release.py
       - if: startsWith(github.ref, 'refs/tags/')
         run: python tools/verify_release.py "$GITHUB_REF_NAME"
       - name: Test installed wheel outside checkout

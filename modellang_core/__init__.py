@@ -1,75 +1,84 @@
 """Public Python API for MODEL."""
 
-from .explorer import explore, explorer_html
-from .construct import ProofSession
-from .repl import Repl
-from .database import Database
-from .analogy import suggest_analogies, verify_analogy, transfer_analogy
-from .document import review_document, build_document, trace_document
-from .lean import export_lean, import_lean, verify_lean, roundtrip as lean_roundtrip
-from .search import search_proofs
-from .discovery import analyze as discover
-from .probability_language import (
-    encode as encode_probability,
-    decode as decode_probability,
+from .advanced import compile_passage, equivalent
+from .advanced import decode as decode_passage
+from .analogy import suggest_analogies, transfer_analogy, verify_analogy
+from .cli import decode, encode, run
+from .concept_language import (
+    decode as decode_concepts,
 )
-from .modal_language import encode as encode_modal, decode as decode_modal
-from .time_language import compile_time, decode_time
-from .advanced import compile_passage, equivalent, decode as decode_passage
 from .concept_language import (
     encode as encode_concepts,
-    decode as decode_concepts,
+)
+from .concept_language import (
     reasons,
 )
-from .cli import decode, encode, run
-from .language import compile_text, render_text, translate, suggest
-from .semantics import normalize, compare, review
+from .construct import ProofSession
+from .database import Database
+from .discovery import analyze as discover
+from .document import build_document, review_document, trace_document
+from .explorer import explore, explorer_html
+from .language import compile_text, render_text, suggest, translate
+from .lean import export_lean, import_lean, verify_lean
+from .lean import roundtrip as lean_roundtrip
 from .logic import close, verify
+from .modal_language import decode as decode_modal
+from .modal_language import encode as encode_modal
+from .probability_language import (
+    decode as decode_probability,
+)
+from .probability_language import (
+    encode as encode_probability,
+)
+from .repl import Repl
+from .search import search_proofs
+from .semantics import compare, normalize, review
 from .syntax import dump_ir, parse, serialize
+from .time_language import compile_time, decode_time
 
 __all__ = [
-    "Database",
-    "ProofSession",
-    "Repl",
-    "explore",
-    "explorer_html",
-    "suggest_analogies",
-    "verify_analogy",
-    "transfer_analogy",
-    "review_document",
-    "build_document",
-    "trace_document",
-    "export_lean",
-    "import_lean",
-    "verify_lean",
-    "lean_roundtrip",
-    "search_proofs",
-    "discover",
-    "encode_probability",
-    "decode_probability",
-    "encode_modal",
-    "decode_modal",
-    "compile_time",
-    "decode_time",
-    "compile_passage",
-    "equivalent",
-    "decode_passage",
-    "encode_concepts",
-    "decode_concepts",
-    "reasons",
-    "compile_text",
-    "render_text",
-    "translate",
-    "suggest",
-    "normalize",
-    "compare",
-    "review",
-    "close",
-    "decode",
-    "dump_ir",
-    "encode",
-    "parse",
-    "run",
-    "serialize",
-    "verify",
+    'Database',
+    'ProofSession',
+    'Repl',
+    'explore',
+    'explorer_html',
+    'suggest_analogies',
+    'verify_analogy',
+    'transfer_analogy',
+    'review_document',
+    'build_document',
+    'trace_document',
+    'export_lean',
+    'import_lean',
+    'verify_lean',
+    'lean_roundtrip',
+    'search_proofs',
+    'discover',
+    'encode_probability',
+    'decode_probability',
+    'encode_modal',
+    'decode_modal',
+    'compile_time',
+    'decode_time',
+    'compile_passage',
+    'equivalent',
+    'decode_passage',
+    'encode_concepts',
+    'decode_concepts',
+    'reasons',
+    'compile_text',
+    'render_text',
+    'translate',
+    'suggest',
+    'normalize',
+    'compare',
+    'review',
+    'close',
+    'decode',
+    'dump_ir',
+    'encode',
+    'parse',
+    'run',
+    'serialize',
+    'verify',
 ]

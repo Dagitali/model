@@ -2,22 +2,23 @@
 
 import argparse
 import json
-from pathlib import Path
 import re
 import sys
+from pathlib import Path
+
 from .logic import ID
 from .probability import NUMBER, engine, number, require
 from .syntax import parse
 
-EVENT = rf"{ID}(?:\({ID}\))?"
-WEATHER = {"rain": "Raining", "snow": "Snowing", "cloudy": "Cloudy"}
+EVENT = rf'{ID}(?:\({ID}\))?'
+WEATHER = {'rain': 'Raining', 'snow': 'Snowing', 'cloudy': 'Cloudy'}
 MODES = {
-    "is": "{}",
-    "must be": "□{}",
-    "might be": "◇{}",
-    "is probably": "likely({})",
-    "is not known to be": "not_known({})",
-    "is not": "¬{}",
+    'is': '{}',
+    'must be': '□{}',
+    'might be': '◇{}',
+    'is probably': 'likely({})',
+    'is not known to be': 'not_known({})',
+    'is not': '¬{}',
 }
 
 
@@ -26,119 +27,119 @@ def cap(s):
 
 
 def name(s):
-    match = re.fullmatch(rf"({ID}) is an? ({ID})", s, re.I)
+    match = re.fullmatch(rf'({ID}) is an? ({ID})', s, re.I)
     if match:
-        return f"{cap(match[2])}({match[1]})"
-    require(re.fullmatch(ID, s), "expected one event identifier or named membership")
+        return f'{cap(match[2])}({match[1]})'
+    require(re.fullmatch(ID, s), 'expected one event identifier or named membership')
     return WEATHER.get(s.lower(), cap(s))
 
 
 def say(s):
-    m = re.fullmatch(rf"({ID})\(({ID})\)", s)
+    m = re.fullmatch(rf'({ID})\(({ID})\)', s)
     if m:
-        return f"{m[2]} is a {m[1]}"
-    return {"Raining": "rain", "Snowing": "snow", "Cloudy": "cloudy"}.get(s, s)
+        return f'{m[2]} is a {m[1]}'
+    return {'Raining': 'rain', 'Snowing': 'snow', 'Cloudy': 'cloudy'}.get(s, s)
 
 
 def encode(text):
-    s = " ".join(text.split()).removesuffix(".")
+    s = ' '.join(text.split()).removesuffix('.')
 
     def match(pattern):
         return re.fullmatch(pattern, s, re.I | re.ASCII)
 
     if m := match(
-        rf"There is an? ({NUMBER})% (?:chance of|probability(?: that)?) (.+)"
+        rf'There is an? ({NUMBER})% (?:chance of|probability(?: that)?) (.+)'
     ):
         p = number(m[1]) / 100
-        require(0 <= p <= 1, "percentage outside 0..100")
-        return f"probability({name(m[2])}) = {p}"
-    if m := match(rf"The probability (?:of|that) (.+) is ({NUMBER})"):
-        return f"probability({name(m[1])}) = {number(m[2], True)}"
-    if m := match(rf"({ID}) is (more likely than|twice as likely as) ({ID})"):
-        op = ">" if m[2].lower().startswith("more") else "= 2 *"
-        return f"probability({name(m[1])}) {op} probability({name(m[3])})"
-    if m := match(rf"({ID}) and ({ID}) are independent"):
-        return f"independent({name(m[1])}, {name(m[2])})"
-    if m := match(rf"Given that (?:it is )?({ID}), ({ID}) is likely"):
-        return f"likely({name(m[2])} given {name(m[1])})"
-    if m := match(rf"The expected value of ({ID}) is ({NUMBER}|five)"):
-        value = 5 if m[2].lower() == "five" else number(m[2])
-        return f"expectation({m[1]}) = {value}"
-    if m := match(r"(A source claims|I believe) (?:that )?(.+)"):
-        tag = "reported" if m[1].lower().startswith("a ") else "believe"
-        return f"{tag}({name(m[2])})"
+        require(0 <= p <= 1, 'percentage outside 0..100')
+        return f'probability({name(m[2])}) = {p}'
+    if m := match(rf'The probability (?:of|that) (.+) is ({NUMBER})'):
+        return f'probability({name(m[1])}) = {number(m[2], True)}'
+    if m := match(rf'({ID}) is (more likely than|twice as likely as) ({ID})'):
+        op = '>' if m[2].lower().startswith('more') else '= 2 *'
+        return f'probability({name(m[1])}) {op} probability({name(m[3])})'
+    if m := match(rf'({ID}) and ({ID}) are independent'):
+        return f'independent({name(m[1])}, {name(m[2])})'
+    if m := match(rf'Given that (?:it is )?({ID}), ({ID}) is likely'):
+        return f'likely({name(m[2])} given {name(m[1])})'
+    if m := match(rf'The expected value of ({ID}) is ({NUMBER}|five)'):
+        value = 5 if m[2].lower() == 'five' else number(m[2])
+        return f'expectation({m[1]}) = {value}'
+    if m := match(r'(A source claims|I believe) (?:that )?(.+)'):
+        tag = 'reported' if m[1].lower().startswith('a ') else 'believe'
+        return f'{tag}({name(m[2])})'
     if m := match(
-        rf"({ID}) (is not known to be|is probably|is not|must be|might be|is) an? ({ID})"
+        rf'({ID}) (is not known to be|is probably|is not|must be|might be|is) an? ({ID})'
     ):
-        return MODES[m[2].lower()].format(f"{cap(m[3])}({m[1]})")
-    raise ValueError("outside controlled probability English")
+        return MODES[m[2].lower()].format(f'{cap(m[3])}({m[1]})')
+    raise ValueError('outside controlled probability English')
 
 
 def decode(formula):
     def match(pattern):
         return re.fullmatch(pattern, formula)
 
-    if m := match(rf"probability\(({EVENT})\) = ({NUMBER})"):
+    if m := match(rf'probability\(({EVENT})\) = ({NUMBER})'):
         p = number(m[2], True)
-        return f"The probability {'that' if '(' in m[1] else 'of'} {say(m[1])} is {p}."
-    if m := match(rf"probability\(({ID})\) (> |= 2 [*] )probability\(({ID})\)"):
-        op = "more likely than" if m[2].strip() == ">" else "twice as likely as"
-        return f"{cap(say(m[1]))} is {op} {say(m[3])}."
-    if m := match(rf"independent\(({ID}), ({ID})\)"):
-        return f"{cap(say(m[1]))} and {say(m[2])} are independent."
-    if m := match(rf"likely\(({ID}) given ({ID})\)"):
-        return f"Given that it is {say(m[2])}, {say(m[1])} is likely."
-    if m := match(rf"expectation\(({ID})\) = ({NUMBER})"):
-        return f"The expected value of {m[1]} is {m[2]}."
-    if m := match(rf"(reported|believe)\(({EVENT})\)"):
+        return f'The probability {"that" if "(" in m[1] else "of"} {say(m[1])} is {p}.'
+    if m := match(rf'probability\(({ID})\) (> |= 2 [*] )probability\(({ID})\)'):
+        op = 'more likely than' if m[2].strip() == '>' else 'twice as likely as'
+        return f'{cap(say(m[1]))} is {op} {say(m[3])}.'
+    if m := match(rf'independent\(({ID}), ({ID})\)'):
+        return f'{cap(say(m[1]))} and {say(m[2])} are independent.'
+    if m := match(rf'likely\(({ID}) given ({ID})\)'):
+        return f'Given that it is {say(m[2])}, {say(m[1])} is likely.'
+    if m := match(rf'expectation\(({ID})\) = ({NUMBER})'):
+        return f'The expected value of {m[1]} is {m[2]}.'
+    if m := match(rf'(reported|believe)\(({EVENT})\)'):
         return (
-            ("A source claims " if m[1] == "reported" else "I believe ")
+            ('A source claims ' if m[1] == 'reported' else 'I believe ')
             + say(m[2])
-            + "."
+            + '.'
         )
     for verb, pattern in MODES.items():
-        if m := match(re.escape(pattern).replace(r"\{\}", rf"({ID})\(({ID})\)")):
-            return f"{m[2]} {verb} a {m[1]}."
-    raise ValueError("outside reversible probability English")
+        if m := match(re.escape(pattern).replace(r'\{\}', rf'({ID})\(({ID})\)')):
+            return f'{m[2]} {verb} a {m[1]}.'
+    raise ValueError('outside reversible probability English')
 
 
 def command(argv):
-    cli = argparse.ArgumentParser(prog="model probability", description=__doc__)
-    commands = cli.add_subparsers(dest="action", required=True)
-    for op in ("encode", "decode", "roundtrip"):
-        commands.add_parser(op).add_argument("text")
-    sub = commands.add_parser("explain")
-    sub.add_argument("file", type=Path)
-    sub.add_argument("expression")
-    sub.add_argument("--digits", type=int)
+    cli = argparse.ArgumentParser(prog='model probability', description=__doc__)
+    commands = cli.add_subparsers(dest='action', required=True)
+    for op in ('encode', 'decode', 'roundtrip'):
+        commands.add_parser(op).add_argument('text')
+    sub = commands.add_parser('explain')
+    sub.add_argument('file', type=Path)
+    sub.add_argument('expression')
+    sub.add_argument('--digits', type=int)
     args = cli.parse_args(argv)
     try:
-        if args.action == "explain":
-            _, facts, _, _ = parse(args.file.read_text(encoding="utf8"), args.file)
-            schema = getattr(facts, "schema", {})
-            calculator = engine(schema, schema.get("namespace"))
+        if args.action == 'explain':
+            _, facts, _, _ = parse(args.file.read_text(encoding='utf8'), args.file)
+            schema = getattr(facts, 'schema', {})
+            calculator = engine(schema, schema.get('namespace'))
             result = calculator.result(args.expression)
             if args.digits is not None:
-                require(1 <= args.digits <= 100, "choose 1..100 significant digits")
+                require(1 <= args.digits <= 100, 'choose 1..100 significant digits')
                 from sympy import N
 
-                result["approximation"] = dict(
-                    method="numerical approximation",
+                result['approximation'] = dict(
+                    method='numerical approximation',
                     significant_digits=args.digits,
                     value=str(N(calculator.value(args.expression), args.digits)),
                 )
-        elif args.action == "encode":
+        elif args.action == 'encode':
             result = encode(args.text)
         else:
-            formula = args.text if args.action == "decode" else encode(args.text)
+            formula = args.text if args.action == 'decode' else encode(args.text)
             sentence = decode(formula)
             require(
                 encode(sentence) == formula,
-                "rendering would change the canonical expression",
+                'rendering would change the canonical expression',
             )
             result = (
                 sentence
-                if args.action == "decode"
+                if args.action == 'decode'
                 else dict(formula=formula, english=sentence, verified=True)
             )
         print(
@@ -148,5 +149,5 @@ def command(argv):
         )
         return 0
     except (OSError, ValueError, RecursionError) as exc:
-        print(f"model probability: {exc}", file=sys.stderr)
+        print(f'model probability: {exc}', file=sys.stderr)
         return 2

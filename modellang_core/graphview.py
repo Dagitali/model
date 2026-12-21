@@ -1,8 +1,10 @@
 """Normalize graph statements independently of source spelling and blank node IDs."""
 
 import json
-from rdflib import RDF, RDFS, OWL, SKOS, BNode
-from rdflib.namespace import PROV, DCTERMS
+
+from rdflib import OWL, RDF, RDFS, SKOS, BNode
+from rdflib.namespace import DCTERMS, PROV
+
 from .exchange import M
 
 
@@ -21,7 +23,7 @@ def evidence(g):
         yield (
             tuple(g.value(b, p) for p in (RDF.subject, RDF.predicate, RDF.object)),
             tuple(
-                str(g.value(b, p)) if g.value(b, p) is not None else ""
+                str(g.value(b, p)) if g.value(b, p) is not None else ''
                 for p in (
                     PROV.wasDerivedFrom,
                     DCTERMS.bibliographicCitation,
@@ -43,7 +45,7 @@ def meaning(g):
     )
     for s, p, o in records(g):
         if p in (SKOS.prefLabel, SKOS.altLabel):
-            annotations.add(" ".join(x.n3() for x in (s, p, o)))
+            annotations.add(' '.join(x.n3() for x in (s, p, o)))
         elif p == OWL.equivalentClass:
             edges.update([(s, RDFS.subClassOf, o), (o, RDFS.subClassOf, s)])
         elif p == OWL.equivalentProperty:
@@ -73,7 +75,7 @@ def meaning(g):
         if len(edges) == old:
             break
     return {
-        " ".join(t.n3() for t in row)
+        ' '.join(t.n3() for t in row)
         for row in edges
         if not (row[1] == RDFS.subClassOf and row[0] == row[2])
     }, annotations
@@ -104,13 +106,13 @@ def html(g):
     def node(s):
         if s not in ids:
             kind = (
-                "Class"
+                'Class'
                 if (s, RDF.type, OWL.Class) in g
-                else "Individual"
+                else 'Individual'
                 if (s, RDF.type, OWL.NamedIndividual) in g
-                else "Property"
+                else 'Property'
                 if s in names
-                else "Value"
+                else 'Value'
             )
             ids[s] = len(nodes)
             nodes.append([names.get(s, str(s)), kind, s.n3()])
@@ -120,14 +122,14 @@ def html(g):
         if (s, RDF.type, OWL.Ontology) not in g:
             node(s)
     labels = {
-        RDF.type: "is a",
-        RDFS.subClassOf: "subclass of",
-        OWL.equivalentClass: "equivalent",
-        OWL.equivalentProperty: "equivalent",
-        RDFS.domain: "domain",
-        RDFS.range: "range",
-        M.minimum: "min",
-        M.maximum: "max",
+        RDF.type: 'is a',
+        RDFS.subClassOf: 'subclass of',
+        OWL.equivalentClass: 'equivalent',
+        OWL.equivalentProperty: 'equivalent',
+        RDFS.domain: 'domain',
+        RDFS.range: 'range',
+        M.minimum: 'min',
+        M.maximum: 'max',
     }
     notes = list(evidence(g))
     for s, p, o in sorted(records(g)):
@@ -141,9 +143,9 @@ def html(g):
                 [info for t, info in notes if t == (s, p, o)],
             ]
         )
-    title = names.get(next(g.subjects(RDF.type, OWL.Ontology)), "MODEL")
+    title = names.get(next(g.subjects(RDF.type, OWL.Ontology)), 'MODEL')
     return PAGE.replace(
-        "DATA_HERE", json.dumps([title, nodes, links]).replace("<", "\\u003c")
+        'DATA_HERE', json.dumps([title, nodes, links]).replace('<', '\\u003c')
     )
 
 

@@ -1,11 +1,11 @@
-from contextlib import redirect_stdout
 import io
 import unittest
+from contextlib import redirect_stdout
 
 import modellang_core as model
 from modellang_core.syntax import parse
 
-HEAD = "ontology: Test\nversion: 0.6\n"
+HEAD = 'ontology: Test\nversion: 0.6\n'
 ALG = """symbols:
   x: Real
   y: Real
@@ -32,10 +32,10 @@ class AlgebraTests(unittest.TestCase):
   c: factor(x^2 - 1)
   d: expand((x + 0.5)^2)"""
         )
-        self.assertIn("x^2 + 2*x + 1", out)
-        self.assertIn("b = 2*x", out)
-        self.assertIn("(x - 1)*(x + 1)", out)
-        self.assertIn("1/4", out)
+        self.assertIn('x^2 + 2*x + 1', out)
+        self.assertIn('b = 2*x', out)
+        self.assertIn('(x - 1)*(x + 1)', out)
+        self.assertIn('1/4', out)
 
     def test_solving(self):
         _, out = run(
@@ -48,27 +48,27 @@ class AlgebraTests(unittest.TestCase):
   strict: solve(x^2 < 4, x)"""
         )
         for result in (
-            "-sqrt(2)",
-            "limited = EmptySet",
-            "nonnegative = {2}",
-            "fraction = {1/3}",
-            "Interval(-2, 2)",
-            "Interval.open(-2, 2)",
+            '-sqrt(2)',
+            'limited = EmptySet',
+            'nonnegative = {2}',
+            'fraction = {1/3}',
+            'Interval(-2, 2)',
+            'Interval.open(-2, 2)',
         ):
             self.assertIn(result, out)
 
     def test_invalid_algebra(self):
         for expr in [
-            "expand(x/y)",
-            "solve(x+y=0,x)",
-            "factor(x^-2)",
-            "solve(x,x)",
-            "simplify(3/0)",
-            "expand(z)",
-            "factor(1,x)",
+            'expand(x/y)',
+            'solve(x+y=0,x)',
+            'factor(x^-2)',
+            'solve(x,x)',
+            'simplify(3/0)',
+            'expand(z)',
+            'factor(1,x)',
         ]:
             with self.subTest(expr=expr), self.assertRaises(ValueError):
-                parse(HEAD + ALG + "  result: " + expr)
+                parse(HEAD + ALG + '  result: ' + expr)
 
     def test_integers(self):
         ok, _ = run("""theorems:
@@ -83,14 +83,14 @@ class AlgebraTests(unittest.TestCase):
 
     def test_integer_errors(self):
         for bad in [
-            "mod(1,0)",
-            "mod(3,-2)",
-            "gcf(1/2,3)",
-            "divides(2)",
-            "congruent(2,3,0)",
+            'mod(1,0)',
+            'mod(3,-2)',
+            'gcf(1/2,3)',
+            'divides(2)',
+            'congruent(2,3,0)',
         ]:
             with self.subTest(expr=bad), self.assertRaises(ValueError):
-                parse(HEAD + "evaluate:\n  bad: " + bad)
+                parse(HEAD + 'evaluate:\n  bad: ' + bad)
 
     def test_induction(self):
         ok, out = run("""theorems:
@@ -98,7 +98,7 @@ class AlgebraTests(unittest.TestCase):
 strategies:
   squares: induction""")
         self.assertTrue(ok)
-        for step in ("Base case", "Induction hypothesis", "Successor case", "PROVED"):
+        for step in ('Base case', 'Induction hypothesis', 'Successor case', 'PROVED'):
             self.assertIn(step, out)
 
     def test_false_base(self):
@@ -107,9 +107,9 @@ strategies:
 strategies:
   wrong: induction""")
         self.assertFalse(ok)
-        self.assertIn("Base case", out)
-        self.assertNotIn("Successor case", out)
-        self.assertIn("REFUTED", out)
+        self.assertIn('Base case', out)
+        self.assertNotIn('Successor case', out)
+        self.assertIn('REFUTED', out)
 
     def test_false_successor(self):
         ok, out = run("""theorems:
@@ -117,8 +117,8 @@ strategies:
 strategies:
   wrong: induction""")
         self.assertFalse(ok)
-        self.assertIn("Successor case", out)
-        self.assertIn("NOT ESTABLISHED", out)
+        self.assertIn('Successor case', out)
+        self.assertIn('NOT ESTABLISHED', out)
 
     def test_wrong_step_blocks_true_claim(self):
         ok, out = run("""lemmas:
@@ -131,14 +131,14 @@ strategies:
 theorems:
   independent: ∀ ?n: Integer. ?n = 1""")
         self.assertFalse(ok)
-        self.assertIn("UNPROVED lemma Test.valid", out)
-        self.assertIn("REFUTED theorem Test.independent", out)
+        self.assertIn('UNPROVED lemma Test.valid', out)
+        self.assertIn('REFUTED theorem Test.independent', out)
 
     def test_strategy_restrictions(self):
-        for method in ("induction", "contraposition", "guess"):
+        for method in ('induction', 'contraposition', 'guess'):
             with self.subTest(method=method), self.assertRaises(ValueError):
                 run(
-                    "theorems:\n  identity: ∀ ?n: Integer. ?n = ?n\nstrategies:\n  identity: "
+                    'theorems:\n  identity: ∀ ?n: Integer. ?n = ?n\nstrategies:\n  identity: '
                     + method
                 )
 
@@ -156,8 +156,8 @@ theorems:
 strategies:
   implication: direct""")
         self.assertFalse(ok)
-        self.assertIn("PROVED theorem Test.implication", out)
-        self.assertIn("UNKNOWN theorem Test.missing", out)
+        self.assertIn('PROVED theorem Test.implication', out)
+        self.assertIn('UNKNOWN theorem Test.missing', out)
 
     def test_correct_and_incorrect_contraposition(self):
         ok, out = run("""theorems:
@@ -167,8 +167,8 @@ strategies:
   forward: contraposition
   reverse: contraposition""")
         self.assertFalse(ok)
-        self.assertIn("PROVED theorem Test.forward", out)
-        self.assertIn("REFUTED theorem Test.reverse", out)
+        self.assertIn('PROVED theorem Test.forward', out)
+        self.assertIn('REFUTED theorem Test.reverse', out)
 
     def test_contradiction(self):
         ok, out = run("""theorems:
@@ -176,4 +176,4 @@ strategies:
 strategies:
   odd: contradiction""")
         self.assertTrue(ok)
-        self.assertIn("No assignment satisfies", out)
+        self.assertIn('No assignment satisfies', out)

@@ -1,118 +1,118 @@
 """Position-aware MODEL source index shared by language server requests."""
 
+import io
+import os
+import re
 from contextlib import contextmanager, redirect_stdout
 from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import url2pathname
-import io
-import os
-import re
 
+from .certificates import checked
+from .diagnostics import error, lint
 from .logic import ID
 from .modules import BUFFERS
 from .syntax import parse
-from .diagnostics import error, lint
-from .certificates import checked
 
-STD = Path(__file__).parent.resolve() / "stdlib"
-SECTIONS = "ontology version namespace imports classes individuals attributes relations is_a has_a properties instances instance_of facts rules proofs prove theorems queries definitions axioms lemmas strategies vocabulary sets numbers tuples binary_relations functions evaluate symbols algebra base_uri uris equivalent provenance uncertain constraints goals timeline temporal intervals ordering contexts spatial modal worlds accessibility agents laws counterfactuals random_variables joint_distributions bayesian causal fuzzy claims sequences discover conjectures structures induction natural_functions citations analogy".split()
+STD = Path(__file__).parent.resolve() / 'stdlib'
+SECTIONS = 'ontology version namespace imports classes individuals attributes relations is_a has_a properties instances instance_of facts rules proofs prove theorems queries definitions axioms lemmas strategies vocabulary sets numbers tuples binary_relations functions evaluate symbols algebra base_uri uris equivalent provenance uncertain constraints goals timeline temporal intervals ordering contexts spatial modal worlds accessibility agents laws counterfactuals random_variables joint_distributions bayesian causal fuzzy claims sequences discover conjectures structures induction natural_functions citations analogy'.split()
 MATH = {
-    "box": "□",
-    "diamond": "◇",
-    "forall": "∀",
-    "exists": "∃",
-    "and": "∧",
-    "or": "∨",
-    "not": "¬",
-    "implies": "⇒",
-    "iff": "⇔",
-    "in": "∈",
-    "notin": "∉",
-    "subseteq": "⊆",
-    "subset": "⊂",
-    "union": "∪",
-    "cap": "∩",
-    "cup": "∪",
-    "emptyset": "∅",
-    "neq": "≠",
-    "le": "≤",
-    "ge": "≥",
-    "divides": "∣",
-    "equiv": "≡",
-    "nat": "ℕ",
-    "int": "ℤ",
-    "real": "ℝ",
-    "rat": "ℚ",
-    "mapsto": "↦",
+    'box': '□',
+    'diamond': '◇',
+    'forall': '∀',
+    'exists': '∃',
+    'and': '∧',
+    'or': '∨',
+    'not': '¬',
+    'implies': '⇒',
+    'iff': '⇔',
+    'in': '∈',
+    'notin': '∉',
+    'subseteq': '⊆',
+    'subset': '⊂',
+    'union': '∪',
+    'cap': '∩',
+    'cup': '∪',
+    'emptyset': '∅',
+    'neq': '≠',
+    'le': '≤',
+    'ge': '≥',
+    'divides': '∣',
+    'equiv': '≡',
+    'nat': 'ℕ',
+    'int': 'ℤ',
+    'real': 'ℝ',
+    'rat': 'ℚ',
+    'mapsto': '↦',
 }
 KEYS = {
-    "worlds": "Possible worlds and their local facts.",
-    "accessibility": "Directed edges between possible worlds.",
-    "agents": "Per-agent knowledge partitions and belief alternatives.",
-    "fuzzy": "Graded sets with exact membership functions.",
-    "laws": "Formulas checked at every world under all valuations.",
-    "timeline": "Dated memberships. The until boundary is exclusive.",
-    "temporal": "Relations to prove between named intervals.",
-    "contexts": "Independent assumption sets with optional parent inheritance.",
-    "spatial": "Opt-in inverse, symmetric and transitive spatial relations.",
-    "instance_of": "Membership of a named individual in a class.",
-    "equivalent_to": "Mutual class inclusion.",
-    "disjoint_with": "No individual may belong to both classes.",
-    "is_a": "Membership or subclass relationship.",
-    "has_a": "Assigns a property value.",
-    "given": "Assumptions local to the theorem.",
-    "prove": "Goal to establish.",
-    "apply": "Apply a named rule to derive one new conclusion.",
-    "citations": "Source passages bound to existing ontology statements.",
-    "qed": "End a checked proof.",
-    "automatic": "Search for relevant premises and replay each successful proof step.",
-    "uncertain": "Tentative memberships supply no proof premises.",
-    "imports": "Bind an alias to a local, standard or locked package module.",
-    "proofs": "Ground claims to check against the linked ontology.",
+    'worlds': 'Possible worlds and their local facts.',
+    'accessibility': 'Directed edges between possible worlds.',
+    'agents': 'Per-agent knowledge partitions and belief alternatives.',
+    'fuzzy': 'Graded sets with exact membership functions.',
+    'laws': 'Formulas checked at every world under all valuations.',
+    'timeline': 'Dated memberships. The until boundary is exclusive.',
+    'temporal': 'Relations to prove between named intervals.',
+    'contexts': 'Independent assumption sets with optional parent inheritance.',
+    'spatial': 'Opt-in inverse, symmetric and transitive spatial relations.',
+    'instance_of': 'Membership of a named individual in a class.',
+    'equivalent_to': 'Mutual class inclusion.',
+    'disjoint_with': 'No individual may belong to both classes.',
+    'is_a': 'Membership or subclass relationship.',
+    'has_a': 'Assigns a property value.',
+    'given': 'Assumptions local to the theorem.',
+    'prove': 'Goal to establish.',
+    'apply': 'Apply a named rule to derive one new conclusion.',
+    'citations': 'Source passages bound to existing ontology statements.',
+    'qed': 'End a checked proof.',
+    'automatic': 'Search for relevant premises and replay each successful proof step.',
+    'uncertain': 'Tentative memberships supply no proof premises.',
+    'imports': 'Bind an alias to a local, standard or locked package module.',
+    'proofs': 'Ground claims to check against the linked ontology.',
 }
 TYPES = {
-    "classes": 5,
-    "individuals": 13,
-    "instances": 13,
-    "attributes": 7,
-    "relations": 7,
-    "rules": 12,
-    "theorems": 12,
-    "lemmas": 12,
-    "axioms": 12,
-    "functions": 12,
-    "imports": 2,
-    "definitions": 5,
-    "numbers": 14,
-    "sets": 18,
-    "symbols": 13,
-    "tuples": 18,
-    "binary_relations": 12,
+    'classes': 5,
+    'individuals': 13,
+    'instances': 13,
+    'attributes': 7,
+    'relations': 7,
+    'rules': 12,
+    'theorems': 12,
+    'lemmas': 12,
+    'axioms': 12,
+    'functions': 12,
+    'imports': 2,
+    'definitions': 5,
+    'numbers': 14,
+    'sets': 18,
+    'symbols': 13,
+    'tuples': 18,
+    'binary_relations': 12,
 }
-EDITABLE = {"classes", "individuals", "instances", "attributes", "relations"}
+EDITABLE = {'classes', 'individuals', 'instances', 'attributes', 'relations'}
 
 
 def path_of(uri):
     u = urlsplit(uri)
-    if u.scheme != "file" or u.netloc not in ("", "localhost"):
-        raise ValueError("expected local file URI")
+    if u.scheme != 'file' or u.netloc not in ('', 'localhost'):
+        raise ValueError('expected local file URI')
     return Path(url2pathname(u.path)).resolve()
 
 
 def point(n, s):
-    return {"line": n, "character": len(s.encode("utf-16-le")) // 2}
+    return {'line': n, 'character': len(s.encode('utf-16-le')) // 2}
 
 
 def span(n, line, a, b):
-    return {"start": point(n, line[:a]), "end": point(n, line[:b])}
+    return {'start': point(n, line[:a]), 'end': point(n, line[:b])}
 
 
 def offset(line, units):
-    return len(line.encode("utf-16-le")[: 2 * units].decode("utf-16-le", "ignore"))
+    return len(line.encode('utf-16-le')[: 2 * units].decode('utf-16-le', 'ignore'))
 
 
 def protected(p):
-    return p.is_relative_to(STD) or ".model" in p.parts
+    return p.is_relative_to(STD) or '.model' in p.parts
 
 
 @contextmanager
@@ -125,110 +125,110 @@ def overlay(sources):
 
 
 def code(line):
-    return re.sub(r"<[^<>\s]+>|#.*", lambda m: " " * len(m[0]), line).rstrip()
+    return re.sub(r'<[^<>\s]+>|#.*', lambda m: ' ' * len(m[0]), line).rstrip()
 
 
 class Doc:
     def __init__(self, path, text):
         self.path, self.text = path, text
-        self.lines = text.split("\n")
+        self.lines = text.split('\n')
         self.symbols = {}
         self.imports = {}
         self.sections = []
         self.tokens = []
         self.goals = []
         self.table = False
-        section = ""
+        section = ''
         semantic = bool(
             re.search(
-                r"(?m)^version *: *0[.](?:1[789]|2[01234567])(?:[.]0)? *(?:#.*)?$", text
+                r'(?m)^version *: *0[.](?:1[789]|2[01234567])(?:[.]0)? *(?:#.*)?$', text
             )
         )
-        field = ""
+        field = ''
         for i, line in enumerate(self.lines):
             s = code(line)
             depth = len(s) - len(s.lstrip())
             if s and not depth:
-                section = re.split(r"[:\[\{ ]", s)[0]
+                section = re.split(r'[:\[\{ ]', s)[0]
                 if semantic:
-                    section = {"prove": "proofs", "instance_of": "instances"}.get(
+                    section = {'prove': 'proofs', 'instance_of': 'instances'}.get(
                         section, section
                     )
-                self.table |= "[" in s.split(":")[0] or "{" in s.split(":")[0]
+                self.table |= '[' in s.split(':')[0] or '{' in s.split(':')[0]
             self.sections.append(section)
             if not s or not depth:
                 continue
-            m = re.match(rf"\s*(?:- )?({ID})\b", s)
+            m = re.match(rf'\s*(?:- )?({ID})\b', s)
             if (
-                section in ("proofs", "laws")
+                section in ('proofs', 'laws')
                 and depth in (2, 4)
-                and (depth == 2 or s.strip().startswith("- "))
-                and not s.endswith(":")
+                and (depth == 2 or s.strip().startswith('- '))
+                and not s.endswith(':')
             ):
                 self.goals.append((i, None))
-            if section == "induction" and depth == 2 and m:
+            if section == 'induction' and depth == 2 and m:
                 self.goals.append((i, m[1]))
-            if semantic and section == "classes" and depth == 4:
-                field = s.strip().partition(":")[0]
+            if semantic and section == 'classes' and depth == 4:
+                field = s.strip().partition(':')[0]
             if (
                 semantic
-                and section == "classes"
+                and section == 'classes'
                 and m
                 and depth == 6
-                and field in ("has", "where")
+                and field in ('has', 'where')
             ):
-                self.symbols.setdefault(m[1], ("attributes", i, m.start(1), m.end(1)))
+                self.symbols.setdefault(m[1], ('attributes', i, m.start(1), m.end(1)))
             elif m and (
-                section == "classes"
+                section == 'classes'
                 and not (
                     semantic
                     and depth == 4
                     and field
                     in {
-                        "is",
-                        "has",
-                        "where",
-                        "iff",
-                        "implies",
-                        "disjoint_with",
-                        "equivalent_to",
+                        'is',
+                        'has',
+                        'where',
+                        'iff',
+                        'implies',
+                        'disjoint_with',
+                        'equivalent_to',
                     }
                 )
                 or depth == 2
                 and section in TYPES
             ):
                 name = m[1]
-                if section in ("theorems", "lemmas"):
+                if section in ('theorems', 'lemmas'):
                     self.goals.append((i, name))
-                if section == "imports":
-                    self.imports[name] = s.partition(":")[2].strip()
-                if not (section == "instances" and "[" in s):
+                if section == 'imports':
+                    self.imports[name] = s.partition(':')[2].strip()
+                if not (section == 'instances' and '[' in s):
                     self.symbols.setdefault(name, (section, i, m.start(1), m.end(1)))
-            if section == "imports" or section == "vocabulary" and depth > 2:
+            if section == 'imports' or section == 'vocabulary' and depth > 2:
                 continue
-            if section == "provenance" and not s.strip().startswith("statement:"):
+            if section == 'provenance' and not s.strip().startswith('statement:'):
                 continue
-            for t in re.finditer(rf"(?<![?\w.])(?:({ID})\.)?({ID})\b", s):
+            for t in re.finditer(rf'(?<![?\w.])(?:({ID})\.)?({ID})\b', s):
                 if section in (
-                    "attributes",
-                    "relations",
-                    "functions",
-                    "binary_relations",
-                    "rules",
-                    "theorems",
-                    "lemmas",
-                    "axioms",
-                    "queries",
-                    "strategies",
-                    "definitions",
-                    "sets",
-                    "numbers",
-                    "uncertain",
-                    "evaluate",
-                    "symbols",
-                    "tuples",
-                    "algebra",
-                ) and s[t.end() :].startswith(":"):
+                    'attributes',
+                    'relations',
+                    'functions',
+                    'binary_relations',
+                    'rules',
+                    'theorems',
+                    'lemmas',
+                    'axioms',
+                    'queries',
+                    'strategies',
+                    'definitions',
+                    'sets',
+                    'numbers',
+                    'uncertain',
+                    'evaluate',
+                    'symbols',
+                    'tuples',
+                    'algebra',
+                ) and s[t.end() :].startswith(':'):
                     continue
                 self.tokens.append((t[1], t[2], i, t.start(2), t.end(2)))
 
@@ -239,31 +239,31 @@ class Doc:
         return self.loc(*self.symbols[name][1:])
 
     def position(self, pos):
-        i = pos["line"]
+        i = pos['line']
         line = self.lines[i]
-        return i, line, offset(line, pos["character"])
+        return i, line, offset(line, pos['character'])
 
     def word(self, pos):
         i, line, col = self.position(pos)
         for m in re.finditer(ID, code(line)):
             if m.start() <= col <= m.end():
-                if m.start() and line[m.start() - 1] == "?":
+                if m.start() and line[m.start() - 1] == '?':
                     return None, None
-                prev = re.search(rf"({ID})\.$", line[: m.start()])
+                prev = re.search(rf'({ID})\.$', line[: m.start()])
                 return prev[1] if prev else None, m[0]
         return None, None
 
     def target(self, alias):
-        rel = self.imports.get(alias, "")
+        rel = self.imports.get(alias, '')
         if not rel:
             return None
-        if rel.endswith(".model"):
+        if rel.endswith('.model'):
             dest = (self.path.parent / rel).resolve()
             if dest.is_relative_to(self.path.parent):
                 return dest
-        elif re.fullmatch(r"std\.[a-z_]+", rel):
-            return STD / (rel[4:] + ".model")
-        elif rel.startswith("pkg."):
+        elif re.fullmatch(r'std\.[a-z_]+', rel):
+            return STD / (rel[4:] + '.model')
+        elif rel.startswith('pkg.'):
             from .packages import installed
 
             try:
@@ -276,7 +276,7 @@ class Doc:
         comparison = None
         try:
             program = checked(self.text, self.path)
-            comparison = getattr(program[1], "schema", {}).get("analogy")
+            comparison = getattr(program[1], 'schema', {}).get('analogy')
             findings = lint(self.text, self.path)
         except (ValueError, OSError, RecursionError) as exc:
             findings = [error(exc, self.text, self.path)]
@@ -286,7 +286,7 @@ class Doc:
             col = d.column - 1
             msg = d.message
             if d.path != str(self.path):
-                msg = f"{d.path}:{d.line}: {msg}"
+                msg = f'{d.path}:{d.line}: {msg}'
                 i = next(
                     (
                         self.symbols[a][1]
@@ -299,44 +299,44 @@ class Doc:
             result.append(
                 dict(
                     range=span(i, self.lines[i], col, len(self.lines[i].rstrip())),
-                    severity=1 if d.code.startswith("E") else 2,
-                    source="MODEL",
+                    severity=1 if d.code.startswith('E') else 2,
+                    source='MODEL',
                     code=d.code,
                     message=msg,
                 )
             )
-        if not any(item["severity"] == 1 for item in result):
-            if comparison and comparison["status"] == "BLOCKED":
+        if not any(item['severity'] == 1 for item in result):
+            if comparison and comparison['status'] == 'BLOCKED':
                 line = (
-                    self.sections.index("analogy") if "analogy" in self.sections else 0
+                    self.sections.index('analogy') if 'analogy' in self.sections else 0
                 )
                 blocked = [
-                    t["name"]
-                    for t in comparison["transfers"]
-                    if t["status"] == "BLOCKED"
+                    t['name']
+                    for t in comparison['transfers']
+                    if t['status'] == 'BLOCKED'
                 ]
                 result.append(
                     dict(
                         range=span(line, self.lines[line], 0, len(self.lines[line])),
                         severity=2,
-                        source="MODEL",
-                        code="proof-blocked",
-                        message="BLOCKED · "
-                        + (", ".join(blocked) or "unverified mapping"),
+                        source='MODEL',
+                        code='proof-blocked',
+                        message='BLOCKED · '
+                        + (', '.join(blocked) or 'unverified mapping'),
                     )
                 )
             for proof in self.proofs():
-                status = proof["status"]
-                if status == "PROVED":
+                status = proof['status']
+                if status == 'PROVED':
                     continue
-                i = proof["line"]
+                i = proof['line']
                 result.append(
                     dict(
                         range=span(i, self.lines[i], 0, len(self.lines[i].rstrip())),
-                        severity=1 if status == "REFUTED" else 2,
-                        source="MODEL",
-                        code="proof-" + status.lower(),
-                        message=status + " · " + proof["goal"],
+                        severity=1 if status == 'REFUTED' else 2,
+                        source='MODEL',
+                        code='proof-' + status.lower(),
+                        message=status + ' · ' + proof['goal'],
                     )
                 )
         return result
@@ -356,17 +356,17 @@ class Doc:
         pending = list(self.goals)
         current = []
         for line in buf.getvalue().splitlines()[1:]:
-            if line.startswith("First-order logic"):
+            if line.startswith('First-order logic'):
                 continue
             current.append(line)
             match = re.match(
-                r"^(PROVED|UNKNOWN|REFUTED|UNPROVED|INCONCLUSIVE) (.+)", line
+                r'^(PROVED|UNKNOWN|REFUTED|UNPROVED|INCONCLUSIVE) (.+)', line
             )
             if match:
                 target = (
                     match[2].split()[0]
-                    if " induction]" in match[2]
-                    else match[2].split()[-1].split(".")[-1]
+                    if ' induction]' in match[2]
+                    else match[2].split()[-1].split('.')[-1]
                 )
                 item = next((v for v in pending if v[1] and v[1] == target), None)
                 if not item:
@@ -381,30 +381,30 @@ class Doc:
                         line=item[0],
                         status=match[1],
                         goal=match[2],
-                        detail="\n".join(current),
+                        detail='\n'.join(current),
                     )
                 )
                 current = []
             elif (
-                results and line.startswith(("  support:", "  ")) and len(current) == 1
+                results and line.startswith(('  support:', '  ')) and len(current) == 1
             ):
-                results[-1]["detail"] += "\n" + line
+                results[-1]['detail'] += '\n' + line
                 current = []
         # When possible, give the learner a checked step-by-step trace as well.
-        if results and all(r["status"] == "PROVED" for r in results):
+        if results and all(r['status'] == 'PROVED' for r in results):
             from .certificates import certificate
             from .presentation import explain
 
             try:
-                data = certificate(parse(self.text, self.path))["payload"]
-                if len(data["claims"]) == len(results):
-                    for row, claim in zip(results, data["claims"]):
-                        row["detail"] += "\n\n" + explain(
-                            {**data, "claims": [claim]}, "beginner", False
+                data = certificate(parse(self.text, self.path))['payload']
+                if len(data['claims']) == len(results):
+                    for row, claim in zip(results, data['claims'], strict=False):
+                        row['detail'] += '\n\n' + explain(
+                            {**data, 'claims': [claim]}, 'beginner', False
                         )
             except ValueError:
                 pass  # Formula goals have the native solver trace instead.
-        return sorted(results, key=lambda x: x["line"])
+        return sorted(results, key=lambda x: x['line'])
 
 
 class Workspace:
@@ -418,7 +418,7 @@ class Workspace:
             path,
             self.buffers[path]
             if path in self.buffers
-            else path.read_text(encoding="utf8"),
+            else path.read_text(encoding='utf8'),
         )
 
     def files(self, path):
@@ -430,26 +430,26 @@ class Workspace:
                 dirs[:] = [
                     d
                     for d in dirs
-                    if not d.startswith(".")
-                    and d not in ("node_modules", "dist", "build", "venv")
+                    if not d.startswith('.')
+                    and d not in ('node_modules', 'dist', 'build', 'venv')
                 ]
                 for f in files:
                     p = Path(folder) / f
-                    if f.endswith(".model") and not p.is_symlink():
+                    if f.endswith('.model') and not p.is_symlink():
                         paths.add(p)
                     if len(paths) > 500:
                         raise ValueError(
-                            "Open a smaller workspace for references and rename (500 MODEL files maximum)"
+                            'Open a smaller workspace for references and rename (500 MODEL files maximum)'
                         )
         return sorted(paths)
 
     def target(self, doc, pos):
         alias, name = doc.word(pos)
         i, line, col = doc.position(pos)
-        if doc.sections[i] == "vocabulary" and len(line) - len(line.lstrip()) > 2:
+        if doc.sections[i] == 'vocabulary' and len(line) - len(line.lstrip()) > 2:
             return None, None
-        if doc.sections[i] == "provenance" and not line.strip().startswith(
-            "statement:"
+        if doc.sections[i] == 'provenance' and not line.strip().startswith(
+            'statement:'
         ):
             return None, None
         if not alias and name in doc.imports:
@@ -486,7 +486,7 @@ class Workspace:
             or owner.table
         ):
             raise ValueError(
-                "Rename requires an editable class, individual or property in hierarchical syntax"
+                'Rename requires an editable class, individual or property in hierarchical syntax'
             )
         if (
             not re.fullmatch(ID, new)
@@ -494,38 +494,38 @@ class Workspace:
             or new in SECTIONS
             or new in KEYS
         ):
-            raise ValueError("Invalid or conflicting name")
+            raise ValueError('Invalid or conflicting name')
         edits = {}
         for loc in self.occurrences(owner, name):
-            edits.setdefault(loc["uri"], []).append(
-                {"range": loc["range"], "newText": new}
+            edits.setdefault(loc['uri'], []).append(
+                {'range': loc['range'], 'newText': new}
             )
         updated = dict(self.buffers)
         for uri, changes in edits.items():
             path = path_of(uri)
             d = self.doc(path)
             if protected(path) or d.table:
-                raise ValueError("Cannot refactor managed or table sources")
+                raise ValueError('Cannot refactor managed or table sources')
             parse(d.text, path)
             lines = d.lines.copy()
             for change in sorted(
                 changes,
                 key=lambda e: (
-                    e["range"]["start"]["line"],
-                    e["range"]["start"]["character"],
+                    e['range']['start']['line'],
+                    e['range']['start']['character'],
                 ),
                 reverse=True,
             ):
-                r = change["range"]
-                i, line, a = d.position(r["start"])
-                b = offset(line, r["end"]["character"])
+                r = change['range']
+                i, line, a = d.position(r['start'])
+                b = offset(line, r['end']['character'])
                 lines[i] = lines[i][:a] + new + lines[i][b:]
-            updated[path] = "\n".join(lines)
+            updated[path] = '\n'.join(lines)
         with overlay(updated):
             for uri in edits:
                 path = path_of(uri)
                 parse(updated[path], path)
-        return {"changes": edits}
+        return {'changes': edits}
 
     def complete(self, doc, pos):
         i, line, col = doc.position(pos)
@@ -533,16 +533,16 @@ class Workspace:
         section = doc.sections[i]
         options = {}
 
-        def add(label, kind=6, desc="MODEL symbol", value=None):
+        def add(label, kind=6, desc='MODEL symbol', value=None):
             options[label] = dict(
                 label=label, kind=kind, detail=desc, insertText=value or label
             )
 
-        math = re.search(r"\\([a-z]*)$", head)
+        math = re.search(r'\\([a-z]*)$', head)
         if math:
             return [
                 dict(
-                    label="\\" + k,
+                    label='\\' + k,
                     kind=24,
                     detail=v,
                     textEdit=dict(range=span(i, line, math.start(), col), newText=v),
@@ -550,37 +550,37 @@ class Workspace:
                 for k, v in MATH.items()
                 if k.startswith(math[1])
             ]
-        alias = re.search(rf"({ID})\.{ID}?$", head) or re.search(rf"({ID})\.$", head)
-        if section == "imports" and head.startswith(" "):
-            if "pkg." not in head and "std." not in head:
-                for path in sorted(doc.path.parent.glob("*.model")):
+        alias = re.search(rf'({ID})\.{ID}?$', head) or re.search(rf'({ID})\.$', head)
+        if section == 'imports' and head.startswith(' '):
+            if 'pkg.' not in head and 'std.' not in head:
+                for path in sorted(doc.path.parent.glob('*.model')):
                     if path != doc.path and not path.is_symlink():
-                        add(path.name, 17, "Local ontology")
-                for path in sorted(doc.path.parent.glob("*/*.model")):
+                        add(path.name, 17, 'Local ontology')
+                for path in sorted(doc.path.parent.glob('*/*.model')):
                     if path.resolve().is_relative_to(doc.path.parent):
                         add(
                             path.relative_to(doc.path.parent).as_posix(),
                             17,
-                            "Local ontology",
+                            'Local ontology',
                         )
-            for p in STD.glob("*.model") if "pkg." not in head else []:
+            for p in STD.glob('*.model') if 'pkg.' not in head else []:
                 add(
-                    p.stem if "std." in head else "std." + p.stem,
+                    p.stem if 'std.' in head else 'std.' + p.stem,
                     9,
-                    "Standard ontology",
+                    'Standard ontology',
                 )
-            if doc.path.parent.name == "src" and "std." not in head:
+            if doc.path.parent.name == 'src' and 'std.' not in head:
                 from .packages import installed
 
                 try:
                     project = installed(doc.path.parent.parent)
                     for n in project.main.deps:
-                        add(n if "pkg." in head else "pkg." + n, 9, "Locked package")
+                        add(n if 'pkg.' in head else 'pkg.' + n, 9, 'Locked package')
                 except (OSError, ValueError):
                     pass
-        elif not head.startswith(" "):
+        elif not head.startswith(' '):
             for k in SECTIONS:
-                add(k, 14, "MODEL section", k + ": ")
+                add(k, 14, 'MODEL section', k + ': ')
         else:
             owner = doc
             if alias:
@@ -590,67 +590,67 @@ class Workspace:
                 owner = self.doc(path)
             else:
                 if (
-                    section == "classes"
-                    and head.startswith("    ")
+                    section == 'classes'
+                    and head.startswith('    ')
                     and re.search(
-                        r"(?m)^version *: *0[.](?:1[789]|2[01234567])", doc.text
+                        r'(?m)^version *: *0[.](?:1[789]|2[01234567])', doc.text
                     )
                 ):
                     from .concepts import KEYS as CLASS_FIELDS
 
                     for k in sorted(CLASS_FIELDS):
-                        add(k, 14, "Class definition", k + ": ")
+                        add(k, 14, 'Class definition', k + ': ')
                 if section in (
-                    "proofs",
-                    "prove",
-                    "worlds",
-                    "laws",
-                    "counterfactuals",
-                ) and re.search(r"(?m)^version *: *0[.]2[01234567]", doc.text):
+                    'proofs',
+                    'prove',
+                    'worlds',
+                    'laws',
+                    'counterfactuals',
+                ) and re.search(r'(?m)^version *: *0[.]2[01234567]', doc.text):
                     for word in (
-                        "knows",
-                        "believes",
-                        "necessarily",
-                        "possibly",
-                        "impossibly",
-                        "contingently",
-                        "actually",
+                        'knows',
+                        'believes',
+                        'necessarily',
+                        'possibly',
+                        'impossibly',
+                        'contingently',
+                        'actually',
                     ):
-                        add(word, 14, "Modal operator", word + " ")
-                if section == "strategies" and re.search(
-                    r"(?m)^version *: *0[.]2[4567](?:[.]0)? *(?:#.*)?$", doc.text
+                        add(word, 14, 'Modal operator', word + ' ')
+                if section == 'strategies' and re.search(
+                    r'(?m)^version *: *0[.]2[4567](?:[.]0)? *(?:#.*)?$', doc.text
                 ):
-                    add("automatic", 14, KEYS["automatic"])
-                if section in ("proofs", "evaluate") and re.search(
-                    r"(?m)^version *: *0[.]2[1234567]", doc.text
+                    add('automatic', 14, KEYS['automatic'])
+                if section in ('proofs', 'evaluate') and re.search(
+                    r'(?m)^version *: *0[.]2[1234567]', doc.text
                 ):
                     from .probability import FUNCTIONS
 
-                    if section in ("proofs", "evaluate") and re.search(
-                        r"(?m)^fuzzy *:", doc.text
+                    if section in ('proofs', 'evaluate') and re.search(
+                        r'(?m)^fuzzy *:', doc.text
                     ):
-                        add("degree", 3, "Fuzzy membership", "degree(")
-                    for word in FUNCTIONS.split("|"):
-                        add(word, 3, "Exact probability", word + "(")
+                        add('degree', 3, 'Fuzzy membership', 'degree(')
+                    for word in FUNCTIONS.split('|'):
+                        add(word, 3, 'Exact probability', word + '(')
                 for a in doc.imports:
-                    add(a, 9, "Module alias")
-                if section in ("rules", "theorems", "proofs", "facts"):
+                    add(a, 9, 'Module alias')
+                if section in ('rules', 'theorems', 'proofs', 'facts'):
                     for k in (
-                        "is_a",
-                        "instance_of",
-                        "has_a",
-                        "given",
-                        "prove",
-                        "apply",
-                        "qed",
+                        'is_a',
+                        'instance_of',
+                        'has_a',
+                        'given',
+                        'prove',
+                        'apply',
+                        'qed',
                     ):
                         add(k, 14, KEYS[k])
             for name, (kind, *_) in owner.symbols.items():
-                if re.search(r"(?:is_a|domain:)\s+\S*$", head) and kind != "classes":
+                if re.search(r'(?:is_a|domain:)\s+\S*$', head) and kind != 'classes':
                     continue
-                if "has_a " in head and kind not in ("attributes", "relations"):
+                if 'has_a ' in head and kind not in ('attributes', 'relations'):
                     continue
-                if "apply:" in head and kind != "rules":
+                if 'apply:' in head and kind != 'rules':
                     continue
-                add(name, 7 if kind == "classes" else 6, kind + " · " + owner.path.name)
+                add(name, 7 if kind == 'classes' else 6, kind + ' · ' + owner.path.name)
         return list(options.values())

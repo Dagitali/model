@@ -126,11 +126,13 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: uv lock --check
-      - run: uvx ruff@0.15.1 check .
-      - run: uvx ruff@0.15.1 format --check .
+      - run: make setup
+      - run: make lint
+      - if: matrix.python-version == '3.13'
+        run: make guardrails types
       - name: Exercise the public contract
-        run: uv run python tools/conformance.py
+        run: make conformance
       - name: Run unit tests with branch coverage
         run: |
-          uv run --with coverage coverage run --branch --source=modellang_core -m unittest
-          uv run --with coverage coverage report --skip-covered
+          .venv/bin/coverage run -m unittest
+          .venv/bin/coverage report --skip-covered

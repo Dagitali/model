@@ -2,23 +2,24 @@
 
 import hashlib
 import json
-from .logic import close, matches, substitute, verify
+
 from .kernel import digest, replay, require
+from .logic import close, matches, substitute, verify
 from .modules import validate
-from .syntax import parse, dump_ir
+from .syntax import dump_ir, parse
 
 
 def manifest(program):
-    entry = getattr(program[1], "module", None)
+    entry = getattr(program[1], 'module', None)
     if not entry:
         name, facts, _, _ = program
-        require(hasattr(facts, "original"), "use a native MODEL file (0.2 or later)")
+        require(hasattr(facts, 'original'), 'use a native MODEL file (0.2 or later)')
         return {
-            "format": "MODEL-lock/1",
-            "entry": name,
-            "modules": {
+            'format': 'MODEL-lock/1',
+            'entry': name,
+            'modules': {
                 name: dict(
-                    version="0.2",
+                    version='0.2',
                     sha256=hashlib.sha256(facts.original.encode()).hexdigest(),
                     imports={},
                 )
@@ -38,18 +39,18 @@ def manifest(program):
             visit(dep)
 
     visit(entry)
-    return dict(format="MODEL-lock/1", entry=entry.namespace, modules=modules)
+    return dict(format='MODEL-lock/1', entry=entry.namespace, modules=modules)
 
 
 def checked(src, path):
     program = parse(src, path)
     _, facts, rules, _ = program
-    if hasattr(facts, "declared"):
+    if hasattr(facts, 'declared'):
         facts.original = src
     proof, _ = close(facts, rules)
     verify(proof, facts, rules)
     validate(facts, proof)
-    if "formulas" in getattr(facts, "schema", {}):
+    if 'formulas' in getattr(facts, 'schema', {}):
         from .prover import Prover
 
         Prover(facts, rules).consistent()
@@ -57,14 +58,14 @@ def checked(src, path):
 
 
 def derive(facts, rules, given, goal, script, namespace):
-    known = dict.fromkeys([*sorted(facts), *given], "initial")
+    known = dict.fromkeys([*sorted(facts), *given], 'initial')
     ids = {a: i for i, a in enumerate([*sorted(facts), *given])}
     steps = []
     if script is not None:
         lookup = {r.name: r for r in rules}
         for name in script:
-            full = name if "." in name else namespace + "." + name
-            require(full in lookup, "unknown proof rule " + full)
+            full = name if '.' in name else namespace + '.' + name
+            require(full in lookup, 'unknown proof rule ' + full)
             r = lookup[full]
             index = {}
             for a in known:
@@ -74,18 +75,18 @@ def derive(facts, rules, given, goal, script, namespace):
                 for env, parents in matches(r.body, index)
                 if substitute(r.head, env) not in known
             }
-            require(len(choices) == 1, "apply requires one new conclusion for " + full)
+            require(len(choices) == 1, 'apply requires one new conclusion for ' + full)
             a, parents = next(iter(choices.items()))
             known[a] = full
             ids[a] = len(facts) + len(given) + len(steps)
             steps.append([full, [ids[p] for p in parents], a])
         require(
             goal in known and (not steps or steps[-1][2] == goal),
-            "qed does not establish the requested goal",
+            'qed does not establish the requested goal',
         )
     else:
         steps = completion([*sorted(facts), *given], rules, goal)
-        require(steps is not None, "goal outside Horn closure: " + " ".join(goal))
+        require(steps is not None, 'goal outside Horn closure: ' + ' '.join(goal))
     return steps
 
 
@@ -111,21 +112,21 @@ def horn_payload(program):
     _, facts, rules, commands = program
     lock = manifest(program)
     require(
-        not getattr(facts, "schema", {}).get("formulas")
-        and not getattr(facts, "schema", {}).get("induction"),
-        "portable proofs support positive Horn goals only; use prove for formulas",
+        not getattr(facts, 'schema', {}).get('formulas')
+        and not getattr(facts, 'schema', {}).get('induction'),
+        'portable proofs support positive Horn goals only; use prove for formulas',
     )
     claims = []
     for kind, arg in commands:
-        if kind == "select":
+        if kind == 'select':
             continue
         name, given, goal = (
             (arg.name, arg.body, arg.head)
-            if kind == "theorem"
-            else (f"goal_{len(claims) + 1}", (), arg)
+            if kind == 'theorem'
+            else (f'goal_{len(claims) + 1}', (), arg)
         )
         claims.append(dict(name=name, given=given, goal=goal, steps=[]))
-    require(claims, "no proof obligations")
+    require(claims, 'no proof obligations')
     return dict(
         lock=digest(lock),
         facts=sorted(facts),
@@ -136,7 +137,7 @@ def horn_payload(program):
 
 def pack(payload):
     doc = json.loads(
-        json.dumps(dict(format="MODEL-Horn/1", payload=payload, sha256=digest(payload)))
+        json.dumps(dict(format='MODEL-Horn/1', payload=payload, sha256=digest(payload)))
     )
     replay(doc)
     return doc
@@ -145,85 +146,85 @@ def pack(payload):
 def certificate(program):
     payload = horn_payload(program)
     _, facts, rules, commands = program
-    scripts = getattr(facts, "schema", {}).get("scripts", {})
-    namespace = manifest(program)["entry"]
+    scripts = getattr(facts, 'schema', {}).get('scripts', {})
+    namespace = manifest(program)['entry']
     for claim, (kind, _) in zip(
-        payload["claims"], (c for c in commands if c[0] != "select")
+        payload['claims'], (c for c in commands if c[0] != 'select'), strict=False
     ):
-        script = scripts.get(claim["name"]) if kind == "theorem" else None
-        claim["steps"] = derive(
-            facts, rules, claim["given"], claim["goal"], script, namespace
+        script = scripts.get(claim['name']) if kind == 'theorem' else None
+        claim['steps'] = derive(
+            facts, rules, claim['given'], claim['goal'], script, namespace
         )
     return pack(payload)
 
 
 def output(path, ext, data):
-    require(path is not None, "artifact generation needs a source file path")
+    require(path is not None, 'artifact generation needs a source file path')
     dest = path.with_suffix(ext)
     require(
         dest.resolve() != path.resolve() and not dest.is_symlink(),
-        "invalid output destination",
+        'invalid output destination',
     )
     text = (
         data
         if isinstance(data, str)
         else json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True)
     )
-    dest.write_text(text + "\n", encoding="utf8")
+    dest.write_text(text + '\n', encoding='utf8')
     print(dest)
 
 
 def dispatch(args, src, path):
-    if args.action == "verify":
+    if args.action == 'verify':
         doc = json.loads(src)
         if args.against:
-            ref = checked(args.against.read_text(encoding="utf8"), args.against)
-        if isinstance(doc, dict) and doc.get("format") == "MODEL-lock/1":
+            ref = checked(args.against.read_text(encoding='utf8'), args.against)
+        if isinstance(doc, dict) and doc.get('format') == 'MODEL-lock/1':
             require(
                 args.against and doc == manifest(ref),
-                "lock requires matching --against source",
+                'lock requires matching --against source',
             )
-            print("VERIFIED module lock")
+            print('VERIFIED module lock')
             return
         data = replay(doc)
         if args.against:
             require(
-                certificate(ref)["payload"] == data, "certificate does not match source"
+                certificate(ref)['payload'] == data, 'certificate does not match source'
             )
         print(
-            "VERIFIED",
-            len(data["claims"]),
-            "claim(s)",
-            "against source" if args.against else "under embedded premises",
+            'VERIFIED',
+            len(data['claims']),
+            'claim(s)',
+            'against source' if args.against else 'under embedded premises',
         )
         return
     program = checked(src, path)
-    if args.action == "compile":
+    if args.action == 'compile':
         lock = manifest(program)
-        output(path, ".modelir", dump_ir(program))
-        output(path, ".modellock", lock)
+        output(path, '.modelir', dump_ir(program))
+        output(path, '.modellock', lock)
         return
     if (
-        args.action == "export"
-        and getattr(program[1], "schema", {}).get("version") in ("0.25", "0.26", "0.27")
+        args.action == 'export'
+        and getattr(program[1], 'schema', {}).get('version') in ('0.25', '0.26', '0.27')
         and (
-            program[1].schema.get("formulas")
-            or "natural_functions" in program[1].module.graph_blocks
+            program[1].schema.get('formulas')
+            or 'natural_functions' in program[1].module.graph_blocks
         )
     ):
         from .lean import export_lean
 
-        print(export_lean(src, path), end="")
+        print(export_lean(src, path), end='')
         return
     doc = certificate(program)
-    if args.action == "prove":
-        output(path, ".modelproof", doc)
-        print("PROVED", len(doc["payload"]["claims"]), "claim(s)")
+    if args.action == 'prove':
+        output(path, '.modelproof', doc)
+        print('PROVED', len(doc['payload']['claims']), 'claim(s)')
     else:
-        from .presentation import lean, explain
+        from .presentation import explain, lean
 
         print(
-            lean(doc["payload"])
-            if args.action == "export"
-            else explain(doc["payload"], args.level or "beginner", args.fmt == "latex")
+            lean(doc['payload'])
+            if args.action == 'export'
+            else explain(doc['payload'], args.level or 'beginner', args.fmt == 'latex')
         )

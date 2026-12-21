@@ -56,6 +56,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-python-project
+        with:
+          python-version: '3.13'
       - name: Validate source and public contract
         run: |
           uv run python -m unittest

@@ -1,39 +1,39 @@
 """Offline English document extraction, reproducible review and source tracing."""
 
 import argparse
-from collections import Counter, defaultdict
 import hashlib
 import io
 import json
-from pathlib import Path
 import re
 import sys
+from collections import Counter, defaultdict
+from pathlib import Path
 from xml.etree import ElementTree as ET
-from zipfile import ZipFile, BadZipFile
+from zipfile import BadZipFile, ZipFile
 
 from .advanced import concept
 from .logic import ID
 from .syntax import tree
 
 LIMIT = 8 * 1024 * 1024
-W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
-NUMBERS = "zero one two three four five six seven eight nine ten eleven twelve".split()
+W = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
+NUMBERS = 'zero one two three four five six seven eight nine ten eleven twelve'.split()
 RELATIONS = {
-    "is part of": "part_of",
-    "depends on": "depends_on",
-    "contains": "contains",
-    "owns": "owns",
-    "teaches": "teaches",
-    "is a member of": "member_of",
-    "works for": "works_for",
-    "is located in": "located_in",
+    'is part of': 'part_of',
+    'depends on': 'depends_on',
+    'contains': 'contains',
+    'owns': 'owns',
+    'teaches': 'teaches',
+    'is a member of': 'member_of',
+    'works for': 'works_for',
+    'is located in': 'located_in',
 }
-NAME = r"[A-Z][A-Za-z0-9_]*(?: [A-Z][A-Za-z0-9_]*){0,2}"
-WORD = r"[A-Za-z][A-Za-z0-9_]*"
-TERM = rf"{WORD}(?: {WORD}){{0,2}}"
-ART = r"(?:(?:a|an) )?"
-REFERENCE = r"(?i:he|she|they|them|this|that|it|these|those|we|you|i|someone|somebody|everyone|something|anyone|nobody|one|either|both|all|some|each|every|no|the)"
-UNSAFE = r"\b(?:potential|alleged|possible|suspected|former|future|purported|presumed|prospective|supposed|aspiring|may|might|possibly|likely|probably|could|reportedly|allegedly|perhaps|sometimes|usually|often|typically|generally|can|must|should|believes?|claims?|according to|seems?|suggests?)\b"
+NAME = r'[A-Z][A-Za-z0-9_]*(?: [A-Z][A-Za-z0-9_]*){0,2}'
+WORD = r'[A-Za-z][A-Za-z0-9_]*'
+TERM = rf'{WORD}(?: {WORD}){{0,2}}'
+ART = r'(?:(?:a|an) )?'
+REFERENCE = r'(?i:he|she|they|them|this|that|it|these|those|we|you|i|someone|somebody|everyone|something|anyone|nobody|one|either|both|all|some|each|every|no|the)'
+UNSAFE = r'\b(?:potential|alleged|possible|suspected|former|future|purported|presumed|prospective|supposed|aspiring|may|might|possibly|likely|probably|could|reportedly|allegedly|perhaps|sometimes|usually|often|typically|generally|can|must|should|believes?|claims?|according to|seems?|suggests?)\b'
 
 
 def require(ok, msg):
@@ -43,55 +43,55 @@ def require(ok, msg):
 
 def data_file(path):
     path = Path(path)
-    require(path.stat().st_size <= LIMIT, "document exceeds 8 MiB")
+    require(path.stat().st_size <= LIMIT, 'document exceeds 8 MiB')
     raw = path.read_bytes()
     ext = path.suffix.lower()
     require(
-        ext in {".txt", ".md", ".markdown", ".docx"}, "expected TXT, Markdown or DOCX"
+        ext in {'.txt', '.md', '.markdown', '.docx'}, 'expected TXT, Markdown or DOCX'
     )
-    if ext == ".docx":
+    if ext == '.docx':
         try:
             with ZipFile(io.BytesIO(raw)) as z:
-                info = z.getinfo("word/document.xml")
-                require(info.file_size <= LIMIT, "DOCX body exceeds 8 MiB")
+                info = z.getinfo('word/document.xml')
+                require(info.file_size <= LIMIT, 'DOCX body exceeds 8 MiB')
                 xml = z.read(info)
             require(
-                b"<!DOCTYPE" not in xml.upper()
-                and b"<!ENTITY" not in xml.upper()
-                and b"\x00" not in xml,
-                "unsupported XML declaration",
+                b'<!DOCTYPE' not in xml.upper()
+                and b'<!ENTITY' not in xml.upper()
+                and b'\x00' not in xml,
+                'unsupported XML declaration',
             )
             root = ET.fromstring(xml)
-            body = root.find(W + "body")
-            require(body is not None, "missing document body")
+            body = root.find(W + 'body')
+            require(body is not None, 'missing document body')
             require(
                 not any(
-                    e.tag in (W + "ins", W + "del", W + "moveFrom", W + "moveTo")
+                    e.tag in (W + 'ins', W + 'del', W + 'moveFrom', W + 'moveTo')
                     for e in body.iter()
                 ),
-                "resolve tracked changes before extracting",
+                'resolve tracked changes before extracting',
             )
             paras = []
-            for p in body.iter(W + "p"):
-                s = "".join(
-                    e.text or ""
-                    if e.tag == W + "t"
-                    else " "
-                    if e.tag in (W + "tab", W + "br")
-                    else ""
+            for p in body.iter(W + 'p'):
+                s = ''.join(
+                    e.text or ''
+                    if e.tag == W + 't'
+                    else ' '
+                    if e.tag in (W + 'tab', W + 'br')
+                    else ''
                     for e in p.iter()
                 )
-                style = p.find(W + "pPr/" + W + "pStyle")
-                if style is not None and style.get(W + "val", "").lower().startswith(
-                    ("heading", "title")
+                style = p.find(W + 'pPr/' + W + 'pStyle')
+                if style is not None and style.get(W + 'val', '').lower().startswith(
+                    ('heading', 'title')
                 ):
-                    s = "# " + s
+                    s = '# ' + s
                 paras.append(s)
-            text = "\n\n".join(paras)
+            text = '\n\n'.join(paras)
         except (KeyError, BadZipFile, ET.ParseError, RuntimeError) as e:
-            raise ValueError("invalid DOCX body") from e
+            raise ValueError('invalid DOCX body') from e
     else:
-        text = raw.decode("utf-8-sig")
+        text = raw.decode('utf-8-sig')
     return text, dict(
         file=path.name, sha256=hashlib.sha256(raw).hexdigest(), format=ext[1:]
     )
@@ -99,7 +99,7 @@ def data_file(path):
 
 def sentences(text, fmt):
     """Offsets refer to the decoded text or extracted Word paragraphs."""
-    heading = ""
+    heading = ''
     fence = None
     paragraph = 0
     offset = 0
@@ -113,9 +113,9 @@ def sentences(text, fmt):
         start, end = pending[0][0], pending[-1][1]
         pending.clear()
         chunk = text[start:end]
-        pattern = r"\S[\s\S]*?(?:[.!?]+(?=\s|$)|\Z)"
-        if fmt in ("md", "markdown") and chunk.startswith((">", "    ")):
-            pattern = r"[\s\S]+"
+        pattern = r'\S[\s\S]*?(?:[.!?]+(?=\s|$)|\Z)'
+        if fmt in ('md', 'markdown') and chunk.startswith(('>', '    ')):
+            pattern = r'[\s\S]+'
         for m in re.finditer(pattern, chunk):
             quote = m[0].rstrip()
             yield dict(
@@ -130,7 +130,7 @@ def sentences(text, fmt):
         pos = offset
         offset += len(raw)
         s = raw.strip()
-        if fmt in ("md", "markdown") and re.match(r"^(?:```|~~~)", s):
+        if fmt in ('md', 'markdown') and re.match(r'^(?:```|~~~)', s):
             yield from flush()
             if not fence:
                 fence = s[:3]
@@ -139,24 +139,24 @@ def sentences(text, fmt):
             continue
         if fence:
             continue
-        if not s or fmt != "txt" and re.match(r"^#{1,6} ", s):
+        if not s or fmt != 'txt' and re.match(r'^#{1,6} ', s):
             yield from flush()
             if s:
-                heading = s.lstrip("# ").strip()
+                heading = s.lstrip('# ').strip()
             continue
-        if fmt == "docx":
+        if fmt == 'docx':
             paragraph = lineno // 2
-        bullet = re.match(r"^(?:[-*+] |\d+[.)] )\s*", s)
-        if fmt in ("md", "markdown") and raw.startswith(("    ", "\t")):
+        bullet = re.match(r'^(?:[-*+] |\d+[.)] )\s*', s)
+        if fmt in ('md', 'markdown') and raw.startswith(('    ', '\t')):
             yield from flush()
             continue
-        if bullet or s.startswith(">"):
+        if bullet or s.startswith('>'):
             yield from flush()
         a = pos + len(raw) - len(raw.lstrip()) + (bullet.end() if bullet else 0)
         pending.append((a, pos + len(raw.rstrip())))
-        if bullet or fmt == "docx" or s.startswith(">"):
+        if bullet or fmt == 'docx' or s.startswith('>'):
             yield from flush()
-    require(not fence, "unterminated Markdown code block")
+    require(not fence, 'unterminated Markdown code block')
     yield from flush()
 
 
@@ -165,26 +165,26 @@ def noun(raw, plural=False):
     require(
         re.fullmatch(TERM, raw)
         and not re.search(
-            r"\b(?:is|are|has|or|and|not|never|a|an|the|of|in|with|from|only|if|then|some|all|no|but|as|for|by|at|to|without|every|each|which|who|also|than|very|always)\b",
+            r'\b(?:is|are|has|or|and|not|never|a|an|the|of|in|with|from|only|if|then|some|all|no|but|as|for|by|at|to|without|every|each|which|who|also|than|very|always)\b',
             raw,
             re.I,
         ),
-        "unclear class phrase",
+        'unclear class phrase',
     )
     if plural:
         w = words[-1].lower()
         words[-1] = {
-            "rhombuses": "rhombus",
-            "vertices": "vertex",
-            "indices": "index",
-            "matrices": "matrix",
-            "axes": "axis",
-            "species": "species",
+            'rhombuses': 'rhombus',
+            'vertices': 'vertex',
+            'indices': 'index',
+            'matrices': 'matrix',
+            'axes': 'axis',
+            'species': 'species',
         }.get(w, concept(w, True))
-    result = "".join(concept(w) for w in words)
+    result = ''.join(concept(w) for w in words)
     require(
-        result not in {"DocumentEntity", "Natural", "PositiveInteger", "Boolean"},
-        "reserved class identifier",
+        result not in {'DocumentEntity', 'Natural', 'PositiveInteger', 'Boolean'},
+        'reserved class identifier',
     )
     return result
 
@@ -192,51 +192,51 @@ def noun(raw, plural=False):
 def person(text):
     require(
         re.fullmatch(NAME, text)
-        and not re.match(REFERENCE + r"\b", text)
-        and text != "DocumentEntity",
-        "name the individual explicitly",
+        and not re.match(REFERENCE + r'\b', text)
+        and text != 'DocumentEntity',
+        'name the individual explicitly',
     )
-    return text.replace(" ", "")
+    return text.replace(' ', '')
 
 
-def extract(sentence, heading=""):
-    s = " ".join(sentence.split()).rstrip(".")
-    require(0 < len(s) <= 500, "empty or long sentence")
+def extract(sentence, heading=''):
+    s = ' '.join(sentence.split()).rstrip('.')
+    require(0 < len(s) <= 500, 'empty or long sentence')
     require(
         not re.search(
-            r"\b(?:rumou?rs?|speculation|uncertain|unverified|reported claims|quotations?)\b",
+            r'\b(?:rumou?rs?|speculation|uncertain|unverified|reported claims|quotations?)\b',
             heading,
             re.I,
         ),
-        "unverified section",
+        'unverified section',
     )
     goal = bool(
         re.search(
-            r"\b(?:conjectures?|hypotheses|hypothesis|questions?|theorems?|exercises?)\b",
+            r'\b(?:conjectures?|hypotheses|hypothesis|questions?|theorems?|exercises?)\b',
             heading,
             re.I,
         )
     )
     if m := re.match(
-        r"(?i)^(?:conjecture(?:\s+that|:)|prove that|hypothesis:|we conjecture that)\s+",
+        r'(?i)^(?:conjecture(?:\s+that|:)|prove that|hypothesis:|we conjecture that)\s+',
         s,
     ):
         goal = True
         s = s[m.end() :]
-    if m := re.fullmatch(rf"Is ({NAME}) (?:a|an) ({TERM})\?", s):
+    if m := re.fullmatch(rf'Is ({NAME}) (?:a|an) ({TERM})\?', s):
         goal = True
-        s = f"{m[1]} is a {m[2]}"
-    require(not re.search(UNSAFE, s, re.I), "qualified or attributed claim")
+        s = f'{m[1]} is a {m[2]}'
+    require(not re.search(UNSAFE, s, re.I), 'qualified or attributed claim')
     require(
-        not re.search(r"\b(?:or|either|unless|except|but)\b", s, re.I),
-        "alternatives or exceptions need review",
+        not re.search(r'\b(?:or|either|unless|except|but)\b', s, re.I),
+        'alternatives or exceptions need review',
     )
     require(
         not re.match(
-            r"(?i)^(?:he|she|they|it|this|that|these|those|we|you|i|someone|something(?! is .* if and only if it is )|anyone|one|the)\b",
+            r'(?i)^(?:he|she|they|it|this|that|these|those|we|you|i|someone|something(?! is .* if and only if it is )|anyone|one|the)\b',
             s,
         ),
-        "name the referent explicitly",
+        'name the referent explicitly',
     )
 
     def match(pattern):
@@ -247,151 +247,151 @@ def extract(sentence, heading=""):
             not goal
             or kind
             in {
-                "membership",
-                "subclass",
-                "negative",
-                "exclusion",
-                "rule",
-                "attribute",
-                "relation",
+                'membership',
+                'subclass',
+                'negative',
+                'exclusion',
+                'rule',
+                'attribute',
+                'relation',
             },
-            "unsupported conjecture",
+            'unsupported conjecture',
         )
         return dict(
-            kind=kind, terms=list(terms), role="conjecture" if goal else "premise"
+            kind=kind, terms=list(terms), role='conjecture' if goal else 'premise'
         )
 
     if m := match(
-        rf"If (?:something|someone|an object) is {ART}({TERM})(?: and (?:is )?{ART}({TERM}))?,? then (?:it|they) (?:is|are) {ART}({TERM})"
+        rf'If (?:something|someone|an object) is {ART}({TERM})(?: and (?:is )?{ART}({TERM}))?,? then (?:it|they) (?:is|are) {ART}({TERM})'
     ):
-        return row("rule", *[noun(x) for x in m.groups() if x])
+        return row('rule', *[noun(x) for x in m.groups() if x])
     if m := match(
-        rf"(?:a |an )?({TERM}) (?:is defined as|means|is by definition) {ART}({TERM})(?: and {ART}({TERM}))?"
+        rf'(?:a |an )?({TERM}) (?:is defined as|means|is by definition) {ART}({TERM})(?: and {ART}({TERM}))?'
     ):
-        return row("definition", *[noun(x) for x in m.groups() if x])
+        return row('definition', *[noun(x) for x in m.groups() if x])
     if m := match(
-        rf"(?:something|an object) is {ART}({TERM}) if and only if it is {ART}({TERM})(?: and {ART}({TERM}))?"
+        rf'(?:something|an object) is {ART}({TERM}) if and only if it is {ART}({TERM})(?: and {ART}({TERM}))?'
     ):
-        return row("definition", *[noun(x) for x in m.groups() if x])
-    if m := match(rf"(?:every|each|an?) ({TERM}) is (?:a kind of )?{ART}({TERM})"):
-        return row("subclass", noun(m[1]), noun(m[2]))
-    if m := match(rf"all ({TERM}) are ({TERM})"):
-        return row("subclass", noun(m[1], True), noun(m[2], True))
-    if m := match(rf"no ({TERM}) (is|are) {ART}({TERM})"):
+        return row('definition', *[noun(x) for x in m.groups() if x])
+    if m := match(rf'(?:every|each|an?) ({TERM}) is (?:a kind of )?{ART}({TERM})'):
+        return row('subclass', noun(m[1]), noun(m[2]))
+    if m := match(rf'all ({TERM}) are ({TERM})'):
+        return row('subclass', noun(m[1], True), noun(m[2], True))
+    if m := match(rf'no ({TERM}) (is|are) {ART}({TERM})'):
         return row(
-            "exclusion",
-            noun(m[1], m[2].lower() == "are"),
-            noun(m[3], m[2].lower() == "are"),
+            'exclusion',
+            noun(m[1], m[2].lower() == 'are'),
+            noun(m[3], m[2].lower() == 'are'),
         )
-    if m := match(rf"(?:every |each |an? )?({TERM}) has ({WORD}|[0-9]+) ({WORD})"):
+    if m := match(rf'(?:every |each |an? )?({TERM}) has ({WORD}|[0-9]+) ({WORD})'):
         num = m[2].lower()
-        require(num.isdigit() or num in NUMBERS, "expected a numeric property")
+        require(num.isdigit() or num in NUMBERS, 'expected a numeric property')
         value = str(int(num) if num.isdigit() else NUMBERS.index(num))
-        universal = bool(re.match(r"^(?:every|each|an?) ", s, re.I))
+        universal = bool(re.match(r'^(?:every|each|an?) ', s, re.I))
         return row(
-            "class_attribute" if universal else "attribute",
+            'class_attribute' if universal else 'attribute',
             noun(m[1]) if universal else person(m[1]),
             m[3].lower(),
             value,
         )
-    if m := re.fullmatch(rf"({NAME}) ({'|'.join(RELATIONS)}) ({NAME})", s):
-        return row("relation", person(m[1]), RELATIONS[m[2]], person(m[3]))
-    if m := re.fullmatch(rf"({NAME}) is (not )?{ART}({TERM})", s):
+    if m := re.fullmatch(rf'({NAME}) ({"|".join(RELATIONS)}) ({NAME})', s):
+        return row('relation', person(m[1]), RELATIONS[m[2]], person(m[3]))
+    if m := re.fullmatch(rf'({NAME}) is (not )?{ART}({TERM})', s):
         require(
-            not (m[3][0].isupper() and not re.search(r" is (?:not )?an? ", s)),
-            "possible identity or classification",
+            not (m[3][0].isupper() and not re.search(r' is (?:not )?an? ', s)),
+            'possible identity or classification',
         )
         require(
-            " " not in m[3] or re.search(r" is (?:not )?an? ", s), "unclear predicate"
+            ' ' not in m[3] or re.search(r' is (?:not )?an? ', s), 'unclear predicate'
         )
-        return row("negative" if m[2] else "membership", person(m[1]), noun(m[3]))
-    raise ValueError("unsupported wording")
+        return row('negative' if m[2] else 'membership', person(m[1]), noun(m[3]))
+    raise ValueError('unsupported wording')
 
 
 def _analyze(path):
     text, source = data_file(path)
     rows = []
-    for i, span in enumerate(sentences(text, source["format"]), 1):
-        require(i <= 3000, "more than 3000 sentences")
-        item = dict(id=f"s{i:04}", **span)
+    for i, span in enumerate(sentences(text, source['format']), 1):
+        require(i <= 3000, 'more than 3000 sentences')
+        item = dict(id=f's{i:04}', **span)
         try:
-            item.update(extract(item["quote"], item["heading"]), decision="include")
+            item.update(extract(item['quote'], item['heading']), decision='include')
         except ValueError as e:
-            item.update(decision="hold", reason=str(e))
+            item.update(decision='hold', reason=str(e))
         rows.append(item)
-    require(rows, "no prose found")
-    return dict(format="MODEL-review/1", source=source, sentences=rows)
+    require(rows, 'no prose found')
+    return dict(format='MODEL-review/1', source=source, sentences=rows)
 
 
 def quoted(text):
-    return json.dumps(text, ensure_ascii=True).replace("#", r"\u0023")
+    return json.dumps(text, ensure_ascii=True).replace('#', r'\u0023')
 
 
 def citations(source):
     """Bind citations to actual, named source statements rather than line numbers."""
     sections = {k: n for k, _, n in tree(source).mapping()}
     targets = set()
-    for k in ("facts", "is_a", "rules", "definitions", "axioms", "conjectures"):
+    for k in ('facts', 'is_a', 'rules', 'definitions', 'axioms', 'conjectures'):
         if k not in sections:
             continue
         for line in sections[k].children:
-            if k == "is_a":
-                child, _, parents = line.text.partition(":")
-                for parent in parents.strip().strip("[]").split(","):
-                    targets.add(f"is_a / {child} is_a {parent.strip()}")
-            elif k == "conjectures":
+            if k == 'is_a':
+                child, _, parents = line.text.partition(':')
+                for parent in parents.strip().strip('[]').split(','):
+                    targets.add(f'is_a / {child} is_a {parent.strip()}')
+            elif k == 'conjectures':
                 for field, v, _ in line.mapping():
-                    if field == "statement":
-                        targets.add(f"conjectures / {line.text} {v}")
+                    if field == 'statement':
+                        targets.add(f'conjectures / {line.text} {v}')
             else:
-                targets.add(k + " / " + line.text.removeprefix("- "))
-    root = {k: (v, n) for k, v, n in sections["citations"].mapping()}
+                targets.add(k + ' / ' + line.text.removeprefix('- '))
+    root = {k: (v, n) for k, v, n in sections['citations'].mapping()}
     require(
-        root.keys() == {"file", "source", "passages"},
-        "expected file, source and passages in citations",
+        root.keys() == {'file', 'source', 'passages'},
+        'expected file, source and passages in citations',
     )
 
     def string(text):
         value = json.loads(text)
-        require(isinstance(value, str) and value, "expected quoted text")
+        require(isinstance(value, str) and value, 'expected quoted text')
         return value
 
-    uri = root["source"][0]
-    require(re.fullmatch(r"urn:sha256:[0-9a-f]{64}", uri), "invalid document digest")
+    uri = root['source'][0]
+    require(re.fullmatch(r'urn:sha256:[0-9a-f]{64}', uri), 'invalid document digest')
     records = {}
-    for key, _, node in root["passages"][1].mapping():
+    for key, _, node in root['passages'][1].mapping():
         fields = {k: v for k, v, n in node.mapping() if n.leaf()}
         node.check(
             re.fullmatch(ID, key)
-            and {"quote", "target", "paragraph", "start", "end"}
+            and {'quote', 'target', 'paragraph', 'start', 'end'}
             <= fields.keys()
             <= {
-                "quote",
-                "target",
-                "paragraph",
-                "start",
-                "end",
-                "heading",
-                "replacement",
+                'quote',
+                'target',
+                'paragraph',
+                'start',
+                'end',
+                'heading',
+                'replacement',
             },
-            "invalid citation fields",
+            'invalid citation fields',
         )
-        node.check(fields["target"] in targets, "citation target missing or changed")
-        for k in ("quote", "heading", "replacement"):
+        node.check(fields['target'] in targets, 'citation target missing or changed')
+        for k in ('quote', 'heading', 'replacement'):
             if k in fields:
                 fields[k] = string(fields[k])
-        for k in ("paragraph", "start", "end"):
+        for k in ('paragraph', 'start', 'end'):
             node.check(
-                fields[k].isascii() and fields[k].isdigit(), "invalid source location"
+                fields[k].isascii() and fields[k].isdigit(), 'invalid source location'
             )
             fields[k] = int(fields[k])
         node.check(
-            fields["paragraph"] > 0
-            and fields["end"] - fields["start"] == len(fields["quote"]),
-            "invalid citation span",
+            fields['paragraph'] > 0
+            and fields['end'] - fields['start'] == len(fields['quote']),
+            'invalid citation span',
         )
         records[key] = fields
-    return dict(file=string(root["file"][0]), source=uri, passages=records)
+    return dict(file=string(root['file'][0]), source=uri, passages=records)
 
 
 def select_rows(report, review=None, strict=False):
@@ -399,54 +399,54 @@ def select_rows(report, review=None, strict=False):
         review = report
     require(
         isinstance(review, dict)
-        and review.get("format") == report["format"]
-        and review.get("source") == report["source"],
-        "review belongs to a different file or revision",
+        and review.get('format') == report['format']
+        and review.get('source') == report['source'],
+        'review belongs to a different file or revision',
     )
-    supplied = review.get("sentences")
+    supplied = review.get('sentences')
     require(
-        isinstance(supplied, list) and len(supplied) == len(report["sentences"]),
-        "review must account for every sentence",
+        isinstance(supplied, list) and len(supplied) == len(report['sentences']),
+        'review must account for every sentence',
     )
     accepted = []
     held = []
-    for orig, item in zip(report["sentences"], supplied):
+    for orig, item in zip(report['sentences'], supplied, strict=False):
         require(
             isinstance(item, dict)
-            and all(item.get(k) == v for k, v in orig.items() if k != "decision")
-            and item.keys() <= orig.keys() | {"replacement"},
-            "review mismatch at "
-            + orig["id"]
-            + ". Edit only decision and replacement.",
+            and all(item.get(k) == v for k, v in orig.items() if k != 'decision')
+            and item.keys() <= orig.keys() | {'replacement'},
+            'review mismatch at '
+            + orig['id']
+            + '. Edit only decision and replacement.',
         )
-        decision = item.get("decision")
+        decision = item.get('decision')
         require(
-            decision in ("hold", "exclude", "include", "replace"),
-            "invalid review decision",
+            decision in ('hold', 'exclude', 'include', 'replace'),
+            'invalid review decision',
         )
         require(
-            ("replacement" in item) == (decision == "replace"),
-            "replacement requires decision replace",
+            ('replacement' in item) == (decision == 'replace'),
+            'replacement requires decision replace',
         )
-        if decision == "hold":
-            held.append(orig["id"])
-        if decision == "include":
+        if decision == 'hold':
+            held.append(orig['id'])
+        if decision == 'include':
             require(
-                orig["decision"] == "include",
-                "unresolved sentence " + orig["id"] + " needs a replacement",
+                orig['decision'] == 'include',
+                'unresolved sentence ' + orig['id'] + ' needs a replacement',
             )
             accepted.append(orig.copy())
-        if decision == "replace":
-            text = item["replacement"]
-            require(isinstance(text, str) and text.strip(), "missing replacement")
-            accepted.append({**orig, **extract(text), "replacement": text})
-    require(not strict or not held, "unresolved sentences: " + ", ".join(held))
-    require(accepted, "no accepted statements")
+        if decision == 'replace':
+            text = item['replacement']
+            require(isinstance(text, str) and text.strip(), 'missing replacement')
+            accepted.append({**orig, **extract(text), 'replacement': text})
+    require(not strict or not held, 'unresolved sentences: ' + ', '.join(held))
+    require(accepted, 'no accepted statements')
     return accepted, held
 
 
 def render(name, source, rows):
-    require(re.fullmatch(ID, name), "invalid ontology name")
+    require(re.fullmatch(ID, name), 'invalid ontology name')
     classes = set()
     individuals = set()
     endpoints = set()
@@ -459,118 +459,118 @@ def render(name, source, rows):
     targets = {}
     seen = {}
     provenance = []
-    uri = "urn:sha256:" + source["sha256"]
+    uri = 'urn:sha256:' + source['sha256']
 
     def add(section, statement):
         sections[section].append(statement)
-        return section + " / " + statement
+        return section + ' / ' + statement
 
     for row in rows:
-        i = row["id"]
-        kind = row["kind"]
-        terms = row["terms"]
+        i = row['id']
+        kind = row['kind']
+        terms = row['terms']
         a, b = terms[:2]
-        goal = row["role"] == "conjecture"
+        goal = row['role'] == 'conjecture'
         signature = (kind, *terms, goal)
         if signature in seen:
             targets[i] = seen[signature]
             continue
-        if kind in ("membership", "negative"):
+        if kind in ('membership', 'negative'):
             classes.add(b)
             individuals.add(a)
-            proposition = ("¬" if kind == "negative" else "") + f"{b}({a})"
-        elif kind in ("subclass", "exclusion"):
+            proposition = ('¬' if kind == 'negative' else '') + f'{b}({a})'
+        elif kind in ('subclass', 'exclusion'):
             classes.update(terms)
-            neg = "¬" if kind == "exclusion" else ""
-            proposition = f"∀ ?x. {a}(?x) ⇒ {neg}{b}(?x)"
-        elif kind == "definition":
-            require(a not in definitions, "competing definitions of " + a)
+            neg = '¬' if kind == 'exclusion' else ''
+            proposition = f'∀ ?x. {a}(?x) ⇒ {neg}{b}(?x)'
+        elif kind == 'definition':
+            require(a not in definitions, 'competing definitions of ' + a)
             classes.update(terms)
             definitions[a] = (i, terms[1:])
-        elif kind == "rule":
+        elif kind == 'rule':
             classes.update(terms)
             proposition = (
-                "∀ ?x. "
-                + " ∧ ".join(t + "(?x)" for t in terms[:-1])
-                + f" ⇒ {terms[-1]}(?x)"
+                '∀ ?x. '
+                + ' ∧ '.join(t + '(?x)' for t in terms[:-1])
+                + f' ⇒ {terms[-1]}(?x)'
             )
         else:
             c = terms[2]
-            if kind == "relation":
+            if kind == 'relation':
                 relations.add(b)
                 individuals.add(c)
                 if not goal:
                     endpoints.add(c)
             else:
                 attrs.add(b)
-            if kind == "class_attribute":
+            if kind == 'class_attribute':
                 classes.add(a)
-                edges[a].add("DocumentEntity")
+                edges[a].add('DocumentEntity')
             else:
                 individuals.add(a)
                 if not goal:
                     endpoints.add(a)
-                proposition = f"{b}({a}, {c})"
+                proposition = f'{b}({a}, {c})'
         if goal:
-            target = add("conjectures", f"{i}: {proposition}")
-        elif kind in ("exclusion", "negative"):
-            target = add("axioms", f"{i}: {proposition}")
-        elif kind == "definition":
+            target = add('conjectures', f'{i}: {proposition}')
+        elif kind in ('exclusion', 'negative'):
+            target = add('axioms', f'{i}: {proposition}')
+        elif kind == 'definition':
             target = (
-                "definitions / "
+                'definitions / '
                 + a
-                + "(?x): "
-                + " ∧ ".join(t + "(?x)" for t in terms[1:])
+                + '(?x): '
+                + ' ∧ '.join(t + '(?x)' for t in terms[1:])
             )
-        elif kind == "rule":
+        elif kind == 'rule':
             target = add(
-                "rules",
+                'rules',
                 i
-                + ": "
-                + " ∧ ".join("?x is_a " + t for t in terms[:-1])
-                + " ⇒ ?x is_a "
+                + ': '
+                + ' ∧ '.join('?x is_a ' + t for t in terms[:-1])
+                + ' ⇒ ?x is_a '
                 + terms[-1],
             )
-        elif kind == "class_attribute":
-            target = add("rules", f"{i}: ?x is_a {a} ⇒ ?x has_a {b} {c}")
-        elif kind == "subclass":
+        elif kind == 'class_attribute':
+            target = add('rules', f'{i}: ?x is_a {a} ⇒ ?x has_a {b} {c}')
+        elif kind == 'subclass':
             edges[a].add(b)
-            target = f"is_a / {a} is_a {b}"
-            provenance.append((i, f"{a} subclass {b}"))
+            target = f'is_a / {a} is_a {b}'
+            provenance.append((i, f'{a} subclass {b}'))
         else:
             fact = (
-                f"{a} is_a {b}"
-                if kind == "membership"
-                else f"{a} {b} {c}"
-                if kind == "relation"
-                else f"{a} has_a {b} {c}"
+                f'{a} is_a {b}'
+                if kind == 'membership'
+                else f'{a} {b} {c}'
+                if kind == 'relation'
+                else f'{a} has_a {b} {c}'
             )
             facts.add(fact)
-            target = "facts / " + fact
+            target = 'facts / ' + fact
             provenance.append((i, fact))
         targets[i] = seen[signature] = target
     if attrs or relations:
-        classes.add("DocumentEntity")
-        facts.update(f"{x} is_a DocumentEntity" for x in endpoints)
+        classes.add('DocumentEntity')
+        facts.update(f'{x} is_a DocumentEntity' for x in endpoints)
     collisions = classes & individuals
     require(
         not collisions,
-        "class and individual name collision: " + ", ".join(sorted(collisions)),
+        'class and individual name collision: ' + ', '.join(sorted(collisions)),
     )
-    sections["classes"] = ["- " + x for x in sorted(classes - definitions.keys())]
-    sections["individuals"] = ["- " + x for x in sorted(individuals)]
-    sections["is_a"] = [
-        x + ": [" + ", ".join(sorted(ys)) + "]" for x, ys in sorted(edges.items())
+    sections['classes'] = ['- ' + x for x in sorted(classes - definitions.keys())]
+    sections['individuals'] = ['- ' + x for x in sorted(individuals)]
+    sections['is_a'] = [
+        x + ': [' + ', '.join(sorted(ys)) + ']' for x, ys in sorted(edges.items())
     ]
-    sections["facts"] = ["- " + x for x in sorted(facts)]
+    sections['facts'] = ['- ' + x for x in sorted(facts)]
     for k in sorted(attrs):
-        sections["attributes"].append(
+        sections['attributes'].append(
             k
-            + ":\n    domain: DocumentEntity\n    range: Natural\n    cardinality: 0..1"
+            + ':\n    domain: DocumentEntity\n    range: Natural\n    cardinality: 0..1'
         )
     for k in sorted(relations):
-        sections["relations"].append(
-            k + ":\n    domain: DocumentEntity\n    range: DocumentEntity"
+        sections['relations'].append(
+            k + ':\n    domain: DocumentEntity\n    range: DocumentEntity'
         )
     while definitions:
         ready = [
@@ -578,109 +578,109 @@ def render(name, source, rows):
             for x, (_, deps) in definitions.items()
             if not set(deps) & definitions.keys()
         ]
-        require(ready, "cyclic class definitions: " + ", ".join(definitions))
+        require(ready, 'cyclic class definitions: ' + ', '.join(definitions))
         for x in ready:
             key, _ = definitions.pop(x)
-            sections["definitions"].append(targets[key].split(" / ", 1)[1])
+            sections['definitions'].append(targets[key].split(' / ', 1)[1])
     for i, statement in provenance:
-        sections["provenance"].append(
-            f"{i}:\n    statement: {statement}\n    source: <{uri}>\n    citation: {i}"
+        sections['provenance'].append(
+            f'{i}:\n    statement: {statement}\n    source: <{uri}>\n    citation: {i}'
         )
-    lines = [f"ontology: {name}", "version: 0.26"]
+    lines = [f'ontology: {name}', 'version: 0.26']
     for section in (
-        "classes",
-        "individuals",
-        "is_a",
-        "attributes",
-        "relations",
-        "definitions",
-        "facts",
-        "rules",
-        "axioms",
-        "conjectures",
-        "provenance",
+        'classes',
+        'individuals',
+        'is_a',
+        'attributes',
+        'relations',
+        'definitions',
+        'facts',
+        'rules',
+        'axioms',
+        'conjectures',
+        'provenance',
     ):
         if not sections[section]:
             continue
-        lines.append(section + ":")
+        lines.append(section + ':')
         for item in sections[section]:
-            if section == "conjectures":
-                item = item.replace(": ", ":\n    statement: ", 1)
-            lines.append("  " + item)
+            if section == 'conjectures':
+                item = item.replace(': ', ':\n    statement: ', 1)
+            lines.append('  ' + item)
     lines.extend(
         [
-            "citations:",
-            "  file: " + quoted(source["file"]),
-            "  source: " + uri,
-            "  passages:",
+            'citations:',
+            '  file: ' + quoted(source['file']),
+            '  source: ' + uri,
+            '  passages:',
         ]
     )
     for r in rows:
-        lines.append("    " + r["id"] + ":")
-        for k in ("paragraph", "start", "end", "heading", "quote", "replacement"):
-            if k in r and r[k] != "":
+        lines.append('    ' + r['id'] + ':')
+        for k in ('paragraph', 'start', 'end', 'heading', 'quote', 'replacement'):
+            if k in r and r[k] != '':
                 lines.append(
-                    f"      {k}: "
+                    f'      {k}: '
                     + (quoted(r[k]) if isinstance(r[k], str) else str(r[k]))
                 )
-        lines.append("      target: " + targets[r["id"]])
-    return "\n".join(lines) + "\n"
+        lines.append('      target: ' + targets[r['id']])
+    return '\n'.join(lines) + '\n'
 
 
-def build_document(path, name="Document", *, review=None, strict=False):
+def build_document(path, name='Document', *, review=None, strict=False):
     from .certificates import checked
 
     report = _analyze(path)
     rows, held = select_rows(report, review, strict)
-    model = render(name, report["source"], rows)
+    model = render(name, report['source'], rows)
     checked(model, None)
-    return dict(model=model, included=[r["id"] for r in rows], held=held)
+    return dict(model=model, included=[r['id'] for r in rows], held=held)
 
 
 def trace_document(source, original=None):
     from .certificates import checked
 
     _, facts, _, _ = checked(source, None)
-    schema = getattr(facts, "schema", {})
-    data = schema.get("citations", {}).get(schema.get("namespace"))
-    require(data, "no document citations")
+    schema = getattr(facts, 'schema', {})
+    data = schema.get('citations', {}).get(schema.get('namespace'))
+    require(data, 'no document citations')
     if original:
         text, meta = data_file(original)
         require(
-            data["source"] == "urn:sha256:" + meta["sha256"], "document digest differs"
+            data['source'] == 'urn:sha256:' + meta['sha256'], 'document digest differs'
         )
         spans = {
-            f"s{i:04}": s for i, s in enumerate(sentences(text, meta["format"]), 1)
+            f's{i:04}': s for i, s in enumerate(sentences(text, meta['format']), 1)
         }
         replay = []
-        for key, item in data["passages"].items():
+        for key, item in data['passages'].items():
             require(
-                text[item["start"] : item["end"]] == item["quote"],
-                "quotation differs for " + key,
+                text[item['start'] : item['end']] == item['quote'],
+                'quotation differs for ' + key,
             )
             require(
                 key in spans
-                and all(item.get(k, "") == v for k, v in spans[key].items()),
-                "source location differs for " + key,
+                and all(item.get(k, '') == v for k, v in spans[key].items()),
+                'source location differs for ' + key,
             )
             replay.append(
                 dict(
                     id=key,
                     **spans[key],
                     **(
-                        extract(item["replacement"])
-                        if "replacement" in item
-                        else extract(item["quote"], spans[key]["heading"])
+                        extract(item['replacement'])
+                        if 'replacement' in item
+                        else extract(item['quote'], spans[key]['heading'])
                     ),
                 )
             )
-        expected = citations(render(schema["namespace"], meta, replay))
-        for key, item in data["passages"].items():
+        expected = citations(render(schema['namespace'], meta, replay))
+        for key, item in data['passages'].items():
             require(
-                item["target"] == expected["passages"][key]["target"],
-                "source target differs for " + key,
+                item['target'] == expected['passages'][key]['target'],
+                'source target differs for ' + key,
             )
-        data = {**data, "verified": True}
+        data = {**data, 'verified': True}
     return data
 
 
@@ -688,67 +688,67 @@ def review_document(path):
     from .certificates import checked
 
     report = _analyze(path)
-    report["summary"] = dict(Counter(row["decision"] for row in report["sentences"]))
+    report['summary'] = dict(Counter(row['decision'] for row in report['sentences']))
     try:
         rows, _ = select_rows(report)
-        draft = render("Preview", report["source"], rows)
+        draft = render('Preview', report['source'], rows)
         checked(draft, None)
-        report["proposals"] = {
-            key: item["target"] for key, item in citations(draft)["passages"].items()
+        report['proposals'] = {
+            key: item['target'] for key, item in citations(draft)['passages'].items()
         }
-        report["validation"] = "consistent"
+        report['validation'] = 'consistent'
     except ValueError as exc:
-        report["validation"] = "blocked"
-        report["diagnostic"] = str(exc)
+        report['validation'] = 'blocked'
+        report['diagnostic'] = str(exc)
     return report
 
 
 def command(argv):
-    cli = argparse.ArgumentParser(prog="model document", description=__doc__)
-    modes = cli.add_subparsers(dest="action", required=True)
-    for action in ("review", "build", "trace"):
+    cli = argparse.ArgumentParser(prog='model document', description=__doc__)
+    modes = cli.add_subparsers(dest='action', required=True)
+    for action in ('review', 'build', 'trace'):
         parser = modes.add_parser(action)
-        parser.add_argument("file", type=Path)
-        parser.add_argument("-o", "--output", type=Path, help="create a new file")
-        if action == "build":
+        parser.add_argument('file', type=Path)
+        parser.add_argument('-o', '--output', type=Path, help='create a new file')
+        if action == 'build':
             parser.add_argument(
-                "--review", type=Path, help="apply decisions from a matching review"
+                '--review', type=Path, help='apply decisions from a matching review'
             )
             parser.add_argument(
-                "--strict",
-                action="store_true",
-                help="fail if any sentence is still on hold",
+                '--strict',
+                action='store_true',
+                help='fail if any sentence is still on hold',
             )
-            parser.add_argument("--name", default="Document")
-        if action == "trace":
+            parser.add_argument('--name', default='Document')
+        if action == 'trace':
             parser.add_argument(
-                "--against",
+                '--against',
                 type=Path,
-                help="verify quotations against original document",
+                help='verify quotations against original document',
             )
     args = cli.parse_args(argv)
     try:
-        if args.action == "build":
+        if args.action == 'build':
             decisions = (
-                json.loads(args.review.read_text(encoding="utf8"))
+                json.loads(args.review.read_text(encoding='utf8'))
                 if args.review
                 else None
             )
             result = build_document(
                 args.file, args.name, review=decisions, strict=args.strict
             )
-            out = result["model"]
-            if result["held"]:
-                print("Held for review — " + ", ".join(result["held"]), file=sys.stderr)
+            out = result['model']
+            if result['held']:
+                print('Held for review — ' + ', '.join(result['held']), file=sys.stderr)
         else:
             data = (
                 review_document(args.file)
-                if args.action == "review"
-                else trace_document(args.file.read_text(encoding="utf8"), args.against)
+                if args.action == 'review'
+                else trace_document(args.file.read_text(encoding='utf8'), args.against)
             )
-            out = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+            out = json.dumps(data, ensure_ascii=False, indent=2) + '\n'
         if args.output:
-            with args.output.open("x", encoding="utf8") as f:
+            with args.output.open('x', encoding='utf8') as f:
                 f.write(out)
         else:
             sys.stdout.write(out)

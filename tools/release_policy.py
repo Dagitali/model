@@ -1,166 +1,167 @@
 """Validate MODEL release records and select an immutable GitFlow delivery."""
 
 import argparse
-from datetime import date
 import os
-from pathlib import Path
 import re
 import subprocess
+from datetime import date
+from pathlib import Path
+from typing import TYPE_CHECKING
 
-if __package__:
+if TYPE_CHECKING or __package__:
     from .check_roadmap import validate
 else:
     from check_roadmap import validate
 
-NUMBER = r"(?:0|[1-9][0-9]*)"
-STABLE = rf"{NUMBER}\.{NUMBER}\.{NUMBER}"
-VERSION = rf"{STABLE}(?:-rc\.[1-9][0-9]*)?"
+NUMBER = r'(?:0|[1-9][0-9]*)'
+STABLE = rf'{NUMBER}\.{NUMBER}\.{NUMBER}'
+VERSION = rf'{STABLE}(?:-rc\.[1-9][0-9]*)?'
 
 
-def read_version(root):
-    text = (root / "pyproject.toml").read_text(encoding="utf8")
+def read_version(root: Path) -> str:
+    text = (root / 'pyproject.toml').read_text(encoding='utf8')
     m = re.search(r'^version = "([^"]+)"$', text, re.M)
     if not m:
-        raise ValueError("Missing package version")
-    return re.sub(r"rc([0-9]+)$", r"-rc.\1", m[1])
+        raise ValueError('Missing package version')
+    return re.sub(r'rc([0-9]+)$', r'-rc.\1', m[1])
 
 
-def records(root, branch=""):
+def records(root: Path, branch: str = '') -> str:
     current = read_version(root)
-    validate((root / "ROADMAP.md").read_text(encoding="utf8"), current)
+    validate((root / 'ROADMAP.md').read_text(encoding='utf8'), current)
     seen = set()
-    for line in (root / "CHANGELOG.md").read_text(encoding="utf8").splitlines():
-        if not line.startswith("## [") or line == "## [Unreleased]":
+    for line in (root / 'CHANGELOG.md').read_text(encoding='utf8').splitlines():
+        if not line.startswith('## [') or line == '## [Unreleased]':
             continue
-        match = re.fullmatch(rf"## \[v?({VERSION})\] - (\d{{4}}-\d{{2}}-\d{{2}})", line)
+        match = re.fullmatch(rf'## \[v?({VERSION})\] - (\d{{4}}-\d{{2}}-\d{{2}})', line)
         if not match or match[1] in seen:
-            raise ValueError(f"Invalid or duplicate release heading {line}")
+            raise ValueError(f'Invalid or duplicate release heading {line}')
         date.fromisoformat(match[2])
         version = match[1]
-        record = root / "docs" / "releases" / f"v{version}.md"
+        record = root / 'docs' / 'releases' / f'v{version}.md'
         if (
             not record.resolve().is_relative_to(root.resolve())
             or not record.is_file()
-            or f"# MODEL v{version}"
-            not in record.read_text(encoding="utf8").splitlines()
+            or f'# MODEL v{version}'
+            not in record.read_text(encoding='utf8').splitlines()
         ):
-            raise ValueError(f"Missing or invalid {record}")
+            raise ValueError(f'Missing or invalid {record}')
         seen.add(version)
     if current not in seen:
-        raise ValueError(f"Missing dated section for {current}")
-    if branch.startswith(("release/", "hotfix/")):
-        candidate = branch.split("/", 1)[1]
-        if branch.startswith("release/"):
-            candidate = candidate.removeprefix("prepare-")
-        if candidate.removeprefix("v") != current or not re.fullmatch(STABLE, current):
+        raise ValueError(f'Missing dated section for {current}')
+    if branch.startswith(('release/', 'hotfix/')):
+        candidate = branch.split('/', 1)[1]
+        if branch.startswith('release/'):
+            candidate = candidate.removeprefix('prepare-')
+        if candidate.removeprefix('v') != current or not re.fullmatch(STABLE, current):
             raise ValueError(
-                "Release or hotfix branch must match the stable project version"
+                'Release or hotfix branch must match the stable project version'
             )
     return current
 
 
-def git(*args):
-    return subprocess.check_output(["git", *args], text=True).strip()
+def git(*args: str) -> str:
+    return subprocess.check_output(['git', *args], text=True).strip()
 
 
-def select(ref, sha, requested=""):
-    if ref == "refs/heads/develop" and not requested:
-        return "develop", ""
-    if ref == "refs/heads/main":
+def select(ref: str, sha: str, requested: str = '') -> tuple[str, str]:
+    if ref == 'refs/heads/develop' and not requested:
+        return 'develop', ''
+    if ref == 'refs/heads/main':
         if requested:
             tag = requested
         else:
             tags = [
                 t
-                for t in git("tag", "--points-at", sha).splitlines()
-                if re.fullmatch("v" + STABLE, t)
-                and git("cat-file", "-t", "refs/tags/" + t) == "tag"
+                for t in git('tag', '--points-at', sha).splitlines()
+                if re.fullmatch('v' + STABLE, t)
+                and git('cat-file', '-t', 'refs/tags/' + t) == 'tag'
             ]
             if not tags:
-                return "skip", ""
+                return 'skip', ''
             if len(tags) != 1:
-                raise ValueError("Expected one annotated stable tag")
+                raise ValueError('Expected one annotated stable tag')
             tag = tags[0]
-    elif ref.startswith("refs/tags/") and not requested:
-        tag = ref.removeprefix("refs/tags/")
+    elif ref.startswith('refs/tags/') and not requested:
+        tag = ref.removeprefix('refs/tags/')
     else:
-        raise ValueError("Use develop for development builds or main for a release")
-    if not re.fullmatch("v" + STABLE, tag):
-        raise ValueError("Expected vMAJOR.MINOR.PATCH")
-    target = "refs/tags/" + tag
+        raise ValueError('Use develop for development builds or main for a release')
+    if not re.fullmatch('v' + STABLE, tag):
+        raise ValueError('Expected vMAJOR.MINOR.PATCH')
+    target = 'refs/tags/' + tag
     if (
-        git("cat-file", "-t", target) != "tag"
-        or git("rev-parse", target + "^{commit}") != sha
+        git('cat-file', '-t', target) != 'tag'
+        or git('rev-parse', target + '^{commit}') != sha
     ):
-        raise ValueError("Tag must be annotated and point at the triggering commit")
+        raise ValueError('Tag must be annotated and point at the triggering commit')
     subprocess.run(
-        ["git", "merge-base", "--is-ancestor", sha, "refs/remotes/origin/main"],
+        ['git', 'merge-base', '--is-ancestor', sha, 'refs/remotes/origin/main'],
         check=True,
     )
-    return "release", tag
+    return 'release', tag
 
 
-def development_version(version, run, attempt):
+def development_version(version: str, run: str, attempt: str) -> str:
     if (
         not re.fullmatch(VERSION, version)
-        or not re.fullmatch(r"[1-9]\d*", run)
-        or not re.fullmatch(r"[1-9]\d{0,3}", attempt)
+        or not re.fullmatch(r'[1-9]\d*', run)
+        or not re.fullmatch(r'[1-9]\d{0,3}', attempt)
     ):
-        raise ValueError("Invalid version or workflow run identity")
-    major, minor, patch = map(int, version.split("-")[0].split("."))
+        raise ValueError('Invalid version or workflow run identity')
+    major, minor, patch = map(int, version.split('-')[0].split('.'))
     # An RC already names the next target. After a stable release advance the patch.
-    if "-rc." not in version:
+    if '-rc.' not in version:
         patch += 1
-    return f"{major}.{minor}.{patch}.dev{run}{int(attempt):04d}"
+    return f'{major}.{minor}.{patch}.dev{run}{int(attempt):04d}'
 
 
-def prepare(root, version, new):
+def prepare(root: Path, version: str, new: str) -> None:
     # Only the ephemeral build checkout is changed. The CLI and LSP report the wheel version.
-    py = version.replace("-rc.", "rc")
+    py = version.replace('-rc.', 'rc')
     for name, before, after in [
-        ("pyproject.toml", f'version = "{py}"', f'version = "{new}"'),
-        ("modellang_core/cli.py", "MODEL " + version, "MODEL " + new),
-        ("modellang_core/server.py", f'"version": "{version}"', f'"version": "{new}"'),
+        ('pyproject.toml', f'version = "{py}"', f'version = "{new}"'),
+        ('modellang_core/cli.py', 'MODEL ' + version, 'MODEL ' + new),
+        ('modellang_core/server.py', f"'version': '{version}'", f"'version': '{new}'"),
     ]:
         path = root / name
-        text = path.read_text(encoding="utf8")
+        text = path.read_text(encoding='utf8')
         if before not in text:
-            raise ValueError("Unexpected version in " + name)
-        path.write_text(text.replace(before, after), encoding="utf8")
+            raise ValueError('Unexpected version in ' + name)
+        path.write_text(text.replace(before, after), encoding='utf8')
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=["records", "delivery", "prepare"])
-    parser.add_argument("--branch", default="")
+    parser.add_argument('mode', choices=['records', 'delivery', 'prepare'])
+    parser.add_argument('--branch', default='')
     args = parser.parse_args()
     root = Path.cwd()
     version = records(root, args.branch)
-    if args.mode == "records":
-        print("Validated release records for", version)
+    if args.mode == 'records':
+        print('Validated release records for', version)
         return
     env = os.environ
-    if args.mode == "prepare":
+    if args.mode == 'prepare':
         new = development_version(
-            version, env["GITHUB_RUN_ID"], env["GITHUB_RUN_ATTEMPT"]
+            version, env['GITHUB_RUN_ID'], env['GITHUB_RUN_ATTEMPT']
         )
         prepare(root, version, new)
-        print("Development build", new)
+        print('Development build', new)
         return
-    ref = env["GITHUB_REF"]
-    sha = env["GITHUB_SHA"]
-    if git("rev-parse", "HEAD") != sha:
-        raise ValueError("Checkout differs from event SHA")
-    mode, tag = select(ref, sha, env.get("REQUESTED_TAG", ""))
-    if tag and tag != "v" + version:
-        raise ValueError("Release tag and project version disagree")
-    if mode == "develop":
+    ref = env['GITHUB_REF']
+    sha = env['GITHUB_SHA']
+    if git('rev-parse', 'HEAD') != sha:
+        raise ValueError('Checkout differs from event SHA')
+    mode, tag = select(ref, sha, env.get('REQUESTED_TAG', ''))
+    if tag and tag != 'v' + version:
+        raise ValueError('Release tag and project version disagree')
+    if mode == 'develop':
         version = development_version(
-            version, env["GITHUB_RUN_ID"], env["GITHUB_RUN_ATTEMPT"]
+            version, env['GITHUB_RUN_ID'], env['GITHUB_RUN_ATTEMPT']
         )
-    with open(env["GITHUB_OUTPUT"], "a", encoding="utf8") as out:
-        print(f"mode={mode}\ntag={tag}\nversion={version}", file=out)
+    with open(env['GITHUB_OUTPUT'], 'a', encoding='utf8') as out:
+        print(f'mode={mode}\ntag={tag}\nversion={version}', file=out)
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()

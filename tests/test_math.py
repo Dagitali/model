@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from modellang_core import run
 from modellang_core.syntax import parse
 
-BASE = "ontology: T\nversion: 0.5\n"
+BASE = 'ontology: T\nversion: 0.5\n'
 
 
 def execute(body, path=None):
@@ -41,9 +41,9 @@ class MathTests(unittest.TestCase):
         self.assertTrue(ok)
 
     def test_integer_refutation(self):
-        ok, out = execute("theorems:\n  false_claim: ∃ ?x ∈ ℤ. ?x^2 = 2")
+        ok, out = execute('theorems:\n  false_claim: ∃ ?x ∈ ℤ. ?x^2 = 2')
         self.assertFalse(ok)
-        self.assertIn("REFUTED", out)
+        self.assertIn('REFUTED', out)
 
     def test_empty(self):
         self.assertTrue(
@@ -67,7 +67,7 @@ theorems:
   nested: {1, 2} ∈ {{1, 2}, {2, 3}}
   complement_identity: complement(B,A) ∪ B = A""")
         self.assertTrue(ok)
-        self.assertIn("sorted_values = {1, 2, 3}", out)
+        self.assertIn('sorted_values = {1, 2, 3}', out)
 
     def test_tuples(self):
         self.assertTrue(
@@ -95,16 +95,16 @@ theorems:
 
     def test_invalid_function(self):
         for graph in [
-            "{(1,1)}",
-            "{(1,1),(1,2),(2,1)}",
-            "{(1,1),(2,9)}",
-            "{(1,1),(2,1),(3,1)}",
-            "{1,2}",
+            '{(1,1)}',
+            '{(1,1),(1,2),(2,1)}',
+            '{(1,1),(2,9)}',
+            '{(1,1),(2,1),(3,1)}',
+            '{1,2}',
         ]:
             with self.subTest(graph=graph), self.assertRaises(ValueError):
                 parse(
                     BASE
-                    + "functions:\n  f:\n    domain: {1,2}\n    codomain: {1,2}\n    graph: "
+                    + 'functions:\n  f:\n    domain: {1,2}\n    codomain: {1,2}\n    graph: '
                     + graph
                 )
 
@@ -125,37 +125,37 @@ theorems:
 
     def test_invalid_expressions(self):
         for bad in [
-            "3/0",
-            "3^(-1)",
-            "complement({2},{1})",
-            "3 ∪ 4",
-            "abs({1})",
-            "2 + true",
-            "3 + ?x",
-            "3 ^ 1001",
-            "3 + (4",
-            "unknown(2)",
-            "1 + 2 extra",
+            '3/0',
+            '3^(-1)',
+            'complement({2},{1})',
+            '3 ∪ 4',
+            'abs({1})',
+            '2 + true',
+            '3 + ?x',
+            '3 ^ 1001',
+            '3 + (4',
+            'unknown(2)',
+            '1 + 2 extra',
         ]:
             with self.subTest(bad=bad), self.assertRaises(ValueError):
-                parse(BASE + "evaluate:\n  result: " + bad)
+                parse(BASE + 'evaluate:\n  result: ' + bad)
 
     def test_import(self):
         with TemporaryDirectory() as d:
-            path = Path(d) / "entry.model"
-            (path.parent / "a.model").write_text(
-                "ontology: Lib\nversion: 0.5\nsets:\n  A: {1,2}"
+            path = Path(d) / 'entry.model'
+            (path.parent / 'a.model').write_text(
+                'ontology: Lib\nversion: 0.5\nsets:\n  A: {1,2}'
             )
             ok, out = execute(
-                "imports:\n  lib: a.model\nevaluate:\n  size: card(lib.A)\ntheorems:\n  membership: 1 ∈ lib.A",
+                'imports:\n  lib: a.model\nevaluate:\n  size: card(lib.A)\ntheorems:\n  membership: 1 ∈ lib.A',
                 path,
             )
             self.assertTrue(ok)
-            self.assertIn("size = 2", out)
+            self.assertIn('size = 2', out)
 
     def test_reject_false_premise(self):
-        with self.assertRaisesRegex(ValueError, "inconsistent"):
-            execute("axioms:\n  bad: 1 + 1 = 3")
+        with self.assertRaisesRegex(ValueError, 'inconsistent'):
+            execute('axioms:\n  bad: 1 + 1 = 3')
 
     def test_mixed_file(self):
         self.assertTrue(

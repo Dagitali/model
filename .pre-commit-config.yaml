@@ -1,0 +1,32 @@
+default_stages: [pre-commit]
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-json
+      - id: check-toml
+      - id: check-yaml
+      - id: detect-private-key
+  - repo: local
+    hooks:
+      - id: popo
+        name: Repository guardrails
+        entry: make guardrails
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: python-style
+        name: Python lint and format
+        entry: make lint
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: model-tests
+        name: MODEL validation
+        entry: make check
+        language: system
+        stages: [pre-push]
+        pass_filenames: false
+        always_run: true

@@ -1,43 +1,43 @@
 """Finite binary causal DAGs with exact intervention and parent adjustment."""
 
 import argparse
-from fractions import Fraction
-from graphlib import TopologicalSorter, CycleError
-from itertools import product
 import json
-from pathlib import Path
 import re
 import sys
+from fractions import Fraction
+from graphlib import CycleError, TopologicalSorter
+from itertools import product
+from pathlib import Path
 
-from .logic import ID
 from .kernel import require
+from .logic import ID
 from .probability import number
 
 
 def collect(block):
     graphs = {}
     for name, _, node in block.mapping():
-        node.check(re.fullmatch(ID, name), "expected graph identifier")
+        node.check(re.fullmatch(ID, name), 'expected graph identifier')
         fields = {k: (v, n) for k, v, n in node.mapping()}
         node.check(
-            "variables" in fields
-            and fields.keys() <= {"variables", "source", "hidden"},
-            "expected variables and optional source and hidden",
+            'variables' in fields
+            and fields.keys() <= {'variables', 'source', 'hidden'},
+            'expected variables and optional source and hidden',
         )
         variables = {}
-        for header, value, row in fields["variables"][1].mapping():
-            variable, sep, tail = header.partition(" given ")
-            parents = [s.strip() for s in tail.split(",")] if sep else []
+        for header, value, row in fields['variables'][1].mapping():
+            variable, sep, tail = header.partition(' given ')
+            parents = [s.strip() for s in tail.split(',')] if sep else []
             row.check(
                 re.fullmatch(ID, variable) and variable not in variables,
-                "invalid or duplicate variable " + variable,
+                'invalid or duplicate variable ' + variable,
             )
             row.check(
                 len(set(parents)) == len(parents)
                 and all(re.fullmatch(ID, x) for x in parents),
-                "invalid or duplicate parent",
+                'invalid or duplicate parent',
             )
-            row.check(len(parents) < 12, "at most 11 parents")
+            row.check(len(parents) < 12, 'at most 11 parents')
 
             def probability(v, line):
                 try:
@@ -49,67 +49,67 @@ def collect(block):
                 table = {}
                 for bits, v, line in row.mapping():
                     line.check(
-                        re.fullmatch("[01]+", bits) and len(bits) == len(parents),
-                        "expected one bit per parent",
+                        re.fullmatch('[01]+', bits) and len(bits) == len(parents),
+                        'expected one bit per parent',
                     )
                     table[bits] = probability(v, line)
                 row.check(
                     len(table) == 2 ** len(parents),
-                    "incomplete conditional table for " + variable,
+                    'incomplete conditional table for ' + variable,
                 )
             else:
-                row.check(value, "expected root probability")
-                table = {"": probability(value, row)}
-            variables[variable] = {"parents": parents, "table": table}
-        node.check(len(variables) <= 12, "at most 12 binary variables per graph")
-        dependencies = {k: v["parents"] for k, v in variables.items()}
+                row.check(value, 'expected root probability')
+                table = {'': probability(value, row)}
+            variables[variable] = {'parents': parents, 'table': table}
+        node.check(len(variables) <= 12, 'at most 12 binary variables per graph')
+        dependencies = {k: v['parents'] for k, v in variables.items()}
         for parents in dependencies.values():
             for parent in parents:
-                node.check(parent in variables, "unknown parent " + parent)
+                node.check(parent in variables, 'unknown parent ' + parent)
         try:
             order = list(TopologicalSorter(dependencies).static_order())
         except CycleError as exc:
-            node.check(False, "causal cycle " + " -> ".join(exc.args[1]))
+            node.check(False, 'causal cycle ' + ' -> '.join(exc.args[1]))
         hidden = []
-        if "hidden" in fields:
-            text, row = fields["hidden"]
+        if 'hidden' in fields:
+            text, row = fields['hidden']
             row.check(
-                text.startswith("[") and text.endswith("]"),
-                "expected hidden: [NAME, ...]",
+                text.startswith('[') and text.endswith(']'),
+                'expected hidden: [NAME, ...]',
             )
-            hidden = [s.strip() for s in text[1:-1].split(",")]
+            hidden = [s.strip() for s in text[1:-1].split(',')]
             row.check(
                 len(set(hidden)) == len(hidden) and set(hidden) <= variables.keys(),
-                "invalid hidden variables",
+                'invalid hidden variables',
             )
-        if "source" in fields:
-            node.check(fields["source"][0], "expected inline source")
+        if 'source' in fields:
+            node.check(fields['source'][0], 'expected inline source')
         graphs[name] = dict(
             variables=variables,
             order=order,
             hidden=hidden,
-            source=fields.get("source", ("",))[0],
+            source=fields.get('source', ('',))[0],
         )
     return graphs
 
 
 def worlds(graph, interventions):
     """Enumerate the truncated product, dropping each intervened factor."""
-    names = graph["order"]
+    names = graph['order']
     factors = []
     for x in names:
         if x in interventions:
             continue
-        variable = graph["variables"][x]
-        table = {k: Fraction(p) for k, p in variable["table"].items()}
-        factors.append((x, variable["parents"], table))
+        variable = graph['variables'][x]
+        table = {k: Fraction(p) for k, p in variable['table'].items()}
+        factors.append((x, variable['parents'], table))
     for bits in product(
         *[(interventions[x],) if x in interventions else (0, 1) for x in names]
     ):
-        row = dict(zip(names, bits))
+        row = dict(zip(names, bits, strict=False))
         mass = Fraction(1)
         for x, parents, table in factors:
-            p = table["".join(str(row[parent]) for parent in parents)]
+            p = table[''.join(str(row[parent]) for parent in parents)]
             mass *= p if row[x] else 1 - p
             if not mass:
                 break
@@ -124,7 +124,7 @@ def distribution(graph, outcome, observations, interventions):
             total += p
             if row[outcome]:
                 joint += p
-    require(total > 0, "conditioning event has zero probability")
+    require(total > 0, 'conditioning event has zero probability')
     return joint / total, dict(
         observed=observations,
         intervened=interventions,
@@ -135,14 +135,14 @@ def distribution(graph, outcome, observations, interventions):
 
 def adjust(graph, x, y, bit):
     """Standardize over the treatment's measured parents, with overlap checks."""
-    parents = graph["variables"][x]["parents"]
+    parents = graph['variables'][x]['parents']
     require(
-        not set(parents).intersection(graph["hidden"]),
-        "parent adjustment unavailable with hidden treatment parents",
+        not set(parents).intersection(graph['hidden']),
+        'parent adjustment unavailable with hidden treatment parents',
     )
     groups = {}
     for row, p in worlds(graph, {}):
-        key = "".join(str(row[v]) for v in parents)
+        key = ''.join(str(row[v]) for v in parents)
         group = groups.setdefault(key, [Fraction(0) for _ in range(3)])
         group[0] += p
         if row[x] == bit:
@@ -154,14 +154,14 @@ def adjust(graph, x, y, bit):
     for key, (weight, support, joint) in groups.items():
         require(
             support > 0,
-            f"no observational support for {x}={bit} in parent stratum {key or 'all'}",
+            f'no observational support for {x}={bit} in parent stratum {key or "all"}',
         )
         value += weight * joint / support
         strata.append(
             dict(bits=key, weight=str(weight), conditional=str(joint / support))
         )
     predicted, _ = distribution(graph, y, {}, {x: bit})
-    require(value == predicted, "adjustment and intervention disagree")
+    require(value == predicted, 'adjustment and intervention disagree')
     return value, dict(
         treatment=x,
         level=bit,
@@ -172,26 +172,26 @@ def adjust(graph, x, y, bit):
 
 
 def evaluate(graphs, fn, arg):
-    name, sep, expression = arg.partition(",")
+    name, sep, expression = arg.partition(',')
     name = name.strip()
     require(
-        sep and name in graphs, "expected a declared causal graph followed by a comma"
+        sep and name in graphs, 'expected a declared causal graph followed by a comma'
     )
     graph = graphs[name]
 
     def variable(x):
-        require(x in graph["variables"], "unknown causal variable " + x)
-        require(x not in graph["hidden"], "cannot query hidden variable " + x)
+        require(x in graph['variables'], 'unknown causal variable ' + x)
+        require(x not in graph['hidden'], 'cannot query hidden variable ' + x)
         return x
 
     def literal(s):
-        bit = int(not s.startswith("not "))
-        return variable(s.removeprefix("not ")), bit
+        bit = int(not s.startswith('not '))
+        return variable(s.removeprefix('not ')), bit
 
-    trace = dict(graph=name, source=graph["source"], operation=fn)
-    if fn == "effect":
-        x, sep, y = expression.strip().partition(" on ")
-        require(sep and x != y, "expected distinct TREATMENT on OUTCOME")
+    trace = dict(graph=name, source=graph['source'], operation=fn)
+    if fn == 'effect':
+        x, sep, y = expression.strip().partition(' on ')
+        require(sep and x != y, 'expected distinct TREATMENT on OUTCOME')
         variable(x)
         variable(y)
         high, one = adjust(graph, x, y, 1)
@@ -199,95 +199,95 @@ def evaluate(graphs, fn, arg):
         trace.update(outcome=y, treated=one, untreated=zero)
         result = high - low
     else:
-        y, sep, conditions = expression.strip().partition(" given ")
+        y, sep, conditions = expression.strip().partition(' given ')
         y = variable(y)
         observed = {}
         forced = {}
         if sep:
-            for term in conditions.split(","):
+            for term in conditions.split(','):
                 term = term.strip()
-                m = re.fullmatch(r"do\((.+)\)", term)
+                m = re.fullmatch(r'do\((.+)\)', term)
                 x, bit = literal(m[1] if m else term)
                 require(
-                    x not in observed and x not in forced, "repeated assignment to " + x
+                    x not in observed and x not in forced, 'repeated assignment to ' + x
                 )
                 (forced if m else observed)[x] = bit
-        if fn == "adjusted":
+        if fn == 'adjusted':
             require(
                 len(observed) == 1 and not forced and y not in observed,
-                "expected OUTCOME given [not] TREATMENT",
+                'expected OUTCOME given [not] TREATMENT',
             )
             x, bit = next(iter(observed.items()))
             result, details = adjust(graph, x, y, bit)
         else:
             result, details = distribution(graph, y, observed, forced)
         trace.update(outcome=y, **details)
-    trace["value"] = str(result)
+    trace['value'] = str(result)
     return result, trace
 
 
 def describe(program, args):
-    schema = getattr(program[1], "schema", {})
-    data = schema.get("probability", {}).get(schema.get("namespace"), {})
-    graphs = data.get("causal", {})
-    require(graphs, "load a file with causal graphs")
-    if args == ["report"]:
+    schema = getattr(program[1], 'schema', {})
+    data = schema.get('probability', {}).get(schema.get('namespace'), {})
+    graphs = data.get('causal', {})
+    require(graphs, 'load a file with causal graphs')
+    if args == ['report']:
         rows = []
         for name, graph in graphs.items():
-            rows.append(f"{name} — " + ", ".join(graph["order"]))
-            if graph["source"]:
-                rows.append("  source " + graph["source"])
-            for x, v in graph["variables"].items():
-                rows.extend(f"  {parent} → {x}" for parent in v["parents"])
-            if graph["hidden"]:
-                rows.append("  hidden " + ", ".join(graph["hidden"]))
-        for label, item in data["evaluations"].items():
-            if item["method"] == "exact causal inference":
-                rows.append(f"{label} = {item['value']}")
-        return "\n".join(rows)
+            rows.append(f'{name} — ' + ', '.join(graph['order']))
+            if graph['source']:
+                rows.append('  source ' + graph['source'])
+            for x, v in graph['variables'].items():
+                rows.extend(f'  {parent} → {x}' for parent in v['parents'])
+            if graph['hidden']:
+                rows.append('  hidden ' + ', '.join(graph['hidden']))
+        for label, item in data['evaluations'].items():
+            if item['method'] == 'exact causal inference':
+                rows.append(f'{label} = {item["value"]}')
+        return '\n'.join(rows)
     require(
-        len(args) >= 3 and args[0] in ("query", "adjusted", "effect"),
-        "expected report, query, adjusted or effect",
+        len(args) >= 3 and args[0] in ('query', 'adjusted', 'effect'),
+        'expected report, query, adjusted or effect',
     )
     result, trace = evaluate(
         graphs,
-        "causal" if args[0] == "query" else args[0],
-        args[1] + ", " + " ".join(args[2:]),
+        'causal' if args[0] == 'query' else args[0],
+        args[1] + ', ' + ' '.join(args[2:]),
     )
-    return str(result) + "\n" + json.dumps(trace, ensure_ascii=False)
+    return str(result) + '\n' + json.dumps(trace, ensure_ascii=False)
 
 
 def command(argv):
     from .certificates import checked
 
     parser = argparse.ArgumentParser(
-        prog="model causal",
-        description="Inspect finite causal graphs and compute exact effects.",
+        prog='model causal',
+        description='Inspect finite causal graphs and compute exact effects.',
     )
-    subs = parser.add_subparsers(dest="op", required=True)
+    subs = parser.add_subparsers(dest='op', required=True)
     for op, desc in (
-        ("report", "list graph edges and evaluations"),
-        ("query", "OUTCOME [given EVENT or do(EVENT)]"),
-        ("adjusted", "OUTCOME given TREATMENT"),
-        ("effect", "TREATMENT on OUTCOME"),
+        ('report', 'list graph edges and evaluations'),
+        ('query', 'OUTCOME [given EVENT or do(EVENT)]'),
+        ('adjusted', 'OUTCOME given TREATMENT'),
+        ('effect', 'TREATMENT on OUTCOME'),
     ):
         child = subs.add_parser(op, help=desc, description=desc)
-        child.add_argument("file", type=Path)
-        if op != "report":
-            child.add_argument("graph")
-            child.add_argument("expression", nargs="+")
+        child.add_argument('file', type=Path)
+        if op != 'report':
+            child.add_argument('graph')
+            child.add_argument('expression', nargs='+')
     try:
         args = parser.parse_args(argv)
-        program = checked(args.file.read_text(encoding="utf8"), args.file)
+        program = checked(args.file.read_text(encoding='utf8'), args.file)
         request = (
-            ["report"]
-            if args.op == "report"
+            ['report']
+            if args.op == 'report'
             else [args.op, args.graph, *args.expression]
         )
         print(describe(program, request))
     except SystemExit as exc:
         return exc.code
     except (ValueError, OSError, RecursionError) as exc:
-        print(f"model causal: {exc}", file=sys.stderr)
+        print(f'model causal: {exc}', file=sys.stderr)
         return 2
     return 0

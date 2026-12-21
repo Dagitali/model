@@ -1,47 +1,48 @@
 """Deterministic English statements, provenance and bidirectional entailment."""
 
-from collections import defaultdict
 import re
+from collections import defaultdict
+
 from .logic import ID, close, verify
-from .syntax import parse, dump_ir
 from .modules import validate
 from .prover import Prover
 from .symbolic import INT
+from .syntax import dump_ir, parse
 
-ART = r"(?:(?:a|an) )?"
-WORDS = {"only if": "⇒", "if": "⇒", "if and only if": "⇔", "or": "∨", "and": "∧"}
+ART = r'(?:(?:a|an) )?'
+WORDS = {'only if': '⇒', 'if': '⇒', 'if and only if': '⇔', 'or': '∨', 'and': '∧'}
 MATH = [
-    (rf"({INT}) is greater than ({INT})", "{} > {}"),
-    (rf"({INT}) is less than ({INT})", "{1} > {0}"),
-    (rf"({INT}) is divisible by ([1-9][0-9]*)", "{1} ∣ {0}"),
-    (rf"([1-9][0-9]*) divides ({INT})", "{} ∣ {}"),
-    (rf"({INT}) belongs to ({ID})", "{} ∈ {}"),
-    (rf"({INT}) is an element of ({ID})", "{} ∈ {}"),
-    (rf"({ID}) is a subset of ({ID})", "{} ⊆ {}"),
-    (rf"({INT}) is (?:an )?even(?: integer)?", "Even({})"),
-    (rf"({INT}) is (?:a )?prime(?: number)?", "Prime({})"),
+    (rf'({INT}) is greater than ({INT})', '{} > {}'),
+    (rf'({INT}) is less than ({INT})', '{1} > {0}'),
+    (rf'({INT}) is divisible by ([1-9][0-9]*)', '{1} ∣ {0}'),
+    (rf'([1-9][0-9]*) divides ({INT})', '{} ∣ {}'),
+    (rf'({INT}) belongs to ({ID})', '{} ∈ {}'),
+    (rf'({INT}) is an element of ({ID})', '{} ∈ {}'),
+    (rf'({ID}) is a subset of ({ID})', '{} ⊆ {}'),
+    (rf'({INT}) is (?:an )?even(?: integer)?', 'Even({})'),
+    (rf'({INT}) is (?:a )?prime(?: number)?', 'Prime({})'),
 ]
 
 
 def concept(word, plural=False):
     if plural:
         special = {
-            "people": "person",
-            "children": "child",
-            "men": "man",
-            "women": "woman",
-            "mice": "mouse",
+            'people': 'person',
+            'children': 'child',
+            'men': 'man',
+            'women': 'woman',
+            'mice': 'mouse',
         }
         if word.lower() in special:
             word = special[word.lower()]
-        elif word.endswith("ies"):
-            word = word[:-3] + "y"
-        elif word.endswith(("sses", "xes", "ches", "shes")):
+        elif word.endswith('ies'):
+            word = word[:-3] + 'y'
+        elif word.endswith(('sses', 'xes', 'ches', 'shes')):
             word = word[:-2]
-        elif word.endswith("s") and not word.endswith(("ss", "us", "is")):
+        elif word.endswith('s') and not word.endswith(('ss', 'us', 'is')):
             word = word[:-1]
     if not word:
-        raise ValueError("empty class name")
+        raise ValueError('empty class name')
     return word[0].upper() + word[1:]
 
 
@@ -51,123 +52,123 @@ def statement(s):
 
     for pattern, template in MATH:
         if m := match(pattern):
-            return "symbolic", template.format(*m.groups()), ""
-    if m := match(rf"(?:Every|Each) ({ID}) is {ART}({ID})"):
-        return "all", concept(m[1]), concept(m[2])
-    if m := match(rf"All ({ID}) are ({ID})"):
-        return "all", concept(m[1], True), concept(m[2], True)
-    if m := match(rf"An? ({ID}) is a kind of {ART}({ID})"):
-        return "all", concept(m[1]), concept(m[2])
-    if m := match(rf"If something is {ART}({ID}),? then it is {ART}({ID})"):
-        return "all", concept(m[1]), concept(m[2])
-    if m := match(rf"(Some|No|Not every) ({ID}) (is|are) {ART}({ID})"):
-        op = {"some": "some", "no": "none", "not every": "exception"}[m[1].lower()]
-        a, b = (concept(m[i], m[3].lower() == "are") for i in (2, 4))
-        if op != "exception":
+            return 'symbolic', template.format(*m.groups()), ''
+    if m := match(rf'(?:Every|Each) ({ID}) is {ART}({ID})'):
+        return 'all', concept(m[1]), concept(m[2])
+    if m := match(rf'All ({ID}) are ({ID})'):
+        return 'all', concept(m[1], True), concept(m[2], True)
+    if m := match(rf'An? ({ID}) is a kind of {ART}({ID})'):
+        return 'all', concept(m[1]), concept(m[2])
+    if m := match(rf'If something is {ART}({ID}),? then it is {ART}({ID})'):
+        return 'all', concept(m[1]), concept(m[2])
+    if m := match(rf'(Some|No|Not every) ({ID}) (is|are) {ART}({ID})'):
+        op = {'some': 'some', 'no': 'none', 'not every': 'exception'}[m[1].lower()]
+        a, b = (concept(m[i], m[3].lower() == 'are') for i in (2, 4))
+        if op != 'exception':
             a, b = sorted((a, b))
         return op, a, b
     if m := match(
-        rf"Something is {ART}({ID}) (only if|if|if and only if) it is {ART}({ID})"
+        rf'Something is {ART}({ID}) (only if|if|if and only if) it is {ART}({ID})'
     ):
         a, b = concept(m[1]), concept(m[3])
-        if m[2].lower() == "if":
+        if m[2].lower() == 'if':
             a, b = b, a
-        if m[2].lower() == "if and only if":
-            return "iff", *sorted((a, b))
-        return "all", a, b
+        if m[2].lower() == 'if and only if':
+            return 'iff', *sorted((a, b))
+        return 'all', a, b
     if m := match(
-        rf"({ID}) (?:is|has been) (?:either )?{ART}({ID}) or {ART}({ID})(,? but not both)?"
+        rf'({ID}) (?:is|has been) (?:either )?{ART}({ID}) or {ART}({ID})(,? but not both)?'
     ):
         a, b = sorted((concept(m[2]), concept(m[3])))
-        return "xor" if m[4] else "or", m[1], (a, b)
+        return 'xor' if m[4] else 'or', m[1], (a, b)
     if m := match(
-        rf"({ID}) (may be|might be|is possibly|is probably|is not|is) {ART}({ID})"
+        rf'({ID}) (may be|might be|is possibly|is probably|is not|is) {ART}({ID})'
     ):
-        op = {"is": "fact", "is not": "negative", "is probably": "likely"}.get(
-            m[2].lower(), "possible"
+        op = {'is': 'fact', 'is not': 'negative', 'is probably': 'likely'}.get(
+            m[2].lower(), 'possible'
         )
         return op, m[1], concept(m[3])
-    if m := match(rf"(?:Either )?({ID}) or ({ID})(,? but not both)?"):
+    if m := match(rf'(?:Either )?({ID}) or ({ID})(,? but not both)?'):
         a, b = sorted(m.groups()[:2])
-        return "symbolic", f"{a} {'⊕' if m[3] else '∨'} {b}", ""
-    if m := match(rf"({ID}) (only if|if|if and only if|and) ({ID})"):
+        return 'symbolic', f'{a} {"⊕" if m[3] else "∨"} {b}', ''
+    if m := match(rf'({ID}) (only if|if|if and only if|and) ({ID})'):
         a, op, b = m[1], m[2].lower(), m[3]
-        if op == "if":
+        if op == 'if':
             a, b = b, a
-        if op in ("and", "if and only if"):
+        if op in ('and', 'if and only if'):
             a, b = sorted((a, b))
-        return "symbolic", f"{a} {WORDS[op]} {b}", ""
-    if m := match(rf"Not ({ID})"):
-        return "symbolic", "¬" + m[1], ""
-    if re.fullmatch("[A-Z]", s):
-        return "symbolic", s, ""
-    raise ValueError("unsupported English statement")
+        return 'symbolic', f'{a} {WORDS[op]} {b}', ''
+    if m := match(rf'Not ({ID})'):
+        return 'symbolic', '¬' + m[1], ''
+    if re.fullmatch('[A-Z]', s):
+        return 'symbolic', s, ''
+    raise ValueError('unsupported English statement')
 
 
 def analyze(text):
-    if not text.strip().endswith("."):
-        raise ValueError("end each statement with a period")
+    if not text.strip().endswith('.'):
+        raise ValueError('end each statement with a period')
     named = set()
     records = []
-    for number, raw in enumerate(text.strip()[:-1].split("."), 1):
-        s = " ".join(raw.split())
-        goal = s.lower().startswith("prove that ")
+    for number, raw in enumerate(text.strip()[:-1].split('.'), 1):
+        s = ' '.join(raw.split())
+        goal = s.lower().startswith('prove that ')
         if goal:
             s = s[11:]
         ref = None
-        if m := re.match(r"(he|she|it|they)\b", s, re.I):
-            if len(named) != 1 or m[1].lower() == "they":
+        if m := re.match(r'(he|she|it|they)\b', s, re.I):
+            if len(named) != 1 or m[1].lower() == 'they':
                 raise ValueError(
-                    f"sentence {number}: clarification required for {m[1]}. Name one individual. Candidates: {', '.join(sorted(named)) or 'none'}"
+                    f'sentence {number}: clarification required for {m[1]}. Name one individual. Candidates: {", ".join(sorted(named)) or "none"}'
                 )
             ref = next(iter(named))
             s = ref + s[m.end() :]
         try:
             op, a, b = statement(s)
         except ValueError as exc:
-            raise ValueError(f"sentence {number}: {exc}: {s}") from None
-        tentative = op in ("possible", "likely")
+            raise ValueError(f'sentence {number}: {exc}: {s}') from None
+        tentative = op in ('possible', 'likely')
         if goal and tentative:
-            raise ValueError("tentative claims cannot be goals")
+            raise ValueError('tentative claims cannot be goals')
         if op in (
-            "fact",
-            "negative",
-            "xor",
-            "or",
-            "possible",
-            "likely",
+            'fact',
+            'negative',
+            'xor',
+            'or',
+            'possible',
+            'likely',
         ) and a.lower() in {
-            "i",
-            "we",
-            "you",
-            "someone",
-            "something",
-            "nobody",
-            "everyone",
-            "everybody",
-            "somebody",
-            "anyone",
-            "one",
-            "this",
-            "that",
-            "there",
+            'i',
+            'we',
+            'you',
+            'someone',
+            'something',
+            'nobody',
+            'everyone',
+            'everybody',
+            'somebody',
+            'anyone',
+            'one',
+            'this',
+            'that',
+            'there',
         }:
             raise ValueError(
-                f"sentence {number}: clarification required. Use a named individual."
+                f'sentence {number}: clarification required. Use a named individual.'
             )
-        if not goal and op in ("fact", "negative", "xor", "or", "possible", "likely"):
+        if not goal and op in ('fact', 'negative', 'xor', 'or', 'possible', 'likely'):
             named.add(a)
         records.append(
             dict(
                 sentence=number,
-                text=raw.strip() + ".",
-                status="goal"
+                text=raw.strip() + '.',
+                status='goal'
                 if goal
-                else "tentative"
+                else 'tentative'
                 if tentative
-                else "contextual"
+                else 'contextual'
                 if ref
-                else "explicit",
+                else 'explicit',
                 referent=ref,
                 statement=(op, a, b),
             )
@@ -176,90 +177,90 @@ def analyze(text):
 
 
 def expression(op, a, b):
-    if op == "symbolic":
+    if op == 'symbolic':
         return a
-    if op in ("fact", "negative"):
-        return ("¬" if op == "negative" else "") + f"{b}({a})"
-    if op in ("or", "xor"):
-        x, y = (f"{c}({a})" for c in b)
-        return f"({x} ∨ {y})" + (f" ∧ ¬({x} ∧ {y})" if op == "xor" else "")
-    x, y = f"{a}(?x)", f"{b}(?x)"
+    if op in ('fact', 'negative'):
+        return ('¬' if op == 'negative' else '') + f'{b}({a})'
+    if op in ('or', 'xor'):
+        x, y = (f'{c}({a})' for c in b)
+        return f'({x} ∨ {y})' + (f' ∧ ¬({x} ∧ {y})' if op == 'xor' else '')
+    x, y = f'{a}(?x)', f'{b}(?x)'
     return {
-        "all": f"∀ ?x. {x} ⇒ {y}",
-        "none": f"∀ ?x. {x} ⇒ ¬{y}",
-        "some": f"∃ ?x. {x} ∧ {y}",
-        "exception": f"∃ ?x. {x} ∧ ¬{y}",
-        "iff": f"∀ ?x. {x} ⇔ {y}",
+        'all': f'∀ ?x. {x} ⇒ {y}',
+        'none': f'∀ ?x. {x} ⇒ ¬{y}',
+        'some': f'∃ ?x. {x} ∧ {y}',
+        'exception': f'∃ ?x. {x} ∧ ¬{y}',
+        'iff': f'∀ ?x. {x} ⇔ {y}',
     }[op]
 
 
 def render(records, name):
     if not re.fullmatch(ID, name):
-        raise ValueError("invalid ontology name")
+        raise ValueError('invalid ontology name')
     parents = defaultdict(set)
     individuals = set()
     blocks = defaultdict(list)
     for goal, (op, a, b) in sorted(
-        {(r["status"] == "goal", r["statement"]) for r in records}
+        {(r['status'] == 'goal', r['statement']) for r in records}
     ):
-        if op in ("fact", "negative", "likely", "possible", "or", "xor"):
+        if op in ('fact', 'negative', 'likely', 'possible', 'or', 'xor'):
             individuals.add(a)
             for c in b if isinstance(b, tuple) else (b,):
                 parents[c]
-        elif op != "symbolic":
+        elif op != 'symbolic':
             parents[a]
             parents[b]
-        if op == "all" and not goal:
+        if op == 'all' and not goal:
             parents[a].add(b)
-        elif op == "fact":
-            blocks["prove" if goal else "facts"].append(f"- {a} instance_of {b}")
+        elif op == 'fact':
+            blocks['prove' if goal else 'facts'].append(f'- {a} instance_of {b}')
         else:
-            if op in ("possible", "likely"):
-                section, value = "uncertain", f"{op} {a} is_a {b}"
+            if op in ('possible', 'likely'):
+                section, value = 'uncertain', f'{op} {a} is_a {b}'
             else:
                 section = (
-                    ("goals" if goal else "constraints")
-                    if op == "symbolic"
-                    else ("theorems" if goal else "axioms")
+                    ('goals' if goal else 'constraints')
+                    if op == 'symbolic'
+                    else ('theorems' if goal else 'axioms')
                 )
                 value = expression(op, a, b)
-            blocks[section].append(f"{section}_{len(blocks[section]) + 1}: {value}")
-    lines = [f"ontology: {name}", "version: 0.18"]
+            blocks[section].append(f'{section}_{len(blocks[section]) + 1}: {value}')
+    lines = [f'ontology: {name}', 'version: 0.18']
     if parents:
-        lines.append("classes:")
+        lines.append('classes:')
         for c, ps in sorted(parents.items()):
             if not ps:
-                lines.append("  - " + c)
+                lines.append('  - ' + c)
             else:
                 lines.extend(
                     [
-                        f"  {c}:",
-                        "    is: "
+                        f'  {c}:',
+                        '    is: '
                         + (
                             next(iter(ps))
                             if len(ps) == 1
-                            else "[" + ", ".join(sorted(ps)) + "]"
+                            else '[' + ', '.join(sorted(ps)) + ']'
                         ),
                     ]
                 )
     if individuals:
-        blocks["individuals"] = ["- " + n for n in sorted(individuals)]
+        blocks['individuals'] = ['- ' + n for n in sorted(individuals)]
     for key in (
-        "individuals",
-        "facts",
-        "uncertain",
-        "axioms",
-        "constraints",
-        "prove",
-        "theorems",
-        "goals",
+        'individuals',
+        'facts',
+        'uncertain',
+        'axioms',
+        'constraints',
+        'prove',
+        'theorems',
+        'goals',
     ):
         if blocks[key]:
-            lines.extend([key + ":", *("  " + line for line in blocks[key])])
-    return "\n".join(lines)
+            lines.extend([key + ':', *('  ' + line for line in blocks[key])])
+    return '\n'.join(lines)
 
 
-def compile_passage(text, name="Example"):
+def compile_passage(text, name='Example'):
     records = analyze(text)
     source = render(records, name)
     _, facts, rules, _ = parse(source)
@@ -269,7 +270,7 @@ def compile_passage(text, name="Example"):
     prover = Prover(facts, rules)
     prover.consistent()
     derived = [
-        dict(status="derived", atom=a, rule=r, premises=p)
+        dict(status='derived', atom=a, rule=r, premises=p)
         for a, (r, p) in proof.items()
         if p
     ]
@@ -283,35 +284,35 @@ def equivalent(left, right):
 
     def side(text):
         records = analyze(text)
-        if any(r["status"] in ("tentative", "goal") for r in records):
+        if any(r['status'] in ('tentative', 'goal') for r in records):
             raise ValueError(
-                "comparison requires assertions without tentative statements or goals"
+                'comparison requires assertions without tentative statements or goals'
             )
-        _, facts, rules, _ = parse(render(records, "Comparison"))
+        _, facts, rules, _ = parse(render(records, 'Comparison'))
         p = Prover(facts, rules)
         for symbol, kind in facts.module.symbols.items():
             if types.setdefault(symbol, kind) != kind:
-                raise ValueError("incompatible symbol types")
+                raise ValueError('incompatible symbol types')
         from .symbolic import PATTERNS
 
-        for _, _, expr in facts.schema["formulas"]:
-            if expr[0] == "symbolic":
-                for t, kind in zip(expr[2:], PATTERNS[expr[1]][1]):
-                    if "." in t and types.setdefault(short(t), kind) != kind:
-                        raise ValueError("incompatible symbol types")
+        for _, _, expr in facts.schema['formulas']:
+            if expr[0] == 'symbolic':
+                for t, kind in zip(expr[2:], PATTERNS[expr[1]][1], strict=False):
+                    if '.' in t and types.setdefault(short(t), kind) != kind:
+                        raise ValueError('incompatible symbol types')
         return z3.And(*p.premises)
 
     try:
         a, b = side(left), side(right)
     except ValueError as exc:
-        return dict(result="UNKNOWN", reason=str(exc))
+        return dict(result='UNKNOWN', reason=str(exc))
     checks = {}
     for label, q in (
-        ("left", a),
-        ("right", b),
-        ("left_without_right", z3.And(a, z3.Not(b))),
-        ("right_without_left", z3.And(b, z3.Not(a))),
-        ("both", z3.And(a, b)),
+        ('left', a),
+        ('right', b),
+        ('left_without_right', z3.And(a, z3.Not(b))),
+        ('right_without_left', z3.And(b, z3.Not(a))),
+        ('both', z3.And(a, b)),
     ):
         solver = z3.Solver()
         solver.set(timeout=3000)
@@ -319,114 +320,114 @@ def equivalent(left, right):
         status = solver.check()
         checks[label] = dict(status=str(status))
         if status == z3.unknown:
-            return dict(result="UNKNOWN", reason=solver.reason_unknown(), checks=checks)
-        if status == z3.sat and label not in ("left", "right"):
-            checks[label]["witness"] = str(solver.model())
-        if status == z3.unsat and label in ("left", "right"):
+            return dict(result='UNKNOWN', reason=solver.reason_unknown(), checks=checks)
+        if status == z3.sat and label not in ('left', 'right'):
+            checks[label]['witness'] = str(solver.model())
+        if status == z3.unsat and label in ('left', 'right'):
             return dict(
-                result="UNKNOWN",
-                reason=f"{label} is internally inconsistent",
+                result='UNKNOWN',
+                reason=f'{label} is internally inconsistent',
                 checks=checks,
             )
-    ab = checks["left_without_right"]["status"] == "unsat"
-    ba = checks["right_without_left"]["status"] == "unsat"
+    ab = checks['left_without_right']['status'] == 'unsat'
+    ba = checks['right_without_left']['status'] == 'unsat'
     result = (
-        "EQUIVALENT"
+        'EQUIVALENT'
         if ab and ba
-        else "IMPLIES"
+        else 'IMPLIES'
         if ab
-        else "IMPLIED_BY"
+        else 'IMPLIED_BY'
         if ba
-        else "CONTRADICTORY"
-        if checks["both"]["status"] == "unsat"
-        else "INDEPENDENT"
+        else 'CONTRADICTORY'
+        if checks['both']['status'] == 'unsat'
+        else 'INDEPENDENT'
     )
     explanations = {
-        "EQUIVALENT": "Neither statement can be true without the other.",
-        "IMPLIES": "The left entails the right. The right_without_left witness disproves the converse.",
-        "IMPLIED_BY": "The right entails the left. The left_without_right witness disproves the converse.",
-        "CONTRADICTORY": "Each side has a model, but no model satisfies both.",
-        "INDEPENDENT": "The statements can hold together. Each can also hold without the other.",
+        'EQUIVALENT': 'Neither statement can be true without the other.',
+        'IMPLIES': 'The left entails the right. The right_without_left witness disproves the converse.',
+        'IMPLIED_BY': 'The right entails the left. The left_without_right witness disproves the converse.',
+        'CONTRADICTORY': 'Each side has a model, but no model satisfies both.',
+        'INDEPENDENT': 'The statements can hold together. Each can also hold without the other.',
     }
     return dict(result=result, explanation=explanations[result], checks=checks)
 
 
 def short(symbol):
-    return symbol.rsplit(".", 1)[-1]
+    return symbol.rsplit('.', 1)[-1]
 
 
 def say(tree):
-    if tree[0] == "symbolic":
+    if tree[0] == 'symbolic':
         _, op, *args = tree
         return {
-            "gt": "{} is greater than {}",
-            "divides": "{} divides {}",
-            "member": "{} belongs to {}",
-            "subset": "{} is a subset of {}",
-            "even": "{} is an even integer",
-            "prime": "{} is a prime number",
-            "prop": "{}",
-            "not": "Not {}",
-            "⇒": "{} only if {}",
-            "⇔": "{} if and only if {}",
-            "∨": "Either {} or {}",
-            "⊕": "Either {} or {}, but not both",
-            "∧": "{} and {}",
+            'gt': '{} is greater than {}',
+            'divides': '{} divides {}',
+            'member': '{} belongs to {}',
+            'subset': '{} is a subset of {}',
+            'even': '{} is an even integer',
+            'prime': '{} is a prime number',
+            'prop': '{}',
+            'not': 'Not {}',
+            '⇒': '{} only if {}',
+            '⇔': '{} if and only if {}',
+            '∨': 'Either {} or {}',
+            '⊕': 'Either {} or {}, but not both',
+            '∧': '{} and {}',
         }[op].format(*map(short, args))
     match tree:
-        case ("¬", ("atom", "isa", x, c)):
-            return f"{short(x)} is not a {short(c)}"
-        case (q, ("?x",), (link, ("atom", "isa", "?x", x), right)) if q in ("∀", "∃"):
-            neg = right[0] == "¬"
+        case ('¬', ('atom', 'isa', x, c)):
+            return f'{short(x)} is not a {short(c)}'
+        case (q, ('?x',), (link, ('atom', 'isa', '?x', x), right)) if q in ('∀', '∃'):
+            neg = right[0] == '¬'
             y = short((right[1] if neg else right)[3])
             x = short(x)
-            if link == "⇔":
-                return f"Something is a {x} if and only if it is a {y}"
+            if link == '⇔':
+                return f'Something is a {x} if and only if it is a {y}'
             prefix = {
-                ("∀", False): "Every",
-                ("∀", True): "No",
-                ("∃", False): "Some",
-                ("∃", True): "Not every",
+                ('∀', False): 'Every',
+                ('∀', True): 'No',
+                ('∃', False): 'Some',
+                ('∃', True): 'Not every',
             }[q, neg]
-            return f"{prefix} {x} is a {y}"
-        case ("∨", ("atom", "isa", a, x), ("atom", "isa", _, y)):
-            return f"{short(a)} is either a {short(x)} or a {short(y)}"
-        case ("∧", ("∨", _, _) as clause, _):
-            return say(clause) + ", but not both"
-    raise ValueError("unsupported formula in advanced English")
+            return f'{prefix} {x} is a {y}'
+        case ('∨', ('atom', 'isa', a, x), ('atom', 'isa', _, y)):
+            return f'{short(a)} is either a {short(x)} or a {short(y)}'
+        case ('∧', ('∨', _, _) as clause, _):
+            return say(clause) + ', but not both'
+    raise ValueError('unsupported formula in advanced English')
 
 
 def decode(source, path=None):
     program = parse(source, path)
     name, facts, rules, commands = program
-    if getattr(facts, "schema", {}).get("version") != "0.18":
-        raise ValueError("expected version 0.18")
+    if getattr(facts, 'schema', {}).get('version') != '0.18':
+        raise ValueError('expected version 0.18')
     lines = []
     for r in rules:
-        if not r.name.startswith(name + ".is_a("):
-            raise ValueError("unsupported advanced rule")
-        lines.append(f"Every {short(r.body[0][2])} is a {short(r.head[2])}")
+        if not r.name.startswith(name + '.is_a('):
+            raise ValueError('unsupported advanced rule')
+        lines.append(f'Every {short(r.body[0][2])} is a {short(r.head[2])}')
     for p, x, y in facts:
-        if p != "isa":
-            raise ValueError("unsupported advanced predicate")
-        lines.append(f"{short(x)} is a {short(y)}")
-    for level, x, y in facts.schema["uncertain"].values():
+        if p != 'isa':
+            raise ValueError('unsupported advanced predicate')
+        lines.append(f'{short(x)} is a {short(y)}')
+    for level, x, y in facts.schema['uncertain'].values():
         lines.append(
-            f"{short(x)} {'may be' if level == 'possible' else 'is probably'} a {short(y)}"
+            f'{short(x)} {"may be" if level == "possible" else "is probably"} a {short(y)}'
         )
-    for kind, _, expr in facts.schema["formulas"]:
+    for kind, _, expr in facts.schema['formulas']:
         try:
             line = say(expr)
         except (IndexError, KeyError, TypeError, AttributeError):
-            raise ValueError("outside advanced English") from None
-        lines.append(("Prove that " if kind == "theorem" else "") + line)
+            raise ValueError('outside advanced English') from None
+        lines.append(('Prove that ' if kind == 'theorem' else '') + line)
     for kind, a in commands:
-        if kind != "prove" or a[0] != "isa":
-            raise ValueError("unsupported proof request")
-        lines.append(f"Prove that {short(a[1])} is a {short(a[2])}")
-    english = "\n".join(re.sub(r"\ba (?=[AEIOU])", "an ", s) + "." for s in lines)
-    if dump_ir(parse(compile_passage(english, name)["model"])) != dump_ir(program):
-        raise ValueError("advanced English cannot preserve this program")
+        if kind != 'prove' or a[0] != 'isa':
+            raise ValueError('unsupported proof request')
+        lines.append(f'Prove that {short(a[1])} is a {short(a[2])}')
+    english = '\n'.join(re.sub(r'\ba (?=[AEIOU])', 'an ', s) + '.' for s in lines)
+    if dump_ir(parse(compile_passage(english, name)['model'])) != dump_ir(program):
+        raise ValueError('advanced English cannot preserve this program')
     return english
 
 
@@ -436,41 +437,41 @@ def command(argv):
     import sys
     from pathlib import Path
 
-    parser = argparse.ArgumentParser(prog="model " + argv[0])
-    parser.add_argument("file", type=Path)
-    compare = argv[0] == "equivalent"
+    parser = argparse.ArgumentParser(prog='model ' + argv[0])
+    parser.add_argument('file', type=Path)
+    compare = argv[0] == 'equivalent'
     if compare:
-        parser.add_argument("other", type=Path)
+        parser.add_argument('other', type=Path)
     else:
-        parser.add_argument("--name", default="Example")
-        parser.add_argument("--report", action="store_true")
+        parser.add_argument('--name', default='Example')
+        parser.add_argument('--report', action='store_true')
         parser.add_argument(
-            "--temporal", action="store_true", help="translate dated roles"
+            '--temporal', action='store_true', help='translate dated roles'
         )
-        parser.add_argument("--today", help="reference day for currently (YYYY-MM-DD)")
+        parser.add_argument('--today', help='reference day for currently (YYYY-MM-DD)')
     args = parser.parse_args(argv[1:])
 
     def read(p):
-        return sys.stdin.read() if str(p) == "-" else p.read_text(encoding="utf8")
+        return sys.stdin.read() if str(p) == '-' else p.read_text(encoding='utf8')
 
     try:
         if compare:
-            if str(args.file) == str(args.other) == "-":
-                parser.error("only one file may be stdin")
+            if str(args.file) == str(args.other) == '-':
+                parser.error('only one file may be stdin')
             result = equivalent(read(args.file), read(args.other))
         else:
             text = read(args.file)
             if (
                 args.temporal
                 or args.today
-                or re.search(r"\b(?:was|became|is currently)\b", text, re.I)
+                or re.search(r'\b(?:was|became|is currently)\b', text, re.I)
             ):
                 from .time_language import compile_time
 
                 report = compile_time(text, args.name, args.today)
             else:
                 report = compile_passage(text, args.name)
-            result = report if args.report else report["model"]
+            result = report if args.report else report['model']
         print(
             result
             if isinstance(result, str)

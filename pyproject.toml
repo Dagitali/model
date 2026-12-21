@@ -22,7 +22,74 @@ model-lsp = "modellang_core.server:serve"
 [tool.uv.build-backend]
 module-name = "modellang_core"
 module-root = ""
-source-include = ["sdk/node/*.mjs","sdk/node/*.json","sdk/node/*.md","projects/*/model.toml","projects/*/model.lock","projects/*/src/main.model","projects/artifacts/*","*.md","model.py","requirements.txt","tests/**/*.py","examples/**/*","spec/**/*","tools/*.py","tools/*.cjs","tools/client/*.cjs","tools/client/*.json","editors/vscode/**/*",".github/workflows/*.yml",".github/actions/*/action.yml","docs/releases/*.md","docs/publishing.md"]
+source-include = ["sdk/node/*.mjs","sdk/node/*.json","sdk/node/*.md","projects/*/model.toml","projects/*/model.lock","projects/*/src/main.model","projects/artifacts/*","*.md","model.py","requirements.txt","tests/**/*.py","examples/**/*","spec/**/*","tools/*.py","tools/*.cjs","tools/client/*.cjs","tools/client/*.json","editors/vscode/**/*",".github/**/*.yml",".github/**/*.md",".github/CODEOWNERS","docs/**/*.md","Makefile",".python-version",".pre-commit-config.yaml",".editorconfig","uv.lock"]
 
 [tool.ruff]
 target-version = "py310"
+line-length = 88
+
+[tool.ruff.format]
+quote-style = "single"
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "UP", "W"]
+# Ruff's formatter leaves long diagnostics, URLs and embedded language examples intact.
+ignore = ["E501"]
+
+[tool.coverage.run]
+branch = true
+source = ["modellang_core"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+explicit_package_bases = true
+files = ["tools/check_roadmap.py", "tools/release_policy.py", "tools/test_dist.py"]
+
+[dependency-groups]
+quality = [
+    "coverage>=7,<8",
+    "mypy>=1.19,<3",
+    "popo",
+    "pre-commit>=4.3,<5",
+    "ruff==0.15.1",
+]
+
+[tool.uv.dependency-groups]
+quality = {requires-python = ">=3.13,<3.15"}
+
+[tool.uv.sources]
+popo = {git = "https://github.com/Dagitali/popo.git", rev = "77ed9b84473ad36cf20102a5a4c10d03a55f24f8"}
+
+[tool.popo.profiles.guardrails]
+checks = [
+    "check-dependency-boundaries", "check-automation-contracts", "check-python-source",
+    "check-docs", "check-required-files", "check-github-actions-pins",
+    "check-repository-safety", "check-guardrail-parity", "check-python-policy",
+]
+
+[tool.popo.files]
+required = [
+    "AGENTS.md", ".github/copilot-instructions.md", "CONTRIBUTING.md",
+    "SECURITY.md", "SUPPORT.md", "CODE_OF_CONDUCT.md", "docs/README.md",
+    "docs/guardrails.md", "ARCHITECTURE.md", "DESIGN.md", "spec/SPEC.md",
+    "uv.lock", "tools/release_policy.py", "tools/conformance.py",
+]
+
+[tool.popo.safety]
+workflow-globs = [".github/workflows/*.yml"]
+npm-pairs = [{manifest = "tools/client/package.json", lockfile = "tools/client/package-lock.json"}]
+
+[tool.popo.guardrails]
+
+[tool.popo.python-policy]
+requires-python = ">=3.10"
+python-version = "3.13"
+ruff-target-version = "py310"
+mypy-python-version = "3.10"
+workflow-parser = "scoped"
+
+[tool.popo.python-source]
+include = ["tools/check_roadmap.py", "tools/release_policy.py", "tools/test_dist.py"]
+annotations = true
+documentation-width = 88

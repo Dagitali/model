@@ -1,20 +1,20 @@
 """Package the bundled language client without npm or publishing."""
 
-from pathlib import Path
 import json
-from zipfile import ZipFile, ZIP_DEFLATED
+from pathlib import Path
 from xml.etree import ElementTree
+from zipfile import ZIP_DEFLATED, ZipFile
 
 root = Path(__file__).resolve().parents[1]
-src = root / "editors/vscode"
-meta = json.loads((src / "package.json").read_text())
-version = meta["version"]
+src = root / 'editors/vscode'
+meta = json.loads((src / 'package.json').read_text())
+version = meta['version']
 manifest = f"""<?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
-<Metadata><Identity Language="en-US" Id="{meta["name"]}" Version="{version}" Publisher="{meta["publisher"]}"/>
-<DisplayName>MODEL Language</DisplayName><Description xml:space="preserve">{meta["description"]}</Description>
+<Metadata><Identity Language="en-US" Id="{meta['name']}" Version="{version}" Publisher="{meta['publisher']}"/>
+<DisplayName>MODEL Language</DisplayName><Description xml:space="preserve">{meta['description']}</Description>
 <Categories>Programming Languages,Snippets</Categories>
-<Properties><Property Id="Microsoft.VisualStudio.Code.Engine" Value="{meta["engines"]["vscode"]}"/>
+<Properties><Property Id="Microsoft.VisualStudio.Code.Engine" Value="{meta['engines']['vscode']}"/>
 <Property Id="Microsoft.VisualStudio.Code.ExtensionKind" Value="workspace"/></Properties></Metadata>
 <Installation><InstallationTarget Id="Microsoft.VisualStudio.Code"/></Installation><Dependencies/>
 <Assets><Asset Type="Microsoft.VisualStudio.Code.Manifest" Path="extension/package.json" Addressable="true"/>
@@ -25,15 +25,15 @@ types = """<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-
 <Default Extension="vsixmanifest" ContentType="text/xml"/></Types>"""
 for data in (manifest, types):
     ElementTree.fromstring(data)
-out = root / "dist" / f"model-language-{version}.vsix"
+out = root / 'dist' / f'model-language-{version}.vsix'
 out.parent.mkdir(exist_ok=True)
-with ZipFile(out, "w", compression=ZIP_DEFLATED) as archive:
-    archive.write(root / "ROADMAP.md", "extension/ROADMAP.md")
-    archive.writestr("extension.vsixmanifest", manifest)
-    archive.writestr("[Content_Types].xml", types)
-    for path in sorted(src.rglob("*")):
-        if path.suffix in (".json", ".md") or path.name == "extension.js":
-            if path.suffix == ".json":
+with ZipFile(out, 'w', compression=ZIP_DEFLATED) as archive:
+    archive.write(root / 'ROADMAP.md', 'extension/ROADMAP.md')
+    archive.writestr('extension.vsixmanifest', manifest)
+    archive.writestr('[Content_Types].xml', types)
+    for path in sorted(src.rglob('*')):
+        if path.suffix in ('.json', '.md') or path.name == 'extension.js':
+            if path.suffix == '.json':
                 json.loads(path.read_text())
-            archive.write(path, "extension/" + path.relative_to(src).as_posix())
+            archive.write(path, 'extension/' + path.relative_to(src).as_posix())
 print(out.name)

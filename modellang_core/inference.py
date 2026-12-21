@@ -1,7 +1,8 @@
 """Incremental Horn closure using a work queue and bound argument indexes."""
 
 from collections import defaultdict, deque
-from .logic import substitute, verify, _verify_steps
+
+from .logic import _verify_steps, substitute, verify
 
 
 def extend(facts, rules, previous=None):
@@ -23,17 +24,17 @@ def _extend(facts, rules, previous, trusted):
 
     def candidates(pattern, env):
         p, x, y = substitute(pattern, env)
-        x = None if x.startswith("?") else x
-        y = None if y.startswith("?") else y
+        x = None if x.startswith('?') else x
+        y = None if y.startswith('?') else y
         if x is not None and y is not None:
             return [(p, x, y)] if (p, x, y) in proof else []
         return indexes.get((p, x, y), ())
 
     def bind(pattern, row, env):
         values = env.copy()
-        for term, value in zip(pattern, row):
+        for term, value in zip(pattern, row, strict=False):
             if (
-                values.setdefault(term, value) if term.startswith("?") else term
+                values.setdefault(term, value) if term.startswith('?') else term
             ) != value:
                 return None
         return values

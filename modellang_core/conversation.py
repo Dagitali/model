@@ -8,7 +8,7 @@ from .kernel import require
 from .logic import ID
 from .presentation import explain
 
-VALUE = rf"(?:{ID}|0|[1-9][0-9]*)"
+VALUE = rf'(?:{ID}|0|[1-9][0-9]*)'
 ENGLISH_HELP = """Every square is a rectangle.       add a class rule
 Every rectangle has 4 sides.       add a property rule
 Tile is a square.                   add a fact
@@ -26,102 +26,102 @@ Why?                                explain the last yes/no answer"""
 
 def translate(line):
     """Return the REPL operation and its native argument. Reject partial parses."""
-    text = " ".join(line.split())
+    text = ' '.join(line.split())
 
     def match(pattern):
         return re.fullmatch(pattern, text, re.I | re.ASCII)
 
-    if m := match(rf"How many ({ID}) does ({ID}) have\?"):
-        return "select", f"?value where {m[2]} has_a {m[1]} ?value"
-    if m := match(rf"Does ({ID}) have (0|[1-9][0-9]*) ({ID})\?"):
-        return "prove", f"{m[1]} has_a {m[3]} {m[2]}"
-    if m := match(rf"(?:Every|Each) ({ID}) has (0|[1-9][0-9]*) ({ID})\."):
-        return "rule", f"?x is_a {concept(m[1])} ⇒ ?x has_a {m[3]} {m[2]}"
-    if m := match(rf"({ID}) has (0|[1-9][0-9]*) ({ID})\."):
-        return "fact", f"{m[1]} has_a {m[3]} {m[2]}"
-    if match(r".* (?:have|has) (?:a|an|no|not) .+"):
-        raise ValueError("Give an explicit property and value.")
-    if m := match(rf"Is ({ID}) an? ({ID})\?"):
-        return "prove", f"{m[1]} is_a {concept(m[2])}"
-    if m := match(rf"Does ({ID}) have ({ID}) ({VALUE})\?"):
-        return "prove", f"{m[1]} has_a {m[2]} {m[3]}"
-    if m := match(rf"Is every ({ID}) an? ({ID})\?"):
-        return "theorem", f"?x is_a {concept(m[1])} ⇒ ?x is_a {concept(m[2])}"
-    if m := match(rf"Which objects are ({ID})\?"):
-        return "select", f"?x where ?x is_a {concept(m[1], True)}"
-    if m := match(rf"(?:Every|Each) ({ID}) has ({ID}) ({VALUE})\."):
-        return "rule", f"?x is_a {concept(m[1])} ⇒ ?x has_a {m[2]} {m[3]}"
-    if m := match(rf"({ID}) has ({ID}) ({VALUE})\."):
-        return "fact", f"{m[1]} has_a {m[2]} {m[3]}"
+    if m := match(rf'How many ({ID}) does ({ID}) have\?'):
+        return 'select', f'?value where {m[2]} has_a {m[1]} ?value'
+    if m := match(rf'Does ({ID}) have (0|[1-9][0-9]*) ({ID})\?'):
+        return 'prove', f'{m[1]} has_a {m[3]} {m[2]}'
+    if m := match(rf'(?:Every|Each) ({ID}) has (0|[1-9][0-9]*) ({ID})\.'):
+        return 'rule', f'?x is_a {concept(m[1])} ⇒ ?x has_a {m[3]} {m[2]}'
+    if m := match(rf'({ID}) has (0|[1-9][0-9]*) ({ID})\.'):
+        return 'fact', f'{m[1]} has_a {m[3]} {m[2]}'
+    if match(r'.* (?:have|has) (?:a|an|no|not) .+'):
+        raise ValueError('Give an explicit property and value.')
+    if m := match(rf'Is ({ID}) an? ({ID})\?'):
+        return 'prove', f'{m[1]} is_a {concept(m[2])}'
+    if m := match(rf'Does ({ID}) have ({ID}) ({VALUE})\?'):
+        return 'prove', f'{m[1]} has_a {m[2]} {m[3]}'
+    if m := match(rf'Is every ({ID}) an? ({ID})\?'):
+        return 'theorem', f'?x is_a {concept(m[1])} ⇒ ?x is_a {concept(m[2])}'
+    if m := match(rf'Which objects are ({ID})\?'):
+        return 'select', f'?x where ?x is_a {concept(m[1], True)}'
+    if m := match(rf'(?:Every|Each) ({ID}) has ({ID}) ({VALUE})\.'):
+        return 'rule', f'?x is_a {concept(m[1])} ⇒ ?x has_a {m[2]} {m[3]}'
+    if m := match(rf'({ID}) has ({ID}) ({VALUE})\.'):
+        return 'fact', f'{m[1]} has_a {m[2]} {m[3]}'
     if match(
-        rf"(?:(?:Every|Each) {ID} is an? {ID}|All {ID} are {ID}|{ID} is an? {ID})\."
+        rf'(?:(?:Every|Each) {ID} is an? {ID}|All {ID} are {ID}|{ID} is an? {ID})\.'
     ):
         kind, a, b = statement(text[:-1])
-        if kind == "all":
-            return "rule", f"?x is_a {a} ⇒ ?x is_a {b}"
-        if kind == "fact":
-            return "fact", f"{a} is_a {b}"
-    raise ValueError("Unsupported sentence. Use :help for controlled-English examples.")
+        if kind == 'all':
+            return 'rule', f'?x is_a {a} ⇒ ?x is_a {b}'
+        if kind == 'fact':
+            return 'fact', f'{a} is_a {b}'
+    raise ValueError('Unsupported sentence. Use :help for controlled-English examples.')
 
 
 def answer(program, request):
     """Replay a Horn derivation when possible. Otherwise report solver evidence."""
+    from .logic import close, counterexample, opposite, render
     from .prover import Prover
     from .search import solve
-    from .logic import close, render, opposite, counterexample
 
     name, facts, rules, _ = program
     kind, arg = request
-    goal = arg.head if kind == "theorem" else arg
-    given = arg.body if kind == "theorem" else ()
-    schema = getattr(facts, "schema", {})
-    if not schema.get("formulas") and not schema.get("induction"):
+    goal = arg.head if kind == 'theorem' else arg
+    given = arg.body if kind == 'theorem' else ()
+    schema = getattr(facts, 'schema', {})
+    if not schema.get('formulas') and not schema.get('induction'):
         closure, _ = close(dict.fromkeys([*facts, *given]), rules)
         evidence = None
         if goal in closure:
             evidence = [request]
         elif not given and opposite(goal) in closure:
-            evidence = [("prove", opposite(goal))]
+            evidence = [('prove', opposite(goal))]
         elif given:
             witness = counterexample(close(facts, rules)[1], arg)
             if witness:
-                evidence = [("prove", literal) for literal in witness]
+                evidence = [('prove', literal) for literal in witness]
         if evidence:
             doc = certificate((name, facts, rules, evidence))
             from .learning import support
 
-            details = explain(doc["payload"], "beginner", False)
-            status = "PROVED" if evidence == [request] else "DISPROVED"
-            return status, "\n".join([*support(facts, doc["payload"]), details])
-    if "formulas" in schema:
+            details = explain(doc['payload'], 'beginner', False)
+            status = 'PROVED' if evidence == [request] else 'DISPROVED'
+            return status, '\n'.join([*support(facts, doc['payload']), details])
+    if 'formulas' in schema:
         prover = Prover(facts, rules)
-        expr = prover.rule(arg) if kind == "theorem" else prover.atom(arg, {})
-        result = solve(prover, kind, "", expr)
-        if result["status"] in ("PROVED", "REFUTED"):
+        expr = prover.rule(arg) if kind == 'theorem' else prover.atom(arg, {})
+        result = solve(prover, kind, '', expr)
+        if result['status'] in ('PROVED', 'REFUTED'):
             return (
-                "DISPROVED" if result["status"] == "REFUTED" else "PROVED"
-            ), "Solver evidence · " + result["method"] + "\n" + "\n".join(
-                result["selected"]
+                'DISPROVED' if result['status'] == 'REFUTED' else 'PROVED'
+            ), 'Solver evidence · ' + result['method'] + '\n' + '\n'.join(
+                result['selected']
             )
-        if result["reason"] != "neither side entailed":
-            return "INCONCLUSIVE", result["reason"]
-    condition = f" given {render(given[0])}" if given else ""
+        if result['reason'] != 'neither side entailed':
+            return 'INCONCLUSIVE', result['reason']
+    condition = f' given {render(given[0])}' if given else ''
     return (
-        "UNKNOWN",
-        f"The available facts and rules do not establish {render(goal)}{condition}. The opposite has not been proved either.",
+        'UNKNOWN',
+        f'The available facts and rules do not establish {render(goal)}{condition}. The opposite has not been proved either.',
     )
 
 
 def temporary(source, kind, arg):
-    label = "repl_query"
+    label = 'repl_query'
     while label in source:
-        label += "_"
-    if kind == "prove":
-        section = "prove" if re.search(r"(?m)^prove\s*:", source) else "proofs"
-        return f"{section}:\n  - {arg}"
-    if kind == "theorem":
-        given, goal = arg.split(" ⇒ ")
-        arg = f"?x where {given} ∧ {goal}"
-    match = re.fullmatch(r"(.+?)\s+where\s+(.+)", arg, re.I)
-    require(match, "use :select ?x where ?x is_a Square")
-    return f"queries:\n  {label}:\n    select: {match[1]}\n    where: {match[2]}"
+        label += '_'
+    if kind == 'prove':
+        section = 'prove' if re.search(r'(?m)^prove\s*:', source) else 'proofs'
+        return f'{section}:\n  - {arg}'
+    if kind == 'theorem':
+        given, goal = arg.split(' ⇒ ')
+        arg = f'?x where {given} ∧ {goal}'
+    match = re.fullmatch(r'(.+?)\s+where\s+(.+)', arg, re.I)
+    require(match, 'use :select ?x where ?x is_a Square')
+    return f'queries:\n  {label}:\n    select: {match[1]}\n    where: {match[2]}'

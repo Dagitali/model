@@ -1,9 +1,9 @@
 """GitFlow and packaging checks. All tags are local to temporary repositories."""
 
 import os
-from pathlib import Path
 import subprocess
 import tempfile
+from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -16,25 +16,25 @@ class DeliveryTests(TestCase):
     def test_records_and_branch(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            directory = root / "docs/releases"
+            directory = root / 'docs/releases'
             directory.mkdir(parents=True)
-            (root / "pyproject.toml").write_text('version = "1.2.3"\n')
-            (root / "ROADMAP.md").write_text(
-                "## Delivered milestones\n| 1.2.3 | Release | Guide |\n## Planned releases\n"
+            (root / 'pyproject.toml').write_text('version = "1.2.3"\n')
+            (root / 'ROADMAP.md').write_text(
+                '## Delivered milestones\n| 1.2.3 | Release | Guide |\n## Planned releases\n'
             )
-            record = directory / "v1.2.3.md"
-            record.write_text("# MODEL v1.2.3\n")
-            changelog = root / "CHANGELOG.md"
-            valid = "## [1.2.3] - 2026-12-21\n"
+            record = directory / 'v1.2.3.md'
+            record.write_text('# MODEL v1.2.3\n')
+            changelog = root / 'CHANGELOG.md'
+            valid = '## [1.2.3] - 2026-12-21\n'
             changelog.write_text(valid)
-            for branch in ["release/1.2.3", "hotfix/1.2.3", "feature/test"]:
-                self.assertEqual(records(root, branch), "1.2.3")
+            for branch in ['release/1.2.3', 'hotfix/1.2.3', 'feature/test']:
+                self.assertEqual(records(root, branch), '1.2.3')
             with self.assertRaises(ValueError):
-                records(root, "release/1.2.2")
+                records(root, 'release/1.2.2')
             for bad in [
                 valid * 2,
-                valid.replace("12-21", "02-31"),
-                "## [Unreleased]\n",
+                valid.replace('12-21', '02-31'),
+                '## [Unreleased]\n',
             ]:
                 changelog.write_text(bad)
                 with self.assertRaises(ValueError):
@@ -45,81 +45,81 @@ class DeliveryTests(TestCase):
                 records(root)
 
     def test_development_version(self):
-        first = development_version("1.0.0-rc.1", "123", "1")
-        self.assertEqual(first, "1.0.0.dev1230001")
-        self.assertEqual(development_version("1.0.0", "123", "2"), "1.0.1.dev1230002")
+        first = development_version('1.0.0-rc.1', '123', '1')
+        self.assertEqual(first, '1.0.0.dev1230001')
+        self.assertEqual(development_version('1.0.0', '123', '2'), '1.0.1.dev1230002')
         with self.assertRaises(ValueError):
-            development_version("1.0.0", "bad", "1")
+            development_version('1.0.0', 'bad', '1')
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "modellang_core").mkdir()
-            (root / "pyproject.toml").write_text('version = "1.0.0rc1"')
-            (root / "modellang_core/cli.py").write_text('version="MODEL 1.0.0-rc.1"')
-            (root / "modellang_core/server.py").write_text('"version": "1.0.0-rc.1"')
-            prepare(root, "1.0.0-rc.1", first)
-            for name in (
-                "pyproject.toml",
-                "modellang_core/cli.py",
-                "modellang_core/server.py",
-            ):
+            (root / 'modellang_core').mkdir()
+            files = (
+                'pyproject.toml',
+                'modellang_core/cli.py',
+                'modellang_core/server.py',
+            )
+            for name in files:
+                (root / name).write_bytes((ROOT / name).read_bytes())
+            prepare(root, records(ROOT), first)
+            for name in files:
                 self.assertIn(first, (root / name).read_text())
 
     def test_routing(self):
-        self.assertEqual(select("refs/heads/develop", "abc"), ("develop", ""))
+        self.assertEqual(select('refs/heads/develop', 'abc'), ('develop', ''))
         for ref in [
-            "refs/heads/feature/test",
-            "refs/pull/1/merge",
-            "refs/tags/v1.0.0-rc.1",
-            "refs/tags/v1.2.3oops",
+            'refs/heads/feature/test',
+            'refs/pull/1/merge',
+            'refs/tags/v1.0.0-rc.1',
+            'refs/tags/v1.2.3oops',
         ]:
             with self.assertRaises(ValueError):
-                select(ref, "abc")
+                select(ref, 'abc')
         with self.assertRaises(ValueError):
-            select("refs/heads/develop", "abc", "v1.0.0")
+            select('refs/heads/develop', 'abc', 'v1.0.0')
 
     def test_release_tag(self):
         with tempfile.TemporaryDirectory() as tmp:
 
             def git(*args):
                 return subprocess.check_output(
-                    ["git", "-C", tmp, *args], text=True
+                    ['git', '-C', tmp, *args], text=True
                 ).strip()
 
-            git("init", "-q", "-b", "main")
-            git("config", "user.name", "MODEL Test")
-            git("config", "user.email", "model@example.invalid")
-            git("config", "commit.gpgsign", "false")
-            git("config", "tag.gpgsign", "false")
-            git("commit", "--allow-empty", "-qm", "sample")
-            sha = git("rev-parse", "HEAD")
-            git("update-ref", "refs/remotes/origin/main", sha)
+            git('init', '-q', '-b', 'main')
+            git('config', 'user.name', 'MODEL Test')
+            git('config', 'user.email', 'model@example.invalid')
+            git('config', 'commit.gpgsign', 'false')
+            git('config', 'tag.gpgsign', 'false')
+            git('commit', '--allow-empty', '-qm', 'sample')
+            sha = git('rev-parse', 'HEAD')
+            git('update-ref', 'refs/remotes/origin/main', sha)
             with patch.dict(
-                os.environ, {"GIT_DIR": str(Path(tmp) / ".git"), "GIT_WORK_TREE": tmp}
+                os.environ, {'GIT_DIR': str(Path(tmp) / '.git'), 'GIT_WORK_TREE': tmp}
             ):
-                self.assertEqual(select("refs/heads/main", sha), ("skip", ""))
-                git("tag", "v1.0.1")
+                self.assertEqual(select('refs/heads/main', sha), ('skip', ''))
+                git('tag', 'v1.0.1')
                 with self.assertRaises(ValueError):
-                    select("refs/tags/v1.0.1", sha)
-                git("tag", "-a", "v1.0.0", "-m", "release")
-                self.assertEqual(select("refs/heads/main", sha), ("release", "v1.0.0"))
-                self.assertEqual(select("refs/tags/v1.0.0", sha), ("release", "v1.0.0"))
-                git("commit", "--allow-empty", "-qm", "off main")
-                git("tag", "-a", "v1.0.2", "-m", "not released")
+                    select('refs/tags/v1.0.1', sha)
+                git('tag', '-a', 'v1.0.0', '-m', 'release')
+                self.assertEqual(select('refs/heads/main', sha), ('release', 'v1.0.0'))
+                self.assertEqual(select('refs/tags/v1.0.0', sha), ('release', 'v1.0.0'))
+                git('commit', '--allow-empty', '-qm', 'off main')
+                git('tag', '-a', 'v1.0.2', '-m', 'not released')
                 with self.assertRaises(subprocess.CalledProcessError):
-                    select("refs/tags/v1.0.2", git("rev-parse", "HEAD"))
+                    select('refs/tags/v1.0.2', git('rev-parse', 'HEAD'))
 
     def test_publisher_isolation(self):
-        workflows = ROOT / ".github/workflows"
-        for path in workflows.glob("*.yml"):
-            text = path.read_text(encoding="utf8")
-            if path.name != "cd.yml":
-                self.assertNotIn("id-token: write", text)
-                self.assertNotIn("pypa/gh-action-pypi-publish", text)
+        workflows = ROOT / '.github/workflows'
+        for path in workflows.glob('*.yml'):
+            text = path.read_text(encoding='utf8')
+            if path.name != 'cd.yml':
+                self.assertNotIn('id-token: write', text)
+                self.assertNotIn('pypa/gh-action-pypi-publish', text)
                 continue
-            self.assertEqual(text.count("id-token: write"), 2)
-            for name in ("testpypi", "pypi"):
-                job = text.split("\n  " + name + ":\n", 1)[1].split("\n\n", 1)[0]
-                self.assertIn("id-token: write", job)
-                self.assertIn("environment:\n      name: " + name, job)
-                self.assertNotIn("actions/checkout", job)
-                self.assertNotIn("contents: write", job)
+            self.assertEqual(text.count('id-token: write'), 2)
+            for name in ('testpypi', 'pypi'):
+                job = text.split('\n  ' + name + ':\n', 1)[1].split('\n\n', 1)[0]
+                self.assertIn('id-token: write', job)
+                self.assertIn('environment:\n      name: ' + name, job)
+                self.assertNotIn('actions/checkout', job)
+                self.assertNotIn('contents: write', job)
