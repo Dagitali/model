@@ -57,11 +57,17 @@ delivery.
 
 ### Dependency Coverage
 
-Both projects test the newest permitted runtime dependencies on each supported Python version.
-MODEL keeps the locked cross-platform matrix separate.  Popo also tests the lowest versions.
-MODEL's lowest direct resolution selects `z3-solver==4.12.0.0`, which imports `pkg_resources`
-without declaring a provider.  Revisit the matrix after validating a working dependency floor on all
-supported interpreters.
+Both projects test the newest and lowest direct runtime dependencies on each supported Python
+version.  MODEL keeps its locked cross-platform matrix separate.  For the lower-bound jobs, uv
+resolves `requirements.txt` with two CI-only constraints.
+
+- Use Z3 from `uv.lock` because `z3-solver==4.12.0.0` imports `pkg_resources` without declaring a
+  provider.
+- On Python 3.14, use RDFLib 7.1.4 or later.  Versions 7.1.0 through 7.1.3 fail during import.
+  Python 3.10 and 3.13 still exercise RDFLib 7.1.0.
+
+The published dependency ranges are unchanged.  Revisit the package minimums before removing these
+constraints.  Passing CI does not establish compatibility with the excluded versions.
 
 ## Validation and Integration
 
