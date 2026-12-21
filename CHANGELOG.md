@@ -18,6 +18,8 @@
 - Check Markdown heading capitalization with Popo and validate distribution metadata in CI.
 - Test clean wheel and source installations on Linux with each supported Python version and on macOS
   and Windows with the default version.
+- Run the full quality checks before delivery and use a separate GitHub release environment.  Keep
+  historical releases from replacing the latest release.
 - Skip duplicate automatic GitHub releases and verify the annotated tag again before publication.
 - Verify the downloaded TestPyPI wheel against the build and run the installed CLI self-test.
 - Add GitFlow pull request checks, isolated installation tests, dependency auditing, SBOMs and
