@@ -27,7 +27,7 @@ Run `make setup` and `make check` from the repository root.  For workflow change
 Update examples, public documentation and the unreleased changelog when behavior changes.  Summarize
 the change, checks run, skipped checks and remaining compatibility risks.
 
-## Python contracts
+## Python Contracts
 
 Follow [Python source conventions](docs/python-style.md).  Use NumPy-style docstrings with 79-column
 documentation, precise boundary types and one parameter per line.  Preserve the distinction between

@@ -1,4 +1,4 @@
-# MODEL release roadmap
+# MODEL Release Roadmap
 
 These are implementation versions.  Native files continue to use their own language headers.
 Planned versions are sequencing targets and may change.  The science series keeps its proposed
@@ -8,10 +8,10 @@ When recording a delivered milestone, follow the
 [release record checklist](docs/releases/README.md).  Run `make records` to compare the roadmap with
 the project version and changelog.
 
-- [Delivered milestones](#delivered-milestones)
-- [Planned releases](#planned-releases)
+- [Delivered Milestones](#delivered-milestones)
+- [Planned Releases](#planned-releases)
 
-## Delivered milestones
+## Delivered Milestones
 
 | Version | Capability | Reference |
 |---|---|---|
@@ -46,7 +46,7 @@ the project version and changelog.
 | 0.50.0 | Unified reasoning architecture with typed requests, engine selection, shared evidence and diagnostics across CLI, REPL and SDKs | [Unified reasoning](REASONING.md) |
 | 1.0.0-rc.1 | Release candidate with a normative dialect contract, compatibility checks, conformance suite, user manual and performance baseline | [Candidate report](RELEASE.md) |
 
-## Planned releases
+## Planned Releases
 
 | Target | Primary focus | Acceptance example |
 |---|---|---|

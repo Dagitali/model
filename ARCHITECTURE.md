@@ -1,4 +1,4 @@
-# MODEL architecture
+# MODEL Architecture
 
 MODEL exposes the same language through a command line, a Python API and an editor service.  The
 Python package lives in [modellang_core](modellang_core).  The [specification](spec/SPEC.md) and
