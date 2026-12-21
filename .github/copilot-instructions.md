@@ -25,9 +25,10 @@ editor source and generated bundles in sync.  Include a minimal regression test 
 example for behavior changes.
 
 Follow the [Python source conventions] for typing, parameter layout and NumPy-style docstrings.  Use
-title case for Markdown headings and match their table of contents entries.  Limit documentation to
-79 columns.  Run `make setup` and `make check`.  Include `make typecheck test-meta` for public API
-changes.  Report skipped checks and read the [delivery rules] before changing automation.
+title case for Markdown headings and match their table of contents entries.  Sort reference
+definitions by destination at the end of the file.  Limit documentation to 79 columns.  Run
+`make setup` and `make check`.  Include `make typecheck test-meta` for public API changes.  Report
+skipped checks and read the [delivery rules] before changing automation.
 
 <!-- mermaid-ai-skills:start -->
 ## Mermaid Diagrams
@@ -35,9 +36,9 @@ changes.  Report skipped checks and read the [delivery rules] before changing au
 When the user asks to create, edit, or visualize a diagram, follow the [Mermaid instructions].
 <!-- mermaid-ai-skills:end -->
 
-[change impact map]: ../docs/architecture/change-impact-map.md
-[delivery rules]: ../CI-CD-WORKFLOWS.md
-[Python source conventions]: ../docs/python-style.md
 [agent instructions]: ../AGENTS.md
+[delivery rules]: ../CI-CD-WORKFLOWS.md
 [contributing guide]: ../CONTRIBUTING.md
+[change impact map]: ../docs/architecture/change-impact-map.md
+[Python source conventions]: ../docs/python-style.md
 [Mermaid instructions]: instructions/mermaid.instructions.md

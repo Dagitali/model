@@ -13,8 +13,8 @@ Maintainer Notes
 
 # CI/CD Alignment
 
-MODEL follows [Popo v0.25.1](https://github.com/Dagitali/popo/tree/v0.25.1) for GitFlow review and
-delivery.  See the [workflow guide] for triggers, required checks and local verification.
+MODEL follows [Popo v0.25.1] for GitFlow review and delivery.  See the [workflow map] for triggers,
+required checks and local verification.
 
 - [Workflow Changes](#workflow-changes)
 - [Repository Settings](#repository-settings)
@@ -31,8 +31,8 @@ delivery.  See the [workflow guide] for triggers, required checks and local veri
 | [PR Gates] | Check branch routing, release records and source changes. | Require same-repository release or hotfix branches into main. Check release candidates and roadmap milestones. |
 | [CI] | Test supported interpreters and validate installed distributions outside the checkout. | Run unittest on three operating systems with Python 3.10, 3.13 and 3.14. Test clean installs on each operating system. Check the typed SDK client against both package formats and exercise the desktop editor and Node.js clients. |
 | [Disposable Installation] | Build and test the wheel and source distribution on demand. | Run all nine platform and interpreter combinations without publishing. |
-| [Security] | Keep audit tools separate and retain findings on failure. | Audit runtime and quality dependencies separately. Review Popo by Git revision and audit its registry dependencies. |
-| [Documentation](../docs/guardrails.md) | Run Popo's Markdown checks during source validation. | Enforce Title Case while preserving release identifiers and the generated lesson name. |
+| [Security] | Keep audit tools separate and retain findings on failure. | Audit a non-editable runtime installation and the quality group separately. Review Popo by Git revision and audit its registry dependencies. |
+| [Documentation] | Run Popo's Markdown checks during source validation. | Check Title Case and sorted reference footers while preserving release identifiers and the generated lesson name. |
 | [SBOM] | Validate CycloneDX JSON before upload. | Inventory a non-editable install from the lockfile in CI and the installed wheel in delivery. |
 | [CD] | Separate building, GitHub releases and trusted publishing. | Change the static version only for temporary development builds. Verify published hashes against the original artifacts. |
 
@@ -41,17 +41,17 @@ delivery.  See the [workflow guide] for triggers, required checks and local veri
 The [PR Gates] workflow enforces routing into `main`.  Review branch protections and required checks
 separately in GitHub.  The workflow files cannot grant package ownership or approve a merge.
 
-- [Dependabot](dependabot.yml) targets `develop` for Actions, uv, pre-commit and the bundled npm
-  editor client.  Review changes against the lockfiles.
-- [Release categories](release.yml) and [ownership](CODEOWNERS) follow Popo.
-- The [issue forms](ISSUE_TEMPLATE/) and [PR template](PULL_REQUEST_TEMPLATE.md) ask for
-  reproduction steps, proof outcomes and compatibility evidence.
+- [Dependabot] targets `develop` for Actions, uv, pre-commit and the bundled npm editor client.
+  Review changes against the lockfiles.
+- [Release categories] and [ownership] follow Popo.
+- The [issue forms] and [PR template] ask for reproduction steps, proof outcomes and compatibility
+  evidence.
 
 ## Publisher Setup
 
 Bind `cd.yml` to the `testpypi` and `pypi` environments on their respective indexes.  Check
-environment reviewers and trusted publisher bindings against the
-[publication rules](../docs/publishing.md) before enabling delivery.
+environment reviewers and trusted publisher bindings against the [publication rules] before enabling
+delivery.
 
 ## Pending Decisions
 
@@ -65,16 +65,25 @@ supported interpreters.
 
 ## Validation and Integration
 
-Run `make setup`, `make check` and `make workflows` before review.  The
-[guardrails profile](../docs/guardrails.md) runs Popo from the locked quality group through the same
-Make target locally, in pre-commit and in both review workflows.  The
-[source policy](../docs/python-style.md) introduces strict typing in stages.
+Run `make setup`, `make check` and `make workflows` before review.  The [guardrails profile] runs
+Popo from the locked quality group through the same Make target locally, in pre-commit and in both
+review workflows.  The [source policy] introduces strict typing in stages.
 
-[workflow guide]: ../CI-CD-WORKFLOWS.md
+[workflow map]: ../CI-CD-WORKFLOWS.md
+[Documentation]: ../docs/guardrails.md
+[guardrails profile]: ../docs/guardrails.md
+[publication rules]: ../docs/publishing.md
+[source policy]: ../docs/python-style.md
+[ownership]: CODEOWNERS
+[issue forms]: ISSUE_TEMPLATE/
+[PR template]: PULL_REQUEST_TEMPLATE.md
 [Python Setup]: actions/setup-python-project/action.yml
-[PR Gates]: workflows/pr.yml
+[Dependabot]: dependabot.yml
+[Popo v0.25.1]: https://github.com/Dagitali/popo/tree/v0.25.1
+[Release categories]: release.yml
+[CD]: workflows/cd.yml
 [CI]: workflows/ci.yml
 [Disposable Installation]: workflows/deployment-test.yml
-[Security]: workflows/security.yml
+[PR Gates]: workflows/pr.yml
 [SBOM]: workflows/sbom.yml
-[CD]: workflows/cd.yml
+[Security]: workflows/security.yml
