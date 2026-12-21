@@ -82,6 +82,8 @@ checks = [
 
 [tool.popo.docs-style]
 title-case = true
+reference-order = true
+reference-footer = true
 # Preserve release identifiers, the SDK version and the generated lesson project name.
 brands = ["rc", "v1", "lesson"]
 
