@@ -2,6 +2,10 @@
 
 | Goal | Guides |
 | --- | --- |
+| Learn by doing | [Tutorials](tutorials/README.md), [configuration](CONFIGURATION.md) |
+| Use the Python package | [Public API](api/README.md), [source inventory](source-inventory.md) |
+| Review code | [Python style](python-style.md), [file policies](file-policies.md), [coverage](coverage-summaries.md) |
+| Check release readiness | [Release contracts](release-contracts.md), [repository safety](repository-safety.md), [hosted settings](hosted-audit.md) |
 | Run the first example | [Quick start](../README.md), [manual](../MANUAL.md), [REPL](../REPL.md) |
 | Write an ontology | [Language](../LANGUAGE.md), [specification](../spec/SPEC.md), [modules](../MODULES.md), [packages](../PACKAGES.md) |
 | Interpret a result | [Semantics](../SEMANTICS.md), [proofs](../PROOFS.md), [reasoning](../REASONING.md), [search](../SEARCH.md) |

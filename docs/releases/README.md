@@ -7,6 +7,5 @@ changelog heading, update the latest delivered [roadmap](../../ROADMAP.md) miles
 `docs/releases/vVERSION.md` with the heading `# MODEL vVERSION`.  Include compatibility, migration
 steps, evidence and known limitations.  Add the note to this index.
 
-Run `make records`, `make check`, then `make build` in a clean checkout.  Run
-`.venv/bin/python tools/test_dist.py dist` and check the SDK and editor tests.  Review
-[delivery routes](../publishing.md) separately before any tag or publication.
+Run `make check` and `make check-release` in a clean checkout.  Check the SDK and editor tests.
+Review [delivery routes](../publishing.md) separately before any tag or publication.

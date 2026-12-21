@@ -19,8 +19,9 @@ and CI commands to detect drift.
 - Check workflow contracts, privileged triggers and the editor client's npm lock pairing.
 - Compare runtime requirements with package metadata.  Verify the default interpreter, supported
   versions, Ruff target and mypy target.
-- Check annotations in the release policy, roadmap and distribution smoke tools.  Strict mypy covers
-  those same files.  Expand both lists together.
+- Check annotations, parameter layout, documentation width and NumPy-style contracts for the SDK,
+  proof kernel, logic, diagnostics, inference, protocol and selected release tools.  Strict mypy
+  covers the same files.  Expand both lists together following the [Python guide](python-style.md).
 
 `make lint` applies Ruff's B, E, F, I, UP and W rules.  Formatting targets 88 columns and single
 quotes.  E501 is excluded because embedded MODEL programs and diagnostics can exceed the formatter
