@@ -24,10 +24,10 @@ verdicts, source positions, runtime validation and SDK v1 output, including erro
 editor source and generated bundles in sync.  Include a minimal regression test and a matching
 example for behavior changes.
 
-Follow the [Python source conventions] for typing, parameter layout and NumPy-style docstrings.
-Limit documentation to 79 columns.  Run `make setup` and `make check`.  Include
-`make typecheck test-meta` for public API changes.  Report skipped checks and read the
-[delivery rules] before changing automation.
+Follow the [Python source conventions] for typing, parameter layout and NumPy-style docstrings.  Use
+title case for Markdown headings and match their table of contents entries.  Limit documentation to
+79 columns.  Run `make setup` and `make check`.  Include `make typecheck test-meta` for public API
+changes.  Report skipped checks and read the [delivery rules] before changing automation.
 
 <!-- mermaid-ai-skills:start -->
 ## Mermaid Diagrams

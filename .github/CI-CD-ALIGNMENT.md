@@ -29,7 +29,7 @@ delivery.  See the [workflow guide] for triggers, required checks and local veri
 | --- | --- | --- |
 | [Python Setup] | Pin external actions, validate inputs and report versions. | Select Python for uv and install from the frozen lockfile. Build-only jobs can skip installation. |
 | [PR Gates] | Check branch routing, release records and source changes. | Require same-repository release or hotfix branches into main. Check release candidates and roadmap milestones. |
-| [CI] | Test supported interpreters and validate installed distributions outside the checkout. | Run unittest on three operating systems with Python 3.10, 3.13 and 3.14. Check the typed SDK client against both package formats and exercise the desktop editor and Node.js clients. |
+| [CI] | Test supported interpreters and validate installed distributions outside the checkout. | Run unittest on three operating systems with Python 3.10, 3.13 and 3.14. Test clean installs on each operating system. Check the typed SDK client against both package formats and exercise the desktop editor and Node.js clients. |
 | [Disposable Installation] | Build and test the wheel and source distribution on demand. | Run all nine platform and interpreter combinations without publishing. |
 | [Security] | Keep audit tools separate and retain findings on failure. | Audit runtime and quality dependencies separately. Review Popo by Git revision and audit its registry dependencies. |
 | [SBOM] | Validate CycloneDX JSON before upload. | Inventory the locked runtime in CI and the installed wheel in delivery. |
