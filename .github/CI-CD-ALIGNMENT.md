@@ -49,9 +49,9 @@ separately in GitHub.  The workflow files cannot grant package ownership or appr
 
 ## Publisher Setup
 
-Bind `cd.yml` to the `testpypi` and `pypi` environments on their respective indexes.  Check
-environment reviewers and trusted publisher bindings against the [publication rules] before enabling
-delivery.
+Use the `release` environment for GitHub release creation.  Bind `cd.yml` to `testpypi` and `pypi`
+on their respective indexes.  Check environment reviewers and trusted publisher bindings against the
+[publication rules] before enabling delivery.
 
 ## Pending Decisions
 
