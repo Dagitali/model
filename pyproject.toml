@@ -36,6 +36,11 @@ select = ["B", "E", "F", "I", "UP", "W"]
 # Ruff's formatter leaves long diagnostics, URLs and embedded language examples intact.
 ignore = ["E501"]
 
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+skip_empty = true
+
 [tool.coverage.run]
 branch = true
 source = ["modellang_core"]
@@ -44,7 +49,14 @@ source = ["modellang_core"]
 python_version = "3.10"
 strict = true
 explicit_package_bases = true
-files = ["tools/check_roadmap.py", "tools/release_policy.py", "tools/test_dist.py"]
+# Check the selected modules strictly while reading signatures from legacy imports.
+follow_imports = "silent"
+files = [
+    "modellang_core/contracts.py", "modellang_core/diagnostics.py",
+    "modellang_core/kernel.py", "modellang_core/logic.py", "modellang_core/protocol.py",
+    "modellang_core/reasoning.py", "modellang_core/v1.py",
+    "tools/check_roadmap.py", "tools/release_policy.py", "tools/test_dist.py",
+]
 
 [dependency-groups]
 quality = [
@@ -74,6 +86,8 @@ required = [
     "SECURITY.md", "SUPPORT.md", "CODE_OF_CONDUCT.md", "docs/README.md",
     "docs/guardrails.md", "ARCHITECTURE.md", "DESIGN.md", "spec/SPEC.md",
     "uv.lock", "tools/release_policy.py", "tools/conformance.py",
+    "docs/api/README.md", "docs/python-style.md", "docs/CONFIGURATION.md",
+    "modellang_core/py.typed", "tests/e2e/typed_client.py",
 ]
 
 [tool.popo.safety]
@@ -90,6 +104,17 @@ mypy-python-version = "3.10"
 workflow-parser = "scoped"
 
 [tool.popo.python-source]
-include = ["tools/check_roadmap.py", "tools/release_policy.py", "tools/test_dist.py"]
+include = [
+    "modellang_core/contracts.py", "modellang_core/diagnostics.py",
+    "modellang_core/kernel.py", "modellang_core/logic.py", "modellang_core/protocol.py",
+    "modellang_core/reasoning.py", "modellang_core/v1.py",
+    "tools/check_roadmap.py", "tools/release_policy.py", "tools/test_dist.py",
+]
 annotations = true
-documentation-width = 88
+documentation-width = 79
+file-overviews = true
+parameter-lines = true
+declaration-docs = true
+parameter-docs = true
+return-docs = true
+raises-docs = true
