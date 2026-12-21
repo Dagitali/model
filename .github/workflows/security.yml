@@ -1,0 +1,27 @@
+name: Security checks
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 7 * * 1'
+permissions:
+  contents: read
+jobs:
+  audit:
+    name: Audit runtime dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-python-project
+      - name: Audit locked dependencies for this Python runtime
+        run: |
+          uv pip freeze --exclude-editable > "$RUNNER_TEMP/runtime.txt"
+          uvx pip-audit@2.10.1 --requirement "$RUNNER_TEMP/runtime.txt" --no-deps --disable-pip --strict --format json --output audit.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always() && hashFiles('audit.json') != ''
+        with:
+          name: runtime-audit
+          path: audit.json
+          retention-days: 14

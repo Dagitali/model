@@ -68,6 +68,10 @@ Try `model physics check 'F = m*a'`, `model physics laws` or `model run examples
 
 Try `model si convert 1 km to m`, `model si check N against 'kg*m/s^2'` and `model run examples/sciences/si.model`. Inside the REPL type `:help si`. Read the [SI guide](SI.md) and the [release roadmap](ROADMAP.md).
 
+## Contributing and delivery
+
+See [Contributing](CONTRIBUTING.md), [CI and delivery](CI-CD-WORKFLOWS.md) and the [changelog](CHANGELOG.md).
+
 ## Project names
 
 The GitHub repository is `Dagitali/model`. The Python distribution is `modellang-core`, the import is `modellang_core`, and the executable is `model`. For this private candidate, install from the checkout or a built wheel. The package named `model` on the Python package indexes belongs to a different project.

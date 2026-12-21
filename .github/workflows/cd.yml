@@ -1,0 +1,214 @@
+name: Continuous Delivery (CD)
+on:
+  push:
+    branches: [develop, main]
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing annotated stable tag at the main commit
+        required: true
+        type: string
+      publish:
+        description: Create a GitHub release and publish to PyPI
+        type: boolean
+        default: false
+
+permissions: {}
+concurrency:
+  group: delivery-${{ github.ref == 'refs/heads/develop' && 'development' || 'production' }}
+  cancel-in-progress: false
+
+jobs:
+  select-release:
+    name: Check GitFlow source and release records
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      mode: ${{ steps.policy.outputs.mode }}
+      version: ${{ steps.policy.outputs.version }}
+      tag: ${{ steps.policy.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select the triggering commit
+        id: policy
+        env:
+          REQUESTED_TAG: ${{ inputs.release_tag }}
+        run: python3 tools/release_policy.py delivery
+
+  build:
+    name: Build and test both Python artifacts
+    needs: select-release
+    if: needs.select-release.outputs.mode != 'skip'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    outputs:
+      digest: ${{ steps.bundle.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-python-project
+      - name: Validate source and public contract
+        run: |
+          uv run python -m unittest
+          uv run python tools/conformance.py
+      - name: Set an isolated development version
+        if: needs.select-release.outputs.mode == 'develop'
+        run: python tools/release_policy.py prepare
+      - name: Build, check metadata and test disposable installations
+        env:
+          VERSION: ${{ needs.select-release.outputs.version }}
+        run: |
+          uv build
+          test -f "dist/modellang_core-$VERSION-py3-none-any.whl"
+          test -f "dist/modellang_core-$VERSION.tar.gz"
+          uvx twine@6.2.0 check --strict dist/*
+          python tools/test_dist.py dist
+      - name: Record dependency inventory and checksums
+        id: bundle
+        run: |
+          uv venv "$RUNNER_TEMP/runtime"
+          uv pip install --python "$RUNNER_TEMP/runtime/bin/python" dist/*.whl
+          uvx --from cyclonedx-bom==7.2.2 cyclonedx-py environment "$RUNNER_TEMP/runtime/bin/python" --output-format JSON --validate --output-file dist/python-sbom.json
+          cd dist
+          sha256sum ./*.whl ./*.tar.gz ./python-sbom.json > SHA256SUMS
+          echo "digest=$(sha256sum SHA256SUMS | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: python-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Create the annotated GitHub release
+    needs: [select-release, build]
+    if: needs.select-release.outputs.mode == 'release' && (github.event_name == 'push' || inputs.publish)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: python-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist
+      - name: Verify the existing tag and create the release without replacing files
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.select-release.outputs.tag }}
+          DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          echo "$DIGEST  SHA256SUMS" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
+          gh release create "$TAG" --verify-tag --title "MODEL $TAG" --generate-notes ./*.whl ./*.tar.gz python-sbom.json SHA256SUMS
+
+  testpypi:
+    name: Publish to testpypi using OIDC
+    needs: [select-release, build]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop' && needs.select-release.outputs.mode == 'develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/project/modellang-core/${{ needs.select-release.outputs.version }}/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: python-${{ github.run_id }}-${{ github.run_attempt }}
+          path: bundle
+      - name: Verify build integrity and stage only the two approved files
+        env:
+          DIGEST: ${{ needs.build.outputs.digest }}
+          VERSION: ${{ needs.select-release.outputs.version }}
+        run: |
+          mkdir dist
+          cd bundle
+          echo "$DIGEST  SHA256SUMS" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          cp "modellang_core-$VERSION-py3-none-any.whl" "modellang_core-$VERSION.tar.gz" ../dist/
+      - uses: pypa/gh-action-pypi-publish@cef221092ed1bacb1cc03d23a2d87d1d172e277b  # v1.14.0
+        with:
+          packages-dir: dist/
+          repository-url: https://test.pypi.org/legacy/
+
+  pypi:
+    name: Publish to pypi using OIDC
+    needs: [select-release, build, release]
+    if: needs.release.result == 'success' && needs.select-release.outputs.mode == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/modellang-core/${{ needs.select-release.outputs.version }}/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: python-${{ github.run_id }}-${{ github.run_attempt }}
+          path: bundle
+      - name: Verify build integrity and stage only the two approved files
+        env:
+          DIGEST: ${{ needs.build.outputs.digest }}
+          VERSION: ${{ needs.select-release.outputs.version }}
+        run: |
+          mkdir dist
+          cd bundle
+          echo "$DIGEST  SHA256SUMS" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          cp "modellang_core-$VERSION-py3-none-any.whl" "modellang_core-$VERSION.tar.gz" ../dist/
+      - uses: pypa/gh-action-pypi-publish@cef221092ed1bacb1cc03d23a2d87d1d172e277b  # v1.14.0
+        with:
+          packages-dir: dist/
+          repository-url: https://upload.pypi.org/legacy/
+
+  verify-index:
+    name: Compare registry hashes with both build files
+    needs: [select-release, build, testpypi, pypi]
+    if: >-
+      !cancelled() && (needs.testpypi.result == 'success' || needs.pypi.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: python-${{ github.run_id }}-${{ github.run_attempt }}
+          path: bundle
+      - name: Verify published digests
+        shell: python
+        env:
+          VERSION: ${{ needs.select-release.outputs.version }}
+          HOST: ${{ needs.testpypi.result == 'success' && 'test.pypi.org' || 'pypi.org' }}
+        run: |
+          import hashlib, json, os, pathlib, time, urllib.error, urllib.request
+          url = "https://{HOST}/pypi/modellang-core/{VERSION}/json".format(**os.environ)
+          expected = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                      for p in pathlib.Path("bundle").iterdir() if p.name.endswith((".whl", ".tar.gz"))}
+          for attempt in range(12):
+              try:
+                  with urllib.request.urlopen(url, timeout=10) as response:
+                      found = {f["filename"]: f["digests"]["sha256"] for f in json.load(response)["urls"]}
+                  if len(expected) == 2 and expected == found:
+                      print("Verified both published artifacts", url)
+                      break
+              except urllib.error.HTTPError as exc:
+                  if exc.code != 404:
+                      raise
+              time.sleep(10)
+          else:
+              raise SystemExit("Index files did not match the validated artifacts")

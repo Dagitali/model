@@ -1,0 +1,7 @@
+# Contributing to MODEL
+
+Start from an up-to-date `develop` branch. Use `git flow feature start NAME` or `git switch -c feature/NAME develop`. Push only the feature branch. Open a draft PR into `develop` using the [template](.github/PULL_REQUEST_TEMPLATE.md). Document tests, compatibility and rollback before marking it ready. Leave integration to reviewed pull requests. Do not finish locally into a protected branch.
+
+Use `bugfix/NAME` for ordinary corrections. Create `release/X.Y.Z` from `develop` for release preparation and `hotfix/X.Y.Z` from `main` for urgent stable fixes. Omit the leading `v` in branch names. Submit release or hotfix PRs to `main` and bring their changes back into `develop` through review. Use annotated `vX.Y.Z` tags only for approved stable releases.
+
+Read [development setup](DEVELOPMENT.md), the [workflow guide](CI-CD-WORKFLOWS.md) and [compatibility policy](COMPATIBILITY.md). Update tests for each behavioral change. Keep pending entries in [Unreleased](CHANGELOG.md), then add the dated release, versioned notes and roadmap entry when preparing a release. Merging into `develop` triggers TestPyPI. Review [publisher configuration](docs/publishing.md) before merging delivery changes.

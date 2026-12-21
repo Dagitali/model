@@ -1,0 +1,136 @@
+# Adapted from Dagitali/popo. PR jobs never receive a deployment token.
+name: PR Gates
+
+run-name: >-
+  ${{ github.event_name == 'pull_request' &&
+      format('PR Gates: {0} -> {1}', github.head_ref, github.base_ref) ||
+      github.event_name == 'push' &&
+      format('PR Gates: push on {0}', github.ref_name) ||
+      format('PR Gates: merge queue for {0}', github.ref_name) }}
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - '**/release/**'
+      - '**/hotfix/**'
+      - '**/feature/**'
+      - '**/bugfix/**'
+      - '**/chore/**'
+      - '**/ci/**'
+      - '**/docs/**'
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+    branches: [main, develop]
+  merge_group:
+    branches: [main, develop]
+
+permissions: {}
+
+env:
+  DEFAULT_PYTHON_VERSION: '3.13'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    name: Guard pull request target
+    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Validate and enforce configured routing rules
+        shell: python
+        env:
+          RULES: ${{ vars.PR_TARGET_RULES || '{}' }}
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          import json
+          import os
+          import re
+
+          rules = json.loads(os.environ['RULES'])
+          if not isinstance(rules, dict):
+              raise SystemExit('PR_TARGET_RULES must be a JSON object')
+          for branch, rule in rules.items():
+              if not branch or not isinstance(rule, dict):
+                  raise SystemExit('Each target must have a rule object')
+              if set(rule) - {'head_pattern', 'same_repository'}:
+                  raise SystemExit('Unknown routing rule field')
+              if not isinstance(rule.get('head_pattern'), str):
+                  raise SystemExit('Each rule requires a head_pattern string')
+              re.compile(rule['head_pattern'])
+              if not isinstance(rule.get('same_repository', False), bool):
+                  raise SystemExit('same_repository must be a boolean')
+          if os.environ['EVENT_NAME'] == 'merge_group':
+              print('Merge group inherits routing validation from queued PRs.')
+          else:
+              base = os.environ['BASE_REF']
+              if base == 'main' and (
+                  os.environ['HEAD_REPOSITORY'] != os.environ['REPOSITORY']
+                  or not re.fullmatch(r'(?:release|hotfix)/.+', os.environ['HEAD_REF'])
+              ):
+                  raise SystemExit('Use a same-repository release or hotfix branch for main')
+              rule = rules.get(base)
+              if rule is not None:
+                  if re.fullmatch(rule['head_pattern'], os.environ['HEAD_REF']) is None:
+                      raise SystemExit('Source branch is not permitted for this target')
+                  if rule.get('same_repository', False) and (
+                      os.environ['HEAD_REPOSITORY'] != os.environ['REPOSITORY']
+                  ):
+                      raise SystemExit('Source branch must belong to this repository')
+              print('Pull request target policy passed.')
+
+  release-records:
+    name: Validate release records
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the proposed merge
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # Pinned v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
+        with:
+          python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
+      - name: Check release records, target version and roadmap
+        env:
+          HEAD_REF: ${{ github.head_ref || github.ref_name }}
+        run: python tools/release_policy.py records --branch "$HEAD_REF"
+
+  check:
+    name: Source checks (${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.13', '3.14']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-python-project
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: uv lock --check
+      - run: uvx ruff@0.15.1 check .
+      - run: uvx ruff@0.15.1 format --check .
+      - name: Exercise the public contract
+        run: uv run python tools/conformance.py
+      - name: Run unit tests with branch coverage
+        run: |
+          uv run --with coverage coverage run --branch --source=modellang_core -m unittest
+          uv run --with coverage coverage report --skip-covered

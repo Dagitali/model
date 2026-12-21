@@ -1,0 +1,45 @@
+---
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:30"
+      timezone: Etc/UTC
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  - package-ecosystem: uv
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Etc/UTC
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      python-runtime-dependencies:
+        dependency-type: production
+      python-maintenance-dependencies:
+        dependency-type: development
+
+  - package-ecosystem: npm
+    directory: /tools/client
+    target-branch: develop
+    schedule:
+      interval: weekly
+    groups:
+      editor-development:
+        patterns: ["*"]
