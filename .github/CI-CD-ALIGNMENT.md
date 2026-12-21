@@ -34,7 +34,7 @@ required checks and local verification.
 | [Security] | Keep audit tools separate and retain findings on failure. | Audit a non-editable runtime installation and the quality group separately. Review Popo by Git revision and audit its registry dependencies. |
 | [Documentation] | Run Popo's Markdown checks during source validation. | Check Title Case and sorted reference footers while preserving release identifiers and the generated lesson name. |
 | [SBOM] | Validate CycloneDX JSON before upload. | Inventory a non-editable install from the lockfile in CI and the installed wheel in delivery. |
-| [CD] | Separate building, GitHub releases and trusted publishing. Verify the installed TestPyPI wheel. | Change the static version only for temporary development builds. Verify published hashes against the original artifacts. |
+| [CD] | Skip duplicate automatic releases, recheck annotated tag identity and verify the installed TestPyPI wheel. | Change the static version only for temporary development builds. Verify published hashes against the original artifacts. |
 
 ## Repository Settings
 
