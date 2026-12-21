@@ -64,7 +64,7 @@ jobs:
       - run: uv run model translate examples/language/shapes.en.txt --lang en --to es
       - run: uv run model prove examples/language/shapes.model
   desktop:
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -82,12 +82,19 @@ jobs:
           python tools/build_vsix.py
           unzip -q dist/*.vsix -d "$host"
           printf '{"model.serverPath":"%s/.venv/bin/model","telemetry.telemetryLevel":"off","update.mode":"none","extensions.autoUpdate":false}' "$PWD" > "$host/profile/User/settings.json"
-          curl --fail --location --retry 3 https://update.code.visualstudio.com/latest/linux-x64/stable -o "$host/code.tar.gz"
-          tar -xzf "$host/code.tar.gz" --strip-components=1 -C "$host/vscode"
-          xvfb-run -a "$host/vscode/bin/code" --disable-gpu --disable-updates --skip-welcome --skip-release-notes \
+          arch=darwin
+          if [ "$(uname -m)" = arm64 ]; then arch=darwin-arm64; fi
+          curl -fsSL --retry 3 "https://update.code.visualstudio.com/latest/$arch/stable" -o "$host/code.zip"
+          ditto -x -k "$host/code.zip" "$host/vscode"
+          editor="$host/vscode/Visual Studio Code.app/Contents/MacOS/Code"
+          export PATH="$PWD/.venv/bin:$PATH"
+          if ! "$editor" --disable-gpu --disable-updates --skip-welcome --skip-release-notes \
             --user-data-dir "$host/profile" --extensions-dir "$host/extensions" \
-            --extensionDevelopmentPath="$host/extension" --extensionTestsPath="$PWD/tools/test_editor.cjs" "$host/sample"
-          test -s "$host/sample/result.txt"
+            --extensionDevelopmentPath="$host/extension" --extensionTestsPath="$PWD/tools/test_editor.cjs" "$host/sample" \
+            || ! test -s "$host/sample/result.txt"; then
+            find "$host/profile/logs" -name '*.log' -exec tail -20 {} \;
+            exit 1
+          fi
           cat "$host/sample/result.txt"
   artifacts:
     needs: [test, desktop]

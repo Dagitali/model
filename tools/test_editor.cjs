@@ -3,21 +3,25 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 exports.run = async function () {
+  console.log('Testing MODEL on VS Code', vscode.version);
   const {workspace,window,commands,Position}=vscode;
   const dir=workspace.workspaceFolders[0].uri.fsPath;
   const doc=await workspace.openTextDocument(vscode.Uri.file(path.join(dir,'squares.model')));
   await window.showTextDocument(doc);
   assert.equal(doc.languageId,'model-lang');
   const ext=vscode.extensions.getExtension('dagitali.model-language');
+  assert(ext, 'MODEL was not registered');
   await ext.activate();
+  console.log('MODEL extension activated');
   const query=(method,...args)=>commands.executeCommand('vscode.execute'+method+'Provider',doc.uri,...args);
   const pos=new Position(12,17);
   let lenses=[];
-  for(let n=0;n<30&&!lenses.length;n++){
+  for(let n=0;n<60&&!lenses.some(l=>l.command?.title.includes('PROVED'));n++){
     lenses=await query('CodeLens',10);
-    if(!lenses.length)await new Promise(r=>setTimeout(r,200));
+    if(!lenses.some(l=>l.command?.title.includes('PROVED')))await new Promise(r=>setTimeout(r,200));
   }
   assert(lenses.some(l=>l.command?.title.includes('PROVED')));
+  console.log('Proof lens ready');
   const defs=await query('Definition',pos);
   assert.equal(defs[0].range.start.line,3);
   const refs=await query('Reference',pos);
