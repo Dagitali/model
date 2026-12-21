@@ -1,0 +1,29 @@
+# Prove your first ontology
+
+Run the following commands from the repository root in a POSIX shell.
+
+```sh
+make setup
+. .venv/bin/activate
+model prove examples/negation.model
+```
+
+The [example](../../examples/negation.model) declares that Tile is a square.  The rule `exclude`
+derives an explicit negative conclusion about circles.  The rule `record` combines both statements.
+Look for two PROVED lines and the numbered support for each.
+
+## Ask the opposite question
+
+```python
+from modellang_core import v1
+
+path = 'examples/negation.model'
+answer = v1.ask('Tile is_a Circle', file=path)
+assert answer['status'] == 'DISPROVED'
+selection = v1.select('?x where ¬?x is_a Circle', file=path)
+assert selection['rows'] == [['Tile']]
+```
+
+The first call asks whether Tile is a circle.  The proof of the opposite claim explains DISPROVED.
+The second call searches for objects known to be outside that class.  Try the [REPL](../../REPL.md)
+to explore the difference between explicit negation and UNKNOWN.
