@@ -1,0 +1,39 @@
+# Repository guardrails
+
+Run `make setup` then `make check` from a checkout.  The quality group in
+[pyproject.toml](../pyproject.toml) requires Python 3.13 or 3.14.  Runtime installation continues to
+support Python 3.10.  The lock selects Popo v0.25.1 by Git commit and keeps quality tools out of the
+default runtime, audit and SBOM environments.
+
+- [Shared policy](#shared-policy)
+- [Additional checks](#additional-checks)
+
+## Shared policy
+
+`make guardrails` runs `popo check-all --profile guardrails`.  The optional
+[pre-commit hook](../.pre-commit-config.yaml), [CI](../.github/workflows/ci.yml) and
+[PR checks](../.github/workflows/pr.yml) call that target.  Popo validates the literal Make, hook
+and CI commands to detect drift.
+
+- Check local Markdown references, required files and immutable remote action pins.
+- Check workflow contracts, privileged triggers and the editor client's npm lock pairing.
+- Compare runtime requirements with package metadata.  Verify the default interpreter, supported
+  versions, Ruff target and mypy target.
+- Check annotations in the release policy, roadmap and distribution smoke tools.  Strict mypy covers
+  those same files.  Expand both lists together.
+
+`make lint` applies Ruff's B, E, F, I, UP and W rules.  Formatting targets 88 columns and single
+quotes.  E501 is excluded because embedded MODEL programs and diagnostics can exceed the formatter
+width.  Review changes to solver behavior separately from style fixes.
+
+## Additional checks
+
+`make workflows` requires actionlint on PATH.  CI installs 1.7.12 for this step.  `make records`
+uses MODEL's release checker because release candidates use `X.Y.Z-rc.N` and require both roadmap
+and versioned notes.  See [release records](releases/README.md).  Hosted rules and publisher
+bindings require separate review.
+
+To update Popo, review the upstream change and edit the full Git revision in `tool.uv.sources`.  Run
+`uv lock`, review the dependency diff, then run `make setup check`.  Compare a deliberately broken
+link and a clean fixture in a disposable checkout before replacing any existing check.  Restore the
+previous configuration and lock together if the change is incompatible.
