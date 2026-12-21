@@ -13,6 +13,7 @@
 #   SBOM.
 # - Publish development builds to TestPyPI and tagged releases to GitHub
 #   before production PyPI.
+# - Check both published digests and smoke-test the downloaded TestPyPI wheel.
 #
 # Maintainer Notes
 # - Development: develop pushes publish uniquely versioned builds to TestPyPI
@@ -269,7 +270,7 @@ jobs:
     if: >-
       !cancelled() && (needs.testpypi.result == 'success' || needs.pypi.result == 'success')
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 15
     permissions: {}
     steps:
       - name: Download validated artifacts
@@ -277,6 +278,15 @@ jobs:
         with:
           name: ${{ env.RELEASE_ARTIFACT_NAME }}
           path: bundle
+
+      - name: Verify build manifest
+        working-directory: bundle
+        shell: bash
+        env:
+          DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          echo "$DIGEST  SHA256SUMS" | sha256sum -c -
+          sha256sum -c SHA256SUMS
 
       - name: Verify published digests
         shell: python
@@ -301,3 +311,64 @@ jobs:
               time.sleep(10)
           else:
               raise SystemExit("Index files did not match the validated artifacts")
+
+      - name: Set up verification Python
+        if: needs.testpypi.result == 'success'
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # Pinned v6
+        with:
+          python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
+
+      - name: Install and verify the published development version
+        id: verify
+        if: needs.testpypi.result == 'success'
+        shell: bash
+        env:
+          VERSION: ${{ needs.select-release.outputs.version }}
+          PIP_CONFIG_FILE: /dev/null
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.dev[0-9]+$ ]]
+          wheel="modellang_core-$VERSION-py3-none-any.whl"
+          expected="$PWD/bundle/$wheel"
+          cd "$(mktemp -d "$RUNNER_TEMP/model-testpypi.XXXXXX")"
+          python -m venv env
+          pip_cmd=(env/bin/python -I -m pip --isolated --disable-pip-version-check)
+
+          # The simple index can lag behind the registry JSON.
+          for attempt in {1..5}; do
+            if "${pip_cmd[@]}" download --no-cache-dir --no-deps --only-binary=:all: \
+                --index-url https://test.pypi.org/simple/ "modellang-core==$VERSION"; then
+              break
+            fi
+            if [[ "$attempt" == 5 ]]; then exit 1; fi
+            sleep 10
+          done
+          if ! cmp "$expected" "$wheel"; then
+            echo "Published TestPyPI wheel differs from the verified build." >&2
+            exit 1
+          fi
+
+          # Install only the verified local wheel. Resolve its dependencies from PyPI.
+          "${pip_cmd[@]}" install --index-url https://pypi.org/simple/ --only-binary=:all: "./$wheel"
+          "${pip_cmd[@]}" check
+          installed=$(env/bin/python -I -c "from importlib.metadata import version; print(version('modellang-core'))")
+          test "$installed" = "$VERSION"
+          test "$(env/bin/model --version)" = "MODEL $VERSION"
+          env/bin/model self-test --json
+
+      - name: Summarize TestPyPI development verification
+        if: always() && needs.testpypi.result == 'success'
+        shell: bash
+        env:
+          VERSION: ${{ needs.select-release.outputs.version }}
+          RESULT: ${{ steps.verify.outcome }}
+        run: |
+          {
+            echo '## TestPyPI Development Verification'
+            echo
+            echo '| Field | Value |'
+            echo '| --- | --- |'
+            echo "| Source Commit | [$GITHUB_SHA]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA) |"
+            echo "| TestPyPI Package | [modellang-core $VERSION](https://test.pypi.org/project/modellang-core/$VERSION/) |"
+            echo "| Installation and Self-Test | $RESULT |"
+          } >> "$GITHUB_STEP_SUMMARY"
