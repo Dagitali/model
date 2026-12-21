@@ -1,11 +1,11 @@
 # MODEL Design Decisions
 
-- [Keep Files Readable across Releases](#keep-files-readable-across-releases)
+- [Keep Files Readable Across Releases](#keep-files-readable-across-releases)
 - [Preserve Uncertainty](#preserve-uncertainty)
 - [Keep Verification Independent](#keep-verification-independent)
 - [Separate Package and Interface Versions](#separate-package-and-interface-versions)
 
-## Keep Files Readable across Releases
+## Keep Files Readable Across Releases
 
 The implementation version and the language header evolve independently.  An older header selects
 its existing dialect.  Preserve that behavior when introducing syntax and explain any required

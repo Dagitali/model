@@ -1,10 +1,19 @@
-# MODEL user manual
+# MODEL User Manual
 
-MODEL records premises and asks what follows from them. Begin with a small file whose results you can predict. A successful proof establishes a conclusion relative to the recorded premises.
+MODEL records premises and asks what follows from them.  Begin with a small file whose results you
+can predict.  A successful proof establishes a conclusion relative to the recorded premises.
 
-## Install the candidate
+- [Install the Candidate](#install-the-candidate)
+- [Build a Small Ontology](#build-a-small-ontology)
+- [Explore Without Editing](#explore-without-editing)
+- [Translate Controlled English](#translate-controlled-english)
+- [Choose a Reference](#choose-a-reference)
 
-Extract the ZIP and open a terminal in the MODEL directory. Use Python 3.10 or later. The first installation needs access to the dependencies or a populated package cache. With uv, install the command in an isolated environment.
+## Install the Candidate
+
+Extract the ZIP and open a terminal in the MODEL directory.  Use Python 3.10 or later.  The first
+installation needs access to the dependencies or a populated package cache.  With uv, install the
+command in an isolated environment.
 
 ```sh
 uv tool install ./dist/modellang_core-1.0.0rc1-py3-none-any.whl
@@ -12,7 +21,8 @@ model --version
 model self-test
 ```
 
-If you use pip instead, create a fresh environment. On macOS or Linux run the following from the extracted directory.
+If you use pip instead, create a fresh environment.  On macOS or Linux run the following from the
+extracted directory.
 
 ```sh
 python3 -m venv .model-env
@@ -21,11 +31,17 @@ python -m pip install ./dist/modellang_core-1.0.0rc1-py3-none-any.whl
 model self-test --json
 ```
 
-On Windows use `py -m venv .model-env` and run `.model-env\Scripts\python.exe -m pip install .\dist\modellang_core-1.0.0rc1-py3-none-any.whl`. Use `.model-env\Scripts\model.exe` for the commands below. The self-test checks dependency loading, standard library reasoning, SI dimensions and symbolic probability. If the shell finds an earlier executable, check `command -v model` or `Get-Command model` and the active environment.
+On Windows use `py -m venv .model-env` and run
+`.model-env\Scripts\python.exe -m pip install .\dist\modellang_core-1.0.0rc1-py3-none-any.whl`.  Use
+`.model-env\Scripts\model.exe` for the commands below.  The self-test checks dependency loading,
+standard library reasoning, SI dimensions and symbolic probability.  If the shell finds an earlier
+executable, check `command -v model` or `Get-Command model` and the active environment.
 
-## Build a small ontology
+## Build a Small Ontology
 
-Save this UTF-8 text as `tiles.model`. Use two spaces per indentation level. The file declares an individual tile, a rule about squares and a rule about rectangles. The question about the tile follows from both rules.
+Save this UTF-8 text as `tiles.model`.  Use two spaces per indentation level.  The file declares an
+individual tile, a rule about squares and a rule about rectangles.  The question about the tile
+follows from both rules.
 
 ```model
 ontology: Tiles
@@ -55,11 +71,13 @@ model infer prove tiles.model 'Tile is_a Rectangle'
 model infer select tiles.model '?x where ?x is_a Rectangle' --json
 ```
 
-`check` validates the definitions and consistency. `prove` checks the saved obligations. `run` also evaluates the query. The projected result has one row containing `Tile`. In `infer`, quote an expression as one argument in the shell so wildcard and operator characters remain intact.
+`check` validates the definitions and consistency.  `prove` checks the saved obligations.  `run`
+also evaluates the query.  The projected result has one row containing `Tile`.  In `infer`, quote an
+expression as one argument in the shell so wildcard and operator characters remain intact.
 
-## Explore without editing
+## Explore Without Editing
 
-Run `model` without arguments. Enter these commands directly at the prompt.
+Run `model` without arguments.  Enter these commands directly at the prompt.
 
 ```text
 :help
@@ -72,13 +90,19 @@ Run `model` without arguments. Enter these commands directly at the prompt.
 :quit
 ```
 
-The question about a circle returns UNKNOWN. To record an explicit negative, add `- ¬Tile is_a Circle` under `facts` with the same indentation as the first fact. Reload the file. The positive claim now returns DISPROVED. Adding the positive claim as a fact too would introduce a contradiction.
+The question about a circle returns UNKNOWN.  To record an explicit negative, add
+`- ¬Tile is_a Circle` under `facts` with the same indentation as the first fact.  Reload the file.
+The positive claim now returns DISPROVED.  Adding the positive claim as a fact too would introduce a
+contradiction.
 
-## Translate controlled English
+## Translate Controlled English
 
-Try `model translate examples/language/shapes.en.txt --lang en --to es` from the release directory. Inspect the vocabulary and the statements before treating a translation as knowledge. See [controlled language](NATURAL_LANGUAGE.md) and [document review](DOCUMENTS.md) for disambiguation and citations.
+Try `model translate examples/language/shapes.en.txt --lang en --to es` from the release directory.
+Inspect the vocabulary and the statements before treating a translation as knowledge.  See
+[controlled language](NATURAL_LANGUAGE.md) and [document review](DOCUMENTS.md) for disambiguation
+and citations.
 
-## Choose a reference
+## Choose a Reference
 
 | Task | Reference |
 |---|---|
@@ -90,4 +114,6 @@ Try `model translate examples/language/shapes.en.txt --lang en --to es` from the
 | Automate queries or use VS Code | [SDK](SDK.md) and [editor](EDITOR.md) |
 | Move an existing project | [Compatibility and migration](COMPATIBILITY.md) |
 
-For help use `model --help`, `model prove --help` or `:help` inside the REPL. When a command fails, inspect the reported source line first. Check indentation, header version, spelling, variable bindings and import paths. Use a file for imports so the resolver has a base directory.
+For help use `model --help`, `model prove --help` or `:help` inside the REPL.  When a command fails,
+inspect the reported source line first.  Check indentation, header version, spelling, variable
+bindings and import paths.  Use a file for imports so the resolver has a base directory.

@@ -103,7 +103,7 @@ The VSIX includes a checked-in JavaScript bundle.  Use Node.js 22 or later to re
 editors/vscode/client.js.  Work from the source root with the CLI installed and on PATH.
 
 ```sh
-npm ci --prefix tools/client --ignore-scripts
+(cd tools/client && npm ci --ignore-scripts)
 node tools/client/build.cjs
 node tools/client/test.cjs
 python tools/build_vsix.py

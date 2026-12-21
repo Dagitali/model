@@ -1,6 +1,8 @@
-# Comparing weather observations in MODEL 0.41.0
+# Comparing Weather Observations in MODEL 0.41.0
 
-Two fictional instruments report the pressure at Ridge. The first records local time and hectopascals. The archive uses UTC and pascals. MODEL keeps each reading and its source so you can inspect the agreement.
+Two fictional instruments report the pressure at Ridge.  The first records local time and
+hectopascals.  The archive uses UTC and pascals.  MODEL keeps each reading and its source so you can
+inspect the agreement.
 
 ```model
 ontology: PressureCheck
@@ -27,7 +29,11 @@ prove:
   - Local met.observed_on UTC_20261221140000
 ```
 
-## Try the complete example
+- [Try the Complete Example](#try-the-complete-example)
+- [Record Conventions](#record-conventions)
+- [Scope and Assumptions](#scope-and-assumptions)
+
+## Try the Complete Example
 
 From the extracted project directory, run these commands.
 
@@ -48,11 +54,19 @@ Or type `model`, then `:load examples/sciences/meteorology.model` and `:help met
 | `:meteorology compare Local with SeaLevel` | INCOMPARABLE | Station pressure and sea-level pressure use different reference levels |
 | `:meteorology compare Speed with HourlySpeed` | INCOMPARABLE | Ten-minute and hourly wind observations cover different periods |
 
-A successful comparison exits with code 0 for all three outcomes. Invalid inputs return 2. Use `:ask Local met.agrees_with Reference` to inspect a proof. `agrees_with` and `differs_from` are symmetric and mutually exclusive. When observations are incomparable, both claims remain open unless additional premises supply evidence.
+A successful comparison exits with code 0 for all three outcomes.  Invalid inputs return 2.  Use
+`:ask Local met.agrees_with Reference` to inspect a proof.  `agrees_with` and `differs_from` are
+symmetric and mutually exclusive.  When observations are incomparable, both claims remain open
+unless additional premises supply evidence.
 
-## Record conventions
+## Record Conventions
 
-Each report groups readings under a station identifier, a timestamp and a source identifier. Use separate reports for different sources or times. The station identifier must refer to the same measurement site and exposure wherever reused. The source can identify an instrument, observer or dataset. Use a full calendar date, hours and minutes, optional seconds, and a UTC designator or numeric offset. MODEL uses the UTC instant as the observation time or the end of the specified interval.
+Each report groups readings under a station identifier, a timestamp and a source identifier.  Use
+separate reports for different sources or times.  The station identifier must refer to the same
+measurement site and exposure wherever reused.  The source can identify an instrument, observer or
+dataset.  Use a full calendar date, hours and minutes, optional seconds, and a UTC designator or
+numeric offset.  MODEL uses the UTC instant as the observation time or the end of the specified
+interval.
 
 | Quantity | Input symbols | Normalization and constraints |
 |---|---|---|
@@ -64,10 +78,19 @@ Each report groups readings under a station identifier, a timestamp and a source
 | `wind_speed` | m/s, km/h | Nonnegative speed in m/s |
 | `wind_direction` | ° | Direction from which wind blows, clockwise from north. 360 and 0 both denote north. Omit when undefined. |
 
-Separate numbers and units with spaces. Append `over 10 min` or another positive duration using `s`, `min` or `h`. For example, `Rain: precipitation 5 mm over 1 h` and `OtherRain: precipitation 0.5 cm over 60 min` give the same depth and duration. An omitted duration matches only another omitted duration.
+Separate numbers and units with spaces.  Append `over 10 min` or another positive duration using
+`s`, `min` or `h`.  For example, `Rain: precipitation 5 mm over 1 h` and
+`OtherRain: precipitation 0.5 cm over 60 min` give the same depth and duration.  An omitted duration
+matches only another omitted duration.
 
-## Scope and assumptions
+## Scope and Assumptions
 
-Comparisons use exact rational values and ignore source identity when deciding equality. They neither average readings nor infer which sensor is accurate. There is no rounding tolerance, calibration model, interpolation or forecast. The report command displays the original quantity expression and its canonical value. The logical model records classes, report links, location, UTC instant, source and comparison results. The `normalized_unit` relation exposes Pascal, Kelvin and Metre for the corresponding SI quantities. Comparison commands operate on the entry file's local readings.
+Comparisons use exact rational values and ignore source identity when deciding equality.  They
+neither average readings nor infer which sensor is accurate.  There is no rounding tolerance,
+calibration model, interpolation or forecast.  The report command displays the original quantity
+expression and its canonical value.  The logical model records classes, report links, location, UTC
+instant, source and comparison results.  The `normalized_unit` relation exposes Pascal, Kelvin and
+Metre for the corresponding SI quantities.  Comparison commands operate on the entry file's local
+readings.
 
 [Standard ontology](modellang_core/stdlib/meteorology.model) · [Example](examples/sciences/meteorology.model) · [SI conversions](SI.md) · [Roadmap](ROADMAP.md)

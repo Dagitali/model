@@ -1,6 +1,10 @@
-# Scientific and technical ontology previews
+# Scientific and Technical Ontology Previews
 
-Run `model prove examples/sciences/si.model` from the extracted project. Each preview includes example individuals and proof requests. SI, physics, chemistry, geology, meteorology and astronomy use the bundled [std.si](SI.md) module. See the [release sequence](ROADMAP.md). The chemistry example includes a mass-to-amount conversion and checks an equation before calculating its product amount.
+Run `model prove examples/sciences/si.model` from the extracted project.  Each preview includes
+example individuals and proof requests.  SI, physics, chemistry, geology, meteorology and astronomy
+use the bundled [std.si](SI.md) module.  See the [release sequence](ROADMAP.md).  The chemistry
+example includes a mass-to-amount conversion and checks an equation before calculating its product
+amount.
 
 | Example | Library scope |
 |---|---|
@@ -13,4 +17,6 @@ Run `model prove examples/sciences/si.model` from the extracted project. Each pr
 | [Astronomy](examples/sciences/astronomy.model) | Available in 0.42.0 through [std.astronomy and model astronomy](ASTRONOMY.md) |
 | [Computer science](examples/sciences/computer_science.model) | Available in 0.43.0 through [std.computer_science and model computer-science](COMPUTER_SCIENCE.md) |
 
-Keep example individuals outside future standard modules so imports do not introduce observations. Each module should include sources, positive and negative cases, unknown cases, contradictions and cross-module proofs.
+Keep example individuals outside future standard modules so imports do not introduce observations.
+Each module should include sources, positive and negative cases, unknown cases, contradictions and
+cross-module proofs.

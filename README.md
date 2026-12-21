@@ -43,13 +43,13 @@ suspected vulnerabilities [privately](SECURITY.md).
 - [Investigate an Unknown Answer](#investigate-an-unknown-answer)
 - [Construct a Proof Interactively](#construct-a-proof-interactively)
 - [Explore a Knowledge Graph](#explore-a-knowledge-graph)
-- [Transfer a Theorem across Domains](#transfer-a-theorem-across-domains)
+- [Transfer a Theorem Across Domains](#transfer-a-theorem-across-domains)
 - [Build an Ontology from a Document](#build-an-ontology-from-a-document)
 - [Translate and Verify Lean 4 Declarations](#translate-and-verify-lean-4-declarations)
 - [Find a Proof](#find-a-proof)
 - [Prove Formulas by Induction](#prove-formulas-by-induction)
 - [Discover and Test Conjectures](#discover-and-test-conjectures)
-- [Reason about Uncertainty](#reason-about-uncertainty)
+- [Reason About Uncertainty](#reason-about-uncertainty)
 - [Explore Possible Worlds](#explore-possible-worlds)
 - [Explore Time and Context](#explore-time-and-context)
 - [Translate and Compare English Statements](#translate-and-compare-english-statements)
@@ -288,7 +288,7 @@ Select a fact or theorem and trace its premises.  The [explorer guide](EXPLORER.
 navigation, proof statuses, comparisons and JSON export.  MODEL extends native atoms with explicit
 negation while retaining existing version headers.
 
-## Transfer a Theorem across Domains
+## Transfer a Theorem Across Domains
 
 MODEL 0.27 compares two ontologies and checks whether the target proves each mapped premise and
 translated claim.  Try [the analogy guide](ANALOGY.md) to see why removing one subclass relationship
@@ -360,7 +360,7 @@ uv run model conjecture examples/discovery/sequences.model --explain
 uv run model db query examples/discovery/examples.modeldb 'DISCOVER CONJECTURES FROM Geometry AS OF 1'
 ```
 
-## Reason about Uncertainty
+## Reason About Uncertainty
 
 [MODEL 0.21](PROBABILITY.md) computes exact probabilities, updates a binary hypothesis from evidence
 and checks probability identities across all distributions over up to ten Boolean events.
@@ -567,7 +567,8 @@ assertion.  Use run to test each proof.  The check command checks inputs and con
 
 ## Mathematical Structures in 0.5
 
-Run these examples after installing Z3. They build from finite sets to functions, relations and quantified arithmetic.
+Run these examples after installing Z3.  They build from finite sets to functions, relations and
+quantified arithmetic.
 
 ```sh
 python3 model.py run examples/math/sets.model
@@ -674,8 +675,8 @@ python3 model.py ir examples/shapes.model > shapes.json
 
 Use a different output path from the input.  Shell redirection truncates the destination first.  Use
 - for standard input.  The default English encoder emits 0.2.  Add --legacy to emit 0.1 or --table
-for tables.  The Python function model.encode retains its legacy return value for compatibility.
-The CLI compiles that result to native syntax.
+  for tables.  The Python function model.encode retains its legacy return value for compatibility.
+  The CLI compiles that result to native syntax.
 
 Format rewrites the logical program.  It drops comments, flattens class trees, groups commands by
 purpose and may change proof order or labels for generated rules.  User-named rules are retained

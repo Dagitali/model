@@ -6,7 +6,14 @@ Use Python in process or call the same engine from Node.js and other languages o
 and output.  The SDK version is 1.  The package version is 1.0.0-rc.1.  Existing MODEL files retain
 their own dialect headers.
 
-## Install from the extracted project
+- [Install from the Extracted Project](#install-from-the-extracted-project)
+- [Ask the Same Question in Two Languages](#ask-the-same-question-in-two-languages)
+- [Unified Reasoning](#unified-reasoning)
+- [Interface Guarantees](#interface-guarantees)
+- [Local Protocol](#local-protocol)
+- [Check Interoperability](#check-interoperability)
+
+## Install from the Extracted Project
 
 From the MODEL directory, use a virtual environment with Python 3.10 or newer.  Install the Python
 wheel and, for JavaScript, install the Node.js client using Node.js 18 or newer.
@@ -21,7 +28,7 @@ The Node.js package is also bundled as `dist/dagitali-model-1.0.0-rc.1.tgz`.  It
 `model` executable.  Keep the Python environment active, or specify the executable path in the
 client constructor.
 
-## Ask the same question in two languages
+## Ask the Same Question in Two Languages
 
 The [example file](examples/negation.model) says that Tile is a square and includes a rule excluding
 circles.  Both calls return `DISPROVED` for the proposed circle and a human-readable explanation.
@@ -51,13 +58,13 @@ For an in-memory model, use `v1.check(source=text)` or `model.check({source: tex
 input is required.  Use `file` for imports so that the engine can resolve dependencies relative to
 the entry file.  File paths are resolved from the process working directory.  Data files use UTF-8.
 
-## Unified reasoning
+## Unified Reasoning
 
 `v1.infer("prove", "Sunny", file="examples/reasoning.model", world="Clear")` and
 `model.infer("prove", "Sunny", {file: "examples/reasoning.model", world: "Clear"})` return the same
 structured result.  See [Unified reasoning](REASONING.md) for the operation contract.
 
-## Interface guarantees
+## Interface Guarantees
 
 | Operation | Additional parameter | Successful result |
 |---|---|---|
@@ -82,7 +89,7 @@ operations.  Use result fields and error codes in programs.  Explanations, diagn
 internal Python object layouts may evolve.  Incompatible changes to the portable interface require a
 new API version.
 
-## Local protocol
+## Local Protocol
 
 Run `model sdk`.  Write one UTF-8 JSON object per line and read one response per line in order.
 Flush after each request for interactive use.  EOF ends the process.  Requests are independent.
@@ -136,7 +143,7 @@ const replies = model.batch([
 ]);
 ```
 
-## Check interoperability
+## Check Interoperability
 
 Run these commands from the project directory with the installed command on PATH.
 

@@ -13,8 +13,8 @@ Maintainer Notes
 
 # CI/CD Workflow Map
 
-The [workflow files](.github/workflows/) define how MODEL tests and publishes changes.  Check
-branch rules, environment reviewers and publisher settings separately in GitHub and on each index.
+The [workflow files](.github/workflows/) define how MODEL tests and publishes changes.  Check branch
+rules, environment reviewers and publisher settings separately in GitHub and on each index.
 
 - [Workflow Overview](#workflow-overview)
 - [PR Gates and CI](#pr-gates-and-ci)
@@ -66,9 +66,10 @@ separate Linux job resolves the newest runtime dependencies permitted by `pyproj
 Python version.  It reports the installed versions and runs the suite outside the locked
 environment.  See [dependency coverage](.github/CI-CD-ALIGNMENT.md#dependency-coverage).
 
-CI tests wheel and source installations on each operating system with Python 3.13.  The Linux
-artifact job checks typed clients against both formats.  CI also exercises the desktop VS Code
-extension and Node.js clients, then uploads the Python packages, SDK, VSIX and roadmap.
+CI tests wheel and source installations on Linux with every supported Python version and on macOS
+and Windows with Python 3.13.  The Linux artifact job checks distribution metadata with Twine and
+tests typed clients against both formats.  CI also exercises the desktop VS Code extension and
+Node.js clients, then uploads the Python packages, SDK, VSIX and roadmap.
 
 ## Security and Inventory
 

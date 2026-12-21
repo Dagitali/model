@@ -1,8 +1,10 @@
-# Advanced English and equivalence in MODEL 0.18
+# Advanced English and Equivalence in MODEL 0.18
 
-## From a passage to a proof
+## From a Passage to a Proof
 
-The [Socrates passage](examples/advanced/socrates.txt) contains two asserted memberships, a universal rule, a tentative interpretation and a goal. From the extracted project root, run these commands after `uv sync`.
+The [Socrates passage](examples/advanced/socrates.txt) contains two asserted memberships, a
+universal rule, a tentative interpretation and a goal.  From the extracted project root, run these
+commands after `uv sync`.
 
 ```sh
 uv run model understand examples/advanced/socrates.txt --report
@@ -12,13 +14,23 @@ uv run model decode philosophy.model
 uv run model roundtrip philosophy.model
 ```
 
-MODEL resolves He to Socrates and derives that Socrates is mortal. The musician claim stays in uncertain. The goal contributes no premise. The report retains sentence numbers, wording, referents and status. Derived Horn facts list the rule and premises. Use prove for first-order and mathematical goals. The report does not enumerate arbitrary solver consequences.
+MODEL resolves He to Socrates and derives that Socrates is mortal.  The musician claim stays in
+uncertain.  The goal contributes no premise.  The report retains sentence numbers, wording,
+referents and status.  Derived Horn facts list the rule and premises.  Use prove for first-order and
+mathematical goals.  The report does not enumerate arbitrary solver consequences.
 
-Use `model encode --advanced` as an alternative to understand. Pass a hyphen for standard input. In Python, `modellang_core.compile_passage(text, name="Example")` returns the report dictionary, including the model string. Use `decode_passage(source)` to recover normalized English and `equivalent(left, right)` to compare English passages. The earlier vocabulary translator and the 0.17 class-description grammar remain available.
+Use `model encode --advanced` as an alternative to understand.  Pass a hyphen for standard input.
+In Python, `modellang_core.compile_passage(text, name="Example")` returns the report dictionary,
+including the model string.  Use `decode_passage(source)` to recover normalized English and
+`equivalent(left, right)` to compare English passages.  The earlier vocabulary translator and the
+0.17 class-description grammar remain available.
 
-## Writing statements
+## Writing Statements
 
-End each sentence with a period. Names use single identifiers. The grammar accepts multiple sentences per line. It capitalizes the first letter of class names and preserves individual names. Use ordinary singular nouns for predictable spelling. Plurals use simple suffix rules and a small list of irregular forms including people and children. Check specialized vocabulary with --report.
+End each sentence with a period.  Names use single identifiers.  The grammar accepts multiple
+sentences per line.  It capitalizes the first letter of class names and preserves individual names.
+Use ordinary singular nouns for predictable spelling.  Plurals use simple suffix rules and a small
+list of irregular forms including people and children.  Check specialized vocabulary with --report.
 
 Each of these sentences produces the same program when the ontology name is held fixed.
 
@@ -27,7 +39,11 @@ Each of these sentences produces the same program when the ontology name is held
 - A square is a kind of rectangle.
 - If something is a square, then it is a rectangle.
 
-The compiler resolves references before sorting and deduplicating statements. For He, She or It, exactly one previously mentioned named subject must be available. MODEL uses no gender guesses. Multiple candidates or an unresolved pronoun stop compilation and identify the sentence to rewrite. Repeat the intended name. Plural They is unsupported. A tentative mention is still a potential referent.
+The compiler resolves references before sorting and deduplicating statements.  For He, She or It,
+exactly one previously mentioned named subject must be available.  MODEL uses no gender guesses.
+Multiple candidates or an unresolved pronoun stop compilation and identify the sentence to rewrite.
+Repeat the intended name.  Plural They is unsupported.  A tentative mention is still a potential
+referent.
 
 | Sentence | Reading |
 |---|---|
@@ -42,11 +58,18 @@ The compiler resolves references before sorting and deduplicating statements. Fo
 | Ada is either a teacher or a student. | Teacher(Ada) ∨ Student(Ada) |
 | Ada may be a poet. | Tentative membership, excluded from inference |
 
-Use “is probably” for a likely membership. Neither possible nor likely implies a numeric probability. Prefix an assertion with “Prove that” for a goal. Unsupported phrasing and inconsistent premises produce diagnostics. Passing validation confirms formal consistency within solver limits. It cannot establish the truth of the supplied premises.
+Use “is probably” for a likely membership.  Neither possible nor likely implies a numeric
+probability.  Prefix an assertion with “Prove that” for a goal.  Unsupported phrasing and
+inconsistent premises produce diagnostics.  Passing validation confirms formal consistency within
+solver limits.  It cannot establish the truth of the supplied premises.
 
-## Mathematics and propositions
+## Mathematics and Propositions
 
-In [mathematics.model](examples/advanced/mathematics.model) the constraints section states premises. The goals section checks conclusions. Their entries have unique names and one expression per line. Separate infix operators with a space. Each symbol has one sort within the module. Symbols are free constants shared by all entries. Entailment must hold for every assignment satisfying the premises.
+In [mathematics.model](examples/advanced/mathematics.model) the constraints section states premises.
+The goals section checks conclusions.  Their entries have unique names and one expression per line.
+Separate infix operators with a space.  Each symbol has one sort within the module.  Symbols are
+free constants shared by all entries.  Entailment must hold for every assignment satisfying the
+premises.
 
 | Controlled English | MODEL | Interpretation |
 |---|---|---|
@@ -63,17 +86,25 @@ In [mathematics.model](examples/advanced/mathematics.model) the constraints sect
 | Either A or B, but not both. | `A ⊕ B` | Exclusive disjunction |
 | A and B. | `A ∧ B` | Conjunction |
 
-Bare A and B in Boolean expressions denote propositions. Use Every or Something for class statements. Single capital letters work as standalone propositions. Negate one with “Not A.” Integers can also be decimal literals with optional minus sign and no leading zeros. Prime uses quantified integer arithmetic, which can exceed solver limits.
+Bare A and B in Boolean expressions denote propositions.  Use Every or Something for class
+statements.  Single capital letters work as standalone propositions.  Negate one with “Not A.”
+Integers can also be decimal literals with optional minus sign and no leading zeros.  Prime uses
+quantified integer arithmetic, which can exceed solver limits.
 
-## Compare two statements
+## Compare Two Statements
 
 ```sh
 uv run model equivalent examples/advanced/strong.txt examples/advanced/weak.txt
 ```
 
-The left statement requires exactly one proposition to be true. The right accepts either or both. The result is IMPLIES. The right_without_left witness sets A and B both true.
+The left statement requires exactly one proposition to be true.  The right accepts either or both.
+The result is IMPLIES.  The right_without_left witness sets A and B both true.
 
-Each file denotes the conjunction of its assertions. Both sides use a common namespace and the same solver semantics as the compiler. MODEL checks each side for consistency, searches for a counterexample in each direction, then checks joint satisfiability. The JSON response records the checks. A sat result has a satisfying interpretation. An unsat result rules out that combination. Witnesses use Z3 notation and can omit irrelevant symbols.
+Each file denotes the conjunction of its assertions.  Both sides use a common namespace and the same
+solver semantics as the compiler.  MODEL checks each side for consistency, searches for a
+counterexample in each direction, then checks joint satisfiability.  The JSON response records the
+checks.  A sat result has a satisfying interpretation.  An unsat result rules out that combination.
+Witnesses use Z3 notation and can omit irrelevant symbols.
 
 | Result | Meaning |
 |---|---|
@@ -88,4 +119,9 @@ Every A is B and No A is B can both hold if A is empty. Some A is B supplies an 
 
 ## Boundaries
 
-Roundtrip decodes the generated fragment and re-encodes it under the same ontology name. It verifies identical compiled representations. It preserves logical content, including uncertainty and goals. Wording, sentence order, repeated assertions and original pronouns can change. Keep --report for those details. Arbitrary hand-written MODEL programs, imports, nested English clauses and unrestricted prose are outside this grammar. Database queries materialize positive Horn facts only. General quantified claims and symbolic constraints are checked by the solver.
+Roundtrip decodes the generated fragment and re-encodes it under the same ontology name.  It
+verifies identical compiled representations.  It preserves logical content, including uncertainty
+and goals.  Wording, sentence order, repeated assertions and original pronouns can change.  Keep
+--report for those details.  Arbitrary hand-written MODEL programs, imports, nested English clauses
+and unrestricted prose are outside this grammar.  Database queries materialize positive Horn facts
+only.  General quantified claims and symbolic constraints are checked by the solver.
