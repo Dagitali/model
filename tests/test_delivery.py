@@ -20,7 +20,7 @@ class DeliveryTests(TestCase):
             directory.mkdir(parents=True)
             (root / 'pyproject.toml').write_text('version = "1.2.3"\n')
             (root / 'ROADMAP.md').write_text(
-                '## Delivered milestones\n| 1.2.3 | Release | Guide |\n## Planned releases\n'
+                '## Delivered Milestones\n| 1.2.3 | Release | Guide |\n## Planned Releases\n'
             )
             record = directory / 'v1.2.3.md'
             record.write_text('# MODEL v1.2.3\n')

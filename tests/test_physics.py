@@ -196,8 +196,8 @@ class GrammarTests(TestCase):
         with self.assertRaises(ValueError):
             validate(
                 text.replace(
-                    '## Planned releases',
-                    f'## Planned releases\n| {version} | duplicate | item |',
+                    '## Planned Releases',
+                    f'## Planned Releases\n| {version} | duplicate | item |',
                 ),
                 version,
             )

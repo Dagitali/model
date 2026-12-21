@@ -39,6 +39,8 @@ class CandidateTests(TestCase):
         s = '## Delivered milestones\n| 1.0.0-rc.1 | A | B |\n## Planned releases\n| 1.0.0 | C | D |\n'
         validate(s, '1.0.0rc1')
         for invalid in (
+            s.replace('## Planned releases', '### Planned Releases'),
+            s.replace('## Delivered milestones', '## Delivered Milestones Archive'),
             s.replace('rc.1', 'rc.0'),
             s.replace('1.0.0 |', '1.0.0-rc.1 |'),
             s.replace('1.0.0 |', '0.9.0 |'),
