@@ -95,7 +95,9 @@ and interpreter combinations.  This workflow has no publication permissions.
 ## Release Validation and Publication
 
 Review the [publication rules](docs/publishing.md) before merging delivery changes.  Manual runs
-validate by default.  Production uploads require a successful GitHub release.
+validate by default.  Pushes skip delivery when the GitHub release already exists.  CD checks both
+the annotated tag object and its target commit again before creating the release.  Production
+uploads require a successful GitHub release.
 
 ### Review and Permissions
 
