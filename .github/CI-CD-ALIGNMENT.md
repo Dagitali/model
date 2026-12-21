@@ -16,46 +16,63 @@ Maintainer Notes
 MODEL follows [Popo v0.25.1](https://github.com/Dagitali/popo/tree/v0.25.1) for GitFlow review and
 delivery.  See the [workflow guide] for triggers, required checks and local verification.
 
-## Workflow comparison
+- [Workflow Changes](#workflow-changes)
+- [Repository Settings](#repository-settings)
+- [Publisher Setup](#publisher-setup)
+- [Pending Decisions](#pending-decisions)
+  - [Dependency Coverage](#dependency-coverage)
+- [Validation and Integration](#validation-and-integration)
 
-| Area | Shared practice | MODEL adaptation |
+## Workflow Changes
+
+| Area | Alignment | Preserved Difference |
 | --- | --- | --- |
-| [Python setup] | Pin external actions, validate inputs and report versions. | Select Python for uv and install from the frozen lockfile. Build-only jobs can skip installation. |
+| [Python Setup] | Pin external actions, validate inputs and report versions. | Select Python for uv and install from the frozen lockfile. Build-only jobs can skip installation. |
 | [PR Gates] | Check branch routing, release records and source changes. | Require same-repository release or hotfix branches into main. Check release candidates and roadmap milestones. |
 | [CI] | Test supported interpreters and validate installed distributions outside the checkout. | Run unittest on three operating systems with Python 3.10, 3.13 and 3.14. Check the typed SDK client against both package formats and exercise the desktop editor and Node.js clients. |
-| [Disposable installation] | Build and test the wheel and source distribution on demand. | Run all nine platform and interpreter combinations without publishing. |
+| [Disposable Installation] | Build and test the wheel and source distribution on demand. | Run all nine platform and interpreter combinations without publishing. |
 | [Security] | Keep audit tools separate and retain findings on failure. | Audit runtime and quality dependencies separately. Review Popo by Git revision and audit its registry dependencies. |
 | [SBOM] | Validate CycloneDX JSON before upload. | Inventory the locked runtime in CI and the installed wheel in delivery. |
 | [CD] | Separate building, GitHub releases and trusted publishing. | Change the static version only for temporary development builds. Verify published hashes against the original artifacts. |
 
-### Dependency coverage
+## Repository Settings
+
+The [PR Gates] workflow enforces routing into `main`.  Review branch protections and required checks
+separately in GitHub.  The workflow files cannot grant package ownership or approve a merge.
+
+- [Dependabot](dependabot.yml) targets `develop` for Actions, uv, pre-commit and the bundled npm
+  editor client.  Review changes against the lockfiles.
+- [Release categories](release.yml) and [ownership](CODEOWNERS) follow Popo.
+- The [issue forms](ISSUE_TEMPLATE/) and [PR template](PULL_REQUEST_TEMPLATE.md) ask for
+  reproduction steps, proof outcomes and compatibility evidence.
+
+## Publisher Setup
+
+Bind `cd.yml` to the `testpypi` and `pypi` environments on their respective indexes.  Check
+environment reviewers and trusted publisher bindings against the
+[publication rules](../docs/publishing.md) before enabling delivery.
+
+## Pending Decisions
+
+### Dependency Coverage
 
 The source matrix uses the locked environment.  Popo also tests the lowest and newest permitted
 dependencies.  MODEL's lowest direct resolution selects `z3-solver==4.12.0.0`, which imports
 `pkg_resources` without declaring a provider.  Revisit the matrix after validating a working
 dependency floor on all supported interpreters.
 
-## Repository controls
+## Validation and Integration
 
-- [Dependabot](dependabot.yml) targets `develop` for Actions, uv, pre-commit and the bundled npm
-  editor client.  Review changes against the lockfiles.
-- [Release categories](release.yml) and [ownership](CODEOWNERS) follow Popo.  MODEL's issue forms
-  and PR template collect reproduction and proof details.
-- The [guardrails profile](../docs/guardrails.md) runs Popo from the locked quality group through
-  the same Make target locally, in pre-commit and in both review workflows.  The
-  [source policy](../docs/python-style.md) introduces strict typing in stages.
-
-## Hosted settings
-
-Review branch protections, environment reviewers and trusted publisher bindings against the
-[publication rules](../docs/publishing.md).  Workflow files alone cannot grant package ownership or
-approve a merge.
+Run `make setup`, `make check` and `make workflows` before review.  The
+[guardrails profile](../docs/guardrails.md) runs Popo from the locked quality group through the same
+Make target locally, in pre-commit and in both review workflows.  The
+[source policy](../docs/python-style.md) introduces strict typing in stages.
 
 [workflow guide]: ../CI-CD-WORKFLOWS.md
-[Python setup]: actions/setup-python-project/action.yml
+[Python Setup]: actions/setup-python-project/action.yml
 [PR Gates]: workflows/pr.yml
 [CI]: workflows/ci.yml
-[Disposable installation]: workflows/deployment-test.yml
+[Disposable Installation]: workflows/deployment-test.yml
 [Security]: workflows/security.yml
 [SBOM]: workflows/sbom.yml
 [CD]: workflows/cd.yml
