@@ -13,7 +13,8 @@
 # - Exercise every explicitly supported Python version.
 # - Build and validate source and wheel distributions.
 # - Smoke-test each distribution in a clean environment outside the checkout.
-# - Test the newest runtime dependencies allowed by package metadata.
+# - Test the newest and lowest runtime dependencies with the Z3 and RDFLib
+#   exceptions documented in .github/CI-CD-ALIGNMENT.md.
 # - Smoke-test installation on each supported operating-system family.
 # - Exercise the editor, language clients, and installed SDK contract.
 #
@@ -271,7 +272,9 @@ jobs:
           python tools/test_dist.py "$RUNNER_TEMP/dist"
 
   test-dependency-boundaries:
-    name: Test Python ${{ matrix.python-version }} with newest dependencies
+    name: >-
+      Test Python ${{ matrix.python-version }} with
+      ${{ matrix.dependency-boundary }} dependencies
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -279,7 +282,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ['3.10', '3.13', '3.14']
+        python-version:
+          - '3.10'
+          - '3.13'
+          - '3.14'
+        dependency-boundary:
+          - lowest
+          - newest
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # Pinned v7.0.1
@@ -292,10 +301,27 @@ jobs:
           python-version: ${{ matrix.python-version }}
           install: 'false'
 
-      - name: Install newest allowed runtime dependencies
+      - name: Install dependency boundary
+        shell: bash
+        env:
+          DEPENDENCY_BOUNDARY: ${{ matrix.dependency-boundary }}
         run: |
+          set -euo pipefail
           uv venv --python "$UV_PYTHON" "$RUNNER_TEMP/runtime"
-          uv pip install --python "$RUNNER_TEMP/runtime/bin/python" --resolution highest --upgrade -e .
+          runtime="$RUNNER_TEMP/runtime/bin/python"
+          if [[ "$DEPENDENCY_BOUNDARY" == 'lowest' ]]; then
+            constraints="$RUNNER_TEMP/constraints.txt"
+            # Z3 4.12.0.0 requires an undeclared pkg_resources provider.
+            uv export --frozen --no-default-groups --no-emit-project --no-hashes \
+              --no-annotate --no-header | grep '^z3-solver==' > "$constraints"
+            # RDFLib 7.1.0 through 7.1.3 fail to import on Python 3.14.
+            echo 'rdflib>=7.1.4; python_version >= "3.14"' >> "$constraints"
+            cat "$constraints"
+            uv pip install --python "$runtime" --resolution lowest-direct \
+              --constraint "$constraints" -r requirements.txt -e .
+          else
+            uv pip install --python "$runtime" --resolution highest --upgrade -e .
+          fi
 
       - name: Verify installed dependencies
         run: uv pip check --python "$RUNNER_TEMP/runtime/bin/python"
