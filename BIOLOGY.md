@@ -136,8 +136,10 @@ immediate link.  Use `:undo` to reverse an edit.
 
 ## References for the Example
 
--
-[NCBI Taxonomy Browser, Felis catus](https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?name=Felis+catus).
-The example selects major ranks and uses Animalia for the animal kingdom.  -
-[OpenStax, Structural Organization of the Human Body](https://openstax.org/books/anatomy-and-physiology-2e/pages/1-2-structural-organization-of-the-human-body).
-Background on levels of anatomical organization.
+- [NCBI Taxonomy Browser, Felis catus][NCBI].  The example selects major ranks and uses Animalia for
+  the animal kingdom.
+- [OpenStax, Structural Organization of the Human Body][OpenStax].  Background on levels of
+  anatomical organization.
+
+[OpenStax]: https://openstax.org/books/anatomy-and-physiology-2e/pages/1-2-structural-organization-of-the-human-body
+[NCBI]: https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?name=Felis+catus
