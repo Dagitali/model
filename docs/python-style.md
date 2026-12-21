@@ -1,13 +1,13 @@
-# Python source conventions
+# Python Source Conventions
 
 Target Python 3.10.  Run `make format` to apply the locked Ruff formatter and import order.  Use
 single-quoted strings and an 88-column code target.  Limit docstrings to 79 columns including
 indentation.  Keep examples, diagnostic literals and generated data intact.
 
-- [Public contracts](#public-contracts)
+- [Public Contracts](#public-contracts)
 - [Enforcement](#enforcement)
 
-## Public contracts
+## Public Contracts
 
 Write a module overview and a NumPy-style docstring for each public callable.  Describe meaning,
 units, ordering, optional fields, mutation and failure behavior where relevant.  Use Parameters,
