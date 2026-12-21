@@ -13,6 +13,7 @@
 # - Exercise every explicitly supported Python version.
 # - Build and validate source and wheel distributions.
 # - Smoke-test each distribution in a clean environment outside the checkout.
+# - Smoke-test installation on each supported operating-system family.
 # - Exercise the editor, language clients, and installed SDK contract.
 #
 # Maintainer Notes
@@ -135,6 +136,9 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
+      - name: Report resolved dependency versions
+        run: uv pip list
+
       - name: Run unit tests
         run: uv run --python ${{ matrix.python-version }} python -m unittest discover -v
 
@@ -254,6 +258,14 @@ jobs:
 
       - name: Prove the shapes model
         run: uv run model prove examples/language/shapes.model
+
+      # The artifacts job tests both distributions on Linux.
+      - name: Test source and wheel installations outside the checkout
+        if: runner.os != 'Linux' && matrix.python-version == env.DEFAULT_PYTHON_VERSION
+        shell: bash
+        run: |
+          uv build --out-dir "$RUNNER_TEMP/dist"
+          python tools/test_dist.py "$RUNNER_TEMP/dist"
 
   desktop:
     runs-on: macos-latest
