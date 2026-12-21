@@ -1,8 +1,14 @@
 # Compatibility and migration policy
 
+## Adopted contract for the 1.0 line
+
+The [language specification](spec/SPEC.md) governs syntax and semantics together with the [EBNF](spec/model.ebnf). The [SDK v1 schema](spec/sdk-v1.json) and [reasoning contract](REASONING.md) govern structured requests, evidence and results. The [conformance cases](spec/conformance.json) and [SDK cases](spec/sdk-v1-cases.json) exercise the contract. Preserve prior expected results when adding cases. Document a corrected expectation with the defect, rationale and affected dialects.
+
+The CLI remains `model`. The Python distribution remains `dagitali-model` with the `model_lang` import. Standard help uses `model --help`, `model COMMAND --help` or `:help` in the REPL. Running `model` opens the REPL. Installation and repository names do not select a file dialect.
+
 ## Version boundaries
 
-| Surface | Candidate | Policy proposed for stable 1.x |
+| Surface | Candidate | Policy for stable 1.x |
 |---|---|---|
 | Executable | 1.0.0-rc.1 | Minor releases add features. Patches correct defects. Document any change to proof outcomes. |
 | Python distribution | 1.0.0rc1 | Keep the `model` and `model-lsp` entry points. |
@@ -11,7 +17,7 @@
 | Python and Node.js SDK | v1 | Preserve documented methods, required fields, verdicts and diagnostic codes. Version incompatible protocol changes separately. |
 | VS Code extension | 0.99.1 | Candidate-specific numeric extension version. Install from the bundled VSIX. |
 
-RC1 is for validation. The proposed 1.x guarantees take effect when stable 1.0.0 ships. A future removal from a stable interface requires a documented replacement, a deprecation notice in a prior minor version and a major release. Soundness fixes may change previously incorrect results. Such fixes require a regression case and release note. Private helpers, exact diagnostic prose, timing, proof step ordering and experimental workflows are outside the stable interface. Use the documented SDK fields and status codes for automation.
+RC1 is for validation. These 1.x guarantees take effect when stable 1.0.0 ships. A future removal from a stable interface requires a documented replacement, a deprecation notice in a prior minor version and a major release. Soundness fixes may change previously incorrect results. Such fixes require a regression case and release note. Private helpers, exact diagnostic prose, timing, proof step ordering and experimental workflows are outside the stable interface. Use the documented SDK fields and status codes for automation.
 
 ## Upgrade from 0.50.0
 

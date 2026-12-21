@@ -71,3 +71,9 @@ python tools/build_vsix.py
 ```
 
 The client test connects a real JSON-RPC stream to model lsp and supplies in-memory VS Code UI functions. The optional tools/test_editor.cjs script is for the desktop VS Code extension test host. Give that host an isolated profile and a disposable workspace containing a copy of examples/proofs/squares.model. It edits a test buffer, reverts it and writes result.txt. Keep the generated node_modules out of the release archive.
+
+## Distribution readiness
+
+The private GitHub repository is `Dagitali/model`. A checkout can be created with `gh repo clone Dagitali/model`. Work from the directory containing `pyproject.toml`. Build from a clean checkout so previously built versions cannot enter the release set.
+
+For a future registry release, confirm the distribution name `dagitali-model` separately on each service, settle the project license, and review the wheel and source archive contents. Keep TestPyPI and PyPI credentials and environments separate. Prefer distinct trusted publishers with protected environments. Check the metadata and rendered description before any upload. Verify the TestPyPI build in an isolated environment with dependencies installed separately, run `model self-test`, and compare artifact hashes before approving a production upload. A successful GitHub build does not reserve a registry name. Never install the unrelated distribution named `model` for this language.
