@@ -41,7 +41,7 @@ The verifier checks the wheel metadata, command entry point, packaged ontologies
 
 ## Automation
 
-.github/workflows/ci.yml runs on pushes, pull requests and manual dispatch. It tests Python 3.10, 3.13 and 3.14 across Linux, macOS and Windows. After the test matrix it checks style and TextMate scopes, builds the artifacts, verifies a v-prefixed tag against the package version when present and tests an installed wheel outside the checkout. The wheel, source distribution, VSIX and roadmap are uploaded together. No publication or release credentials are configured.
+See [CI and delivery](CI-CD-WORKFLOWS.md) for triggers, permissions, compatibility checks and artifact handling. Read [Trusted Publishing](docs/publishing.md) before merging to develop or preparing an annotated release tag.
 
 ## Components
 

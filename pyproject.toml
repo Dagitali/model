@@ -22,7 +22,7 @@ model-lsp = "modellang_core.server:serve"
 [tool.uv.build-backend]
 module-name = "modellang_core"
 module-root = ""
-source-include = ["sdk/node/*.mjs","sdk/node/*.json","sdk/node/*.md","projects/*/model.toml","projects/*/model.lock","projects/*/src/main.model","projects/artifacts/*","*.md","model.py","requirements.txt","tests/**/*.py","examples/**/*","spec/**/*","tools/*.py","tools/*.cjs","tools/client/*.cjs","tools/client/*.json","editors/vscode/**/*",".github/workflows/*.yml"]
+source-include = ["sdk/node/*.mjs","sdk/node/*.json","sdk/node/*.md","projects/*/model.toml","projects/*/model.lock","projects/*/src/main.model","projects/artifacts/*","*.md","model.py","requirements.txt","tests/**/*.py","examples/**/*","spec/**/*","tools/*.py","tools/*.cjs","tools/client/*.cjs","tools/client/*.json","editors/vscode/**/*",".github/workflows/*.yml",".github/actions/*/action.yml","docs/releases/*.md","docs/publishing.md"]
 
 [tool.ruff]
 target-version = "py310"

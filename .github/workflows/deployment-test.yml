@@ -1,0 +1,24 @@
+name: Test disposable package installation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install-test:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ['3.10', '3.13', '3.14']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-python-project
+        with:
+          python-version: ${{ matrix.python }}
+          install: 'false'
+      - run: uv build
+      - run: python tools/test_dist.py dist
