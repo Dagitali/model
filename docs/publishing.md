@@ -19,6 +19,7 @@ passwords or long-lived tokens in GitHub.  See the
 [PyPA guide](https://packaging.python.org/en/latest/guides/publishing-package-distribution-releases-using-github-actions-ci-cd-workflows/).
 
 - [TestPyPI](#testpypi)
+  - [TestPyPI Development Verification](#testpypi-development-verification)
 - [Production](#production)
 - [Verification and Recovery](#verification-and-recovery)
 - [Evidence and Recovery](#evidence-and-recovery)
@@ -31,6 +32,16 @@ Configure the TestPyPI publisher before merging.  The `testpypi` environment per
 version.  After a stable release the patch component advances.  The development serial combines the
 GitHub run ID and a four-digit attempt number.  The build adjusts the Python package, CLI and server
 version only in a disposable checkout.  It never commits these edits or creates a release tag.
+
+### TestPyPI Development Verification
+
+After both registry digests match the build, CD downloads the exact development wheel from TestPyPI
+without dependencies.  It compares the bytes with the verified build before installing the wheel in
+a fresh environment.  Only PyPI supplies dependencies.  The job checks dependency compatibility, the
+installed package version, `model --version` and `model self-test --json`.
+
+The workflow summary links the source commit and TestPyPI package.  If verification fails, inspect
+the job logs before retrying.  A failed check does not undo an upload.
 
 ## Production
 
