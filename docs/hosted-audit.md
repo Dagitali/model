@@ -5,7 +5,8 @@ changing required checks or publishing a release.
 
 1. Compare required check names on develop and main with current workflow results,
    including merge queue runs where enabled.
-2. Review who can bypass branch rules or approve deployments to testpypi and pypi.
+2. Review bypass rules and reviewers for `release`, `testpypi` and `pypi`.  Check that both
+   production environments allow `main` and stable version tags.
 3. Compare repository, workflow and environment names with both registry publishers.
 4. Record the date, commit and any discrepancies without credentials or private tokens.
 

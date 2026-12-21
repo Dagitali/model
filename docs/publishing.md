@@ -45,18 +45,21 @@ the job logs before retrying.  A failed check does not undo an upload.
 
 ## Production
 
-The `pypi` environment permits `main` and tags matching `v*.*.*`.  CD additionally checks strict
-stable syntax, an annotated tag pointing to the event commit, reachability from `main`, project
-metadata, roadmap and dated release records.  A main push with no eligible tag skips delivery.  Push
-the approved main commit before its annotated tag.  Do not create or move tags solely to test CD.
+Configure the `release` and `pypi` environments to permit `main` and tags matching `v*.*.*`.
+Reviewers can approve GitHub release creation separately from the PyPI upload.  Only `pypi` needs a
+production index publisher.  CD additionally checks strict stable syntax, an annotated tag pointing
+to the event commit, reachability from `main`, project metadata, roadmap and dated release records.
+A main push with no eligible tag skips delivery.  Push the approved main commit before its annotated
+tag.  Do not create or move tags solely to test CD.
 
 If both pushes select the same tag, the later run skips delivery when the GitHub release already
 exists.  Check the original run for any failed upload.  An unexpected lookup error stops delivery.
 Manual validation remains available for existing releases.
 
-CD records the annotated tag object before building.  Immediately before creating the release, it
-checks that both the tag object and its target commit are unchanged.  Replacing an annotation on the
-same commit also stops publication.
+CD records the annotated tag object during selection.  It checks the tag object and target commit
+again before building and before creating the GitHub release.  Replacing an annotation on the same
+commit stops publication.  For a commit behind the tip of `main`, CD passes `--latest=false` to keep
+the historical release from replacing the latest release.
 
 A stable tag or tagged main push can create a GitHub release and upload to PyPI.  Manual dispatch on
 `main` requires the annotated tag at HEAD.  Leave `publish` unchecked for validation only.  Enabling
