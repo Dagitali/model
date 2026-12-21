@@ -96,6 +96,9 @@ jobs:
     timeout-minutes: 25
     permissions:
       contents: read
+    defaults:
+      run:
+        shell: bash
     outputs:
       digest: ${{ steps.bundle.outputs.digest }}
     steps:
@@ -175,6 +178,7 @@ jobs:
           path: dist
 
       - name: Verify the existing tag and create the release without replacing files
+        shell: bash
         working-directory: dist
         env:
           GH_TOKEN: ${{ github.token }}
@@ -188,7 +192,7 @@ jobs:
           gh release create "$TAG" --verify-tag --title "MODEL $TAG" --generate-notes ./*.whl ./*.tar.gz python-sbom.json SHA256SUMS
 
   testpypi:
-    name: Publish to testpypi using OIDC
+    name: Publish to TestPyPI using OIDC
     needs: [select-release, build]
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop' && needs.select-release.outputs.mode == 'develop'
     runs-on: ubuntu-latest
@@ -206,6 +210,7 @@ jobs:
           path: bundle
 
       - name: Verify build integrity and stage only the two approved files
+        shell: bash
         env:
           DIGEST: ${{ needs.build.outputs.digest }}
           VERSION: ${{ needs.select-release.outputs.version }}
@@ -223,7 +228,7 @@ jobs:
           repository-url: https://test.pypi.org/legacy/
 
   pypi:
-    name: Publish to pypi using OIDC
+    name: Publish to PyPI using OIDC
     needs: [select-release, build, release]
     if: needs.release.result == 'success' && needs.select-release.outputs.mode == 'release'
     runs-on: ubuntu-latest
@@ -241,6 +246,7 @@ jobs:
           path: bundle
 
       - name: Verify build integrity and stage only the two approved files
+        shell: bash
         env:
           DIGEST: ${{ needs.build.outputs.digest }}
           VERSION: ${{ needs.select-release.outputs.version }}

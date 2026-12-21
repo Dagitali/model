@@ -1,21 +1,21 @@
-name: MODEL enhancement
+name: MODEL Enhancement
 description: Propose a language, standard library, developer tooling or delivery change.
 body:
   - type: textarea
     id: problem
     attributes:
-      label: Problem and intended outcome
+      label: Problem and Intended Outcome
     validations:
       required: true
   - type: textarea
     id: example
     attributes:
-      label: Example and acceptance criteria
+      label: Example and Acceptance Criteria
       description: Include proposed syntax or commands and observable results.
     validations:
       required: true
   - type: textarea
     id: compatibility
     attributes:
-      label: Compatibility and alternatives
+      label: Compatibility and Alternatives
       description: Consider existing dialects, CLI behavior and SDK callers.

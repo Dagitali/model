@@ -1,4 +1,4 @@
-name: MODEL defect
+name: MODEL Defect
 description: Report a reproducible language, tooling or distribution failure.
 body:
   - type: markdown
@@ -7,21 +7,21 @@ body:
   - type: textarea
     id: environment
     attributes:
-      label: MODEL, Python and OS versions
+      label: MODEL, Python and OS Versions
       description: Include the command output of model --version and installation method.
     validations:
       required: true
   - type: textarea
     id: reproduction
     attributes:
-      label: Minimal ontology and reproduction steps
+      label: Minimal Ontology and Reproduction Steps
       description: Include the dialect header, exact commands and any relevant imports.
     validations:
       required: true
   - type: textarea
     id: result
     attributes:
-      label: Expected and actual results
+      label: Expected and Actual Results
       description: For an unexpected verdict, include the proof or diagnostic.
     validations:
       required: true
