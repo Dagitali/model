@@ -1,27 +1,117 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+#
+# sbom.yml
+# MODEL
+#
+# Copyright © 2026 Dagitali LLC. All rights reserved.
+#
+# GitHub Actions workflow for Software Bill of Materials (SBOM) generation.
+#
+# Responsibilities
+# - Generate a CycloneDX SBOM for the installed Python dependency surface.
+# - Validate and upload the document as a short-lived workflow artifact.
+#
+# Maintainer Notes
+# - Each job declares the minimum permissions it needs.
+# - External GitHub Actions are pinned to full commit SHAs to reduce supply-
+#   chain risk.
+# - Generate supplementary inventory for integration pushes and pull requests.
+# - Inventory is separate from required source validation.
+# - The dynamic run name identifies the event trigger for operational clarity.
+# - Keep the generator separate from the environment being inventoried.
+# - This supplements CI and does not publish a release or deploy resources.
+# - The inventory includes the project and runtime dependencies. It excludes
+#   quality tools and the SBOM generator.
+#
+# References
+# - CycloneDX Python tooling:
+#   https://cyclonedx.org/tool-center/python/
+# - CycloneDX Python command usage:
+#   https://cyclonedx-bom-tool.readthedocs.io/en/latest/usage.html
+# - Software Bill of Materials documentation:
+#   https://cyclonedx.org/use-cases/software-bill-of-materials/
+# - GitHub Actions expressions reference:
+#   https://docs.github.com/en/actions/learn-github-actions/expressions
+# - GitHub Actions security hardening guide:
+#   https://docs.github.com/en/actions/security-guides/
+#   security-hardening-for-github-actions
+# - GitHub Actions artifact documentation:
+#   https://docs.github.com/en/actions/using-workflows/
+#   storing-workflow-data-as-artifacts
+# - GitHub Actions workflow syntax reference:
+#   https://docs.github.com/en/actions/using-workflows/
+#   workflow-syntax-for-github-actions
+
+---
 name: Software Bill of Materials (SBOM)
+
+run-name: >-
+  ${{
+    github.event_name == 'pull_request' &&
+    format('SBOM: {0} -> {1}', github.head_ref, github.base_ref) ||
+    github.event_name == 'push' &&
+    format('SBOM: push on {0}', github.ref_name) ||
+    'SBOM: manual dispatch'
+  }}
+
 on:
   push:
     branches: [main, develop]
   pull_request:
     branches: [main, develop]
   workflow_dispatch:
-permissions:
-  contents: read
+
+permissions: {}
+
+env:
+  ARTIFACT_RETENTION_DAYS: '14'
+  CYCLONEDX_BOM_VERSION: '7.2.2'
+  DEFAULT_PYTHON_VERSION: '3.13'
+  PYTHON_SBOM_FILENAME: python-sbom.json
+  SBOM_ARTIFACT_NAME: python-sbom
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   generate:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # Pinned v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-python-project
+
+      - name: Set up project
+        uses: ./.github/actions/setup-python-project
         with:
-          python-version: '3.13'
-      - run: uvx --from cyclonedx-bom==7.2.2 cyclonedx-py environment .venv/bin/python --output-format JSON --validate --output-file python-sbom.json
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+          python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
+
+      - name: Generate and validate runtime SBOM
+        run: |
+          uvx --from "cyclonedx-bom==$CYCLONEDX_BOM_VERSION" cyclonedx-py environment \
+            .venv/bin/python --pyproject pyproject.toml --output-format JSON \
+            --validate --output-file "$PYTHON_SBOM_FILENAME"
+
+      - name: Validate Python SBOM
+        run: |
+          jq -e '
+            .bomFormat == "CycloneDX" and
+            ((.specVersion | type) == "string") and
+            ((.components | type) == "array")
+          ' "$PYTHON_SBOM_FILENAME" > /dev/null
+
+      - name: Upload Python SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # Pinned v7.0.2
         with:
-          name: python-sbom
-          path: python-sbom.json
+          name: ${{ env.SBOM_ARTIFACT_NAME }}
+          path: ${{ env.PYTHON_SBOM_FILENAME }}
           if-no-files-found: error
-          retention-days: 14
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
