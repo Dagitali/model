@@ -56,10 +56,11 @@ environment reviewers and trusted publisher bindings against the
 
 ### Dependency Coverage
 
-The source matrix uses the locked environment.  Popo also tests the lowest and newest permitted
-dependencies.  MODEL's lowest direct resolution selects `z3-solver==4.12.0.0`, which imports
-`pkg_resources` without declaring a provider.  Revisit the matrix after validating a working
-dependency floor on all supported interpreters.
+Both projects test the newest permitted runtime dependencies on each supported Python version.
+MODEL keeps the locked cross-platform matrix separate.  Popo also tests the lowest versions.
+MODEL's lowest direct resolution selects `z3-solver==4.12.0.0`, which imports `pkg_resources`
+without declaring a provider.  Revisit the matrix after validating a working dependency floor on all
+supported interpreters.
 
 ## Validation and Integration
 
