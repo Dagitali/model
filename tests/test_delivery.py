@@ -138,13 +138,27 @@ class DeliveryTests(TestCase):
         self.assertIn('if [[ "$GITHUB_EVENT_NAME" == push ]]', selection)
         self.assertIn('releases/tags/$TAG', selection)
         self.assertIn('mode=skip', selection)
+        build = text.split('\n  build:\n', 1)[1].split('\n  release:', 1)[0]
+        before_build = build.split('uv build', 1)[0]
+        self.assertIn('fetch-depth: 0', before_build)
+        self.assertIn('needs.select-release.outputs.tag_object', before_build)
+        self.assertIn(
+            'test "$(git rev-parse "$ref")" = "$EXPECTED_TAG_OBJECT"', before_build
+        )
+        self.assertIn('git merge-base --is-ancestor', before_build)
+        self.assertIn('make check', before_build)
         release = text.split('\n  release:\n', 1)[1].split('\n  testpypi:', 1)[0]
+        self.assertIn('environment: release', release)
         self.assertNotIn('actions/checkout', release)
+        self.assertNotIn('id-token: write', release)
         self.assertIn('needs.select-release.outputs.tag_object', release)
         publish = release.index('gh release create "$TAG" --verify-tag')
         self.assertIn('commits/$TAG', release[:publish])
         self.assertIn('git/ref/tags/$TAG', release[:publish])
         self.assertIn('test "$current_tag" = "$EXPECTED_TAG_OBJECT"', release[:publish])
+        self.assertIn('git/ref/heads/main', release[:publish])
+        self.assertIn('--latest=false', release[:publish])
+        self.assertIn('"${latest_args[@]}"', release[publish:])
 
     def test_testpypi_verification(self) -> None:
         """Keep the published wheel check isolated from checkout and publication."""
