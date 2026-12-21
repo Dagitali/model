@@ -1,4 +1,6 @@
-"""Construct positive Horn proofs interactively and replay them independently."""
+"""
+Construct positive Horn proofs interactively and replay them independently.
+"""
 
 import argparse
 import json
@@ -11,16 +13,41 @@ from .kernel import replay, require
 from .logic import matches, render, substitute
 
 
-def save_new(path, data):
+def save_new(
+    path,
+    data,
+):
     text = json.dumps(data, ensure_ascii=False, indent=2) + '\n'
     with Path(path).open('x', encoding='utf8') as stream:
         stream.write(text)
 
 
 class ProofSession:
-    """A fresh context for every source obligation. Public indices start at 1."""
+    """
+    A fresh context for every source obligation. Public indices start at 1.
+    """
 
-    def __init__(self, path, *, source=None):
+    def __init__(
+        self,
+        path: str | Path,
+        *,
+        source: str | None = None,
+    ) -> None:
+        """
+        Prepare an independent proof state for each obligation.
+
+        Parameters
+        ----------
+        path : str or Path
+            Source location.
+        source : str, optional
+            Override the file contents with in-memory text.
+
+        Raises
+        ------
+        ValueError
+            If the program cannot produce Horn obligations.
+        """
         path = Path(path)
         program = checked(
             path.read_text(encoding='utf8') if source is None else source, path
@@ -33,24 +60,54 @@ class ProofSession:
         )
 
     @property
-    def lock(self):
+    def lock(self) -> str:
+        """
+        Identify the underlying proof inputs.
+
+        Returns
+        -------
+        str
+            Source lock digest.
+        """
         return self._base['lock']
 
     @property
     def _active(self):
         return self._claims[self.current - 1]
 
-    def _rows(self, claim):
+    def _rows(
+        self,
+        claim,
+    ):
         return [*self._base['facts'], *claim['given'], *(s[2] for s in claim['steps'])]
 
-    def _done(self, claim):
+    def _done(
+        self,
+        claim,
+    ):
         return claim['goal'] in self._rows(claim)
 
     @property
-    def complete(self):
+    def complete(self) -> bool:
+        """
+        Check all proof obligations.
+
+        Returns
+        -------
+        bool
+            True when every conclusion has been reached.
+        """
         return all(map(self._done, self._claims))
 
-    def goals(self):
+    def goals(self) -> list[dict[str, object]]:
+        """
+        List the proof obligations.
+
+        Returns
+        -------
+        list[dict[str,object]]
+            Numbered goals with progress and completion flags.
+        """
         return [
             dict(
                 number=i,
@@ -62,12 +119,36 @@ class ProofSession:
             for i, c in enumerate(self._claims, 1)
         ]
 
-    def focus(self, key):
+    def focus(
+        self,
+        key: int | str,
+    ) -> None:
+        """
+        Select the active goal.
+
+        Parameters
+        ----------
+        key : int or str
+            One-based number or unambiguous name.
+
+        Raises
+        ------
+        ValueError
+            If the goal is absent or ambiguous.
+        """
         names = [c['name'] for c in self._claims]
         i = select(key, names, 'goal')
         self.current = i + 1
 
-    def context(self):
+    def context(self) -> list[dict[str, object]]:
+        """
+        Inspect available premises for the active goal.
+
+        Returns
+        -------
+        list[dict[str,object]]
+            Numbered facts, assumptions and conclusions.
+        """
         c = self._active
         labels = (
             ['fact'] * len(self._base['facts'])
@@ -98,7 +179,15 @@ class ProofSession:
                     )
         return list(options.values())
 
-    def choices(self):
+    def choices(self) -> list[dict[str, object]]:
+        """
+        List applicable rule instances.
+
+        Returns
+        -------
+        list[dict[str,object]]
+            Numbered applications with their supporting rows.
+        """
         return [
             dict(
                 number=i, rule=name, rows=[j + 1 for j in refs], conclusion=render(atom)
@@ -106,11 +195,36 @@ class ProofSession:
             for i, (name, refs, atom) in enumerate(self._options(), 1)
         ]
 
-    def _replay(self, steps, goal):
+    def _replay(
+        self,
+        steps,
+        goal,
+    ):
         claim = dict(self._active, steps=steps, goal=goal)
         pack(dict(self._base, claims=[claim]))
 
-    def apply(self, key):
+    def apply(
+        self,
+        key: int | str,
+    ) -> str:
+        """
+        Replay and append a single rule application.
+
+        Parameters
+        ----------
+        key : int or str
+            One-based number or unambiguous name.
+
+        Returns
+        -------
+        str
+            Rendered conclusion.
+
+        Raises
+        ------
+        ValueError
+            If the option is invalid or replay fails.
+        """
         options = self._options()
         i = select(key, [s[0] for s in options], 'application')
         step = options[i]
@@ -119,8 +233,20 @@ class ProofSession:
         steps.append(step)
         return render(step[2])
 
-    def hint(self):
-        """Return the first step of a replayed completion without changing state."""
+    def hint(self) -> dict[str, object] | None:
+        """
+        Replay a possible completion without changing the proof.
+
+        Returns
+        -------
+        dict[str,object] or None
+            Next suggested step or None when no hint is available.
+
+        Raises
+        ------
+        ValueError
+            If the replayed step is unavailable.
+        """
         c = self._active
         if self._done(c):
             return None
@@ -136,19 +262,58 @@ class ProofSession:
                 return dict(option, remaining=len(tail))
         raise ValueError('replayed step unavailable')
 
-    def undo(self):
+    def undo(self) -> None:
+        """
+        Remove the latest step of the active proof.
+
+        Raises
+        ------
+        ValueError
+            If there is no step to undo.
+        """
         require(self._active['steps'], 'no step to undo')
         self._active['steps'].pop()
 
-    def reset(self):
+    def reset(self) -> None:
+        """
+        Discard steps for the active goal only.
+        """
         self._active['steps'].clear()
 
-    def certificate(self):
+    def certificate(self) -> dict[str, object]:
+        """
+        Package and replay the finished proof.
+
+        Returns
+        -------
+        dict[str,object]
+            Verified certificate for all claims.
+
+        Raises
+        ------
+        ValueError
+            If goals are incomplete or replay fails.
+        """
         require(self.complete, 'unfinished proof obligations')
         return pack(dict(self._base, claims=self._claims))
 
-    def verify(self, doc):
-        """Allow a different proof path but require exactly the source claims."""
+    def verify(
+        self,
+        doc: dict[str, object],
+    ) -> None:
+        """
+        Replay another proof against these source obligations.
+
+        Parameters
+        ----------
+        doc : dict
+            Certificate containing the same premises and goals.
+
+        Raises
+        ------
+        ValueError
+            If the proof is invalid or belongs to different claims.
+        """
         payload = deepcopy(replay(doc))
         for claim in payload['claims']:
             claim['steps'] = []
@@ -157,7 +322,18 @@ class ProofSession:
             'certificate does not match source obligations',
         )
 
-    def save(self, path):
+    def save(
+        self,
+        path: str | Path,
+    ) -> None:
+        """
+        Save the current proof state without overwriting a file.
+
+        Parameters
+        ----------
+        path : str or Path
+            New snapshot location.
+        """
         save_new(
             path,
             dict(
@@ -169,7 +345,31 @@ class ProofSession:
         )
 
     @classmethod
-    def resume(cls, path, snapshot):
+    def resume(
+        cls,
+        path: str | Path,
+        snapshot: str | Path,
+    ) -> 'ProofSession':
+        """
+        Restore a session after checking the source lock.
+
+        Parameters
+        ----------
+        path : str or Path
+            Original ontology file.
+        snapshot : str or Path
+            Saved session file.
+
+        Returns
+        -------
+        'ProofSession'
+            Session with restored steps and focus.
+
+        Raises
+        ------
+        ValueError
+            If the lock, format or proof steps are invalid.
+        """
         session = cls(path)
         doc = json.loads(Path(snapshot).read_text(encoding='utf8'))
         require(
@@ -199,7 +399,11 @@ class ProofSession:
         return session
 
 
-def select(key, names, what):
+def select(
+    key,
+    names,
+    what,
+):
     key = str(key)
     if key.isdecimal():
         number = int(key)
@@ -227,7 +431,9 @@ export PATH        write a replayed certificate for all goals
 quit               leave the session"""
 
 
-def show(session):
+def show(
+    session,
+):
     for g in session.goals():
         print(
             '>' if g['number'] == session.current else ' ',
@@ -242,11 +448,16 @@ def show(session):
         print('VERIFIED all obligations')
 
 
-def describe(o):
+def describe(
+    o,
+):
     return f'{o["number"]}. {o["rule"]} on rows {", ".join(map(str, o["rows"]))} → {o["conclusion"]}'
 
 
-def execute(session, line):
+def execute(
+    session,
+    line,
+):
     op, _, arg = line.strip().partition(' ')
     arg = arg.strip()
     if op in ('help', ':help'):
@@ -296,7 +507,9 @@ def execute(session, line):
         raise ValueError('unknown command, type :help')
 
 
-def command(argv):
+def command(
+    argv,
+):
     parser = argparse.ArgumentParser(
         prog='model construct',
         description=__doc__,

@@ -1,4 +1,6 @@
-"""Bind persistent identities, explicit class/property equivalences and evidence."""
+"""
+Bind persistent identities, explicit class/property equivalences and evidence.
+"""
 
 import re
 from urllib.parse import urlsplit
@@ -7,7 +9,9 @@ from .logic import ID, Rule
 from .syntax import atom
 
 
-def uri(value):
+def uri(
+    value,
+):
     if value.startswith('<') and value.endswith('>'):
         value = value[1:-1]
     if not re.fullmatch(
@@ -20,7 +24,9 @@ def uri(value):
     return value
 
 
-def edge(rule):
+def edge(
+    rule,
+):
     if len(rule.body) != 1:
         return None
     p, x, c = rule.body[0]
@@ -30,7 +36,12 @@ def edge(rule):
     return None
 
 
-def align(entry, modules, facts, rules):
+def align(
+    entry,
+    modules,
+    facts,
+    rules,
+):
     ids, base, equivs, evidence = {}, {}, set(), {}
     for m in modules:
         blocks = m.graph_blocks

@@ -92,31 +92,48 @@ TYPES = {
 EDITABLE = {'classes', 'individuals', 'instances', 'attributes', 'relations'}
 
 
-def path_of(uri):
+def path_of(
+    uri,
+):
     u = urlsplit(uri)
     if u.scheme != 'file' or u.netloc not in ('', 'localhost'):
         raise ValueError('expected local file URI')
     return Path(url2pathname(u.path)).resolve()
 
 
-def point(n, s):
+def point(
+    n,
+    s,
+):
     return {'line': n, 'character': len(s.encode('utf-16-le')) // 2}
 
 
-def span(n, line, a, b):
+def span(
+    n,
+    line,
+    a,
+    b,
+):
     return {'start': point(n, line[:a]), 'end': point(n, line[:b])}
 
 
-def offset(line, units):
+def offset(
+    line,
+    units,
+):
     return len(line.encode('utf-16-le')[: 2 * units].decode('utf-16-le', 'ignore'))
 
 
-def protected(p):
+def protected(
+    p,
+):
     return p.is_relative_to(STD) or '.model' in p.parts
 
 
 @contextmanager
-def overlay(sources):
+def overlay(
+    sources,
+):
     token = BUFFERS.set(sources)
     try:
         yield
@@ -124,12 +141,18 @@ def overlay(sources):
         BUFFERS.reset(token)
 
 
-def code(line):
+def code(
+    line,
+):
     return re.sub(r'<[^<>\s]+>|#.*', lambda m: ' ' * len(m[0]), line).rstrip()
 
 
 class Doc:
-    def __init__(self, path, text):
+    def __init__(
+        self,
+        path,
+        text,
+    ):
         self.path, self.text = path, text
         self.lines = text.split('\n')
         self.symbols = {}
@@ -232,18 +255,32 @@ class Doc:
                     continue
                 self.tokens.append((t[1], t[2], i, t.start(2), t.end(2)))
 
-    def loc(self, i, a, b):
+    def loc(
+        self,
+        i,
+        a,
+        b,
+    ):
         return dict(uri=self.path.as_uri(), range=span(i, self.lines[i], a, b))
 
-    def declaration(self, name):
+    def declaration(
+        self,
+        name,
+    ):
         return self.loc(*self.symbols[name][1:])
 
-    def position(self, pos):
+    def position(
+        self,
+        pos,
+    ):
         i = pos['line']
         line = self.lines[i]
         return i, line, offset(line, pos['character'])
 
-    def word(self, pos):
+    def word(
+        self,
+        pos,
+    ):
         i, line, col = self.position(pos)
         for m in re.finditer(ID, code(line)):
             if m.start() <= col <= m.end():
@@ -253,7 +290,10 @@ class Doc:
                 return prev[1] if prev else None, m[0]
         return None, None
 
-    def target(self, alias):
+    def target(
+        self,
+        alias,
+    ):
         rel = self.imports.get(alias, '')
         if not rel:
             return None
@@ -413,7 +453,10 @@ class Workspace:
         self.roots = []
         self.versions = {}
 
-    def doc(self, path):
+    def doc(
+        self,
+        path,
+    ):
         return Doc(
             path,
             self.buffers[path]
@@ -421,7 +464,10 @@ class Workspace:
             else path.read_text(encoding='utf8'),
         )
 
-    def files(self, path):
+    def files(
+        self,
+        path,
+    ):
         paths = {path, *self.buffers}
         for root in self.roots:
             if not path.is_relative_to(root):
@@ -443,7 +489,11 @@ class Workspace:
                         )
         return sorted(paths)
 
-    def target(self, doc, pos):
+    def target(
+        self,
+        doc,
+        pos,
+    ):
         alias, name = doc.word(pos)
         i, line, col = doc.position(pos)
         if doc.sections[i] == 'vocabulary' and len(line) - len(line.lstrip()) > 2:
@@ -460,7 +510,12 @@ class Workspace:
         dest = self.doc(path)
         return (dest, name) if name in dest.symbols else (None, None)
 
-    def occurrences(self, owner, name, include=True):
+    def occurrences(
+        self,
+        owner,
+        name,
+        include=True,
+    ):
         decl = owner.declaration(name)
         for path in self.files(owner.path):
             d = self.doc(path)
@@ -478,7 +533,12 @@ class Workspace:
         if include:
             yield decl
 
-    def rename(self, owner, name, new):
+    def rename(
+        self,
+        owner,
+        name,
+        new,
+    ):
         if (
             not owner
             or protected(owner.path)
@@ -527,13 +587,22 @@ class Workspace:
                 parse(updated[path], path)
         return {'changes': edits}
 
-    def complete(self, doc, pos):
+    def complete(
+        self,
+        doc,
+        pos,
+    ):
         i, line, col = doc.position(pos)
         head = line[:col]
         section = doc.sections[i]
         options = {}
 
-        def add(label, kind=6, desc='MODEL symbol', value=None):
+        def add(
+            label,
+            kind=6,
+            desc='MODEL symbol',
+            value=None,
+        ):
             options[label] = dict(
                 label=label, kind=kind, detail=desc, insertText=value or label
             )

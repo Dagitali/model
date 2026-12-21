@@ -1,4 +1,7 @@
-"""Stable release constraints and backtracking resolution of immutable source snapshots."""
+"""
+Stable release constraints and backtracking resolution of immutable source
+snapshots.
+"""
 
 import hashlib
 import os
@@ -18,12 +21,17 @@ VERSION = r'(?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)'
 FILES = ('model.toml', 'src/main.model')
 
 
-def require(ok, msg):
+def require(
+    ok,
+    msg,
+):
     if not ok:
         raise ValueError(msg)
 
 
-def version(s):
+def version(
+    s,
+):
     require(
         isinstance(s, str) and re.fullmatch(VERSION, s),
         f'expected stable MAJOR.MINOR.PATCH, got {s!r}',
@@ -31,7 +39,10 @@ def version(s):
     return tuple(map(int, s.split('.')))
 
 
-def matches(v, spec):
+def matches(
+    v,
+    spec,
+):
     v = version(v)
     if spec == '*':
         return True
@@ -122,7 +133,10 @@ class Package:
         )
 
 
-def local(folder, commit=''):
+def local(
+    folder,
+    commit='',
+):
     paths = [folder / f for f in FILES]
     require(
         not (folder / 'src').is_symlink()
@@ -132,7 +146,10 @@ def local(folder, commit=''):
     return Package(*(p.read_bytes() for p in paths), folder, commit)
 
 
-def git(repo, *args):
+def git(
+    repo,
+    *args,
+):
     env = dict(os.environ, GIT_TERMINAL_PROMPT='0', GIT_ALLOW_PROTOCOL='https:file')
     try:
         proc = subprocess.run(
@@ -150,7 +167,10 @@ def git(repo, *args):
     return proc.stdout
 
 
-def origin(parent, dep):
+def origin(
+    parent,
+    dep,
+):
     if 'git' in dep and dep['git'].startswith('https://'):
         return ('git', dep['git'])
     kind = 'git' if 'git' in dep else 'path'
@@ -158,13 +178,21 @@ def origin(parent, dep):
 
 
 class Resolver:
-    def __init__(self, tmp, offline=False):
+    def __init__(
+        self,
+        tmp,
+        offline=False,
+    ):
         self.tmp = tmp
         self.offline = offline
         self.repos = {}
         self.errors = []
 
-    def candidates(self, source, pin=None):
+    def candidates(
+        self,
+        source,
+        pin=None,
+    ):
         kind, url = source
         if kind == 'path':
             yield local(Path(url))
@@ -217,8 +245,15 @@ class Resolver:
                 continue
             yield p
 
-    def solve(self, root):
-        def search(chosen, origins, edges):
+    def solve(
+        self,
+        root,
+    ):
+        def search(
+            chosen,
+            origins,
+            edges,
+        ):
             if not edges:
                 return chosen
             parent, name, dep = edges[0]

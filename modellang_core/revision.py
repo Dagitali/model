@@ -1,4 +1,6 @@
-"""Recompute finite Horn consequences and compare independent proof snapshots."""
+"""
+Recompute finite Horn consequences and compare independent proof snapshots.
+"""
 
 from dataclasses import dataclass
 
@@ -8,7 +10,10 @@ from .logic import close, counterexample, matches, substitute, verdict
 from .syntax import compact, tree
 
 
-def without(source, number):
+def without(
+    source,
+    number,
+):
     """Remove only a marked, top-level premise and reserve its number."""
     rows = source.splitlines(keepends=True)
     hits = [i for i, n, _ in assumptions(source) if n == number]
@@ -34,7 +39,10 @@ def without(source, number):
     raise ValueError('Expected a marked premise in facts or rules.')
 
 
-def affected(program, number):
+def affected(
+    program,
+    number,
+):
     """Find all ground rule applications reachable from this assumption."""
     _, facts, rules, _ = program
     prefix = getattr(facts, 'schema', {}).get('namespace', '')
@@ -68,7 +76,10 @@ class Snapshot:
     claims: dict
 
     @classmethod
-    def build(cls, program):
+    def build(
+        cls,
+        program,
+    ):
         _, facts, rules, commands = program
         ground, index = close(facts, rules)
         claims = {}
@@ -96,7 +107,11 @@ class Snapshot:
             }
         return cls(program, ground, claims)
 
-    def report(self, after, number=None):
+    def report(
+        self,
+        after,
+        number=None,
+    ):
         rows = []
         if number:
             touched = affected(self.program, number)
@@ -116,8 +131,15 @@ class Snapshot:
         return rows
 
 
-def conflict_report(text, path, error, active):
-    """Check which single retractions would make the entire proposed edit valid."""
+def conflict_report(
+    text,
+    path,
+    error,
+    active,
+):
+    """
+    Check which single retractions would make the entire proposed edit valid.
+    """
     from .certificates import checked
 
     lines = ['Rejected edit · ' + str(error)]

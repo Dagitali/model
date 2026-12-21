@@ -6,27 +6,42 @@ import re
 from .logic import ID
 
 
-def require(ok, message):
+def require(
+    ok,
+    message,
+):
     if not ok:
         raise ValueError(message)
 
 
-def fields(node):
+def fields(
+    node,
+):
     return {k: v if v else child for k, v, child in node.mapping()}
 
 
-def scalar(value):
+def scalar(
+    value,
+):
     require(isinstance(value, str), 'expected an inline expression')
     return value
 
 
-def block(value):
+def block(
+    value,
+):
     require(not isinstance(value, str), 'expected an indented block')
     return fields(value)
 
 
-def polynomial(text, env):
-    """Translate an arithmetic whitelist. Never evaluate source as Python or SymPy."""
+def polynomial(
+    text,
+    env,
+):
+    """
+    Translate an arithmetic whitelist. Never evaluate source as Python or
+    SymPy.
+    """
     from math import comb
 
     import sympy as sp
@@ -41,7 +56,9 @@ def polynomial(text, env):
     except SyntaxError:
         raise ValueError('invalid polynomial ' + text) from None
 
-    def visit(t):
+    def visit(
+        t,
+    ):
         if isinstance(t, ast.Constant) and type(t.value) is int:
             return sp.Integer(t.value)
         if isinstance(t, (ast.Name, ast.Attribute)):
@@ -96,11 +113,19 @@ def polynomial(text, env):
     return visit(root)
 
 
-def case(label, zero, detail):
+def case(
+    label,
+    zero,
+    detail,
+):
     return dict(case=label, status='PROVED' if zero else 'OPEN', detail=detail)
 
 
-def natural(name, cfg, plan):
+def natural(
+    name,
+    cfg,
+    plan,
+):
     import sympy as sp
 
     from .discovery import patterns
@@ -186,7 +211,9 @@ def natural(name, cfg, plan):
     return report
 
 
-def structure(node):
+def structure(
+    node,
+):
     import sympy as sp
 
     cfg = block(node)
@@ -221,7 +248,11 @@ def structure(node):
     return dict(constructors=ctors, measures=measures)
 
 
-def structural(name, cfg, types):
+def structural(
+    name,
+    cfg,
+    types,
+):
     import sympy as sp
 
     require(
@@ -312,7 +343,10 @@ def structural(name, cfg, types):
     return result
 
 
-def collect(blocks, plan):
+def collect(
+    blocks,
+    plan,
+):
     types = {}
     proofs = []
     if 'structures' in blocks:

@@ -44,7 +44,9 @@ class Reading:
         )
 
 
-def timestamp(value):
+def timestamp(
+    value,
+):
     require(
         re.fullmatch(
             r'\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)',
@@ -59,7 +61,12 @@ def timestamp(value):
         raise ValueError('invalid observation time') from exc
 
 
-def parse_reading(text, station, instant, source):
+def parse_reading(
+    text,
+    station,
+    instant,
+    source,
+):
     parts = text.split()
     require(len(parts) in (3, 6), 'expected QUANTITY VALUE UNIT [over NUMBER UNIT]')
     kind, number, unit = parts[:3]
@@ -97,14 +104,20 @@ def parse_reading(text, station, instant, source):
 CONTEXT = ('kind', 'station', 'instant', 'duration')
 
 
-def compare(a, b):
+def compare(
+    a,
+    b,
+):
     differences = [field for field in CONTEXT if getattr(a, field) != getattr(b, field)]
     if differences:
         return 'INCOMPARABLE — ' + ', '.join(differences)
     return 'MATCH' if a.value == b.value else 'DIFFERENT'
 
 
-def read_block(module, block):
+def read_block(
+    module,
+    block,
+):
     alias = next(
         (key for key, dep in module.imports.items() if dep.path == STANDARD), None
     )
@@ -114,7 +127,11 @@ def read_block(module, block):
     records = {}
     roles = {}
 
-    def declare(name, kind, row):
+    def declare(
+        name,
+        kind,
+        row,
+    ):
         row.check(re.fullmatch(ID, name), 'expected an identifier')
         row.check(
             name not in roles
@@ -166,7 +183,10 @@ def read_block(module, block):
     return records
 
 
-def evaluate(args, program):
+def evaluate(
+    args,
+    program,
+):
     records = getattr(program[1], 'weather', {})
     require(records, 'load a file with a meteorology block')
     if args == ['report']:
@@ -186,7 +206,9 @@ def evaluate(args, program):
     return '\n'.join(lines)
 
 
-def command(argv):
+def command(
+    argv,
+):
     from .certificates import checked
 
     parser = argparse.ArgumentParser(

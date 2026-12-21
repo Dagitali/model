@@ -13,14 +13,19 @@ SELECT = re.compile(
 )
 
 
-def bindings(db, rev):
+def bindings(
+    db,
+    rev,
+):
     config = json.loads(
         db.conn.execute(
             'SELECT bindings FROM revisions WHERE id=?', (rev['id'],)
         ).fetchone()[0]
     )
 
-    def qualify(term):
+    def qualify(
+        term,
+    ):
         if (
             'root' not in config
             or term.startswith('?')
@@ -33,7 +38,9 @@ def bindings(db, rev):
             return config['aliases'].get(alias, alias) + '.' + name
         return config['root'] + '.' + term
 
-    def pattern(text):
+    def pattern(
+        text,
+    ):
         m = re.fullmatch(rf'({TERM}) (?:has_a )?({REF})([+]?) ({TERM})', text)
         require(m, 'expected <subject> <predicate> <object>, got ' + text)
         x, p, plus, y = m.groups()
@@ -71,7 +78,9 @@ def bindings(db, rev):
     return pattern, config['counts']
 
 
-def window(text):
+def window(
+    text,
+):
     from .temporal import day
 
     match = re.fullmatch(r'(.+?) (?:AT ([^ ]+)|DURING ([^ ]+) TO ([^ ]+))', text, re.I)
@@ -83,7 +92,11 @@ def window(text):
     return match[1], (start, end)
 
 
-def snapshots(db, rev, span):
+def snapshots(
+    db,
+    rev,
+    span,
+):
     ir = json.loads(
         db.conn.execute('SELECT ir FROM revisions WHERE id=?', (rev['id'],)).fetchone()[
             0
@@ -96,7 +109,13 @@ def snapshots(db, rev, span):
     ]
 
 
-def execute(db, text, *, plan=False, at=None):
+def execute(
+    db,
+    text,
+    *,
+    plan=False,
+    at=None,
+):
     normalized = ' '.join(text.strip().removesuffix(';').split())
     if normalized.upper().startswith('DISCOVER '):
         from .discovery import select
@@ -122,7 +141,9 @@ def execute(db, text, *, plan=False, at=None):
     bound = set()
     while patterns:
 
-        def cost(row):
+        def cost(
+            row,
+        ):
             predicate, x, y, recursive = row
             free = {t for t in (x, y) if t.startswith('?')}
             return (
@@ -237,7 +258,12 @@ def execute(db, text, *, plan=False, at=None):
     return result
 
 
-def why(db, scope, statement, at=None):
+def why(
+    db,
+    scope,
+    statement,
+    at=None,
+):
     rev = db.revision(scope, at)
     statement, span = window(' '.join(statement.split()))
     require(not span or span[1] == span[0] + 1, 'why requires a single valid day')

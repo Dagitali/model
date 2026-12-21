@@ -1,4 +1,6 @@
-"""Lower hierarchical class descriptions into typed Horn rules and exclusions."""
+"""
+Lower hierarchical class descriptions into typed Horn rules and exclusions.
+"""
 
 import re
 
@@ -8,7 +10,10 @@ from .syntax import REF, fields
 KEYS = {'is', 'has', 'where', 'iff', 'implies', 'equivalent_to', 'disjoint_with'}
 
 
-def names(value, node):
+def names(
+    value,
+    node,
+):
     items = (
         fields(value[1:-1])
         if value.startswith('[') and value.endswith(']')
@@ -21,7 +26,13 @@ def names(value, node):
     return items
 
 
-def definition(owner, node, facts, inherit, clause):
+def definition(
+    owner,
+    node,
+    facts,
+    inherit,
+    clause,
+):
     data = {k: (v, n) for k, v, n in node.mapping()}
     for k, (_, n) in data.items():
         n.check(k in KEYS, f'unknown class field {k}')
@@ -67,7 +78,9 @@ def definition(owner, node, facts, inherit, clause):
         clause(f'iff({owner})', tuple(body), member)
 
 
-def signatures(module):
+def signatures(
+    module,
+):
     from .modules import Signature
 
     local = module.program[1]
@@ -103,7 +116,9 @@ def signatures(module):
         )
 
 
-def exclusions(module):
+def exclusions(
+    module,
+):
     for a, b in module.program[1].exclusions:
         x, y = sorted([module.resolve(a, 'class'), module.resolve(b, 'class')])
         if x == y:
@@ -118,7 +133,10 @@ def exclusions(module):
             module.formulas.append(item)
 
 
-def trace(proof, goals):
+def trace(
+    proof,
+    goals,
+):
     needed = set(goals)
     for a in reversed(proof):
         if a in needed:
@@ -126,7 +144,9 @@ def trace(proof, goals):
     return [a for a in proof if a in needed]
 
 
-def describe(a):
+def describe(
+    a,
+):
     p, x, y = a
     if p == 'isa':
         return f'{x} is a {y}'
@@ -137,7 +157,11 @@ def describe(a):
     return f'{x} has {p} {y}'
 
 
-def conflict(proof, goals, title):
+def conflict(
+    proof,
+    goals,
+    title,
+):
     lines = ['CONTRADICTION — ' + title]
     for a in trace(proof, goals):
         reason, parents = proof[a]
@@ -149,7 +173,10 @@ def conflict(proof, goals, title):
     return '\n'.join(lines)
 
 
-def check(facts, proof):
+def check(
+    facts,
+    proof,
+):
     for kind, label, expr in facts.schema.get('formulas', ()):
         if kind == 'axiom' and '.disjoint_with(' in label:
             _, left, right = expr[2][1]

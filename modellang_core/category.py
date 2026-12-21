@@ -29,12 +29,20 @@ class Category:
         sizes = ', '.join(f'{n} {noun}' + ('' if n == 1 else 's') for n, noun in counts)
         return sizes + ' — identity and associativity checks passed'
 
-    def compose(self, f, g):
+    def compose(
+        self,
+        f,
+        g,
+    ):
         require((f, g) in self.table, f'cannot compose {f} then {g}')
         return self.table[f, g]
 
 
-def check_table(identities, arrows, explicit):
+def check_table(
+    identities,
+    arrows,
+    explicit,
+):
     """Return a complete table, or identify the pair or triple that fails."""
     table = dict(explicit)
     outgoing = {x: [] for x in identities}
@@ -73,7 +81,10 @@ def check_table(identities, arrows, explicit):
     return Category(identities, arrows, table, triples)
 
 
-def parse_category(node, declare):
+def parse_category(
+    node,
+    declare,
+):
     sections = {key: (val, part) for key, val, part in node.mapping()}
     node.check(
         'objects' in sections
@@ -113,7 +124,10 @@ def parse_category(node, declare):
         node.check(False, str(exc))
 
 
-def read_block(module, block):
+def read_block(
+    module,
+    block,
+):
     alias = next((k for k, v in module.imports.items() if v.path == STANDARD), None)
     block.check(alias, 'categories requires a direct import of std.category')
     prefix = alias + '.'
@@ -121,7 +135,10 @@ def read_block(module, block):
     categories = {}
     names = set()
 
-    def declare(name, row):
+    def declare(
+        name,
+        row,
+    ):
         row.check(
             re.fullmatch(ID, name) and name not in names,
             'invalid or duplicate category identifier ' + name,
@@ -133,7 +150,13 @@ def read_block(module, block):
         category = parse_category(node, declare)
         categories[name] = category
 
-        def add(role, x, y, node=node, name=name):
+        def add(
+            role,
+            x,
+            y,
+            node=node,
+            name=name,
+        ):
             facts[
                 'isa' if role == 'isa' else prefix + role,
                 x,
@@ -174,7 +197,10 @@ def read_block(module, block):
     return categories
 
 
-def evaluate(args, program):
+def evaluate(
+    args,
+    program,
+):
     cats = getattr(program[1], 'categories', {})
     require(cats, 'load an ontology with a categories block')
     if args == ['report']:
@@ -196,7 +222,9 @@ def evaluate(args, program):
     raise ValueError('expected report, table NAME or compose FIRST then SECOND')
 
 
-def command(argv):
+def command(
+    argv,
+):
     from .certificates import checked
 
     parser = argparse.ArgumentParser(

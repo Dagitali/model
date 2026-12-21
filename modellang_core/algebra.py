@@ -1,4 +1,7 @@
-"""Exact algebra from the restricted MODEL expression tree, never from evaluated source."""
+"""
+Exact algebra from the restricted MODEL expression tree, never from evaluated
+source.
+"""
 
 import re
 from fractions import Fraction
@@ -10,7 +13,11 @@ OPERATIONS = {'expand', 'factor', 'simplify', 'solve'}
 COMPARISONS = {'=', '≠', '<', '≤', '>', '≥'}
 
 
-def polynomial(tree, module, sp):
+def polynomial(
+    tree,
+    module,
+    sp,
+):
     op, *args = tree
     if op == 'symbol':
         return module.symbolic[args[0]]
@@ -50,7 +57,12 @@ def polynomial(tree, module, sp):
     return a * b
 
 
-def solve(tree, variable, module, sp):
+def solve(
+    tree,
+    variable,
+    module,
+    sp,
+):
     require(
         tree[0] in COMPARISONS and variable[0] == 'symbol',
         'use solve(comparison, symbol)',
@@ -79,7 +91,10 @@ def solve(tree, variable, module, sp):
     return sp.Intersection(result, domain)
 
 
-def setup(module, blocks):
+def setup(
+    module,
+    blocks,
+):
     if not {'symbols', 'algebra'} & blocks.keys():
         return
     try:

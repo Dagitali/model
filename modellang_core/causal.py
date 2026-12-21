@@ -14,7 +14,9 @@ from .logic import ID
 from .probability import number
 
 
-def collect(block):
+def collect(
+    block,
+):
     graphs = {}
     for name, _, node in block.mapping():
         node.check(re.fullmatch(ID, name), 'expected graph identifier')
@@ -39,7 +41,10 @@ def collect(block):
             )
             row.check(len(parents) < 12, 'at most 11 parents')
 
-            def probability(v, line):
+            def probability(
+                v,
+                line,
+            ):
                 try:
                     return str(number(v, True))
                 except ValueError as exc:
@@ -93,7 +98,10 @@ def collect(block):
     return graphs
 
 
-def worlds(graph, interventions):
+def worlds(
+    graph,
+    interventions,
+):
     """Enumerate the truncated product, dropping each intervened factor."""
     names = graph['order']
     factors = []
@@ -117,7 +125,12 @@ def worlds(graph, interventions):
             yield row, mass
 
 
-def distribution(graph, outcome, observations, interventions):
+def distribution(
+    graph,
+    outcome,
+    observations,
+    interventions,
+):
     total = joint = Fraction(0)
     for row, p in worlds(graph, interventions):
         if all(row[x] == bit for x, bit in observations.items()):
@@ -133,8 +146,15 @@ def distribution(graph, outcome, observations, interventions):
     )
 
 
-def adjust(graph, x, y, bit):
-    """Standardize over the treatment's measured parents, with overlap checks."""
+def adjust(
+    graph,
+    x,
+    y,
+    bit,
+):
+    """
+    Standardize over the treatment's measured parents, with overlap checks.
+    """
     parents = graph['variables'][x]['parents']
     require(
         not set(parents).intersection(graph['hidden']),
@@ -171,7 +191,11 @@ def adjust(graph, x, y, bit):
     )
 
 
-def evaluate(graphs, fn, arg):
+def evaluate(
+    graphs,
+    fn,
+    arg,
+):
     name, sep, expression = arg.partition(',')
     name = name.strip()
     require(
@@ -179,12 +203,16 @@ def evaluate(graphs, fn, arg):
     )
     graph = graphs[name]
 
-    def variable(x):
+    def variable(
+        x,
+    ):
         require(x in graph['variables'], 'unknown causal variable ' + x)
         require(x not in graph['hidden'], 'cannot query hidden variable ' + x)
         return x
 
-    def literal(s):
+    def literal(
+        s,
+    ):
         bit = int(not s.startswith('not '))
         return variable(s.removeprefix('not ')), bit
 
@@ -226,7 +254,10 @@ def evaluate(graphs, fn, arg):
     return result, trace
 
 
-def describe(program, args):
+def describe(
+    program,
+    args,
+):
     schema = getattr(program[1], 'schema', {})
     data = schema.get('probability', {}).get(schema.get('namespace'), {})
     graphs = data.get('causal', {})
@@ -257,7 +288,9 @@ def describe(program, args):
     return str(result) + '\n' + json.dumps(trace, ensure_ascii=False)
 
 
-def command(argv):
+def command(
+    argv,
+):
     from .certificates import checked
 
     parser = argparse.ArgumentParser(

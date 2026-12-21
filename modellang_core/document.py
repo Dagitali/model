@@ -1,4 +1,6 @@
-"""Offline English document extraction, reproducible review and source tracing."""
+"""
+Offline English document extraction, reproducible review and source tracing.
+"""
 
 import argparse
 import hashlib
@@ -36,12 +38,17 @@ REFERENCE = r'(?i:he|she|they|them|this|that|it|these|those|we|you|i|someone|som
 UNSAFE = r'\b(?:potential|alleged|possible|suspected|former|future|purported|presumed|prospective|supposed|aspiring|may|might|possibly|likely|probably|could|reportedly|allegedly|perhaps|sometimes|usually|often|typically|generally|can|must|should|believes?|claims?|according to|seems?|suggests?)\b'
 
 
-def require(ok, msg):
+def require(
+    ok,
+    msg,
+):
     if not ok:
         raise ValueError(msg)
 
 
-def data_file(path):
+def data_file(
+    path,
+):
     path = Path(path)
     require(path.stat().st_size <= LIMIT, 'document exceeds 8 MiB')
     raw = path.read_bytes()
@@ -97,7 +104,10 @@ def data_file(path):
     )
 
 
-def sentences(text, fmt):
+def sentences(
+    text,
+    fmt,
+):
     """Offsets refer to the decoded text or extracted Word paragraphs."""
     heading = ''
     fence = None
@@ -160,7 +170,10 @@ def sentences(text, fmt):
     yield from flush()
 
 
-def noun(raw, plural=False):
+def noun(
+    raw,
+    plural=False,
+):
     words = raw.split()
     require(
         re.fullmatch(TERM, raw)
@@ -189,7 +202,9 @@ def noun(raw, plural=False):
     return result
 
 
-def person(text):
+def person(
+    text,
+):
     require(
         re.fullmatch(NAME, text)
         and not re.match(REFERENCE + r'\b', text)
@@ -199,7 +214,10 @@ def person(text):
     return text.replace(' ', '')
 
 
-def extract(sentence, heading=''):
+def extract(
+    sentence,
+    heading='',
+):
     s = ' '.join(sentence.split()).rstrip('.')
     require(0 < len(s) <= 500, 'empty or long sentence')
     require(
@@ -239,10 +257,15 @@ def extract(sentence, heading=''):
         'name the referent explicitly',
     )
 
-    def match(pattern):
+    def match(
+        pattern,
+    ):
         return re.fullmatch(pattern, s, re.I | re.ASCII)
 
-    def row(kind, *terms):
+    def row(
+        kind,
+        *terms,
+    ):
         require(
             not goal
             or kind
@@ -308,7 +331,9 @@ def extract(sentence, heading=''):
     raise ValueError('unsupported wording')
 
 
-def _analyze(path):
+def _analyze(
+    path,
+):
     text, source = data_file(path)
     rows = []
     for i, span in enumerate(sentences(text, source['format']), 1):
@@ -323,12 +348,18 @@ def _analyze(path):
     return dict(format='MODEL-review/1', source=source, sentences=rows)
 
 
-def quoted(text):
+def quoted(
+    text,
+):
     return json.dumps(text, ensure_ascii=True).replace('#', r'\u0023')
 
 
-def citations(source):
-    """Bind citations to actual, named source statements rather than line numbers."""
+def citations(
+    source,
+):
+    """
+    Bind citations to actual, named source statements rather than line numbers.
+    """
     sections = {k: n for k, _, n in tree(source).mapping()}
     targets = set()
     for k in ('facts', 'is_a', 'rules', 'definitions', 'axioms', 'conjectures'):
@@ -351,7 +382,9 @@ def citations(source):
         'expected file, source and passages in citations',
     )
 
-    def string(text):
+    def string(
+        text,
+    ):
         value = json.loads(text)
         require(isinstance(value, str) and value, 'expected quoted text')
         return value
@@ -394,7 +427,11 @@ def citations(source):
     return dict(file=string(root['file'][0]), source=uri, passages=records)
 
 
-def select_rows(report, review=None, strict=False):
+def select_rows(
+    report,
+    review=None,
+    strict=False,
+):
     if review is None:
         review = report
     require(
@@ -445,7 +482,11 @@ def select_rows(report, review=None, strict=False):
     return accepted, held
 
 
-def render(name, source, rows):
+def render(
+    name,
+    source,
+    rows,
+):
     require(re.fullmatch(ID, name), 'invalid ontology name')
     classes = set()
     individuals = set()
@@ -461,7 +502,10 @@ def render(name, source, rows):
     provenance = []
     uri = 'urn:sha256:' + source['sha256']
 
-    def add(section, statement):
+    def add(
+        section,
+        statement,
+    ):
         sections[section].append(statement)
         return section + ' / ' + statement
 
@@ -627,7 +671,37 @@ def render(name, source, rows):
     return '\n'.join(lines) + '\n'
 
 
-def build_document(path, name='Document', *, review=None, strict=False):
+def build_document(
+    path: str | Path,
+    name: str = 'Document',
+    *,
+    review: dict[str, object] | None = None,
+    strict: bool = False,
+) -> dict[str, object]:
+    """
+    Build an ontology from reviewed document sentences.
+
+    Parameters
+    ----------
+    path : str or Path
+        Original document file.
+    name : str, optional
+        Identifier for the generated ontology.
+    review : dict, optional
+        Decisions tied to this revision of the source.
+    strict : bool, optional
+        Reject sentences still held for review.
+
+    Returns
+    -------
+    dict[str, object]
+        Generated MODEL, included sentence IDs and held sentences.
+
+    Raises
+    ------
+    ValueError
+        If the decisions do not match the document or policy.
+    """
     from .certificates import checked
 
     report = _analyze(path)
@@ -637,7 +711,30 @@ def build_document(path, name='Document', *, review=None, strict=False):
     return dict(model=model, included=[r['id'] for r in rows], held=held)
 
 
-def trace_document(source, original=None):
+def trace_document(
+    source: str,
+    original: str | Path | None = None,
+) -> dict[str, object]:
+    """
+    Read citation provenance and optionally verify quotations.
+
+    Parameters
+    ----------
+    source : str
+        MODEL ontology text including its language header.
+    original : str or Path, optional
+        Document against which to verify the digest and quotations.
+
+    Returns
+    -------
+    dict[str, object]
+        Citation records attached to the active namespace.
+
+    Raises
+    ------
+    ValueError
+        If citations are absent or the source differs.
+    """
     from .certificates import checked
 
     _, facts, _, _ = checked(source, None)
@@ -684,7 +781,27 @@ def trace_document(source, original=None):
     return data
 
 
-def review_document(path):
+def review_document(
+    path: str | Path,
+) -> dict[str, object]:
+    """
+    Extract candidate claims for human review.
+
+    Parameters
+    ----------
+    path : str or Path
+        Original document file.
+
+    Returns
+    -------
+    dict[str, object]
+        Source metadata, sentence decisions and preview information.
+
+    Raises
+    ------
+    ValueError
+        If the document format is unsupported.
+    """
     from .certificates import checked
 
     report = _analyze(path)
@@ -703,7 +820,9 @@ def review_document(path):
     return report
 
 
-def command(argv):
+def command(
+    argv,
+):
     cli = argparse.ArgumentParser(prog='model document', description=__doc__)
     modes = cli.add_subparsers(dest='action', required=True)
     for action in ('review', 'build', 'trace'):

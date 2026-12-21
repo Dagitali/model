@@ -1,4 +1,6 @@
-"""Small, typed MODEL ↔ Lean 4 interchange language. Only generated Lean is run."""
+"""
+Small, typed MODEL ↔ Lean 4 interchange language. Only generated Lean is run.
+"""
 
 import argparse
 import json
@@ -33,12 +35,17 @@ OPS = {
 }
 
 
-def require(ok, message):
+def require(
+    ok,
+    message,
+):
     if not ok:
         raise ValueError(message)
 
 
-def ident(name):
+def ident(
+    name,
+):
     require(
         re.fullmatch(ID, name) and name not in RESERVED,
         'invalid or reserved Lean name ' + name,
@@ -46,11 +53,16 @@ def ident(name):
     return name
 
 
-def short(name):
+def short(
+    name,
+):
     return ident(name.split('.')[-1].removeprefix('?'))
 
 
-def render(tree, bound=()):
+def render(
+    tree,
+    bound=(),
+):
     if isinstance(tree, str):
         return short(tree)
     op, *args = tree
@@ -96,7 +108,30 @@ def render(tree, bound=()):
     return f'({render(args[0], bound)} {OPS[op]} {render(args[1], bound)})'
 
 
-def export_lean(source, path=None):
+def export_lean(
+    source: str,
+    path: Path | None = None,
+) -> str:
+    """
+    Translate the supported MODEL fragment to Lean.
+
+    Parameters
+    ----------
+    source : str
+        MODEL ontology text including its language header.
+    path : Path, optional
+        Location of the source for resolving imports.
+
+    Returns
+    -------
+    str
+        Generated Lean module.
+
+    Raises
+    ------
+    ValueError
+        If the input uses unsupported constructs.
+    """
     from .syntax import tree
 
     supported = {
@@ -137,7 +172,11 @@ def export_lean(source, path=None):
     used = set()
     hints = []
 
-    def add(name, line, hint=False):
+    def add(
+        name,
+        line,
+        hint=False,
+    ):
         ident(name)
         require(name not in used, 'duplicate Lean declaration ' + name)
         used.add(name)
@@ -229,7 +268,13 @@ ALIASES = {'->': '→', '<->': '↔', '<=': '≤', '>=': '≥', '!=': '≠'}
 
 
 class Reader:
-    def __init__(self, text, functions, individuals, variables):
+    def __init__(
+        self,
+        text,
+        functions,
+        individuals,
+        variables,
+    ):
         self.tokens = []
         pos = 0
         while pos < len(text):
@@ -248,7 +293,10 @@ class Reader:
     def peek(self):
         return self.tokens[self.pos] if self.pos < len(self.tokens) else ''
 
-    def take(self, want=None):
+    def take(
+        self,
+        want=None,
+    ):
         token = self.peek()
         require(
             token and (not want or token == want),
@@ -286,7 +334,10 @@ class Reader:
         require(t in self.functions, 'unknown or unsupported Lean expression ' + t)
         return f'{t}({self.primary()})'
 
-    def expr(self, minimum=1):
+    def expr(
+        self,
+        minimum=1,
+    ):
         result = self.primary()
         while LEVEL.get(self.peek(), 0) >= minimum:
             op = self.take()
@@ -307,8 +358,27 @@ class Reader:
         return result
 
 
-def import_lean(source):
-    """Read declarations as untrusted obligations. Do not execute Lean input."""
+def import_lean(
+    source: str,
+) -> str:
+    """
+    Read Lean declarations as obligations without executing the input.
+
+    Parameters
+    ----------
+    source : str
+        Lean module text.
+
+    Returns
+    -------
+    str
+        Validated MODEL source.
+
+    Raises
+    ------
+    ValueError
+        If declarations cannot be represented safely.
+    """
     from collections import defaultdict
 
     sections = defaultdict(list)
@@ -380,7 +450,10 @@ def import_lean(source):
             if re.search(r'\bEntity\b', line.partition(':=')[0]):
                 require(entity, 'declare Entity first')
 
-            def read(text, args=args):
+            def read(
+                text,
+                args=args,
+            ):
                 return Reader(text, functions, individuals, [v for v, _ in args]).read()
 
             if kind == 'axiom' and tail in (
@@ -449,8 +522,30 @@ def import_lean(source):
     return model
 
 
-def verify_lean(source, path=None):
-    """Check only the generated module. Print kernel dependencies for every goal."""
+def verify_lean(
+    source: str,
+    path: Path | None = None,
+) -> dict[str, object]:
+    """
+    Run Lean on generated code and audit theorem dependencies.
+
+    Parameters
+    ----------
+    source : str
+        MODEL ontology text including its language header.
+    path : Path, optional
+        Location of the source for resolving imports.
+
+    Returns
+    -------
+    dict[str, object]
+        Verification report for the generated module.
+
+    Raises
+    ------
+    ValueError
+        If translation, Lean execution or the axiom audit fails.
+    """
     code = export_lean(source, path)
     ns = re.search(r'^namespace (\w+)', code, re.M)[1]
     names = re.findall(r'^theorem (\w+)', code, re.M)
@@ -494,7 +589,30 @@ def verify_lean(source, path=None):
     )
 
 
-def roundtrip(source, path=None):
+def roundtrip(
+    source: str,
+    path: Path | None = None,
+) -> dict[str, object]:
+    """
+    Check recovery of the translated ontology and run Lean.
+
+    Parameters
+    ----------
+    source : str
+        MODEL ontology text including its language header.
+    path : Path, optional
+        Location of the source for resolving imports.
+
+    Returns
+    -------
+    dict[str, object]
+        Round-trip confirmation and verification evidence.
+
+    Raises
+    ------
+    ValueError
+        If the translation changes meaning or verification fails.
+    """
     if path is not None and Path(path).suffix == '.lean':
         source = import_lean(source)
         path = None
@@ -507,7 +625,9 @@ def roundtrip(source, path=None):
     return dict(roundtrip=True, **verify_lean(source, path))
 
 
-def command(argv):
+def command(
+    argv,
+):
     parser = argparse.ArgumentParser(prog='model lean', description=__doc__)
     parser.add_argument('action', choices=['export', 'import', 'verify', 'roundtrip'])
     parser.add_argument('file', type=Path)

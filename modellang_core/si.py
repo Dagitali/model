@@ -1,4 +1,6 @@
-"""Exact SI quantities and dimensions. See SI.md for conventions and sources."""
+"""
+Exact SI quantities and dimensions. See SI.md for conventions and sources.
+"""
 
 import argparse
 import re
@@ -82,7 +84,11 @@ class Unit:
     offset: Fraction = Fraction(0)
     kind: str = ''
 
-    def combine(self, other, sign):
+    def combine(
+        self,
+        other,
+        sign,
+    ):
         return Unit(
             tuple(
                 x + sign * y
@@ -91,14 +97,20 @@ class Unit:
             self.scale * other.scale**sign,
         )
 
-    def power(self, n):
+    def power(
+        self,
+        n,
+    ):
         return Unit(tuple(x * n for x in self.dimensions), self.scale**n)
 
 
 UNITS = {'1': Unit(ZERO)}
 
 
-def _symbol(token, interval):
+def _symbol(
+    token,
+    interval,
+):
     if token in UNITS:
         result = UNITS[token]
     else:
@@ -118,7 +130,11 @@ def _symbol(token, interval):
     return result
 
 
-def parse_unit(expression, *, interval=False):
+def parse_unit(
+    expression,
+    *,
+    interval=False,
+):
     """Parse products, quotients and bounded integer powers without eval."""
     text = expression.strip().replace('μ', 'µ').replace('·', '*').replace('−', '-')
     if not text or len(text) > 256:
@@ -195,7 +211,11 @@ for symbol, _name, kind, expansion in CATALOG:
 UNITS['g'] = Unit(UNITS['kg'].dimensions, Fraction(1, 1000), kind='Mass')
 
 
-def dimension(expression, *, interval=False):
+def dimension(
+    expression,
+    *,
+    interval=False,
+):
     dims = parse_unit(expression, interval=interval).dimensions
     return (
         '*'.join(
@@ -205,7 +225,9 @@ def dimension(expression, *, interval=False):
     )
 
 
-def _number(value):
+def _number(
+    value,
+):
     if isinstance(value, (Fraction, int)):
         return Fraction(value)
     if (
@@ -222,7 +244,13 @@ def _number(value):
         raise ValueError('zero denominator') from None
 
 
-def convert(value, source, target, *, interval=False):
+def convert(
+    value,
+    source,
+    target,
+    *,
+    interval=False,
+):
     a, b = (parse_unit(x, interval=interval) for x in (source, target))
     if a.dimensions != b.dimensions:
         raise ValueError(f'incompatible dimensions for {source} and {target}')
@@ -231,13 +259,22 @@ def convert(value, source, target, *, interval=False):
     return (_number(value) * a.scale + a.offset - b.offset) / b.scale
 
 
-def add(left, source, right, other, *, interval=False):
+def add(
+    left,
+    source,
+    right,
+    other,
+    *,
+    interval=False,
+):
     if not interval and parse_unit(source).dimensions == TEMP:
         raise ValueError('add temperature differences with --interval')
     return _number(left) + convert(right, other, source, interval=interval)
 
 
-def display(value):
+def display(
+    value,
+):
     # Show terminating decimals exactly and leave recurring values rational.
     den = value.denominator
     digits = 0
@@ -274,7 +311,10 @@ class UsageError(ValueError):
     pass
 
 
-def operands(op, args):
+def operands(
+    op,
+    args,
+):
     if op not in OPERATIONS:
         raise UsageError('expected ' + ', '.join(OPERATIONS))
     pattern = OPERATIONS[op][0]
@@ -289,7 +329,11 @@ def operands(op, args):
     return [arg for field, arg in zip(fields, args, strict=False) if field.isupper()]
 
 
-def evaluate(op, args, interval=False):
+def evaluate(
+    op,
+    args,
+    interval=False,
+):
     args = operands(op, args)
     if op == 'list':
         return '\n'.join(f'{s}  {n}  {k}  {e}' for s, n, k, e in CATALOG)
@@ -309,7 +353,9 @@ def evaluate(op, args, interval=False):
     return display(convert(*args, interval=interval)) + ' ' + args[2]
 
 
-def command(argv):
+def command(
+    argv,
+):
     parser = argparse.ArgumentParser(
         prog='model si', description='Convert SI quantities and compare dimensions.'
     )

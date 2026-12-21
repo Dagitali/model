@@ -1,11 +1,16 @@
-"""Compile proof plans and verify local obligations against the linked theory."""
+"""
+Compile proof plans and verify local obligations against the linked theory.
+"""
 
 from .mathematics import Expression, evaluate, require
 
 METHODS = {'direct', 'contradiction', 'contraposition', 'induction'}
 
 
-def collect(module, blocks):
+def collect(
+    module,
+    blocks,
+):
     module.plans = {}
     if 'strategies' not in blocks:
         return
@@ -59,8 +64,15 @@ def collect(module, blocks):
         module.plans[name] = {'method': method, 'steps': parsed}
 
 
-def build(prover, tree, goal, plan):
-    """Produce assumptions and claims. Each claim is checked before it is usable."""
+def build(
+    prover,
+    tree,
+    goal,
+    plan,
+):
+    """
+    Produce assumptions and claims. Each claim is checked before it is usable.
+    """
     z = prover.z
     method = plan['method']
     body = tree[1] if tree[0] == 'math' else None
@@ -75,7 +87,10 @@ def build(prover, tree, goal, plan):
     intro = []
     base = None
 
-    def formula(t, env):
+    def formula(
+        t,
+        env,
+    ):
         value = evaluate(t, prover.math_values, env, z)
         if isinstance(value, bool):
             return z.BoolVal(value)
@@ -136,18 +151,29 @@ def build(prover, tree, goal, plan):
     return method, base, intro, assumptions, obligations, claim
 
 
-def verify(prover, kind, label, goal, plan):
+def verify(
+    prover,
+    kind,
+    label,
+    goal,
+    plan,
+):
     z = prover.z
     method, base, intro, assumptions, steps, claim = plan
     print(f'{method.upper()} {label}')
     number = 0
 
-    def line(msg):
+    def line(
+        msg,
+    ):
         nonlocal number
         number += 1
         print(f'  {number}. {msg}')
 
-    def check(description, expression):
+    def check(
+        description,
+        expression,
+    ):
         ok, why = prover.try_unsat(z.Not(expression))
         if ok:
             line(f'{description} [checked by Z3]')
@@ -156,7 +182,9 @@ def verify(prover, kind, label, goal, plan):
         line(f'{description} [{status}]' + (f' {why}' if why else ''))
         return False
 
-    def pretty(expr):
+    def pretty(
+        expr,
+    ):
         if z.is_not(expr):
             inner = expr.arg(0)
             if z.is_not(inner):

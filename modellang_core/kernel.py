@@ -1,22 +1,90 @@
-"""Standalone Horn certificate replay. Only the Python standard library is required."""
+"""Replay Horn certificates using only the Python standard library."""
 
 import hashlib
 import json
 import re
+from typing import TypedDict, cast
 
 
-def digest(obj):
+class Payload(TypedDict):
+    """The validated fields of a standalone Horn proof."""
+
+    rules: dict[str, list[object]]
+    facts: list[list[str]]
+    claims: list[dict[str, object]]
+    lock: str
+
+
+def digest(
+    obj: object,
+) -> str:
+    """
+    Compute a stable digest of the compact sorted JSON encoding.
+
+    Parameters
+    ----------
+    obj : object
+        JSON-compatible payload.
+
+    Returns
+    -------
+    str
+        Hexadecimal SHA-256 digest.
+
+    Raises
+    ------
+    TypeError
+        If a value cannot be serialized.
+    """
     return hashlib.sha256(
         json.dumps(obj, sort_keys=True, separators=(',', ':')).encode()
     ).hexdigest()
 
 
-def require(ok, why='malformed certificate'):
+def require(
+    ok: object,
+    why: str = 'malformed certificate',
+) -> None:
+    """
+    Reject a failed validation condition.
+
+    Parameters
+    ----------
+    ok : object
+        Condition tested for truth.
+    why : str, optional
+        Diagnostic shown for a false condition.
+
+    Raises
+    ------
+    ValueError
+        If the condition fails.
+    """
     if not ok:
         raise ValueError(why)
 
 
-def atom(a):
+def atom(
+    a: object,
+) -> set[str]:
+    """
+    Validate a certificate atom before using its tokens.
+
+    Parameters
+    ----------
+    a : object
+        Decoded JSON triple with optional predicate negation.
+
+    Returns
+    -------
+    set of str
+        Variable names occurring in the atom.
+
+    Raises
+    ------
+    ValueError
+        If the atom shape or tokens are invalid.
+    """
     if type(a) is list and a and isinstance(a[0], str) and a[0].startswith('¬'):
         require(
             re.fullmatch(r'¬[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)?', a[0])
@@ -33,23 +101,65 @@ def atom(a):
             for t in a
         )
     )
-    require(not a[0].startswith('?') and not (a[0] == 'isa' and a[2].startswith('?')))
-    return {t for t in a if t.startswith('?')}
+    tokens = cast(list[str], a)
+    require(
+        not tokens[0].startswith('?')
+        and not (tokens[0] == 'isa' and tokens[2].startswith('?'))
+    )
+    return {t for t in tokens if t.startswith('?')}
 
 
-def clause(body, head):
+def clause(
+    body: object,
+    head: object,
+) -> None:
+    """
+    Require every head variable to occur in the premises.
+
+    Parameters
+    ----------
+    body : object
+        Decoded list of premise atoms.
+    head : object
+        Conclusion atom.
+
+    Raises
+    ------
+    ValueError
+        If a literal is invalid or a head variable is unbound.
+    """
     require(type(body) is list)
     bound = set()
-    for a in body:
+    for a in cast(list[object], body):
         bound.update(atom(a))
     require(atom(head) <= bound, 'unbound variable')
 
 
-def replay(doc):
+def replay(
+    doc: object,
+) -> Payload:
+    """
+    Replay the claims under their embedded premises.
+
+    Parameters
+    ----------
+    doc : object
+        Decoded certificate envelope, treated as untrusted input.
+
+    Returns
+    -------
+    Payload
+        Checked rules, facts, claims and source lock.
+
+    Raises
+    ------
+    ValueError
+        If validation or replay fails.
+    """
+    if type(doc) is not dict:
+        raise ValueError('malformed certificate')
     require(
-        type(doc) is dict
-        and set(doc) == {'format', 'payload', 'sha256'}
-        and doc['format'] == 'MODEL-Horn/1'
+        set(doc) == {'format', 'payload', 'sha256'} and doc['format'] == 'MODEL-Horn/1'
     )
     d = doc['payload']
     require(digest(d) == doc['sha256'], 'certificate checksum mismatch')
@@ -81,7 +191,7 @@ def replay(doc):
             require(
                 type(refs) is list and len(refs) == len(body), 'wrong premise count'
             )
-            env = {}
+            env: dict[str, str] = {}
             for pattern, i in zip(body, refs, strict=False):
                 require(
                     type(i) is int and 0 <= i < len(seen),
@@ -99,7 +209,7 @@ def replay(doc):
             if p.startswith('¬'):
                 require((p[1:], x, y) not in literals, 'contradictory proof rows')
         require(item['goal'] in seen, 'goal was not derived')
-    return d
+    return cast(Payload, d)
 
 
 if __name__ == '__main__':

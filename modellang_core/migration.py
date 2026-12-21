@@ -11,7 +11,9 @@ from .inference import extend
 from .logic import Rule, verify
 
 
-def integrity(db):
+def integrity(
+    db,
+):
     require(
         db.conn.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
         and not db.conn.execute('PRAGMA foreign_key_check').fetchone(),
@@ -19,8 +21,13 @@ def integrity(db):
     )
 
 
-def checked_proof(db, row):
-    """Replay stored steps and independently recompute the set of consequences."""
+def checked_proof(
+    db,
+    row,
+):
+    """
+    Replay stored steps and independently recompute the set of consequences.
+    """
     ir = json.loads(row['ir'])
     facts = {tuple(a): None for a in ir['facts']}
     rules = [
@@ -59,7 +66,13 @@ def checked_proof(db, row):
     return proof
 
 
-def copy_revision(target, row, proof, base, keep_order):
+def copy_revision(
+    target,
+    row,
+    proof,
+    base,
+    keep_order,
+):
     rid = row['id']
     target.conn.execute(
         'INSERT INTO revisions VALUES(?,?,?,?,?,?,?,?,?,?,?,?)', tuple(row)
@@ -94,7 +107,12 @@ def copy_revision(target, row, proof, base, keep_order):
     return int(changed)
 
 
-def migrate(source, destination, *, keep_order=False):
+def migrate(
+    source,
+    destination,
+    *,
+    keep_order=False,
+):
     require(not source.conn.in_transaction, 'finish transaction before migration')
     dest = Path(destination).absolute()
     if os.path.lexists(dest):

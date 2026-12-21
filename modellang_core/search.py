@@ -1,4 +1,6 @@
-"""Bounded automatic proof search. Generated steps never modify the ontology."""
+"""
+Bounded automatic proof search. Generated steps never modify the ontology.
+"""
 
 import argparse
 import json
@@ -8,7 +10,10 @@ from pathlib import Path
 from .logic import render
 
 
-def symbols(z, expr):
+def symbols(
+    z,
+    expr,
+):
     """Nonlogical vocabulary, including individual constants and predicates."""
     result = set()
     pending = [expr]
@@ -27,13 +32,20 @@ def symbols(z, expr):
     return result
 
 
-def flatten(z, expr):
+def flatten(
+    z,
+    expr,
+):
     if z.is_and(expr):
         return [a for child in expr.children() for a in flatten(z, child)]
     return [expr]
 
 
-def instantiate(z, rule, target):
+def instantiate(
+    z,
+    rule,
+    target,
+):
     """Match a universally quantified atomic head, binding every variable."""
     if not (z.is_quantifier(rule) and rule.is_forall()):
         return None
@@ -68,7 +80,12 @@ class Limit(Exception):
 
 
 class Search:
-    def __init__(self, prover, goal, budget):
+    def __init__(
+        self,
+        prover,
+        goal,
+        budget,
+    ):
         self.z = z = prover.z
         self.budget = budget
         self.aliases = {}
@@ -89,7 +106,12 @@ class Search:
         self.relevant.sort(key=lambda p: not p[0].startswith(('lemma ', 'theorem ')))
         self.unknown = False
 
-    def check(self, items, claim, role):
+    def check(
+        self,
+        items,
+        claim,
+        role,
+    ):
         """Extract an unsat core and replay it in a fresh untracked solver."""
         z = self.z
 
@@ -124,7 +146,11 @@ class Search:
             return None
         return dict(role=role, claim=str(claim), using=[label for label, _ in used])
 
-    def chain(self, assumptions, target):
+    def chain(
+        self,
+        assumptions,
+        target,
+    ):
         z = self.z
         facts = [
             (f'assumption {i + 1}', a) for i, a in enumerate(assumptions)
@@ -133,7 +159,10 @@ class Search:
         steps = []
         fuel = 128
 
-        def derive(atom, ancestors):
+        def derive(
+            atom,
+            ancestors,
+        ):
             nonlocal fuel
             if atom in known:
                 return known[atom]
@@ -171,7 +200,11 @@ class Search:
         steps[-1]['role'] = 'conclusion'
         return steps
 
-    def attempt(self, method, obligations):
+    def attempt(
+        self,
+        method,
+        obligations,
+    ):
         self.attempts.append(method)
         steps = []
         for role, assumptions, claim in obligations:
@@ -182,7 +215,12 @@ class Search:
             steps.append(dict(assumptions=list(map(str, assumptions)), **step))
         return steps
 
-    def plan(self, prover, tree, goal):
+    def plan(
+        self,
+        prover,
+        tree,
+        goal,
+    ):
         z = self.z
         if (
             tree
@@ -260,7 +298,13 @@ class Search:
         return self.attempt('direct', [('conclusion', [], goal)])
 
 
-def solve(prover, kind, label, goal, budget=64):
+def solve(
+    prover,
+    kind,
+    label,
+    goal,
+    budget=64,
+):
     if not 1 <= budget <= 512:
         raise ValueError('budget must be from 1 through 512')
     search = Search(prover, goal, budget)
@@ -292,7 +336,9 @@ def solve(prover, kind, label, goal, budget=64):
     except Limit:
         reason = 'solver budget exhausted'
 
-    def describe(text):
+    def describe(
+        text,
+    ):
         for key in sorted(search.aliases, key=len, reverse=True):
             text = text.replace(key, search.aliases[key])
         return ' '.join(text.split())
@@ -315,7 +361,9 @@ def solve(prover, kind, label, goal, budget=64):
     )
 
 
-def display(row):
+def display(
+    row,
+):
     print(f'{row["status"]} {row["kind"]} {row["name"]}')
     print(
         f'  Search — {row["method"]}, {row["checks"]} solver checks, {len(row["selected"])} of {row["available"]} premises used'
@@ -323,7 +371,9 @@ def display(row):
     if row['reason']:
         print('  ' + row['reason'])
 
-    def readable(text):
+    def readable(
+        text,
+    ):
         for prefix in ('class:', 'predicate:', 'individual:'):
             text = text.replace(prefix, '')
         return text
@@ -343,7 +393,11 @@ def display(row):
         print('    Using ' + (', '.join(step['using']) or 'logic and arithmetic'))
 
 
-def run_search(program, goal=None, budget=64):
+def run_search(
+    program,
+    goal=None,
+    budget=64,
+):
     from .prover import Prover
 
     _, facts, rules, commands = program
@@ -400,14 +454,45 @@ def run_search(program, goal=None, budget=64):
     return reports
 
 
-def search_proofs(source, path=None, *, goal=None, budget=64):
-    """Check consistency and attempt the selected goals in a private proof context."""
+def search_proofs(
+    source: str,
+    path: Path | None = None,
+    *,
+    goal: str | None = None,
+    budget: int = 64,
+) -> list[dict[str, object]]:
+    """
+    Search for proofs in a private, checked context.
+
+    Parameters
+    ----------
+    source : str
+        MODEL ontology text including its language header.
+    path : Path, optional
+        Location of the source for resolving imports.
+    goal : str, optional
+        Unique goal label or suffix. Omit to attempt all goals.
+    budget : int, optional
+        Search budget supplied to the solver for each goal.
+
+    Returns
+    -------
+    list[dict[str, object]]
+        Reports for selected goals with their proof evidence.
+
+    Raises
+    ------
+    ValueError
+        If goals are missing, ambiguous or unsupported.
+    """
     from .certificates import checked
 
     return run_search(checked(source, path), goal, budget)
 
 
-def command(argv):
+def command(
+    argv,
+):
     parser = argparse.ArgumentParser(prog='model search', description=__doc__)
     parser.add_argument('file', type=Path)
     parser.add_argument('--goal', help='named goal, optionally namespace-qualified')

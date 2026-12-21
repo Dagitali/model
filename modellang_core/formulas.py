@@ -1,4 +1,6 @@
-"""Parse closed, first-order formulas into JSON-serializable, resolved trees."""
+"""
+Parse closed, first-order formulas into JSON-serializable, resolved trees.
+"""
 
 import re
 
@@ -29,7 +31,12 @@ PREC = {'⇔': 1, '⇒': 2, '∨': 3, '∧': 4}
 
 
 class Parser:
-    def __init__(self, text, module, signatures):
+    def __init__(
+        self,
+        text,
+        module,
+        signatures,
+    ):
         self.module = module
         self.signatures = signatures
         self.tokens = []
@@ -49,14 +56,20 @@ class Parser:
     def peek(self):
         return self.tokens[self.pos] if self.pos < len(self.tokens) else ''
 
-    def take(self, expected=None):
+    def take(
+        self,
+        expected=None,
+    ):
         t = self.peek()
         if not t or (expected and t != expected):
             raise ValueError(f'expected {expected or "expression"}, found {t or "end"}')
         self.pos += 1
         return t
 
-    def term(self, token):
+    def term(
+        self,
+        token,
+    ):
         if token.startswith('?'):
             if token not in self.bound:
                 raise ValueError(f'free variable {token}')
@@ -67,7 +80,11 @@ class Parser:
             return token, 'Boolean'
         return self.module.resolve(token, 'individual'), 'individual'
 
-    def predicate(self, name, args):
+    def predicate(
+        self,
+        name,
+        args,
+    ):
         x, kind = self.term(args[0])
         if kind != 'individual':
             raise ValueError('expected individual subject')
@@ -132,7 +149,10 @@ class Parser:
             p = self.take()
         return self.predicate(p, [t, self.take()])
 
-    def expr(self, minimum=1):
+    def expr(
+        self,
+        minimum=1,
+    ):
         a = self.primary()
         while True:
             op = ALIASES.get(self.peek(), self.peek())
@@ -149,8 +169,14 @@ class Parser:
         return result
 
 
-def prepare(module, blocks):
-    """A definition introduces a new class. Only preceding definitions are visible."""
+def prepare(
+    module,
+    blocks,
+):
+    """
+    A definition introduces a new class. Only preceding definitions are
+    visible.
+    """
     module.formulas = []
     if 'definitions' not in blocks:
         return
@@ -183,7 +209,10 @@ def prepare(module, blocks):
         )
 
 
-def collect(module, blocks):
+def collect(
+    module,
+    blocks,
+):
     prepare(module, blocks)
     signatures = {
         k: v for dep in module.imports.values() for k, v in dep.signatures.items()

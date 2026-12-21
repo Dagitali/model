@@ -1,4 +1,7 @@
-"""Finite Kripke frames. World facts constrain valuations, laws quantify over all of them."""
+"""
+Finite Kripke frames. World facts constrain valuations, laws quantify over all
+of them.
+"""
 
 import re
 from functools import lru_cache
@@ -36,13 +39,18 @@ TOKEN = re.compile(rf'{ID}|-?[0-9]+|<->|<=>|->|=>|<>|\[\]|[□◇@¬∧∨⇒⇔
 SECTIONS = {'worlds', 'accessibility', 'agents', 'modal', 'laws', 'counterfactuals'}
 
 
-def require(condition, message):
+def require(
+    condition,
+    message,
+):
     if not condition:
         raise ValueError(message)
 
 
 @lru_cache(maxsize=512)
-def parse_formula(text):
+def parse_formula(
+    text,
+):
     tokens = []
     pos = 0
     while pos < len(text):
@@ -59,13 +67,17 @@ def parse_formula(text):
         require(tokens, 'incomplete modal expression ' + text)
         return tokens.pop()
 
-    def identifier(t):
+    def identifier(
+        t,
+    ):
         require(
             re.fullmatch(ID, t) and t not in PREFIX, 'expected identifier in ' + text
         )
         return t
 
-    def read(level=0):
+    def read(
+        level=0,
+    ):
         t = take()
         if t in PREFIX:
             left = ('¬', ('◇', read(5))) if t == 'impossible' else (t, read(5))
@@ -99,7 +111,9 @@ def parse_formula(text):
     return result
 
 
-def array(value):
+def array(
+    value,
+):
     require(value.startswith('[') and value.endswith(']'), 'expected a bracketed list')
     names = fields(value[1:-1]) if value[1:-1].strip() else []
     require(
@@ -109,7 +123,9 @@ def array(value):
     return names
 
 
-def validate_frame(frame):
+def validate_frame(
+    frame,
+):
     edges = frame['edges']
     system = frame['system']
     require(
@@ -132,8 +148,13 @@ def validate_frame(frame):
                     )
 
 
-def collect_agents(block, worlds):
-    """Knowledge partitions induce S5. KD45 belief rows are nonempty clusters."""
+def collect_agents(
+    block,
+    worlds,
+):
+    """
+    Knowledge partitions induce S5. KD45 belief rows are nonempty clusters.
+    """
     agents = {}
     for name, _, node in block.mapping():
         node.check(
@@ -189,7 +210,10 @@ def collect_agents(block, worlds):
     return agents
 
 
-def collect(module, facts):
+def collect(
+    module,
+    facts,
+):
     blocks = module.graph_blocks
     require('worlds' in blocks, 'modal sections require worlds')
     options = (
@@ -303,7 +327,12 @@ def collect(module, facts):
 
 
 class Checker:
-    def __init__(self, frame, *, law=False):
+    def __init__(
+        self,
+        frame,
+        *,
+        law=False,
+    ):
         import z3 as z
 
         self.z = z
@@ -330,10 +359,17 @@ class Checker:
                     )
 
     @staticmethod
-    def key(t):
+    def key(
+        t,
+    ):
         return t[1] if t[0] == 'atom' else f'{t[1]}({t[2]})'
 
-    def var(self, w, key, integer=False):
+    def var(
+        self,
+        w,
+        key,
+        integer=False,
+    ):
         require(
             self.sorts.setdefault(key, integer) == integer,
             'mixed Boolean and integer use of ' + key,
@@ -344,14 +380,20 @@ class Checker:
             )
         return self.vars[w, key]
 
-    def relation(self, t):
+    def relation(
+        self,
+        t,
+    ):
         kind = 'knowledge' if t[0] == 'knows' else 'belief'
         agents = self.frame.get('agents', {})
         require(t[1] in agents, 'unknown agent ' + t[1])
         require(kind in agents[t[1]], f'{t[1]} has no {kind} relation')
         return agents[t[1]][kind]
 
-    def check_agents(self, t):
+    def check_agents(
+        self,
+        t,
+    ):
         # Reject undeclared agents even under a box with no successors.
         if t[0] in ('knows', 'believes'):
             self.relation(t)
@@ -359,7 +401,11 @@ class Checker:
             if isinstance(child, tuple):
                 self.check_agents(child)
 
-    def eval(self, w, t):
+    def eval(
+        self,
+        w,
+        t,
+    ):
         if (w, t) in self.cache:
             return self.cache[w, t]
         z = self.z
@@ -412,7 +458,10 @@ class Checker:
         self.cache[w, t] = result
         return result
 
-    def solver(self, extra=()):
+    def solver(
+        self,
+        extra=(),
+    ):
         z = self.z
         solver = z.Solver()
         solver.set(timeout=5000)
@@ -429,7 +478,11 @@ class Checker:
             solver.assert_and_track(expr, f'premise_{i}')
         return solver, labels
 
-    def check(self, claim, extra=()):
+    def check(
+        self,
+        claim,
+        extra=(),
+    ):
         z = self.z
         solver, labels = self.solver(extra)
 
@@ -469,7 +522,11 @@ class Checker:
         )
 
 
-def query(frame, world, text):
+def query(
+    frame: dict[str, object],
+    world: str,
+    text: str,
+) -> dict[str, object]:
     require(world in frame['worlds'], 'unknown world ' + world)
     checker = Checker(frame)
     tree = parse_formula(text)
@@ -480,7 +537,10 @@ def query(frame, world, text):
         steps = []
         visited = set()
 
-        def walk(w, t):
+        def walk(
+            w,
+            t,
+        ):
             if (w, t) in visited:
                 return
             visited.add((w, t))
@@ -508,7 +568,9 @@ def query(frame, world, text):
     return dict(world=world, formula=text, **answer)
 
 
-def evaluate(frame):
+def evaluate(
+    frame,
+):
     results = []
     checker = Checker(frame)
     checker.check(checker.z.BoolVal(True))
@@ -539,7 +601,12 @@ def evaluate(frame):
             )
             z = c.z
 
-            def conjunction(w, c=c, s=s, z=z):
+            def conjunction(
+                w,
+                c=c,
+                s=s,
+                z=z,
+            ):
                 return z.And(
                     *(c.eval(w, parse_formula(t)) for t in s['assuming'] + s['rules'])
                 )

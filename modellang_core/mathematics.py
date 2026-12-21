@@ -49,7 +49,12 @@ LIMIT = 10000
 
 
 class Expression:
-    def __init__(self, text, module, variables=()):
+    def __init__(
+        self,
+        text,
+        module,
+        variables=(),
+    ):
         self.module = module
         self.bound = set(variables)
         self.stream = []
@@ -68,14 +73,20 @@ class Expression:
     def peek(self):
         return self.stream[self.i] if self.i < len(self.stream) else ''
 
-    def pop(self, expected=None):
+    def pop(
+        self,
+        expected=None,
+    ):
         t = self.peek()
         if not t or expected and expected != t:
             raise ValueError(f'expected {expected or "term"}, found {t or "end"}')
         self.i += 1
         return t
 
-    def arguments(self, end):
+    def arguments(
+        self,
+        end,
+    ):
         args = []
         if self.peek() != end:
             args.append(self.expr())
@@ -150,7 +161,10 @@ class Expression:
             return ('symbol', t)
         return ('name', self.module.resolve(t, 'math'))
 
-    def expr(self, minimum=1):
+    def expr(
+        self,
+        minimum=1,
+    ):
         a = self.primary()
         while True:
             op = OPS.get(self.peek(), self.peek())
@@ -175,7 +189,11 @@ class NaturalFunction:
     body: tuple
 
 
-def natural_term(tree, names, bound):
+def natural_term(
+    tree,
+    names,
+    bound,
+):
     op, *args = tree
     if op == 'var':
         return args[0] in bound
@@ -197,7 +215,11 @@ def natural_term(tree, names, bound):
     return False
 
 
-def validate_calls(tree, names, bound):
+def validate_calls(
+    tree,
+    names,
+    bound,
+):
     op, *args = tree
     if op == 'name' and args[0] in names:
         raise ValueError('natural function requires an argument')
@@ -220,18 +242,25 @@ class Table:
     function: bool
 
 
-def require(condition, message):
+def require(
+    condition,
+    message,
+):
     if not condition:
         raise ValueError(message)
 
 
-def finite(value):
+def finite(
+    value,
+):
     return isinstance(value, Fraction) or (
         isinstance(value, (tuple, frozenset)) and all(map(finite, value))
     )
 
 
-def show(x):
+def show(
+    x,
+):
     if isinstance(x, frozenset):
         return '{' + ', '.join(show(v) for v in sorted(x, key=order)) + '}'
     if isinstance(x, tuple):
@@ -241,7 +270,9 @@ def show(x):
     return str(x).lower() if isinstance(x, bool) else str(x)
 
 
-def order(v):
+def order(
+    v,
+):
     if isinstance(v, Fraction):
         return (0, v)
     if isinstance(v, tuple):
@@ -249,12 +280,19 @@ def order(v):
     return (2, show(v))
 
 
-def as_set(x):
+def as_set(
+    x,
+):
     require(isinstance(x, frozenset), 'expected a finite set')
     return x
 
 
-def table(domain, codomain, graph, function):
+def table(
+    domain,
+    codomain,
+    graph,
+    function,
+):
     as_set(domain)
     as_set(codomain)
     as_set(graph)
@@ -293,7 +331,10 @@ BUILTINS = PROPERTIES | {
 }
 
 
-def builtin(name, args):
+def builtin(
+    name,
+    args,
+):
     require(
         len(args)
         == (
@@ -384,17 +425,28 @@ def builtin(name, args):
     return all(successors.get(y, set()) <= successors[x] for x, y in g)
 
 
-def binary(op, a, b, z=None):
+def binary(
+    op,
+    a,
+    b,
+    z=None,
+):
     if op == '∣':
         return integers.compute('divides', [a, b], z)
 
-    def symbolic(x):
+    def symbolic(
+        x,
+    ):
         return z is not None and z.is_expr(x)
 
-    def number(x):
+    def number(
+        x,
+    ):
         return isinstance(x, Fraction) or symbolic(x) and z.is_arith(x)
 
-    def boolean(x):
+    def boolean(
+        x,
+    ):
         return isinstance(x, bool) or symbolic(x) and z.is_bool(x)
 
     if op in PREC:
@@ -509,11 +561,18 @@ def binary(op, a, b, z=None):
     }[op](a, b)
 
 
-def evaluate(tree, values, env=None, z=None):
+def evaluate(
+    tree,
+    values,
+    env=None,
+    z=None,
+):
     env = {} if env is None else env
     op, *args = tree
 
-    def ev(t):
+    def ev(
+        t,
+    ):
         return evaluate(t, values, env, z)
 
     if op == 'symbol':
@@ -605,7 +664,10 @@ def evaluate(tree, values, env=None, z=None):
     return binary(op, ev(args[0]), ev(args[1]), z)
 
 
-def setup(module, blocks):
+def setup(
+    module,
+    blocks,
+):
     module.values = {}
     module.display = []
     module.math_ir = {}
@@ -668,7 +730,10 @@ def setup(module, blocks):
             )
             full = module.namespace + '.' + key
 
-            def read(s, variables=()):
+            def read(
+                s,
+                variables=(),
+            ):
                 return Expression(s, module, variables).parse()
 
             try:

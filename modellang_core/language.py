@@ -1,8 +1,11 @@
-"""Controlled natural language with a shared, typed statement representation."""
+"""
+Controlled natural language with a shared, typed statement representation.
+"""
 
 import re
 import unicodedata
 from collections import defaultdict
+from collections.abc import Callable
 from pathlib import Path
 
 from .logic import ID, close, verify
@@ -36,18 +39,27 @@ NUMBERS = {
 }
 
 
-def clean(text):
+def clean(
+    text,
+):
     return ' '.join(unicodedata.normalize('NFC', text).split())
 
 
-def key(text, lang, kind):
+def key(
+    text,
+    lang,
+    kind,
+):
     text = clean(text).casefold()
     if kind == 'class':
         text = re.sub(r'^(?:a|an) ' if lang == 'en' else r'^(?:un|una) ', '', text)
     return text
 
 
-def read_labels(module, block):
+def read_labels(
+    module,
+    block,
+):
     labels = {}
     if block is None:
         return labels
@@ -74,7 +86,11 @@ def read_labels(module, block):
 
 
 class Lexicon:
-    def __init__(self, module, lang):
+    def __init__(
+        self,
+        module,
+        lang,
+    ):
         if lang not in LANGS:
             raise ValueError('supported grammars: en, es')
         self.lang = lang
@@ -89,7 +105,11 @@ class Lexicon:
             for label in entry.get(lang, []):
                 self.index[kind, key(label, lang, kind)].add(symbol)
 
-    def resolve(self, text, kind):
+    def resolve(
+        self,
+        text,
+        kind,
+    ):
         hint = re.fullmatch(rf'(.+?)\s*\[({ID})\]', text)
         phrase = hint[1] if hint else text
         found = self.index[kind, key(phrase, self.lang, kind)]
@@ -111,7 +131,11 @@ class Lexicon:
             return text
         raise ValueError(f'unknown {self.lang} {kind} {text!r}')
 
-    def label(self, symbol, kind):
+    def label(
+        self,
+        symbol,
+        kind,
+    ):
         choices = self.module.labels.get(symbol, {}).get(self.lang, [])
         if not choices:
             if (
@@ -126,7 +150,10 @@ class Lexicon:
             text += f' [{symbol}]'
         return text
 
-    def sentence(self, text):
+    def sentence(
+        self,
+        text,
+    ):
         es = self.lang == 'es'
         text = clean(text)
         if not text.endswith(('.', '?')) or any(c in text[:-1] for c in '?.!'):
@@ -165,7 +192,9 @@ class Lexicon:
                     mode = 'all'
                 body = match[2]
 
-        def subject(s):
+        def subject(
+            s,
+        ):
             return self.resolve(
                 s,
                 'class' if mode in ('all', 'none', 'some', 'ask_all') else 'individual',
@@ -232,7 +261,10 @@ class Lexicon:
                 )
         raise ValueError('unsupported sentence')
 
-    def say(self, statement):
+    def say(
+        self,
+        statement,
+    ):
         mode, x, p, y = statement
         es = self.lang == 'es'
         universal = mode in ('all', 'none', 'some', 'ask_all')
@@ -295,7 +327,10 @@ class Lexicon:
         )
 
 
-def dictionary(path, lang):
+def dictionary(
+    path,
+    lang,
+):
     path = Path(path) if path else DEFAULT
     source = path.read_text(encoding='utf-8')
     allowed = {
@@ -322,7 +357,10 @@ def dictionary(path, lang):
     return Lexicon(facts.module, lang)
 
 
-def statements(text, lex):
+def statements(
+    text,
+    lex,
+):
     result = set()
     for i, line in enumerate(text.splitlines(), 1):
         if not line.strip():
@@ -336,7 +374,9 @@ def statements(text, lex):
     return sorted(result)
 
 
-def validate_program(program):
+def validate_program(
+    program,
+):
     _, facts, rules, _ = program
     proof, _ = close(facts, rules)
     verify(proof, facts, rules)
@@ -345,8 +385,42 @@ def validate_program(program):
 
 
 def compile_text(
-    source, lang='en', name='Example', vocab=None, table=False, *, semantic=False
-):
+    source: str,
+    lang: str = 'en',
+    name: str = 'Example',
+    vocab: str | Path | None = None,
+    table: bool = False,
+    *,
+    semantic: bool = False,
+) -> str:
+    """
+    Compile controlled language against a vocabulary.
+
+    Parameters
+    ----------
+    source : str
+        Passage to compile.
+    lang : str
+        Language code for the input vocabulary.
+    name : str, optional
+        Identifier for the generated ontology.
+    vocab : str or Path, optional
+        Vocabulary file. Omit to use the bundled vocabulary.
+    table : bool, optional
+        Prefer a tabular representation.
+    semantic : bool, optional
+        Enable discourse resolution and semantic templates.
+
+    Returns
+    -------
+    str
+        Checked MODEL source.
+
+    Raises
+    ------
+    ValueError
+        If parsing or vocabulary lookup fails.
+    """
     if not re.fullmatch(ID, name):
         raise ValueError('invalid ontology name')
     lex = dictionary(vocab, lang)
@@ -409,7 +483,10 @@ def compile_text(
         axioms.append('strict_time: ∀ ?x. ¬before(?x,?x)')
     out = [f'ontology: {name}', 'version: 0.11' if semantic else 'version: 0.8']
 
-    def section(title, lines):
+    def section(
+        title,
+        lines,
+    ):
         if lines:
             out.extend(['', title + ':', *('  ' + s for s in lines)])
 
@@ -459,8 +536,13 @@ def compile_text(
     return formatted
 
 
-def recover(source, path=None):
-    """Extract the supported statement fragment. Never silently omit a claim."""
+def recover(
+    source,
+    path=None,
+):
+    """
+    Extract the supported statement fragment. Never silently omit a claim.
+    """
     allowed = {
         'ontology',
         'version',
@@ -529,7 +611,9 @@ def recover(source, path=None):
         p, x, y = a
         items.add(('ask', x, p, y))
 
-    def local_name(s):
+    def local_name(
+        s,
+    ):
         return s.split('.')[-1]
 
     for mode, x, y in facts.schema.get('uncertain', {}).values():
@@ -593,7 +677,33 @@ def recover(source, path=None):
     return module, items
 
 
-def render_text(source, lang='en', path=None):
+def render_text(
+    source: str,
+    lang: str = 'en',
+    path: Path | None = None,
+) -> str:
+    """
+    Render checked statements in the selected language.
+
+    Parameters
+    ----------
+    source : str
+        MODEL ontology text including its language header.
+    lang : str, optional
+        Output language code.
+    path : Path, optional
+        Location of the source for resolving imports.
+
+    Returns
+    -------
+    str
+        Sentences that recover the same statements.
+
+    Raises
+    ------
+    ValueError
+        If the selected wording does not round-trip.
+    """
     module, items = recover(source, path)
     lex = Lexicon(module, lang)
     ranks = {
@@ -625,8 +735,40 @@ def render_text(source, lang='en', path=None):
     return '\n'.join(lines)
 
 
-def translate(source, lang, to, vocab=None, *, semantic=False):
-    """Translate via a checked MODEL program and verify target-language recovery."""
+def translate(
+    source: str,
+    lang: str,
+    to: str,
+    vocab: str | Path | None = None,
+    *,
+    semantic: bool = False,
+) -> str:
+    """
+    Translate through MODEL and verify recovery of meaning.
+
+    Parameters
+    ----------
+    source : str
+        Controlled passage.
+    lang : str
+        Language code for the input vocabulary.
+    to : str
+        Target language code.
+    vocab : str or Path, optional
+        Vocabulary file. Omit to use the bundled vocabulary.
+    semantic : bool, optional
+        Enable discourse resolution and semantic templates.
+
+    Returns
+    -------
+    str
+        Checked target-language passage.
+
+    Raises
+    ------
+    ValueError
+        If the translation changes the represented statements.
+    """
     if semantic:
         from .semantics import compare
 
@@ -643,8 +785,40 @@ def translate(source, lang, to, vocab=None, *, semantic=False):
     return result
 
 
-def suggest(source, lang, provider, vocab=None, *, semantic=False):
-    """An opt-in provider can propose text, never executable MODEL or proof premises."""
+def suggest(
+    source: str,
+    lang: str,
+    provider: Callable[[dict[str, object]], object],
+    vocab: str | Path | None = None,
+    *,
+    semantic: bool = False,
+) -> dict[str, object]:
+    """
+    Request sentence proposals for explicit human review.
+
+    Parameters
+    ----------
+    source : str
+        Original passage shared with the supplied provider.
+    lang : str
+        Language code for the input vocabulary.
+    provider : callable
+        Opt-in adapter accepting a structured proposal request.
+    vocab : str or Path, optional
+        Vocabulary file. Omit to use the bundled vocabulary.
+    semantic : bool, optional
+        Enable discourse resolution and semantic templates.
+
+    Returns
+    -------
+    dict[str, object]
+        Review items. No proposal is automatically approved.
+
+    Raises
+    ------
+    ValueError
+        If the provider response has an invalid shape.
+    """
     lex = dictionary(vocab, lang)
     original = [clean(line) for line in source.splitlines() if line.strip()]
     if not original:
@@ -744,7 +918,9 @@ def suggest(source, lang, provider, vocab=None, *, semantic=False):
     return {'status': 'review_required', 'language': lang, 'items': rows}
 
 
-def adapter(path):
+def adapter(
+    path,
+):
     import json
     import subprocess
     import sys
@@ -753,7 +929,9 @@ def adapter(path):
     if not target.is_file():
         raise ValueError('expected a trusted adapter file')
 
-    def send(payload):
+    def send(
+        payload,
+    ):
         cmd = [str(target)]
         if target.suffix == '.py':
             cmd.insert(0, sys.executable)

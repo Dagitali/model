@@ -24,7 +24,9 @@ with Path(__file__).with_name('elements.csv').open(encoding='utf8') as stream:
 SUBSCRIPTS = str.maketrans('₀₁₂₃₄₅₆₇₈₉', '0123456789')
 
 
-def _integer(text):
+def _integer(
+    text,
+):
     if not text:
         return 1
     if not re.fullmatch('[1-9][0-9]{0,5}', text):
@@ -32,7 +34,9 @@ def _integer(text):
     return int(text)
 
 
-def composition(formula):
+def composition(
+    formula,
+):
     """Count atoms in nested groups and dot-separated hydrate components."""
     if not 1 <= len(formula) <= 256:
         raise ValueError('expected a formula of 1 to 256 characters')
@@ -81,7 +85,9 @@ def composition(formula):
     return total
 
 
-def molar_mass(formula):
+def molar_mass(
+    formula,
+):
     counts = composition(formula)
     missing = [s for s in counts if ELEMENTS[s][2] is None]
     if missing:
@@ -89,7 +95,9 @@ def molar_mass(formula):
     return sum(ELEMENTS[s][2] * n for s, n in counts.items())
 
 
-def _unit(unit):
+def _unit(
+    unit,
+):
     if unit not in ('g', 'kg', 'mol') and not any(
         unit == p + base for p in si.PREFIX for base in ('g', 'mol')
     ):
@@ -99,7 +107,11 @@ def _unit(unit):
     return 'mol' if unit.endswith('mol') else 'g'
 
 
-def _moles(value, unit, formula):
+def _moles(
+    value,
+    unit,
+    formula,
+):
     composition(formula)
     base = _unit(unit)
     n = si.convert(value, unit, base)
@@ -108,12 +120,21 @@ def _moles(value, unit, formula):
     return n if base == 'mol' else n / molar_mass(formula)
 
 
-def _output(n, unit, formula):
+def _output(
+    n,
+    unit,
+    formula,
+):
     base = _unit(unit)
     return si.convert(n if base == 'mol' else n * molar_mass(formula), base, unit)
 
 
-def convert(value, unit, formula, target):
+def convert(
+    value,
+    unit,
+    formula,
+    target,
+):
     composition(formula)
     if _unit(unit) == _unit(target):
         if si._number(value) < 0:
@@ -122,7 +143,11 @@ def convert(value, unit, formula, target):
     return _output(_moles(value, unit, formula), target, formula)
 
 
-def _equation(text, *, solve=False):
+def _equation(
+    text,
+    *,
+    solve=False,
+):
     if len(text) > 2048:
         raise ValueError('equation too long')
     sides = text.replace('→', '->').split('->')
@@ -152,7 +177,9 @@ def _equation(text, *, solve=False):
     return result
 
 
-def _totals(side):
+def _totals(
+    side,
+):
     totals = Counter()
     for k, counts in side.values():
         for s, n in counts.items():
@@ -160,7 +187,9 @@ def _totals(side):
     return totals
 
 
-def _checked(text):
+def _checked(
+    text,
+):
     left, right = _equation(text)
     a, b = _totals(left), _totals(right)
     diff = [f'{s} {a[s]} → {b[s]}' for s in sorted(a.keys() | b.keys()) if a[s] != b[s]]
@@ -169,7 +198,9 @@ def _checked(text):
     return left, right, a
 
 
-def balance(text):
+def balance(
+    text,
+):
     """Return the unique positive coefficient ratio in lowest terms."""
     from sympy import Matrix
 
@@ -196,7 +227,9 @@ def balance(text):
     divisor = gcd(*nums)
     coeff = iter(n // divisor for n in nums)
 
-    def term(formula):
+    def term(
+        formula,
+    ):
         n = next(coeff)
         return (f'{n} ' if n != 1 else '') + formula
 
@@ -205,7 +238,14 @@ def balance(text):
     return equation
 
 
-def stoich(value, unit, reactant, target, product, equation):
+def stoich(
+    value,
+    unit,
+    reactant,
+    target,
+    product,
+    equation,
+):
     left, right, _ = _checked(equation)
     reactant = reactant.translate(SUBSCRIPTS)
     product = product.translate(SUBSCRIPTS)
@@ -215,7 +255,9 @@ def stoich(value, unit, reactant, target, product, equation):
     return _output(_moles(value, unit, reactant) * ratio, target, product)
 
 
-def describe(counts):
+def describe(
+    counts,
+):
     return ', '.join(f'{symbol}={n}' for symbol, n in counts.items())
 
 
@@ -229,7 +271,10 @@ USAGE = {
 }
 
 
-def evaluate(op, line):
+def evaluate(
+    op,
+    line,
+):
     parts = line.split()
     if op == 'count' and len(parts) == 1:
         return describe(composition(parts[0]))
@@ -256,7 +301,9 @@ def evaluate(op, line):
     raise ValueError('use count, molar-mass, convert, check, balance or stoich')
 
 
-def command(argv):
+def command(
+    argv,
+):
     parser = argparse.ArgumentParser(
         prog='model chemistry',
         description='Count atoms, check conservation and calculate molar quantities.',
@@ -276,8 +323,13 @@ def command(argv):
     return 0
 
 
-def read_block(module, node):
-    """Check the file and expose named formulas through the imported ontology."""
+def read_block(
+    module,
+    node,
+):
+    """
+    Check the file and expose named formulas through the imported ontology.
+    """
     results = {}
     standard = Path(__file__).resolve().parent / 'stdlib' / 'chemistry.model'
     alias = next(

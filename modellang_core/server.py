@@ -1,13 +1,18 @@
-"""MODEL Language Server Protocol service. All stdout is reserved for JSON-RPC."""
+"""
+MODEL Language Server Protocol service. All stdout is reserved for JSON-RPC.
+"""
 
 import json
 import re
 import sys
+from collections.abc import Callable
+from typing import BinaryIO
 
 from .editor import (
     EDITABLE,
     KEYS,
     TYPES,
+    Doc,
     Workspace,
     overlay,
     path_of,
@@ -30,8 +35,22 @@ CAPS = {
 }
 
 
-def format_edits(doc):
-    # Keep all order, comments, layout choices and symbol spellings intact.
+def format_edits(
+    doc: Doc,
+) -> list[dict[str, object]]:
+    """
+    Normalize whitespace without moving declarations or comments.
+
+    Parameters
+    ----------
+    doc : Doc
+        Open editor document.
+
+    Returns
+    -------
+    list of dict
+        Replacement text with UTF-16 ranges for changed lines.
+    """
     result = []
     for i, raw in enumerate(doc.lines):
         line = raw.removesuffix('\r')
@@ -44,14 +63,20 @@ def format_edits(doc):
 
 
 class Server(Workspace):
-    def __init__(self, send):
+    """Dispatch editor requests while retaining open document state."""
+
+    def __init__(
+        self,
+        send: Callable[[dict[str, object]], None],
+    ) -> None:
         super().__init__()
         self.send = send
         self.stopping = False
         self.uris = {}
         self.workbench = Workbench()
 
-    def publish(self):
+    def publish(self) -> None:
+        """Publish diagnostics for the current in-memory versions."""
         for path, _text in self.buffers.items():
             try:
                 findings = self.doc(path).diagnostics()
@@ -75,7 +100,12 @@ class Server(Workspace):
                 )
             )
 
-    def handle(self, method, p):
+    def handle(
+        self,
+        method: str,
+        p: dict[str, object],
+    ) -> object:
+        """Dispatch an LSP method against the active workspace."""
         if method == 'initialize':
             roots = p.get('workspaceFolders') or [{'uri': p.get('rootUri') or ''}]
             self.roots = [
@@ -223,7 +253,27 @@ class Server(Workspace):
         raise NotImplementedError(method)
 
 
-def receive(stream):
+def receive(
+    stream: BinaryIO,
+) -> object:
+    """
+    Read one length-prefixed language server message.
+
+    Parameters
+    ----------
+    stream : binary stream
+        Input containing LSP headers and a JSON body.
+
+    Returns
+    -------
+    object
+        Decoded JSON or None at end of stream.
+
+    Raises
+    ------
+    ValueError
+        If the length or JSON body is invalid.
+    """
     length = None
     while True:
         line = stream.readline(8192)
@@ -239,8 +289,19 @@ def receive(stream):
     return json.loads(stream.read(length))
 
 
-def serve():
-    def send(msg):
+def serve() -> int:
+    """
+    Serve the language protocol on standard input and output.
+
+    Returns
+    -------
+    int
+        Zero on clean exit or one on exit without shutdown.
+    """
+
+    def send(
+        msg: dict[str, object],
+    ) -> None:
         payload = json.dumps({'jsonrpc': '2.0', **msg}, ensure_ascii=False).encode()
         sys.stdout.buffer.write(
             f'Content-Length: {len(payload)}\r\n\r\n'.encode() + payload

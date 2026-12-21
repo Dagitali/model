@@ -4,15 +4,18 @@ import argparse
 import json
 import re
 import sys
+from copy import deepcopy
 from dataclasses import asdict, dataclass
-from typing import Literal
+from pathlib import Path
+from typing import NoReturn, cast
 
 from . import fuzzy, modal, probability
 from .certificates import checked
+from .contracts import AskResult, InferResult, Operation, SelectResult
 from .conversation import answer
 from .diagnostics import error
 from .information import MEASURES
-from .logic import ID, close, matches
+from .logic import ID, Atom, close, matches
 from .repl import Repl
 
 ENGINES = ('logic', 'modal', 'probability', 'causal', 'information', 'fuzzy')
@@ -22,23 +25,67 @@ OPERATIONS = ('prove', 'select', 'evaluate')
 class SDKError(ValueError):
     """A request or model diagnostic with a stable machine-readable code."""
 
-    def __init__(self, code, message, **details):
+    def __init__(
+        self: 'SDKError',
+        code: str,
+        message: str,
+        **details: object,
+    ) -> None:
+        """
+        Preserve a machine-readable failure with its context.
+
+        Parameters
+        ----------
+        code : str
+            Stable SDK diagnostic identifier.
+        message : str
+            Readable failure description.
+        **details : object
+            Additional fields such as source coordinates.
+        """
         super().__init__(message)
         self.code = code
         self.details = details
 
-    def as_dict(self):
+    def as_dict(
+        self: 'SDKError',
+    ) -> dict[str, object]:
+        """
+        Serialize the diagnostic for the wire protocol.
+
+        Returns
+        -------
+        dict
+            Code, message and available context.
+        """
         return {'code': self.code, 'message': str(self), **self.details}
 
 
 @dataclass(frozen=True)
 class Request:
-    operation: Literal['prove', 'select', 'evaluate']
+    """An expression and optional constraints on engine selection."""
+
+    operation: Operation
     expression: str
     engine: str = 'auto'
     world: str | None = None
 
-    def route(self):
+    def route(
+        self: 'Request',
+    ) -> list[str]:
+        """
+        Validate the request and choose compatible engines.
+
+        Returns
+        -------
+        list of str
+            Required engines in evaluation order.
+
+        Raises
+        ------
+        SDKError
+            If the request or engine constraint is invalid.
+        """
         if self.operation not in OPERATIONS or self.engine not in ('auto', *ENGINES):
             raise SDKError(
                 'INVALID_PARAMS',
@@ -82,7 +129,8 @@ class Request:
                     or (
                         self.engine == 'auto'
                         and re.search(
-                            r'\b(?:knows|believes|necessarily|possibly|impossibly|contingently|actually)\b|[□◇@]|\[\]|<>',
+                            r'\b(?:knows|believes|necessarily|possibly|'
+                            r'impossibly|contingently|actually)\b|[□◇@]|\[\]|<>',
                             s,
                         )
                     )
@@ -109,22 +157,73 @@ class Request:
 
 @dataclass(frozen=True)
 class Result:
+    """Engine evidence with fields specific to the requested operation."""
+
     ontology: str
-    operation: str
+    operation: Operation
     expression: str
     engines: list[str]
     status: str
     method: str
-    evidence: list[dict]
+    evidence: list[dict[str, object]]
     value: str | None = None
     columns: list[str] | None = None
     rows: list[list[str]] | None = None
 
-    def export(self):
-        return {k: v for k, v in asdict(self).items() if v is not None}
+    def export(
+        self: 'Result',
+    ) -> InferResult:
+        """
+        Export an inference without unused optional keys.
+
+        Returns
+        -------
+        InferResult
+            Wire fields, including empty projections when present.
+        """
+        data: InferResult = {
+            'ontology': self.ontology,
+            'operation': self.operation,
+            'expression': self.expression,
+            'engines': self.engines,
+            'status': self.status,
+            'method': self.method,
+            'evidence': self.evidence,
+        }
+        if self.value is not None:
+            data['value'] = self.value
+        if self.columns is not None:
+            data['columns'] = self.columns
+        if self.rows is not None:
+            data['rows'] = self.rows
+        return deepcopy(data)
 
 
-def _logic(text, path, method, arg):
+def _logic(
+    text: str,
+    path: Path | None,
+    method: str,
+    arg: str,
+) -> AskResult | SelectResult:
+    """
+    Evaluate a ground question or a variable projection.
+
+    Parameters
+    ----------
+    text : str
+        Ontology source.
+    path : Path, optional
+        Location for resolving imports.
+    method : str
+        Ask or select operation.
+    arg : str
+        Expression submitted to the REPL binder.
+
+    Returns
+    -------
+    AskResult or SelectResult
+        Verdict and explanation or projected bindings.
+    """
     program, request = Repl.request(
         text, 'prove' if method == 'ask' else 'select', arg, path
     )
@@ -132,7 +231,7 @@ def _logic(text, path, method, arg):
     if method == 'ask':
         status, explanation = answer(program, request)
         return {'ontology': name, 'status': status, 'explanation': explanation}
-    cols, body = request[1]
+    cols, body = cast(tuple[tuple[str, ...], tuple[Atom, ...]], request[1])
     if 'formulas' in getattr(facts, 'schema', {}):
         from .prover import Prover
 
@@ -147,28 +246,56 @@ def _logic(text, path, method, arg):
     }
 
 
-def execute(request: Request, text: str, path=None) -> Result:
+def execute(
+    request: Request,
+    text: str,
+    path: Path | None = None,
+) -> Result:
+    """
+    Evaluate one request against a supplied ontology.
+
+    Parameters
+    ----------
+    request : Request
+        Operation, expression and engine constraints.
+    text : str
+        Ontology contents.
+    path : Path, optional
+        Origin used for imports and diagnostic locations.
+
+    Returns
+    -------
+    Result
+        Native status and supporting evidence.
+
+    Raises
+    ------
+    SDKError
+        If routing, validation or evaluation fails.
+    """
     engines = request.route()
     op, s = request.operation, request.expression.strip()
     proof = op == 'prove'
     try:
         if engines == ['logic']:
-            raw = _logic(text, path, 'ask' if proof else 'select', s)
-            head = (raw['ontology'], op, s, engines)
+            logical = _logic(text, path, 'ask' if proof else 'select', s)
+            head = (logical['ontology'], op, s, engines)
             if proof:
+                answer_data = cast(AskResult, logical)
                 return Result(
                     *head,
-                    raw['status'],
+                    answer_data['status'],
                     'logical entailment',
-                    [dict(explanation=raw['explanation'])],
+                    [dict(explanation=answer_data['explanation'])],
                 )
+            projection = cast(SelectResult, logical)
             return Result(
                 *head,
                 'ANSWERED',
                 'logical projection',
-                [dict(matches=len(raw['rows']))],
-                columns=raw['columns'],
-                rows=raw['rows'],
+                [dict(matches=len(projection['rows']))],
+                columns=projection['columns'],
+                rows=projection['rows'],
             )
         name, facts, _, _ = checked(text, path)
         head = (name, op, s, engines)
@@ -178,8 +305,10 @@ def execute(request: Request, text: str, path=None) -> Result:
             frame = schema.get('modal', {}).get(scope)
             if not frame:
                 raise SDKError('MISSING_CONTEXT', 'a modal frame is required')
-            raw = modal.query(frame, request.world or frame['actual'], s)
-            return Result(*head, raw.pop('status'), 'modal entailment', [raw])
+            modal_data = modal.query(frame, request.world or frame['actual'], s)
+            return Result(
+                *head, str(modal_data.pop('status')), 'modal entailment', [modal_data]
+            )
         if engines == ['fuzzy']:
             data = schema.get('fuzzy', {}).get(scope)
             if not data:
@@ -216,7 +345,22 @@ def execute(request: Request, text: str, path=None) -> Result:
         ) from exc
 
 
-def render(result):
+def render(
+    result: InferResult,
+) -> str:
+    """
+    Format the result for the CLI or REPL.
+
+    Parameters
+    ----------
+    result : InferResult
+        Exported inference including its evidence.
+
+    Returns
+    -------
+    str
+        Status, answer, method and trace in display order.
+    """
     label = result['status'] + ' [' + ', '.join(result['engines']) + ']'
     lines = [label + ' ' + result['expression']]
     if 'value' in result:
@@ -225,15 +369,53 @@ def render(result):
         lines.extend(' | '.join(row) for row in [result['columns'], *result['rows']])
     lines.append('Method: ' + result['method'])
     for step in result['evidence']:
-        lines.append(step.get('explanation') or json.dumps(step, ensure_ascii=False))
+        lines.append(
+            str(step.get('explanation') or json.dumps(step, ensure_ascii=False))
+        )
     return '\n'.join(lines)
 
 
-def command(argv, session=None):
+def command(
+    argv: list[str],
+    session: Repl | None = None,
+) -> int:
+    """
+    Run inference on a file or the active session.
+
+    Parameters
+    ----------
+    argv : list of str
+        Arguments after the infer command.
+    session : Repl, optional
+        Use the in-memory ontology instead of a file.
+
+    Returns
+    -------
+    int
+        Zero for success, one for an unproved claim, two for errors.
+    """
     from .v1 import infer
 
     class Parser(argparse.ArgumentParser):
-        def error(self, message):
+        """Preserve JSON error framing for invalid CLI arguments."""
+
+        def error(
+            self: 'Parser',
+            message: str,
+        ) -> NoReturn:
+            """
+            Report an argument error and stop parsing.
+
+            Parameters
+            ----------
+            message : str
+                Explanation supplied by the parser.
+
+            Raises
+            ------
+            SystemExit
+                Stop with the command usage error status.
+            """
             if '--json' in argv:
                 self.exit(
                     2,
@@ -271,7 +453,7 @@ def command(argv, session=None):
     try:
         args = parser.parse_args(argv)
     except SystemExit as exc:
-        return exc.code
+        return exc.code if isinstance(exc.code, int) else 2
     try:
         request = Request(
             args.operation, ' '.join(args.expression), args.engine, args.world

@@ -44,7 +44,9 @@ instances:
     return ['dependencies', 'standard library', 'SI dimensions', 'symbolic probability']
 
 
-def command(argv):
+def command(
+    argv,
+):
     parser = argparse.ArgumentParser(prog='model self-test', description=__doc__)
     parser.add_argument(
         '--json', action='store_true', help='emit machine-readable results'

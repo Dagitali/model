@@ -10,14 +10,17 @@ from .construct import ProofSession, execute, show
 from .conversation import answer, temporary
 from .discourse import Clarify, Context, resolve, vocabulary
 from .kernel import require
-from .learning import assumptions, diagnose, propose, supported
-from .logic import Rule, close
+from .learning import Proposal, assumptions, diagnose, propose, supported
+from .logic import Program, Rule, close
 from .repl_help import HELP, lookup
 from .revision import Snapshot, conflict_report, without
 from .syntax import compact, tree
 
 
-def merge(source, fragment):
+def merge(
+    source,
+    fragment,
+):
     """Extend existing native sections while retaining their indentation."""
     entries = list(tree(fragment).mapping())
     require(entries, 'empty edit')
@@ -54,7 +57,25 @@ def merge(source, fragment):
 
 
 class Repl:
-    def __init__(self, path=None):
+    """Interactive ontology session with checked edits and undo history."""
+
+    def __init__(
+        self,
+        path: str | Path | None = None,
+    ) -> None:
+        """
+        Start a scratch session or open an ontology.
+
+        Parameters
+        ----------
+        path : str or Path, optional
+            File to load on startup.
+
+        Raises
+        ------
+        ValueError
+            If the initial ontology is invalid.
+        """
         self.history = []
         self.context = Context()
         self.words = {}
@@ -71,16 +92,50 @@ class Repl:
         if path:
             self.load(path)
 
-    def clear_answer(self):
+    def clear_answer(self) -> None:
+        """
+        Forget the previous explanation and learning proposals.
+        """
         self.explanation = None
         self.unresolved = None
         self.proposals = []
 
-    def load(self, path, *, reset=True):
+    def load(
+        self,
+        path: str | Path,
+        *,
+        reset: bool = True,
+    ) -> None:
+        """
+        Read and validate a file before replacing session state.
+
+        Parameters
+        ----------
+        path : str or Path
+            File to open.
+        reset : bool, optional
+            Clear watched claims on success.
+
+        Raises
+        ------
+        ValueError
+            If validation fails.
+        """
         p = Path(path).expanduser().resolve()
         self.commit(p.read_text(encoding='utf8'), p, fresh=True, reset=reset)
 
-    def remember(self, reset=False):
+    def remember(
+        self,
+        reset: bool = False,
+    ) -> None:
+        """
+        Save the current document and context for undo.
+
+        Parameters
+        ----------
+        reset : bool, optional
+            Include the set of watched claims.
+        """
         self.history.append(
             (
                 self.source,
@@ -90,7 +145,34 @@ class Repl:
             )
         )
 
-    def inspect(self, text, path, watched):
+    def inspect(
+        self,
+        text: str,
+        path: Path | None,
+        watched: set[tuple[str, str]],
+    ) -> Snapshot:
+        """
+        Check a prospective edit and re-evaluate watched claims.
+
+        Parameters
+        ----------
+        text : str
+            Proposed source.
+        path : Path, optional
+            Location used for imports and diagnostics.
+        watched : set
+            Question kinds and expressions to recheck.
+
+        Returns
+        -------
+        Snapshot
+            Snapshot of the proposed knowledge state.
+
+        Raises
+        ------
+        ValueError
+            If validation fails.
+        """
         try:
             program = checked(text, path)
             snapshot = Snapshot.build(program)
@@ -116,7 +198,39 @@ class Repl:
             snapshot.claims['Question · ' + arg] = status
         return snapshot
 
-    def commit(self, text, path, *, fresh=False, reset=False, number=None, undo=False):
+    def commit(
+        self,
+        text: str,
+        path: Path | None,
+        *,
+        fresh: bool = False,
+        reset: bool = False,
+        number: str | None = None,
+        undo: bool = False,
+    ) -> None:
+        """
+        Validate an edit before updating the active document.
+
+        Parameters
+        ----------
+        text : str
+            Replacement source.
+        path : Path, optional
+            Location used for imports and diagnostics.
+        fresh : bool, optional
+            Start a new discourse context.
+        reset : bool, optional
+            Clear watched claims.
+        number : str, optional
+            Retracted assumption number.
+        undo : bool, optional
+            Restore the saved context instead of adding history.
+
+        Raises
+        ------
+        ValueError
+            If the replacement is invalid.
+        """
         watched = set() if reset else self.watched
         if undo:
             _, _, context, previous = self.history[-1]
@@ -150,7 +264,26 @@ class Repl:
                 ):
                     print(row)
 
-    def revise(self, number, preview):
+    def revise(
+        self,
+        number: str,
+        preview: bool,
+    ) -> None:
+        """
+        Preview or apply an assumption retraction.
+
+        Parameters
+        ----------
+        number : str
+            One-based assumption number as text.
+        preview : bool
+            Show the impact without changing the document.
+
+        Raises
+        ------
+        ValueError
+            If the proposed retraction is invalid.
+        """
         text = without(self.source, number)
         if preview:
             trial = self.inspect(text, self.path, self.watched)
@@ -162,7 +295,10 @@ class Repl:
         else:
             self.commit(text, self.path, number=number)
 
-    def beliefs(self):
+    def beliefs(self) -> None:
+        """
+        Print the current facts and tracked claims.
+        """
         for atom, (label, parents) in sorted(self.snapshot.ground.items()):
             print('DERIVED' if parents else 'GIVEN', compact(atom), '·', label)
         for claim, status in sorted(self.snapshot.claims.items()):
@@ -171,7 +307,36 @@ class Repl:
             print('No facts or tracked claims.')
 
     @staticmethod
-    def request(source, kind, arg, path):
+    def request(
+        source: str,
+        kind: str,
+        arg: str,
+        path: Path | None,
+    ) -> tuple[Program, tuple[str, object]]:
+        """
+        Bind a temporary question against a validated program.
+
+        Parameters
+        ----------
+        source : str
+            Current ontology contents.
+        kind : str
+            Question operation such as prove or select.
+        arg : str
+            Expression to bind.
+        path : Path, optional
+            Base location for resolving imports.
+
+        Returns
+        -------
+        tuple
+            Checked program and its bound command.
+
+        Raises
+        ------
+        ValueError
+            If the temporary request cannot be resolved.
+        """
         text = merge(source, temporary(source, kind, arg))
         program = checked(text, path)
         commands = program[3]
@@ -186,7 +351,30 @@ class Repl:
             request = ('theorem', Rule('repl_universal', (premise,), goal))
         return program, request
 
-    def question(self, kind, arg, *, english=False):
+    def question(
+        self,
+        kind: str,
+        arg: str,
+        *,
+        english: bool = False,
+    ) -> None:
+        """
+        Answer a question using a temporary command.
+
+        Parameters
+        ----------
+        kind : str
+            Question operation.
+        arg : str
+            Expression to resolve.
+        english : bool, optional
+            Use controlled English presentation.
+
+        Raises
+        ------
+        ValueError
+            If the command cannot be bound.
+        """
         from .cli import execute_commands
         from .prover import Prover
 
@@ -216,7 +404,28 @@ class Repl:
         base, index = close(facts, rules)
         execute_commands(facts, rules, [request], base, index, prover)
 
-    def evaluate(self, proposal):
+    def evaluate(
+        self,
+        proposal: Proposal,
+    ) -> tuple[str, str]:
+        """
+        Try a learning proposal on a copy of the source.
+
+        Parameters
+        ----------
+        proposal : Proposal
+            Suggested assumption to test.
+
+        Returns
+        -------
+        tuple[str,str]
+            Proposed source and explanation.
+
+        Raises
+        ------
+        ValueError
+            If the proposal fails to establish the claim.
+        """
         source = merge(self.source, proposal.fragment(self.source))
         checked(source, self.path)
         program, request = self.request(source, *self.unresolved, self.path)
@@ -224,7 +433,23 @@ class Repl:
         require(status == 'PROVED', 'The proposed change no longer proves this claim.')
         return source, detail
 
-    def learn(self, custom=None):
+    def learn(
+        self,
+        custom: str | None = None,
+    ) -> None:
+        """
+        List trial assumptions for the last unknown claim.
+
+        Parameters
+        ----------
+        custom : str, optional
+            Candidate fact or rule supplied by the user.
+
+        Raises
+        ------
+        ValueError
+            If no pending claim exists or a supplied trial fails.
+        """
         require(self.unresolved, 'Ask a question with an UNKNOWN answer first.')
         self.proposals = []
         program, request = self.request(self.source, *self.unresolved, self.path)
@@ -251,7 +476,23 @@ class Repl:
                 self.unresolved[1] + '? Try :propose FACT_OR_RULE.',
             )
 
-    def approve(self, arg):
+    def approve(
+        self,
+        arg: str,
+    ) -> None:
+        """
+        Apply a selected assumption after rechecking it.
+
+        Parameters
+        ----------
+        arg : str
+            One-based proposal number as text.
+
+        Raises
+        ------
+        ValueError
+            If the proposal is unavailable or fails validation.
+        """
         require(
             arg.isdecimal() and 1 <= int(arg) <= len(self.proposals),
             'Use :learn and select a listed number.',
@@ -266,7 +507,26 @@ class Repl:
         print('ASSUMED', proposal.statement)
         print('PROVED', goal, 'under the approved assumption')
 
-    def sentence(self, line, bindings=None):
+    def sentence(
+        self,
+        line: str,
+        bindings: dict[str, str] | None = None,
+    ) -> None:
+        """
+        Resolve and process one controlled sentence.
+
+        Parameters
+        ----------
+        line : str
+            Sentence to interpret.
+        bindings : dict, optional
+            Clarified references keyed by slot.
+
+        Raises
+        ------
+        ValueError
+            If interpretation or validation fails.
+        """
         self.clear_answer()
         bindings = bindings or {}
         self.pending = None
@@ -294,7 +554,28 @@ class Repl:
         self.context.focus = focus
         print('Accepted', arg)
 
-    def feed(self, line):
+    def feed(
+        self,
+        line: str,
+    ) -> bool | None:
+        """
+        Process one line of interactive input.
+
+        Parameters
+        ----------
+        line : str
+            Command, sentence or block fragment.
+
+        Returns
+        -------
+        bool or None
+            False requests exit. Other commands normally return None.
+
+        Raises
+        ------
+        ValueError
+            If the input is invalid.
+        """
         from .cli import run
 
         require('\n' not in line and '\r' not in line, 'enter one line at a time')
@@ -559,7 +840,9 @@ class Repl:
             raise ValueError('unknown command, use :help')
 
 
-def command(argv):
+def command(
+    argv,
+):
     parser = argparse.ArgumentParser(
         prog='model repl',
         description=__doc__,

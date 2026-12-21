@@ -1,8 +1,11 @@
-"""Controlled English for dated roles. Relative dates are frozen at encoding."""
+"""
+Controlled English for dated roles. Relative dates are frozen at encoding.
+"""
 
 import re
 from collections import defaultdict
 from datetime import date
+from pathlib import Path
 
 from .logic import ID
 from .syntax import dump_ir, parse
@@ -12,11 +15,39 @@ DATE = r'[0-9]{4}(?:-[0-9]{2}-[0-9]{2})?'
 ART = r'(?:(?:a|an) )?'
 
 
-def boundary(s):
+def boundary(
+    s,
+):
     return day(s + '-01-01' if len(s) == 4 else s)
 
 
-def compile_time(text, name='Example', today=None):
+def compile_time(
+    text: str,
+    name: str = 'Example',
+    today: str | None = None,
+) -> dict[str, object]:
+    """
+    Compile a controlled timeline into MODEL.
+
+    Parameters
+    ----------
+    text : str
+        Controlled-language sentences to compile.
+    name : str, optional
+        Identifier for the generated ontology.
+    today : str, optional
+        ISO reference date for relative expressions.
+
+    Returns
+    -------
+    dict[str, object]
+        Generated ontology and source records.
+
+    Raises
+    ------
+    ValueError
+        If the input or requested ontology name is invalid.
+    """
     if not re.fullmatch(ID, name):
         raise ValueError('invalid ontology name')
     now = day(today or date.today().isoformat())
@@ -47,10 +78,15 @@ def compile_time(text, name='Example', today=None):
         ):
             raise ValueError('expected a named individual')
 
-        def match(pattern, phrase=phrase):
+        def match(
+            pattern,
+            phrase=phrase,
+        ):
             return re.fullmatch(pattern, phrase, re.I | re.ASCII)
 
-        def cls(token):
+        def cls(
+            token,
+        ):
             return token[0].upper() + token[1:]
 
         bounds = None
@@ -122,7 +158,30 @@ def compile_time(text, name='Example', today=None):
     return dict(model=source, records=records, reference_day=iso(now))
 
 
-def decode_time(source, path=None):
+def decode_time(
+    source: str,
+    path: Path | None = None,
+) -> str:
+    """
+    Recover controlled English for a timeline.
+
+    Parameters
+    ----------
+    source : str
+        MODEL ontology text including its language header.
+    path : Path, optional
+        Location of the source for resolving imports.
+
+    Returns
+    -------
+    str
+        English text for the supported fragment.
+
+    Raises
+    ------
+    ValueError
+        If the source cannot be rendered without loss.
+    """
     program = parse(source, path)
     module = program[1].module
     if module.minor != 19 or not module.events:

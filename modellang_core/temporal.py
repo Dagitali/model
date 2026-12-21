@@ -22,17 +22,23 @@ RELATIONS = {
 }
 
 
-def day(s):
+def day(
+    s,
+):
     if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', s):
         raise ValueError('expected YYYY-MM-DD')
     return date.fromisoformat(s).toordinal()
 
 
-def iso(i):
+def iso(
+    i,
+):
     return 'present' if i == END else date.fromordinal(i).isoformat()
 
 
-def interval(node):
+def interval(
+    node,
+):
     data = {k: v for k, v, _ in node.mapping()}
     if set(data) == {'at'}:
         start = day(data['at'])
@@ -44,7 +50,10 @@ def interval(node):
     return a, b
 
 
-def install(module, blocks):
+def install(
+    module,
+    blocks,
+):
     module.events = {}
     module.periods = {}
     if 'intervals' in blocks:
@@ -65,7 +74,9 @@ def install(module, blocks):
                     module.periods[label] = module.events[label]
 
 
-def ordering(m):
+def ordering(
+    m,
+):
     edges = set()
     if 'ordering' in m.graph_blocks:
         for stmt in bullets(m.graph_blocks['ordering']):
@@ -82,7 +93,10 @@ def ordering(m):
     return sorted(edges)
 
 
-def temporal_theory(module, edges):
+def temporal_theory(
+    module,
+    edges,
+):
     import z3 as z
 
     solver = z.Solver()
@@ -90,7 +104,10 @@ def temporal_theory(module, edges):
     spans = {}
     labels = {}
 
-    def add(expression, label):
+    def add(
+        expression,
+        label,
+    ):
         key = f'interval_{len(labels)}'
         labels[key] = label
         solver.assert_and_track(expression, key)
@@ -115,7 +132,11 @@ def temporal_theory(module, edges):
             'inconsistent or inconclusive temporal order ' + ', '.join(support())
         )
 
-    def prove(x, op, y):
+    def prove(
+        x,
+        op,
+        y,
+    ):
         if x not in spans or y not in spans:
             raise ValueError('unknown interval')
         a, b = spans[x]
@@ -143,7 +164,12 @@ def temporal_theory(module, edges):
     return prove
 
 
-def link(entry, modules, facts, rules):
+def link(
+    entry,
+    modules,
+    facts,
+    rules,
+):
     events = []
     meta = {}
     spatial = []

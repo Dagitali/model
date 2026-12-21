@@ -11,7 +11,11 @@ from .logic import ID
 
 
 class Clarify(ValueError):
-    def __init__(self, slot, options):
+    def __init__(
+        self,
+        slot,
+        options,
+    ):
         self.slot = slot
         self.options = sorted(options)
         super().__init__(
@@ -36,14 +40,19 @@ class Context:
         for label, names in sorted(self.aliases.items()):
             print(label + ' → ' + ', '.join(sorted(names)))
 
-    def alias(self, arg):
+    def alias(
+        self,
+        arg,
+    ):
         m = re.fullmatch(rf'({ID}(?: {ID})*)\s*=\s*({ID})', arg)
         require(m, 'use :alias quadrangle = Quadrilateral')
         label, name = m[1].casefold(), m[2]
         self.aliases.setdefault(label, set()).add(name)
 
 
-def vocabulary(program):
+def vocabulary(
+    program,
+):
     """Use local English labels in the same namespace as the active module."""
     module = getattr(program[1], 'module', None)
     words = {}
@@ -82,21 +91,35 @@ def vocabulary(program):
     return words
 
 
-def resolve(line, context, words, bindings):
+def resolve(
+    line,
+    context,
+    words,
+    bindings,
+):
     text = ' '.join(line.split())
     flags = re.I | re.ASCII
 
-    def match(pattern):
+    def match(
+        pattern,
+    ):
         return re.fullmatch(pattern, text, flags)
 
-    def choose(slot, options):
+    def choose(
+        slot,
+        options,
+    ):
         if len(options) == 1:
             return next(iter(options))
         if bindings.get(slot) in options:
             return bindings[slot]
         raise Clarify(slot, options)
 
-    def name(label, kind='class', plural=False):
+    def name(
+        label,
+        kind='class',
+        plural=False,
+    ):
         normalized = key(label, 'en', kind)
         candidates = set(words.get((kind, normalized), ()))
         if kind == 'class':
@@ -155,7 +178,11 @@ def resolve(line, context, words, bindings):
     )
     text = re.sub(r'\bequal sides(?=[.?]$)', 'equal_side_count', text, flags=flags)
 
-    def inclusion(a, b, ask):
+    def inclusion(
+        a,
+        b,
+        ask,
+    ):
         return (
             'theorem' if ask else 'rule',
             f'?x is_a {a} ⇒ ?x is_a {b}',

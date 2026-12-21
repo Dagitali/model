@@ -1,7 +1,10 @@
-"""Deterministic English statements, provenance and bidirectional entailment."""
+"""
+Deterministic English statements, provenance and bidirectional entailment.
+"""
 
 import re
 from collections import defaultdict
+from pathlib import Path
 
 from .logic import ID, close, verify
 from .modules import validate
@@ -24,7 +27,10 @@ MATH = [
 ]
 
 
-def concept(word, plural=False):
+def concept(
+    word,
+    plural=False,
+):
     if plural:
         special = {
             'people': 'person',
@@ -46,8 +52,12 @@ def concept(word, plural=False):
     return word[0].upper() + word[1:]
 
 
-def statement(s):
-    def match(pattern):
+def statement(
+    s,
+):
+    def match(
+        pattern,
+    ):
         return re.fullmatch(pattern, s, re.I | re.ASCII)
 
     for pattern, template in MATH:
@@ -105,7 +115,9 @@ def statement(s):
     raise ValueError('unsupported English statement')
 
 
-def analyze(text):
+def analyze(
+    text,
+):
     if not text.strip().endswith('.'):
         raise ValueError('end each statement with a period')
     named = set()
@@ -176,7 +188,11 @@ def analyze(text):
     return records
 
 
-def expression(op, a, b):
+def expression(
+    op,
+    a,
+    b,
+):
     if op == 'symbolic':
         return a
     if op in ('fact', 'negative'):
@@ -194,7 +210,10 @@ def expression(op, a, b):
     }[op]
 
 
-def render(records, name):
+def render(
+    records,
+    name,
+):
     if not re.fullmatch(ID, name):
         raise ValueError('invalid ontology name')
     parents = defaultdict(set)
@@ -260,7 +279,30 @@ def render(records, name):
     return '\n'.join(lines)
 
 
-def compile_passage(text, name='Example'):
+def compile_passage(
+    text: str,
+    name: str = 'Example',
+) -> dict[str, object]:
+    """
+    Compile a controlled passage into MODEL.
+
+    Parameters
+    ----------
+    text : str
+        Controlled-language sentences to compile.
+    name : str, optional
+        Identifier for the generated ontology.
+
+    Returns
+    -------
+    dict[str, object]
+        Generated ontology and source records.
+
+    Raises
+    ------
+    ValueError
+        If the input or requested ontology name is invalid.
+    """
     records = analyze(text)
     source = render(records, name)
     _, facts, rules, _ = parse(source)
@@ -277,12 +319,37 @@ def compile_passage(text, name='Example'):
     return dict(records=records, derived=derived, model=source)
 
 
-def equivalent(left, right):
+def equivalent(
+    left: str,
+    right: str,
+) -> dict[str, object]:
+    """
+    Compare two passages by checking both entailment directions.
+
+    Parameters
+    ----------
+    left : str
+        First passage.
+    right : str
+        Second passage.
+
+    Returns
+    -------
+    dict[str, object]
+        Comparison result, explanation and individual checks.
+
+    Raises
+    ------
+    ValueError
+        If either input contains tentative statements or goals.
+    """
     import z3
 
     types = {}
 
-    def side(text):
+    def side(
+        text,
+    ):
         records = analyze(text)
         if any(r['status'] in ('tentative', 'goal') for r in records):
             raise ValueError(
@@ -352,11 +419,15 @@ def equivalent(left, right):
     return dict(result=result, explanation=explanations[result], checks=checks)
 
 
-def short(symbol):
+def short(
+    symbol,
+):
     return symbol.rsplit('.', 1)[-1]
 
 
-def say(tree):
+def say(
+    tree,
+):
     if tree[0] == 'symbolic':
         _, op, *args = tree
         return {
@@ -397,7 +468,30 @@ def say(tree):
     raise ValueError('unsupported formula in advanced English')
 
 
-def decode(source, path=None):
+def decode(
+    source: str,
+    path: Path | None = None,
+) -> str:
+    """
+    Recover controlled English for a passage.
+
+    Parameters
+    ----------
+    source : str
+        MODEL ontology text including its language header.
+    path : Path, optional
+        Location of the source for resolving imports.
+
+    Returns
+    -------
+    str
+        English text for the supported fragment.
+
+    Raises
+    ------
+    ValueError
+        If the source cannot be rendered without loss.
+    """
     program = parse(source, path)
     name, facts, rules, commands = program
     if getattr(facts, 'schema', {}).get('version') != '0.18':
@@ -431,11 +525,12 @@ def decode(source, path=None):
     return english
 
 
-def command(argv):
+def command(
+    argv,
+):
     import argparse
     import json
     import sys
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(prog='model ' + argv[0])
     parser.add_argument('file', type=Path)
@@ -451,7 +546,9 @@ def command(argv):
         parser.add_argument('--today', help='reference day for currently (YYYY-MM-DD)')
     args = parser.parse_args(argv[1:])
 
-    def read(p):
+    def read(
+        p,
+    ):
         return sys.stdin.read() if str(p) == '-' else p.read_text(encoding='utf8')
 
     try:

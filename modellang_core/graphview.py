@@ -1,4 +1,6 @@
-"""Normalize graph statements independently of source spelling and blank node IDs."""
+"""
+Normalize graph statements independently of source spelling and blank node IDs.
+"""
 
 import json
 
@@ -8,7 +10,9 @@ from rdflib.namespace import DCTERMS, PROV
 from .exchange import M
 
 
-def records(g):
+def records(
+    g,
+):
     for s, p, o in g:
         if isinstance(s, BNode) or p == M.identifier or o == OWL.Ontology:
             continue
@@ -18,7 +22,9 @@ def records(g):
             yield s, p, o
 
 
-def evidence(g):
+def evidence(
+    g,
+):
     for b in g.subjects(RDF.type, RDF.Statement):
         yield (
             tuple(g.value(b, p) for p in (RDF.subject, RDF.predicate, RDF.object)),
@@ -33,7 +39,9 @@ def evidence(g):
         )
 
 
-def meaning(g):
+def meaning(
+    g,
+):
     annotations = {
         json.dumps([[t.n3() for t in triple], info], ensure_ascii=False)
         for triple, info in evidence(g)
@@ -81,7 +89,10 @@ def meaning(g):
     }, annotations
 
 
-def diff(before, after):
+def diff(
+    before,
+    after,
+):
     a, m = meaning(before)
     b, n = meaning(after)
     return dict(
@@ -93,7 +104,9 @@ def diff(before, after):
     )
 
 
-def html(g):
+def html(
+    g,
+):
     names = {
         s: str(o)
         for s, o in g.subject_objects(M.identifier)
@@ -103,7 +116,9 @@ def html(g):
     links = []
     ids = {}
 
-    def node(s):
+    def node(
+        s,
+    ):
         if s not in ids:
             kind = (
                 'Class'

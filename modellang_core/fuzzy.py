@@ -6,6 +6,7 @@ import sys
 from fractions import Fraction as F
 from pathlib import Path
 
+from .contracts import Evaluation
 from .kernel import require
 from .logic import ID
 from .probability import NUMBER, OPS, number, split
@@ -16,17 +17,23 @@ OPERATORS = {'not', 'and', 'or'}
 METHOD = 'exact fuzzy membership'
 
 
-def relevant(text):
+def relevant(
+    text: str,
+) -> bool:
     return bool(re.search(r'\bdegree\(', text))
 
 
-def grade(text):
+def grade(
+    text,
+):
     value = number(text)
     require(0 <= value <= 1, 'membership degree must be in [0, 1]')
     return value
 
 
-def definitions(block):
+def definitions(
+    block,
+):
     sets = {}
     for name, value, row in block.mapping():
         row.check(
@@ -63,7 +70,10 @@ def definitions(block):
     return sets
 
 
-def membership(spec, item):
+def membership(
+    spec,
+    item,
+):
     shape = spec['shape']
     if shape == 'table':
         require(item in spec['members'], 'unlisted fuzzy member ' + item)
@@ -71,7 +81,10 @@ def membership(spec, item):
     x = number(item)
     p = list(map(F, spec['points']))
 
-    def ramp(a, b):
+    def ramp(
+        a,
+        b,
+    ):
         return max(F(0), min(F(1), (x - a) / (b - a)))
 
     if shape == 'falling':
@@ -82,7 +95,10 @@ def membership(spec, item):
     return min(rise, 1 - ramp(p[-2], p[-1]))
 
 
-def cut(spec, alpha):
+def cut(
+    spec,
+    alpha,
+):
     """Closed superlevel set on the declared domain, including degree zero."""
     if spec['shape'] == 'table':
         return (
@@ -102,10 +118,17 @@ def cut(spec, alpha):
     return f'[{left}, {right}]'
 
 
-def degree(sets, expr, item, trace):
+def degree(
+    sets,
+    expr,
+    item,
+    trace,
+):
     tokens = re.findall(rf'{ID}|[^\s]', expr)[::-1]
 
-    def read(level=0):
+    def read(
+        level=0,
+    ):
         require(tokens, 'incomplete fuzzy expression')
         token = tokens.pop()
         if token in ('not', '¬'):
@@ -134,20 +157,26 @@ def degree(sets, expr, item, trace):
     return value
 
 
-def result(sets, text, proof=False):
+def result(
+    sets: dict[str, object],
+    text: str,
+    proof: bool = False,
+) -> Evaluation:
     require(
         not probabilistic(text),
         'membership and probability require separate expressions',
     )
     trace = []
 
-    def term(s):
+    def term(
+        s,
+    ):
         m = re.fullmatch(r'degree\(([^,]+),\s*([^,()]+)\)', s)
         if m:
             return degree(sets, m[1], m[2].strip(), trace)
         return grade(s)
 
-    record = dict(method=METHOD, expression=text, trace=trace)
+    record: Evaluation = dict(method=METHOD, expression=text, trace=trace)
     if proof:
         parts = split(text, ('>=', '<=', '!=', '≠', '≥', '≤', '=', '>', '<'))
         require(parts, 'expected a comparison of membership degrees')
@@ -160,7 +189,9 @@ def result(sets, text, proof=False):
     return record
 
 
-def collect(blocks):
+def collect(
+    blocks,
+):
     sets = definitions(blocks['fuzzy'])
     data = dict(sets=sets, evaluations={}, proofs=[])
     if 'evaluate' in blocks:
@@ -176,7 +207,10 @@ def collect(blocks):
     return data
 
 
-def describe(program, args):
+def describe(
+    program,
+    args,
+):
     schema = getattr(program[1], 'schema', {})
     data = schema.get('fuzzy', {}).get(schema.get('namespace'))
     require(data, 'load a file with a fuzzy block')
@@ -201,7 +235,9 @@ def describe(program, args):
     raise ValueError('expected report, degree EXPRESSION at INPUT or cut SET at LEVEL')
 
 
-def command(argv):
+def command(
+    argv,
+):
     from .certificates import checked
 
     parser = argparse.ArgumentParser(

@@ -1,4 +1,6 @@
-"""Controlled English for modal formula fragments, without inventing a frame."""
+"""
+Controlled English for modal formula fragments, without inventing a frame.
+"""
 
 import argparse
 import json
@@ -30,12 +32,37 @@ WEATHER = {
 }
 
 
-def cap(word):
+def cap(
+    word,
+):
     return word[0].upper() + word[1:]
 
 
-def encode(text):
-    def clause(s):
+def encode(
+    text: str,
+) -> str:
+    """
+    Encode a controlled modal sentence.
+
+    Parameters
+    ----------
+    text : str
+        One supported English sentence.
+
+    Returns
+    -------
+    str
+        Canonical modal expression.
+
+    Raises
+    ------
+    ValueError
+        If the sentence does not match the supported grammar.
+    """
+
+    def clause(
+        s,
+    ):
         lower = s.lower()
         if lower in WEATHER:
             return WEATHER[lower]
@@ -66,8 +93,31 @@ def encode(text):
     return formula
 
 
-def decode(text):
-    def clause(t):
+def decode(
+    text: str,
+) -> str:
+    """
+    Render a modal expression in controlled English.
+
+    Parameters
+    ----------
+    text : str
+        Expression to render.
+
+    Returns
+    -------
+    str
+        English wording for the expression.
+
+    Raises
+    ------
+    ValueError
+        If no supported wording preserves the expression.
+    """
+
+    def clause(
+        t,
+    ):
         match t:
             case ('atom', name):
                 return {'Raining': 'it rains', 'GroundWet': 'the ground is wet'}.get(
@@ -119,7 +169,10 @@ def decode(text):
     return sentence + '.'
 
 
-def inspect_frame(program, args):
+def inspect_frame(
+    program,
+    args,
+):
     schema = getattr(program[1], 'schema', {})
     frame = schema.get('modal', {}).get(schema.get('namespace'))
     require(frame, 'expected a modal frame')
@@ -129,7 +182,9 @@ def inspect_frame(program, args):
     return query(frame, args[1], ' '.join(args[2:]))
 
 
-def command(argv):
+def command(
+    argv,
+):
     parser = argparse.ArgumentParser(prog='model modal', description=__doc__)
     actions = parser.add_subparsers(dest='action', required=True)
     for action in ('encode', 'decode', 'roundtrip'):

@@ -2,14 +2,17 @@
 
 import hashlib
 import json
+from pathlib import Path
 
 from .kernel import digest, replay, require
-from .logic import close, matches, substitute, verify
+from .logic import Program, close, matches, substitute, verify
 from .modules import validate
 from .syntax import dump_ir, parse
 
 
-def manifest(program):
+def manifest(
+    program,
+):
     entry = getattr(program[1], 'module', None)
     if not entry:
         name, facts, _, _ = program
@@ -27,7 +30,9 @@ def manifest(program):
         }
     modules = {}
 
-    def visit(m):
+    def visit(
+        m,
+    ):
         if m.namespace in modules:
             return
         modules[m.namespace] = dict(
@@ -42,7 +47,30 @@ def manifest(program):
     return dict(format='MODEL-lock/1', entry=entry.namespace, modules=modules)
 
 
-def checked(src, path):
+def checked(
+    src: str,
+    path: Path | None,
+) -> Program:
+    """
+    Validate consistency and replay the derived proof.
+
+    Parameters
+    ----------
+    src : str
+        Ontology source.
+    path : Path, optional
+        Source location for import resolution.
+
+    Returns
+    -------
+    Program
+        Parsed program with checked assumptions.
+
+    Raises
+    ------
+    ValueError
+        If parsing, proof replay or consistency checking fails.
+    """
     program = parse(src, path)
     _, facts, rules, _ = program
     if hasattr(facts, 'declared'):
@@ -57,7 +85,14 @@ def checked(src, path):
     return program
 
 
-def derive(facts, rules, given, goal, script, namespace):
+def derive(
+    facts,
+    rules,
+    given,
+    goal,
+    script,
+    namespace,
+):
     known = dict.fromkeys([*sorted(facts), *given], 'initial')
     ids = {a: i for i, a in enumerate([*sorted(facts), *given])}
     steps = []
@@ -90,7 +125,11 @@ def derive(facts, rules, given, goal, script, namespace):
     return steps
 
 
-def completion(rows, rules, goal):
+def completion(
+    rows,
+    rules,
+    goal,
+):
     """Return only the steps needed after the given ordered context."""
     proof, _ = close(dict.fromkeys(rows), rules)
     if goal not in proof:
@@ -108,7 +147,9 @@ def completion(rows, rules, goal):
     return tail
 
 
-def horn_payload(program):
+def horn_payload(
+    program,
+):
     _, facts, rules, commands = program
     lock = manifest(program)
     require(
@@ -135,7 +176,9 @@ def horn_payload(program):
     )
 
 
-def pack(payload):
+def pack(
+    payload,
+):
     doc = json.loads(
         json.dumps(dict(format='MODEL-Horn/1', payload=payload, sha256=digest(payload)))
     )
@@ -143,7 +186,9 @@ def pack(payload):
     return doc
 
 
-def certificate(program):
+def certificate(
+    program,
+):
     payload = horn_payload(program)
     _, facts, rules, commands = program
     scripts = getattr(facts, 'schema', {}).get('scripts', {})
@@ -158,7 +203,11 @@ def certificate(program):
     return pack(payload)
 
 
-def output(path, ext, data):
+def output(
+    path,
+    ext,
+    data,
+):
     require(path is not None, 'artifact generation needs a source file path')
     dest = path.with_suffix(ext)
     require(
@@ -174,7 +223,11 @@ def output(path, ext, data):
     print(dest)
 
 
-def dispatch(args, src, path):
+def dispatch(
+    args,
+    src,
+    path,
+):
     if args.action == 'verify':
         doc = json.loads(src)
         if args.against:

@@ -1,4 +1,6 @@
-"""Integer operations shared by exact calculations and quantified statements."""
+"""
+Integer operations shared by exact calculations and quantified statements.
+"""
 
 from fractions import Fraction
 from math import gcd, lcm
@@ -6,7 +8,11 @@ from math import gcd, lcm
 NAMES = {'gcf', 'gcd', 'lcm', 'divides', 'mod', 'congruent'}
 
 
-def compute(name, args, z=None):
+def compute(
+    name,
+    args,
+    z=None,
+):
     if name in ('gcf', 'gcd', 'lcm'):
         if len(args) < 2:
             raise ValueError(f'{name} expects at least two integers')

@@ -1,4 +1,7 @@
-"""Round-trip probability and uncertainty fragments without asserting reported beliefs."""
+"""
+Round-trip probability and uncertainty fragments without asserting reported
+beliefs.
+"""
 
 import argparse
 import json
@@ -22,11 +25,15 @@ MODES = {
 }
 
 
-def cap(s):
+def cap(
+    s,
+):
     return s[:1].upper() + s[1:]
 
 
-def name(s):
+def name(
+    s,
+):
     match = re.fullmatch(rf'({ID}) is an? ({ID})', s, re.I)
     if match:
         return f'{cap(match[2])}({match[1]})'
@@ -34,17 +41,41 @@ def name(s):
     return WEATHER.get(s.lower(), cap(s))
 
 
-def say(s):
+def say(
+    s,
+):
     m = re.fullmatch(rf'({ID})\(({ID})\)', s)
     if m:
         return f'{m[2]} is a {m[1]}'
     return {'Raining': 'rain', 'Snowing': 'snow', 'Cloudy': 'cloudy'}.get(s, s)
 
 
-def encode(text):
+def encode(
+    text: str,
+) -> str:
+    """
+    Encode a controlled probability sentence.
+
+    Parameters
+    ----------
+    text : str
+        One supported English sentence.
+
+    Returns
+    -------
+    str
+        Canonical probability expression.
+
+    Raises
+    ------
+    ValueError
+        If the sentence does not match the supported grammar.
+    """
     s = ' '.join(text.split()).removesuffix('.')
 
-    def match(pattern):
+    def match(
+        pattern,
+    ):
         return re.fullmatch(pattern, s, re.I | re.ASCII)
 
     if m := match(
@@ -75,8 +106,31 @@ def encode(text):
     raise ValueError('outside controlled probability English')
 
 
-def decode(formula):
-    def match(pattern):
+def decode(
+    formula: str,
+) -> str:
+    """
+    Render a probability expression in controlled English.
+
+    Parameters
+    ----------
+    formula : str
+        Expression to render.
+
+    Returns
+    -------
+    str
+        English wording for the expression.
+
+    Raises
+    ------
+    ValueError
+        If no supported wording preserves the expression.
+    """
+
+    def match(
+        pattern,
+    ):
         return re.fullmatch(pattern, formula)
 
     if m := match(rf'probability\(({EVENT})\) = ({NUMBER})'):
@@ -103,7 +157,9 @@ def decode(formula):
     raise ValueError('outside reversible probability English')
 
 
-def command(argv):
+def command(
+    argv,
+):
     cli = argparse.ArgumentParser(prog='model probability', description=__doc__)
     commands = cli.add_subparsers(dest='action', required=True)
     for op in ('encode', 'decode', 'roundtrip'):

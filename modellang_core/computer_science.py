@@ -13,7 +13,9 @@ STANDARD = Path(__file__).resolve().parent / 'stdlib' / 'computer_science.model'
 INTEGER = r'[+-]?[0-9]+'
 
 
-def integers(text):
+def integers(
+    text,
+):
     require(text.startswith('[') and text.endswith(']'), 'expected a bracketed list')
     body = text[1:-1].strip()
     if not body:
@@ -50,7 +52,14 @@ class Run:
         return '\n'.join(lines)
 
 
-def search(values, target, algorithm, array, trace=None, expect=None):
+def search(
+    values,
+    target,
+    algorithm,
+    array,
+    trace=None,
+    expect=None,
+):
     binary = algorithm == 'BinarySearch'
     require(binary or algorithm == 'LinearSearch', 'unknown search algorithm')
     n = len(values)
@@ -102,7 +111,10 @@ def search(values, target, algorithm, array, trace=None, expect=None):
     return Run(algorithm, array, target, tuple(steps), result, bound, trace is not None)
 
 
-def read_block(module, block):
+def read_block(
+    module,
+    block,
+):
     alias = next((k for k, v in module.imports.items() if v.path == STANDARD), None)
     block.check(
         alias, 'computer_science requires a direct import of std.computer_science'
@@ -178,7 +190,10 @@ def read_block(module, block):
     return runs
 
 
-def evaluate(args, program):
+def evaluate(
+    args,
+    program,
+):
     runs = getattr(program[1], 'search_runs', {})
     require(runs, 'load a file with computer_science searches')
     if args == ['report']:
@@ -188,7 +203,9 @@ def evaluate(args, program):
     return runs[args[1]].trace()
 
 
-def command(argv):
+def command(
+    argv,
+):
     from .certificates import checked
 
     parser = argparse.ArgumentParser(

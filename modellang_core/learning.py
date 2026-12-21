@@ -11,8 +11,12 @@ from .syntax import atom, compact
 MARKER = re.compile(r'^\s*(.+?)\s+# MODEL assumption (\d+)\s*$')
 
 
-def assumptions(text):
-    """Return the user-visible labels of approved premises in editable source."""
+def assumptions(
+    text,
+):
+    """
+    Return the user-visible labels of approved premises in editable source.
+    """
     for i, line in enumerate(text.splitlines(), 1):
         if m := MARKER.fullmatch(line):
             entry = m[1]
@@ -22,7 +26,10 @@ def assumptions(text):
                 yield i, m[2], entry.partition(':')[2].strip()
 
 
-def support(facts, payload):
+def support(
+    facts,
+    payload,
+):
     """Attribute only rows actually used by this replayed proof."""
     if len(payload['claims']) > 1:
         yield from dict.fromkeys(
@@ -58,7 +65,10 @@ class Proposal:
         condition = ' ∧ '.join(map(compact, self.body))
         return (condition + ' ⇒ ' if condition else '') + compact(self.head)
 
-    def fragment(self, source):
+    def fragment(
+        self,
+        source,
+    ):
         n = 1
         while (
             f'assumption_{n}' in source
@@ -70,8 +80,15 @@ class Proposal:
         return f'{prefix}{self.statement}  # MODEL assumption {n}'
 
 
-def missing(goal, rules, known, index):
-    """Follow matching heads backwards, looking for a single missing premise."""
+def missing(
+    goal,
+    rules,
+    known,
+    index,
+):
+    """
+    Follow matching heads backwards, looking for a single missing premise.
+    """
     queue = deque([goal])
     seen = {goal}
     while queue and len(seen) <= 64:
@@ -95,7 +112,9 @@ def missing(goal, rules, known, index):
                     queue.append(need)
 
 
-def supported(facts):
+def supported(
+    facts,
+):
     schema = getattr(facts, 'schema', {})
     return (
         not schema.get('formulas')
@@ -104,7 +123,10 @@ def supported(facts):
     )
 
 
-def diagnose(program, request):
+def diagnose(
+    program,
+    request,
+):
     _, facts, rules, _ = program
     kind, arg = request
     given = arg.body if kind == 'theorem' else ()
@@ -127,7 +149,11 @@ def diagnose(program, request):
     return 'No matching rule concludes ' + compact(goal) + '.'
 
 
-def propose(program, request, custom=None):
+def propose(
+    program,
+    request,
+    custom=None,
+):
     _, facts, rules, _ = program
     schema = getattr(facts, 'schema', {})
     require(supported(facts), 'Learning requires a standalone positive Horn ontology.')
@@ -138,7 +164,9 @@ def propose(program, request, custom=None):
     require(goal not in known, 'The goal already follows.')
     prefix = schema.get('namespace', '')
 
-    def local(atom):
+    def local(
+        atom,
+    ):
         if not prefix:
             return atom
         return tuple(
@@ -197,7 +225,9 @@ def propose(program, request, custom=None):
             if others and a in close(dict.fromkeys(others), rules)[0]:
                 candidates.remove(a)
 
-        def generic(atom):
+        def generic(
+            atom,
+        ):
             p, x, y = local(atom)
             return (
                 p,

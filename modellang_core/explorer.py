@@ -14,12 +14,23 @@ from .syntax import tree
 
 
 class Graph:
-    def __init__(self, title):
+    def __init__(
+        self,
+        title,
+    ):
         self.title = title
         self.nodes = {}
         self.edges = {}
 
-    def node(self, key, label, kind, detail='', status='', scope=''):
+    def node(
+        self,
+        key,
+        label,
+        kind,
+        detail='',
+        status='',
+        scope='',
+    ):
         if key not in self.nodes:
             self.nodes[key] = dict(
                 id=len(self.nodes),
@@ -31,7 +42,12 @@ class Graph:
             )
         return self.nodes[key]['id']
 
-    def edge(self, a, b, label):
+    def edge(
+        self,
+        a,
+        b,
+        label,
+    ):
         self.edges[a, b, label] = dict(source=a, target=b, label=label)
 
     def data(self):
@@ -42,7 +58,9 @@ class Graph:
         )
 
 
-def short(atom):
+def short(
+    atom,
+):
     p, x, y = atom
     return render(
         (
@@ -53,7 +71,12 @@ def short(atom):
     )
 
 
-def project(program, scope, graphs, search=True):
+def project(
+    program,
+    scope,
+    graphs,
+    search=True,
+):
     _, facts, rules, commands = program
     ontology, inference, proofs = graphs
     schema = getattr(facts, 'schema', {})
@@ -61,7 +84,10 @@ def project(program, scope, graphs, search=True):
     classes = getattr(facts, 'declared', set())
     vocabulary = {}
 
-    def symbol(name, kind=None):
+    def symbol(
+        name,
+        kind=None,
+    ):
         if name not in vocabulary:
             kind = kind or ('Class' if name in classes else 'Individual')
             vocabulary[name] = ontology.node(
@@ -158,7 +184,15 @@ def project(program, scope, graphs, search=True):
     return vocabulary
 
 
-def add_goal(graph, scope, name, kind, statement, row, rules):
+def add_goal(
+    graph,
+    scope,
+    name,
+    kind,
+    statement,
+    row,
+    rules,
+):
     detail = '\n'.join(
         filter(
             None,
@@ -194,15 +228,40 @@ def add_goal(graph, scope, name, kind, statement, row, rules):
     return goal
 
 
-def read_buffer(path):
+def read_buffer(
+    path,
+):
     from .modules import BUFFERS
 
     text = BUFFERS.get().get(path.resolve())
     return path.read_text(encoding='utf8') if text is None else text
 
 
-def explore(path, *, source=None):
-    """Read a .model file and return portable graph data with view-local IDs."""
+def explore(
+    path: str | Path,
+    *,
+    source: str | None = None,
+) -> dict[str, object]:
+    """
+    Construct graph views with identifiers local to each view.
+
+    Parameters
+    ----------
+    path : str or Path
+        Ontology location.
+    source : str, optional
+        In-memory text overriding the file contents.
+
+    Returns
+    -------
+    dict[str, object]
+        Ontology metadata, status and graph views.
+
+    Raises
+    ------
+    ValueError
+        If the source cannot be validated.
+    """
     path = Path(path).resolve()
     text = read_buffer(path) if source is None else source
     program = checked(text, path)
@@ -294,12 +353,29 @@ def explore(path, *, source=None):
     return dict(name=program[0], file=path.name, status=status, views=views)
 
 
-def explorer_html(data):
+def explorer_html(
+    data: dict[str, object],
+) -> str:
+    """
+    Embed graph data in the bundled explorer template.
+
+    Parameters
+    ----------
+    data : dict
+        Graph report returned by explore.
+
+    Returns
+    -------
+    str
+        Standalone HTML with escaped JSON data.
+    """
     template = Path(__file__).with_name('explorer.html').read_text(encoding='utf8')
     return template.replace('/*DATA*/', json.dumps(data).replace('<', '\\u003c'))
 
 
-def command(argv):
+def command(
+    argv,
+):
     parser = argparse.ArgumentParser(prog='model explore', description=__doc__)
     parser.add_argument('file', type=Path)
     parser.add_argument('-o', '--output', type=Path, help='write a new file')

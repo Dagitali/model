@@ -64,7 +64,10 @@ HELP = (
 )
 
 
-def lookup(topic, commands=COMMANDS):
+def lookup(
+    topic,
+    commands=COMMANDS,
+):
     key = topic.strip().removeprefix(':')
     if commands == COMMANDS and key == 'negation':
         return """Tile is not a circle.       assert ¬Tile is_a Circle

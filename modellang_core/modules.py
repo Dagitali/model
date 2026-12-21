@@ -41,14 +41,21 @@ class Module:
     def minor(self):
         return int(self.version.split('.')[1])
 
-    def format(self, table):
+    def format(
+        self,
+        table,
+    ):
         if self.minor >= 17:
             return self.source.rstrip()
         source = serialize(self.program, table, structured=self.minor >= 4)
         header, _, body = source.partition('version: 0.2')
         return header + f'version: {self.version}\n' + self.extensions + body
 
-    def declare(self, key, kind):
+    def declare(
+        self,
+        key,
+        kind,
+    ):
         if not re.fullmatch(ID, key) or key in SCALARS | {'true', 'false', 'isa'}:
             raise ValueError(f'invalid or reserved {kind} name {key}')
         previous = self.symbols.setdefault(key, kind)
@@ -57,7 +64,11 @@ class Module:
                 f'{key} already denotes a {previous}, cannot declare {kind}'
             )
 
-    def resolve(self, token, kind):
+    def resolve(
+        self,
+        token,
+        kind,
+    ):
         module = self
         if '.' in token:
             alias, key = token.split('.', 1)
@@ -73,7 +84,10 @@ class Module:
             )
         return f'{module.namespace}.{key}'
 
-    def read_schema(self, blocks):
+    def read_schema(
+        self,
+        blocks,
+    ):
         _, facts, _, _ = self.program
         for key in sorted(facts.declared):
             self.declare(key, 'class')
@@ -117,7 +131,9 @@ class Module:
                 )
 
 
-def split(source):
+def split(
+    source,
+):
     if re.search(r'(?m)^version *: *0[.]2[1234567](?:[.]0)? *(?:#.*)?$', source):
         # Also accept a continuation aligned under the text after a list bullet.
         source = re.sub(r'(?m)^(  - [^\n]*= *)\n      (?=\S)', r'\1\n    ', source)
@@ -259,12 +275,18 @@ def split(source):
     return Module(namespace, program, '\n'.join(extensions), f'0.{minor}'), blocks
 
 
-def load(source, path):
+def load(
+    source,
+    path,
+):
     cache, namespaces, active = {}, {}, []
     root = path.parent if path else None
     project = None
 
-    def visit(text, file):
+    def visit(
+        text,
+        file,
+    ):
         nonlocal project
         if file in active:
             raise ValueError(
@@ -449,13 +471,19 @@ def load(source, path):
     return entry, list(cache.values())
 
 
-def scalar(value, target):
+def scalar(
+    value,
+    target,
+):
     if target == 'Boolean':
         return value in ('true', 'false')
     return value.isdecimal() and (target != 'PositiveInteger' or value != '0')
 
 
-def link(source, path=None):
+def link(
+    source,
+    path=None,
+):
     entry, modules = load(source, Path(path).resolve() if path else None)
     facts, rules, commands = Facts(), [], []
     facts.module = entry
@@ -492,10 +520,16 @@ def link(source, path=None):
         _, local, clauses, requests = m.program
         facts.declared.update(m.resolve(c, 'class') for c in local.declared)
 
-        def bind(group, m=m):
+        def bind(
+            group,
+            m=m,
+        ):
             sorts = {}
 
-            def term(value, target):
+            def term(
+                value,
+                target,
+            ):
                 if value.startswith('?'):
                     sort = (
                         'Boolean'
@@ -527,7 +561,10 @@ def link(source, path=None):
                     )
             return tuple(result)
 
-        def rule(r, m=m):
+        def rule(
+            r,
+            m=m,
+        ):
             *body, head = bind((*r.body, r.head))
             return Rule(f'{m.namespace}.{r.name}', tuple(body), head)
 
@@ -684,8 +721,13 @@ def link(source, path=None):
     return entry.program[0], facts, rules, commands
 
 
-def check_heads(rules, signatures):
-    """Check variable assignments even when there are no current rule matches."""
+def check_heads(
+    rules,
+    signatures,
+):
+    """
+    Check variable assignments even when there are no current rule matches.
+    """
     parents = {'PositiveInteger': {'Natural'}}
     for r in rules:
         p, x, cls = r.head
@@ -694,7 +736,10 @@ def check_heads(rules, signatures):
             if op == 'isa' and subject == x:
                 parents.setdefault(child, set()).add(cls)
 
-    def covered(types, expected):
+    def covered(
+        types,
+        expected,
+    ):
         todo = list(types)
         seen = set()
         while todo:
@@ -727,8 +772,13 @@ def check_heads(rules, signatures):
                 )
 
 
-def validate(facts, proof):
-    """Closed snapshot validation. Count distinct objects after all inferences."""
+def validate(
+    facts,
+    proof,
+):
+    """
+    Closed snapshot validation. Count distinct objects after all inferences.
+    """
     signatures = getattr(facts, 'signatures', {})
     semantic = getattr(facts, 'schema', {}).get('version') in (
         '0.17',

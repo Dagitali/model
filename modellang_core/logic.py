@@ -1,34 +1,125 @@
 """Shared logic and original line-oriented parser."""
 
+from __future__ import annotations
+
 import re
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 
 ID = r'[A-Za-z_][A-Za-z_0-9]*'
 TERM = rf'(?:\??{ID}|0|[1-9][0-9]*)'
 Atom = tuple[str, str, str]
+Bindings = dict[str, str]
+Index = dict[str, list[Atom]]
+Step = tuple[str, tuple[Atom, ...]]
+Proof = dict[Atom, Step]
 
 
-def variables(atoms):
+def variables(
+    atoms: Iterable[Atom],
+) -> set[str]:
+    """
+    Collect variable tokens from a sequence of atoms.
+
+    Parameters
+    ----------
+    atoms : iterable of Atom
+        Patterns to inspect.
+
+    Returns
+    -------
+    set of str
+        Distinct tokens starting with a question mark.
+    """
     return {t for atom in atoms for t in atom if t.startswith('?')}
 
 
-def substitute(atom, env):
-    return tuple(env.get(t, t) for t in atom)
+def substitute(
+    atom: Atom,
+    env: Mapping[str, str],
+) -> Atom:
+    """
+    Apply a binding to each token.
+
+    Parameters
+    ----------
+    atom : Atom
+        Predicate, subject and object tokens.
+    env : mapping
+        Replacement tokens keyed by variable.
+
+    Returns
+    -------
+    Atom
+        The substituted triple, retaining unbound tokens.
+    """
+    p, x, y = atom
+    return env.get(p, p), env.get(x, x), env.get(y, y)
 
 
-def opposite(atom):
+def opposite(
+    atom: Atom,
+) -> Atom:
+    """
+    Toggle explicit negation without changing the arguments.
+
+    Parameters
+    ----------
+    atom : Atom
+        Predicate, subject and object tokens.
+
+    Returns
+    -------
+    Atom
+        The complementary literal.
+    """
     p, x, y = atom
     return (p[1:] if p.startswith('¬') else '¬' + p, x, y)
 
 
-def verdict(proof, goal):
+def verdict(
+    proof: Collection[Atom],
+    goal: Atom,
+) -> str:
+    """
+    Look for a goal and its explicit opposite.
+
+    Parameters
+    ----------
+    proof : collection of Atom
+        Derived literals.
+    goal : Atom
+        Ground claim to test.
+
+    Returns
+    -------
+    str
+        PROVED, DISPROVED or UNKNOWN.
+    """
     if goal in proof:
         return 'PROVED'
     return 'DISPROVED' if opposite(goal) in proof else 'UNKNOWN'
 
 
-def counterexample(index, rule):
-    # A universal needs a real witness, never a hypothetical instance.
+def counterexample(
+    index: Index,
+    rule: Rule,
+) -> tuple[Atom, ...] | None:
+    """
+    Find a grounded violation of a universal claim.
+
+    Parameters
+    ----------
+    index : Index
+        Known ground atoms grouped by predicate.
+    rule : Rule
+        Universal claim whose premises must hold.
+
+    Returns
+    -------
+    tuple or None
+        Premises and negated conclusion, if witnessed.
+    """
     for env, parents in matches(rule.body, index):
         target = substitute(opposite(rule.head), env)
         if target in index.get(target[0], ()):
@@ -113,7 +204,22 @@ SCIENCE_VERBS = {
 }
 
 
-def render(atom):
+def render(
+    atom: Atom,
+) -> str:
+    """
+    Describe a literal using its domain vocabulary.
+
+    Parameters
+    ----------
+    atom : Atom
+        Predicate, subject and object tokens.
+
+    Returns
+    -------
+    str
+        Human-readable statement.
+    """
     if verbs := SCIENCE_VERBS.get(atom[0].removeprefix('¬')):
         return f'{atom[1]} {verbs[atom[0].startswith("¬")]} {atom[2]}'
     if atom[0].removeprefix('¬').startswith('StdBiology.'):
@@ -128,9 +234,35 @@ def render(atom):
     return f'{x} is a {y}' if p == 'isa' else f'{x} has {p} {y}'
 
 
-def parse_atom(s, identifier=ID, term=TERM):
+def parse_atom(
+    s: str,
+    identifier: str = ID,
+    term: str = TERM,
+) -> Atom:
+    """
+    Parse one legacy classification or property statement.
+
+    Parameters
+    ----------
+    s : str
+        Statement without final period.
+    identifier : str
+        Pattern for predicate and class names.
+    term : str
+        Pattern for subject and object tokens.
+
+    Returns
+    -------
+    Atom
+        Normalized triple.
+
+    Raises
+    ------
+    ValueError
+        If the input is malformed or uses a reserved predicate.
+    """
     if m := re.fullmatch(rf'({term}) is a ({identifier})', s):
-        return ('isa', *m.groups())
+        return ('isa', m[1], m[2])
     if m := re.fullmatch(rf'({term}) has ({identifier}) ({term})', s):
         x, p, y = m.groups()
         if p != 'isa':
@@ -138,21 +270,77 @@ def parse_atom(s, identifier=ID, term=TERM):
     raise ValueError(f'invalid atom {s!r} (isa is reserved)')
 
 
-def conjunction(s):
+def conjunction(
+    s: str,
+) -> tuple[Atom, ...]:
+    """
+    Parse legacy premises separated by and.
+
+    Parameters
+    ----------
+    s : str
+        Conjunction in legacy syntax.
+
+    Returns
+    -------
+    tuple of Atom
+        Premises in source order.
+
+    Raises
+    ------
+    ValueError
+        If a premise is malformed.
+    """
     return tuple(map(parse_atom, s.split(' and ')))
 
 
 @dataclass(frozen=True)
 class Rule:
+    """A named implication with ordered premises and one conclusion."""
+
     name: str
     body: tuple[Atom, ...]
     head: Atom
 
-    def __str__(self):
-        return f'{self.name}: if {" and ".join(map(render, self.body))} then {render(self.head)}'
+    def __str__(
+        self: Rule,
+    ) -> str:
+        """
+        Render a rule in legacy notation.
+
+        Returns
+        -------
+        str
+            Named implication without a trailing period.
+        """
+        premises = ' and '.join(map(render, self.body))
+        return f'{self.name}: if {premises} then {render(self.head)}'
 
 
-def parse_rule(s):
+Program = tuple[str, dict[Atom, str], list[Rule], list[tuple[str, object]]]
+
+
+def parse_rule(
+    s: str,
+) -> Rule:
+    """
+    Read an implication and check its conclusion variables.
+
+    Parameters
+    ----------
+    s : str
+        Named legacy rule without its keyword or period.
+
+    Returns
+    -------
+    Rule
+        Parsed implication.
+
+    Raises
+    ------
+    ValueError
+        If syntax is invalid or a head variable is unbound.
+    """
     m = re.fullmatch(rf'({ID}): if (.+) then (.+)', s)
     if not m:
         raise ValueError('expected NAME: if CONDITIONS then CONCLUSION')
@@ -163,8 +351,31 @@ def parse_rule(s):
     return r
 
 
-def legacy(source):
-    name, facts, rules, commands = None, {}, {}, []
+def legacy(
+    source: str,
+) -> Program:
+    """
+    Compile a period-terminated ontology.
+
+    Parameters
+    ----------
+    source : str
+        Legacy ontology text.
+
+    Returns
+    -------
+    Program
+        Name, labeled facts, rules and pending commands.
+
+    Raises
+    ------
+    ValueError
+        If the ontology is empty or a declaration is invalid.
+    """
+    name = None
+    facts: dict[Atom, str] = {}
+    rules: dict[str, Rule] = {}
+    commands: list[tuple[str, object]] = []
     labels = set()
     for n, raw in enumerate(source.splitlines(), 1):
         line = ' '.join(raw.partition('#')[0].split())
@@ -189,8 +400,8 @@ def legacy(source):
                 else:
                     commands.append(('theorem', r))
             elif s.startswith('select '):
-                cols, sep, cond = s[7:].partition(' where ')
-                cols = tuple(cols.split(', '))
+                projection, sep, cond = s[7:].partition(' where ')
+                cols = tuple(projection.split(', '))
                 body = conjunction(cond) if sep else ()
                 if (
                     not body
@@ -217,8 +428,30 @@ def legacy(source):
     return name, facts, list(rules.values()), commands
 
 
-def matches(body, index, *, initial=None):
-    rows = [(initial or {}, ())]
+def matches(
+    body: Iterable[Atom],
+    index: Index,
+    *,
+    initial: Bindings | None = None,
+) -> list[tuple[Bindings, tuple[Atom, ...]]]:
+    """
+    Join premise patterns against the fact index.
+
+    Parameters
+    ----------
+    body : iterable of Atom
+        Patterns in join order.
+    index : Index
+        Known ground atoms grouped by predicate.
+    initial : dict, optional
+        Bindings already established by the caller.
+
+    Returns
+    -------
+    list
+        Each satisfying binding paired with its supporting facts.
+    """
+    rows: list[tuple[Bindings, tuple[Atom, ...]]] = [(initial or {}, ())]
     for pattern in body:
         out = []
         for env, premises in rows:
@@ -235,11 +468,34 @@ def matches(body, index, *, initial=None):
     return rows
 
 
-def close(facts, rules):
-    proof = {a: (label, ()) for a, label in facts.items()}
+def close(
+    facts: Mapping[Atom, str],
+    rules: Collection[Rule],
+) -> tuple[Proof, Index]:
+    """
+    Derive ground facts until no rule adds a new literal.
+
+    Parameters
+    ----------
+    facts : mapping
+        Ground atoms mapped to their source labels.
+    rules : collection of Rule
+        Named Horn implications available for derivation.
+
+    Returns
+    -------
+    tuple
+        Proof steps and the final predicate index.
+
+    Raises
+    ------
+    ValueError
+        If both a ground atom and its opposite can be derived.
+    """
+    proof: Proof = {a: (label, ()) for a, label in facts.items()}
     while True:
         size = len(proof)
-        index = {}
+        index: Index = {}
         for a in proof:
             index.setdefault(a[0], []).append(a)
         for rule in rules:
@@ -254,12 +510,56 @@ def close(facts, rules):
             return proof, index
 
 
-def verify(proof, facts, rules):
-    """Replay each step using only previously checked premises."""
+def verify(
+    proof: Proof,
+    facts: Mapping[Atom, str],
+    rules: Collection[Rule],
+) -> None:
+    """
+    Replay each step using only previously checked premises.
+
+    Parameters
+    ----------
+    proof : Proof
+        Derivation steps in insertion order.
+    facts : mapping
+        Ground atoms mapped to their source labels.
+    rules : collection of Rule
+        Named Horn implications available for derivation.
+
+    Raises
+    ------
+    ValueError
+        If a premise, dependency or rule instance is invalid.
+    """
     _verify_steps(proof.items(), facts, rules, set())
 
 
-def _verify_steps(steps, facts, rules, seen):
+def _verify_steps(
+    steps: Iterable[tuple[Atom, Step]],
+    facts: Mapping[Atom, str],
+    rules: Collection[Rule],
+    seen: set[Atom],
+) -> None:
+    """
+    Validate an ordered proof fragment.
+
+    Parameters
+    ----------
+    steps : iterable
+        Conclusions and their supporting steps.
+    facts : mapping
+        Ground atoms mapped to their source labels.
+    rules : collection of Rule
+        Named Horn implications available for derivation.
+    seen : set of Atom
+        Verified literals, extended in place.
+
+    Raises
+    ------
+    ValueError
+        If a proof step cannot be replayed.
+    """
     by_name = {r.name: r for r in rules}
     for a, (label, parents) in steps:
         if parents:
@@ -281,12 +581,25 @@ def _verify_steps(steps, facts, rules, seen):
         seen.add(a)
 
 
-def explain(goal, proof):
+def explain(
+    goal: Atom,
+    proof: Proof,
+) -> None:
+    """
+    Print only the derivation steps needed by a goal.
+
+    Parameters
+    ----------
+    goal : Atom
+        Ground claim to test.
+    proof : Proof
+        Derivation steps in insertion order.
+    """
     needed = {goal}
     for a in reversed(proof):
         if a in needed:
             needed.update(proof[a][1])
-    ids = {}
+    ids: dict[Atom, str] = {}
     for a, (label, parents) in proof.items():
         if a in needed:
             ids[a] = str(len(ids) + 1)

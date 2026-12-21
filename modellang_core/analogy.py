@@ -1,4 +1,6 @@
-"""Structural suggestions and one-way, independently checked theory mappings."""
+"""
+Structural suggestions and one-way, independently checked theory mappings.
+"""
 
 import argparse
 import hashlib
@@ -19,25 +21,37 @@ ALLOWED = set(
 )
 
 
-def require(test, msg):
+def require(
+    test,
+    msg,
+):
     if not test:
         raise ValueError(msg)
 
 
-def local(name):
+def local(
+    name,
+):
     return name.split('.')[-1]
 
 
-def replace(t, mapping):
+def replace(
+    t,
+    mapping,
+):
     if isinstance(t, tuple):
         return tuple(replace(a, mapping) for a in t)
     return mapping.get(t, t)
 
 
-def normalized(t):
+def normalized(
+    t,
+):
     names = {}
 
-    def walk(x):
+    def walk(
+        x,
+    ):
         if isinstance(x, tuple):
             return tuple(walk(a) for a in x)
         if isinstance(x, str) and x.startswith('?'):
@@ -47,8 +61,13 @@ def normalized(t):
     return walk(t)
 
 
-def formula(t, alias=''):
-    def term(x):
+def formula(
+    t,
+    alias='',
+):
+    def term(
+        x,
+    ):
         if '.' in x:
             return alias + local(x)
         return x
@@ -70,7 +89,10 @@ def formula(t, alias=''):
 
 
 class Theory:
-    def __init__(self, path):
+    def __init__(
+        self,
+        path,
+    ):
         from .modules import BUFFERS
 
         self.path = Path(path).resolve()
@@ -128,13 +150,21 @@ class Theory:
             else:
                 self.goals[local(name)] = t
 
-    def qualify(self, k):
+    def qualify(
+        self,
+        k,
+    ):
         full = self.ns + '.' + k
         require(full in self.types, 'unknown symbol ' + full)
         return full
 
 
-def bind(a, b, pairs, complete):
+def bind(
+    a,
+    b,
+    pairs,
+    complete,
+):
     mapping = {a.qualify(x): b.qualify(y) for x, y in pairs.items()}
     require(len(set(mapping.values())) == len(mapping), 'mapping must be injective')
     for x, y in mapping.items():
@@ -153,14 +183,19 @@ def bind(a, b, pairs, complete):
     return mapping
 
 
-def profiles(theory):
+def profiles(
+    theory,
+):
     dependencies = {}
     # Include argument positions, repeated references and edge direction.
     profiles = {x: Counter() for x in theory.types}
     for feature in sorted(theory.features, key=repr):
         involved = set()
 
-        def visit(t, involved=involved):
+        def visit(
+            t,
+            involved=involved,
+        ):
             if isinstance(t, tuple):
                 for child in t:
                     visit(child)
@@ -177,7 +212,37 @@ def profiles(theory):
     return profiles, dependencies
 
 
-def suggest_analogies(source, target, *, pins=None, limit=5):
+def suggest_analogies(
+    source: str | Path,
+    target: str | Path,
+    *,
+    pins: dict[str, str] | None = None,
+    limit: int = 5,
+) -> dict[str, object]:
+    """
+    Rank candidate symbol mappings between two theories.
+
+    Parameters
+    ----------
+    source : str or Path
+        Source ontology file.
+    target : str or Path
+        Independent target ontology file.
+    pins : dict, optional
+        Required source-to-target symbol pairs.
+    limit : int, optional
+        Maximum candidates to return, from one through twenty.
+
+    Returns
+    -------
+    dict[str, object]
+        Ranked proposals with tie and pruning information.
+
+    Raises
+    ------
+    ValueError
+        If the theories, pins or search limits are incompatible.
+    """
     a, b = Theory(source), Theory(target)
     require(1 <= limit <= 20, 'limit must be 1 through 20')
     require(
@@ -218,7 +283,10 @@ def suggest_analogies(source, target, *, pins=None, limit=5):
         last = max((position.get(x, -1) for x in symbols), default=-1)
         ready[last].append(feature)
 
-    def score(stage, mapping):
+    def score(
+        stage,
+        mapping,
+    ):
         return sum(replace(t, mapping) in b.features for t in ready[stage])
 
     beam = [(seed, 0, score(-1, seed))]
@@ -263,13 +331,19 @@ def suggest_analogies(source, target, *, pins=None, limit=5):
     )
 
 
-def check(prover, expr):
+def check(
+    prover,
+    expr,
+):
     # The fresh replay in solve() uses only premises in this prover.
     row = solve(prover, 'obligation', '', expr)
     return {k: row[k] for k in ('status', 'method', 'selected', 'reason')}
 
 
-def nonvacuous(prover, expr):
+def nonvacuous(
+    prover,
+    expr,
+):
     z = prover.z
     while z.is_quantifier(expr) and expr.is_forall():
         args = [
@@ -288,7 +362,37 @@ def nonvacuous(prover, expr):
     )
 
 
-def verify_analogy(source, target, mapping, *, theorems=None):
+def verify_analogy(
+    source: str | Path,
+    target: str | Path,
+    mapping: dict[str, str],
+    *,
+    theorems: list[str] | None = None,
+) -> dict[str, object]:
+    """
+    Check a proposed mapping and selected transfers.
+
+    Parameters
+    ----------
+    source : str or Path
+        Source ontology file.
+    target : str or Path
+        Independent target ontology file.
+    mapping : dict
+        Source symbols mapped to target names.
+    theorems : list of str, optional
+        Named source goals. Defaults to all goals.
+
+    Returns
+    -------
+    dict[str, object]
+        Verification status and evidence for transferred goals.
+
+    Raises
+    ------
+    ValueError
+        If a symbol or requested theorem is invalid.
+    """
     a, b = Theory(source), Theory(target)
     require(a.path != b.path, 'choose two independent ontology files')
     rename = bind(a, b, mapping, True)
@@ -298,7 +402,9 @@ def verify_analogy(source, target, mapping, *, theorems=None):
         'unknown or duplicate source theorem',
     )
 
-    def references(term):
+    def references(
+        term,
+    ):
         if isinstance(term, tuple):
             for child in term:
                 yield from references(child)
@@ -390,7 +496,10 @@ def verify_analogy(source, target, mapping, *, theorems=None):
     )
 
 
-def evaluate_plan(node, path):
+def evaluate_plan(
+    node,
+    path,
+):
     require(path, 'analogy plans require an input file path')
     fields = {k: (v, n) for k, v, n in node.mapping()}
     require(
@@ -400,7 +509,9 @@ def evaluate_plan(node, path):
         'expected source, target, map and optional theorems',
     )
 
-    def endpoint(key):
+    def endpoint(
+        key,
+    ):
         rel = Path(fields[key][0])
         root = Path(path).resolve().parent
         file = (root / rel).resolve()
@@ -418,7 +529,9 @@ def evaluate_plan(node, path):
     return verify_analogy(endpoint('source'), endpoint('target'), pairs, theorems=goals)
 
 
-def display(report):
+def display(
+    report,
+):
     print(
         f'{report["mapping_status"]} mapping {report["source"]["namespace"]} → {report["target"]["namespace"]}'
     )
@@ -430,7 +543,10 @@ def display(report):
             print('  ' + ', '.join(row['reasons']))
 
 
-def relative(file, base):
+def relative(
+    file,
+    base,
+):
     path = Path(file).resolve()
     root = Path(base).resolve().parent
     require(
@@ -445,7 +561,12 @@ def relative(file, base):
     return name
 
 
-def plan_text(source, target, mapping, path):
+def plan_text(
+    source,
+    target,
+    mapping,
+    path,
+):
     lines = [
         'ontology: ProposedAnalogy',
         'version: 0.27',
@@ -459,7 +580,9 @@ def plan_text(source, target, mapping, path):
     )
 
 
-def read_plan(path):
+def read_plan(
+    path,
+):
     p = Path(path).resolve()
     text = p.read_text(encoding='utf8')
     _, facts, _, _ = checked(text, p)
@@ -470,7 +593,30 @@ def read_plan(path):
     return report, p.parent / target
 
 
-def transfer_analogy(plan, output=None):
+def transfer_analogy(
+    plan: str | Path,
+    output: str | Path | None = None,
+) -> str:
+    """
+    Generate rechecked target theorems from a verified plan.
+
+    Parameters
+    ----------
+    plan : str or Path
+        Analogy plan file.
+    output : str or Path, optional
+        Intended destination used to compute relative imports.
+
+    Returns
+    -------
+    str
+        Generated source, ready for the caller to save.
+
+    Raises
+    ------
+    ValueError
+        If verification fails or the plan transfers no goals.
+    """
     from .search import run_search
 
     report, target = read_plan(plan)
@@ -502,7 +648,9 @@ def transfer_analogy(plan, output=None):
     return text
 
 
-def command(argv):
+def command(
+    argv,
+):
     parser = argparse.ArgumentParser(prog='model analogy', description=__doc__)
     actions = parser.add_subparsers(dest='action', required=True)
     propose = actions.add_parser(

@@ -1,17 +1,22 @@
-"""Native MODEL syntax. Both layouts compile to the same atoms and Horn clauses."""
+"""
+Native MODEL syntax. Both layouts compile to the same atoms and Horn clauses.
+"""
 
 import json
 import re
 from dataclasses import dataclass, field
+from pathlib import Path
 
-from .logic import ID, Rule, legacy, variables
+from .logic import ID, Program, Rule, legacy, variables
 from .logic import parse_atom as read_atom
 
 REF = rf'{ID}(?:\.{ID})?'
 TERM = rf'(?:\?{ID}|{REF}|0|[1-9][0-9]*)'
 
 
-def parse_atom(text):
+def parse_atom(
+    text,
+):
     return read_atom(text, REF, TERM)
 
 
@@ -21,7 +26,11 @@ class Node:
     text: str
     children: list = field(default_factory=list)
 
-    def check(self, condition, message):
+    def check(
+        self,
+        condition,
+        message,
+    ):
         if not condition:
             raise ValueError(f'line {self.line}: {message}')
 
@@ -44,7 +53,9 @@ class Node:
             yield key, value, child
 
 
-def tree(source):
+def tree(
+    source,
+):
     root = Node(1, '')
     stack = [root]
     for line, raw in enumerate(source.splitlines(), 1):
@@ -70,11 +81,15 @@ def tree(source):
     return root
 
 
-def fields(text):
+def fields(
+    text,
+):
     return [s.strip() for s in text.split(',')]
 
 
-def atom(text):
+def atom(
+    text,
+):
     text = ' '.join(text.split())
     if text.startswith(('¬', 'not ')):
         from .logic import opposite
@@ -94,7 +109,10 @@ def atom(text):
     return parse_atom(text)
 
 
-def atoms(text, node):
+def atoms(
+    text,
+    node,
+):
     if text:
         return tuple(atom(s) for s in re.split(r'\s+and\s+|∧', text))
     result = []
@@ -106,7 +124,9 @@ def atoms(text, node):
 
 
 class Facts(dict):
-    """Keep declarations alongside the ground facts without asserting existence."""
+    """
+    Keep declarations alongside the ground facts without asserting existence.
+    """
 
     def __init__(self):
         super().__init__()
@@ -114,23 +134,40 @@ class Facts(dict):
 
 
 class Selection(tuple):
-    def __new__(cls, cols, body, label):
+    def __new__(
+        cls,
+        cols,
+        body,
+        label,
+    ):
         obj = super().__new__(cls, (cols, body))
         obj.label = label
         return obj
 
 
-def compile_native(source, *, scripts=False, concepts=False):
+def compile_native(
+    source,
+    *,
+    scripts=False,
+    concepts=False,
+):
     facts, rules, commands, labels, sections = Facts(), [], [], set(), set()
     facts.scripts = {}
     facts.slots, facts.fixed, facts.exclusions = {}, [], []
     name = None
 
-    def fact(a):
+    def fact(
+        a,
+    ):
         n.check(not variables([a]), 'expected a ground fact')
         facts.setdefault(a, f'fact line {n.line}')
 
-    def clause(label, body, head, theorem=False):
+    def clause(
+        label,
+        body,
+        head,
+        theorem=False,
+    ):
         n.check(label not in labels, f'duplicate label {label}')
         labels.add(label)
         n.check(
@@ -142,13 +179,20 @@ def compile_native(source, *, scripts=False, concepts=False):
         else:
             rules.append(r)
 
-    def inheritance(child, parent):
+    def inheritance(
+        child,
+        parent,
+    ):
         n.check(re.fullmatch(REF, child) and re.fullmatch(REF, parent), 'invalid class')
         label = f'is_a({child},{parent})'
         if label not in labels:
             clause(label, (('isa', '?x', child),), ('isa', '?x', parent))
 
-    def prop(owner, key, value):
+    def prop(
+        owner,
+        key,
+        value,
+    ):
         if section == 'has_a':
             n.check(
                 re.fullmatch(REF, owner) and '?' not in value,
@@ -162,7 +206,11 @@ def compile_native(source, *, scripts=False, concepts=False):
         else:
             fact(parse_atom(f'{owner} has {key} {value}'))
 
-    def named(label, body, heads):
+    def named(
+        label,
+        body,
+        heads,
+    ):
         n.check(re.fullmatch(ID, label), 'invalid label')
         n.check(
             section != 'theorems' or len(heads) == 1, 'one theorem conclusion required'
@@ -175,7 +223,10 @@ def compile_native(source, *, scripts=False, concepts=False):
                 section == 'theorems',
             )
 
-    def classes(node, parent=None):
+    def classes(
+        node,
+        parent=None,
+    ):
         nonlocal n
         for n in node.children:
             key = n.text.removeprefix('- ').removesuffix(':')
@@ -354,7 +405,32 @@ def compile_native(source, *, scripts=False, concepts=False):
     return name, facts, rules, commands
 
 
-def parse(source, path=None):
+def parse(
+    source: str,
+    path: Path | None = None,
+) -> Program:
+    """
+    Parse a legacy or native ontology using its declared dialect.
+
+    Parameters
+    ----------
+    source : str
+        Ontology text including its header.
+    path : Path, optional
+        Source location for resolving relative imports.
+
+    Returns
+    -------
+    Program
+        Name, ground facts, rules and pending commands.
+
+    Raises
+    ------
+    ValueError
+        If syntax or linking fails.
+    OSError
+        If an imported file cannot be read.
+    """
     if re.search(
         r'(?m)^version *: *0[.](?:[3-9]|1[0-9]|2[01234567])(?:[.]0)? *(?:#.*)?$', source
     ):
@@ -376,11 +452,27 @@ def parse(source, path=None):
     )
 
 
-def dump_ir(program):
-    """Stable logical representation without source positions."""
+def dump_ir(
+    program: Program,
+) -> str:
+    """
+    Serialize the logical representation without source positions.
+
+    Parameters
+    ----------
+    program : Program
+        Parsed ontology.
+
+    Returns
+    -------
+    str
+        Indented JSON with stable key ordering.
+    """
     name, facts, rules, commands = program
 
-    def encode(obj):
+    def encode(
+        obj,
+    ):
         return vars(obj) if isinstance(obj, Rule) else obj
 
     return json.dumps(
@@ -398,7 +490,9 @@ def dump_ir(program):
     )
 
 
-def compact(a):
+def compact(
+    a,
+):
     if a[0].startswith('¬'):
         from .logic import opposite
 
@@ -407,18 +501,46 @@ def compact(a):
     return f'{x} is_a {y}' if p == 'isa' else f'{x} has_a {p} {y}'
 
 
-def serialize(program, table=False, *, structured=False):
-    """Write native syntax. Group commands by purpose, retaining order within each group."""
+def serialize(
+    program: Program,
+    table: bool = False,
+    *,
+    structured: bool = False,
+) -> str:
+    """
+    Write native syntax, preserving order within command groups.
+
+    Parameters
+    ----------
+    program : Program
+        Parsed ontology.
+    table : bool, optional
+        Use tabular layout where supported.
+    structured : bool, optional
+        Expand supported statements into structured blocks.
+
+    Returns
+    -------
+    str
+        Native MODEL source.
+    """
     name, facts, rules, commands = program
     if hasattr(facts, 'module'):
         return facts.module.format(table)
     out = [f'ontology: {name}', 'version: 0.2']
 
-    def section(title, rows):
+    def section(
+        title,
+        rows,
+    ):
         if rows:
             out.extend(['', title + ':', *('  ' + row for row in rows)])
 
-    def mapping(title, columns, pairs):
+    def mapping(
+        title,
+        columns,
+        pairs,
+    ):
         if table:
             section(title + '{' + columns + '}', [f'{x},{y}' for x, y in pairs])
         else:
@@ -481,7 +603,9 @@ def serialize(program, table=False, *, structured=False):
     )
     labels = {r.name for r in rules} | {a.name for k, a in commands if k == 'theorem'}
 
-    def unique(i):
+    def unique(
+        i,
+    ):
         label = f'generated_{i}'
         while label in labels:
             label += '_'

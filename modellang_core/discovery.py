@@ -17,7 +17,10 @@ KINDS = {'implication', 'inheritance', 'equivalence', 'symmetry', 'transitivity'
 METHODS = {'differences', 'recurrence', 'polynomial'}
 
 
-def fields(node, allowed):
+def fields(
+    node,
+    allowed,
+):
     data = {k: (v, n) for k, v, n in node.mapping()}
     node.check(
         data.keys() <= allowed,
@@ -26,7 +29,10 @@ def fields(node, allowed):
     return data
 
 
-def choices(node, allowed):
+def choices(
+    node,
+    allowed,
+):
     items = list(bullets(node))
     node.check(
         items and set(items) <= allowed and len(set(items)) == len(items),
@@ -35,7 +41,11 @@ def choices(node, allowed):
     return items
 
 
-def prepare(module, facts, rules):
+def prepare(
+    module,
+    facts,
+    rules,
+):
     blocks = module.graph_blocks
     plan = dict(sequences={}, goals=[], scope=None, relationships=[])
     prefix = module.namespace + '.'
@@ -100,7 +110,12 @@ def prepare(module, facts, rules):
 
     named = {}
 
-    def add(kind, statement, english, **meta):
+    def add(
+        kind,
+        statement,
+        english,
+        **meta,
+    ):
         if len(plan['goals']) >= 500:
             raise ValueError('discovery exceeds 500 goals; narrow the scope')
         tree = Parser(statement, module, facts.signatures).parse()
@@ -186,11 +201,18 @@ def prepare(module, facts, rules):
     return plan
 
 
-def patterns(name, config):
+def patterns(
+    name,
+    config,
+):
     values = config['values']
     methods = config['methods']
 
-    def row(method, statement, prediction):
+    def row(
+        method,
+        statement,
+        prediction,
+    ):
         return dict(
             kind=method,
             name=name,
@@ -242,7 +264,11 @@ def patterns(name, config):
         levels.append([b - a for a, b in zip(last, last[1:], strict=False)])
 
 
-def observations(goal, base, scope):
+def observations(
+    goal,
+    base,
+    scope,
+):
     names = goal.get('classes')
     if names:
         groups = [
@@ -261,7 +287,12 @@ def observations(goal, base, scope):
     return set(), set()
 
 
-def check_goal(prover, tree, row, base):
+def check_goal(
+    prover,
+    tree,
+    row,
+    base,
+):
     z = prover.z
     expr = prover.formula(tree, {})
     yes, why = prover.try_unsat(z.Not(expr))
@@ -290,7 +321,13 @@ def check_goal(prover, tree, row, base):
                 break
 
 
-def discover(facts, rules, base, prove=False, question=None):
+def discover(
+    facts,
+    rules,
+    base,
+    prove=False,
+    question=None,
+):
     scope = facts.schema['namespace']
     plan = facts.schema.get('discovery', {}).get(scope)
     if not plan:
@@ -367,7 +404,12 @@ def discover(facts, rules, base, prove=False, question=None):
     return rows
 
 
-def select(db, text, at, plan):
+def select(
+    db,
+    text,
+    at,
+    plan,
+):
     m = re.fullmatch(
         rf'DISCOVER (IMPLICATIONS|EQUIVALENCES|INHERITANCE|SYMMETRY|TRANSITIVITY|CONJECTURES|ALL) FROM ({ID})(?: AS OF (\d+))?(?: WHERE confidence >= (\d+(?:\.\d+)?))?(?: ORDER BY (support|confidence)(?: (ASC|DESC))?)?(?: LIMIT (\d+))?',
         text,
@@ -419,8 +461,37 @@ def select(db, text, at, plan):
     return result
 
 
-def analyze(source, path=None, *, prove=False, question=None):
-    """Run discovery on a validated program without modifying the knowledge base."""
+def analyze(
+    source: str,
+    path: Path | None = None,
+    *,
+    prove: bool = False,
+    question: str | None = None,
+) -> list[dict[str, object]]:
+    """
+    Evaluate discovery requests over the checked ontology.
+
+    Parameters
+    ----------
+    source : str
+        MODEL ontology text including its language header.
+    path : Path, optional
+        Location of the source for resolving imports.
+    prove : bool, optional
+        Attempt to prove discovered conjectures.
+    question : str, optional
+        Specific conjecture to investigate. Implies proof checking.
+
+    Returns
+    -------
+    list[dict[str, object]]
+        Discovery records with observations and available verdicts.
+
+    Raises
+    ------
+    ValueError
+        If the dialect or discovery request is unsupported.
+    """
     from .modules import validate
     from .syntax import parse
 
@@ -435,7 +506,9 @@ def analyze(source, path=None, *, prove=False, question=None):
     return discover(facts, rules, base, prove or bool(question), question)
 
 
-def command(argv):
+def command(
+    argv,
+):
 
     parser = argparse.ArgumentParser(prog='model ' + argv[0])
     parser.add_argument('file', type=Path)

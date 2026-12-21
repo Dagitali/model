@@ -5,13 +5,17 @@ import re
 from .logic import ID
 
 
-def bullets(node):
+def bullets(
+    node,
+):
     for item in node.children:
         item.check(item.leaf().startswith('- '), 'expected a list item')
         yield item.text[2:].strip()
 
 
-def collect(blocks):
+def collect(
+    blocks,
+):
     contexts = {}
     if 'contexts' in blocks:
         for name, _, node in blocks['contexts'].mapping():
@@ -36,7 +40,9 @@ def collect(blocks):
     return contexts
 
 
-def evaluate(contexts):
+def evaluate(
+    contexts,
+):
     import z3 as z
 
     results = []
@@ -52,12 +58,20 @@ def evaluate(contexts):
             current = contexts[current]['parent']
         types = {}
 
-        def symbol(s, kind, types=types, name=name):
+        def symbol(
+            s,
+            kind,
+            types=types,
+            name=name,
+        ):
             if types.setdefault(s, kind) != kind:
                 raise ValueError(f'{name}: incompatible type for {s}')
             return kind('ctx:' + s)
 
-        def atom(text, name=name):
+        def atom(
+            text,
+            name=name,
+        ):
             if m := re.fullmatch(rf'(¬?)({ID})', text):
                 var = symbol(m[2], z.Bool)
                 return z.Not(var) if m[1] else var
@@ -74,7 +88,9 @@ def evaluate(contexts):
                 }[m[2]]
             raise ValueError(f'{name}: invalid contextual expression {text}')
 
-        def expr(text):
+        def expr(
+            text,
+        ):
             if '⇒' not in text:
                 return atom(text)
             left, right = text.split('⇒', 1)
@@ -91,7 +107,10 @@ def evaluate(contexts):
                 labels[key] = f'{owner} [{statement}]'
                 solver.assert_and_track(expr(statement), key)
 
-        def support(labels=labels, solver=solver):
+        def support(
+            labels=labels,
+            solver=solver,
+        ):
             return sorted(
                 labels[str(k)] for k in solver.unsat_core() if str(k) in labels
             )

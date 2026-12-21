@@ -25,13 +25,17 @@ BODIES = set(
 )
 
 
-def metres(unit):
+def metres(
+    unit,
+):
     if unit in LENGTHS:
         return LENGTHS[unit]
     return convert(1, unit, 'm')
 
 
-def light_time(distance):
+def light_time(
+    distance,
+):
     require(distance >= 0, 'distance must be nonnegative')
     seconds = Fraction(distance, C)
     with localcontext() as ctx:
@@ -40,7 +44,10 @@ def light_time(distance):
         return ('' if Fraction(rounded) == seconds else '≈ ') + f'{rounded} s'
 
 
-def read_block(module, block):
+def read_block(
+    module,
+    block,
+):
     alias = next((k for k, v in module.imports.items() if v.path == STANDARD), None)
     block.check(alias, 'astronomy requires a direct import of std.astronomy')
     prefix = alias + '.'
@@ -57,7 +64,12 @@ def read_block(module, block):
     parents = {}
     report = {}
 
-    def add(p, x, y, row):
+    def add(
+        p,
+        x,
+        y,
+        row,
+    ):
         facts.setdefault((p, x, y), f'astronomy line {row.line}')
 
     for name, (value, row) in bodies.items():
@@ -118,7 +130,10 @@ def read_block(module, block):
     return report
 
 
-def orbit(program, name):
+def orbit(
+    program,
+    name,
+):
     _, facts, rules, _ = program
     require(hasattr(facts, 'module'), 'load an astronomy ontology')
     subject = facts.module.resolve(name, 'individual')
@@ -138,7 +153,10 @@ def orbit(program, name):
     return labels[0] + ' orbits ' + ', which orbits '.join(labels[1:])
 
 
-def evaluate(args, program=None):
+def evaluate(
+    args,
+    program=None,
+):
     if args == ['report'] and program:
         rows = getattr(program[1], 'astronomy', {})
         require(rows, 'load a file with an astronomy block')
@@ -156,7 +174,9 @@ def evaluate(args, program=None):
     )
 
 
-def command(argv):
+def command(
+    argv,
+):
     from .certificates import checked
 
     parser = argparse.ArgumentParser(

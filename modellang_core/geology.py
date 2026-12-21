@@ -39,14 +39,19 @@ def scale():
             start, delta = end, error
 
 
-def intervals(bounds):
+def intervals(
+    bounds,
+):
     lo, hi = bounds
     for rank, name, start, delta, end, error in scale():
         if hi >= start - delta and lo <= end + error:
             yield rank, name, (not start or lo > start + delta) and hi < end - error
 
 
-def measurement(value, length=False):
+def measurement(
+    value,
+    length=False,
+):
     m = re.fullmatch(r'(\S+?)(?:\s*(?:±|\+/-)\s*(\S+))?\s+(\S+)', value.strip())
     require(m, 'expected VALUE [± ERROR] UNIT')
     center, width = _number(m[1]), _number(m[2] or '0')
@@ -59,7 +64,10 @@ def measurement(value, length=False):
     return (center - width) * factor, (center + width) * factor
 
 
-def compare(a, b):
+def compare(
+    a,
+    b,
+):
     if a[0] > b[1]:
         return 'OLDER'
     if b[0] > a[1]:
@@ -69,7 +77,10 @@ def compare(a, b):
     return 'UNKNOWN'
 
 
-def report(bounds, length=False):
+def report(
+    bounds,
+    length=False,
+):
     lo, hi = bounds
     span = f'[{display(lo)}, {display(hi)}]'
     if length:
@@ -80,7 +91,10 @@ def report(bounds, length=False):
     return span + ' Ma — ' + ', '.join(labels)
 
 
-def date(fraction, half_life):
+def date(
+    fraction,
+    half_life,
+):
     f = _number(fraction)
     require(0 < f <= 1, 'remaining fraction must be in (0, 1]')
     lo, hi = measurement(half_life)
@@ -92,14 +106,19 @@ def date(fraction, half_life):
     with localcontext() as ctx:
         ctx.prec = 36
 
-        def decimal(q):
+        def decimal(
+            q,
+        ):
             return Decimal(q.numerator) / q.denominator
 
         cycles = (Decimal(d).ln() - Decimal(f.numerator).ln()) / Decimal(2).ln()
         return f'≈ [{cycles * decimal(lo):.12g}, {cycles * decimal(hi):.12g}] Ma'
 
 
-def read_block(module, block):
+def read_block(
+    module,
+    block,
+):
     alias = next((k for k, v in module.imports.items() if v.path == STANDARD), None)
     block.check(alias, 'geology requires a direct import of std.geology')
     prefix = alias + '.'
@@ -120,7 +139,12 @@ def read_block(module, block):
     ages = {}
     results = {}
 
-    def add(p, x, y, row):
+    def add(
+        p,
+        x,
+        y,
+        row,
+    ):
         facts.setdefault((p, x, y), f'geology line {row.line}')
 
     for name, (value, row) in rocks.items():
@@ -180,7 +204,10 @@ def read_block(module, block):
     return results
 
 
-def validate(ages, proof):
+def validate(
+    ages,
+    proof,
+):
     for p, x, y in proof:
         if p == 'StdGeology.older_than' and x in ages and y in ages:
             require(
@@ -189,8 +216,13 @@ def validate(ages, proof):
             )
 
 
-def evaluate(args, program=None):
-    def age(value):
+def evaluate(
+    args,
+    program=None,
+):
+    def age(
+        value,
+    ):
         if program and re.fullmatch(ID, value):
             facts = program[1]
             require(hasattr(facts, 'geology_ages'), 'load a geological ontology')
@@ -239,7 +271,9 @@ def evaluate(args, program=None):
     raise ValueError('expected time, compare, date, scale or report')
 
 
-def command(argv):
+def command(
+    argv,
+):
     parser = argparse.ArgumentParser(
         prog='model geology',
         description='Compare geological ages and inspect field observations.',

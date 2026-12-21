@@ -1,13 +1,20 @@
-"""Classical first-order entailment for MODEL 0.4 through 0.27 using the Z3 Python bindings."""
+"""
+Classical first-order entailment for MODEL 0.4 through 0.27 using the Z3 Python
+bindings.
+"""
 
 from itertools import product
 from math import prod
 
-from .logic import render, variables
+from .logic import Atom, Rule, render, variables
 
 
 class Prover:
-    def __init__(self, facts, rules):
+    def __init__(
+        self,
+        facts: dict[Atom, str],
+        rules: list[Rule],
+    ) -> None:
         try:
             import z3
         except ImportError:
@@ -104,14 +111,21 @@ class Prover:
                         self, tree, expr, facts.schema['strategies'][name]
                     )
 
-    def sort(self, target):
+    def sort(
+        self,
+        target,
+    ):
         if target == 'Boolean':
             return self.z.BoolSort()
         if target in ('Natural', 'PositiveInteger'):
             return self.z.IntSort()
         return self.obj
 
-    def term(self, t, env):
+    def term(
+        self,
+        t,
+        env,
+    ):
         if t.startswith('?'):
             return env[t]
         if t.isdecimal():
@@ -122,7 +136,11 @@ class Prover:
             return self.z.BoolVal(t == 'true')
         return self.constants[t]
 
-    def atom(self, a, env):
+    def atom(
+        self,
+        a,
+        env,
+    ):
         p, x, y = a
         if p.startswith('¬'):
             return self.z.Not(self.atom((p[1:], x, y), env))
@@ -134,7 +152,10 @@ class Prover:
             return self.z.And(defined(subject), value(subject) == self.term(y, env))
         return self.roles[p](subject, self.term(y, env))
 
-    def rule(self, r):
+    def rule(
+        self,
+        r,
+    ):
         z = self.z
         env = {v: z.Const(v, self.obj) for v in sorted(variables(r.body))}
         for p, _x, y in r.body:
@@ -147,7 +168,11 @@ class Prover:
         )
         return z.ForAll(list(env.values()), result) if env else result
 
-    def formula(self, t, env):
+    def formula(
+        self,
+        t,
+        env,
+    ):
         z = self.z
         op = t[0]
         if op == 'symbolic':
@@ -181,7 +206,11 @@ class Prover:
             a, b
         )
 
-    def add(self, label, expr):
+    def add(
+        self,
+        label,
+        expr,
+    ):
         key = f'track_{len(self.names)}'
         self.names[key] = label
         self.premises.append(expr)
@@ -201,15 +230,23 @@ class Prover:
                 'premise consistency inconclusive: ' + self.solver.reason_unknown()
             )
 
-    def query(self, cols, body):
-        """Entailed projected tuples. Hidden query variables are existential."""
+    def query(
+        self,
+        cols: tuple[str, ...],
+        body: tuple[Atom, ...],
+    ) -> set[tuple[str, ...]]:
+        """
+        Entailed projected tuples. Hidden query variables are existential.
+        """
         z = self.z
         targets = {v: 'individual' for v in variables(body)}
         for p, _x, y in body:
             if p.removeprefix('¬') != 'isa' and y.startswith('?'):
                 targets[y] = self.signatures[p.removeprefix('¬')].range
 
-        def candidates(v):
+        def candidates(
+            v,
+        ):
             t = targets[v]
             if t == 'Boolean':
                 return ('false', 'true')
@@ -253,7 +290,10 @@ class Prover:
                 rows.add(row)
         return rows
 
-    def try_unsat(self, expr):
+    def try_unsat(
+        self,
+        expr,
+    ):
         self.solver.push()
         try:
             self.solver.add(expr)
@@ -266,7 +306,12 @@ class Prover:
         finally:
             self.solver.pop()
 
-    def prove(self, kind, label, expr):
+    def prove(
+        self,
+        kind,
+        label,
+        expr,
+    ):
         if self.plans.get(label) == ('automatic',):
             from .search import display, solve
 

@@ -3,11 +3,13 @@
 import json
 import sqlite3
 from collections import Counter
+from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
 from .inference import _extend
+from .logic import Proof
 from .modules import validate
 from .syntax import dump_ir, parse
 
@@ -38,15 +40,22 @@ COMMIT;
 SUMMARY = 'id,scope,version,created,mode,asserted,derived,processed'
 
 
-def require(ok, msg):
+def require(
+    ok,
+    msg,
+):
     if not ok:
         raise ValueError(msg)
 
 
-def sources(facts):
+def sources(
+    facts,
+):
     result = {}
 
-    def visit(module):
+    def visit(
+        module,
+    ):
         if module.namespace in result:
             return
         result[module.namespace] = dict(
@@ -62,7 +71,29 @@ def sources(facts):
 
 
 class Database:
-    def __init__(self, file, *, create=False):
+    """A revisioned SQLite store for ontologies and derivation evidence."""
+
+    def __init__(
+        self,
+        file: str | Path,
+        *,
+        create: bool = False,
+    ) -> None:
+        """
+        Open an ontology database or create a new store.
+
+        Parameters
+        ----------
+        file : str or Path
+            Database path or :memory: for a temporary store.
+        create : bool, optional
+            Require a new file rather than opening an existing store.
+
+        Raises
+        ------
+        ValueError
+            If the store has an unsupported schema.
+        """
         path = Path(file).resolve()
         if str(file) == ':memory:':
             self.conn = sqlite3.connect(':memory:', isolation_level=None)
@@ -95,17 +126,61 @@ class Database:
             self.close()
             raise
 
-    def close(self):
+    def close(self) -> None:
+        """
+        Release the SQLite connection.
+        """
         self.conn.close()
 
-    def __enter__(self):
+    def __enter__(self) -> 'Database':
+        """
+        Enter a database context.
+
+        Returns
+        -------
+        "Database"
+            This open database.
+        """
         return self
 
-    def __exit__(self, *exc):
+    def __exit__(
+        self,
+        *exc: object,
+    ) -> None:
+        """
+        Close the connection on leaving the context.
+
+        Parameters
+        ----------
+        exc : tuple
+            Exception information supplied by the context manager.
+        """
         self.close()
 
     @contextmanager
-    def transaction(self, *, dry_run=False):
+    def transaction(
+        self,
+        *,
+        dry_run: bool = False,
+    ) -> Iterator['Database']:
+        """
+        Group writes into one immediate transaction.
+
+        Parameters
+        ----------
+        dry_run : bool, optional
+            Roll back successful writes as well as failures.
+
+        Yields
+        ------
+        Database
+            This database with an open transaction.
+
+        Raises
+        ------
+        ValueError
+            If another transaction is already open.
+        """
         require(not self.conn.in_transaction, 'nested transactions are unsupported')
         self.conn.execute('BEGIN IMMEDIATE')
         try:
@@ -120,7 +195,31 @@ class Database:
             self.conn.rollback()
             raise
 
-    def revision(self, scope, at=None):
+    def revision(
+        self,
+        scope: str,
+        at: int | str | None = None,
+    ) -> dict[str, object]:
+        """
+        Look up a revision for a namespace.
+
+        Parameters
+        ----------
+        scope : str
+            Ontology namespace.
+        at : int or str, optional
+            Revision number or timestamp with a UTC offset.
+
+        Returns
+        -------
+        dict[str,object]
+            Latest matching revision summary.
+
+        Raises
+        ------
+        ValueError
+            If the requested revision or data is unavailable.
+        """
         where = 'scope=?'
         args = [scope]
         if at is not None:
@@ -141,7 +240,23 @@ class Database:
         require(row is not None, f'unknown ontology or revision: {scope} {at or ""}')
         return dict(row)
 
-    def history(self, scope=None):
+    def history(
+        self,
+        scope: str | None = None,
+    ) -> list[dict[str, object]]:
+        """
+        List revision summaries in insertion order.
+
+        Parameters
+        ----------
+        scope : str, optional
+            Limit the history to one namespace.
+
+        Returns
+        -------
+        list[dict[str,object]]
+            Matching revisions.
+        """
         sql = f'SELECT {SUMMARY} FROM revisions'
         rows = self.conn.execute(
             sql + (' WHERE scope=?' if scope else '') + ' ORDER BY id',
@@ -149,20 +264,51 @@ class Database:
         )
         return [dict(r) for r in rows]
 
-    def _stamp(self, rid):
+    def _stamp(
+        self,
+        rid,
+    ):
         return (
             rid,
             self.conn.total_changes,
             self.conn.execute('PRAGMA data_version').fetchone()[0],
         )
 
-    def _share(self, rid, base):
+    def _share(
+        self,
+        rid,
+        base,
+    ):
         self.conn.execute(
             'INSERT INTO segments SELECT ?,part FROM segments WHERE revision=?',
             (rid, base),
         )
 
-    def storage(self, scope, at=None):
+    def storage(
+        self,
+        scope: str,
+        at: int | str | None = None,
+    ) -> dict[str, object]:
+        """
+        Measure storage sharing for a namespace.
+
+        Parameters
+        ----------
+        scope : str
+            Ontology namespace.
+        at : int or str, optional
+            Revision number or timestamp with a UTC offset.
+
+        Returns
+        -------
+        dict[str,object]
+            Written, shared and logical edge counts.
+
+        Raises
+        ------
+        ValueError
+            If the requested revision or data is unavailable.
+        """
         rev = self.revision(scope, at)
         rid = rev['id']
         stored = self.conn.execute(
@@ -186,7 +332,23 @@ class Database:
             shared_edges=total - stored,
         )
 
-    def proof(self, rid):
+    def proof(
+        self,
+        rid: int,
+    ) -> Proof:
+        """
+        Recover ordered proof steps for a database revision.
+
+        Parameters
+        ----------
+        rid : int
+            Internal database revision ID.
+
+        Returns
+        -------
+        Proof
+            Reasons and parents keyed by visible atoms.
+        """
         result = {}
         for r in self.conn.execute(
             'SELECT * FROM visible_edges WHERE revision=? ORDER BY ordinal', (rid,)
@@ -197,7 +359,35 @@ class Database:
             )
         return result
 
-    def load(self, source, path=None, *, rebuild=False):
+    def load(
+        self,
+        source: str,
+        path: Path | None = None,
+        *,
+        rebuild: bool = False,
+    ) -> dict[str, object]:
+        """
+        Validate and store a revision atomically.
+
+        Parameters
+        ----------
+        source : str
+            Ontology contents.
+        path : Path, optional
+            Base location for imports.
+        rebuild : bool, optional
+            Recompute derived information from scratch.
+
+        Returns
+        -------
+        dict[str,object]
+            Summary of the stored revision.
+
+        Raises
+        ------
+        ValueError
+            If the proposed ontology fails validation.
+        """
         if not self.conn.in_transaction:
             with self.transaction():
                 return self.load(source, path, rebuild=rebuild)
@@ -294,7 +484,31 @@ class Database:
         self._cache = (self._stamp(rid), proof)
         return self.revision(scope, version)
 
-    def revert(self, scope, at):
+    def revert(
+        self,
+        scope: str,
+        at: int | str,
+    ) -> dict[str, object]:
+        """
+        Restore an earlier revision as a new version.
+
+        Parameters
+        ----------
+        scope : str
+            Ontology namespace.
+        at : int or str
+            Revision number or timestamp to restore.
+
+        Returns
+        -------
+        dict[str,object]
+            New revision summary.
+
+        Raises
+        ------
+        ValueError
+            If no matching version exists.
+        """
         with self.transaction():
             old = self.revision(scope, at)
             v = self.revision(scope)['version'] + 1
@@ -317,7 +531,34 @@ class Database:
                 )
             return self.revision(scope, v)
 
-    def export(self, scope, at=None, fmt='model'):
+    def export(
+        self,
+        scope: str,
+        at: int | str | None = None,
+        fmt: str = 'model',
+    ) -> str | dict[str, object]:
+        """
+        Export the stored source, IR or structured evidence.
+
+        Parameters
+        ----------
+        scope : str
+            Ontology namespace.
+        at : int or str, optional
+            Revision number or timestamp with a UTC offset.
+        fmt : str, optional
+            Choose model, ir or json.
+
+        Returns
+        -------
+        str or dict[str,object]
+            Text for model or ir, a mapping for json.
+
+        Raises
+        ------
+        ValueError
+            If the format or revision is unknown.
+        """
         rev = self.revision(scope, at)
         row = self.conn.execute(
             'SELECT source,modules,ir,bindings FROM revisions WHERE id=?', (rev['id'],)
@@ -343,12 +584,64 @@ class Database:
             ],
         )
 
-    def query(self, text, *, plan=False, at=None):
+    def query(
+        self,
+        text: str,
+        *,
+        plan: bool = False,
+        at: int | str | None = None,
+    ) -> dict[str, object]:
+        """
+        Query a revision using the MODEL database language.
+
+        Parameters
+        ----------
+        text : str
+            Selection or discovery request.
+        plan : bool, optional
+            Include query planning details.
+        at : int or str, optional
+            Revision number or timestamp with a UTC offset.
+
+        Returns
+        -------
+        dict[str,object]
+            Query results and requested metadata.
+
+        Raises
+        ------
+        ValueError
+            If parsing or binding fails.
+        """
         from .query import execute
 
         return execute(self, text, plan=plan, at=at)
 
-    def search(self, scope, at=None):
+    def search(
+        self,
+        scope: str,
+        at: int | str | None = None,
+    ) -> dict[str, object]:
+        """
+        Retrieve stored search results for a namespace.
+
+        Parameters
+        ----------
+        scope : str
+            Ontology namespace.
+        at : int or str, optional
+            Revision number or timestamp with a UTC offset.
+
+        Returns
+        -------
+        dict[str,object]
+            Proof search records and revision metadata.
+
+        Raises
+        ------
+        ValueError
+            If the requested revision or data is unavailable.
+        """
         rev = self.revision(scope, at)
         raw = self.conn.execute(
             'SELECT bindings FROM revisions WHERE id=?', (rev['id'],)
@@ -359,7 +652,31 @@ class Database:
             scope=scope, version=rev['version'], recorded=rev['created'], reports=rows
         )
 
-    def analogy(self, scope, at=None):
+    def analogy(
+        self,
+        scope: str,
+        at: int | str | None = None,
+    ) -> dict[str, object]:
+        """
+        Read analogy evidence for a namespace.
+
+        Parameters
+        ----------
+        scope : str
+            Ontology namespace.
+        at : int or str, optional
+            Revision number or timestamp with a UTC offset.
+
+        Returns
+        -------
+        dict[str,object]
+            Mapping results for the revision.
+
+        Raises
+        ------
+        ValueError
+            If the requested revision or data is unavailable.
+        """
         rev = self.revision(scope, at)
         data = json.loads(self.export(scope, rev['version'], 'ir')).get('analogy')
         require(data, 'no analogy report for ' + scope)
@@ -367,7 +684,31 @@ class Database:
             scope=scope, version=rev['version'], recorded=rev['created'], **data
         )
 
-    def citations(self, scope, at=None):
+    def citations(
+        self,
+        scope: str,
+        at: int | str | None = None,
+    ) -> dict[str, object]:
+        """
+        Read document citations for a namespace.
+
+        Parameters
+        ----------
+        scope : str
+            Ontology namespace.
+        at : int or str, optional
+            Revision number or timestamp with a UTC offset.
+
+        Returns
+        -------
+        dict[str,object]
+            Citations with revision metadata.
+
+        Raises
+        ------
+        ValueError
+            If the requested revision or data is unavailable.
+        """
         rev = self.revision(scope, at)
         schema = json.loads(self.export(scope, rev['version'], 'ir'))
         data = schema.get('citations', {}).get(scope)
@@ -376,7 +717,31 @@ class Database:
             scope=scope, version=rev['version'], recorded=rev['created'], **data
         )
 
-    def induction(self, scope, at=None):
+    def induction(
+        self,
+        scope: str,
+        at: int | str | None = None,
+    ) -> dict[str, object]:
+        """
+        Read induction evidence for a namespace.
+
+        Parameters
+        ----------
+        scope : str
+            Ontology namespace.
+        at : int or str, optional
+            Revision number or timestamp with a UTC offset.
+
+        Returns
+        -------
+        dict[str,object]
+            Induction data with revision metadata.
+
+        Raises
+        ------
+        ValueError
+            If the requested revision or data is unavailable.
+        """
         rev = self.revision(scope, at)
         schema = json.loads(self.export(scope, rev['version'], 'ir'))
         data = schema.get('induction', {}).get(scope)
@@ -385,7 +750,34 @@ class Database:
             scope=scope, version=rev['version'], recorded=rev['created'], **data
         )
 
-    def probability(self, scope, expression, at=None):
+    def probability(
+        self,
+        scope: str,
+        expression: str,
+        at: int | str | None = None,
+    ) -> dict[str, object]:
+        """
+        Evaluate a probability expression at a revision.
+
+        Parameters
+        ----------
+        scope : str
+            Ontology namespace.
+        expression : str
+            Numeric or probabilistic expression.
+        at : int or str, optional
+            Revision number or timestamp with a UTC offset.
+
+        Returns
+        -------
+        dict[str,object]
+            Evaluation and revision metadata.
+
+        Raises
+        ------
+        ValueError
+            If the model or expression is invalid.
+        """
         from .probability import engine
 
         rev = self.revision(scope, at)
@@ -397,7 +789,37 @@ class Database:
             **calculator.result(expression),
         )
 
-    def modal(self, scope, world, statement, at=None):
+    def modal(
+        self,
+        scope: str,
+        world: str,
+        statement: str,
+        at: int | str | None = None,
+    ) -> dict[str, object]:
+        """
+        Evaluate a modal claim at a stored world.
+
+        Parameters
+        ----------
+        scope : str
+            Ontology namespace.
+        world : str
+            Starting world.
+        statement : str
+            Modal claim.
+        at : int or str, optional
+            Revision number or timestamp with a UTC offset.
+
+        Returns
+        -------
+        dict[str,object]
+            Verdict with revision metadata.
+
+        Raises
+        ------
+        ValueError
+            If the world or statement is invalid.
+        """
         from .modal import query
 
         rev = self.revision(scope, at)
@@ -411,17 +833,85 @@ class Database:
             **query(frame, world, statement),
         )
 
-    def why(self, scope, statement, at=None):
+    def why(
+        self,
+        scope: str,
+        statement: str,
+        at: int | str | None = None,
+    ) -> list[dict[str, object]]:
+        """
+        Trace the support for a ground statement.
+
+        Parameters
+        ----------
+        scope : str
+            Ontology namespace.
+        statement : str
+            Fact to explain.
+        at : int or str, optional
+            Revision number or timestamp with a UTC offset.
+
+        Returns
+        -------
+        list[dict[str,object]]
+            Supporting edges in proof order.
+
+        Raises
+        ------
+        ValueError
+            If the statement is not a valid ground request.
+        """
         from .query import why
 
         return why(self, scope, statement, at)
 
-    def migrate(self, destination, *, keep_order=False):
+    def migrate(
+        self,
+        destination: str | Path,
+        *,
+        keep_order: bool = False,
+    ) -> dict[str, object]:
+        """
+        Copy revisions into a new store using the current schema.
+
+        Parameters
+        ----------
+        destination : str or Path
+            Unused destination path.
+        keep_order : bool, optional
+            Preserve the original proof ordering.
+
+        Returns
+        -------
+        dict[str,object]
+            Migration statistics.
+
+        Raises
+        ------
+        ValueError
+            If migration cannot preserve the required invariants.
+        """
         from .migration import migrate
 
         return migrate(self, destination, keep_order=keep_order)
 
-    def backup(self, dest):
+    def backup(
+        self,
+        dest: str | Path,
+    ) -> None:
+        """
+        Write and integrity-check a new SQLite backup.
+
+        Parameters
+        ----------
+        dest : str or Path
+            Unused backup path.
+
+        Raises
+        ------
+        ValueError
+            If a transaction is active or verification fails.
+        """
         require(not self.conn.in_transaction, 'finish transaction before backup')
         path = Path(dest)
         with path.open('xb'):

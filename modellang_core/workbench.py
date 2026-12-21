@@ -10,7 +10,13 @@ class Workbench:
         self.sessions = {}
         self.serial = 0
 
-    def request(self, action, doc, params, version):
+    def request(
+        self,
+        action,
+        doc,
+        params,
+        version,
+    ):
         require(
             version is not None and params['textDocument'].get('version') == version,
             'The document changed. Reopen the command.',

@@ -10,7 +10,9 @@ from time import perf_counter_ns
 from .database import Database, require
 
 
-def chain(n):
+def chain(
+    n,
+):
     edges = '\n'.join(f'  - N{i} edge N{i + 1}' for i in range(n - 1))
     return f"""ontology: Chain
 version: 0.2
@@ -22,14 +24,20 @@ rules:
 """
 
 
-def measure(nodes=64, repeat=5):
+def measure(
+    nodes=64,
+    repeat=5,
+):
     require(
         3 <= nodes <= 300 and 1 <= repeat <= 30,
         'choose 3..300 nodes and 1..30 repetitions',
     )
     times = {}
 
-    def timed(label, fn):
+    def timed(
+        label,
+        fn,
+    ):
         start = perf_counter_ns()
         value = fn()
         times.setdefault(label, []).append((perf_counter_ns() - start) / 1e6)

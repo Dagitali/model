@@ -18,7 +18,10 @@ PATTERNS = {
 }
 
 
-def collect(module, blocks):
+def collect(
+    module,
+    blocks,
+):
     types = {}
     labels = {r[1] for r in module.formulas} | {
         module.namespace + '.' + r.name for r in module.program[2]
@@ -51,10 +54,16 @@ def collect(module, blocks):
                 raise ValueError(f'line {node.line}: unsupported constraint {expr}')
 
 
-def formula(tree, z):
+def formula(
+    tree,
+    z,
+):
     _, op, *names = tree
 
-    def term(t, sort):
+    def term(
+        t,
+        sort,
+    ):
         if '.' not in t:
             return z.IntVal(t)
         return {

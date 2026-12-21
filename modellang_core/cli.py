@@ -24,7 +24,37 @@ from .logic import (
 from .syntax import dump_ir, parse, serialize
 
 
-def run(source, path=None, check_only=False, *, prove_only=False):
+def run(
+    source: str,
+    path: Path | None = None,
+    check_only: bool = False,
+    *,
+    prove_only: bool = False,
+) -> bool:
+    """
+    Validate an ontology and print the requested results.
+
+    Parameters
+    ----------
+    source : str
+        MODEL ontology text including its language header.
+    path : Path, optional
+        Location of the source for resolving imports.
+    check_only : bool, optional
+        Stop after checking consistency.
+    prove_only : bool, optional
+        Require proof obligations and suppress unrelated output.
+
+    Returns
+    -------
+    bool
+        Whether the requested checks and proof obligations succeeded.
+
+    Raises
+    ------
+    ValueError
+        If validation or execution fails.
+    """
     from .modules import validate
 
     name, facts, rules, commands = parse(source, path)
@@ -157,7 +187,14 @@ def run(source, path=None, check_only=False, *, prove_only=False):
     )
 
 
-def execute_commands(facts, rules, commands, base, index, prover):
+def execute_commands(
+    facts,
+    rules,
+    commands,
+    base,
+    index,
+    prover,
+):
     ok = True
     for kind, arg in commands:
         if kind == 'select':
@@ -212,7 +249,30 @@ def execute_commands(facts, rules, commands, base, index, prover):
     return ok
 
 
-def encode(source, name):
+def encode(
+    source: str,
+    name: str,
+) -> str:
+    """
+    Compile simple English facts, rules and questions.
+
+    Parameters
+    ----------
+    source : str
+        One supported sentence per line.
+    name : str
+        Identifier for the legacy ontology.
+
+    Returns
+    -------
+    str
+        Period-terminated legacy source.
+
+    Raises
+    ------
+    ValueError
+        If a sentence or the ontology name is unsupported.
+    """
     if not re.fullmatch(ID, name):
         raise ValueError('invalid ontology name')
     lines = [f'ontology {name}.']
@@ -242,13 +302,38 @@ def encode(source, name):
     return result
 
 
-def decode(source, path=None):
+def decode(
+    source: str,
+    path: Path | None = None,
+) -> str:
+    """
+    Render the simple controlled English subset.
+
+    Parameters
+    ----------
+    source : str
+        MODEL ontology text including its language header.
+    path : Path, optional
+        Location of the source for resolving imports.
+
+    Returns
+    -------
+    str
+        Statements and questions in English.
+
+    Raises
+    ------
+    ValueError
+        If the program exceeds the supported subset.
+    """
     _, facts, rules, commands = parse(source, path)
 
     if hasattr(facts, 'module'):
         raise ValueError('typed schemas exceed the controlled English subset')
 
-    def phrase(atom):
+    def phrase(
+        atom,
+    ):
         p, x, y = atom
         article = 'an' if y[0].lower() in 'aeiou' else 'a'
         return f'is {article} {y}' if p == 'isa' else f'has {p} {y}'
@@ -330,7 +415,22 @@ HELP_TOPICS.update(
 SUBCOMMANDS = 'repl si physics chemistry biology geology meteorology astronomy computer-science category causal fuzzy information infer sdk self-test construct explore analogy document lean search discover conjecture refute probability modal understand equivalent db'.split()
 
 
-def main(argv=None):
+def main(
+    argv: list[str] | None = None,
+) -> int:
+    """
+    Dispatch MODEL commands and report diagnostics.
+
+    Parameters
+    ----------
+    argv : list of str, optional
+        Command arguments. Defaults to the process arguments.
+
+    Returns
+    -------
+    int
+        Process exit status for the selected command.
+    """
     from .packages import COMMANDS
 
     argv = list(sys.argv[1:] if argv is None else argv)

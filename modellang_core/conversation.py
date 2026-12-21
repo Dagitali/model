@@ -5,7 +5,7 @@ import re
 from .advanced import concept, statement
 from .certificates import certificate
 from .kernel import require
-from .logic import ID
+from .logic import ID, Program
 from .presentation import explain
 
 VALUE = rf'(?:{ID}|0|[1-9][0-9]*)'
@@ -24,11 +24,17 @@ Which objects are rectangles?       list matching objects
 Why?                                explain the last yes/no answer"""
 
 
-def translate(line):
-    """Return the REPL operation and its native argument. Reject partial parses."""
+def translate(
+    line,
+):
+    """
+    Return the REPL operation and its native argument. Reject partial parses.
+    """
     text = ' '.join(line.split())
 
-    def match(pattern):
+    def match(
+        pattern,
+    ):
         return re.fullmatch(pattern, text, re.I | re.ASCII)
 
     if m := match(rf'How many ({ID}) does ({ID}) have\?'):
@@ -64,8 +70,13 @@ def translate(line):
     raise ValueError('Unsupported sentence. Use :help for controlled-English examples.')
 
 
-def answer(program, request):
-    """Replay a Horn derivation when possible. Otherwise report solver evidence."""
+def answer(
+    program: Program,
+    request: tuple[str, object],
+) -> tuple[str, str]:
+    """
+    Replay a Horn derivation when possible. Otherwise report solver evidence.
+    """
     from .logic import close, counterexample, opposite, render
     from .prover import Prover
     from .search import solve
@@ -112,7 +123,11 @@ def answer(program, request):
     )
 
 
-def temporary(source, kind, arg):
+def temporary(
+    source,
+    kind,
+    arg,
+):
     label = 'repl_query'
     while label in source:
         label += '_'

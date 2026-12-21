@@ -12,7 +12,10 @@ INVERSE = (
 )
 
 
-def install(module, block):
+def install(
+    module,
+    block,
+):
     for cls, s, node in block.mapping():
         domain = module.resolve(cls, 'class')
         node.check(
@@ -43,7 +46,10 @@ def install(module, block):
                 )
 
 
-def check(facts, proof):
+def check(
+    facts,
+    proof,
+):
     for p in facts.schema.get('spatial', []):
         ns, key = p.split('.')
         for op, x, y in proof:

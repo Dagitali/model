@@ -1,4 +1,6 @@
-"""Exact distributions, evidence updates and universal finite-event identities."""
+"""
+Exact distributions, evidence updates and universal finite-event identities.
+"""
 
 import re
 from fractions import Fraction as F
@@ -6,6 +8,7 @@ from itertools import product
 from operator import eq, ge, gt, le, lt, ne
 
 from .contexts import bullets
+from .contracts import Evaluation
 from .information import MEASURES
 from .logic import ID
 from .modal import Checker, parse_formula, require
@@ -28,11 +31,16 @@ OPS = {
 }
 
 
-def relevant(text):
+def relevant(
+    text,
+):
     return bool(re.search(rf'\b(?:{FUNCTIONS})\(', text))
 
 
-def number(text, prob=False):
+def number(
+    text,
+    prob=False,
+):
     require(re.fullmatch(NUMBER, text), 'expected an exact rational number: ' + text)
     try:
         value = F(text)
@@ -42,7 +50,9 @@ def number(text, prob=False):
     return value
 
 
-def distribution(node):
+def distribution(
+    node,
+):
     entries = list(node.mapping())
     node.check(len(entries) == 1, 'expected one distribution')
     header, _, table = entries[0]
@@ -62,7 +72,10 @@ def distribution(node):
     return {str(k): str(v) for k, v in outcomes.items()}
 
 
-def bayes(name, node):
+def bayes(
+    name,
+    node,
+):
     data = {k: (v, n) for k, v, n in node.mapping()}
     keys = {'priors', 'likelihoods', 'evidence', 'infer'}
     node.check(
@@ -131,7 +144,10 @@ def bayes(name, node):
     )
 
 
-def split(text, ops):
+def split(
+    text,
+    ops,
+):
     depth = 0
     choice = None
     i = 0
@@ -153,10 +169,14 @@ def split(text, ops):
     return choice
 
 
-def event(text):
+def event(
+    text,
+):
     t = parse_formula(text)
 
-    def check(a):
+    def check(
+        a,
+    ):
         if a[0] in ('atom', 'member'):
             return
         require(a[0] in ('¬', '∧', '∨', '⇒', '⇔'), 'expected a Boolean event')
@@ -167,7 +187,10 @@ def event(text):
     return t
 
 
-def indicator(tree, assignment):
+def indicator(
+    tree,
+    assignment,
+):
     op = tree[0]
     if op in ('atom', 'member'):
         return assignment[Checker.key(tree)]
@@ -179,7 +202,11 @@ def indicator(tree, assignment):
 
 
 class Engine:
-    def __init__(self, data, frame):
+    def __init__(
+        self,
+        data: dict[str, object],
+        frame: dict[str, object] | None,
+    ) -> None:
         self.data = data
         self.frame = frame
         self.weights = {k: F(v) for k, v in data['weights'].items()}
@@ -188,7 +215,10 @@ class Engine:
         self.trace = []
         self.symbolic = False
 
-    def mass(self, tree):
+    def mass(
+        self,
+        tree,
+    ):
         if self.symbolic:
             import z3
 
@@ -210,7 +240,10 @@ class Engine:
             self.cache[tree] = hits
         return sum((F(v) for v in self.cache[tree].values()), F(0))
 
-    def value(self, s):
+    def value(
+        self,
+        s,
+    ):
         s = s.strip()
         for ops in (('+', '-'), ('*',)):
             parts = split(s, ops)
@@ -299,7 +332,10 @@ class Engine:
 
         return sqrt(Rational(var.numerator, var.denominator))
 
-    def assertion(self, s):
+    def assertion(
+        self,
+        s,
+    ):
         if s.startswith('independent(') and s.endswith(')'):
             args = split(s[12:-1], (',',))
             require(args, 'independent expects two events')
@@ -317,12 +353,17 @@ class Engine:
             return compare(x, op, y)
         return OPS[op](x, y)
 
-    def universal(self, s):
+    def universal(
+        self,
+        s,
+    ):
         import z3
 
         names = set()
 
-        def collect(t):
+        def collect(
+            t,
+        ):
             if t[0] in ('atom', 'member'):
                 names.add(Checker.key(t))
             else:
@@ -387,7 +428,11 @@ class Engine:
             else 'UNKNOWN'
         )
 
-    def result(self, s, proof=False):
+    def result(
+        self,
+        s: str,
+        proof: bool = False,
+    ) -> Evaluation:
         self.trace = []
         self.symbolic = False
         method = 'exact finite enumeration'
@@ -417,7 +462,9 @@ class Engine:
             method = 'exact Bayes'
         if any('operation' in step for step in self.trace):
             method = 'exact causal inference'
-        result = dict(method=method, expression=s, value=str(value), trace=self.trace)
+        result: Evaluation = dict(
+            method=method, expression=s, value=str(value), trace=self.trace
+        )
         if proof:
             result['status'] = (
                 'UNKNOWN' if value is None else 'PROVED' if value else 'REFUTED'
@@ -425,7 +472,10 @@ class Engine:
         return result
 
 
-def collect(module, frame):
+def collect(
+    module,
+    frame,
+):
     blocks = module.graph_blocks
     data = dict(weights={}, variables={}, bayesian={}, evaluations={}, proofs=[])
     if 'claims' in blocks:
@@ -478,13 +528,24 @@ def collect(module, frame):
     return data
 
 
-def engine(schema, scope):
+def engine(
+    schema: dict[str, object],
+    scope: str,
+) -> Engine:
     data = schema.get('probability', {}).get(scope)
     require(data is not None, 'no probability model in ' + scope)
     return Engine(data, schema.get('modal', {}).get(scope))
 
 
-def select(db, rev, fields, body, order, limit, plan):
+def select(
+    db,
+    rev,
+    fields,
+    body,
+    order,
+    limit,
+    plan,
+):
     import json
 
     require(

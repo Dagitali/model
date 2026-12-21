@@ -10,7 +10,9 @@ from .database import Database
 from .query import why
 
 
-def command(argv):
+def command(
+    argv,
+):
     cli = argparse.ArgumentParser(prog='model db', description=__doc__)
     commands = cli.add_subparsers(dest='action', required=True)
     for name, help_text in {

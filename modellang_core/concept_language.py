@@ -1,6 +1,7 @@
 """A reversible controlled-English fragment for local class descriptions."""
 
 import re
+from pathlib import Path
 
 from .concepts import describe, names, trace
 from .language import validate_program
@@ -17,14 +18,39 @@ PHRASES = {
 VALUE = r'(?:true|false|0|[1-9][0-9]*)'
 
 
-def encode(text, name='Example'):
+def encode(
+    text: str,
+    name: str = 'Example',
+) -> str:
+    """
+    Compile a controlled concept hierarchy into MODEL.
+
+    Parameters
+    ----------
+    text : str
+        Controlled-language sentences to compile.
+    name : str, optional
+        Identifier for the generated ontology.
+
+    Returns
+    -------
+    str
+        Generated ontology text.
+
+    Raises
+    ------
+    ValueError
+        If the input or requested ontology name is invalid.
+    """
     if not re.fullmatch(ID, name):
         raise ValueError('invalid ontology name')
     classes = {}
     relations = {}
     rows = {'facts': [], 'prove': []}
 
-    def cls(key):
+    def cls(
+        key,
+    ):
         key = key[0].upper() + key[1:]
         return key, classes.setdefault(key, {})
 
@@ -107,7 +133,30 @@ def encode(text, name='Example'):
     return result
 
 
-def decode(source, path=None):
+def decode(
+    source: str,
+    path: Path | None = None,
+) -> str:
+    """
+    Recover controlled English for a concept hierarchy.
+
+    Parameters
+    ----------
+    source : str
+        MODEL ontology text including its language header.
+    path : Path, optional
+        Location of the source for resolving imports.
+
+    Returns
+    -------
+    str
+        English text for the supported fragment.
+
+    Raises
+    ------
+    ValueError
+        If the source cannot be rendered without loss.
+    """
     program = parse(source, path)
     if getattr(program[1], 'schema', {}).get('version') != '0.17':
         raise ValueError('concept English requires version 0.17')
@@ -170,7 +219,30 @@ def decode(source, path=None):
     return result
 
 
-def reasons(source, path=None):
+def reasons(
+    source: str,
+    path: Path | None = None,
+) -> str:
+    """
+    Explain concept deductions in English.
+
+    Parameters
+    ----------
+    source : str
+        MODEL ontology text including its language header.
+    path : Path, optional
+        Location of the source for resolving imports.
+
+    Returns
+    -------
+    str
+        Explanatory lines for the ontology.
+
+    Raises
+    ------
+    ValueError
+        If the ontology is invalid.
+    """
     _, facts, rules, commands = parse(source, path)
     proof, _ = close(facts, rules)
     verify(proof, facts, rules)

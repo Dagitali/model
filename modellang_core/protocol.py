@@ -3,10 +3,12 @@
 import argparse
 import json
 import sys
+from collections.abc import Callable, Iterable
+from typing import NoReturn, TextIO
 
 from . import v1
 
-METHODS = {
+METHODS: dict[str, tuple[Callable[..., object], str | None]] = {
     'check': (v1.check, None),
     'infer': (v1.infer, None),
     'ask': (v1.ask, 'goal'),
@@ -14,8 +16,29 @@ METHODS = {
 }
 
 
-def dispatch(request):
-    response = {'version': v1.API_VERSION, 'id': None}
+def dispatch(
+    request: object,
+) -> dict[str, object]:
+    """
+    Validate and handle a single SDK envelope.
+
+    Parameters
+    ----------
+    request : object
+        Decoded JSON, including potentially malformed input.
+
+    Returns
+    -------
+    dict
+        Version and ID with either a result or a diagnostic.
+
+    Raises
+    ------
+    SDKError
+        Raised internally for invalid requests and caught here.
+        The caller receives an error envelope instead of an exception.
+    """
+    response: dict[str, object] = {'version': v1.API_VERSION, 'id': None}
     try:
         if (
             not isinstance(request, dict)
@@ -63,18 +86,72 @@ def dispatch(request):
     return response
 
 
-def _object(pairs):
+def _object(
+    pairs: list[tuple[str, object]],
+) -> dict[str, object]:
+    """
+    Construct an unambiguous JSON object.
+
+    Parameters
+    ----------
+    pairs : list
+        Decoded member names and values in wire order.
+
+    Returns
+    -------
+    dict
+        Object containing all original fields.
+
+    Raises
+    ------
+    ValueError
+        If a key occurs more than once.
+    """
     obj = dict(pairs)
     if len(obj) != len(pairs):
         raise ValueError('duplicate key')
     return obj
 
 
-def _invalid(value):
+def _invalid(
+    value: str,
+) -> NoReturn:
+    """
+    Reject nonfinite JSON constants.
+
+    Parameters
+    ----------
+    value : str
+        Token rejected by the SDK protocol.
+
+    Raises
+    ------
+    ValueError
+        Always raised for this decoder callback.
+    """
     raise ValueError('nonfinite number')
 
 
-def serve(reader, writer):
+def serve(
+    reader: Iterable[str | bytes],
+    writer: TextIO,
+) -> None:
+    """
+    Write one response for every UTF-8 JSON Lines request.
+
+    Parameters
+    ----------
+    reader : iterable of str or bytes
+        Input lines. Invalid JSON produces an INVALID_JSON response.
+    writer : text stream
+        Destination flushed after every response.
+
+    Raises
+    ------
+    OSError
+        If reading or writing the stream fails.
+    """
+    response: dict[str, object]
     for line in reader:
         try:
             if isinstance(line, bytes):
@@ -102,15 +179,31 @@ def serve(reader, writer):
         writer.flush()
 
 
-def command(argv):
+def command(
+    argv: list[str],
+) -> int:
+    """
+    Start the SDK transport on standard input and output.
+
+    Parameters
+    ----------
+    argv : list of str
+        Arguments following the sdk command.
+
+    Returns
+    -------
+    int
+        Zero on completion or the argument parser exit code.
+    """
     parser = argparse.ArgumentParser(
         prog='model sdk',
-        description='Process local SDK v1 JSON Lines requests on stdin. Methods: check, ask, select, infer.',
+        description='Process local SDK v1 JSON Lines requests on stdin. '
+        'Methods: check, ask, select, infer.',
         epilog='Use trusted input only. File requests can read local MODEL files.',
     )
     try:
         parser.parse_args(argv)
     except SystemExit as exc:
-        return exc.code
+        return exc.code if isinstance(exc.code, int) else 2
     serve(getattr(sys.stdin, 'buffer', sys.stdin), sys.stdout)
     return 0

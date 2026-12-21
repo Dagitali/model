@@ -3,6 +3,7 @@
 import json
 import re
 from collections import defaultdict
+from pathlib import Path
 
 from .language import Lexicon, clean, compile_text, dictionary, key
 
@@ -23,14 +24,21 @@ PAIRS = {
 }
 
 
-def canonical(item):
+def canonical(
+    item,
+):
     mode, x, p, y = item
     if mode in ('some', 'none') and p == 'isa':
         x, y = sorted((x, y))
     return mode, x, p, y
 
 
-def references(text, lex, previous, known):
+def references(
+    text,
+    lex,
+    previous,
+    known,
+):
     es = lex.lang == 'es'
     m = re.match(
         r'^(él|ella|ello|este|esta) ' if es else r'^(he|she|it|they) ', text, re.I
@@ -56,16 +64,26 @@ def references(text, lex, previous, known):
     return text
 
 
-def parse_sentence(text, lex):
+def parse_sentence(
+    text,
+    lex,
+):
     es = lex.lang == 'es'
 
-    def match(en, sp):
+    def match(
+        en,
+        sp,
+    ):
         return re.fullmatch(sp if es else en, text, re.I)
 
-    def cls(s):
+    def cls(
+        s,
+    ):
         return lex.resolve(s, 'class')
 
-    def ind(s):
+    def ind(
+        s,
+    ):
         return lex.resolve(s, 'individual')
 
     if not text.endswith(('.', '?')) or re.search(r'[.!?]', text[:-1]):
@@ -164,7 +182,10 @@ def parse_sentence(text, lex):
     return lex.sentence(text)
 
 
-def read(text, lex):
+def read(
+    text,
+    lex,
+):
     lex = Lexicon(lex.module, lex.lang)
     items = set()
     known = defaultdict(set)
@@ -214,11 +235,16 @@ def read(text, lex):
     return sorted(items)
 
 
-def say(item, lex):
+def say(
+    item,
+    lex,
+):
     mode, x, p, y = item
     es = lex.lang == 'es'
 
-    def ind(s):
+    def ind(
+        s,
+    ):
         return lex.label(s, 'individual')
 
     if mode == 'distinct':
@@ -282,14 +308,72 @@ def say(item, lex):
     return lex.say(item)
 
 
-def normalize(source, lang='en', vocab=None):
+def normalize(
+    source: str,
+    lang: str = 'en',
+    vocab: str | Path | None = None,
+) -> list[list[str]]:
+    """
+    Resolve discourse and validate a controlled passage.
+
+    Parameters
+    ----------
+    source : str
+        Text to normalize.
+    lang : str
+        Language code for the input vocabulary.
+    vocab : str or Path, optional
+        Vocabulary file. Omit to use the bundled vocabulary.
+
+    Returns
+    -------
+    list[list[str]]
+        Normalized statement tokens.
+
+    Raises
+    ------
+    ValueError
+        If discourse or vocabulary resolution fails.
+    """
     lex = dictionary(vocab, lang)
     items = read(source, lex)
     compile_text(source, lang, vocab=vocab, semantic=True)
     return [list(t) for t in items]
 
 
-def compare(left, right, lang='en', to=None, vocab=None):
+def compare(
+    left: str,
+    right: str,
+    lang: str = 'en',
+    to: str | None = None,
+    vocab: str | Path | None = None,
+) -> dict[str, object]:
+    """
+    Compare normalized statement sets across languages.
+
+    Parameters
+    ----------
+    left : str
+        First passage.
+    right : str
+        Second passage.
+    lang : str
+        Language code for the input vocabulary.
+    to : str, optional
+        Language of the second passage. Defaults to lang.
+    vocab : str or Path, optional
+        Vocabulary file. Omit to use the bundled vocabulary.
+
+    Returns
+    -------
+    dict[str, object]
+        Equivalence flag and statements unique to either side.
+
+    Raises
+    ------
+    ValueError
+        If either passage cannot be normalized.
+    """
     a, b = (
         set(map(tuple, normalize(src, language, vocab)))
         for src, language in ((left, lang), (right, to or lang))
@@ -297,7 +381,36 @@ def compare(left, right, lang='en', to=None, vocab=None):
     return dict(equivalent=a == b, only_left=sorted(a - b), only_right=sorted(b - a))
 
 
-def review(src, accept, name, vocab=None):
+def review(
+    src: str,
+    accept: str,
+    name: str,
+    vocab: str | Path | None = None,
+) -> str:
+    """
+    Compile explicitly accepted proposal numbers.
+
+    Parameters
+    ----------
+    src : str
+        JSON proposal document.
+    accept : str
+        Comma-separated one-based numbers.
+    name : str
+        Ontology identifier.
+    vocab : str or Path, optional
+        Vocabulary file. Omit to use the bundled vocabulary.
+
+    Returns
+    -------
+    str
+        Checked MODEL source for the selected sentences.
+
+    Raises
+    ------
+    ValueError
+        If the proposal document or selection is invalid.
+    """
     doc = json.loads(src)
     if (
         not isinstance(doc, dict)

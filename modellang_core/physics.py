@@ -56,14 +56,23 @@ class Quantity:
         )
         return ('vector ' if self.vector else 'scalar ') + units
 
-    def match(self, other):
+    def match(
+        self,
+        other,
+    ):
         if self.dims != other.dims:
             raise ValueError(f'incompatible dimensions ({self} versus {other})')
         if self.vector != other.vector:
             raise ValueError(f'scalar/vector mismatch ({self} versus {other})')
         return self
 
-    def product(self, other, sign=1, *, vector=False):
+    def product(
+        self,
+        other,
+        sign=1,
+        *,
+        vector=False,
+    ):
         return Quantity(
             tuple(x + sign * y for x, y in zip(self.dims, other.dims, strict=False)),
             vector,
@@ -76,7 +85,10 @@ DEFAULTS = {
 }
 
 
-def _infer(node, variables):
+def _infer(
+    node,
+    variables,
+):
     if isinstance(node, ast.Name):
         if node.id not in variables:
             raise ValueError('unknown quantity ' + node.id)
@@ -130,7 +142,10 @@ def _infer(node, variables):
     raise ValueError('unsupported physics expression')
 
 
-def check(equation, variables=None):
+def check(
+    equation,
+    variables=None,
+):
     """Inspect syntax only. No user code is evaluated."""
     if (
         len(equation) > 512
@@ -139,7 +154,9 @@ def check(equation, variables=None):
     ):
         raise ValueError('expected one equation, e.g. F = m*a')
 
-    def side(text):
+    def side(
+        text,
+    ):
         try:
             expr = ast.parse(text.strip().replace('^', '**'), mode='eval')
         except SyntaxError:
@@ -150,7 +167,9 @@ def check(equation, variables=None):
     return a.match(b)
 
 
-def read_block(node):
+def read_block(
+    node,
+):
     variables = {}
     equations = None
     for key, value, part in node.mapping():
@@ -190,7 +209,11 @@ def read_block(node):
     return variables or DEFAULTS, results
 
 
-def evaluate(op, expression='', variables=None):
+def evaluate(
+    op,
+    expression='',
+    variables=None,
+):
     if op == 'check':
         return 'MATCH ' + str(check(expression, variables))
     if op == 'symbols' and not expression:
@@ -207,7 +230,9 @@ def evaluate(op, expression='', variables=None):
     raise ValueError('use check EQUATION, symbols or laws')
 
 
-def command(argv):
+def command(
+    argv,
+):
     parser = argparse.ArgumentParser(
         prog='model physics',
         description='Check dimensions and scalar/vector consistency.',

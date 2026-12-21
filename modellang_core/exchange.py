@@ -1,4 +1,6 @@
-"""RDF graph profile shared by the serializers, graph view and semantic diff."""
+"""
+RDF graph profile shared by the serializers, graph view and semantic diff.
+"""
 
 import json
 import re
@@ -49,7 +51,11 @@ FORMATS = {
 }
 
 
-def build(source, path=None, project=False):
+def build(
+    source,
+    path=None,
+    project=False,
+):
     name, facts, rules, _ = parse(source, path)
     if not hasattr(facts, 'signatures'):
         raise ValueError(
@@ -87,7 +93,9 @@ def build(source, path=None, project=False):
     for k, v in (('mdl', M), ('owl', OWL), ('prov', PROV), ('skos', SKOS)):
         g.bind(k, v)
 
-    def ref(x):
+    def ref(
+        x,
+    ):
         return U(meta.get('uris', {}).get(x, 'urn:model:' + x.replace('.', ':')))
 
     ontology = U(meta.get('base_uri', 'urn:model:' + meta['namespace'] + ':'))
@@ -115,7 +123,9 @@ def build(source, path=None, project=False):
             for i, word in enumerate(words):
                 g.add((s, SKOS.altLabel if i else SKOS.prefLabel, L(word, lang=lang)))
 
-    def triple(a):
+    def triple(
+        a,
+    ):
         p, x, y = a
         if p in ('isa', 'subclass'):
             return (ref(x), RDF.type if p == 'isa' else RDFS.subClassOf, ref(y))
@@ -165,13 +175,18 @@ def build(source, path=None, project=False):
     return g, unsupported
 
 
-def encode(g, fmt):
+def encode(
+    g,
+    fmt,
+):
     if FORMATS[fmt] == 'toon':
         return toon(g)
     return g.serialize(format=FORMATS[fmt]).rstrip()
 
 
-def toon(g):
+def toon(
+    g,
+):
     canonical = to_canonical_graph(g)
     terms = sorted({t for row in canonical for t in row}, key=lambda t: t.n3())
     ids = {t: i for i, t in enumerate(terms)}
@@ -199,10 +214,15 @@ def toon(g):
     return '\n'.join(lines)
 
 
-def from_toon(text):
+def from_toon(
+    text,
+):
     lines = iter(text.splitlines())
 
-    def rows(name, fields):
+    def rows(
+        name,
+        fields,
+    ):
         header = next(lines, '')
         m = re.fullmatch(name + r'\[([0-9]+)\]\{' + fields + r'\}:', header)
         if not m:
@@ -251,7 +271,10 @@ def from_toon(text):
     return g
 
 
-def read_graph(text, fmt):
+def read_graph(
+    text,
+    fmt,
+):
     if fmt == 'toon':
         try:
             return from_toon(text)
@@ -261,7 +284,9 @@ def read_graph(text, fmt):
         raise ValueError('XML entities and doctypes are disabled')
     if FORMATS[fmt] == 'json-ld':
 
-        def check(obj):
+        def check(
+            obj,
+        ):
             if isinstance(obj, list):
                 for v in obj:
                     check(v)
@@ -288,7 +313,9 @@ def read_graph(text, fmt):
     return g
 
 
-def restore(g):
+def restore(
+    g,
+):
     """Consume the supported RDF statements and validate the rebuilt module."""
     left = set(g)
     groups = defaultdict(list)
@@ -297,7 +324,11 @@ def restore(g):
     )
     names = {}
 
-    def take(s, p, default=None):
+    def take(
+        s,
+        p,
+        default=None,
+    ):
         vals = list(g.objects(s, p))
         if not vals:
             return default
@@ -306,14 +337,18 @@ def restore(g):
         left.discard((s, p, vals[0]))
         return vals[0]
 
-    def address(x):
+    def address(
+        x,
+    ):
         if not isinstance(x, U) or str(x).startswith(
             'https://invalid.example/model-input/'
         ):
             raise ValueError(f'expected absolute RDF identifier, got {x}')
         return '<' + uri(str(x)) + '>'
 
-    def safe(x):
+    def safe(
+        x,
+    ):
         if (
             not isinstance(x, L)
             or len(str(x).splitlines()) != 1
@@ -324,7 +359,9 @@ def restore(g):
             raise ValueError('unsupported literal')
         return str(x)
 
-    def label(s):
+    def label(
+        s,
+    ):
         v = take(s, M.identifier)
         stem = (
             safe(v) if v is not None else re.split(r'[/#:]', str(s).rstrip('/#:'))[-1]
@@ -340,7 +377,9 @@ def restore(g):
         used.add(k)
         return k
 
-    def typed(kind):
+    def typed(
+        kind,
+    ):
         result = set(g.subjects(RDF.type, kind))
         for s in result:
             left.discard((s, RDF.type, kind))
@@ -402,7 +441,9 @@ def restore(g):
             for lang, words in sorted(langs.items()):
                 groups['vocabulary'].append('  ' + lang + ': ' + ' | '.join(words))
 
-    def name(x):
+    def name(
+        x,
+    ):
         if x not in names:
             raise ValueError(f'undeclared term {x}')
         return names[x]
@@ -422,7 +463,10 @@ def restore(g):
             raise ValueError('invalid bounds')
         rows.append(f'  cardinality: {lo}..{hi}')
 
-    def value(p, o):
+    def value(
+        p,
+        o,
+    ):
         if p in rels:
             return name(o)
         if (

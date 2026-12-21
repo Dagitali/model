@@ -19,7 +19,10 @@ MEASURES = (
 )
 
 
-def collect(block, data):
+def collect(
+    block,
+    data,
+):
     from .probability import number
 
     pairs = data['pairs'] = {}
@@ -60,10 +63,14 @@ def collect(block, data):
             data['variables'][key] = {str(x): str(p) for x, p in dist.items()}
 
 
-def entropy(masses):
+def entropy(
+    masses,
+):
     from sympy import S, log
 
-    def bits(n):
+    def bits(
+        n,
+    ):
         power = (n & -n).bit_length() - 1
         return power + log(n >> power) / log(2)
 
@@ -72,7 +79,11 @@ def entropy(masses):
     ).expand()
 
 
-def evaluate(engine, fn, arg):
+def evaluate(
+    engine,
+    fn,
+    arg,
+):
     from .probability import event
 
     sep = ' given ' if fn in ('conditional_entropy', 'information_gain') else ','
@@ -130,7 +141,11 @@ def evaluate(engine, fn, arg):
     }[fn].expand()
 
 
-def compare(x, op, y):
+def compare(
+    x,
+    op,
+    y,
+):
     from sympy import sympify
 
     delta = (sympify(x) - y).expand()
@@ -147,11 +162,16 @@ def compare(x, op, y):
     }[op]
 
 
-def unit(value):
+def unit(
+    value,
+):
     return 'bit' if str(value) == '1' else 'bits'
 
 
-def describe(program, args):
+def describe(
+    program,
+    args,
+):
     from .probability import engine
 
     schema = getattr(program[1], 'schema', {})
@@ -189,7 +209,9 @@ def describe(program, args):
     )
 
 
-def command(argv):
+def command(
+    argv,
+):
     from .certificates import checked
 
     parser = argparse.ArgumentParser(

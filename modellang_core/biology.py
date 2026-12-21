@@ -23,7 +23,12 @@ PHRASES = {
 }
 
 
-def sentence(predicate, x, y, negative=False):
+def sentence(
+    predicate: str,
+    x: str,
+    y: str,
+    negative: bool = False,
+) -> str:
     role = predicate.removeprefix(NS)
     phrase = PHRASES[role]
     if negative:
@@ -50,7 +55,10 @@ STRUCTURES = (
 REF = rf'{ID}(?:\.{ID})?'
 
 
-def read_block(module, block):
+def read_block(
+    module,
+    block,
+):
     alias = next(
         (key for key, dep in module.imports.items() if dep.path == STANDARD), None
     )
@@ -94,7 +102,9 @@ def read_block(module, block):
                 facts.setdefault((prefix + relation, name, target), label)
 
 
-def ranks(proof):
+def ranks(
+    proof,
+):
     result = {}
     for p, x, y in proof:
         if p == 'isa' and y.startswith(NS) and y[len(NS) :] in RANKS:
@@ -106,8 +116,12 @@ def ranks(proof):
     return result
 
 
-def validate(proof):
-    """Check direct and inferred rank order, including edits outside the block."""
+def validate(
+    proof,
+):
+    """
+    Check direct and inferred rank order, including edits outside the block.
+    """
     rank = ranks(proof)
     for p, x, y in proof:
         if p == NS + 'subtaxon_of' and x in rank and y in rank:
@@ -117,7 +131,11 @@ def validate(proof):
             )
 
 
-def describe(program, op, name):
+def describe(
+    program,
+    op,
+    name,
+):
     _, facts, rules, _ = program
     require(
         getattr(facts, 'has_biology', False), 'load an ontology importing std.biology'
@@ -125,10 +143,14 @@ def describe(program, op, name):
     subject = facts.module.resolve(name, 'individual')
     proof, _ = close(facts, rules)
 
-    def related(role):
+    def related(
+        role,
+    ):
         return {y for p, x, y in proof if p == NS + role and x == subject}
 
-    def local(token):
+    def local(
+        token,
+    ):
         return token.removeprefix(facts.module.namespace + '.')
 
     if op == 'lineage':
@@ -142,7 +164,9 @@ def describe(program, op, name):
             )
             items = related('in_taxon')
 
-        def order(item):
+        def order(
+            item,
+        ):
             return (RANKS.index(rank[item]) if item in rank else len(RANKS), item)
 
         return (
@@ -191,7 +215,9 @@ def describe(program, op, name):
     return 'No recorded parts.' if op == 'parts' else 'No recorded containers.'
 
 
-def command(argv):
+def command(
+    argv,
+):
     from .certificates import checked
 
     parser = argparse.ArgumentParser(

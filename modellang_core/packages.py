@@ -15,13 +15,18 @@ COMMANDS = ('init', 'lock', 'sync', 'tree', 'test', 'build', 'install', 'docs')
 FORMAT = 'MODEL-packages/1'
 
 
-def encoded(doc):
+def encoded(
+    doc,
+):
     return (
         json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=False) + '\n'
     ).encode()
 
 
-def safe(root, relative):
+def safe(
+    root,
+    relative,
+):
     p = root
     for part in Path(relative).parts:
         require(part not in ('..', '.') and not Path(part).is_absolute(), 'unsafe path')
@@ -30,7 +35,11 @@ def safe(root, relative):
     return p
 
 
-def write(root, relative, data):
+def write(
+    root,
+    relative,
+    data,
+):
     p = safe(root, relative)
     p.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=p.parent, delete=False) as f:
@@ -42,7 +51,9 @@ def write(root, relative, data):
         tmp.unlink(missing_ok=True)
 
 
-def folder(digest):
+def folder(
+    digest,
+):
     require(
         isinstance(digest, str) and re.fullmatch('[0-9a-f]{64}', digest),
         'bad package hash',
@@ -50,7 +61,9 @@ def folder(digest):
     return '.model/packages/' + digest
 
 
-def read_lock(root):
+def read_lock(
+    root,
+):
     path = safe(root, 'model.lock')
     require(path.is_file(), 'missing model.lock, run model lock')
     doc = json.loads(path.read_bytes())
@@ -76,7 +89,12 @@ def read_lock(root):
 
 
 class Project:
-    def __init__(self, root, main, packages):
+    def __init__(
+        self,
+        root,
+        main,
+        packages,
+    ):
         self.root = root
         self.main = main
         self.packages = packages
@@ -87,7 +105,10 @@ class Project:
         names = {}
         seen = set()
 
-        def visit(name, stack):
+        def visit(
+            name,
+            stack,
+        ):
             require(
                 name not in stack, 'dependency cycle: ' + ' -> '.join(stack + [name])
             )
@@ -136,14 +157,21 @@ class Project:
             yield prefix + FILES[0], p.manifest
             yield prefix + FILES[1], p.source
 
-    def resolve(self, file, name):
+    def resolve(
+        self,
+        file,
+        name,
+    ):
         parent = next((n for n, p in self.paths.items() if p == file), None)
         require(
             parent and name in self.packages[parent].deps, f'undeclared package {name}'
         )
         return self.paths[name]
 
-    def store(self, root):
+    def store(
+        self,
+        root,
+    ):
         for name, data in self.files():
             if name != 'model.lock':
                 write(root, name, data)
@@ -155,7 +183,10 @@ class Project:
         return checked(self.main.source.decode(), self.paths[self.main.name])
 
 
-def installed(root, restore=None):
+def installed(
+    root,
+    restore=None,
+):
     doc = read_lock(root)
     main = local(root)
     records = doc['packages']
@@ -165,7 +196,9 @@ def installed(root, restore=None):
     )
     packages = {main.name: main}
 
-    def visit(parent):
+    def visit(
+        parent,
+    ):
         for name, dep in parent.deps.items():
             if name in packages:
                 continue
@@ -194,7 +227,11 @@ def installed(root, restore=None):
     return project
 
 
-def sync(root, update=False, offline=False):
+def sync(
+    root,
+    update=False,
+    offline=False,
+):
     with tempfile.TemporaryDirectory() as d:
         temp = Path(d)
         resolver = Resolver(temp, offline)
@@ -218,7 +255,9 @@ def sync(root, update=False, offline=False):
     return installed(root)
 
 
-def build(project):
+def build(
+    project,
+):
     import io
 
     project.check()
@@ -236,7 +275,11 @@ def build(project):
     print(name, hashlib.sha256(blob).hexdigest())
 
 
-def install(archive, target, expected):
+def install(
+    archive,
+    target,
+    expected,
+):
     require(
         not target.exists() and not target.is_symlink(), 'install target already exists'
     )
@@ -278,7 +321,9 @@ def install(archive, target, expected):
     print('Installed', target)
 
 
-def docs(project):
+def docs(
+    project,
+):
     from .syntax import compact
 
     _, facts, rules, goals = project.check()
@@ -330,7 +375,9 @@ def docs(project):
     print('dist/ontology.md')
 
 
-def command(argv):
+def command(
+    argv,
+):
     action = argv[0]
     cli = argparse.ArgumentParser(prog='model ' + action)
     if action == 'install':
