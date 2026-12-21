@@ -35,9 +35,9 @@ print(answer['explanation'])
 ```
 
 Type hints describe the Python interface.  Runtime checks still validate external inputs.  Internal
-modules are being typed incrementally.  The [consumer test](../../tests/e2e/typed_client.py) checks
-the four operations against installed packages.  See the [Python policy](../python-style.md) for the
-strict checking scope.
+modules are being typed incrementally.  The [consumer test](../../tests/e2e/test_e_typed_client.py)
+checks the four operations against installed packages.  See the [Python policy](../python-style.md)
+for the strict checking scope.
 
 ## Lower-level interfaces
 

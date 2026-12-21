@@ -150,7 +150,7 @@ with tarfile.open(dist / f'modellang_core-{version}.tar.gz') as archive:
         'tools/conformance.py',
         'tools/benchmark_rc.py',
         'tests/test_conformance.py',
-        'tests/e2e/typed_client.py',
+        'tests/e2e/test_e_typed_client.py',
         'modellang_core/py.typed',
         'docs/api/README.md',
         'docs/python-style.md',

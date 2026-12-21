@@ -39,7 +39,7 @@ def smoke(
     if not match:
         raise ValueError('Missing distribution version')
     version = match[1]
-    client_source = Path('tests/e2e/typed_client.py').read_bytes()
+    client_source = Path('tests/e2e/test_e_typed_client.py').read_bytes()
     wheels = list(folder.glob('*.whl'))
     sources = list(folder.glob('*.tar.gz'))
     prefix = f'modellang_core-{version}'

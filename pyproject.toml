@@ -87,7 +87,7 @@ required = [
     "docs/guardrails.md", "ARCHITECTURE.md", "DESIGN.md", "spec/SPEC.md",
     "uv.lock", "tools/release_policy.py", "tools/conformance.py",
     "docs/api/README.md", "docs/python-style.md", "docs/CONFIGURATION.md",
-    "modellang_core/py.typed", "tests/e2e/typed_client.py",
+    "modellang_core/py.typed", "tests/e2e/test_e_typed_client.py",
 ]
 
 [tool.popo.safety]

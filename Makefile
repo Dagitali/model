@@ -65,7 +65,7 @@ help:
 	  'check-all            Run offline, workflow and distribution checks'
 
 typecheck: types
-	mypy tests/e2e/typed_client.py
+	mypy tests/e2e/test_e_typed_client.py
 
 type-audit:
 	mypy -p modellang_core
