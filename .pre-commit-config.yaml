@@ -5,6 +5,7 @@ repos:
     hooks:
       - id: check-merge-conflict
       - id: check-case-conflict
+      - id: check-ast
       - id: check-json
       - id: check-toml
       - id: check-yaml
@@ -19,13 +20,13 @@ repos:
         always_run: true
       - id: python-style
         name: Python lint and format
-        entry: make lint
+        entry: make check-pre-commit
         language: system
         types: [python]
         pass_filenames: false
       - id: model-tests
         name: MODEL validation
-        entry: make check
+        entry: make check-pre-push
         language: system
         stages: [pre-push]
         pass_filenames: false
