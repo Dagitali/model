@@ -124,6 +124,28 @@ class DeliveryTests(TestCase):
                 self.assertNotIn('actions/checkout', job)
                 self.assertNotIn('contents: write', job)
 
+    def test_release_identity(self) -> None:
+        """Preserve duplicate detection and both tag checks before publication."""
+        text = (ROOT / '.github/workflows/cd.yml').read_text(encoding='utf8')
+        selection = text.split('\n  select-release:\n', 1)[1].split('\n  build:', 1)[0]
+        self.assertIn(
+            'steps.production.outputs.mode || steps.policy.outputs.mode', selection
+        )
+        self.assertIn('git rev-parse --verify "refs/tags/$TAG^{tag}"', selection)
+        self.assertIn(
+            'tag_object: ${{ steps.production.outputs.tag_object }}', selection
+        )
+        self.assertIn('if [[ "$GITHUB_EVENT_NAME" == push ]]', selection)
+        self.assertIn('releases/tags/$TAG', selection)
+        self.assertIn('mode=skip', selection)
+        release = text.split('\n  release:\n', 1)[1].split('\n  testpypi:', 1)[0]
+        self.assertNotIn('actions/checkout', release)
+        self.assertIn('needs.select-release.outputs.tag_object', release)
+        publish = release.index('gh release create "$TAG" --verify-tag')
+        self.assertIn('commits/$TAG', release[:publish])
+        self.assertIn('git/ref/tags/$TAG', release[:publish])
+        self.assertIn('test "$current_tag" = "$EXPECTED_TAG_OBJECT"', release[:publish])
+
     def test_testpypi_verification(self) -> None:
         """Keep the published wheel check isolated from checkout and publication."""
         text = (ROOT / '.github/workflows/cd.yml').read_text(encoding='utf8')
