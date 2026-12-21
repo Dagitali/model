@@ -1,6 +1,8 @@
 # Trusted Publishing for modellang-core
 
-The distribution is `modellang-core`, the Python namespace is `modellang_core` and the executable is `model`. Register a separate publisher on each service. Both must identify the workflow that requests the token.
+The distribution is `modellang-core`, the Python namespace is `modellang_core` and the executable is
+`model`.  Register a separate publisher on each service.  Both must identify the workflow that
+requests the token.
 
 | Field | [TestPyPI](https://test.pypi.org/manage/account/publishing/) | [PyPI](https://pypi.org/manage/account/publishing/) |
 |---|---|---|
@@ -10,18 +12,52 @@ The distribution is `modellang-core`, the Python namespace is `modellang_core` a
 | Workflow filename | `cd.yml` | `cd.yml` |
 | Environment | `testpypi` | `pypi` |
 
-Use the exact filename without the directory. If a pending publisher names `pr.yml` or `publish.yml`, replace it with `cd.yml`. For an existing project, use its publishing settings. A GitHub environment does not register the project with either Python index. Do not store registry passwords or long-lived tokens in GitHub. See the [PyPA guide](https://packaging.python.org/en/latest/guides/publishing-package-distribution-releases-using-github-actions-ci-cd-workflows/).
+Use the exact filename without the directory.  If a pending publisher names `pr.yml` or
+`publish.yml`, replace it with `cd.yml`.  For an existing project, use its publishing settings.  A
+GitHub environment does not register the project with either Python index.  Do not store registry
+passwords or long-lived tokens in GitHub.  See the
+[PyPA guide](https://packaging.python.org/en/latest/guides/publishing-package-distribution-releases-using-github-actions-ci-cd-workflows/).
+
+- [TestPyPI](#testpypi)
+- [Production](#production)
+- [Verification and recovery](#verification-and-recovery)
+- [Evidence and recovery](#evidence-and-recovery)
 
 ## TestPyPI
 
-A push to `develop` starts a development build automatically once the workflow is on that branch. Configure the TestPyPI publisher before merging. The `testpypi` environment permits `develop` and `main`. Automatic development delivery uses only `develop`. A release candidate uses its base version. After a stable release the patch component advances. The development serial combines the GitHub run ID and a four-digit attempt number. The build adjusts the Python package, CLI and server version only in a disposable checkout. It never commits these edits or creates a release tag.
+A push to `develop` starts a development build automatically once the workflow is on that branch.
+Configure the TestPyPI publisher before merging.  The `testpypi` environment permits `develop` and
+`main`.  Automatic development delivery uses only `develop`.  A release candidate uses its base
+version.  After a stable release the patch component advances.  The development serial combines the
+GitHub run ID and a four-digit attempt number.  The build adjusts the Python package, CLI and server
+version only in a disposable checkout.  It never commits these edits or creates a release tag.
 
 ## Production
 
-The `pypi` environment permits `main` and tags matching `v*.*.*`. CD additionally checks strict stable syntax, an annotated tag pointing to the event commit, reachability from `main`, project metadata, roadmap and dated release records. A main push with no eligible tag skips delivery. Push the approved main commit before its annotated tag. Do not create or move tags solely to test CD.
+The `pypi` environment permits `main` and tags matching `v*.*.*`.  CD additionally checks strict
+stable syntax, an annotated tag pointing to the event commit, reachability from `main`, project
+metadata, roadmap and dated release records.  A main push with no eligible tag skips delivery.  Push
+the approved main commit before its annotated tag.  Do not create or move tags solely to test CD.
 
-A stable tag or tagged main push can create a GitHub release and upload to PyPI. Manual dispatch on `main` requires the annotated tag at HEAD. Leave `publish` unchecked for validation only. Enabling it requests both GitHub and PyPI publication. This workflow never changes repository visibility. Coordinate project licensing, visibility and publisher registration separately before a stable release.
+A stable tag or tagged main push can create a GitHub release and upload to PyPI.  Manual dispatch on
+`main` requires the annotated tag at HEAD.  Leave `publish` unchecked for validation only.  Enabling
+it requests both GitHub and PyPI publication.  This workflow never changes repository visibility.
+Coordinate project licensing, visibility and publisher registration separately before a stable
+release.
 
 ## Verification and recovery
 
-The isolated builds verify metadata, install both formats and create a CycloneDX inventory and SHA-256 manifest. After upload, CD compares both registry digests with the build. If matching files already exist, stop and inspect the prior run. Never overwrite a release, reuse a public version with different bytes, or move a tag. A production failure after GitHub release creation requires reconciliation before another upload. For a failed development build, rerun all jobs for a fresh attempt version. Keep test and production environments separate.
+The isolated builds verify metadata, install both formats and create a CycloneDX inventory and
+SHA-256 manifest.  After upload, CD compares both registry digests with the build.  If matching
+files already exist, stop and inspect the prior run.  Never overwrite a release, reuse a public
+version with different bytes, or move a tag.  A production failure after GitHub release creation
+requires reconciliation before another upload.  For a failed development build, rerun all jobs for a
+fresh attempt version.  Keep test and production environments separate.
+
+## Evidence and recovery
+
+Record the triggering SHA, tag when applicable, workflow run and attempt, destination, artifact
+filenames and SHA-256 digests.  Compare the downloaded artifacts against the build manifest and
+confirm the intended project version before promotion.  For an interrupted publication, follow the
+[delivery runbook](runbooks/README.md) and check the destination before retrying.  Retain the
+[release notes](releases/README.md) and validation results with the review.
