@@ -10,6 +10,7 @@
 # Responsibilities
 # - Install the requested Python and the uv package manager.
 # - Optionally install this project from the frozen uv lockfile.
+# - Support editable and non-editable project installations.
 # - Verify installed dependency compatibility and report tool versions.
 #
 # Maintainer Notes
@@ -36,6 +37,10 @@ inputs:
     description: Supported Python version to install
     required: false
     default: '3.13'
+  editable:
+    description: Install the project in editable mode
+    required: false
+    default: 'true'
   install:
     description: Install the project after setting up Python
     required: false
@@ -47,9 +52,15 @@ runs:
     - name: Validate inputs
       shell: bash
       env:
+        EDITABLE_INSTALL: ${{ inputs.editable }}
         INSTALL_PROJECT: ${{ inputs.install }}
       run: |
         set -euo pipefail
+
+        if [[ "$EDITABLE_INSTALL" != 'true' && "$EDITABLE_INSTALL" != 'false' ]]; then
+          echo "editable must be 'true' or 'false'" >&2
+          exit 2
+        fi
         if [[ "$INSTALL_PROJECT" != 'true' && "$INSTALL_PROJECT" != 'false' ]]; then
           echo "install must be 'true' or 'false'" >&2
           exit 2
@@ -77,9 +88,17 @@ runs:
     - name: Install project
       if: inputs.install == 'true'
       shell: bash
+      env:
+        EDITABLE_INSTALL: ${{ inputs.editable }}
       run: |
         set -euo pipefail
-        uv sync --frozen --python "$UV_PYTHON"
+
+        install_args=(--frozen --python "$UV_PYTHON")
+        if [[ "$EDITABLE_INSTALL" == 'false' ]]; then
+          install_args+=(--no-editable)
+        fi
+
+        uv sync "${install_args[@]}"
         uv pip check
 
     - name: Report Python environment

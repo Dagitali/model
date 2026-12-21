@@ -93,6 +93,7 @@ jobs:
         uses: ./.github/actions/setup-python-project
         with:
           python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
+          editable: 'false'
 
       - name: Generate and validate runtime SBOM
         run: |
