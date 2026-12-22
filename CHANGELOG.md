@@ -33,6 +33,7 @@
 - Verify the complete checksum manifest before publication and when checking published files.
 - Require an explicit tag for manual delivery and reserve automatic tag selection for pushes.
 - Verify the downloaded TestPyPI wheel against the build and run the installed CLI self-test.
+- Isolate TestPyPI download attempts, limit their duration and reject unexpected wheels.
 - Test version and help commands through both `model` and `python -m modellang_core` before
   publication and after downloading the TestPyPI wheel.
 - Report the development version and overall TestPyPI verification result even when installation is
