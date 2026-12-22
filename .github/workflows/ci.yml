@@ -107,7 +107,7 @@ jobs:
           install: 'false'
           python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
 
-      - name: Install locked quality tools
+      - name: Install and verify locked quality tools
         run: make setup
 
       - name: Run repository guardrails
@@ -422,8 +422,11 @@ jobs:
       - name: Test the Node.js SDK
         run: uv run node sdk/node/test.mjs
 
+      - name: Install and verify locked quality tools
+        run: make setup
+
       - name: Build distributions
-        run: make setup build
+        run: make build
 
       - name: Validate Python distribution metadata
         run: uvx twine@6.2.0 check --strict dist/*.whl dist/*.tar.gz

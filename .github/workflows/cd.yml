@@ -166,10 +166,11 @@ jobs:
         with:
           python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
 
+      - name: Install and verify locked quality tools
+        run: make setup
+
       - name: Validate source and public contract
-        run: |
-          make setup
-          make check
+        run: make check
 
       - name: Set an isolated development version
         id: development
