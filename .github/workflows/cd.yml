@@ -436,27 +436,42 @@ jobs:
 
           # The simple index can lag behind the registry JSON.
           for attempt in {1..5}; do
-            if "${pip_cmd[@]}" download --no-cache-dir --no-deps --only-binary=:all: \
-                --index-url https://test.pypi.org/simple/ "modellang-core==$VERSION"; then
+            downloads="downloads-$attempt"
+            mkdir "$downloads"
+            if timeout 45s "${pip_cmd[@]}" download --no-cache-dir --no-deps --only-binary=:all: \
+                --index-url https://test.pypi.org/simple/ --dest "$downloads" "modellang-core==$VERSION"; then
               break
             fi
-            if [[ "$attempt" == 5 ]]; then exit 1; fi
+            if [[ "$attempt" == 5 ]]; then
+              echo "Failed to download $wheel from TestPyPI after five attempts." >&2
+              exit 1
+            fi
             sleep 10
           done
-          if ! cmp "$expected" "$wheel"; then
+          shopt -s nullglob
+          published=("$downloads"/*.whl)
+          if [[ ${#published[@]} -ne 1 || "${published[0]}" != "$downloads/$wheel" ]]; then
+            echo "Expected exactly one TestPyPI wheel named $wheel." >&2
+            exit 1
+          fi
+          if ! cmp "$expected" "${published[0]}"; then
             echo "Published TestPyPI wheel differs from the verified build." >&2
             exit 1
           fi
 
           # Install only the verified local wheel. Resolve its dependencies from PyPI.
-          "${pip_cmd[@]}" install --index-url https://pypi.org/simple/ --only-binary=:all: "./$wheel"
+          "${pip_cmd[@]}" install --index-url https://pypi.org/simple/ --only-binary=:all: "${published[0]}"
           "${pip_cmd[@]}" check
           installed=$(env/bin/python -I -c "from importlib.metadata import version; print(version('modellang-core'))")
           test "$installed" = "$VERSION"
-          test "$(env/bin/model --version)" = "MODEL $VERSION"
-          test "$(env/bin/python -I -m modellang_core --version)" = "MODEL $VERSION"
-          env/bin/model --help > /dev/null
-          env/bin/python -I -m modellang_core --help > /dev/null
+          verify_cli() {
+            local reported
+            reported=$(timeout 30s "$@" --version)
+            test "$reported" = "MODEL $VERSION"
+            timeout 30s "$@" --help > /dev/null
+          }
+          verify_cli env/bin/model
+          verify_cli env/bin/python -I -m modellang_core
           env/bin/model self-test --json
 
       - name: Summarize TestPyPI development verification
