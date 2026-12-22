@@ -95,8 +95,8 @@ the outcome.  Follow the [release policy] before tagging or publishing.
 
 For a proposed language or SDK extension, provide a small example, the expected result and a case
 that should fail or remain inconclusive.  Use the [change impact map] to identify affected clients
-and tests before assigning a target version.  Review [design decisions] for compatibility
-constraints.  For changes to shared repository checks, use the [Popo adoption playbook].
+and tests before assigning a target version.  Review the [design guidance] for compatibility
+constraints.  For changes to shared repository checks, follow the [adoption playbook] for Popo.
 
 [Knowledge and belief]: AGENTS_LOGIC.md
 [Analogy]: ANALOGY.md
@@ -109,7 +109,7 @@ constraints.  For changes to shared repository checks, use the [Popo adoption pl
 [Computer science]: COMPUTER_SCIENCE.md
 [Construction]: CONSTRUCTION.md
 [release policy]: CONTRIBUTING.md#release-policy
-[design decisions]: DESIGN.md
+[design guidance]: DESIGN.md
 [Discovery]: DISCOVERY.md
 [Documents]: DOCUMENTS.md
 [Explorer]: EXPLORER.md
@@ -134,7 +134,7 @@ constraints.  For changes to shared repository checks, use the [Popo adoption pl
 [SI]: SI.md
 [change impact map]: docs/architecture/change-impact-map.md
 [hosted settings]: docs/hosted-audit.md
-[Popo adoption playbook]: docs/playbooks/adopt-popo.md
+[adoption playbook]: docs/playbooks/adopt-popo.md
 [release checks]: docs/release-contracts.md
 [release record checklist]: docs/releases/README.md
 [Semantics]: spec/SPEC.md#explicit-negation-and-three-outcomes

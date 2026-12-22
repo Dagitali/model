@@ -57,7 +57,7 @@ direct Python commands, activate the environment as described in [repository too
 [development setup] for the editor and optional Lean checks.
 
 Use the [quickstart] to check your installation.  The [architecture map] shows where each component
-lives, and the [design decisions] explain the compatibility constraints.  When working with a coding
+lives, and the [design guidance] explains the compatibility constraints.  When working with a coding
 agent, review the [agent instructions].
 
 ## Protected Branches and PR Routing
@@ -67,9 +67,9 @@ preparation and `hotfix/X.Y.Z` from `main` for urgent stable fixes.  Omit the le
 names.  Submit release or hotfix PRs to `main` and bring their changes back into `develop` through
 review.  Use annotated `vX.Y.Z` tags only for approved stable releases.
 
-Read [development setup], the [workflow guide] and [compatibility policy].  Update tests for each
-behavioral change.  Keep pending entries in [Unreleased] and review the [PyPI publication guide]
-before merging delivery changes.
+Read [development setup], the [workflow map] and [compatibility policy].  Update tests for each
+behavioral change.  Keep pending [changelog] entries under [Unreleased].  Review the
+[PyPI publication guide] before merging delivery changes.
 
 ### Configurable PR Routing
 
@@ -101,7 +101,7 @@ python tools/release_policy.py records --branch "$(git branch --show-current)"
 
 ### Required Checks
 
-Compare the [workflow guide] with the checks reported for the proposed merge.  When a result is
+Compare the [workflow map] with the checks reported for the proposed merge.  When a result is
 missing, check the event and target branch before requesting a rule change.  Use the
 [required-check runbook] to investigate merge queue results and renamed jobs.
 
@@ -128,7 +128,7 @@ documentation by component.  Include results, skips and migration risks in the P
 the manifest and lockfile together for dependency changes.  The [dependency playbook] covers runtime
 requirements and the [client checks] cover changes under `tools/client/`.
 
-For workflow changes, compare triggers, job permissions and check names with the [workflow guide].
+For workflow changes, compare triggers, job permissions and check names with the [workflow map].
 Keep external actions pinned to full commit SHAs.  Run `make test-meta` to check routing,
 installation matrices and publisher permissions locally.
 
@@ -179,12 +179,12 @@ from the repository root after `make setup`.
 
 Use the [change-impact map][impact map] to find affected guides and tests.  Check examples against
 the documented dialect and preserve historical version headers.  For public changes, update the
-[manual] or [API guide][public interfaces] and record the change in [Unreleased][pending changes].
-Follow the [release checklist] when preparing a versioned note.
+[manual] or [API guide][public interfaces] and record the change in [Unreleased].  Follow the
+[release checklist] when preparing a versioned note.
 
 ## Community Standards
 
-Follow the [code of conduct] in project spaces.  Use the [support guide] to prepare a reproducible
+Follow the [Code of Conduct] in project spaces.  Use the [support guide] to prepare a reproducible
 report for the [issue forms].  Remove credentials, private paths and confidential inputs.  Use the
 [private reporting process] for suspected vulnerabilities.
 
@@ -193,12 +193,12 @@ report for the [issue forms].  Remove credentials, private paths and confidentia
 [PR workflow]: .github/workflows/pr.yml
 [agent instructions]: AGENTS.md
 [architecture map]: ARCHITECTURE.md
-[Unreleased]: CHANGELOG.md
-[pending changes]: CHANGELOG.md#unreleased
-[workflow guide]: CI-CD-WORKFLOWS.md
-[code of conduct]: CODE_OF_CONDUCT.md
+[changelog]: CHANGELOG.md
+[Unreleased]: CHANGELOG.md#unreleased
+[workflow map]: CI-CD-WORKFLOWS.md
+[Code of Conduct]: CODE_OF_CONDUCT.md
 [compatibility policy]: COMPATIBILITY.md
-[design decisions]: DESIGN.md
+[design guidance]: DESIGN.md
 [development setup]: DEVELOPMENT.md
 [client checks]: DEVELOPMENT.md#language-server-and-client
 [MIT License]: LICENSE

@@ -129,7 +129,7 @@ with `model < examples/repl/negation.repl`.
 ## Release Status
 
 MODEL 1.0.0-rc.1 is a private validation build.  The [release notes] describe compatibility,
-migration and rollback.  Stable 1.0.0 remains on the [roadmap][ROADMAP.md].
+migration and rollback.  Stable 1.0.0 remains on the [roadmap].
 
 Follow the [installation instructions](#installation) to install `modellang-core` from the checkout
 or a built wheel.  The package named `model` on the Python package indexes belongs to a different
@@ -214,8 +214,8 @@ local actions.  For a setup failure, compare the workflow's `with` block with th
 ### Hosted Settings Audit
 
 Local checks cannot confirm which jobs GitHub requires for a merge or which publishers the package
-indexes trust.  Use the [hosted settings checklist] to compare live settings with the
-[workflow map][CI and delivery] before changing branch rules or publishing a release.
+indexes trust.  Use the [hosted settings checklist] to compare live settings with the [workflow map]
+before changing branch rules or publishing a release.
 
 ## Features
 
@@ -304,14 +304,14 @@ Try `model chemistry count 'Ca(OH)2'`, `model chemistry balance 'Fe + O2 -> Fe2O
 
 Try `model physics check 'F = m*a'`, `model physics laws` or
 `model run examples/sciences/physics.model`.  In the REPL use `:help physics`.  The [physics guide]
-explains the difference between dimensional checks and proof obligations.  See [ROADMAP.md] for
+explains the difference between dimensional checks and proof obligations.  See the [roadmap] for
 delivered and planned releases.
 
 ### SI Units and Dimensional Analysis
 
 Try `model si convert 1 km to m`, `model si check N against 'kg*m/s^2'` and
 `model run examples/sciences/si.model`.  Inside the REPL type `:help si`.  Read the [SI guide] and
-the [release roadmap][ROADMAP.md].  For 0.36.0 measurement scripts, see the [new command grammar].
+the [release roadmap][roadmap].  For 0.36.0 measurement scripts, see the [new command grammar].
 
 ## Worked Examples
 
@@ -815,9 +815,9 @@ dependencies in the VS Code extension.  See [distribution readiness] for release
 
 ## Contributing
 
-Follow the [contributing guide][Contributing] for branch routing and review.  Use the [test layout]
-to select checks for a change or reproduce a single failure.  Review [CI and delivery] before
-changing automation and record user-visible changes in the [changelog].
+Follow the [contributing guide] for branch routing and review.  Use the [test layout] to select
+checks for a change or reproduce a single failure.  Review the [workflow map] before changing
+automation and record user-visible changes in the [changelog].
 
 ## Documentation
 
@@ -828,7 +828,7 @@ the [language reference] to check which syntax a file's dialect accepts.
 
 ### Community Health
 
-See [Support MODEL](#support-model) for bug reports.  Follow the [code of conduct] in project
+See [Support MODEL](#support-model) for bug reports.  Follow the [Code of Conduct] in project
 discussions and report security concerns [privately].
 
 ### Maintainer Docs
@@ -860,15 +860,15 @@ discussions and report security concerns [privately].
 [causal inference guide]: CAUSAL.md
 [changelog]: CHANGELOG.md
 [chemistry guide]: CHEMISTRY.md
-[CI and delivery]: CI-CD-WORKFLOWS.md
+[workflow map]: CI-CD-WORKFLOWS.md
 [CI]: CI-CD-WORKFLOWS.md#ci
 [PR Gates]: CI-CD-WORKFLOWS.md#pr-gates
-[code of conduct]: CODE_OF_CONDUCT.md
+[Code of Conduct]: CODE_OF_CONDUCT.md
 [migration policy]: COMPATIBILITY.md
 [computer science guide]: COMPUTER_SCIENCE.md
 [class definitions and controlled English]: CONCEPTS.md
 [guided proof tutorial]: CONSTRUCTION.md
-[Contributing]: CONTRIBUTING.md
+[contributing guide]: CONTRIBUTING.md
 [database guide]: DATABASE.md
 [standalone verifier]: DESIGN.md#keep-verification-independent
 [development setup]: DEVELOPMENT.md
@@ -900,7 +900,7 @@ discussions and report security concerns [privately].
 [candidate report]: RELEASE.md
 [REPL guide]: REPL.md
 [Revising assumptions]: REPL.md#revising-assumptions
-[ROADMAP.md]: ROADMAP.md
+[roadmap]: ROADMAP.md
 [scientific ontology previews]: SCIENCES.md
 [SDK guide]: SDK.md
 [MODEL 0.24]: SEARCH.md

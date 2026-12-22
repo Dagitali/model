@@ -65,8 +65,8 @@ The delivery workflow passes the validated wheel and source archive to the uploa
 ## Trust Boundaries
 
 The [standalone kernel][kernel] checks supported proof certificates independently of the installed
-package.  See [design decisions] for how MODEL handles uncertainty and [security] for the risks of
-processing files and invoking external adapters.
+package.  See the [design guidance] for how MODEL handles uncertainty and the [security policy] for
+the risks of processing files and invoking external adapters.
 
 ## Change Impact and Sources of Truth
 
@@ -77,9 +77,9 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [workflow map]: CI-CD-WORKFLOWS.md
 [compatibility policy]: COMPATIBILITY.md
 [contribution guide]: CONTRIBUTING.md#documentation-synchronization
-[design decisions]: DESIGN.md
+[design guidance]: DESIGN.md
 [Lean interchange]: LEAN.md
-[security]: SECURITY.md
+[security policy]: SECURITY.md
 [configuration reference]: docs/CONFIGURATION.md#check-selection
 [architecture guide]: docs/architecture/README.md
 [change-impact map]: docs/architecture/change-impact-map.md

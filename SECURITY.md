@@ -23,8 +23,8 @@ Maintainer Notes
 
 Report suspected vulnerabilities privately to the maintainers.  Use GitHub private vulnerability
 reporting if available.  Otherwise ask for a private channel without disclosing sensitive details.
-Keep exploit details and confidential evidence out of public issues and pull requests.  Use
-[support] for routine troubleshooting that involves no sensitive information.
+Keep exploit details and confidential evidence out of public issues and pull requests.  Use the
+[support guide] for routine troubleshooting that involves no sensitive information.
 
 ## What to Include
 
@@ -54,5 +54,5 @@ window is promised.
 [workflow map]: CI-CD-WORKFLOWS.md
 [compatibility]: COMPATIBILITY.md
 [community standards]: CONTRIBUTING.md#community-standards
-[support]: SUPPORT.md
+[support guide]: SUPPORT.md
 [publication controls]: docs/publishing.md
