@@ -14,30 +14,46 @@
 # - Preserve tracked MODEL packages and generated editor assets.
 #
 # References
-# - https://git-scm.com/docs/gitignore
+# - Git ignore reference: https://git-scm.com/docs/gitignore
 
-# Operating System Metadata
+### Linux ###
+.fuse_hidden*
+.directory
+.Trash-*/
+.nfs*
+
+### macOS ###
 .DS_Store
+.AppleDouble
+.LSOverride
 ._*
-Thumbs.db
-[Dd]esktop.ini
 
-# Editors and IDEs
+### Windows ###
+Thumbs.db
+ehthumbs.db
+ehthumbs_vista.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+
+### Editors and IDEs ###
 .idea/
 .vscode/
 .history/
 *.swp
 *.swo
 *~
+.ipynb_checkpoints/
 
-# Local Configuration and Credentials
+### Local Configuration and Credentials ###
 .env
 .env.*
 !.env.example
 *.pem
 *.key
 
-# Python Environments and Bytecode
+### Python ###
+
+# Environments and Bytecode
 .venv/
 __pycache__/
 *.py[cod]
@@ -70,6 +86,6 @@ coverage.xml
 dmypy.json
 .ruff_cache/
 
-# Node.js and MODEL Dependencies
+### Node.js and MODEL Dependencies ###
 node_modules/
-.model/packages/
+**/.model/packages/

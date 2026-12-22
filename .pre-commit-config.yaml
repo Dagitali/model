@@ -5,6 +5,9 @@
 #
 # Pre-commit configuration for local Git hook automation.
 #
+# Run `make setup` to prepare the locked tools. Run `make hooks` to install
+# both hook types or `pre-commit run --all-files` to check without installing.
+#
 # Responsibilities
 # - Check repository hygiene and guardrails before committing.
 # - Run the full MODEL validation suite before pushing.
@@ -15,11 +18,21 @@
 # - Use read-only checks to preserve fixtures and generated artifacts.
 #
 # References
-# - https://pre-commit.com/
-# - https://pre-commit.com/hooks.html
+# - Pre-commit documentation:
+#   https://pre-commit.com/
+# - Pre-commit supported hooks reference:
+#   https://pre-commit.com/hooks.html
+# - Pre-commit plugin reference:
+#   https://pre-commit.com/index.html#plugins
 
 ---
-default_stages: [pre-commit]
+# Match the hook types installed by `make hooks`.
+default_install_hook_types:
+  - pre-commit
+  - pre-push
+
+default_stages:
+  - pre-commit
 
 repos:
   ### Pre-Commit ###
@@ -41,15 +54,19 @@ repos:
       - id: check-json
       - id: check-merge-conflict
         args: [--assume-in-merge]
+      - id: check-shebang-scripts-are-executable
       - id: check-toml
+      - id: check-vcs-permalinks
       - id: check-yaml
       - id: debug-statements
       - id: destroyed-symlinks
       - id: detect-private-key
 
   ### Repository ###
+
   - repo: local
     hooks:
+      # Keep the Popo profile shared with CI and the Makefile.
       - id: popo
         name: Repository guardrails
         entry: make guardrails

@@ -10,12 +10,15 @@
 # - Preserve significant whitespace in documentation and examples.
 #
 # Maintainer Notes
-# - Keep root enabled so parent directories cannot override these defaults.
+# - Keep `root = true` so parent-directory settings do not affect this project.
 # - Keep Make recipes tab-indented and Python settings aligned with Ruff.
 # - Keep example overrides last to preserve fixture bytes and source locations.
 #
 # References
-# - https://editorconfig.org/#file-format-details
+# - EditorConfig file format reference:
+#   https://editorconfig.org/#file-format-details
+# - Standard EditorConfig examples:
+#   https://github.com/jokeyrhyme/standard-editorconfig
 
 # Top-Most EditorConfig File
 root = true
@@ -30,6 +33,7 @@ indent_style = space
 indent_size = 4
 
 # GNU Make
+# https://www.gnu.org/software/make/manual/html_node/Recipe-Syntax.html
 [{Makefile,*.mk}]
 indent_style = tab
 
@@ -42,6 +46,7 @@ indent_size = 2
 indent_size = 2
 
 # Markdown and Plain Text
+# https://www.markdownguide.org/basic-syntax/
 [*.{md,txt}]
 trim_trailing_whitespace = false
 
@@ -50,6 +55,7 @@ trim_trailing_whitespace = false
 indent_size = 2
 
 # Python
+# See [tool.ruff] in pyproject.toml for the formatter line length.
 [*.py]
 max_line_length = 88
 

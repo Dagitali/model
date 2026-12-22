@@ -10,11 +10,12 @@
 # - Keep project inputs and document fixtures consistent across platforms.
 #
 # Maintainer Notes
-# - Keep LF normalization aligned with .editorconfig.
+# - Keep LF normalization aligned with `.editorconfig`.
 # - Preserve the binary attribute for MODEL packages and extension bundles.
 #
 # References
-# - https://git-scm.com/docs/gitattributes
+# - Git attributes reference:
+#   https://git-scm.com/docs/gitattributes
 
 # Text Normalization
 * text=auto eol=lf
