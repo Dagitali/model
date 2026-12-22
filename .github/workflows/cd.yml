@@ -255,7 +255,6 @@ jobs:
         run: |
           set -euo pipefail
           echo "$DIGEST  SHA256SUMS" | sha256sum -c -
-          sha256sum -c SHA256SUMS
           shopt -s nullglob
           wheels=(*.whl)
           sources=(*.tar.gz)
@@ -263,6 +262,8 @@ jobs:
           test "${#sources[@]}" -eq 1
           test "${wheels[0]}" = "modellang_core-$VERSION-py3-none-any.whl"
           test "${sources[0]}" = "modellang_core-$VERSION.tar.gz"
+          # Reproduce the build manifest so an omitted file also fails verification.
+          sha256sum "./${wheels[0]}" "./${sources[0]}" ./python-sbom.json | cmp - SHA256SUMS
 
       - name: Verify the existing tag and create the release without replacing files
         shell: bash
@@ -382,16 +383,9 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # Pinned v8.0.2
         with:
           name: ${{ needs.build.outputs.artifact_name }}
-          path: bundle
+          path: dist
 
-      - name: Verify build manifest
-        working-directory: bundle
-        shell: bash
-        env:
-          DIGEST: ${{ needs.build.outputs.digest }}
-        run: |
-          echo "$DIGEST  SHA256SUMS" | sha256sum -c -
-          sha256sum -c SHA256SUMS
+      - *verify-distributions
 
       - name: Verify published digests
         shell: python
@@ -402,7 +396,7 @@ jobs:
           import hashlib, json, os, pathlib, time, urllib.error, urllib.request
           url = "https://{HOST}/pypi/modellang-core/{VERSION}/json".format(**os.environ)
           expected = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
-                      for p in pathlib.Path("bundle").iterdir() if p.name.endswith((".whl", ".tar.gz"))}
+                      for p in pathlib.Path("dist").iterdir() if p.name.endswith((".whl", ".tar.gz"))}
           for attempt in range(12):
               try:
                   with urllib.request.urlopen(url, timeout=10) as response:
@@ -434,7 +428,7 @@ jobs:
           set -euo pipefail
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.dev[0-9]+$ ]]
           wheel="modellang_core-$VERSION-py3-none-any.whl"
-          expected="$PWD/bundle/$wheel"
+          expected="$PWD/dist/$wheel"
           cd "$(mktemp -d "$RUNNER_TEMP/model-testpypi.XXXXXX")"
           unset PYTHONPATH PYTHONHOME VIRTUAL_ENV
           python -m venv env
