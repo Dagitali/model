@@ -55,18 +55,17 @@ export PATH := $(VENV_BIN):$(PATH)
 endif
 
 # Explicit overrides win, followed by managed, active, and PATH interpreters.
+# Defer the managed interpreter check until the recipe runs. An earlier goal
+# in the same invocation may have just created the environment.
 UV ?= uv
-ifeq ($(origin PYTHON),undefined)
-ifneq ($(shell test -x "$(VENV_PYTHON)" && echo yes),)
-PYTHON ?= "$(VENV_PYTHON)"
-else ifneq ($(and $(strip $(VIRTUAL_ENV)),$(shell test -x "$(ACTIVE_ENV_PYTHON)" && echo yes)),)
-PYTHON ?= "$(ACTIVE_ENV_PYTHON)"
+ifneq ($(and $(strip $(VIRTUAL_ENV)),$(shell test -x "$(ACTIVE_ENV_PYTHON)" && echo yes)),)
+FALLBACK_PYTHON := "$(ACTIVE_ENV_PYTHON)"
 else ifeq ($(OS),Windows_NT)
-PYTHON ?= python
+FALLBACK_PYTHON := python
 else
-PYTHON ?= python3
+FALLBACK_PYTHON := python3
 endif
-endif
+PYTHON ?= $(if $(shell test -x "$(VENV_PYTHON)" && echo yes),"$(VENV_PYTHON)",$(FALLBACK_PYTHON))
 PYTEST ?= $(PYTHON) -m pytest
 RUFF ?= $(PYTHON) -m ruff
 COVERAGE ?= $(PYTHON) -m coverage
@@ -141,6 +140,8 @@ test-host: ## Run the source suite with pytest
 	$(PYTEST) $(HOST_TEST_ARGS) $(HOST_TEST_PATHS)
 
 # Compare directories by identity to handle aliases, spaces and drive roots.
+# Check an explicit bootstrap request before creating anything in VENV_DIR.
+# uv resolves version selectors and executable paths without syncing the project.
 .PHONY: venv
 venv: ## Create or reuse a matching environment without replacing it
 	@test -n "$(strip $(VENV_PATH))" && ! test "$(VENV_PATH)" -ef . && ! test "$(VENV_PATH)" -ef "$(VENV_PATH)/.." || \
@@ -157,7 +158,12 @@ venv: ## Create or reuse a matching environment without replacing it
 	    fi; \
 	  fi; \
 	  echo "Using existing environment: $(VENV_PATH) (Python $$current)"; \
-	else $(UV) venv $(if $(PY),--python "$(PY)") "$(VENV_PATH)"; fi
+	else \
+	  if [ -n "$(PY)" ]; then \
+	    $(UV) run --no-project --python "$(PY)" python $(CHECK_RUNTIME) || exit 2; \
+	  fi; \
+	  $(UV) venv $(if $(PY),--python "$(PY)") "$(VENV_PATH)"; \
+	fi
 	@"$(VENV_PYTHON)" $(CHECK_RUNTIME)
 
 # !SECTION
