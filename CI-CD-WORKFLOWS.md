@@ -92,8 +92,9 @@ check.
 ### SBOM
 
 The inventory job installs MODEL in non-editable mode from the lockfile and runs CycloneDX in an
-isolated environment.  It validates the JSON before upload.  CD generates a separate inventory from
-the built wheel.
+isolated environment.  It validates the JSON before upload.  CD installs the built wheel in a fresh
+environment and checks its dependencies before generating the release inventory.  The delivery
+artifact contains only the wheel, source archive, `python-sbom.json` and `SHA256SUMS`.
 
 ## Disposable Installation Test
 
