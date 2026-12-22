@@ -15,7 +15,7 @@
   commands `model` and `model-lsp`.
 - Test the newest and lowest direct runtime dependencies separately from the locked CI matrix.
   Lower-bound tests use the locked Z3 version and require RDFLib 7.1.4 or later on Python 3.14.
-- Check Markdown heading capitalization with Popo.
+- Check Markdown headings, GitHub release categories and issue form labels for Title Case with Popo.
 - Validate wheel and source metadata with Twine before each CI and manual installation test.
 - Verify the embedded name and version in both Python archives before installing either package.
 - Check the release runtime before generating its SBOM and limit the CD artifact to the two
