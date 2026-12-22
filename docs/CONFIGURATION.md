@@ -17,8 +17,17 @@ Maintainer Notes
 - [Dependency Settings](#dependency-settings)
 - [Check Selection](#check-selection)
 - [Guardrail Parity](#guardrail-parity)
+- [Python-Policy Settings](#python-policy-settings)
+- [Automation Settings](#automation-settings)
+- [File Policy Settings](#file-policy-settings)
+- [Repository Safety Settings](#repository-safety-settings)
+- [Command Boundaries](#command-boundaries)
 
 ## Configuration Sources
+
+MODEL keeps Popo settings under `tool.popo` in [pyproject.toml].  If a standalone `popo.toml`
+appears at the repository root, Popo reads that policy instead of merging the two sources.  Check
+for an unexpected local file if a profile disappears or a setting has no effect.
 
 | Decision | Source | Verification |
 | --- | --- | --- |
@@ -58,7 +67,47 @@ The local hook and CI both invoke the [Makefile] target.  When changing the prof
 [guardrails] for the corresponding workflow and hook references.  Run `make docs` separately to
 check Markdown headers, contents labels and GitHub-generated headings.
 
+## Python-Policy Settings
+
+The runtime supports Python 3.10 and later.  The [interpreter file][.python-version] selects 3.13
+for development.  The quality group runs on 3.13 and 3.14.  Keep Ruff's `py310` and mypy's `3.10`
+targets aligned with the runtime minimum when changing the development interpreter.
+
+The `tool.popo.python-source.include` and `tool.mypy.files` lists cover the same modules.  Follow
+the [Python guide] when adding a module to strict checks.
+
+## Automation Settings
+
+The [PR workflow] reads `PR_TARGET_RULES` from GitHub.  See [configurable PR routing] for the
+accepted fields and the built-in restriction on `main`.  Compare the workflow's check names with the
+[hosted settings audit] before changing a branch rule.
+
+## File Policy Settings
+
+The `docs-style` table enables Title Case and sorted reference definitions at the end of each
+document.  Its `brands` list preserves `rc`, `v1` and the generated project name `lesson`.  The
+`files.required` list names exact repository paths.  See [file policies] for Markdown header
+requirements and the exceptions for generated files, fixtures and templates.
+
+## Repository Safety Settings
+
+The `safety.workflow-globs` setting selects `.github/workflows/*.yml`.  The `npm-pairs` entry links
+the manifest and lockfile in `tools/client/`.  See [repository safety] for what the static checks
+cover and when to run the client tests.
+
+## Command Boundaries
+
+| Command | Scope |
+| --- | --- |
+| `make guardrails` | The configured Popo profile used by the hook and CI |
+| `make docs` | Popo Markdown checks plus MODEL's documentation tests |
+| `make check-file-headers` | Python module overviews and maintained Markdown headers |
+| `make check-required-files` | Paths declared in `tool.popo.files.required` |
+| `make workflows` | Workflow syntax with actionlint installed |
+
+[PR workflow]: ../.github/workflows/pr.yml
 [.python-version]: ../.python-version
+[configurable PR routing]: ../CONTRIBUTING.md#configurable-pr-routing
 [Makefile]: ../Makefile
 [the package guide]: ../PACKAGES.md
 [extension settings]: ../editors/vscode/package.json
@@ -66,4 +115,8 @@ check Markdown headers, contents labels and GitHub-generated headings.
 [model.toml]: ../projects/lesson/model.toml
 [pyproject.toml]: ../pyproject.toml
 [uv.lock]: ../uv.lock
+[file policies]: file-policies.md
 [guardrails]: guardrails.md
+[hosted settings audit]: hosted-audit.md
+[Python guide]: python-style.md
+[repository safety]: repository-safety.md
