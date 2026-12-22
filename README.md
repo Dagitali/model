@@ -37,6 +37,8 @@ the [architecture map].  Report suspected vulnerabilities [privately].
 - [Quickstart](#quickstart)
   - [Ask MODEL a Question](#ask-model-a-question)
 - [Configuration](#configuration)
+  - [Automation Contracts](#automation-contracts)
+  - [Hosted Settings Audit](#hosted-settings-audit)
 - [Features](#features)
   - [Unified Reasoning](#unified-reasoning)
   - [Information Theory](#information-theory)
@@ -92,8 +94,9 @@ the [architecture map].  Report suspected vulnerabilities [privately].
 - [Project Names](#project-names)
   - [Possible Future Package Structure](#possible-future-package-structure)
 - [Development](#development)
-- [Contributing and Delivery](#contributing-and-delivery)
+- [Support MODEL](#support-model)
 - [PyPI Publication](#pypi-publication)
+- [Contributing](#contributing)
 - [Documentation](#documentation)
   - [User Documentation](#user-documentation)
   - [Community Health](#community-health)
@@ -197,6 +200,18 @@ integrated terminal.
 
 Installing a newer CLI leaves existing ontology headers intact.  The [configuration reference] also
 covers Python dependencies, repository checks and automation.
+
+### Automation Contracts
+
+After `make setup`, run `make guardrails` to check workflow references and the inputs passed to
+local actions.  For a setup failure, compare the workflow's `with` block with the
+[Python setup inputs].  Run `make workflows` with actionlint installed to check workflow syntax.
+
+### Hosted Settings Audit
+
+Local checks cannot confirm which jobs GitHub requires for a merge or which publishers the package
+indexes trust.  Use the [hosted settings checklist] to compare live settings with the
+[workflow map][CI and delivery] before changing branch rules or publishing a release.
 
 ## Features
 
@@ -777,16 +792,23 @@ From the repository root, run `make setup` to install the locked quality tools a
 to run the local checks.  For Markdown changes, run `make docs` to check links, headings and
 contents labels.  See [development setup] for the editor and optional Lean checks.
 
-## Contributing and Delivery
+## Support MODEL
 
-See [Contributing], [CI and delivery] and the [changelog].  Use the [test layout] to select checks
-for a change or reproduce a single failure.
+Help reproduce a bug by sharing the smallest ontology that demonstrates it, the exact command and
+the output of `model --version`.  For proof issues, include the assumptions and expected verdict.
+Review [what to include] before posting to the [issue forms].
 
 ## PyPI Publication
 
 A push to `develop` triggers a [TestPyPI rehearsal] that publishes and verifies a development
 build.  Stable releases go to GitHub before PyPI.  See the [PyPI publication guide] for
 publisher setup, eligible tags and recovery after a partial upload.
+
+## Contributing
+
+Follow the [contributing guide][Contributing] for branch routing and review.  Use the [test layout]
+to select checks for a change or reproduce a single failure.  Review [CI and delivery] before
+changing automation and record user-visible changes in the [changelog].
 
 ## Documentation
 
@@ -797,8 +819,8 @@ the [language reference] to check which syntax a file's dialect accepts.
 
 ### Community Health
 
-[Get help] with a reproducible example or use the [issue forms] to report a bug.  Follow the
-[code of conduct] in project discussions and report security concerns [privately].
+See [Support MODEL](#support-model) for bug reports.  Follow the [code of conduct] in project
+discussions and report security concerns [privately].
 
 ### Maintainer Docs
 
@@ -867,11 +889,14 @@ tests.  The [release contracts] describe the evidence required for each artifact
 [SI guide]: SI.md
 [new command grammar]: SI.md#measurement-grammar-in-0370
 [get help]: SUPPORT.md
+[what to include]: SUPPORT.md#what-to-include
 [timelines, spatial relations and local assumptions]: TEMPORAL.md
 [configuration reference]: docs/CONFIGURATION.md
+[Python setup inputs]: docs/CONFIGURATION.md#automation-settings
 [documentation index]: docs/README.md
 [API reference]: docs/api/README.md
 [change impact map]: docs/architecture/change-impact-map.md
+[hosted settings checklist]: docs/hosted-audit.md
 [PyPI publication guide]: docs/publishing.md
 [TestPyPI rehearsal]: docs/publishing.md#rehearse-on-testpypi
 [release contracts]: docs/release-contracts.md
