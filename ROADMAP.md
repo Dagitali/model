@@ -4,7 +4,7 @@ model
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-Delivered milestones and planned releases.
+Delivered milestones, planned releases, and evidence for future changes.
 
 Maintainer Notes
 - Keep current capabilities separate from planned work and publication evidence.
@@ -14,8 +14,8 @@ Maintainer Notes
 # Roadmap
 
 These are implementation versions.  Native files continue to use their own language headers.
-Planned versions are sequencing targets and may change.  The science series keeps its proposed
-order, with a separate milestone for each remaining reasoning and interoperability feature.
+Planned versions are sequencing targets and may change.  The delivered milestones trace the science
+series and the reasoning and interoperability features that followed it.
 
 When recording a delivered milestone, follow the [release record checklist].  Run `make records` to
 compare the roadmap with the project version and changelog.
@@ -23,7 +23,9 @@ compare the roadmap with the project version and changelog.
 - [Current Foundations](#current-foundations)
 - [Delivered Milestones](#delivered-milestones)
 - [Planned Releases](#planned-releases)
+- [Near-Term Review](#near-term-review)
 - [Before Broader Publication](#before-broader-publication)
+- [Future Opportunities](#future-opportunities)
 
 ## Current Foundations
 
@@ -74,12 +76,24 @@ explorer originally targeted 0.24.0 and shipped in 0.28.0.
 |---|---|---|
 | 1.0.0 | Stable language specification and reference implementation | Verify the candidate across the supported platform matrix, resolve blocking regressions and ratify the language and SDK contracts. |
 
+## Near-Term Review
+
+Compare the proposed stable revision with the [1.0 compatibility contract].  Run `make conformance`
+and review any differences in proof outcomes, diagnostics and SDK results.  Use the
+[candidate report] to identify which revisions and platforms the existing results cover.
+
 ## Before Broader Publication
 
-Use the [candidate report] to identify the revisions already tested.  Repeat the [release checks] on
-the proposed stable revision and review the [hosted settings] before relying on branch protections
-or publisher approvals.  The planned milestone above records acceptance criteria.  See the
-[release record checklist] for recording the outcome.
+Repeat the [release checks] on the proposed stable revision and review the [hosted settings] before
+relying on branch protections or publisher approvals.  Compare the results with the acceptance
+criteria in [Planned Releases](#planned-releases).  Follow the [release record checklist] to record
+the outcome.
+
+## Future Opportunities
+
+For a proposed language or SDK extension, provide a small example, the expected result and a case
+that should fail or remain inconclusive.  Use the [change impact map] to identify affected clients
+and tests before assigning a target version.
 
 [Knowledge and belief]: AGENTS_LOGIC.md
 [Analogy]: ANALOGY.md
@@ -88,6 +102,7 @@ or publisher approvals.  The planned milestone above records acceptance criteria
 [Category theory]: CATEGORY.md
 [Causal inference]: CAUSAL.md
 [Chemistry]: CHEMISTRY.md
+[1.0 compatibility contract]: COMPATIBILITY.md#adopted-contract-for-the-10-line
 [Computer science]: COMPUTER_SCIENCE.md
 [Construction]: CONSTRUCTION.md
 [Discovery]: DISCOVERY.md
@@ -111,6 +126,7 @@ or publisher approvals.  The planned milestone above records acceptance criteria
 [SDK]: SDK.md
 [Search]: SEARCH.md
 [SI]: SI.md
+[change impact map]: docs/architecture/change-impact-map.md
 [hosted settings]: docs/hosted-audit.md
 [release checks]: docs/release-contracts.md
 [release record checklist]: docs/releases/README.md
