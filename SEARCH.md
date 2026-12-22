@@ -56,7 +56,7 @@ flowchart TD
 
 ```yaml
 ontology: Shapes
-version: 0.1.0
+version: 1
 classes:
   Polygon:
     Rectangle:

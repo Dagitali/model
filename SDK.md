@@ -113,7 +113,7 @@ There is no listening socket.  Run this interface only with trusted inputs and p
 operating system permissions of the local process and can read files and their imports.
 
 ```sh
-printf '%s\n' '{"version":1,"id":"q1","method":"check","params":{"source":"ontology: Tiny\nfacts:\n  - A is_a Point\n"}}' | model sdk
+printf '%s\n' '{"version":1,"id":"q1","method":"check","params":{"source":"ontology: Tiny\nversion: 1\ndeclarations: implicit\nfacts:\n  - A is_a Point\n"}}' | model sdk
 ```
 
 ```json

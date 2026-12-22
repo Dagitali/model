@@ -529,8 +529,9 @@ diagnostics, Unicode completion, formatting, navigation, refactoring and the std
 ## Language Tools
 
 MODEL v0.1.0 provides one language for packages, meaning comparisons, proofs and knowledge graphs.
-Use `version: 0.1.0` for typed ontologies.  Omit `version` for basic examples that use implicit
-declarations.
+Use `version: 1` in every `.model` file.  The number identifies the file format independently
+of the MODEL release.  Declarations are strict by default.  Add `declarations: implicit` for
+basic blocks and tables that introduce names as they use them.
 
 ### Resolve and Build a Package
 
@@ -602,7 +603,7 @@ Save as square.model.
 
 ```text
 ontology: Demo
-version: 0.1.0
+version: 1
 
 imports:
   geo: std.geometry
@@ -715,6 +716,8 @@ Save this as demo.model.
 
 ```text
 ontology: Geometry
+version: 1
+declarations: implicit
 
 is_a:
   Square: Rectangle

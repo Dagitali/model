@@ -112,7 +112,7 @@ for those languages.
 
 ```text
 ontology: Campus
-version: 0.1.0
+version: 1
 classes:
   - Learner
 vocabulary:

@@ -27,7 +27,7 @@ ontology.
 
 ```text
 ontology: Roots
-version: 0.1.0
+version: 1
 
 symbols:
   x: Real
@@ -65,7 +65,7 @@ examples/algebra/polynomials.model.
 
 ```text
 ontology: Clock
-version: 0.1.0
+version: 1
 
 evaluate:
   hour: mod(10 + 5, 12)
@@ -95,7 +95,7 @@ propositions to be checked in order.
 
 ```text
 ontology: Consecutive
-version: 0.1.0
+version: 1
 
 theorems:
   even: ∀ ?n: Natural. divides(2, ?n * (?n + 1))

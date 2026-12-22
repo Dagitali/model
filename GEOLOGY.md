@@ -24,7 +24,7 @@ million years ago.  The orientation of the beds supplies independent evidence.
 
 ```model
 ontology: Exposure
-version: 0.1.0
+version: 1
 imports:
   geo: std.geology
 geology:
@@ -78,7 +78,7 @@ terminal.
   may predate the bed containing it.  The compiler compares ages within each block.  Named REPL
   comparisons also consult derived relations.
 - Thicknesses accept SI lengths.  MODEL reserves `NAME_thickness` for the associated
-  `geo.Thickness`, a `ph.Distance` measured in `si.Metre`.  Reports give numerical bounds.  Proofs
+  `geo.Thickness`, a `ph.Distance` measured in `si.Meter`.  Reports give numerical bounds.  Proofs
   expose the quantity and its unit.
 
 | Rock class | Subtypes |

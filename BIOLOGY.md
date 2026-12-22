@@ -42,7 +42,7 @@ structures.  It makes no claim that the cat has only one organ.
 
 ```yaml
 ontology: Cat
-version: 0.1.0
+version: 1
 imports:
   bio: std.biology
 biology:

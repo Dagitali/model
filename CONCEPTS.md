@@ -46,7 +46,7 @@ unresolved.
 
 ```yaml
 ontology: Geometry
-version: 0.1.0
+version: 1
 classes:
   Polygon:
     has:

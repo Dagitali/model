@@ -63,7 +63,7 @@ With weighted worlds a proof concerns that particular distribution.  Without a w
 
 ```yaml
 ontology: UnionBound
-version: 0.1.0
+version: 1
 prove:
   - probability(A or B) <= probability(A) + probability(B)
 ```

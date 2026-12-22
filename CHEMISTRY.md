@@ -60,7 +60,7 @@ alone establishes neither reaction feasibility nor experimental yield.
 
 ```yaml
 ontology: WaterLesson
-version: 0.1.0
+version: 1
 imports:
   chem: std.chemistry
 chemistry:

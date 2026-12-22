@@ -51,7 +51,7 @@ time clause the database returns only timeless facts and their deductions.
 
 ```yaml
 ontology: Education
-version: 0.1.0
+version: 1
 timeline:
   Alice:
     Student:

@@ -100,6 +100,7 @@ and formatting targets.  [python.mk] manages the Python environment and runs too
 | Command | Result |
 | --- | --- |
 | `make guardrails` | Run the shared Popo profile used by local hooks and CI |
+| `make check-model-headers` | Check that each tracked `.model` file has exactly one `version: 1` header |
 | `make check` | Run guardrails, lint, type checks, release records, conformance and full unittest discovery |
 | `make lint` | Check Python style, import order and formatting |
 | `make format-check` | Check formatting without editing files |

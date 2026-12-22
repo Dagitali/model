@@ -24,7 +24,7 @@ application order.  In mathematical notation this is \(g \circ f\).
 
 ```model
 ontology: Triangle
-version: 0.1.0
+version: 1
 imports:
   cat: std.category
 categories:

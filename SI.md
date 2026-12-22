@@ -12,6 +12,9 @@ Maintainer Notes
 
 # SI Units and Dimensional Analysis
 
+The SI ontology uses the American English name `Meter` for the unit of length.  Use `m` in
+quantity expressions.
+
 Use the standard ontology to prove classifications.  Use the quantity calculator for conversion and
 arithmetic.  Both draw from the same unit catalogue.
 
@@ -53,7 +56,7 @@ for a demonstration.
 
 ```yaml
 ontology: Mechanics
-version: 0.1.0
+version: 1
 imports:
   si: std.si
 prove:

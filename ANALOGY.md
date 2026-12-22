@@ -39,7 +39,7 @@ named first-order lemmas and theorems.
 
 ```yaml
 ontology: EcologyEducation
-version: 0.1.0
+version: 1
 analogy:
   source: ecology.model
   target: education.model

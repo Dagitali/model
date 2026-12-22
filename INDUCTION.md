@@ -38,7 +38,7 @@ uv run model prove examples/induction/triangular.model
 
 ```yaml
 ontology: Triangular
-version: 0.1.0
+version: 1
 sequences:
   triangular:
     values: [1, 3, 6, 10, 15, 21, 28]

@@ -25,7 +25,8 @@ declarations and imports and the [language specification] for the complete MODEL
 
 Use UTF-8, two spaces per level and one entry per line.  No periods terminate statements.  Blank
 lines and text after # are ignored.  Tabs are invalid in source.  A file requires one ontology
-header.  Omit `version` for implicit declarations.  All other sections are optional
+header and `version: 1`.  Add `declarations: implicit` for the syntax in this guide.
+All other sections are optional
 and nonempty when present.  Each section occurs once, as a block or a table.  Different sections may
 use different layouts.  Mapping keys are unique within each block.  Maximum indentation depth is 64.
 
@@ -98,6 +99,8 @@ bindings.  All commands see all rules and facts.
 
 ```text
 ontology: Membership
+version: 1
+declarations: implicit
 
 facts:
   - 7 ∈ B

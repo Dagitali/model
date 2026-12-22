@@ -75,9 +75,13 @@ environment's `model` executable.  Save the old setting so you can restore it if
    [database migration guide] if the database format requires upgrading.  Use a new destination.  To
    roll back, reactivate the old environment and restore the old files.
 
-Keep the original source header.  New typed files use `version: 0.1.0`.  Omit `version` for
-implicit declarations.  When comparing certificates across platforms, expect v0.1.0
+New files use `version: 1`.  Add `declarations: implicit` for basic blocks and tables.
+Readers still accept earlier headers and headerless basic files.  Preserve original source
+when verifying existing proofs.  When comparing certificates across platforms, expect v0.1.0
 to write LF line endings on Windows as well as on macOS and Linux.
+
+Use `si.Meter` for the SI length unit when importing `std.si` as `si`.  Update references to
+the previous spelling and regenerate proofs that depend on the changed sources.
 
 ## Convert Period-Terminated Statements
 

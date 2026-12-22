@@ -28,7 +28,7 @@ Quoted spaces are significant.  EOL denotes the end of a logical line including 
 EOF.
 
 ```ebnf
-file        = "ontology ", id, ".", EOL, { statement, ".", EOL } ;
+file        = "ontology ", id, ".", EOL, "version: 1", EOL, { statement, ".", EOL } ;
 statement   = atom | "prove ", atom | inference | query ;
 inference   = ("rule " | "theorem "), id, ": if ", body, " then ", atom ;
 query       = "select ", var, { ", ", var }, " where ", body ;

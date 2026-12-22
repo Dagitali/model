@@ -39,7 +39,7 @@ the source declares that Tile is a square.
 ```js
 import { Client } from "@dagitali/model/v1";
 const model = new Client();
-const source = "ontology: Shapes\nfacts:\n  - Tile is_a Square\n";
+const source = "ontology: Shapes\nversion: 1\ndeclarations: implicit\nfacts:\n  - Tile is_a Square\n";
 console.log(model.ask("Tile is_a Square", {source}).status);
 ```
 

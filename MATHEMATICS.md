@@ -28,7 +28,7 @@ complete programs.  Copy one, change a premise, and run it with
 
 ```text
 ontology: Squares
-version: 0.1.0
+version: 1
 
 sets:
   X: {-2, -1, 0, 1, 2}

@@ -30,7 +30,7 @@ policies.
 
 ```model
 ontology: Store
-version: 0.1.0
+version: 1
 causal:
   Shop:
     source: Fictional promotion and sales example

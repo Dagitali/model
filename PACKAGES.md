@@ -79,7 +79,7 @@ base = { path = "../projects/base", version = "^1.0.0" }
 
 ```yaml
 ontology: Workshop
-version: 0.1.0
+version: 1
 imports:
   g: pkg.geometry
   b: pkg.base

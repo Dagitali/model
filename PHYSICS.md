@@ -47,7 +47,7 @@ Save the following as force.model and run `model check force.model`.
 
 ```yaml
 ontology: Mechanics
-version: 0.1.0
+version: 1
 physics:
   quantities:
     force: vector N

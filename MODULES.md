@@ -12,7 +12,7 @@ Maintainer Notes
 
 # Modules and Typed Ontologies
 
-Use `version: 0.1.0` to opt into strict declarations.  This guide covers
+Format `version: 1` uses strict declarations by default.  This guide covers
 blocks, tables and proofs with explicit names, typed properties and imports.
 
 - [Start with One File](#start-with-one-file)
@@ -25,7 +25,7 @@ blocks, tables and proofs with explicit names, typed properties and imports.
 
 ```text
 ontology: Reading
-version: 0.1.0
+version: 1
 
 classes:
   - Person
@@ -95,7 +95,7 @@ exported.  Only direct imports are addressable.  No implicit search across impor
 Names without a prefix are local.  A reference contains at most one dot.  Rule names and query
 labels are local to a module.
 
-These examples use UTF-8 `.model` files with `version: 0.1.0`.  Paths are relative to the importing file.  The
+These examples use UTF-8 `.model` files with `version: 1`.  Paths are relative to the importing file.  The
 entry file's directory bounds the entire project, including resolved symlinks.  Absolute paths,
 network imports, missing files, cycles, more than 64 active modules and distinct files claiming the
 same namespace are rejected.  A shared dependency loads once per resolved path.  Use a filename when

@@ -27,7 +27,7 @@ run without Z3.  Run `python3 model.py run examples/logic/geometry.model` for a 
 
 ```text
 ontology: Shapes
-version: 0.1.0
+version: 1
 
 classes:
   - Rectangle

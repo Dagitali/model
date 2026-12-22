@@ -38,7 +38,7 @@ Alternative, rain fails locally but holds at the designated actual world.
 
 ```yaml
 ontology: Weather
-version: 0.1.0
+version: 1
 modal:
   actual: Actual
   system: S4

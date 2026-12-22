@@ -35,9 +35,9 @@ Use the [reading guide] to check the evidence for a particular release.
 ## [0.1.0] - 2026-12-22
 
 [MODEL v0.1.0] introduces the typed `modellang_core` package and expands cross-platform
-installation and delivery checks.  Typed ontologies use `version: 0.1.0`.  Basic examples with
-implicit declarations omit `version`.  Existing source files remain readable.  The CLI commands
-and SDK v1 protocol remain unchanged.
+installation and delivery checks.  All `.model` files use `version: 1`.  Basic blocks and tables
+use `declarations: implicit`.  The SI ontology uses `Meter` for the meter (symbol `m`).
+Readers accept earlier version headers.  The CLI commands and SDK v1 protocol remain unchanged.
 
 ### Python Package and SDK
 

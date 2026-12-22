@@ -60,6 +60,8 @@ follows from both rules.
 
 ```model
 ontology: Tiles
+version: 1
+declarations: implicit
 facts:
   - Tile is_a Square
 rules:

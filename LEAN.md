@@ -36,7 +36,7 @@ them.
 
 ```yaml
 ontology: Arithmetic
-version: 0.1.0
+version: 1
 natural_functions:
   twice(?n): ?n + ?n
 theorems:

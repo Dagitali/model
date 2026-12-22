@@ -27,7 +27,7 @@ Alice know that Bob believes something false?
 
 ```model
 ontology: RainReport
-version: 0.1.0
+version: 1
 modal:
   actual: Actual
   valuation: complete
