@@ -1,15 +1,53 @@
+# .pre-commit-config.yaml
+# MODEL
+#
+# Copyright © 2026 Dagitali LLC. All rights reserved.
+#
+# Pre-commit configuration for local Git hook automation.
+#
+# Responsibilities
+# - Check repository hygiene and guardrails before committing.
+# - Run the full MODEL validation suite before pushing.
+#
+# Maintainer Notes
+# - Keep hook stages aligned with the explicit installation in the Makefile.
+# - Delegate Python linting, formatting checks, and validation to Make.
+# - Use read-only checks to preserve fixtures and generated artifacts.
+#
+# References
+# - https://pre-commit.com/
+# - https://pre-commit.com/hooks.html
+
+---
 default_stages: [pre-commit]
+
 repos:
+  ### Pre-Commit ###
+
+  # Internal Meta Checks
+  - repo: meta
+    hooks:
+      - id: check-hooks-apply
+      - id: check-useless-excludes
+
+  ### Git and Repository Hygiene ###
+
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
-      - id: check-merge-conflict
-      - id: check-case-conflict
       - id: check-ast
+      - id: check-case-conflict
+      - id: check-docstring-first
       - id: check-json
+      - id: check-merge-conflict
+        args: [--assume-in-merge]
       - id: check-toml
       - id: check-yaml
+      - id: debug-statements
+      - id: destroyed-symlinks
       - id: detect-private-key
+
+  ### Repository ###
   - repo: local
     hooks:
       - id: popo

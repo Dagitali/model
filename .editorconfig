@@ -1,5 +1,26 @@
+# .editorconfig
+# MODEL
+#
+# Copyright © 2026 Dagitali LLC. All rights reserved.
+#
+# EditorConfig configuration for shared editor and IDE formatting defaults.
+#
+# Responsibilities
+# - Set consistent whitespace, newline, charset, and indentation defaults.
+# - Preserve significant whitespace in documentation and examples.
+#
+# Maintainer Notes
+# - Keep root enabled so parent directories cannot override these defaults.
+# - Keep Make recipes tab-indented and Python settings aligned with Ruff.
+# - Keep example overrides last to preserve fixture bytes and source locations.
+#
+# References
+# - https://editorconfig.org/#file-format-details
+
+# Top-Most EditorConfig File
 root = true
 
+# Defaults
 [*]
 charset = utf-8
 end_of_line = lf
@@ -8,19 +29,43 @@ trim_trailing_whitespace = true
 indent_style = space
 indent_size = 4
 
-[*.{js,cjs,mjs,json,yml,yaml,toml,model,modeldb}]
+# GNU Make
+[{Makefile,*.mk}]
+indent_style = tab
+
+# HTML
+[*.{htm,html}]
 indent_size = 2
 
-[*.py]
-max_line_length = 88
+# JavaScript, JSON, and TypeScript
+[*.{cjs,js,json,jsx,mjs,ts,tsx}]
+indent_size = 2
 
+# Markdown and Plain Text
 [*.{md,txt}]
 trim_trailing_whitespace = false
 
-[Makefile]
-indent_style = tab
+# MODEL
+[*.{model,modeldb}]
+indent_size = 2
 
-# Preserve fixture bytes and source locations.
+# Python
+[*.py]
+max_line_length = 88
+
+# Shell
+[*.{bash,sh,zsh}]
+indent_size = 2
+
+# TOML
+[*.toml]
+indent_size = 2
+
+# YAML
+[*.{yaml,yml}]
+indent_size = 2
+
+# Example Fixtures
 [examples/**]
 trim_trailing_whitespace = false
 insert_final_newline = unset

@@ -1,10 +1,35 @@
+# .gitattributes
+# MODEL
+#
+# Copyright © 2026 Dagitali LLC. All rights reserved.
+#
+# Git attributes configuration for repository path handling.
+#
+# Responsibilities
+# - Normalize text files to LF and preserve binary archives.
+# - Keep project inputs and document fixtures consistent across platforms.
+#
+# Maintainer Notes
+# - Keep LF normalization aligned with .editorconfig.
+# - Preserve the binary attribute for MODEL packages and extension bundles.
+#
+# References
+# - https://git-scm.com/docs/gitattributes
+
+# Text Normalization
 * text=auto eol=lf
+
+# Binary Archives
+*.modelpkg binary
+*.tgz binary
 *.vsix binary
 *.whl binary
-*.tgz binary
+
+# Project Inputs
 projects/**/*.toml text eol=lf
 projects/**/*.model text eol=lf
 projects/**/*.lock text eol=lf
-*.modelpkg binary
+
+# Document Fixtures
 examples/documents/*.md text eol=lf
 examples/documents/*.txt text eol=lf

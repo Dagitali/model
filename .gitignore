@@ -1,29 +1,75 @@
-.venv/
-__pycache__/
-*.py[cod]
-.ruff_cache/
-.pytest_cache/
-dist/
-build/
-*.egg-info/
+# .gitignore
+# MODEL
+#
+# Copyright © 2026 Dagitali LLC. All rights reserved.
+#
+# Git ignore configuration for intentionally untracked repository files.
+#
+# Responsibilities
+# - Exclude local environments, caches, editor state, and build output.
+# - Reduce accidental commits of local credentials and private keys.
+#
+# Maintainer Notes
+# - Keep lockfiles, example configuration, and release fixtures visible.
+# - Preserve tracked MODEL packages and generated editor assets.
+#
+# References
+# - https://git-scm.com/docs/gitignore
+
+# Operating System Metadata
 .DS_Store
-node_modules/
-.model/packages/
-.mypy_cache/
-.coverage
-.coverage.*
-htmlcov/
-coverage.xml
-.tox/
-.nox/
+._*
+Thumbs.db
+[Dd]esktop.ini
+
+# Editors and IDEs
+.idea/
+.vscode/
+.history/
+*.swp
+*.swo
+*~
+
+# Local Configuration and Credentials
 .env
 .env.*
 !.env.example
 *.pem
 *.key
-.idea/
-.vscode/
-*.swp
-*.vsix
+
+# Python Environments and Bytecode
+.venv/
+__pycache__/
+*.py[cod]
+__pypackages__/
+
+# Distribution and Packaging
+build/
+dist/
+.eggs/
+*.egg-info/
+*.egg
 *.whl
 *.tgz
+*.vsix
+
+# Test and Coverage Reports
+.tox/
+.nox/
+.pytest_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.py,cover
+
+# Static Analysis
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.ruff_cache/
+
+# Node.js and MODEL Dependencies
+node_modules/
+.model/packages/
