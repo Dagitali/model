@@ -163,7 +163,8 @@ uv run python tools/test_dist.py build/check
 
 The tests create temporary Git repositories and virtual environments.  They never tag the working
 repository or contact an upload endpoint.  To reproduce a failure, inspect the failing job and its
-artifact first.
+artifact first.  If an example fails, rerun its command and compare the verdict with the expected
+result in the [example index].
 
 [alignment notes]: .github/CI-CD-ALIGNMENT.md
 [dependency coverage]: .github/CI-CD-ALIGNMENT.md#dependency-coverage
@@ -180,3 +181,4 @@ artifact first.
 [roadmap]: ROADMAP.md
 [guardrails profile]: docs/guardrails.md
 [publication rules]: docs/publishing.md
+[example index]: examples/README.md

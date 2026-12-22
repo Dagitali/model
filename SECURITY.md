@@ -23,7 +23,8 @@ Maintainer Notes
 
 Report suspected vulnerabilities privately to the maintainers.  Use GitHub private vulnerability
 reporting if available.  Otherwise ask for a private channel without disclosing sensitive details.
-Keep exploit details and confidential evidence out of public issues and pull requests.
+Keep exploit details and confidential evidence out of public issues and pull requests.  Use
+[support] for routine troubleshooting that involves no sensitive information.
 
 ## What to Include
 
@@ -33,8 +34,9 @@ Remove credentials, proprietary ontologies, private paths and identifying inform
 ## Security Model
 
 A proof result describes a claim under stated assumptions.  It provides no assurance about the
-safety of an executable adapter or dependency.  See the [workflow map] for dependency audits,
-package inventories and publication permissions.
+safety of an executable adapter or dependency.  See [trust boundaries] for the scope of proof
+verification and the [workflow map] for dependency audits, package inventories and publication
+permissions.
 
 ## Consumer Responsibilities
 
@@ -44,9 +46,13 @@ limits.
 
 ## Maintenance and Disclosure
 
-Coordinate disclosure and mitigation with maintainers.  See [compatibility] and
-[publication controls].  No fixed response or backport window is promised.
+Coordinate disclosure and mitigation with maintainers.  Follow the [community standards] when
+reporting issues.  See [compatibility] and [publication controls].  No fixed response or backport
+window is promised.
 
+[trust boundaries]: ARCHITECTURE.md#trust-boundaries
 [workflow map]: CI-CD-WORKFLOWS.md
 [compatibility]: COMPATIBILITY.md
+[community standards]: CONTRIBUTING.md#community-standards
+[support]: SUPPORT.md
 [publication controls]: docs/publishing.md

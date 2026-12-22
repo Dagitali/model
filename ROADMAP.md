@@ -78,22 +78,24 @@ explorer originally targeted 0.24.0 and shipped in 0.28.0.
 
 ## Near-Term Review
 
-Compare the proposed stable revision with the [1.0 compatibility contract].  Run `make conformance`
-and review any differences in proof outcomes, diagnostics and SDK results.  Use the
-[candidate report] to identify which revisions and platforms the existing results cover.
+Check the [release status].  Compare the proposed stable revision with the
+[1.0 compatibility contract].  Run `make conformance` and review any differences in proof outcomes,
+diagnostics and SDK results.  Use the [candidate report] to identify which revisions and platforms
+the existing results cover.
 
 ## Before Broader Publication
 
 Repeat the [release checks] on the proposed stable revision and review the [hosted settings] before
 relying on branch protections or publisher approvals.  Compare the results with the acceptance
 criteria in [Planned Releases](#planned-releases).  Follow the [release record checklist] to record
-the outcome.
+the outcome.  Follow the [release policy] before tagging or publishing.
 
 ## Future Opportunities
 
 For a proposed language or SDK extension, provide a small example, the expected result and a case
 that should fail or remain inconclusive.  Use the [change impact map] to identify affected clients
-and tests before assigning a target version.
+and tests before assigning a target version.  Review [design decisions] for compatibility
+constraints.  For changes to shared repository checks, use the [Popo adoption playbook].
 
 [Knowledge and belief]: AGENTS_LOGIC.md
 [Analogy]: ANALOGY.md
@@ -105,6 +107,8 @@ and tests before assigning a target version.
 [1.0 compatibility contract]: COMPATIBILITY.md#adopted-contract-for-the-10-line
 [Computer science]: COMPUTER_SCIENCE.md
 [Construction]: CONSTRUCTION.md
+[release policy]: CONTRIBUTING.md#release-policy
+[design decisions]: DESIGN.md
 [Discovery]: DISCOVERY.md
 [Documents]: DOCUMENTS.md
 [Explorer]: EXPLORER.md
@@ -118,6 +122,7 @@ and tests before assigning a target version.
 [Modal logic]: MODAL.md
 [Physics]: PHYSICS.md
 [Probability]: PROBABILITY.md
+[release status]: README.md#release-status
 [Unified reasoning]: REASONING.md
 [Candidate report]: RELEASE.md
 [REPL]: REPL.md
@@ -128,6 +133,7 @@ and tests before assigning a target version.
 [SI]: SI.md
 [change impact map]: docs/architecture/change-impact-map.md
 [hosted settings]: docs/hosted-audit.md
+[Popo adoption playbook]: docs/playbooks/adopt-popo.md
 [release checks]: docs/release-contracts.md
 [release record checklist]: docs/releases/README.md
 [Semantics]: spec/SPEC.md#explicit-negation-and-three-outcomes
