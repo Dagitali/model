@@ -14,7 +14,7 @@ Maintainer Notes
 # Tests Overview
 
 Run commands from the repository root.  Use the [change-impact map] to choose focused checks, then
-run `make check` before review.
+run `make check` before review.  See the [testing guide] for suite selection and PR expectations.
 
 - [Current Layout](#current-layout)
 - [Discovery and Selection](#discovery-and-selection)
@@ -57,8 +57,9 @@ executable on PATH.  See [development setup] for the editor and distribution too
 
 The [language cases] and [SDK cases] specify requests and expected results for `make conformance`.
 The [compatibility baseline] records outcomes from 0.50.0.  Preserve the original dialect header
-when reducing a failing example.  For CLI tests, the `invoke` helper in [CLI tests] captures the
-exit code, standard output and standard error separately.
+when reducing a failing example.  The [example index] lists commands and expected results.  The
+`invoke` helper in [CLI tests] captures the exit code, standard output and standard error
+separately.
 
 ## Suite Design
 
@@ -83,10 +84,12 @@ import can hide.
 | `make test-e2e` | Built distributions and the installed client, including type checking |
 | `make check-release` | Release records and all `make test-e2e` checks |
 
+[testing guide]: ../CONTRIBUTING.md#testing
 [development setup]: ../DEVELOPMENT.md
 [Makefile]: ../Makefile
 [change-impact map]: ../docs/architecture/change-impact-map.md
 [branch coverage]: ../docs/coverage-summaries.md
+[example index]: ../examples/README.md
 [compatibility baseline]: ../spec/compatibility-0.50.json
 [language cases]: ../spec/conformance.json
 [SDK cases]: ../spec/sdk-v1-cases.json
