@@ -55,7 +55,8 @@ release.  Prepare a reviewed corrective version when necessary.
 
 Use the [retry instructions] to distinguish a failed upload from a failed verification step.  Check
 the [release records] for the version and revision under review.  Use the [release checklist] to
-verify the records before resuming release preparation.
+verify the records before resuming release preparation.  The [release playbook] covers the remaining
+validation and closeout steps.
 
 [workflow map]: ../../CI-CD-WORKFLOWS.md#required-checks-and-local-validation
 [PR routing]: ../../CONTRIBUTING.md#protected-branches-and-pr-routing
@@ -67,5 +68,6 @@ verify the records before resuming release preparation.
 [retry instructions]: ../publishing.md#retrying-a-delivery-job
 [release records]: ../releases/README.md
 [release checklist]: ../releases/README.md#release-checklist
+[Release playbook]: https://github.com/Dagitali/engineering/blob/main/playbooks/release.md
 [incident response guide]: https://github.com/Dagitali/engineering/blob/main/runbooks/repository-ci-incident.md
 [required-check procedure]: https://github.com/Dagitali/engineering/blob/main/runbooks/update-required-checks.md

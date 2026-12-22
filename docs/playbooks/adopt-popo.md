@@ -75,7 +75,8 @@ Run `make setup` again, then repeat the baseline checks and run `make check`.
 If a caller changes, compare the [Make target], [pre-commit hook] and [CI step].  Run
 `popo check-guardrail-parity` to check their commands and `pre-commit run popo --all-files` to
 exercise the hook.  Review the [PR workflow] separately.  If a required job changes names, follow
-the [required-check runbook] to compare the reported result with GitHub’s branch rules.
+the [required-check runbook] to compare the reported result with GitHub’s branch rules.  See the
+[required-check procedure] for coordinating a change to those rules.
 
 ## Retain Migration Safeguards
 
@@ -88,7 +89,11 @@ and lockfile together, reinstall with `make setup` and repeat the baseline.
 
 In the review, include a minimal example, the expected and observed results, and any intentional
 differences.  Remove private paths, credentials and project data.  Follow the [security policy] for
-sensitive findings.  Use the [repository runbook] to investigate unresolved failures.
+sensitive findings.
+
+Use the [interface checklist] for proposed changes to Popo’s CLI or configuration.  Start with the
+[repository runbook] for a failed check and the [incident response guide] for failures across
+repositories.
 
 [PR workflow]: ../../.github/workflows/pr.yml
 [development setup]: ../../README.md#development
@@ -105,3 +110,6 @@ sensitive findings.  Use the [repository runbook] to investigate unresolved fail
 [repository runbook]: ../runbooks/README.md#a-repository-check-fails
 [required-check runbook]: ../runbooks/README.md#a-required-check-is-missing
 [first-check tutorial]: ../tutorials/check-first-repository.md
+[interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md
+[Incident response guide]: https://github.com/Dagitali/engineering/blob/main/runbooks/repository-ci-incident.md
+[required-check procedure]: https://github.com/Dagitali/engineering/blob/main/runbooks/update-required-checks.md

@@ -99,11 +99,14 @@ temporary folder, which used Popo’s defaults.  MODEL also checks [file headers
 visible text of contents entries.  A heading inside a fenced example creates no anchor.  If the
 pre-commit hook still fails, run `make guardrails` and follow the [diagnostic steps].
 
-For a CI failure, follow the [repository runbook].  See [development] for the full set of local
-checks.
+For a CI failure, start with the [repository runbook].  The [incident response guide] covers
+failures across jobs.  For a first contribution, start with [Developer onboarding], then follow
+[development] to run MODEL’s local checks.
 
 [development]: ../../README.md#development
 [file policy settings]: ../CONFIGURATION.md#file-policy-settings
 [file headers]: ../file-policies.md#markdown-headers-and-titles
 [diagnostic steps]: ../guardrails.md#inspection-and-results
 [repository runbook]: ../runbooks/README.md#a-repository-check-fails
+[Developer onboarding]: https://github.com/Dagitali/engineering/blob/main/development/onboarding.md
+[Incident response guide]: https://github.com/Dagitali/engineering/blob/main/runbooks/repository-ci-incident.md

@@ -14,15 +14,16 @@ Maintainer Notes
 
 # Playbooks
 
-Use the [impact map] to identify affected components, then choose the procedure for the change.
+Use [Change management] to classify the change and the [impact map] to identify affected components.
+The local guides below give MODEL’s commands and release requirements.
 
 | Task | Guidance |
 | --- | --- |
 | Change a public interface | Review the [compatibility policy] and [interface checklist] before editing code. |
-| Select tests | Use the [testing guide] to choose focused suites and the full validation command. |
+| Select tests | Use the [Python testing guide] to design cases and [MODEL testing instructions][testing guide] to select suites. |
 | Upgrade Popo or change the shared profile | Follow [Adopt Popo in MODEL] to compare checks before and after the change. |
-| Prepare a release | Follow the [release checklist] and review the [release policy] before merging. |
-| Investigate a failed check or delivery | Use the [runbooks] to reproduce the failure and plan recovery. |
+| Prepare a release | Use the [release playbook] to plan the work.  Follow the [release checklist] and review the [release policy] before merging. |
+| Investigate a failed check or delivery | Use the [runbooks] to reproduce the failure and the [incident response guide] to coordinate recovery. |
 
 Tagging, publishing and changing hosted settings require separate authorization.
 
@@ -60,3 +61,7 @@ Tagging, publishing and changing hosted settings require separate authorization.
 [runbooks]: ../runbooks/README.md
 [Adopt Popo in MODEL]: adopt-popo.md
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md
+[Change management]: https://github.com/Dagitali/engineering/blob/main/playbooks/change-management.md
+[Release playbook]: https://github.com/Dagitali/engineering/blob/main/playbooks/release.md
+[Incident response guide]: https://github.com/Dagitali/engineering/blob/main/runbooks/repository-ci-incident.md
+[Python testing guide]: https://github.com/Dagitali/engineering/blob/main/testing/python.md

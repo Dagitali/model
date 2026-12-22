@@ -52,7 +52,9 @@ archive does not update the published GitHub release.
 ## Maintaining the Archive
 
 Keep pending changes in [Unreleased].  Label preparation dates explicitly for candidates and keep
-later validation results tied to the revision tested.
+later validation results tied to the revision tested.  Use the [release playbook] to plan the work
+and the [Python package release notes] template to check for missing details.  Keep the MODEL
+headings and order below.
 
 ### Release Checklist
 
@@ -95,4 +97,6 @@ later validation results tied to the revision tested.
 [PyPI publication guide]: ../publishing.md
 [delivery evidence]: ../publishing.md#evidence-and-recovery
 [artifact contracts]: ../release-contracts.md#artifact-contracts
+[Release playbook]: https://github.com/Dagitali/engineering/blob/main/playbooks/release.md
+[Python package release notes]: https://github.com/Dagitali/engineering/blob/main/templates/releases/python-package.md
 [MODEL v1.0.0-rc.1]: v1.0.0-rc.1.md

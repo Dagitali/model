@@ -17,7 +17,7 @@ Maintainer Notes
 Start with the row for the changed component and follow any other rows affected by the change.
 Paths are relative to the repository root.  Activate the [quality environment] before running
 commands.  Use the focused checks to investigate failures and run `make check` for the shared
-baseline.
+baseline.  The [Python testing guide] covers test scope and deterministic fixtures.
 
 - [Changed Surfaces](#changed-surfaces)
 - [Review Lenses](#review-lenses)
@@ -55,8 +55,8 @@ For dependency changes, compare the supported Python versions and runtime requir
 [CI dependency matrix].  Keep constraints used only in CI separate from published version ranges.
 
 For delivery changes, check the triggering event, job permissions, pinned actions, required check
-names, selected version and artifact hashes.  Verify hosted approvals separately using the
-[hosted settings audit].
+names, selected version and artifact hashes.  Use the [release playbook] to plan validation and the
+[hosted settings audit] to verify approvals separately.
 
 ## Boundary Rules
 
@@ -91,3 +91,5 @@ rebuilding the bundle.  Preserve existing ontology headers during migration test
 [Python style]: ../python-style.md
 [Release records]: ../releases/README.md
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md
+[Release playbook]: https://github.com/Dagitali/engineering/blob/main/playbooks/release.md
+[Python testing guide]: https://github.com/Dagitali/engineering/blob/main/testing/python.md
