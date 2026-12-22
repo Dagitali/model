@@ -4,7 +4,7 @@ model/docs
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-Configuration sources and commands for verifying effective settings.
+Configuration sources, defaults, and commands for verifying effective settings.
 
 Maintainer Notes
 - Keep policy names and the guardrails check order aligned with pyproject.toml.
@@ -12,6 +12,11 @@ Maintainer Notes
 -->
 
 # Configuration Reference
+
+For language and editor settings, start with the [configuration overview].  For repository checks,
+MODEL keeps Popo policy under `[tool.popo]` in [pyproject.toml].  A standalone `popo.toml` at the
+repository root takes precedence.  Popo reads one policy source and reports malformed standalone
+settings without falling back to `pyproject.toml`.
 
 - [Configuration Sources](#configuration-sources)
 - [Check Selection](#check-selection)
@@ -28,11 +33,9 @@ Maintainer Notes
 
 ## Configuration Sources
 
-For language and editor settings, start with the [configuration overview].
-
-MODEL keeps Popo settings under `tool.popo` in [pyproject.toml].  If a standalone `popo.toml`
-appears at the repository root, Popo reads that policy instead of merging the two sources.  Check
-for an unexpected local file if a profile disappears or a setting has no effect.
+If a profile disappears or a setting has no effect, check for an unexpected local `popo.toml`.
+In that file, `[profiles.guardrails]` corresponds to `[tool.popo.profiles.guardrails]` in
+`pyproject.toml`.  Python package metadata still comes from `pyproject.toml`.
 
 | Decision | Source | Verification |
 | --- | --- | --- |

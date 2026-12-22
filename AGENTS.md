@@ -13,6 +13,9 @@ Maintainer Notes
 
 # Agent Instructions
 
+These instructions apply to automated coding agents working in this repository.  User and
+system-level instructions take precedence.
+
 - [Repository Boundaries](#repository-boundaries)
 - [Agent Operating Model](#agent-operating-model)
 - [Repository Map](#repository-map)
