@@ -291,6 +291,9 @@ def main() -> None:
             version, env['GITHUB_RUN_ID'], env['GITHUB_RUN_ATTEMPT']
         )
         prepare(root, version, new)
+        if output := env.get('GITHUB_OUTPUT'):
+            with open(output, 'a', encoding='utf8') as out:
+                print(f'version={new}', file=out)
         print('Development build', new)
         return
     ref = env['GITHUB_REF']
