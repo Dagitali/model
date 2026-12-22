@@ -144,7 +144,8 @@ class DeliveryTests(TestCase):
                 with self.assertRaises(subprocess.CalledProcessError):
                     select('refs/tags/v1.0.2', git('rev-parse', 'HEAD'))
 
-    def test_publisher_isolation(self):
+    def test_publisher_isolation(self) -> None:
+        """Keep both index uploads isolated from the checkout and each other."""
         workflows = ROOT / '.github/workflows'
         for path in workflows.glob('*.yml'):
             text = path.read_text(encoding='utf8')
@@ -154,14 +155,39 @@ class DeliveryTests(TestCase):
                 continue
             self.assertEqual(text.count('id-token: write'), 2)
             for name in ('testpypi', 'pypi'):
-                job = text.split('\n  ' + name + ':\n', 1)[1].split('\n\n', 1)[0]
+                section = text.split(f'\n  {name}:\n', 1)[1]
+                job = re.split(r'\n  \S', section, maxsplit=1)[0]
                 self.assertIn('id-token: write', job)
                 self.assertIn('environment:\n      name: ' + name, job)
                 self.assertNotIn('actions/checkout', job)
                 self.assertNotIn('contents: write', job)
+                self.assertNotIn('skip-existing:', job)
+                self.assertNotIn('password:', job)
+                self.assertEqual(job.count('pypa/gh-action-pypi-publish@'), 1)
+                if name == 'testpypi':
+                    self.assertNotIn('contents: read', job)
+                    self.assertNotIn('GH_TOKEN:', job)
+                    self.assertIn('repository-url: https://test.pypi.org/legacy/', job)
+                else:
+                    self.assertIn('contents: read', job)
+                    self.assertIn(
+                        'repository-url: https://upload.pypi.org/legacy/', job
+                    )
+
+    def test_pypi_rechecks_release_tag(self) -> None:
+        """Recheck the selected tag after approval and on publisher retries."""
+        text = (ROOT / '.github/workflows/cd.yml').read_text(encoding='utf8')
+        job = text.split('\n  pypi:\n', 1)[1].split('\n  verify-index:', 1)[0]
+        self.assertIn("needs.release.result == 'success'", job)
+        before_upload = job.split('pypa/gh-action-pypi-publish@', 1)[0]
+        self.assertIn('TAG: ${{ needs.select-release.outputs.tag }}', before_upload)
+        self.assertIn('needs.select-release.outputs.tag_object', before_upload)
+        self.assertIn('git/ref/tags/$TAG', before_upload)
+        self.assertIn('"$current_tag" != "$EXPECTED_TAG_OBJECT"', before_upload)
+        self.assertIn('sha256sum -c SHA256SUMS', before_upload)
 
     def test_release_identity(self) -> None:
-        """Preserve duplicate detection and both tag checks before publication."""
+        """Preserve duplicate detection and tag checks before GitHub release creation."""
         text = (ROOT / '.github/workflows/cd.yml').read_text(encoding='utf8')
         selection = text.split('\n  select-release:\n', 1)[1].split('\n  build:', 1)[0]
         self.assertIn(
