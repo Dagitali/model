@@ -48,6 +48,7 @@ and rollback instructions.  Pending changes are grouped by the part of MODEL the
 
 ### Dependencies and Installation
 
+- Include the [tests overview] in the source archive alongside the test suites.
 - Test the newest and lowest direct runtime dependencies separately from the locked CI matrix.
   Lower-bound tests use the locked Z3 version and require RDFLib 7.1.4 or later on Python 3.14.
 - Validate wheel and source metadata with Twine before each CI and manual installation test.
@@ -87,3 +88,4 @@ and corrects continued probability proofs.  See the [roadmap] for earlier develo
 [roadmap]: ROADMAP.md
 [release notes archive]: docs/releases/README.md
 [first release candidate]: docs/releases/v1.0.0-rc.1.md
+[tests overview]: tests/README.md

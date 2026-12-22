@@ -96,7 +96,8 @@ documentation and regression cases.  Follow the [Python guide].  Keep examples o
 Run `make typecheck test-meta` before review.  Keep isolated tests in `tests/unit`, interface tests
 in `tests/integration`, policy tests in `tests/meta` and installed-client fixtures in `tests/e2e`.
 Existing top-level tests remain discoverable.  Keep new test packages importable on Python 3.10.
-Reserve dependency installations for the explicit release checks.
+Reserve dependency installations for the explicit release checks.  See the [test layout] for
+discovery rules, shared fixtures and focused commands.
 
 ### Distribution Validation
 
@@ -142,3 +143,4 @@ Follow the [release checklist] when preparing a versioned note.
 [release contracts]: docs/release-contracts.md
 [release checklist]: docs/releases/README.md
 [issue forms]: https://github.com/Dagitali/model/issues/new/choose
+[test layout]: tests/README.md

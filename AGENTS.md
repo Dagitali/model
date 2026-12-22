@@ -39,7 +39,7 @@ tag or publish without authorization.
 Run `make setup` and `make check` from the repository root.  For workflow changes run
 `make workflows` with actionlint installed.  For packaging changes run `make build` and
 `.venv/bin/python tools/test_dist.py dist` with a fresh output directory.  See [development] for the
-editor and optional Lean checks.
+editor and optional Lean checks.  The [test layout] maps each suite to its Make target.
 
 Update examples, public documentation and the unreleased changelog when behavior changes.  Summarize
 the change, checks run, skipped checks and remaining compatibility risks.
@@ -57,3 +57,4 @@ changes.  Keep the public contract tests and [API guide] synchronized with expor
 [API guide]: docs/api/README.md
 [the change impact map]: docs/architecture/change-impact-map.md
 [Python source conventions]: docs/python-style.md
+[test layout]: tests/README.md

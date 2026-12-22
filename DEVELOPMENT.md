@@ -144,8 +144,9 @@ GitHub build does not reserve a registry name.  Never install the unrelated dist
 
 ## Python Quality Checks
 
-Run `make help` for focused commands.  The [Python guide](docs/python-style.md) distinguishes the
-enforced strict set from the full-package audit.  Use `make coverage` for branch evidence and
-`make test-meta` for offline repository checks.  For a release, run `make check-release` after
-`make setup`.  This builds the artifacts and checks a typed client against each installed Python
-distribution.  Use `make check-all` to include workflow validation and the full suite.
+Run `make help` for focused commands.  See the [test layout](tests/README.md) for discovery and
+fixture examples.  The [Python guide](docs/python-style.md) distinguishes the enforced strict set
+from the full-package audit.  Use `make coverage` for branch evidence and `make test-meta` for
+offline repository checks.  For a release, run `make check-release` after `make setup`.  This builds
+the artifacts and checks a typed client against each installed Python distribution.  Use
+`make check-all` to include workflow validation and the full suite.

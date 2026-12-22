@@ -718,7 +718,8 @@ package is built today.  The command names remain `model` and `model-lsp`.
 
 ## Contributing and Delivery
 
-See [Contributing], [CI and delivery] and the [changelog].
+See [Contributing], [CI and delivery] and the [changelog].  Use the [test layout] to select checks
+for a change or reproduce a single failure.
 
 ## References
 
@@ -789,3 +790,4 @@ See [Contributing], [CI and delivery] and the [changelog].
 [language reference]: spec/SPEC.md
 [explicit negation]: spec/SPEC.md#explicit-negation-and-three-outcomes
 [consolidated grammar]: spec/model.ebnf
+[test layout]: tests/README.md
