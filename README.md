@@ -804,6 +804,9 @@ Help reproduce a bug by sharing the smallest ontology that demonstrates it, the 
 the output of `model --version`.  For proof issues, include the assumptions and expected verdict.
 Review [what to include] before posting to the [issue forms].
 
+For a feature request, check the [roadmap] and include an example of the behavior you want.  See
+[ways to contribute] to submit a test, example or documentation fix.
+
 ## PyPI Publication
 
 A push to `develop` triggers a [TestPyPI rehearsal] that publishes and verifies a development
@@ -871,6 +874,7 @@ discussions and report security concerns [privately].
 [class definitions and controlled English]: CONCEPTS.md
 [guided proof tutorial]: CONSTRUCTION.md
 [contributing guide]: CONTRIBUTING.md
+[ways to contribute]: CONTRIBUTING.md#ways-to-contribute
 [database guide]: DATABASE.md
 [standalone verifier]: DESIGN.md#keep-verification-independent
 [development setup]: DEVELOPMENT.md

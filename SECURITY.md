@@ -28,8 +28,10 @@ Keep exploit details and confidential evidence out of public issues and pull req
 
 ## What to Include
 
-Include the affected revision, operating system, command, impact and a sanitized minimal example.
-Remove credentials, proprietary ontologies, private paths and identifying information.
+Include the affected version or revision, operating system, exact command, impact and a sanitized
+minimal example.  Describe relevant settings, which inputs the process could access and any known
+mitigation.  Remove credentials, proprietary ontologies, private paths and identifying information.
+Share sensitive evidence only through the agreed private channel.
 
 ## Security Model
 
@@ -47,12 +49,13 @@ limits.
 ## Maintenance and Disclosure
 
 Coordinate disclosure and mitigation with maintainers.  Follow the [community standards] when
-reporting issues.  See [compatibility] and [publication controls].  No fixed response or backport
-window is promised.
+reporting issues.  See [compatibility] for interface guarantees and the [release policy] and
+[publication controls] for delivery safeguards.  No fixed response or backport window is promised.
 
 [trust boundaries]: ARCHITECTURE.md#trust-boundaries
 [workflow map]: CI-CD-WORKFLOWS.md
 [compatibility]: COMPATIBILITY.md
 [community standards]: CONTRIBUTING.md#community-standards
+[release policy]: CONTRIBUTING.md#release-policy
 [support guide]: SUPPORT.md
 [publication controls]: docs/publishing.md
