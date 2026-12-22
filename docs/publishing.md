@@ -7,6 +7,7 @@ Copyright © 2026 Dagitali LLC.  All rights reserved.
 Trusted publisher configuration and delivery routes for modellang-core.
 
 Maintainer Notes
+- Check publisher names against the workflow filename and environment names.
 - Keep test and production environments separate and omit credentials.
 -->
 
@@ -15,6 +16,17 @@ Maintainer Notes
 The distribution is `modellang-core`, the Python namespace is `modellang_core` and the executable is
 `model`.  Register a separate publisher on each service.  Both must identify the workflow that
 requests the token.
+
+- [Prepare the Accounts](#prepare-the-accounts)
+- [Configure GitHub](#configure-github)
+- [TestPyPI](#testpypi)
+  - [TestPyPI Development Verification](#testpypi-development-verification)
+- [Production](#production)
+- [Verification and Recovery](#verification-and-recovery)
+- [Evidence and Recovery](#evidence-and-recovery)
+  - [Retrying a Delivery Job](#retrying-a-delivery-job)
+
+## Prepare the Accounts
 
 | Field | [TestPyPI](https://test.pypi.org/manage/account/publishing/) | [PyPI](https://pypi.org/manage/account/publishing/) |
 |---|---|---|
@@ -30,12 +42,12 @@ GitHub environment does not register the project with either Python index.  Do n
 passwords or long-lived tokens in GitHub.  See the
 [PyPA guide](https://packaging.python.org/en/latest/guides/publishing-package-distribution-releases-using-github-actions-ci-cd-workflows/).
 
-- [TestPyPI](#testpypi)
-  - [TestPyPI Development Verification](#testpypi-development-verification)
-- [Production](#production)
-- [Verification and Recovery](#verification-and-recovery)
-- [Evidence and Recovery](#evidence-and-recovery)
-  - [Retrying a Delivery Job](#retrying-a-delivery-job)
+## Configure GitHub
+
+Compare the environment names and permitted branches or tags against the
+[delivery workflow](../.github/workflows/cd.yml).  Review the [hosted settings](hosted-audit.md) and
+publisher registrations before the first upload.  Approval for the `release` environment controls
+GitHub release creation.  The `testpypi` and `pypi` environments control registry uploads.
 
 ## TestPyPI
 
