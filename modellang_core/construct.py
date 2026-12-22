@@ -18,7 +18,7 @@ def save_new(
     data,
 ):
     text = json.dumps(data, ensure_ascii=False, indent=2) + '\n'
-    with Path(path).open('x', encoding='utf8') as stream:
+    with Path(path).open('x', encoding='utf8', newline='\n') as stream:
         stream.write(text)
 
 

@@ -82,7 +82,7 @@ HOOK_INSTALL_ARGS ?= --hook-type pre-commit --hook-type pre-push
 MINIMUM_PYTHON_VERSION ?= 3.13
 MAXIMUM_PYTHON_VERSION ?= 3.15
 MYPY ?= $(PYTHON) -m mypy
-PYTHON_BUILD ?= $(UV) build
+PYTHON_BUILD ?= $(UV_COMMAND) build
 PYTHON_FORMAT_PATHS ?= .
 PYTHON_DIST_DIR ?= dist
 
@@ -127,7 +127,7 @@ include .make/common.mk .make/python.mk .make/policy.mk
 .PHONY: install
 install: venv ## Install runtime dependencies in the managed environment
 	$(UV_SYNC) $(RUNTIME_INSTALL_ARGS)
-	$(UV) pip check --python "$(VENV_PATH)"
+	$(UV_COMMAND) pip check --python "$(VENV_PATH)"
 
 ##@ Quality
 

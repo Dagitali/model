@@ -31,6 +31,7 @@ Use the [reading guide] to distinguish a candidate's preparation date from its p
 
 ### Python Package and SDK
 
+- Write construction sessions and proof certificates with LF line endings on every platform.
 - Rename the Python distribution to `modellang-core` and the import to `modellang_core`.  Keep the
   commands `model` and `model-lsp`.
 - Ship inline Python typing information and structured SDK result types.  Document exported
@@ -52,6 +53,7 @@ Use the [reading guide] to distinguish a candidate's preparation date from its p
 
 ### Dependencies and Installation
 
+- Preserve Windows drive paths and spaces when Make invokes the uv executable.
 - Raise the minimum Python version to 3.13 and use the standard library's `tomllib`.  Python 3.10
   through 3.12 are no longer supported.  Test Python 3.13 and 3.14 across all three CI platforms.
 - Include the [tests overview] in the source archive alongside the test suites.
