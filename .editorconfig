@@ -5,6 +5,10 @@
 #
 # EditorConfig configuration for shared editor and IDE formatting defaults.
 #
+# Editors apply the defaults first, then matching file sections in order.
+# Ruff controls Python formatting. The final example rules protect the
+# whitespace used by parser and diagnostic tests.
+#
 # Responsibilities
 # - Set consistent whitespace, newline, charset, and indentation defaults.
 # - Preserve significant whitespace in documentation and examples.
@@ -12,7 +16,7 @@
 # Maintainer Notes
 # - Keep `root = true` so parent-directory settings do not affect this project.
 # - Keep Make recipes tab-indented and Python settings aligned with Ruff.
-# - Keep example overrides last to preserve fixture bytes and source locations.
+# - Keep the Python line length synchronized with `[tool.ruff]`.
 #
 # References
 # - EditorConfig file format reference:
@@ -38,10 +42,12 @@ indent_size = 4
 indent_style = tab
 
 # HTML
+# https://google.github.io/styleguide/htmlcssguide.html#General_Formatting_Rules
 [*.{htm,html}]
 indent_size = 2
 
 # JavaScript, JSON, and TypeScript
+# https://prettier.io/
 [*.{cjs,js,json,jsx,mjs,ts,tsx}]
 indent_size = 2
 
@@ -55,19 +61,22 @@ trim_trailing_whitespace = false
 indent_size = 2
 
 # Python
-# See [tool.ruff] in pyproject.toml for the formatter line length.
+# https://peps.python.org/pep-0008/#code-lay-out
 [*.py]
 max_line_length = 88
 
 # Shell
+# https://google.github.io/styleguide/shell.xml#Indentation
 [*.{bash,sh,zsh}]
 indent_size = 2
 
 # TOML
+# https://toml-lang.org/
 [*.toml]
 indent_size = 2
 
 # YAML
+# https://yaml.org/
 [*.{yaml,yml}]
 indent_size = 2
 

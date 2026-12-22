@@ -5,11 +5,15 @@
 #
 # Git ignore configuration for intentionally untracked repository files.
 #
+# Git applies these patterns to untracked paths. Keep generated dependency
+# caches separate from the manifests and lockfiles that reproduce them.
+#
 # Responsibilities
 # - Exclude local environments, caches, editor state, and build output.
 # - Reduce accidental commits of local credentials and private keys.
 #
 # Maintainer Notes
+# - Prefer narrow project-specific rules when adding local artifacts.
 # - Keep lockfiles, example configuration, and release fixtures visible.
 # - Preserve tracked MODEL packages and generated editor assets.
 #
@@ -55,6 +59,7 @@ $RECYCLE.BIN/
 
 # Environments and Bytecode
 .venv/
+venv/
 __pycache__/
 *.py[cod]
 __pypackages__/
@@ -62,9 +67,13 @@ __pypackages__/
 # Distribution and Packaging
 build/
 dist/
+develop-eggs/
 .eggs/
 *.egg-info/
 *.egg
+.installed.cfg
+wheels/
+share/python-wheels/
 *.whl
 *.tgz
 *.vsix
@@ -84,6 +93,8 @@ coverage.xml
 .mypy_cache/
 .dmypy.json
 dmypy.json
+.pyre/
+.pytype/
 .ruff_cache/
 
 ### Node.js and MODEL Dependencies ###

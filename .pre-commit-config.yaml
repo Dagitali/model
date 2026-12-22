@@ -14,7 +14,9 @@
 #
 # Maintainer Notes
 # - Keep hook stages aligned with the explicit installation in the Makefile.
+# - Keep hook revisions compatible with the Python target in `pyproject.toml`.
 # - Delegate Python linting, formatting checks, and validation to Make.
+# - Preserve MODEL hook IDs and expose shared Make targets through aliases.
 # - Use read-only checks to preserve fixtures and generated artifacts.
 #
 # References
@@ -49,6 +51,7 @@ repos:
     rev: v6.0.0
     hooks:
       - id: check-ast
+      - id: check-builtin-literals
       - id: check-case-conflict
       - id: check-docstring-first
       - id: check-json
@@ -61,6 +64,10 @@ repos:
       - id: debug-statements
       - id: destroyed-symlinks
       - id: detect-private-key
+      # Match the test_ prefix used by unittest discovery in tests/README.md.
+      - id: name-tests-test
+        args: [--pytest-test-first]
+        files: ^tests/.*\.py$
 
   ### Repository ###
 
@@ -74,12 +81,14 @@ repos:
         pass_filenames: false
         always_run: true
       - id: python-style
+        alias: make-check-pre-commit
         name: Python lint and format
         entry: make check-pre-commit
         language: system
         types: [python]
         pass_filenames: false
       - id: model-tests
+        alias: make-check-pre-push
         name: MODEL validation
         entry: make check-pre-push
         language: system

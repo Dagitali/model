@@ -5,9 +5,13 @@
 #
 # Git attributes configuration for repository path handling.
 #
+# Git detects text by default. Explicit text rules keep project inputs and
+# document fixtures on LF checkouts. Binary rules protect packaged bytes
+# from line-ending conversion and disable text diffs and merges.
+#
 # Responsibilities
-# - Normalize text files to LF and preserve binary archives.
-# - Keep project inputs and document fixtures consistent across platforms.
+# - Define Git attributes by path pattern.
+# - Reduce line-ending churn in diffs and generated patches.
 #
 # Maintainer Notes
 # - Keep LF normalization aligned with `.editorconfig`.
