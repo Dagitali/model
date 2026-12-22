@@ -19,6 +19,7 @@ Maintainer Notes
 - [Guardrail Parity](#guardrail-parity)
 - [Python-Policy Settings](#python-policy-settings)
 - [Automation Settings](#automation-settings)
+- [Hosted Audit Settings](#hosted-audit-settings)
 - [File Policy Settings](#file-policy-settings)
 - [Repository Safety Settings](#repository-safety-settings)
 - [Output and Explanation](#output-and-explanation)
@@ -80,8 +81,14 @@ the [Python guide] when adding a module to strict checks.
 ## Automation Settings
 
 The [PR workflow] reads `PR_TARGET_RULES` from GitHub.  See [configurable PR routing] for the
-accepted fields and the built-in restriction on `main`.  Compare the workflow's check names with the
-[hosted settings audit] before changing a branch rule.
+accepted fields and the built-in restriction on `main`.
+
+## Hosted Audit Settings
+
+MODEL does not declare a `tool.popo.hosted` table.  The local guardrails profile reads repository
+files and cannot confirm which checks GitHub requires or which publishers the registries trust.  Use
+the [hosted settings audit] to compare workflow names, environment approvals and publisher
+registrations with the live settings.  Record any setting you cannot inspect as unverified.
 
 ## File Policy Settings
 

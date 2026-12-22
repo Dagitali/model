@@ -13,16 +13,28 @@ Maintainer Notes
 
 # CI and Delivery Runbooks
 
+Record the failing revision, workflow run and attempt before retrying a job.  Keep credentials and
+private logs out of shared reports.  Use the [incident response guide] for failures that span
+multiple jobs or repositories.
+
 - [A Repository Check Fails](#a-repository-check-fails)
 - [A Required Check Is Missing](#a-required-check-is-missing)
 - [A Publication Fails](#a-publication-fails)
 
 ## A Repository Check Fails
 
-Identify the failing job and exact revision.  Reproduce with `make setup` and the corresponding
-[target].  For a parity failure compare the Make recipe, hook ID and CI job and step IDs.  For a
-Python-policy failure compare the matrix, interpreter file and tool targets.  Rerun the focused
-check, then `make check`.
+Run `make setup` at the failing revision and reproduce the failure with the corresponding [target].
+Use the [guardrails guide] to isolate the failing check.
+
+| Symptom | What to compare |
+| --- | --- |
+| Missing Markdown anchor | The link fragment and the rendered heading outside any code fence |
+| Guardrail parity failure | The Make recipe, hook ID, CI job and step ID |
+| Python policy failure | The workflow matrix, interpreter file and tool targets |
+| Release record mismatch | The project version, changelog, roadmap and [release records] |
+
+Rerun the focused check, then `make check`.  Confirm the affected job passes on the corrected
+revision before closing the incident.
 
 ## A Required Check Is Missing
 
@@ -44,8 +56,10 @@ the [release records] for the version and revision under review.
 
 [workflow map]: ../../CI-CD-WORKFLOWS.md#required-checks-and-local-validation
 [target]: ../REPOSITORY_TOOLS.md
+[guardrails guide]: ../guardrails.md#inspection-and-results
 [hosted settings audit]: ../hosted-audit.md
 [publishing route]: ../publishing.md
 [retry instructions]: ../publishing.md#retrying-a-delivery-job
 [release records]: ../releases/README.md
+[incident response guide]: https://github.com/Dagitali/engineering/blob/main/runbooks/repository-ci-incident.md
 [required-check procedure]: https://github.com/Dagitali/engineering/blob/main/runbooks/update-required-checks.md
