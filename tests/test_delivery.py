@@ -3,17 +3,50 @@
 import os
 import re
 import subprocess
+import tarfile
 import tempfile
+from io import BytesIO
 from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
+from zipfile import ZipFile
 
 from tools.release_policy import development_version, main, records, select
+from tools.test_dist import verify_metadata
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class DeliveryTests(TestCase):
+    def test_archive_metadata(self) -> None:
+        """Reject inconsistent or ambiguous identity even with correct filenames."""
+        version = '1.0.0.dev1230002'
+        prefix = f'modellang_core-{version}'
+        valid = f'Name: modellang-core\nVersion: {version}\n'.encode()
+        with tempfile.TemporaryDirectory() as tmp:
+            wheel = Path(tmp) / f'{prefix}-py3-none-any.whl'
+            source = Path(tmp) / f'{prefix}.tar.gz'
+            for wheel_data, source_data, error in (
+                (valid, valid, None),
+                (valid.replace(b'modellang-core', b'other'), valid, 'Name'),
+                (valid, valid.replace(version.encode(), b'1.0.0'), 'Version'),
+                (valid, valid + b'Name: other\n', 'Name'),
+                (valid, None, 'PKG-INFO'),
+            ):
+                with self.subTest(wheel=wheel_data, source=source_data):
+                    with ZipFile(wheel, 'w') as package:
+                        package.writestr(f'{prefix}.dist-info/METADATA', wheel_data)
+                    with tarfile.open(source, 'w:gz') as archive:
+                        if source_data is not None:
+                            info = tarfile.TarInfo(f'{prefix}/PKG-INFO')
+                            info.size = len(source_data)
+                            archive.addfile(info, BytesIO(source_data))
+                    if error is None:
+                        verify_metadata(wheel, source, version)
+                    else:
+                        with self.assertRaisesRegex(ValueError, error):
+                            verify_metadata(wheel, source, version)
+
     def test_delivery_event(self) -> None:
         """Prevent manual runs from falling back to automatic tag discovery."""
         for event, ref, tag in (
