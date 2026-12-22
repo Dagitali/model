@@ -29,6 +29,7 @@ required checks and local verification.
 | --- | --- | --- |
 | [Python Setup] | Pin external actions, validate inputs and report versions. | Select Python for uv and install from the frozen lockfile. Build-only jobs can skip installation. |
 | [PR Gates] | Check branch routing, release records and source changes. | Require same-repository release or hotfix branches into main. Check release candidates and roadmap milestones. |
+| [Workflow Tests] | Parse workflow YAML with string-valued scalars and check triggers, job permissions and publication order. | Use unittest and keep the parser in the quality group. |
 | [CI] | Check both distributions with Twine on each supported interpreter and test installations outside the checkout. | Run unittest on three operating systems with Python 3.10, 3.13 and 3.14. Test clean installs on each operating system. Check the typed SDK client against both package formats and exercise the desktop editor and Node.js clients. |
 | [Disposable Installation] | Build and test the wheel and source distribution on demand. | Run all nine platform and interpreter combinations without publishing. |
 | [Security] | Keep audit tools separate and retain findings on failure. | Audit a non-editable runtime installation and the quality group separately. Review Popo by Git revision and audit its registry dependencies. |
@@ -99,6 +100,7 @@ review workflows.  The [source policy] introduces strict typing in stages.
 [guardrails profile]: ../docs/guardrails.md
 [publication rules]: ../docs/publishing.md
 [source policy]: ../docs/python-style.md
+[Workflow Tests]: ../tests/meta/repository/test_m_workflows.py
 [ownership]: CODEOWNERS
 [issue forms]: ISSUE_TEMPLATE/
 [PR template]: PULL_REQUEST_TEMPLATE.md
