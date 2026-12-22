@@ -4,6 +4,18 @@
 # Copyright © 2026 Dagitali LLC. All rights reserved.
 #
 # Collect a proposed change, acceptance criteria and compatibility concerns.
+#
+# Responsibilities
+# - Ask for the intended outcome and an example with observable results.
+# - Invite feedback on existing dialects, CLI behavior, and SDK clients.
+#
+# Maintainer Notes
+# - Keep field labels in Title Case and preserve the private reporting link.
+# - Keep compatibility details optional for early proposals.
+#
+# References
+# - COMPATIBILITY.md
+# - SECURITY.md
 
 ---
 name: MODEL Enhancement

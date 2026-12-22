@@ -4,6 +4,18 @@
 # Copyright © 2026 Dagitali LLC. All rights reserved.
 #
 # Collect a minimal reproduction and the expected MODEL behavior.
+#
+# Responsibilities
+# - Capture the environment, dialect header, and steps needed to reproduce a defect.
+# - Distinguish the expected result from the observed verdict or diagnostic.
+#
+# Maintainer Notes
+# - Keep field labels in Title Case and preserve the private reporting link.
+# - Keep the reproduction fields aligned with the support guide.
+#
+# References
+# - SUPPORT.md
+# - SECURITY.md
 
 ---
 name: MODEL Defect
