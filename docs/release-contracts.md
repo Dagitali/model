@@ -19,12 +19,12 @@ Maintainer Notes
 
 ## Release Evidence
 
-The [release policy](../tools/release_policy.py) checks the static project version against dated
-changelog entries, versioned notes and the delivered roadmap.  Use `make records` before preparing
-any artifact.  A release candidate does not authorize a stable tag.
+The [release policy] checks the static project version against dated changelog entries, versioned
+notes and the delivered roadmap.  Use `make records` before preparing any artifact.  A release
+candidate does not authorize a stable tag.
 
-Use the [release checklist](releases/README.md#release-checklist) to update the records and
-[archive](releases/README.md) together.
+Use the [release checklist] to update the records and
+[archive] together.
 
 ## Artifact Contracts
 
@@ -35,10 +35,17 @@ metadata and bundled resources.
 
 ## Delivery Verification
 
-The [delivery workflow](../.github/workflows/cd.yml) records SHA-256 hashes for the wheel, source
-archive and CycloneDX inventory in `SHA256SUMS`.  Each downstream job checks the manifest against
-its build digest before verifying the files.  The registry receives only the wheel and source
-archive.  After upload, the workflow compares both registry hashes with the build.
+The [delivery workflow] records SHA-256 hashes for the wheel, source archive and CycloneDX inventory
+in `SHA256SUMS`.  Each downstream job checks the manifest against its build digest before verifying
+the files.  The registry receives only the wheel and source archive.  After upload, the workflow
+compares both registry hashes with the build.
 
-Keep the source revision, artifact hashes and validation output with the review.  See
-[publishing](publishing.md) for promotion and [recovery](runbooks/README.md) if evidence differs.
+Keep the source revision, artifact hashes and validation output with the review.  See [publishing]
+for promotion and [recovery] if evidence differs.
+
+[delivery workflow]: ../.github/workflows/cd.yml
+[release policy]: ../tools/release_policy.py
+[publishing]: publishing.md
+[archive]: releases/README.md
+[release checklist]: releases/README.md#release-checklist
+[recovery]: runbooks/README.md

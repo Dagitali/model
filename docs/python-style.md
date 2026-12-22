@@ -37,8 +37,8 @@ circular dependencies.
 ## Enforcement
 
 - `make check-python-source` checks signatures, parameter layout, module summaries, declaration docs
-  and NumPy contracts on the files selected in [pyproject.toml](../pyproject.toml).  These files
-  include explicit receiver annotations because the checker inspects receivers.
+  and NumPy contracts on the files selected in [pyproject.toml].  These files include explicit
+  receiver annotations because the checker inspects receivers.
 - `make typecheck` runs strict mypy on that set and checks a typed consumer.  Imported modules
   supply signatures while diagnostics outside the selected set remain in the audit.
 - `make type-audit` checks the entire package.  It currently reports outstanding errors.  Add a
@@ -48,4 +48,8 @@ circular dependencies.
   the implementation and tools.
 - `make test-e2e` checks the installed Python archives.
 
-See [SDK v1](../modellang_core/v1.py) and [logic](../modellang_core/logic.py) for examples.
+See [SDK v1] and [logic] for examples.
+
+[logic]: ../modellang_core/logic.py
+[SDK v1]: ../modellang_core/v1.py
+[pyproject.toml]: ../pyproject.toml
