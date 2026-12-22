@@ -123,6 +123,11 @@ make setup
 popo explain --profile guardrails
 ```
 
+Use `make venv` to create the environment without installing dependencies.  Both `make setup` and
+`make dev` reuse a compatible environment.  If the requested Python minor version differs, choose a
+separate directory, for example `make dev PY=3.14 VENV_DIR=venv/314`.  Pass the same `VENV_DIR` to
+subsequent checks.
+
 On Windows, use GNU Make with `sh` and `awk` on PATH, for example in Git Bash.  Run `make setup`
 and `make show-venv` to verify the selected `Scripts/python.exe`.  For a custom environment, use
 the same path for setup and checks.
@@ -141,6 +146,7 @@ read-only Popo profile alone.
 
 | Command | Result |
 | --- | --- |
+| `make venv` | Create or verify the development environment without syncing dependencies |
 | `make setup` | Sync the locked quality environment and check installed dependencies |
 | `make format` | Rewrite Python imports and formatting |
 | `make test-e2e` | Build the distributions and type-check the SDK client against each installed Python artifact |
