@@ -123,8 +123,17 @@ make setup
 popo explain --profile guardrails
 ```
 
-On Windows, run `uv sync --locked --group quality` in PowerShell, activate the environment with
-`.venv\Scripts\Activate.ps1` and run the underlying commands from the [Makefile].
+On Windows, use GNU Make with `sh` and `awk` on PATH, for example in Git Bash.  Run `make setup`
+and `make show-venv` to verify the selected `Scripts/python.exe`.  For a custom environment, use
+the same path for setup and checks.
+
+```sh
+make setup VENV_DIR="C:/Dev Tools/model-env"
+make check VENV_DIR="C:/Dev Tools/model-env"
+```
+
+In PowerShell without a POSIX shell, run `uv sync --locked --group quality`, activate the
+environment with `.venv\Scripts\Activate.ps1` and run the underlying commands from the [Makefile].
 
 `make check-all` runs `make check`, `make workflows` and `make check-release`.  It requires
 actionlint and can download dependencies and build distributions.  Use `make guardrails` for the
