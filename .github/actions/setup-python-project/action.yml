@@ -58,11 +58,11 @@ runs:
         set -euo pipefail
 
         if [[ "$EDITABLE_INSTALL" != 'true' && "$EDITABLE_INSTALL" != 'false' ]]; then
-          echo "editable must be 'true' or 'false'" >&2
+          printf "editable must be 'true' or 'false', received %q\n" "$EDITABLE_INSTALL" >&2
           exit 2
         fi
         if [[ "$INSTALL_PROJECT" != 'true' && "$INSTALL_PROJECT" != 'false' ]]; then
-          echo "install must be 'true' or 'false'" >&2
+          printf "install must be 'true' or 'false', received %q\n" "$INSTALL_PROJECT" >&2
           exit 2
         fi
 
