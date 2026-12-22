@@ -15,8 +15,8 @@
 
 # SECTION: VARIABLES
 
-# Let uv select the project interpreter unless PY is supplied explicitly.
-PY ?=
+# PY selects the bootstrap interpreter. PYTHON runs the installed tools.
+PY ?= $(UV_PYTHON)
 MINIMUM_PYTHON_VERSION ?= 3.13
 MAXIMUM_PYTHON_VERSION ?= 3.15
 
@@ -74,6 +74,10 @@ PYTHON_LINT_PATHS ?= $(PYTHON_FORMAT_PATHS)
 HOST_TEST_PATHS ?= "$(TESTS_DIR)"
 HOST_TEST_ARGS ?=
 
+# Check the actual interpreter so uv version selectors and executable paths
+# work on both platforms. The upper bound applies only to development tools.
+CHECK_RUNTIME = -c 'import sys; minimum=tuple(map(int, "$(MINIMUM_PYTHON_VERSION)".split("."))); maximum=tuple(map(int, "$(MAXIMUM_PYTHON_VERSION)".split("."))); sys.exit(0 if minimum <= sys.version_info[:2] < maximum else "Python >=$(MINIMUM_PYTHON_VERSION),<$(MAXIMUM_PYTHON_VERSION) is required")'
+
 # !SECTION
 
 # SECTION: PHONY TARGETS
@@ -81,12 +85,16 @@ HOST_TEST_ARGS ?=
 ##@ Python Tooling
 
 .PHONY: check-python-runtime
-check-python-runtime: ## Validate the development interpreter version
-	@$(if $(PY),"$(PY)",$(PYTHON)) -c 'import sys; minimum=tuple(map(int, "$(MINIMUM_PYTHON_VERSION)".split("."))); maximum=tuple(map(int, "$(MAXIMUM_PYTHON_VERSION)".split("."))); sys.exit(0 if minimum <= sys.version_info[:2] < maximum else "Python >=$(MINIMUM_PYTHON_VERSION),<$(MAXIMUM_PYTHON_VERSION) is required")'
+check-python-runtime: ## Validate the bootstrap interpreter version
+ifneq ($(strip $(PY)),)
+	@bootstrap="$$($(UV) python find --no-project "$(PY)")" && "$$bootstrap" $(CHECK_RUNTIME)
+else
+	@$(PYTHON) $(CHECK_RUNTIME)
+endif
 
 .PHONY: dev
-dev: ## Install and verify locked development tools without installing hooks
-	UV_PROJECT_ENVIRONMENT="$(VENV_PATH)" $(UV) sync --locked $(DEV_INSTALL_ARGS)$(if $(PY), --python "$(PY)")
+dev: venv ## Install locked development tools without installing hooks
+	UV_PROJECT_ENVIRONMENT="$(VENV_PATH)" $(UV) sync --locked $(DEV_INSTALL_ARGS) --python "$(VENV_PYTHON)"
 	$(UV) pip check --python "$(VENV_PATH)"
 
 .PHONY: fix-python
@@ -124,5 +132,23 @@ show-venv: ## Report selected environment paths and interpreters
 .PHONY: test-host
 test-host: ## Run the source suite with pytest
 	$(PYTEST) $(HOST_TEST_ARGS) $(HOST_TEST_PATHS)
+
+.PHONY: venv
+venv: ## Create or reuse a matching environment without replacing it
+	@test -n "$(strip $(VENV_PATH))" || (echo "VENV_DIR must name a dedicated environment directory" >&2; exit 2)
+	@if [ -e "$(VENV_PATH)" ] || [ -L "$(VENV_PATH)" ]; then \
+	  if [ -L "$(VENV_PATH)" ] || [ ! -f "$(VENV_PATH)/pyvenv.cfg" ] || [ ! -x "$(VENV_PYTHON)" ]; then \
+	    echo "Existing VENV_DIR is not a usable virtual environment. Choose another directory." >&2; exit 2; \
+	  fi; \
+	  current="$$("$(VENV_PYTHON)" -c 'import sys; sys.stdout.write("%s.%s" % sys.version_info[:2]) if sys.prefix != sys.base_prefix else sys.exit("Expected a virtual environment")')" || exit 2; \
+	  if [ -n "$(PY)" ]; then \
+	    requested="$$($(UV) python find --no-project --show-version "$(PY)")" || exit 2; \
+	    if [ "$$current" != "$${requested%.*}" ]; then \
+	      echo "Existing environment uses Python $$current. Requested $$requested. Choose another PY or VENV_DIR." >&2; exit 2; \
+	    fi; \
+	  fi; \
+	  echo "Using existing environment: $(VENV_PATH) (Python $$current)"; \
+	else $(UV) venv $(if $(PY),--python "$(PY)") "$(VENV_PATH)"; fi
+	@"$(VENV_PYTHON)" $(CHECK_RUNTIME)
 
 # !SECTION
