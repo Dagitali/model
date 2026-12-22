@@ -7,12 +7,12 @@ Copyright © 2026 Dagitali LLC.  All rights reserved.
 Mathematical structures and worked language examples.
 
 Maintainer Notes
-- Check declarations against the documented dialect.
+- Check declarations against the documented syntax.
 -->
 
 # Mathematical Structures
 
-Use `version: 0.5` and the Z3 bindings described in README.md.  The files in examples/math are
+Use the Z3 bindings described in README.md.  The files in examples/math are
 complete programs.  Copy one, change a premise, and run it with
 `python3 model.py run filename.model`.
 
@@ -28,7 +28,7 @@ complete programs.  Copy one, change a premise, and run it with
 
 ```text
 ontology: Squares
-version: 0.5
+version: 0.1.0
 
 sets:
   X: {-2, -1, 0, 1, 2}
@@ -56,8 +56,7 @@ The outputs are {0, 1, 4}. The unused values are {2, 3}. Remove 2 and 3 from Y. 
 Each section is optional and appears at most once.  Put finite data declarations before expressions
 that use them.  Use one entry per line with two spaces per level.  A name must be a fresh local
 identifier.  Avoid reserved operators, types, Boolean literals and builtin names.  References to
-mathematical names exported by a direct import use alias.name.  A 0.5 file can import typed modules
-from 0.3 through 0.5.
+mathematical names exported by a direct import use alias.name.
 
 | Section | Example entry | Meaning |
 | --- | --- | --- |
@@ -167,11 +166,10 @@ comparison.  Numeric domains cannot be enumerated for products or function table
 ## Proof Boundaries and Diagnostics
 
 Use evaluate for concrete computations.  Use axioms, lemmas or theorems for symbolic numeric
-formulas.  The 0.4 syntax for ontology statements is still available in the same file.  Each formula
-is parsed as one language fragment.  Avoid combining ontology predicates and mathematical
-expressions inside a single formula.  Earlier typed attributes retain their 0.3 scalar types.
-Mathematical numbers are a separate expression system.  The controlled-English encoder still emits
-0.2.
+formulas.  The same file can include ontology statements.  Each formula is parsed as one language
+fragment.  Avoid combining ontology predicates and mathematical expressions inside a single formula.
+Typed attributes use scalar types.  Mathematical numbers are a separate expression system.  The
+basic English encoder emits implicit declarations.
 
 The finite evaluator calculates concrete expressions before Z3 sees the resulting proposition.
 Finite tables cannot be applied to an unbounded symbolic variable.  Use a finite binder such as ∀ ?x

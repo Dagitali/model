@@ -38,7 +38,7 @@ For security concerns, follow the [private reporting process].
 
 ## Ways to Contribute
 
-For a language defect, include a minimal ontology with its original dialect header, the command you
+For a language defect, include a minimal ontology with its original source header, the command you
 ran and the expected verdict or diagnostic.  For a documentation fix, identify the affected guide
 and check the example against the documented version.  The [playbooks] cover language changes and
 dependency updates.
@@ -113,7 +113,7 @@ Run `make records` to check the project version, changelog, roadmap and release 
 dated changelog entry for a specific release, include its version as shown here.
 
 ```sh
-make release-changelog RELEASE_VERSION=1.0.0-rc.1
+make release-changelog RELEASE_VERSION=0.1.0
 ```
 
 The [PR workflow] also passes the source branch to the checker.  For a release or hotfix, the branch
@@ -217,15 +217,15 @@ Check each claim against the source for the revision you are documenting.  Use t
 | Installation and supported Python versions | `pyproject.toml`, `requirements.txt`, `.python-version` | [README], [development setup] |
 | Contributor commands and test selection | `Makefile`, `tests/` | [Repository tools], [test layout], [agent instructions] |
 | CLI options, diagnostics and exit codes | `modellang_core/cli.py`, `tests/test_release.py` | [Command reference], [manual] |
-| Ontology syntax and dialects | `spec/model.ebnf`, `spec/conformance.json`, `modellang_core/syntax.py` | [Language specification], [compatibility policy], [examples] |
+| Ontology syntax and semantics | `spec/model.ebnf`, `spec/conformance.json`, `modellang_core/syntax.py` | [Language specification], [compatibility policy], [examples] |
 | SDK v1 requests and results | `spec/sdk-v1.json`, `spec/sdk-v1-cases.json`, `modellang_core/v1.py` | [SDK guide], [API guide][public interfaces] |
 | Markdown headers and generated headings | `pyproject.toml`, `tests/meta/repository/test_m_documentation.py` | [File policies], [guardrails guide] |
 | Workflow triggers, checks and permissions | `.github/workflows/`, `.github/actions/` | [Workflow map], [hosted settings] |
 | Release versions and delivery | `pyproject.toml`, `tools/release_policy.py`, `.github/workflows/cd.yml` | [Changelog], [release archive], [PyPI publication guide] |
 
 Search for other uses of the changed command or setting.  Link to the maintained explanation where
-several guides need the same detail.  Run examples against the documented dialect and preserve
-historical version headers.  For public changes, update the [manual] or
+several guides need the same detail.  Run examples with their documented headers and preserve
+the syntax needed by each example.  For public changes, update the [manual] or
 [API guide][public interfaces] and record the change in [Unreleased].  Follow the
 [release checklist] when preparing a versioned note and add it to the [release archive].
 

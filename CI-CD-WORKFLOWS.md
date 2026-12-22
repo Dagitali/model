@@ -61,8 +61,8 @@ tighten exact-target rules using a full-match `head_pattern` and optional Boolea
 See [configurable PR routing] for defaults and an example.  The queue inherits routing from PRs.
 The guard uses no checkout.  Updating this workflow does not change GitHub branch protection.
 
-`Validate release records` checks the [changelog], dated version records and [roadmap].  The current
-RC is allowed in the changelog.  Release and hotfix branch versions must match a stable package
+`Validate release records` checks the [changelog], dated version records and [roadmap].  The
+changelog accepts release candidates.  Release and hotfix branches must match a stable package
 version.  A new release needs a dated heading and `docs/releases/vX.Y.Z.md` with a matching MODEL
 heading.
 

@@ -15,37 +15,40 @@ Maintainer Notes
 MODEL records premises and asks what follows from them.  Begin with a small file whose results you
 can predict.  A successful proof establishes a conclusion relative to the recorded premises.
 
-- [Install the Candidate](#install-the-candidate)
+- [Install MODEL](#install-model)
 - [Build a Small Ontology](#build-a-small-ontology)
 - [Explore Without Editing](#explore-without-editing)
 - [Translate Controlled English](#translate-controlled-english)
 - [Choose a Reference](#choose-a-reference)
 
-## Install the Candidate
+## Install MODEL
 
-Extract the ZIP and open a terminal in the MODEL directory.  Use Python 3.13 or later.  The first
-installation needs access to the dependencies or a populated package cache.  With uv, install the
-command in an isolated environment.
+Use Python 3.13 or later.  The first installation needs access to the dependencies or a populated
+package cache.  From the root of a checkout or extracted source ZIP, use uv to install the CLI in an
+isolated environment.
 
 ```sh
-uv tool install ./dist/modellang_core-1.0.0rc1-py3-none-any.whl
+uv tool install .
 model --version
 model self-test
 ```
 
-If you use pip instead, create a fresh environment.  On macOS or Linux run the following from the
-extracted directory.
+If you downloaded the wheel from a GitHub release, run
+`uv tool install ./modellang_core-0.1.0-py3-none-any.whl` from the download directory instead.  The
+source ZIP does not include a wheel.
+
+To install from source with pip, create a fresh environment.  On macOS or Linux, run these
+commands from the project root.
 
 ```sh
 python3 -m venv .model-env
 . .model-env/bin/activate
-python -m pip install ./dist/modellang_core-1.0.0rc1-py3-none-any.whl
+python -m pip install .
 model self-test --json
 ```
 
-On Windows use `py -m venv .model-env` and run
-`.model-env\Scripts\python.exe -m pip install .\dist\modellang_core-1.0.0rc1-py3-none-any.whl`.  Use
-`.model-env\Scripts\model.exe` for the commands below.  The self-test checks dependency loading,
+On Windows use `py -m venv .model-env` and run `.model-env\Scripts\python.exe -m pip install .`.
+Use `.model-env\Scripts\model.exe` for the commands below.  The self-test checks dependency loading,
 standard library reasoning, SI dimensions and symbolic probability.  If the shell finds an earlier
 executable, check `command -v model` or `Get-Command model` and the active environment.
 
@@ -57,7 +60,6 @@ follows from both rules.
 
 ```model
 ontology: Tiles
-version: 0.2
 facts:
   - Tile is_a Square
 rules:
@@ -118,7 +120,7 @@ Inspect the vocabulary and the statements before treating a translation as knowl
 | Task | Reference |
 | --- | --- |
 | Write rules, compact tables or typed modules | [Native grammar] and [modules] |
-| Understand dialects, scope, precedence and results | [Language reference] and [EBNF] |
+| Understand syntax, scope, precedence and results | [Language reference] and [EBNF] |
 | Compare numeric, modal and logical claims | [Unified reasoning] |
 | Explore measurements or a scientific ontology | [SI] and [science examples] |
 | Inspect proofs or exchange with Lean | [Proofs] and [Lean] |

@@ -24,7 +24,7 @@ million years ago.  The orientation of the beds supplies independent evidence.
 
 ```model
 ontology: Exposure
-version: 0.27
+version: 0.1.0
 imports:
   geo: std.geology
 geology:

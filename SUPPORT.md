@@ -26,7 +26,7 @@ Maintainer Notes
 
 See the [manual] for the CLI, the [API guide] for Python calls and the [SDK guide] for the versioned
 protocol.  Use documented result fields and status codes for automation.  The [compatibility policy]
-covers file dialects, proof outcomes and SDK contracts.  Private helpers, exact diagnostic wording
+covers source syntax, proof outcomes and SDK contracts.  Private helpers, exact diagnostic wording
 and proof step order can change.
 
 ### Supported Versions
@@ -58,7 +58,7 @@ distribution.  For a checkout, include the commit.
 | Field | Details to include |
 | --- | --- |
 | MODEL, Python and OS Versions | Output of `model --version`, Python version, operating system and installation method |
-| Minimal Ontology and Reproduction Steps | Smallest shareable input, dialect header, relevant imports and exact commands |
+| Minimal Ontology and Reproduction Steps | Smallest shareable input, source header, relevant imports and exact commands |
 | Expected and Actual Results | Expected outcome and actual output or diagnostic.  For proofs, include assumptions, expected verdict and proof output. |
 
 For installation or editor issues, use the [configuration reference] to identify the active
@@ -66,13 +66,13 @@ interpreter and CLI.  Compare the executable selected by the [editor settings] w
 shell.  Report the versions and whether the problem also occurs with a saved file in the CLI.
 
 For a feature request, choose **MODEL Enhancement**.  Give an example command or syntax, the result
-you expect and how the change would affect existing dialects, CLI users and SDK callers.
+you expect and how the change would affect existing ontologies, CLI users and SDK callers.
 
 ## Maintenance Expectations
 
-The first 1.0 release candidate is for validation.  The [version boundaries] describe which
-guarantees take effect with stable 1.0.0.  Review the [release policy] for the steps between
-validation and publication.  See [maintenance and disclosure] for security reports.
+The [version boundaries] describe compatibility for MODEL 0.1.0, its language features, and the SDK.
+Review the [release policy] for the steps between validation and publication.  See
+[maintenance and disclosure] for security reports.
 
 [changelog]: CHANGELOG.md
 [workflow map]: CI-CD-WORKFLOWS.md

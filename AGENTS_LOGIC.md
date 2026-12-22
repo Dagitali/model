@@ -10,7 +10,7 @@ Maintainer Notes
 - Preserve the distinction between an agent's beliefs and facts in each world.
 -->
 
-# Knowledge and Belief in MODEL 0.47.0
+# Knowledge and Belief
 
 Alice looks outside and sees rain.  Bob relies on an incorrect report that says it is dry.  Can
 Alice know that Bob believes something false?
@@ -27,7 +27,7 @@ Alice know that Bob believes something false?
 
 ```model
 ontology: RainReport
-version: 0.27
+version: 0.1.0
 modal:
   actual: Actual
   valuation: complete

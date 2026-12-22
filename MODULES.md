@@ -12,9 +12,8 @@ Maintainer Notes
 
 # Modules and Typed Ontologies
 
-Use `version: 0.3` or `version: 0.3.0` to opt into strict declarations.  The native 0.2 blocks,
-tables and proof syntax carry forward.  This reference supersedes the 0.2 provisions on implicit
-names, numeric individuals, properties, imports and name resolution.
+Use `version: 0.1.0` to opt into strict declarations.  This guide covers
+blocks, tables and proofs with explicit names, typed properties and imports.
 
 - [Start with One File](#start-with-one-file)
 - [Names and Imports](#names-and-imports)
@@ -26,7 +25,7 @@ names, numeric individuals, properties, imports and name resolution.
 
 ```text
 ontology: Reading
-version: 0.3
+version: 0.1.0
 
 classes:
   - Person
@@ -96,7 +95,7 @@ exported.  Only direct imports are addressable.  No implicit search across impor
 Names without a prefix are local.  A reference contains at most one dot.  Rule names and query
 labels are local to a module.
 
-Files must be UTF-8 .model files declaring 0.3.  Paths are relative to the importing file.  The
+These examples use UTF-8 `.model` files with `version: 0.1.0`.  Paths are relative to the importing file.  The
 entry file's directory bounds the entire project, including resolved symlinks.  Absolute paths,
 network imports, missing files, cycles, more than 64 active modules and distinct files claiming the
 same namespace are rejected.  A shared dependency loads once per resolved path.  Use a filename when
@@ -124,7 +123,7 @@ Names are case-sensitive.  The same local symbol cannot be a class, individual a
 Attributes and relations also cannot share a name.  Natural, PositiveInteger, Boolean, true, false
 and isa are reserved as local data names.  Natural accepts decimal numerals from zero.
 PositiveInteger starts at one.  Boolean accepts true and false.  Numerals have no leading zeros
-except zero itself.  For a numeric individual from 0.2, use a name such as N2 and store 2 as an
+except zero itself.  For a numeric individual in a basic file, use a name such as N2 and store 2 as an
 attribute.
 
 Use one dash entry per unclassified individual.
@@ -173,11 +172,12 @@ UNKNOWN.
 - run performs the same checks and executes the entry commands.
 - ir emits linked JSON including schemas, individuals and canonical names.  It does not compute
   closure.
-- format rewrites the entry file and retains its schema and import declarations.  With --table it
-  converts eligible data blocks.  Keep the output in the original directory or update relative
-  paths.
-- encode defaults to 0.2 because controlled English supplies no complete type schema. decode rejects
-  0.3 to avoid silently dropping schema information.
+- `model format FILE` prints canonical source to standard output, preserving the schema and imports.
+  Use `--table` to convert eligible data blocks.  Redirect output to a different file in the same
+  directory to preserve relative imports.  Redirecting to the input file truncates it before MODEL
+  reads it.
+- `encode` defaults to implicit declarations because basic English supplies no complete schema.
+  `decode` rejects unsupported declarations to avoid silently dropping schema information.
 
 Exit codes are 0 for success, 1 for unknown proof obligations and 2 for invalid input or schema
 violations.  The implementation is for small trusted files.  It does not perform general theorem

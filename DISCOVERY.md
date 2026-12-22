@@ -10,7 +10,7 @@ Maintainer Notes
 - Keep generated candidates separate from proved facts.
 -->
 
-# Discovery in MODEL 0.22
+# Discovery
 
 Start in the extracted MODEL directory and run `uv sync`. The examples use local data and deterministic candidate generation. Discovery never appends a theorem, premise or fact to your ontology.
 
@@ -57,11 +57,11 @@ conjectures:
     strategy: automatic
 ```
 
-Use these sections in a version 0.22 ontology that defines the referenced symbols.  Scope includes a
-local class and its descendants through single-premise class implications.  Omitting scope includes
-all local classes.  Scope alone selects implication and equivalence.  The generator considers
-ordered class pairs, unordered equivalences, and intersections of two direct parents of a common
-child.  Inheritance restricts the search to reachable ancestors.  When both implication and
+Use these sections in an ontology that defines the referenced symbols.  Scope
+includes a local class and its descendants through single-premise class implications.  Omitting
+scope includes all local classes.  Scope alone selects implication and equivalence.  The generator
+considers ordered class pairs, unordered equivalences, and intersections of two direct parents of a
+common child.  Inheritance restricts the search to reachable ancestors.  When both implication and
 inheritance are selected, a single row carries the inheritance flag.  [Connections] tests symmetry
 and transitivity for local binary relations with the same domain and range inside the scope.
 

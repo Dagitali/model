@@ -28,7 +28,7 @@ dependencies.
 ## Installation
 
 Install the Python wheel from the MODEL release archive first.  Keep the environment active so
-`model` is on `PATH`.  From your Node.js project, run `npm install ./dagitali-model-1.0.0-rc.1.tgz`,
+`model` is on `PATH`.  From your Node.js project, run `npm install ./dagitali-model-0.1.0.tgz`,
 adjusting the path to the client archive.
 
 ## Quickstart
@@ -39,15 +39,15 @@ the source declares that Tile is a square.
 ```js
 import { Client } from "@dagitali/model/v1";
 const model = new Client();
-const source = "ontology: Shapes\nversion: 0.2\nfacts:\n  - Tile is_a Square\n";
+const source = "ontology: Shapes\nfacts:\n  - Tile is_a Square\n";
 console.log(model.ask("Tile is_a Square", {source}).status);
 ```
 
 ## Requests and Responses
 
-With MODEL 0.50.0 or later, `model.infer("prove", "Tile is_a Square", {source, engine: "logic"})`
-returns a verdict with evidence.  Use `infer(operation, expression, input)` for `prove`, `select`
-and `evaluate`.  The input accepts optional `engine` and `world` fields.
+With MODEL 0.1.0, `model.infer("prove", "Tile is_a Square", {source, engine: "logic"})` returns a
+verdict with evidence.  Use `infer(operation, expression, input)` for `prove`, `select` and
+`evaluate`.  The input accepts optional `engine` and `world` fields.
 
 Use `check(input)`, `ask(goal, input)` or `select(query, input)`.  Pass either `{file}` or
 `{source}` as input.  A failed request throws `SDKError` with `code` and `details`.  Use

@@ -31,14 +31,14 @@ mass-to-amount conversion and checks an equation before calculating its product 
 
 | Example | Library scope |
 | --- | --- |
-| [SI] | Available in 0.36.0 through std.si and model si |
-| [Physics] | Available in 0.37.0 through [std.physics and model physics] |
-| [Chemistry] | Available in 0.38.0 through [std.chemistry and model chemistry] |
-| [Biology] | Available in 0.39.0 through [std.biology and model biology] |
-| [Geology] | Available in 0.40.0 through [std.geology and model geology] |
-| [Meteorology] | Available in 0.41.0 through [std.meteorology and model meteorology] |
-| [Astronomy] | Available in 0.42.0 through [std.astronomy and model astronomy] |
-| [Computer science] | Available in 0.43.0 through [std.computer_science and model computer-science] |
+| [SI] | std.si and model si |
+| [Physics] | [std.physics and model physics] |
+| [Chemistry] | [std.chemistry and model chemistry] |
+| [Biology] | [std.biology and model biology] |
+| [Geology] | [std.geology and model geology] |
+| [Meteorology] | [std.meteorology and model meteorology] |
+| [Astronomy] | [std.astronomy and model astronomy] |
+| [Computer science] | [std.computer_science and model computer-science] |
 
 ## Standard Module Guidelines
 

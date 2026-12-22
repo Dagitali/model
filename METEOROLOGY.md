@@ -25,7 +25,7 @@ inspect the agreement.
 
 ```model
 ontology: PressureCheck
-version: 0.27
+version: 0.1.0
 imports:
   met: std.meteorology
 meteorology:

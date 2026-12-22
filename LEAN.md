@@ -10,7 +10,7 @@ Maintainer Notes
 - Identify which checks require an installed Lean toolchain.
 -->
 
-# Lean 4 Interchange in MODEL 0.25
+# Lean 4 Interchange
 
 Use the extracted MODEL directory and run `uv sync`.  Translation needs the MODEL Python package.
 Verification and round trips also require a working `lean` executable on PATH.  This release was
@@ -36,7 +36,7 @@ them.
 
 ```yaml
 ontology: Arithmetic
-version: 0.25
+version: 0.1.0
 natural_functions:
   twice(?n): ?n + ?n
 theorems:
@@ -145,7 +145,7 @@ script.
 Imports, arbitrary recursive definitions, custom tactics as declarations, general relations, finite
 tables, real-number arithmetic, specialized induction sections and arbitrary Lean libraries are
 outside this interchange fragment.  Use the existing `model export FILE --format lean` for checked
-Horn derivations.  For 0.25 formula files that command delegates to the new exporter.
+Horn derivations.  For formula files, that command uses the Lean exporter.
 
 ## Python API
 

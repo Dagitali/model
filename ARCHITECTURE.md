@@ -73,7 +73,7 @@ Run `model prove examples/standard.model` from the repository root.
 
 1. The [CLI] reads the [standard example] and selects proof mode, skipping the two `evaluate`
    outputs.
-2. The [parser][syntax] recognizes the `0.7` language header and calls the [linker][modules] to
+2. The [parser][syntax] reads the ontology header and calls the [linker][modules] to
    resolve the five standard ontology imports.
 3. The [logic] engine derives facts from the rules.  The CLI validates the result and the [prover]
    checks consistency before attempting the theorems.

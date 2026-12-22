@@ -10,7 +10,7 @@ Maintainer Notes
 - Keep tentative interpretations distinct from asserted premises.
 -->
 
-# Advanced English and Equivalence in MODEL 0.18
+# Advanced English and Equivalence
 
 - [From a Passage to a Proof](#from-a-passage-to-a-proof)
 - [Writing Statements](#writing-statements)
@@ -39,8 +39,8 @@ mathematical goals.  The report does not enumerate arbitrary solver consequences
 Use `model encode --advanced` as an alternative to understand.  Pass a hyphen for standard input.
 In Python, `modellang_core.compile_passage(text, name="Example")` returns the report dictionary,
 including the model string.  Use `decode_passage(source)` to recover normalized English and
-`equivalent(left, right)` to compare English passages.  The earlier vocabulary translator and the
-0.17 class-description grammar remain available.
+`equivalent(left, right)` to compare English passages.  You can also use the vocabulary translator
+and the class-description grammar.
 
 ## Writing Statements
 

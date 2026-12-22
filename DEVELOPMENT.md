@@ -15,7 +15,7 @@ Maintainer Notes
 
 The Python package uses `uv_build` and includes text ontologies as package data.  The repository
 deliberately does not depend on a published copy of itself.  Project metadata specifies dependency
-ranges.  The candidate includes `uv.lock`.  Use `uv sync --frozen` to reproduce its dependency
+ranges.  The release includes `uv.lock`.  Use `uv sync --frozen` to reproduce its dependency
 selection.
 
 - [Local Checks](#local-checks)

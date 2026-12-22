@@ -15,8 +15,8 @@ Maintainer Notes
 See the [typed Python API] for result fields and client examples.
 
 Use Python in process or call the same engine from Node.js and other languages over standard input
-and output.  The SDK version is 1.  The package version is 1.0.0-rc.1.  Existing MODEL files retain
-their own dialect headers.
+and output.  The SDK version is 1.  The package version is 0.1.0.  Existing MODEL files retain their
+own source headers.
 
 - [Install from the Extracted Project](#install-from-the-extracted-project)
 - [Ask the Same Question in Two Languages](#ask-the-same-question-in-two-languages)
@@ -27,18 +27,22 @@ their own dialect headers.
 
 ## Install from the Extracted Project
 
-From the MODEL directory, use a virtual environment with Python 3.13 or newer.  Install the Python
-wheel and, for JavaScript, install the Node.js client using Node.js 18 or newer.
+From the root of a checkout or extracted source ZIP, activate a Python 3.13 or newer virtual
+environment.  The last command is for JavaScript users and requires Node.js 18 or newer.
 
 ```sh
-python -m pip install dist/modellang_core-1.0.0rc1-py3-none-any.whl
+python -m pip install .
 model --version
 npm install ./sdk/node
 ```
 
-The Node.js package is also bundled as `dist/dagitali-model-1.0.0-rc.1.tgz`.  It launches the local
-`model` executable.  Keep the Python environment active, or specify the executable path in the
-client constructor.
+The GitHub release provides the Python wheel.  For both packaged clients, extract the
+`MODEL-distributions` CI artifact or [build the distributions] locally.  Run
+`python -m pip install ./dist/modellang_core-0.1.0-py3-none-any.whl` and
+`npm install ./dist/dagitali-model-0.1.0.tgz` from the directory containing `dist/`.
+
+The Node.js client launches the local `model` executable.  Keep the Python environment active or
+specify the executable path in the client constructor.  Run the examples from the source tree.
 
 ## Ask the Same Question in Two Languages
 
@@ -95,11 +99,11 @@ rows contain string tokens in projection order, with duplicates removed and rows
 lexicographically.  Qualified names retain their namespace.
 
 Python callers can also import `parse`, `close`, `verify`, `serialize` and `dump_ir` from
-`modellang_core.v1`.  These expose the existing engine functions and Python-specific objects.
-Existing root imports continue to work.  The portable contract covers the three structured
-operations.  Use result fields and error codes in programs.  Explanations, diagnostic text and
-internal Python object layouts may evolve.  Incompatible changes to the portable interface require a
-new API version.
+`modellang_core.v1`.  These expose the existing engine functions and Python-specific objects.  The
+current package also exports these functions at its root.  The portable contract covers four
+operations — `check`, `ask`, `select` and `infer`.  Use result fields and error codes in programs.
+Explanations, diagnostic text and internal Python object layouts may evolve.  Incompatible changes
+to the portable interface require a new API version.
 
 ## Local Protocol
 
@@ -109,7 +113,7 @@ There is no listening socket.  Run this interface only with trusted inputs and p
 operating system permissions of the local process and can read files and their imports.
 
 ```sh
-printf '%s\n' '{"version":1,"id":"q1","method":"check","params":{"source":"ontology: Tiny\nversion: 0.2\nfacts:\n  - A is_a Point\n"}}' | model sdk
+printf '%s\n' '{"version":1,"id":"q1","method":"check","params":{"source":"ontology: Tiny\nfacts:\n  - A is_a Point\n"}}' | model sdk
 ```
 
 ```json
@@ -155,8 +159,9 @@ const replies = model.batch([
 ]);
 ```
 
-For the Tiny example above, the client keeps the process open while it reads the reply.  The request
-ID pairs the response with its caller.  Each subsequent request must supply its own input.
+The Node.js client starts one process per batch and returns replies after the process exits.  The
+diagram shows how a streaming client can keep `model sdk` open while reading the Tiny reply.  Each
+request supplies its own input and an ID that identifies the corresponding response.
 
 ```mermaid
 sequenceDiagram
@@ -186,6 +191,7 @@ Python tests also check malformed lines, request isolation and version rejection
 check process failures and batch framing.  See [graph exchange] for RDF
 workflows.
 
+[build the distributions]: DEVELOPMENT.md#build-the-distributions
 [graph exchange]: INTEROPERABILITY.md
 [Unified reasoning]: REASONING.md
 [typed Python API]: docs/api/README.md

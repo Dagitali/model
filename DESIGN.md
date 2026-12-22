@@ -45,16 +45,16 @@ supported language header.
 
 ## Configuration Strategy
 
-An ontology header selects a dialect.  Its project manifest and lockfile control package resolution.
+An ontology header controls parsing.  Its project manifest and lockfile control package resolution.
 The Python environment supplies the implementation.  The [configuration reference] identifies the
 files and commands for checking each choice independently.
 
 ## Keep Files Readable Across Releases
 
-The implementation version and the language header evolve independently.  An older header selects
-its existing dialect.  Preserve that behavior when introducing syntax and explain any required
-migration in [compatibility].  Check parsing, serialization and diagnostics together so a round trip
-preserves meaning and errors point to the right source.
+The implementation version and the language header evolve independently.  Keep existing files
+readable when introducing syntax.  Preserve their meaning and explain any required migration in
+[compatibility].  Check parsing, serialization and diagnostics together so a round trip preserves
+meaning and errors point to the right source.
 
 ## Preserve Uncertainty
 

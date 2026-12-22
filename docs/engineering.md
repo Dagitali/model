@@ -48,7 +48,7 @@ events can deliver MODEL to TestPyPI and PyPI.  A change to a shared procedure d
 repository's workflow permissions or hosted settings.
 
 Use the [interface checklist] to identify affected callers.  Apply MODEL’s [compatibility rules] to
-ontology dialects, proof outcomes and SDK v1 results.  Use the [change-impact map] to choose checks
+ontology syntax, proof outcomes and SDK v1 results.  Use the [change-impact map] to choose checks
 for each affected component.
 
 The shared release template groups compatibility and support together.  MODEL keeps

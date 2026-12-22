@@ -12,7 +12,7 @@ Maintainer Notes
 
 # Classical Mechanics
 
-MODEL 0.37.0 includes the std.physics ontology, a checker for physical equations, and commands for
+MODEL includes the std.physics ontology, a checker for physical equations, and commands for
 exploring seven mechanics relationships.
 
 - [Start with a Force](#start-with-a-force)
@@ -47,7 +47,7 @@ Save the following as force.model and run `model check force.model`.
 
 ```yaml
 ontology: Mechanics
-version: 0.27
+version: 0.1.0
 physics:
   quantities:
     force: vector N
@@ -57,7 +57,7 @@ physics:
     net_force: force = mass*acceleration
 ```
 
-The physics block is available in native 0.27 files starting with this implementation.  A nonempty
+A nonempty
 equations mapping is required.  The optional quantities mapping replaces the built-in symbol table
 for this file and its REPL session.  Each symbol has a shape and an [SI unit expression].  Without
 that mapping the built-in symbols apply.  The checker uses dimension exponents and ignores scale.

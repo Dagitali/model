@@ -10,7 +10,7 @@ Maintainer Notes
 - Verify generated statements against the source passage.
 -->
 
-# Classes, Properties and Explanations in MODEL 0.17
+# Classes, Properties and Explanations
 
 - [Start with an Argument](#start-with-an-argument)
 - [Define Properties Once](#define-properties-once)
@@ -46,7 +46,7 @@ unresolved.
 
 ```yaml
 ontology: Geometry
-version: 0.17
+version: 0.1.0
 classes:
   Polygon:
     has:
@@ -106,10 +106,10 @@ Tile starts as a Rectangle with equal sides. Inheritance supplies the four sides
 
 ## Parts and Dependencies
 
-[components.model] demonstrates two named relations.  In 0.17 a locally declared part_of relation
-requires the same domain and range and generates a transitive rule.  Hub is part of Wheel and Wheel
-is part of Bicycle, so Hub is part of Bicycle.  This relation permits cycles and infers no inverse.
-A depends_on edge is directed and has no automatic composition or symmetry.  Add a rule to specify a
+[components.model] demonstrates two named relations.  A locally declared part_of relation requires
+the same domain and range and generates a transitive rule.  Hub is part of Wheel and Wheel is part
+of Bicycle, so Hub is part of Bicycle.  This relation permits cycles and infers no inverse.  A
+depends_on edge is directed and has no automatic composition or symmetry.  Add a rule to specify a
 stronger application-specific interpretation.  Neither relation transfers class properties from the
 object to the subject.
 
@@ -144,9 +144,9 @@ Use these sentence patterns, ending each sentence with a period. Use single iden
 | Edges | Hub is part of Wheel. Controller depends on Battery. |
 | Goal | Prove that ABCD is a Polygon. |
 
-Decoding a supported 0.17 file regenerates English and re-encodes it using the original ontology name. The compiled representations must match, including rules, facts, signatures, exclusions and proof requests. This checks preservation of the supported representation. It does not decide general logical equivalence or verify that goals hold. Use the same --name when manually re-encoding. Imports, arbitrary rules, solver formulas and unsupported sections are rejected by this English fragment. Earlier vocabulary-based translation remains available for its existing dialects.
+Decoding a supported class description regenerates English and re-encodes it using the original ontology name. The compiled representations must match, including rules, facts, signatures, exclusions and proof requests. This checks preservation of the supported representation. It does not decide general logical equivalence or verify that goals hold. Use the same --name when manually re-encoding. Imports, arbitrary rules, solver formulas and unsupported sections are rejected by this English fragment. Use vocabulary-based translation for labeled terms.
 
-In Python use `modellang_core.encode_concepts(text, name)`, `modellang_core.decode_concepts(source)` and `modellang_core.reasons(source)`. In VS Code open geometry.model for class-field completion, diagnostics and proof links. Formatting 0.17 retains the authored layout, including class blocks, even when table formatting is requested.
+In Python use `modellang_core.encode_concepts(text, name)`, `modellang_core.decode_concepts(source)` and `modellang_core.reasons(source)`. In VS Code open geometry.model for class-field completion, diagnostics and proof links. Formatting a class description retains the authored layout, including class blocks, even when table formatting is requested.
 
 [classification.model]: examples/concepts/classification.model
 [components.model]: examples/concepts/components.model

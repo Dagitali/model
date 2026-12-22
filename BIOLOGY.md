@@ -10,7 +10,7 @@ Maintainer Notes
 - Keep subclass, membership, and part relationships distinct.
 -->
 
-# Biology in MODEL 0.39.0
+# Biology
 
 A cat belongs to a species.  Its heart is an organ.  A muscle cell can be part of that heart without
 being an organ itself.  MODEL records these as separate claims, each with its own proof.
@@ -42,7 +42,7 @@ structures.  It makes no claim that the cat has only one organ.
 
 ```yaml
 ontology: Cat
-version: 0.27
+version: 0.1.0
 imports:
   bio: std.biology
 biology:

@@ -17,17 +17,27 @@ Maintainer Notes
 
 This changelog groups pending changes by the part of MODEL they affect.  The [release notes archive]
 links each version to its compatibility guidance, validation evidence and rollback instructions.
-Use the [reading guide] to distinguish a candidate's preparation date from its publication status.
+Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.1.0\] - 2026-12-22](#010---2026-12-22)
   - [Python Package and SDK](#python-package-and-sdk)
   - [Repository Guardrails](#repository-guardrails)
   - [Dependencies and Installation](#dependencies-and-installation)
   - [Release Artifacts and Publication](#release-artifacts-and-publication)
   - [TestPyPI Verification](#testpypi-verification)
-- [\[1.0.0-rc.1\] - 2026-12-21](#100-rc1---2026-12-21)
+- [\[0.0.0\] - 2026-12-21](#000---2026-12-21)
+  - [Language and Reasoning](#language-and-reasoning)
+  - [Developer Tools](#developer-tools)
 
 ## Unreleased
+
+## [0.1.0] - 2026-12-22
+
+[MODEL v0.1.0] introduces the typed `modellang_core` package and expands cross-platform
+installation and delivery checks.  Typed ontologies use `version: 0.1.0`.  Basic examples with
+implicit declarations omit `version`.  Existing source files remain readable.  The CLI commands
+and SDK v1 protocol remain unchanged.
 
 ### Python Package and SDK
 
@@ -41,6 +51,7 @@ Use the [reading guide] to distinguish a candidate's preparation date from its p
 
 ### Repository Guardrails
 
+- Accept an unnumbered roadmap target when it includes a focus and an acceptance example.
 - Add locked Popo checks, local Make targets, optional Git hooks and a documentation index.
 - Align Python formatting and lint rules with Popo and type-check release tooling.
 - Check Markdown headings, GitHub release categories and issue form labels for Title Case with Popo.
@@ -89,14 +100,26 @@ Use the [reading guide] to distinguish a candidate's preparation date from its p
 - Report the development version and overall TestPyPI verification result even when installation is
   skipped.
 
-## [1.0.0-rc.1] - 2026-12-21
+## [0.0.0] - 2026-12-21
 
-The [first release candidate] establishes the language and SDK contracts, adds compatibility tests
-and corrects continued probability proofs.  See the [roadmap] for earlier development milestones.
+[MODEL v0.0.0] is the initial release.  See the [roadmap] for a guide to the available features.
+
+### Language and Reasoning
+
+- Read indented ontology blocks, tables and period-terminated statements.
+- Query relationships, search for proofs, and construct and replay proof certificates.
+- Support fuzzy comparisons in proofs and probability expressions spanning multiple lines.
+
+### Developer Tools
+
+- Provide the `model` CLI, interactive REPL, and `model-lsp` language server.
+- Expose SDK v1 through Python and Node.js clients with shared conformance cases.
+- Include the VS Code extension, standard library, examples, and installation self-test.
 
 [MIT License]: LICENSE
 [roadmap]: ROADMAP.md
 [release notes archive]: docs/releases/README.md
 [reading guide]: docs/releases/README.md#reading-the-records
-[first release candidate]: docs/releases/v1.0.0-rc.1.md
+[MODEL v0.0.0]: docs/releases/v0.0.0.md
+[MODEL v0.1.0]: docs/releases/v0.1.0.md
 [tests overview]: tests/README.md

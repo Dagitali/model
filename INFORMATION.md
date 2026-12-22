@@ -27,7 +27,7 @@ uncertainty is half a bit.
 
 ```model
 ontology: Signal
-version: 0.27
+version: 0.1.0
 joint_distributions:
   Channel:
     distribution[4]{X,Y,probability}:

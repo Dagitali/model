@@ -10,7 +10,7 @@ Maintainer Notes
 - Check numerical conclusions against the declared distributions.
 -->
 
-# Probability and Uncertainty in MODEL 0.21
+# Probability and Uncertainty
 
 Run these commands in the extracted MODEL directory after `uv sync`.  The inputs in
 [examples/probability] are illustrative.  No external data or random sampling is involved.
@@ -63,7 +63,7 @@ With weighted worlds a proof concerns that particular distribution.  Without a w
 
 ```yaml
 ontology: UnionBound
-version: 0.21
+version: 0.1.0
 prove:
   - probability(A or B) <= probability(A) + probability(B)
 ```

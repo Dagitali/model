@@ -69,7 +69,7 @@ links.  Use the inspector for every labeled connection.
 
 Snapshots embed ontology names, statements and proof details.  Regenerate after edits and review
 before sharing.  The older model graph command remains available for RDF and provenance browsing.
-Version 0.28.0 adds tooling and accepts existing source dialects through 0.27.
+The explorer reads the source header when loading an ontology.
 
 ## Python and Graph Data
 

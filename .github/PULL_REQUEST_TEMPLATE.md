@@ -5,7 +5,7 @@ What changes for MODEL users or maintainers? Link the issue, if any.
 ## GitFlow and Compatibility
 
 - [ ] The base is `develop` for ordinary work. Only same-repository release or hotfix branches target `main`.
-- [ ] I checked the effect on ontology dialects, proof outcomes, the CLI and SDK v1.
+- [ ] I checked the effect on ontology syntax, proof outcomes, the CLI and SDK v1.
 - [ ] I updated the relevant documentation, tests and release records.
 
 ## Evidence

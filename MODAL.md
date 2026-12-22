@@ -12,8 +12,7 @@ Maintainer Notes
 
 # Modal Logic on Finite Frames
 
-See [Knowledge and belief] for agent-specific alternatives and nested claims introduced in MODEL
-0.47.0.
+See [Knowledge and belief] for agent-specific alternatives and nested claims.
 
 - [Start with the Weather](#start-with-the-weather)
 - [Valuations and Results](#valuations-and-results)
@@ -39,7 +38,7 @@ Alternative, rain fails locally but holds at the designated actual world.
 
 ```yaml
 ontology: Weather
-version: 0.20
+version: 0.1.0
 modal:
   actual: Actual
   system: S4

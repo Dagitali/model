@@ -24,7 +24,7 @@ The Moon orbits Earth.  Earth orbits the Sun.  What follows about the Moon?
 
 ```model
 ontology: Orbits
-version: 0.27
+version: 0.1.0
 imports:
   astro: std.astronomy
 astronomy:

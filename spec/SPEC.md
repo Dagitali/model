@@ -4,15 +4,15 @@ model/spec
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-Native dialect syntax, semantics, and compatibility requirements.
+MODEL syntax, semantics, and compatibility requirements.
 
 Maintainer Notes
 - Update conformance fixtures when changing a language contract.
 -->
 
-# MODEL Language Reference · Native Dialect 0.27
+# MODEL Language Reference
 
-- [Normative Contract for Implementation 1.0.0-rc.1](#normative-contract-for-implementation-100-rc1)
+- [Normative Contract for Implementation 0.1.0](#normative-contract-for-implementation-010)
 - [Source and Compatibility](#source-and-compatibility)
 - [Validation and Execution Order](#validation-and-execution-order)
 - [Static Requirements](#static-requirements)
@@ -34,12 +34,13 @@ Maintainer Notes
 - [Information Theory](#information-theory)
 - [Unified Reasoning Requests](#unified-reasoning-requests)
 
-## Normative Contract for Implementation 1.0.0-rc.1
+## Normative Contract for Implementation 0.1.0
 
-The implementation version, the source dialect and the SDK version are independent.  A conforming
-reader MUST recognize the version table below, enforce the selected dialect and reject unknown
-versions and unsupported sections.  Writers SHOULD emit an explicit dialect.  No reader may infer a
-newer dialect from the installed package.  The words MUST and MUST NOT identify requirements.
+MODEL v0.1.0 defines one language.  Typed ontologies use `version: 0.1.0`.  Basic blocks and
+tables with implicit declarations omit `version`.  Readers MUST honor the file header, reject
+unknown values and reject unsupported sections.  Readers MUST NOT infer a header from the
+installed package.
+The words MUST and MUST NOT identify requirements.
 SHOULD identifies a recommended practice.
 
 Use the EBNF for canonical structure after layout processing.  This specification controls context
@@ -66,47 +67,48 @@ probability or fuzzy `prove` bullet ending in `=`, a single child line may suppl
 Join it with one space before parsing the comparison.  The native punctuation, indentation and table
 headers are MODEL syntax.
 
-| Dialect | Selection and effect | Detailed rules |
-| --- | --- | --- |
-| 0.1 | First significant line is ontology Name. with a period. Only the English-style is a and has atom operators, ASCII and, and unqualified names are accepted in the legacy productions. | [Legacy] |
-| 0.2 | Native header and omitted version or explicit 0.2. Implicit declarations, Horn rules, signed literals and tables. | [Native grammar] |
-| 0.3 | Explicit classes, data signatures, local imports and validation. | [Modules] |
-| 0.4 | Closed logical formulas and first-order entailment. | [Logic] |
-| 0.5 | Exact finite data, functions and quantified numeric expressions. | [Mathematics] |
-| 0.6 | Algebra, integer operations and proof plans. | [Algebra] |
-| 0.7 | All previous typed constructs plus packaged standard imports. | This reference |
-| 0.8 | Typed vocabulary, synonyms and normalized statement translation. | [Natural language] |
-| 0.9 | Persistent identifiers, equivalence and statement evidence. | [Graph exchange] |
-| 0.10 | Explicit proofs, additional strategies and finite mathematics. | [Proofs] |
-| 0.11 | Contextual translation and non-asserted membership records. | [Semantic normalization] |
-| 0.12 | Locked project imports via pkg.NAME. | [Packages] |
-| 0.13 | Same core semantics as 0.12, with editor and language server support. | [Editing] |
-| 0.14 | Preserves 0.13 source semantics and adds a separate database query language. | [Databases] |
-| 0.15 | Retains 0.14 source semantics. New databases share verified proof rows across revisions. | [Storage] |
-| 0.16 | Preserves 0.15 syntax and adds database migration with proof replay. | [Migration] |
-| 0.17 | Class descriptions, sufficient conditions, typed properties and disjoint classes. | [Semantic rules and English] |
-| 0.18 | Typed symbolic constraints and goals, English normalization and solver-backed comparison. | [Advanced English] |
-| 0.19 | Civil-day histories, interval proofs, isolated assumptions, spatial relations and valid-time queries. | [Time and context] |
-| 0.20 | Finite possible worlds, modal laws and hypothetical reasoning. | [Modal semantics] |
-| 0.21 | Weighted worlds, discrete variables, binary Bayesian inference, probability proofs and quoted claims. | [Probability semantics] |
-| 0.22 | Scoped conjectures, sequence patterns, formal checks and revision queries. | [Discovery] |
-| 0.23 | Recurrence proofs, discovered polynomials and structural induction over constructor measures. | [Induction] |
-| 0.24 | Automatic proof strategies, premise selection, local lemmas and solver replay. | [Proof search] |
-| 0.25 | Unary natural functions, Lean declaration import, export and kernel verification. | [Lean interchange] |
-| 0.26 | Document extraction, sentence review, source citations and revision tracing. | [Documents] |
-| 0.27 | Structural suggestions, verified one-way ontology mappings and theorem transfer. | [Analogies] |
+Use the following references for syntax, validation rules and worked examples.
 
-A patch suffix .0 is optional on native versions.  Earlier feature documents describe their original
-releases.  For current syntax use this version table.  Controlled English is a separate input
-language described in the legacy reference.  Encoding without language options defaults to native
-0.2.  In 0.8, vocabulary entries label declared classes, individuals, attributes and relations.
+| Reference | Features |
+| --- | --- |
+| [Period-terminated statements] | Period-terminated statements use `is a`, `has`, ASCII `and` and unqualified names. No `version` field is needed. |
+| [Native grammar] | Implicit declarations, Horn rules, signed literals and tables. |
+| [Modules] | Explicit classes, data signatures, local imports and validation. |
+| [Logic] | Closed logical formulas and first-order entailment. |
+| [Mathematics] | Exact finite data, functions and quantified numeric expressions. |
+| [Algebra] | Algebra, integer operations and proof plans. |
+| [Linking and Standard Vocabulary](#linking-and-standard-vocabulary) | Packaged standard imports. |
+| [Natural language] | Typed vocabulary, synonyms and normalized statement translation. |
+| [Graph exchange] | Persistent identifiers, equivalence and statement evidence. |
+| [Proofs] | Explicit proofs, additional strategies and finite mathematics. |
+| [Semantic normalization] | Contextual translation and non-asserted membership records. |
+| [Packages] | Locked project imports via pkg.NAME. |
+| [Editing] | Project syntax with editor and language server support. |
+| [Databases] | Project syntax with separate database queries. |
+| [Storage] | Database storage can share verified proof rows across revisions. |
+| [Migration] | Database migration with proof replay. |
+| [Semantic rules and English] | Class descriptions, sufficient conditions, typed properties and disjoint classes. |
+| [Advanced English] | Typed symbolic constraints and goals, English normalization and solver-backed comparison. |
+| [Time and context] | Civil-day histories, interval proofs, isolated assumptions, spatial relations and valid-time queries. |
+| [Modal semantics] | Finite possible worlds, modal laws and hypothetical reasoning. |
+| [Probability semantics] | Weighted worlds, discrete variables, binary Bayesian inference, probability proofs and quoted claims. |
+| [Discovery] | Scoped conjectures, sequence patterns, formal checks and revision queries. |
+| [Induction] | Recurrence proofs, discovered polynomials and structural induction over constructor measures. |
+| [Proof search] | Automatic proof strategies, premise selection, local lemmas and solver replay. |
+| [Lean interchange] | Unary natural functions, Lean declaration import, export and kernel verification. |
+| [Documents] | Document extraction, sentence review, source citations and revision tracing. |
+| [Analogies] | Structural suggestions, verified one-way ontology mappings and theorem transfer. |
+
+See [Period-terminated statements] for basic controlled English input.  Encoding without language
+options produces indented blocks.  Vocabulary entries label declared classes, individuals,
+attributes and relations.
 Labels do not assert facts.  The first label per language is preferred and later entries are
 aliases.  A collision within one kind requires disambiguation when used.  The statement grammar and
 normalized meanings are specified in NATURAL_LANGUAGE.md.
 
 ## Validation and Execution Order
 
-1. A reader MUST normalize layout, parse the selected dialect and report invalid declarations.  In
+1. A reader MUST normalize layout, parse the source and report invalid declarations.  In
    typed modules it MUST resolve imports, names and types before using the affected rules.
 2. It MUST validate the premises and their derived consequences for consistency.  A contradiction is
    a model error.  A failed goal is a verdict.  A proof request MUST NOT add its conclusion as a
@@ -137,7 +139,7 @@ normalized meanings are specified in NATURAL_LANGUAGE.md.
   distinct clauses.  Theorems have one conclusion.  Tables have the exact headers in the native
   reference.  Width, optional row counts and unique columns are checked.  No quoting or escaped
   commas.
-- A formula block uses a closed expression per entry.  A single-line theorem in 0.4+ is a formula
+- A formula block uses a closed expression per entry.  A single-line theorem is a formula
   with explicit binders.  Use a structured or tabular theorem for implicit Horn variables.  A
   definition binds its parameter and introduces a fresh class.  Qualified references have one direct
   import prefix.  Rule labels and formula labels must be distinct.
@@ -153,11 +155,9 @@ normalized meanings are specified in NATURAL_LANGUAGE.md.
 ## Linking and Standard Vocabulary
 
 Use file input for imports.  Resolve relative .model paths beneath the entry directory, reject
-cycles, and share dependencies by resolved path.  Imports require an equal or earlier typed version.
+cycles, and share dependencies by resolved path.
 The namespace defaults to the ontology name.  No two files may declare the same namespace.  No
-network lookup occurs.  Only the following exact standard names resolve to bundled data.  The first
-five use dialect 0.7 and the next five require 0.10.  SI, physics, chemistry, biology, geology,
-meteorology, astronomy, computer science and category theory require 0.27.
+network lookup occurs.  Only the following exact standard names resolve to bundled data.
 
 | Import | Namespace | Exports and semantics |
 | --- | --- | --- |
@@ -191,7 +191,7 @@ even if no alias occurs in the entry body.  Imported proof requests do not run. 
    mathematical data, formulas and commands.  Finite calculations may run during this phase.
 2. Compute the finite signed closure and replay each step.  Validate the known snapshot including
    derived properties.  Cardinality restricts this snapshot only.
-3. For 0.4 and later, use Z3 to check premise consistency.  Open-world quantification permits
+3. For first-order formulas, use Z3 to check premise consistency.  Open-world quantification permits
    unnamed objects.  There is no unique-name axiom.  A contradiction stops execution.  Z3 receives
    five seconds per satisfiability call.
 4. For run and prove, test lemmas in order, retaining only successful ones.  Test theorem and ground
@@ -207,10 +207,9 @@ accompany the specification.
 
 ## Explicit Negation and Three Outcomes
 
-Starting with MODEL 0.35.0, native atoms accept one prefix, either `¬` or ASCII `not `.  It applies
-to the immediately following atom in facts, rule bodies and heads, queries and proof requests.  The
-writer emits `¬`.  Existing language headers retain their dialects.  Older readers may reject the
-extension.
+Native atoms accept one prefix, either `¬` or ASCII `not `.  It applies to the immediately following
+atom in facts, rule bodies and heads, queries and proof requests.  The writer emits `¬`.  The writer preserves
+the source header.
 
 A signed Horn condition requires a derivation with exactly that sign.  Missing information carries
 no sign.  Reject a closure containing both signs of one atom.  A universal claim needs a
@@ -227,19 +226,19 @@ The REPL and native ground claims use these outcomes.  Solver exhaustion can yie
 Specialized search reports and named first-order theorem checks retain REFUTED.  Batch proof
 requests exit with 0 when proved, 1 for an unmet obligation and 2 for invalid input.
 
-Signed Horn certificates require a checker from 0.35.0 or later.  RDF graph exchange rejects
-explicitly signed facts and rules.  See [negation.model].
+Signed Horn certificates require a checker that supports explicit negation.  RDF graph exchange
+rejects explicitly signed facts and rules.  See [negation.model].
 
 ## Physical Equations
 
-Starting with implementation 0.37.0, a native 0.27 ontology may include one physics block.  It
-validates dimensions and scalar or vector types during linking.  A failed equation rejects the file.
-Logical inference does not take equations as axioms.  The [physics guide] defines
-quantity declarations, equation syntax, operator typing and examples.
+An ontology may include one physics block.  It validates dimensions and scalar or vector
+types during linking.  A failed equation rejects the file.  Logical inference does not take
+equations as axioms.  The [physics guide] defines quantity declarations, equation syntax, operator
+typing and examples.
 
 ## Chemical Formulas and Equations
 
-Implementation 0.38.0 adds a chemistry block to native 0.27 files.  Each subsection may appear once.
+MODEL supports a chemistry block.  Each subsection may appear once.
 Labels are unique within the block.  Formula entries are neutral chemical formulas.  Equation
 entries are atom-conservation checks.  Calculations use the [chemistry command grammar] and can
 refer to a named equation.  Invalid formulas, inconsistent counts and unbalanced equations reject
@@ -248,7 +247,7 @@ results are separate from logical proof obligations.
 
 ## Biological Classification and Anatomy
 
-Version 0.39.0 of the implementation accepts one biology block in a native 0.27 module that directly
+MODEL accepts one biology block in a module that directly
 imports std.biology.  Each nonempty subsection may appear once.  Names must be unique across the
 block.  Declarations compile to ordinary typed facts.  Ranked subtaxa must have a more specific rank
 than their ancestors.  The hierarchy permits skipped ranks.  Direct taxonomic parents and primary
@@ -258,7 +257,7 @@ shorthand, relationships and examples.
 
 ## Geological Observations
 
-Implementation 0.40.0 accepts one `geology` block in dialect 0.27 with a direct import of
+MODEL accepts one `geology` block with a direct import of
 `std.geology`.  Its nonempty subsections can occur once each in any order.  Ages, thicknesses and
 section members refer to local entries under `rocks`.  Section lists contain at least two distinct
 layers in bottom-to-top order.  An upright section asserts decreasing age, an overturned section
@@ -268,7 +267,7 @@ handling and proof rules.
 
 ## Meteorological Observations
 
-Implementation 0.41.0 supports one `meteorology` block in dialect 0.27 with a direct import of
+MODEL supports one `meteorology` block with a direct import of
 `std.meteorology`.  Each report requires `at`, `time`, `from` and `readings` once each in any order.
 Report and reading names are unique within the block.  Station and source identifiers can recur in
 their own roles.  Each instant becomes a UTC individual named `UTC_YYYYMMDDhhmmss`.  Only distinct
@@ -279,7 +278,7 @@ for the vocabulary, units and bounds.
 
 ## Astronomical Systems
 
-Implementation 0.42.0 supports one `astronomy` block in dialect 0.27 with a direct import of
+MODEL supports one `astronomy` block with a direct import of
 `std.astronomy`.  Each subsection may occur once, in any order.  The required `bodies` mapping names
 local bodies.  A primary must be another body in that mapping.  A body has at most one direct
 primary and cycles are invalid.  `in_system_of` includes every primary reached by following one or
@@ -290,7 +289,7 @@ and units.
 
 ## Computer Science
 
-Implementation 0.43.0 supports one `computer_science` block in dialect 0.27 with a direct import of
+MODEL supports one `computer_science` block with a direct import of
 `std.computer_science`.  The required `arrays` mapping and optional `searches` mapping may each
 appear once in either order.  Array and search names are distinct.  Each search has one `find`
 declaration and at most one `trace` and `expect` in any order.  Search refers to a local integer
@@ -301,7 +300,7 @@ trace.  The [computer science guide] defines the checks and the scope of `Verifi
 
 ## Finite Categories
 
-Implementation 0.44.0 accepts one `categories` block in dialect 0.27 with a direct import of
+MODEL accepts one `categories` block with a direct import of
 `std.category`.  Each named category has exactly one `objects` section and at most one each of
 `morphisms` and `composition`, in any order.  The object mapping declares one named identity arrow
 per object.  `objects: []` declares the empty category.  Each additional arrow must have both
@@ -317,13 +316,13 @@ declaration.  For each composable pair `f_then_g` denotes its composition record
 
 ## SDK Interface
 
-Implementation 0.45.0 introduces [SDK v1].  Its [JSON Schema] describes request and response
+The [SDK v1] [JSON Schema] describes request and response
 envelopes, and the [shared cases] define representative results.  The SDK version is independent of
 the language header and implementation release.
 
 ## Causal Inference
 
-Implementation 0.46.0 accepts one `causal` section in native dialect 0.27.  Each named graph
+MODEL accepts one `causal` section.  Each named graph
 requires a nonempty `variables` mapping, with optional `source` and `hidden` fields.  At most twelve
 binary variables are supported per graph.  The graph must be acyclic.  A root declares its
 probability of being true.  A conditional table must supply exactly one probability of truth per
@@ -338,7 +337,7 @@ The [causal guide] describes the assumptions and rejection cases.
 
 ## Knowledge and Belief
 
-Implementation 0.47.0 extends the finite modal engine in dialect 0.27.  An optional `agents` section
+The finite modal engine supports an optional `agents` section.  It
 requires `worlds`.  Each agent has a distinct identifier and one or both of `knowledge` and
 `belief`, each at most once.  Agent names cannot be reserved modal aliases or prefix operators.  The
 knowledge cells partition the world's identifiers into nonempty disjoint lists.  A belief list
@@ -353,7 +352,7 @@ conventions and query traces.
 
 ## Fuzzy Logic
 
-In native 0.27, `fuzzy` binds names to total functions from the reals or a declared finite set of
+`fuzzy` binds names to total functions from the reals or a declared finite set of
 identifiers into [0,1].  Numeric shapes use strictly increasing breakpoints and linear
 interpolation.  Rising and falling shoulders saturate at their endpoints.  Triangles peak at the
 middle breakpoint and trapezoids reach one across both inner breakpoints.  Both return zero outside
@@ -369,7 +368,7 @@ x in its domain with S(x) ≥ α for α in [0,1].  See [Fuzzy logic].
 ## Information Theory
 
 Information measures use base 2.  For a finite distribution, H(X) is the sum of −p log₂(p) over
-positive masses.  A `joint_distributions` table in native 0.27 declares two distinct fresh numeric
+positive masses.  A `joint_distributions` table declares two distinct fresh numeric
 variables.  Each outcome pair occurs once at most.  Omitted pairs have probability zero.  Exact
 nonnegative masses sum to one and both marginals are derived by summation.  Two distinct variables
 in a binary measure must share a table.  A variable paired with itself uses the diagonal coupling.
@@ -384,7 +383,7 @@ the sign cannot be determined.  See [Information theory].
 
 SDK v1 `infer` accepts a single-line expression and one operation from `prove`, `evaluate` and
 `select`.  A request is read-only.  The [routing and evidence contract] and [wire schema] define
-engine selection, result shapes and errors.  Existing files retain their dialect and existing proof
+engine selection, result shapes and errors.  Requests preserve the file's source header and proof
 rules.  Routing never retries a failed proof under another semantics.
 
 [Advanced English]: ../ADVANCED.md
@@ -417,7 +416,7 @@ rules.  Routing never retries a failed proof under another semantics.
 [Graph exchange]: ../INTEROPERABILITY.md
 [Native grammar]: ../LANGUAGE.md
 [Lean interchange]: ../LEAN.md
-[Legacy]: ../LEGACY.md
+[Period-terminated statements]: ../LEGACY.md
 [Logic]: ../LOGIC.md
 [Mathematics]: ../MATHEMATICS.md
 [Meteorology]: ../METEOROLOGY.md

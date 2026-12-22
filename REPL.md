@@ -407,10 +407,10 @@ proof session and return to the unchanged ontology.  See [proof construction] fo
 
 ## Design and Limits
 
-- A scratch session uses the native 0.2 dialect so you can introduce predicates without
-  declarations.  Loaded files keep their dialect, checks and import rules.  Incremental editing
-  targets hierarchical native sections.  Use a full replacement for table syntax, headers and
-  structural changes.  Shortcuts must be valid in the current dialect.
+- In a scratch session you can introduce predicates without declaring them first.
+  Loaded files keep their headers, checks and import rules.  Incremental editing targets
+  hierarchical native sections.  Use a full replacement for table syntax, headers and
+  structural changes.  Shortcuts must be valid for the loaded file.
 - The source text is authoritative.  Edits are parsed, linked and checked before commit.  Temporary
   requests compile against the current source and execute only the requested command.  Saving writes
   a checked copy and leaves the original import base unchanged.  Keep copies alongside their

@@ -4,13 +4,13 @@ model
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-Legacy language syntax and reader behavior.
+Period-terminated statements and reader behavior.
 
 Maintainer Notes
-- Check examples with the legacy reader before revising syntax.
+- Check examples with the statement reader before revising syntax.
 -->
 
-# MODEL Language Reference
+# MODEL Language Reference · Period-Terminated Statements
 
 - [Storage and Syntax](#storage-and-syntax)
 - [Controlled English Interface](#controlled-english-interface)

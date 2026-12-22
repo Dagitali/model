@@ -8,7 +8,7 @@ Runnable MODEL examples and their expected results.
 
 Maintainer Notes
 - Run commands from the repository root and check the reported verdicts.
-- Preserve historical dialect headers and relative import paths.
+- Preserve source headers and relative import paths.
 -->
 
 # MODEL Examples
@@ -54,14 +54,14 @@ Keep each example's language header when copying it.  For [local imports], copy 
 model run examples/legacy/unknown.model
 ```
 
-The [legacy example] says every square is a rectangle and `R` is a rectangle.  Those premises
-leave open whether `R` is a square.  Expect two `UNKNOWN` results and exit status 1.  Compare
-this with [explicit negation], where a rule establishes the negative claim.
+The [counterexample] says every square is a rectangle and `R` is a rectangle.  Those premises leave
+open whether `R` is a square.  Expect two `UNKNOWN` results and exit status 1.  Compare this with
+[explicit negation], where a rule establishes the negative claim.
 
 [installation guide]: ../README.md#installation
 [worked examples]: ../README.md#worked-examples
 [science guides]: ../SCIENCES.md
-[legacy example]: legacy/unknown.model
+[counterexample]: legacy/unknown.model
 [Local imports]: modules/gallery.model
 [Explicit negation]: negation.model
 [Finite probability]: probability/dice.model
