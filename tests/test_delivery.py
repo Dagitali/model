@@ -217,3 +217,10 @@ class DeliveryTests(TestCase):
         self.assertLess(download, compare)
         self.assertLess(compare, install)
         self.assertLess(install, job.index('model self-test --json'))
+        summary = job.split('- name: Summarize TestPyPI development verification', 1)[1]
+        self.assertIn("if: always() && needs.testpypi.result == 'success'", summary)
+        self.assertIn('VERIFICATION_OUTCOME: ${{ job.status }}', summary)
+        self.assertIn('INSTALLATION_OUTCOME: ${{ steps.verify.outcome }}', summary)
+        self.assertIn('## TestPyPI Development Verification', summary)
+        self.assertIn('| Development Version |', summary)
+        self.assertIn('| Verification Result |', summary)
