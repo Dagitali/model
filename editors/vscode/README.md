@@ -1,3 +1,15 @@
+<!--
+README.md
+model/editors/vscode
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+VS Code extension setup and language support.
+
+Maintainer Notes
+- Check command names and settings against the extension manifest.
+-->
+
 # MODEL Language Support 0.34
 
 Install the modellang-core 1.0.0-rc.1 Python wheel from the release archive, then install
