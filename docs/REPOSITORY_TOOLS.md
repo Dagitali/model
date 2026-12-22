@@ -175,11 +175,14 @@ Markdown changes trigger `make docs` to check links, headers and contents labels
 stub changes trigger `make check-pre-commit` for lint, formatting and type checks.  The pre-push
 hook runs `make check-pre-push`, which delegates to `make check`.
 
-Use a fresh output directory for release testing.  After `make build`, run
-`python tools/test_dist.py dist` to install the wheel and source archive in separate disposable
-environments.  Add `--check-types` to include the same client type checks as `make test-e2e`.  The
-[development guide] covers the Node client, VSIX and desktop tests.  The [guardrails guide]
-describes enforcement and how to update the tools.
+Use a fresh output directory for release testing.  The default is `dist/`.  To keep existing
+artifacts, run `make check-release PYTHON_DIST_DIR="release output"` with an unused directory.  The
+Python, Node and VSIX builds and their checks all use that directory.
+
+For the default directory, run `python tools/test_dist.py dist` after `make build` to install the
+wheel and source archive in separate disposable environments.  Add `--check-types` to include the
+same client type checks as `make test-e2e`.  The [development guide] covers the Node client, VSIX
+and desktop tests.  The [guardrails guide] describes enforcement and how to update the tools.
 
 ## Adoption and Evidence
 
