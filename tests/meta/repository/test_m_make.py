@@ -71,6 +71,7 @@ class MakeEnvironmentTests(TestCase):
             env.pop('PYTHON', None)
             command = [
                 'make',
+                '--print-directory',
                 'venv',
                 'show-venv',
                 f'VENV_DIR={directory.as_posix()}',
@@ -95,7 +96,11 @@ class MakeEnvironmentTests(TestCase):
                 text=True,
                 check=True,
             )
-            interpreter = Path(created.stdout.splitlines()[-1])
+            # Nested Make can print a directory message after sys.executable.
+            paths = [Path(line) for line in created.stdout.splitlines()]
+            interpreters = [path for path in paths if path.is_absolute()]
+            self.assertEqual(len(interpreters), 1, created.stdout)
+            interpreter = interpreters[0]
             self.assertTrue(interpreter.parent.parent.samefile(directory))
 
     def test_venv_requires_dedicated_directory(self) -> None:
