@@ -74,6 +74,6 @@ behavior separately.
 [PR workflow]: ../.github/workflows/pr.yml
 [Makefile]: ../Makefile
 [coverage settings]: ../pyproject.toml
-[compatibility fixtures]: ../spec/compatibility-0.50.json
+[compatibility fixtures]: ../spec/compatibility-baseline.json
 [test layout]: ../tests/README.md#discovery-and-selection
 [quality environment]: REPOSITORY_TOOLS.md

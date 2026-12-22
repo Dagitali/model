@@ -26,7 +26,7 @@ or 3/5.
 
 ```model
 ontology: Comfort
-version: 0.27
+version: 1
 fuzzy:
   Warm: triangle(10, 20, 30)
   Hot: rising(20, 30)

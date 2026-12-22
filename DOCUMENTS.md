@@ -12,7 +12,7 @@ Maintainer Notes
 
 # Building an Ontology from English Documents
 
-MODEL 0.26 reads UTF-8 text, Markdown and Word .docx files locally.  A deterministic English grammar
+MODEL reads UTF-8 text, Markdown and Word .docx files locally.  A deterministic English grammar
 proposes statements.  It can recognize several forms of the same idea, but it can miss a
 qualification or misclassify an unfamiliar phrase.  Review the proposed meanings before relying on
 the ontology.  No language model, network service or API key is needed.

@@ -12,10 +12,10 @@ Maintainer Notes
 
 # From Controlled Language to Meaning
 
-MODEL 0.11 adds a contextual grammar for English and Spanish.  Use one complete sentence per line.
-Names such as Ada, Bea and Desk are case-sensitive identifiers.  Labels such as pupil and student
-are interchangeable when the dictionary maps them to the same class.  Use the same dictionary on
-both sides of a comparison.
+MODEL uses a contextual grammar for English and Spanish.  Use one complete sentence per line.  Names
+such as Ada, Bea and Desk are case-sensitive identifiers.  Labels such as pupil and student are
+interchangeable when the dictionary maps them to the same class.  Use the same dictionary on both
+sides of a comparison.
 
 - [Compare Two Accounts](#compare-two-accounts)
 - [Resolve References Deliberately](#resolve-references-deliberately)
@@ -125,7 +125,7 @@ uncertain:
 
 Individuals and classes must be declared.  Records appear in the IR and survive formatting and
 translation.  They supply no positive or negative proof premise.  No numerical probability is
-assigned.  The 0.9 provenance score annotates an asserted fact, which still participates in proofs.
+assigned.  The provenance score annotates an asserted fact, which still participates in proofs.
 Strict graph export rejects pending statements.  Explicit --project can omit them with a warning.
 
 ## Review Machine Suggestions
@@ -151,7 +151,7 @@ paraphrase is faithful.  Proposals should be self-contained and use explicit nam
 ## Compatibility and Python API
 
 Use --semantic on encode, translate and suggest.  Normalize, compare and review already use the new
-grammar.  Decode reads the dialect from the file.  Existing controlled encodings without the flag
+grammar.  Decode reads the source header.  Existing controlled encodings without the flag
 retain their older output versions.  Python callers can use compile_text(text, semantic=True),
 translate(text, "en", "es", semantic=True), normalize(text), compare(left, right, "en", "es") and
 review(report_json, "2", "Example").

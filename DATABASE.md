@@ -20,8 +20,8 @@ validation and proof checking.
 - [Build and Recover a Database](#build-and-recover-a-database)
 - [Query Syntax](#query-syntax)
 - [Python Transactions](#python-transactions)
-- [Upgrade a Database in 0.16](#upgrade-a-database-in-016)
-- [Shared Proof Storage in 0.15](#shared-proof-storage-in-015)
+- [Upgrade a Database](#upgrade-a-database)
+- [Shared Proof Storage](#shared-proof-storage)
 - [Reproduce the Measurements](#reproduce-the-measurements)
 
 ## Follow a Deduction Across Revisions
@@ -131,7 +131,7 @@ with Database(":memory:") as db:
 An exception escaping the transaction rolls it back.  Keep write transactions short because SQLite
 serializes writers.
 
-## Upgrade a Database in 0.16
+## Upgrade a Database
 
 Run these commands from the project root with an unused destination filename.
 
@@ -167,14 +167,14 @@ publishing.  It trusts the stored intermediate representation and premise labels
 recompile source, resolve external imports or repeat solver proofs.  Large histories can take time
 because every revision is checked.
 
-## Shared Proof Storage in 0.15
+## Shared Proof Storage
 
 New databases use schema 2.  In the supplied shared.modeldb example the second revision references
 nine earlier rows and writes four new ones.  Use `db.storage("Routes", at=2)` in Python or the
 storage command above to inspect a revision.  The original routes.modeldb remains a schema 1
-compatibility example.  MODEL 0.15 and 0.16 read and write those files using full snapshots.  Backup
-and restore preserve the schema.  Use migrate to upgrade a copy.  Clients before 0.15 cannot open
-schema 2.
+compatibility example.  MODEL reads and writes schema 1 files using full snapshots.
+Backup and restore preserve the schema.  Use `migrate` to upgrade a copy.  Clients that support
+only schema 1 cannot open schema 2 databases.
 
 The database stores assertions and their positive Horn closure.  Tentative statements and arbitrary
 solver consequences remain outside that closure.  When rules, prior assertions and their support

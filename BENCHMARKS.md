@@ -4,35 +4,33 @@ model
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-Performance measurements for the release candidate.
+Performance measurements.
 
 Maintainer Notes
 - Preserve workload and environment details when comparing runs.
 -->
 
-# Performance Baseline for RC1
+# SDK Performance Baseline
 
 - [Results](#results)
 - [Measurement Method](#measurement-method)
-- [Reproduce the Comparison](#reproduce-the-comparison)
+- [Reproduce the Measurements](#reproduce-the-measurements)
 - [Limits](#limits)
 
 ## Results
 
-The table shows median elapsed milliseconds per successful in-process SDK request on macOS
-arm64 with CPython 3.13.15.
-Both wheels ran in separate virtual environments on the same computer with the same workload
-sources.  Lower is faster.
+The table shows median elapsed milliseconds per successful in-process SDK request using the MODEL
+0.1.0 wheel on macOS arm64 with CPython 3.13.15.  Lower is faster.
 
-| Workload | 0.50.0 | 1.0.0-rc.1 | Change |
-| --- | ---: | ---: | ---: |
-| logic | 0.220 | 0.208 | -5.8% |
-| selection | 0.110 | 0.113 | +3.0% |
-| modal | 17.368 | 17.929 | +3.2% |
-| fuzzy | 3.227 | 3.174 | -1.6% |
-| causal | 2.008 | 1.979 | -1.5% |
-| information | 2.328 | 2.320 | -0.3% |
-| combined | 6.917 | 7.073 | +2.3% |
+| Workload | Median (ms) |
+| --- | ---: |
+| logic | 0.215 |
+| selection | 0.112 |
+| modal | 16.519 |
+| fuzzy | 2.953 |
+| causal | 1.959 |
+| information | 2.424 |
+| combined | 7.444 |
 
 ## Measurement Method
 
@@ -41,19 +39,18 @@ monotonic nanosecond clock.  Each call parses and validates its input, runs the 
 evidence.  The runner checks the answer after stopping the clock.  It excludes process startup, file
 reading and terminal output.  See [all samples].
 
-## Reproduce the Comparison
+## Reproduce the Measurements
 
-Run `python tools/benchmark_rc.py --repeats 15` with the target wheel installed.  To compare builds,
-keep this runner and its examples fixed and switch Python environments.  The modal case checks an
-agent formula.  The combined case checks an entropy and probability comparison.  The examples have
-different sizes and different embedded obligations.
+Run `python tools/benchmark_sdk.py --repeats 15` with the target wheel installed.  To compare
+builds, keep this runner and its examples fixed and switch Python environments.  The modal case
+checks an agent formula.  The combined case checks an entropy and probability comparison.  The
+examples have different sizes and different embedded obligations.
 
 ## Limits
 
-All seven medians moved by less than 10% in this run.  Small timing differences can reflect system
-load.  This baseline covers small examples on one host and cannot establish production throughput,
-memory use or statistical significance.  Use `model db benchmark --nodes 12 --repeat 3` for the
-separate database workload.
+Small timing differences can reflect system load.  The examples run on one host and cannot establish
+production throughput, memory use, or statistical significance.  Use
+`model db benchmark --nodes 12 --repeat 3` for the separate database workload.
 
-[all samples]: spec/benchmark-rc1.json
-[runner]: tools/benchmark_rc.py
+[all samples]: spec/benchmark-sdk.json
+[runner]: tools/benchmark_sdk.py

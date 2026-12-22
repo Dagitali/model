@@ -10,7 +10,7 @@ Maintainer Notes
 - Preserve the distinction between observed and intervention probabilities.
 -->
 
-# Causal Inference in MODEL 0.46.0
+# Causal Inference
 
 A fictional shop runs promotions more often when demand is high.  On promotion days, the chance of a
 sale is 75%.  On other days, it is 25%.  Would running a promotion on every day increase the sale
@@ -30,7 +30,7 @@ policies.
 
 ```model
 ontology: Store
-version: 0.27
+version: 1
 causal:
   Shop:
     source: Fictional promotion and sales example

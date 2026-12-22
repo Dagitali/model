@@ -7,20 +7,25 @@ Copyright © 2026 Dagitali LLC.  All rights reserved.
 Project overview, installation, examples, and documentation entry points.
 
 Maintainer Notes
-- Keep the package, import and executable names distinct in installation examples.
-- Check the candidate version and installation instructions against package metadata.
-- Keep examples aligned with the CLI and the dialects they demonstrate.
-- Keep status links aligned with package metadata and workflow filenames.
+- Keep examples aligned with the CLI and the features they demonstrate.
 - Keep local links and documented behavior consistent with repository sources.
+- Keep badge targets aligned with package metadata and workflow filenames.
+- Use workflow links until GitHub serves public status badges for both workflows.
+- Keep the package, import, and executable names distinct in installation examples.
+- Check the release version and installation instructions against package metadata.
 -->
 
-# MODEL 1.0.0-rc.1
+# MODEL 0.1.0
 
-[Release notes] · [Python 3.13+][Python support] · [MIT License] · [CI] · [PR Gates]
+[![Release 0.1.0][release badge]][release notes]
+[![Python 3.13+][Python badge]][Python support]
+[![MIT License][license badge]][MIT License]
+[![CI workflow][CI badge]][CI workflow]
+[![PR Gates workflow][PR gates badge]][PR gates workflow]
 
 **Mathematical Ontology Decoder/Encoder Language**
 
-This is a release candidate.  Start with the [user manual], [candidate report], [migration policy]
+Start with the [user manual], [release report], [migration policy]
 or [language reference].  Keep existing file headers.  Run `model self-test` after installation.
 
 MODEL describes relationships, derives facts, solves polynomial problems and checks named
@@ -77,21 +82,21 @@ the [architecture map].  Report suspected vulnerabilities [privately].
   - [Define Classes and Explain a Conclusion](#define-classes-and-explain-a-conclusion)
   - [Query an Ontology](#query-an-ontology)
   - [Explore Proofs in VS Code](#explore-proofs-in-vs-code)
-- [Language Examples by Version](#language-examples-by-version)
-  - [Resolve and Build a Package in 0.12](#resolve-and-build-a-package-in-012)
-  - [Compare Meanings in 0.11](#compare-meanings-in-011)
-  - [Check a Proof in 0.10](#check-a-proof-in-010)
-  - [Explore the 0.9 Knowledge Graph](#explore-the-09-knowledge-graph)
+- [Language Tools](#language-tools)
+  - [Resolve and Build a Package](#resolve-and-build-a-package)
+  - [Compare Meanings](#compare-meanings)
+  - [Check a Proof](#check-a-proof)
+  - [Explore the Knowledge Graph](#explore-the-knowledge-graph)
 - [From Two Languages to One Proof](#from-two-languages-to-one-proof)
 - [A First Proof](#a-first-proof)
 - [Command Reference](#command-reference)
-- [Earlier Language Versions](#earlier-language-versions)
-  - [Algebra and Proof Construction in 0.6](#algebra-and-proof-construction-in-06)
-  - [Mathematical Structures in 0.5](#mathematical-structures-in-05)
-  - [First-Order Logic in 0.4](#first-order-logic-in-04)
-  - [Earlier Examples and Regression Suite](#earlier-examples-and-regression-suite)
-  - [Typed Modules in 0.3](#typed-modules-in-03)
-  - [One Ontology, Two Layouts (0.2)](#one-ontology-two-layouts-02)
+- [Reasoning Examples](#reasoning-examples)
+  - [Algebra and Proof Construction](#algebra-and-proof-construction)
+  - [Mathematical Structures](#mathematical-structures)
+  - [First-Order Logic](#first-order-logic)
+  - [Core Examples and Regression Suite](#core-examples-and-regression-suite)
+  - [Typed Modules](#typed-modules)
+  - [One Ontology, Two Layouts](#one-ontology-two-layouts)
 - [Converting Files](#converting-files)
 - [Design Boundaries](#design-boundaries)
   - [Limits](#limits)
@@ -110,7 +115,8 @@ the [architecture map].  Report suspected vulnerabilities [privately].
 
 ## Getting Started
 
-- Check the [Requirements](#requirements) and follow the [Installation](#installation) steps.
+- Review the supported toolchain in [Requirements](#requirements).
+- Install MODEL from a checkout or wheel as described in [Installation](#installation).
 - Run the [Quickstart](#quickstart) from the project root to check an existing ontology.
 - Try [Ask MODEL a Question](#ask-model-a-question) for an interactive session.
 - Review [Configuration](#configuration) for file versions, dependencies and editor settings.
@@ -131,8 +137,12 @@ with `model < examples/repl/negation.repl`.
 
 ## Release Status
 
-MODEL 1.0.0-rc.1 is a private validation build.  The [release notes] describe compatibility,
-migration and rollback.  Stable 1.0.0 remains on the [roadmap].
+[MODEL v0.1.0][release notes] provides a typed Python SDK in `modellang-core` and improves
+Windows support for environment setup and proof exports.  Use Python 3.13 or later and import
+the SDK with `from modellang_core import v1`.  Preserve the source headers in the examples.
+
+Review the [changelog] and [release notes archive] for compatibility changes, migration guidance,
+and rollback instructions.
 
 Follow the [installation instructions](#installation) to install `modellang-core` from the checkout
 or a built wheel.  The package named `model` on the Python package indexes belongs to a different
@@ -232,7 +242,7 @@ delivered and planned releases.
 
 Try `model si convert 1 km to m`, `model si check N against 'kg*m/s^2'` and
 `model run examples/sciences/si.model`.  Inside the REPL type `:help si`.  Read the [SI guide] and
-the [release roadmap][roadmap].  For 0.36.0 measurement scripts, see the [new command grammar].
+the [release roadmap][roadmap].  For measurement scripts, see the [new command grammar].
 
 ## Architecture
 
@@ -254,8 +264,8 @@ uv sync
 uv run model --version
 ```
 
-For an isolated command available outside this directory, use `uv tool install .` or
-`uv tool install dist/modellang_core-1.0.0rc1-py3-none-any.whl`.  With pip, run
+For an isolated command available outside this directory, use `uv tool install .` from source.
+See the [user manual] for installation from a downloaded wheel.  With pip, run
 `python3 -m pip install .` in a virtual environment.  The source launcher is `python3 model.py`.
 See [Project Names](#project-names) for the distribution, import and executable names.
 
@@ -285,7 +295,7 @@ MODEL shows its formal translation, proves the claim and explains both rule appl
 `Is every rectangle a square?` to see what remains unknown.
 
 Use `model --help` for an overview, `model repl --help` for examples and `model prove --help` for
-proof options.  Use `-h` as the short option.  The CLI help subcommand was removed in 0.33.0.
+proof options.  Use `-h` as the short option.
 Inside the REPL, enter `:help` for commands, `:help retract` for a topic or `:quit` to exit.  The
 explicit `model repl [FILE]` entry point remains available.
 
@@ -297,7 +307,7 @@ integrated terminal.
 
 | To change | Where to look |
 | --- | --- |
-| The language dialect of a native file | Its `version` header and the [migration policy] |
+| Syntax and validation for an ontology | Its `version` header and the [migration policy] |
 | An ontology project's dependencies | `model.toml` and the resolved versions in `model.lock`. See [Ontology packages]. |
 | The executable VS Code starts | `model.serverPath` in User Settings. See [VS Code setup]. |
 
@@ -306,9 +316,10 @@ covers Python dependencies, repository checks and automation.
 
 ### Automation Contracts
 
-After `make setup`, run `make guardrails` to check workflow references and the inputs passed to
-local actions.  For a setup failure, compare the workflow's `with` block with the
-[Python setup inputs].  Run `make workflows` with actionlint installed to check workflow syntax.
+See [CI] and [PR Gates] for the checks each workflow runs.  After `make setup`, run
+`make guardrails` to check workflow references and the inputs passed to local actions.  For a setup
+failure, compare the workflow's `with` block with the [Python setup inputs].  Run `make workflows`
+with actionlint installed to check workflow syntax.
 
 ### Hosted Settings Audit
 
@@ -369,7 +380,7 @@ negation while retaining existing version headers.
 
 ### Transfer a Theorem Across Domains
 
-MODEL 0.27 compares two ontologies and checks whether the target proves each mapped premise and
+MODEL compares two ontologies and checks whether the target proves each mapped premise and
 translated claim.  Try [the analogy guide] to see why removing one subclass relationship
 blocks two transfers.
 
@@ -380,7 +391,7 @@ uv run model prove examples/analogy/translated.model
 
 ### Build an Ontology from a Document
 
-[MODEL 0.26] reads English text, Markdown and Word documents.  Review proposed statements, then
+[Document processing] reads English text, Markdown and Word documents.  Review proposed statements, then
 check the evidence behind an inferred fact.
 
 ```sh
@@ -393,7 +404,7 @@ uv run model db why examples/documents/examples.modeldb Geometry 'Tile has_a sid
 
 ### Translate and Verify Lean 4 Declarations
 
-[MODEL 0.25] translates a subset of mathematical declarations in both directions.  Import and export
+[Lean interchange] translates a subset of mathematical declarations in both directions.  Import and export
 use Python.  Verification and round trips also need Lean 4 on PATH.  The verification report lists
 the axioms used by each generated proof.
 
@@ -405,7 +416,7 @@ uv run model lean verify examples/lean/arithmetic.model
 
 ### Find a Proof
 
-[MODEL 0.24] selects premises, constructs intermediate lemmas and rechecks each successful step in a
+[Proof search] selects premises, constructs intermediate lemmas and rechecks each successful step in a
 fresh solver.  Add `automatic` under `strategies` for a named goal, or use the search command
 directly.
 
@@ -417,7 +428,7 @@ uv run model db search examples/search/examples.modeldb Logic --at 1
 
 ### Prove Formulas by Induction
 
-[MODEL 0.23] checks polynomial formulas against explicitly defined recurrences and proves identities
+[Inductive reasoning] checks polynomial formulas against explicitly defined recurrences and proves identities
 on recursive structures.  The triangular example reuses a polynomial generated by the discovery
 engine.
 
@@ -429,7 +440,7 @@ uv run model db induction examples/induction/examples.modeldb Triangular --at 1
 
 ### Discover and Test Conjectures
 
-[MODEL 0.22] generates candidates from a class hierarchy, binary relations or integer sequences.
+[Conjecture discovery] generates candidates from a class hierarchy, binary relations or integer sequences.
 Compare what the observations suggest with what the premises entail.
 
 ```sh
@@ -441,7 +452,7 @@ uv run model db query examples/discovery/examples.modeldb 'DISCOVER CONJECTURES 
 
 ### Reason About Uncertainty
 
-[MODEL 0.21] computes exact probabilities, updates a binary hypothesis from evidence and checks
+[Probability reasoning] computes exact probabilities, updates a binary hypothesis from evidence and checks
 probability identities across all distributions over up to ten Boolean events.
 
 ```sh
@@ -452,7 +463,7 @@ uv run model prove examples/probability/identities.model
 
 ### Explore Possible Worlds
 
-[MODEL 0.20] checks claims at a world and laws on an entire finite frame.  Compare what is true now
+[Modal logic] checks claims at a world and laws on an entire finite frame.  Compare what is true now
 with what must be true at every accessible world.
 
 ```sh
@@ -463,7 +474,7 @@ uv run model modal roundtrip 'Alice might be a teacher.'
 
 ### Explore Time and Context
 
-Version 0.19 introduces [timelines, spatial relations and local assumptions].  The example database
+MODEL supports [timelines, spatial relations and local assumptions].  The example database
 records a correction to an enrollment date.  Add AS OF 1 after Education to inspect the earlier
 revision.
 
@@ -475,7 +486,7 @@ uv run model understand examples/temporal/alice.txt --report
 
 ### Translate and Compare English Statements
 
-The [0.18 guide] covers paraphrases, quantifiers, references, mathematical constraints and
+The [advanced English guide] covers paraphrases, quantifiers, references, mathematical constraints and
 counterexamples.
 
 ```sh
@@ -486,7 +497,7 @@ uv run model equivalent examples/advanced/strong.txt examples/advanced/weak.txt
 
 ### Define Classes and Explain a Conclusion
 
-Version 0.17 adds [class definitions and controlled English].  Try a short argument about squares,
+MODEL supports [class definitions and controlled English].  Try a short argument about squares,
 then verify the class hierarchy and inherited properties in the geometry example.
 
 ```sh
@@ -498,9 +509,9 @@ uv run model roundtrip examples/concepts/classification.model
 
 ### Query an Ontology
 
-Version 0.16 can upgrade an existing database to shared proof storage.  Run
+MODEL can upgrade an existing database to shared proof storage.  Run
 `uv run model db migrate examples/database/routes.modeldb upgraded.modeldb` to try it on the bundled
-v0.14 example.  Add `--keep-order` to preserve exact proof step numbers.
+schema 1 example.  Add `--keep-order` to preserve exact proof step numbers.
 
 The [database guide] walks through two stored revisions, a recursive route query and the proof of a
 newly reachable destination.
@@ -511,13 +522,18 @@ uv run model db query examples/database/shared.modeldb 'SELECT ?end FROM Routes 
 
 ### Explore Proofs in VS Code
 
-Install the Python wheel and VSIX from dist, then open examples/proofs/squares.model.  Click the
-proof link above the theorem to review the derivation.  The [editor guide][VS Code guide] covers
+Follow the [VS Code guide] to install the CLI and matching VSIX.  Open `examples/proofs/squares.model`
+and click the proof link above the theorem to review the derivation.  The guide also covers
 diagnostics, Unicode completion, formatting, navigation, refactoring and the stdio server.
 
-## Language Examples by Version
+## Language Tools
 
-### Resolve and Build a Package in 0.12
+MODEL v0.1.0 provides one language for packages, meaning comparisons, proofs and knowledge graphs.
+Use `version: 1` in every `.model` file.  The number identifies the file format independently
+of the MODEL release.  Declarations are strict by default.  Add `declarations: implicit` for
+basic blocks and tables that introduce names as they use them.
+
+### Resolve and Build a Package
 
 ```sh
 uv run model sync projects/lesson --frozen --offline
@@ -529,7 +545,7 @@ uv run model build projects/lesson
 [Ontology packages] explains how the example shares a dependency between two packages, resolves
 versions, checks integrity and installs a portable archive.
 
-### Compare Meanings in 0.11
+### Compare Meanings
 
 ```sh
 uv run model compare examples/semantics/campus.en.txt examples/semantics/campus.es.txt --to es
@@ -541,7 +557,7 @@ uv run model decode scene.model --lang es
 Read [From controlled language to meaning] for pronouns, word senses, temporal and spatial
 statements, exceptions, uncertain claims and the review workflow.
 
-### Check a Proof in 0.10
+### Check a Proof
 
 ```sh
 uv run model explain examples/proofs/squares.model
@@ -553,7 +569,7 @@ uv run model prove examples/proofs/foundations.model
 See [Proof construction and replay] for explicit scripts, the standalone kernel, portable artifacts,
 Lean 4 export and the limits of each proof method.
 
-### Explore the 0.9 Knowledge Graph
+### Explore the Knowledge Graph
 
 Open the [interactive geometry example] in a browser or run the proof locally.
 
@@ -587,7 +603,7 @@ Save as square.model.
 
 ```text
 ontology: Demo
-version: 0.7
+version: 1
 
 imports:
   geo: std.geometry
@@ -613,10 +629,10 @@ With no uniqueness or exclusion axiom, that new claim is UNKNOWN.
 | `model lint FILE [--json]` | Parse, link and check declarations. Report the first input error or all entry-file style warnings. Does not run solver checks. Finite calculations may be evaluated during compilation. |
 | `model format FILE [--table]` | Emit normalized source to stdout. Use a different output filename. |
 | `model ir FILE` | Print the linked intermediate representation as JSON. |
-| `model encode FILE [--name NAME]` | Use `--lang en` or `--lang es` for typed 0.8 output. Omit language options for the earlier 0.2 encoder. |
+| `model encode FILE [--name NAME]` | Use `--lang en` or `--lang es` for typed output. Omit language options for basic English input. |
 | `model translate FILE --lang en --to es` | Validate, translate and verify statement recovery. |
 | `model suggest FILE --adapter PATH` | Request a review-only JSON proposal from a trusted adapter. |
-| `model decode FILE` | Render supported 0.8 statements with `--lang en` or `--lang es`. Earlier files retain their English decoder. |
+| `model decode FILE` | Render typed statements with `--lang en` or `--lang es`. Basic statements decode to English. |
 
 Use `-` for standard input without imports.  Exit codes are 0 for success, 1 for warnings or unproved
 goals and 2 for invalid input, missing dependencies or consistency failures.  Diagnostics use
@@ -625,11 +641,11 @@ location points to the affected declaration or the start of the file for a globa
 trailing spaces, W002 an alias with no direct reference, W003 self-inclusion and W004 a repeated
 fact.  An unreferenced import can still contribute premises.
 
-## Earlier Language Versions
+## Reasoning Examples
 
-Use `python3 model.py` or `uv run model` for the following examples.
+Use `python3 model.py` or `uv run model` for these examples.
 
-### Algebra and Proof Construction in 0.6
+### Algebra and Proof Construction
 
 ```sh
 python3 model.py run examples/algebra/polynomials.model
@@ -641,7 +657,7 @@ python3 model.py run examples/algebra/induction.model
 methods and examples of unsuccessful proofs.  Try changing the induction example to a false
 assertion.  Use run to test each proof.  The check command checks inputs and consistency only.
 
-### Mathematical Structures in 0.5
+### Mathematical Structures
 
 Run these examples after installing Z3.  They build from finite sets to functions, relations and
 quantified arithmetic.
@@ -653,11 +669,11 @@ python3 model.py run examples/math/relations.model
 python3 model.py run examples/math/numbers.model
 ```
 
-[MATHEMATICS.md] is the 0.5 reference and classroom guide.  Use evaluate for calculated values and
+[MATHEMATICS.md] covers mathematical expressions.  Use evaluate for calculated values and
 theorems for claims.  The finite evaluator uses exact fractions.  Numeric quantifiers over infinite
 domains go to Z3.  Use check for consistency and run to test the claims.
 
-### First-Order Logic in 0.4
+### First-Order Logic
 
 ```sh
 python3 model.py check examples/logic/geometry.model
@@ -669,7 +685,7 @@ python3 model.py run examples/logic/mentors.model
 solver outcomes.  Try removing one axiom from the geometry example and see which conclusions still
 follow.  The first-order examples use Z3 locally.
 
-### Earlier Examples and Regression Suite
+### Core Examples and Regression Suite
 
 ```sh
 python3 model.py run examples/shapes.model
@@ -679,7 +695,7 @@ python3 model.py run examples/numbers.model
 python3 -m unittest -v
 ```
 
-### Typed Modules in 0.3
+### Typed Modules
 
 Start with a self-contained example, then run a project spanning three files.
 
@@ -692,15 +708,16 @@ python3 model.py ir examples/modules/gallery.model
 The gallery imports a geometry vocabulary and a catalog.  It checks a required positive side count
 for every polygon and at least one polygon per collection.  A proof uses both modules and the final
 query lists the two exhibits.  See [MODULES.md] for the syntax, import boundaries, verification
-stages and migration details.  Existing 0.1 and 0.2 programs remain supported.
+stages and declaration rules.
 
-### One Ontology, Two Layouts (0.2)
+### One Ontology, Two Layouts
 
 Save this as demo.model.
 
 ```text
 ontology: Geometry
-version: 0.2
+version: 1
+declarations: implicit
 
 is_a:
   Square: Rectangle
@@ -750,9 +767,9 @@ python3 model.py ir examples/shapes.model > shapes.json
 ```
 
 Use a different output path from the input.  Shell redirection truncates the destination first.  Use
-`-` for standard input.  The default English encoder emits 0.2.  Add `--legacy` to emit 0.1 or
-`--table` for tables.  The Python function `model.encode` retains its legacy return value for
-compatibility.  The CLI compiles that result to native syntax.
+`-` for standard input.  The English encoder defaults to indented blocks.  Use `--legacy` for
+period-terminated statements or `--table` for tables.  The Python function `model.encode` returns
+period-terminated statements that the CLI converts to blocks by default.
 
 `model format` drops comments, flattens class trees and groups commands by purpose.  It can change
 proof order and generated rule labels.  It preserves user-named rules except for reserved
@@ -854,8 +871,11 @@ automation and record user-visible changes in the [changelog].
 
 ### User Documentation
 
-The [user manual] covers everyday commands.  Use the [REPL guide] for interactive sessions and
-the [language reference] to check which syntax a file's dialect accepts.
+- Start with the [user manual] for everyday commands or browse the [documentation index].
+- Follow the [REPL guide] for interactive sessions.
+- Check the [language reference] for syntax and validation rules.
+- Use the [configuration reference] for project, editor, and automation settings.
+- Read the [SDK guide] and [API reference] to call MODEL from Python.
 
 ### Community Health
 
@@ -882,7 +902,9 @@ discussions and report security concerns [privately].
 - [Engineering references] and [Python and repository tooling lessons]
 
 [Python support]: #requirements
-[0.18 guide]: ADVANCED.md
+[CI workflow]: .github/workflows/ci.yml
+[PR gates workflow]: .github/workflows/pr.yml
+[advanced English guide]: ADVANCED.md
 [agent instructions]: AGENTS.md
 [knowledge and belief guide]: AGENTS_LOGIC.md
 [ALGEBRA.md]: ALGEBRA.md
@@ -908,41 +930,41 @@ discussions and report security concerns [privately].
 [standalone verifier]: DESIGN.md#keep-verification-independent
 [development setup]: DEVELOPMENT.md
 [distribution readiness]: DEVELOPMENT.md#distribution-readiness
-[MODEL 0.22]: DISCOVERY.md
-[MODEL 0.26]: DOCUMENTS.md
+[Conjecture discovery]: DISCOVERY.md
+[Document processing]: DOCUMENTS.md
 [VS Code guide]: EDITOR.md
 [explorer guide]: EXPLORER.md
 [fuzzy logic guide]: FUZZY.md
 [geology guide]: GEOLOGY.md
-[MODEL 0.23]: INDUCTION.md
+[Inductive reasoning]: INDUCTION.md
 [information theory guide]: INFORMATION.md
 [Graph exchange]: INTEROPERABILITY.md
-[MODEL 0.25]: LEAN.md
+[Lean interchange]: LEAN.md
 [guided example]: LEARNING.md
 [MIT License]: LICENSE
 [LOGIC.md]: LOGIC.md
 [user manual]: MANUAL.md
 [MATHEMATICS.md]: MATHEMATICS.md
 [meteorology guide]: METEOROLOGY.md
-[MODEL 0.20]: MODAL.md
+[Modal logic]: MODAL.md
 [MODULES.md]: MODULES.md
 [Natural language]: NATURAL_LANGUAGE.md
 [Ontology packages]: PACKAGES.md
 [physics guide]: PHYSICS.md
-[MODEL 0.21]: PROBABILITY.md
+[Probability reasoning]: PROBABILITY.md
 [Proof construction and replay]: PROOFS.md
 [Unified reasoning]: REASONING.md
-[candidate report]: RELEASE.md
+[release report]: RELEASE.md
 [REPL guide]: REPL.md
 [Revising assumptions]: REPL.md#revising-assumptions
 [roadmap]: ROADMAP.md
 [scientific ontology previews]: SCIENCES.md
 [SDK guide]: SDK.md
-[MODEL 0.24]: SEARCH.md
+[Proof search]: SEARCH.md
 [privately]: SECURITY.md
 [From controlled language to meaning]: SEMANTICS.md
 [SI guide]: SI.md
-[new command grammar]: SI.md#measurement-grammar-in-0370
+[new command grammar]: SI.md#measurement-grammar
 [get help]: SUPPORT.md
 [what to include]: SUPPORT.md#what-to-include
 [timelines, spatial relations and local assumptions]: TEMPORAL.md
@@ -962,7 +984,7 @@ discussions and report security concerns [privately].
 [TestPyPI rehearsal]: docs/publishing.md#rehearse-on-testpypi
 [release contracts]: docs/release-contracts.md
 [release notes archive]: docs/releases/README.md
-[release notes]: docs/releases/v1.0.0-rc.1.md
+[release notes]: docs/releases/v0.1.0.md
 [repository safety]: docs/repository-safety.md
 [source inventory]: docs/source-inventory.md
 [first ontology tutorial]: docs/tutorials/first-ontology.md
@@ -977,6 +999,11 @@ discussions and report security concerns [privately].
 [Release playbook]: https://github.com/Dagitali/engineering/blob/main/playbooks/release.md
 [Testing guide]: https://github.com/Dagitali/engineering/blob/main/testing/python.md
 [issue forms]: https://github.com/Dagitali/model/issues/new/choose
+[CI badge]: https://img.shields.io/badge/CI-workflow-2088FF.svg?logo=github
+[PR gates badge]: https://img.shields.io/badge/PR%20Gates-workflow-2088FF.svg?logo=github
+[license badge]: https://img.shields.io/badge/license-MIT-green.svg
+[Python badge]: https://img.shields.io/badge/python-3.13%2B-blue.svg
+[release badge]: https://img.shields.io/badge/release-0.1.0-blue.svg
 [language reference]: spec/SPEC.md
 [explicit negation]: spec/SPEC.md#explicit-negation-and-three-outcomes
 [consolidated grammar]: spec/model.ebnf

@@ -7,10 +7,13 @@ Copyright © 2026 Dagitali LLC.  All rights reserved.
 Native language syntax and example declarations.
 
 Maintainer Notes
-- Preserve historical dialect headers in example source.
+- Preserve source headers in example source.
 -->
 
-# Native Language Reference
+# MODEL Language Reference · Basic Syntax
+
+This guide covers basic blocks and tables with implicit declarations.  See [modules] for strict
+declarations and imports and the [language specification] for the complete MODEL grammar.
 
 - [File Structure](#file-structure)
   - [Core Grammar](#core-grammar)
@@ -22,7 +25,8 @@ Maintainer Notes
 
 Use UTF-8, two spaces per level and one entry per line.  No periods terminate statements.  Blank
 lines and text after # are ignored.  Tabs are invalid in source.  A file requires one ontology
-header.  The version header is optional and accepts 0.2 or 0.2.0.  All other sections are optional
+header and `version: 1`.  Add `declarations: implicit` for the syntax in this guide.
+All other sections are optional
 and nonempty when present.  Each section occurs once, as a block or a table.  Different sections may
 use different layouts.  Mapping keys are unique within each block.  Maximum indentation depth is 64.
 
@@ -37,7 +41,7 @@ Spaces between tokens in atoms are required.  Separators may have surrounding sp
 
 ```ebnf
 file       = { header | block | table } ;
-header     = "ontology:", id, NL | "version:", ("0.2" | "0.2.0"), NL ;
+header     = "ontology:", id, NL ;
 block      = id, ":", NL, INDENT, entry, {entry}, DEDENT ;
 entry      = "-", atom, NL | "-", id, NL | key, ":", scalar, NL
            | key, ":", NL, INDENT, entry, {entry}, DEDENT
@@ -61,7 +65,7 @@ nonzero    = "1" … "9" ;
 
 Scalar and cell types depend on the section below.  A cell holds a single nonempty value without
 commas.  A role is an identifier other than isa.  Infix relations additionally reserve is_a, has_a,
-is and has.  Legacy atom operators “is a” and “has” are accepted.  Names are case sensitive.  Use ∧
+is and has.  The alternative atom operators “is a” and “has” are accepted.  Names are case sensitive.  Use ∧
 for conjunction to avoid ambiguity with identifiers named and.  Numbers are opaque nonnegative
 integer symbols.  No arithmetic is performed.
 
@@ -95,7 +99,8 @@ bindings.  All commands see all rules and facts.
 
 ```text
 ontology: Membership
-version: 0.2
+version: 1
+declarations: implicit
 
 facts:
   - 7 ∈ B
@@ -159,5 +164,8 @@ one valid derivation.  UNKNOWN means no derivation was found.  There is no close
 contradiction detection, induction, general existential reasoning or external proof certification.
 
 Only the documented sections are implemented.  Imports, type checking, external serialization
-standards and unrestricted natural-language translation are outside 0.2.  Each file is
+standards and unrestricted natural-language translation are outside this subset.  Each file is
 self-contained.
+
+[modules]: MODULES.md
+[language specification]: spec/SPEC.md

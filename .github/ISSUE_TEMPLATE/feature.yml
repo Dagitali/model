@@ -7,7 +7,7 @@
 #
 # Responsibilities
 # - Ask for the intended outcome and an example with observable results.
-# - Invite feedback on existing dialects, CLI behavior, and SDK clients.
+# - Invite feedback on existing ontologies, CLI behavior, and SDK clients.
 #
 # Maintainer Notes
 # - Keep field labels in Title Case and preserve the private reporting link.
@@ -45,4 +45,4 @@ body:
     id: compatibility
     attributes:
       label: Compatibility and Alternatives
-      description: Consider existing dialects, CLI behavior and SDK callers.
+      description: Consider existing ontologies, CLI behavior and SDK callers.

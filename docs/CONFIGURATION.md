@@ -108,7 +108,7 @@ appears as a failed `configuration` entry.  Popo exits with status 1 for that fa
 
 ## Dependency Settings
 
-The ontology's version header selects its language dialect.  The project manifest describes an
+The ontology's version header controls parsing and validation.  The project manifest describes an
 ontology package release.  The Python distribution has its own implementation version.  Changing the
 Python environment leaves the ontology's language header in place.
 

@@ -112,7 +112,7 @@ for those languages.
 
 ```text
 ontology: Campus
-version: 0.8
+version: 1
 classes:
   - Learner
 vocabulary:
@@ -133,7 +133,7 @@ The bundled dictionary is modellang_core/vocabulary.model.  Encoded files includ
 declarations, relevant labels and role signatures.  The decoder renders statements and questions,
 not metadata, unused declarations or constraints.  Retain the original dictionary when re-encoding.
 Decoding rejects unsupported formulas, queries, imports and computations instead of silently
-omitting their meaning.  The 0.1 and 0.2 English path remains available without language options.
+omitting their meaning.  Omit language options for basic English input.
 
 ## Validation and Review
 

@@ -10,7 +10,7 @@ Maintainer Notes
 - Check examples against the server and editor client.
 -->
 
-# MODEL 0.34 · Interactive Editing
+# Interactive Editing
 
 - [Set Up the Tools](#set-up-the-tools)
 - [Use the Workbench](#use-the-workbench)
@@ -21,18 +21,16 @@ Maintainer Notes
 
 ## Set Up the Tools
 
-Install the CLI from the extracted MODEL directory.  The wheel includes the Python language server.
-The VSIX includes the JavaScript client and its runtime dependencies.  You do not need Node.js to
-use the extension.
+Follow the [installation guide] to install the CLI and Python language server from source or a
+release wheel.  Run `model --version` to confirm the installation.
 
-```sh
-uv tool install dist/modellang_core-1.0.0rc1-py3-none-any.whl
-model --version
-```
+For the matching VSIX, download and extract the `MODEL-distributions` artifact from a successful CI
+run for the same revision, or [build the distributions] locally.  Both place
+`model-language-0.1.0.vsix` in `dist/`.  The GitHub release assets omit the VSIX.  The extension
+bundles its JavaScript dependencies, so you do not need Node.js to use it.
 
-Alternatively, install the wheel with pip in a dedicated environment.  In VS Code, use **Extensions
-→ … → Install from VSIX** and choose `dist/model-language-0.99.1.vsix`.  The extension starts the
-command `model lsp` when a local .model file opens in a trusted workspace.  If VS Code cannot find
+In VS Code, choose **Extensions → … → Install from VSIX** and select the VSIX file.  The extension
+starts `model lsp` when a local .model file opens in a trusted workspace.  If VS Code cannot find
 model, set **MODEL › Server Path** in User Settings to the full path of the model executable and
 reload the window.  Use `command -v model` in a shell or `Get-Command model` in PowerShell to locate
 it.  The setting takes an executable path without arguments.  In a remote workspace install the CLI
@@ -158,14 +156,17 @@ The versioned request `model/graph` returns a standalone graph document.  `model
 open, focus, hint, apply, undo, reset and export actions.  Send textDocument with uri and version.
 Subsequent actions require the latest returned revision and numbered choices use one-based indices.
 
-The index targets native hierarchical syntax.  Legacy syntax, table rows and implicit declarations
-have limited navigation.  References operate on open documents and up to 500 .model files under
-relevant workspace folders, skipping hidden folders, virtual environments and generated directories.
-Analysis runs serially, so large ontologies and slow proof searches can delay feedback.  The server
-has no background package installer.  Choose a trusted interpreter and workspace.
+The index targets native hierarchical syntax.  Period-terminated statements, table rows and implicit
+declarations have limited navigation.  References operate on open documents and up to 500 .model
+files under relevant workspace folders, skipping hidden folders, virtual environments and generated
+directories.  Analysis runs serially, so large ontologies and slow proof searches can delay
+feedback.  The server has no background package installer.  Choose a trusted interpreter and
+workspace.
 
 [proof guide]: CONSTRUCTION.md
+[build the distributions]: DEVELOPMENT.md#build-the-distributions
 [explorer]: EXPLORER.md
+[installation guide]: MANUAL.md#install-model
 [interactive shell]: REPL.md
 [transfer.model]: examples/analogy/transfer.model
 [geometry.model]: examples/construct/geometry.model

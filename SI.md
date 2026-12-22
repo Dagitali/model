@@ -12,24 +12,27 @@ Maintainer Notes
 
 # SI Units and Dimensional Analysis
 
+The SI ontology uses the American English name `Meter` for the unit of length.  Use `m` in
+quantity expressions.
+
 Use the standard ontology to prove classifications.  Use the quantity calculator for conversion and
 arithmetic.  Both draw from the same unit catalogue.
 
-- [Measurement Grammar in 0.37.0](#measurement-grammar-in-0370)
+- [Measurement Grammar](#measurement-grammar)
 - [Try It](#try-it)
 - [Import the Ontology](#import-the-ontology)
 - [Semantics and Scope](#semantics-and-scope)
 - [References](#references)
 
-## Measurement Grammar in 0.37.0
+## Measurement Grammar
 
 Use `convert VALUE UNIT to UNIT` or `convert VALUE from UNIT to UNIT`.  Use
 `add VALUE UNIT to VALUE UNIT` and `subtract VALUE UNIT from VALUE UNIT`.  The second quantity
 determines the output unit.  Use `check UNIT against UNIT` for a dimension comparison.
 
-When upgrading a 0.36.0 script, add the prepositions.  For addition, put the desired result unit
-last.  The earlier `add 1 m 25 cm` becomes `add 25 cm to 1 m`.  Both the CLI and REPL now reject
-adjacent positional operands.  The Python functions keep their existing signatures.
+Use the prepositions shown above.  For addition, put the desired result unit last.  For example, use
+`add 25 cm to 1 m`.  Both the CLI and REPL reject adjacent positional operands.  The Python
+functions keep their existing signatures.
 
 ## Try It
 
@@ -53,7 +56,7 @@ for a demonstration.
 
 ```yaml
 ontology: Mechanics
-version: 0.27
+version: 1
 imports:
   si: std.si
 prove:

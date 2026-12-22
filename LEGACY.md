@@ -4,13 +4,13 @@ model
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-Legacy language syntax and reader behavior.
+Period-terminated statements and reader behavior.
 
 Maintainer Notes
-- Check examples with the legacy reader before revising syntax.
+- Check examples with the statement reader before revising syntax.
 -->
 
-# MODEL Language Reference
+# MODEL Language Reference · Period-Terminated Statements
 
 - [Storage and Syntax](#storage-and-syntax)
 - [Controlled English Interface](#controlled-english-interface)
@@ -28,7 +28,7 @@ Quoted spaces are significant.  EOL denotes the end of a logical line including 
 EOF.
 
 ```ebnf
-file        = "ontology ", id, ".", EOL, { statement, ".", EOL } ;
+file        = "ontology ", id, ".", EOL, "version: 1", EOL, { statement, ".", EOL } ;
 statement   = atom | "prove ", atom | inference | query ;
 inference   = ("rule " | "theorem "), id, ": if ", body, " then ", atom ;
 query       = "select ", var, { ", ", var }, " where ", body ;

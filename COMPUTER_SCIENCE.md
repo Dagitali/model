@@ -25,7 +25,7 @@ remaining interval starts at 4 and ends before 7.  Its midpoint is 5, where the 
 
 ```model
 ontology: SearchExample
-version: 0.27
+version: 1
 imports:
   cs: std.computer_science
 computer_science:

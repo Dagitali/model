@@ -56,7 +56,7 @@ flowchart TD
 
 ```yaml
 ontology: Shapes
-version: 0.24
+version: 1
 classes:
   Polygon:
     Rectangle:
@@ -67,10 +67,10 @@ strategies:
   inclusion: automatic
 ```
 
-Use `automatic` as an inline strategy on a named formula lemma or theorem in 0.24.  It takes no
-manual steps.  The usual `model prove` and `model run` commands invoke search for those names.
-Explicit strategies on other goals keep their existing semantics.  A proved automatic lemma or
-theorem becomes available to later goals during that run.  Search does not edit the source.
+Use `automatic` as an inline strategy on a named formula lemma or theorem.  It
+takes no manual steps.  The usual `model prove` and `model run` commands invoke search for those
+names.  Explicit strategies on other goals keep their existing semantics.  A proved automatic lemma
+or theorem becomes available to later goals during that run.  Search does not edit the source.
 
 ## Run a Separate Search
 
@@ -81,7 +81,7 @@ uv run model search examples/search/geometry.model --budget 1
 ```
 
 The standalone command runs automatic search on first-order formula goals, Horn theorems and ground
-proof requests in linked MODEL files from version 0.4 onward.  It does not require a strategies
+proof requests in linked first-order MODEL files.  It does not require a strategies
 section.  Source validation still applies.  Use `model prove` for dedicated probability, modal and
 recursive induction sections or to check a supplied strategy.
 

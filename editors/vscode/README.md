@@ -10,7 +10,7 @@ Maintainer Notes
 - Check command names and settings against the extension manifest.
 -->
 
-# MODEL Language Support 0.34
+# MODEL Language Support
 
 - [Requirements](#requirements)
 - [Installation](#installation)
@@ -25,9 +25,9 @@ JavaScript client.  It does not install a Python interpreter or fetch ontology p
 
 ## Installation
 
-Install the `modellang-core` 1.0.0-rc.1 Python wheel from the release archive, then install
-`model-language-0.99.1.vsix` using **Extensions → … → Install from VSIX**.  Open a `.model` file in
-a trusted workspace.  If needed, select MODEL with the language mode picker.
+Install the `modellang-core` 0.1.0 Python wheel from the release archive, then install
+`model-language-0.1.0.vsix` using **Extensions → … → Install from VSIX**.  Open a `.model` file in a
+trusted workspace.  If needed, select MODEL with the language mode picker.
 
 ## Configuration
 

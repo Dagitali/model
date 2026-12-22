@@ -13,8 +13,8 @@ Maintainer Notes
 # First-Order Logic
 
 Use Python 3.13+ and the Z3 Python bindings.  Install the dependency with
-`python3 -m pip install -r requirements.txt` in a virtual environment.  The earlier languages still
-work without Z3.  Run `python3 model.py run examples/logic/geometry.model` for a complete example.
+`python3 -m pip install -r requirements.txt` in a virtual environment.  Basic Horn rules can
+run without Z3.  Run `python3 model.py run examples/logic/geometry.model` for a complete example.
 
 - [Four Kinds of Statement](#four-kinds-of-statement)
 - [Operators](#operators)
@@ -27,7 +27,7 @@ work without Z3.  Run `python3 model.py run examples/logic/geometry.model` for a
 
 ```text
 ontology: Shapes
-version: 0.4
+version: 1
 
 classes:
   - Rectangle
@@ -162,7 +162,7 @@ existentially quantified.
 
 ## Interaction with Existing Features
 
-- The 0.3 module loader and type checks still apply.  A 0.4 entry can import 0.3 or 0.4 modules.
+- Imports require typed modules.  The linker checks declarations before proving claims.
   Imported definitions and axioms contribute to the shared theory.  Imported lemmas, theorems and
   commands are never assumed or executed by the entry file.
 - Snapshot validation still runs on the materialized facts and Horn closure before classical
@@ -179,4 +179,4 @@ existentially quantified.
   formula sections and can convert eligible data sections to tables.  Keep the output beside the
   input when relative imports are present.
 - Exit status 0 means success.  Status 1 indicates unproved obligations.  Status 2 indicates an
-  input, schema, dependency, consistency or query error.  Controlled English remains the 0.2 subset.
+  input, schema, dependency, consistency or query error.  Basic controlled English covers a subset of MODEL.

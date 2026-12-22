@@ -26,8 +26,8 @@ under `.github/` so contributors and GitHub can find it in the usual locations.
 
 ## Document Scope
 
-The [language specification] defines the supported dialects.  Historical guides retain the version
-in which an example appeared.  Check the [compatibility policy] before changing an ontology header.
+The [language specification] defines MODEL syntax and semantics.  Keep the source headers shown in
+examples.  Check the [compatibility policy] before changing an ontology header.
 
 ## Start Here
 
@@ -98,7 +98,7 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 ## Related Repository Documents
 
 - [Design decisions] and [Change-impact map]
-- [Changelog], [roadmap] and [candidate report]
+- [Changelog], [roadmap] and [release report]
 - [Agent instructions] and [Code of Conduct]
 - [MIT License]
 
@@ -123,7 +123,7 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [proofs]: ../PROOFS.md
 [Quickstart]: ../README.md#quickstart
 [reasoning]: ../REASONING.md
-[candidate report]: ../RELEASE.md
+[release report]: ../RELEASE.md
 [REPL]: ../REPL.md
 [roadmap]: ../ROADMAP.md
 [sciences]: ../SCIENCES.md

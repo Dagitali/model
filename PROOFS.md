@@ -112,12 +112,12 @@ Standalone replay checks logical consequence.  It does not validate the truth, a
 consistency or provenance of the premises.  A checksum detects accidental changes.  Anyone can
 change the premises and recompute it.  Use --against with a trusted source.  Recompiling after
 editing even a comment changes the manifest.  The manifest covers decoded UTF-8 source with
-normalized line endings, dialects, namespaces and transitive imports, including bundled modules.
-The separate uv.lock pins Python dependencies.
+normalized line endings, source headers, namespaces and transitive imports, including bundled
+modules.  The separate uv.lock pins Python dependencies.
 
-The proof, explanation and Lean commands use native 0.2 or later Horn sources.  They reject programs
-with first-order formulas, including imported axioms, and goals that require facts beyond explicit
-Horn closure.  Queries are outside the certificate.  Numeric computations, type constraints and
+The proof, explanation and Lean commands use indented Horn sources.  They reject programs with
+first-order formulas, including imported axioms, and goals that require facts beyond explicit Horn
+closure.  Queries are outside the certificate.  Numeric computations, type constraints and
 validation checks are outside replay.  Use ordinary prove for the broader solver fragment.  A failed
 generation can leave artifacts from an earlier run, so check exit status before consumption.
 

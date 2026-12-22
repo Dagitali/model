@@ -12,8 +12,8 @@ Maintainer Notes
 
 # MODEL Interoperability
 
-Use the [public SDK] for Python, Node.js and JSON Lines queries.  The graph exchange workflow
-introduced in 0.9 follows.
+Use the [public SDK] for Python, Node.js and JSON Lines queries.  The following examples use
+graph exchange.
 
 - [Follow a Proof Across Formats](#follow-a-proof-across-formats)
 - [Identity and Alignment](#identity-and-alignment)
@@ -118,7 +118,7 @@ collisions receive numeric suffixes.  Extra triples, anonymous classes beyond th
 restrictions, and unsupported value types can cause import to fail.  XML document types and entity
 declarations are disabled.
 
-Export links typed modules (0.3 onward) into one graph.  Import returns a flat 0.9 document.
+Export links typed modules into one graph.  Import returns a flat MODEL document.
 Comments, module layout, original rule names, proof requests, queries, theorem goals and computation
 commands are source features.  Keep the original .model files for these.  General rules, first-order
 axioms, definitions and mathematical data exceed the graph profile.  Export and graph reject them by

@@ -6,7 +6,7 @@
 # Collect a minimal reproduction and the expected MODEL behavior.
 #
 # Responsibilities
-# - Capture the environment, dialect header, and steps needed to reproduce a defect.
+# - Capture the environment, source header, and steps needed to reproduce a defect.
 # - Distinguish the expected result from the observed verdict or diagnostic.
 #
 # Maintainer Notes
@@ -39,7 +39,7 @@ body:
     id: reproduction
     attributes:
       label: Minimal Ontology and Reproduction Steps
-      description: Include the dialect header, exact commands and any relevant imports.
+      description: Include the source header, exact commands and any relevant imports.
     validations:
       required: true
   - type: textarea

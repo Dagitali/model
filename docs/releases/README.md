@@ -18,31 +18,35 @@ Maintainer Notes
 This archive lists releases and candidates newest first.  Use the [changelog] for a summary of
 changes and the versioned notes for compatibility, validation and rollback guidance.
 
-- [1.0 Series](#10-series)
+- [0.1 Series](#01-series)
+- [0.0 Series](#00-series)
 - [Reading the Records](#reading-the-records)
   - [Evidence Boundaries](#evidence-boundaries)
   - [Release Operations](#release-operations)
 - [Maintaining the Archive](#maintaining-the-archive)
   - [Release Checklist](#release-checklist)
 
-## 1.0 Series
+## 0.1 Series
 
-- [MODEL v1.0.0-rc.1] — Private release candidate prepared on 2026-12-21.  Establishes the language
-  and SDK contracts, adds compatibility tests and corrects continued probability proofs.  See the
-  [dated changelog entry].
+- [MODEL v0.1.0] — 2026-12-22.  Typed Python SDK, Windows portability fixes, and expanded
+  installation and delivery checks.  See the [dated changelog entry].
+
+## 0.0 Series
+
+- [MODEL v0.0.0] — 2026-12-21.  Initial release of the ontology compiler, proof checker,
+  standard library, SDK v1, and VS Code extension.  See the [initial changelog entry].
 
 ## Reading the Records
 
-Match the version reported by `model --version` to the corresponding note.  For example, the CLI
-reports `1.0.0-rc.1` for the first candidate, while Python package metadata uses `1.0.0rc1`.  The
-[version boundaries] explain why ontology headers and SDK versions can differ from both.
+Select the note for the release you are using.  For v0.1.0, both `model --version` and the Python
+package metadata report `0.1.0`.  The [version boundaries] explain how ontology headers and SDK
+versions are maintained independently.
 
 ### Evidence Boundaries
 
-The date beside RC1 records when the candidate was prepared.  A dated note alone does not establish
-that a tag exists or that a package reached a registry.  Check the [validation history] for the
-revisions and platforms tested.  For a particular build, compare the commit, workflow run and
-artifact hashes with the [delivery evidence].
+Check Git tags and registry listings separately from the dated release notes.  See the
+[validation history] for the revisions and platforms tested.  For a particular build, compare the
+commit, workflow run, and artifact hashes with the [delivery evidence].
 
 ### Release Operations
 
@@ -63,8 +67,8 @@ headings and order below.
    `## [VERSION] - YYYY-MM-DD` and update the latest delivered [roadmap] milestone.  Use the public
    version spelling, including the `-rc.N` suffix for a candidate.
 2. Create `docs/releases/vVERSION.md` with the title `# MODEL vVERSION`.  Use the
-   [first candidate note][MODEL v1.0.0-rc.1] as a template.  Keep the main sections in this order
-   and include every section and subsection in the contents list.
+   [v0.1.0 release note][MODEL v0.1.0] as a template.  Keep the main sections in this order and
+   include every section and subsection in the contents list.
 
    - Highlights
    - Change Scope
@@ -89,7 +93,8 @@ headings and order below.
 
 [delivery workflow]: ../../.github/workflows/cd.yml
 [changelog]: ../../CHANGELOG.md
-[dated changelog entry]: ../../CHANGELOG.md#100-rc1---2026-12-21
+[initial changelog entry]: ../../CHANGELOG.md#000---2026-12-21
+[dated changelog entry]: ../../CHANGELOG.md#010---2026-12-22
 [Unreleased]: ../../CHANGELOG.md#unreleased
 [version boundaries]: ../../COMPATIBILITY.md#version-boundaries
 [release policy]: ../../CONTRIBUTING.md#release-policy
@@ -100,4 +105,5 @@ headings and order below.
 [artifact contracts]: ../release-contracts.md#artifact-contracts
 [Release playbook]: https://github.com/Dagitali/engineering/blob/main/playbooks/release.md
 [Python package release notes]: https://github.com/Dagitali/engineering/blob/main/templates/releases/python-package.md
-[MODEL v1.0.0-rc.1]: v1.0.0-rc.1.md
+[MODEL v0.0.0]: v0.0.0.md
+[MODEL v0.1.0]: v0.1.0.md

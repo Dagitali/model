@@ -25,7 +25,7 @@ inspect the agreement.
 
 ```model
 ontology: PressureCheck
-version: 0.27
+version: 1
 imports:
   met: std.meteorology
 meteorology:
@@ -105,7 +105,7 @@ neither average readings nor infer which sensor is accurate.  There is no roundi
 calibration model, interpolation or forecast.  The report command displays the original quantity
 expression and its canonical value.  The logical model records classes, report links, location, UTC
 instant, source and comparison results.  The `normalized_unit` relation exposes Pascal, Kelvin and
-Metre for the corresponding SI quantities.  Comparison commands operate on the entry file's local
+Meter for the corresponding SI quantities.  Comparison commands operate on the entry file's local
 readings.
 
 [Standard ontology] · [Example] · [SI conversions] · [Roadmap]

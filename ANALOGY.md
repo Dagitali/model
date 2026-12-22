@@ -10,7 +10,7 @@ Maintainer Notes
 - Check both vocabularies when changing a mapping.
 -->
 
-# Cross-Domain Analogy in MODEL 0.27
+# Cross-Domain Analogy
 
 What does “Every tree is an organism” have in common with “Every graduate is a person”?  In these
 examples, each conclusion follows from two subclass steps.  A mapping lets MODEL check whether the
@@ -39,7 +39,7 @@ named first-order lemmas and theorems.
 
 ```yaml
 ontology: EcologyEducation
-version: 0.27
+version: 1
 analogy:
   source: ecology.model
   target: education.model
@@ -113,10 +113,9 @@ flowchart TD
 
 A plan contains only ontology, version and analogy.  Use local symbol names.  Both .model paths must
 resolve inside the plan directory or its descendants.  Keep the export in a directory containing the
-target or one of its ancestors.  Use two distinct standalone first-order object ontologies from
-MODEL 0.4 onward.  Attributes require 0.17 or later.  Imported theories, specialized mathematical
-and modal sections, and structured proof scripts are outside this release's comparison fragment.
-Unnamed prove commands do not transfer.
+target or one of its ancestors.  Use two distinct standalone first-order object ontologies.
+Attributes, imported theories, specialized mathematical and modal sections, and structured proof
+scripts are outside this release's comparison fragment.  Unnamed prove commands do not transfer.
 
 Use `model analogy verify PLAN --json` for the mapping status, individual obligations, selected
 premises, input text hashes and reasons for blocked transfers.  Exit codes are 0 for success, 1 for

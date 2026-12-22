@@ -76,7 +76,7 @@ executable on PATH.  See [development setup] for the editor and distribution too
 ## Shared Fixtures
 
 The [language cases] and [SDK cases] specify requests and expected results for `make conformance`.
-The [compatibility baseline] records outcomes from 0.50.0.  Preserve the original dialect header
+The [compatibility baseline] records expected outcomes.  Preserve the original source header
 when reducing a failing example.  The [example index] lists commands and expected results.  The
 `invoke` helper in [CLI tests] captures the exit code, standard output and standard error
 separately.
@@ -115,7 +115,7 @@ import can hide.
 [change-impact map]: ../docs/architecture/change-impact-map.md
 [branch coverage]: ../docs/coverage-summaries.md
 [example index]: ../examples/README.md
-[compatibility baseline]: ../spec/compatibility-0.50.json
+[compatibility baseline]: ../spec/compatibility-baseline.json
 [language cases]: ../spec/conformance.json
 [SDK cases]: ../spec/sdk-v1-cases.json
 [distribution harness]: ../tools/test_dist.py

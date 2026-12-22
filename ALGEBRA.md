@@ -27,7 +27,7 @@ ontology.
 
 ```text
 ontology: Roots
-version: 0.6
+version: 1
 
 symbols:
   x: Real
@@ -65,7 +65,7 @@ examples/algebra/polynomials.model.
 
 ```text
 ontology: Clock
-version: 0.6
+version: 1
 
 evaluate:
   hour: mod(10 + 5, 12)
@@ -95,7 +95,7 @@ propositions to be checked in order.
 
 ```text
 ontology: Consecutive
-version: 0.6
+version: 1
 
 theorems:
   even: ∀ ?n: Natural. divides(2, ?n * (?n + 1))
@@ -110,7 +110,7 @@ strategies:
 ```
 
 Write `even: induction` instead of the nested method and steps when no intermediate claims are
-needed.  Without a strategy, the 0.4 entailment check applies.
+needed.  Without a strategy, the default entailment check applies.
 
 | Method | What MODEL checks |
 | --- | --- |
@@ -153,7 +153,6 @@ attempting the proof steps.
 
 ## Compatibility
 
-Use version 0.6 for these features.  Imports can reference typed versions 0.3 through 0.6.
+Import typed modules to share declarations.
 Calculations and strategies are local to the entry module.  Native formatting preserves their
-blocks.  The interpreter also continues to run 0.1–0.5 files.  Controlled English remains limited to
-its existing sentence templates.  The examples are intended for small trusted inputs.
+blocks.  Controlled English uses a fixed set of sentence templates.  The examples are intended for small trusted inputs.
