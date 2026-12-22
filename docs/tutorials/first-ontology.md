@@ -12,6 +12,11 @@ Maintainer Notes
 
 # Prove Your First Ontology
 
+- [Prove the Example Claims](#prove-the-example-claims)
+- [Ask the Opposite Question](#ask-the-opposite-question)
+
+## Prove the Example Claims
+
 Run the following commands from the repository root in a POSIX shell.
 
 ```sh
@@ -23,8 +28,6 @@ model prove examples/negation.model
 The [example] declares that Tile is a square.  The rule `exclude` derives an explicit negative
 conclusion about circles.  The rule `record` combines both statements.  Look for two PROVED lines
 and the numbered support for each.
-
-- [Ask the Opposite Question](#ask-the-opposite-question)
 
 ## Ask the Opposite Question
 

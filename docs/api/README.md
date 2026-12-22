@@ -18,6 +18,12 @@ over [JSON Lines] through `model sdk`.  The [package root] also exports compiler
 proof sessions and database helpers.  Its broader set of helpers does not define additional SDK wire
 methods.
 
+- [SDK Operations](#sdk-operations)
+- [Typed Clients](#typed-clients)
+- [Lower-Level Interfaces](#lower-level-interfaces)
+
+## SDK Operations
+
 | Operation | Required input beyond source or file | Successful result |
 | --- | --- | --- |
 | `v1.check` | None | `CheckResult` with validity and fact and rule counts |
@@ -29,9 +35,6 @@ Supply exactly one of `source` and `file`.  A file provides a base directory for
 calls raise `v1.SDKError` for invalid requests or MODEL diagnostics.  The wire service returns an
 error envelope and continues with the next line.  An UNKNOWN verdict is a successful evaluation of a
 claim for which the engine lacks decisive evidence.
-
-- [Typed Clients](#typed-clients)
-- [Lower-Level Interfaces](#lower-level-interfaces)
 
 ## Typed Clients
 
