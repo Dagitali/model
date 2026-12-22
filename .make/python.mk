@@ -3,7 +3,7 @@
 #
 # Copyright © 2026 Dagitali LLC. All rights reserved.
 #
-# Reusable Python environment, style, and hook entry points.
+# Reusable Python environment, style, and host-test entry points.
 #
 # Responsibilities
 # - Preserve explicit setup, environment reuse, and read-only check boundaries.
@@ -16,20 +16,25 @@
 # SECTION: VARIABLES
 
 # Use the same environment for uv sync and Git hooks, including custom paths.
-VENV_DIR := $(or $(UV_PROJECT_ENVIRONMENT),.venv)
+VENV_DIR ?= $(or $(UV_PROJECT_ENVIRONMENT),.venv)
+# Windows paths use Make's forward-slash spelling, including drive roots.
 VENV_ROOT := $(if $(or $(filter /%,$(firstword $(VENV_DIR))),$(findstring :/,$(VENV_DIR))),$(VENV_DIR),$(CURDIR)/$(VENV_DIR))
 VENV_BIN := $(VENV_ROOT)/$(if $(filter Windows_NT,$(OS)),Scripts,bin)
+VENV_PYTHON := $(VENV_BIN)/$(if $(filter Windows_NT,$(OS)),python.exe,python)
 export PATH := $(VENV_BIN):$(PATH)
 
 UV ?= uv
 PYTHON ?= python
-MYPY ?= mypy
-RUFF ?= ruff
-COVERAGE ?= coverage
-PRE_COMMIT ?= pre-commit
-HOOK_INSTALL_ARGS ?=
+PYTEST ?= $(PYTHON) -m pytest
+RUFF ?= $(PYTHON) -m ruff
+COVERAGE ?= $(PYTHON) -m coverage
+PRE_COMMIT ?= $(PYTHON) -m pre_commit
 PYTHON_FORMAT_PATHS ?= .
+TESTS_DIR ?= tests
+HOOK_INSTALL_ARGS ?=
 PYTHON_LINT_PATHS ?= $(PYTHON_FORMAT_PATHS)
+HOST_TEST_PATHS ?= "$(TESTS_DIR)"
+HOST_TEST_ARGS ?=
 
 # !SECTION
 
@@ -39,7 +44,7 @@ PYTHON_LINT_PATHS ?= $(PYTHON_FORMAT_PATHS)
 
 .PHONY: dev
 dev: ## Install and verify locked development tools without installing hooks
-	$(UV) sync --locked --group quality
+	UV_PROJECT_ENVIRONMENT="$(VENV_DIR)" $(UV) sync --locked --group quality
 	$(UV) pip check --python "$(VENV_DIR)"
 
 .PHONY: fix-python
@@ -69,8 +74,13 @@ lint-python: ## Run Python lint and formatting checks
 setup: dev ## Alias for dev
 
 .PHONY: show-venv
-show-venv: ## Report selected environment paths and interpreter
-	@printf '%s\n' 'VENV_DIR = $(VENV_DIR)' 'VENV_BIN = $(VENV_BIN)' 'PYTHON = $(PYTHON)'
+show-venv: ## Report selected environment paths and interpreters
+	@printf '%s\n' 'VENV_DIR = $(VENV_DIR)' 'VENV_BIN = $(VENV_BIN)' \
+	  'VENV_PYTHON = $(VENV_PYTHON)' 'PYTHON = $(PYTHON)'
 	@$(PYTHON) -c 'import sys; print(sys.executable)'
+
+.PHONY: test-host
+test-host: ## Run the source suite with pytest
+	$(PYTEST) $(HOST_TEST_ARGS) $(HOST_TEST_PATHS)
 
 # !SECTION
