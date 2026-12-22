@@ -36,8 +36,8 @@ The `tool.popo.profiles.guardrails` table in [pyproject.toml] selects the checks
 
 - Check local Markdown references, required files and immutable remote action pins.
 - Use Title Case for Markdown headings and match the corresponding contents entries.  Use inline
-  code for case-sensitive identifiers.  The `docs-style` settings preserve release identifiers and
-  the generated lesson name.
+  code for case-sensitive identifiers.  The `docs-style` settings preserve release and SDK
+  identifiers, the generated lesson name and the lowercase spelling of npm.
 - Keep link reference definitions together at the end of the document, sorted by destination and
   then by label.  Inline links remain supported.
 - Check workflow contracts, privileged triggers and the editor client's npm lock pairing.

@@ -15,7 +15,7 @@ Maintainer Notes
 
 - [Configuration](#configuration)
 - [Workflow Trust Boundaries](#workflow-trust-boundaries)
-- [`npm` Consistency](#npm-consistency)
+- [npm Consistency](#npm-consistency)
 
 ## Configuration
 
@@ -42,7 +42,7 @@ SDK file requests can read local files.  Give adapters only inputs approved for 
 Follow [private reporting] for sensitive findings and the [hosted settings review] for checks
 outside this checkout.
 
-## `npm` Consistency
+## npm Consistency
 
 Popo compares dependency declarations in the [client manifest] with the root package
 (`packages[""]`) in the [lockfile].  MODEL uses caret ranges for `esbuild` and

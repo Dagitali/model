@@ -93,8 +93,8 @@ registrations with the live settings.  Record any setting you cannot inspect as 
 ## File Policy Settings
 
 The `docs-style` table enables Title Case and sorted reference definitions at the end of each
-document.  Its `brands` list preserves `rc`, `v1` and the generated project name `lesson`.  The
-`files.required` list names exact repository paths.  See [file policies] for Markdown header
+document.  Its `brands` list preserves `rc`, `v1`, `npm` and the generated project name `lesson`.
+The `files.required` list names exact repository paths.  See [file policies] for Markdown header
 requirements and the exceptions for generated files, fixtures and templates.
 
 ## Repository Safety Settings
