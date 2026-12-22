@@ -14,7 +14,9 @@ from check_roadmap import validate
 root = Path(__file__).resolve().parents[1]
 dist = root / 'dist'
 version = re.search(
-    r'^version = "([^"]+)"', (root / 'pyproject.toml').read_text(), re.M
+    r'^version = "([^"]+)"',
+    (root / 'pyproject.toml').read_text(),
+    re.M,
 )[1]
 public = re.sub(r'rc([0-9]+)$', r'-rc.\1', version)
 editor_version = '0.99.1' if public == '1.0.0-rc.1' else public
@@ -130,7 +132,7 @@ with ZipFile(dist / f'modellang_core-{version}-py3-none-any.whl') as whl:
     assert whl.testzip() is None
 with tarfile.open(dist / f'modellang_core-{version}.tar.gz') as archive:
     package = json.load(
-        archive.extractfile(f'modellang_core-{version}/sdk/node/package.json')
+        archive.extractfile(f'modellang_core-{version}/sdk/node/package.json'),
     )
     assert package['version'] == public, 'Node SDK version differs from MODEL'
     for item in (
@@ -141,7 +143,7 @@ with tarfile.open(dist / f'modellang_core-{version}.tar.gz') as archive:
         'compatibility-0.50.json',
     ):
         assert json.load(
-            archive.extractfile(f'modellang_core-{version}/spec/{item}')
+            archive.extractfile(f'modellang_core-{version}/spec/{item}'),
         ) == json.loads((root / 'spec' / item).read_text(encoding='utf8'))
     for name in [
         'spec/model.ebnf',
@@ -251,6 +253,9 @@ with tarfile.open(dist / f'modellang_core-{version}.tar.gz') as archive:
         'CI-CD-WORKFLOWS.md',
         'CHANGELOG.md',
         'Makefile',
+        '.make/common.mk',
+        '.make/policy.mk',
+        '.make/python.mk',
         'uv.lock',
         '.python-version',
         '.pre-commit-config.yaml',
