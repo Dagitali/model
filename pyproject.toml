@@ -14,12 +14,12 @@
 # Maintainer Notes
 # - Treat this file as the canonical source for packaging metadata.
 # - Reusable tool defaults may be shared. Package metadata, discovery paths
-#   and repository policy must remain explicit per repository.
+#   and native consumer policy must remain explicit per repository.
 # - Keep the explicit project version in sync with release records and tags.
 # - Mirror runtime requirements in requirements.txt and refresh uv.lock.
 # - Keep the runtime minimum aligned with Ruff, mypy, pyupgrade, and CI.
 # - Keep distribution tests opt-in and coverage reporting independent of a
-#   minimum coverage threshold.
+#   consumer's chosen coverage threshold.
 #
 # References
 # - uv build backend:
@@ -124,6 +124,12 @@ files = [
 ]
 
 # Repository policy: these tables configure MODEL's own checks.
+[tool.popo.dependencies]
+# Mirror the full runtime dependency ranges in requirements.txt.
+metadata = "pyproject.toml"
+requirements = "requirements.txt"
+mode = "exact"
+
 # Keep the guardrails profile shared by Make, the local hook, and CI.
 [tool.popo.profiles.guardrails]
 checks = [
@@ -221,9 +227,13 @@ addopts = [
   "--ignore=tests/e2e/test_e_typed_client.py",
 ]
 # Repository-specific discovery and artifact-layer boundaries.
-# Discover top-level regressions alongside unit, integration and repository
-# tests while Make and CI still use unittest discovery.
-testpaths = ["tests"]
+# Keep top-level regressions in discovery as they move into the named suites.
+testpaths = [
+  "tests/unit",
+  "tests/integration",
+  "tests/meta/repository",
+  "tests/test_*.py",
+]
 # Source tests do not depend on an editable-install .pth file being processed.
 pythonpath = ["."]
 # Clean-install tests are opt-in. Reserve support directories for fixtures.
