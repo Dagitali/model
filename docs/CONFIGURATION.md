@@ -14,17 +14,17 @@ Maintainer Notes
 # Configuration Reference
 
 - [Configuration Sources](#configuration-sources)
-- [Dependency Settings](#dependency-settings)
 - [Check Selection](#check-selection)
 - [Guardrail Parity](#guardrail-parity)
+- [Output and Explanation](#output-and-explanation)
+- [Dependency Settings](#dependency-settings)
 - [Python-Policy Settings](#python-policy-settings)
 - [Automation Settings](#automation-settings)
-- [Hosted Audit Settings](#hosted-audit-settings)
 - [File Policy Settings](#file-policy-settings)
 - [Repository Safety Settings](#repository-safety-settings)
-- [Output and Explanation](#output-and-explanation)
-- [Validation Rules](#validation-rules)
+- [Hosted Audit Settings](#hosted-audit-settings)
 - [Command Boundaries](#command-boundaries)
+- [Validation Rules](#validation-rules)
 
 ## Configuration Sources
 
@@ -41,15 +41,6 @@ for an unexpected local file if a profile disappears or a setting has no effect.
 | Resolved ontology dependencies | [model.lock] | `model sync projects/lesson --frozen --offline` |
 | VS Code command path | `model.serverPath` in the [extension settings] | Check the editor output and `model --version` |
 | Source policies and quality gates | [Makefile] and [guardrails] | `make check` |
-
-## Dependency Settings
-
-The ontology's version header selects its language dialect.  The project manifest describes an
-ontology package release.  The Python distribution has its own implementation version.  Changing the
-Python environment leaves the ontology's language header in place.
-
-Use [the package guide] for dependency constraints and lock updates.  Run `make setup` again after a
-runtime-only sync to restore developer tools.
 
 ## Check Selection
 
@@ -81,6 +72,33 @@ Run `popo check-guardrail-parity` after renaming an entry point.  See [guardrail
 this static check.  Run `make docs` separately to check Markdown headers, contents labels and
 GitHub-generated headings.
 
+## Output and Explanation
+
+From the repository root, use the [quality environment] to inspect the active policy and then run
+the selected checks.
+
+```sh
+popo explain --profile guardrails
+popo check-all --profile guardrails --format json
+```
+
+`explain` prints the configuration path, selection reason and ordered check names without running
+the checks.  Add `--format json` to see the resolved root and `configuration_exists` flag as well.
+If a check is missing, verify the path and review [Check Selection](#check-selection).
+
+In the `check-all` JSON report, the top-level `passed` flag covers the whole run.  For each failed
+entry in `checks`, read its `check` name and the `message` in each diagnostic.  An unknown profile
+appears as a failed `configuration` entry.  Popo exits with status 1 for that failure.
+
+## Dependency Settings
+
+The ontology's version header selects its language dialect.  The project manifest describes an
+ontology package release.  The Python distribution has its own implementation version.  Changing the
+Python environment leaves the ontology's language header in place.
+
+Use [the package guide] for dependency constraints and lock updates.  Run `make setup` again after a
+runtime-only sync to restore developer tools.
+
 ## Python-Policy Settings
 
 The runtime supports Python 3.10 and later.  The [interpreter file][.python-version] selects 3.13
@@ -109,13 +127,6 @@ quality tools.  To check the workflow's input names without running the action, 
 The [PR workflow] reads `PR_TARGET_RULES` from GitHub.  See [configurable PR routing] for the
 accepted fields and the built-in restriction on `main`.
 
-## Hosted Audit Settings
-
-MODEL does not declare a `tool.popo.hosted` table.  The local guardrails profile reads repository
-files and cannot confirm which checks GitHub requires or which publishers the registries trust.  Use
-the [hosted settings audit] to compare workflow names, environment approvals and publisher
-registrations with the live settings.  Record any setting you cannot inspect as unverified.
-
 ## File Policy Settings
 
 The `docs-style` table enables Title Case and sorted reference definitions at the end of each
@@ -129,23 +140,22 @@ The `safety.workflow-globs` setting selects `.github/workflows/*.yml`.  The `npm
 the manifest and lockfile in `tools/client/`.  See [repository safety] for what the static checks
 cover and when to run the client tests.
 
-## Output and Explanation
+## Hosted Audit Settings
 
-From the repository root, use the [quality environment] to inspect the active policy and then run
-the selected checks.
+MODEL does not declare a `tool.popo.hosted` table.  The local guardrails profile reads repository
+files and cannot confirm which checks GitHub requires or which publishers the registries trust.  Use
+the [hosted settings audit] to compare workflow names, environment approvals and publisher
+registrations with the live settings.  Record any setting you cannot inspect as unverified.
 
-```sh
-popo explain --profile guardrails
-popo check-all --profile guardrails --format json
-```
+## Command Boundaries
 
-`explain` prints the configuration path, selection reason and ordered check names without running
-the checks.  Add `--format json` to see the resolved root and `configuration_exists` flag as well.
-If a check is missing, verify the path and review [Check Selection](#check-selection).
-
-In the `check-all` JSON report, the top-level `passed` flag covers the whole run.  For each failed
-entry in `checks`, read its `check` name and the `message` in each diagnostic.  An unknown profile
-appears as a failed `configuration` entry.  Popo exits with status 1 for that failure.
+| Command | Scope |
+| --- | --- |
+| `make guardrails` | The configured Popo profile used by the hook and CI |
+| `make docs` | Popo Markdown checks plus MODEL's documentation tests |
+| `make check-file-headers` | Python module overviews and maintained Markdown headers |
+| `make check-required-files` | Paths declared in `tool.popo.files.required` |
+| `make workflows` | Workflow syntax with actionlint installed |
 
 ## Validation Rules
 
@@ -158,16 +168,6 @@ Run `popo check-docs` to validate these settings and the Markdown files they cov
 returns 0 on success and 1 for a configuration or document failure.  Correct the reported setting or
 document and rerun the command.  See [Markdown discovery] for the different file sets used by the
 link and style checks.
-
-## Command Boundaries
-
-| Command | Scope |
-| --- | --- |
-| `make guardrails` | The configured Popo profile used by the hook and CI |
-| `make docs` | Popo Markdown checks plus MODEL's documentation tests |
-| `make check-file-headers` | Python module overviews and maintained Markdown headers |
-| `make check-required-files` | Paths declared in `tool.popo.files.required` |
-| `make workflows` | Workflow syntax with actionlint installed |
 
 [Python setup action]: ../.github/actions/setup-python-project/action.yml
 [CI workflow]: ../.github/workflows/ci.yml
