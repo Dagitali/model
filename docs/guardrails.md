@@ -70,7 +70,7 @@ commands to detect drift.
 ## Inspection and Results
 
 Run `popo explain --profile guardrails` to see which configuration and checks Popo selected.  See
-[output and explanation] for the JSON fields that identify a failing check.
+the [output contract] for the JSON fields that identify a failing check.
 
 For a Markdown anchor failure, compare the reported fragment with the target heading.  Check whether
 the apparent heading is inside a fenced example.  A comment in a code block does not create a
@@ -129,7 +129,7 @@ previous configuration and lock together if the change is incompatible.
 [example index]: ../examples/README.md
 [pyproject.toml]: ../pyproject.toml
 [configuration reference]: CONFIGURATION.md#check-selection
-[output and explanation]: CONFIGURATION.md#output-and-explanation
+[output contract]: CONFIGURATION.md#output-and-explanation
 [file headers]: file-policies.md#markdown-headers-and-titles
 [adoption playbook]: playbooks/adopt-popo.md
 [Python guide]: python-style.md

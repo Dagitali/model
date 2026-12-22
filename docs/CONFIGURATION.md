@@ -42,7 +42,7 @@ for an unexpected local file if a profile disappears or a setting has no effect.
 | Ontology package and dependency requirements | [model.toml] | `model tree projects/lesson` |
 | Resolved ontology dependencies | [model.lock] | `model sync projects/lesson --frozen --offline` |
 | VS Code command path | `model.serverPath` in the [extension settings] | Check the editor output and `model --version` |
-| Source policies and quality gates | [Makefile] and [guardrails] | `make check` |
+| Source policies and quality gates | [Makefile] and [guardrail guide] | `make check` |
 
 ## Check Selection
 
@@ -70,9 +70,9 @@ settings from the local hook and CI step to the profile selected by Make.
 | `workflow`, `job`, `step` | [`.github/workflows/ci.yml`][CI workflow], `guardrails`, `popo` | The step in that job runs the same target. |
 | `makefile`, `target`, `profile` | [Makefile], `guardrails`, `guardrails` | The recipe runs `popo check-all --profile guardrails`. |
 
-Run `popo check-guardrail-parity` after renaming an entry point.  See [guardrails] for the limits of
-this static check.  Run `make docs` separately to check Markdown headers, contents labels and
-GitHub-generated headings.
+Run `popo check-guardrail-parity` after renaming an entry point.  See the [guardrail guide] for the
+limits of this static check.  Run `make docs` separately to check Markdown headers, contents labels
+and GitHub-generated headings.
 
 ## Output and Explanation
 
@@ -146,7 +146,7 @@ cover and when to run the client tests.
 
 MODEL does not declare a `tool.popo.hosted` table.  The local guardrails profile reads repository
 files and cannot confirm which checks GitHub requires or which publishers the registries trust.  Use
-the [hosted settings audit] to compare workflow names, environment approvals and publisher
+the [Hosted Settings Audit] to compare workflow names, environment approvals and publisher
 registrations with the live settings.  Record any setting you cannot inspect as unverified.
 
 ## Command Boundaries
@@ -191,8 +191,8 @@ link and style checks.
 [quality environment]: REPOSITORY_TOOLS.md
 [file policies]: file-policies.md
 [Markdown discovery]: file-policies.md#markdown-discovery
-[guardrails]: guardrails.md
-[hosted settings audit]: hosted-audit.md
+[guardrail guide]: guardrails.md
+[Hosted Settings Audit]: hosted-audit.md
 [Python guide]: python-style.md
 [release contracts]: release-contracts.md#artifact-contracts
 [repository safety]: repository-safety.md
