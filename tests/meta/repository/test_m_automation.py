@@ -13,14 +13,15 @@ class AutomationTests(TestCase):
             self.assertIn('entry: make ' + target + '\n', hooks)
 
     @skipUnless(
-        find_spec('yaml'), 'Hook configuration checks require the quality group'
+        find_spec('yaml'),
+        'Hook configuration checks require the quality group',
     )
     def test_protected_branch_hook(self) -> None:
         """Keep direct commits off the two integration branches."""
         import yaml
 
         config = yaml.safe_load(
-            (ROOT / '.pre-commit-config.yaml').read_text(encoding='utf8')
+            (ROOT / '.pre-commit-config.yaml').read_text(encoding='utf8'),
         )
         (hook,) = (
             hook
@@ -45,7 +46,8 @@ class AutomationTests(TestCase):
                 if 'tools/test_dist.py' in job:
                     before_install = job.split('tools/test_dist.py', 1)[0]
                     self.assertRegex(
-                        before_install, r'uvx twine@[\d.]+ check --strict '
+                        before_install,
+                        r'uvx twine@[\d.]+ check --strict ',
                     )
             if workflow == 'ci':
                 self.assertIn('tools/test_dist.py dist --check-types', text)

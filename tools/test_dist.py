@@ -104,7 +104,10 @@ def smoke(
             expected = 'MODEL ' + version.replace('rc', '-rc.')
             for command in ((cli,), (python, '-I', '-m', 'modellang_core')):
                 result = subprocess.check_output(
-                    [*command, '--version'], cwd=root, env=environment, text=True
+                    [*command, '--version'],
+                    cwd=root,
+                    env=environment,
+                    text=True,
                 ).strip()
                 if result != expected:
                     raise ValueError(f'Unexpected version from {command}: {result}')

@@ -32,8 +32,10 @@ class EditorTests(TestCase):
             'textDocument/didOpen',
             dict(
                 textDocument=dict(
-                    uri=(path or self.path).as_uri(), text=text, version=1
-                )
+                    uri=(path or self.path).as_uri(),
+                    text=text,
+                    version=1,
+                ),
             ),
         )
 
@@ -59,20 +61,31 @@ class EditorTests(TestCase):
     def test_navigation(self):
         self.assertEqual(self.notes[-1]['params']['diagnostics'], [])
         self.assertEqual(
-            self.request('definition', 12, 17)['range']['start']['line'], 3
+            self.request('definition', 12, 17)['range']['start']['line'],
+            3,
         )
         self.assertIn('Square', self.request('hover', 12, 17)['contents']['value'])
         self.assertEqual(
             len(
-                self.request('references', 12, 17, context={'includeDeclaration': True})
+                self.request(
+                    'references',
+                    12,
+                    17,
+                    context={
+                        'includeDeclaration': True,
+                    },
+                ),
             ),
             3,
         )
         self.assertEqual(
             len(
                 self.request(
-                    'references', 12, 17, context={'includeDeclaration': False}
-                )
+                    'references',
+                    12,
+                    17,
+                    context={'includeDeclaration': False},
+                ),
             ),
             2,
         )
@@ -94,7 +107,8 @@ class EditorTests(TestCase):
         self.assertEqual(lens['command']['command'], 'model.explore')
         self.assertIn('PROVED', lens['command']['title'])
         proofs = self.server.handle(
-            'model/proofs', dict(textDocument=dict(uri=self.path.as_uri()))
+            'model/proofs',
+            dict(textDocument=dict(uri=self.path.as_uri())),
         )
         self.assertIn('Every square is a rectangle', proofs[0]['detail'])
         self.change(Path('examples/semantics/campus.model').read_text())
@@ -107,7 +121,8 @@ class EditorTests(TestCase):
         self.change(Path('examples/proofs/strategies.model').read_text())
         self.assertEqual(len(self.request('codeLens')), 7)
         rows = self.server.handle(
-            'model/proofs', dict(textDocument=dict(uri=self.path.as_uri()))
+            'model/proofs',
+            dict(textDocument=dict(uri=self.path.as_uri())),
         )
         self.assertIn('Base case', rows[1]['detail'])
 
@@ -153,10 +168,10 @@ class EditorTests(TestCase):
 
     def test_std(self):
         self.change(
-            'ontology: App\nversion: 0.13\nimports:\n  g: std.geometry\ninstances:\n  S: g.Square'
+            'ontology: App\nversion: 0.13\nimports:\n  g: std.geometry\ninstances:\n  S: g.Square',
         )
         self.assertTrue(
-            self.request('definition', 5, 8)['uri'].endswith('/stdlib/geometry.model')
+            self.request('definition', 5, 8)['uri'].endswith('/stdlib/geometry.model'),
         )
         self.assertIsNone(self.request('prepareRename', 5, 8))
         with self.assertRaises(ValueError):
@@ -169,7 +184,8 @@ class EditorTests(TestCase):
         file = project / 'src/main.model'
         self.open(file.read_text(), file)
         self.assertIn(
-            '/.model/packages/', self.request('definition', 6, 8, path=file)['uri']
+            '/.model/packages/',
+            self.request('definition', 6, 8, path=file)['uri'],
         )
         self.assertIn(
             'geometry',

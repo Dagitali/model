@@ -61,19 +61,20 @@ class Documents(unittest.TestCase):
         self.assertIn(('School.teaches', 'School.Bob', 'School.Alice'), facts)
         self.assertIn(('School.members', 'School.Club', '12'), facts)
         self.assertIn(
-            ('isa', 'School.AdaLovelace', 'School.Scholar'), close(facts, rules)[0]
+            ('isa', 'School.AdaLovelace', 'School.Scholar'),
+            close(facts, rules)[0],
         )
 
     def test_plural(self):
         model = build_document(
-            self.source('All rhombuses are quadrilaterals. All people are mammals.')
+            self.source('All rhombuses are quadrilaterals. All people are mammals.'),
         )['model']
         self.assertIn('Rhombus: [Quadrilateral]', model)
         self.assertIn('Person: [Mammal]', model)
 
     def test_pronouns_and_modality(self):
         path = self.source(
-            'Alice is a doctor. Bob is a teacher. She is a musician. It is a star. Alice may be a pilot. Bob is either a student or a teacher. Alice is Bob. Alice is a former senator. Alice is working today.'
+            'Alice is a doctor. Bob is a teacher. She is a musician. It is a star. Alice may be a pilot. Bob is either a student or a teacher. Alice is Bob. Alice is a former senator. Alice is working today.',
         )
         self.assertEqual(review_document(path)['summary'], dict(include=2, hold=7))
         with self.assertRaisesRegex(ValueError, 'unresolved'):
@@ -82,7 +83,8 @@ class Documents(unittest.TestCase):
     def test_negation(self):
         p = self.source('Alice is not a robot. Conjecture: Alice is a robot.')
         self.assertEqual(
-            discover(build_document(p)['model'], prove=True)[0]['status'], 'REFUTED'
+            discover(build_document(p)['model'], prove=True)[0]['status'],
+            'REFUTED',
         )
 
     def test_conflicts(self):
@@ -103,7 +105,8 @@ class Documents(unittest.TestCase):
         review = review_document(path)
         review['sentences'][1]['decision'] = 'exclude'
         self.assertEqual(
-            build_document(path, review=review, strict=True)['included'], ['s0001']
+            build_document(path, review=review, strict=True)['included'],
+            ['s0001'],
         )
 
     def test_duplicates(self):
@@ -151,7 +154,7 @@ class Documents(unittest.TestCase):
                 model.replace(
                     'target: facts / Alice is_a Teacher',
                     'target: facts / Alice is_a Robot',
-                )
+                ),
             )
         with self.assertRaisesRegex(ValueError, 'target'):
             trace_document(
@@ -177,7 +180,8 @@ class Documents(unittest.TestCase):
         r = build_document(p)
         self.assertEqual(len(r['included']), 2)
         self.assertEqual(
-            trace_document(r['model'], p)['passages']['s0001']['heading'], 'Text #1'
+            trace_document(r['model'], p)['passages']['s0001']['heading'],
+            'Text #1',
         )
 
     def test_docx(self):

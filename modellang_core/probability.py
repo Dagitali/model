@@ -111,7 +111,8 @@ def bayes(
     for obs in observations:
         event = obs.removeprefix('not ')
         node.check(
-            event in table and event not in seen, 'missing or repeated evidence: ' + obs
+            event in table and event not in seen,
+            'missing or repeated evidence: ' + obs,
         )
         seen.add(event)
         a, b = table[event][h], table[event]['not ' + h]
@@ -130,7 +131,7 @@ def bayes(
                 other_joint=str(no),
                 normalizer=str(yes + no),
                 posterior=str(updated),
-            )
+            ),
         )
         p = updated
     return dict(
@@ -273,7 +274,7 @@ class Engine:
                 value = self.mass(tree)
                 if not self.symbolic:
                     self.trace.append(
-                        dict(event=a, worlds=self.cache[tree], mass=str(value))
+                        dict(event=a, worlds=self.cache[tree], mass=str(value)),
                     )
                 return value
             require(
@@ -296,7 +297,7 @@ class Engine:
                     joint=str(numerator),
                     evidence_worlds=self.cache[cond],
                     denominator=str(denominator),
-                )
+                ),
             )
             return numerator / denominator
         require(not self.symbolic, 'missing distribution')
@@ -322,7 +323,7 @@ class Engine:
         mean = sum(x * p for x, p in pairs)
         var = sum(p * (x - mean) ** 2 for x, p in pairs)
         self.trace.append(
-            dict(variable=arg, distribution=dist, mean=str(mean), variance=str(var))
+            dict(variable=arg, distribution=dist, mean=str(mean), variance=str(var)),
         )
         if fn == 'expectation':
             return mean
@@ -386,7 +387,8 @@ class Engine:
             else:
                 collect(event(body))
         require(
-            0 < len(names) <= 10, 'symbolic identities require 1 to 10 Boolean events'
+            0 < len(names) <= 10,
+            'symbolic identities require 1 to 10 Boolean events',
         )
         self.symbolic = True
         self.rows = [
@@ -397,7 +399,9 @@ class Engine:
         solver = z3.Solver()
         solver.set(timeout=5000)
         solver.add(
-            *(v >= 0 for v in masses), z3.Sum(masses) == 1, z3.Not(self.assertion(s))
+            *(v >= 0 for v in masses),
+            z3.Sum(masses) == 1,
+            z3.Not(self.assertion(s)),
         )
         status = solver.check()
         self.trace.append(
@@ -405,7 +409,7 @@ class Engine:
                 events=sorted(names),
                 assignments=len(masses),
                 assumptions='nonnegative masses summing to one',
-            )
+            ),
         )
         if status == z3.sat:
             model = solver.model()
@@ -415,8 +419,8 @@ class Engine:
                         dict(events=row, weight=str(model.eval(v)))
                         for row, v in self.rows
                         if str(model.eval(v)) != '0'
-                    ]
-                )
+                    ],
+                ),
             )
         if status == z3.unknown:
             self.trace.append(dict(reason=solver.reason_unknown()))
@@ -463,7 +467,10 @@ class Engine:
         if any('operation' in step for step in self.trace):
             method = 'exact causal inference'
         result: Evaluation = dict(
-            method=method, expression=s, value=str(value), trace=self.trace
+            method=method,
+            expression=s,
+            value=str(value),
+            trace=self.trace,
         )
         if proof:
             result['status'] = (
@@ -558,7 +565,8 @@ def select(
         re.I | re.ASCII,
     )
     require(
-        m, 'expected probability(?event) >= threshold with optional matching ORDER BY'
+        m,
+        'expected probability(?event) >= threshold with optional matching ORDER BY',
     )
     arg, op, value, direction = m.groups()
     if limit:

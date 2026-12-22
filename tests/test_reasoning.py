@@ -34,7 +34,9 @@ class ReasoningTests(TestCase):
         self.assertEqual((code, err), (0, ''))
         self.assertEqual(json.loads(out), expected)
         code, out, err = invoke(
-            'repl', str(FILE), source=f':infer prove {MIX} --json\n:quit\n'
+            'repl',
+            str(FILE),
+            source=f':infer prove {MIX} --json\n:quit\n',
         )
         self.assertEqual((code, err), (0, ''))
         self.assertEqual(json.loads(out), expected)
@@ -45,7 +47,7 @@ class ReasoningTests(TestCase):
                     id='1',
                     method='infer',
                     params=dict(operation='prove', expression=MIX, source=SRC),
-                )
+                ),
             )['result'],
             expected,
         )
@@ -59,10 +61,15 @@ class ReasoningTests(TestCase):
             r = v1.infer('prove', goal, file=LOGIC)
             self.assertEqual(r['status'], status)
             self.assertEqual(
-                r['evidence'][0]['explanation'], v1.ask(goal, file=LOGIC)['explanation']
+                r['evidence'][0]['explanation'],
+                v1.ask(
+                    goal,
+                    file=LOGIC,
+                )['explanation'],
             )
             self.assertEqual(
-                invoke('infer', 'prove', str(LOGIC), goal)[0], int(status != 'PROVED')
+                invoke('infer', 'prove', str(LOGIC), goal)[0],
+                int(status != 'PROVED'),
             )
 
     def test_query(self):
@@ -82,16 +89,20 @@ class ReasoningTests(TestCase):
 
     def test_modal(self):
         self.assertEqual(
-            v1.infer('prove', 'Sunny', engine='modal', source=SRC)['status'], 'PROVED'
+            v1.infer('prove', 'Sunny', engine='modal', source=SRC)['status'],
+            'PROVED',
         )
         r = v1.infer('prove', 'Sunny', world='Overcast', source=SRC)
         self.assertEqual(r['status'], 'REFUTED')
         self.assertIn('countermodel', r['evidence'][0])
         r = v1.infer(
-            'prove', 'Bob knows Raining', file=ROOT / 'examples/modal/agents.model'
+            'prove',
+            'Bob knows Raining',
+            file=ROOT / 'examples/modal/agents.model',
         )
         self.assertEqual(
-            r['evidence'][0]['alternatives'][0]['worlds'], ['Actual', 'Dry']
+            r['evidence'][0]['alternatives'][0]['worlds'],
+            ['Actual', 'Dry'],
         )
 
     def test_causal(self):
@@ -106,7 +117,9 @@ class ReasoningTests(TestCase):
 
     def test_symbolic(self):
         r = v1.infer(
-            'prove', 'probability(A) >= 0', source='ontology: Events\nversion: 0.27\n'
+            'prove',
+            'probability(A) >= 0',
+            source='ontology: Events\nversion: 0.27\n',
         )
         self.assertEqual(r['status'], 'PROVED')
         self.assertEqual(r['method'], 'symbolic event masses')

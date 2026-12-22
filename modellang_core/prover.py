@@ -19,7 +19,7 @@ class Prover:
             import z3
         except ImportError:
             raise ValueError(
-                'MODEL 0.4 through 0.27 require Z3. Install with python3 -m pip install z3-solver'
+                'MODEL 0.4 through 0.27 require Z3. Install with python3 -m pip install z3-solver',
             ) from None
         self.z = z3
         self.has_math = hasattr(facts, 'math_values')
@@ -73,7 +73,8 @@ class Prover:
                 self.attributes[name] = (defined, value)
                 spec = z3.substitute(z3.And(*requirements), (y, value(x)))
                 self.add(
-                    'signature ' + name, z3.ForAll([x], z3.Implies(defined(x), spec))
+                    'signature ' + name,
+                    z3.ForAll([x], z3.Implies(defined(x), spec)),
                 )
                 continue
             pred = z3.Function('predicate:' + name, self.obj, target, z3.BoolSort())
@@ -108,7 +109,10 @@ class Prover:
                         self.plans[name] = ('automatic',)
                         continue
                     self.plans[name] = strategies.build(
-                        self, tree, expr, facts.schema['strategies'][name]
+                        self,
+                        tree,
+                        expr,
+                        facts.schema['strategies'][name],
                     )
 
     def sort(
@@ -161,10 +165,12 @@ class Prover:
         for p, _x, y in r.body:
             if p.removeprefix('¬') != 'isa' and y.startswith('?'):
                 env[y] = z.Const(
-                    y, self.sort(self.signatures[p.removeprefix('¬')].range)
+                    y,
+                    self.sort(self.signatures[p.removeprefix('¬')].range),
                 )
         result = z.Implies(
-            z.And(*(self.atom(a, env) for a in r.body)), self.atom(r.head, env)
+            z.And(*(self.atom(a, env) for a in r.body)),
+            self.atom(r.head, env),
         )
         return z.ForAll(list(env.values()), result) if env else result
 
@@ -196,14 +202,16 @@ class Prover:
         if op in ('∀', '∃'):
             bound = {v: z.Const(v, self.obj) for v in t[1]}
             return (z.ForAll if op == '∀' else z.Exists)(
-                list(bound.values()), self.formula(t[2], env | bound)
+                list(bound.values()),
+                self.formula(t[2], env | bound),
             )
         a = self.formula(t[1], env)
         if op == '¬':
             return z.Not(a)
         b = self.formula(t[2], env)
         return {'∧': z.And, '∨': z.Or, '⇒': z.Implies, '⇔': lambda x, y: x == y}[op](
-            a, b
+            a,
+            b,
         )
 
     def add(
@@ -227,7 +235,7 @@ class Prover:
             raise ValueError('inconsistent premises: ' + self.support())
         if result == self.z.unknown:
             raise ValueError(
-                'premise consistency inconclusive: ' + self.solver.reason_unknown()
+                'premise consistency inconclusive: ' + self.solver.reason_unknown(),
             )
 
     def query(
@@ -257,7 +265,7 @@ class Prover:
         domains = list(map(candidates, cols))
         if prod(map(len, domains)) > 10000:
             raise ValueError(
-                'query exceeds 10000 candidate tuples, narrow the projection'
+                'query exceeds 10000 candidate tuples, narrow the projection',
             )
         hidden = {
             v: z.Const(v, self.sort(t)) for v, t in targets.items() if v not in cols
@@ -280,7 +288,7 @@ class Prover:
             if hidden:
                 goal = z.Exists(list(hidden.values()), goal)
             if witness is not None and z.is_false(
-                witness.eval(goal, model_completion=True)
+                witness.eval(goal, model_completion=True),
             ):
                 continue
             proven, reason = self.try_unsat(z.Not(goal))

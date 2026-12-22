@@ -29,7 +29,8 @@ class ExchangeTests(TestCase):
         code, out, err = invoke('export', FILE, '--format', 'owl')
         self.assertEqual(code, 0, err)
         self.assertIn(
-            'provenance:', invoke('import', '-', '--format', 'owl', source=out)[1]
+            'provenance:',
+            invoke('import', '-', '--format', 'owl', source=out)[1],
         )
         self.assertTrue(json.loads(invoke('diff', FILE, FILE)[1])['equivalent'])
         self.assertIn('Geometry worksheet', invoke('graph', FILE)[1])
@@ -43,7 +44,7 @@ class ExchangeTests(TestCase):
         a = build(SRC)[0]
         b = build(
             SRC.replace('Rectangle', 'Rect')
-            + 'uris:\n  Rect: <https://example.org/geometry#Rectangle>\n'
+            + 'uris:\n  Rect: <https://example.org/geometry#Rectangle>\n',
         )[0]
         self.assertTrue(diff(a, b)['equivalent'])
 
@@ -65,7 +66,8 @@ class ExchangeTests(TestCase):
         for src in [
             SRC.replace('0.98', '1.1'),
             SRC.replace(
-                'statement: S is_a RegularQuadrilateral', 'statement: S is_a Square'
+                'statement: S is_a RegularQuadrilateral',
+                'statement: S is_a Square',
             ),
             SRC + 'uris:\n  S: <https://example.org/geometry#Square>\n',
             SRC.replace('Square: RegularQuadrilateral', 'Square: sides'),
@@ -82,7 +84,8 @@ class ExchangeTests(TestCase):
         )
         src = restore(g)
         self.assertEqual(
-            invoke('prove', '-', source=src + '\nproofs:\n  - x is_a B')[0], 0
+            invoke('prove', '-', source=src + '\nproofs:\n  - x is_a B')[0],
+            0,
         )
 
     def test_property(self):
@@ -135,7 +138,7 @@ proofs:
     def test_escape(self):
         self.assertEqual(
             html(build(SRC.replace('Geometry worksheet', '</script>'))[0]).count(
-                '</script>'
+                '</script>',
             ),
             1,
         )

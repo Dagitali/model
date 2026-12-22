@@ -36,7 +36,7 @@ class FormalTests(unittest.TestCase):
     def test_no_domain_closure(self):
         ok, out = execute(
             BASE
-            + 'axioms:\n  all_named: A(a) ∧ A(b)\ntheorems:\n  everyone: ∀ ?x. A(?x)'
+            + 'axioms:\n  all_named: A(a) ∧ A(b)\ntheorems:\n  everyone: ∀ ?x. A(?x)',
         )
         self.assertFalse(ok)
         self.assertIn('UNKNOWN theorem', out)
@@ -52,7 +52,7 @@ theorems:
   no_leak: B(a)
   bad: A(a)
   good: ¬A(a)
-"""
+""",
         )
         self.assertFalse(ok)
         self.assertIn('UNKNOWN theorem Logic.no_leak', out)
@@ -66,7 +66,7 @@ theorems:
 
     def test_equality_substitution(self):
         ok, _ = execute(
-            BASE + 'axioms:\n  same: a = b\n  info: A(a)\ntheorems:\n  replace: A(b)'
+            BASE + 'axioms:\n  same: a = b\n  info: A(a)\ntheorems:\n  replace: A(b)',
         )
         self.assertTrue(ok)
         _, out = execute(BASE + 'theorems:\n  distinct: a != b')
@@ -81,7 +81,7 @@ theorems:
   right_assoc: A(a) -> B(a) -> A(a)
   duality: (¬∃ ?x. A(?x)) ↔ (∀ ?x. ¬A(?x))
   neq: (a ≠ b) ⇔ ¬(a = b)
-"""
+""",
         )
         self.assertTrue(ok)
 
@@ -117,7 +117,7 @@ queries:
   named:
     select: ?x
     where: ?x is_a E
-"""
+""",
         )
         self.assertTrue(ok)
         self.assertIn('Logic.a\n(1 rows)', out)
@@ -133,7 +133,7 @@ axioms:
   one: A(a)
 lemmas:
   unproved: A(b)
-"""
+""",
             )
             ok, out = execute(
                 """ontology: Root
@@ -183,7 +183,7 @@ axioms:
 proofs:
   - a is_a A
   - a has_a size 7
-"""
+""",
         )
         self.assertTrue(ok)
         self.assertEqual(out.count('PROVED'), 2)

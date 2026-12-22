@@ -117,7 +117,7 @@ class Snapshot:
             touched = affected(self.program, number)
             for atom in sorted(touched & after.ground.keys()):
                 rows.append(
-                    'STILL PROVED · ' + compact(atom) + ' · ' + after.ground[atom][0]
+                    'STILL PROVED · ' + compact(atom) + ' · ' + after.ground[atom][0],
                 )
         for atom in sorted(self.ground.keys() - after.ground.keys()):
             rows.append('NO LONGER DERIVED · ' + compact(atom))
@@ -153,6 +153,6 @@ def conflict_report(
         except (ValueError, OSError, RecursionError):
             continue
         lines.append(
-            f'Removing assumption {number} would allow this edit. Preview with :impact {number}.'
+            f'Removing assumption {number} would allow this edit. Preview with :impact {number}.',
         )
     return '\n'.join(lines)

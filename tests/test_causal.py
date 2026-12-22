@@ -47,10 +47,12 @@ class CausalTests(TestCase):
     def test_order_and_mixed_evidence(self):
         e = calculator(GRAPH.replace('      Demand: 1/2\n', '') + '      Demand: 1/2\n')
         self.assertEqual(
-            e.value('causal(Shop, Sale given do(Promotion), Demand)'), F(9, 10)
+            e.value('causal(Shop, Sale given do(Promotion), Demand)'),
+            F(9, 10),
         )
         self.assertEqual(
-            e.value('causal(Shop, Sale given do(not Demand), do(Promotion))'), F(3, 10)
+            e.value('causal(Shop, Sale given do(not Demand), do(Promotion))'),
+            F(3, 10),
         )
         self.assertEqual(e.value('causal(Shop, Sale)'), F(1, 2))
 
@@ -64,7 +66,7 @@ class CausalTests(TestCase):
 
     def test_hidden(self):
         e = calculator(
-            GRAPH.replace('    variables:', '    hidden: [Demand]\n    variables:')
+            GRAPH.replace('    variables:', '    hidden: [Demand]\n    variables:'),
         )
         self.assertEqual(e.value('causal(Shop, Sale given do(Promotion))'), F(3, 5))
         for expr in (
@@ -86,7 +88,7 @@ class CausalTests(TestCase):
 
     def test_negative_effect(self):
         e = calculator(
-            GRAPH.replace('01: 3/10', '01: 0').replace('11: 9/10', '11: 1/2')
+            GRAPH.replace('01: 3/10', '01: 0').replace('11: 9/10', '11: 1/2'),
         )
         self.assertEqual(e.value('effect(Shop, Promotion on Sale)'), F(-3, 20))
 
@@ -160,14 +162,17 @@ class CausalTests(TestCase):
             code, out, err = invoke('causal', op, str(FILE), 'Shop', *expr.split())
             self.assertEqual((code, err, out.splitlines()[0]), (0, '', result))
             self.assertIn(
-                'usage: model causal ' + op, invoke('causal', op, '--help')[1]
+                'usage: model causal ' + op,
+                invoke('causal', op, '--help')[1],
             )
         self.assertEqual(invoke('causal', 'query', str(FILE), 'Shop', 'Missing')[0], 2)
         self.assertEqual(invoke('prove', str(FILE))[1].count('PROVED goal'), 7)
 
     def test_repl(self):
         code, out, err = invoke(
-            'repl', str(FILE), source=(ROOT / 'examples/repl/causal.repl').read_text()
+            'repl',
+            str(FILE),
+            source=(ROOT / 'examples/repl/causal.repl').read_text(),
         )
         self.assertEqual((code, err), (0, ''))
         for phrase in [

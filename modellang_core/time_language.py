@@ -123,7 +123,7 @@ def compile_time(
             if prior:
                 if prior[1] < bounds[0] or bounds[1] < prior[0]:
                     raise ValueError(
-                        'only one contiguous period per individual and role is supported'
+                        'only one contiguous period per individual and role is supported',
                     )
                 bounds = (min(prior[0], bounds[0]), max(prior[1], bounds[1]))
             roles[who][key] = bounds
@@ -136,7 +136,7 @@ def compile_time(
                 else 'explicit',
                 referent=ref,
                 bounds=[iso(v) for v in bounds] if bounds else None,
-            )
+            ),
         )
     lines = [f'ontology: {name}', 'version: 0.19', 'timeline:']
     for who, items in sorted(roles.items()):
@@ -149,7 +149,7 @@ def compile_time(
                 lines.append('      at: ' + iso(span[0]))
             else:
                 lines.extend(
-                    ['      from: ' + iso(span[0]), '      until: ' + iso(span[1])]
+                    ['      from: ' + iso(span[0]), '      until: ' + iso(span[1])],
                 )
     if order:
         lines.extend(['ordering:', *('  - ' + edge for edge in sorted(order))])
@@ -206,7 +206,7 @@ def decode_time(
             lines.append(f'{who} was a {first} before becoming a {second}.')
     result = '\n'.join(lines)
     if not result or dump_ir(
-        parse(compile_time(result, program[0])['model'])
+        parse(compile_time(result, program[0])['model']),
     ) != dump_ir(program):
         raise ValueError('temporal English cannot preserve this program')
     return result

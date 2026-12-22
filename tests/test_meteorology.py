@@ -27,7 +27,8 @@ class WeatherTests(TestCase):
     def test_pressure(self):
         self.assertEqual(self.records['Local'].value, 101325)
         self.assertEqual(
-            compare(self.records['Local'], self.records['Reference']), 'MATCH'
+            compare(self.records['Local'], self.records['Reference']),
+            'MATCH',
         )
         self.assertIn(
             ('StdMeteorology.agrees_with', 'Weather.Reference', 'Weather.Local'),
@@ -41,7 +42,8 @@ class WeatherTests(TestCase):
     def test_exact(self):
         self.assertEqual(
             compare(
-                read('pressure 101.325 kPa'), read('pressure 101325.0000000000001 Pa')
+                read('pressure 101.325 kPa'),
+                read('pressure 101325.0000000000001 Pa'),
             ),
             'DIFFERENT',
         )
@@ -80,7 +82,8 @@ class WeatherTests(TestCase):
             ('Speed', 'HourlySpeed', 'duration'),
         ]:
             self.assertEqual(
-                compare(self.records[x], self.records[y]), 'INCOMPARABLE — ' + field
+                compare(self.records[x], self.records[y]),
+                'INCOMPARABLE — ' + field,
             )
             for rel in ('agrees_with', 'differs_from'):
                 self.assertNotIn(
@@ -150,7 +153,12 @@ class WeatherTests(TestCase):
 
     def test_cli(self):
         code, out, err = invoke(
-            'meteorology', 'compare', str(FILE), 'Local', 'with', 'Reference'
+            'meteorology',
+            'compare',
+            str(FILE),
+            'Local',
+            'with',
+            'Reference',
         )
         self.assertEqual((code, err), (0, ''))
         self.assertTrue(out.startswith('MATCH\n'))

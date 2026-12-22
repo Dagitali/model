@@ -43,11 +43,12 @@ class InformationTests(TestCase):
       0, 1, 4/15
       1, 0, 2/15
       1, 1, 8/15
-"""
+""",
         )
         self.assertEqual(e.value('mutual_information(X,Y)'), 0)
         self.assertEqual(
-            e.value('conditional_entropy(X given Y)'), e.value('entropy(X)')
+            e.value('conditional_entropy(X given Y)'),
+            e.value('entropy(X)'),
         )
 
     def test_identity(self):
@@ -103,7 +104,7 @@ worlds:
       0, 1
 evaluate:
   bad: mutual_information(X,Z)
-"""
+""",
             )
 
     def test_invalid_arguments(self):

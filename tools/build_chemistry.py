@@ -45,19 +45,20 @@ rules:
   compound: ?c is_a Compound ⇒ ¬?c is_a Element
   mixed: ?c is_a Compound ⇒ ¬?c is_a ElementalSubstance
   elemental: ?c is_a ElementalSubstance ⇒ ¬?c is_a Compound
-facts:"""
+facts:""",
     ]
     for symbol, (number, name, _) in ELEMENTS.items():
         rows.extend(
             [
                 f'  - {name} is_a Element  # {symbol}',
                 f'  - {name} has_a atomicNumber {number}',
-            ]
+            ],
         )
     return '\n'.join(rows) + '\n'
 
 
 if __name__ == '__main__':
     (ROOT / 'modellang_core/stdlib/chemistry.model').write_text(
-        ontology(), encoding='utf8'
+        ontology(),
+        encoding='utf8',
     )

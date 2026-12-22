@@ -43,7 +43,8 @@ class Discovery(unittest.TestCase):
         )
         self.assertEqual(r['counterexample']['individual'], 'Geometry.Panel')
         self.assertIn(
-            ['Geometry.width', 'Geometry.Panel', '4'], r['counterexample']['facts']
+            ['Geometry.width', 'Geometry.Panel', '4'],
+            r['counterexample']['facts'],
         )
         self.assertIn('equal_sides', r['dependencies'])
         self.assertEqual(len({r['statement'] for r in self.rows}), len(self.rows))
@@ -70,7 +71,8 @@ class Discovery(unittest.TestCase):
         r = find(self.rows, 'Parallelogram', 'Rectangle')
         self.assertEqual((r['confidence'], r['status']), ('1', 'UNKNOWN'))
         self.assertEqual(
-            find(discover(G), 'Parallelogram', 'Rectangle')['status'], 'SUPPORTED'
+            find(discover(G), 'Parallelogram', 'Rectangle')['status'],
+            'SUPPORTED',
         )
 
     def test_open_world(self):
@@ -96,7 +98,7 @@ class Discovery(unittest.TestCase):
         rows = discover(R, prove=True)
         self.assertEqual({r['kind'] for r in rows}, {'symmetry', 'transitivity'})
         self.assertTrue(
-            all(r['status'] == 'PROVED' and r['confidence'] == '1' for r in rows)
+            all(r['status'] == 'PROVED' and r['confidence'] == '1' for r in rows),
         )
         self.assertEqual(rows[1]['support'], 27)
 
@@ -112,10 +114,11 @@ class Discovery(unittest.TestCase):
     def test_triangular(self):
         rows = discover(S, prove=True)
         self.assertEqual(
-            [r['kind'] for r in rows], ['differences', 'recurrence', 'polynomial']
+            [r['kind'] for r in rows],
+            ['differences', 'recurrence', 'polynomial'],
         )
         self.assertTrue(
-            all(r['prediction'] == '36' and r['status'] == 'SUPPORTED' for r in rows)
+            all(r['prediction'] == '36' and r['status'] == 'SUPPORTED' for r in rows),
         )
         self.assertIn('n*(n + 1)/2', rows[-1]['statement'])
 
@@ -132,7 +135,8 @@ class Discovery(unittest.TestCase):
 
     def test_no_interpolation_from_single_difference(self):
         self.assertEqual(
-            discover(S.replace('[1, 3, 6, 10, 15, 21, 28]', '[1,3,8]')), []
+            discover(S.replace('[1, 3, 6, 10, 15, 21, 28]', '[1,3,8]')),
+            [],
         )
 
     def test_input_errors(self):
@@ -154,14 +158,16 @@ class Discovery(unittest.TestCase):
             with Database(p, create=True) as db:
                 db.load(
                     G.replace('  Panel: Rectangle\n', '').replace(
-                        '  Panel:\n    width: 4\n    height: 3\n', ''
-                    )
+                        '  Panel:\n    width: 4\n    height: 3\n',
+                        '',
+                    ),
                 )
                 db.load(G)
             with Database(p) as db:
                 q = 'DISCOVER CONJECTURES FROM Geometry'
                 self.assertEqual(
-                    db.query(q + ' AS OF 1')['rows'][0]['status'], 'UNKNOWN'
+                    db.query(q + ' AS OF 1')['rows'][0]['status'],
+                    'UNKNOWN',
                 )
                 self.assertEqual(db.query(q)['rows'][0]['status'], 'REFUTED')
                 db.revert('Geometry', 1)
@@ -194,6 +200,6 @@ class Discovery(unittest.TestCase):
                     action,
                     str(D / (file + '.model')),
                     '--json',
-                ]
+                ],
             )
             self.assertEqual({r['status'] for r in json.loads(output)}, {status})

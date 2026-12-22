@@ -95,7 +95,8 @@ def evaluate(
                 return atom(text)
             left, right = text.split('⇒', 1)
             return z.Implies(
-                z.And(*(atom(a.strip()) for a in left.split('∧'))), atom(right.strip())
+                z.And(*(atom(a.strip()) for a in left.split('∧'))),
+                atom(right.strip()),
             )
 
         solver = z.Solver()
@@ -118,7 +119,7 @@ def evaluate(
         if solver.check() != z.sat:
             raise ValueError(
                 f'{name}: inconsistent or inconclusive assumptions '
-                + ', '.join(support())
+                + ', '.join(support()),
             )
         for goal in data['goals']:
             g = expr(goal)

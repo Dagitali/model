@@ -21,7 +21,8 @@ def run(source, path=None):
 class NativeTests(unittest.TestCase):
     def test_equivalence(self):
         self.assertEqual(
-            dump_ir(parse(read('shapes'))), dump_ir(parse(read('shapes_table')))
+            dump_ir(parse(read('shapes'))),
+            dump_ir(parse(read('shapes_table'))),
         )
         for name in ('shapes', 'shapes_table'):
             ok, out = run(read(name))
@@ -58,7 +59,8 @@ class NativeTests(unittest.TestCase):
         self.assertTrue(ok)
         self.assertIn('even_primes\n?n\n2\n(1 rows)', out)
         self.assertIn(
-            ('isa', '2', 'Integer'), model.close(*parse(read('numbers'))[1:3])[0]
+            ('isa', '2', 'Integer'),
+            model.close(*parse(read('numbers'))[1:3])[0],
         )
 
     def test_no_existence(self):

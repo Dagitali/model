@@ -27,7 +27,8 @@ def polynomial(
     if op == 'name':
         q = module.values[args[0]]
         require(
-            isinstance(q, Fraction), 'only numeric constants may enter a polynomial'
+            isinstance(q, Fraction),
+            'only numeric constants may enter a polynomial',
         )
         return sp.Rational(q.numerator, q.denominator)
     require(
@@ -42,12 +43,14 @@ def polynomial(
     b = polynomial(args[1], module, sp)
     if op == '/':
         require(
-            b.is_Rational and b != 0, 'polynomial division requires a nonzero constant'
+            b.is_Rational and b != 0,
+            'polynomial division requires a nonzero constant',
         )
         return a / b
     if op == '^':
         require(
-            b.is_Integer and 0 <= b <= 100, 'exponent must be an integer from 0 to 100'
+            b.is_Integer and 0 <= b <= 100,
+            'exponent must be an integer from 0 to 100',
         )
         return a**b
     if op == '+':
@@ -101,7 +104,7 @@ def setup(
         import sympy as sp
     except ImportError:
         raise ValueError(
-            'symbolic algebra requires sympy. Install requirements.txt'
+            'symbolic algebra requires sympy. Install requirements.txt',
         ) from None
     module.symbolic = {}
     module.symbol_types = {}
@@ -142,7 +145,8 @@ def setup(
                     'factor': sp.factor,
                 }[op](expression)
                 require(
-                    sp.expand(expression - value) == 0, 'algebra verification failed'
+                    sp.expand(expression - value) == 0,
+                    'algebra verification failed',
                 )
             answer = str(value).replace('**', '^')
             module.display.append((label, answer))

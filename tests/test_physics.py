@@ -77,7 +77,8 @@ class MechanicsTests(TestCase):
         self.assertEqual((status, err), (0, ''))
         self.assertEqual(out.count('MATCH '), 3)
         self.assertIn(
-            'PROVED goal Cart.CartOne has StdPhysics.secondLawAppliesIn Cart.Lab', out
+            'PROVED goal Cart.CartOne has StdPhysics.secondLawAppliesIn Cart.Lab',
+            out,
         )
 
     def test_missing_condition(self):
@@ -188,7 +189,9 @@ class GrammarTests(TestCase):
 
         text = (ROOT / 'ROADMAP.md').read_text(encoding='utf8')
         version = re.search(
-            r'^version = "([^"]+)"', (ROOT / 'pyproject.toml').read_text(), re.M
+            r'^version = "([^"]+)"',
+            (ROOT / 'pyproject.toml').read_text(),
+            re.M,
         )[1]
         validate(text, version)
         with self.assertRaises(ValueError):

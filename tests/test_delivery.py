@@ -124,7 +124,7 @@ class DeliveryTests(TestCase):
             directory.mkdir(parents=True)
             (root / 'pyproject.toml').write_text('version = "1.2.3"\n')
             (root / 'ROADMAP.md').write_text(
-                '## Delivered Milestones\n| 1.2.3 | Release | Guide |\n## Planned Releases\n'
+                '## Delivered Milestones\n| 1.2.3 | Release | Guide |\n## Planned Releases\n',
             )
             record = directory / 'v1.2.3.md'
             record.write_text('# MODEL v1.2.3\n')
@@ -166,7 +166,8 @@ class DeliveryTests(TestCase):
 
             def git(*args):
                 return subprocess.check_output(
-                    ['git', '-C', tmp, *args], text=True
+                    ['git', '-C', tmp, *args],
+                    text=True,
                 ).strip()
 
             git('init', '-q', '-b', 'main')
@@ -178,7 +179,8 @@ class DeliveryTests(TestCase):
             sha = git('rev-parse', 'HEAD')
             git('update-ref', 'refs/remotes/origin/main', sha)
             with patch.dict(
-                os.environ, {'GIT_DIR': str(Path(tmp) / '.git'), 'GIT_WORK_TREE': tmp}
+                os.environ,
+                {'GIT_DIR': str(Path(tmp) / '.git'), 'GIT_WORK_TREE': tmp},
             ):
                 self.assertEqual(select('refs/heads/main', sha), ('skip', ''))
                 git('tag', 'v1.0.1')
@@ -223,7 +225,8 @@ class DeliveryTests(TestCase):
                 else:
                     self.assertIn('contents: read', job)
                     self.assertIn(
-                        'repository-url: https://upload.pypi.org/legacy/', job
+                        'repository-url: https://upload.pypi.org/legacy/',
+                        job,
                     )
 
     def test_pypi_rechecks_release_tag(self) -> None:
@@ -243,11 +246,13 @@ class DeliveryTests(TestCase):
         text = (ROOT / '.github/workflows/cd.yml').read_text(encoding='utf8')
         selection = text.split('\n  select-release:\n', 1)[1].split('\n  build:', 1)[0]
         self.assertIn(
-            'steps.production.outputs.mode || steps.policy.outputs.mode', selection
+            'steps.production.outputs.mode || steps.policy.outputs.mode',
+            selection,
         )
         self.assertIn('git rev-parse --verify "refs/tags/$TAG^{tag}"', selection)
         self.assertIn(
-            'tag_object: ${{ steps.production.outputs.tag_object }}', selection
+            'tag_object: ${{ steps.production.outputs.tag_object }}',
+            selection,
         )
         self.assertIn('if [[ "$GITHUB_EVENT_NAME" == push ]]', selection)
         self.assertIn('releases/tags/$TAG', selection)
@@ -257,13 +262,15 @@ class DeliveryTests(TestCase):
         self.assertIn('fetch-depth: 0', before_build)
         self.assertIn('needs.select-release.outputs.tag_object', before_build)
         self.assertIn(
-            'test "$(git rev-parse "$ref")" = "$EXPECTED_TAG_OBJECT"', before_build
+            'test "$(git rev-parse "$ref")" = "$EXPECTED_TAG_OBJECT"',
+            before_build,
         )
         self.assertIn('git merge-base --is-ancestor', before_build)
         self.assertIn('make check', before_build)
         release = text.split('\n  release:\n', 1)[1].split('\n  testpypi:', 1)[0]
         self.assertIn(
-            "github.event_name == 'workflow_dispatch' && inputs.publish", release
+            "github.event_name == 'workflow_dispatch' && inputs.publish",
+            release,
         )
         self.assertIn('environment: release', release)
         self.assertNotIn('actions/checkout', release)
@@ -290,7 +297,8 @@ class DeliveryTests(TestCase):
         ):
             self.assertNotIn(forbidden, job)
         self.assertLess(
-            job.index('*verify-distributions'), job.index('Verify published digests')
+            job.index('*verify-distributions'),
+            job.index('Verify published digests'),
         )
         self.assertIn('expected="$PWD/dist/$wheel"', job)
         self.assertIn("if: needs.testpypi.result == 'success'", job)

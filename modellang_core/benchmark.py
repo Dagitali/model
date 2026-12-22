@@ -71,10 +71,12 @@ def measure(
                 )
                 for _ in range(10):
                     stored = timed(
-                        'indexed_lookup', lambda: db.query(query + 'path ?end')
+                        'indexed_lookup',
+                        lambda: db.query(query + 'path ?end'),
                     )
                     recursive = timed(
-                        'recursive_lookup', lambda: db.query(query + 'edge+ ?end')
+                        'recursive_lookup',
+                        lambda: db.query(query + 'edge+ ?end'),
                     )
                     require(
                         stored == recursive and len(stored['rows']) == nodes - 1,

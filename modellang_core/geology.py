@@ -132,7 +132,8 @@ def read_block(
         parts[section] = {}
         for name, value, row in part.mapping():
             row.check(
-                re.fullmatch(ID, name) and value, 'expected a name and declaration'
+                re.fullmatch(ID, name) and value,
+                'expected a name and declaration',
             )
             parts[section][name] = (value, row)
     rocks = parts.get('rocks', {})
@@ -165,7 +166,8 @@ def read_block(
             except ValueError as exc:
                 row.check(False, str(exc))
             results[name + ' ' + ('thickness' if length else 'age')] = report(
-                bounds, length
+                bounds,
+                length,
             )
             if length:
                 ident = name + '_thickness'

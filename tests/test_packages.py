@@ -125,7 +125,8 @@ class Packages(TestCase):
         self.ok('sync', target, '--offline', '--frozen')
         self.ok('build', target)
         self.assertEqual(
-            archive.read_bytes(), (target / 'dist' / archive.name).read_bytes()
+            archive.read_bytes(),
+            (target / 'dist' / archive.name).read_bytes(),
         )
 
     def test_unsafe_entry(self):
@@ -168,7 +169,7 @@ class Packages(TestCase):
             file.write_text(
                 file.read_text()
                 .replace('path = "../base"', 'git = "../base"')
-                .replace('^1.0.0', '~1.2.0')
+                .replace('^1.0.0', '~1.2.0'),
             )
         self.ok('lock', self.app, '--offline')
         base = json.loads(self.lock.read_text())['packages']['base']
@@ -201,8 +202,9 @@ class Packages(TestCase):
         file = self.app / 'model.toml'
         file.write_text(
             file.read_text().replace(
-                'path = "../base"', 'git = "https://example.invalid/base.git"'
-            )
+                'path = "../base"',
+                'git = "https://example.invalid/base.git"',
+            ),
         )
         with patch('modellang_core.resolver.git') as git:
             self.assertIn('offline', self.bad('lock', self.app, '--offline'))

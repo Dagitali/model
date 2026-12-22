@@ -41,7 +41,9 @@ def references(
 ):
     es = lex.lang == 'es'
     m = re.match(
-        r'^(él|ella|ello|este|esta) ' if es else r'^(he|she|it|they) ', text, re.I
+        r'^(él|ella|ello|este|esta) ' if es else r'^(he|she|it|they) ',
+        text,
+        re.I,
     )
     if m:
         if len(previous) != 1:
@@ -58,7 +60,7 @@ def references(
         matches = known[lex.resolve(m[1], 'class')]
         if len(matches) != 1:
             raise ValueError(
-                'definite description requires exactly one previously named instance'
+                'definite description requires exactly one previously named instance',
             )
         return lex.label(next(iter(matches)), 'individual') + ' ' + text[m.end() :]
     return text
@@ -145,7 +147,9 @@ def parse_sentence(
             continue
         for inverse, pattern in enumerate(forms[int(es)]):
             negative = re.fullmatch(
-                r'(\S+) no (.+)' if es else r'(\S+) is not (.+)', text, re.I
+                r'(\S+) no (.+)' if es else r'(\S+) is not (.+)',
+                text,
+                re.I,
             )
             if negative:
                 prefix = ' ' if es else ' is '
@@ -261,7 +265,9 @@ def say(
             else ('podría ser' if es else 'might be')
         )
         return lex.say(('fact', x, p, y)).replace(
-            ' es ' if es else ' is ', ' ' + phrase + ' ', 1
+            ' es ' if es else ' is ',
+            ' ' + phrase + ' ',
+            1,
         )
     if mode.startswith('except:') or mode == 'some_not':
         rest = lex.say(('all', x, p, y))
@@ -435,7 +441,7 @@ def review(
             raise ValueError('invalid review row')
         proposal = row['proposal']
         if len(proposal.splitlines()) != 1 or list(
-            parse_sentence(proposal, lex)
+            parse_sentence(proposal, lex),
         ) != row.get('normalized'):
             raise ValueError('proposal meaning changed')
         selected.append(proposal)

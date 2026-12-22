@@ -26,14 +26,14 @@ def ontology():
     for symbol, name, kind, _ in CATALOG:
         category = 'BaseUnit' if symbol in BASE else 'DerivedUnit'
         rows.extend(
-            [f'  - {name} is_a {category}  # {symbol}', f'  - {name} is_a {kind}Unit']
+            [f'  - {name} is_a {category}  # {symbol}', f'  - {name} is_a {kind}Unit'],
         )
     rows.extend(
         [
             'rules:',
             '  derived_excludes_base: ?u is_a DerivedUnit ⇒ ¬?u is_a BaseUnit',
             '  base_excludes_derived: ?u is_a BaseUnit ⇒ ¬?u is_a DerivedUnit',
-        ]
+        ],
     )
     return '\n'.join(rows) + '\n'
 

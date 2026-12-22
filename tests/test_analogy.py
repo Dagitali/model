@@ -103,14 +103,16 @@ class AnalogyTests(unittest.TestCase):
         r, _ = read_plan(D / 'partial.model')
         self.assertEqual(r['mapping_status'], 'UNVERIFIED')
         self.assertEqual(
-            [t['target_check']['status'] for t in r['transfers']], ['UNKNOWN'] * 2
+            [t['target_check']['status'] for t in r['transfers']],
+            ['UNKNOWN'] * 2,
         )
         with self.assertRaises(ValueError):
             transfer_analogy(D / 'partial.model')
 
     def test_signature(self):
         b = self.write(
-            'broader', B.read_text().replace('domain: Student', 'domain: Person')
+            'broader',
+            B.read_text().replace('domain: Student', 'domain: Person'),
         )
         r = verify_analogy(A, b, M, theorems=['living_tree'])
         self.assertEqual(r['transfers'][0]['target_check']['status'], 'PROVED')
@@ -189,5 +191,6 @@ class AnalogyTests(unittest.TestCase):
         definition = 'definitions:\n  Both(?x): A(?x) ∧ B(?x)\n'
         a, b = self.pair(definition, definition.replace('∧', '∨'))
         self.assertEqual(
-            verify_analogy(a, b, dict(A='A', B='B', Both='Both'))['status'], 'BLOCKED'
+            verify_analogy(a, b, dict(A='A', B='B', Both='Both'))['status'],
+            'BLOCKED',
         )

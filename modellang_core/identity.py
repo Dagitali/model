@@ -15,7 +15,8 @@ def uri(
     if value.startswith('<') and value.endswith('>'):
         value = value[1:-1]
     if not re.fullmatch(
-        r'[A-Za-z][A-Za-z0-9+.\-]*:[^\s<>"{}|\\^\x60]+', value
+        r'[A-Za-z][A-Za-z0-9+.\-]*:[^\s<>"{}|\\^\x60]+',
+        value,
     ) or re.search(r'%(?![\da-fA-F]{2})', value):
         raise ValueError(f'invalid absolute URI {value!r}')
     parts = urlsplit(value)
@@ -94,7 +95,7 @@ def align(
         or len(set(base.values())) != len(base)
     ):
         raise ValueError(
-            'duplicate URI; use distinct identifiers and explicit equivalence'
+            'duplicate URI; use distinct identifiers and explicit equivalence',
         )
     assertions = set(facts)
     assertions.update(

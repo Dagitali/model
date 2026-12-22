@@ -44,7 +44,8 @@ class BiologyTests(TestCase):
         self.assertEqual([s.split(' · ')[0] for s in lines], list(RANKS))
         self.assertEqual(lines[-1], 'Species · Felis_catus')
         self.assertEqual(
-            lines[:-1], describe(self.program, 'lineage', 'Felis').splitlines()
+            lines[:-1],
+            describe(self.program, 'lineage', 'Felis').splitlines(),
         )
 
     def test_membership(self):
@@ -67,14 +68,16 @@ class BiologyTests(TestCase):
             ('direct_part_of', 'MuscleCell', 'Myocardium'),
         ):
             self.assertIn(
-                ('StdBiology.' + p, 'CatAnatomy.' + x, 'CatAnatomy.' + y), self.proof
+                ('StdBiology.' + p, 'CatAnatomy.' + x, 'CatAnatomy.' + y),
+                self.proof,
             )
         self.assertNotIn(
             ('StdBiology.direct_part_of', 'CatAnatomy.MuscleCell', 'CatAnatomy.Luna'),
             self.proof,
         )
         self.assertNotIn(
-            ('isa', 'CatAnatomy.MuscleCell', 'StdBiology.Organ'), self.proof
+            ('isa', 'CatAnatomy.MuscleCell', 'StdBiology.Organ'),
+            self.proof,
         )
         self.assertNotIn(
             ('StdBiology.in_taxon', 'CatAnatomy.MuscleCell', 'CatAnatomy.Felidae'),
@@ -94,7 +97,8 @@ class BiologyTests(TestCase):
     def test_nondefault_alias_and_skipped_ranks(self):
         program = checked(SMALL, FILE)
         self.assertEqual(
-            describe(program, 'lineage', 'Kit'), 'Family · Cats\nSpecies · Cat'
+            describe(program, 'lineage', 'Kit'),
+            'Family · Cats\nSpecies · Cat',
         )
         self.assertEqual(describe(program, 'parts', 'Wall'), 'No recorded parts.')
 
@@ -133,7 +137,8 @@ class BiologyTests(TestCase):
             SMALL.replace('Heart', 'Unknown'),
             SMALL.replace('Kit: Cat', 'Kit: Wall'),
             SMALL.replace(
-                'Cat: species', 'Cat: species in Missing\n    Extra: species'
+                'Cat: species',
+                'Cat: species in Missing\n    Extra: species',
             ),
             SMALL.replace('Pump: Heart', 'Kit: Heart'),
             SMALL.replace('  b: std.biology', '  b: std.si'),
@@ -199,5 +204,6 @@ class BiologyTests(TestCase):
         self.assertEqual(invoke('biology', 'lineage', str(FILE), 'LunaHeart')[0], 2)
         for cmd in ('lineage', 'parts', 'containers'):
             self.assertIn(
-                'usage: model biology ' + cmd, invoke('biology', cmd, '--help')[1]
+                'usage: model biology ' + cmd,
+                invoke('biology', cmd, '--help')[1],
             )

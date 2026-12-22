@@ -59,7 +59,10 @@ class ReleaseTests(TestCase):
 
     def test_bad_indent(self):
         code, out, _ = invoke(
-            'lint', '-', '--json', source='ontology: X\nclasses:\n   - A\n'
+            'lint',
+            '-',
+            '--json',
+            source='ontology: X\nclasses:\n   - A\n',
         )
         self.assertEqual(code, 2)
         item = json.loads(out)[0]
@@ -67,7 +70,9 @@ class ReleaseTests(TestCase):
 
     def test_missing_class(self):
         code, _, err = invoke(
-            'check', '-', source='ontology: X\nversion: 0.7\ninstances:\n  S: Unknown\n'
+            'check',
+            '-',
+            source='ontology: X\nversion: 0.7\ninstances:\n  S: Unknown\n',
         )
         self.assertEqual(code, 2)
         self.assertIn('<stdin>:4:6:', err)
@@ -77,7 +82,7 @@ class ReleaseTests(TestCase):
             path = Path(folder) / 'a.model'
             path.write_text('ontology: X\nversion: 0.7\nimports:\n  b: b.model')
             (path.parent / 'b.model').write_text(
-                'ontology: Y\nversion: 0.7\nclasses:\n   - C'
+                'ontology: Y\nversion: 0.7\nclasses:\n   - C',
             )
             code, out, _ = invoke('lint', str(path), '--json')
             self.assertEqual(code, 2)

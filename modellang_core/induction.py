@@ -86,11 +86,13 @@ def polynomial(
             result = x / y
         elif isinstance(t.op, ast.Pow):
             require(
-                y.is_Integer and 0 <= y <= 12, 'expected integer exponent from 0 to 12'
+                y.is_Integer and 0 <= y <= 12,
+                'expected integer exponent from 0 to 12',
             )
             count = len(sp.Add.make_args(x.expand()))
             require(
-                comb(count + int(y) - 1, int(y)) <= 4096, 'power expansion too large'
+                comb(count + int(y) - 1, int(y)) <= 4096,
+                'power expansion too large',
             )
             result = x**y
         else:
@@ -136,7 +138,8 @@ def natural(
         'expected start, base, step and either formula or sequence',
     )
     require(
-        re.fullmatch(r'[0-9]+', scalar(cfg['start'])), 'start must be a natural number'
+        re.fullmatch(r'[0-9]+', scalar(cfg['start'])),
+        'start must be a natural number',
     )
     start = int(cfg['start'])
     base = polynomial(cfg['base'], {})
@@ -151,7 +154,8 @@ def natural(
             'discovered sequences require a selected sequence starting at 1',
         )
         candidate = next(
-            (r for r in patterns(seq, data) if r['kind'] == 'polynomial'), None
+            (r for r in patterns(seq, data) if r['kind'] == 'polynomial'),
+            None,
         )
         require(candidate, 'no supported polynomial for ' + seq)
         formula = candidate['statement'].split(' = ', 1)[1]
@@ -205,7 +209,9 @@ def natural(
         report.update(
             status='REFUTED',
             counterexample=dict(
-                n=index, actual=str(value), claimed=str(f.subs(n, index))
+                n=index,
+                actual=str(value),
+                claimed=str(f.subs(n, index)),
             ),
         )
     return report
@@ -218,7 +224,12 @@ def structure(
 
     cfg = block(node)
     require(
-        cfg.keys() == {'constructors', 'measures'}, 'expected constructors and measures'
+        cfg.keys()
+        == {
+            'constructors',
+            'measures',
+        },
+        'expected constructors and measures',
     )
     ctors = {}
     for k, raw in block(cfg['constructors']).items():
@@ -308,7 +319,7 @@ def structural(
                 ctor,
                 remainder == 0,
                 detail + f'Residual {residual} reduces to {remainder}.',
-            )
+            ),
         )
         if children and remainder != 0 and not witness:
             # Only a concrete constructor application may refute an open case.

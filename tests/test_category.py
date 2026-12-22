@@ -57,7 +57,8 @@ class CategoryTests(TestCase):
             evaluate(['report'], program),
         )
         self.assertEqual(
-            evaluate(['table', 'Singleton'], program), 'unit then unit = unit'
+            evaluate(['table', 'Singleton'], program),
+            'unit then unit = unit',
         )
 
     def test_distinct_inverses(self):
@@ -78,12 +79,14 @@ class CategoryTests(TestCase):
         )
         proof = close(*program[1:3])[0]
         self.assertIn(
-            ('StdCategory.inverse_of', 'Diagrams.forward', 'Diagrams.back'), proof
+            ('StdCategory.inverse_of', 'Diagrams.forward', 'Diagrams.back'),
+            proof,
         )
 
     def test_associativity_witness(self):
         src = SRC.replace(
-            '      fgh: A -> D', '      fgh: A -> D\n      alt: A -> D'
+            '      fgh: A -> D',
+            '      fgh: A -> D\n      alt: A -> D',
         ).replace('f then gh: fgh', 'f then gh: alt')
         with self.assertRaisesRegex(ValueError, r'associativity fails.*= fgh.*= alt'):
             checked(src, FILE)
@@ -147,10 +150,17 @@ class CategoryTests(TestCase):
             (0, 'f then g = fg\n', ''),
         )
         self.assertIn(
-            '35 composable triples', invoke('category', 'report', str(FILE))[1]
+            '35 composable triples',
+            invoke('category', 'report', str(FILE))[1],
         )
         self.assertIn(
-            'flip then flip = keep', invoke('category', 'table', str(FILE), 'Toggle')[1]
+            'flip then flip = keep',
+            invoke(
+                'category',
+                'table',
+                str(FILE),
+                'Toggle',
+            )[1],
         )
         for args in [
             ('g', 'then', 'f'),
@@ -163,12 +173,15 @@ class CategoryTests(TestCase):
     def test_help(self):
         for op in ['report', 'table', 'compose']:
             self.assertIn(
-                'usage: model category ' + op, invoke('category', op, '--help')[1]
+                'usage: model category ' + op,
+                invoke('category', op, '--help')[1],
             )
 
     def test_repl(self):
         code, out, err = invoke(
-            'repl', str(FILE), source=(ROOT / 'examples/repl/category.repl').read_text()
+            'repl',
+            str(FILE),
+            source=(ROOT / 'examples/repl/category.repl').read_text(),
         )
         self.assertEqual((code, err), (0, ''))
         for phrase in [

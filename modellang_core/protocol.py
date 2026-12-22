@@ -46,12 +46,14 @@ def dispatch(
             or not request['id']
         ):
             raise v1.SDKError(
-                'INVALID_REQUEST', 'expected an object with a nonempty string id'
+                'INVALID_REQUEST',
+                'expected an object with a nonempty string id',
             )
         response['id'] = request['id']
         if set(request) != {'version', 'method', 'id', 'params'}:
             raise v1.SDKError(
-                'INVALID_REQUEST', 'expected version, id, method and params'
+                'INVALID_REQUEST',
+                'expected version, id, method and params',
             )
         if type(request['version']) is not int or request['version'] != v1.API_VERSION:
             raise v1.SDKError('UNSUPPORTED_VERSION', 'supported version is 1')
@@ -157,7 +159,9 @@ def serve(
             if isinstance(line, bytes):
                 line = line.decode('utf8')
             request = json.loads(
-                line, object_pairs_hook=_object, parse_constant=_invalid
+                line,
+                object_pairs_hook=_object,
+                parse_constant=_invalid,
             )
         except (ValueError, RecursionError):
             response = {
@@ -172,9 +176,12 @@ def serve(
             response = dispatch(request)
         writer.write(
             json.dumps(
-                response, ensure_ascii=True, allow_nan=False, separators=(',', ':')
+                response,
+                ensure_ascii=True,
+                allow_nan=False,
+                separators=(',', ':'),
             )
-            + '\n'
+            + '\n',
         )
         writer.flush()
 

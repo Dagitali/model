@@ -47,7 +47,8 @@ class GeologyTests(TestCase):
             ('8 Ma', 'OLDER'),
         ]:
             self.assertEqual(
-                compare(measurement('10 ± 1 Ma'), measurement(other)), answer
+                compare(measurement('10 ± 1 Ma'), measurement(other)),
+                answer,
             )
         self.assertEqual(compare((1, 1), (1, 1)), 'EQUAL')
 
@@ -91,7 +92,8 @@ class GeologyTests(TestCase):
             program = checked(SMALL.replace('unknown', orientation), FILE)
             self.assertEqual(evaluate('compare A with C'.split(), program), expected)
             self.assertIn(
-                ('StdGeology.below', 'Site.A', 'Site.C'), close(*program[1:3])[0]
+                ('StdGeology.below', 'Site.A', 'Site.C'),
+                close(*program[1:3])[0],
             )
 
     def test_crosscut(self):
@@ -103,10 +105,12 @@ class GeologyTests(TestCase):
         proof = close(*program[1:3])[0]
         self.assertIn(('StdGeology.older_than', 'Site.A', 'Site.C'), proof)
         self.assertIn(
-            ('StdGeology.formed_during', 'Site.A', 'StdGeology.Mesozoic'), proof
+            ('StdGeology.formed_during', 'Site.A', 'StdGeology.Mesozoic'),
+            proof,
         )
         self.assertNotIn(
-            ('StdGeology.formed_during', 'Site.A', 'StdGeology.Jurassic'), proof
+            ('StdGeology.formed_during', 'Site.A', 'StdGeology.Jurassic'),
+            proof,
         )
 
     def test_conflicts(self):
@@ -131,7 +135,9 @@ class GeologyTests(TestCase):
 
     def test_repl(self):
         code, out, err = invoke(
-            'repl', str(FILE), source=(ROOT / 'examples/repl/geology.repl').read_text()
+            'repl',
+            str(FILE),
+            source=(ROOT / 'examples/repl/geology.repl').read_text(),
         )
         self.assertEqual((code, err), (0, ''))
         self.assertIn('UNKNOWN\nOLDER', out)
@@ -140,10 +146,12 @@ class GeologyTests(TestCase):
     def test_cli(self):
         self.assertIn('[2.45, 2.55] m', invoke('geology', 'report', str(FILE))[1])
         self.assertEqual(
-            invoke('geology', 'compare', '1 Ga', 'with', '300 Ma'), (0, 'OLDER\n', '')
+            invoke('geology', 'compare', '1 Ga', 'with', '300 Ma'),
+            (0, 'OLDER\n', ''),
         )
         self.assertEqual(invoke('geology', 'time', '9 m')[0], 2)
         for cmd in ('scale', 'time', 'compare', 'date', 'report'):
             self.assertIn(
-                'usage: model geology ' + cmd, invoke('geology', cmd, '--help')[1]
+                'usage: model geology ' + cmd,
+                invoke('geology', cmd, '--help')[1],
             )

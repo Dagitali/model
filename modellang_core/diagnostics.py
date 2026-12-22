@@ -169,7 +169,7 @@ def lint(
             Explanation of the warning.
         """
         findings.append(
-            Diagnostic(str(path or '<stdin>'), i, col, code, message, lines[i - 1])
+            Diagnostic(str(path or '<stdin>'), i, col, code, message, lines[i - 1]),
         )
 
     section = ''

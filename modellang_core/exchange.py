@@ -59,13 +59,13 @@ def build(
     name, facts, rules, _ = parse(source, path)
     if not hasattr(facts, 'signatures'):
         raise ValueError(
-            'graph exchange requires a typed ontology (version 0.3 or later)'
+            'graph exchange requires a typed ontology (version 0.3 or later)',
         )
     if any(p.startswith('¬') for p, _, _ in facts) or any(
         a[0].startswith('¬') for r in rules for a in (*r.body, r.head)
     ):
         raise ValueError(
-            'RDF exchange cannot encode explicit negative literals. Keep this ontology in .model format.'
+            'RDF exchange cannot encode explicit negative literals. Keep this ontology in .model format.',
         )
     proof, _ = close(facts, rules)
     verify(proof, facts, rules)
@@ -87,7 +87,7 @@ def build(
         raise ValueError(
             'outside the graph profile: '
             + ', '.join(unsupported)
-            + '; use --project for a partial graph'
+            + '; use --project for a partial graph',
         )
     g = Graph()
     for k, v in (('mdl', M), ('owl', OWL), ('prov', PROV), ('skos', SKOS)):
@@ -102,7 +102,7 @@ def build(
     g.add((ontology, RDF.type, OWL.Ontology))
     g.add((ontology, M.identifier, L(name)))
     for symbol in sorted(
-        set(facts.declared) | set(meta['individuals']) | set(facts.signatures)
+        set(facts.declared) | set(meta['individuals']) | set(facts.signatures),
     ):
         s = ref(symbol)
         g.add((s, M.identifier, L(symbol.split('.')[-1])))
@@ -154,7 +154,7 @@ def build(
     for kind, x, y in meta.get('equivalent', []):
         a, b = sorted((ref(x), ref(y)))
         g.add(
-            (a, OWL.equivalentClass if kind == 'class' else OWL.equivalentProperty, b)
+            (a, OWL.equivalentClass if kind == 'class' else OWL.equivalentProperty, b),
         )
     for key, record in meta.get('provenance', {}).items():
         s, p, o = triple(record['statement'])
@@ -236,7 +236,8 @@ def from_toon(
     terms = []
     g = Graph()
     for kind, value, datatype, language in rows(
-        'terms', 'kind,value,datatype,language'
+        'terms',
+        'kind,value,datatype,language',
     ):
         if not all(
             isinstance(t, str) for t in (kind, value, datatype, language)
@@ -255,7 +256,7 @@ def from_toon(
             if kind == 'uri'
             else BNode(value)
             if kind == 'blank'
-            else L(value, datatype=datatype or None, lang=language or None)
+            else L(value, datatype=datatype or None, lang=language or None),
         )
     for row in rows('triples', 's,p,o'):
         if len(row) != 3 or not all(
@@ -320,7 +321,7 @@ def restore(
     left = set(g)
     groups = defaultdict(list)
     used = set(
-        'Natural PositiveInteger Boolean true false isa is_a has_a is has subclass'.split()
+        'Natural PositiveInteger Boolean true false isa is_a has_a is has subclass'.split(),
     )
     names = {}
 
@@ -341,7 +342,7 @@ def restore(
         x,
     ):
         if not isinstance(x, U) or str(x).startswith(
-            'https://invalid.example/model-input/'
+            'https://invalid.example/model-input/',
         ):
             raise ValueError(f'expected absolute RDF identifier, got {x}')
         return '<' + uri(str(x)) + '>'
@@ -419,7 +420,7 @@ def restore(
             classes.add(o)
     symbols = classes | individuals | attrs | rels
     if not symbols or len(symbols) != sum(
-        map(len, [classes, individuals, attrs, rels])
+        map(len, [classes, individuals, attrs, rels]),
     ):
         raise ValueError('expected distinct classes, properties and individuals')
     for s in sorted(symbols):
@@ -493,7 +494,7 @@ def restore(
             if p == OWL.equivalentProperty and not {s, o} <= attrs | rels:
                 raise ValueError('unknown property')
             pairs['is_a' if p == RDFS.subClassOf else 'equivalent', name(s)].append(
-                name(o)
+                name(o),
             )
             if p == RDFS.subClassOf:
                 rendered[s, p, o] = name(s) + ' subclass ' + name(o)
@@ -526,7 +527,7 @@ def restore(
             [
                 '  statement: ' + rendered[t],
                 '  source: ' + address(take(b, PROV.wasDerivedFrom)),
-            ]
+            ],
         )
         for k, p in (
             ('citation', DC.bibliographicCitation),
@@ -537,7 +538,7 @@ def restore(
                 rows.append(f'  {k}: ' + safe(v))
     if left or restrictions:
         raise ValueError(
-            'unsupported RDF statements: ' + str(next(iter(left or restrictions)))
+            'unsupported RDF statements: ' + str(next(iter(left or restrictions))),
         )
     for k, lines in groups.items():
         if lines:

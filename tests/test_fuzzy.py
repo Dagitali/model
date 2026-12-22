@@ -107,7 +107,7 @@ class FuzzyTests(TestCase):
                 SRC.replace(
                     'forecast: probability(Warm)',
                     'forecast: probability(Warm) + degree(Warm, 24)',
-                )
+                ),
             )
 
     def test_invalid_declarations(self):
@@ -163,7 +163,8 @@ class FuzzyTests(TestCase):
             ('cut', ['Warm', 'at', '0.5'], '[15, 25]'),
         ]:
             self.assertEqual(
-                invoke('fuzzy', op, str(FILE), *args), (0, expected + '\n', '')
+                invoke('fuzzy', op, str(FILE), *args),
+                (0, expected + '\n', ''),
             )
         self.assertIn('triangle', invoke('fuzzy', 'report', str(FILE))[1])
         for bad in ['-0.1', '1.01', '3/0']:
@@ -176,7 +177,9 @@ class FuzzyTests(TestCase):
 
     def test_repl(self):
         code, out, err = invoke(
-            'repl', str(FILE), source=(ROOT / 'examples/repl/fuzzy.repl').read_text()
+            'repl',
+            str(FILE),
+            source=(ROOT / 'examples/repl/fuzzy.repl').read_text(),
         )
         self.assertEqual((code, err), (0, ''))
         self.assertIn('3/5\n2/5\n3/5\n[15, 25]\n[Cafe, Library]', out)

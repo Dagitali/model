@@ -32,7 +32,8 @@ class SearchTests(unittest.TestCase):
         self.assertEqual(row['status'], 'PROVED')
         self.assertEqual(row['method'], 'backward chaining')
         self.assertEqual(
-            [s['role'] for s in row['steps']], ['local lemma'] * 3 + ['conclusion']
+            [s['role'] for s in row['steps']],
+            ['local lemma'] * 3 + ['conclusion'],
         )
         self.assertEqual(len(row['selected']), 4)
         self.assertFalse(any('Otter' in p or 'Tile' in p for p in row['selected']))
@@ -47,7 +48,8 @@ class SearchTests(unittest.TestCase):
     def test_numerical_strategies(self):
         rows = search_proofs(A)
         self.assertEqual(
-            [r['method'] for r in rows], ['induction', 'cases', 'contradiction']
+            [r['method'] for r in rows],
+            ['induction', 'cases', 'contradiction'],
         )
         self.assertEqual([s['role'] for s in rows[0]['steps']], ['base', 'successor'])
         self.assertTrue(all(r['status'] == 'PROVED' for r in rows))
@@ -108,7 +110,8 @@ class SearchTests(unittest.TestCase):
             + 'axioms:\n  bc: ∀ ?x. B(?x) ⇒ C(?x)\ntheorems:\n  ok: B(Item) ⇒ C(Item)\n  impossible: C(Item)\n'
         )
         self.assertEqual(
-            [r['status'] for r in search_proofs(src)], ['PROVED', 'UNKNOWN']
+            [r['status'] for r in search_proofs(src)],
+            ['PROVED', 'UNKNOWN'],
         )
 
     def test_unproved_helper_not_used(self):
@@ -121,14 +124,15 @@ class SearchTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'inconsistent'):
             search_proofs(
                 HEADER
-                + 'axioms:\n  contradiction: ¬A(Item)\ntheorems:\n  arbitrary: C(Item)\n'
+                + 'axioms:\n  contradiction: ¬A(Item)\ntheorems:\n  arbitrary: C(Item)\n',
             )
 
     def test_short_budget_cannot_skip_replay(self):
         for b in (1, 3, 7):
             row = search_proofs(G, goal='square_polygon', budget=b)[0]
             self.assertEqual(
-                (row['status'], row['checks'], row['steps']), ('UNKNOWN', b, [])
+                (row['status'], row['checks'], row['steps']),
+                ('UNKNOWN', b, []),
             )
             self.assertIn('budget', row['reason'])
 
@@ -148,16 +152,18 @@ class SearchTests(unittest.TestCase):
             all(
                 r['status'] == 'PROVED'
                 for r in search_proofs(G.split('strategies:')[0])
-            )
+            ),
         )
 
     def test_horn(self):
         f = ROOT / 'examples' / 'proofs' / 'squares.model'
         self.assertEqual(
-            search_proofs(f.read_text(), f)[0]['method'], 'backward chaining'
+            search_proofs(f.read_text(), f)[0]['method'],
+            'backward chaining',
         )
         self.assertEqual(
-            search_proofs(HEADER + 'prove:\n  - Item is_a A\n')[0]['status'], 'PROVED'
+            search_proofs(HEADER + 'prove:\n  - Item is_a A\n')[0]['status'],
+            'PROVED',
         )
 
     def test_normal_prove_and_editor(self):
@@ -176,7 +182,8 @@ class SearchTests(unittest.TestCase):
             db.load(OPEN)
             db.load(L)
             self.assertEqual(
-                db.search('Logic', at=1)['reports'][0]['status'], 'UNKNOWN'
+                db.search('Logic', at=1)['reports'][0]['status'],
+                'UNKNOWN',
             )
             self.assertEqual(db.search('Logic')['reports'][0]['status'], 'PROVED')
             self.assertEqual(
@@ -185,7 +192,8 @@ class SearchTests(unittest.TestCase):
             )
             db.revert('Logic', 1)
             self.assertEqual(
-                db.search('Logic')['reports'], db.search('Logic', at=1)['reports']
+                db.search('Logic')['reports'],
+                db.search('Logic', at=1)['reports'],
             )
 
     def test_cli(self):

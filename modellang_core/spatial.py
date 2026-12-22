@@ -28,13 +28,14 @@ def install(
         for p in sorted(names):
             full = module.namespace + '.' + p
             node.check(
-                full not in module.signatures, 'duplicate spatial predicate ' + p
+                full not in module.signatures,
+                'duplicate spatial predicate ' + p,
             )
             module.declare(p, 'predicate')
             module.signatures[full] = Signature('relation', domain, domain)
             rules = module.program[2]
             rules.append(
-                Rule(f'inverse({p})', ((p, '?x', '?y'),), (INVERSE[p], '?y', '?x'))
+                Rule(f'inverse({p})', ((p, '?x', '?y'),), (INVERSE[p], '?y', '?x')),
             )
             if p in PAIRS:
                 rules.append(
@@ -42,7 +43,7 @@ def install(
                         f'transitive({p})',
                         ((p, '?x', '?y'), (p, '?y', '?z')),
                         (p, '?x', '?z'),
-                    )
+                    ),
                 )
 
 
@@ -59,5 +60,5 @@ def check(
                 raise ValueError(f'spatial cycle: {x} {p} {y}')
             if key == 'disjoint_from' and (ns + '.intersects', x, y) in proof:
                 raise ValueError(
-                    f'spatial contradiction: {x} and {y} intersect and are disjoint'
+                    f'spatial contradiction: {x} and {y} intersect and are disjoint',
                 )

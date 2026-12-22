@@ -32,7 +32,7 @@ class SDKTests(TestCase):
                     params['file'] = str(ROOT / params['file'])
                 op = getattr(v1, case['method'])
                 response = dispatch(
-                    dict(request(), method=case['method'], params=params)
+                    dict(request(), method=case['method'], params=params),
                 )
                 self.assertEqual(response['id'], 'α')
                 if 'error' in case:
@@ -72,7 +72,8 @@ class SDKTests(TestCase):
             ({'params': {'source': None}}, 'INVALID_PARAMS'),
         ]:
             self.assertEqual(
-                dispatch(dict(request(), **override))['error']['code'], code
+                dispatch(dict(request(), **override))['error']['code'],
+                code,
             )
 
     def test_cli(self):

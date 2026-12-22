@@ -25,7 +25,7 @@ def manifest(
                     version='0.2',
                     sha256=hashlib.sha256(facts.original.encode()).hexdigest(),
                     imports={},
-                )
+                ),
             },
         }
     modules = {}
@@ -180,7 +180,9 @@ def pack(
     payload,
 ):
     doc = json.loads(
-        json.dumps(dict(format='MODEL-Horn/1', payload=payload, sha256=digest(payload)))
+        json.dumps(
+            dict(format='MODEL-Horn/1', payload=payload, sha256=digest(payload)),
+        ),
     )
     replay(doc)
     return doc
@@ -194,11 +196,18 @@ def certificate(
     scripts = getattr(facts, 'schema', {}).get('scripts', {})
     namespace = manifest(program)['entry']
     for claim, (kind, _) in zip(
-        payload['claims'], (c for c in commands if c[0] != 'select'), strict=False
+        payload['claims'],
+        (c for c in commands if c[0] != 'select'),
+        strict=False,
     ):
         script = scripts.get(claim['name']) if kind == 'theorem' else None
         claim['steps'] = derive(
-            facts, rules, claim['given'], claim['goal'], script, namespace
+            facts,
+            rules,
+            claim['given'],
+            claim['goal'],
+            script,
+            namespace,
         )
     return pack(payload)
 
@@ -242,7 +251,8 @@ def dispatch(
         data = replay(doc)
         if args.against:
             require(
-                certificate(ref)['payload'] == data, 'certificate does not match source'
+                certificate(ref)['payload'] == data,
+                'certificate does not match source',
             )
         print(
             'VERIFIED',
@@ -279,5 +289,5 @@ def dispatch(
         print(
             lean(doc['payload'])
             if args.action == 'export'
-            else explain(doc['payload'], args.level or 'beginner', args.fmt == 'latex')
+            else explain(doc['payload'], args.level or 'beginner', args.fmt == 'latex'),
         )

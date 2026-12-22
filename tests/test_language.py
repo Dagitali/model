@@ -31,7 +31,11 @@ class LanguageTests(TestCase):
         import unicodedata
 
         self.assertEqual(
-            compile_text(ES, 'es'), compile_text(unicodedata.normalize('NFD', ES), 'es')
+            compile_text(ES, 'es'),
+            compile_text(
+                unicodedata.normalize('NFD', ES),
+                'es',
+            ),
         )
 
     def test_aliases_and_order(self):
@@ -83,7 +87,9 @@ class LanguageTests(TestCase):
             ('S is a rectangle.', 'UNKNOWN'),
         ]:
             code, out, _ = invoke(
-                'prove', '-', source=compile_text(phrase + '\nIs S a square?')
+                'prove',
+                '-',
+                source=compile_text(phrase + '\nIs S a square?'),
             )
             self.assertEqual(code, 1)
             self.assertIn(expected, out)
@@ -111,7 +117,8 @@ class LanguageTests(TestCase):
         output = translate(text, 'en', 'es', CAMPUS)
         self.assertIn('José no es un empleado.', output)
         self.assertEqual(
-            compile_text(text, vocab=CAMPUS), compile_text(output, 'es', vocab=CAMPUS)
+            compile_text(text, vocab=CAMPUS),
+            compile_text(output, 'es', vocab=CAMPUS),
         )
         data = parse(compile_text(text, vocab=CAMPUS))[1].schema
         self.assertEqual(data['vocabulary']['Example.Learner']['fr'], ['étudiant'])
@@ -141,7 +148,7 @@ class LanguageTests(TestCase):
         with self.assertRaisesRegex(ValueError, 'exceeds'):
             render_text(
                 compile_text(EN)
-                + '\nqueries:\n  q:\n    select: ?x\n    where: ?x is_a Square'
+                + '\nqueries:\n  q:\n    select: ?x\n    where: ?x is_a Square',
             )
 
     def test_table(self):
@@ -152,7 +159,13 @@ class LanguageTests(TestCase):
 
     def test_cli(self):
         code, out, err = invoke(
-            'translate', '-', '--lang', 'es', '--to', 'en', source=ES
+            'translate',
+            '-',
+            '--lang',
+            'es',
+            '--to',
+            'en',
+            source=ES,
         )
         self.assertEqual((code, err), (0, ''))
         self.assertIn('Every square is a rectangle.', out)
@@ -167,7 +180,8 @@ class LanguageTests(TestCase):
         )
         self.assertEqual(report['status'], 'review_required')
         self.assertEqual(
-            report['items'][0]['normalized'], ['fact', 'S', 'isa', 'Square']
+            report['items'][0]['normalized'],
+            ['fact', 'S', 'isa', 'Square'],
         )
 
     def test_invalid_proposals(self):
@@ -205,7 +219,7 @@ class LanguageTests(TestCase):
         with TemporaryDirectory() as d:
             path = Path(d) / 'fixture.py'
             path.write_text(
-                'import sys,json\nrequest=json.load(sys.stdin)\nassert "Square" in request["vocabulary"]\nprint(json.dumps({"sentences":["S is a square."]}))'
+                'import sys,json\nrequest=json.load(sys.stdin)\nassert "Square" in request["vocabulary"]\nprint(json.dumps({"sentences":["S is a square."]}))',
             )
             c, out, err = invoke(
                 'suggest',
@@ -220,7 +234,11 @@ class LanguageTests(TestCase):
     def test_local_protocol(self):
         with (
             patch.dict(
-                'os.environ', {'MODEL_LOCAL_LLM': 'fixture', 'MODEL_LOCAL_PORT': '8080'}
+                'os.environ',
+                {
+                    'MODEL_LOCAL_LLM': 'fixture',
+                    'MODEL_LOCAL_PORT': '8080',
+                },
             ),
             patch('tools.local_chat_adapter.http.client.HTTPConnection') as connection,
         ):
@@ -231,11 +249,13 @@ class LanguageTests(TestCase):
                     'choices': [
                         {
                             'message': {
-                                'content': json.dumps({'sentences': ['S is a square.']})
-                            }
-                        }
-                    ]
-                }
+                                'content': json.dumps(
+                                    {'sentences': ['S is a square.']},
+                                ),
+                            },
+                        },
+                    ],
+                },
             )
             report = suggest('S belongs to the set of squares.', 'en', propose)
             self.assertEqual(report['status'], 'review_required')
@@ -251,7 +271,7 @@ class LanguageTests(TestCase):
 
     def test_universal_question(self):
         doc = compile_text(
-            'All squares are rectangles.\nEvery rectangle is a quadrilateral.\nIs every square a quadrilateral?'
+            'All squares are rectangles.\nEvery rectangle is a quadrilateral.\nIs every square a quadrilateral?',
         )
         code, out, _ = invoke('prove', '-', source=doc)
         self.assertEqual(code, 0)

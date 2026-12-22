@@ -91,7 +91,9 @@ class NegationTests(TestCase):
 
     def test_roundtrip(self):
         self.send(
-            'No square is a circle.', 'Tile is a square.', 'Tile does not have 3 sides.'
+            'No square is a circle.',
+            'Tile is a square.',
+            'Tile does not have 3 sides.',
         )
         with TemporaryDirectory() as d:
             path = Path(d) / 'copy.model'
@@ -136,7 +138,8 @@ class NegationTests(TestCase):
         for area in 'si physics chemistry biology geology meteorology astronomy computer_science'.split():
             with self.subTest(area=area):
                 code, out, err = invoke(
-                    'prove', str(D / 'sciences' / (area + '.model'))
+                    'prove',
+                    str(D / 'sciences' / (area + '.model')),
                 )
                 self.assertEqual((code, err), (0, ''), out)
                 self.assertIn('PROVED goal', out)

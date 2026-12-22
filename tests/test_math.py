@@ -51,7 +51,7 @@ class MathTests(unittest.TestCase):
   empty: {} = ∅
   vacuous: ∀ ?x ∈ ∅. ?x ≠ ?x
   none: ¬(∃ ?x ∈ ∅. ?x = ?x)
-  product_empty: {1,2} × ∅ = ∅""")[0]
+  product_empty: {1,2} × ∅ = ∅""")[0],
         )
 
     def test_sets(self):
@@ -76,7 +76,7 @@ theorems:
 theorems:
   order: (1,2) ≠ (2,1)
   grouping: t ≠ ((1,2),3)
-  product_order: {1,2} × {3} = {(1,3),(2,3)}""")[0]
+  product_order: {1,2} × {3} = {(1,3),(2,3)}""")[0],
         )
 
     def test_graph(self):
@@ -90,7 +90,7 @@ theorems:
   value: f(2) = 2
   range_check: range(f) = {2}
   codomain_check: range(f) ⊂ codomain(f)
-  subset_image: image(f,{1}) = {2}""")[0]
+  subset_image: image(f,{1}) = {2}""")[0],
         )
 
     def test_invalid_function(self):
@@ -105,7 +105,7 @@ theorems:
                 parse(
                     BASE
                     + 'functions:\n  f:\n    domain: {1,2}\n    codomain: {1,2}\n    graph: '
-                    + graph
+                    + graph,
                 )
 
     def test_relations(self):
@@ -120,7 +120,7 @@ theorems:
 theorems:
   both: symmetric(diagonal) ∧ antisymmetric(diagonal)
   missing: ¬transitive(chain) ∧ ¬reflexive(chain)
-  direction: chain(1,2) ∧ ¬chain(2,1)""")[0]
+  direction: chain(1,2) ∧ ¬chain(2,1)""")[0],
         )
 
     def test_invalid_expressions(self):
@@ -144,7 +144,7 @@ theorems:
         with TemporaryDirectory() as d:
             path = Path(d) / 'entry.model'
             (path.parent / 'a.model').write_text(
-                'ontology: Lib\nversion: 0.5\nsets:\n  A: {1,2}'
+                'ontology: Lib\nversion: 0.5\nsets:\n  A: {1,2}',
             )
             ok, out = execute(
                 'imports:\n  lib: a.model\nevaluate:\n  size: card(lib.A)\ntheorems:\n  membership: 1 ∈ lib.A',
@@ -165,5 +165,5 @@ instances:
   Ada: Person
 theorems:
   horn: Person(Ada)
-  numeric: 2 * 3 = 6""")[0]
+  numeric: 2 * 3 = 6""")[0],
         )

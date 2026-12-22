@@ -72,7 +72,8 @@ class DiscourseTests(TestCase):
 
     def test_alias(self):
         self.send(
-            ':alias four sided figure = Quadrilateral', 'Tile is a four sided figure.'
+            ':alias four sided figure = Quadrilateral',
+            'Tile is a four sided figure.',
         )
         self.assertIn('Tile is_a Quadrilateral', self.shell.source)
         self.assertIn('PROVED', self.send('Is it a four sided figure?'))

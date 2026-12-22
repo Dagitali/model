@@ -144,7 +144,7 @@ def diagnose(
         ]
         if missing_terms:
             return f'Rule {rule.name} has unresolved conditions · ' + ' ∧ '.join(
-                missing_terms
+                missing_terms,
             )
     return 'No matching rule concludes ' + compact(goal) + '.'
 
@@ -181,11 +181,13 @@ def propose(
             tuple(atom(term) for term in sides[0].split('∧')) if len(sides) == 2 else ()
         )
         require(
-            not variables([head]) - variables(body), 'Unbound variable in conclusion.'
+            not variables([head]) - variables(body),
+            'Unbound variable in conclusion.',
         )
         if not body:
             require(
-                head != local(goal), 'Provide evidence other than the requested fact.'
+                head != local(goal),
+                'Provide evidence other than the requested fact.',
             )
         elif given:
             # Reject direct restatements even when a variable has been renamed.
@@ -194,8 +196,7 @@ def propose(
             require(
                 not (
                     substitute(head, renamed) == target
-                    and set(substitute(x, renamed) for x in body)
-                    == set(map(local, given))
+                    and {substitute(x, renamed) for x in body} == set(map(local, given))
                 ),
                 'Provide a rule other than the requested implication.',
             )
