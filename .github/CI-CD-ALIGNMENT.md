@@ -54,6 +54,7 @@ configured in GitHub.
 
 MODEL enforces the same-repository release or hotfix rule for `main` even when `PR_TARGET_RULES`
 is unset.  Use the variable only for additional restrictions.
+
 - [Dependabot] targets `develop` for Actions, uv, pre-commit and the bundled npm editor client.
   Review changes against the lockfiles.
 - [Release categories] and [ownership] follow Popo.
@@ -62,9 +63,14 @@ is unset.  Use the variable only for additional restrictions.
 
 ## Publisher Setup
 
-Use the `release` environment for GitHub release creation.  Bind `cd.yml` to `testpypi` and `pypi`
-on their respective indexes.  Check environment reviewers and trusted publisher bindings against the
-[publication rules] before enabling delivery.
+Both indexes must trust `Dagitali/model` and workflow `cd.yml` for project `modellang-core`.  Check
+environment reviewers and publisher bindings against the [publication rules] before delivery.
+
+| Environment | Destination | Workflow Permissions |
+| --- | --- | --- |
+| `testpypi` | TestPyPI development build | Request an OIDC token. |
+| `release` | GitHub release | Write repository contents to create the release and attach artifacts. |
+| `pypi` | PyPI stable release | Read the annotated tag again before upload and request an OIDC token. |
 
 ## Pending Decisions
 
