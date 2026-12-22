@@ -1,6 +1,7 @@
 """Validate release contents and versions without publishing."""
 
 import json
+import os
 import re
 import sys
 import tarfile
@@ -12,7 +13,7 @@ from zipfile import ZipFile
 from check_roadmap import validate
 
 root = Path(__file__).resolve().parents[1]
-dist = root / 'dist'
+dist = root / os.environ.get('PYTHON_DIST_DIR', 'dist')
 version = re.search(
     r'^version = "([^"]+)"',
     (root / 'pyproject.toml').read_text(),

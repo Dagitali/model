@@ -1,6 +1,7 @@
 """Package the bundled language client without npm or publishing."""
 
 import json
+import os
 from pathlib import Path
 from xml.etree import ElementTree
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -25,8 +26,9 @@ types = """<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-
 <Default Extension="vsixmanifest" ContentType="text/xml"/></Types>"""
 for data in (manifest, types):
     ElementTree.fromstring(data)
-out = root / 'dist' / f'model-language-{version}.vsix'
-out.parent.mkdir(exist_ok=True)
+dist = root / os.environ.get('PYTHON_DIST_DIR', 'dist')
+out = dist / f'model-language-{version}.vsix'
+dist.mkdir(parents=True, exist_ok=True)
 with ZipFile(out, 'w', compression=ZIP_DEFLATED) as archive:
     archive.write(root / 'ROADMAP.md', 'extension/ROADMAP.md')
     archive.writestr('extension.vsixmanifest', manifest)
