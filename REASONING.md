@@ -47,6 +47,23 @@ By default `auto` chooses the engine from the operation and expression.  Specify
 require one engine.  A mismatch produces an error.  MODEL never changes engines in response to a
 negative or unknown verdict.
 
+The same question can take different routes depending on its scope.  Asking whether Sunny holds in
+Clear uses one world.  Asking for its probability or entropy uses the distribution across worlds.
+Each interface uses the same routing rules.
+
+```mermaid
+flowchart TD
+    CLI["CLI or REPL"] --> Q["Operation, expression and options"]
+    SDK["Python or Node.js SDK"] --> Q
+    Q --> A{"Which question?"}
+    A -->|Sunny in Clear| M["modal"]
+    A -->|probability of Sunny| P["probability"]
+    A -->|entropy of Sunny| I["information"]
+    M --> V["PROVED"]
+    P --> W["1/2"]
+    I --> B["1 bit"]
+```
+
 | Engine | Operation | Example expression |
 | --- | --- | --- |
 | `logic` | prove a ground claim or select rows | `Tile is_a Square` or `?x where ?x is_a Square` |

@@ -66,6 +66,26 @@ The second proof uses the domain of studies_at to derive Student, then uses Stud
 Both translated claims are UNKNOWN, so the command exits with code 1.  A missing proof leaves the
 claim open.  An explicit disproof gives REFUTED.
 
+Follow the solid arrows from a specific class to a more general one.  The dotted arrows show the
+proposed mapping in `transfer.model`.  Following the solid arrows in Education gives the translated
+`living_tree` claim that every graduate is a person.  MODEL must prove this claim from Education's
+own premises.
+
+```mermaid
+flowchart TD
+    subgraph Ecology
+        T["Tree"] -->|is_a| P["Plant"]
+        P -->|is_a| O["Organism"]
+    end
+    subgraph Education
+        G["Graduate"] -->|is_a| S["Student"]
+        S -->|is_a| H["Person"]
+    end
+    T -.->|maps to| G
+    P -.->|maps to| S
+    O -.->|maps to| H
+```
+
 ## What MODEL Checks
 
 1. **Suggest** searches for a one-way mapping of every source symbol to a distinct target symbol of

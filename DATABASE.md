@@ -44,6 +44,17 @@ onward rule extends that pair by one direct connection.  The why command traces 
 to its supporting facts.  A query using direct+ computes paths on demand without adding facts to the
 database.
 
+Read the arrows as stored `direct` facts.  The dashed edge first appears in revision 2.  Starting at
+A, `direct+` follows one or more edges, so D joins the answer without any new direct connection from
+A to D.
+
+```mermaid
+flowchart LR
+    A["A"] -->|direct| B["B"]
+    B -->|direct| C["C"]
+    C -.->|direct since revision 2| D["D"]
+```
+
 ## Build and Recover a Database
 
 Use new filenames for initialization, backup and restore.

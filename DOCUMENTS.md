@@ -51,6 +51,22 @@ Compare [the reviewed ontology] to the initial one.  The reviewed citation prese
 square.” and the replacement “Panel is a square.” The content digest ensures that decisions from a
 different document revision cannot silently carry forward.
 
+The two sentences on hold take different paths through the sample review.  The decisions file
+records both choices.  Only the approved replacement adds a claim about Panel.
+
+```mermaid
+flowchart TD
+    D["geometry.md"] --> R["Review 12 sentences"]
+    R --> A["10 proposed readings"]
+    R --> B["It is a square."]
+    R --> C["Panel might be a rhombus."]
+    B -->|Reviewer resolves the pronoun| E["Panel is a square."]
+    C --> X["Exclude the tentative claim"]
+    A -->|Accepted| M["Reviewed ontology"]
+    E --> M
+    M -->|document trace| T["Check citations against geometry.md"]
+```
+
 ## Review Your Own Document
 
 ```sh

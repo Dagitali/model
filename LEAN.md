@@ -83,6 +83,21 @@ protected.  For example,
 `uv run model lean import examples/lean/counting.lean -o local-counting.model` creates a new
 ontology.  Without a namespace the default ontology name is Imported.
 
+Choose a command according to what you want to check.  Starting with a MODEL file, only the round
+trip tests whether the supported declarations survive translation in both directions.  A successful
+comparison still leaves a proof check for Lean.
+
+```mermaid
+flowchart TD
+    M["MODEL source"] -->|export| E["Lean text with proposed proofs"]
+    M -->|roundtrip| R["Export, reimport and export again"]
+    R --> C{"Canonical declarations match?"}
+    C -->|No| F["Report translation mismatch"]
+    C -->|Yes| V["Run Lean on a fresh module"]
+    M -->|verify| V
+    V --> K["Check proof terms and inspect axiom reports"]
+```
+
 ## What the Report Establishes
 
 - Export translates declarations and emits proposed Lean proofs.  Export success alone carries no

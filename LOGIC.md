@@ -128,6 +128,22 @@ tests T ∧ ¬G and, if needed, T ∧ G.
 | UNKNOWN | There are models of the premises on both sides of the question. |
 | INCONCLUSIVE | The solver could not settle at least one necessary check. |
 
+For a first-order theorem G with consistent premises T, MODEL first looks for a counterexample.
+Even if Z3 cannot settle that check, the second check can still refute G.  **UNKNOWN** requires
+models on both sides.  **INCONCLUSIVE** means a necessary check remains unsettled.
+
+```mermaid
+flowchart TD
+    A{"Can T and ¬G both hold?"}
+    A -->|No| P["PROVED"]
+    A -->|Yes or undecided| B{"Can T and G both hold?"}
+    B -->|No| R["REFUTED"]
+    B -->|Undecided| I["INCONCLUSIVE"]
+    B -->|Yes| C{"Was a counterexample found?"}
+    C -->|Yes| U["UNKNOWN"]
+    C -->|No decision| I
+```
+
 An inconsistent theory stops execution before any goal is reported as proved.  The support printed
 after a proof or refutation is a solver-reported subset of supporting premises.  It may vary across
 runs and need not be minimal.  It is not an independently checked proof certificate.  The solver has
