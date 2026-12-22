@@ -188,10 +188,11 @@ jobs:
           python tools/test_dist.py dist
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Generate release SBOM
+      - name: Generate and validate release SBOM
         run: |
           uv venv "$RUNNER_TEMP/runtime"
           uv pip install --python "$RUNNER_TEMP/runtime/bin/python" dist/*.whl
+          uv pip check --python "$RUNNER_TEMP/runtime/bin/python"
           uvx --from "cyclonedx-bom==$CYCLONEDX_BOM_VERSION" cyclonedx-py environment \
             "$RUNNER_TEMP/runtime/bin/python" --output-format JSON \
             --validate --output-file dist/python-sbom.json
@@ -218,7 +219,11 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # Pinned v7.0.2
         with:
           name: ${{ steps.bundle.outputs.artifact_name }}
-          path: dist/
+          path: |
+            dist/*.tar.gz
+            dist/*.whl
+            dist/python-sbom.json
+            dist/SHA256SUMS
           if-no-files-found: error
           retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
 
