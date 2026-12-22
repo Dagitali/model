@@ -1,3 +1,15 @@
+<!--
+README.md
+model/sdk/node
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Node.js client usage and the MODEL SDK transport.
+
+Maintainer Notes
+- Keep examples aligned with the published package entry point and SDK v1.
+-->
+
 # `@dagitali/model`
 
 Synchronous Node.js client for the local MODEL v1 protocol.  Requires Node.js 18+ and a MODEL
