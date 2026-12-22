@@ -268,6 +268,9 @@ the [release roadmap][ROADMAP.md].  For 0.36.0 measurement scripts, see the [new
 
 ## Worked Examples
 
+The [example index] pairs runnable files with commands and expected results, including a case where
+the available evidence leaves a question open.
+
 ### Keep the Subject in Context
 
 ```text
@@ -824,6 +827,7 @@ tests.  The [release contracts] describe the evidence required for each artifact
 [release notes]: docs/releases/v1.0.0-rc.1.md
 [first ontology tutorial]: docs/tutorials/first-ontology.md
 [VS Code setup]: editors/vscode/README.md
+[example index]: examples/README.md
 [interactive comparison]: examples/explorer/transfer.html
 [interactive geometry example]: examples/interop/geometry.html
 [issue forms]: https://github.com/Dagitali/model/issues/new/choose
