@@ -21,11 +21,15 @@ Use the [issue forms] for reproducible bugs and proposed changes.  For security 
   - [Development Setup](#development-setup)
 - [Protected Branches and PR Routing](#protected-branches-and-pr-routing)
   - [Release Record Gate](#release-record-gate)
+  - [Required Checks](#required-checks)
 - [Before Review](#before-review)
   - [Local Quality Gates](#local-quality-gates)
 - [Public API and Type Checking](#public-api-and-type-checking)
 - [Testing](#testing)
   - [Distribution Validation](#distribution-validation)
+  - [Release Preparation](#release-preparation)
+  - [Release Policy](#release-policy)
+  - [Recovery Notes](#recovery-notes)
 - [Documentation](#documentation)
   - [Documentation Synchronization](#documentation-synchronization)
 
@@ -57,9 +61,8 @@ names.  Submit release or hotfix PRs to `main` and bring their changes back into
 review.  Use annotated `vX.Y.Z` tags only for approved stable releases.
 
 Read [development setup], the [workflow guide] and [compatibility policy].  Update tests for each
-behavioral change.  Keep pending entries in [Unreleased], then add the dated release, versioned
-notes and roadmap entry when preparing a release.  Merging into `develop` triggers TestPyPI.  Review
-[publisher configuration] before merging delivery changes.
+behavioral change.  Keep pending entries in [Unreleased] and review [publisher configuration] before
+merging delivery changes.
 
 ### Release Record Gate
 
@@ -70,6 +73,12 @@ version must match a stable project version.  To reproduce that check on the sou
 ```sh
 python tools/release_policy.py records --branch "$(git branch --show-current)"
 ```
+
+### Required Checks
+
+Compare the [workflow guide] with the checks reported for the proposed merge.  When a result is
+missing, check the event and target branch before requesting a rule change.  Use the
+[required-check runbook] to investigate merge queue results and renamed jobs.
 
 ## Before Review
 
@@ -105,6 +114,24 @@ Run `make check-release` for packaging or typing changes.  This builds the artif
 typed client against the installed wheel and source archive.  Use the [release contracts] to review
 the evidence for each artifact before considering publication.
 
+### Release Preparation
+
+Follow the [release checklist] to add a dated changelog entry, versioned notes and a roadmap
+milestone.  Record the version, commit, artifact hashes and validation results.  Check
+[hosted settings] separately before relying on environment approvals or publisher registrations.
+
+### Release Policy
+
+A merge into `develop` can publish a development build to TestPyPI.  Stable publication requires an
+approved annotated tag and a successful GitHub release before the PyPI upload.  Review the
+[delivery routes] before merging.  For [manual validation], leave `publish` unchecked.
+
+### Recovery Notes
+
+If delivery stops, identify the last successful job and check which files reached the registry.  Use
+the [retry instructions] for the original run.  Preserve the tag and validated artifacts while
+investigating a partial upload.
+
 ## Documentation
 
 Use Title Case for section headings and copy their visible text into the contents list.  Preserve
@@ -137,10 +164,15 @@ Follow the [release checklist] when preparing a versioned note.
 [public interfaces]: docs/api/README.md
 [impact map]: docs/architecture/change-impact-map.md
 [file policies]: docs/file-policies.md#markdown-headers-and-titles
+[hosted settings]: docs/hosted-audit.md
 [playbooks]: docs/playbooks/README.md
 [publisher configuration]: docs/publishing.md
+[delivery routes]: docs/publishing.md#delivery-alignment
+[manual validation]: docs/publishing.md#manual-validation
+[retry instructions]: docs/publishing.md#retrying-a-delivery-job
 [Python guide]: docs/python-style.md
 [release contracts]: docs/release-contracts.md
 [release checklist]: docs/releases/README.md
+[required-check runbook]: docs/runbooks/README.md#a-required-check-is-missing
 [issue forms]: https://github.com/Dagitali/model/issues/new/choose
 [test layout]: tests/README.md
