@@ -1,3 +1,15 @@
+<!--
+SPEC.md
+model/spec
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Native dialect syntax, semantics, and compatibility requirements.
+
+Maintainer Notes
+- Update conformance fixtures when changing a language contract.
+-->
+
 # MODEL Language Reference · Native Dialect 0.27
 
 - [Normative Contract for Implementation 1.0.0-rc.1](#normative-contract-for-implementation-100-rc1)
