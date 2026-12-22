@@ -19,19 +19,11 @@ Maintainer Notes
 # Repository Instructions
 
 Follow the [agent instructions] and [contributing guide].  Use the [change impact map] to select
-tests.  Use Python 3.10-compatible syntax and the locked Ruff configuration.  Preserve proof
-verdicts, source positions, runtime validation and SDK v1 output, including error fields.  Keep
-editor source and generated bundles in sync.  Include a minimal regression test and a matching
-example for behavior changes.
+tests and the [validation commands] to check your changes.  Preserve proof verdicts, diagnostic
+locations and SDK v1 output.
 
-Follow the [Python source conventions] for typing, parameter layout and NumPy-style docstrings.  Use
-Title Case for Markdown headings, GitHub release categories and issue form labels.  Match each table
-of contents entry to the exact wording and capitalization of the heading it links to.  Sort
-reference definitions by destination at the end of the file.  Limit documentation to 79 columns.
-
-Run `make setup` and `make check`.  Use `make docs` to check headings, contents entries and links.
-Include `make typecheck test-meta` for public API changes.  Report skipped checks and read the
-[delivery rules] before changing automation.
+Follow the [Python source conventions] and [documentation obligations].  Limit documentation to 79
+columns.  Read the [delivery rules] before changing automation.
 
 <!-- mermaid-ai-skills:start -->
 ## Mermaid Diagrams
@@ -40,6 +32,8 @@ When the user asks to create, edit, or visualize a diagram, follow the [Mermaid 
 <!-- mermaid-ai-skills:end -->
 
 [agent instructions]: ../AGENTS.md
+[documentation obligations]: ../AGENTS.md#documentation-obligations
+[validation commands]: ../AGENTS.md#validation-commands
 [delivery rules]: ../CI-CD-WORKFLOWS.md
 [contributing guide]: ../CONTRIBUTING.md
 [change impact map]: ../docs/architecture/change-impact-map.md
