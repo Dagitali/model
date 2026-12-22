@@ -48,13 +48,15 @@ make docs
 ```
 
 See [file policies] for header conventions and [guardrails] for Title Case, local anchors and
-contents labels.
+contents labels.  The [first repository tutorial] shows how to reproduce and fix a broken anchor in
+a temporary guide.
 
 ## Guides
 
 | Goal | Guides |
 | --- | --- |
 | Change the implementation | [Architecture], [development], [tools], [guardrails] |
+| Upgrade Popo | [Adoption playbook], [configuration] |
 | Prepare a change | [Contributing], [engineering], [playbooks] |
 | Review code | [Python style], [file policies], [coverage] |
 | Check release readiness | [Release contracts], [repository safety], [hosted settings] |
@@ -124,6 +126,7 @@ contents labels.
 [guardrails]: guardrails.md
 [hosted settings]: hosted-audit.md
 [playbooks]: playbooks/README.md
+[Adoption playbook]: playbooks/adopt-popo.md
 [PyPI publication guide]: publishing.md
 [Python style]: python-style.md
 [Release contracts]: release-contracts.md
@@ -132,3 +135,4 @@ contents labels.
 [runbooks]: runbooks/README.md
 [source inventory]: source-inventory.md
 [Tutorials]: tutorials/README.md
+[first repository tutorial]: tutorials/check-first-repository.md
