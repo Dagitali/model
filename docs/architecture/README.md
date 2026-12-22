@@ -4,25 +4,40 @@ model/docs/architecture
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-Architecture navigation and an editor troubleshooting example.
+Component ownership, interface review, and editor diagnostics.
 
 Maintainer Notes
 - Trace saved files and unsaved buffers through their respective entry points.
 - Keep the component map and change-impact links current when modules move.
+- Distinguish proposed changes from behavior covered by tests.
 -->
 
 # Architecture Notes
 
-Read the [component map] for ownership and the [design decisions] for compatibility constraints.
-Use the [change impact map] before modifying an interface.
+Use the [component map] to trace requests from the CLI, SDK or editor to the language engines.  The
+[design decisions] explain the compatibility constraints.  Before changing a public interface, use
+the [change-impact map] to select tests and the [interface checklist] to review the effect on
+existing clients.
 
-To trace an editor issue, compare the same input in a saved file and an unsaved buffer.  Start in
-the [server], then check the [document index] and [module resolver].  A CLI-only reproduction
-narrows the investigation to shared language behavior.
+To trace an editor issue, compare the same input in a saved file and an unsaved buffer.  If the CLI
+reproduces the issue with the saved files, investigate the shared language implementation.  If only
+the editor reproduces it, start in the [server], then check the [document index] and
+[module resolver].
+
+For example, the [import buffer test] opens an unsaved dependency that defines `Tile` while the file
+on disk still defines `Box`.  The importing document's diagnostic clears and Go to Definition finds
+`Tile` without a save.  Run the test from the repository root in the [quality environment].
+
+```sh
+python -m unittest tests.test_editor.EditorTests.test_import_buffers
+```
 
 [component map]: ../../ARCHITECTURE.md
 [design decisions]: ../../DESIGN.md
 [document index]: ../../modellang_core/editor.py
 [module resolver]: ../../modellang_core/modules.py
 [server]: ../../modellang_core/server.py
-[change impact map]: change-impact-map.md
+[import buffer test]: ../../tests/test_editor.py
+[quality environment]: ../REPOSITORY_TOOLS.md
+[interface checklist]: ../engineering.md#shared-procedures
+[change-impact map]: change-impact-map.md

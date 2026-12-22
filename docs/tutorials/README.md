@@ -4,32 +4,38 @@ model/docs/tutorials
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-Starting points for hands-on language and SDK tutorials.
+Learning paths for MODEL users and repository contributors.
 
 Maintainer Notes
 - Keep prerequisites and example paths current.
 - State the observable result of each exercise so readers can verify their work.
+- Distinguish exercises that create files from checks that only read them.
 -->
 
 # Tutorials
 
-Start with the [CLI quickstart] to install MODEL and verify the five claims in
-`examples/standard.model`.  Then choose a tutorial.
+Follow the [installation instructions], then use the [CLI quickstart] to verify the five claims in
+`examples/standard.model`.  Run examples from the repository root.  See the
+[configuration reference] to select a different interpreter or editor path.
 
-1. [Prove your first ontology] and inspect evidence through Python.
-2. [Try the three-package lesson] to resolve imports.
-3. [Construct a proof] step by step and replay its certificate.
-4. [Use the SDK] to compare the Python and Node.js interfaces.
+- [Prove Your First Ontology] shows how to inspect two proofs and use Python to find all objects
+  known to be outside the class of circles.  The query returns `Tile`.
+- [Try the Three-Package Lesson] builds and installs a local package.  Look for the proof that S is
+  a polygon using rules imported from geometry.
+- [Construct a Proof] walks through two geometry claims.  Export the certificate to a new file and
+  replay it with the standalone verifier.
+- [MODEL SDK v1] compares Python and Node.js calls.  Both clients should return `DISPROVED` for the
+  circle question.
 
-Contributors can [check a first repository] to practice diagnosing a Markdown link failure.
+For repository contributors, [Check a First Repository] uses the quality tools installed by
+`make setup`.  Edit a temporary guide to break an anchor, then verify the repair with
+`popo check-docs`.  The checker leaves the guide unchanged.
 
-Run examples from the repository root.  For a different interpreter or editor path, see
-[configuration].
-
-[Construct a proof]: ../../CONSTRUCTION.md
-[Try the three-package lesson]: ../../PACKAGES.md#try-the-three-package-lesson
+[Construct a Proof]: ../../CONSTRUCTION.md
+[Try the Three-Package Lesson]: ../../PACKAGES.md#try-the-three-package-lesson
+[installation instructions]: ../../README.md#installation
 [CLI quickstart]: ../../README.md#quickstart
-[Use the SDK]: ../../SDK.md
-[configuration]: ../CONFIGURATION.md
-[check a first repository]: check-first-repository.md
-[Prove your first ontology]: first-ontology.md
+[MODEL SDK v1]: ../../SDK.md
+[configuration reference]: ../CONFIGURATION.md
+[Check a First Repository]: check-first-repository.md
+[Prove Your First Ontology]: first-ontology.md
