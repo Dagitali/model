@@ -7,7 +7,7 @@ Copyright © 2026 Dagitali LLC.  All rights reserved.
 Test layout, selection, and artifact-validation boundaries.
 
 Maintainer Notes
-- Keep test paths and filename patterns synchronized with unittest discovery, Make, and CI.
+- Keep test paths and filename patterns synchronized with unittest, pytest, Make, and CI.
 - Keep installation checks separate from the default suite.
 - Keep default tests independent of package-index access and cloud credentials.
 -->
@@ -101,10 +101,12 @@ import can hide.
 | `pytest --cov=modellang_core --cov-branch` | Run the source suite with pytest and report branch coverage |
 | `make test-unit` | Unit tests plus model, native syntax and formula regressions |
 | `make test-integration` | Integration tests plus SDK, editor, database and package regressions |
-| `make test-meta` | Repository policy, public interfaces and delivery rules |
+| `make test-meta` / `make test-repository` | Repository policy, public interfaces and delivery rules |
 | `make docs` | Markdown links, headers, Title Case and contents labels |
 | `make coverage` | Full unittest discovery with [branch coverage] |
-| `make test-e2e` | Built distributions and the installed client, including type checking |
+| `make test-distribution` | Contents and metadata of the built artifacts |
+| `make test-e2e` / `make test-installation` | Built distributions and the installed client, including type checking |
+| `make test-full` | Default suite plus distribution and installation checks |
 | `make check-release` | Release records and all `make test-e2e` checks |
 
 [testing guide]: ../CONTRIBUTING.md#testing
