@@ -152,6 +152,7 @@ repos:
     rev: v3.22.0
     hooks:
       - id: pyupgrade
+        # Match the minimum Python version in pyproject.toml.
         args: [--py313-plus]
 
   # - repo: https://github.com/asottile/reorder_python_imports
@@ -166,7 +167,7 @@ repos:
 
   # Python: authoritative linting, import ordering, and pyupgrade-style rules
   # Make runs the locked Ruff checks and formatter in check mode, then mypy.
-  # Keep both tools on MODEL's Python 3.10 target in pyproject.toml.
+  # Keep both tools on MODEL's Python 3.13 target in pyproject.toml.
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.6
     hooks:

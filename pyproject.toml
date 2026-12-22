@@ -15,7 +15,7 @@
 # - Treat this file as the canonical source for packaging metadata.
 # - Keep the explicit project version in sync with release records and tags.
 # - Mirror runtime requirements in requirements.txt and refresh uv.lock.
-# - Keep the Python 3.10 runtime independent of the quality group's interpreter.
+# - Keep the runtime minimum aligned with Ruff, mypy, pyupgrade, and CI.
 # - Keep distribution tests opt-in and coverage reporting threshold-free.
 #
 # References
@@ -36,7 +36,7 @@ name = "modellang-core"
 version = "1.0.0rc1"
 description = "Mathematical Ontology Decoder/Encoder Language"
 readme = {file = "README.md", content-type = "text/markdown"}
-requires-python = ">=3.10"
+requires-python = ">=3.13"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [
@@ -47,16 +47,12 @@ classifiers = [
   "Intended Audience :: Developers",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.10",
-  "Programming Language :: Python :: 3.11",
-  "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
   "Typing :: Typed",
 ]
 # Runtime dependencies support the CLI and SDK. Contributor tools live below.
 dependencies = [
-  "tomli>=2; python_version < '3.11'",
   "z3-solver>=4.12",
   "sympy>=1.13",
   "rdflib>=7.1,<8",
@@ -85,8 +81,13 @@ quality = [
   "pytest>=9.1.1,<10",
   "pytest-cov>=7.1.0,<8",
   "pyyaml>=6,<7",
-  "ruff==0.15.1",
+  "ruff>=0.16.9,<0.18",
 ]
+
+[tool.autopep8]
+max_line_length = 88
+# Preserve autopep8 defaults and let Ruff own complex-slice spacing (E203).
+ignore = ["E203", "E226", "E24", "W50", "W690"]
 
 [tool.coverage.report]
 show_missing = true
@@ -99,7 +100,7 @@ branch = true
 source = ["modellang_core"]
 
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.13"
 strict = true
 explicit_package_bases = true
 # Check these modules strictly while reading signatures from legacy imports.
@@ -172,12 +173,12 @@ npm-pairs = [{manifest = "tools/client/package.json", lockfile = "tools/client/p
 
 [tool.popo.python-policy]
 metadata = "pyproject.toml"
-requires-python = ">=3.10"
+requires-python = ">=3.13"
 python-version = "3.13"
 python-version-file = ".python-version"
 ruff-config = "pyproject.toml"
-ruff-target-version = "py310"
-mypy-python-version = "3.10"
+ruff-target-version = "py313"
+mypy-python-version = "3.13"
 workflow-directory = ".github/workflows"
 workflow-parser = "scoped"
 
@@ -225,11 +226,14 @@ markers = [
 ]
 
 [tool.ruff]
-target-version = "py310"
+target-version = "py313"
 line-length = 88
 
 [tool.ruff.format]
 quote-style = "single"
+nested-string-quote-style = "preferred"
+# Keep the Python formatter scoped to source files and preserve Markdown examples.
+exclude = ["*.md"]
 
 [tool.ruff.lint]
 select = ["B", "E", "F", "I", "UP", "W"]
