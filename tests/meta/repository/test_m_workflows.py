@@ -84,6 +84,32 @@ class WorkflowTests(TestCase):
         for name in ('select-release', 'build'):
             self.assertEqual(jobs[name]['permissions'], {'contents': 'read'})
 
+    def test_publication_inputs(self) -> None:
+        """Validate the downloaded bundle before any release or index upload."""
+        jobs = workflow('cd')['jobs']
+        for name in ('release', 'testpypi', 'pypi'):
+            with self.subTest(job=name):
+                download, verify, *remaining = jobs[name]['steps']
+                self.assertTrue(
+                    download['uses'].startswith('actions/download-artifact@')
+                )
+                self.assertEqual(verify['working-directory'], download['with']['path'])
+                self.assertEqual(
+                    verify['env']['DIGEST'], '${{ needs.build.outputs.digest }}'
+                )
+                self.assertEqual(
+                    verify['env']['VERSION'], '${{ needs.build.outputs.version }}'
+                )
+                command = verify['run']
+                self.assertIn('sha256sum -c SHA256SUMS', command)
+                for group in ('wheels', 'sources'):
+                    self.assertIn('test "${#' + group + '[@]}" -eq 1', command)
+                self.assertIn('modellang_core-$VERSION-py3-none-any.whl', command)
+                self.assertIn('modellang_core-$VERSION.tar.gz', command)
+                if name != 'release':
+                    self.assertIn('mkdir packages', remaining[0]['run'])
+                    self.assertEqual(remaining[-1]['with']['packages-dir'], 'packages/')
+
     def test_release_bundle(self) -> None:
         """Check the wheel environment before inventory and limit upload scope."""
         steps = workflow('cd')['jobs']['build']['steps']
