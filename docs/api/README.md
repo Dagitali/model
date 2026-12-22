@@ -38,6 +38,9 @@ claim for which the engine lacks decisive evidence.
 
 ## Typed Clients
 
+Follow the [installation guide] before running the example.  For file-based calls with project
+imports, see [dependency settings] for the role of the manifest and lockfile.
+
 The wheel includes `py.typed` and [result definitions].  The following example uses the
 [negation fixture].
 
@@ -67,10 +70,12 @@ client against both Python distribution formats.
 [compatibility]: ../../COMPATIBILITY.md
 [public API guidance]: ../../CONTRIBUTING.md#public-api-and-type-checking
 [proofs]: ../../PROOFS.md
+[installation guide]: ../../README.md#installation
 [JSON Lines]: ../../SDK.md
 [negation fixture]: ../../examples/negation.model
 [package root]: ../../modellang_core/__init__.py
 [result definitions]: ../../modellang_core/contracts.py
 [consumer test]: ../../tests/e2e/test_e_typed_client.py
+[dependency settings]: ../CONFIGURATION.md#dependency-settings
 [Python policy]: ../python-style.md
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md

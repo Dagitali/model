@@ -33,7 +33,8 @@ root.  Update the list when moving a required file.
 ## Header Configuration
 
 MODEL checks file headers in its [Markdown header check] and [Python policy tests].  Popo uses
-`tool.popo.docs-style` for heading capitalization, preserved names and reference definitions.
+`tool.popo.docs-style` for heading capitalization, preserved names and reference definitions.  See
+the [validation rules] for accepted setting types and common errors.
 
 ## Markdown Headers and Titles
 
@@ -131,4 +132,5 @@ Python headers.  After renaming a section, update its contents entry and incomin
 [pyproject.toml]: ../pyproject.toml
 [Markdown header check]: ../tests/meta/repository/test_m_documentation.py
 [Python policy tests]: ../tests/meta/repository/test_m_python_policy.py
+[validation rules]: CONFIGURATION.md#validation-rules
 [repository tutorial]: tutorials/check-first-repository.md#observe-and-fix-a-failure

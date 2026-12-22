@@ -15,7 +15,7 @@ Maintainer Notes
 
 # Hosted Settings Audit
 
-Repository files describe intended behavior.  Verify these settings separately in GitHub before
+Repository files describe intended behavior.  Verify the [hosted audit settings] in GitHub before
 changing required checks or publishing a release.
 
 - [Configuration](#configuration)
@@ -49,6 +49,7 @@ alongside the observed setting.  Flag differences without supporting evidence fo
 missing or renamed check, follow the [required-check runbook].
 
 [workflow guide]: ../CI-CD-WORKFLOWS.md
+[hosted audit settings]: CONFIGURATION.md#hosted-audit-settings
 [publishing routes]: publishing.md
 [delivery routes]: publishing.md#delivery-alignment
 [account settings]: publishing.md#prepare-the-accounts

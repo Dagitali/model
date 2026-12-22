@@ -21,7 +21,7 @@ Maintainer Notes
 
 Run `popo check-repository-safety --root .` from the repository root to check workflow triggers and
 the editor client lockfile.  Run `make guardrails` to include remote action pins and the other
-checks in the [guardrails guide].
+checks in the [guardrails guide].  See [automation contracts] for workflow syntax checks.
 
 The `tool.popo.safety` table in [pyproject.toml] selects `.github/workflows/*.yml` and pairs the
 [client manifest] with its [lockfile].  Each workflow pattern must match at least one file.  If a
@@ -57,6 +57,7 @@ Popo does not resolve ranges or install dependencies.  Follow the [client checks
 
 [delivery workflow]: ../.github/workflows/cd.yml
 [client checks]: ../DEVELOPMENT.md#language-server-and-client
+[automation contracts]: ../README.md#automation-contracts
 [private reporting]: ../SECURITY.md
 [pyproject.toml]: ../pyproject.toml
 [lockfile]: ../tools/client/package-lock.json

@@ -28,7 +28,8 @@ For changes to the shared check profile or its pinned revision, see [Adopt Popo 
    clients.
 3. Add regression tests, update the implementation and revise the specification and examples
    together.
-4. Run `make check` and capture any changed SDK or proof output in the PR.
+4. Run `make check` and capture any changed SDK or proof output in the PR.  Follow the
+   [documentation checklist] for examples and release notes.
 5. If a previously valid file now fails, keep its original header and isolate the smallest failing
    case.  Compare the result with the [language specification] before changing the fixture.
 
@@ -41,6 +42,7 @@ For changes to the shared check profile or its pinned revision, see [Adopt Popo 
    needed.
 
 [compatibility policy]: ../../COMPATIBILITY.md
+[documentation checklist]: ../../CONTRIBUTING.md#documentation-synchronization
 [language specification]: ../../spec/SPEC.md
 [impact map]: ../architecture/change-impact-map.md
 [release checks]: ../releases/README.md

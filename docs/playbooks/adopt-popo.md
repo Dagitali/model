@@ -33,9 +33,9 @@ exercise in reading a diagnostic, try the [first-check tutorial].
 
 ## Prepare the Consumer
 
-From the MODEL root, use Python 3.13 or 3.14 and run `make setup`.  Activate the environment using
-the [repository tools guide].  Popo belongs to the quality group.  Keep the runtime dependency list
-and Python 3.10 support independent of the checker.
+Follow the [development setup] from the MODEL root with Python 3.13 or 3.14.  Run `make setup`.
+Activate the environment using the [repository tools guide].  Popo belongs to the quality group.
+Keep the runtime dependency list and Python 3.10 support independent of the checker.
 
 ## Capture the Existing Baseline
 
@@ -75,6 +75,7 @@ differences.  Remove private paths, credentials and project data.  Follow the [s
 sensitive findings.
 
 [PR workflow]: ../../.github/workflows/pr.yml
+[development setup]: ../../README.md#development
 [security policy]: ../../SECURITY.md
 [pyproject.toml]: ../../pyproject.toml
 [documentation tests]: ../../tests/meta/repository/test_m_documentation.py

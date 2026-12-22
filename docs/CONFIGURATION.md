@@ -28,6 +28,8 @@ Maintainer Notes
 
 ## Configuration Sources
 
+For language and editor settings, start with the [configuration overview].
+
 MODEL keeps Popo settings under `tool.popo` in [pyproject.toml].  If a standalone `popo.toml`
 appears at the repository root, Popo reads that policy instead of merging the two sources.  Check
 for an unexpected local file if a profile disappears or a setting has no effect.
@@ -149,6 +151,9 @@ registrations with the live settings.  Record any setting you cannot inspect as 
 
 ## Command Boundaries
 
+See the [source inventory] for commands that list source files and the [release contracts] for
+checks on built artifacts.
+
 | Command | Scope |
 | --- | --- |
 | `make guardrails` | The configured Popo profile used by the hook and CI |
@@ -177,6 +182,7 @@ link and style checks.
 [configurable PR routing]: ../CONTRIBUTING.md#configurable-pr-routing
 [Makefile]: ../Makefile
 [the package guide]: ../PACKAGES.md
+[configuration overview]: ../README.md#configuration
 [extension settings]: ../editors/vscode/package.json
 [model.lock]: ../projects/lesson/model.lock
 [model.toml]: ../projects/lesson/model.toml
@@ -188,4 +194,6 @@ link and style checks.
 [guardrails]: guardrails.md
 [hosted settings audit]: hosted-audit.md
 [Python guide]: python-style.md
+[release contracts]: release-contracts.md#artifact-contracts
 [repository safety]: repository-safety.md
+[source inventory]: source-inventory.md#invocation

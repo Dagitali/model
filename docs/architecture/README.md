@@ -14,10 +14,10 @@ Maintainer Notes
 
 # Architecture Notes
 
-Use the [component map] to trace requests from the CLI, SDK or editor to the language engines.  The
-[design decisions] explain the compatibility constraints.  Before changing a public interface, use
-the [change-impact map] to select tests and the [interface checklist] to review the effect on
-existing clients.
+Start with the [architecture overview], then use the [component map] to trace requests from the CLI,
+SDK or editor to the language engines.  The [design decisions] explain the compatibility
+constraints.  Before changing a public interface, use the [change-impact map] to select tests and
+the [interface checklist] to review the effect on existing clients.
 
 To trace an editor issue, compare the same input in a saved file and an unsaved buffer.  If the CLI
 reproduces the issue with the saved files, investigate the shared language implementation.  If only
@@ -34,6 +34,7 @@ python -m unittest tests.test_editor.EditorTests.test_import_buffers
 
 [component map]: ../../ARCHITECTURE.md
 [design decisions]: ../../DESIGN.md
+[architecture overview]: ../../README.md#architecture
 [document index]: ../../modellang_core/editor.py
 [module resolver]: ../../modellang_core/modules.py
 [server]: ../../modellang_core/server.py

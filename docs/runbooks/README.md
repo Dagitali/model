@@ -38,10 +38,10 @@ revision before closing the incident.
 
 ## A Required Check Is Missing
 
-Compare the event, base branch and commit with the [workflow map].  For a queued change, look for
-the merge group run as well as the pull request run.  If the job ran under a different name, compare
-its reported name with the required check in the [hosted settings audit].  Follow the
-[required-check procedure] before changing any branch rule.
+Check [PR routing] for the target branch.  Compare the event, base branch and commit with the
+[workflow map].  For a queued change, look for the merge group run as well as the pull request run.
+If the job ran under a different name, compare its reported name with the required check in the
+[hosted settings audit].  Follow the [required-check procedure] before changing any branch rule.
 
 ## A Publication Fails
 
@@ -55,6 +55,7 @@ Use the [retry instructions] to distinguish a failed upload from a failed verifi
 the [release records] for the version and revision under review.
 
 [workflow map]: ../../CI-CD-WORKFLOWS.md#required-checks-and-local-validation
+[PR routing]: ../../CONTRIBUTING.md#protected-branches-and-pr-routing
 [target]: ../REPOSITORY_TOOLS.md
 [guardrails guide]: ../guardrails.md#inspection-and-results
 [hosted settings audit]: ../hosted-audit.md

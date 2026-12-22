@@ -73,9 +73,14 @@ The check should pass again.  You can discard the temporary directory after the 
 
 ## Choose the Next Check
 
-Run `make docs` in MODEL to check the actual guides.  MODEL also checks [file headers], Title Case
-and the visible text of contents entries.  A heading inside a fenced example creates no anchor.  If
-the pre-commit hook still fails, run `make guardrails` and follow the [diagnostic steps].
+Run `make docs` in MODEL to check the actual guides.  Compare the [file policy settings] with the
+temporary guide, which used Popo’s defaults.  MODEL also checks [file headers], Title Case and the
+visible text of contents entries.  A heading inside a fenced example creates no anchor.  If the
+pre-commit hook still fails, run `make guardrails` and follow the [diagnostic steps].
 
+See [development] for the full set of local checks.
+
+[development]: ../../README.md#development
+[file policy settings]: ../CONFIGURATION.md#file-policy-settings
 [file headers]: ../file-policies.md#markdown-headers-and-titles
 [diagnostic steps]: ../guardrails.md#inspection-and-results

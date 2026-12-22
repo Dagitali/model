@@ -73,8 +73,9 @@ Run `popo explain --profile guardrails` to see which configuration and checks Po
 
 For a Markdown anchor failure, compare the reported fragment with the target heading.  Check whether
 the apparent heading is inside a fenced example.  A comment in a code block does not create a
-section.  Try the [first-check tutorial] to reproduce the failure in a temporary directory.  After
-updating the link, run `make docs` and then `make guardrails`.
+section.  For moved example files, update the [example index] and any guides that link to them.  Try
+the [first-check tutorial] to reproduce the failure in a temporary directory.  After updating the
+link, run `make docs` and then `make guardrails`.
 
 Run `popo check-guardrail-parity` to isolate a parity failure.  Compare the Make recipe, hook ID, CI
 job and step ID before changing the profile.
@@ -124,6 +125,7 @@ previous configuration and lock together if the change is incompatible.
 [PR checks]: ../.github/workflows/pr.yml
 [pre-commit hook]: ../.pre-commit-config.yaml
 [Makefile]: ../Makefile
+[example index]: ../examples/README.md
 [pyproject.toml]: ../pyproject.toml
 [configuration reference]: CONFIGURATION.md#check-selection
 [output and explanation]: CONFIGURATION.md#output-and-explanation
