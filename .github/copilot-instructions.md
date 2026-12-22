@@ -25,10 +25,12 @@ editor source and generated bundles in sync.  Include a minimal regression test 
 example for behavior changes.
 
 Follow the [Python source conventions] for typing, parameter layout and NumPy-style docstrings.  Use
-title case for Markdown headings and match their table of contents entries.  Sort reference
-definitions by destination at the end of the file.  Limit documentation to 79 columns.  Run
-`make setup` and `make check`.  Include `make typecheck test-meta` for public API changes.  Report
-skipped checks and read the [delivery rules] before changing automation.
+Title Case for Markdown headings, GitHub release categories and issue form labels.  Match table of
+contents entries to their headings.  Sort reference definitions by destination at the end of the
+file.  Limit documentation to 79 columns.
+
+Run `make setup` and `make check`.  Include `make typecheck test-meta` for public API changes.
+Report skipped checks and read the [delivery rules] before changing automation.
 
 <!-- mermaid-ai-skills:start -->
 ## Mermaid Diagrams
