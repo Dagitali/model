@@ -65,6 +65,7 @@ contents labels.
 | Index | What You Can Find |
 | --- | --- |
 | [Tutorials] | A first proof, package imports, interactive proof construction and Markdown checks |
+| [Examples] | Runnable files, expected verdicts and an example that returns `UNKNOWN` |
 | [Public API] | SDK operations, typed clients and lower-level Python interfaces |
 | [Architecture] | Component ownership and a path for tracing editor issues |
 | [Tests Overview] | Suite selection, shared fixtures and installed-client checks |
@@ -107,6 +108,7 @@ contents labels.
 [security]: ../SECURITY.md
 [Semantics]: ../SEMANTICS.md
 [Support]: ../SUPPORT.md
+[Examples]: ../examples/README.md
 [language specification]: ../spec/SPEC.md
 [Tests Overview]: ../tests/README.md
 [configuration]: CONFIGURATION.md
