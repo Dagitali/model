@@ -14,6 +14,21 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class DeliveryTests(TestCase):
+    def test_delivery_event(self) -> None:
+        """Prevent manual runs from falling back to automatic tag discovery."""
+        for event, ref, tag in (
+            ('workflow_dispatch', 'refs/heads/main', ''),
+            ('workflow_dispatch', 'refs/tags/v1.0.0', 'v1.0.0'),
+            ('workflow_dispatch', 'refs/heads/develop', 'v1.0.0'),
+            ('push', 'refs/heads/main', 'v1.0.0'),
+            ('pull_request', 'refs/heads/main', ''),
+        ):
+            with (
+                self.subTest(event=event, ref=ref, tag=tag),
+                self.assertRaises(ValueError),
+            ):
+                select(ref, 'abc', tag, event=event)
+
     def test_delivery_retries_use_build_outputs(self) -> None:
         """Keep partial reruns tied to the bundle that passed validation."""
         text = (ROOT / '.github/workflows/cd.yml').read_text(encoding='utf8')
@@ -139,6 +154,10 @@ class DeliveryTests(TestCase):
                 git('tag', '-a', 'v1.0.0', '-m', 'release')
                 self.assertEqual(select('refs/heads/main', sha), ('release', 'v1.0.0'))
                 self.assertEqual(select('refs/tags/v1.0.0', sha), ('release', 'v1.0.0'))
+                self.assertEqual(
+                    select('refs/heads/main', sha, 'v1.0.0', event='workflow_dispatch'),
+                    ('release', 'v1.0.0'),
+                )
                 git('commit', '--allow-empty', '-qm', 'off main')
                 git('tag', '-a', 'v1.0.2', '-m', 'not released')
                 with self.assertRaises(subprocess.CalledProcessError):
@@ -210,6 +229,9 @@ class DeliveryTests(TestCase):
         self.assertIn('git merge-base --is-ancestor', before_build)
         self.assertIn('make check', before_build)
         release = text.split('\n  release:\n', 1)[1].split('\n  testpypi:', 1)[0]
+        self.assertIn(
+            "github.event_name == 'workflow_dispatch' && inputs.publish", release
+        )
         self.assertIn('environment: release', release)
         self.assertNotIn('actions/checkout', release)
         self.assertNotIn('id-token: write', release)
