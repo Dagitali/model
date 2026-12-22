@@ -448,6 +448,7 @@ quality = [
     { name = "mypy", marker = "python_full_version >= '3.13' and python_full_version < '3.15'" },
     { name = "popo", marker = "python_full_version >= '3.13' and python_full_version < '3.15'" },
     { name = "pre-commit", marker = "python_full_version >= '3.13' and python_full_version < '3.15'" },
+    { name = "pyyaml", marker = "python_full_version >= '3.13' and python_full_version < '3.15'" },
     { name = "ruff", marker = "python_full_version >= '3.13' and python_full_version < '3.15'" },
 ]
 
@@ -468,6 +469,7 @@ quality = [
     { name = "mypy", marker = "python_full_version >= '3.13' and python_full_version < '3.15'", specifier = ">=1.19,<3" },
     { name = "popo", marker = "python_full_version >= '3.13' and python_full_version < '3.15'", git = "https://github.com/Dagitali/popo.git?rev=77ed9b84473ad36cf20102a5a4c10d03a55f24f8" },
     { name = "pre-commit", marker = "python_full_version >= '3.13' and python_full_version < '3.15'", specifier = ">=4.3,<5" },
+    { name = "pyyaml", marker = "python_full_version >= '3.13' and python_full_version < '3.15'", specifier = ">=6,<7" },
     { name = "ruff", marker = "python_full_version >= '3.13' and python_full_version < '3.15'", specifier = "==0.15.1" },
 ]
 

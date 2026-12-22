@@ -64,6 +64,7 @@ quality = [
     "mypy>=1.19,<3",
     "popo",
     "pre-commit>=4.3,<5",
+    "pyyaml>=6,<7",
     "ruff==0.15.1",
 ]
 
