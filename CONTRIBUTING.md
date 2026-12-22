@@ -21,6 +21,8 @@ proposed changes.  For security concerns, follow the [private reporting process]
 - [Before Review](#before-review)
 - [Public API and Type Checking](#public-api-and-type-checking)
 - [Testing](#testing)
+- [Documentation](#documentation)
+  - [Documentation Synchronization](#documentation-synchronization)
 
 ## Development Workflow
 
@@ -68,3 +70,20 @@ Run `make typecheck test-meta` before review.  Keep isolated tests in `tests/uni
 in `tests/integration`, policy tests in `tests/meta` and installed-client fixtures in `tests/e2e`.
 Existing top-level tests remain discoverable.  Keep new test packages importable on Python 3.10.
 Reserve dependency installations for the explicit release checks.
+
+## Documentation
+
+Use Title Case for section headings and copy their visible text into the contents list.  Preserve
+the spelling of product names and put commands, filenames and identifiers in backticks.  Follow the
+[file policies](docs/file-policies.md#markdown-headers-and-titles) for new Markdown headers.
+
+Use repository-relative links for local guides.  When a heading changes, check incoming links as
+well as its contents entry.  Run `make docs` from the repository root after `make setup`.
+
+### Documentation Synchronization
+
+Use the [change-impact map](docs/architecture/change-impact-map.md) to find affected guides and
+tests.  Check examples against the documented dialect and preserve historical version headers.  For
+public changes, update the [manual](MANUAL.md) or [API guide](docs/api/README.md) and record the
+change in [Unreleased](CHANGELOG.md#unreleased).  Follow the
+[release checklist](docs/releases/README.md) when preparing a versioned note.
