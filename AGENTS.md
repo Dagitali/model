@@ -8,6 +8,7 @@ Repository boundaries, development conventions, and agent validation duties.
 
 Maintainer Notes
 - Keep verification commands aligned with Make and the change impact map.
+- Keep local links and documented behavior consistent with repository sources.
 - Preserve authorization boundaries for Git operations and publication.
 -->
 
@@ -84,6 +85,7 @@ Follow the [documentation synchronization guide] to update examples, public docu
 | --- | --- |
 | Markdown and GitHub-generated headings | `make docs` |
 | Public API | `make typecheck test-meta` |
+| Dated release entry | `make release-changelog RELEASE_VERSION=vMAJOR.MINOR.PATCH` |
 | Workflows | `make workflows` with actionlint installed |
 | Editor or Lean integration | See [development] for client and optional Lean checks |
 

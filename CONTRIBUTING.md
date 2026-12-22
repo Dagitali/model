@@ -109,8 +109,14 @@ the configuration and inherit the routing decisions for the queued PRs.
 
 ### Release Record Gate
 
-Run `make records` to check the project version, changelog, roadmap and release notes.  The
-[PR workflow] also passes the source branch to the checker.  For a release or hotfix, the branch
+Run `make records` to check the project version, changelog, roadmap and release notes.  To require a
+dated changelog entry for a specific release, include its version as shown here.
+
+```sh
+make release-changelog RELEASE_VERSION=1.0.0-rc.1
+```
+
+The [PR workflow] also passes the source branch to the checker.  For a release or hotfix, the branch
 version must match a stable project version.  To reproduce that check on the source branch, run
 
 ```sh

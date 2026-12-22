@@ -4,7 +4,7 @@ model
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-Pending changes and dated release history.
+History of user-visible changes and compatibility corrections.
 
 Maintainer Notes
 - Preserve dated entries and group pending changes under Unreleased.

@@ -9,13 +9,14 @@ Project overview, installation, examples, and documentation entry points.
 Maintainer Notes
 - Keep the package, import and executable names distinct in installation examples.
 - Check the candidate version and installation instructions against package metadata.
-- Keep historical examples tied to the dialects they demonstrate.
+- Keep examples aligned with the CLI and the dialects they demonstrate.
+- Keep status links aligned with package metadata and workflow filenames.
 - Keep local links and documented behavior consistent with repository sources.
 -->
 
 # MODEL 1.0.0-rc.1
 
-[Release notes] · [Python 3.13+](#requirements) · [MIT License] · [CI] · [PR Gates]
+[Release notes] · [Python 3.13+][Python support] · [MIT License] · [CI] · [PR Gates]
 
 **Mathematical Ontology Decoder/Encoder Language**
 
@@ -811,9 +812,17 @@ package is built today.  The command names remain `model` and `model-lsp`.
 
 ## Development
 
-From the repository root, run `make setup` to install the locked quality tools and `make check`
-to run the local checks.  For Markdown changes, run `make docs` to check links, headings and
-contents labels.  See [development setup] for the editor and optional Lean checks.
+From the MODEL checkout, install the locked development tools and run the local checks.
+
+```sh
+make setup
+make check
+```
+
+Make selects the managed environment for `make test` and `make check` without requiring activation.
+For Markdown changes, run `make docs` to check links, headers, headings and contents labels.  See
+[repository tools] for Python version and environment overrides and [development setup] for the
+editor and optional Lean checks.
 
 ## Support MODEL
 
@@ -872,6 +881,7 @@ discussions and report security concerns [privately].
 - [Testing and release validation][development setup]
 - [Engineering references] and [Python and repository tooling lessons]
 
+[Python support]: #requirements
 [0.18 guide]: ADVANCED.md
 [agent instructions]: AGENTS.md
 [knowledge and belief guide]: AGENTS_LOGIC.md
