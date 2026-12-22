@@ -1,7 +1,9 @@
 """Check GNU Make environment selection without installing any tools."""
 
+import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import venv
 from pathlib import Path
@@ -54,6 +56,47 @@ class MakeEnvironmentTests(TestCase):
                 executable = 'python.exe' if system == 'Windows_NT' else 'python'
                 self.assertEqual(python, f'{expected}/{executable}')
                 self.assertEqual(search, f'{expected}{separator}{path}')
+
+    @skipUnless(shutil.which('uv'), 'uv required for fresh environments')
+    def test_venv_bootstrap(self) -> None:
+        """Check the version before creation and use the new interpreter."""
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp) / 'new environment'
+            env = dict(
+                os.environ,
+                UV_CACHE_DIR=str(Path(tmp) / 'cache'),
+                UV_OFFLINE='1',
+                VIRTUAL_ENV=sys.prefix,
+            )
+            env.pop('PYTHON', None)
+            command = [
+                'make',
+                'venv',
+                'show-venv',
+                f'VENV_DIR={directory.as_posix()}',
+                f'PY={Path(sys.executable).as_posix()}',
+            ]
+            rejected = subprocess.run(
+                [*command, 'MINIMUM_PYTHON_VERSION=4.0'],
+                cwd=ROOT,
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertIn('Python >=4.0', rejected.stderr)
+            self.assertFalse(directory.exists())
+
+            created = subprocess.run(
+                command,
+                cwd=ROOT,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            interpreter = Path(created.stdout.splitlines()[-1])
+            self.assertTrue(interpreter.parent.parent.samefile(directory))
 
     def test_venv_requires_dedicated_directory(self) -> None:
         """Reject empty paths, the checkout and filesystem roots before uv."""
