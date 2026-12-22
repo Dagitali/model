@@ -108,9 +108,8 @@ missing, check the event and target branch before requesting a rule change.  Use
 ## Public API and Type Checking
 
 Treat package exports, SDK results, CLI exit codes and diagnostic locations as compatibility
-surfaces.  Give new public callables precise parameter and return annotations, NumPy-style
-documentation and regression cases.  Follow the [Python guide].  Keep examples on supported
-[public interfaces].
+surfaces.  Give new public callables precise [type hints], [NumPy docstrings] and regression cases.
+Follow the [Python guide] and keep examples on supported [public interfaces].
 
 ## Local Quality Gates
 
@@ -244,6 +243,8 @@ report for the [issue forms].  Remove credentials, private paths and confidentia
 [manual validation]: docs/publishing.md#manual-validation
 [retry instructions]: docs/publishing.md#retrying-a-delivery-job
 [Python guide]: docs/python-style.md
+[NumPy docstrings]: docs/python-style.md#numpy-docstrings
+[type hints]: docs/python-style.md#type-hints-and-signatures
 [release contracts]: docs/release-contracts.md
 [release archive]: docs/releases/README.md
 [release checklist]: docs/releases/README.md#release-checklist
