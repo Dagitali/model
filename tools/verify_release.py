@@ -149,6 +149,7 @@ with tarfile.open(dist / f'modellang_core-{version}.tar.gz') as archive:
         'spec/compatibility-0.50.json',
         'tools/conformance.py',
         'tools/benchmark_rc.py',
+        'tests/README.md',
         'tests/test_conformance.py',
         'tests/e2e/test_e_typed_client.py',
         'modellang_core/py.typed',
