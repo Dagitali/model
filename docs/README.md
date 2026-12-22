@@ -56,17 +56,25 @@ reproduce and fix a broken anchor in a temporary guide.
 
 ## Guides
 
+The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s local policies.
+
 | Goal | Guides |
 | --- | --- |
 | Change the implementation | [Architecture], [development], [tools], [guardrails] |
 | Upgrade Popo | [Adoption playbook], [Configuration reference] |
-| Prepare a change | [Contributing], [engineering], [playbooks] |
-| Choose tests for a change | [Change-impact map], [Tests Overview] |
+| Set up a checkout | [Developer onboarding], [development], [tools] |
+| Work with a coding agent | [Agent instructions], [agent workflow], [task templates] |
+| Prepare a change | [Contributing], [Change management], [playbooks] |
+| Change a public interface | [Interface evolution], [compatibility policy], [Public API] |
+| Choose tests for a change | [Testing guide], [Change-impact map], [Tests Overview] |
 | Generate a source inventory for a commit | [Inventory commands] |
+| Document a technical claim | [Evidence inventory template], [source inventory] |
 | Review code | [Python style], [file policies], [coverage] |
 | Check release readiness | [Release contracts], [repository safety], [hosted settings] |
 | Investigate a missing CI check | [Workflows], [Required-check runbook] |
-| Prepare a release | [Releases], [Release checklist], [PyPI publication guide] |
+| Change required checks | [Update required checks], [hosted settings] |
+| Prepare a release | [Release playbook], [Releases], [Release checklist], [PyPI publication guide] |
+| Investigate a CI failure | [Incident response], [Runbooks] |
 | Recover from a failed publication | [Publication runbook], [Retry instructions] |
 
 ## Topic Indexes
@@ -78,6 +86,7 @@ reproduce and fix a broken anchor in a temporary guide.
 | [Public API] | SDK operations, typed clients and lower-level Python interfaces |
 | [Architecture] | Component ownership and a path for tracing editor issues |
 | [Tests Overview] | Suite selection, shared fixtures and installed-client checks |
+| [Development documentation] | Shared Dagitali development practices and onboarding |
 | [Playbooks] | Steps for changing language features, runtime dependencies and Popo guardrails |
 | [Runbooks] | Recovery procedures for failed checks and interrupted publication |
 | [Releases] | Versioned notes and the release checklist |
@@ -128,10 +137,21 @@ reproduce and fix a broken anchor in a temporary guide.
 [Architecture]: architecture/README.md
 [Change-impact map]: architecture/change-impact-map.md
 [coverage]: coverage-summaries.md
-[engineering]: engineering.md
+[engineering guidance]: engineering.md
 [file policies]: file-policies.md
 [guardrails]: guardrails.md
 [hosted settings]: hosted-audit.md
+[Development documentation]: https://github.com/Dagitali/engineering/blob/main/development/README.md
+[agent workflow]: https://github.com/Dagitali/engineering/blob/main/development/agent-assisted-workflow.md
+[Developer onboarding]: https://github.com/Dagitali/engineering/blob/main/development/onboarding.md
+[Interface evolution]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md
+[Change management]: https://github.com/Dagitali/engineering/blob/main/playbooks/change-management.md
+[Release playbook]: https://github.com/Dagitali/engineering/blob/main/playbooks/release.md
+[Incident response]: https://github.com/Dagitali/engineering/blob/main/runbooks/repository-ci-incident.md
+[Update required checks]: https://github.com/Dagitali/engineering/blob/main/runbooks/update-required-checks.md
+[task templates]: https://github.com/Dagitali/engineering/blob/main/templates/development-task.md
+[Evidence inventory template]: https://github.com/Dagitali/engineering/blob/main/templates/evidence-inventory.md
+[Testing guide]: https://github.com/Dagitali/engineering/blob/main/testing/python.md
 [playbooks]: playbooks/README.md
 [Adoption playbook]: playbooks/adopt-popo.md
 [PyPI publication guide]: publishing.md
