@@ -16,11 +16,13 @@ Maintainer Notes
 - [Required Files](#required-files)
 - [Header Configuration](#header-configuration)
 - [Markdown Headers and Titles](#markdown-headers-and-titles)
-  - [Markdown Discovery](#markdown-discovery)
   - [Rules and Templates](#rules-and-templates)
   - [Directives and Comment Formats](#directives-and-comment-formats)
 - [Python Headers](#python-headers)
-- [Preservation](#preservation)
+- [Discovery and Preservation](#discovery-and-preservation)
+  - [Markdown Discovery](#markdown-discovery)
+  - [Header Exceptions](#header-exceptions)
+  - [Preservation](#preservation)
 - [Commands and Adoption](#commands-and-adoption)
 
 ## Required Files
@@ -38,20 +40,6 @@ MODEL checks file headers in its [Markdown header check] and [Python policy test
 Use Title Case for headings and match contents labels to the visible headings.  Preserve package
 names, version identifiers and code spelling.  Place reference definitions at the end of the
 document, sorted by destination and then by label.
-
-### Markdown Discovery
-
-`make docs` can report a broken link in a new guide before Git tracks it.  The checks in that target
-select files differently.
-
-| Check | Files inspected |
-| --- | --- |
-| Local links and anchors | `*.md` files under the repository root, including untracked guides. Popo skips directories such as `build/`, `dist/` and `.venv/`. |
-| Title Case, reference order and footer placement | Git-tracked `*.md` files |
-| Contents labels and file headers | Git-tracked `*.md` files, with the four exceptions below applying only to headers |
-
-For a new guide, repeat `make docs` once Git tracks the file.  Use the [repository tutorial] to
-practice fixing a broken anchor in a temporary directory.
 
 ### Rules and Templates
 
@@ -87,6 +75,29 @@ Keep YAML front matter first, as in the [Mermaid instructions].  Place the HTML 
 after the front matter or at the start of a file without it.  Keep the document title outside the
 comment so GitHub renders it.
 
+## Python Headers
+
+Keep a descriptive module docstring at the start of each maintained Python package or tool module.
+Preserve shebangs and encoding directives.
+
+## Discovery and Preservation
+
+### Markdown Discovery
+
+`make docs` can report a broken link in a new guide before Git tracks it.  Popo checks local links
+and Markdown style.  MODEL's tests check the file headers and contents labels.
+
+| Check | Files inspected |
+| --- | --- |
+| Local links and anchors | `*.md` files under the repository root, including untracked guides. Popo skips directories such as `build/`, `dist/` and `.venv/`. |
+| Title Case, reference order and footer placement | Git-tracked `*.md` files |
+| Contents labels and file headers | Git-tracked `*.md` files, with the four exceptions below applying only to headers |
+
+For a new guide, repeat `make docs` once Git tracks the file.  Use the [repository tutorial] to
+practice fixing a broken anchor in a temporary directory.
+
+### Header Exceptions
+
 The [Markdown header check] excludes four files.
 
 | File | Reason |
@@ -96,12 +107,7 @@ The [Markdown header check] excludes four files.
 | [Lesson ontology] | The project build generates this document. |
 | [Client licenses] | Third-party authors supply the license notices. |
 
-## Python Headers
-
-Keep a descriptive module docstring at the start of each maintained Python package or tool module.
-Preserve shebangs and encoding directives.
-
-## Preservation
+### Preservation
 
 [EditorConfig] supplies indentation and whitespace defaults.  [Git attributes] preserve binary
 artifacts.  Keep byte-sensitive examples, source offsets and ontology headers stable.  Never run a

@@ -11,14 +11,14 @@ Maintainer Notes
 - Keep profile names and commands synchronized with Make, hooks, and workflows.
 -->
 
-# Repository Guardrails
+# Shared Local and CI Guardrails
 
 Run `make setup` then `make check` from a checkout.  The quality group in [pyproject.toml] requires
 Python 3.13 or 3.14.  Runtime installation continues to support Python 3.10.  The lock selects Popo
 v0.25.1 by Git commit and keeps quality tools out of the default runtime, audit and SBOM
 environments.
 
-- [Shared Policy](#shared-policy)
+- [Consumer Policy](#consumer-policy)
 - [Make Target](#make-target)
 - [Pre-Commit Hook](#pre-commit-hook)
 - [CI Step](#ci-step)
@@ -29,15 +29,16 @@ environments.
   - [Documentation and Workflows](#documentation-and-workflows)
 - [Updating Popo](#updating-popo)
 
-## Shared Policy
+## Consumer Policy
 
-The `tool.popo.profiles.guardrails` table in [pyproject.toml] selects the checks.  See the
-[configuration reference] for the settings behind each check.
+The `tool.popo.profiles.guardrails` table in [pyproject.toml] selects the checks MODEL runs.  The
+local hook and CI use the same Make target to run that profile.  The [configuration reference] lists
+the settings behind each check.
 
 - Check local Markdown references, required files and immutable remote action pins.
-- Use Title Case for Markdown headings and match the corresponding contents entries.  Use inline
-  code for case-sensitive identifiers.  The `docs-style` settings preserve release and SDK
-  identifiers, the generated lesson name and the lowercase spelling of npm.
+- Use Title Case for Markdown headings and inline code for case-sensitive identifiers.  The
+  `docs-style` settings preserve release and SDK identifiers, the generated lesson name and the
+  lowercase spelling of npm.
 - Keep link reference definitions together at the end of the document, sorted by destination and
   then by label.  Inline links remain supported.
 - Check workflow contracts, privileged triggers and the editor client's npm lock pairing.
@@ -95,10 +96,11 @@ width.  Review changes to solver behavior separately from style fixes.
 
 ### Documentation and Workflows
 
-Run `make docs` to check [file headers], Markdown links, headings and GitHub-generated titles.  Each
-local link in the opening contents list must match the visible text and capitalization of its target
-heading.  For repeated headings, use the numbered anchor for the intended occurrence and keep the
-number out of the label.  Links in later sections can use descriptive text.
+Run `make docs` for Popo's Markdown checks and MODEL's tests for [file headers], contents labels and
+GitHub-generated titles.  Each local link in the opening contents list must match the visible text
+and capitalization of its target heading.  For repeated headings, use the numbered anchor for the
+intended occurrence and keep the number out of the label.  Links in later sections can use
+descriptive text.
 
 After `make setup`, run `make test-meta` to check GitFlow triggers, installation platforms and
 publisher permissions.  The tests read workflow YAML without running any steps.  They also apply

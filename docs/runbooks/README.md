@@ -11,11 +11,11 @@ Maintainer Notes
 - Exclude credentials and confidential incident details from shared evidence.
 -->
 
-# CI and Delivery Runbooks
+# Runbooks
 
-Record the failing revision, workflow run and attempt before retrying a job.  Keep credentials and
-private logs out of shared reports.  Use the [incident response guide] for failures that span
-multiple jobs or repositories.
+For a CI or delivery failure, record the revision, workflow run and attempt before retrying a job.
+Keep credentials and private logs out of shared reports.  Use the [incident response guide] for
+failures that span multiple jobs or repositories.
 
 - [A Repository Check Fails](#a-repository-check-fails)
 - [A Required Check Is Missing](#a-required-check-is-missing)
