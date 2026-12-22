@@ -125,9 +125,12 @@ must succeed before the production upload through `pypi`.
 
 The build job records the artifact name, validated version and manifest digest.  Release, upload and
 verification jobs use these outputs even when retried in a later attempt of the same run.  Only CD
-upload jobs may request an OIDC token.  All three publishers verify the manifest digest and file
-hashes and require exactly one wheel and one source archive matching the build version.  The index
-jobs stage only those two files in `packages/`.  Upload jobs do not check out repository code.  The
+upload jobs may request an OIDC token.  All three publishers and the registry verification job check
+the manifest digest and require exactly one wheel and one source archive matching the build version.
+They reproduce the manifest from both packages and the SBOM to detect missing entries as well as
+changed files.
+
+The index jobs stage only the wheel and source archive in `packages/`.  They skip checkout.  The
 PyPI job uses read access to check the annotated tag again immediately before upload, including on
 retries.  The TestPyPI job needs no repository contents access.  Only the release creation job can
 write repository contents.  PRs never use deployment environments.  Use the [alignment notes] when
