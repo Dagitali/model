@@ -89,6 +89,7 @@ the [architecture map].  Report suspected vulnerabilities [privately].
 - [Project Names](#project-names)
   - [Possible Future Package Structure](#possible-future-package-structure)
 - [Contributing and Delivery](#contributing-and-delivery)
+- [PyPI Publication](#pypi-publication)
 - [Documentation](#documentation)
   - [User Documentation](#user-documentation)
   - [Community Health](#community-health)
@@ -113,8 +114,9 @@ conversation with `model < examples/repl/negation.repl`.
 MODEL 1.0.0-rc.1 is a private validation build.  The [release notes] describe compatibility,
 migration and rollback.  Stable 1.0.0 remains on the [roadmap][ROADMAP.md].
 
-Install from the checkout or a built wheel.  The package named `model` on the Python package indexes
-belongs to a different project.
+Follow the [installation instructions](#installation) to install `modellang-core` from the checkout
+or a built wheel.  The package named `model` on the Python package indexes belongs to a different
+project.
 
 ## Start Here
 
@@ -741,6 +743,12 @@ package is built today.  The command names remain `model` and `model-lsp`.
 See [Contributing], [CI and delivery] and the [changelog].  Use the [test layout] to select checks
 for a change or reproduce a single failure.
 
+## PyPI Publication
+
+A push to `develop` triggers a [TestPyPI rehearsal] that publishes and verifies a development
+build.  Stable releases go to GitHub before PyPI.  See the [PyPI publication guide] for
+publisher setup, eligible tags and recovery after a partial upload.
+
 ## Documentation
 
 ### User Documentation
@@ -823,6 +831,8 @@ tests.  The [release contracts] describe the evidence required for each artifact
 [documentation index]: docs/README.md
 [API reference]: docs/api/README.md
 [change impact map]: docs/architecture/change-impact-map.md
+[PyPI publication guide]: docs/publishing.md
+[TestPyPI rehearsal]: docs/publishing.md#rehearse-on-testpypi
 [release contracts]: docs/release-contracts.md
 [release notes]: docs/releases/v1.0.0-rc.1.md
 [first ontology tutorial]: docs/tutorials/first-ontology.md
