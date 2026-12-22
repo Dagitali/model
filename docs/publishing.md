@@ -23,6 +23,7 @@ passwords or long-lived tokens in GitHub.  See the
 - [Production](#production)
 - [Verification and Recovery](#verification-and-recovery)
 - [Evidence and Recovery](#evidence-and-recovery)
+  - [Retrying a Delivery Job](#retrying-a-delivery-job)
 
 ## TestPyPI
 
@@ -83,3 +84,13 @@ filenames and SHA-256 digests.  Compare the downloaded artifacts against the bui
 confirm the intended project version before promotion.  For an interrupted publication, follow the
 [delivery runbook](runbooks/README.md) and check the destination before retrying.  Retain the
 [release notes](releases/README.md) and validation results with the review.
+
+### Retrying a Delivery Job
+
+Check the destination and the original run before retrying.  If only verification failed, rerun that
+job.  It uses the original build's artifact name, version and manifest digest.  If an upload failed,
+confirm that no files were published before retrying the upload against the same build.  Stop and
+reconcile partial uploads or missing artifacts.
+
+A new development build uses its own attempt number.  Retrying a downstream job alone keeps the
+version and artifacts from the successful build.
