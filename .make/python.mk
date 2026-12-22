@@ -31,6 +31,16 @@ VENV_ROOT := $(if $(or $(filter /%,$(firstword $(VENV_PATH))),$(findstring :/,$(
 VENV_BIN := $(VENV_ROOT)/Scripts
 VENV_PYTHON := $(VENV_BIN)/python.exe
 ACTIVE_ENV_PYTHON := $(subst \,/,$(VIRTUAL_ENV))/Scripts/python.exe
+else
+VENV_PATH := $(VENV_DIR)
+VENV_ROOT := $(if $(filter /%,$(firstword $(VENV_DIR))),$(VENV_DIR),$(CURDIR)/$(VENV_DIR))
+VENV_BIN := $(VENV_ROOT)/bin
+VENV_PYTHON := $(VENV_BIN)/python
+ACTIVE_ENV_PYTHON := $(VIRTUAL_ENV)/bin/python
+endif
+
+# Git hooks need the managed tools even outside an activated environment.
+ifeq ($(OS),Windows_NT)
 # MSYS Make inherits a POSIX PATH. Native Windows Make uses semicolons.
 ifeq ($(findstring ;,$(PATH)),)
 MSYS_VENV_BIN := $(shell command -v cygpath >/dev/null && cygpath -u "$(VENV_BIN)")
@@ -41,16 +51,10 @@ else
 export PATH := $(VENV_BIN);$(PATH)
 endif
 else
-VENV_PATH := $(VENV_DIR)
-VENV_ROOT := $(if $(filter /%,$(firstword $(VENV_DIR))),$(VENV_DIR),$(CURDIR)/$(VENV_DIR))
-VENV_BIN := $(VENV_ROOT)/bin
-VENV_PYTHON := $(VENV_BIN)/python
-ACTIVE_ENV_PYTHON := $(VIRTUAL_ENV)/bin/python
 export PATH := $(VENV_BIN):$(PATH)
 endif
 
-# Explicit overrides win. MODEL hooks prefer locked tools, then an active
-# environment, then the interpreter available on PATH.
+# Explicit overrides win, followed by managed, active, and PATH interpreters.
 UV ?= uv
 ifeq ($(origin PYTHON),undefined)
 ifneq ($(shell test -x "$(VENV_PYTHON)" && echo yes),)
@@ -93,7 +97,7 @@ else
 endif
 
 .PHONY: dev
-dev: venv ## Install locked development tools without installing hooks
+dev: venv ## Install locked development tools with network access and no hooks
 	UV_PROJECT_ENVIRONMENT="$(VENV_PATH)" $(UV) sync --locked $(DEV_INSTALL_ARGS) --python "$(VENV_PYTHON)"
 	$(UV) pip check --python "$(VENV_PATH)"
 
@@ -125,17 +129,22 @@ setup: dev ## Alias for dev
 
 .PHONY: show-venv
 show-venv: ## Report selected environment paths and interpreters
-	@printf '%s\n' 'VENV_DIR = $(VENV_DIR)' 'VENV_BIN = $(VENV_BIN)' \
-	  'PY = $(or $(PY),uv default)' 'VENV_PYTHON = $(VENV_PYTHON)' 'PYTHON = $(PYTHON)'
+	$(info VENV_DIR = $(VENV_DIR))
+	$(info VENV_BIN = $(VENV_BIN))
+	$(info PY = $(or $(PY),uv default))
+	$(info VENV_PYTHON = $(VENV_PYTHON))
+	$(info PYTHON = $(PYTHON))
 	@$(PYTHON) -c 'import sys; print(sys.executable)'
 
 .PHONY: test-host
 test-host: ## Run the source suite with pytest
 	$(PYTEST) $(HOST_TEST_ARGS) $(HOST_TEST_PATHS)
 
+# Compare directories by identity to handle aliases, spaces and drive roots.
 .PHONY: venv
 venv: ## Create or reuse a matching environment without replacing it
-	@test -n "$(strip $(VENV_PATH))" || (echo "VENV_DIR must name a dedicated environment directory" >&2; exit 2)
+	@test -n "$(strip $(VENV_PATH))" && ! test "$(VENV_PATH)" -ef . && ! test "$(VENV_PATH)" -ef "$(VENV_PATH)/.." || \
+	  (echo "VENV_DIR must name a dedicated environment directory" >&2; exit 2)
 	@if [ -e "$(VENV_PATH)" ] || [ -L "$(VENV_PATH)" ]; then \
 	  if [ -L "$(VENV_PATH)" ] || [ ! -f "$(VENV_PATH)/pyvenv.cfg" ] || [ ! -x "$(VENV_PYTHON)" ]; then \
 	    echo "Existing VENV_DIR is not a usable virtual environment. Choose another directory." >&2; exit 2; \
