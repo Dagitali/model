@@ -52,6 +52,9 @@ def smoke(
     ]:
         raise ValueError('Expected exactly one matching wheel and source distribution')
     verify_metadata(wheels[0], sources[0], version)
+    environment = os.environ.copy()
+    for key in ('PYTHONPATH', 'PYTHONHOME', 'VIRTUAL_ENV'):
+        environment.pop(key, None)
     for package in wheels + sources:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -78,7 +81,7 @@ def smoke(
                 subprocess.CalledProcessError
                     If the command exits unsuccessfully.
                 """
-                subprocess.run(args, check=True, cwd=root)
+                subprocess.run(args, check=True, cwd=root, env=environment)
 
             run('uv', 'venv', '--python', sys.executable, 'env')
             python = bindir / ('python.exe' if os.name == 'nt' else 'python')
@@ -98,12 +101,21 @@ def smoke(
                     client,
                 )
             run(cli, 'self-test', '--json')
-            result = subprocess.check_output(
-                [cli, '--version'], cwd=root, text=True
-            ).strip()
-            if result != 'MODEL ' + version.replace('rc', '-rc.'):
-                raise ValueError(f'Unexpected CLI version {result}')
-            print(package.name, result)
+            expected = 'MODEL ' + version.replace('rc', '-rc.')
+            for command in ((cli,), (python, '-I', '-m', 'modellang_core')):
+                result = subprocess.check_output(
+                    [*command, '--version'], cwd=root, env=environment, text=True
+                ).strip()
+                if result != expected:
+                    raise ValueError(f'Unexpected version from {command}: {result}')
+                subprocess.run(
+                    [*command, '--help'],
+                    cwd=root,
+                    env=environment,
+                    stdout=subprocess.DEVNULL,
+                    check=True,
+                )
+            print(package.name, expected)
 
 
 def verify_metadata(
