@@ -166,21 +166,43 @@ investigating a partial upload.
 
 ## Documentation
 
-Use Title Case for section headings and copy their visible text into the contents list.  Preserve
-the spelling of product names and put commands, filenames and identifiers in backticks.  Follow the
-[file policies] for new Markdown headers.
+Describe what users can do, what inputs they need and how to interpret the result.  Put commands,
+filenames and identifiers in backticks.  Follow the [file policies] for the Markdown header,
+including the filename and directory when moving a guide.
 
-Use repository-relative links for local guides.  Keep contents links inline and use reference links
-for shared destinations.  Group definitions at the end of the file, sorted by destination and then
-by label.  When a heading changes, check incoming links and its contents entry.  Run `make docs`
-from the repository root after `make setup`.
+Use Title Case for section headings, GitHub release categories and issue form labels.  Preserve the
+official spelling of products and tools.  Copy each heading’s visible text into the contents list.
+When renaming a section, update its contents entry and check incoming links.
+
+Use descriptive, repository-relative links for local guides.  Link to primary sources for external
+technical references.  Keep private notes, machine-specific paths and generated build output out of
+public links.  Keep contents links inline and use reference links for shared destinations.  Group
+definitions at the end of the file.  Sort by destination exactly as written, then by label for ties.
+Both comparisons are case-sensitive.
 
 ### Documentation Synchronization
 
-Use the [change-impact map][impact map] to find affected guides and tests.  Check examples against
-the documented dialect and preserve historical version headers.  For public changes, update the
-[manual] or [API guide][public interfaces] and record the change in [Unreleased].  Follow the
-[release checklist] when preparing a versioned note.
+Check each claim against the source for the revision you are documenting.  Use the
+[change-impact map][impact map] to select focused tests and find related guides.
+
+| Claim | Source of truth | Documentation to review |
+| --- | --- | --- |
+| Installation and supported Python versions | `pyproject.toml`, `requirements.txt`, `.python-version` | [README], [development setup] |
+| Contributor commands and test selection | `Makefile`, `tests/` | [Repository tools], [test layout], [agent instructions] |
+| CLI options, diagnostics and exit codes | `modellang_core/cli.py`, `tests/test_release.py` | [Command reference], [manual] |
+| Ontology syntax and dialects | `spec/model.ebnf`, `spec/conformance.json`, `modellang_core/syntax.py` | [Language specification], [compatibility policy], [examples] |
+| SDK v1 requests and results | `spec/sdk-v1.json`, `spec/sdk-v1-cases.json`, `modellang_core/v1.py` | [SDK guide], [API guide][public interfaces] |
+| Markdown headers and generated headings | `pyproject.toml`, `tests/meta/repository/test_m_documentation.py` | [File policies], [guardrails guide] |
+| Workflow triggers, checks and permissions | `.github/workflows/`, `.github/actions/` | [Workflow map], [hosted settings] |
+| Release versions and delivery | `pyproject.toml`, `tools/release_policy.py`, `.github/workflows/cd.yml` | [Changelog], [release archive], [PyPI publication guide] |
+
+Search for other uses of the changed command or setting.  Link to the maintained explanation where
+several guides need the same detail.  Run examples against the documented dialect and preserve
+historical version headers.  For public changes, update the [manual] or
+[API guide][public interfaces] and record the change in [Unreleased].  Follow the
+[release checklist] when preparing a versioned note and add it to the [release archive].
+
+Run `make setup` and `make docs` from the repository root.  Check external links separately.
 
 ## Community Standards
 
@@ -203,13 +225,17 @@ report for the [issue forms].  Remove credentials, private paths and confidentia
 [client checks]: DEVELOPMENT.md#language-server-and-client
 [MIT License]: LICENSE
 [manual]: MANUAL.md
+[README]: README.md
+[Command reference]: README.md#command-reference
 [quickstart]: README.md#quickstart
+[SDK guide]: SDK.md
 [private reporting process]: SECURITY.md
 [support guide]: SUPPORT.md#what-to-include
 [repository tools]: docs/REPOSITORY_TOOLS.md
 [public interfaces]: docs/api/README.md
 [impact map]: docs/architecture/change-impact-map.md
 [file policies]: docs/file-policies.md#markdown-headers-and-titles
+[guardrails guide]: docs/guardrails.md
 [hosted settings]: docs/hosted-audit.md
 [playbooks]: docs/playbooks/README.md
 [dependency playbook]: docs/playbooks/README.md#update-a-runtime-dependency
@@ -219,7 +245,10 @@ report for the [issue forms].  Remove credentials, private paths and confidentia
 [retry instructions]: docs/publishing.md#retrying-a-delivery-job
 [Python guide]: docs/python-style.md
 [release contracts]: docs/release-contracts.md
-[release checklist]: docs/releases/README.md
+[release archive]: docs/releases/README.md
+[release checklist]: docs/releases/README.md#release-checklist
 [required-check runbook]: docs/runbooks/README.md#a-required-check-is-missing
+[examples]: examples/README.md
 [issue forms]: https://github.com/Dagitali/model/issues/new/choose
+[Language specification]: spec/SPEC.md
 [test layout]: tests/README.md
