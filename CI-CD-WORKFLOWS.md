@@ -147,9 +147,12 @@ CLI.  A successful CI run does not authorize publication.
 
 ## Required Checks and Local Validation
 
-The [alignment notes] list the PR check names for branch protection reviews.  See the
-[guardrails profile] for individual checks.  Run from a clean checkout with actionlint installed and
-a new, empty output directory for the artifact tests.
+The [alignment notes] list the PR check names for branch protection reviews.  Use the
+[required-check procedure] when renaming a job that blocks merges.
+
+See the [guardrails profile] for individual checks and the [Python testing guide] for test
+selection.  Run the following commands from a clean checkout with actionlint installed and a new,
+empty output directory for the artifact tests.
 
 ```sh
 make setup
@@ -184,3 +187,5 @@ result in the [example index].
 [hosted settings audit]: docs/hosted-audit.md
 [PyPI publication guide]: docs/publishing.md
 [example index]: examples/README.md
+[required-check procedure]: https://github.com/Dagitali/engineering/blob/main/runbooks/update-required-checks.md
+[Python testing guide]: https://github.com/Dagitali/engineering/blob/main/testing/python.md

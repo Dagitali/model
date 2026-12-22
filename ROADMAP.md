@@ -95,8 +95,9 @@ the outcome.  Follow the [release policy] before tagging or publishing.
 
 For a proposed language or SDK extension, provide a small example, the expected result and a case
 that should fail or remain inconclusive.  Use the [change impact map] to identify affected clients
-and tests before assigning a target version.  Review the [design guidance] for compatibility
-constraints.  For changes to shared repository checks, follow the [adoption playbook] for Popo.
+and tests before assigning a target version.  Review the [design guidance] and [interface checklist]
+for compatibility constraints.  For changes to shared repository checks, follow the
+[adoption playbook] for Popo.
 
 [Knowledge and belief]: AGENTS_LOGIC.md
 [Analogy]: ANALOGY.md
@@ -137,4 +138,5 @@ constraints.  For changes to shared repository checks, follow the [adoption play
 [adoption playbook]: docs/playbooks/adopt-popo.md
 [release checks]: docs/release-contracts.md
 [release record checklist]: docs/releases/README.md
+[interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md
 [Semantics]: spec/SPEC.md#explicit-negation-and-three-outcomes

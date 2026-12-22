@@ -45,6 +45,11 @@ proof verifier.  The [source inventory] links public contracts to their implemen
 [the change impact map] to select tests across affected components.  The [test layout] maps each
 suite to its Make target.
 
+Shared references include the [agent workflow] and [task templates] for planning, the
+[Python testing guide] for selecting cases and [Python and repository tooling lessons] for
+troubleshooting.  The [release playbook] covers release planning.  MODEL’s validation commands and
+authorization boundaries apply throughout.
+
 ## Development Policy
 
 - Edit runtime ranges in `pyproject.toml`, mirror them in `requirements.txt` and refresh `uv.lock`.
@@ -113,4 +118,9 @@ local results from hosted workflow and publication results.
 [Python source conventions]: docs/python-style.md
 [release contracts]: docs/release-contracts.md
 [source inventory]: docs/source-inventory.md
+[agent workflow]: https://github.com/Dagitali/engineering/blob/main/development/agent-assisted-workflow.md
+[Python and repository tooling lessons]: https://github.com/Dagitali/engineering/blob/main/learnings/python-and-repository-tooling.md
+[Release playbook]: https://github.com/Dagitali/engineering/blob/main/playbooks/release.md
+[task templates]: https://github.com/Dagitali/engineering/blob/main/templates/development-task.md
+[Python testing guide]: https://github.com/Dagitali/engineering/blob/main/testing/python.md
 [test layout]: tests/README.md

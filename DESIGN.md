@@ -73,11 +73,14 @@ bundled ontology cannot be hidden by the checkout.
 
 Use the [change-impact map] to select checks across affected interfaces.  For example, a parser
 change can alter both the CLI diagnostic and the range highlighted by the editor.  Exercise the same
-malformed input through both paths and compare the reported location.
+malformed input through both paths and compare the reported location.  The [Python testing guide]
+covers deterministic fixtures.  For toolchain differences, see
+[Python and repository tooling lessons].
 
 ## Decision Recording and Evolution
 
-Document a changed guarantee in [compatibility] and describe its migration path.  Follow the
+Use the [interface checklist] to identify affected callers.  Document a changed guarantee in
+[compatibility] and describe its migration path.  Follow the
 [documentation synchronization guide] to update affected examples, tests and release notes.
 
 [Architecture]: ARCHITECTURE.md
@@ -89,4 +92,7 @@ Document a changed guarantee in [compatibility] and describe its migration path.
 [configuration reference]: docs/CONFIGURATION.md
 [API guide]: docs/api/README.md
 [change-impact map]: docs/architecture/change-impact-map.md
+[interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md
+[Python and repository tooling lessons]: https://github.com/Dagitali/engineering/blob/main/learnings/python-and-repository-tooling.md
+[Python testing guide]: https://github.com/Dagitali/engineering/blob/main/testing/python.md
 [standalone kernel]: modellang_core/kernel.py

@@ -56,6 +56,9 @@ Use Python 3.13 or 3.14 for the locked quality tools.  Run `make setup` at the r
 direct Python commands, activate the environment as described in [repository tools].  See
 [development setup] for the editor and optional Lean checks.
 
+See [Developer onboarding] for a first local session and [Python and repository tooling lessons] for
+common setup issues.
+
 Use the [quickstart] to check your installation.  The [architecture map] shows where each component
 lives, and the [design guidance] explains the compatibility constraints.  When working with a coding
 agent, review the [agent instructions].
@@ -103,7 +106,8 @@ python tools/release_policy.py records --branch "$(git branch --show-current)"
 
 Compare the [workflow map] with the checks reported for the proposed merge.  When a result is
 missing, check the event and target branch before requesting a rule change.  Use the
-[required-check runbook] to investigate merge queue results and renamed jobs.
+[required-check runbook] to investigate merge queue results and renamed jobs.  Review the
+[Branch protection] guidance and [required-check procedure] before changing required results.
 
 ## Public API and Type Checking
 
@@ -143,12 +147,14 @@ discovery rules, shared fixtures and focused commands.
 
 Run `make check-release` for packaging or typing changes.  This builds the artifacts and tests the
 typed client against the installed wheel and source archive.  Use the [release contracts] to review
-the evidence for each artifact before considering publication.
+the evidence for each artifact before considering publication.  The [Python package releases] guide
+covers candidate scope and artifact validation.
 
 ### Release Preparation
 
 Follow the [release checklist] to add a dated changelog entry, versioned notes and a roadmap
-milestone.  Record the version, commit, artifact hashes and validation results.  Check
+milestone.  Use the [Python package release notes] template for prompts and keep MODEL’s section
+titles and order.  Record the version, commit, artifact hashes and validation results.  Check
 [hosted settings] separately before relying on environment approvals or publisher registrations.
 
 ### Release Policy
@@ -161,7 +167,8 @@ approved annotated tag and a successful GitHub release before the PyPI upload.  
 
 If delivery stops, identify the last successful job and check which files reached the registry.  Use
 the [retry instructions] for the original run.  Preserve the tag and validated artifacts while
-investigating a partial upload.
+investigating a partial upload.  For failures spanning multiple jobs, see the
+[incident response guide].
 
 ## Documentation
 
@@ -250,6 +257,13 @@ report for the [issue forms].  Remove credentials, private paths and confidentia
 [release checklist]: docs/releases/README.md#release-checklist
 [required-check runbook]: docs/runbooks/README.md#a-required-check-is-missing
 [examples]: examples/README.md
+[Developer onboarding]: https://github.com/Dagitali/engineering/blob/main/development/onboarding.md
+[Branch protection]: https://github.com/Dagitali/engineering/blob/main/governance/branch-protection.md
+[Python and repository tooling lessons]: https://github.com/Dagitali/engineering/blob/main/learnings/python-and-repository-tooling.md
+[Python package releases]: https://github.com/Dagitali/engineering/blob/main/releases/python-packages.md
+[Incident response guide]: https://github.com/Dagitali/engineering/blob/main/runbooks/repository-ci-incident.md
+[required-check procedure]: https://github.com/Dagitali/engineering/blob/main/runbooks/update-required-checks.md
+[Python package release notes]: https://github.com/Dagitali/engineering/blob/main/templates/releases/python-package.md
 [issue forms]: https://github.com/Dagitali/model/issues/new/choose
 [Language specification]: spec/SPEC.md
 [test layout]: tests/README.md

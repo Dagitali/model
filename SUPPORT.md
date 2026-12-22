@@ -41,6 +41,7 @@ The [package metadata] declares the supported Python versions and dependency ran
 ## Where to Get Help
 
 - Start with the [README] and [documentation index].
+- For environment and installation issues, see [Python and repository tooling lessons].
 - Use the [issue forms] for reproducible bugs and feature requests.  See [ways to contribute]
   to propose a fix or improve a guide.
 - Follow the [security policy] for suspected vulnerabilities.
@@ -90,5 +91,6 @@ validation and publication.  See [maintenance and disclosure] for security repor
 [documentation index]: docs/README.md
 [API guide]: docs/api/README.md
 [release archive]: docs/releases/README.md
+[Python and repository tooling lessons]: https://github.com/Dagitali/engineering/blob/main/learnings/python-and-repository-tooling.md
 [issue forms]: https://github.com/Dagitali/model/issues/new/choose
 [package metadata]: pyproject.toml
