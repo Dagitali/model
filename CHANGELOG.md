@@ -31,6 +31,8 @@
 - Reuse the validated artifact name and package version when retrying delivery jobs.
 - Require an explicit tag for manual delivery and reserve automatic tag selection for pushes.
 - Verify the downloaded TestPyPI wheel against the build and run the installed CLI self-test.
+- Test version and help commands through both `model` and `python -m modellang_core` before
+  publication and after downloading the TestPyPI wheel.
 - Report the development version and overall TestPyPI verification result even when installation is
   skipped.
 - Add GitFlow pull request checks, isolated installation tests, dependency auditing, SBOMs and
