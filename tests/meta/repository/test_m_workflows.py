@@ -114,6 +114,26 @@ class WorkflowTests(TestCase):
                     self.assertIn('mkdir packages', remaining[0]['run'])
                     self.assertEqual(remaining[-1]['with']['packages-dir'], 'packages/')
 
+    def test_publication_routes(self) -> None:
+        """Keep development pushes and production uploads on separate indexes."""
+        jobs = workflow('cd')['jobs']
+        development = jobs['testpypi']
+        self.assertCountEqual(development['needs'], ['select-release', 'build'])
+        self.assertEqual(
+            development['if'],
+            "github.event_name == 'push' && github.ref == 'refs/heads/develop' && "
+            "needs.select-release.outputs.mode == 'develop'",
+        )
+        self.assertIn(
+            "needs.select-release.outputs.mode == 'release'", jobs['pypi']['if']
+        )
+        for job, host in (('testpypi', 'test.pypi.org'), ('pypi', 'upload.pypi.org')):
+            with self.subTest(job=job):
+                upload = jobs[job]['steps'][-1]
+                self.assertEqual(
+                    upload['with']['repository-url'], f'https://{host}/legacy/'
+                )
+
     def test_quality_setup(self) -> None:
         """Require verified quality tools before source checks and builds."""
         for name, job, command in (

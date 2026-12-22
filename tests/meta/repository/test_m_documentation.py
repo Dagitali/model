@@ -115,8 +115,10 @@ class DocumentationTests(TestCase):
                 continue
             form = yaml.load(path.read_text(encoding='utf8'), Loader=yaml.BaseLoader)
             for field in form['body']:
+                attributes = field['attributes']
                 if field['type'] == 'markdown':
-                    continue
-                label = field['attributes']['label']
-                with self.subTest(file=path.name, label=label):
-                    self.assertEqual(heading_errors(f'### {label}', brands=brands), [])
+                    markdown = attributes['value']
+                else:
+                    markdown = f'### {attributes["label"]}'
+                with self.subTest(file=path.name, field=field.get('id', field['type'])):
+                    self.assertEqual(heading_errors(markdown, brands=brands), [])
