@@ -8,8 +8,9 @@
 # Pre-commit is a multi-language package manager and hook orchestrator that
 # runs configured checks before code is committed or pushed. This configuration
 # defines the hooks used after an explicit `pre-commit install`, or when run
-# manually. These hooks check formatting, syntax, metadata, and repository
-# hygiene without rewriting source files, fixtures, or generated artifacts.
+# manually. These hooks automate checks for formatting, syntax, metadata,
+# and repository hygiene without rewriting source files, fixtures, or
+# generated artifacts.
 #
 # Responsibilities
 # - Configure pre-commit and pre-push hook installation.
@@ -25,6 +26,8 @@
 #   the development environment documented in CONTRIBUTING.md before using them.
 # - Common hook definitions can be shared. Repository policy stays in tool
 #   configuration and Make targets. Preserve explicit security checks.
+# - Keep the protected branches aligned with CONTRIBUTING.md. The local
+#   branch check runs independently of GitHub's pull request routing rules.
 # - Preserve MODEL hook IDs and expose shared Make targets through aliases.
 # - Prefer targeted hook exclusions over broad disables when generated or
 #   nonstandard files need special handling.
@@ -93,10 +96,13 @@ repos:
       - id: name-tests-test
         args: [--pytest-test-first]
         files: ^tests/.*\.py$
+      # Integrate changes into protected branches through reviewed PRs.
+      - id: no-commit-to-branch
+        args: [--branch, develop, --branch, main]
 
   ### Markdown ###
 
-  # Check file headers and hand-maintained contents labels alongside links.
+  # Markdown: check links, file headers, and hand-maintained contents labels.
   - repo: local
     hooks:
       - id: make-docs
@@ -108,7 +114,8 @@ repos:
 
   ### Python ###
 
-  # Use the locked Ruff and mypy versions from the quality group.
+  # Python: linting, import ordering, formatting, and type checking.
+  # Make uses the locked Ruff and mypy versions with MODEL's Python target.
   - repo: local
     hooks:
       - id: python-style
