@@ -83,3 +83,48 @@ class WorkflowTests(TestCase):
         self.assertEqual(jobs['verify-index']['permissions'], {})
         for name in ('select-release', 'build'):
             self.assertEqual(jobs[name]['permissions'], {'contents': 'read'})
+
+    def test_release_bundle(self) -> None:
+        """Check the wheel environment before inventory and limit upload scope."""
+        steps = workflow('cd')['jobs']['build']['steps']
+        upload = next(
+            s for s in steps if s.get('uses', '').startswith('actions/upload-artifact@')
+        )
+        self.assertCountEqual(
+            upload['with']['path'].splitlines(),
+            ['dist/*.tar.gz', 'dist/*.whl', 'dist/python-sbom.json', 'dist/SHA256SUMS'],
+        )
+        commands = '\n'.join(s.get('run', '') for s in steps[: steps.index(upload)])
+        runtime = '"$RUNNER_TEMP/runtime/bin/python"'
+        install = commands.index(f'uv pip install --python {runtime} dist/*.whl')
+        check = commands.index(f'uv pip check --python {runtime}')
+        inventory = commands.index('cyclonedx-py environment')
+        self.assertLess(install, check)
+        self.assertLess(check, inventory)
+        self.assertIn(runtime, commands[inventory:])
+        self.assertIn(
+            '--validate --output-file dist/python-sbom.json', commands[inventory:]
+        )
+        self.assertIn('./python-sbom.json > SHA256SUMS', commands[inventory:])
+
+    def test_runtime_inventory(self) -> None:
+        """Keep the SBOM generator outside the installed runtime."""
+        document = workflow('sbom')
+        for event in ('push', 'pull_request'):
+            self.assertCountEqual(
+                document['on'][event]['branches'], ['main', 'develop']
+            )
+        self.assertIn('workflow_dispatch', document['on'])
+        steps = document['jobs']['generate']['steps']
+        setup = next(
+            s
+            for s in steps
+            if s.get('uses') == './.github/actions/setup-python-project'
+        )
+        self.assertEqual(setup['with']['editable'], 'false')
+        inventory = next(
+            s['run'] for s in steps if 'cyclonedx-py environment' in s.get('run', '')
+        )
+        self.assertIn('uvx --from', inventory)
+        self.assertIn('.venv/bin/python --pyproject pyproject.toml', inventory)
+        self.assertIn('--validate', inventory)
