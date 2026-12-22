@@ -4,14 +4,19 @@ model/docs
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-Release records, artifact requirements, and validation evidence.
+Release evidence, source fingerprints, and artifact checks for MODEL.
 
 Maintainer Notes
 - Check the required evidence against release policy and artifact verification.
 - Separate local build evidence from registry verification and publication.
+- Keep the recorded source revision tied to the artifacts under review.
 -->
 
 # Release Contracts
+
+Use `make records` to check the release documents and `make check-release` to build and test
+distributions locally.  For a published build, compare the registry files with the original workflow
+artifacts.
 
 - [Release Evidence](#release-evidence)
 - [Source Fingerprints](#source-fingerprints)
@@ -21,17 +26,28 @@ Maintainer Notes
 
 ## Release Evidence
 
-The [release policy] checks the static project version against dated changelog entries, versioned
-notes and the delivered roadmap.  Use `make records` before preparing any artifact.  A release
-candidate does not authorize a stable tag.
+The [release policy] checks the static project version against the delivered roadmap and the dated
+changelog entries.  Each dated entry needs a valid calendar date, a unique version and a matching
+`docs/releases/vVERSION.md` file with the title `# MODEL vVERSION`.
 
-Use the [release checklist] to update the records and [archive] together.
+Use the [release checklist] to update the records and [archive] together.  Run `make records` before
+preparing artifacts.  For release and hotfix branches, the [release record gate] also compares the
+source branch with the stable project version.  A release candidate does not authorize a stable tag.
 
 ## Source Fingerprints
 
-Record the full commit ID for the build.  To compare committed inputs, generate a [source inventory]
-for that revision.  An inventory of `HEAD` excludes staged and unstaged edits, so a local build from
-a modified checkout can contain different bytes.
+From the repository root in the [quality environment], capture the full commit ID once and use it
+for both [source inventory] formats.
+
+```sh
+revision=$(git rev-parse HEAD)
+popo source-inventory --revision "$revision" --name MODEL
+popo source-inventory --revision "$revision" --name MODEL --format spdx
+```
+
+Compare the commit and file checksums using the [inventory output contracts].  Both commands read
+committed Git objects.  A build from a modified checkout can include staged, unstaged or untracked
+files that these reports omit.  Keep the build's own artifact hashes with the review.
 
 ## Artifact Contracts
 
@@ -61,6 +77,10 @@ in `SHA256SUMS`.  Each downstream job checks the manifest against its build dige
 the files.  The registry receives only the wheel and source archive.  After upload, the workflow
 compares both registry hashes with the build.
 
+For [TestPyPI development verification], the workflow also downloads the wheel, checks its digest,
+installs it and runs the CLI self-test.  Production verification ends with the registry hash
+comparison.
+
 Keep the source revision, artifact hashes and validation output with the review.  See [publishing]
 for promotion and [recovery] if evidence differs.
 
@@ -71,14 +91,18 @@ files with the manifest from the original workflow run.  If only one file arrive
 differs, follow the [retry instructions] before attempting another upload.
 
 [delivery workflow]: ../.github/workflows/cd.yml
+[release record gate]: ../CONTRIBUTING.md#release-record-gate
 [MIT License]: ../LICENSE
 [bundled client licenses]: ../editors/vscode/THIRD_PARTY.md
 [release policy]: ../tools/release_policy.py
 [installation tests]: ../tools/test_dist.py
 [release verifier]: ../tools/verify_release.py
+[quality environment]: REPOSITORY_TOOLS.md
 [publishing]: publishing.md
 [retry instructions]: publishing.md#retrying-a-delivery-job
+[TestPyPI development verification]: publishing.md#testpypi-development-verification
 [archive]: releases/README.md
 [release checklist]: releases/README.md#release-checklist
 [recovery]: runbooks/README.md
 [source inventory]: source-inventory.md#invocation
+[inventory output contracts]: source-inventory.md#output-contracts

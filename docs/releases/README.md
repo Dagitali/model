@@ -4,11 +4,12 @@ model/docs/releases
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-Navigation, evidence, and maintenance guidance for MODEL release records.
+Index and maintenance guidance for release-aligned records.
 
 Maintainer Notes
 - Index records newest first and distinguish candidates from stable releases.
 - Link each versioned note and verify its changelog and roadmap entries.
+- Preserve historical validation results when documenting a later build.
 -->
 
 # Release Notes Archive
@@ -25,7 +26,9 @@ changes and the versioned notes for compatibility, validation and rollback guida
 
 ## 1.0 Series
 
-- [MODEL v1.0.0-rc.1] — Private release candidate prepared on 2026-12-21.
+- [MODEL v1.0.0-rc.1] — Private release candidate prepared on 2026-12-21.  Establishes the language
+  and SDK contracts, adds compatibility tests and corrects continued probability proofs.  See the
+  [dated changelog entry].
 
 ## Reading the Records
 
@@ -53,21 +56,37 @@ later validation results tied to the revision tested.
 
 ### Release Checklist
 
-For each release, add a dated changelog heading, update the latest delivered [roadmap] milestone and
-create `docs/releases/vVERSION.md` with the heading `# MODEL vVERSION`.  Add the note to this index
-under its release series.
+1. Reconcile the release scope with the [changelog].  Add a dated heading in the form
+   `## [VERSION] - YYYY-MM-DD` and update the latest delivered [roadmap] milestone.  Use the public
+   version spelling, including the `-rc.N` suffix for a candidate.
+2. Create `docs/releases/vVERSION.md` with the title `# MODEL vVERSION`.  Use the
+   [first candidate note][MODEL v1.0.0-rc.1] as a template.  Keep the main sections in this order
+   and include every section and subsection in the contents list.
 
-Use the [first candidate note][MODEL v1.0.0-rc.1] as a section template.  Separate change scope,
-breaking changes and deprecations from migration advice for later builds.  State the support
-boundary, identify the tested revision and link the [artifact contracts].  Include rollback steps,
-known limitations and follow-up work.
+   - Highlights
+   - Change Scope
+   - Compatibility and Configuration
+     - Breaking Changes
+     - Deprecations
+   - Support Boundary
+   - Validation
+     - Artifact Contracts
+   - Deployment and Rollback
+   - Known Limitations and Follow-Up
 
-Run `make docs` and `make records` to check links, headings and version consistency.  Run
-`make check` and `make check-release` in a clean checkout.  Check the SDK and editor tests.  Review
-the [PyPI publication guide] separately before any tag or publication.
+3. State which versions and platforms the release supports.  Identify the tested revision and link
+   the [artifact contracts].  Distinguish completed checks from pending or skipped checks.  Keep
+   later migration advice separate from the original release results.  Include rollback steps, known
+   limitations and follow-up work.
+4. Link the note at the top of its series in this archive.  Include a short summary and label a
+   candidate’s preparation date explicitly.  For a tagged release, verify the tag date in UTC.
+5. Run `make docs` and `make records` to check links, headings and version consistency.  Run
+   `make check` and `make check-release` in a clean checkout.  Check the SDK and editor tests.
+   Review the [PyPI publication guide] separately before any tag or publication.
 
 [delivery workflow]: ../../.github/workflows/cd.yml
 [changelog]: ../../CHANGELOG.md
+[dated changelog entry]: ../../CHANGELOG.md#100-rc1---2026-12-21
 [Unreleased]: ../../CHANGELOG.md#unreleased
 [version boundaries]: ../../COMPATIBILITY.md#version-boundaries
 [release policy]: ../../CONTRIBUTING.md#release-policy
