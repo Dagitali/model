@@ -13,13 +13,13 @@
 #
 # Maintainer Notes
 # - Treat this file as the canonical source for packaging metadata.
-# - Share tool defaults with Popo. Keep package metadata, discovery paths
-#   and repository policy explicit for MODEL.
+# - Reusable tool defaults may be shared. Package metadata, discovery paths
+#   and repository policy must remain explicit per repository.
 # - Keep the explicit project version in sync with release records and tags.
 # - Mirror runtime requirements in requirements.txt and refresh uv.lock.
 # - Keep the runtime minimum aligned with Ruff, mypy, pyupgrade, and CI.
-# - Keep distribution tests opt-in and report coverage without enforcing
-#   a minimum percentage.
+# - Keep distribution tests opt-in and coverage reporting independent of a
+#   minimum coverage threshold.
 #
 # References
 # - uv build backend:
@@ -54,26 +54,13 @@ classifiers = [
   "Programming Language :: Python :: 3.14",
   "Typing :: Typed",
 ]
-# Runtime dependencies support the CLI and SDK. The quality group contains
-# contributor tools.
+# Runtime dependencies support the CLI and SDK. Contributor tools belong in
+# the quality group.
 dependencies = [
   "z3-solver>=4.12",
   "sympy>=1.13",
   "rdflib>=7.1,<8",
 ]
-
-[project.scripts]
-# Keep the installed commands aligned with the public CLI and language
-# server entry points.
-model = "modellang_core.cli:main"
-model-lsp = "modellang_core.server:serve"
-
-[project.urls]
-Changelog = "https://github.com/Dagitali/model/blob/main/CHANGELOG.md"
-Documentation = "https://github.com/Dagitali/model/blob/main/MANUAL.md"
-Homepage = "https://github.com/Dagitali/model"
-Issues = "https://github.com/Dagitali/model/issues"
-Repository = "https://github.com/Dagitali/model"
 
 [dependency-groups]
 # Development-only tools (install with `make setup`).
@@ -88,6 +75,18 @@ quality = [
   "PyYAML>=6.0.4,<7",
   "ruff>=0.16.9,<0.18",
 ]
+
+[project.scripts]
+# Keep the installed commands aligned with the CLI and LSP entry points.
+model = "modellang_core.cli:main"
+model-lsp = "modellang_core.server:serve"
+
+[project.urls]
+Changelog = "https://github.com/Dagitali/model/blob/main/CHANGELOG.md"
+Documentation = "https://github.com/Dagitali/model/blob/main/MANUAL.md"
+Homepage = "https://github.com/Dagitali/model"
+Issues = "https://github.com/Dagitali/model/issues"
+Repository = "https://github.com/Dagitali/model"
 
 [tool.autopep8]
 max_line_length = 88
@@ -217,7 +216,8 @@ addopts = [
   "--import-mode=importlib",
   "--strict-config",
   "--strict-markers",
-  # This executable fixture requires installed artifacts and a version argument.
+  # Explicit directory arguments bypass norecursedirs. The distribution
+  # harness supplies the installed package and version this client requires.
   "--ignore=tests/e2e/test_e_typed_client.py",
 ]
 # Repository-specific discovery and artifact-layer boundaries.
@@ -226,7 +226,8 @@ addopts = [
 testpaths = ["tests"]
 # Source tests do not depend on an editable-install .pth file being processed.
 pythonpath = ["."]
-# Register suite names before converting unittest cases to marked pytest tests.
+# Clean-install tests are opt-in. Reserve support directories for fixtures.
+norecursedirs = ["e2e", "support"]
 markers = [
   "unit: isolated language and implementation contracts",
   "integration: interactions across CLI, SDK, and editor boundaries",
