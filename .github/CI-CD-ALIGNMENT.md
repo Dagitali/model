@@ -65,7 +65,7 @@ is unset.  Use the variable only for additional restrictions.
 ## Publisher Setup
 
 Both indexes must trust `Dagitali/model` and workflow `cd.yml` for project `modellang-core`.  Check
-environment reviewers and publisher bindings against the [publication rules] before delivery.
+environment reviewers and publisher bindings against the [PyPI guide] before delivery.
 
 | Environment | Destination | Workflow Permissions |
 | --- | --- | --- |
@@ -98,7 +98,7 @@ review workflows.  The [source policy] introduces strict typing in stages.
 [workflow map]: ../CI-CD-WORKFLOWS.md
 [Documentation]: ../docs/guardrails.md
 [guardrails profile]: ../docs/guardrails.md
-[publication rules]: ../docs/publishing.md
+[PyPI guide]: ../docs/publishing.md
 [source policy]: ../docs/python-style.md
 [Workflow Tests]: ../tests/meta/repository/test_m_workflows.py
 [ownership]: CODEOWNERS
