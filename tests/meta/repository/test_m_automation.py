@@ -1,7 +1,7 @@
 """Verify the local and hosted quality gates without executing workflows."""
 
 from importlib.util import find_spec
-from unittest import TestCase
+from unittest import TestCase, skipUnless
 
 from . import ROOT
 
@@ -11,6 +11,25 @@ class AutomationTests(TestCase):
         hooks = (ROOT / '.pre-commit-config.yaml').read_text(encoding='utf8')
         for target in ('guardrails', 'check-pre-commit', 'check-pre-push'):
             self.assertIn('entry: make ' + target + '\n', hooks)
+
+    @skipUnless(
+        find_spec('yaml'), 'Hook configuration checks require the quality group'
+    )
+    def test_protected_branch_hook(self) -> None:
+        """Keep direct commits off the two integration branches."""
+        import yaml
+
+        config = yaml.safe_load(
+            (ROOT / '.pre-commit-config.yaml').read_text(encoding='utf8')
+        )
+        (hook,) = (
+            hook
+            for repo in config['repos']
+            for hook in repo['hooks']
+            if hook['id'] == 'no-commit-to-branch'
+        )
+        self.assertEqual(hook['args'], ['--branch', 'develop', '--branch', 'main'])
+        self.assertIn('pre-commit', hook.get('stages', config['default_stages']))
 
     def test_workflows(self) -> None:
         workflows = ROOT / '.github/workflows'
