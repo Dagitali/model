@@ -9,13 +9,14 @@ Pending changes and dated release history.
 Maintainer Notes
 - Preserve dated entries and group pending changes under Unreleased.
 - Keep release headings aligned with the roadmap and versioned notes.
-- Use the release archive for validation evidence and migration guidance.
+- Keep version headings unlinked and put per-version links in the release archive.
 -->
 
 # Changelog
 
-The [release notes archive] links each version to its compatibility guidance, validation evidence
-and rollback instructions.  Pending changes are grouped by the part of MODEL they affect.
+This changelog groups pending changes by the part of MODEL they affect.  The [release notes archive]
+links each version to its compatibility guidance, validation evidence and rollback instructions.
+Use the [reading guide] to distinguish a candidate's preparation date from its publication status.
 
 - [Unreleased](#unreleased)
   - [Python Package and SDK](#python-package-and-sdk)
@@ -87,5 +88,6 @@ and corrects continued probability proofs.  See the [roadmap] for earlier develo
 
 [roadmap]: ROADMAP.md
 [release notes archive]: docs/releases/README.md
+[reading guide]: docs/releases/README.md#reading-the-records
 [first release candidate]: docs/releases/v1.0.0-rc.1.md
 [tests overview]: tests/README.md
