@@ -64,11 +64,11 @@ contents labels.
 
 | Index | What You Can Find |
 | --- | --- |
-| [Tutorials] | A first proof, package imports and interactive proof construction |
+| [Tutorials] | A first proof, package imports, interactive proof construction and Markdown checks |
 | [Public API] | SDK operations, typed clients and lower-level Python interfaces |
 | [Architecture] | Component ownership and a path for tracing editor issues |
 | [Tests Overview] | Suite selection, shared fixtures and installed-client checks |
-| [Playbooks] | Steps for changing language features and runtime dependencies |
+| [Playbooks] | Steps for changing language features, runtime dependencies and Popo guardrails |
 | [Runbooks] | Recovery procedures for failed checks and interrupted publication |
 | [Releases] | Versioned notes and the release checklist |
 

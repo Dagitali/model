@@ -21,6 +21,8 @@ Start with the [CLI quickstart] to install MODEL and verify the five claims in
 3. [Construct a proof] step by step and replay its certificate.
 4. [Use the SDK] to compare the Python and Node.js interfaces.
 
+Contributors can [check a first repository] to practice diagnosing a Markdown link failure.
+
 Run examples from the repository root.  For a different interpreter or editor path, see
 [configuration].
 
@@ -29,4 +31,5 @@ Run examples from the repository root.  For a different interpreter or editor pa
 [CLI quickstart]: ../../README.md#quickstart
 [Use the SDK]: ../../SDK.md
 [configuration]: ../CONFIGURATION.md
+[check a first repository]: check-first-repository.md
 [Prove your first ontology]: first-ontology.md

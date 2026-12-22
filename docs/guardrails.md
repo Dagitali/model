@@ -24,7 +24,8 @@ environments.
 - [CI Step](#ci-step)
 - [Inspection and Results](#inspection-and-results)
 - [Additional Checks](#additional-checks)
-- [Additional Checks](#additional-checks-1)
+  - [Python Style](#python-style)
+  - [Documentation and Workflows](#documentation-and-workflows)
 - [Updating Popo](#updating-popo)
 
 ## Shared Policy
@@ -67,18 +68,21 @@ commands to detect drift.
 
 For a Markdown anchor failure, compare the reported fragment with the target heading.  Check whether
 the apparent heading is inside a fenced example.  A comment in a code block does not create a
-section.  After updating the link, run `make docs` and then `make guardrails`.
+section.  Try the [first-check tutorial] to reproduce the failure in a temporary directory.  After
+updating the link, run `make docs` and then `make guardrails`.
 
 For a parity failure, compare the Make recipe, hook ID, CI job and step ID before changing the
 profile.  The [runbooks] cover failures that need investigation beyond these checks.
 
 ## Additional Checks
 
+### Python Style
+
 `make lint` applies Ruff's B, E, F, I, UP and W rules.  Formatting targets 88 columns and single
 quotes.  E501 is excluded because embedded MODEL programs and diagnostics can exceed the formatter
 width.  Review changes to solver behavior separately from style fixes.
 
-## Additional Checks
+### Documentation and Workflows
 
 Run `make docs` to check [file headers], Markdown links, headings and GitHub-generated titles.  Each
 local link in the opening contents list must match the visible text and capitalization of its target
@@ -97,7 +101,8 @@ review.
 
 ## Updating Popo
 
-To update Popo, review the upstream change and edit the full Git revision in `tool.uv.sources`.  Run
+Follow the [adoption playbook] to capture the current results before changing the pin.  To update
+Popo, review the upstream change and edit the full Git revision in `tool.uv.sources`.  Run
 `uv lock`, review the dependency diff, then run `make setup check`.  Compare a deliberately broken
 link and a clean fixture in a disposable checkout before replacing any existing check.  Restore the
 previous configuration and lock together if the change is incompatible.
@@ -109,6 +114,8 @@ previous configuration and lock together if the change is incompatible.
 [pyproject.toml]: ../pyproject.toml
 [configuration reference]: CONFIGURATION.md#check-selection
 [file headers]: file-policies.md#markdown-headers-and-titles
+[adoption playbook]: playbooks/adopt-popo.md
 [Python guide]: python-style.md
 [release records]: releases/README.md
 [runbooks]: runbooks/README.md
+[first-check tutorial]: tutorials/check-first-repository.md

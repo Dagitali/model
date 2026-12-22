@@ -16,6 +16,8 @@ Maintainer Notes
 Use the [impact map] to select the checks for each affected component.  For public interface
 changes, review the [compatibility policy] and [interface checklist] before editing the code.
 
+For changes to the shared check profile or its pinned revision, see [Adopt Popo in MODEL].
+
 - [Change a Language Feature](#change-a-language-feature)
 - [Update a Runtime Dependency](#update-a-runtime-dependency)
 
@@ -42,4 +44,5 @@ changes, review the [compatibility policy] and [interface checklist] before edit
 [language specification]: ../../spec/SPEC.md
 [impact map]: ../architecture/change-impact-map.md
 [release checks]: ../releases/README.md
+[Adopt Popo in MODEL]: adopt-popo.md
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md
