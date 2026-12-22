@@ -123,7 +123,9 @@ jobs:
   build:
     name: Build and test both Python artifacts
     needs: select-release
-    if: needs.select-release.outputs.mode != 'skip'
+    if: >-
+      needs.select-release.outputs.mode == 'develop' ||
+      needs.select-release.outputs.mode == 'release'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -223,7 +225,9 @@ jobs:
   release:
     name: Create the annotated GitHub release
     needs: [select-release, build]
-    if: needs.select-release.outputs.mode == 'release' && (github.event_name == 'push' || inputs.publish)
+    if: >-
+      needs.select-release.outputs.mode == 'release' &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: release
