@@ -19,8 +19,7 @@
 # - Preserve the default setup target and combined lint/format validation.
 # - Distribution tests use the Python, Node and VSIX artifacts in dist/.
 # - No target publishes packages, deploys resources, or deletes build output.
-# - Environment setup is explicit. Reuse compatible environments and refuse
-#   to replace an existing environment during setup.
+# - Environment setup is explicit. Never replace an existing environment.
 #
 # References
 # - GNU Make documentation:
@@ -31,6 +30,7 @@
 # Common Flows
 # $ make help
 # $ make venv
+# $ make install
 # $ make setup
 # $ make dev PY=python3.13
 # $ make show-venv
@@ -38,6 +38,7 @@
 # $ make test
 # $ make test-host
 # $ make docs-markdown
+# $ make test-distribution
 # $ make check-release
 
 # SECTION: VARIABLES
@@ -78,16 +79,19 @@ HOOK_INSTALL_ARGS ?= --hook-type pre-commit --hook-type pre-push
 MINIMUM_PYTHON_VERSION ?= 3.13
 MAXIMUM_PYTHON_VERSION ?= 3.15
 MYPY ?= $(PYTHON) -m mypy
+PYTHON_BUILD ?= $(UV) build
 PYTHON_FORMAT_PATHS ?= .
 
 ### Installation ###
 
+# Keep previously installed contributor tools when installing the runtime.
+RUNTIME_INSTALL_ARGS ?= --no-default-groups --inexact
 DEV_INSTALL_ARGS ?= --group quality
 
 ### Packaging ###
 
 # The Node and VSIX builders share dist/ with the release verifier.
-DIST_BUILD_COMMAND ?= $(UV) build
+DIST_BUILD_COMMAND ?= $(PYTHON_BUILD)
 DIST_CHECK_COMMAND ?= $(PYTHON) tools/verify_release.py
 
 ### Testing ###
@@ -112,6 +116,13 @@ include .make/common.mk .make/python.mk .make/policy.mk
 # !SECTION
 
 # SECTION: PHONY TARGETS
+
+##@ Utilities
+
+.PHONY: install
+install: venv ## Install runtime dependencies in the managed environment
+	$(UV_SYNC) $(RUNTIME_INSTALL_ARGS)
+	$(UV) pip check --python "$(VENV_PATH)"
 
 ##@ Quality
 
@@ -182,6 +193,15 @@ check-all: check workflows check-release ## Run offline, workflow and distributi
 test: ## Run the default regression suite
 	$(PYTHON) -m unittest discover $(TEST_ARGS)
 
+.PHONY: test-distribution
+test-distribution: build ## Build distributions and verify contents and metadata
+
+.PHONY: test-full
+test-full: test test-distribution test-installation ## Run all available test suites
+
+.PHONY: test-installation
+test-installation: test-e2e ## Build and smoke-test wheel and sdist in clean environments
+
 # Include the top-level regressions that have not moved into suite packages.
 .PHONY: test-unit
 test-unit: ## Run isolated language tests
@@ -202,14 +222,8 @@ test-meta: ## Check repository policies and public contracts
 test-repository: test-meta ## Run repository structure and policy meta-tests
 
 .PHONY: test-e2e
-test-e2e: build ## Test installed distributions and type-check the SDK client
+test-e2e: test-distribution ## Test installed distributions and type-check the SDK client
 	$(PYTHON) tools/test_dist.py dist --check-types
-
-.PHONY: test-installation
-test-installation: test-e2e ## Smoke-test the wheel and sdist in clean environments
-
-.PHONY: test-full
-test-full: test test-installation ## Run source and installation tests
 
 .PHONY: coverage
 coverage: ## Run the full source suite with branch measurement
