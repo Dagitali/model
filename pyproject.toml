@@ -290,6 +290,7 @@ source-include = [
   ".github/CODEOWNERS",
   "docs/**/*.md",
   "Makefile",
+  ".make/*.mk",
   ".python-version",
   ".pre-commit-config.yaml",
   ".editorconfig",
