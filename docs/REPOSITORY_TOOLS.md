@@ -15,7 +15,7 @@ Maintainer Notes
 Install Git, uv and GNU Make.  Building all artifacts also requires Node.js 22+ and npm.  Run
 `make setup` from the repository root.  On POSIX shells activate with `. .venv/bin/activate` for
 direct CLI commands.  On Windows use `.venv\Scripts\Activate.ps1` in PowerShell after
-`uv sync --locked --group quality` and run the underlying commands from the [Makefile](../Makefile).
+`uv sync --locked --group quality` and run the underlying commands from the [Makefile].
 
 - [Local Quality Gates](#local-quality-gates)
 - [Explicit Operations](#explicit-operations)
@@ -33,7 +33,7 @@ direct CLI commands.  On Windows use `.venv\Scripts\Activate.ps1` in PowerShell 
 | `make check-file-headers` / `make check-required-files` | Check Python and Markdown headers or mandatory paths |
 | `make test-unit` / `make test-integration` | Run focused suites, including selected legacy tests |
 | `make test-meta` | Check repository structure, automation and API contracts |
-| `make coverage` | Measure the complete suite with [branch coverage](coverage-summaries.md) |
+| `make coverage` | Measure the complete suite with [branch coverage] |
 | `make docs` | Check headers, links, contents labels and Title Case, including GitHub-generated headings |
 | `make workflows` | Check GitHub Actions with an installed actionlint |
 
@@ -51,6 +51,10 @@ download dependencies.
 | `make hooks` | Install the optional local pre-commit and pre-push hooks |
 
 Run `python tools/test_dist.py dist` to install both Python artifacts in disposable environments.
-Use a fresh output directory for release testing.  The [development guide](../DEVELOPMENT.md) covers
-the Node client, VSIX and desktop tests.  The [guardrails guide](guardrails.md) describes
-enforcement and how to update the tools.
+Use a fresh output directory for release testing.  The [development guide] covers the Node client,
+VSIX and desktop tests.  The [guardrails guide] describes enforcement and how to update the tools.
+
+[development guide]: ../DEVELOPMENT.md
+[Makefile]: ../Makefile
+[branch coverage]: coverage-summaries.md
+[guardrails guide]: guardrails.md

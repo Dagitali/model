@@ -20,7 +20,7 @@ Maintainer Notes
 ## Required Files
 
 Run `make check-required-files` to verify the paths listed under `tool.popo.files` in
-[pyproject.toml](../pyproject.toml).  Run `make check-file-headers` to check Markdown and Python
+[pyproject.toml].  Run `make check-file-headers` to check Markdown and Python
 headers.
 
 ## Markdown Headers and Titles
@@ -43,7 +43,12 @@ Preserve shebangs and encoding directives.
 
 ## Preservation
 
-[EditorConfig](../.editorconfig) supplies indentation and whitespace defaults.
-[Git attributes](../.gitattributes) preserve binary artifacts.  Keep byte-sensitive examples, source
-offsets and ontology headers stable.  Never run a blanket whitespace rewrite across fixtures.
-Update the source before rebuilding any [generated client](../DEVELOPMENT.md).
+[EditorConfig] supplies indentation and whitespace defaults.  [Git attributes] preserve binary
+artifacts.  Keep byte-sensitive examples, source offsets and ontology headers stable.  Never run a
+blanket whitespace rewrite across fixtures.  Update the source before rebuilding any
+[generated client].
+
+[EditorConfig]: ../.editorconfig
+[Git attributes]: ../.gitattributes
+[generated client]: ../DEVELOPMENT.md
+[pyproject.toml]: ../pyproject.toml

@@ -12,20 +12,19 @@ Maintainer Notes
 
 # Repository Guardrails
 
-Run `make setup` then `make check` from a checkout.  The quality group in
-[pyproject.toml](../pyproject.toml) requires Python 3.13 or 3.14.  Runtime installation continues to
-support Python 3.10.  The lock selects Popo v0.25.1 by Git commit and keeps quality tools out of the
-default runtime, audit and SBOM environments.
+Run `make setup` then `make check` from a checkout.  The quality group in [pyproject.toml] requires
+Python 3.13 or 3.14.  Runtime installation continues to support Python 3.10.  The lock selects Popo
+v0.25.1 by Git commit and keeps quality tools out of the default runtime, audit and SBOM
+environments.
 
 - [Shared Policy](#shared-policy)
 - [Additional Checks](#additional-checks)
 
 ## Shared Policy
 
-`make guardrails` runs `popo check-all --profile guardrails`.  The optional
-[pre-commit hook](../.pre-commit-config.yaml), [CI](../.github/workflows/ci.yml) and
-[PR checks](../.github/workflows/pr.yml) call that target.  Popo validates the literal Make, hook
-and CI commands to detect drift.
+`make guardrails` runs `popo check-all --profile guardrails`.  The optional [pre-commit hook], [CI]
+and [PR checks] call that target.  Popo validates the literal Make, hook and CI commands to detect
+drift.
 
 - Check local Markdown references, required files and immutable remote action pins.
 - Use Title Case for Markdown headings and match the corresponding contents entries.  Use inline
@@ -38,7 +37,7 @@ and CI commands to detect drift.
   versions, Ruff target and mypy target.
 - Check annotations, parameter layout, documentation width and NumPy-style contracts for the SDK,
   proof kernel, logic, diagnostics, inference, protocol and selected release tools.  Strict mypy
-  covers the same files.  Expand both lists together following the [Python guide](python-style.md).
+  covers the same files.  Expand both lists together following the [Python guide].
 
 `make lint` applies Ruff's B, E, F, I, UP and W rules.  Formatting targets 88 columns and single
 quotes.  E501 is excluded because embedded MODEL programs and diagnostics can exceed the formatter
@@ -46,11 +45,10 @@ width.  Review changes to solver behavior separately from style fixes.
 
 ## Additional Checks
 
-Run `make docs` to check [file headers](file-policies.md#markdown-headers-and-titles), Markdown
-links, headings and GitHub-generated titles.  Each local link in the opening contents list must
-match the visible text and capitalization of its target heading.  For repeated headings, use the
-numbered anchor for the intended occurrence and keep the number out of the label.  Links in later
-sections can use descriptive text.
+Run `make docs` to check [file headers], Markdown links, headings and GitHub-generated titles.  Each
+local link in the opening contents list must match the visible text and capitalization of its target
+heading.  For repeated headings, use the numbered anchor for the intended occurrence and keep the
+number out of the label.  Links in later sections can use descriptive text.
 
 After `make setup`, run `make test-meta` to check GitFlow triggers, installation platforms and
 publisher permissions.  The tests read workflow YAML without running any steps.  They also apply
@@ -59,10 +57,18 @@ Runtime-only environments skip checks that need quality tools.
 
 `make workflows` requires actionlint on PATH.  CI installs 1.7.12 for this step.  `make records`
 uses MODEL's release checker because release candidates use `X.Y.Z-rc.N` and require both roadmap
-and versioned notes.  See [release records](releases/README.md).  Hosted rules and publisher
-bindings require separate review.
+and versioned notes.  See [release records].  Hosted rules and publisher bindings require separate
+review.
 
 To update Popo, review the upstream change and edit the full Git revision in `tool.uv.sources`.  Run
 `uv lock`, review the dependency diff, then run `make setup check`.  Compare a deliberately broken
 link and a clean fixture in a disposable checkout before replacing any existing check.  Restore the
 previous configuration and lock together if the change is incompatible.
+
+[CI]: ../.github/workflows/ci.yml
+[PR checks]: ../.github/workflows/pr.yml
+[pre-commit hook]: ../.pre-commit-config.yaml
+[pyproject.toml]: ../pyproject.toml
+[file headers]: file-policies.md#markdown-headers-and-titles
+[Python guide]: python-style.md
+[release records]: releases/README.md

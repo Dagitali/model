@@ -13,9 +13,9 @@ Maintainer Notes
 # API Documentation
 
 For structured Python calls, import `v1` from `modellang_core`.  The same operations are available
-over [JSON Lines](../../SDK.md) through `model sdk`.  The
-[package root](../../modellang_core/__init__.py) also exports compilers, translators, proof sessions
-and database helpers.  Its broader set of helpers does not define additional SDK wire methods.
+over [JSON Lines] through `model sdk`.  The [package root] also exports compilers, translators,
+proof sessions and database helpers.  Its broader set of helpers does not define additional SDK wire
+methods.
 
 | Operation | Required input beyond source or file | Successful result |
 | --- | --- | --- |
@@ -34,8 +34,8 @@ claim for which the engine lacks decisive evidence.
 
 ## Typed Clients
 
-The wheel includes `py.typed` and [result definitions](../../modellang_core/contracts.py).  The
-following example uses the [negation fixture](../../examples/negation.model).
+The wheel includes `py.typed` and [result definitions].  The following example uses the
+[negation fixture].
 
 ```python
 from modellang_core import v1
@@ -47,13 +47,20 @@ print(answer['explanation'])
 ```
 
 Type hints describe the Python interface.  Runtime checks still validate external inputs.  Internal
-modules are being typed incrementally.  The [consumer test](../../tests/e2e/test_e_typed_client.py)
-checks the four operations against installed packages.  See the [Python policy](../python-style.md)
-for the strict checking scope.
+modules are being typed incrementally.  The [consumer test] checks the four operations against
+installed packages.  See the [Python policy] for the strict checking scope.
 
 ## Lower-Level Interfaces
 
 Use `parse` to obtain the program, `close` to derive ground facts and `verify` to replay the
 resulting Horn proof.  `dump_ir` and `serialize` expose logical and source representations.  See
-[proofs](../../PROOFS.md) for the limits of certificate replay and
-[compatibility](../../COMPATIBILITY.md) before changing a public contract.
+[proofs] for the limits of certificate replay and [compatibility] before changing a public contract.
+
+[compatibility]: ../../COMPATIBILITY.md
+[proofs]: ../../PROOFS.md
+[JSON Lines]: ../../SDK.md
+[negation fixture]: ../../examples/negation.model
+[package root]: ../../modellang_core/__init__.py
+[result definitions]: ../../modellang_core/contracts.py
+[consumer test]: ../../tests/e2e/test_e_typed_client.py
+[Python policy]: ../python-style.md

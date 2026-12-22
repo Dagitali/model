@@ -12,12 +12,16 @@ Maintainer Notes
 
 # Architecture Notes
 
-Read the [component map](../../ARCHITECTURE.md) for ownership and the
-[design decisions](../../DESIGN.md) for compatibility constraints.  Use the
-[change impact map](change-impact-map.md) before modifying an interface.
+Read the [component map] for ownership and the [design decisions] for compatibility constraints.
+Use the [change impact map] before modifying an interface.
 
 To trace an editor issue, compare the same input in a saved file and an unsaved buffer.  Start in
-the [server](../../modellang_core/server.py), then check the
-[document index](../../modellang_core/editor.py) and
-[module resolver](../../modellang_core/modules.py).  A CLI-only reproduction narrows the
-investigation to shared language behavior.
+the [server], then check the [document index] and [module resolver].  A CLI-only reproduction
+narrows the investigation to shared language behavior.
+
+[component map]: ../../ARCHITECTURE.md
+[design decisions]: ../../DESIGN.md
+[document index]: ../../modellang_core/editor.py
+[module resolver]: ../../modellang_core/modules.py
+[server]: ../../modellang_core/server.py
+[change impact map]: change-impact-map.md

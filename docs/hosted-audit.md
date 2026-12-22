@@ -35,5 +35,8 @@ Record the date, commit and any discrepancies without credentials or private tok
 is hidden or access is unavailable, record it as unverified.  Ask a maintainer with access to
 confirm it before relying on it.
 
-See the [workflow guide](../CI-CD-WORKFLOWS.md) and [publishing routes](publishing.md).  This
-checklist does not establish that any hosted setting has been inspected.
+See the [workflow guide] and [publishing routes].  This checklist does not establish that any hosted
+setting has been inspected.
+
+[workflow guide]: ../CI-CD-WORKFLOWS.md
+[publishing routes]: publishing.md
