@@ -9,6 +9,7 @@ Test layout, selection, and artifact-validation boundaries.
 Maintainer Notes
 - Keep test paths synchronized with unittest discovery, Make, and CI.
 - Keep installation checks separate from the default suite.
+- Keep default tests independent of package-index access and cloud credentials.
 -->
 
 # Tests Overview
