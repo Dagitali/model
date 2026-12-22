@@ -1,0 +1,100 @@
+<!--
+README.md
+model/tests
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Test layout, selection, and artifact-validation boundaries.
+
+Maintainer Notes
+- Keep test paths synchronized with unittest discovery, Make, and CI.
+- Keep installation checks separate from the default suite.
+-->
+
+# Tests Overview
+
+Run commands from the repository root.  Use the [change-impact map] to choose focused checks, then
+run `make check` before review.
+
+- [Current Layout](#current-layout)
+- [Discovery and Selection](#discovery-and-selection)
+- [Dependency Prerequisites](#dependency-prerequisites)
+- [Shared Fixtures](#shared-fixtures)
+- [Suite Design](#suite-design)
+- [Common Commands](#common-commands)
+
+## Current Layout
+
+| Path | Scope | Example |
+| --- | --- | --- |
+| `tests/unit/` | Isolated language operations | [Horn proof replay] |
+| `tests/integration/` | Behavior across interfaces | [SDK transport] |
+| `tests/meta/repository/` | Repository policies and public contracts | [Documentation checks] and [API checks] |
+| `tests/test_*.py` | Existing language, client and delivery regressions | [CLI tests] and [delivery tests] |
+| `tests/e2e/` | Client executed against installed packages | [Typed client] |
+
+## Discovery and Selection
+
+`make test` runs `python -m unittest discover`.  Discovery includes the top-level regression modules
+and importable test packages.  Keep new test packages importable on Python 3.10.  The focused
+[Makefile] targets also select individual top-level modules, so running only the focused targets
+misses some tests in the full suite.
+
+To reproduce a single failure, activate the development environment and pass the dotted test name to
+unittest.  For example, this case checks that an empty SDK projection survives JSON serialization.
+
+```sh
+python -m unittest tests.integration.test_i_sdk_transport.SDKTransportTests.test_empty_projection
+```
+
+## Dependency Prerequisites
+
+Run `make setup` with Python 3.13 or 3.14 for the locked quality tools.  Runtime-only environments
+can skip checks that require Popo or PyYAML.  Tests that invoke Lean require a working `lean`
+executable on PATH.  See [development setup] for the editor and distribution toolchains.
+
+## Shared Fixtures
+
+The [language cases] and [SDK cases] specify requests and expected results for `make conformance`.
+The [compatibility baseline] records outcomes from 0.50.0.  Preserve the original dialect header
+when reducing a failing example.  For CLI tests, the `invoke` helper in [CLI tests] captures the
+exit code, standard output and standard error separately.
+
+## Suite Design
+
+For reasoning changes, check what happens when a claim is false or the evidence is incomplete.  An
+unknown result and a refutation have different meanings.  For transport changes, compare the Python
+result with the wire response, including empty collections and absent fields.
+
+The [typed client] is an executable fixture.  `make typecheck` checks it against the checkout.  The
+[distribution harness] installs the wheel and source archive in separate environments and runs the
+client outside the checkout.  This catches missing package data and typing metadata that a source
+import can hide.
+
+## Common Commands
+
+| Command | What it checks |
+| --- | --- |
+| `make test-unit` | Unit tests plus model, native syntax and formula regressions |
+| `make test-integration` | Integration tests plus SDK, editor, database and package regressions |
+| `make test-meta` | Repository policy, public interfaces and delivery rules |
+| `make docs` | Markdown links, headers, Title Case and contents labels |
+| `make coverage` | Full unittest discovery with [branch coverage] |
+| `make test-e2e` | Built distributions and the installed client, including type checking |
+| `make check-release` | Release records and all `make test-e2e` checks |
+
+[development setup]: ../DEVELOPMENT.md
+[Makefile]: ../Makefile
+[change-impact map]: ../docs/architecture/change-impact-map.md
+[branch coverage]: ../docs/coverage-summaries.md
+[compatibility baseline]: ../spec/compatibility-0.50.json
+[language cases]: ../spec/conformance.json
+[SDK cases]: ../spec/sdk-v1-cases.json
+[distribution harness]: ../tools/test_dist.py
+[Typed client]: e2e/test_e_typed_client.py
+[SDK transport]: integration/test_i_sdk_transport.py
+[Documentation checks]: meta/repository/test_m_documentation.py
+[API checks]: meta/repository/test_m_public_api.py
+[delivery tests]: test_delivery.py
+[CLI tests]: test_release.py
+[Horn proof replay]: unit/test_u_logic.py
