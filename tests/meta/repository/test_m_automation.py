@@ -21,6 +21,12 @@ class AutomationTests(TestCase):
         for workflow in ('ci', 'cd', 'deployment-test'):
             text = (workflows / f'{workflow}.yml').read_text(encoding='utf8')
             self.assertIn('python tools/test_dist.py dist', text)
+            for job in text.split('\n    steps:'):
+                if 'tools/test_dist.py' in job:
+                    before_install = job.split('tools/test_dist.py', 1)[0]
+                    self.assertRegex(
+                        before_install, r'uvx twine@[\d.]+ check --strict '
+                    )
             if workflow == 'ci':
                 self.assertIn('tools/test_dist.py dist --check-types', text)
 

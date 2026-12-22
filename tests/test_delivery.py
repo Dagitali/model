@@ -1,18 +1,74 @@
 """GitFlow and packaging checks. All tags are local to temporary repositories."""
 
 import os
+import re
 import subprocess
 import tempfile
 from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
 
-from tools.release_policy import development_version, prepare, records, select
+from tools.release_policy import development_version, main, records, select
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class DeliveryTests(TestCase):
+    def test_delivery_retries_use_build_outputs(self) -> None:
+        """Keep partial reruns tied to the bundle that passed validation."""
+        text = (ROOT / '.github/workflows/cd.yml').read_text(encoding='utf8')
+        build, downstream = text.split('\n  release:\n', 1)
+        self.assertIn(
+            'steps.development.outputs.version || needs.select-release.outputs.version',
+            build,
+        )
+        self.assertIn('version: ${{ steps.distributions.outputs.version }}', build)
+        self.assertIn('artifact_name: ${{ steps.bundle.outputs.artifact_name }}', build)
+        self.assertIn('  name: ${{ steps.bundle.outputs.artifact_name }}', build)
+        self.assertNotIn('github.run_attempt', downstream)
+        self.assertNotIn('needs.select-release.outputs.version', downstream)
+        for job in ('release', 'testpypi', 'pypi', 'verify-index'):
+            section = text.split(f'\n  {job}:\n', 1)[1]
+            section = re.split(r'\n  \S', section, maxsplit=1)[0]
+            self.assertIn('name: ${{ needs.build.outputs.artifact_name }}', section)
+            if job != 'release':
+                self.assertIn('VERSION: ${{ needs.build.outputs.version }}', section)
+
+    def test_development_version(self):
+        first = development_version('1.0.0-rc.1', '123', '1')
+        self.assertEqual(first, '1.0.0.dev1230001')
+        self.assertEqual(development_version('1.0.0', '123', '2'), '1.0.1.dev1230002')
+        with self.assertRaises(ValueError):
+            development_version('1.0.0', 'bad', '1')
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'modellang_core').mkdir()
+            files = (
+                'pyproject.toml',
+                'modellang_core/cli.py',
+                'modellang_core/server.py',
+            )
+            for name in files:
+                (root / name).write_bytes((ROOT / name).read_bytes())
+            output = root / 'outputs'
+            env = {
+                'GITHUB_RUN_ID': '123',
+                'GITHUB_RUN_ATTEMPT': '2',
+                'GITHUB_OUTPUT': str(output),
+            }
+            version = records(ROOT)
+            expected = development_version(version, '123', '2')
+            with (
+                patch.dict(os.environ, env),
+                patch('sys.argv', ['release_policy.py', 'prepare']),
+                patch.object(Path, 'cwd', return_value=root),
+                patch('tools.release_policy.records', return_value=version),
+            ):
+                main()
+            self.assertEqual(output.read_text(), f'version={expected}\n')
+            for name in files:
+                self.assertIn(expected, (root / name).read_text())
+
     def test_records_and_branch(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -43,26 +99,6 @@ class DeliveryTests(TestCase):
             record.unlink()
             with self.assertRaises(ValueError):
                 records(root)
-
-    def test_development_version(self):
-        first = development_version('1.0.0-rc.1', '123', '1')
-        self.assertEqual(first, '1.0.0.dev1230001')
-        self.assertEqual(development_version('1.0.0', '123', '2'), '1.0.1.dev1230002')
-        with self.assertRaises(ValueError):
-            development_version('1.0.0', 'bad', '1')
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            (root / 'modellang_core').mkdir()
-            files = (
-                'pyproject.toml',
-                'modellang_core/cli.py',
-                'modellang_core/server.py',
-            )
-            for name in files:
-                (root / name).write_bytes((ROOT / name).read_bytes())
-            prepare(root, records(ROOT), first)
-            for name in files:
-                self.assertIn(first, (root / name).read_text())
 
     def test_routing(self):
         self.assertEqual(select('refs/heads/develop', 'abc'), ('develop', ''))
