@@ -296,19 +296,25 @@ class DeliveryTests(TestCase):
         self.assertIn("if: needs.testpypi.result == 'success'", job)
         self.assertIn('--no-deps --only-binary=:all:', job)
         download = job.index('https://test.pypi.org/simple/')
-        compare = job.index('cmp "$expected" "$wheel"')
+        self.assertIn('timeout 45s "${pip_cmd[@]}" download', job)
+        self.assertIn('downloads="downloads-$attempt"', job)
+        self.assertIn('--dest "$downloads"', job)
+        count = job.index('${#published[@]} -ne 1')
+        compare = job.index('cmp "$expected" "${published[0]}"')
         install = job.index('install --index-url https://pypi.org/simple/')
         self.assertLess(
             job.index('unset PYTHONPATH PYTHONHOME VIRTUAL_ENV'),
             job.index('python -m venv env'),
         )
-        self.assertLess(download, compare)
+        self.assertLess(download, count)
+        self.assertLess(count, compare)
         self.assertLess(compare, install)
+        self.assertIn('--only-binary=:all: "${published[0]}"', job[install:])
+        self.assertIn('reported=$(timeout 30s "$@" --version)', job[install:])
+        self.assertIn('test "$reported" = "MODEL $VERSION"', job[install:])
+        self.assertIn('timeout 30s "$@" --help', job[install:])
         for command in ('env/bin/model', 'env/bin/python -I -m modellang_core'):
-            self.assertIn(
-                f'test "$({command} --version)" = "MODEL $VERSION"', job[install:]
-            )
-            self.assertIn(f'{command} --help', job[install:])
+            self.assertIn(f'verify_cli {command}', job[install:])
         self.assertLess(install, job.index('model self-test --json'))
         summary = job.split('- name: Summarize TestPyPI development verification', 1)[1]
         self.assertIn("if: always() && needs.testpypi.result == 'success'", summary)
