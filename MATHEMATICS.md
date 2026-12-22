@@ -10,7 +10,7 @@ Maintainer Notes
 - Check declarations against the documented dialect.
 -->
 
-# MODEL 0.5 • Mathematical Structures
+# Mathematical Structures
 
 Use `version: 0.5` and the Z3 bindings described in README.md.  The files in examples/math are
 complete programs.  Copy one, change a premise, and run it with

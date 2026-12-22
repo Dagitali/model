@@ -10,7 +10,7 @@ Maintainer Notes
 - Preserve interval boundaries and the scope of assumptions.
 -->
 
-# MODEL 0.19 • Time, Context and Spatial Reasoning
+# Time, Context and Spatial Reasoning
 
 - [What Did We Know About Alice?](#what-did-we-know-about-alice)
 - [Declare a History](#declare-a-history)

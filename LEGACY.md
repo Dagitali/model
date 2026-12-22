@@ -10,7 +10,7 @@ Maintainer Notes
 - Check examples with the legacy reader before revising syntax.
 -->
 
-# MODEL Language Reference • Version 0.1
+# MODEL Language Reference
 
 - [Storage and Syntax](#storage-and-syntax)
 - [Controlled English Interface](#controlled-english-interface)

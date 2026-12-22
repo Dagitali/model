@@ -10,7 +10,7 @@ Maintainer Notes
 - Check translations against the supported grammar.
 -->
 
-# MODEL 0.8 • Controlled Natural Language
+# Controlled Natural Language
 
 The translator maps English and Spanish statements to one typed program.  It recognizes a bounded
 vocabulary and sentence grammar.  Its deterministic path uses no external service.  Use one sentence

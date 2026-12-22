@@ -10,7 +10,7 @@ Maintainer Notes
 - Preserve historical dialect headers in example source.
 -->
 
-# MODEL 0.2 • Native Language Reference
+# Native Language Reference
 
 - [File Structure](#file-structure)
   - [Core Grammar](#core-grammar)

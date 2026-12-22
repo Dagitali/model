@@ -10,7 +10,7 @@ Maintainer Notes
 - Verify name resolution against the linked module examples.
 -->
 
-# MODEL 0.3 • Modules and Typed Ontologies
+# Modules and Typed Ontologies
 
 Use `version: 0.3` or `version: 0.3.0` to opt into strict declarations.  The native 0.2 blocks,
 tables and proof syntax carry forward.  This reference supersedes the 0.2 provisions on implicit

@@ -10,7 +10,7 @@ Maintainer Notes
 - Check accessibility relations when revising example verdicts.
 -->
 
-# MODEL 0.20 • Modal Logic on Finite Frames
+# Modal Logic on Finite Frames
 
 See [Knowledge and belief] for agent-specific alternatives and nested claims introduced in MODEL
 0.47.0.

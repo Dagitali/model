@@ -10,7 +10,7 @@ Maintainer Notes
 - Keep conclusions consistent with the stated premises.
 -->
 
-# MODEL 0.4 • First-Order Logic
+# First-Order Logic
 
 Use Python 3.10+ and the Z3 Python bindings.  Install the dependency with
 `python3 -m pip install -r requirements.txt` in a virtual environment.  The earlier languages still
