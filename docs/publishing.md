@@ -41,8 +41,9 @@ without dependencies.  It compares the bytes with the verified build before inst
 a fresh environment.  Only PyPI supplies dependencies.  The job checks dependency compatibility, the
 installed package version, `model --version` and `model self-test --json`.
 
-The workflow summary links the source commit and TestPyPI package.  If verification fails, inspect
-the job logs before retrying.  A failed check does not undo an upload.
+The workflow summary links the source commit and TestPyPI package and lists the development version.
+If verification failed and installation was skipped, inspect the artifact download, manifest,
+registry digests and Python setup before retrying.  A failed check does not undo an upload.
 
 ## Production
 
