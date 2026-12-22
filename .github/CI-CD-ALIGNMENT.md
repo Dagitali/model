@@ -29,12 +29,12 @@ required checks and local verification.
 | --- | --- | --- |
 | [Python Setup] | Pin external actions, validate inputs and report versions. | Select Python for uv and install from the frozen lockfile. Build-only jobs can skip installation. |
 | [PR Gates] | Check branch routing, release records and source changes. | Require same-repository release or hotfix branches into main. Check release candidates and roadmap milestones. |
-| [CI] | Test supported interpreters and validate installed distributions outside the checkout. | Run unittest on three operating systems with Python 3.10, 3.13 and 3.14. Test clean installs on each operating system. Check the typed SDK client against both package formats and exercise the desktop editor and Node.js clients. |
+| [CI] | Check both distributions with Twine on each supported interpreter and test installations outside the checkout. | Run unittest on three operating systems with Python 3.10, 3.13 and 3.14. Test clean installs on each operating system. Check the typed SDK client against both package formats and exercise the desktop editor and Node.js clients. |
 | [Disposable Installation] | Build and test the wheel and source distribution on demand. | Run all nine platform and interpreter combinations without publishing. |
 | [Security] | Keep audit tools separate and retain findings on failure. | Audit a non-editable runtime installation and the quality group separately. Review Popo by Git revision and audit its registry dependencies. |
 | [Documentation] | Run Popo's Markdown checks during source validation. | Check Title Case and sorted reference footers while preserving release identifiers and the generated lesson name. |
 | [SBOM] | Validate CycloneDX JSON before upload. | Inventory a non-editable install from the lockfile in CI and the installed wheel in delivery. |
-| [CD] | Skip duplicate automatic releases, recheck annotated tag identity and verify the installed TestPyPI wheel. | Change the static version only for temporary development builds. Verify published hashes against the original artifacts. |
+| [CD] | Reuse the validated build on retries, skip duplicate automatic releases, recheck annotated tag identity and verify the installed TestPyPI wheel. | Change the static version only for temporary development builds. Verify published hashes against the original artifacts. |
 
 ## Repository Settings
 
