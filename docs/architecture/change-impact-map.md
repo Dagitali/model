@@ -23,4 +23,5 @@ validate work outside the Python suite.  Run commands after activating the devel
 | SDK v1 | `python tools/conformance.py` and `node sdk/node/test.mjs` | [SDK](../../SDK.md) and compatibility cases |
 | Editor and language server | `python -m unittest tests.test_editor` and the [client checks](../../DEVELOPMENT.md#language-server-and-client) | [Editor](../../EDITOR.md) and generated bundle |
 | Packaging and versioning | `make check-release` including the isolated typed client | [Release records](../releases/README.md) and [publishing](../publishing.md) |
+| Markdown guides and examples | `make docs` and the affected example commands | [File policies](../file-policies.md) and [documentation index](../README.md) |
 | GitHub automation | `make workflows` and `make test-meta` | [Workflow guide](../../CI-CD-WORKFLOWS.md) and job permissions |

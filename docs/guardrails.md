@@ -46,15 +46,16 @@ width.  Review changes to solver behavior separately from style fixes.
 
 ## Additional Checks
 
-Run `make docs` to check Markdown links, headings and GitHub-generated titles.  Each local link in
-the opening contents list must match the visible text and capitalization of its target heading.  For
-repeated headings, use the numbered anchor for the intended occurrence and keep the number out of
-the label.  Links in later sections can use descriptive text.
+Run `make docs` to check [file headers](file-policies.md#markdown-headers-and-titles), Markdown
+links, headings and GitHub-generated titles.  Each local link in the opening contents list must
+match the visible text and capitalization of its target heading.  For repeated headings, use the
+numbered anchor for the intended occurrence and keep the number out of the label.  Links in later
+sections can use descriptive text.
 
 After `make setup`, run `make test-meta` to check GitFlow triggers, installation platforms and
 publisher permissions.  The tests read workflow YAML without running any steps.  They also apply
-Popo's Title Case rules to release categories and issue form labels because GitHub turns those YAML
-values into Markdown headings.  Runtime-only environments skip checks that need quality tools.
+Popo's Title Case rules to release categories, issue form labels and Markdown inside issue forms.
+Runtime-only environments skip checks that need quality tools.
 
 `make workflows` requires actionlint on PATH.  CI installs 1.7.12 for this step.  `make records`
 uses MODEL's release checker because release candidates use `X.Y.Z-rc.N` and require both roadmap
