@@ -76,7 +76,8 @@ check-python-source:
 	popo check-python-source
 
 check-file-headers:
-	python -m unittest tests.meta.repository.test_m_python_policy.PythonPolicyTests.test_headers
+	python -m unittest tests.meta.repository.test_m_python_policy.PythonPolicyTests.test_headers \
+		tests.meta.repository.test_m_documentation.MarkdownHeaderTests
 
 check-required-files:
 	popo check-required-files
