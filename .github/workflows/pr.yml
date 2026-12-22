@@ -10,12 +10,14 @@
 # Responsibilities
 # - Validate and enforce optional repository-configured target-branch rules.
 # - Require release records to agree with dated changelog sections.
+# - Check the target version and roadmap with MODEL's release policy.
 # - Run source checks on GitFlow pushes; keep artifact validation in ci.yml.
 #
 # Maintainer Notes
 # - Routing needs no checkout; release records use a read-only checkout.
 # - PR_TARGET_RULES is a JSON object keyed by exact target branch name.
 # - MODEL always requires a same-repository release or hotfix into main.
+# - An unset PR_TARGET_RULES leaves this rule in force without extra restrictions.
 # - Merge groups inherit routing checks from their constituent pull requests.
 #
 # References
@@ -130,7 +132,7 @@ jobs:
         with:
           python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
 
-      - name: Check release records, target version and roadmap
+      - name: Validate changelog and versioned release records
         env:
           HEAD_REF: ${{ github.head_ref || github.ref_name }}
         run: python tools/release_policy.py records --branch "$HEAD_REF"

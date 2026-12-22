@@ -20,8 +20,8 @@
 # - The dynamic run name identifies the event trigger for operational clarity.
 # - Keep the generator separate from the environment being inventoried.
 # - This supplements CI and does not publish a release or deploy resources.
-# - The inventory includes the project and runtime dependencies. It excludes
-#   quality tools and the SBOM generator.
+# - The inventory includes the project and locked runtime dependencies,
+#   but excludes quality tools and the SBOM generator.
 #
 # References
 # - CycloneDX Python tooling:

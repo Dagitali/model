@@ -22,12 +22,16 @@
 #   pypi environment, after GitHub Release publication.
 # - Both index paths require matching trusted publishers.
 # - Configure release and pypi environment reviewers before publishing.
-# - Keep historical releases from replacing the latest release.
 # - Manual runs validate by default. Publishing requires explicit opt-in.
-# - Serialize production delivery separately from development builds.
-# - Skip duplicate automatic releases and recheck the annotated tag object
-#   immediately before publication.
-# - Only the GitHub release job can write repository contents.
+# - Untagged main pushes defer publication until the matching version-tag push.
+# - Branch/tag events serialize production delivery and skip releases that
+#   already exist. Retry failed uploads within their original workflow run.
+# - Publication does not create tags or replace existing releases or package
+#   files.
+# - Historical releases are never marked latest automatically.
+# - Development builds use a separate concurrency group.
+# - Recheck the annotated tag object immediately before publication.
+# - Only the GitHub Release job has contents:write. It runs no tagged code.
 # - Only index publishers can request an OIDC token.
 # - Partial reruns must use the artifact and version from the successful build.
 #
@@ -81,13 +85,13 @@ jobs:
       version: ${{ steps.policy.outputs.version }}
       tag: ${{ steps.policy.outputs.tag }}
     steps:
-      - name: Check out repository
+      - name: Check out triggering history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # Pinned v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Select the triggering commit
+      - name: Select release and publication route
         id: policy
         env:
           REQUESTED_TAG: ${{ inputs.release_tag }}

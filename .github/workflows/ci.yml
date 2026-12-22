@@ -8,8 +8,8 @@
 # GitHub Actions workflow for continuous integration (CI).
 #
 # Responsibilities
-# - Validate source, workflow policy, tests, and repository
-#   documentation before changes merge.
+# - Validate source, workflow policy, tests, and repository documentation
+#   before changes merge.
 # - Exercise every explicitly supported Python version.
 # - Build and validate source and wheel distributions.
 # - Smoke-test each distribution in a clean environment outside the checkout.
@@ -27,7 +27,8 @@
 #   dependency boundaries.
 # - Preserve job identifiers when changing workflow structure; required checks
 #   may depend on their names.
-# - Test locked dependencies on Linux, macOS and Windows.
+# - Test locked dependencies on Linux, macOS, and Windows.
+# - Reuse the local Python setup action for frozen uv environments.
 # - Keep normal CI credential-free, deployment-free, and publication-free.
 # - Fast source validation on GitFlow pushes lives in pr.yml.
 #
@@ -301,7 +302,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up project
+      - name: Set up Python
         uses: ./.github/actions/setup-python-project
         with:
           python-version: ${{ matrix.python-version }}

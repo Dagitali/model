@@ -18,7 +18,8 @@
 #   chain risk.
 # - This is dependency auditing, not source review or infrastructure analysis.
 # - Keep audit tooling separate from the environment being inspected.
-# - Exclude the local distribution and pip. Review Popo by Git revision.
+# - Exclude the local distribution and pip from the runtime dependency list.
+# - Review Popo by Git revision and audit its registry dependencies.
 # - Advisory queries send dependency names and versions to PyPI; no credentials
 #   are required. Never use automatic fixes in this workflow.
 #
@@ -114,7 +115,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up project
+      - name: Set up Python
         uses: ./.github/actions/setup-python-project
         with:
           python-version: ${{ env.DEFAULT_PYTHON_VERSION }}

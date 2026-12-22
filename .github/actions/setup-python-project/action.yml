@@ -17,10 +17,13 @@
 # - External GitHub Actions must remain pinned to full commit SHAs.
 # - Boolean-like inputs are strings and must be compared explicitly.
 # - Callers must check out the repository before invoking this local action.
+# - Skipping installation still sets UV_PYTHON and UV_FROZEN for later steps.
 #
 # References
 # - actions/setup-python documentation:
 #   https://github.com/actions/setup-python
+# - astral-sh/setup-uv documentation:
+#   https://github.com/astral-sh/setup-uv
 # - GitHub composite actions documentation:
 #   https://docs.github.com/en/actions/sharing-automations/
 #   creating-actions/creating-a-composite-action
@@ -30,7 +33,7 @@
 
 ---
 name: Set up Python project
-description: Select Python and uv and optionally install the locked MODEL environment.
+description: Set up Python and uv and optionally install this project from the frozen lockfile
 
 inputs:
   python-version:

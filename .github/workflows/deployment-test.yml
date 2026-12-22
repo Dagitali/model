@@ -8,7 +8,8 @@
 # Manually test disposable package installations, not cloud deployment.
 #
 # Responsibilities
-# - Build the selected checkout and validate both distributions with Twine.
+# - Build the selected checkout and test its wheel and source distribution.
+# - Validate both distributions with Twine before testing installations.
 # - Exercise installed commands outside the checkout on supported platforms.
 #
 # Maintainer Notes
