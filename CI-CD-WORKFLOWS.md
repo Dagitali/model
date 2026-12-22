@@ -87,9 +87,15 @@ Node.js clients, then uploads the Python packages, SDK, VSIX and roadmap.
 
 ### Security Checks
 
-The scheduled and manual audits use pip-audit separately for locked runtime and quality packages.
-Review Popo by its pinned Git revision.  Each job retains its JSON report when advisories fail the
-check.
+The scheduled and manual jobs run pip-audit separately for locked runtime and quality packages.
+Advisory queries send package names and versions to PyPI.  Review Popo by its pinned Git revision.
+The quality audit includes Popo's registry dependencies.  Neither job applies automatic fixes.  When
+a report is available, GitHub retains it for 14 days even if the audit fails.
+
+| Audit | Artifact | Report |
+| --- | --- | --- |
+| Runtime | `runtime-audit` | `audit.json` |
+| Quality | `quality-audit` | `quality-audit.json` |
 
 ### SBOM
 
@@ -100,9 +106,10 @@ artifact contains only the wheel, source archive, `python-sbom.json` and `SHA256
 
 ## Disposable Installation Test
 
-Run the manual workflow to validate metadata with Twine and test both distribution formats outside
-the checkout on all nine platform and interpreter combinations.  This workflow has no publication
-permissions.
+The manual workflow builds the selected checkout, validates metadata with Twine and tests both
+distribution formats in temporary environments outside the checkout.  It covers all nine platform
+and interpreter combinations.  It has no publication permissions, deploys no cloud resources and
+leaves published packages untouched.
 
 ## Release Validation and Publication
 
