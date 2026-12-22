@@ -93,6 +93,21 @@ The formatter keeps scripted theorems hierarchical even with --table.  Theorems 
 | verify --against | In addition, the regenerated source manifest, premises, claims and derivations match |
 | compile | The source passed input checks and MODEL wrote an inspection IR and module manifest |
 
+For a supported positive Horn proof, choose the check according to the evidence available.  A
+certificate alone can establish a derivation.  Checking that it belongs to a particular source also
+requires the source file.
+
+```mermaid
+flowchart TD
+    S["Source and imports"] --> P["model prove --certificate"]
+    P --> C["Proof certificate"]
+    C --> V["model verify"]
+    V --> R["Claims follow from embedded premises"]
+    C --> A["model verify --against"]
+    S --> A
+    A --> M["Replay and compare with regenerated source evidence"]
+```
+
 Standalone replay checks logical consequence.  It does not validate the truth, authorship,
 consistency or provenance of the premises.  A checksum detects accidental changes.  Anyone can
 change the premises and recompute it.  Use --against with a trusted source.  Recompiling after

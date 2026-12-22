@@ -38,6 +38,20 @@ available premises are needed.  The facts about mammals play no role.  MODEL the
 tile is a polygon in one step using its membership and the verified universal theorem.  The
 intermediate claims about the arbitrary square never become global facts.
 
+The longer path proves a rule for any square.  Only after that proof succeeds does the search
+combine the rule with the fact about Tile.  This is where the two goals meet.
+
+```mermaid
+flowchart TD
+    S["Assume Square(x)"] --> R["Rectangle(x)"]
+    R --> P["Parallelogram(x)"]
+    P --> Q["Quadrilateral(x)"]
+    Q --> G["Polygon(x)"]
+    G --> U["square_polygon: every square is a polygon"]
+    U --> T["tile_shape: Polygon(Tile)"]
+    F["Square(Tile)"] --> T
+```
+
 ## Request a Strategy in Source
 
 ```yaml

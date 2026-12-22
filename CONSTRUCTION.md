@@ -26,6 +26,19 @@ Open a terminal in the extracted project. Run `uv sync` once, then start a proof
 uv run model construct examples/construct/geometry.model
 ```
 
+Each arrow applies one named rule from [the geometry example](examples/construct/geometry.model).
+Either route proves the first goal.  The reverse rule, `recognize_square`, requires **both**
+Rectangle and Rhombus for the same object.
+
+```mermaid
+flowchart TD
+    S["Square"] -->|as_rectangle| R["Rectangle"]
+    S -->|as_rhombus| H["Rhombus"]
+    R -->|rectangle_parallel| P["Parallelogram"]
+    H -->|rhombus_parallel| P
+    P -->|four_sides| Q["Quadrilateral"]
+```
+
 The first goal asks whether an arbitrary square is a quadrilateral.  You have one assumption, that
 ?x is a square.  Type these commands at the proof prompt.
 

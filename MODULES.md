@@ -79,6 +79,17 @@ imports:
   cat: lib/catalog.model
 ```
 
+In [the gallery example](examples/modules/gallery.model), each arrow points to an imported file and
+carries the alias chosen by the importer.  Gallery uses `geo.Square` and Catalog uses `g.Polygon`.
+Both names resolve through the same geometry module.
+
+```mermaid
+flowchart TD
+    A["gallery.model"] -->|cat| B["lib/catalog.model"]
+    A -->|geo| C["lib/geometry.model"]
+    B -->|g| C
+```
+
 Use geo.Square to reference the exported Square class.  Use cat.Sample cat.contains S to link an
 imported individual to a local one.  Every declared class, individual, attribute and relation is
 exported.  Only direct imports are addressable.  No implicit search across imports takes place.

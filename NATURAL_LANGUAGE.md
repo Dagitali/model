@@ -40,6 +40,21 @@ UTF-8 program when the name and formatting options match.  The program proves th
 and that it has four sides.  Its negative axiom rules out membership in Circle for any square.
 Neither the dictionary nor the translator supplies the geometric premises.
 
+Follow the same question through both encoders.  The shared program supplies the premise that every
+quadrilateral has four sides.  The prover uses it to answer the question about S.
+
+```mermaid
+flowchart TD
+    EN["Does S have 4 sides?"] -->|English| P["Shapes program"]
+    ES["¿Tiene S 4 lados?"] -->|Spanish| P
+    P --> S["S is_a Square"]
+    S --> R["S is_a Rectangle"]
+    R --> Q["S is_a Quadrilateral"]
+    P --> A["Quadrilateral has_a sides 4"]
+    Q --> F["S has_a sides 4"]
+    A --> F
+```
+
 ## Supported Sentence Families
 
 | English | Spanish | Meaning |

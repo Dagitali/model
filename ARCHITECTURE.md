@@ -53,6 +53,22 @@ flowchart LR
 
 ## Execution Flow
 
+The commands share parsing and linking.  The selected command determines which result the user
+receives.  The inspection file from `compile` is optional when running `prove` or a query.
+
+```mermaid
+flowchart TD
+    A["MODEL source"] --> B["Parse declarations and resolve imports"]
+    B --> C["Resolve names and check types"]
+    C --> D["Linked program"]
+    D -->|compile| E["Inspection IR and module manifest"]
+    D --> F["Derive facts and validate constraints"]
+    F --> G["Check proof obligations"]
+    F --> H["Evaluate queries"]
+    G --> I["Verdicts and evidence"]
+    H --> J["Matching bindings"]
+```
+
 Run `model prove examples/standard.model` from the repository root.
 
 1. The [CLI] reads the [standard example] and selects proof mode, skipping the two `evaluate`
