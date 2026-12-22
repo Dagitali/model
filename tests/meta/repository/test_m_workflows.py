@@ -114,6 +114,25 @@ class WorkflowTests(TestCase):
                     self.assertIn('mkdir packages', remaining[0]['run'])
                     self.assertEqual(remaining[-1]['with']['packages-dir'], 'packages/')
 
+    def test_quality_setup(self) -> None:
+        """Require verified quality tools before source checks and builds."""
+        for name, job, command in (
+            ('pr', 'check', 'make lint'),
+            ('ci', 'guardrails', 'make guardrails'),
+            ('ci', 'artifacts', 'make build'),
+            ('cd', 'build', 'make check'),
+        ):
+            with self.subTest(workflow=name, job=job):
+                steps = workflow(name)['jobs'][job]['steps']
+                commands = [
+                    step['run']
+                    for step in steps
+                    if 'run' in step
+                    and 'if' not in step
+                    and 'continue-on-error' not in step
+                ]
+                self.assertLess(commands.index('make setup'), commands.index(command))
+
     def test_release_bundle(self) -> None:
         """Check the wheel environment before inventory and limit upload scope."""
         steps = workflow('cd')['jobs']['build']['steps']
