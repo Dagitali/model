@@ -69,9 +69,9 @@ environment.  See [dependency coverage](.github/CI-CD-ALIGNMENT.md#dependency-co
 lower-bound constraints on Z3 and RDFLib.
 
 CI tests wheel and source installations on Linux with every supported Python version and on macOS
-and Windows with Python 3.13.  The Linux artifact job checks distribution metadata with Twine and
-tests typed clients against both formats.  CI also exercises the desktop VS Code extension and
-Node.js clients, then uploads the Python packages, SDK, VSIX and roadmap.
+and Windows with Python 3.13.  Each job checks both distributions with Twine before installation.
+The Linux artifact job also tests typed clients against both formats.  CI exercises the desktop VS
+Code extension and Node.js clients, then uploads the Python packages, SDK, VSIX and roadmap.
 
 ## Security and Inventory
 
@@ -89,8 +89,9 @@ the built wheel.
 
 ## Disposable Installation Test
 
-Run the manual workflow to test both distribution formats outside the checkout on all nine platform
-and interpreter combinations.  This workflow has no publication permissions.
+Run the manual workflow to validate metadata with Twine and test both distribution formats outside
+the checkout on all nine platform and interpreter combinations.  This workflow has no publication
+permissions.
 
 ## Release Validation and Publication
 
@@ -102,11 +103,12 @@ through `release` must succeed before the production upload through `pypi`.
 
 ### Review and Permissions
 
-Only CD upload jobs may request an OIDC token.  Each downloads artifacts from the current run,
-verifies the manifest digest and file hashes, then stages only the expected wheel and source
-archive.  Upload jobs do not check out repository code.  Only the release creation job can write
-repository contents.  PRs never use deployment environments.  Use the
-[alignment notes](.github/CI-CD-ALIGNMENT.md) when reviewing workflow changes.
+The build job records the artifact name, validated version and manifest digest.  Release, upload and
+verification jobs use these outputs even when retried in a later attempt of the same run.  Only CD
+upload jobs may request an OIDC token.  Each verifies the manifest digest and file hashes, then
+stages only the expected wheel and source archive.  Upload jobs do not check out repository code.
+Only the release creation job can write repository contents.  PRs never use deployment environments.
+Use the [alignment notes](.github/CI-CD-ALIGNMENT.md) when reviewing workflow changes.
 
 ## How the Workflows Interact
 

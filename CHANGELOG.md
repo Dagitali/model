@@ -15,12 +15,14 @@
   commands `model` and `model-lsp`.
 - Test the newest and lowest direct runtime dependencies separately from the locked CI matrix.
   Lower-bound tests use the locked Z3 version and require RDFLib 7.1.4 or later on Python 3.14.
-- Check Markdown heading capitalization with Popo and validate distribution metadata in CI.
+- Check Markdown heading capitalization with Popo.
+- Validate wheel and source metadata with Twine before each CI and manual installation test.
 - Test clean wheel and source installations on Linux with each supported Python version and on macOS
   and Windows with the default version.
 - Run the full quality checks before delivery and use a separate GitHub release environment.  Keep
   historical releases from replacing the latest release.
 - Skip duplicate automatic GitHub releases and verify the annotated tag again before publication.
+- Reuse the validated artifact name and package version when retrying delivery jobs.
 - Verify the downloaded TestPyPI wheel against the build and run the installed CLI self-test.
 - Add GitFlow pull request checks, isolated installation tests, dependency auditing, SBOMs and
   environment-scoped Trusted Publishing.
