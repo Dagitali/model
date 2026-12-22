@@ -7,16 +7,21 @@ Copyright © 2026 Dagitali LLC.  All rights reserved.
 Project overview, installation, examples, and documentation entry points.
 
 Maintainer Notes
-- Keep the package, import and executable names distinct in installation examples.
-- Check the candidate version and installation instructions against package metadata.
 - Keep examples aligned with the CLI and the dialects they demonstrate.
-- Keep status links aligned with package metadata and workflow filenames.
 - Keep local links and documented behavior consistent with repository sources.
+- Keep badge targets aligned with package metadata and workflow filenames.
+- Use workflow links until GitHub serves public status badges for both workflows.
+- Keep the package, import, and executable names distinct in installation examples.
+- Check the candidate version and installation instructions against package metadata.
 -->
 
 # MODEL 1.0.0-rc.1
 
-[Release notes] · [Python 3.13+][Python support] · [MIT License] · [CI] · [PR Gates]
+[![Release 1.0.0-rc.1][release badge]][release notes]
+[![Python 3.13+][Python badge]][Python support]
+[![MIT License][license badge]][MIT License]
+[![CI workflow][CI badge]][CI workflow]
+[![PR Gates workflow][PR gates badge]][PR gates workflow]
 
 **Mathematical Ontology Decoder/Encoder Language**
 
@@ -110,7 +115,8 @@ the [architecture map].  Report suspected vulnerabilities [privately].
 
 ## Getting Started
 
-- Check the [Requirements](#requirements) and follow the [Installation](#installation) steps.
+- Review the supported toolchain in [Requirements](#requirements).
+- Install MODEL from a checkout or wheel as described in [Installation](#installation).
 - Run the [Quickstart](#quickstart) from the project root to check an existing ontology.
 - Try [Ask MODEL a Question](#ask-model-a-question) for an interactive session.
 - Review [Configuration](#configuration) for file versions, dependencies and editor settings.
@@ -131,8 +137,11 @@ with `model < examples/repl/negation.repl`.
 
 ## Release Status
 
-MODEL 1.0.0-rc.1 is a private validation build.  The [release notes] describe compatibility,
-migration and rollback.  Stable 1.0.0 remains on the [roadmap].
+[MODEL 1.0.0-rc.1][release notes] is a private validation build.  The release badge identifies
+the candidate documented here.  Stable 1.0.0 remains on the [roadmap].
+
+Review the [changelog] and [release notes archive] for compatibility changes, migration guidance,
+and rollback instructions.
 
 Follow the [installation instructions](#installation) to install `modellang-core` from the checkout
 or a built wheel.  The package named `model` on the Python package indexes belongs to a different
@@ -306,9 +315,10 @@ covers Python dependencies, repository checks and automation.
 
 ### Automation Contracts
 
-After `make setup`, run `make guardrails` to check workflow references and the inputs passed to
-local actions.  For a setup failure, compare the workflow's `with` block with the
-[Python setup inputs].  Run `make workflows` with actionlint installed to check workflow syntax.
+See [CI] and [PR Gates] for the checks each workflow runs.  After `make setup`, run
+`make guardrails` to check workflow references and the inputs passed to local actions.  For a setup
+failure, compare the workflow's `with` block with the [Python setup inputs].  Run `make workflows`
+with actionlint installed to check workflow syntax.
 
 ### Hosted Settings Audit
 
@@ -854,8 +864,11 @@ automation and record user-visible changes in the [changelog].
 
 ### User Documentation
 
-The [user manual] covers everyday commands.  Use the [REPL guide] for interactive sessions and
-the [language reference] to check which syntax a file's dialect accepts.
+- Start with the [user manual] for everyday commands or browse the [documentation index].
+- Follow the [REPL guide] for interactive sessions.
+- Check the [language reference] for the syntax a file's dialect accepts.
+- Use the [configuration reference] for project, editor, and automation settings.
+- Read the [SDK guide] and [API reference] to call MODEL from Python.
 
 ### Community Health
 
@@ -882,6 +895,8 @@ discussions and report security concerns [privately].
 - [Engineering references] and [Python and repository tooling lessons]
 
 [Python support]: #requirements
+[CI workflow]: .github/workflows/ci.yml
+[PR gates workflow]: .github/workflows/pr.yml
 [0.18 guide]: ADVANCED.md
 [agent instructions]: AGENTS.md
 [knowledge and belief guide]: AGENTS_LOGIC.md
@@ -977,6 +992,11 @@ discussions and report security concerns [privately].
 [Release playbook]: https://github.com/Dagitali/engineering/blob/main/playbooks/release.md
 [Testing guide]: https://github.com/Dagitali/engineering/blob/main/testing/python.md
 [issue forms]: https://github.com/Dagitali/model/issues/new/choose
+[CI badge]: https://img.shields.io/badge/CI-workflow-2088FF.svg?logo=github
+[PR gates badge]: https://img.shields.io/badge/PR%20Gates-workflow-2088FF.svg?logo=github
+[license badge]: https://img.shields.io/badge/license-MIT-green.svg
+[Python badge]: https://img.shields.io/badge/python-3.13%2B-blue.svg
+[release badge]: https://img.shields.io/badge/release-1.0.0--rc.1-orange.svg
 [language reference]: spec/SPEC.md
 [explicit negation]: spec/SPEC.md#explicit-negation-and-three-outcomes
 [consolidated grammar]: spec/model.ebnf
