@@ -15,7 +15,8 @@
 
 # SECTION: VARIABLES
 
-# PY selects the bootstrap interpreter. PYTHON runs the installed tools.
+# Honor uv's interpreter and environment settings unless Make overrides them.
+UV ?= uv
 PY ?= $(UV_PYTHON)
 MINIMUM_PYTHON_VERSION ?= 3.13
 MAXIMUM_PYTHON_VERSION ?= 3.15
@@ -39,9 +40,8 @@ VENV_PYTHON := $(VENV_BIN)/python
 ACTIVE_ENV_PYTHON := $(VIRTUAL_ENV)/bin/python
 endif
 
-# Git hooks need the managed tools even outside an activated environment.
+# Keep Git hooks on the managed PATH. MSYS uses POSIX paths and separators.
 ifeq ($(OS),Windows_NT)
-# MSYS Make inherits a POSIX PATH. Native Windows Make uses semicolons.
 ifeq ($(findstring ;,$(PATH)),)
 MSYS_VENV_BIN := $(shell command -v cygpath >/dev/null && cygpath -u "$(VENV_BIN)")
 endif
@@ -55,9 +55,7 @@ export PATH := $(VENV_BIN):$(PATH)
 endif
 
 # Explicit overrides win, followed by managed, active, and PATH interpreters.
-# Defer the managed interpreter check until the recipe runs. An earlier goal
-# in the same invocation may have just created the environment.
-UV ?= uv
+# Resolve PYTHON at recipe time so `make setup test` uses the new environment.
 ifneq ($(and $(strip $(VIRTUAL_ENV)),$(shell test -x "$(ACTIVE_ENV_PYTHON)" && echo yes)),)
 FALLBACK_PYTHON := "$(ACTIVE_ENV_PYTHON)"
 else ifeq ($(OS),Windows_NT)
@@ -68,8 +66,8 @@ endif
 PYTHON ?= $(if $(shell test -x "$(VENV_PYTHON)" && echo yes),"$(VENV_PYTHON)",$(FALLBACK_PYTHON))
 PYTEST ?= $(PYTHON) -m pytest
 RUFF ?= $(PYTHON) -m ruff
-COVERAGE ?= $(PYTHON) -m coverage
 PRE_COMMIT ?= $(PYTHON) -m pre_commit
+COVERAGE ?= $(PYTHON) -m coverage
 PYTHON_FORMAT_PATHS ?= .
 TESTS_DIR ?= tests
 HOOK_INSTALL_ARGS ?=
@@ -77,8 +75,7 @@ PYTHON_LINT_PATHS ?= $(PYTHON_FORMAT_PATHS)
 HOST_TEST_PATHS ?= "$(TESTS_DIR)"
 HOST_TEST_ARGS ?=
 
-# Check the actual interpreter so uv version selectors and executable paths
-# work on both platforms. The upper bound applies only to development tools.
+# The upper bound applies only to development tools.
 CHECK_RUNTIME = -c 'import sys; minimum=tuple(map(int, "$(MINIMUM_PYTHON_VERSION)".split("."))); maximum=tuple(map(int, "$(MAXIMUM_PYTHON_VERSION)".split("."))); sys.exit(0 if minimum <= sys.version_info[:2] < maximum else "Python >=$(MINIMUM_PYTHON_VERSION),<$(MAXIMUM_PYTHON_VERSION) is required")'
 
 # !SECTION
@@ -96,7 +93,7 @@ else
 endif
 
 .PHONY: dev
-dev: venv ## Install locked development tools with network access and no hooks
+dev: venv ## Install pinned development tools with network access and no hooks
 	UV_PROJECT_ENVIRONMENT="$(VENV_PATH)" $(UV) sync --locked $(DEV_INSTALL_ARGS) --python "$(VENV_PYTHON)"
 	$(UV) pip check --python "$(VENV_PATH)"
 
@@ -104,9 +101,9 @@ dev: venv ## Install locked development tools with network access and no hooks
 fix-python: ## Apply safe Ruff fixes to Python code
 	$(RUFF) check --fix $(PYTHON_LINT_PATHS)
 
-# Keep automatic formatting limited to import sorting and layout.
+# Leave other safe Ruff fixes to fix-python.
 .PHONY: format-python
-format-python: ## Sort imports and format Python code
+format-python: ## Format Python code and sort imports
 	$(RUFF) check --select I --fix $(PYTHON_LINT_PATHS)
 	$(RUFF) format $(PYTHON_FORMAT_PATHS)
 
@@ -139,9 +136,9 @@ show-venv: ## Report selected environment paths and interpreters
 test-host: ## Run the source suite with pytest
 	$(PYTEST) $(HOST_TEST_ARGS) $(HOST_TEST_PATHS)
 
-# Compare directories by identity to handle aliases, spaces and drive roots.
-# Check an explicit bootstrap request before creating anything in VENV_DIR.
-# uv resolves version selectors and executable paths without syncing the project.
+# Compare directory identities so aliases and paths with spaces are safe.
+# Validate explicit Python requests before creation and check the environment
+# itself after creation or reuse.
 .PHONY: venv
 venv: ## Create or reuse a matching environment without replacing it
 	@test -n "$(strip $(VENV_PATH))" && ! test "$(VENV_PATH)" -ef . && ! test "$(VENV_PATH)" -ef "$(VENV_PATH)/.." || \
@@ -150,7 +147,7 @@ venv: ## Create or reuse a matching environment without replacing it
 	  if [ -L "$(VENV_PATH)" ] || [ ! -f "$(VENV_PATH)/pyvenv.cfg" ] || [ ! -x "$(VENV_PYTHON)" ]; then \
 	    echo "Existing VENV_DIR is not a usable virtual environment. Choose another directory." >&2; exit 2; \
 	  fi; \
-	  current="$$("$(VENV_PYTHON)" -c 'import sys; sys.stdout.write("%s.%s" % sys.version_info[:2]) if sys.prefix != sys.base_prefix else sys.exit("Expected a virtual environment")')" || exit 2; \
+	  current="$$("$(VENV_PYTHON)" -c 'import sys; sys.stdout.write("%s.%s" % sys.version_info[:2]) if sys.prefix != sys.base_prefix else sys.exit("Existing environment is incompatible: not a virtual environment")')" || exit 2; \
 	  if [ -n "$(PY)" ]; then \
 	    requested="$$($(UV) python find --no-project --show-version "$(PY)")" || exit 2; \
 	    if [ "$$current" != "$${requested%.*}" ]; then \
