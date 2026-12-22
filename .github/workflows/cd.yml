@@ -423,6 +423,7 @@ jobs:
           wheel="modellang_core-$VERSION-py3-none-any.whl"
           expected="$PWD/bundle/$wheel"
           cd "$(mktemp -d "$RUNNER_TEMP/model-testpypi.XXXXXX")"
+          unset PYTHONPATH PYTHONHOME VIRTUAL_ENV
           python -m venv env
           pip_cmd=(env/bin/python -I -m pip --isolated --disable-pip-version-check)
 
@@ -446,6 +447,9 @@ jobs:
           installed=$(env/bin/python -I -c "from importlib.metadata import version; print(version('modellang-core'))")
           test "$installed" = "$VERSION"
           test "$(env/bin/model --version)" = "MODEL $VERSION"
+          test "$(env/bin/python -I -m modellang_core --version)" = "MODEL $VERSION"
+          env/bin/model --help > /dev/null
+          env/bin/python -I -m modellang_core --help > /dev/null
           env/bin/model self-test --json
 
       - name: Summarize TestPyPI development verification
