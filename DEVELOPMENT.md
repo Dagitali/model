@@ -159,9 +159,11 @@ GitHub build does not reserve a registry name.  Never install the unrelated dist
 
 Run `make help` for focused commands.  See the [test layout] for discovery and fixture examples.
 The [Python guide] distinguishes the enforced strict set from the full-package audit.  Use
-`make coverage` for branch evidence and `make test-meta` for offline repository checks.  For a
-release, run `make check-release` after `make setup`.  This builds the artifacts and checks a typed
-client against each installed Python distribution.  Use `make check-all` to include workflow
+`make coverage` to find missed branches and `make test-meta` for offline repository checks.  See
+[coverage summaries] to read the report or display a single module as Markdown.
+
+For a release, run `make check-release` after `make setup`.  This builds the artifacts and checks a
+typed client against each installed Python distribution.  Use `make check-all` to include workflow
 validation and the full suite.
 
 [architecture map]: ARCHITECTURE.md
@@ -170,6 +172,7 @@ validation and the full suite.
 [MIT License]: LICENSE
 [package guide]: PACKAGES.md#try-the-three-package-lesson
 [tool reference]: docs/REPOSITORY_TOOLS.md
+[coverage summaries]: docs/coverage-summaries.md
 [guardrails]: docs/guardrails.md
 [Trusted Publishing]: docs/publishing.md
 [Python guide]: docs/python-style.md

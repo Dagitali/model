@@ -66,7 +66,7 @@ RC is allowed in the changelog.  Release and hotfix branch versions must match a
 version.  A new release needs a dated heading and `docs/releases/vX.Y.Z.md` with a matching MODEL
 heading.
 
-Source checks run Ruff, repository guardrails, type checks, SDK conformance and branch coverage on
+Source checks run Ruff, repository guardrails, type checks, SDK conformance and [branch coverage] on
 both Python 3.13 and 3.14.
 
 ### CI
@@ -179,6 +179,7 @@ result in the [example index].
 [changelog]: CHANGELOG.md
 [configurable PR routing]: CONTRIBUTING.md#configurable-pr-routing
 [roadmap]: ROADMAP.md
+[branch coverage]: docs/coverage-summaries.md
 [guardrails profile]: docs/guardrails.md
 [PyPI publication guide]: docs/publishing.md
 [example index]: examples/README.md
