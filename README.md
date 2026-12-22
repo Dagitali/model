@@ -23,12 +23,12 @@ MODEL describes relationships, derives facts, solves polynomial problems and che
 mathematical claims.  The source distribution includes a Python package, a command-line interface,
 nineteen standard ontologies, a VS Code extension and a versioned language specification.
 
-Try [explicit negation] with `model run examples/negation.model` or
-`model < examples/repl/negation.repl`.  See the [scientific ontology previews].
+New to MODEL?  Jump to [Installation](#installation) and the [Quickstart](#quickstart).
 
 Browse the [documentation index] or [get help].  Contributors can start with [development setup] and
 the [architecture map].  Report suspected vulnerabilities [privately].
 
+- [At a Glance](#at-a-glance)
 - [Release Status](#release-status)
 - [Start Here](#start-here)
   - [Requirements](#requirements)
@@ -89,7 +89,24 @@ the [architecture map].  Report suspected vulnerabilities [privately].
 - [Project Names](#project-names)
   - [Possible Future Package Structure](#possible-future-package-structure)
 - [Contributing and Delivery](#contributing-and-delivery)
+- [Documentation](#documentation)
+  - [User Documentation](#user-documentation)
+  - [Community Health](#community-health)
+  - [Maintainer Docs](#maintainer-docs)
 - [References](#references)
+
+## At a Glance
+
+| Goal | Where to begin |
+| --- | --- |
+| Check declarations and prove five claims | Run the [Quickstart](#quickstart). |
+| Trace the rules behind an answer | [Ask MODEL a Question](#ask-model-a-question) and enter `Why?`. |
+| Distinguish a disproved claim from an unknown one | Follow the [first ontology tutorial]. |
+| Explore a subject area | Choose an example from the [scientific ontology previews]. |
+| Call MODEL from Python | Start with the [SDK guide] and the [API reference]. |
+
+Try [explicit negation] with `model run examples/negation.model` or replay a scripted
+conversation with `model < examples/repl/negation.repl`.
 
 ## Release Status
 
@@ -537,18 +554,18 @@ With no uniqueness or exclusion axiom, that new claim is UNKNOWN.
 
 | Command | Result |
 |---|---|
-| model run FILE | Validate and execute calculations, proofs and queries. |
-| model prove FILE | Verify entry-file lemmas, theorems and ground proof requests. Skip calculations in the output and skip queries. No proof obligations is an input error. |
-| model check FILE | Check the snapshot and premise consistency without attempting requested proofs. |
-| model lint FILE [--json] | Parse, link and check declarations. Report the first input error or all entry-file style warnings. Does not run solver checks. Finite calculations may be evaluated during compilation. |
-| model format FILE [--table] | Emit normalized source to stdout. Use a different output filename. |
-| model ir FILE | Print the linked intermediate representation as JSON. |
-| model encode FILE [--name NAME] | Use --lang en or --lang es for typed 0.8 output. Omit language options for the earlier 0.2 encoder. |
-| model translate FILE --lang en --to es | Validate, translate and verify statement recovery. |
-| model suggest FILE --adapter PATH | Request a review-only JSON proposal from a trusted adapter. |
-| model decode FILE | Render supported 0.8 statements with --lang en or --lang es. Earlier files retain their English decoder. |
+| `model run FILE` | Validate and execute calculations, proofs and queries. |
+| `model prove FILE` | Verify entry-file lemmas, theorems and ground proof requests. Skip calculations in the output and skip queries. No proof obligations is an input error. |
+| `model check FILE` | Check the snapshot and premise consistency without attempting requested proofs. |
+| `model lint FILE [--json]` | Parse, link and check declarations. Report the first input error or all entry-file style warnings. Does not run solver checks. Finite calculations may be evaluated during compilation. |
+| `model format FILE [--table]` | Emit normalized source to stdout. Use a different output filename. |
+| `model ir FILE` | Print the linked intermediate representation as JSON. |
+| `model encode FILE [--name NAME]` | Use `--lang en` or `--lang es` for typed 0.8 output. Omit language options for the earlier 0.2 encoder. |
+| `model translate FILE --lang en --to es` | Validate, translate and verify statement recovery. |
+| `model suggest FILE --adapter PATH` | Request a review-only JSON proposal from a trusted adapter. |
+| `model decode FILE` | Render supported 0.8 statements with `--lang en` or `--lang es`. Earlier files retain their English decoder. |
 
-Use - for standard input without imports.  Exit codes are 0 for success, 1 for warnings or unproved
+Use `-` for standard input without imports.  Exit codes are 0 for success, 1 for warnings or unproved
 goals and 2 for invalid input, missing dependencies or consistency failures.  Diagnostics use
 one-based Unicode columns.  E001 identifies errors.  When no precise token is available, the
 location points to the affected declaration or the start of the file for a global error.  W001 flags
@@ -721,6 +738,23 @@ package is built today.  The command names remain `model` and `model-lsp`.
 See [Contributing], [CI and delivery] and the [changelog].  Use the [test layout] to select checks
 for a change or reproduce a single failure.
 
+## Documentation
+
+### User Documentation
+
+The [user manual] covers everyday commands.  Use the [REPL guide] for interactive sessions and
+the [language reference] to check which syntax a file's dialect accepts.
+
+### Community Health
+
+[Get help] with a reproducible example or use the [issue forms] to report a bug.  Follow the
+[code of conduct] in project discussions and report security concerns [privately].
+
+### Maintainer Docs
+
+Start with the [architecture map] to locate the implementation and the [change impact map] to select
+tests.  The [release contracts] describe the evidence required for each artifact.
+
 ## References
 
 - [Language specification][language reference] and [consolidated grammar]
@@ -739,6 +773,7 @@ for a change or reproduce a single failure.
 [changelog]: CHANGELOG.md
 [chemistry guide]: CHEMISTRY.md
 [CI and delivery]: CI-CD-WORKFLOWS.md
+[code of conduct]: CODE_OF_CONDUCT.md
 [migration policy]: COMPATIBILITY.md
 [computer science guide]: COMPUTER_SCIENCE.md
 [class definitions and controlled English]: CONCEPTS.md
@@ -783,10 +818,15 @@ for a change or reproduce a single failure.
 [get help]: SUPPORT.md
 [timelines, spatial relations and local assumptions]: TEMPORAL.md
 [documentation index]: docs/README.md
+[API reference]: docs/api/README.md
+[change impact map]: docs/architecture/change-impact-map.md
+[release contracts]: docs/release-contracts.md
 [release notes]: docs/releases/v1.0.0-rc.1.md
+[first ontology tutorial]: docs/tutorials/first-ontology.md
 [VS Code setup]: editors/vscode/README.md
 [interactive comparison]: examples/explorer/transfer.html
 [interactive geometry example]: examples/interop/geometry.html
+[issue forms]: https://github.com/Dagitali/model/issues/new/choose
 [language reference]: spec/SPEC.md
 [explicit negation]: spec/SPEC.md#explicit-negation-and-three-outcomes
 [consolidated grammar]: spec/model.ebnf
