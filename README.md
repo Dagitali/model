@@ -841,17 +841,19 @@ discussions and report security concerns [privately].
 | Task | Guides |
 | --- | --- |
 | Trace a public interface | [Architecture map], [source inventory] |
-| Select tests and interpret missed branches | [Change impact map], [test layout], [coverage summaries] |
-| Set up a checkout or a coding agent | [Repository tools], [agent instructions], [engineering guidance] |
+| Select tests and interpret missed branches | [Testing guide], [change impact map], [test layout], [coverage summaries] |
+| Set up a checkout | [Developer onboarding], [repository tools] |
+| Work with a coding agent | [Agent instructions], [engineering guidance] |
 | Review a documentation change | [File policies], [repository guardrails] |
 | Update Popo or review workflow permissions | [Adoption playbook], [repository safety] |
-| Check release evidence | [Release contracts], [release notes archive] |
+| Check release evidence | [Release playbook], [release contracts], [release notes archive] |
 
 ## References
 
 - [Language specification][language reference] and [consolidated grammar]
 - [VS Code setup]
 - [Testing and release validation][development setup]
+- [Engineering references] and [Python and repository tooling lessons]
 
 [0.18 guide]: ADVANCED.md
 [agent instructions]: AGENTS.md
@@ -942,6 +944,11 @@ discussions and report security concerns [privately].
 [example index]: examples/README.md
 [interactive comparison]: examples/explorer/transfer.html
 [interactive geometry example]: examples/interop/geometry.html
+[Engineering references]: https://github.com/Dagitali/engineering/blob/main/REFERENCES.md
+[Developer onboarding]: https://github.com/Dagitali/engineering/blob/main/development/onboarding.md
+[Python and repository tooling lessons]: https://github.com/Dagitali/engineering/blob/main/learnings/python-and-repository-tooling.md
+[Release playbook]: https://github.com/Dagitali/engineering/blob/main/playbooks/release.md
+[Testing guide]: https://github.com/Dagitali/engineering/blob/main/testing/python.md
 [issue forms]: https://github.com/Dagitali/model/issues/new/choose
 [language reference]: spec/SPEC.md
 [explicit negation]: spec/SPEC.md#explicit-negation-and-three-outcomes
