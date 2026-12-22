@@ -110,7 +110,8 @@ class Project:
             stack,
         ):
             require(
-                name not in stack, 'dependency cycle: ' + ' -> '.join(stack + [name])
+                name not in stack,
+                'dependency cycle: ' + ' -> '.join(stack + [name]),
             )
             if name in seen:
                 return
@@ -164,7 +165,8 @@ class Project:
     ):
         parent = next((n for n, p in self.paths.items() if p == file), None)
         require(
-            parent and name in self.packages[parent].deps, f'undeclared package {name}'
+            parent and name in self.packages[parent].deps,
+            f'undeclared package {name}',
         )
         return self.paths[name]
 
@@ -212,7 +214,8 @@ def installed(
             else:
                 require(restore, 'missing package ' + name + ', run model sync')
                 pkg = next(
-                    restore.candidates(origin(parent, dep), record['commit']), None
+                    restore.candidates(origin(parent, dep), record['commit']),
+                    None,
                 )
             require(
                 pkg and pkg.name == name and pkg.record() == record,
@@ -281,7 +284,8 @@ def install(
     expected,
 ):
     require(
-        not target.exists() and not target.is_symlink(), 'install target already exists'
+        not target.exists() and not target.is_symlink(),
+        'install target already exists',
     )
     require(archive.stat().st_size <= 32 * 1024 * 1024, 'archive exceeds 32 MiB')
     if expected:
@@ -331,7 +335,7 @@ def docs(
     for n, p in sorted(project.packages.items()):
         lines.append(
             f'- `{n}` {p.version} · namespace `{p.namespace}` · dependencies '
-            + (', '.join(sorted(p.deps)) or 'none')
+            + (', '.join(sorted(p.deps)) or 'none'),
         )
     for section, rows in [
         ('Classes', sorted(facts.declared)),
@@ -364,7 +368,7 @@ def docs(
         (
             'Requests',
             [
-                f'{kind} {compact(arg) if kind == "prove" else arg}'
+                f'{kind} {compact(arg) if kind == 'prove' else arg}'
                 for kind, arg in goals
             ],
         ),
@@ -409,11 +413,10 @@ def command(
                 'project files already exist',
             )
             label = ''.join(x.capitalize() for x in re.split('[-_]', name))
-            write(
-                root,
-                FILES[0],
-                f'[package]\nname = "{name}"\nversion = "0.1.0"\n\n[dependencies]\n'.encode(),
+            manifest = (
+                f'[package]\nname = "{name}"\nversion = "0.1.0"\n\n[dependencies]\n'
             )
+            write(root, FILES[0], manifest.encode())
             write(
                 root,
                 FILES[1],
@@ -440,8 +443,9 @@ def command(
 
                 return int(
                     not run(
-                        project.main.source.decode(), project.paths[project.main.name]
-                    )
+                        project.main.source.decode(),
+                        project.paths[project.main.name],
+                    ),
                 )
         return 0
     except (OSError, ValueError, zipfile.BadZipFile, RecursionError) as exc:

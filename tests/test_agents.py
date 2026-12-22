@@ -48,14 +48,16 @@ class AgentTests(TestCase):
             ],
         )
         self.assertEqual(
-            query(f, 'Actual', 'Bob believes (actually Raining)')['status'], 'PROVED'
+            query(f, 'Actual', 'Bob believes (actually Raining)')['status'],
+            'PROVED',
         )
 
     def test_open(self):
         f = frame(BASE.replace('complete', 'open'))
         self.assertEqual(query(f, 'Actual', 'Bob knows Raining')['status'], 'UNKNOWN')
         self.assertEqual(
-            query(f, 'Actual', 'Bob believes not Raining')['status'], 'UNKNOWN'
+            query(f, 'Actual', 'Bob believes not Raining')['status'],
+            'UNKNOWN',
         )
         self.assertEqual(query(f, 'Actual', 'Alice knows Raining')['status'], 'PROVED')
 
@@ -86,7 +88,7 @@ class AgentTests(TestCase):
                 if b in edges[a] and c in edges[a]
             )
             src = 'Ann:\n  belief:\n' + ''.join(
-                f'    {a}: [{", ".join(v)}]\n' for a, v in edges.items()
+                f'    {a}: [{', '.join(v)}]\n' for a, v in edges.items()
             )
             try:
                 collect_agents(tree(src), edges)
@@ -128,10 +130,12 @@ class AgentTests(TestCase):
 
     def test_negation_scope(self):
         self.assertNotEqual(
-            parse_formula('not Bob knows P'), parse_formula('Bob knows not P')
+            parse_formula('not Bob knows P'),
+            parse_formula('Bob knows not P'),
         )
         self.assertEqual(
-            parse_formula('Bob knows P and Q'), parse_formula('(Bob knows P) and Q')
+            parse_formula('Bob knows P and Q'),
+            parse_formula('(Bob knows P) and Q'),
         )
         self.assertEqual(
             parse_formula('Alice knows Bob believes P'),
@@ -140,7 +144,8 @@ class AgentTests(TestCase):
 
     def test_premise(self):
         src = BASE.replace('complete', 'open').replace(
-            'facts: [Raining, Cloudy]', 'facts:\n      - Bob knows Raining'
+            'facts: [Raining, Cloudy]',
+            'facts:\n      - Bob knows Raining',
         )
         self.assertEqual(query(frame(src), 'Dry', 'Raining')['status'], 'PROVED')
         with self.assertRaisesRegex(ValueError, 'inconsistent'):
@@ -173,7 +178,8 @@ class AgentTests(TestCase):
             'Alice knows that Bob believes that it is not raining.',
         )
         self.assertEqual(
-            encode_modal('Alice knows that it rains.'), 'Alice knows Raining'
+            encode_modal('Alice knows that it rains.'),
+            'Alice knows Raining',
         )
 
     def test_persistence(self):
@@ -204,12 +210,15 @@ class AgentTests(TestCase):
         self.assertEqual(json.loads(out)['status'], 'PROVED')
         self.assertEqual(invoke('modal', 'agents', '--help')[0], 0)
         self.assertEqual(
-            invoke('modal', 'ask', str(FILE), 'Actual', 'Eve knows P')[0], 2
+            invoke('modal', 'ask', str(FILE), 'Actual', 'Eve knows P')[0],
+            2,
         )
 
     def test_repl(self):
         code, out, err = invoke(
-            'repl', str(FILE), source=(ROOT / 'examples/repl/agents.repl').read_text()
+            'repl',
+            str(FILE),
+            source=(ROOT / 'examples/repl/agents.repl').read_text(),
         )
         self.assertEqual((code, err), (0, ''))
         self.assertIn('"status": "REFUTED"', out)

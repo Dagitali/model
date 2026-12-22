@@ -43,7 +43,7 @@ LEVEL = {
     '^': 12,
 }
 TOKEN = re.compile(
-    rf'<=>|<->|=>|->|!=|<=|>=|\*\*|[∣≡∀∃¬∧∨⇒⇔↔→≠=(),.:{{}}ℕℤℚℝ∅∈∉⊂⊆∪∩∖×≤≥<>+*/^−÷-]|\?{ID}|{ID}|(?:0|[1-9][0-9]*)(?:\.[0-9]+)?'
+    rf'<=>|<->|=>|->|!=|<=|>=|\*\*|[∣≡∀∃¬∧∨⇒⇔↔→≠=(),.:{{}}ℕℤℚℝ∅∈∉⊂⊆∪∩∖×≤≥<>+*/^−÷-]|\?{ID}|{ID}|(?:0|[1-9][0-9]*)(?:\.[0-9]+)?',
 )
 LIMIT = 10000
 
@@ -79,7 +79,7 @@ class Expression:
     ):
         t = self.peek()
         if not t or expected and expected != t:
-            raise ValueError(f'expected {expected or "term"}, found {t or "end"}')
+            raise ValueError(f'expected {expected or 'term'}, found {t or 'end'}')
         self.i += 1
         return t
 
@@ -225,7 +225,8 @@ def validate_calls(
         raise ValueError('natural function requires an argument')
     if op == 'apply' and args[0] in names:
         require(
-            natural_term(tree, names, bound), 'expected one natural number expression'
+            natural_term(tree, names, bound),
+            'expected one natural number expression',
         )
     if op in ('∀', '∃') and args[1] == ('type', 'Natural'):
         bound = bound | {args[0]}
@@ -356,7 +357,10 @@ def builtin(
         require(isinstance(a, Table) and a.function, 'expected a finite function')
         if name == 'inverse':
             return table(
-                a.codomain, a.domain, frozenset((y, x) for x, y in a.graph), True
+                a.codomain,
+                a.domain,
+                frozenset((y, x) for x, y in a.graph),
+                True,
             )
         if name == 'compose':
             b = args[1]
@@ -366,7 +370,10 @@ def builtin(
             )
             f = dict(a.graph)
             return table(
-                b.domain, a.codomain, frozenset((x, f[y]) for x, y in b.graph), True
+                b.domain,
+                a.codomain,
+                frozenset((x, f[y]) for x, y in b.graph),
+                True,
             )
         require(
             all(isinstance(p, Fraction) and p >= 0 for _, p in a.graph)
@@ -378,7 +385,8 @@ def builtin(
             require(event <= a.domain, 'event outside sample space')
             return sum((p for x, p in a.graph if x in event), Fraction(0))
         require(
-            all(isinstance(x, Fraction) for x in a.domain), 'expected numeric outcomes'
+            all(isinstance(x, Fraction) for x in a.domain),
+            'expected numeric outcomes',
         )
         mu = sum(x * p for x, p in a.graph)
         return (
@@ -512,7 +520,8 @@ def binary(
     require(number(a) and number(b), 'expected numbers')
     if op == '/':
         require(
-            isinstance(b, Fraction) and b != 0, 'divisor must be a nonzero constant'
+            isinstance(b, Fraction) and b != 0,
+            'divisor must be a nonzero constant',
         )
         if symbolic(a):
             return a / z.RealVal(str(b))
@@ -577,7 +586,7 @@ def evaluate(
 
     if op == 'symbol':
         raise ValueError(
-            'free algebra symbols are only supported in algebra operations'
+            'free algebra symbols are only supported in algebra operations',
         )
     if op == 'literal':
         return Fraction(args[0])
@@ -700,7 +709,9 @@ def setup(
             module.nat_functions.add(full)
             module.values[full] = NaturalFunction(var, body)
             module.math_ir[full] = dict(
-                section='natural_functions', parameter=var, body=body
+                section='natural_functions',
+                parameter=var,
+                body=body,
             )
     for section, block in blocks.items():
         if section not in SECTIONS:
@@ -769,17 +780,21 @@ def setup(
                         pairs = []
                         for x, y in binary('×', dom, cod):
                             truth = evaluate(
-                                expression, module.values, {match[1]: x, match[2]: y}
+                                expression,
+                                module.values,
+                                {match[1]: x, match[2]: y},
                             )
                             require(
-                                isinstance(truth, bool), 'relation rule must be Boolean'
+                                isinstance(truth, bool),
+                                'relation rule must be Boolean',
                             )
                             if truth:
                                 pairs.append((x, y))
                         graph = frozenset(pairs)
                     elif 'rule' in config:
                         match = re.fullmatch(
-                            rf'(\?{ID})\s*(?:->|↦)\s*(.+)', config['rule']
+                            rf'(\?{ID})\s*(?:->|↦)\s*(.+)',
+                            config['rule'],
                         )
                         require(match, 'expected ?x ↦ expression')
                         expression = read(match[2], [match[1]])
@@ -813,7 +828,8 @@ def setup(
                 item = {'section': section, 'value': show(value)}
                 if isinstance(value, Table):
                     item.update(
-                        domain=show(value.domain), codomain=show(value.codomain)
+                        domain=show(value.domain),
+                        codomain=show(value.codomain),
                     )
                 module.math_ir[full] = item
             except ValueError as e:

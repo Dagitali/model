@@ -19,8 +19,9 @@ def bindings(
 ):
     config = json.loads(
         db.conn.execute(
-            'SELECT bindings FROM revisions WHERE id=?', (rev['id'],)
-        ).fetchone()[0]
+            'SELECT bindings FROM revisions WHERE id=?',
+            (rev['id'],),
+        ).fetchone()[0],
     )
 
     def qualify(
@@ -100,7 +101,7 @@ def snapshots(
     ir = json.loads(
         db.conn.execute('SELECT ir FROM revisions WHERE id=?', (rev['id'],)).fetchone()[
             0
-        ]
+        ],
     )
     return [
         row
@@ -240,7 +241,9 @@ def execute(
         from .temporal import iso
 
         result.update(
-            recorded=rev['created'], valid_from=iso(span[0]), valid_until=iso(span[1])
+            recorded=rev['created'],
+            valid_from=iso(span[0]),
+            valid_until=iso(span[1]),
         )
     if plan:
         result.update(
@@ -320,7 +323,7 @@ def why(
     metadata = json.loads(
         db.conn.execute('SELECT ir FROM revisions WHERE id=?', (rev['id'],)).fetchone()[
             0
-        ]
+        ],
     )
     for key, data in metadata.get('provenance', {}).items():
         a = tuple(data['statement'])
@@ -344,7 +347,7 @@ def why(
                 continue
             op, x, y = evidence['statement']
             if op == 'subclass':
-                by_rule[f'{namespace}.is_a({x.split(".")[-1]},{y.split(".")[-1]})'] = (
+                by_rule[f'{namespace}.is_a({x.split('.')[-1]},{y.split('.')[-1]})'] = (
                     target
                 )
             else:
@@ -355,6 +358,8 @@ def why(
             )
             if target:
                 step.setdefault('citations', {})[namespace] = dict(
-                    file=doc['file'], source=doc['source'], passages=by_target[target]
+                    file=doc['file'],
+                    source=doc['source'],
+                    passages=by_target[target],
                 )
     return sorted(seen.values(), key=lambda row: row['ordinal'])

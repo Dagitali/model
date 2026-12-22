@@ -71,7 +71,8 @@ def parse_formula(
         t,
     ):
         require(
-            re.fullmatch(ID, t) and t not in PREFIX, 'expected identifier in ' + text
+            re.fullmatch(ID, t) and t not in PREFIX,
+            'expected identifier in ' + text,
         )
         return t
 
@@ -129,7 +130,8 @@ def validate_frame(
     edges = frame['edges']
     system = frame['system']
     require(
-        system in ('K', 'D', 'T', 'B', 'S4', 'S5'), 'unknown modal system ' + system
+        system in ('K', 'D', 'T', 'B', 'S4', 'S5'),
+        'unknown modal system ' + system,
     )
     for w, targets in edges.items():
         if system == 'D':
@@ -164,7 +166,8 @@ def collect_agents(
         relations = {}
         for kind, value, section in node.mapping():
             section.check(
-                kind in ('knowledge', 'belief'), 'expected knowledge or belief'
+                kind in ('knowledge', 'belief'),
+                'expected knowledge or belief',
             )
             edges = {}
             if kind == 'knowledge':
@@ -175,7 +178,8 @@ def collect_agents(
                     for w in cell:
                         section.check(w in worlds, 'unknown knowledge world ' + w)
                         section.check(
-                            w not in edges, 'overlapping knowledge cells at ' + w
+                            w not in edges,
+                            'overlapping knowledge cells at ' + w,
                         )
                         edges[w] = cell
             else:
@@ -262,11 +266,12 @@ def collect(
                     v.startswith(module.namespace + '.') for v in (x, y)
                 ):
                     premises.append(
-                        [when + ' ' + label, f'{y.split(".")[1]}({x.split(".")[1]})']
+                        [when + ' ' + label, f'{y.split('.')[1]}({x.split('.')[1]})'],
                     )
         worlds[name] = premises
     actual = options.get(
-        'actual', 'Actual' if 'Actual' in worlds else next(iter(worlds))
+        'actual',
+        'Actual' if 'Actual' in worlds else next(iter(worlds)),
     )
     require(actual in worlds, 'unknown actual world ' + actual)
     edges = {w: [] for w in worlds}
@@ -355,7 +360,7 @@ class Checker:
                         )
                         self.explicit.add((w, self.key(atom)))
                     self.premises.append(
-                        (f'{w} / {label} / {text}', self.eval(w, tree))
+                        (f'{w} / {label} / {text}', self.eval(w, tree)),
                     )
 
     @staticmethod
@@ -376,7 +381,7 @@ class Checker:
         )
         if (w, key) not in self.vars:
             self.vars[w, key] = (self.z.Int if integer else self.z.Bool)(
-                'modal:' + w + ':' + key
+                'modal:' + w + ':' + key,
             )
         return self.vars[w, key]
 
@@ -421,7 +426,7 @@ class Checker:
                 *(
                     z.Implies(self.var(w, f'{t[1]}({x})'), self.var(w, f'{t[2]}({x})'))
                     for x in domain
-                )
+                ),
             )
         elif op == 'compare':
             a = self.var(w, t[1], True)
@@ -498,7 +503,8 @@ class Checker:
         result = solver.check()
         if result == z.unsat:
             return dict(
-                status='PROVED', support=core() or ['frame and logical definitions']
+                status='PROVED',
+                support=core() or ['frame and logical definitions'],
             )
         if result == z.unknown:
             return dict(status='UNKNOWN', reason=solver.reason_unknown())
@@ -548,7 +554,7 @@ def query(
             if op in ('knows', 'believes'):
                 alternatives = checker.relation(t)[w]
                 steps.append(
-                    dict(world=w, agent=t[1], operator=op, worlds=alternatives)
+                    dict(world=w, agent=t[1], operator=op, worlds=alternatives),
                 )
                 for v in alternatives:
                     walk(v, t[2])
@@ -596,8 +602,10 @@ def evaluate(
                 frame
                 if selected
                 else dict(
-                    frame, valuation='open', worlds={w: [] for w in frame['worlds']}
-                )
+                    frame,
+                    valuation='open',
+                    worlds={w: [] for w in frame['worlds']},
+                ),
             )
             z = c.z
 
@@ -608,7 +616,7 @@ def evaluate(
                 z=z,
             ):
                 return z.And(
-                    *(c.eval(w, parse_formula(t)) for t in s['assuming'] + s['rules'])
+                    *(c.eval(w, parse_formula(t)) for t in s['assuming'] + s['rules']),
                 )
 
             pairs = [(conjunction(w), c.eval(w, parse_formula(goal))) for w in targets]
@@ -622,7 +630,8 @@ def evaluate(
                     'no compatible accessible world for ' + label,
                 )
                 answer = c.check(
-                    expr, [(label + ' / compatible accessible worlds', exists)]
+                    expr,
+                    [(label + ' / compatible accessible worlds', exists)],
                 )
             else:
                 answer = c.check(
@@ -633,6 +642,6 @@ def evaluate(
                     ],
                 )
             results.append(
-                dict(world=origin, formula=goal, kind='scenario ' + label, **answer)
+                dict(world=origin, formula=goal, kind='scenario ' + label, **answer),
             )
     return results

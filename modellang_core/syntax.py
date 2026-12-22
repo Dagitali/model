@@ -171,7 +171,8 @@ def compile_native(
         n.check(label not in labels, f'duplicate label {label}')
         labels.add(label)
         n.check(
-            not (variables([head]) - variables(body)), 'unbound conclusion variable'
+            not (variables([head]) - variables(body)),
+            'unbound conclusion variable',
         )
         r = Rule(label, body, head)
         if theorem:
@@ -201,7 +202,9 @@ def compile_native(
             label = f'has_a({owner},{key},{value})'
             if label not in labels:
                 clause(
-                    label, (('isa', '?x', owner),), parse_atom(f'?x has {key} {value}')
+                    label,
+                    (('isa', '?x', owner),),
+                    parse_atom(f'?x has {key} {value}'),
                 )
         else:
             fact(parse_atom(f'{owner} has {key} {value}'))
@@ -213,7 +216,8 @@ def compile_native(
     ):
         n.check(re.fullmatch(ID, label), 'invalid label')
         n.check(
-            section != 'theorems' or len(heads) == 1, 'one theorem conclusion required'
+            section != 'theorems' or len(heads) == 1,
+            'one theorem conclusion required',
         )
         for i, head in enumerate(heads):
             clause(
@@ -324,7 +328,7 @@ def compile_native(
                     a = atom(
                         n.text[2:].replace(' instance_of ', ' is_a ')
                         if concepts
-                        else n.text[2:]
+                        else n.text[2:],
                     )
                     n.check(not variables([a]), 'ground atom required')
                     if section == 'facts':
@@ -432,7 +436,8 @@ def parse(
         If an imported file cannot be read.
     """
     if re.search(
-        r'(?m)^version *: *0[.](?:[3-9]|1[0-9]|2[01234567])(?:[.]0)? *(?:#.*)?$', source
+        r'(?m)^version *: *0[.](?:[3-9]|1[0-9]|2[01234567])(?:[.]0)? *(?:#.*)?$',
+        source,
     ):
         from .modules import link
 
@@ -621,7 +626,7 @@ def serialize(
         grouped = {}
         for x, y in memberships:
             grouped.setdefault(y, []).append(x)
-        section('instances', [f'{c}: [{", ".join(xs)}]' for c, xs in grouped.items()])
+        section('instances', [f'{c}: [{', '.join(xs)}]' for c, xs in grouped.items()])
     section('facts', ['- ' + compact(a) for a in facts if a[0] != 'isa'])
     for kind, items in [
         ('rules', explicit),
@@ -644,7 +649,7 @@ def serialize(
                             '  proof:',
                             *['    - apply: ' + step for step in plans[label]],
                             '    - qed',
-                        ]
+                        ],
                     )
             else:
                 rows.append(f'{label}: {body} ⇒ {head}')

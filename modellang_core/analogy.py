@@ -17,7 +17,7 @@ from .search import solve
 from .syntax import tree
 
 ALLOWED = set(
-    'version ontology namespace classes individuals attributes relations instances instance_of is_a has_a properties facts rules definitions axioms lemmas theorems strategies prove proofs provenance citations base_uri uris'.split()
+    'version ontology namespace classes individuals attributes relations instances instance_of is_a has_a properties facts rules definitions axioms lemmas theorems strategies prove proofs provenance citations base_uri uris'.split(),
 )
 
 
@@ -79,7 +79,7 @@ def formula(
             return f'{term(y)}({term(x)})'
         return f'{term(pred)}({term(x)}, {term(y)})'
     if op in ('∀', '∃'):
-        return f'({op} {", ".join(args[0])}. {formula(args[1], alias)})'
+        return f'({op} {', '.join(args[0])}. {formula(args[1], alias)})'
     if op == '¬':
         return '¬' + formula(args[0], alias)
     if op in ('=', '≠'):
@@ -169,7 +169,8 @@ def bind(
     require(len(set(mapping.values())) == len(mapping), 'mapping must be injective')
     for x, y in mapping.items():
         require(
-            a.types[x] == b.types[y], 'incompatible symbol kinds for ' + x + ' and ' + y
+            a.types[x] == b.types[y],
+            'incompatible symbol kinds for ' + x + ' and ' + y,
         )
         if a.types[x] == 'attribute':
             require(
@@ -178,7 +179,8 @@ def bind(
             )
     missing = a.types.keys() - mapping.keys()
     require(
-        not complete or not missing, 'unmapped symbols: ' + ', '.join(sorted(missing))
+        not complete or not missing,
+        'unmapped symbols: ' + ', '.join(sorted(missing)),
     )
     return mapping
 
@@ -206,7 +208,8 @@ def profiles(
         dependencies[feature] = involved
         for x in involved:
             profile = replace(
-                feature, {k: ('here' if k == x else theory.types[k]) for k in involved}
+                feature,
+                {k: ('here' if k == x else theory.types[k]) for k in involved},
             )
             profiles[x][profile] += 1
     return profiles, dependencies
@@ -300,7 +303,7 @@ def suggest_analogies(
                 current = mapping | {x: y}
                 local_weight = weight + weights[x, y]
                 expanded.append(
-                    (matched + score(stage, current), local_weight, current)
+                    (matched + score(stage, current), local_weight, current),
                 )
         expanded.sort(key=lambda r: (-r[0], -r[1], tuple(r[2].values())))
         pruned |= len(expanded) > 64
@@ -314,7 +317,7 @@ def suggest_analogies(
                 matched=matched,
                 features=len(a.features),
                 neighborhood=w,
-            )
+            ),
         )
     tied = sum(
         (r['matched'], r['neighborhood'])
@@ -429,7 +432,7 @@ def verify_analogy(
                 reason='' if same else 'domain, range or cardinality differs',
             )
             statement = (
-                f'{key} : {domain} → {rng} [{lo}..{hi if hi is not None else "*"}]'
+                f'{key} : {domain} → {rng} [{lo}..{hi if hi is not None else '*'}]'
             )
         elif kind == 'rule':
             r = Rule(t.name, replace(t.body, rename), replace(t.head, rename))
@@ -445,10 +448,10 @@ def verify_analogy(
                 source=label,
                 translated=statement,
                 symbols=sorted(
-                    set(references((t.body, t.head) if kind == 'rule' else t))
+                    set(references((t.body, t.head) if kind == 'rule' else t)),
                 ),
                 **result,
-            )
+            ),
         )
     preserved = all(r['status'] == 'PROVED' for r in obligations)
     transfers = []
@@ -479,7 +482,7 @@ def verify_analogy(
                 target_check=target_check,
                 status='BLOCKED' if reasons else 'TRANSFERRED',
                 reasons=reasons,
-            )
+            ),
         )
     return dict(
         source=a.info,
@@ -533,12 +536,12 @@ def display(
     report,
 ):
     print(
-        f'{report["mapping_status"]} mapping {report["source"]["namespace"]} → {report["target"]["namespace"]}'
+        f'{report['mapping_status']} mapping {report['source']['namespace']} → {report['target']['namespace']}',
     )
     for item in report['obligations']:
-        print(f'  {item["status"]} {item["kind"]} {item["translated"]}')
+        print(f'  {item['status']} {item['kind']} {item['translated']}')
     for row in report['transfers']:
-        print(f'{row["status"]} {row["name"]} {row["translated"]}')
+        print(f'{row['status']} {row['name']} {row['translated']}')
         if row['reasons']:
             print('  ' + ', '.join(row['reasons']))
 
@@ -638,7 +641,7 @@ def transfer_analogy(
         '  domain: ' + relative(target, base),
         'theorems:',
     ]
-    lines.extend(f'  {r["name"]}: {r["target_formula"]}' for r in report['transfers'])
+    lines.extend(f'  {r['name']}: {r['target_formula']}' for r in report['transfers'])
     text = '\n'.join(lines) + '\n'
     program = checked(text, base)
     require(
@@ -654,23 +657,30 @@ def command(
     parser = argparse.ArgumentParser(prog='model analogy', description=__doc__)
     actions = parser.add_subparsers(dest='action', required=True)
     propose = actions.add_parser(
-        'suggest', help='rank structurally similar symbol mappings'
+        'suggest',
+        help='rank structurally similar symbol mappings',
     )
     propose.add_argument('source', type=Path)
     propose.add_argument('target', type=Path)
     propose.add_argument('--pin', action='append', default=[], metavar='SOURCE=TARGET')
     propose.add_argument('--limit', type=int, default=5)
     propose.add_argument(
-        '--rank', type=int, help='rank to save as a plan, starting at 1'
+        '--rank',
+        type=int,
+        help='rank to save as a plan, starting at 1',
     )
     propose.add_argument(
-        '-o', '--output', type=Path, help='write a new comparison plan'
+        '-o',
+        '--output',
+        type=Path,
+        help='write a new comparison plan',
     )
     verify = actions.add_parser('verify', help='check a comparison plan')
     verify.add_argument('plan', type=Path)
     verify.add_argument('--json', action='store_true')
     export = actions.add_parser(
-        'transfer', help='generate rechecked target-only theorems'
+        'transfer',
+        help='generate rechecked target-only theorems',
     )
     export.add_argument('plan', type=Path)
     export.add_argument('-o', '--output', type=Path)
@@ -688,11 +698,15 @@ def command(
             for pair in args.pin:
                 k, sep, v = pair.partition('=')
                 require(
-                    k and sep and v and k not in pins, 'use unique --pin Source=Target'
+                    k and sep and v and k not in pins,
+                    'use unique --pin Source=Target',
                 )
                 pins[k] = v
             report = suggest_analogies(
-                args.source, args.target, pins=pins, limit=args.limit
+                args.source,
+                args.target,
+                pins=pins,
+                limit=args.limit,
             )
             if args.output:
                 require(

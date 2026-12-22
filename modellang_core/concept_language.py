@@ -65,7 +65,8 @@ def encode(
             cls(m[1])[1]['iff'] = 'true'
             continue
         if m := re.fullmatch(
-            rf'Relation (part_of|depends_on) links ({ID}) to ({ID})', s
+            rf'Relation (part_of|depends_on) links ({ID}) to ({ID})',
+            s,
         ):
             pair = (cls(m[2])[0], cls(m[3])[0])
             if relations.setdefault(m[1], pair) != pair:
@@ -83,7 +84,8 @@ def encode(
                     break
             else:
                 if t := re.fullmatch(
-                    rf'can have ({ID}) of type (Natural|PositiveInteger|Boolean)', tail
+                    rf'can have ({ID}) of type (Natural|PositiveInteger|Boolean)',
+                    tail,
                 ):
                     field = 'has'
                 elif t := re.fullmatch(rf'has ({ID}) ({VALUE})', tail):
@@ -122,7 +124,7 @@ def encode(
         lines.append('relations:')
         for pred, (domain, target) in relations.items():
             lines.extend(
-                [f'  {pred}:', f'    domain: {domain}', f'    range: {target}']
+                [f'  {pred}:', f'    domain: {domain}', f'    range: {target}'],
             )
     for section, items in rows.items():
         if items:
@@ -184,7 +186,7 @@ def decode(
                 }:
                     raise ValueError('outside concept English: relation signature')
                 lines.append(
-                    f'Relation {pred} links {fields["domain"]} to {fields["range"]}.'
+                    f'Relation {pred} links {fields['domain']} to {fields['range']}.',
                 )
             continue
         if key != 'classes':
@@ -206,7 +208,7 @@ def decode(
                         lines.append(
                             f'Every {c} can have {attr} of type {val}.'
                             if k == 'has'
-                            else f'Every {c} has {attr} {val}.'
+                            else f'Every {c} has {attr} {val}.',
                         )
                 else:
                     raise ValueError(f'outside concept English: {k}')

@@ -34,7 +34,8 @@ def collect(
         )
         header, _, table = entries[0]
         match = re.fullmatch(
-            rf'distribution\[(\d+)\]\{{({ID}),({ID}),probability\}}', header
+            rf'distribution\[(\d+)\]\{{({ID}),({ID}),probability\}}',
+            header,
         )
         table.check(
             match and int(match[1]) == len(table.children) > 0,
@@ -50,14 +51,15 @@ def collect(
         for row in table.children:
             cols = row.leaf().split(',')
             row.check(len(cols) == 3, 'expected two numeric outcomes and a probability')
-            x, y, p = [number(c.strip(), i == 2) for i, c in enumerate(cols)]
+            x, y, p = (number(c.strip(), i == 2) for i, c in enumerate(cols))
             row.check((x, y) not in rows, 'duplicate joint outcome')
             rows[x, y] = p
             left[x] += p
             right[y] += p
         table.check(sum(rows.values()) == 1, 'joint probabilities must sum to 1')
         pairs[name] = dict(
-            names=[a, b], rows=[[str(x), str(y), str(p)] for (x, y), p in rows.items()]
+            names=[a, b],
+            rows=[[str(x), str(y), str(p)] for (x, y), p in rows.items()],
         )
         for key, dist in ((a, left), (b, right)):
             data['variables'][key] = {str(x): str(p) for x, p in dist.items()}
@@ -75,7 +77,8 @@ def entropy(
         return power + log(n >> power) / log(2)
 
     return sum(
-        (p * (bits(p.denominator) - bits(p.numerator)) for p in masses if p), S.Zero
+        (p * (bits(p.denominator) - bits(p.numerator)) for p in masses if p),
+        S.Zero,
     ).expand()
 
 
@@ -130,7 +133,7 @@ def evaluate(
             hx=str(x),
             hy=str(y),
             hxy=str(joint),
-        )
+        ),
     )
     return {
         'entropy': x,
@@ -179,7 +182,7 @@ def describe(
     e = engine(schema, schema['namespace'])
     if args == ['report']:
         lines = [
-            f'{k} = {item["value"]} {unit(item["value"])}'
+            f'{k} = {item['value']} {unit(item['value'])}'
             for k, item in e.data['evaluations'].items()
             if any('measure' in t for t in item['trace'])
         ]
@@ -215,7 +218,8 @@ def command(
     from .certificates import checked
 
     parser = argparse.ArgumentParser(
-        prog='model information', description='Compute Shannon information in bits.'
+        prog='model information',
+        description='Compute Shannon information in bits.',
     )
     subs = parser.add_subparsers(dest='op', required=True)
     for op, usage in [
@@ -227,7 +231,9 @@ def command(
         ('information-gain', 'X from Y'),
     ]:
         sub = subs.add_parser(
-            op, help=('FILE ' + usage).strip(), usage=f'%(prog)s FILE {usage}'.strip()
+            op,
+            help=('FILE ' + usage).strip(),
+            usage=f'%(prog)s FILE {usage}'.strip(),
         )
         sub.add_argument('file', type=Path)
         if usage:
@@ -238,7 +244,7 @@ def command(
             describe(
                 checked(args.file.read_text(encoding='utf8'), args.file),
                 [args.op, *getattr(args, 'terms', [])],
-            )
+            ),
         )
     except SystemExit as exc:
         return exc.code

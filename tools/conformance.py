@@ -49,7 +49,7 @@ def grammar(
             todo.extend(graph[name] - reached)
     if reached != graph.keys():
         raise ValueError(
-            'unreachable productions ' + str(sorted(graph.keys() - reached))
+            'unreachable productions ' + str(sorted(graph.keys() - reached)),
         )
     return len(graph)
 
@@ -72,12 +72,12 @@ def run_case(
             exc.code != case.get('error')
             or case.get('contains', '').lower() not in str(exc).lower()
         ):
-            raise AssertionError(f'{case.get("name")}: {exc.code} {exc}') from exc
+            raise AssertionError(f'{case.get('name')}: {exc.code} {exc}') from exc
     else:
         want = case.get('expected')
         if not want or any(k not in result or result[k] != v for k, v in want.items()):
             raise AssertionError(
-                f'{case.get("name")}: expected {want or case.get("error")}, got {result}'
+                f'{case.get('name')}: expected {want or case.get('error')}, got {result}',
             )
 
 
@@ -106,11 +106,11 @@ def run():
                 r'^(PROVED|DISPROVED|REFUTED|UNKNOWN|INCONCLUSIVE|VERIFIED)\b',
                 output.getvalue(),
                 re.M,
-            )
+            ),
         )
         if status != expected['exit'] or observed != expected['verdicts']:
             raise AssertionError(
-                f'{file}: {status}, {observed}, {diagnostics.getvalue()}'
+                f'{file}: {status}, {observed}, {diagnostics.getvalue()}',
             )
         verdicts.update(observed)
     summary['verdicts'] = dict(verdicts)

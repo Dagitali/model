@@ -33,7 +33,9 @@ def sentence(
     phrase = PHRASES[role]
     if negative:
         phrase = phrase.replace('is ', 'is not ', 1).replace(
-            'has ', 'does not have ', 1
+            'has ',
+            'does not have ',
+            1,
         )
     if role in ('has_component', 'has_part'):
         verb, tail = phrase.split(' as ')
@@ -60,7 +62,8 @@ def read_block(
     block,
 ):
     alias = next(
-        (key for key, dep in module.imports.items() if dep.path == STANDARD), None
+        (key for key, dep in module.imports.items() if dep.path == STANDARD),
+        None,
     )
     block.check(alias, 'biology requires a direct import of std.biology')
     prefix = alias + '.'
@@ -73,7 +76,8 @@ def read_block(
         )
         for name, value, row in part.mapping():
             row.check(
-                re.fullmatch(ID, name) and value, 'expected a name and a declaration'
+                re.fullmatch(ID, name) and value,
+                'expected a name and a declaration',
             )
             row.check(name not in seen, 'duplicate biology name ' + name)
             seen.add(name)
@@ -138,7 +142,8 @@ def describe(
 ):
     _, facts, rules, _ = program
     require(
-        getattr(facts, 'has_biology', False), 'load an ontology importing std.biology'
+        getattr(facts, 'has_biology', False),
+        'load an ontology importing std.biology',
     )
     subject = facts.module.resolve(name, 'individual')
     proof, _ = close(facts, rules)
@@ -171,7 +176,7 @@ def describe(
 
         return (
             '\n'.join(
-                f'{rank.get(t, "Unranked")} · {local(t)}'
+                f'{rank.get(t, 'Unranked')} · {local(t)}'
                 for t in sorted(items, key=order)
             )
             or 'No recorded lineage.'
@@ -200,7 +205,8 @@ def describe(
                 pending.append(child)
     rows = []
     for item in sorted(
-        related(role), key=lambda t: (len(paths.get(t, ())) or len(paths) + 1, t)
+        related(role),
+        key=lambda t: (len(paths.get(t, ())) or len(paths) + 1, t),
     ):
         path = paths.get(item)
         if not path:

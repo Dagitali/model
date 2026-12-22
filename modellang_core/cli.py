@@ -68,10 +68,10 @@ def run(
         prover = Prover(facts, rules)
         prover.consistent()
     print(
-        f'{name} | {len(facts)} facts, {len(rules)} rules, {len(base) - len(facts)} inferred'
+        f'{name} | {len(facts)} facts, {len(rules)} rules, {len(base) - len(facts)} inferred',
     )
     if prover:
-        print(f'First-order logic | {len(facts.schema["formulas"])} named formulas')
+        print(f'First-order logic | {len(facts.schema['formulas'])} named formulas')
     for label, reading in getattr(facts, 'weather', {}).items():
         print(f'{label} — {reading.describe()}')
     for label, category in getattr(facts, 'categories', {}).items():
@@ -90,7 +90,9 @@ def run(
         print('VALID')
         return True
     scoped = getattr(getattr(facts, 'module', None), 'context_results', []) + getattr(
-        facts, 'temporal_results', []
+        facts,
+        'temporal_results',
+        [],
     )
     modal_results = getattr(facts, 'modal_results', [])
     schema = getattr(facts, 'schema', {})
@@ -118,18 +120,18 @@ def run(
             print(f'{label} = {value}')
         for domain in (prob, fuzzy):
             for key, item in domain.get('evaluations', {}).items():
-                print(f'{key} = {item["value"]} [{item["method"]}]')
+                print(f'{key} = {item['value']} [{item['method']}]')
         for key, item in prob.get('bayesian', {}).items():
-            print(f'{key} / {item["hypothesis"]} = {item["value"]} [exact Bayes]')
+            print(f'{key} / {item['hypothesis']} = {item['value']} [exact Bayes]')
             for step in item['steps']:
                 print(
-                    f'  {step["evidence"]}: {step["prior"]} × {step["likelihood"]} = {step["joint"]}'
+                    f'  {step['evidence']}: {step['prior']} × {step['likelihood']} = {step['joint']}',
                 )
                 print(
-                    f'  evidence mass: {step["joint"]} + {step["other_joint"]} = {step["normalizer"]}'
+                    f'  evidence mass: {step['joint']} + {step['other_joint']} = {step['normalizer']}',
                 )
                 print(
-                    f'  posterior: ({step["joint"]}) / ({step["normalizer"]}) = {step["posterior"]}'
+                    f'  posterior: ({step['joint']}) / ({step['normalizer']}) = {step['posterior']}',
                 )
     ok = True
     if analogy:
@@ -138,14 +140,14 @@ def run(
         display(analogy)
         ok = analogy['status'] == 'VERIFIED' and ok
     for item in induction:
-        print(f'{item["status"]} {item["name"]} [{item["method"]}] {item["statement"]}')
+        print(f'{item['status']} {item['name']} [{item['method']}] {item['statement']}')
         for case in item['cases']:
-            print(f'  {case["case"]} [{case["status"]}] {case["detail"]}')
+            print(f'  {case['case']} [{case['status']}] {case['detail']}')
         if 'counterexample' in item:
             print('  Counterexample', json.dumps(item['counterexample']))
         ok = ok and item['status'] == 'PROVED'
     for item in obligations:
-        print(f'{item["status"]} goal {item["expression"]} [{item["method"]}]')
+        print(f'{item['status']} goal {item['expression']} [{item['method']}]')
         print('  support: ' + json.dumps(item['trace'], ensure_ascii=False))
         ok = ok and item['status'] == 'PROVED'
     for status, goal, support in scoped:
@@ -155,18 +157,18 @@ def run(
         ok = ok and status == 'PROVED'
     for item in modal_results:
         print(
-            f'{item["status"]} {item.get("kind", "goal")} {item["world"]} / {item["formula"]}'
+            f'{item['status']} {item.get('kind', 'goal')} {item['world']} / {item['formula']}',
         )
         if item.get('support'):
             print('  support: ' + ', '.join(item['support']))
         for step in item.get('alternatives', []):
             print(
-                f'  {step["world"]} / {step["agent"]} {step["operator"]} → {", ".join(step["worlds"])}'
+                f'  {step['world']} / {step['agent']} {step['operator']} → {', '.join(step['worlds'])}',
             )
         if 'countermodel' in item:
             print(
                 '  countermodel: '
-                + json.dumps(item['countermodel'], ensure_ascii=False)
+                + json.dumps(item['countermodel'], ensure_ascii=False),
             )
         if 'reason' in item:
             print('  ' + item['reason'])
@@ -355,7 +357,7 @@ def decode(
             raise ValueError('only ground questions have English translations')
         p, x, y = a
         lines.append(
-            f'Is {x} {phrase(a)[3:]}?' if p == 'isa' else f'Does {x} have {p} {y}?'
+            f'Is {x} {phrase(a)[3:]}?' if p == 'isa' else f'Does {x} have {p} {y}?',
         )
     return '\n'.join(lines)
 
@@ -410,7 +412,7 @@ HELP_TOPICS.update(
     {
         name: f'usage: model {name} {args}\n{detail}'
         for name, (args, detail) in FILE_HELP.items()
-    }
+    },
 )
 SUBCOMMANDS = 'repl si physics chemistry biology geology meteorology astronomy computer-science category causal fuzzy information infer sdk self-test construct explore analogy document lean search discover conjecture refute probability modal understand equivalent db'.split()
 
@@ -465,7 +467,7 @@ File commands
 Project commands
   """
             + '  '.join(COMMANDS)
-            + '\n\nExamples\n  model repl --help\n  model prove --help\n  model analogy verify --help'
+            + '\n\nExamples\n  model repl --help\n  model prove --help\n  model analogy verify --help',
         )
         return 0
     if argv[0] in HELP_TOPICS and any(
@@ -612,13 +614,17 @@ Project commands
     cli.add_argument('action', choices=ACTIONS)
     cli.add_argument('--version', action='version', version='MODEL 1.0.0-rc.1')
     cli.add_argument(
-        '--table', action='store_true', help='use tables in encode or format'
+        '--table',
+        action='store_true',
+        help='use tables in encode or format',
     )
     cli.add_argument('--legacy', action='store_true', help='encode to 0.1')
     cli.add_argument('file', help='UTF-8 source or - for standard input')
     cli.add_argument('--name', default='Example', help='ontology name for encode')
     cli.add_argument(
-        '--json', action='store_true', help='machine-readable lint diagnostics'
+        '--json',
+        action='store_true',
+        help='machine-readable lint diagnostics',
     )
     cli.add_argument(
         '--lang',
@@ -632,7 +638,9 @@ Project commands
     )
     cli.add_argument('--vocab', type=Path, help='controlled-language vocabulary file')
     cli.add_argument(
-        '--adapter', type=Path, help='trusted local provider program for suggest'
+        '--adapter',
+        type=Path,
+        help='trusted local provider program for suggest',
     )
     cli.add_argument('other', nargs='?', help='second file for diff or compare')
     cli.add_argument(
@@ -646,14 +654,20 @@ Project commands
         help='omit unsupported premises from graph output',
     )
     cli.add_argument(
-        '--against', type=Path, help='compare certificate or lock against this source'
+        '--against',
+        type=Path,
+        help='compare certificate or lock against this source',
     )
     cli.add_argument(
-        '--certificate', action='store_true', help='write a replayable .modelproof'
+        '--certificate',
+        action='store_true',
+        help='write a replayable .modelproof',
     )
     cli.add_argument('--level', choices=['beginner', 'formal'])
     cli.add_argument(
-        '--semantic', action='store_true', help='enable contextual v0.11 translation'
+        '--semantic',
+        action='store_true',
+        help='enable contextual v0.11 translation',
     )
     cli.add_argument('--accept', help='numbered review selections, e.g. 1,3')
     cli.add_argument(
@@ -745,7 +759,8 @@ Project commands
             else Path(args.file).read_text(encoding='utf8')
         )
         if args.action in ('roundtrip', 'decode') and re.search(
-            r'(?m)^version *: *0[.]19(?:[.]0)? *(?:#.*)?$', src
+            r'(?m)^version *: *0[.]19(?:[.]0)? *(?:#.*)?$',
+            src,
         ):
             from .time_language import decode_time
 
@@ -753,7 +768,7 @@ Project commands
             print(
                 'VERIFIED semantic round trip'
                 if args.action == 'roundtrip'
-                else english
+                else english,
             )
             return 0
         if args.advanced or (
@@ -771,7 +786,7 @@ Project commands
                 print(
                     'VERIFIED semantic round trip'
                     if args.action == 'roundtrip'
-                    else english
+                    else english,
                 )
             return 0
         if (
@@ -795,7 +810,7 @@ Project commands
                 print(
                     'VERIFIED semantic round trip'
                     if args.action == 'roundtrip'
-                    else english
+                    else english,
                 )
             return 0
         if (
@@ -825,7 +840,11 @@ Project commands
                 other = Path(args.other)
                 new, _ = exchange.build(other.read_text(encoding='utf8'), other)
                 print(
-                    json.dumps(graphview.diff(graph, new), indent=2, ensure_ascii=False)
+                    json.dumps(
+                        graphview.diff(graph, new),
+                        indent=2,
+                        ensure_ascii=False,
+                    ),
                 )
             elif args.action == 'graph':
                 print(graphview.html(graph))
@@ -881,7 +900,7 @@ Project commands
                         ),
                         ensure_ascii=False,
                         indent=2,
-                    )
+                    ),
                 )
             elif args.action == 'encode':
                 print(
@@ -892,7 +911,7 @@ Project commands
                         args.vocab,
                         args.table,
                         semantic=args.semantic,
-                    )
+                    ),
                 )
             else:
                 print(render_text(src, lang, path))
@@ -910,7 +929,10 @@ Project commands
             return (
                 0
                 if run(
-                    src, path, args.action == 'check', prove_only=args.action == 'prove'
+                    src,
+                    path,
+                    args.action == 'check',
+                    prove_only=args.action == 'prove',
                 )
                 else 1
             )

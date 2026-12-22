@@ -30,7 +30,9 @@ def heading_targets(
 def tracked_markdown() -> list[Path]:
     """List repository Markdown without scanning build or dependency folders."""
     files = subprocess.check_output(
-        ['git', 'ls-files', '-z', '--', '*.md'], cwd=ROOT, text=True
+        ['git', 'ls-files', '-z', '--', '*.md'],
+        cwd=ROOT,
+        text=True,
     )
     return [Path(name) for name in files.split('\0') if name]
 
@@ -132,6 +134,7 @@ class DocumentationTests(TestCase):
     def test_generated_github_headings(self) -> None:
         """Apply the Markdown title policy to headings GitHub builds from YAML."""
         import tomllib
+
         import yaml
         from popo.checks.docs_style import heading_errors
 
@@ -154,6 +157,6 @@ class DocumentationTests(TestCase):
                 if field['type'] == 'markdown':
                     markdown = attributes['value']
                 else:
-                    markdown = f'### {attributes["label"]}'
+                    markdown = f'### {attributes['label']}'
                 with self.subTest(file=path.name, field=field.get('id', field['type'])):
                     self.assertEqual(heading_errors(markdown, brands=brands), [])

@@ -62,7 +62,7 @@ class Parser:
     ):
         t = self.peek()
         if not t or (expected and t != expected):
-            raise ValueError(f'expected {expected or "expression"}, found {t or "end"}')
+            raise ValueError(f'expected {expected or 'expression'}, found {t or 'end'}')
         self.pos += 1
         return t
 
@@ -185,7 +185,8 @@ def prepare(
         node.check(match and value, 'expected NewClass(?x): formula')
         name, var = match.groups()
         node.check(
-            name not in module.symbols, 'definition must introduce a fresh class'
+            name not in module.symbols,
+            'definition must introduce a fresh class',
         )
         parser = Parser(
             value,
@@ -205,7 +206,11 @@ def prepare(
         module.declare(name, 'class')
         full = module.namespace + '.' + name
         module.formulas.append(
-            ('definition', full, ('∀', (var,), ('⇔', ('atom', 'isa', var, full), body)))
+            (
+                'definition',
+                full,
+                ('∀', (var,), ('⇔', ('atom', 'isa', var, full), body)),
+            ),
         )
 
 

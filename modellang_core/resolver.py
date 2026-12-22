@@ -7,14 +7,10 @@ import hashlib
 import os
 import re
 import subprocess
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
-
-try:
-    import tomllib
-except ImportError:
-    import tomli as tomllib
 
 NAME = r'[a-z][a-z0-9_-]{0,62}'
 VERSION = r'(?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)'
@@ -217,7 +213,8 @@ class Resolver:
         repo = self.repos[url]
         if pin:
             require(
-                re.fullmatch(r'[a-f0-9]{40}|[a-f0-9]{64}', pin), 'invalid Git commit'
+                re.fullmatch(r'[a-f0-9]{40}|[a-f0-9]{64}', pin),
+                'invalid Git commit',
             )
             refs = [(None, pin)]
         else:
@@ -234,7 +231,8 @@ class Resolver:
             commit = git(repo, 'rev-parse', ref + '^{commit}').decode().strip()
             try:
                 p = Package(
-                    *(git(repo, 'show', commit + ':' + f) for f in FILES), commit=commit
+                    *(git(repo, 'show', commit + ':' + f) for f in FILES),
+                    commit=commit,
                 )
                 require(
                     v is None or version(p.version) == v,
@@ -269,7 +267,9 @@ class Resolver:
                 new = [(p, k, d) for k, d in sorted(p.deps.items())]
                 try:
                     result = search(
-                        chosen | {name: p}, origins | {name: source}, edges[1:] + new
+                        chosen | {name: p},
+                        origins | {name: source},
+                        edges[1:] + new,
                     )
                 except ValueError as exc:
                     self.errors.append(str(exc))
@@ -277,7 +277,7 @@ class Resolver:
                 if result is not None:
                     return result
             self.errors.append(
-                f'{parent.name} requires {name} {dep["version"]} at {source[1]}'
+                f'{parent.name} requires {name} {dep['version']} at {source[1]}',
             )
             return None
 

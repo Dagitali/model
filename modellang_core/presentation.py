@@ -51,8 +51,8 @@ def lean(
             for j, x in enumerate(
                 sorted(
                     {pred(a) for a in atoms}
-                    | {x for a in atoms for x in args(a) if not x.startswith('?')}
-                )
+                    | {x for a in atoms for x in args(a) if not x.startswith('?')},
+                ),
             )
         }
 
@@ -78,13 +78,13 @@ def lean(
             prefix = '∀ ' + ' '.join(term(x) for x in vs) + ' : D, ' if vs else ''
             lines.append('    -- ' + key)
             lines.append(
-                f'    (r{j} : ' + prefix + ' → '.join(map(prop, body + [h])) + ')'
+                f'    (r{j} : ' + prefix + ' → '.join(map(prop, body + [h])) + ')',
             )
         for x in variables(c['given']):
             lines.append(f'    ({term(x)} : D)')
         for j in used:
             lines.append(f'    (h{j} : {prop(rows[j])})')
-        lines.append(f'    : {prop(c["goal"])} := by')
+        lines.append(f'    : {prop(c['goal'])} := by')
         for j, (key, js, a) in enumerate(c['steps'], len(start)):
             env = {
                 t: x
@@ -95,7 +95,7 @@ def lean(
             params = [term(env[x]) for x in sorted(env)] + [f'h{k}' for k in js]
             lines.append(
                 f'  have h{j} : {prop(a)} := r{list(rules).index(key)} '
-                + ' '.join(params)
+                + ' '.join(params),
             )
         lines.append(f'  exact h{last}')
     return '\n'.join(lines + ['', 'end MODEL'])
@@ -124,7 +124,7 @@ def explain(
                 'StdComputerScience.',
                 'StdCategory.',
                 'StdChemistry.containsElement',
-            )
+            ),
         ):
             from .logic import render
 
@@ -133,7 +133,7 @@ def explain(
                     p,
                     x.split('.')[-1].replace('_', ' '),
                     y.split('.')[-1].replace('_', ' '),
-                )
+                ),
             )
         if p.startswith('¬'):
             value = show((p[1:], x, y))
@@ -151,7 +151,9 @@ def explain(
             t,
         ):
             return re.sub(
-                r'(?<=[a-z])(?=[A-Z])', ' ', t.split('.')[-1].replace('_', ' ')
+                r'(?<=[a-z])(?=[A-Z])',
+                ' ',
+                t.split('.')[-1].replace('_', ' '),
             ).lstrip('?')
 
         if p == 'isa':
@@ -165,7 +167,7 @@ def explain(
         start = d['facts'] + c['given']
         rows = start + [a for _, _, a in c['steps']]
         needed = {k for _, refs, _ in c['steps'] for k in refs} | {
-            rows.index(c['goal'])
+            rows.index(c['goal']),
         }
         ids = {}
         for j, a in enumerate(rows):
@@ -191,7 +193,9 @@ def explain(
                         body[0][2].split('.')[-1].replace('_', ' '),
                     ).lower()
                     reason = show(head).replace(
-                        head[1][1:] + ' ', 'Every ' + cls + ' ', 1
+                        head[1][1:] + ' ',
+                        'Every ' + cls + ' ',
+                        1,
                     )
                     text = (
                         reason
@@ -219,6 +223,6 @@ def explain(
                 r'\section*{MODEL proof}',
                 *['\n' + line.replace('_', r'\_').replace('—', '---') for line in out],
                 r'\end{document}',
-            ]
+            ],
         )
     return '\n'.join(out)

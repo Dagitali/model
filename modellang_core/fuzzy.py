@@ -55,7 +55,8 @@ def definitions(
             continue
         m = re.fullmatch(rf'({ID})\(([^()]+)\)', value)
         row.check(
-            m and m[1] in SHAPES, 'expected triangle, trapezoid, rising or falling'
+            m and m[1] in SHAPES,
+            'expected triangle, trapezoid, rising or falling',
         )
         try:
             points = [number(s.strip()) for s in m[2].split(',')]
@@ -224,7 +225,7 @@ def describe(
                 desc = spec['shape'] + '(' + ', '.join(spec['points']) + ')'
             rows.append(name + ' — ' + desc)
         rows.extend(
-            f'{k} = {v["value"]} [{METHOD}]' for k, v in data['evaluations'].items()
+            f'{k} = {v['value']} [{METHOD}]' for k, v in data['evaluations'].items()
         )
         return '\n'.join(rows)
     if len(args) >= 4 and args[0] == 'degree' and args[-2] == 'at':
@@ -277,7 +278,7 @@ def command(
                     ' '.join(args.expression) if args.op == 'degree' else args.set,
                     'at',
                     args.value,
-                ]
+                ],
             )
         print(describe(program, request))
     except SystemExit as exc:

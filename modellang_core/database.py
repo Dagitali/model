@@ -5,7 +5,7 @@ import sqlite3
 from collections import Counter
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from .inference import _extend
@@ -103,7 +103,10 @@ class Database:
                 with path.open('xb'):
                     pass
             self.conn = sqlite3.connect(
-                path.as_uri() + '?mode=rw', uri=True, isolation_level=None, timeout=10
+                path.as_uri() + '?mode=rw',
+                uri=True,
+                isolation_level=None,
+                timeout=10,
             )
         self.conn.row_factory = sqlite3.Row
         try:
@@ -120,7 +123,7 @@ class Database:
             )
             if self.schema == 1:
                 self.conn.execute(
-                    'CREATE TEMP VIEW visible_edges AS SELECT * FROM main.edges'
+                    'CREATE TEMP VIEW visible_edges AS SELECT * FROM main.edges',
                 )
         except Exception:
             self.close()
@@ -230,14 +233,12 @@ class Database:
                 instant = datetime.fromisoformat(str(at).replace('Z', '+00:00'))
                 require(instant.tzinfo is not None, 'time requires a UTC offset')
                 where += ' AND created<=?'
-                args.append(
-                    instant.astimezone(timezone.utc).isoformat(timespec='microseconds')
-                )
+                args.append(instant.astimezone(UTC).isoformat(timespec='microseconds'))
         row = self.conn.execute(
             f'SELECT {SUMMARY} FROM revisions WHERE {where} ORDER BY version DESC LIMIT 1',
             args,
         ).fetchone()
-        require(row is not None, f'unknown ontology or revision: {scope} {at or ""}')
+        require(row is not None, f'unknown ontology or revision: {scope} {at or ''}')
         return dict(row)
 
     def history(
@@ -312,11 +313,13 @@ class Database:
         rev = self.revision(scope, at)
         rid = rev['id']
         stored = self.conn.execute(
-            'SELECT count(*) FROM edges WHERE revision=?', (rid,)
+            'SELECT count(*) FROM edges WHERE revision=?',
+            (rid,),
         ).fetchone()[0]
         parts = (
             self.conn.execute(
-                'SELECT count(*) FROM segments WHERE revision=?', (rid,)
+                'SELECT count(*) FROM segments WHERE revision=?',
+                (rid,),
             ).fetchone()[0]
             if self.schema == 2
             else 1
@@ -351,7 +354,8 @@ class Database:
         """
         result = {}
         for r in self.conn.execute(
-            'SELECT * FROM visible_edges WHERE revision=? ORDER BY ordinal', (rid,)
+            'SELECT * FROM visible_edges WHERE revision=? ORDER BY ordinal',
+            (rid,),
         ):
             result[r['p'], r['x'], r['y']] = (
                 r['reason'],
@@ -423,7 +427,7 @@ class Database:
             Prover(facts, rules).consistent()
         version = old['version'] + 1 if old else 1
         mode = 'incremental' if previous is not None else 'rebuild'
-        created = datetime.now(timezone.utc).isoformat(timespec='microseconds')
+        created = datetime.now(UTC).isoformat(timespec='microseconds')
         bindings = {}
         if hasattr(facts, 'module'):
             bindings = {
@@ -466,7 +470,8 @@ class Database:
         if self.schema == 2:
             if previous is not None:
                 depth = self.conn.execute(
-                    'SELECT count(*) FROM segments WHERE revision=?', (old['id'],)
+                    'SELECT count(*) FROM segments WHERE revision=?',
+                    (old['id'],),
                 ).fetchone()[0]
                 if depth < 32:
                     self._share(rid, old['id'])
@@ -517,8 +522,8 @@ class Database:
             SELECT NULL,scope,?,?,?,asserted,derived,0,source,modules,ir,bindings FROM revisions WHERE id=?""",
                 (
                     v,
-                    datetime.now(timezone.utc).isoformat(timespec='microseconds'),
-                    f'revert:{old["version"]}',
+                    datetime.now(UTC).isoformat(timespec='microseconds'),
+                    f'revert:{old['version']}',
                     old['id'],
                 ),
             ).lastrowid
@@ -561,7 +566,8 @@ class Database:
         """
         rev = self.revision(scope, at)
         row = self.conn.execute(
-            'SELECT source,modules,ir,bindings FROM revisions WHERE id=?', (rev['id'],)
+            'SELECT source,modules,ir,bindings FROM revisions WHERE id=?',
+            (rev['id'],),
         ).fetchone()
         if fmt == 'model':
             return row['source']
@@ -644,12 +650,16 @@ class Database:
         """
         rev = self.revision(scope, at)
         raw = self.conn.execute(
-            'SELECT bindings FROM revisions WHERE id=?', (rev['id'],)
+            'SELECT bindings FROM revisions WHERE id=?',
+            (rev['id'],),
         ).fetchone()[0]
         rows = json.loads(raw).get('searches')
         require(rows is not None, 'no automatic proof searches stored for ' + scope)
         return dict(
-            scope=scope, version=rev['version'], recorded=rev['created'], reports=rows
+            scope=scope,
+            version=rev['version'],
+            recorded=rev['created'],
+            reports=rows,
         )
 
     def analogy(
@@ -681,7 +691,10 @@ class Database:
         data = json.loads(self.export(scope, rev['version'], 'ir')).get('analogy')
         require(data, 'no analogy report for ' + scope)
         return dict(
-            scope=scope, version=rev['version'], recorded=rev['created'], **data
+            scope=scope,
+            version=rev['version'],
+            recorded=rev['created'],
+            **data,
         )
 
     def citations(
@@ -714,7 +727,10 @@ class Database:
         data = schema.get('citations', {}).get(scope)
         require(data, 'no document citations for ' + scope)
         return dict(
-            scope=scope, version=rev['version'], recorded=rev['created'], **data
+            scope=scope,
+            version=rev['version'],
+            recorded=rev['created'],
+            **data,
         )
 
     def induction(
@@ -747,7 +763,10 @@ class Database:
         data = schema.get('induction', {}).get(scope)
         require(data, 'no induction plan for ' + scope)
         return dict(
-            scope=scope, version=rev['version'], recorded=rev['created'], **data
+            scope=scope,
+            version=rev['version'],
+            recorded=rev['created'],
+            **data,
         )
 
     def probability(

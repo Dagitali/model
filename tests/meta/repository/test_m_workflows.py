@@ -29,7 +29,8 @@ class WorkflowTests(TestCase):
         for document in (gates, workflow('ci')):
             for event in ('pull_request', 'merge_group'):
                 self.assertCountEqual(
-                    document['on'][event]['branches'], ['main', 'develop']
+                    document['on'][event]['branches'],
+                    ['main', 'develop'],
                 )
         self.assertIn('edited', gates['on']['pull_request']['types'])
         guard = gates['jobs']['guard']
@@ -47,13 +48,21 @@ class WorkflowTests(TestCase):
         job = document['jobs']['install-test']
         self.assertEqual(job['permissions'], {'contents': 'read'})
         matrix = job['strategy']['matrix']
-        self.assertEqual(matrix, workflow('ci')['jobs']['test']['strategy']['matrix'])
+        jobs = workflow('ci')['jobs']
+        self.assertEqual(matrix, jobs['test']['strategy']['matrix'])
+        boundaries = jobs['test-dependency-boundaries']['strategy']['matrix']
         self.assertCountEqual(
-            matrix['os'], ['ubuntu-latest', 'macos-latest', 'windows-latest']
+            boundaries['python-version'],
+            matrix['python-version'],
         )
-        self.assertCountEqual(matrix['python-version'], ['3.10', '3.13', '3.14'])
+        self.assertCountEqual(
+            matrix['os'],
+            ['ubuntu-latest', 'macos-latest', 'windows-latest'],
+        )
+        self.assertCountEqual(matrix['python-version'], ['3.13', '3.14'])
         self.assertIn(
-            'python tools/test_dist.py dist', [s.get('run') for s in job['steps']]
+            'python tools/test_dist.py dist',
+            [s.get('run') for s in job['steps']],
         )
 
     def test_delivery_permissions(self) -> None:
@@ -91,14 +100,16 @@ class WorkflowTests(TestCase):
             with self.subTest(job=name):
                 download, verify, *remaining = jobs[name]['steps']
                 self.assertTrue(
-                    download['uses'].startswith('actions/download-artifact@')
+                    download['uses'].startswith('actions/download-artifact@'),
                 )
                 self.assertEqual(verify['working-directory'], download['with']['path'])
                 self.assertEqual(
-                    verify['env']['DIGEST'], '${{ needs.build.outputs.digest }}'
+                    verify['env']['DIGEST'],
+                    '${{ needs.build.outputs.digest }}',
                 )
                 self.assertEqual(
-                    verify['env']['VERSION'], '${{ needs.build.outputs.version }}'
+                    verify['env']['VERSION'],
+                    '${{ needs.build.outputs.version }}',
                 )
                 command = verify['run']
                 self.assertIn('echo "$DIGEST  SHA256SUMS" | sha256sum -c -', command)
@@ -125,13 +136,15 @@ class WorkflowTests(TestCase):
             "needs.select-release.outputs.mode == 'develop'",
         )
         self.assertIn(
-            "needs.select-release.outputs.mode == 'release'", jobs['pypi']['if']
+            "needs.select-release.outputs.mode == 'release'",
+            jobs['pypi']['if'],
         )
         for job, host in (('testpypi', 'test.pypi.org'), ('pypi', 'upload.pypi.org')):
             with self.subTest(job=job):
                 upload = jobs[job]['steps'][-1]
                 self.assertEqual(
-                    upload['with']['repository-url'], f'https://{host}/legacy/'
+                    upload['with']['repository-url'],
+                    f'https://{host}/legacy/',
                 )
 
     def test_quality_setup(self) -> None:
@@ -172,7 +185,8 @@ class WorkflowTests(TestCase):
         self.assertLess(check, inventory)
         self.assertIn(runtime, commands[inventory:])
         self.assertIn(
-            '--validate --output-file dist/python-sbom.json', commands[inventory:]
+            '--validate --output-file dist/python-sbom.json',
+            commands[inventory:],
         )
         self.assertIn('./python-sbom.json > SHA256SUMS', commands[inventory:])
 
@@ -181,7 +195,8 @@ class WorkflowTests(TestCase):
         document = workflow('sbom')
         for event in ('push', 'pull_request'):
             self.assertCountEqual(
-                document['on'][event]['branches'], ['main', 'develop']
+                document['on'][event]['branches'],
+                ['main', 'develop'],
             )
         self.assertIn('workflow_dispatch', document['on'])
         steps = document['jobs']['generate']['steps']
@@ -202,7 +217,8 @@ class WorkflowTests(TestCase):
         """Keep the same source checks active on both quality interpreters."""
         job = workflow('pr')['jobs']['check']
         self.assertCountEqual(
-            job['strategy']['matrix']['python-version'], ['3.13', '3.14']
+            job['strategy']['matrix']['python-version'],
+            ['3.13', '3.14'],
         )
         commands = {
             step['run']

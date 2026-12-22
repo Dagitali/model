@@ -71,7 +71,8 @@ def instantiate(
     if len(values) != rule.num_vars():
         return None
     return flatten(
-        z, z.substitute_vars(body.arg(0), *(values[i] for i in range(len(values))))
+        z,
+        z.substitute_vars(body.arg(0), *(values[i] for i in range(len(values)))),
     )
 
 
@@ -231,10 +232,14 @@ class Search:
             from .strategies import build
 
             _, base, _, assumptions, _, claim = build(
-                prover, tree, goal, dict(method='induction', steps=[])
+                prover,
+                tree,
+                goal,
+                dict(method='induction', steps=[]),
             )
             steps = self.attempt(
-                'induction', [('base', [], base), ('successor', assumptions, claim)]
+                'induction',
+                [('base', [], base), ('successor', assumptions, claim)],
             )
             if steps:
                 return steps
@@ -252,7 +257,8 @@ class Search:
             claim = claim.arg(1)
         if z.is_and(claim):
             steps = self.attempt(
-                'conjunction', [('conjunct', assumptions, c) for c in claim.children()]
+                'conjunction',
+                [('conjunct', assumptions, c) for c in claim.children()],
             )
             if steps:
                 return steps
@@ -364,9 +370,9 @@ def solve(
 def display(
     row,
 ):
-    print(f'{row["status"]} {row["kind"]} {row["name"]}')
+    print(f'{row['status']} {row['kind']} {row['name']}')
     print(
-        f'  Search — {row["method"]}, {row["checks"]} solver checks, {len(row["selected"])} of {row["available"]} premises used'
+        f'  Search — {row['method']}, {row['checks']} solver checks, {len(row['selected'])} of {row['available']} premises used',
     )
     if row['reason']:
         print('  ' + row['reason'])
@@ -388,7 +394,7 @@ def display(
             + (step['id'] + ' ' if 'id' in step else '')
             + step['role']
             + ' — '
-            + readable(step['claim'])
+            + readable(step['claim']),
         )
         print('    Using ' + (', '.join(step['using']) or 'logic and arithmetic'))
 
@@ -403,7 +409,7 @@ def run_search(
     _, facts, rules, commands = program
     if 'formulas' not in getattr(facts, 'schema', {}):
         raise ValueError(
-            'search requires a linked first-order MODEL ontology (0.4 or later)'
+            'search requires a linked first-order MODEL ontology (0.4 or later)',
         )
     prover = Prover(facts, rules)
     prover.consistent()
@@ -415,7 +421,7 @@ def run_search(
             goals.append(('goal', render(item), prover.atom(item, {})))
     if not goals:
         raise ValueError(
-            'no first-order proof goals; use model prove for specialized obligations'
+            'no first-order proof goals; use model prove for specialized obligations',
         )
     target = None
     if goal is not None:

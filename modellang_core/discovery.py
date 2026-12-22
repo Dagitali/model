@@ -79,7 +79,8 @@ def prepare(
                 'expected named integer sequence with at least two terms',
             )
             plan['sequences'][name] = dict(
-                values=list(map(int, raw[1:-1].split(','))), methods=sorted(METHODS)
+                values=list(map(int, raw[1:-1].split(','))),
+                methods=sorted(METHODS),
             )
     if 'discover' in blocks:
         opts = fields(blocks['discover'], {'scope', 'relationships', 'sequences'})
@@ -154,7 +155,7 @@ def prepare(
             add(
                 'implication' if 'implication' in kinds else 'inheritance',
                 f'∀ ?x. {a}(?x) ⇒ {b}(?x)',
-                f'Every {a} is {"an" if b[:1].lower() in "aeiou" else "a"} {b}.',
+                f'Every {a} is {'an' if b[:1].lower() in 'aeiou' else 'a'} {b}.',
                 classes=[a, b],
                 direct=direct,
                 inheritance=hierarchy,
@@ -250,7 +251,7 @@ def patterns(
                 sum(
                     sp.binomial(n - 1, i).expand(func=True) * v[0]
                     for i, v in enumerate(levels)
-                )
+                ),
             )
             prediction = poly.subs(n, len(values) + 1)
             if 'differences' in methods:
@@ -306,7 +307,8 @@ def check_goal(
     no, other = prover.try_unsat(expr)
     if not no:
         row.update(
-            status='UNKNOWN', attempt=why or other or 'both truth values consistent'
+            status='UNKNOWN',
+            attempt=why or other or 'both truth values consistent',
         )
         return
     row.update(status='REFUTED', attempt='statement unsatisfiable', dependencies=other)
@@ -332,7 +334,7 @@ def discover(
     plan = facts.schema.get('discovery', {}).get(scope)
     if not plan:
         raise ValueError(
-            'expected discover, sequences or conjectures in MODEL 0.22 or later'
+            'expected discover, sequences or conjectures in MODEL 0.22 or later',
         )
     selected = None
     if question:
@@ -343,7 +345,7 @@ def discover(
         )
         if not match:
             raise ValueError(
-                'expected What relationships can you discover between ...?'
+                'expected What relationships can you discover between ...?',
             )
         selected = set()
         for term in re.split(r',\s*(?:and\s+)?|\s+and\s+', match[1], flags=re.I):
@@ -423,7 +425,8 @@ def select(
     rev = db.revision(scope, v or at)
     kind = kind.lower().removesuffix('s')
     raw = db.conn.execute(
-        'SELECT bindings FROM revisions WHERE id=?', (rev['id'],)
+        'SELECT bindings FROM revisions WHERE id=?',
+        (rev['id'],),
     ).fetchone()[0]
     rows = json.loads(raw).get('discoveries')
     if rows is None:
@@ -533,18 +536,18 @@ def command(
         for row in rows:
             print(
                 ' '.join(
-                    filter(None, (row['status'], row.get('name'), row['statement']))
-                )
+                    filter(None, (row['status'], row.get('name'), row['statement'])),
+                ),
             )
             if args.explain or args.ask:
                 print('  ' + row['english'])
                 if 'trials' in row:
                     print(
-                        f'  Observed support {row["support"]}/{row["trials"]}, confidence {row["confidence"] or "undefined"}'
+                        f'  Observed support {row['support']}/{row['trials']}, confidence {row['confidence'] or 'undefined'}',
                     )
                 if 'proof' in row:
                     for case in row['proof']['cases']:
-                        print(f'  {case["case"]} [{case["status"]}] {case["detail"]}')
+                        print(f'  {case['case']} [{case['status']}] {case['detail']}')
                     if 'counterexample' in row['proof']:
                         print(
                             '  Counterexample',

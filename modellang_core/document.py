@@ -54,7 +54,8 @@ def data_file(
     raw = path.read_bytes()
     ext = path.suffix.lower()
     require(
-        ext in {'.txt', '.md', '.markdown', '.docx'}, 'expected TXT, Markdown or DOCX'
+        ext in {'.txt', '.md', '.markdown', '.docx'},
+        'expected TXT, Markdown or DOCX',
     )
     if ext == '.docx':
         try:
@@ -90,7 +91,7 @@ def data_file(
                 )
                 style = p.find(W + 'pPr/' + W + 'pStyle')
                 if style is not None and style.get(W + 'val', '').lower().startswith(
-                    ('heading', 'title')
+                    ('heading', 'title'),
                 ):
                     s = '# ' + s
                 paras.append(s)
@@ -100,7 +101,9 @@ def data_file(
     else:
         text = raw.decode('utf-8-sig')
     return text, dict(
-        file=path.name, sha256=hashlib.sha256(raw).hexdigest(), format=ext[1:]
+        file=path.name,
+        sha256=hashlib.sha256(raw).hexdigest(),
+        format=ext[1:],
     )
 
 
@@ -233,7 +236,7 @@ def extract(
             r'\b(?:conjectures?|hypotheses|hypothesis|questions?|theorems?|exercises?)\b',
             heading,
             re.I,
-        )
+        ),
     )
     if m := re.match(
         r'(?i)^(?:conjecture(?:\s+that|:)|prove that|hypothesis:|we conjecture that)\s+',
@@ -281,19 +284,21 @@ def extract(
             'unsupported conjecture',
         )
         return dict(
-            kind=kind, terms=list(terms), role='conjecture' if goal else 'premise'
+            kind=kind,
+            terms=list(terms),
+            role='conjecture' if goal else 'premise',
         )
 
     if m := match(
-        rf'If (?:something|someone|an object) is {ART}({TERM})(?: and (?:is )?{ART}({TERM}))?,? then (?:it|they) (?:is|are) {ART}({TERM})'
+        rf'If (?:something|someone|an object) is {ART}({TERM})(?: and (?:is )?{ART}({TERM}))?,? then (?:it|they) (?:is|are) {ART}({TERM})',
     ):
         return row('rule', *[noun(x) for x in m.groups() if x])
     if m := match(
-        rf'(?:a |an )?({TERM}) (?:is defined as|means|is by definition) {ART}({TERM})(?: and {ART}({TERM}))?'
+        rf'(?:a |an )?({TERM}) (?:is defined as|means|is by definition) {ART}({TERM})(?: and {ART}({TERM}))?',
     ):
         return row('definition', *[noun(x) for x in m.groups() if x])
     if m := match(
-        rf'(?:something|an object) is {ART}({TERM}) if and only if it is {ART}({TERM})(?: and {ART}({TERM}))?'
+        rf'(?:something|an object) is {ART}({TERM}) if and only if it is {ART}({TERM})(?: and {ART}({TERM}))?',
     ):
         return row('definition', *[noun(x) for x in m.groups() if x])
     if m := match(rf'(?:every|each|an?) ({TERM}) is (?:a kind of )?{ART}({TERM})'):
@@ -317,7 +322,7 @@ def extract(
             m[3].lower(),
             value,
         )
-    if m := re.fullmatch(rf'({NAME}) ({"|".join(RELATIONS)}) ({NAME})', s):
+    if m := re.fullmatch(rf'({NAME}) ({'|'.join(RELATIONS)}) ({NAME})', s):
         return row('relation', person(m[1]), RELATIONS[m[2]], person(m[3]))
     if m := re.fullmatch(rf'({NAME}) is (not )?{ART}({TERM})', s):
         require(
@@ -325,7 +330,8 @@ def extract(
             'possible identity or classification',
         )
         require(
-            ' ' not in m[3] or re.search(r' is (?:not )?an? ', s), 'unclear predicate'
+            ' ' not in m[3] or re.search(r' is (?:not )?an? ', s),
+            'unclear predicate',
         )
         return row('negative' if m[2] else 'membership', person(m[1]), noun(m[3]))
     raise ValueError('unsupported wording')
@@ -415,7 +421,8 @@ def citations(
                 fields[k] = string(fields[k])
         for k in ('paragraph', 'start', 'end'):
             node.check(
-                fields[k].isascii() and fields[k].isdigit(), 'invalid source location'
+                fields[k].isascii() and fields[k].isdigit(),
+                'invalid source location',
             )
             fields[k] = int(fields[k])
         node.check(
@@ -610,11 +617,11 @@ def render(
     for k in sorted(attrs):
         sections['attributes'].append(
             k
-            + ':\n    domain: DocumentEntity\n    range: Natural\n    cardinality: 0..1'
+            + ':\n    domain: DocumentEntity\n    range: Natural\n    cardinality: 0..1',
         )
     for k in sorted(relations):
         sections['relations'].append(
-            k + ':\n    domain: DocumentEntity\n    range: DocumentEntity'
+            k + ':\n    domain: DocumentEntity\n    range: DocumentEntity',
         )
     while definitions:
         ready = [
@@ -628,7 +635,7 @@ def render(
             sections['definitions'].append(targets[key].split(' / ', 1)[1])
     for i, statement in provenance:
         sections['provenance'].append(
-            f'{i}:\n    statement: {statement}\n    source: <{uri}>\n    citation: {i}'
+            f'{i}:\n    statement: {statement}\n    source: <{uri}>\n    citation: {i}',
         )
     lines = [f'ontology: {name}', 'version: 0.26']
     for section in (
@@ -657,7 +664,7 @@ def render(
             '  file: ' + quoted(source['file']),
             '  source: ' + uri,
             '  passages:',
-        ]
+        ],
     )
     for r in rows:
         lines.append('    ' + r['id'] + ':')
@@ -665,7 +672,7 @@ def render(
             if k in r and r[k] != '':
                 lines.append(
                     f'      {k}: '
-                    + (quoted(r[k]) if isinstance(r[k], str) else str(r[k]))
+                    + (quoted(r[k]) if isinstance(r[k], str) else str(r[k])),
                 )
         lines.append('      target: ' + targets[r['id']])
     return '\n'.join(lines) + '\n'
@@ -744,7 +751,8 @@ def trace_document(
     if original:
         text, meta = data_file(original)
         require(
-            data['source'] == 'urn:sha256:' + meta['sha256'], 'document digest differs'
+            data['source'] == 'urn:sha256:' + meta['sha256'],
+            'document digest differs',
         )
         spans = {
             f's{i:04}': s for i, s in enumerate(sentences(text, meta['format']), 1)
@@ -769,7 +777,7 @@ def trace_document(
                         if 'replacement' in item
                         else extract(item['quote'], spans[key]['heading'])
                     ),
-                )
+                ),
             )
         expected = citations(render(schema['namespace'], meta, replay))
         for key, item in data['passages'].items():
@@ -831,7 +839,9 @@ def command(
         parser.add_argument('-o', '--output', type=Path, help='create a new file')
         if action == 'build':
             parser.add_argument(
-                '--review', type=Path, help='apply decisions from a matching review'
+                '--review',
+                type=Path,
+                help='apply decisions from a matching review',
             )
             parser.add_argument(
                 '--strict',
@@ -854,7 +864,10 @@ def command(
                 else None
             )
             result = build_document(
-                args.file, args.name, review=decisions, strict=args.strict
+                args.file,
+                args.name,
+                review=decisions,
+                strict=args.strict,
             )
             out = result['model']
             if result['held']:

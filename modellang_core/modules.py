@@ -61,7 +61,7 @@ class Module:
         previous = self.symbols.setdefault(key, kind)
         if previous != kind:
             raise ValueError(
-                f'{key} already denotes a {previous}, cannot declare {kind}'
+                f'{key} already denotes a {previous}, cannot declare {kind}',
             )
 
     def resolve(
@@ -80,7 +80,7 @@ class Module:
         actual = module.symbols.get(key)
         if actual != kind:
             raise ValueError(
-                f'{token}: expected {kind}, found {actual or "undeclared name"}'
+                f'{token}: expected {kind}, found {actual or 'undeclared name'}',
             )
         return f'{module.namespace}.{key}'
 
@@ -127,7 +127,11 @@ class Module:
                 hi = None if m[2] == '*' else int(m[2] or m[1])
                 node.check(hi is None or hi >= lo, f'reversed cardinality {bounds}')
                 self.signatures[f'{self.namespace}.{key}'] = Signature(
-                    section[:-1], domain, target, lo, hi
+                    section[:-1],
+                    domain,
+                    target,
+                    lo,
+                    hi,
                 )
 
 
@@ -164,7 +168,7 @@ def split(
                 'causal',
                 'fuzzy',
                 'joint_distributions',
-            }
+            },
         )
     if minor >= 26:
         extra.add('citations')
@@ -189,7 +193,7 @@ def split(
             retained = []
             for item in section.children:
                 full_text = ' '.join(
-                    [item.text, *(child.text for child in item.children)]
+                    [item.text, *(child.text for child in item.children)],
                 )
                 fuzzy_goal = has_fuzzy and fuzzy_expression(full_text)
                 if not fuzzy_goal and not relevant(full_text):
@@ -215,7 +219,7 @@ def split(
         extra.update(MODAL)
     if minor >= 19:
         extra.update(
-            {'timeline', 'temporal', 'intervals', 'ordering', 'contexts', 'spatial'}
+            {'timeline', 'temporal', 'intervals', 'ordering', 'contexts', 'spatial'},
         )
         if any(
             k == 'prove' and any(c.children for c in n.children) for k, _, n in entries
@@ -265,7 +269,9 @@ def split(
     if 'version' not in blocks:
         raise ValueError('imported module must declare version 0.3 through 0.27')
     program = compile_native(
-        '\n'.join(lines), scripts=minor >= 10, concepts=minor >= 17
+        '\n'.join(lines),
+        scripts=minor >= 10,
+        concepts=minor >= 17,
     )
     namespace = (
         blocks['namespace'].text.split(':', 1)[1].strip()
@@ -290,7 +296,7 @@ def load(
         nonlocal project
         if file in active:
             raise ValueError(
-                'import cycle: ' + ' -> '.join(f.name for f in active + [file])
+                'import cycle: ' + ' -> '.join(f.name for f in active + [file]),
             )
         if file in cache:
             return cache[file]
@@ -374,11 +380,12 @@ def load(
                             'import outside project directory',
                         )
                     editable = not rel.startswith(('std.', 'pkg.')) or rel.endswith(
-                        '.model'
+                        '.model',
                     )
                     buffered = BUFFERS.get().get(dest) if editable else None
                     node.check(
-                        buffered is not None or dest.is_file(), f'missing module {rel}'
+                        buffered is not None or dest.is_file(),
+                        f'missing module {rel}',
                     )
                     module.imports[alias] = visit(
                         buffered
@@ -420,7 +427,7 @@ def load(
                 from .physics import read_block
 
                 module.physics_symbols, module.physics_results = read_block(
-                    blocks['physics']
+                    blocks['physics'],
                 )
             module.read_schema(blocks)
             if module.minor >= 17:
@@ -557,7 +564,7 @@ def link(
                     role = m.resolve(p, 'predicate')
                     sig = signatures[role]
                     result.append(
-                        (sign + role, term(x, sig.domain), term(y, sig.range))
+                        (sign + role, term(x, sig.domain), term(y, sig.range)),
                     )
             return tuple(result)
 
@@ -638,7 +645,8 @@ def link(
             if block:
                 for k, value, node in block.mapping():
                     match = re.fullmatch(
-                        rf'(possible|likely) ({ID}) is_a ({ID})', value
+                        rf'(possible|likely) ({ID}) is_a ({ID})',
+                        value,
                     )
                     node.check(
                         re.fullmatch(ID, k) and match,
@@ -682,7 +690,7 @@ def link(
         for m in modules:
             if 'fuzzy' in m.graph_blocks:
                 facts.schema.setdefault('fuzzy', {})[m.namespace] = collect_fuzzy(
-                    m.graph_blocks
+                    m.graph_blocks,
                 )
     if entry.minor >= 22:
         from .discovery import prepare
@@ -693,7 +701,9 @@ def link(
                 and {'discover', 'sequences', 'conjectures'} & m.graph_blocks.keys()
             ):
                 facts.schema.setdefault('discovery', {})[m.namespace] = prepare(
-                    m, facts, rules
+                    m,
+                    facts,
+                    rules,
                 )
     if entry.minor >= 23:
         from .induction import collect as induct
@@ -702,7 +712,8 @@ def link(
             if m.minor >= 23 and {'structures', 'induction'} & m.graph_blocks.keys():
                 plan = facts.schema.get('discovery', {}).get(m.namespace, {})
                 facts.schema.setdefault('induction', {})[m.namespace] = induct(
-                    m.graph_blocks, plan
+                    m.graph_blocks,
+                    plan,
                 )
     if entry.minor >= 26:
         from .document import citations
@@ -710,13 +721,14 @@ def link(
         for m in modules:
             if 'citations' in m.graph_blocks:
                 facts.schema.setdefault('citations', {})[m.namespace] = citations(
-                    m.source
+                    m.source,
                 )
     if 'analogy' in entry.graph_blocks:
         from .analogy import evaluate_plan
 
         facts.schema['analogy'] = evaluate_plan(
-            entry.graph_blocks['analogy'], entry.path
+            entry.graph_blocks['analogy'],
+            entry.path,
         )
     return entry.program[0], facts, rules, commands
 
@@ -768,7 +780,7 @@ def check_heads(
         for token, expected in [(x, sig.domain), (y, sig.range)]:
             if token.startswith('?') and not covered(known.get(token, ()), expected):
                 raise ValueError(
-                    f'{r.name}: body does not establish {expected} for {token}'
+                    f'{r.name}: body does not establish {expected} for {token}',
                 )
 
 
@@ -843,7 +855,7 @@ def validate(
                             goals,
                             f'{x} has incompatible values of {p}: '
                             + ', '.join(a[2] for a in goals),
-                        )
+                        ),
                     )
                 upper = sig.maximum if sig.maximum is not None else '*'
                 errors.append(f'{x} {p}: cardinality {sig.minimum}..{upper}, found {n}')

@@ -221,7 +221,7 @@ def render(
         Human-readable statement.
     """
     if verbs := SCIENCE_VERBS.get(atom[0].removeprefix('¬')):
-        return f'{atom[1]} {verbs[atom[0].startswith("¬")]} {atom[2]}'
+        return f'{atom[1]} {verbs[atom[0].startswith('¬')]} {atom[2]}'
     if atom[0].removeprefix('¬').startswith('StdBiology.'):
         from .biology import PHRASES, sentence
 
@@ -409,7 +409,7 @@ def legacy(
                     or set(cols) - variables(body)
                 ):
                     raise ValueError(
-                        'expected distinct bound variables and a where clause'
+                        'expected distinct bound variables and a where clause',
                     )
                 commands.append(('select', (cols, body)))
             else:
@@ -505,7 +505,7 @@ def close(
             for a in proof:
                 if a[0].startswith('¬') and opposite(a) in proof:
                     raise ValueError(
-                        f'CONTRADICTION — {render(opposite(a))} and {render(a)}'
+                        f'CONTRADICTION — {render(opposite(a))} and {render(a)}',
                     )
             return proof, index
 

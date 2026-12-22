@@ -79,7 +79,7 @@ def encode(
         return re.fullmatch(pattern, s, re.I | re.ASCII)
 
     if m := match(
-        rf'There is an? ({NUMBER})% (?:chance of|probability(?: that)?) (.+)'
+        rf'There is an? ({NUMBER})% (?:chance of|probability(?: that)?) (.+)',
     ):
         p = number(m[1]) / 100
         require(0 <= p <= 1, 'percentage outside 0..100')
@@ -100,7 +100,7 @@ def encode(
         tag = 'reported' if m[1].lower().startswith('a ') else 'believe'
         return f'{tag}({name(m[2])})'
     if m := match(
-        rf'({ID}) (is not known to be|is probably|is not|must be|might be|is) an? ({ID})'
+        rf'({ID}) (is not known to be|is probably|is not|must be|might be|is) an? ({ID})',
     ):
         return MODES[m[2].lower()].format(f'{cap(m[3])}({m[1]})')
     raise ValueError('outside controlled probability English')
@@ -135,7 +135,7 @@ def decode(
 
     if m := match(rf'probability\(({EVENT})\) = ({NUMBER})'):
         p = number(m[2], True)
-        return f'The probability {"that" if "(" in m[1] else "of"} {say(m[1])} is {p}.'
+        return f'The probability {'that' if '(' in m[1] else 'of'} {say(m[1])} is {p}.'
     if m := match(rf'probability\(({ID})\) (> |= 2 [*] )probability\(({ID})\)'):
         op = 'more likely than' if m[2].strip() == '>' else 'twice as likely as'
         return f'{cap(say(m[1]))} is {op} {say(m[3])}.'
@@ -201,7 +201,7 @@ def command(
         print(
             result
             if isinstance(result, str)
-            else json.dumps(result, ensure_ascii=False, indent=2)
+            else json.dumps(result, ensure_ascii=False, indent=2),
         )
         return 0
     except (OSError, ValueError, RecursionError) as exc:

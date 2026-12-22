@@ -78,7 +78,7 @@ def statement(
             a, b = sorted((a, b))
         return op, a, b
     if m := match(
-        rf'Something is {ART}({ID}) (only if|if|if and only if) it is {ART}({ID})'
+        rf'Something is {ART}({ID}) (only if|if|if and only if) it is {ART}({ID})',
     ):
         a, b = concept(m[1]), concept(m[3])
         if m[2].lower() == 'if':
@@ -87,20 +87,21 @@ def statement(
             return 'iff', *sorted((a, b))
         return 'all', a, b
     if m := match(
-        rf'({ID}) (?:is|has been) (?:either )?{ART}({ID}) or {ART}({ID})(,? but not both)?'
+        rf'({ID}) (?:is|has been) (?:either )?{ART}({ID}) or {ART}({ID})(,? but not both)?',
     ):
         a, b = sorted((concept(m[2]), concept(m[3])))
         return 'xor' if m[4] else 'or', m[1], (a, b)
     if m := match(
-        rf'({ID}) (may be|might be|is possibly|is probably|is not|is) {ART}({ID})'
+        rf'({ID}) (may be|might be|is possibly|is probably|is not|is) {ART}({ID})',
     ):
         op = {'is': 'fact', 'is not': 'negative', 'is probably': 'likely'}.get(
-            m[2].lower(), 'possible'
+            m[2].lower(),
+            'possible',
         )
         return op, m[1], concept(m[3])
     if m := match(rf'(?:Either )?({ID}) or ({ID})(,? but not both)?'):
         a, b = sorted(m.groups()[:2])
-        return 'symbolic', f'{a} {"⊕" if m[3] else "∨"} {b}', ''
+        return 'symbolic', f'{a} {'⊕' if m[3] else '∨'} {b}', ''
     if m := match(rf'({ID}) (only if|if|if and only if|and) ({ID})'):
         a, op, b = m[1], m[2].lower(), m[3]
         if op == 'if':
@@ -131,7 +132,7 @@ def analyze(
         if m := re.match(r'(he|she|it|they)\b', s, re.I):
             if len(named) != 1 or m[1].lower() == 'they':
                 raise ValueError(
-                    f'sentence {number}: clarification required for {m[1]}. Name one individual. Candidates: {", ".join(sorted(named)) or "none"}'
+                    f'sentence {number}: clarification required for {m[1]}. Name one individual. Candidates: {', '.join(sorted(named)) or 'none'}',
                 )
             ref = next(iter(named))
             s = ref + s[m.end() :]
@@ -166,7 +167,7 @@ def analyze(
             'there',
         }:
             raise ValueError(
-                f'sentence {number}: clarification required. Use a named individual.'
+                f'sentence {number}: clarification required. Use a named individual.',
             )
         if not goal and op in ('fact', 'negative', 'xor', 'or', 'possible', 'likely'):
             named.add(a)
@@ -183,7 +184,7 @@ def analyze(
                 else 'explicit',
                 referent=ref,
                 statement=(op, a, b),
-            )
+            ),
         )
     return records
 
@@ -220,7 +221,7 @@ def render(
     individuals = set()
     blocks = defaultdict(list)
     for goal, (op, a, b) in sorted(
-        {(r['status'] == 'goal', r['statement']) for r in records}
+        {(r['status'] == 'goal', r['statement']) for r in records},
     ):
         if op in ('fact', 'negative', 'likely', 'possible', 'or', 'xor'):
             individuals.add(a)
@@ -260,7 +261,7 @@ def render(
                             if len(ps) == 1
                             else '[' + ', '.join(sorted(ps)) + ']'
                         ),
-                    ]
+                    ],
                 )
     if individuals:
         blocks['individuals'] = ['- ' + n for n in sorted(individuals)]
@@ -353,7 +354,7 @@ def equivalent(
         records = analyze(text)
         if any(r['status'] in ('tentative', 'goal') for r in records):
             raise ValueError(
-                'comparison requires assertions without tentative statements or goals'
+                'comparison requires assertions without tentative statements or goals',
             )
         _, facts, rules, _ = parse(render(records, 'Comparison'))
         p = Prover(facts, rules)
@@ -507,7 +508,7 @@ def decode(
         lines.append(f'{short(x)} is a {short(y)}')
     for level, x, y in facts.schema['uncertain'].values():
         lines.append(
-            f'{short(x)} {"may be" if level == "possible" else "is probably"} a {short(y)}'
+            f'{short(x)} {'may be' if level == 'possible' else 'is probably'} a {short(y)}',
         )
     for kind, _, expr in facts.schema['formulas']:
         try:
@@ -541,7 +542,9 @@ def command(
         parser.add_argument('--name', default='Example')
         parser.add_argument('--report', action='store_true')
         parser.add_argument(
-            '--temporal', action='store_true', help='translate dated roles'
+            '--temporal',
+            action='store_true',
+            help='translate dated roles',
         )
         parser.add_argument('--today', help='reference day for currently (YYYY-MM-DD)')
     args = parser.parse_args(argv[1:])
@@ -572,7 +575,7 @@ def command(
         print(
             result
             if isinstance(result, str)
-            else json.dumps(result, ensure_ascii=False, indent=2)
+            else json.dumps(result, ensure_ascii=False, indent=2),
         )
         return 0
     except (OSError, ValueError, RecursionError) as exc:

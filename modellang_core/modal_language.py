@@ -76,7 +76,9 @@ def encode(
         if m := re.fullmatch(rf'every ({ID}) is (?:an? )?({ID})', s, re.I):
             return f'({cap(m[1])} ⊆ {cap(m[2])})'
         if m := re.fullmatch(
-            rf'({ID}) (is|might be|may be|must be|cannot be) (?:an? )?({ID})', s, re.I
+            rf'({ID}) (is|might be|may be|must be|cannot be) (?:an? )?({ID})',
+            s,
+            re.I,
         ):
             require(
                 m[1].lower() not in {'it', 'he', 'she', 'they', 'someone'},
@@ -121,12 +123,13 @@ def decode(
         match t:
             case ('atom', name):
                 return {'Raining': 'it rains', 'GroundWet': 'the ground is wet'}.get(
-                    name, name
+                    name,
+                    name,
                 )
             case ('member', c, x):
-                return f'{x} is {"an" if c[0].lower() in "aeiou" else "a"} {c}'
+                return f'{x} is {'an' if c[0].lower() in 'aeiou' else 'a'} {c}'
             case ('subset', c, d):
-                return f'every {c} is {"an" if d[0].lower() in "aeiou" else "a"} {d}'
+                return f'every {c} is {'an' if d[0].lower() in 'aeiou' else 'a'} {d}'
             case ('¬', ('◇', a)):
                 return 'it is impossible that ' + clause(a)
             case ('¬', ('atom', 'Raining')):
@@ -159,7 +162,7 @@ def decode(
             'necessarily, ',
             'actually, ',
             'contingently, ',
-        )
+        ),
     ):
         sentence = cap(sentence)
     require(
@@ -190,7 +193,8 @@ def command(
     for action in ('encode', 'decode', 'roundtrip'):
         actions.add_parser(action).add_argument('text')
     actions.add_parser(
-        'agents', help="show each agent's knowledge and belief alternatives"
+        'agents',
+        help="show each agent's knowledge and belief alternatives",
     ).add_argument('file', type=Path)
     ask = actions.add_parser('ask', help='evaluate a formula at a named world')
     ask.add_argument('file', type=Path)
@@ -207,8 +211,10 @@ def command(
             )
             print(
                 json.dumps(
-                    inspect_frame(program, request), ensure_ascii=False, indent=2
-                )
+                    inspect_frame(program, request),
+                    ensure_ascii=False,
+                    indent=2,
+                ),
             )
         elif args.action == 'encode':
             print(encode(args.text))
@@ -221,7 +227,7 @@ def command(
                     dict(formula=formula, english=decode(formula), verified=True),
                     ensure_ascii=False,
                     indent=2,
-                )
+                ),
             )
         return 0
     except SystemExit as exc:

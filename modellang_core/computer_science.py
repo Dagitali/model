@@ -40,14 +40,14 @@ class Run:
 
     def summary(self):
         outcome = 'absent' if self.result is None else f'index {self.result}'
-        return f'{self.algorithm} for {self.target} in {self.array} — {outcome} · {len(self.steps)}/{self.bound} probes · {"checked" if self.supplied else "generated"} trace'
+        return f'{self.algorithm} for {self.target} in {self.array} — {outcome} · {len(self.steps)}/{self.bound} probes · {'checked' if self.supplied else 'generated'} trace'
 
     def trace(self):
         lines = [self.summary()]
         for i, (lo, hi, mid, value) in enumerate(self.steps, 1):
             op = '=' if value == self.target else '<' if value < self.target else '>'
             lines.append(
-                f'{i}. [{lo}, {hi}) · {self.array}[{mid}] = {value} {op} {self.target}'
+                f'{i}. [{lo}, {hi}) · {self.array}[{mid}] = {value} {op} {self.target}',
             )
         return '\n'.join(lines)
 
@@ -78,10 +78,12 @@ def search(
         i = len(steps)
         if trace is not None:
             require(
-                i < len(trace), f'trace ends before probe {i + 1}, expected index {mid}'
+                i < len(trace),
+                f'trace ends before probe {i + 1}, expected index {mid}',
             )
             require(
-                trace[i] == mid, f'probe {i + 1} expected index {mid}, got {trace[i]}'
+                trace[i] == mid,
+                f'probe {i + 1} expected index {mid}, got {trace[i]}',
             )
         value = values[mid]
         steps.append((lo, hi, mid, value))
@@ -117,7 +119,8 @@ def read_block(
 ):
     alias = next((k for k, v in module.imports.items() if v.path == STANDARD), None)
     block.check(
-        alias, 'computer_science requires a direct import of std.computer_science'
+        alias,
+        'computer_science requires a direct import of std.computer_science',
     )
     prefix = alias + '.'
     parts = {k: n for k, _, n in block.mapping()}
@@ -154,7 +157,8 @@ def read_block(
         )
         text, source = fields['find']
         m = re.fullmatch(
-            rf'({INTEGER}) in ({ID}) using (BinarySearch|LinearSearch)', text
+            rf'({INTEGER}) in ({ID}) using (BinarySearch|LinearSearch)',
+            text,
         )
         source.check(m, 'expected INTEGER in ARRAY using BinarySearch or LinearSearch')
         number, array, algorithm = m.groups()
@@ -226,8 +230,9 @@ def command(
         program = checked(args.file.read_text(encoding='utf8'), args.file)
         print(
             evaluate(
-                ['trace', args.name] if args.op == 'trace' else ['report'], program
-            )
+                ['trace', args.name] if args.op == 'trace' else ['report'],
+                program,
+            ),
         )
     except SystemExit as exc:
         return exc.code

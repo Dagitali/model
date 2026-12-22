@@ -4,7 +4,7 @@ import argparse
 import re
 import sys
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from fractions import Fraction
 from itertools import combinations
 from pathlib import Path
@@ -56,7 +56,7 @@ def timestamp(
     )
     try:
         dt = datetime.fromisoformat(value.replace('Z', '+00:00'))
-        return dt.astimezone(timezone.utc).isoformat().replace('+00:00', 'Z')
+        return dt.astimezone(UTC).isoformat().replace('+00:00', 'Z')
     except (ValueError, OverflowError) as exc:
         raise ValueError('invalid observation time') from exc
 
@@ -72,7 +72,7 @@ def parse_reading(
     kind, number, unit = parts[:3]
     require(kind in KINDS, 'unknown weather quantity ' + kind)
     _, target, units = KINDS[kind]
-    require(unit in units, f'expected {" or ".join(units)} for {kind}')
+    require(unit in units, f'expected {' or '.join(units)} for {kind}')
     value = _number(number)
     if unit == 'km/h':
         value *= Fraction(5, 18)
@@ -119,7 +119,8 @@ def read_block(
     block,
 ):
     alias = next(
-        (key for key, dep in module.imports.items() if dep.path == STANDARD), None
+        (key for key, dep in module.imports.items() if dep.path == STANDARD),
+        None,
     )
     block.check(alias, 'meteorology requires a direct import of std.meteorology')
     prefix = alias + '.'

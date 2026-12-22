@@ -15,7 +15,7 @@ from .logic import ID
 
 TYPES = {'Entity': None, 'Nat': 'Natural', 'Int': 'Integer'}
 RESERVED = set(
-    'axiom variable theorem lemma def example import open end namespace where by sorry admit unsafe partial noncomputable mutual instance do let in if then else Prop Type Sort True False Nat Int Entity Bool String match with fun forall exists classical grind rfl omega decide simp _'.split()
+    'axiom variable theorem lemma def example import open end namespace where by sorry admit unsafe partial noncomputable mutual instance do let in if then else Prop Type Sort True False Nat Int Entity Bool String match with fun forall exists classical grind rfl omega decide simp _'.split(),
 )
 OPS = {
     '⇒': '→',
@@ -158,7 +158,8 @@ def export_lean(
         'expected a linked first-order ontology',
     )
     require(
-        not commands, 'use named first-order formulas or the existing Horn exporter'
+        not commands,
+        'use named first-order formulas or the existing Horn exporter',
     )
     mod = facts.module
     ns = ident(mod.namespace)
@@ -206,7 +207,7 @@ def export_lean(
         k = short(full)
         add(
             k,
-            f'def {k} ({short(item["parameter"])} : Nat) : Nat := {render(item["body"])}',
+            f'def {k} ({short(item['parameter'])} : Nat) : Nat := {render(item['body'])}',
             True,
         )
     for kind, full, t in formulas:
@@ -219,7 +220,7 @@ def export_lean(
             )
     for i, atom in enumerate(sorted(facts), 1):
         name = f'modelFact{i}'
-        add(name, f'axiom {name} : {render(("atom", *atom))}', True)
+        add(name, f'axiom {name} : {render(('atom', *atom))}', True)
     for i, r in enumerate(sorted(rules, key=lambda r: r.name), 1):
         require(
             r.name.startswith(ns + '.is_a(') and len(r.body) == 1,
@@ -412,7 +413,8 @@ def import_lean(
             require(not ended, 'declaration after end')
             if line.startswith('namespace '):
                 require(
-                    not namespace and not seen and not entity, 'expected one namespace'
+                    not namespace and not seen and not entity,
+                    'expected one namespace',
                 )
                 namespace = ident(line[10:].strip())
                 continue
@@ -441,7 +443,8 @@ def import_lean(
                 names, colon, typ = group.partition(':')
                 typ = typ.strip()
                 require(
-                    colon and names.strip() and typ in TYPES, 'expected a typed binder'
+                    colon and names.strip() and typ in TYPES,
+                    'expected a typed binder',
                 )
                 for v in names.split():
                     require(v not in {a for a, _ in args}, 'duplicate binder')
@@ -498,7 +501,8 @@ def import_lean(
                 sections['facts'].append(f'- {fact[2]} is_a {fact[1]}')
             elif kind == 'axiom' and re.fullmatch(r'modelEdge[0-9]+', name):
                 edge = re.fullmatch(
-                    rf'\(∀ \?x\. \(({ID})\(\?x\) ⇒ ({ID})\(\?x\)\)\)', value
+                    rf'\(∀ \?x\. \(({ID})\(\?x\) ⇒ ({ID})\(\?x\)\)\)',
+                    value,
                 )
                 require(edge, 'invalid generated class inclusion')
                 sections['is_a'].append(edge.groups())
@@ -514,7 +518,7 @@ def import_lean(
             edges = defaultdict(list)
             for x, y in items:
                 edges[x].append(y)
-            items = [f'{x}: [{", ".join(ys)}]' for x, ys in edges.items()]
+            items = [f'{x}: [{', '.join(ys)}]' for x, ys in edges.items()]
         lines.append(section + ':')
         lines.extend('  ' + s for s in items)
     model = '\n'.join(lines) + '\n'
@@ -637,7 +641,7 @@ def command(
         text = args.file.read_text(encoding='utf8')
         if args.action in ('verify', 'export') and args.file.suffix == '.lean':
             raise ValueError(
-                'expected MODEL source. Use roundtrip for a Lean input and regenerated proofs.'
+                'expected MODEL source. Use roundtrip for a Lean input and regenerated proofs.',
             )
         if args.action == 'import':
             out = import_lean(text)
@@ -645,7 +649,8 @@ def command(
             out = export_lean(text, args.file)
         else:
             result = (verify_lean if args.action == 'verify' else roundtrip)(
-                text, args.file
+                text,
+                args.file,
             )
             out = json.dumps(result, indent=2, ensure_ascii=False) + '\n'
         if args.output:

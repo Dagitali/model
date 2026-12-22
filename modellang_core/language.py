@@ -71,7 +71,8 @@ def read_labels(
         entries = {}
         for locale, value, child in node.mapping():
             child.check(
-                re.fullmatch('[a-z]{2,3}', locale), 'expected a lowercase language code'
+                re.fullmatch('[a-z]{2,3}', locale),
+                'expected a lowercase language code',
             )
             items = [clean(s) for s in value.split('|')]
             child.check(
@@ -202,16 +203,22 @@ class Lexicon:
 
         if ask:
             q = re.fullmatch(
-                r'es (.+?) (un(?:a)? .+)' if es else r'is (.+?) (an? .+)', body, re.I
+                r'es (.+?) (un(?:a)? .+)' if es else r'is (.+?) (an? .+)',
+                body,
+                re.I,
             )
             if not q:
                 q = re.fullmatch(
-                    r'es (\S+) (.+)' if es else r'is (\S+) (.+)', body, re.I
+                    r'es (\S+) (.+)' if es else r'is (\S+) (.+)',
+                    body,
+                    re.I,
                 )
             if q:
                 return mode, subject(q[1]), 'isa', self.resolve(q[2], 'class')
             q = re.fullmatch(
-                r'tiene (\S+) (.+)' if es else r'does (.+?) have (.+)', body, re.I
+                r'tiene (\S+) (.+)' if es else r'does (.+?) have (.+)',
+                body,
+                re.I,
             )
             if q:
                 body = q[1] + (' tiene ' if es else ' has ') + q[2]
@@ -344,7 +351,8 @@ def dictionary(
     }
     for k, _, node in tree(source).mapping():
         node.check(
-            k in allowed, 'dictionary files contain declarations and labels only'
+            k in allowed,
+            'dictionary files contain declarations and labels only',
         )
         if k == 'classes':
             node.check(
@@ -461,7 +469,7 @@ def compile_text(
             excluded = mode.split(':')[1]
             people.add(excluded)
             axioms.append(
-                f'exception_{len(axioms) + 1}: ∀ ?x. ({x}(?x) ∧ ?x ≠ {excluded}) ⇒ {y}(?x)'
+                f'exception_{len(axioms) + 1}: ∀ ?x. ({x}(?x) ∧ ?x ≠ {excluded}) ⇒ {y}(?x)',
             )
         elif mode == 'deny_rel':
             axioms.append(f'denial_{len(axioms) + 1}: ¬{p}({x},{y})')
@@ -505,14 +513,14 @@ def compile_text(
                     '  domain: ' + sig.domain.split('.')[-1],
                     '  range: ' + sig.range.split('.')[-1],
                     f'  cardinality: {sig.minimum}..{hi}',
-                ]
+                ],
             )
         section(kind + 's', lines)
     labels = []
     for symbol in sorted((classes | people | roles) & m.labels.keys()):
         labels.append(symbol + ':')
         labels.extend(
-            f'  {locale}: {" | ".join(words)}'
+            f'  {locale}: {' | '.join(words)}'
             for locale, words in sorted(m.labels[symbol].items())
         )
     section('vocabulary', labels)
@@ -565,7 +573,8 @@ def recover(
     }
     for k, _, node in tree(source).mapping():
         node.check(
-            re.split(r'[\[{]', k)[0] in allowed, f'{k} exceeds the translation subset'
+            re.split(r'[\[{]', k)[0] in allowed,
+            f'{k} exceeds the translation subset',
         )
     program = parse(source, path)
     _, facts, _, _ = program
@@ -660,7 +669,7 @@ def recover(
                 ('⇒', ('∧', ('atom', 'isa', a, x), ('≠', b, e)), ('atom', 'isa', c, y)),
             ) if v == a == b == c and kind == 'axiom' and not e.startswith('?'):
                 items.add(
-                    ('except:' + local_name(e), local_name(x), 'isa', local_name(y))
+                    ('except:' + local_name(e), local_name(x), 'isa', local_name(y)),
                 )
             case ('¬', ('atom', p, x, y)) if (
                 kind == 'axiom' and module.signatures[p].kind == 'relation'
@@ -779,7 +788,8 @@ def translate(
     ontology = compile_text(source, lang, vocab=vocab)
     result = render_text(ontology, to)
     if statements(result, dictionary(vocab, to)) != statements(
-        source, dictionary(vocab, lang)
+        source,
+        dictionary(vocab, lang),
     ):
         raise ValueError('target wording changes meaning')
     return result
@@ -888,7 +898,9 @@ def suggest(
             if previous is not None and parsed != previous:
                 raise ValueError('changed an already understood statement')
             if re.search(
-                r'\b(no|never|not|ningún|ninguna|nunca)\b', old, re.I
+                r'\b(no|never|not|ningún|ninguna|nunca)\b',
+                old,
+                re.I,
             ) and parsed[0] not in ('none', 'deny', 'some_not', 'deny_rel'):
                 raise ValueError('lost explicit negation')
             if re.search(
@@ -904,16 +916,20 @@ def suggest(
             if old.endswith('?') != (parsed[0] in ('ask', 'ask_all')):
                 raise ValueError('changed question status')
             if re.findall(r'\b[0-9]+\b', old) and re.findall(
-                r'\b[0-9]+\b', old
+                r'\b[0-9]+\b',
+                old,
             ) != re.findall(r'\b[0-9]+\b', new):
                 raise ValueError('changed explicit numeric literals')
             rows.append(
-                {'original': old, 'proposal': clean(new), 'normalized': list(parsed)}
+                {'original': old, 'proposal': clean(new), 'normalized': list(parsed)},
             )
         except ValueError as exc:
             raise ValueError(f'line {i}: {exc}') from None
     compile_text(
-        '\n'.join(r['proposal'] for r in rows), lang, vocab=vocab, semantic=semantic
+        '\n'.join(r['proposal'] for r in rows),
+        lang,
+        vocab=vocab,
+        semantic=semantic,
     )
     return {'status': 'review_required', 'language': lang, 'items': rows}
 

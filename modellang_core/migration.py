@@ -75,12 +75,14 @@ def copy_revision(
 ):
     rid = row['id']
     target.conn.execute(
-        'INSERT INTO revisions VALUES(?,?,?,?,?,?,?,?,?,?,?,?)', tuple(row)
+        'INSERT INTO revisions VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
+        tuple(row),
     )
     prior = {}
     if base is not None:
         depth = target.conn.execute(
-            'SELECT count(*) FROM segments WHERE revision=?', (base,)
+            'SELECT count(*) FROM segments WHERE revision=?',
+            (base,),
         ).fetchone()[0]
         if depth < 32:
             candidate = target.proof(base)
@@ -129,7 +131,7 @@ def migrate(
             with Database(file, create=True) as target:
                 with target.transaction():
                     for row in source.conn.execute(
-                        'SELECT * FROM revisions ORDER BY id'
+                        'SELECT * FROM revisions ORDER BY id',
                     ):
                         scope = row['scope']
                         base = previous.get(scope)
@@ -138,7 +140,11 @@ def migrate(
                         try:
                             proof = checked_proof(source, row)
                             changed += copy_revision(
-                                target, row, proof, base, keep_order
+                                target,
+                                row,
+                                proof,
+                                base,
+                                keep_order,
                             )
                         except (
                             ValueError,
@@ -148,7 +154,7 @@ def migrate(
                             AttributeError,
                         ) as exc:
                             raise ValueError(
-                                f'{scope} version {row["version"]}: {exc}'
+                                f'{scope} version {row['version']}: {exc}',
                             ) from exc
                         logical += len(proof)
                         previous[scope] = versions[scope, row['version']] = row['id']

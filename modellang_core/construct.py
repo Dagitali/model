@@ -50,13 +50,15 @@ class ProofSession:
         """
         path = Path(path)
         program = checked(
-            path.read_text(encoding='utf8') if source is None else source, path
+            path.read_text(encoding='utf8') if source is None else source,
+            path,
         )
         self._base = horn_payload(program)
         self._rules = program[2]
         self._claims = deepcopy(self._base['claims'])
         self.current = next(
-            (i for i, c in enumerate(self._claims, 1) if not self._done(c)), 1
+            (i for i, c in enumerate(self._claims, 1) if not self._done(c)),
+            1,
         )
 
     @property
@@ -190,7 +192,10 @@ class ProofSession:
         """
         return [
             dict(
-                number=i, rule=name, rows=[j + 1 for j in refs], conclusion=render(atom)
+                number=i,
+                rule=name,
+                rows=[j + 1 for j in refs],
+                conclusion=render(atom),
             )
             for i, (name, refs, atom) in enumerate(self._options(), 1)
         ]
@@ -451,7 +456,7 @@ def show(
 def describe(
     o,
 ):
-    return f'{o["number"]}. {o["rule"]} on rows {", ".join(map(str, o["rows"]))} → {o["conclusion"]}'
+    return f'{o['number']}. {o['rule']} on rows {', '.join(map(str, o['rows']))} → {o['conclusion']}'
 
 
 def execute(
@@ -480,7 +485,7 @@ def execute(
             print(
                 'Already proved'
                 if session.goals()[session.current - 1]['done']
-                else 'No proof in positive Horn closure'
+                else 'No proof in positive Horn closure',
             )
         else:
             print(describe(option), '· verified path length', option['remaining'])
@@ -538,7 +543,7 @@ def command(
                 '--check must be used alone with the source',
             )
             ProofSession(args.file).verify(
-                json.loads(args.check.read_text(encoding='utf8'))
+                json.loads(args.check.read_text(encoding='utf8')),
             )
             print('VERIFIED against source obligations')
             return 0

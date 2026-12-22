@@ -112,7 +112,7 @@ def worlds(
         table = {k: Fraction(p) for k, p in variable['table'].items()}
         factors.append((x, variable['parents'], table))
     for bits in product(
-        *[(interventions[x],) if x in interventions else (0, 1) for x in names]
+        *[(interventions[x],) if x in interventions else (0, 1) for x in names],
     ):
         row = dict(zip(names, bits, strict=False))
         mass = Fraction(1)
@@ -174,11 +174,11 @@ def adjust(
     for key, (weight, support, joint) in groups.items():
         require(
             support > 0,
-            f'no observational support for {x}={bit} in parent stratum {key or "all"}',
+            f'no observational support for {x}={bit} in parent stratum {key or 'all'}',
         )
         value += weight * joint / support
         strata.append(
-            dict(bits=key, weight=str(weight), conditional=str(joint / support))
+            dict(bits=key, weight=str(weight), conditional=str(joint / support)),
         )
     predicted, _ = distribution(graph, y, {}, {x: bit})
     require(value == predicted, 'adjustment and intervention disagree')
@@ -199,7 +199,8 @@ def evaluate(
     name, sep, expression = arg.partition(',')
     name = name.strip()
     require(
-        sep and name in graphs, 'expected a declared causal graph followed by a comma'
+        sep and name in graphs,
+        'expected a declared causal graph followed by a comma',
     )
     graph = graphs[name]
 
@@ -237,7 +238,8 @@ def evaluate(
                 m = re.fullmatch(r'do\((.+)\)', term)
                 x, bit = literal(m[1] if m else term)
                 require(
-                    x not in observed and x not in forced, 'repeated assignment to ' + x
+                    x not in observed and x not in forced,
+                    'repeated assignment to ' + x,
                 )
                 (forced if m else observed)[x] = bit
         if fn == 'adjusted':
@@ -274,7 +276,7 @@ def describe(
                 rows.append('  hidden ' + ', '.join(graph['hidden']))
         for label, item in data['evaluations'].items():
             if item['method'] == 'exact causal inference':
-                rows.append(f'{label} = {item["value"]}')
+                rows.append(f'{label} = {item['value']}')
         return '\n'.join(rows)
     require(
         len(args) >= 3 and args[0] in ('query', 'adjusted', 'effect'),

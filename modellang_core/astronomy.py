@@ -21,7 +21,7 @@ DAY = 86400
 LENGTHS = {'au': AU, 'ly': C * 31557600}
 TIMES = {'s': 1, 'min': 60, 'h': 3600, 'd': DAY, 'a': 31557600}
 BODIES = set(
-    'CelestialBody Star Planet TerrestrialPlanet GiantPlanet GasGiant IceGiant DwarfPlanet NaturalSatellite Asteroid Comet'.split()
+    'CelestialBody Star Planet TerrestrialPlanet GiantPlanet GasGiant IceGiant DwarfPlanet NaturalSatellite Asteroid Comet'.split(),
 )
 
 
@@ -117,7 +117,7 @@ def read_block(
             values[name] = amount
             groups.setdefault(parents[name], []).append(name)
             report[name] += (
-                f' · {rel.replace("_", " ")} {value} ({display(amount)} {symbol})'
+                f' · {rel.replace('_', ' ')} {value} ({display(amount)} {symbol})'
             )
         for siblings in groups.values():
             for a, b in combinations(siblings, 2):
@@ -139,7 +139,8 @@ def orbit(
     subject = facts.module.resolve(name, 'individual')
     proof, _ = close(facts, rules)
     require(
-        ('isa', subject, NS + 'CelestialBody') in proof, 'expected a celestial body'
+        ('isa', subject, NS + 'CelestialBody') in proof,
+        'expected a celestial body',
     )
     parents = {x: y for p, x, y in proof if p == NS + 'orbits'}
     chain = [subject]
@@ -170,7 +171,7 @@ def evaluate(
         require(distance >= 0, 'distance must be nonnegative')
         return display(distance / metres(args[4])) + ' ' + args[4]
     raise ValueError(
-        'expected report, orbit BODY, light-time VALUE UNIT or convert VALUE UNIT to UNIT'
+        'expected report, orbit BODY, light-time VALUE UNIT or convert VALUE UNIT to UNIT',
     )
 
 
