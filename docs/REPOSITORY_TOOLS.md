@@ -147,8 +147,10 @@ read-only Popo profile alone.
 | Command | Result |
 | --- | --- |
 | `make venv` | Create or verify the development environment without syncing dependencies |
+| `make install` | Install the locked runtime dependencies and keep existing development tools |
 | `make setup` | Sync the locked quality environment and check installed dependencies |
 | `make format` | Rewrite Python imports and formatting |
+| `make test-distribution` | Run `make build` to verify artifact contents and metadata |
 | `make test-e2e` | Build the distributions and type-check the SDK client against each installed Python artifact |
 | `make check-release` | Check release records and run `make test-e2e` |
 | `make check-all` | Include workflows and release checks alongside the offline suite |
