@@ -64,8 +64,8 @@ RC is allowed in the changelog.  Release and hotfix branch versions must match a
 version.  A new release needs a dated heading and `docs/releases/vX.Y.Z.md` with a matching MODEL
 heading.
 
-Source checks run Ruff, SDK conformance and branch coverage on Python 3.13 and 3.14.  The default
-Python version also runs repository guardrails and type checks.
+Source checks run Ruff, repository guardrails, type checks, SDK conformance and branch coverage on
+both Python 3.13 and 3.14.
 
 ### CI
 

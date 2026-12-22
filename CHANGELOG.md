@@ -22,6 +22,7 @@
 - Check the release runtime before generating its SBOM and limit the CD artifact to the two
   distributions, SBOM and checksum manifest.
 - Check GitFlow triggers, installation matrices and delivery permissions directly in workflow YAML.
+- Run repository guardrails and type checks on both Python 3.13 and 3.14 in PR Gates.
 - Test clean wheel and source installations on Linux with each supported Python version and on macOS
   and Windows with the default version.
 - Run the full quality checks before delivery and use a separate GitHub release environment.  Keep
