@@ -15,6 +15,11 @@
 
 # SECTION: VARIABLES
 
+# Let uv select the project interpreter unless PY is supplied explicitly.
+PY ?=
+MINIMUM_PYTHON_VERSION ?= 3.13
+MAXIMUM_PYTHON_VERSION ?= 3.15
+
 # Use the same environment for uv sync and Git hooks, including custom paths.
 VENV_DIR ?= $(or $(UV_PROJECT_ENVIRONMENT),.venv)
 # Windows paths use Make's forward-slash spelling, including drive roots.
@@ -42,9 +47,13 @@ HOST_TEST_ARGS ?=
 
 ##@ Python Tooling
 
+.PHONY: check-python-runtime
+check-python-runtime: ## Validate the development interpreter version
+	@$(or $(PY),$(PYTHON)) -c 'import sys; minimum=tuple(map(int, "$(MINIMUM_PYTHON_VERSION)".split("."))); maximum=tuple(map(int, "$(MAXIMUM_PYTHON_VERSION)".split("."))); sys.exit(0 if minimum <= sys.version_info[:2] < maximum else "Python >=$(MINIMUM_PYTHON_VERSION),<$(MAXIMUM_PYTHON_VERSION) is required")'
+
 .PHONY: dev
 dev: ## Install and verify locked development tools without installing hooks
-	UV_PROJECT_ENVIRONMENT="$(VENV_DIR)" $(UV) sync --locked --group quality
+	UV_PROJECT_ENVIRONMENT="$(VENV_DIR)" $(UV) sync --locked $(DEV_INSTALL_ARGS)$(if $(PY), --python "$(PY)")
 	$(UV) pip check --python "$(VENV_DIR)"
 
 .PHONY: fix-python
@@ -76,7 +85,7 @@ setup: dev ## Alias for dev
 .PHONY: show-venv
 show-venv: ## Report selected environment paths and interpreters
 	@printf '%s\n' 'VENV_DIR = $(VENV_DIR)' 'VENV_BIN = $(VENV_BIN)' \
-	  'VENV_PYTHON = $(VENV_PYTHON)' 'PYTHON = $(PYTHON)'
+	  'PY = $(or $(PY),uv default)' 'VENV_PYTHON = $(VENV_PYTHON)' 'PYTHON = $(PYTHON)'
 	@$(PYTHON) -c 'import sys; print(sys.executable)'
 
 .PHONY: test-host
