@@ -19,12 +19,19 @@ Maintainer Notes
 
 ## Configuration
 
-Run `make guardrails` to check workflow triggers, remote action pins, dependency declarations and
-the editor client lockfile.  The `tool.popo.safety` table in [pyproject.toml] selects the workflow
-files and the client manifest and lockfile pair.  The [guardrails guide] describes the other checks
-in the profile.
+Run `popo check-repository-safety --root .` from the repository root to check workflow triggers and
+the editor client lockfile.  Run `make guardrails` to include remote action pins and the other
+checks in the [guardrails guide].
+
+The `tool.popo.safety` table in [pyproject.toml] selects `.github/workflows/*.yml` and pairs the
+[client manifest] with its [lockfile].  Each workflow pattern must match at least one file.  If a
+workflow uses the `.yaml` extension, add a matching pattern to include it.
 
 ## Workflow Trust Boundaries
+
+Popo rejects `pull_request_target` and `workflow_run` by default.  MODEL declares no exceptions.
+When reviewing a trigger change, check which revision the job checks out, who controls its artifacts
+and which secrets the job can access.
 
 Review every permission change and the code behind a new action revision.  Keep publisher
 credentials out of PR jobs.  Compare changes to the [delivery workflow] with the
@@ -37,9 +44,16 @@ outside this checkout.
 
 ## `npm` Consistency
 
-Popo compares the [client manifest] with the root package in the [lockfile].  It also checks exact
-dependency pins against the locked top-level versions.  To test installation and the bundled client,
-follow the [client checks].
+Popo compares dependency declarations in the [client manifest] with the root package
+(`packages[""]`) in the [lockfile].  MODEL uses caret ranges for `esbuild` and
+`vscode-languageclient`.  The range text must agree in both files.  For an exact pin, Popo also
+checks the locked top-level package version.
+
+If Popo reports `root dependencies differs`, compare the two `dependencies` objects to find the
+changed package.  The diagnostic names the file pair and dependency group.
+
+Popo does not resolve ranges or install dependencies.  Follow the [client checks] to run
+`npm ci --ignore-scripts`, rebuild the bundle and exercise it against the language server.
 
 [delivery workflow]: ../.github/workflows/cd.yml
 [client checks]: ../DEVELOPMENT.md#language-server-and-client

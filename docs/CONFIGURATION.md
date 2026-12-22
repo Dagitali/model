@@ -21,6 +21,7 @@ Maintainer Notes
 - [Automation Settings](#automation-settings)
 - [File Policy Settings](#file-policy-settings)
 - [Repository Safety Settings](#repository-safety-settings)
+- [Output and Explanation](#output-and-explanation)
 - [Command Boundaries](#command-boundaries)
 
 ## Configuration Sources
@@ -95,6 +96,24 @@ The `safety.workflow-globs` setting selects `.github/workflows/*.yml`.  The `npm
 the manifest and lockfile in `tools/client/`.  See [repository safety] for what the static checks
 cover and when to run the client tests.
 
+## Output and Explanation
+
+From the repository root, use the [quality environment] to inspect the active policy and then run
+the selected checks.
+
+```sh
+popo explain --profile guardrails
+popo check-all --profile guardrails --format json
+```
+
+`explain` prints the configuration path, selection reason and ordered check names without running
+the checks.  Add `--format json` to see the resolved root and `configuration_exists` flag as well.
+If a check is missing, verify the path and review [Check Selection](#check-selection).
+
+In the `check-all` JSON report, the top-level `passed` flag covers the whole run.  For each failed
+entry in `checks`, read its `check` name and the `message` in each diagnostic.  An unknown profile
+appears as a failed `configuration` entry.  Popo exits with status 1 for that failure.
+
 ## Command Boundaries
 
 | Command | Scope |
@@ -115,6 +134,7 @@ cover and when to run the client tests.
 [model.toml]: ../projects/lesson/model.toml
 [pyproject.toml]: ../pyproject.toml
 [uv.lock]: ../uv.lock
+[quality environment]: REPOSITORY_TOOLS.md
 [file policies]: file-policies.md
 [guardrails]: guardrails.md
 [hosted settings audit]: hosted-audit.md

@@ -23,6 +23,7 @@ environments.
 - [Pre-Commit Hook](#pre-commit-hook)
 - [CI Step](#ci-step)
 - [Inspection and Results](#inspection-and-results)
+- [Boundaries](#boundaries)
 - [Additional Checks](#additional-checks)
   - [Python Style](#python-style)
   - [Documentation and Workflows](#documentation-and-workflows)
@@ -66,13 +67,23 @@ commands to detect drift.
 
 ## Inspection and Results
 
+Run `popo explain --profile guardrails` to see which configuration and checks Popo selected.  See
+[output and explanation] for the JSON fields that identify a failing check.
+
 For a Markdown anchor failure, compare the reported fragment with the target heading.  Check whether
 the apparent heading is inside a fenced example.  A comment in a code block does not create a
 section.  Try the [first-check tutorial] to reproduce the failure in a temporary directory.  After
 updating the link, run `make docs` and then `make guardrails`.
 
-For a parity failure, compare the Make recipe, hook ID, CI job and step ID before changing the
-profile.  The [runbooks] cover failures that need investigation beyond these checks.
+Run `popo check-guardrail-parity` to isolate a parity failure.  Compare the Make recipe, hook ID, CI
+job and step ID before changing the profile.
+
+## Boundaries
+
+The parity check reads the Makefile, hook configuration and CI workflow without executing them.
+Matching commands can still run in different environments, and a workflow condition can skip a job
+entirely.  Run the [pre-commit hook] locally and check the job result for the proposed merge on
+GitHub.  If a required result is missing, follow the [runbooks].
 
 ## Additional Checks
 
@@ -113,6 +124,7 @@ previous configuration and lock together if the change is incompatible.
 [Makefile]: ../Makefile
 [pyproject.toml]: ../pyproject.toml
 [configuration reference]: CONFIGURATION.md#check-selection
+[output and explanation]: CONFIGURATION.md#output-and-explanation
 [file headers]: file-policies.md#markdown-headers-and-titles
 [adoption playbook]: playbooks/adopt-popo.md
 [Python guide]: python-style.md
