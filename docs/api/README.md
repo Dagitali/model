@@ -8,6 +8,7 @@ Public Python interfaces, SDK operations, and structured results.
 
 Maintainer Notes
 - Keep package exports distinct from the versioned wire protocol.
+- Check result fields and error behavior against the installed SDK client tests.
 -->
 
 # API Documentation
@@ -56,7 +57,12 @@ Use `parse` to obtain the program, `close` to derive ground facts and `verify` t
 resulting Horn proof.  `dump_ir` and `serialize` expose logical and source representations.  See
 [proofs] for the limits of certificate replay and [compatibility] before changing a public contract.
 
+Before changing an operation, review the [public API guidance] and the [interface checklist].
+Compare the Python result with the corresponding [JSON Lines] response and check the installed
+client against both Python distribution formats.
+
 [compatibility]: ../../COMPATIBILITY.md
+[public API guidance]: ../../CONTRIBUTING.md#public-api-and-type-checking
 [proofs]: ../../PROOFS.md
 [JSON Lines]: ../../SDK.md
 [negation fixture]: ../../examples/negation.model
@@ -64,3 +70,4 @@ resulting Horn proof.  `dump_ir` and `serialize` expose logical and source repre
 [result definitions]: ../../modellang_core/contracts.py
 [consumer test]: ../../tests/e2e/test_e_typed_client.py
 [Python policy]: ../python-style.md
+[interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md

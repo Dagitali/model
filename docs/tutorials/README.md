@@ -8,9 +8,13 @@ Starting points for hands-on language and SDK tutorials.
 
 Maintainer Notes
 - Keep prerequisites and example paths current.
+- State the observable result of each exercise so readers can verify their work.
 -->
 
 # Tutorials
+
+Start with the [CLI quickstart] to install MODEL and verify the five claims in
+`examples/standard.model`.  Then choose a tutorial.
 
 1. [Prove your first ontology] and inspect evidence through Python.
 2. [Try the three-package lesson] to resolve imports.
@@ -22,6 +26,7 @@ Run examples from the repository root.  For a different interpreter or editor pa
 
 [Construct a proof]: ../../CONSTRUCTION.md
 [Try the three-package lesson]: ../../PACKAGES.md#try-the-three-package-lesson
+[CLI quickstart]: ../../README.md#quickstart
 [Use the SDK]: ../../SDK.md
 [configuration]: ../CONFIGURATION.md
 [Prove your first ontology]: first-ontology.md

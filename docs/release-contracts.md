@@ -8,6 +8,7 @@ Release records, artifact requirements, and validation evidence.
 
 Maintainer Notes
 - Check the required evidence against release policy and artifact verification.
+- Separate local build evidence from registry verification and publication.
 -->
 
 # Release Contracts

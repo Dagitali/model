@@ -8,6 +8,7 @@ File headers, required paths, and preservation rules.
 
 Maintainer Notes
 - Keep exceptions aligned with fixtures and generated artifacts.
+- Keep header examples consistent with the repository checks.
 -->
 
 # File Policies
@@ -32,9 +33,14 @@ notice, a short purpose statement and a **Maintainer Notes** list.
 Use Title Case for headings and match contents labels to the visible headings.  Preserve package
 names, version identifiers and code spelling.  Run `make docs` to check headers, titles and links.
 
-Four files keep their original opening lines.  GitHub copies the PR template into pull requests, the
-geometry input preserves parser locations, the lesson ontology is generated, and the VS Code license
-file carries third-party notices.
+The [Markdown header check] excludes four files.
+
+| File | Reason |
+| --- | --- |
+| [Pull request template] | GitHub copies the template into the pull request body. |
+| [Geometry input] | The parser fixture depends on source locations. |
+| [Lesson ontology] | The project build generates this document. |
+| [Client licenses] | Third-party authors supply the license notices. |
 
 ## Python Headers
 
@@ -50,5 +56,10 @@ blanket whitespace rewrite across fixtures.  Update the source before rebuilding
 
 [EditorConfig]: ../.editorconfig
 [Git attributes]: ../.gitattributes
+[Pull request template]: ../.github/PULL_REQUEST_TEMPLATE.md
 [generated client]: ../DEVELOPMENT.md
+[Client licenses]: ../editors/vscode/THIRD_PARTY.md
+[Geometry input]: ../examples/documents/geometry.md
+[Lesson ontology]: ../projects/artifacts/ontology.md
 [pyproject.toml]: ../pyproject.toml
+[Markdown header check]: ../tests/meta/repository/test_m_documentation.py

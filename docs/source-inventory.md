@@ -8,6 +8,7 @@ Maintained sources, public contracts, and local verification evidence.
 
 Maintainer Notes
 - Keep source links and test commands aligned with component ownership.
+- Distinguish tests against a checkout from tests against installed artifacts.
 -->
 
 # Source Inventory

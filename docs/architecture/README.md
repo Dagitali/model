@@ -8,6 +8,7 @@ Architecture navigation and an editor troubleshooting example.
 
 Maintainer Notes
 - Trace saved files and unsaved buffers through their respective entry points.
+- Keep the component map and change-impact links current when modules move.
 -->
 
 # Architecture Notes

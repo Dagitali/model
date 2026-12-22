@@ -8,9 +8,13 @@ Procedures for common changes to MODEL.
 
 Maintainer Notes
 - Verify each procedure against the change impact map.
+- Include the verification steps and recovery options for each change.
 -->
 
 # Playbooks
+
+Use the [impact map] to select the checks for each affected component.  For public interface
+changes, review the [compatibility policy] and [interface checklist] before editing the code.
 
 - [Change a Language Feature](#change-a-language-feature)
 - [Update a Runtime Dependency](#update-a-runtime-dependency)
@@ -23,6 +27,8 @@ Maintainer Notes
 3. Add regression tests, update the implementation and revise the specification and examples
    together.
 4. Run `make check` and capture any changed SDK or proof output in the PR.
+5. If a previously valid file now fails, keep its original header and isolate the smallest failing
+   case.  Compare the result with the [language specification] before changing the fixture.
 
 ## Update a Runtime Dependency
 
@@ -32,5 +38,8 @@ Maintainer Notes
 4. Review matrix results before merging.  Restore the previous declarations and lock together if
    needed.
 
+[compatibility policy]: ../../COMPATIBILITY.md
+[language specification]: ../../spec/SPEC.md
 [impact map]: ../architecture/change-impact-map.md
 [release checks]: ../releases/README.md
+[interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md
