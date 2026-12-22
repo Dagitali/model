@@ -9,6 +9,8 @@ import venv
 from pathlib import Path
 from unittest import TestCase, skipUnless
 
+from tools.release_policy import read_version
+
 from . import ROOT
 
 
@@ -56,6 +58,28 @@ class MakeEnvironmentTests(TestCase):
                 executable = 'python.exe' if system == 'Windows_NT' else 'python'
                 self.assertEqual(python, f'{expected}/{executable}')
                 self.assertEqual(search, f'{expected}{separator}{path}')
+
+    def test_release_changelog(self) -> None:
+        """Require a specific dated entry, including candidate releases."""
+        version = read_version(ROOT)
+        for requested, error in (
+            (version, None),
+            (f'v{version}', None),
+            ('', 'RELEASE_VERSION is required'),
+            ('0.0.0-rc.999999', 'Missing dated section'),
+        ):
+            with self.subTest(version=requested):
+                result = subprocess.run(
+                    ['make', 'release-changelog', f'RELEASE_VERSION={requested}'],
+                    cwd=ROOT,
+                    capture_output=True,
+                    text=True,
+                )
+                if error is None:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                else:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(error, result.stderr)
 
     def test_install_and_distribution_targets(self) -> None:
         """Keep runtime installs additive and verify a single release build."""
