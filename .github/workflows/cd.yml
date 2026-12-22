@@ -425,17 +425,35 @@ jobs:
 
       - name: Summarize TestPyPI development verification
         if: always() && needs.testpypi.result == 'success'
-        shell: bash
+        shell: python
         env:
           VERSION: ${{ needs.build.outputs.version }}
-          RESULT: ${{ steps.verify.outcome }}
+          VERIFICATION_OUTCOME: ${{ job.status }}
+          INSTALLATION_OUTCOME: ${{ steps.verify.outcome }}
         run: |
-          {
-            echo '## TestPyPI Development Verification'
-            echo
-            echo '| Field | Value |'
-            echo '| --- | --- |'
-            echo "| Source Commit | [$GITHUB_SHA]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA) |"
-            echo "| TestPyPI Package | [modellang-core $VERSION](https://test.pypi.org/project/modellang-core/$VERSION/) |"
-            echo "| Installation and Self-Test | $RESULT |"
-          } >> "$GITHUB_STEP_SUMMARY"
+          import os
+          from pathlib import Path
+          from urllib.parse import quote
+
+          version = os.environ['VERSION']
+          commit = os.environ['GITHUB_SHA']
+          repository = os.environ['GITHUB_REPOSITORY']
+          source = f"{os.environ['GITHUB_SERVER_URL']}/{repository}/commit/{commit}"
+          package = f'https://test.pypi.org/project/modellang-core/{quote(version, safe="")}/'
+          results = {
+              'success': 'Passed', 'failure': 'Failed',
+              'cancelled': 'Cancelled', 'skipped': 'Skipped',
+          }
+          # A failed manifest or registry check skips the installation step.
+          result = results[os.environ['VERIFICATION_OUTCOME']]
+          installation = results[os.environ['INSTALLATION_OUTCOME']]
+          with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a', encoding='utf-8') as summary:
+              summary.write(
+                  '## TestPyPI Development Verification\n\n'
+                  '| Field | Value |\n| --- | --- |\n'
+                  f'| Source Commit | [`{commit}`]({source}) |\n'
+                  f'| Development Version | `{version}` |\n'
+                  f'| TestPyPI Package | [modellang-core {version}]({package}) |\n'
+                  f'| Installation and Self-Test | {installation} |\n'
+                  f'| Verification Result | **{result}** |\n'
+              )
