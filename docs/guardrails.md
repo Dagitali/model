@@ -35,8 +35,9 @@ width.  Review changes to solver behavior separately from style fixes.
 ## Additional Checks
 
 After `make setup`, run `make test-meta` to check GitFlow triggers, installation platforms and
-publisher permissions.  The tests read workflow YAML without running any steps.  Runtime-only
-environments skip these structural checks when PyYAML is absent.
+publisher permissions.  The tests read workflow YAML without running any steps.  They also apply
+Popo's Title Case rules to release categories and issue form labels because GitHub turns those YAML
+values into Markdown headings.  Runtime-only environments skip checks that need quality tools.
 
 `make workflows` requires actionlint on PATH.  CI installs 1.7.12 for this step.  `make records`
 uses MODEL's release checker because release candidates use `X.Y.Z-rc.N` and require both roadmap
