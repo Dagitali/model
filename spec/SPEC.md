@@ -67,7 +67,7 @@ Join it with one space before parsing the comparison.  The native punctuation, i
 headers are MODEL syntax.
 
 | Dialect | Selection and effect | Detailed rules |
-|---|---|---|
+| --- | --- | --- |
 | 0.1 | First significant line is ontology Name. with a period. Only the English-style is a and has atom operators, ASCII and, and unqualified names are accepted in the legacy productions. | [Legacy] |
 | 0.2 | Native header and omitted version or explicit 0.2. Implicit declarations, Horn rules, signed literals and tables. | [Native grammar] |
 | 0.3 | Explicit classes, data signatures, local imports and validation. | [Modules] |
@@ -160,7 +160,7 @@ five use dialect 0.7 and the next five require 0.10.  SI, physics, chemistry, bi
 meteorology, astronomy, computer science and category theory require 0.27.
 
 | Import | Namespace | Exports and semantics |
-|---|---|---|
+| --- | --- | --- |
 | std.logic | StdLogic | Proposition, TrueStatement and FalseStatement. Classical bivalence and exclusion apply to these classes. |
 | std.sets | StdSets | Set, Element, member_of and subset_of. Includes reflexivity, transitivity and membership transfer. No extensionality axiom. |
 | std.numbers | StdNumbers | Integer, NaturalNumber, PositiveWhole, Even, Odd and the finite Digits, EvenDigits and OddDigits sets. Named classes do not automatically classify numeric literals. |
@@ -218,7 +218,7 @@ counterexample satisfying its premises and the opposite conclusion to be disprov
 reasoning can establish the existence of a counterexample logically.
 
 | Evidence | Outcome |
-|---|---|
+| --- | --- |
 | Requested literal established | PROVED |
 | Complement established | DISPROVED |
 | Neither established | UNKNOWN |
