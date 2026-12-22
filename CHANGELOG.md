@@ -29,6 +29,7 @@
 - Skip duplicate automatic GitHub releases and recheck the annotated tag before GitHub release
   creation and each PyPI upload attempt.
 - Reuse the validated artifact name and package version when retrying delivery jobs.
+- Reject missing, extra or incorrectly named distributions before GitHub, TestPyPI and PyPI uploads.
 - Require an explicit tag for manual delivery and reserve automatic tag selection for pushes.
 - Verify the downloaded TestPyPI wheel against the build and run the installed CLI self-test.
 - Test version and help commands through both `model` and `python -m modellang_core` before
