@@ -4,6 +4,7 @@ import re
 import subprocess
 from collections.abc import Iterable
 from importlib.util import find_spec
+from pathlib import Path
 from unittest import TestCase, skipUnless
 from urllib.parse import unquote
 
@@ -24,6 +25,43 @@ def heading_targets(
             anchor = f'{base}-{suffix}'
         targets[anchor] = title
     return targets
+
+
+def tracked_markdown() -> list[Path]:
+    """List repository Markdown without scanning build or dependency folders."""
+    files = subprocess.check_output(
+        ['git', 'ls-files', '-z', '--', '*.md'], cwd=ROOT, text=True
+    )
+    return [Path(name) for name in files.split('\0') if name]
+
+
+@skipUnless((ROOT / '.git').exists(), 'Tracked documents require a Git checkout')
+class MarkdownHeaderTests(TestCase):
+    def test_headers(self) -> None:
+        """Check maintained guides while preserving the file policy exceptions."""
+        exceptions = {
+            '.github/PULL_REQUEST_TEMPLATE.md',
+            'editors/vscode/THIRD_PARTY.md',
+            'examples/documents/geometry.md',
+            'projects/artifacts/ontology.md',
+        }
+        for path in tracked_markdown():
+            if path.as_posix() in exceptions:
+                continue
+            with self.subTest(file=path):
+                text = (ROOT / path).read_text(encoding='utf8')
+                if text.startswith('---\n'):
+                    text = text.partition('\n---\n')[2].lstrip('\n')
+                header, closing, _ = text.partition('\n-->')
+                self.assertTrue(closing)
+                directory = (Path('model') / path.parent).as_posix()
+                prefix = f'<!--\n{path.name}\n{directory}\n\n'
+                self.assertTrue(header.startswith(prefix))
+                self.assertRegex(
+                    header.removeprefix(prefix),
+                    r'^Copyright © \d{4} Dagitali LLC\.  All rights reserved\.\n\n\S',
+                )
+                self.assertRegex(header, r'\n\nMaintainer Notes\n- \S')
 
 
 @skipUnless(find_spec('popo'), 'Heading checks require the quality group')
@@ -59,10 +97,7 @@ class DocumentationTests(TestCase):
         # Popo resolves anchors for hash-prefixed headings. Disable underlined
         # headings so a YAML front matter delimiter cannot turn metadata into one.
         parser = MarkdownIt('commonmark').disable('lheading')
-        files = subprocess.check_output(
-            ['git', 'ls-files', '-z', '--', '*.md'], cwd=ROOT, text=True
-        )
-        for name in filter(None, files.split('\0')):
+        for name in tracked_markdown():
             tokens = parser.parse((ROOT / name).read_text(encoding='utf8'))
             headings = heading_targets(
                 visible(tokens[i + 1])
