@@ -176,7 +176,7 @@ jobs:
         if: needs.select-release.outputs.mode == 'develop'
         run: python tools/release_policy.py prepare
 
-      - name: Build, check metadata and test disposable installations
+      - name: Build, verify both archive identities and test disposable installations
         id: distributions
         env:
           VERSION: ${{ steps.development.outputs.version || needs.select-release.outputs.version }}
