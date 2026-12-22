@@ -8,19 +8,17 @@ Consumer-selected repository checks and explicit setup operations.
 
 Maintainer Notes
 - Keep consumer identities and supported workflows in caller policy.
-- Keep write/network operations outside `popo check-all`.
-- Distinguish local verification from targets that build or install artifacts.
-- Check tool requirements against the Makefile and dependency groups.
-- Keep the command table aligned with the guardrails profile.
-- Verify commands against the locked Popo revision when its main branch changes.
+- Keep write/network operations outside check-all.
+- Distinguish `popo check-all` from MODEL's `make check-all`, which builds and installs artifacts.
+- Verify commands against the locked Popo revision, guardrails profile and Makefile.
 -->
 
 # Repository Tools
 
-MODEL uses the Popo CLI for shared repository checks.  The [Makefile] combines those checks with
-MODEL's language tests, release validation and packaging tasks.  Follow the
-[setup instructions](#explicit-operations) before running the installed `popo` command.
-Popo's checker modules are internal implementation details.
+MODEL uses the installed `popo` CLI for shared repository checks.  Popo's checker modules are
+internal implementation details.  Policies can live under `[tool.popo]` in [pyproject.toml] or at
+the top level of `popo.toml`.  Follow the [setup instructions](#explicit-operations) before running
+the commands below.
 
 - [Read-Only Checks](#read-only-checks)
 - [Consumer Configuration](#consumer-configuration)
@@ -47,15 +45,24 @@ repository root.
 | `popo check-guardrail-parity` | The commands in Make, the local hook and CI |
 | `popo check-python-policy` | Supported Python versions, the default interpreter and tool targets |
 
-MODEL opts into Markdown style checks for Git-tracked `*.md` files.  Popo checks headings for Title
-Case and single-line reference definitions for duplicate labels, order and placement.  Put
-definitions at the end of the file.  Sort by destination, then by label, comparing both
-case-sensitively.  Labels that differ only in case count as duplicates.  Review multiline
-definitions separately.
+MODEL opts into Markdown style checks for Git-tracked `*.md` files.  Popo checks CommonMark headings
+for Title Case, accounting for inline code and YAML front matter.  It checks single-line reference
+definitions for duplicate labels, order and placement.  Put definitions at the end of the file.
+Sort by destination, then by label, comparing both case-sensitively.  Labels that differ only in
+case count as duplicates.  Review multiline definitions separately.
 
 For Markdown changes, follow up with `make docs`.  It also checks file headers, contents labels and
 headings generated from GitHub templates.  The [file policies] explain which checks inspect new
 files.  The [Markdown tutorial] shows how to diagnose broken anchors and verify a repair.
+
+The [Popo repository tools guide] on `main` describes three additional read-only checks outside
+MODEL's profile.
+
+| Optional Command | Contract |
+| --- | --- |
+| `popo check-file-manifest` | Check paths and hashes against a reviewed manifest. Use `--reference` to compare another checkout. |
+| `popo check-uv-sources` | Check registry sources, artifact hosts, SHA-256 hashes and pinned Git dependencies. |
+| `popo check-dbt-package` | Check the declared source, lockfile and installed package. Use `--metadata-only` before installation. |
 
 ## Consumer Configuration
 
@@ -66,9 +73,9 @@ and SDK identifiers, the generated lesson name and npm.
 ```toml
 [tool.popo.docs-style]
 title-case = true
+brands = ["rc", "v1", "lesson", "npm"]
 reference-order = true
 reference-footer = true
-brands = ["rc", "v1", "lesson", "npm"]
 ```
 
 Run `popo explain --profile guardrails` to see the active configuration path and check order
@@ -76,13 +83,15 @@ without running the checks.  If the list differs from [check selection], look fo
 `popo.toml` at the repository root.  Popo uses that file instead of the embedded policy.  Its
 top-level `[docs-style]` table corresponds to `[tool.popo.docs-style]` above.
 
-The [Popo repository tools guide] on `main` also covers `popo check-file-manifest`,
-`popo check-uv-sources` and `popo check-dbt-package`.  MODEL has no `[tool.popo.repository-tools]`
-table and selects none of these checks.  Running one directly reports
-`repository-tools must be a TOML table`.  Adding settings alone would still leave the check outside
-the named `guardrails` profile.
+MODEL has no `[tool.popo.repository-tools]` table.  Running any of the three optional checks
+directly reports `repository-tools must be a TOML table`.  To adopt one, configure its inputs,
+verify it independently and add its name to the profile's `checks` list.  Configuration alone does
+not change the profile.
 
 ## Local Quality Gates
+
+The [Makefile] combines Popo checks with MODEL's language tests, release validation and packaging
+tasks.  Use `make check` for the offline suite after setup.
 
 | Command | Result |
 | --- | --- |
@@ -125,7 +134,8 @@ read-only Popo profile alone.
 | --- | --- |
 | `make setup` | Sync the locked quality environment and check installed dependencies |
 | `make format` | Rewrite Python imports and formatting |
-| `make test-e2e` / `make check-release` | Build and test installed clients, optionally with release records |
+| `make test-e2e` | Build the distributions and type-check the SDK client against each installed Python artifact |
+| `make check-release` | Check release records and run `make test-e2e` |
 | `make check-all` | Include workflows and release checks alongside the offline suite |
 | `make build` | Build Python archives, the Node SDK and VSIX, then verify their contents |
 | `make hooks` | Install the optional local pre-commit and pre-push hooks |
@@ -148,9 +158,11 @@ Markdown changes trigger `make docs` to check links, headers and contents labels
 stub changes trigger `make check-pre-commit` for lint, formatting and type checks.  The pre-push
 hook runs `make check-pre-push`, which delegates to `make check`.
 
-Run `python tools/test_dist.py dist` to install both Python artifacts in disposable environments.
-Use a fresh output directory for release testing.  The [development guide] covers the Node client,
-VSIX and desktop tests.  The [guardrails guide] describes enforcement and how to update the tools.
+Use a fresh output directory for release testing.  After `make build`, run
+`python tools/test_dist.py dist` to install the wheel and source archive in separate disposable
+environments.  Add `--check-types` to include the same client type checks as `make test-e2e`.  The
+[development guide] covers the Node client, VSIX and desktop tests.  The [guardrails guide]
+describes enforcement and how to update the tools.
 
 ## Adoption and Evidence
 
@@ -161,11 +173,15 @@ findings that disappeared.  The [adoption playbook] explains how to compare resu
 redacted examples.
 
 Keep language conformance, SDK compatibility and release tests in MODEL.  Report shared checker
-defects to Popo with a minimal reproduction.  Use `popo check-guardrail-parity` to compare local
-commands and `pre-commit run popo --all-files` to exercise the hook.  Check hosted CI results
-separately.
+defects to Popo with a minimal reproduction.  Use `popo check-guardrail-parity` to compare the
+commands in Make, the hook and CI.  Run `pre-commit run popo --all-files` to exercise the hook.
+
+Review hosted CI results and [security checks] separately.  MODEL's quality audit exports locked
+registry dependencies for `pip-audit`, including Popo's registry dependencies.  It omits Popo itself
+from the export.  Review that dependency by its pinned Git revision.
 
 [local hooks]: ../.pre-commit-config.yaml
+[security checks]: ../CI-CD-WORKFLOWS.md#security-checks
 [branch routing guide]: ../CONTRIBUTING.md#protected-branches-and-pr-routing
 [development guide]: ../DEVELOPMENT.md
 [Makefile]: ../Makefile
