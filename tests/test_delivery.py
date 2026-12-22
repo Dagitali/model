@@ -236,7 +236,7 @@ class DeliveryTests(TestCase):
         self.assertIn('needs.select-release.outputs.tag_object', before_upload)
         self.assertIn('git/ref/tags/$TAG', before_upload)
         self.assertIn('"$current_tag" != "$EXPECTED_TAG_OBJECT"', before_upload)
-        self.assertIn('sha256sum -c SHA256SUMS', before_upload)
+        self.assertIn('*verify-distributions', before_upload)
 
     def test_release_identity(self) -> None:
         """Preserve duplicate detection and tag checks before GitHub release creation."""
