@@ -16,8 +16,8 @@ Maintainer Notes
 - [Required Files](#required-files)
 - [Header Configuration](#header-configuration)
 - [Markdown Headers and Titles](#markdown-headers-and-titles)
-  - [Rules and Templates](#rules-and-templates)
-  - [Directives and Comment Formats](#directives-and-comment-formats)
+- [Rules and Templates](#rules-and-templates)
+- [Directives and Comment Formats](#directives-and-comment-formats)
 - [Python Headers](#python-headers)
 - [Discovery and Preservation](#discovery-and-preservation)
   - [Markdown Discovery](#markdown-discovery)
@@ -41,7 +41,7 @@ Use Title Case for headings and match contents labels to the visible headings.  
 names, version identifiers and code spelling.  Place reference definitions at the end of the
 document, sorted by destination and then by label.
 
-### Rules and Templates
+## Rules and Templates
 
 Use this template for `docs/example-guide.md`.  Replace the filename, directory, purpose and
 maintainer notes for each guide.  Use `model` for the repository root and include the full directory
@@ -69,7 +69,7 @@ Maintainer Notes
 Run `model check examples/standard.model` and look for `VALID` on the last line.
 ```
 
-### Directives and Comment Formats
+## Directives and Comment Formats
 
 Keep YAML front matter first, as in the [Mermaid instructions].  Place the HTML comment immediately
 after the front matter or at the start of a file without it.  Keep the document title outside the
