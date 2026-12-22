@@ -25,11 +25,12 @@ failures that span multiple jobs or repositories.
 ## A Repository Check Fails
 
 Run `make setup` at the failing revision and reproduce the failure with the corresponding [target].
-Use the [guardrails guide] to isolate the failing check.
+Use the [guardrails guide] to isolate the failing check.  If the failure began after a Popo upgrade,
+compare the profile and diagnostics with the [recorded baseline].
 
 | Symptom | What to compare |
 | --- | --- |
-| Missing Markdown anchor | The link fragment and the rendered heading outside any code fence |
+| Missing Markdown anchor | The fragment at the reported line and the heading in the destination file, outside code fences |
 | Guardrail parity failure | The Make recipe, hook ID, CI job and step ID |
 | Python policy failure | The workflow matrix, interpreter file and tool targets |
 | Release record mismatch | The project version, changelog, roadmap and [release records] |
@@ -53,15 +54,18 @@ retrying.  Never move a release tag or replace a published artifact to repair an
 release.  Prepare a reviewed corrective version when necessary.
 
 Use the [retry instructions] to distinguish a failed upload from a failed verification step.  Check
-the [release records] for the version and revision under review.
+the [release records] for the version and revision under review.  Use the [release checklist] to
+verify the records before resuming release preparation.
 
 [workflow map]: ../../CI-CD-WORKFLOWS.md#required-checks-and-local-validation
 [PR routing]: ../../CONTRIBUTING.md#protected-branches-and-pr-routing
 [target]: ../REPOSITORY_TOOLS.md
 [guardrails guide]: ../guardrails.md#inspection-and-results
 [hosted settings audit]: ../hosted-audit.md
+[recorded baseline]: ../playbooks/adopt-popo.md#capture-the-existing-baseline
 [publishing route]: ../publishing.md
 [retry instructions]: ../publishing.md#retrying-a-delivery-job
 [release records]: ../releases/README.md
+[release checklist]: ../releases/README.md#release-checklist
 [incident response guide]: https://github.com/Dagitali/engineering/blob/main/runbooks/repository-ci-incident.md
 [required-check procedure]: https://github.com/Dagitali/engineering/blob/main/runbooks/update-required-checks.md

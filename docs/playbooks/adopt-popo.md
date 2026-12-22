@@ -9,6 +9,7 @@ Adoption and upgrade checks for MODEL's shared Popo guardrails.
 Maintainer Notes
 - Preserve MODEL-specific checks until equivalent behavior is demonstrated.
 - Keep the selected profile aligned with Make, Git hooks and CI.
+- Verify the expected diagnostics against the first-check tutorial.
 -->
 
 # Adopt Popo in MODEL
@@ -39,18 +40,31 @@ Keep the runtime dependency list and Python 3.10 support independent of the chec
 
 ## Capture the Existing Baseline
 
-Run these checks before editing the configuration.  Record the commit, Popo version, exit statuses
-and any existing failures.
+Before editing the configuration, record the MODEL commit, interpreter and Popo versions,
+configuration source, selected checks and exit statuses.  Note any local edits that affect the
+inputs so you can repeat the comparison on the same files.
 
 ```sh
 git rev-parse HEAD
+python --version
 popo --version
+popo explain --profile guardrails
 make docs
 make guardrails
 ```
 
-For Markdown changes, repeat the [first-check tutorial] with both versions.  The valid example must
-pass and the broken link must identify the correct source line and missing anchor.
+For each check being replaced, compare a valid input and a deliberately failing one.  For Markdown,
+run the [first-check tutorial] with both versions of Popo.  Compare the following results.
+
+| Tutorial step | Expected result |
+| --- | --- |
+| Check the original files | Exit status `0` |
+| Rename both headings | Exit status `1` with two missing anchors in the report |
+| Repair both links | Exit status `0` |
+
+The failure should point to the links in `README.md` on lines 3 and 7, even though the second
+heading is in `guide.md`.  If a finding disappears, check whether the selected files or settings
+changed before treating it as a fix.
 
 ## Integrate and Validate
 
@@ -58,8 +72,10 @@ For an upgrade, change the full Git revision in `tool.uv.sources`, run `uv lock`
 [lockfile] diff.  For a policy change, review the [check selection] and the corresponding settings.
 Run `make setup` again, then repeat the baseline checks and run `make check`.
 
-If a caller changes, compare the [Make target], [pre-commit hook] and [CI step].  Check the
-[PR workflow] as well.  A passing local command only covers the profile and files it inspected.
+If a caller changes, compare the [Make target], [pre-commit hook] and [CI step].  Run
+`popo check-guardrail-parity` to check their commands and `pre-commit run popo --all-files` to
+exercise the hook.  Review the [PR workflow] separately.  If a required job changes names, follow
+the [required-check runbook] to compare the reported result with GitHub’s branch rules.
 
 ## Retain Migration Safeguards
 
@@ -72,7 +88,7 @@ and lockfile together, reinstall with `make setup` and repeat the baseline.
 
 In the review, include a minimal example, the expected and observed results, and any intentional
 differences.  Remove private paths, credentials and project data.  Follow the [security policy] for
-sensitive findings.
+sensitive findings.  Use the [repository runbook] to investigate unresolved failures.
 
 [PR workflow]: ../../.github/workflows/pr.yml
 [development setup]: ../../README.md#development
@@ -86,4 +102,6 @@ sensitive findings.
 [CI step]: ../guardrails.md#ci-step
 [Make target]: ../guardrails.md#make-target
 [pre-commit hook]: ../guardrails.md#pre-commit-hook
+[repository runbook]: ../runbooks/README.md#a-repository-check-fails
+[required-check runbook]: ../runbooks/README.md#a-required-check-is-missing
 [first-check tutorial]: ../tutorials/check-first-repository.md
