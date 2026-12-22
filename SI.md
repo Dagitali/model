@@ -62,10 +62,10 @@ prove:
 ```
 
 Run `model run examples/sciences/si.model` to check six claims and list the seven base units.  The
-module contains all seven base units and 22 named derived units.  The
-[physics example](examples/sciences/physics.model) shows a typed relation to si.Unit.  Existing
-projects that pin standard modules may need `model lock DIR --offline` after upgrading.  Review the
-lock diff because this command resolves the project dependencies too.
+module contains all seven base units and 22 named derived units.  The [physics example] shows a
+typed relation to si.Unit.  Existing projects that pin standard modules may need
+`model lock DIR --offline` after upgrading.  Review the lock diff because this command resolves the
+project dependencies too.
 
 ## Semantics and Scope
 
@@ -93,5 +93,9 @@ decimal strings to convert and add.  Both return fractions.Fraction.  Regenerate
 
 ## References
 
-- [NIST SP 330, Section 2, SI units and dimensions](https://www.nist.gov/pml/special-publication-330/sp-330-section-2)
-- [NIST metric prefixes](https://www.nist.gov/pml/owm/metric-si-prefixes)
+- [NIST SP 330, Section 2, SI units and dimensions]
+- [NIST metric prefixes]
+
+[physics example]: examples/sciences/physics.model
+[NIST metric prefixes]: https://www.nist.gov/pml/owm/metric-si-prefixes
+[NIST SP 330, Section 2, SI units and dimensions]: https://www.nist.gov/pml/special-publication-330/sp-330-section-2

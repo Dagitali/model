@@ -25,8 +25,7 @@ the ontology.  No language model, network service or API key is needed.
 
 ## Try the Geometry Example
 
-Run `uv sync` from the extracted MODEL directory.  Start with the
-[source document](examples/documents/geometry.md).
+Run `uv sync` from the extracted MODEL directory.  Start with the [source document].
 
 ```sh
 uv run model document review examples/documents/geometry.md -o review.json
@@ -34,26 +33,23 @@ uv run model document build examples/documents/geometry.md --name Geometry -o in
 uv run model discover initial.model --prove
 ```
 
-The [review](examples/documents/geometry.review.json) contains twelve sentences.  Ten have a
-proposed interpretation.  Two stay on hold.  “It is a square” has an unclear referent.  “Panel might
-be a rhombus” expresses a possibility.  The [first ontology](examples/documents/geometry.model)
-contains neither statement.  Its two conjectures can already be proved from the definitions and
-premises.
+The [review] contains twelve sentences.  Ten have a proposed interpretation.  Two stay on hold.  “It
+is a square” has an unclear referent.  “Panel might be a rhombus” expresses a possibility.  The
+[first ontology] contains neither statement.  Its two conjectures can already be proved from the
+definitions and premises.
 
-The [sample decisions](examples/documents/geometry.decisions.json) illustrate what a reviewer could
-do if the author confirmed that “It” referred to Panel.  This is an illustrative human
-interpretation.  The extractor never chooses the referent.  The second uncertain sentence is
-explicitly excluded.
+The [sample decisions] illustrate what a reviewer could do if the author confirmed that “It”
+referred to Panel.  This is an illustrative human interpretation.  The extractor never chooses the
+referent.  The second uncertain sentence is explicitly excluded.
 
 ```sh
 uv run model document build examples/documents/geometry.md --name Geometry --review examples/documents/geometry.decisions.json --strict -o reviewed.model
 uv run model document trace reviewed.model --against examples/documents/geometry.md
 ```
 
-Compare [the reviewed ontology](examples/documents/geometry-reviewed.model) to the initial one.  The
-reviewed citation preserves both “It is a square.” and the replacement “Panel is a square.” The
-content digest ensures that decisions from a different document revision cannot silently carry
-forward.
+Compare [the reviewed ontology] to the initial one.  The reviewed citation preserves both “It is a
+square.” and the replacement “Panel is a square.” The content digest ensures that decisions from a
+different document revision cannot silently carry forward.
 
 ## Review Your Own Document
 
@@ -116,8 +112,7 @@ endpoints and property owners without inferring a more specific occupation or ca
 participate in first-order reasoning.  Explicit Horn rules also contribute to the stored
 materialized facts.
 
-The [school document](examples/documents/school.txt) and
-[its ontology](examples/documents/school.model) show named people and relations.  The reader holds
+The [school document] and [its ontology] show named people and relations.  The reader holds
 unsupported wording, pronouns, alternatives, qualified claims and suspected identity statements.
 Recognized question, exercise, theorem and conjecture headings mark potential goals.  Quotation and
 speculation headings trigger review.  Unsupported questions stay on hold.  A replacement is
@@ -167,3 +162,11 @@ result = build_document(path, "Geometry", review=review)
 print(result["held"])
 print(trace_document(result["model"], path)["verified"])
 ```
+
+[the reviewed ontology]: examples/documents/geometry-reviewed.model
+[sample decisions]: examples/documents/geometry.decisions.json
+[source document]: examples/documents/geometry.md
+[first ontology]: examples/documents/geometry.model
+[review]: examples/documents/geometry.review.json
+[its ontology]: examples/documents/school.model
+[school document]: examples/documents/school.txt

@@ -12,8 +12,8 @@ Maintainer Notes
 
 # MODEL 0.20 • Modal Logic on Finite Frames
 
-See [Knowledge and belief](AGENTS_LOGIC.md) for agent-specific alternatives and nested claims
-introduced in MODEL 0.47.0.
+See [Knowledge and belief] for agent-specific alternatives and nested claims introduced in MODEL
+0.47.0.
 
 - [Start with the Weather](#start-with-the-weather)
 - [Valuations and Results](#valuations-and-results)
@@ -33,9 +33,9 @@ uv run model modal ask examples/modal/weather.model Actual 'contingently Raining
 uv run model modal ask examples/modal/weather.model Alternative 'actually Raining'
 ```
 
-In [weather.model](examples/modal/weather.model) Actual can access itself and Alternative.  Both are
-cloudy.  Rain holds at Actual and fails at Alternative.  From Actual, cloudiness is necessary and
-rain is contingent.  From Alternative, rain fails locally but holds at the designated actual world.
+In [weather.model] Actual can access itself and Alternative.  Both are cloudy.  Rain holds at Actual
+and fails at Alternative.  From Actual, cloudiness is necessary and rain is contingent.  From
+Alternative, rain fails locally but holds at the designated actual world.
 
 ```yaml
 ontology: Weather
@@ -80,8 +80,8 @@ world.  This convention does not assign integer values.  Inconsistent premises a
 - UNKNOWN normally means both outcomes are possible.  The countermodel shows an assignment making
   the goal false.  Solver timeouts can also yield UNKNOWN.
 
-The [open version](examples/modal/open.model) intentionally leaves impossibly Sunny unresolved.
-Compare revisions of the bundled database.
+The [open version] intentionally leaves impossibly Sunny unresolved.  Compare revisions of the
+bundled database.
 
 ```sh
 db=examples/modal/weather.modeldb
@@ -139,27 +139,25 @@ over every possible frame in the system.
 uv run model prove examples/modal/nontransitive.model
 ```
 
-This [negative example](examples/modal/nontransitive.model) exits with 1.  The T graph contains A →
-B and B → C but lacks A → C.  All worlds reach themselves.  Assign P true at A and B and false at C.
-At A, □P is true while □□P is false.  Changing only the system to S4 makes the frame invalid.  The
-diagnostic identifies the missing edge.  Countermodels show relevant assignments, edges, actual
-world and domain.  Unused atoms may be omitted.  Solver support lists are explanations rather than
-portable proof certificates.
+This [negative example] exits with 1.  The T graph contains A → B and B → C but lacks A → C.  All
+worlds reach themselves.  Assign P true at A and B and false at C.  At A, □P is true while □□P is
+false.  Changing only the system to S4 makes the frame invalid.  The diagnostic identifies the
+missing edge.  Countermodels show relevant assignments, edges, actual world and domain.  Unused
+atoms may be omitted.  Solver support lists are explanations rather than portable proof
+certificates.
 
 ## Context, Time and Mathematics
 
-- [structures.model](examples/modal/structures.model) uses context to import local assumptions and
-  all their ancestors into one world.  Sibling assumptions remain isolated.  A context and world
-  must have different names.  The numeric angle-sum claims here are assumptions.  No geometry laws
-  are built in.
-- [history.model](examples/modal/history.model) uses at with a Gregorian date to load local,
-  positive class memberships from the corresponding timeline snapshot, including inherited
-  memberships.  Other predicates and unrelated global facts do not enter a world automatically.
-  Dates do not create accessibility edges.
-- [shapes.model](examples/modal/shapes.model) declares a finite domain under modal.  Inclusion means
-  that every listed member satisfying the left class satisfies the right class at the same world.
-  Inclusion requires a nonempty domain.  Membership names must lie in that domain if one is
-  specified.  An individual has the same name across worlds but its memberships may vary.
+- [structures.model] uses context to import local assumptions and all their ancestors into one
+  world.  Sibling assumptions remain isolated.  A context and world must have different names.  The
+  numeric angle-sum claims here are assumptions.  No geometry laws are built in.
+- [history.model] uses at with a Gregorian date to load local, positive class memberships from the
+  corresponding timeline snapshot, including inherited memberships.  Other predicates and unrelated
+  global facts do not enter a world automatically.  Dates do not create accessibility edges.
+- [shapes.model] declares a finite domain under modal.  Inclusion means that every listed member
+  satisfying the left class satisfies the right class at the same world.  Inclusion requires a
+  nonempty domain.  Membership names must lie in that domain if one is specified.  An individual has
+  the same name across worlds but its memberships may vary.
 
 ## Hypothetical Scenarios
 
@@ -169,10 +167,10 @@ actual world.
 1. With local rules and no selection, MODEL uses an isolated open valuation over the frame.  Only
    the stated assumptions and rules are available.  The WetGround example includes Raining ⇒
    GroundWet.  No conclusion is committed to Actual.
-2. With `select: accessible`, the [selection example](examples/modal/selection.model) filters the
-   successors of the origin by the assumptions and any local rules.  At least one compatible
-   successor must be possible.  The conclusion must hold at every compatible successor in each
-   assignment admitting a match.  MODEL reports an error if none can match.
+2. With `select: accessible`, the [selection example] filters the successors of the origin by the
+   assumptions and any local rules.  At least one compatible successor must be possible.  The
+   conclusion must hold at every compatible successor in each assignment admitting a match.  MODEL
+   reports an error if none can match.
 
 A scenario without a selection policy or rules is rejected.  Neither mode chooses a closest world or
 infers causal laws.
@@ -192,3 +190,12 @@ teacher”, “Alice must be a person”, “Alice cannot be a student”, modal
 rain/wet-ground conditional.  Probability expressions and arbitrary prose are outside this grammar.
 Use model modal explicitly because the earlier general English translator treats “might” as
 tentative evidence.
+
+[Knowledge and belief]: AGENTS_LOGIC.md
+[history.model]: examples/modal/history.model
+[negative example]: examples/modal/nontransitive.model
+[open version]: examples/modal/open.model
+[selection example]: examples/modal/selection.model
+[shapes.model]: examples/modal/shapes.model
+[structures.model]: examples/modal/structures.model
+[weather.model]: examples/modal/weather.model

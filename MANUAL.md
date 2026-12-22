@@ -111,21 +111,35 @@ contradiction.
 
 Try `model translate examples/language/shapes.en.txt --lang en --to es` from the release directory.
 Inspect the vocabulary and the statements before treating a translation as knowledge.  See
-[controlled language](NATURAL_LANGUAGE.md) and [document review](DOCUMENTS.md) for disambiguation
-and citations.
+[controlled language] and [document review] for disambiguation and citations.
 
 ## Choose a Reference
 
 | Task | Reference |
 |---|---|
-| Write rules, compact tables or typed modules | [Native grammar](LANGUAGE.md) and [modules](MODULES.md) |
-| Understand dialects, scope, precedence and results | [Language reference](spec/SPEC.md) and [EBNF](spec/model.ebnf) |
-| Compare numeric, modal and logical claims | [Unified reasoning](REASONING.md) |
-| Explore measurements or a scientific ontology | [SI](SI.md) and [science examples](SCIENCES.md) |
-| Inspect proofs or exchange with Lean | [Proofs](PROOFS.md) and [Lean](LEAN.md) |
-| Automate queries or use VS Code | [SDK](SDK.md) and [editor](EDITOR.md) |
-| Move an existing project | [Compatibility and migration](COMPATIBILITY.md) |
+| Write rules, compact tables or typed modules | [Native grammar] and [modules] |
+| Understand dialects, scope, precedence and results | [Language reference] and [EBNF] |
+| Compare numeric, modal and logical claims | [Unified reasoning] |
+| Explore measurements or a scientific ontology | [SI] and [science examples] |
+| Inspect proofs or exchange with Lean | [Proofs] and [Lean] |
+| Automate queries or use VS Code | [SDK] and [editor] |
+| Move an existing project | [Compatibility and migration] |
 
 For help use `model --help`, `model prove --help` or `:help` inside the REPL.  When a command fails,
 inspect the reported source line first.  Check indentation, header version, spelling, variable
 bindings and import paths.  Use a file for imports so the resolver has a base directory.
+
+[Compatibility and migration]: COMPATIBILITY.md
+[document review]: DOCUMENTS.md
+[editor]: EDITOR.md
+[Native grammar]: LANGUAGE.md
+[Lean]: LEAN.md
+[modules]: MODULES.md
+[controlled language]: NATURAL_LANGUAGE.md
+[Proofs]: PROOFS.md
+[Unified reasoning]: REASONING.md
+[science examples]: SCIENCES.md
+[SDK]: SDK.md
+[SI]: SI.md
+[Language reference]: spec/SPEC.md
+[EBNF]: spec/model.ebnf

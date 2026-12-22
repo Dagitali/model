@@ -31,8 +31,8 @@ uv run model lean verify examples/lean/arithmetic.model
 uv run model lean roundtrip examples/lean/shapes.model
 ```
 
-[Arithmetic](examples/lean/arithmetic.model) defines two unary functions on the natural numbers.
-The following example shows one of them.
+[Arithmetic] defines two unary functions on the natural numbers.  The following example shows one of
+them.
 
 ```yaml
 ontology: Arithmetic
@@ -56,11 +56,12 @@ end Arithmetic
 A natural function takes exactly one argument.  Its definition accepts the parameter, nonnegative
 integer literals, addition, multiplication, parentheses and powers with literal exponents from 0 to
 1000.  Definitions cannot call other functions.  Calls in a theorem or evaluation may be nested.
-Arguments must be expressions known to be natural, such as a natural variable or a sum of natural
-terms.  Subtraction is excluded because natural subtraction in Lean can truncate at zero.
+       Arguments must be expressions known to be natural, such as a natural variable or a sum of
+       natural terms.  Subtraction is excluded because natural subtraction in Lean can truncate at
+       zero.
 
-The [shapes example](examples/lean/shapes.model) defines Both as the intersection of Rectangle and
-Rhombus.  Compare [the generated Lean](examples/lean/shapes.lean) with the source.  The kernel's
+The [shapes example] defines Both as the intersection of Rectangle and
+Rhombus.  Compare [the generated Lean] with the source.  The kernel's
 dependency report for the universal inclusion uses the two class edges.  The theorem about Tile also
 depends on the membership fact.
 
@@ -72,11 +73,10 @@ uv run model prove examples/lean/counting.model
 uv run model lean roundtrip examples/lean/counting.lean
 ```
 
-The [handwritten Lean file](examples/lean/counting.lean) uses typed theorem arguments.  The
-[imported ontology](examples/lean/counting.model) makes their universal quantifiers explicit.
-Import reads statements without running the supplied file.  Proof bodies are discarded.  Imported
-theorems are obligations that can fail.  The commands above check the MODEL claims and verify
-independently generated Lean proofs.
+The [handwritten Lean file] uses typed theorem arguments.  The [imported ontology] makes their
+universal quantifiers explicit.  Import reads statements without running the supplied file.  Proof
+bodies are discarded.  Imported theorems are obligations that can fail.  The commands above check
+the MODEL claims and verify independently generated Lean proofs.
 
 Use `-o NEW_FILE` to create a file instead of writing to standard output.  Existing paths are
 protected.  For example,
@@ -96,9 +96,9 @@ ontology.  Without a namespace the default ontology name is Imported.
   same verification.  A Lean input goes through statement import first.  This comparison covers
   declarations in the supported fragment.  It does not preserve comments, tactics, formatting, proof
   search traces or the distinction between an exported lemma and a theorem.
-- The [negative example](examples/lean/false.model) asserts that each natural number equals its
-  successor.  Running `uv run model lean verify examples/lean/false.model` should fail.  For other
-  inputs, tactic failure alone does not establish that a claim is false.
+- The [negative example] asserts that each natural number equals its successor.  Running
+  `uv run model lean verify examples/lean/false.model` should fail.  For other inputs, tactic
+  failure alone does not establish that a claim is false.
 
 ## Supported Declarations
 
@@ -145,3 +145,10 @@ restored = import_lean(lean)
 print(verify_lean(restored)["dependencies"])
 print(lean_roundtrip(source, path)["verified"])
 ```
+
+[Arithmetic]: examples/lean/arithmetic.model
+[handwritten Lean file]: examples/lean/counting.lean
+[imported ontology]: examples/lean/counting.model
+[negative example]: examples/lean/false.model
+[the generated Lean]: examples/lean/shapes.lean
+[shapes example]: examples/lean/shapes.model

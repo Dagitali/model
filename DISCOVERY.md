@@ -27,11 +27,10 @@ uv run model discover examples/discovery/initial.model --prove --explain
 uv run model refute examples/discovery/geometry.model --explain
 ```
 
-The [first revision](examples/discovery/initial.model) has one rectangle, a square tile.  Every
-observed rectangle is square.  The ontology allows other rectangles, so the first-order result for
-the converse is UNKNOWN.
+The [first revision] has one rectangle, a square tile.  Every observed rectangle is square.  The
+ontology allows other rectangles, so the first-order result for the converse is UNKNOWN.
 
-The [second revision](examples/discovery/geometry.model) adds a rectangular panel of width 4 and
+The [second revision] adds a rectangular panel of width 4 and
 height 3.  The equal-sides rule gives every square of width 4 a height of 4.  Height is functional.
 Calling the panel a square would therefore force 3 = 4.  MODEL checks that the universal statement
 is impossible, then checks that this particular panel violates it.  Removing the rule would leave a
@@ -63,9 +62,8 @@ local class and its descendants through single-premise class implications.  Omit
 all local classes.  Scope alone selects implication and equivalence.  The generator considers
 ordered class pairs, unordered equivalences, and intersections of two direct parents of a common
 child.  Inheritance restricts the search to reachable ancestors.  When both implication and
-inheritance are selected, a single row carries the inheritance flag.
-[Connections](examples/discovery/relations.model) tests symmetry and transitivity for local binary
-relations with the same domain and range inside the scope.
+inheritance are selected, a single row carries the inheritance flag.  [Connections] tests symmetry
+and transitivity for local binary relations with the same domain and range inside the scope.
 
 Named conjectures accept closed first-order formulas and the optional automatic strategy.  A
 matching generated formula inherits the name.  To keep searches bounded, each plan allows up to 500
@@ -111,10 +109,10 @@ first-order premises separately.  A confidence of one alone cannot establish a u
 uv run model conjecture examples/discovery/sequences.model --explain
 ```
 
-[Triangular numbers](examples/discovery/sequences.model) start at index 1.  The seven supplied terms
-have constant second difference 1.  The inferred recurrence adds n to the preceding term, and the
-polynomial is n(n + 1)/2.  Both predict 36.  All three patterns remain SUPPORTED even with
-`--prove`.  Infinitely many continuations fit a finite prefix.
+[Triangular numbers] start at index 1.  The seven supplied terms have constant second difference 1.
+The inferred recurrence adds n to the preceding term, and the polynomial is n(n + 1)/2.  Both
+predict 36.  All three patterns remain SUPPORTED even with `--prove`.  Infinitely many continuations
+fit a finite prefix.
 
 Provide at least two integers under each named sequence's `values`.  The optional
 `discover.sequences` mapping selects sequences and methods.  By default all three methods run.
@@ -140,3 +138,8 @@ Select ALL, CONJECTURES (explicitly named claims), IMPLICATIONS, EQUIVALENCES, I
 or TRANSITIVITY.  Optional clauses in order are AS OF revision, WHERE confidence >= decimal, ORDER
 BY support or confidence with ASC or DESC, and LIMIT count.  Undefined confidence is excluded by a
 threshold.  A threshold of 0.95 can still return UNKNOWN claims.
+
+[second revision]: examples/discovery/geometry.model
+[first revision]: examples/discovery/initial.model
+[Connections]: examples/discovery/relations.model
+[Triangular numbers]: examples/discovery/sequences.model

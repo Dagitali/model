@@ -36,7 +36,7 @@ prove:
   - Base geo.formed_during geo.Jurassic
 ```
 
-Run the [complete example](examples/sciences/geology.model) from the project root.
+Run the [complete example] from the project root.
 
 ```sh
 model geology report examples/sciences/geology.model
@@ -63,8 +63,8 @@ terminal.
 
 - Describe specimens as `Rock` or use one of the three classes and their subtypes in the table
   below.  Composition records observations.  Quartz alone cannot identify a rock.  Mineral names
-  denote ideal compositions in the [standard module](modellang_core/stdlib/geology.model).  The
-  chemistry parser derives element membership from each formula.
+  denote ideal compositions in the [standard module].  The chemistry parser derives element
+  membership from each formula.
 - Sections list beds from physical bottom to top.  Use `upright` or `overturned` only for a sequence
   whose depositional order is understood.  Use `unknown` to record only `below`.  A section name
   labels a local list.  Reusing a bed across sections connects their ordering constraints.
@@ -116,8 +116,16 @@ not insert dates into an ontology.
 
 ## References
 
-- [International Commission on Stratigraphy, International Chronostratigraphic Chart, December 2024](https://stratigraphy.org/ICSchart/ChronostratChart2024-12.pdf)
-- [USGS, The Relative Time Scale](https://pubs.usgs.gov/gip/fossils/scale.html)
-- [USGS, Using Radioactive Decay to Determine Geologic Age](https://www.usgs.gov/educational-resources/geologic-age-using-radioactive-decay-determine-geologic-age)
-- [Smith College, mineral formulas](https://www.science.smith.edu/geosciences/petrology/Minerals_for_WebPage.pdf)
-- [Arizona State University, rock classification](https://ratw.asu.edu/aboutrocks_howcategorize.html)
+- [International Commission on Stratigraphy, International Chronostratigraphic Chart, December 2024][International Commission on Stratigraphy]
+- [USGS, The Relative Time Scale]
+- [USGS, Using Radioactive Decay to Determine Geologic Age]
+- [Smith College, mineral formulas]
+- [Arizona State University, rock classification]
+
+[complete example]: examples/sciences/geology.model
+[USGS, The Relative Time Scale]: https://pubs.usgs.gov/gip/fossils/scale.html
+[Arizona State University, rock classification]: https://ratw.asu.edu/aboutrocks_howcategorize.html
+[International Commission on Stratigraphy]: https://stratigraphy.org/ICSchart/ChronostratChart2024-12.pdf
+[Smith College, mineral formulas]: https://www.science.smith.edu/geosciences/petrology/Minerals_for_WebPage.pdf
+[USGS, Using Radioactive Decay to Determine Geologic Age]: https://www.usgs.gov/educational-resources/geologic-age-using-radioactive-decay-determine-geologic-age
+[standard module]: modellang_core/stdlib/geology.model

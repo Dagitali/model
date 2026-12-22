@@ -18,9 +18,8 @@ From the extracted MODEL directory, run `uv sync` and try a focused search.
 uv run model search examples/search/geometry.model --goal tile_shape
 ```
 
-[Geometry](examples/search/geometry.model) defines a tile as a square.  MODEL first establishes the
-universal theorem that every square is a polygon.  It assumes an arbitrary square and derives three
-local lemmas, in order.
+[Geometry] defines a tile as a square.  MODEL first establishes the universal theorem that every
+square is a polygon.  It assumes an arbitrary square and derives three local lemmas, in order.
 
 1. The square is a rectangle.
 2. The rectangle is a parallelogram.
@@ -85,7 +84,8 @@ unproved goal never supplies evidence.  Cycles in the rules cannot prove a fact 
 | Atomic membership or relation | Backward chaining with local lemmas |
 | Other goals | Direct entailment |
 
-[Logic](examples/search/logic.model) demonstrates lemma reuse, contraposition and conjunction. [Arithmetic](examples/search/arithmetic.model) includes a proof that the product of consecutive natural numbers is even.
+[Logic] demonstrates lemma reuse, contraposition and conjunction.  [Arithmetic] includes a proof
+that the product of consecutive natural numbers is even.
 
 ## How MODEL Checks the Result
 
@@ -139,6 +139,11 @@ uv run model db search examples/search/examples.modeldb Logic --at 1
 uv run model db search examples/search/examples.modeldb Logic
 ```
 
-[Revision one](examples/search/open.model) says every bird is feathered.  Whether every bird is an
+[Revision one] says every bird is feathered.  Whether every bird is an
 animal remains UNKNOWN.  Revision two adds the axiom that every feathered thing is an animal.  This
 closes the proof and supplies a reusable lemma.
+
+[Arithmetic]: examples/search/arithmetic.model
+[Geometry]: examples/search/geometry.model
+[Logic]: examples/search/logic.model
+[Revision one]: examples/search/open.model

@@ -67,10 +67,9 @@ model information information-gain examples/probability/information.model X from
 model prove examples/probability/information.model
 ```
 
-The [complete example](examples/probability/information.model) includes ten proofs.  For interactive
-use, run `model`, enter `:help information` and `:load examples/probability/information.model`, then
-try `:information information-gain X from Y`.  See the
-[sample session](examples/repl/information.repl).
+The [complete example] includes ten proofs.  For interactive use, run `model`, enter
+`:help information` and `:load examples/probability/information.model`, then try
+`:information information-gain X from Y`.  See the [sample session].
 
 ## Choose a Distribution
 
@@ -80,7 +79,7 @@ try `:information information-gain X from Y`.  See the
   outcomes.  The row count must match the header.  Each pair can appear once.  Probabilities must
   sum to one.  MODEL derives the marginals, so `expectation(X)` works without repeating the data.
   Separate marginals alone leave dependence unspecified.
-- For [weighted worlds](PROBABILITY.md), use Boolean events such as `entropy(Rain)` or
+- For [weighted worlds], use Boolean events such as `entropy(Rain)` or
   `mutual_information(Rain, Cloudy)`.  Each event must have a known truth value in every
   positive-weight world.  Keep both inputs in the same representation.
 
@@ -91,3 +90,7 @@ uses exact rational inputs and symbolic logarithms.  CLI approximations are for 
 unresolved symbolic comparison returns UNKNOWN.  The native syntax supports finite discrete
 distributions and pairs.  Continuous entropy, larger joint tables with three or more variables, and
 controlled-English translation of these measures are outside this release.
+
+[weighted worlds]: PROBABILITY.md
+[complete example]: examples/probability/information.model
+[sample session]: examples/repl/information.repl

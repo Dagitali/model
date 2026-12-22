@@ -31,14 +31,13 @@ model infer select examples/negation.model '?x where ?x is_a Square' --json
 model infer prove examples/reasoning.model 'entropy(Sunny) = 2 * probability(Sunny)' --json
 ```
 
-In the [forecast](examples/reasoning.model), Sunny holds in Clear and fails in Overcast.  Both
-worlds have weight 1/2.  Asking about Clear returns PROVED with a supporting fact.  The event
-probability across worlds is 1/2 and its entropy is one bit.  The last request compares the
-numerical bit count with twice the probability.  This equality depends on the example's weights.  It
-is not a general identity.  Inspect the evidence for the four joint masses, the matching world, and
-the exact comparison.
+In the [forecast], Sunny holds in Clear and fails in Overcast.  Both worlds have weight 1/2.  Asking
+about Clear returns PROVED with a supporting fact.  The event probability across worlds is 1/2 and
+its entropy is one bit.  The last request compares the numerical bit count with twice the
+probability.  This equality depends on the example's weights.  It is not a general identity.
+Inspect the evidence for the four joint masses, the matching world, and the exact comparison.
 
-Start `model` and use `:help infer` or run the [sample session](examples/repl/reasoning.repl).
+Start `model` and use `:help infer` or run the [sample session].
 After `:load examples/reasoning.model`, enter `:infer prove Sunny --world Overcast` to see the
 countermodel.  Omit the shell quotes in the REPL.
 
@@ -88,7 +87,7 @@ console.log(result.status, result.evidence);
 ```
 
 Supply exactly one of `source` and `file`.  Expressions occupy a single line without comments.  To
-use [SDK v1](SDK.md) over JSON Lines, send a request like this to `model sdk`.
+use [SDK v1] over JSON Lines, send a request like this to `model sdk`.
 
 ```json
 {"version":1,"id":"forecast","method":"infer","params":{"file":"examples/reasoning.model","operation":"evaluate","expression":"degree(Warm, 24)","engine":"fuzzy"}}
@@ -117,4 +116,9 @@ CLI exit codes are 0 for success, 1 for any proof verdict other than PROVED and 
 request or model.  With `--json`, a diagnostic goes to standard error under `error`.  SDK clients
 raise `SDKError`.  Check `code` before handling `message`.  For example, ENGINE_MISMATCH indicates
 incompatible engine selection and MISSING_CONTEXT indicates missing model data.  See the
-[wire schema](spec/sdk-v1.json).
+[wire schema].
+
+[SDK v1]: SDK.md
+[forecast]: examples/reasoning.model
+[sample session]: examples/repl/reasoning.repl
+[wire schema]: spec/sdk-v1.json

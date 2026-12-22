@@ -118,10 +118,12 @@ session.verify(proof)
 
 ## Scope
 
-This release uses the [portable positive Horn fragment](PROOFS.md) and the existing MODEL source
-grammar through 0.27.  Start with explicit structured theorems or ground proof requests.  Source
-scripts are validated on load.  Construction starts fresh, including for scripted claims.  The
-session uses only explicit Horn rules and initial rows.  Each applied step is replayed before
-acceptance.  A hint is one verified path, with no guarantee of minimal length.  Full closure can be
-expensive on large ontologies.  An unreachable goal stays open.  This does not establish its
-negation.  For quantified formulas, induction and specialized solvers, use model prove.
+This release uses the [portable positive Horn fragment] and the existing MODEL source grammar
+through 0.27.  Start with explicit structured theorems or ground proof requests.  Source scripts are
+validated on load.  Construction starts fresh, including for scripted claims.  The session uses only
+explicit Horn rules and initial rows.  Each applied step is replayed before acceptance.  A hint is
+one verified path, with no guarantee of minimal length.  Full closure can be expensive on large
+ontologies.  An unreachable goal stays open.  This does not establish its negation.  For quantified
+formulas, induction and specialized solvers, use model prove.
+
+[portable positive Horn fragment]: PROOFS.md

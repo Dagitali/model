@@ -42,8 +42,7 @@ prove:
 
 ## Inspect the Search
 
-Use the [complete example](examples/sciences/computer_science.model) from the extracted project
-root.
+Use the [complete example] from the extracted project root.
 
 ```sh
 model computer-science --help
@@ -99,9 +98,9 @@ Both use zero probes for empty input.  A probe is one inspected array position. 
 validation and the independent absence check can each scan the entire array.  The table counts
 search probes only.  The checker stores a trace for display.
 
-The [standard ontology](modellang_core/stdlib/computer_science.model) classifies algorithms, arrays,
-stacks, queues, trees and graphs.  It retains MergeSort and CountingSort as classification examples.
-Executable trace checking covers binary and linear search on finite integer arrays.
+The [standard ontology] classifies algorithms, arrays, stacks, queues, trees and graphs.  It retains
+MergeSort and CountingSort as classification examples.  Executable trace checking covers binary and
+linear search on finite integer arrays.
 
 The compiler records `length`, `probes`, `probe_limit` and a `result_index` for a hit.  It emits
 `Found` or `Absent` and checks `ValidTrace`, `Postcondition` and `ProbeBound`.  The ontology derives
@@ -112,4 +111,10 @@ A certificate replays logical deductions from the embedded premises.  Regenerate
 to rerun the numerical checks.  The claim applies to the supplied input and trace.  A universal
 correctness theorem for arbitrary search implementations would require a separate proof.
 
-[REPL session](examples/repl/computer_science.repl) · [Proof guide](PROOFS.md) · [Roadmap](ROADMAP.md)
+[REPL session] · [Proof guide] · [Roadmap]
+
+[Proof guide]: PROOFS.md
+[Roadmap]: ROADMAP.md
+[REPL session]: examples/repl/computer_science.repl
+[complete example]: examples/sciences/computer_science.model
+[standard ontology]: modellang_core/stdlib/computer_science.model

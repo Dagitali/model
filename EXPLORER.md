@@ -17,9 +17,9 @@ graph, styles and controls.  It works offline.
 
 | File | Try this |
 |---|---|
-| [Geometry](examples/explorer/geometry.html) | In Inferences, select Tile is a Polygon and choose Trace upstream. Follow the four subclass steps from Square. |
-| [Verified comparison](examples/explorer/transfer.html) | In Proofs, select the living_tree transfer and trace upstream. Compare the rules behind the two proofs. |
-| [Blocked comparison](examples/explorer/partial.html) | Inspect the same transfer. The education ontology lacks the rule that students are people. The translation remains UNKNOWN. |
+| [Geometry] | In Inferences, select Tile is a Polygon and choose Trace upstream. Follow the four subclass steps from Square. |
+| [Verified comparison] | In Proofs, select the living_tree transfer and trace upstream. Compare the rules behind the two proofs. |
+| [Blocked comparison] | Inspect the same transfer. The education ontology lacks the rule that students are people. The translation remains UNKNOWN. |
 
 - [Generate a Snapshot](#generate-a-snapshot)
 - [Reading the Graph](#reading-the-graph)
@@ -89,3 +89,7 @@ proof statuses for an ordinary ontology.
 Run `python -m unittest tests.test_explorer` in the project environment.  To test the controls with
 jsdom 21 installed, run `node tools/test_explorer.cjs examples/explorer/transfer.html` and repeat
 for partial.html.  The test executes the supplied HTML, so use only trusted examples.
+
+[Geometry]: examples/explorer/geometry.html
+[Blocked comparison]: examples/explorer/partial.html
+[Verified comparison]: examples/explorer/transfer.html

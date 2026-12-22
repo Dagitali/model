@@ -16,8 +16,7 @@ Alice looks outside and sees rain.  Bob relies on an incorrect report that says 
 Alice know that Bob believes something false?
 
 **Yes.** Alice knows what the weather is and what Bob believes.  These are different claims.  The
-[complete example](examples/modal/agents.model) checks both, including a claim about what Bob
-believes Alice knows.
+[complete example] checks both, including a claim about what Bob believes Alice knows.
 
 - [A Two-World Example](#a-two-world-example)
 - [Query the Model](#query-the-model)
@@ -88,7 +87,7 @@ model modal ask examples/modal/agents.model Actual 'Alice knows (Bob believes no
 model modal roundtrip 'Alice knows that Bob believes that it is not raining.'
 ```
 
-In the REPL use `:help modal`, or try the [recorded commands](examples/repl/agents.repl).
+In the REPL use `:help modal`, or try the [recorded commands].
 
 ```text
 :load examples/modal/agents.model
@@ -135,6 +134,13 @@ The two relations are independent. MODEL imposes no rule that an agent must beli
 - A goal uses the world's premises. A `laws` entry ignores those premises and checks every world under all permitted valuations on the declared frame. The example verifies knowledge factivity, belief consistency and introspection. Adding `- Bob believes P implies P` under `laws` produces a countermodel at Actual.
 - The checker handles finite frames with explicit alternatives. It does not infer an agent's mental state from text or update beliefs after announcements. The controlled-English translator accepts nested `knows that` and `believes that` clauses within its reversible fragment.
 
-For background, see [Epistemic Logic in the Stanford Encyclopedia of Philosophy](https://plato.stanford.edu/entries/logic-epistemic/).
+For background, see [Epistemic Logic in the Stanford Encyclopedia of Philosophy].
 
-[Modal logic](MODAL.md) · [REPL](REPL.md) · [Roadmap](ROADMAP.md)
+[Modal logic] · [REPL] · [Roadmap]
+
+[Modal logic]: MODAL.md
+[REPL]: REPL.md
+[Roadmap]: ROADMAP.md
+[complete example]: examples/modal/agents.model
+[recorded commands]: examples/repl/agents.repl
+[Epistemic Logic in the Stanford Encyclopedia of Philosophy]: https://plato.stanford.edu/entries/logic-epistemic/

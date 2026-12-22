@@ -26,10 +26,10 @@ sources.  Lower is faster.
 | information | 2.328 | 2.320 | -0.3% |
 | combined | 6.917 | 7.073 | +2.3% |
 
-The [runner](tools/benchmark_rc.py) reads the source once, warms each operation once and measures 15
-further calls with a monotonic nanosecond clock.  Each call parses and validates its input, runs the
-engine and assembles evidence.  The runner checks the answer after stopping the clock.  It excludes
-process startup, file reading and terminal output.  See [all samples](spec/benchmark-rc1.json).
+The [runner] reads the source once, warms each operation once and measures 15 further calls with a
+monotonic nanosecond clock.  Each call parses and validates its input, runs the engine and assembles
+evidence.  The runner checks the answer after stopping the clock.  It excludes process startup, file
+reading and terminal output.  See [all samples].
 
 Run `python tools/benchmark_rc.py --repeats 15` with the target wheel installed.  To compare builds,
 keep this runner and its examples fixed and switch Python environments.  The modal case checks an
@@ -40,3 +40,6 @@ All seven medians moved by less than 10% in this run.  Small timing differences 
 load.  This baseline covers small examples on one host and cannot establish production throughput,
 memory use or statistical significance.  Use `model db benchmark --nodes 12 --repeat 3` for the
 separate database workload.
+
+[all samples]: spec/benchmark-rc1.json
+[runner]: tools/benchmark_rc.py

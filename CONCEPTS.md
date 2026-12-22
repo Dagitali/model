@@ -67,9 +67,8 @@ prove:
 ```
 
 A .model file uses its own indentation grammar with two spaces per level.  The
-[complete geometry example](examples/concepts/geometry.model) includes two additional attributes and
-a disjointness constraint.  A class block accepts the following fields.  List entries are
-conjunctive.  Each field may occur once.
+[complete geometry example] includes two additional attributes and a disjointness constraint.  A
+class block accepts the following fields.  List entries are conjunctive.  Each field may occur once.
 
 | Form | Meaning |
 |---|---|
@@ -91,7 +90,9 @@ Declare shared attributes on a common ancestor. A local where key without a decl
 
 ## Necessary and Sufficient Conditions
 
-In [classification.model](examples/concepts/classification.model), a Shape with four sides qualifies as a Quadrilateral. A Quadrilateral with equal sides qualifies as a Rhombus. A Square is defined by membership in both Rectangle and Rhombus.
+In [classification.model], a Shape with four sides qualifies as a Quadrilateral.  A Quadrilateral
+with equal sides qualifies as a Rhombus.  A Square is defined by membership in both Rectangle and
+Rhombus.
 
 ```yaml
   Square:
@@ -105,7 +106,12 @@ Tile starts as a Rectangle with equal sides. Inheritance supplies the four sides
 
 ## Parts and Dependencies
 
-[components.model](examples/concepts/components.model) demonstrates two named relations. In 0.17 a locally declared part_of relation requires the same domain and range and generates a transitive rule. Hub is part of Wheel and Wheel is part of Bicycle, so Hub is part of Bicycle. This relation permits cycles and infers no inverse. A depends_on edge is directed and has no automatic composition or symmetry. Add a rule to specify a stronger application-specific interpretation. Neither relation transfers class properties from the object to the subject.
+[components.model] demonstrates two named relations.  In 0.17 a locally declared part_of relation
+requires the same domain and range and generates a transitive rule.  Hub is part of Wheel and Wheel
+is part of Bicycle, so Hub is part of Bicycle.  This relation permits cycles and infers no inverse.
+A depends_on edge is directed and has no automatic composition or symmetry.  Add a rule to specify a
+stronger application-specific interpretation.  Neither relation transfers class properties from the
+object to the subject.
 
 ## Diagnose a Contradiction
 
@@ -141,3 +147,7 @@ Use these sentence patterns, ending each sentence with a period. Use single iden
 Decoding a supported 0.17 file regenerates English and re-encodes it using the original ontology name. The compiled representations must match, including rules, facts, signatures, exclusions and proof requests. This checks preservation of the supported representation. It does not decide general logical equivalence or verify that goals hold. Use the same --name when manually re-encoding. Imports, arbitrary rules, solver formulas and unsupported sections are rejected by this English fragment. Earlier vocabulary-based translation remains available for its existing dialects.
 
 In Python use `modellang_core.encode_concepts(text, name)`, `modellang_core.decode_concepts(source)` and `modellang_core.reasons(source)`. In VS Code open geometry.model for class-field completion, diagnostics and proof links. Formatting 0.17 retains the authored layout, including class blocks, even when table formatting is requested.
+
+[classification.model]: examples/concepts/classification.model
+[components.model]: examples/concepts/components.model
+[complete geometry example]: examples/concepts/geometry.model

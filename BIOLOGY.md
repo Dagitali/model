@@ -34,9 +34,9 @@ model biology containers examples/sciences/biology.model MuscleCell
 model repl examples/sciences/biology.model < examples/repl/biology.repl
 ```
 
-The [example](examples/sciences/biology.model) uses a fictional domestic cat named Luna.  It proves
-ten claims and queries which of Luna's recorded parts are organs.  The result is LunaHeart.  The
-sample describes only a few structures.  It makes no claim that the cat has only one organ.
+The [example] uses a fictional domestic cat named Luna.  It proves ten claims and queries which of
+Luna's recorded parts are organs.  The result is LunaHeart.  The sample describes only a few
+structures.  It makes no claim that the cat has only one organ.
 
 ## Write a Biology Block
 
@@ -153,5 +153,6 @@ immediate link.  Use `:undo` to reverse an edit.
 - [OpenStax, Structural Organization of the Human Body][OpenStax].  Background on levels of
   anatomical organization.
 
+[example]: examples/sciences/biology.model
 [OpenStax]: https://openstax.org/books/anatomy-and-physiology-2e/pages/1-2-structural-organization-of-the-human-body
 [NCBI]: https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?name=Felis+catus

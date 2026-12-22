@@ -92,8 +92,8 @@ against direct interventions and computes the risk difference \(3/5 - 2/5 = 1/5\
 
 ## Run the Example
 
-From the extracted project root, use the [full example](examples/probability/causal.model).  Quote
-shell arguments containing parentheses.
+From the extracted project root, use the [full example].  Quote shell arguments containing
+parentheses.
 
 ```sh
 model causal --help
@@ -143,6 +143,13 @@ Start `model` to use the REPL. Shell quoting is unnecessary inside the REPL.
 
 ## Further Reading
 
-[Judea Pearl, Causal inference in statistics: An overview](https://ftp.cs.ucla.edu/pub/stat_ser/r350.pdf) discusses intervention by truncated factorization and adjustment.
+[Judea Pearl, Causal inference in statistics: An overview][Judea Pearl] discusses intervention by
+truncated factorization and adjustment.
 
-[Probability](PROBABILITY.md) · [REPL example](examples/repl/causal.repl) · [Roadmap](ROADMAP.md)
+[Probability] · [REPL example] · [Roadmap]
+
+[Probability]: PROBABILITY.md
+[Roadmap]: ROADMAP.md
+[full example]: examples/probability/causal.model
+[REPL example]: examples/repl/causal.repl
+[Judea Pearl]: https://ftp.cs.ucla.edu/pub/stat_ser/r350.pdf

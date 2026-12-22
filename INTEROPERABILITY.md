@@ -12,8 +12,8 @@ Maintainer Notes
 
 # MODEL Interoperability
 
-Use the [public SDK](SDK.md) for Python, Node.js and JSON Lines queries.  The graph exchange
-workflow introduced in 0.9 follows.
+Use the [public SDK] for Python, Node.js and JSON Lines queries.  The graph exchange workflow
+introduced in 0.9 follows.
 
 - [Follow a Proof Across Formats](#follow-a-proof-across-formats)
 - [Identity and Alignment](#identity-and-alignment)
@@ -25,10 +25,10 @@ workflow introduced in 0.9 follows.
 
 ## Follow a Proof Across Formats
 
-In [geometry.model](examples/interop/geometry.model), the worksheet identifies S as a regular
-quadrilateral.  The alignment relates that class to Square.  Every square is a rectangle and every
-rectangle is a quadrilateral.  The shared four-side property therefore applies to S.  The two proof
-commands check the alignment and the inherited property.
+In [geometry.model], the worksheet identifies S as a regular quadrilateral.  The alignment relates
+that class to Square.  Every square is a rectangle and every rectangle is a quadrilateral.  The
+shared four-side property therefore applies to S.  The two proof commands check the alignment and
+the inherited property.
 
 Run these commands from the project root after `uv sync`.
 
@@ -42,8 +42,8 @@ uv run model graph restored.model > graph.html
 
 The comparison should return `equivalent: true` with all four change lists empty.  Open graph.html
 locally, select S to see the worksheet evidence, then follow RegularQuadrilateral to Square and
-Rectangle.  Search for sides to see its range and the fixed value.  The bundled
-[explorer](examples/interop/geometry.html) works offline.
+Rectangle.  Search for sides to see its range and the fixed value.  The bundled [explorer] works
+offline.
 
 ## Identity and Alignment
 
@@ -146,4 +146,11 @@ unsupported premises.  Exit code zero indicates successful comparison even if th
 
 ### Format References
 
-[OWL 2 mapping to RDF](https://www.w3.org/TR/owl2-mapping-to-rdf/) · [JSON-LD 1.1](https://www.w3.org/TR/json-ld11/) · [TOON specification](https://github.com/toon-format/spec/blob/main/SPEC.md)
+[OWL 2 mapping to RDF] · [JSON-LD 1.1] · [TOON specification]
+
+[public SDK]: SDK.md
+[explorer]: examples/interop/geometry.html
+[geometry.model]: examples/interop/geometry.model
+[TOON specification]: https://github.com/toon-format/spec/blob/main/SPEC.md
+[JSON-LD 1.1]: https://www.w3.org/TR/json-ld11/
+[OWL 2 mapping to RDF]: https://www.w3.org/TR/owl2-mapping-to-rdf/

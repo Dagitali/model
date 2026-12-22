@@ -42,10 +42,8 @@ The lesson imports geometry and base.  Geometry also imports base.  The resolver
 base package satisfying both requirements.  Geometry states that every square is a polygon.  The
 lesson states that S is a square.  MODEL proves that S is a polygon across the two namespaces.
 
-Inspect the [manifest](projects/lesson/model.toml), [lock](projects/lesson/model.lock),
-[generated documentation](projects/artifacts/ontology.md) and
-[portable package](projects/artifacts/lesson-1.0.0.modelpkg).  Use a fresh target for each
-installation.  Building the installed lesson again produces the same package bytes.
+Inspect the [manifest], [lock], [generated documentation] and [portable package].  Use a fresh
+target for each installation.  Building the installed lesson again produces the same package bytes.
 
 ## Start a Project
 
@@ -158,3 +156,8 @@ execute its own proof requests.
 - This release supports one public source file per package, std imports and declared pkg imports.
   Use ordinary relative imports in standalone projects.  Package registries, publication, native
   binaries, lifecycle scripts and automatic signing are outside this release.
+
+[portable package]: projects/artifacts/lesson-1.0.0.modelpkg
+[generated documentation]: projects/artifacts/ontology.md
+[lock]: projects/lesson/model.lock
+[manifest]: projects/lesson/model.toml

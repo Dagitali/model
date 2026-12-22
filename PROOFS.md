@@ -12,9 +12,8 @@ Maintainer Notes
 
 # Proof Construction and Replay in MODEL 0.10
 
-Start with [squares.model](examples/proofs/squares.model).  Its two named rules say every square is
-a rectangle and every rectangle is a quadrilateral.  Its theorem concerns an arbitrary object, so it
-requires no example square.
+Start with [squares.model].  Its two named rules say every square is a rectangle and every rectangle
+is a quadrilateral.  Its theorem concerns an arbitrary object, so it requires no example square.
 
 ```yaml
 theorems:
@@ -119,7 +118,7 @@ Each claim contains a name, given atoms, a goal and a list of steps.  A step is 
 array containing the rule key, a list of zero-based row indices and the conclusion.  Number global
 facts first, then this claim's assumptions, then its derived rows.  A rule value pairs its premise
 array with its head.  The checksum covers compact Python JSON with sorted keys, ASCII escapes and no
-separator whitespace.  See the bundled [certificate](examples/proofs/squares.modelproof).
+separator whitespace.  See the bundled [certificate].
 
 ## Lean 4
 
@@ -128,12 +127,12 @@ uv run model export examples/proofs/squares.model --format lean > Proof.lean
 lean Proof.lean
 ```
 
-The [generated theorem](examples/proofs/squares.lean) quantifies over an arbitrary type D.  Classes
-are unary predicates and properties are binary predicates.  Each used premise is an explicit
-parameter.  Each step is a Lean application with a typed intermediate result.  The output requires
-no Mathlib, placeholders, external axioms or custom tactics.  Constants, including numbers, are
-abstract elements of D.  This validates the logical chain without assigning arithmetic meaning to
-its constants.  Lean is optional and runs separately.
+The [generated theorem] quantifies over an arbitrary type D.  Classes are unary predicates and
+properties are binary predicates.  Each used premise is an explicit parameter.  Each step is a Lean
+application with a typed intermediate result.  The output requires no Mathlib, placeholders,
+external axioms or custom tactics.  Constants, including numbers, are abstract elements of D.  This
+validates the logical chain without assigning arithmetic meaning to its constants.  Lean is optional
+and runs separately.
 
 ## Broader Proof Strategies
 
@@ -159,9 +158,9 @@ datatypes are outside this release.
 ## Mathematical Library
 
 Run `uv run model prove examples/proofs/foundations.model` for fifteen checked examples.  The
-[module inventory](spec/SPEC.md) lists all nineteen standard imports.  These are small reusable
-models.  The algebra hierarchy classifies structures without verifying their full operation laws.
-The number theory module uses finite digit sets.
+[module inventory] lists all nineteen standard imports.  These are small reusable models.  The
+algebra hierarchy classifies structures without verifying their full operation laws.  The number
+theory module uses finite digit sets.
 
 | Operation | Meaning |
 |---|---|
@@ -185,3 +184,8 @@ pairs normalize to the same operator.
 
 Here ≡ means logical equivalence.  Use congruent(a,b,m) for modular congruence and the equivalent
 section for ontology alignment.  The original divides(a,b) function remains available.
+
+[generated theorem]: examples/proofs/squares.lean
+[squares.model]: examples/proofs/squares.model
+[certificate]: examples/proofs/squares.modelproof
+[module inventory]: spec/SPEC.md

@@ -105,4 +105,9 @@ instant, source and comparison results.  The `normalized_unit` relation exposes 
 Metre for the corresponding SI quantities.  Comparison commands operate on the entry file's local
 readings.
 
-[Standard ontology](modellang_core/stdlib/meteorology.model) · [Example](examples/sciences/meteorology.model) · [SI conversions](SI.md) · [Roadmap](ROADMAP.md)
+[Standard ontology] · [Example] · [SI conversions] · [Roadmap]
+
+[Roadmap]: ROADMAP.md
+[SI conversions]: SI.md
+[Example]: examples/sciences/meteorology.model
+[Standard ontology]: modellang_core/stdlib/meteorology.model

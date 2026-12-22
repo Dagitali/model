@@ -12,8 +12,7 @@ Maintainer Notes
 
 # Chemistry in MODEL 0.38.0
 
-The [lesson](examples/sciences/chemistry.model) connects formulas with the standard ontology.  Run
-it from the extracted project.
+The [lesson] connects formulas with the standard ontology.  Run it from the extracted project.
 
 ```sh
 model run examples/sciences/chemistry.model
@@ -101,13 +100,12 @@ species and conversion inputs.  Use `model check` to validate files without proo
   equation.
 - The input limits are 256 characters per formula, 12 levels of grouping, six digits per explicit
   count or coefficient, and 32 species and 2,048 characters per equation.
-- Molar masses use the nominal values in the
-  [CIAAW abridged standard atomic weights table](https://ciaaw.org/abridged-atomic-weights.htm),
-  including its 2024 revisions.  The bundled [data](modellang_core/elements.csv) covers 118 element
-  symbols.  For 34 elements the table gives no standard atomic weight.  Their formulas still support
-  counting and balancing.  Calculations that need missing weights fail explicitly.  The ≈ sign marks
-  mass-based estimates.  Exact rational arithmetic preserves the tabulated decimals but does not
-  propagate their uncertainties or account for isotope enrichment.
+- Molar masses use the nominal values in the [CIAAW abridged standard atomic weights table],
+  including its 2024 revisions.  The bundled [data] covers 118 element symbols.  For 34 elements the
+  table gives no standard atomic weight.  Their formulas still support counting and balancing.
+  Calculations that need missing weights fail explicitly.  The ≈ sign marks mass-based estimates.
+  Exact rational arithmetic preserves the tabulated decimals but does not propagate their
+  uncertainties or account for isotope enrichment.
 - The calculator exits with 0 for success and 1 for a rejected calculation. Invalid CLI usage and invalid ontology files return 2.
 
 ## Maintenance
@@ -115,3 +113,7 @@ species and conversion inputs.  Use `model check` to validate files without proo
 Regenerate the standard ontology with `python tools/build_chemistry.py` after reviewing any change
 to the element table.  Run `python -m unittest tests.test_chemistry` to check the generated file,
 formula parser, mass conversions, stoichiometry and solver behavior.
+
+[lesson]: examples/sciences/chemistry.model
+[CIAAW abridged standard atomic weights table]: https://ciaaw.org/abridged-atomic-weights.htm
+[data]: modellang_core/elements.csv

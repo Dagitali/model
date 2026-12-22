@@ -40,7 +40,7 @@ prove:
 
 ## Try It
 
-From the release root, use the [complete example](examples/math/fuzzy.model).
+From the release root, use the [complete example].
 
 ```sh
 model fuzzy --help
@@ -56,7 +56,7 @@ input qualifies.  A cut on a rising or falling shoulder can extend to infinity. 
 matching identifiers in sorted order.  Use one named set per cut.
 
 For an interactive session, run `model`, enter `:help fuzzy`, then `:load examples/math/fuzzy.model`
-and try `:fuzzy degree Warm and Hot at 24`.  See the [REPL example](examples/repl/fuzzy.repl).
+and try `:fuzzy degree Warm and Hot at 24`.  See the [REPL example].
 
 ## Define a Set
 
@@ -89,8 +89,11 @@ that input.  A single comparison does not prove an identity for all inputs.
 
 In the complete example, `degree(Warm, 24)` measures how well a known temperature fits the set.
 Separately, `probability(Warm)` sums weights of worlds where the forecast event holds, giving 1/4.
-The two names can coexist.  MODEL rejects expressions mixing these calculations.  See
-[Probability](PROBABILITY.md).
+The two names can coexist.  MODEL rejects expressions mixing these calculations.  See [Probability].
 
 This release supports native `.model` syntax and the fixed operators above.  Controlled-English
 `roundtrip` does not handle fuzzy expressions.
+
+[Probability]: PROBABILITY.md
+[complete example]: examples/math/fuzzy.model
+[REPL example]: examples/repl/fuzzy.repl

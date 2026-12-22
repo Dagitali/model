@@ -31,8 +31,7 @@ uv run model prove examples/induction/triangular.model
 
 ## From Seven Observations to a Theorem
 
-[Triangular numbers](examples/induction/triangular.model) supplies both a prefix and an independent
-definition.
+[Triangular numbers] supplies both a prefix and an independent definition.
 
 ```yaml
 ontology: Triangular
@@ -62,20 +61,19 @@ requires start 1, a unique induction definition for that sequence and a selected
 candidate.  Inconsistent samples are input errors.  To supply a formula directly, replace `sequence`
 with `formula` and use any nonnegative start index.
 
-[Sum of squares](examples/induction/squares.model) defines a(0) = 0 and a(n + 1) = a(n) + (n + 1)².
-It checks the explicit formula n(n + 1)(2n + 1)/6.
+[Sum of squares] defines a(0) = 0 and a(n + 1) = a(n) + (n + 1)².  It checks the explicit formula
+n(n + 1)(2n + 1)/6.
 
 ```sh
 uv run model prove examples/induction/squares.model
 uv run model prove examples/induction/divergent.model
 ```
 
-The second command intentionally exits unsuccessfully.  The
-[altered recurrence](examples/induction/divergent.model) adds the product of n − k for k from 1
-through 6.  It agrees with all seven observations.  The extra term first contributes 720 at the
-transition from 7 to 8, giving 756 in place of 36.  A nonzero residual of degree d has at most d
-distinct roots, so the checker can locate the first failing transition by testing at most d + 1
-consecutive indices after a successful base check.
+The second command intentionally exits unsuccessfully.  The [altered recurrence] adds the product of
+n − k for k from 1 through 6.  It agrees with all seven observations.  The extra term first
+contributes 720 at the transition from 7 to 8, giving 756 in place of 36.  A nonzero residual of
+degree d has at most d distinct roots, so the checker can locate the first failing transition by
+testing at most d + 1 consecutive indices after a successful base check.
 
 ## Structural Induction
 
@@ -84,8 +82,8 @@ uv run model prove examples/induction/trees.model
 uv run model prove examples/induction/lists.model
 ```
 
-[Full binary trees](examples/induction/trees.model) are built from a leaf or a branch with two
-subtrees.  Each measure supplies one equation for every constructor.
+[Full binary trees] are built from a leaf or a branch with two subtrees.  Each measure supplies one
+equation for every constructor.
 
 ```yaml
 structures:
@@ -112,8 +110,8 @@ leaves and b + c + 1 branches.  This proves the claim for every finite full bina
 
 Each constructor argument denotes a child of the same structure.  Empty child lists are base
 constructors.  At least one base is required.  Measure equations may refer only to measures on
-immediate children.  Claims compare measures on the current value.
-[Lists](examples/induction/lists.model) illustrates the unary case.
+immediate children.  Claims compare measures on the current value.  [Lists] illustrates the unary
+case.
 
 MODEL subtracts the two sides after substituting the constructor equations and reduces the
 polynomial by the child hypotheses over the rationals.  Zero remainder suffices for that case.  When
@@ -151,3 +149,9 @@ successful proof.
   implement mutual recursion, arbitrary recursive functions or general inequality proofs.  Induction
   traces are stored in the linked IR.  Portable .modelproof certificates remain limited to positive
   Horn goals.
+
+[altered recurrence]: examples/induction/divergent.model
+[Lists]: examples/induction/lists.model
+[Sum of squares]: examples/induction/squares.model
+[Full binary trees]: examples/induction/trees.model
+[Triangular numbers]: examples/induction/triangular.model

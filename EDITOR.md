@@ -40,20 +40,20 @@ on the host running the extension.
 
 ## Use the Workbench
 
-Open [geometry.model](examples/construct/geometry.model) in the editor.  Three editor title buttons
-are also available in the Command Palette.
+Open [geometry.model] in the editor.  Three editor title buttons are also available in the Command
+Palette.
 
 1. **MODEL: Construct Proof** lists goals, numbered context rows and applicable rules.  Choose
    as_rhombus and then Suggest a verified step.  Accept or decline the suggestion, undo a step or
-   select another goal.  Finish both goals to export a new .modelproof file.  The
-   [proof guide](CONSTRUCTION.md) covers the positive Horn fragment and source verification.
-2. **MODEL: Open Knowledge Graph** opens the [explorer](EXPLORER.md) beside the file.  The graph
-   reflects open editor buffers and refreshes after MODEL text edits.  Each refresh resets the
-   explored view.  Try [transfer.model](examples/analogy/transfer.model) for the analogy view.
-3. **MODEL: Start REPL** opens the [interactive shell](REPL.md) in a dedicated terminal.  It loads
-   the saved active file.  If there are unsaved edits, choose whether to save first or start empty.
-   With no active MODEL file the shell starts empty.  Changes in the terminal stay in its own
-   process.  Use :reload to read subsequent saves.
+   select another goal.  Finish both goals to export a new .modelproof file.  The [proof guide]
+   covers the positive Horn fragment and source verification.
+2. **MODEL: Open Knowledge Graph** opens the [explorer] beside the file.  The graph reflects open
+   editor buffers and refreshes after MODEL text edits.  Each refresh resets the explored view.  Try
+   [transfer.model] for the analogy view.
+3. **MODEL: Start REPL** opens the [interactive shell] in a dedicated terminal.  It loads the saved
+   active file.  If there are unsaved edits, choose whether to save first or start empty.  With no
+   active MODEL file the shell starts empty.  Changes in the terminal stay in its own process.  Use
+   :reload to read subsequent saves.
 
 Proof construction uses current buffers.  Dismissing the picker retains steps until the document
 closes, the linked source changes or the server stops.  The server rejects stale actions.  Save the
@@ -62,17 +62,16 @@ inserts derived claims into your source.
 
 ## Follow a Proof
 
-1. Open [squares.model](examples/proofs/squares.model).  A **PROVED · Explore proof** link appears
+1. Open [squares.model].  A **PROVED · Explore proof** link appears
    above the theorem when CodeLens is enabled.
 2. Click the link.  Choose **Open complete derivation** to inspect solver evidence and the checked
    Horn explanation alongside the source.  Choose **Go to goal** to return to its declaration.  Use
    **MODEL: Explore Proofs** in the Command Palette to choose any goal in the active file.
 3. In the proof block, replace the second rule with the first one.  The compiler flags an invalid
    application.  Undo the edit and the proof result returns.
-4. Open [campus.model](examples/semantics/campus.model).  Ada's membership follows from a rule.
-   Bea's tentative membership leaves her goal UNKNOWN.  Open
-   [strategies.model](examples/proofs/strategies.model) for solver traces with induction hypotheses
-   and individual checks.
+4. Open [campus.model].  Ada's membership follows from a rule.  Bea's tentative membership leaves
+   her goal UNKNOWN.  Open [strategies.model] for solver traces with induction hypotheses and
+   individual checks.
 
 Proof links run native proof obligations on demand, independently of formatting.  A displayed result
 belongs to the current in-memory analysis.  Use `model prove FILE --certificate` and
@@ -112,13 +111,12 @@ comments.  The interactive formatter is intentionally conservative.
 
 ## Imports and Refactoring
 
-Open the folder containing your .model sources.  Edit
-[gallery.model](examples/modules/gallery.model) and follow geo.Square to its local declaration.
-Local imports see open, unsaved buffers.  Standard modules and locked package sources are resolved
-from disk.  For the project example, run `model sync projects/lesson --frozen --offline` from the
-extracted directory before opening projects/lesson/src/main.model.  Use `model lock` after
-intentional edits to a locked project.  The server does not change locks, fetch packages or invoke
-AI adapters.
+Open the folder containing your .model sources.  Edit [gallery.model] and follow geo.Square to its
+local declaration.  Local imports see open, unsaved buffers.  Standard modules and locked package
+sources are resolved from disk.  For the project example, run
+`model sync projects/lesson --frozen --offline` from the extracted directory before opening
+projects/lesson/src/main.model.  Use `model lock` after intentional edits to a locked project.  The
+server does not change locks, fetch packages or invoke AI adapters.
 
 Rename is limited to hierarchical declarations.  It excludes managed dependencies, standard modules
 and table sources.  Variables, rule names, aliases and arbitrary strings are outside rename support.
@@ -143,3 +141,13 @@ have limited navigation.  References operate on open documents and up to 500 .mo
 relevant workspace folders, skipping hidden folders, virtual environments and generated directories.
 Analysis runs serially, so large ontologies and slow proof searches can delay feedback.  The server
 has no background package installer.  Choose a trusted interpreter and workspace.
+
+[proof guide]: CONSTRUCTION.md
+[explorer]: EXPLORER.md
+[interactive shell]: REPL.md
+[transfer.model]: examples/analogy/transfer.model
+[geometry.model]: examples/construct/geometry.model
+[gallery.model]: examples/modules/gallery.model
+[squares.model]: examples/proofs/squares.model
+[strategies.model]: examples/proofs/strategies.model
+[campus.model]: examples/semantics/campus.model

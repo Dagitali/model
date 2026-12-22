@@ -131,8 +131,8 @@ Strict graph export rejects pending statements.  Explicit --project can omit the
 ## Review Machine Suggestions
 
 The supplied adapter is a deterministic demonstration.  It makes no network requests.  For a
-model-backed provider see [the local adapter instructions](NATURAL_LANGUAGE.md).  Only run trusted
-adapter programs.  They receive the submitted text and vocabulary.
+model-backed provider see [the local adapter instructions].  Only run trusted adapter programs.
+They receive the submitted text and vocabulary.
 
 ```sh
 uv run model suggest examples/semantics/review.txt --semantic --adapter examples/semantics/demo_adapter.py > proposals.json
@@ -155,3 +155,5 @@ grammar.  Decode reads the dialect from the file.  Existing controlled encodings
 retain their older output versions.  Python callers can use compile_text(text, semantic=True),
 translate(text, "en", "es", semantic=True), normalize(text), compare(left, right, "en", "es") and
 review(report_json, "2", "Example").
+
+[the local adapter instructions]: NATURAL_LANGUAGE.md

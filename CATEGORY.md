@@ -49,9 +49,8 @@ pairs and fifteen composable triples.
 
 ## Check a Larger Diagram
 
-The [complete example](examples/math/category.model) contains two categories.  Chain has four
-objects and a path of three successive arrows.  Toggle has one object and two arrows, `keep` and
-`flip`.
+The [complete example] contains two categories.  Chain has four objects and a path of three
+successive arrows.  Toggle has one object and two arrows, `keep` and `flip`.
 
 ```sh
 model category --help
@@ -97,11 +96,11 @@ An invalid category prevents the file from loading.  The command exits with stat
 ## Proof Vocabulary and Scope
 
 The checker emits `TotalComposition`, `LeftIdentity`, `RightIdentity` and `Associativity` as law
-facts for a valid declaration.  The [standard ontology](modellang_core/stdlib/category.model)
-combines them to derive `VerifiedCategory`.  Each pair has a generated name such as `f_then_g` with
-`first`, `second` and `result` relations.  Avoid identifiers that collide with these generated
-names.  Morphisms also expose `source`, `target` and `morphism_of`.  The `inverse_of` relation
-requires both composites to be the appropriate identities.
+facts for a valid declaration.  The [standard ontology] combines them to derive `VerifiedCategory`.
+Each pair has a generated name such as `f_then_g` with `first`, `second` and `result` relations.
+Avoid identifiers that collide with these generated names.  Morphisms also expose `source`, `target`
+and `morphism_of`.  The `inverse_of` relation requires both composites to be the appropriate
+identities.
 
 A discrete category needs only an object mapping.  Use `objects: []` for the empty category.
 Multiple categories can share a file with distinct names for all their objects and arrows.  Use the
@@ -113,4 +112,10 @@ category.  Use small finite examples.  Certificates replay logical deductions fr
 premises.  Checking the source reruns the finite enumeration.  Each result concerns the declared
 structure.
 
-[REPL transcript](examples/repl/category.repl) · [Proof guide](PROOFS.md) · [Roadmap](ROADMAP.md)
+[REPL transcript] · [Proof guide] · [Roadmap]
+
+[Proof guide]: PROOFS.md
+[Roadmap]: ROADMAP.md
+[complete example]: examples/math/category.model
+[REPL transcript]: examples/repl/category.repl
+[standard ontology]: modellang_core/stdlib/category.model

@@ -13,15 +13,14 @@ Maintainer Notes
 # Probability and Uncertainty in MODEL 0.21
 
 Run these commands in the extracted MODEL directory after `uv sync`.  The inputs in
-[examples/probability](examples/probability) are illustrative.  No external data or random sampling
-is involved.
+[examples/probability] are illustrative.  No external data or random sampling is involved.
 
-See [Causal inference](CAUSAL.md) for binary causal graphs and the distinction between observing and
+See [Causal inference] for binary causal graphs and the distinction between observing and
 intervening.
 
-See [Fuzzy logic](FUZZY.md) for the distinction between graded membership and event probability.
+See [Fuzzy logic] for the distinction between graded membership and event probability.
 
-See [Information theory](INFORMATION.md) to compute entropy and expected information gain from
+See [Information theory] to compute entropy and expected information gain from
 distributions or weighted events.
 
 - [Which Worlds Count?](#which-worlds-count)
@@ -32,9 +31,9 @@ distributions or weighted events.
 
 ## Which Worlds Count?
 
-[Weather](examples/probability/weather.model) gives sunny, cloudy and rainy worlds weights 0.50,
-0.30 and 0.20.  Both cloudy and rainy worlds are overcast.  Conditioning on overcast leaves 0.50 of
-the original mass, of which 0.20 represents rain.  The conditional probability is therefore 2/5.
+[Weather] gives sunny, cloudy and rainy worlds weights 0.50, 0.30 and 0.20.  Both cloudy and rainy
+worlds are overcast.  Conditioning on overcast leaves 0.50 of the original mass, of which 0.20
+represents rain.  The conditional probability is therefore 2/5.
 
 ```sh
 uv run model run examples/probability/weather.model
@@ -60,8 +59,7 @@ standalone proposition `independent(A, B)` tests whether the joint mass equals t
 marginals.
 
 With weighted worlds a proof concerns that particular distribution.  Without a world frame,
-[identities](examples/probability/identities.model) checks universal claims about unconditional
-Boolean events.
+[identities] checks universal claims about unconditional Boolean events.
 
 ```yaml
 ontology: UnionBound
@@ -78,7 +76,7 @@ assumed in this mode.  Conditional probabilities require concrete weights.
 
 ## Discrete Random Variables
 
-[Dice](examples/probability/dice.model) declares a table under `random_variables` with the header
+[Dice] declares a table under `random_variables` with the header
 `distribution[6]{value,probability}:`.  The row count must match, numeric outcomes must be distinct,
 and probabilities must form a distribution.  Outcomes can be negative.  Each table is a separate
 marginal distribution.
@@ -91,10 +89,9 @@ marginal distribution.
 
 ## Updating a Hypothesis
 
-[Manufacturing](examples/probability/manufacturing.model) starts with a 2% defect rate.  An alarm
-occurs on 95% of defective items and 5% of good items.  The defective and good branches contribute
-0.019 and 0.049 respectively.  Among items that trigger an alarm, the probability of a defect is
-0.019 / 0.068 = 19/68.
+[Manufacturing] starts with a 2% defect rate.  An alarm occurs on 95% of defective items and 5% of
+good items.  The defective and good branches contribute 0.019 and 0.049 respectively.  Among items
+that trigger an alarm, the probability of a defect is 0.019 / 0.068 = 19/68.
 
 ```sh
 uv run model probability explain examples/probability/manufacturing.model 'posterior(Manufacturing)' --digits 6
@@ -117,10 +114,9 @@ uv run model db probability examples/probability/examples.modeldb Weather 'proba
 uv run model db query examples/probability/examples.modeldb 'SELECT ?event FROM Weather WHERE probability(?event) >= 0.50 ORDER BY probability(?event) DESC'
 ```
 
-The controlled English commands `encode`, `decode` and `roundtrip` use templates.
-[Claims](examples/probability/claims.model) stores canonical expressions for review.  Even a plain
-statement in this section remains quoted.  Reports, beliefs, qualitative likelihoods and lack of
-knowledge supply no facts or numerical weights.
+The controlled English commands `encode`, `decode` and `roundtrip` use templates.  [Claims] stores
+canonical expressions for review.  Even a plain statement in this section remains quoted.  Reports,
+beliefs, qualitative likelihoods and lack of knowledge supply no facts or numerical weights.
 
 The earlier weather revision gives 1/5 for rain given overcast.  Omit `--at 1` to obtain 2/5.  The
 current ranked query returns Warm (4/5), Clear (1/2) and Overcast (1/2).  Use the same
@@ -128,3 +124,13 @@ current ranked query returns Warm (4/5), Clear (1/2) and Overcast (1/2).  Use th
 
 This release covers finite models.  Continuous distributions, sampling, fitting probabilities from
 observations and general Bayesian networks are outside its scope.
+
+[Causal inference]: CAUSAL.md
+[Fuzzy logic]: FUZZY.md
+[Information theory]: INFORMATION.md
+[examples/probability]: examples/probability
+[Claims]: examples/probability/claims.model
+[Dice]: examples/probability/dice.model
+[identities]: examples/probability/identities.model
+[Manufacturing]: examples/probability/manufacturing.model
+[Weather]: examples/probability/weather.model

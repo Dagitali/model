@@ -40,8 +40,8 @@ prove:
 
 The first claim follows from the Moon's type and direct orbit.  The second follows by tracing both
 links.  MODEL reserves `orbits` for the single recorded primary.  The third compares periods around
-the same primary.  The complete [Solar System example](examples/sciences/astronomy.model) adds
-proofs about physics quantities and SI units.
+the same primary.  The complete [Solar System example] adds proofs about physics quantities and SI
+units.
 
 - [Run the Example](#run-the-example)
 - [Model a System](#model-a-system)
@@ -59,7 +59,7 @@ model astronomy convert 1 au to km
 model astronomy light-time 1 au
 ```
 
-Start `model` and enter `:help astronomy`.  Try this [session](examples/repl/astronomy.repl) after
+Start `model` and enter `:help astronomy`.  Try this [session] after
 loading the example.
 
 | Input | Result |
@@ -83,7 +83,7 @@ for orbital periods measured on a consistent basis.  Both mappings are optional.
 positive, with a space before the unit.  For a body named `Earth`, the corresponding quantity
 individuals are `Earth_mean_distance` and `Earth_orbital_period`.  These are instances of
 `astro.MeanDistance` and `astro.OrbitalPeriod`, which specialize `ph.Distance` and `ph.Time` from
-[physics](PHYSICS.md).
+[physics].
 
 Comparisons compile to `closer_on_average_than` and `shorter_period_than`.  Ties, missing values and
 different primaries yield no strict ordering.  Earth and Mars are comparable in the example.  The
@@ -103,11 +103,22 @@ date.
 
 ## Data Sources
 
-- [NASA JPL, Astrodynamic Parameters](https://ssd.jpl.nasa.gov/astro_par.html) gives the
+- [NASA JPL, Astrodynamic Parameters] gives the
   astronomical unit and speed of light.
-- [NASA, Earth Facts](https://science.nasa.gov/earth/facts/),
-  [Moon Facts](https://science.nasa.gov/moon/facts/) and
-  [Mars Facts](https://science.nasa.gov/mars/facts/) supply the rounded distances and periods.
+- [NASA, Earth Facts],
+  [Moon Facts] and
+  [Mars Facts] supply the rounded distances and periods.
 
-[Standard ontology](modellang_core/stdlib/astronomy.model) · [SI conversions](SI.md) ·
-[Roadmap](ROADMAP.md)
+[Standard ontology] · [SI conversions] ·
+[Roadmap]
+
+[physics]: PHYSICS.md
+[Roadmap]: ROADMAP.md
+[SI conversions]: SI.md
+[session]: examples/repl/astronomy.repl
+[Solar System example]: examples/sciences/astronomy.model
+[NASA, Earth Facts]: https://science.nasa.gov/earth/facts/
+[Mars Facts]: https://science.nasa.gov/mars/facts/
+[Moon Facts]: https://science.nasa.gov/moon/facts/
+[NASA JPL, Astrodynamic Parameters]: https://ssd.jpl.nasa.gov/astro_par.html
+[Standard ontology]: modellang_core/stdlib/astronomy.model

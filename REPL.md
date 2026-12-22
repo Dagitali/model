@@ -76,10 +76,9 @@ Goal — Tile is a quadrilateral
 Therefore Tile is a quadrilateral.
 ```
 
-Try the complete [conversation script](examples/repl/conversation.repl) with
-`uv run model < examples/repl/conversation.repl` in a POSIX shell.  Its second question asks whether
-every rectangle is a square.  The rules only justify the forward direction.  MODEL reports UNKNOWN
-even though Tile belongs to both classes.
+Try the complete [conversation script] with `uv run model < examples/repl/conversation.repl` in a
+POSIX shell.  Its second question asks whether every rectangle is a square.  The rules only justify
+the forward direction.  MODEL reports UNKNOWN even though Tile belongs to both classes.
 
 ### Controlled English
 
@@ -134,7 +133,7 @@ subject with `:context`.
 
 ### Resolve Ambiguity Before Committing
 
-Continue the preceding square example or run [context.repl](examples/repl/context.repl).
+Continue the preceding square example or run [context.repl].
 
 ```text
 :alias diamond = Rhombus
@@ -166,13 +165,13 @@ free-form prose.  For additional language forms see `model understand --help` an
 For a standalone Horn question that returns UNKNOWN, use `:learn` to request possible premises.  You
 can also test your own with `:propose ?x is_a Rectangle ⇒ ?x is_a Polygon`.  Review the exact
 proposed fact or rule before typing `:approve N`.  Use `:reject` to discard all suggestions or
-`:assumptions` to inspect approved entries.  See [Interactive learning](LEARNING.md) for limits,
-examples and how proof dependencies are displayed.
+`:assumptions` to inspect approved entries.  See [Interactive learning] for limits, examples and how
+proof dependencies are displayed.
 
 ## Unified Reasoning
 
-Use `:help infer` or try this [session](examples/repl/reasoning.repl).  Requests use the current
-source with its imports and leave it unchanged.
+Use `:help infer` or try this [session][reasoning session].  Requests use the current source with
+its imports and leave it unchanged.
 
 ```text
 :load examples/reasoning.model
@@ -182,11 +181,11 @@ source with its imports and leave it unchanged.
 :infer evaluate degree(Warm, 24) --json
 ```
 
-See [Unified reasoning](REASONING.md) for result fields, status and engine selection.
+See [Unified reasoning] for result fields, status and engine selection.
 
 ## Information Theory
 
-Enter `:help information` for syntax or try the [sample session](examples/repl/information.repl).
+Enter `:help information` for syntax or try the [sample session].
 
 ```text
 :load examples/probability/information.model
@@ -199,8 +198,7 @@ Here observing Y reduces the expected uncertainty about X from one bit to half a
 
 ## Fuzzy Logic
 
-Use `:help fuzzy` for syntax.  Try this [session](examples/repl/fuzzy.repl) or enter the following
-commands.
+Use `:help fuzzy` for syntax.  Try this [session][fuzzy session] or enter the following commands.
 
 ```text
 :load examples/math/fuzzy.model
@@ -209,73 +207,73 @@ commands.
 :fuzzy cut Warm at 1/2
 ```
 
-The [inclusive cut](FUZZY.md) returns the interval from 15 through 25.
+The [inclusive cut] returns the interval from 15 through 25.
 
 ## Knowledge and Belief
 
 Use `:load examples/modal/agents.model` followed by `:modal agents`.  Compare
 `:modal ask Actual Bob knows Raining` and `:modal ask Actual Bob believes not Raining`.  For nested
-claims see `:help modal` and the [knowledge and belief guide](AGENTS_LOGIC.md).
+claims see `:help modal` and the [knowledge and belief guide].
 
 ## Causal Inference
 
 Use `:load examples/probability/causal.model` and `:help causal`.  Compare
 `:causal query Shop Sale given Promotion` with `:causal query Shop Sale given do(Promotion)`.  Use
 `:causal effect Shop Promotion on Sale` to inspect the adjusted difference.  See
-[Causal inference](CAUSAL.md).
+[Causal inference].
 
 ## Category Theory
 
 Enter `:load examples/math/category.model`, then `:category compose f then g` and
 `:category table Toggle`.  Ask `:ask Chain is_a cat.VerifiedCategory` to inspect the proof.  See
-`:help category` and [Category theory](CATEGORY.md).
+`:help category` and [Category theory].
 
 ## Computer Science
 
 Load `:load examples/sciences/computer_science.model`, then try `:computer-science trace Missing`
-and `:ask Missing is_a cs.VerifiedRun`.  See `:help computer-science` and the
-[search guide](COMPUTER_SCIENCE.md) for trace checks and bounds.
+and `:ask Missing is_a cs.VerifiedRun`.  See `:help computer-science` and the [search guide] for
+trace checks and bounds.
 
 ## Astronomy
 
 Use `:load examples/sciences/astronomy.model`, then `:astronomy orbit Moon` and
 `:ask Moon astro.in_system_of Sun`.  The commands `:astronomy convert 1 au to km` and
 `:astronomy light-time 1 au` also work before loading a file.  See `:help astronomy` and the
-[astronomy guide](ASTRONOMY.md).
+[astronomy guide].
 
 ## Meteorology
 
 Use `:load examples/sciences/meteorology.model` and `:meteorology report`.  Try
 `:meteorology compare Local with Reference`, `:ask Local met.provided_by Sensor` and
-`:help meteorology`.  The [guide](METEOROLOGY.md) explains when MODEL can compare two readings.
+`:help meteorology`.  The [guide] explains when MODEL can compare two readings.
 
 ## Geology
 
 Load `:load examples/sciences/geology.model`.  Compare `:geology compare 155 ± 3 Ma with 151 ± 2 Ma`
 with `:geology compare Base with Cap`.  The second command uses the recorded orientation.  Check
 `:ask Base geo.older_than Cap` for its evidence.  See `:help geology` and the
-[geology guide](GEOLOGY.md).
+[geology guide].
 
 ## Biology
 
 Load the cat example with `:load examples/sciences/biology.model`.  Try `:biology lineage Luna`,
 `:biology parts Luna` and `:biology containers MuscleCell`.  Ask `Is Luna in Felidae?` or
 `Does Luna have MuscleCell as a part?` and type `Why?` for the derivation.  See `:help biology` and
-the [biology guide](BIOLOGY.md).
+the [biology guide].
 
 ## Chemistry
 
 Use `:chemistry count Ca(OH)2` to inspect atom counts and `:chemistry convert 36.03 g of H2O to mol`
 to calculate a molar amount.  Enter `:chemistry balance Fe + O2 -> Fe2O3` for integer coefficients.
 These commands leave the current source unchanged.  Type `:help chemistry` or see the
-[chemistry guide](CHEMISTRY.md).
+[chemistry guide].
 
 ## Measurements and Mechanics
 
 Use `:si convert 1 km to m`, `:si add 25 cm to 1 m`, or `:si subtract 25 cm from 1 m`.  The
 receiving quantity sets the result unit.  Use `:physics check F = m*a` to check scalar and vector
-types as well as dimensions.  See `:help si`, `:help physics`, the [SI guide](SI.md) and
-[mechanics guide](PHYSICS.md).
+types as well as dimensions.  See `:help si`, `:help physics`, the [SI guide] and
+[mechanics guide].
 
 ## Explicit Negation
 
@@ -302,10 +300,10 @@ preview and retraction.  Only marked single-line facts and rules can be retracte
 reserves removed numbers in source comments.  Save the revised source with `:save revised.model` to
 keep it.
 
-The [revision example](examples/repl/revision.repl) gives two squares a shared route to being
-rhombi.  Tile also qualifies through a separate rule.  Removing the shared rule leaves Tile provable
-and removes support for Block and its downstream classification as a kite.  UNKNOWN means the
-remaining premises do not establish the claim.
+The [revision example] gives two squares a shared route to being rhombi.  Tile also qualifies
+through a separate rule.  Removing the shared rule leaves Tile provable and removes support for
+Block and its downstream classification as a kite.  UNKNOWN means the remaining premises do not
+establish the claim.
 
 MODEL recomputes ground consequences and rechecks proof goals and previous yes/no questions.
 `:impact` previews the result without editing.  `:changes` repeats the most recent committed
@@ -372,8 +370,7 @@ Start `model repl examples/construct/geometry.model`.  Type `:proof` to switch t
 `proof>` prompt.  Use `choices`, `apply as_rhombus`, `hint`, `next` and `goals`.  Inside proof mode,
 `:help` lists proof commands and `:help apply` explains a single action.  Use
 `save draft.modelsession` before leaving to keep the draft.  Type `:back` to discard the in-memory
-proof session and return to the unchanged ontology.  See [proof construction](CONSTRUCTION.md) for
-resume and replay.
+proof session and return to the unchanged ontology.  See [proof construction] for resume and replay.
 
 | Input at model> | Effect |
 |---|---|
@@ -406,3 +403,25 @@ resume and replay.
   before running them.  A .model file stores an ontology.  To embed a session in Python, create
   `modellang_core.Repl()` and pass one line per `feed(line)` call.  Output goes to stdout, invalid
   edits raise exceptions and `:quit` returns False.
+
+[knowledge and belief guide]: AGENTS_LOGIC.md
+[astronomy guide]: ASTRONOMY.md
+[biology guide]: BIOLOGY.md
+[Category theory]: CATEGORY.md
+[Causal inference]: CAUSAL.md
+[chemistry guide]: CHEMISTRY.md
+[search guide]: COMPUTER_SCIENCE.md
+[proof construction]: CONSTRUCTION.md
+[inclusive cut]: FUZZY.md
+[geology guide]: GEOLOGY.md
+[Interactive learning]: LEARNING.md
+[guide]: METEOROLOGY.md
+[mechanics guide]: PHYSICS.md
+[Unified reasoning]: REASONING.md
+[SI guide]: SI.md
+[context.repl]: examples/repl/context.repl
+[conversation script]: examples/repl/conversation.repl
+[fuzzy session]: examples/repl/fuzzy.repl
+[sample session]: examples/repl/information.repl
+[reasoning session]: examples/repl/reasoning.repl
+[revision example]: examples/repl/revision.repl

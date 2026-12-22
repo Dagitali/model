@@ -83,7 +83,7 @@ projection = "*" | "COUNT(*)" | variable, { ",", variable } ;
 pattern = term, [ "has_a" ], predicate, [ "+" ], term ;
 ```
 
-For valid-time semantics and revision selection together see [Time and context](TEMPORAL.md).
+For valid-time semantics and revision selection together see [Time and context].
 
 Variables begin with ?.  A repeated variable requires equality.  Use local names, import aliases or
 qualified names for constants.  Typed results retain namespace qualifiers.  Use is_a for class
@@ -184,10 +184,9 @@ counts measure proof reuse, not the percentage of disk bytes saved.
 
 ## Reproduce the Measurements
 
-Run `uv run model db benchmark --nodes 64 --repeat 7`.  The
-[recorded run](examples/database/benchmark.json) used Python 3.13.15 and SQLite 3.53.1 on macOS.
-Each trial added one connection to a 63-node chain.  MODEL checked that the reopened and cached
-proofs matched and that the rebuilt closure contained the same facts.
+Run `uv run model db benchmark --nodes 64 --repeat 7`.  The [recorded run] used Python 3.13.15 and
+SQLite 3.53.1 on macOS.  Each trial added one connection to a 63-node chain.  MODEL checked that the
+reopened and cached proofs matched and that the rebuilt closure contained the same facts.
 
 | Operation | Median time |
 |---|---:|
@@ -199,3 +198,6 @@ proofs matched and that the rebuilt closure contained the same facts.
 
 The append wrote 64 of 2,079 proof rows and reused 2,015.  Timings exclude process startup and
 opening the connection.  Results depend on graph shape, hardware and cache state.
+
+[Time and context]: TEMPORAL.md
+[recorded run]: examples/database/benchmark.json

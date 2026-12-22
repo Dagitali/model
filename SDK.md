@@ -12,7 +12,7 @@ Maintainer Notes
 
 # MODEL SDK v1
 
-See the [typed Python API](docs/api/README.md) for result fields and client examples.
+See the [typed Python API] for result fields and client examples.
 
 Use Python in process or call the same engine from Node.js and other languages over standard input
 and output.  The SDK version is 1.  The package version is 1.0.0-rc.1.  Existing MODEL files retain
@@ -42,8 +42,8 @@ client constructor.
 
 ## Ask the Same Question in Two Languages
 
-The [example file](examples/negation.model) says that Tile is a square and includes a rule excluding
-circles.  Both calls return `DISPROVED` for the proposed circle and a human-readable explanation.
+The [example file] says that Tile is a square and includes a rule excluding circles.  Both calls
+return `DISPROVED` for the proposed circle and a human-readable explanation.
 
 ```python
 from modellang_core import v1
@@ -74,7 +74,7 @@ the entry file.  File paths are resolved from the process working directory.  Da
 
 `v1.infer("prove", "Sunny", file="examples/reasoning.model", world="Clear")` and
 `model.infer("prove", "Sunny", {file: "examples/reasoning.model", world: "Clear"})` return the same
-structured result.  See [Unified reasoning](REASONING.md) for the operation contract.
+structured result.  See [Unified reasoning] for the operation contract.
 
 ## Interface Guarantees
 
@@ -116,11 +116,11 @@ printf '%s\n' '{"version":1,"id":"q1","method":"check","params":{"source":"ontol
 {"version":1,"id":"q1","result":{"ontology":"Tiny","valid":true,"facts":1,"rules":0}}
 ```
 
-The [JSON Schema](spec/sdk-v1.json) covers both envelopes.  Each request must contain exactly
-`version` (integer 1), `id` (nonempty string), `method` and `params`.  In `params`, include `file`
-or `source` and the parameters for that method.  Duplicate JSON keys, invalid UTF-8 and nonfinite
-numbers are rejected.  A response carries version 1, the request ID and exactly one of `result` or
-`error`.  An unreadable or missing ID is returned as null.
+The [JSON Schema] covers both envelopes.  Each request must contain exactly `version` (integer 1),
+`id` (nonempty string), `method` and `params`.  In `params`, include `file` or `source` and the
+parameters for that method.  Duplicate JSON keys, invalid UTF-8 and nonfinite numbers are rejected.
+A response carries version 1, the request ID and exactly one of `result` or `error`.  An unreadable
+or missing ID is returned as null.
 
 ```json
 {"version":1,"id":"q2","error":{"code":"UNKNOWN_METHOD","message":"expected check, ask, select or infer"}}
@@ -145,7 +145,7 @@ Invalid command options exit with code 2.
 
 Python raises `v1.SDKError` and Node.js raises `SDKError` for individual request failures.  Inspect
 `code` and `details`.  Node.js adds `TRANSPORT_ERROR` and `PROTOCOL_ERROR` for process and response
-failures.  The [Node.js client](sdk/node/README.md) is synchronous.  Use `batch` to amortize startup
+failures.  The [Node.js client] is synchronous.  Use `batch` to amortize startup
 and receive individual response envelopes.
 
 ```js
@@ -164,8 +164,16 @@ python -m unittest tests.test_sdk
 node sdk/node/test.mjs
 ```
 
-Both clients use [the same cases](spec/sdk-v1-cases.json).  The suite includes explicit negation,
+Both clients use [the same cases].  The suite includes explicit negation,
 unknown claims, empty results, qualified imports, invalid files and inconsistent premises.  The
 Python tests also check malformed lines, request isolation and version rejection.  The Node.js tests
-check process failures and batch framing.  See [graph exchange](INTEROPERABILITY.md) for RDF
+check process failures and batch framing.  See [graph exchange] for RDF
 workflows.
+
+[graph exchange]: INTEROPERABILITY.md
+[Unified reasoning]: REASONING.md
+[typed Python API]: docs/api/README.md
+[example file]: examples/negation.model
+[Node.js client]: sdk/node/README.md
+[the same cases]: spec/sdk-v1-cases.json
+[JSON Schema]: spec/sdk-v1.json

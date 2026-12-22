@@ -59,9 +59,9 @@ physics:
 
 The physics block is available in native 0.27 files starting with this implementation.  A nonempty
 equations mapping is required.  The optional quantities mapping replaces the built-in symbol table
-for this file and its REPL session.  Each symbol has a shape and an [SI unit expression](SI.md).
-Without that mapping the built-in symbols apply.  The checker uses dimension exponents and ignores
-scale.  Convert numerical values to a common unit before performing arithmetic.
+for this file and its REPL session.  Each symbol has a shape and an [SI unit expression].  Without
+that mapping the built-in symbols apply.  The checker uses dimension exponents and ignores scale.
+Convert numerical values to a common unit before performing arithmetic.
 
 Use case-sensitive identifiers, decimal constants, parentheses, unary signs, +, -, *, / and integer
 powers written with ^.  Use explicit multiplication.  Addition and subtraction require matching
@@ -76,19 +76,20 @@ are checks, so they do not create logical facts or portable proof obligations.
 
 ## Prove the Assumptions Separately
 
-Run `model run examples/sciences/physics.model`.  The
-[cart example](examples/sciences/physics.model) imports std.physics and std.si.  It checks three
-equations and proves five claims.  The rule for the constant-mass form of Newton’s second law
-requires a Newtonian system, constant mass, and observation in the specified inertial frame.  Try
-removing the constant-mass fact.  The equation still matches dimensionally, but the rule no longer
-establishes applicability.
+Run `model run examples/sciences/physics.model`.  The [cart example] imports std.physics and std.si.
+It checks three equations and proves five claims.  The rule for the constant-mass form of Newton’s
+second law requires a Newtonian system, constant mass, and observation in the specified inertial
+frame.  Try removing the constant-mass fact.  The equation still matches dimensionally, but the rule
+no longer establishes applicability.
 
 The ontology distinguishes scalar and vector quantities, relates a measurement to an SI unit, and
 records the reference frame in which a system is observed.  The measuredIn relation has a general
 Unit range.  Equation checks use declared symbols independently of these facts.  Use the si alias
 directly for named units such as si.Newton.
 
-For background see
-[OpenStax, Newton’s Second Law](https://openstax.org/books/university-physics-volume-1/pages/5-3-newtons-second-law)
-and
-[NIST, SI units and dimensions](https://www.nist.gov/pml/special-publication-330/sp-330-section-2).
+For background see [OpenStax, Newton’s Second Law] and [NIST, SI units and dimensions].
+
+[SI unit expression]: SI.md
+[cart example]: examples/sciences/physics.model
+[OpenStax, Newton’s Second Law]: https://openstax.org/books/university-physics-volume-1/pages/5-3-newtons-second-law
+[NIST, SI units and dimensions]: https://www.nist.gov/pml/special-publication-330/sp-330-section-2

@@ -20,9 +20,8 @@ Maintainer Notes
 
 ## From a Passage to a Proof
 
-The [Socrates passage](examples/advanced/socrates.txt) contains two asserted memberships, a
-universal rule, a tentative interpretation and a goal.  From the extracted project root, run these
-commands after `uv sync`.
+The [Socrates passage] contains two asserted memberships, a universal rule, a tentative
+interpretation and a goal.  From the extracted project root, run these commands after `uv sync`.
 
 ```sh
 uv run model understand examples/advanced/socrates.txt --report
@@ -83,11 +82,10 @@ solver limits.  It cannot establish the truth of the supplied premises.
 
 ## Mathematics and Propositions
 
-In [mathematics.model](examples/advanced/mathematics.model) the constraints section states premises.
-The goals section checks conclusions.  Their entries have unique names and one expression per line.
-Separate infix operators with a space.  Each symbol has one sort within the module.  Symbols are
-free constants shared by all entries.  Entailment must hold for every assignment satisfying the
-premises.
+In [mathematics.model] the constraints section states premises.  The goals section checks
+conclusions.  Their entries have unique names and one expression per line.  Separate infix operators
+with a space.  Each symbol has one sort within the module.  Symbols are free constants shared by all
+entries.  Entailment must hold for every assignment satisfying the premises.
 
 | Controlled English | MODEL | Interpretation |
 |---|---|---|
@@ -143,3 +141,6 @@ and goals.  Wording, sentence order, repeated assertions and original pronouns c
 --report for those details.  Arbitrary hand-written MODEL programs, imports, nested English clauses
 and unrestricted prose are outside this grammar.  Database queries materialize positive Horn facts
 only.  General quantified claims and symbolic constraints are checked by the solver.
+
+[mathematics.model]: examples/advanced/mathematics.model
+[Socrates passage]: examples/advanced/socrates.txt
