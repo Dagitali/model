@@ -5,51 +5,72 @@
 #
 # Pre-commit configuration for local Git hook automation.
 #
-# Run `make setup` to prepare the locked tools. Run `make hooks` to install
-# both hook types or `pre-commit run --all-files` to check without installing.
+# Pre-commit is a multi-language package manager and hook orchestrator that
+# runs configured checks before code is committed or pushed. This configuration
+# defines the hooks used after an explicit `pre-commit install`, or when run
+# manually. Run `make setup` to prepare the locked tools. Use `make hooks`
+# to install both hook types or `pre-commit run --all-files` to check the
+# pre-commit stage without installing hooks.
 #
 # Responsibilities
-# - Check repository hygiene and guardrails before committing.
+# - Configure pre-commit and pre-push hook installation.
+# - Catch formatting, syntax, metadata, and repository-hygiene issues before
+#   code review.
+# - Keep local checks aligned with the repository's CI quality gates where
+#   practical.
 # - Run the full MODEL validation suite before pushing.
 #
 # Maintainer Notes
-# - Keep hook stages aligned with the explicit installation in the Makefile.
 # - Keep hook revisions compatible with the Python target in `pyproject.toml`.
-# - Delegate Python linting, formatting checks, and validation to Make.
+# - Repository policy hooks delegate interpreter selection to Make. Install
+#   the development environment documented in CONTRIBUTING.md before using them.
+# - Keep repository policy in tool configuration and Make targets.
 # - Preserve MODEL hook IDs and expose shared Make targets through aliases.
 # - Use read-only checks to preserve fixtures and generated artifacts.
+# - Prefer targeted hook exclusions over broad disables when generated or
+#   nonstandard files need special handling.
 #
 # References
 # - Pre-commit documentation:
-#   https://pre-commit.com/
+#   https://pre-commit.com
 # - Pre-commit supported hooks reference:
 #   https://pre-commit.com/hooks.html
 # - Pre-commit plugin reference:
 #   https://pre-commit.com/index.html#plugins
 
 ---
-# Match the hook types installed by `make hooks`.
+# Install the same commit and push hook types as `make hooks`.
 default_install_hook_types:
   - pre-commit
   - pre-push
 
+default_language_version:
+  python: python3
+
 default_stages:
   - pre-commit
 
-repos:
-  ### Pre-Commit ###
+# Require the configuration capabilities used by these hooks.
+minimum_pre_commit_version: '4.0.0'
 
-  # Internal Meta Checks
+# Check for issues without rewriting files.
+repos:
+
+  ### Pre-commit ###
+
+  # Internal meta checks
   - repo: meta
     hooks:
       - id: check-hooks-apply
       - id: check-useless-excludes
 
-  ### Git and Repository Hygiene ###
+  ### Git, Polyglot ###
 
+  # General hygiene checks
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
+      - id: check-added-large-files
       - id: check-ast
       - id: check-builtin-literals
       - id: check-case-conflict
@@ -73,25 +94,27 @@ repos:
 
   - repo: local
     hooks:
-      # Keep the Popo profile shared with CI and the Makefile.
+      # Repository-specific selection belongs behind this common interface.
+      # Run the same Popo profile as CI on every commit.
       - id: popo
         name: Repository guardrails
         entry: make guardrails
         language: system
         pass_filenames: false
         always_run: true
+      # Use the locked Ruff and mypy versions from the quality group.
       - id: python-style
         alias: make-check-pre-commit
-        name: Python lint and format
+        name: Python lint, format, and type checks
         entry: make check-pre-commit
         language: system
-        types: [python]
+        types_or: [python, pyi]
         pass_filenames: false
       - id: model-tests
         alias: make-check-pre-push
-        name: MODEL validation
+        name: Run pre-push checks
         entry: make check-pre-push
         language: system
-        stages: [pre-push]
         pass_filenames: false
         always_run: true
+        stages: [pre-push]
