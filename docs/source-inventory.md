@@ -10,6 +10,7 @@ Maintainer Notes
 - Keep source links and test commands aligned with component ownership.
 - Distinguish tests against a checkout from tests against installed artifacts.
 - Keep source-only evidence distinct from dependency SBOMs and release approval.
+- Verify both output formats against the same committed revision.
 -->
 
 # Source Inventory
@@ -47,11 +48,16 @@ popo source-inventory --revision HEAD --name MODEL
 popo source-inventory --revision HEAD --name MODEL --format spdx
 ```
 
+Use `--root` to specify the top of the working tree when running from another directory.
+`--revision` is required.  The default name is `Source` and the default format is `json`.  For a
+release comparison, pass the same full commit ID to both commands so a change to `HEAD` between runs
+cannot change the inputs.
+
 ## Revision and File Semantics
 
-Replace `HEAD` with a commit ID or tag to inspect a specific revision.  Popo reads committed Git
-blobs, so even staged edits are absent until committed.  It records symlink targets as text and Git
-LFS pointers as stored in Git.  It does not follow links or fetch LFS payloads.
+Popo resolves a revision or tag to a commit and reads the Git blobs in that commit.  Staged edits,
+unstaged changes and untracked files have no effect on the inventory.  Popo records symlink targets
+as text and Git LFS pointers as stored in Git.  It does not follow links or fetch LFS payloads.
 
 ## Output Contracts
 
@@ -60,11 +66,21 @@ LFS pointers as stored in Git.  It does not follow links or fetch LFS payloads.
 | Default JSON | Resolved commit ID and sorted paths with Git modes and SHA-256 hashes | Compare entire reports for the same name and commit. |
 | SPDX 2.3 JSON | Source package, file relationships and checksums | Compare file entries.  The namespace and creation time vary between runs. |
 
+Check `revision` in the default report against the commit in the SPDX document’s `comment`.  For
+each JSON `path`, find the SPDX `fileName` with the leading `./` and compare the JSON `sha256` with
+the `SHA256` entry in `checksums`.  SPDX also includes a `SHA1` entry.
+
 ## Errors and Limits
 
-A missing revision, unavailable Git object or submodule entry prevents a complete inventory.  Check
-the exit status before using redirected output.  The shell can create an empty file even when the
-command fails.  Review paths and hashes before sharing a report.
+| Exit status | Result |
+| --- | --- |
+| `0` | One complete inventory on standard output |
+| `1` | Collection or rendering failed.  Read standard error for the diagnostic. |
+| `2` | Invalid command arguments, such as omitting `--revision` |
+
+An unavailable Git object, a revision that cannot resolve to a commit or a submodule entry prevents
+a complete inventory.  Check the exit status before using redirected output.  The shell can create
+an empty file even when the command fails.  Review paths and hashes before sharing a report.
 
 ## Consumer Adoption
 

@@ -4,9 +4,10 @@ model/docs
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-Repository safety checks and their scope.
+Read-only workflow and npm checks for the MODEL repository.
 
 Maintainer Notes
+- Keep workflow patterns and npm paths aligned with pyproject.toml.
 - Describe only the safeguards enforced by the configured checks.
 - Identify hosted controls that require review outside the checkout.
 - Do not describe static checks as a sandbox or complete dependency audit.
@@ -20,13 +21,29 @@ Maintainer Notes
 
 ## Configuration
 
-Run `popo check-repository-safety --root .` from the repository root to check workflow triggers and
-the editor client lockfile.  Run `make guardrails` to include remote action pins and the other
-checks in the [guardrails guide].  See [automation contracts] for workflow syntax checks.
+The [guardrails profile] includes `check-repository-safety`.  To run just this check, activate the
+[quality environment] and run the following command from the repository root.
 
-The `tool.popo.safety` table in [pyproject.toml] selects `.github/workflows/*.yml` and pairs the
-[client manifest] with its [lockfile].  Each workflow pattern must match at least one file.  If a
-workflow uses the `.yaml` extension, add a matching pattern to include it.
+```sh
+popo check-repository-safety --root .
+```
+
+Popo reads local files without running workflows, installing packages or changing settings.  Run
+`make guardrails` to include remote action pins and the other checks in the [guardrails guide].  See
+[automation contracts] for workflow syntax checks.
+
+The safety settings in [pyproject.toml] select the workflows and pair the editor [client manifest]
+with its [lockfile].
+
+```toml
+[tool.popo.safety]
+workflow-globs = [".github/workflows/*.yml"]
+npm-pairs = [{manifest = "tools/client/package.json", lockfile = "tools/client/package-lock.json"}]
+```
+
+Each workflow pattern must match at least one file.  If you add a workflow with the `.yaml`
+extension, add a matching pattern.  Paths must stay inside the repository even after resolving
+symlinks.
 
 ## Workflow Trust Boundaries
 
@@ -45,10 +62,12 @@ outside this checkout.
 
 ## npm Consistency
 
-Popo compares dependency declarations in the [client manifest] with the root package
-(`packages[""]`) in the [lockfile].  MODEL uses caret ranges for `esbuild` and
-`vscode-languageclient`.  The range text must agree in both files.  For an exact pin, Popo also
-checks the locked top-level package version.
+Popo accepts npm lockfile versions 2 and 3.  MODEL uses version 3.  Compare the [client manifest]
+with the root entry (`packages[""]`) in the [lockfile].  Popo checks `name`, `version`,
+`dependencies`, `devDependencies` and `optionalDependencies`.
+
+MODEL uses caret ranges for `esbuild` and `vscode-languageclient`.  The range text must agree in
+both files.  For an exact pin, Popo also checks the version in the top-level `node_modules` entry.
 
 If Popo reports `root dependencies differs`, compare the two `dependencies` objects to find the
 changed package.  The diagnostic names the file pair and dependency group.
@@ -63,6 +82,8 @@ Popo does not resolve ranges or install dependencies.  Follow the [client checks
 [pyproject.toml]: ../pyproject.toml
 [lockfile]: ../tools/client/package-lock.json
 [client manifest]: ../tools/client/package.json
+[guardrails profile]: CONFIGURATION.md#check-selection
+[quality environment]: REPOSITORY_TOOLS.md
 [guardrails guide]: guardrails.md
 [hosted settings review]: hosted-audit.md
 [publisher environments]: publishing.md#configure-github
