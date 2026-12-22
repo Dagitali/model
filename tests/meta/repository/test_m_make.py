@@ -55,10 +55,23 @@ class MakeEnvironmentTests(TestCase):
                 self.assertEqual(python, f'{expected}/{executable}')
                 self.assertEqual(search, f'{expected}{separator}{path}')
 
+    def test_venv_requires_dedicated_directory(self) -> None:
+        """Reject empty paths, the checkout and filesystem roots before uv."""
+        for directory in ('', '.', 'tests/..', ROOT.anchor):
+            with self.subTest(directory=directory):
+                result = subprocess.run(
+                    ['make', 'venv', f'VENV_DIR={directory}', 'UV=false'],
+                    cwd=ROOT,
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn('dedicated environment directory', result.stderr)
+
     def test_venv_reuse(self) -> None:
         """Reject unrelated directories and reuse an environment offline."""
         with tempfile.TemporaryDirectory() as tmp:
-            directory = Path(tmp) / 'quality tools'
+            directory = Path(tmp) / "O'Brien's quality tools"
             directory.mkdir()
             marker = directory / 'keep.txt'
             marker.write_text('keep', encoding='utf8')
@@ -80,6 +93,7 @@ class MakeEnvironmentTests(TestCase):
             self.assertEqual(marker.read_text(encoding='utf8'), 'keep')
 
             venv.EnvBuilder(with_pip=False).create(directory)
+            command.insert(2, 'show-venv')
             reused = subprocess.run(
                 command,
                 cwd=ROOT,
@@ -88,4 +102,5 @@ class MakeEnvironmentTests(TestCase):
                 check=True,
             )
             self.assertIn('Using existing environment', reused.stdout)
+            self.assertIn(f'VENV_DIR = {directory.as_posix()}', reused.stdout)
             self.assertEqual(marker.read_text(encoding='utf8'), 'keep')
