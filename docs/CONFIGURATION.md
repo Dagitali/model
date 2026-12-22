@@ -92,6 +92,20 @@ the [Python guide] when adding a module to strict checks.
 
 ## Automation Settings
 
+The [Python setup action] accepts three inputs.  Its defaults apply when the calling workflow omits
+an input.
+
+| Input | Default | Effect |
+| --- | --- | --- |
+| `python-version` | `'3.13'` | Select the Python interpreter for the job. |
+| `install` | `'true'` | Install the project after setting up Python and uv. |
+| `editable` | `'true'` | Use an editable installation when `install` is enabled. |
+
+Pass `'true'` or `'false'` as strings for the two switches.  For example, the `guardrails` job in
+the [CI workflow] sets `install: 'false'` and runs `make setup` separately to install the locked
+quality tools.  To check the workflow's input names without running the action, use
+`popo check-automation-contracts` in the [quality environment].
+
 The [PR workflow] reads `PR_TARGET_RULES` from GitHub.  See [configurable PR routing] for the
 accepted fields and the built-in restriction on `main`.
 
@@ -155,6 +169,7 @@ link and style checks.
 | `make check-required-files` | Paths declared in `tool.popo.files.required` |
 | `make workflows` | Workflow syntax with actionlint installed |
 
+[Python setup action]: ../.github/actions/setup-python-project/action.yml
 [CI workflow]: ../.github/workflows/ci.yml
 [PR workflow]: ../.github/workflows/pr.yml
 [hook configuration]: ../.pre-commit-config.yaml
