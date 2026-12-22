@@ -4,10 +4,11 @@ model/docs
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-Shared engineering references and their application to MODEL.
+Shared engineering procedures and MODEL’s documentation responsibilities.
 
 Maintainer Notes
-- Link to the shared procedures and identify the local policy for each change.
+- Link shared sources directly and identify the local policy for each change.
+- Preserve project contracts, community-health files, and agent instructions.
 - Check external guidance against local policy before adoption.
 -->
 
@@ -26,9 +27,15 @@ repository's `main` branch, so the guidance can change independently of MODEL.
 | Task | Shared guidance | MODEL reference |
 | --- | --- | --- |
 | Work with a coding agent | [Agent workflow] | [Agent instructions] |
+| Plan a change | [Change management] | [Playbooks] |
 | Choose regression tests | [Python testing guide] | [Change-impact map] |
 | Change a public interface | [Interface checklist] | [Compatibility rules] |
+| Review branch protection | [Branch protection] | [Branch routing] |
 | Update required checks | [Required-check procedure] | [Workflow map] |
+| Investigate a failing job | [Incident response guide] | [Runbooks] |
+| Document a technical claim | [Evidence inventory template] | [Source inventory] |
+| Prepare a release | [Release playbook] | [Release policy] |
+| Write versioned notes | [Python package release notes] | [Release checklist] |
 
 ## Retained Local Authority
 
@@ -36,26 +43,48 @@ Follow the [contribution guide] for branch routing and review.  The [publishing 
 events can deliver MODEL to TestPyPI and PyPI.  A change to a shared procedure does not change the
 repository's workflow permissions or hosted settings.
 
+Use the [interface checklist] to identify affected callers.  Apply MODEL’s [compatibility rules] to
+ontology dialects, proof outcomes and SDK v1 results.  Use the [change-impact map] to choose checks
+for each affected component.
+
+The shared release template groups compatibility and support together.  MODEL keeps
+`Compatibility and Configuration` and `Support Boundary` as separate sections.  Follow the
+[release checklist] for heading order and record validation against the revision actually tested.
+
 ## Updates and Recovery
 
 When a shared guide moves, check the replacement against the MODEL reference in the same row.
-Update the link and verify the destination manually.  If the replacement drops a requirement that
-MODEL still relies on, document it in the local guide and link to that section here.
+Update direct links in the affected guides as well as this index.  If the replacement drops a
+requirement that MODEL still relies on, document it in the local guide and link to that section
+here.  Keep completed release records in MODEL and confidential review evidence private.
 
 ## Validation
 
-Before adopting a shared procedure, compare it with the relevant workflow and tests.  Use the
-[change-impact map] to select focused checks, then run `make docs` and `make check`.  For a
-required-check change, confirm the actual job names in GitHub using the [hosted settings audit].
+Compare the shared procedure with the relevant workflow and tests.  Run the focused checks,
+`make docs` and `make check`.  Open each changed external link separately to verify the destination
+and any section anchor.  For a required-check change, confirm the actual job names in GitHub using
+the [hosted settings audit].
 
 [Agent instructions]: ../AGENTS.md
 [Workflow map]: ../CI-CD-WORKFLOWS.md
 [compatibility rules]: ../COMPATIBILITY.md
 [contribution guide]: ../CONTRIBUTING.md
+[Branch routing]: ../CONTRIBUTING.md#protected-branches-and-pr-routing
+[Release policy]: ../CONTRIBUTING.md#release-policy
 [Change-impact map]: architecture/change-impact-map.md
 [hosted settings audit]: hosted-audit.md
 [agent workflow]: https://github.com/Dagitali/engineering/blob/main/development/agent-assisted-workflow.md
+[Branch protection]: https://github.com/Dagitali/engineering/blob/main/governance/branch-protection.md
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md
+[Change management]: https://github.com/Dagitali/engineering/blob/main/playbooks/change-management.md
+[Release playbook]: https://github.com/Dagitali/engineering/blob/main/playbooks/release.md
+[Incident response guide]: https://github.com/Dagitali/engineering/blob/main/runbooks/repository-ci-incident.md
 [required-check procedure]: https://github.com/Dagitali/engineering/blob/main/runbooks/update-required-checks.md
+[Evidence inventory template]: https://github.com/Dagitali/engineering/blob/main/templates/evidence-inventory.md
+[Python package release notes]: https://github.com/Dagitali/engineering/blob/main/templates/releases/python-package.md
 [Python testing guide]: https://github.com/Dagitali/engineering/blob/main/testing/python.md
+[Playbooks]: playbooks/README.md
 [publishing routes]: publishing.md
+[Release checklist]: releases/README.md#release-checklist
+[Runbooks]: runbooks/README.md
+[Source inventory]: source-inventory.md

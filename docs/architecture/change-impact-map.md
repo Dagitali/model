@@ -44,7 +44,8 @@ baseline.
 ## Review Lenses
 
 For CLI changes, compare defaults, path resolution, diagnostics and exit codes for valid and
-malformed inputs.  Review the [interface checklist] before changing a public contract.
+malformed inputs.  Review the [interface checklist] before changing a public contract.  See
+[shared procedures] for the MODEL policies that apply to each review.
 
 For parser changes, compare diagnostic locations as well as accepted syntax.  For reasoning changes,
 exercise a proved claim, a counterexample and a case with insufficient evidence.  Compare SDK output
@@ -81,7 +82,7 @@ rebuilding the bundle.  Preserve existing ontology headers during migration test
 [documentation index]: ../README.md
 [quality environment]: ../REPOSITORY_TOOLS.md
 [API guide]: ../api/README.md
-[interface checklist]: ../engineering.md#shared-procedures
+[shared procedures]: ../engineering.md#shared-procedures
 [File policies]: ../file-policies.md
 [guardrails guide]: ../guardrails.md
 [hosted settings audit]: ../hosted-audit.md
@@ -89,3 +90,4 @@ rebuilding the bundle.  Preserve existing ontology headers during migration test
 [publishing]: ../publishing.md
 [Python style]: ../python-style.md
 [Release records]: ../releases/README.md
+[interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md

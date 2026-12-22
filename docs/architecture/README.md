@@ -17,7 +17,8 @@ Maintainer Notes
 Start with the [architecture overview], then use the [component map] to trace requests from the CLI,
 SDK or editor to the language engines.  The [design decisions] explain the compatibility
 constraints.  Before changing a public interface, use the [change-impact map] to select tests and
-the [interface checklist] to review the effect on existing clients.
+the [interface checklist] to review the effect on existing clients.  The [shared procedures] index
+links each checklist to the corresponding MODEL policy.
 
 For a change that crosses components, trace the request from its entry point to the code that
 produces the result.  The [API guide] distinguishes Python exports from SDK v1 operations.  The
@@ -45,6 +46,7 @@ python -m unittest tests.test_editor.EditorTests.test_import_buffers
 [import buffer test]: ../../tests/test_editor.py
 [quality environment]: ../REPOSITORY_TOOLS.md
 [API guide]: ../api/README.md
-[interface checklist]: ../engineering.md#shared-procedures
+[shared procedures]: ../engineering.md#shared-procedures
 [source inventory]: ../source-inventory.md#maintained-sources
 [change-impact map]: change-impact-map.md
+[interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md
