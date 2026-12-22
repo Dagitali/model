@@ -1,39 +1,61 @@
 """Incremental Horn closure using a work queue and bound argument indexes."""
 
 from collections import defaultdict, deque
-from .logic import substitute, verify, _verify_steps
+
+from .logic import _verify_steps, substitute, verify
 
 
-def extend(facts, rules, previous=None):
+def extend(
+    facts,
+    rules,
+    previous=None,
+):
     return _extend(facts, rules, previous, False)
 
 
-def _extend(facts, rules, previous, trusted):
-    """Only new truths trigger rule joins. Reuse checked steps only for a verified prefix."""
+def _extend(
+    facts,
+    rules,
+    previous,
+    trusted,
+):
+    """
+    Only new truths trigger rule joins. Reuse checked steps only for a verified
+    prefix.
+    """
     proof = dict(previous or {})
     proof.update({a: (label, ()) for a, label in facts.items()})
     queue = deque(a for a in facts if not previous or a not in previous)
     indexes = defaultdict(list)
     triggers = defaultdict(list)
 
-    def index(row):
+    def index(
+        row,
+    ):
         p, x, y = row
         for key in ((p, None, None), (p, x, None), (p, None, y)):
             indexes[key].append(row)
 
-    def candidates(pattern, env):
+    def candidates(
+        pattern,
+        env,
+    ):
         p, x, y = substitute(pattern, env)
-        x = None if x.startswith("?") else x
-        y = None if y.startswith("?") else y
+        x = None if x.startswith('?') else x
+        y = None if y.startswith('?') else y
         if x is not None and y is not None:
             return [(p, x, y)] if (p, x, y) in proof else []
         return indexes.get((p, x, y), ())
 
-    def bind(pattern, row, env):
+    def bind(
+        pattern,
+        row,
+        env,
+    ):
         values = env.copy()
-        for term, value in zip(pattern, row):
+        for term, value in zip(pattern, row, strict=False):
             if (
-                values.setdefault(term, value) if term.startswith("?") else term
+                values.setdefault(term, value) if term.startswith('?') else term
             ) != value:
                 return None
         return values

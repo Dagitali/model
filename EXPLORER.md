@@ -1,14 +1,35 @@
-# Interactive knowledge graphs
+<!--
+EXPLORER.md
+model
 
-Open any of these files in a browser directly from the extracted project. The HTML contains the graph, styles and controls. It works offline.
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Interactive exploration of ontology graphs.
+
+Maintainer Notes
+- Verify graph controls against the generated viewer.
+-->
+
+# Interactive Knowledge Graphs
+
+- [Explore the Offline Examples](#explore-the-offline-examples)
+- [Generate a Snapshot](#generate-a-snapshot)
+- [Reading the Graph](#reading-the-graph)
+- [Python and Graph Data](#python-and-graph-data)
+- [Verification](#verification)
+
+## Explore the Offline Examples
+
+Open any of these files in a browser directly from the extracted project.  The HTML contains the
+graph, styles and controls.  It works offline.
 
 | File | Try this |
-|---|---|
-| [Geometry](examples/explorer/geometry.html) | In Inferences, select Tile is a Polygon and choose Trace upstream. Follow the four subclass steps from Square. |
-| [Verified comparison](examples/explorer/transfer.html) | In Proofs, select the living_tree transfer and trace upstream. Compare the rules behind the two proofs. |
-| [Blocked comparison](examples/explorer/partial.html) | Inspect the same transfer. The education ontology lacks the rule that students are people. The translation remains UNKNOWN. |
+| --- | --- |
+| [Geometry] | In Inferences, select Tile is a Polygon and choose Trace upstream. Follow the four subclass steps from Square. |
+| [Verified comparison] | In Proofs, select the living_tree transfer and trace upstream. Compare the rules behind the two proofs. |
+| [Blocked comparison] | Inspect the same transfer. The education ontology lacks the rule that students are people. The translation remains UNKNOWN. |
 
-## Generate a snapshot
+## Generate a Snapshot
 
 From the MODEL project root, choose a new output filename.
 
@@ -19,24 +40,38 @@ uv run model explore examples/analogy/transfer.model -o comparison.html
 uv run model explore examples/search/geometry.model --json -o geometry.json
 ```
 
-Without -o the command writes to standard output. Exit code 0 means the snapshot was generated successfully. A blocked comparison remains explorable. Use model analogy verify or model prove for a pass/fail gate. Invalid input and file errors return 2. The command never overwrites a file supplied with -o.
+Without -o the command writes to standard output.  Exit code 0 means the snapshot was generated
+successfully.  A blocked comparison remains explorable.  Use model analogy verify or model prove for
+a pass/fail gate.  Invalid input and file errors return 2.  The command never overwrites a file
+supplied with -o.
 
-## Reading the graph
+## Reading the Graph
 
-Arrows run from supporting information toward consequences in the reasoning views. Select a node by clicking or using Tab and Enter. The inspector shows its full text, status and links. Following an inspector link clears the search and scope filters to reveal its destination. Search checks names, kinds, scopes, statuses and evidence text. Scope and search filter nodes before tracing, so clear them to follow a complete path. Neighbors shows one hop in either direction. Upstream and downstream follow every reachable link in the chosen direction. Drag the background to pan. Use the wheel or zoom buttons for detail. Fit recenters the visible graph and Reset clears filters.
+Arrows run from supporting information toward consequences in the reasoning views.  Select a node by
+clicking or using Tab and Enter.  The inspector shows its full text, status and links.  Following an
+inspector link clears the search and scope filters to reveal its destination.  Search checks names,
+kinds, scopes, statuses and evidence text.  Scope and search filter nodes before tracing, so clear
+them to follow a complete path.  Neighbors shows one hop in either direction.  Upstream and
+downstream follow every reachable link in the chosen direction.  Drag the background to pan.  Use
+the wheel or zoom buttons for detail.  Fit recenters the visible graph and Reset clears filters.
 
 | View | Meaning |
-|---|---|
+| --- | --- |
 | Ontology | Class inclusion, membership, explicit facts, and domain → predicate → range for declared signatures. General rules can appear in the reasoning views. |
 | Inferences | Assertions and their forward-chaining consequences. Each derived fact displays the first replayed derivation. All parents of one rule application are needed together. |
 | Proofs | First-order proof search with selected supports, including prior lemmas when used. Steps appear in the inspector when available. Open or refuted goals have no incoming proof supports. In comparison plans, the original and translated checks feed a transfer decision. Its two incoming arrows are checks, even when the transfer is blocked. |
 | Analogies | Correspondences from a plan and their target obligations. The status on a mapped symbol describes the entire mapping. A checked-in link identifies a symbol mentioned in the obligation. Inspect the obligation for the selected evidence. |
 
-Empty views are omitted. The explorer covers object relationships, Horn closure, proof-search goals and analogy plans. It does not visualize every specialized solver or enumerate alternative proofs. The layout is intended for small and medium graphs. Cycles and dense graphs can have overlapping links. Use the inspector for every labeled connection.
+Empty views are omitted.  The explorer covers object relationships, Horn closure, proof-search goals
+and analogy plans.  It does not visualize every specialized solver or enumerate alternative proofs.
+The layout is intended for small and medium graphs.  Cycles and dense graphs can have overlapping
+links.  Use the inspector for every labeled connection.
 
-Snapshots embed ontology names, statements and proof details. Regenerate after edits and review before sharing. The older model graph command remains available for RDF and provenance browsing. Version 0.28.0 adds tooling and accepts existing source dialects through 0.27.
+Snapshots embed ontology names, statements and proof details.  Regenerate after edits and review
+before sharing.  The older model graph command remains available for RDF and provenance browsing.
+Version 0.28.0 adds tooling and accepts existing source dialects through 0.27.
 
-## Python and graph data
+## Python and Graph Data
 
 ```python
 from pathlib import Path
@@ -48,8 +83,16 @@ for view in data["views"]:
     print(view["title"], len(view["nodes"]), len(view["edges"]))
 ```
 
-Each view owns zero-based node IDs. Each edge has source and target IDs and a label. IDs are local to a single snapshot. Status at the top level describes an analogy plan only. Inspect individual proof statuses for an ordinary ontology.
+Each view owns zero-based node IDs.  Each edge has source and target IDs and a label.  IDs are local
+to a single snapshot.  Status at the top level describes an analogy plan only.  Inspect individual
+proof statuses for an ordinary ontology.
 
 ## Verification
 
-Run `python -m unittest tests.test_explorer` in the project environment. To test the controls with jsdom 21 installed, run `node tools/test_explorer.cjs examples/explorer/transfer.html` and repeat for partial.html. The test executes the supplied HTML, so use only trusted examples.
+Run `python -m unittest tests.test_explorer` in the project environment.  To test the controls with
+jsdom 21 installed, run `node tools/test_explorer.cjs examples/explorer/transfer.html` and repeat
+for partial.html.  The test executes the supplied HTML, so use only trusted examples.
+
+[Geometry]: examples/explorer/geometry.html
+[Blocked comparison]: examples/explorer/partial.html
+[Verified comparison]: examples/explorer/transfer.html

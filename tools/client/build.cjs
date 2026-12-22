@@ -14,6 +14,6 @@ for (const dep of fs.readdirSync(modules).sort()) {
   const license = fs.readdirSync(dir).find(f=>/^license(\.md|\.txt)?$/i.test(f));
   if (!license) throw new Error('Missing license for '+dep);
   const meta = JSON.parse(fs.readFileSync(path.join(dir,'package.json'),'utf8'));
-  notices.push('## '+dep+' '+meta.version+'\n\n'+fs.readFileSync(path.join(dir,license),'utf8'));
+  notices.push('## `'+dep+'` '+meta.version+'\n\n'+fs.readFileSync(path.join(dir,license),'utf8'));
 }
-fs.writeFileSync(path.join(editor,'THIRD_PARTY.md'),'# Bundled client licenses\n\n'+notices.join('\n\n'));
+fs.writeFileSync(path.join(editor,'THIRD_PARTY.md'),'# Bundled Client Licenses\n\n'+notices.join('\n\n'));

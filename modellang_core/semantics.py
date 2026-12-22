@@ -1,169 +1,191 @@
 """Controlled discourse. Resolve references before deduplication or sorting."""
 
-from collections import defaultdict
 import json
 import re
-from .language import dictionary, clean, key, compile_text, Lexicon
+from collections import defaultdict
+from pathlib import Path
+
+from .language import Lexicon, clean, compile_text, dictionary, key
 
 # Direct and inverse wording map to the same ordered predicate.
 PAIRS = {
-    "before": (
-        ("precedes|occurs before|is before", "follows|occurs after|is after"),
+    'before': (
+        ('precedes|occurs before|is before', 'follows|occurs after|is after'),
         (
-            "precede a|ocurre antes de|es antes de",
-            "sigue a|ocurre después de|es después de",
+            'precede a|ocurre antes de|es antes de',
+            'sigue a|ocurre después de|es después de',
         ),
     ),
-    "inside": (("lies inside|is inside", "contains"), ("está dentro de", "contiene")),
-    "leftOf": (
-        ("lies left of|is left of|is to the left of", "is right of|is to the right of"),
-        ("está a la izquierda de", "está a la derecha de"),
+    'inside': (('lies inside|is inside', 'contains'), ('está dentro de', 'contiene')),
+    'leftOf': (
+        ('lies left of|is left of|is to the left of', 'is right of|is to the right of'),
+        ('está a la izquierda de', 'está a la derecha de'),
     ),
 }
 
 
-def canonical(item):
+def canonical(
+    item,
+):
     mode, x, p, y = item
-    if mode in ("some", "none") and p == "isa":
+    if mode in ('some', 'none') and p == 'isa':
         x, y = sorted((x, y))
     return mode, x, p, y
 
 
-def references(text, lex, previous, known):
-    es = lex.lang == "es"
+def references(
+    text,
+    lex,
+    previous,
+    known,
+):
+    es = lex.lang == 'es'
     m = re.match(
-        r"^(él|ella|ello|este|esta) " if es else r"^(he|she|it|they) ", text, re.I
+        r'^(él|ella|ello|este|esta) ' if es else r'^(he|she|it|they) ', text, re.I
     )
     if m:
         if len(previous) != 1:
-            raise ValueError("unresolved or ambiguous pronoun, repeat a name")
-        return lex.label(next(iter(previous)), "individual") + " " + text[m.end() :]
+            raise ValueError('unresolved or ambiguous pronoun, repeat a name')
+        return lex.label(next(iter(previous)), 'individual') + ' ' + text[m.end() :]
     m = re.match(
-        r"^(?:el|la) (.+?) (?=(?:no |es |tiene |orienta |está |ocurre ))"
+        r'^(?:el|la) (.+?) (?=(?:no |es |tiene |orienta |está |ocurre ))'
         if es
-        else r"^the (.+?) (?=(?:is |has |mentors |advises |occurs |might |may ))",
+        else r'^the (.+?) (?=(?:is |has |mentors |advises |occurs |might |may ))',
         text,
         re.I,
     )
     if m:
-        matches = known[lex.resolve(m[1], "class")]
+        matches = known[lex.resolve(m[1], 'class')]
         if len(matches) != 1:
             raise ValueError(
-                "definite description requires exactly one previously named instance"
+                'definite description requires exactly one previously named instance'
             )
-        return lex.label(next(iter(matches)), "individual") + " " + text[m.end() :]
+        return lex.label(next(iter(matches)), 'individual') + ' ' + text[m.end() :]
     return text
 
 
-def parse_sentence(text, lex):
-    es = lex.lang == "es"
+def parse_sentence(
+    text,
+    lex,
+):
+    es = lex.lang == 'es'
 
-    def match(en, sp):
+    def match(
+        en,
+        sp,
+    ):
         return re.fullmatch(sp if es else en, text, re.I)
 
-    def cls(s):
-        return lex.resolve(s, "class")
+    def cls(
+        s,
+    ):
+        return lex.resolve(s, 'class')
 
-    def ind(s):
-        return lex.resolve(s, "individual")
+    def ind(
+        s,
+    ):
+        return lex.resolve(s, 'individual')
 
-    if not text.endswith((".", "?")) or re.search(r"[.!?]", text[:-1]):
-        raise ValueError("expected one sentence ending in . or ?")
+    if not text.endswith(('.', '?')) or re.search(r'[.!?]', text[:-1]):
+        raise ValueError('expected one sentence ending in . or ?')
     m = match(
-        r"(\S+) is (?:different|distinct) from (\S+)\.",
-        r"(\S+) es diferente de (\S+)\.",
+        r'(\S+) is (?:different|distinct) from (\S+)\.',
+        r'(\S+) es diferente de (\S+)\.',
     )
     if m:
         a, b = sorted([ind(m[1]), ind(m[2])])
-        return ("distinct", a, "neq", b)
+        return ('distinct', a, 'neq', b)
     m = match(
-        r"(\S+) (may be|might be|is possibly|is probably) (.+)\.",
-        r"(\S+) (podría ser|posiblemente es|probablemente es) (.+)\.",
+        r'(\S+) (may be|might be|is possibly|is probably) (.+)\.',
+        r'(\S+) (podría ser|posiblemente es|probablemente es) (.+)\.',
     )
     if m:
         return (
-            "likely" if "probab" in m[2].lower() else "possible",
+            'likely' if 'probab' in m[2].lower() else 'possible',
             ind(m[1]),
-            "isa",
+            'isa',
             cls(m[3]),
         )
     m = match(
-        r"(?:every|each|all) (.+?) except (\S+) (?:is|are) (.+)\.",
-        r"(?:cada|todos los|todas las) (.+?) excepto (\S+) (?:es|son) (.+)\.",
+        r'(?:every|each|all) (.+?) except (\S+) (?:is|are) (.+)\.',
+        r'(?:cada|todos los|todas las) (.+?) excepto (\S+) (?:es|son) (.+)\.',
     )
     if m:
-        return ("except:" + ind(m[2]), cls(m[1]), "isa", cls(m[3]))
+        return ('except:' + ind(m[2]), cls(m[1]), 'isa', cls(m[3]))
     m = match(
-        r"not (?:every|all) (.+?) (?:is|are) (.+)\.",
-        r"no (?:todo|toda|todos los|todas las) (.+?) (?:es|son) (.+)\.",
+        r'not (?:every|all) (.+?) (?:is|are) (.+)\.',
+        r'no (?:todo|toda|todos los|todas las) (.+?) (?:es|son) (.+)\.',
     )
     if not m:
         m = match(
-            r"some (.+?) (?:is|are) not (.+)\.",
-            r"(?:algún|alguna|algunos|algunas) (.+?) no (?:es|son) (.+)\.",
+            r'some (.+?) (?:is|are) not (.+)\.',
+            r'(?:algún|alguna|algunos|algunas) (.+?) no (?:es|son) (.+)\.',
         )
     if m:
-        return ("some_not", cls(m[1]), "isa", cls(m[2]))
+        return ('some_not', cls(m[1]), 'isa', cls(m[2]))
     m = match(
-        r"(?:there exists|there is) (.+?) (?:that|who) is (.+)\.",
-        r"(?:existe|hay) (.+?) que es (.+)\.",
+        r'(?:there exists|there is) (.+?) (?:that|who) is (.+)\.',
+        r'(?:existe|hay) (.+?) que es (.+)\.',
     )
     if m:
-        return ("some", cls(m[1]), "isa", cls(m[2]))
+        return ('some', cls(m[1]), 'isa', cls(m[2]))
     m = match(
-        r"(\S+) is (?:mentored|advised) by (\S+)\.",
-        r"(\S+) es (?:orientado|orientada|asesorado|asesorada) por (\S+)\.",
+        r'(\S+) is (?:mentored|advised) by (\S+)\.',
+        r'(\S+) es (?:orientado|orientada|asesorado|asesorada) por (\S+)\.',
     )
     if m:
         return (
-            "fact",
+            'fact',
             ind(m[2]),
-            lex.resolve("orienta a" if es else "mentors", "relation"),
+            lex.resolve('orienta a' if es else 'mentors', 'relation'),
             ind(m[1]),
         )
     for role, forms in PAIRS.items():
-        if lex.kinds.get(role) != "relation":
+        if lex.kinds.get(role) != 'relation':
             continue
         for inverse, pattern in enumerate(forms[int(es)]):
             negative = re.fullmatch(
-                r"(\S+) no (.+)" if es else r"(\S+) is not (.+)", text, re.I
+                r'(\S+) no (.+)' if es else r'(\S+) is not (.+)', text, re.I
             )
             if negative:
-                prefix = " " if es else " is "
+                prefix = ' ' if es else ' is '
                 test = negative[1] + prefix + negative[2]
-                neg = re.fullmatch(r"(\S+) (?:" + pattern + r") (\S+)\.", test, re.I)
+                neg = re.fullmatch(r'(\S+) (?:' + pattern + r') (\S+)\.', test, re.I)
                 if neg:
                     a, b = ind(neg[1]), ind(neg[2])
-                    return ("deny_rel", b if inverse else a, role, a if inverse else b)
+                    return ('deny_rel', b if inverse else a, role, a if inverse else b)
             for ask in (False, True):
-                qpat = "|".join(
-                    re.sub(r"^(is|lies|está|es) ", "", part)
-                    for part in pattern.split("|")
+                qpat = '|'.join(
+                    re.sub(r'^(is|lies|está|es) ', '', part)
+                    for part in pattern.split('|')
                 )
                 regex = (
-                    ("¿(?:Está|Es|Ocurre) " if es else "Is ")
-                    + r"(\S+) (?:"
+                    ('¿(?:Está|Es|Ocurre) ' if es else 'Is ')
+                    + r'(\S+) (?:'
                     + qpat
-                    + r") (\S+)\?"
+                    + r') (\S+)\?'
                     if ask
-                    else r"(\S+) (?:" + pattern + r") (\S+)\."
+                    else r'(\S+) (?:' + pattern + r') (\S+)\.'
                 )
                 m = re.fullmatch(regex, text, re.I)
                 if m:
                     a, b = ind(m[1]), ind(m[2])
                     return (
-                        "ask" if ask else "fact",
+                        'ask' if ask else 'fact',
                         b if inverse else a,
                         role,
                         a if inverse else b,
                     )
-    m = match(r"(\S+) does not (.+?) (\S+)\.", r"(\S+) no (.+?) (\S+)\.")
-    if m and not (es and m[2].lower().startswith("es")):
-        return ("deny_rel", ind(m[1]), lex.resolve(m[2], "relation"), ind(m[3]))
+    m = match(r'(\S+) does not (.+?) (\S+)\.', r'(\S+) no (.+?) (\S+)\.')
+    if m and not (es and m[2].lower().startswith('es')):
+        return ('deny_rel', ind(m[1]), lex.resolve(m[2], 'relation'), ind(m[3]))
     return lex.sentence(text)
 
 
-def read(text, lex):
+def read(
+    text,
+    lex,
+):
     lex = Lexicon(lex.module, lex.lang)
     items = set()
     known = defaultdict(set)
@@ -176,17 +198,17 @@ def read(text, lex):
             continue
         try:
             hint = re.fullmatch(
-                r"Aquí (.+?) significa (.+)\."
-                if lex.lang == "es"
-                else r"Here (.+?) means (.+)\.",
+                r'Aquí (.+?) significa (.+)\.'
+                if lex.lang == 'es'
+                else r'Here (.+?) means (.+)\.',
                 text,
                 re.I,
             )
             if hint:
-                options = lex.index["class", key(hint[1], lex.lang, "class")]
-                selected = lex.resolve(hint[2], "class")
+                options = lex.index['class', key(hint[1], lex.lang, 'class')]
+                selected = lex.resolve(hint[2], 'class')
                 if selected not in options:
-                    raise ValueError("sense must be a declared meaning of the term")
+                    raise ValueError('sense must be a declared meaning of the term')
                 options.intersection_update({selected})
                 previous.clear()
                 continue
@@ -194,101 +216,164 @@ def read(text, lex):
             mode, x, p, y = item = canonical(parse_sentence(text, lex))
             items.add(item)
             previous = set()
-            if mode == "fact":
+            if mode == 'fact':
                 previous.add(x)
-                if p == "isa":
+                if p == 'isa':
                     known[y].add(x)
-                if lex.kinds.get(p) == "relation":
+                if lex.kinds.get(p) == 'relation':
                     previous.add(y)
                     if p in PAIRS:
-                        sig = lex.module.signatures[lex.module.namespace + "." + p]
+                        sig = lex.module.signatures[lex.module.namespace + '.' + p]
                         for obj, kind in ((x, sig.domain), (y, sig.range)):
-                            cls = kind.split(".")[-1]
-                            items.add(("fact", obj, "isa", cls))
+                            cls = kind.split('.')[-1]
+                            items.add(('fact', obj, 'isa', cls))
                             known[cls].add(obj)
         except ValueError as exc:
-            raise ValueError(f"line {i}: {exc}") from None
+            raise ValueError(f'line {i}: {exc}') from None
     if not items:
-        raise ValueError("no sentences")
+        raise ValueError('no sentences')
     return sorted(items)
 
 
-def say(item, lex):
+def say(
+    item,
+    lex,
+):
     mode, x, p, y = item
-    es = lex.lang == "es"
+    es = lex.lang == 'es'
 
-    def ind(s):
-        return lex.label(s, "individual")
+    def ind(
+        s,
+    ):
+        return lex.label(s, 'individual')
 
-    if mode == "distinct":
+    if mode == 'distinct':
         return (
             ind(x)
-            + (" es diferente de " if es else " is distinct from ")
+            + (' es diferente de ' if es else ' is distinct from ')
             + ind(y)
-            + "."
+            + '.'
         )
-    if mode in ("likely", "possible"):
+    if mode in ('likely', 'possible'):
         phrase = (
-            ("probablemente es" if es else "is probably")
-            if mode == "likely"
-            else ("podría ser" if es else "might be")
+            ('probablemente es' if es else 'is probably')
+            if mode == 'likely'
+            else ('podría ser' if es else 'might be')
         )
-        return lex.say(("fact", x, p, y)).replace(
-            " es " if es else " is ", " " + phrase + " ", 1
+        return lex.say(('fact', x, p, y)).replace(
+            ' es ' if es else ' is ', ' ' + phrase + ' ', 1
         )
-    if mode.startswith("except:") or mode == "some_not":
-        rest = lex.say(("all", x, p, y))
-        if mode == "some_not":
+    if mode.startswith('except:') or mode == 'some_not':
+        rest = lex.say(('all', x, p, y))
+        if mode == 'some_not':
             prefix = (
-                ("No toda " if lex.label(x, "class").startswith("una ") else "No todo ")
+                ('No toda ' if lex.label(x, 'class').startswith('una ') else 'No todo ')
                 if es
-                else "Not every "
+                else 'Not every '
             )
-            return prefix + rest.split(" ", 1)[1]
-        verb = " es " if es else " is "
+            return prefix + rest.split(' ', 1)[1]
+        verb = ' es ' if es else ' is '
         return rest.replace(
             verb,
-            (" excepto " if es else " except ") + ind(mode.split(":")[1]) + verb,
+            (' excepto ' if es else ' except ') + ind(mode.split(':')[1]) + verb,
             1,
         )
-    if mode == "deny_rel" and p in PAIRS:
+    if mode == 'deny_rel' and p in PAIRS:
         phrase = {
-            "before": ("is not before", "no ocurre antes de"),
-            "inside": ("is not inside", "no está dentro de"),
-            "leftOf": ("is not left of", "no está a la izquierda de"),
+            'before': ('is not before', 'no ocurre antes de'),
+            'inside': ('is not inside', 'no está dentro de'),
+            'leftOf': ('is not left of', 'no está a la izquierda de'),
         }[p][es]
-        return ind(x) + " " + phrase + " " + ind(y) + "."
-    if mode == "deny_rel":
-        verb = lex.label(p, "relation")
-        if not es and verb.endswith("s") and verb[:-1] in lex.module.labels[p]["en"]:
+        return ind(x) + ' ' + phrase + ' ' + ind(y) + '.'
+    if mode == 'deny_rel':
+        verb = lex.label(p, 'relation')
+        if not es and verb.endswith('s') and verb[:-1] in lex.module.labels[p]['en']:
             verb = verb[:-1]
-        return ind(x) + (" no " if es else " does not ") + verb + " " + ind(y) + "."
-    if mode == "ask" and p in PAIRS:
+        return ind(x) + (' no ' if es else ' does not ') + verb + ' ' + ind(y) + '.'
+    if mode == 'ask' and p in PAIRS:
         phrase = {
-            "before": ("before", "antes de"),
-            "inside": ("inside", "dentro de"),
-            "leftOf": ("left of", "a la izquierda de"),
+            'before': ('before', 'antes de'),
+            'inside': ('inside', 'dentro de'),
+            'leftOf': ('left of', 'a la izquierda de'),
         }[p][es]
         return (
-            (("¿Ocurre " if p == "before" else "¿Está ") if es else "Is ")
+            (('¿Ocurre ' if p == 'before' else '¿Está ') if es else 'Is ')
             + ind(x)
-            + " "
+            + ' '
             + phrase
-            + " "
+            + ' '
             + ind(y)
-            + "?"
+            + '?'
         )
     return lex.say(item)
 
 
-def normalize(source, lang="en", vocab=None):
+def normalize(
+    source: str,
+    lang: str = 'en',
+    vocab: str | Path | None = None,
+) -> list[list[str]]:
+    """
+    Resolve discourse and validate a controlled passage.
+
+    Parameters
+    ----------
+    source : str
+        Text to normalize.
+    lang : str
+        Language code for the input vocabulary.
+    vocab : str or Path, optional
+        Vocabulary file. Omit to use the bundled vocabulary.
+
+    Returns
+    -------
+    list[list[str]]
+        Normalized statement tokens.
+
+    Raises
+    ------
+    ValueError
+        If discourse or vocabulary resolution fails.
+    """
     lex = dictionary(vocab, lang)
     items = read(source, lex)
     compile_text(source, lang, vocab=vocab, semantic=True)
     return [list(t) for t in items]
 
 
-def compare(left, right, lang="en", to=None, vocab=None):
+def compare(
+    left: str,
+    right: str,
+    lang: str = 'en',
+    to: str | None = None,
+    vocab: str | Path | None = None,
+) -> dict[str, object]:
+    """
+    Compare normalized statement sets across languages.
+
+    Parameters
+    ----------
+    left : str
+        First passage.
+    right : str
+        Second passage.
+    lang : str
+        Language code for the input vocabulary.
+    to : str, optional
+        Language of the second passage. Defaults to lang.
+    vocab : str or Path, optional
+        Vocabulary file. Omit to use the bundled vocabulary.
+
+    Returns
+    -------
+    dict[str, object]
+        Equivalence flag and statements unique to either side.
+
+    Raises
+    ------
+    ValueError
+        If either passage cannot be normalized.
+    """
     a, b = (
         set(map(tuple, normalize(src, language, vocab)))
         for src, language in ((left, lang), (right, to or lang))
@@ -296,43 +381,72 @@ def compare(left, right, lang="en", to=None, vocab=None):
     return dict(equivalent=a == b, only_left=sorted(a - b), only_right=sorted(b - a))
 
 
-def review(src, accept, name, vocab=None):
+def review(
+    src: str,
+    accept: str,
+    name: str,
+    vocab: str | Path | None = None,
+) -> str:
+    """
+    Compile explicitly accepted proposal numbers.
+
+    Parameters
+    ----------
+    src : str
+        JSON proposal document.
+    accept : str
+        Comma-separated one-based numbers.
+    name : str
+        Ontology identifier.
+    vocab : str or Path, optional
+        Vocabulary file. Omit to use the bundled vocabulary.
+
+    Returns
+    -------
+    str
+        Checked MODEL source for the selected sentences.
+
+    Raises
+    ------
+    ValueError
+        If the proposal document or selection is invalid.
+    """
     doc = json.loads(src)
     if (
         not isinstance(doc, dict)
-        or doc.get("status") != "review_required"
-        or doc.get("language") not in ("en", "es")
-        or not isinstance(doc.get("items"), list)
+        or doc.get('status') != 'review_required'
+        or doc.get('language') not in ('en', 'es')
+        or not isinstance(doc.get('items'), list)
     ):
-        raise ValueError("expected a review_required proposal")
-    if not re.fullmatch(r"[1-9][0-9]*(?:,[1-9][0-9]*)*", accept):
-        raise ValueError("select proposal numbers with --accept 1,2")
-    picks = list(map(int, accept.split(",")))
-    if max(picks) > len(doc["items"]) or len(set(picks)) != len(picks):
-        raise ValueError("invalid selection")
-    lang = doc["language"]
+        raise ValueError('expected a review_required proposal')
+    if not re.fullmatch(r'[1-9][0-9]*(?:,[1-9][0-9]*)*', accept):
+        raise ValueError('select proposal numbers with --accept 1,2')
+    picks = list(map(int, accept.split(',')))
+    if max(picks) > len(doc['items']) or len(set(picks)) != len(picks):
+        raise ValueError('invalid selection')
+    lang = doc['language']
     lex = dictionary(vocab, lang)
     selected = []
     for n in sorted(picks):
-        row = doc["items"][n - 1]
+        row = doc['items'][n - 1]
         if not isinstance(row, dict) or not all(
-            isinstance(row.get(k), str) for k in ("original", "proposal")
+            isinstance(row.get(k), str) for k in ('original', 'proposal')
         ):
-            raise ValueError("invalid review row")
-        proposal = row["proposal"]
+            raise ValueError('invalid review row')
+        proposal = row['proposal']
         if len(proposal.splitlines()) != 1 or list(
             parse_sentence(proposal, lex)
-        ) != row.get("normalized"):
-            raise ValueError("proposal meaning changed")
+        ) != row.get('normalized'):
+            raise ValueError('proposal meaning changed')
         selected.append(proposal)
     from .language import suggest
 
-    originals = [doc["items"][n - 1]["original"] for n in sorted(picks)]
+    originals = [doc['items'][n - 1]['original'] for n in sorted(picks)]
     suggest(
-        "\n".join(originals),
+        '\n'.join(originals),
         lang,
-        lambda _: {"sentences": selected},
+        lambda _: {'sentences': selected},
         vocab,
         semantic=True,
     )
-    return compile_text("\n".join(selected), lang, name, vocab, semantic=True)
+    return compile_text('\n'.join(selected), lang, name, vocab, semantic=True)

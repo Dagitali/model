@@ -1,166 +1,195 @@
 """Compile ranked taxa and anatomical components to ordinary typed facts."""
 
 import argparse
-from collections import defaultdict, deque
-from pathlib import Path
 import re
 import sys
+from collections import defaultdict, deque
+from pathlib import Path
 
-from .logic import ID, close
 from .kernel import require
+from .logic import ID, close
 
-STANDARD = Path(__file__).resolve().parent / "stdlib" / "biology.model"
-NS = "StdBiology."
+STANDARD = Path(__file__).resolve().parent / 'stdlib' / 'biology.model'
+NS = 'StdBiology.'
 PHRASES = {
-    "parent_taxon": "has parent taxon",
-    "subtaxon_of": "is a subtaxon of",
-    "classified_as": "is classified as",
-    "in_taxon": "is in",
-    "direct_part_of": "is a direct part of",
-    "has_component": "has as a direct component",
-    "part_of": "is part of",
-    "has_part": "has as a part",
+    'parent_taxon': 'has parent taxon',
+    'subtaxon_of': 'is a subtaxon of',
+    'classified_as': 'is classified as',
+    'in_taxon': 'is in',
+    'direct_part_of': 'is a direct part of',
+    'has_component': 'has as a direct component',
+    'part_of': 'is part of',
+    'has_part': 'has as a part',
 }
 
 
-def sentence(predicate, x, y, negative=False):
+def sentence(
+    predicate: str,
+    x: str,
+    y: str,
+    negative: bool = False,
+) -> str:
     role = predicate.removeprefix(NS)
     phrase = PHRASES[role]
     if negative:
-        phrase = phrase.replace("is ", "is not ", 1).replace(
-            "has ", "does not have ", 1
+        phrase = phrase.replace('is ', 'is not ', 1).replace(
+            'has ',
+            'does not have ',
+            1,
         )
-    if role in ("has_component", "has_part"):
-        verb, tail = phrase.split(" as ")
-        return f"{x} {verb} {y} as {tail}"
-    return f"{x} {phrase} {y}"
+    if role in ('has_component', 'has_part'):
+        verb, tail = phrase.split(' as ')
+        return f'{x} {verb} {y} as {tail}'
+    return f'{x} {phrase} {y}'
 
 
-RANKS = ("Domain", "Kingdom", "Phylum", "Class", "Order", "Family", "Genus", "Species")
+RANKS = ('Domain', 'Kingdom', 'Phylum', 'Class', 'Order', 'Family', 'Genus', 'Species')
 STRUCTURES = (
-    "Cell",
-    "Tissue",
-    "Organ",
-    "OrganSystem",
-    "Heart",
-    "MuscleTissue",
-    "CardiacMuscleCell",
-    "CardiovascularSystem",
+    'Cell',
+    'Tissue',
+    'Organ',
+    'OrganSystem',
+    'Heart',
+    'MuscleTissue',
+    'CardiacMuscleCell',
+    'CardiovascularSystem',
 )
-REF = rf"{ID}(?:\.{ID})?"
+REF = rf'{ID}(?:\.{ID})?'
 
 
-def read_block(module, block):
+def read_block(
+    module,
+    block,
+):
     alias = next(
-        (key for key, dep in module.imports.items() if dep.path == STANDARD), None
+        (key for key, dep in module.imports.items() if dep.path == STANDARD),
+        None,
     )
-    block.check(alias, "biology requires a direct import of std.biology")
-    prefix = alias + "."
+    block.check(alias, 'biology requires a direct import of std.biology')
+    prefix = alias + '.'
     facts = module.program[1]
     seen = set()
     for section, _, part in block.mapping():
         part.check(
-            section in ("taxonomy", "organisms", "anatomy"),
-            "expected taxonomy, organisms or anatomy",
+            section in ('taxonomy', 'organisms', 'anatomy'),
+            'expected taxonomy, organisms or anatomy',
         )
         for name, value, row in part.mapping():
             row.check(
-                re.fullmatch(ID, name) and value, "expected a name and a declaration"
+                re.fullmatch(ID, name) and value,
+                'expected a name and a declaration',
             )
-            row.check(name not in seen, "duplicate biology name " + name)
+            row.check(name not in seen, 'duplicate biology name ' + name)
             seen.add(name)
             relation = target = None
-            if section == "taxonomy":
-                match = re.fullmatch(rf"({ID})(?: in ({REF}))?", value)
+            if section == 'taxonomy':
+                match = re.fullmatch(rf'({ID})(?: in ({REF}))?', value)
                 row.check(
                     match and match[1].capitalize() in RANKS,
-                    "expected RANK or RANK in PARENT",
+                    'expected RANK or RANK in PARENT',
                 )
                 kind = match[1].capitalize()
-                relation, target = "parent_taxon", match[2]
-            elif section == "organisms":
-                row.check(re.fullmatch(REF, value), "expected a taxon name")
-                kind, relation, target = "Organism", "classified_as", value
+                relation, target = 'parent_taxon', match[2]
+            elif section == 'organisms':
+                row.check(re.fullmatch(REF, value), 'expected a taxon name')
+                kind, relation, target = 'Organism', 'classified_as', value
             else:
-                match = re.fullmatch(rf"({ID})(?: part_of ({REF}))?", value)
+                match = re.fullmatch(rf'({ID})(?: part_of ({REF}))?', value)
                 row.check(
                     match and match[1] in STRUCTURES,
-                    "expected an anatomical class optionally followed by part_of WHOLE",
+                    'expected an anatomical class optionally followed by part_of WHOLE',
                 )
-                kind, relation, target = match[1], "direct_part_of", match[2]
-            label = f"biology line {row.line}"
-            facts.setdefault(("isa", name, prefix + kind), label)
+                kind, relation, target = match[1], 'direct_part_of', match[2]
+            label = f'biology line {row.line}'
+            facts.setdefault(('isa', name, prefix + kind), label)
             if target:
                 facts.setdefault((prefix + relation, name, target), label)
 
 
-def ranks(proof):
+def ranks(
+    proof,
+):
     result = {}
     for p, x, y in proof:
-        if p == "isa" and y.startswith(NS) and y[len(NS) :] in RANKS:
+        if p == 'isa' and y.startswith(NS) and y[len(NS) :] in RANKS:
             rank = y[len(NS) :]
             require(
                 result.setdefault(x, rank) == rank,
-                f"CONTRADICTION — conflicting ranks for {x}",
+                f'CONTRADICTION — conflicting ranks for {x}',
             )
     return result
 
 
-def validate(proof):
-    """Check direct and inferred rank order, including edits outside the block."""
+def validate(
+    proof,
+):
+    """
+    Check direct and inferred rank order, including edits outside the block.
+    """
     rank = ranks(proof)
     for p, x, y in proof:
-        if p == NS + "subtaxon_of" and x in rank and y in rank:
+        if p == NS + 'subtaxon_of' and x in rank and y in rank:
             require(
                 RANKS.index(rank[x]) > RANKS.index(rank[y]),
-                f"CONTRADICTION — {x} ({rank[x]}) must have a more specific rank than {y} ({rank[y]})",
+                f'CONTRADICTION — {x} ({rank[x]}) must have a more specific rank than {y} ({rank[y]})',
             )
 
 
-def describe(program, op, name):
+def describe(
+    program,
+    op,
+    name,
+):
     _, facts, rules, _ = program
     require(
-        getattr(facts, "has_biology", False), "load an ontology importing std.biology"
+        getattr(facts, 'has_biology', False),
+        'load an ontology importing std.biology',
     )
-    subject = facts.module.resolve(name, "individual")
+    subject = facts.module.resolve(name, 'individual')
     proof, _ = close(facts, rules)
 
-    def related(role):
+    def related(
+        role,
+    ):
         return {y for p, x, y in proof if p == NS + role and x == subject}
 
-    def local(token):
-        return token.removeprefix(facts.module.namespace + ".")
+    def local(
+        token,
+    ):
+        return token.removeprefix(facts.module.namespace + '.')
 
-    if op == "lineage":
+    if op == 'lineage':
         rank = ranks(proof)
-        if ("isa", subject, NS + "Taxon") in proof:
-            items = related("subtaxon_of") | {subject}
+        if ('isa', subject, NS + 'Taxon') in proof:
+            items = related('subtaxon_of') | {subject}
         else:
             require(
-                ("isa", subject, NS + "Organism") in proof,
-                "lineage requires an organism or taxon",
+                ('isa', subject, NS + 'Organism') in proof,
+                'lineage requires an organism or taxon',
             )
-            items = related("in_taxon")
+            items = related('in_taxon')
 
-        def order(item):
+        def order(
+            item,
+        ):
             return (RANKS.index(rank[item]) if item in rank else len(RANKS), item)
 
         return (
-            "\n".join(
-                f"{rank.get(t, 'Unranked')} · {local(t)}"
+            '\n'.join(
+                f'{rank.get(t, 'Unranked')} · {local(t)}'
                 for t in sorted(items, key=order)
             )
-            or "No recorded lineage."
+            or 'No recorded lineage.'
         )
-    require(op in ("parts", "containers"), "expected lineage, parts or containers")
+    require(op in ('parts', 'containers'), 'expected lineage, parts or containers')
     require(
-        ("isa", subject, NS + "BiologicalEntity") in proof,
-        "expected an organism or anatomical structure",
+        ('isa', subject, NS + 'BiologicalEntity') in proof,
+        'expected an organism or anatomical structure',
     )
     role, immediate = (
-        ("has_part", "has_component")
-        if op == "parts"
-        else ("part_of", "direct_part_of")
+        ('has_part', 'has_component')
+        if op == 'parts'
+        else ('part_of', 'direct_part_of')
     )
     edges = defaultdict(set)
     for rel, x, y in proof:
@@ -176,44 +205,47 @@ def describe(program, op, name):
                 pending.append(child)
     rows = []
     for item in sorted(
-        related(role), key=lambda t: (len(paths.get(t, ())) or len(paths) + 1, t)
+        related(role),
+        key=lambda t: (len(paths.get(t, ())) or len(paths) + 1, t),
     ):
         path = paths.get(item)
         if not path:
-            rows.append(f"{role} · {local(item)}")
+            rows.append(f'{role} · {local(item)}')
         elif len(path) == 1:
-            rows.append("DIRECT · " + local(item))
+            rows.append('DIRECT · ' + local(item))
         else:
-            via = " → ".join(map(local, path[:-1]))
-            rows.append(f"NESTED · {local(item)} via {via}")
+            via = ' → '.join(map(local, path[:-1]))
+            rows.append(f'NESTED · {local(item)} via {via}')
     if rows:
-        return "\n".join(rows)
-    return "No recorded parts." if op == "parts" else "No recorded containers."
+        return '\n'.join(rows)
+    return 'No recorded parts.' if op == 'parts' else 'No recorded containers.'
 
 
-def command(argv):
+def command(
+    argv,
+):
     from .certificates import checked
 
     parser = argparse.ArgumentParser(
-        prog="model biology",
-        description="Explore classification and anatomy in a MODEL file.",
+        prog='model biology',
+        description='Explore classification and anatomy in a MODEL file.',
     )
-    sub = parser.add_subparsers(dest="operation", required=True)
+    sub = parser.add_subparsers(dest='operation', required=True)
     for op, desc in (
-        ("lineage", "show higher taxa"),
-        ("parts", "list contained parts"),
-        ("containers", "list containing structures and organisms"),
+        ('lineage', 'show higher taxa'),
+        ('parts', 'list contained parts'),
+        ('containers', 'list containing structures and organisms'),
     ):
         child = sub.add_parser(op, help=desc)
-        child.add_argument("file", type=Path)
-        child.add_argument("name")
+        child.add_argument('file', type=Path)
+        child.add_argument('name')
     try:
         args = parser.parse_args(argv)
-        program = checked(args.file.read_text(encoding="utf8"), args.file)
+        program = checked(args.file.read_text(encoding='utf8'), args.file)
         print(describe(program, args.operation, args.name))
     except SystemExit as exc:
         return exc.code
     except (ValueError, OSError, RecursionError) as exc:
-        print(f"model biology: {exc}", file=sys.stderr)
+        print(f'model biology: {exc}', file=sys.stderr)
         return 2
     return 0

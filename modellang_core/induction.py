@@ -6,51 +6,69 @@ import re
 from .logic import ID
 
 
-def require(ok, message):
+def require(
+    ok,
+    message,
+):
     if not ok:
         raise ValueError(message)
 
 
-def fields(node):
+def fields(
+    node,
+):
     return {k: v if v else child for k, v, child in node.mapping()}
 
 
-def scalar(value):
-    require(isinstance(value, str), "expected an inline expression")
+def scalar(
+    value,
+):
+    require(isinstance(value, str), 'expected an inline expression')
     return value
 
 
-def block(value):
-    require(not isinstance(value, str), "expected an indented block")
+def block(
+    value,
+):
+    require(not isinstance(value, str), 'expected an indented block')
     return fields(value)
 
 
-def polynomial(text, env):
-    """Translate an arithmetic whitelist. Never evaluate source as Python or SymPy."""
-    import sympy as sp
+def polynomial(
+    text,
+    env,
+):
+    """
+    Translate an arithmetic whitelist. Never evaluate source as Python or
+    SymPy.
+    """
     from math import comb
+
+    import sympy as sp
 
     text = scalar(text).strip()
     require(
-        len(text) <= 512 and re.fullmatch(r"[a-zA-Z_0-9. +*/()^\-]+", text),
-        "invalid polynomial",
+        len(text) <= 512 and re.fullmatch(r'[a-zA-Z_0-9. +*/()^\-]+', text),
+        'invalid polynomial',
     )
     try:
-        root = ast.parse(text.replace("^", "**"), mode="eval").body
+        root = ast.parse(text.replace('^', '**'), mode='eval').body
     except SyntaxError:
-        raise ValueError("invalid polynomial " + text) from None
+        raise ValueError('invalid polynomial ' + text) from None
 
-    def visit(t):
+    def visit(
+        t,
+    ):
         if isinstance(t, ast.Constant) and type(t.value) is int:
             return sp.Integer(t.value)
         if isinstance(t, (ast.Name, ast.Attribute)):
             name = ast.unparse(t)
-            require(name in env, "unknown induction variable " + name)
+            require(name in env, 'unknown induction variable ' + name)
             return env[name]
         if isinstance(t, ast.UnaryOp) and isinstance(t.op, (ast.UAdd, ast.USub)):
             value = visit(t.operand)
             return -value if isinstance(t.op, ast.USub) else value
-        require(isinstance(t, ast.BinOp), "expected polynomial arithmetic")
+        require(isinstance(t, ast.BinOp), 'expected polynomial arithmetic')
         x, y = visit(t.left), visit(t.right)
         if isinstance(t.op, ast.Add):
             result = x + y
@@ -60,107 +78,116 @@ def polynomial(text, env):
             require(
                 len(sp.Add.make_args(x.expand())) * len(sp.Add.make_args(y.expand()))
                 <= 4096,
-                "product expansion too large",
+                'product expansion too large',
             )
             result = x * y
         elif isinstance(t.op, ast.Div):
-            require(y.is_Rational and y != 0, "division requires a nonzero constant")
+            require(y.is_Rational and y != 0, 'division requires a nonzero constant')
             result = x / y
         elif isinstance(t.op, ast.Pow):
             require(
-                y.is_Integer and 0 <= y <= 12, "expected integer exponent from 0 to 12"
+                y.is_Integer and 0 <= y <= 12, 'expected integer exponent from 0 to 12'
             )
             count = len(sp.Add.make_args(x.expand()))
             require(
-                comb(count + int(y) - 1, int(y)) <= 4096, "power expansion too large"
+                comb(count + int(y) - 1, int(y)) <= 4096, 'power expansion too large'
             )
             result = x**y
         else:
-            raise ValueError("unsupported polynomial operator")
+            raise ValueError('unsupported polynomial operator')
         require(
             all(
                 max(abs(int(a.p)).bit_length(), int(a.q).bit_length()) <= 4096
                 for a in result.atoms(sp.Rational)
             ),
-            "integer too large",
+            'integer too large',
         )
         if result.free_symbols:
             require(
                 sp.total_degree(result) <= 16
                 and len(sp.Add.make_args(result.expand())) <= 512,
-                "polynomial too large",
+                'polynomial too large',
             )
         return result
 
     return visit(root)
 
 
-def case(label, zero, detail):
-    return dict(case=label, status="PROVED" if zero else "OPEN", detail=detail)
+def case(
+    label,
+    zero,
+    detail,
+):
+    return dict(case=label, status='PROVED' if zero else 'OPEN', detail=detail)
 
 
-def natural(name, cfg, plan):
+def natural(
+    name,
+    cfg,
+    plan,
+):
     import sympy as sp
+
     from .discovery import patterns
 
-    required = {"start", "base", "step"}
+    required = {'start', 'base', 'step'}
     require(
-        cfg.keys() in (required | {"formula"}, required | {"sequence"}),
-        "expected start, base, step and either formula or sequence",
+        cfg.keys() in (required | {'formula'}, required | {'sequence'}),
+        'expected start, base, step and either formula or sequence',
     )
     require(
-        re.fullmatch(r"[0-9]+", scalar(cfg["start"])), "start must be a natural number"
+        re.fullmatch(r'[0-9]+', scalar(cfg['start'])), 'start must be a natural number'
     )
-    start = int(cfg["start"])
-    base = polynomial(cfg["base"], {})
-    n, previous = sp.symbols("n previous")
-    step = polynomial(cfg["step"], dict(n=n, previous=previous))
-    require(sp.degree(step, previous) <= 1, "step must be affine in previous")
-    seq = cfg.get("sequence")
+    start = int(cfg['start'])
+    base = polynomial(cfg['base'], {})
+    n, previous = sp.symbols('n previous')
+    step = polynomial(cfg['step'], dict(n=n, previous=previous))
+    require(sp.degree(step, previous) <= 1, 'step must be affine in previous')
+    seq = cfg.get('sequence')
     if seq is not None:
-        data = plan.get("sequences", {}).get(scalar(seq))
+        data = plan.get('sequences', {}).get(scalar(seq))
         require(
             data and start == 1,
-            "discovered sequences require a selected sequence starting at 1",
+            'discovered sequences require a selected sequence starting at 1',
         )
         candidate = next(
-            (r for r in patterns(seq, data) if r["kind"] == "polynomial"), None
+            (r for r in patterns(seq, data) if r['kind'] == 'polynomial'), None
         )
-        require(candidate, "no supported polynomial for " + seq)
-        formula = candidate["statement"].split(" = ", 1)[1]
+        require(candidate, 'no supported polynomial for ' + seq)
+        formula = candidate['statement'].split(' = ', 1)[1]
         value = base
-        for i, v in enumerate(data["values"], 1):
-            require(value == v, f"recurrence conflicts with {seq} at index {i}")
+        for i, v in enumerate(data['values'], 1):
+            require(value == v, f'recurrence conflicts with {seq} at index {i}')
             value = step.xreplace({n: sp.Integer(i), previous: value})
     else:
-        formula = scalar(cfg["formula"])
-    f = polynomial(formula, {"n": n})
+        formula = scalar(cfg['formula'])
+    f = polynomial(formula, {'n': n})
     first = f.subs(n, start)
     actual = step.xreplace({previous: f})
     target = f.subs(n, n + 1)
     residual = sp.expand(actual - target)
     cases = [
         case(
-            f"Base n = {start}",
+            f'Base n = {start}',
             base == first,
-            f"Initial value {base}, formula value {first}",
+            f'Initial value {base}, formula value {first}',
         ),
         case(
-            "Successor",
+            'Successor',
             residual == 0,
-            f"Assume a(n) = {formula} for arbitrary n >= {start}. After substitution, a(n+1) - f(n+1) = {residual}",
+            f'Assume a(n) = {formula} for arbitrary n >= {start}. After substitution, a(n+1) - f(n+1) = {residual}',
         ),
     ]
     report = dict(
         name=name,
-        method="mathematical induction",
-        statement=f"a(n) = {formula} for n >= {start}",
+        method='mathematical induction',
+        statement=f'a(n) = {formula} for n >= {start}',
         definition=cfg,
         cases=cases,
-        status="PROVED",
+        status='PROVED',
     )
     if seq:
-        report["sequence"] = seq
+        report['sequence'] = seq
     if first != base or residual != 0:
         # A nonzero degree-d residual cannot vanish at d+1 consecutive integers.
         index = start
@@ -176,7 +203,7 @@ def natural(name, cfg, plan):
             )
             value = actual.subs(n, index - 1)
         report.update(
-            status="REFUTED",
+            status='REFUTED',
             counterexample=dict(
                 n=index, actual=str(value), claimed=str(f.subs(n, index))
             ),
@@ -184,64 +211,70 @@ def natural(name, cfg, plan):
     return report
 
 
-def structure(node):
+def structure(
+    node,
+):
     import sympy as sp
 
     cfg = block(node)
     require(
-        cfg.keys() == {"constructors", "measures"}, "expected constructors and measures"
+        cfg.keys() == {'constructors', 'measures'}, 'expected constructors and measures'
     )
     ctors = {}
-    for k, raw in block(cfg["constructors"]).items():
+    for k, raw in block(cfg['constructors']).items():
         require(
-            re.fullmatch(ID, k) and re.fullmatch(r"\[.*\]", scalar(raw)),
-            "expected Constructor: [child, ...]",
+            re.fullmatch(ID, k) and re.fullmatch(r'\[.*\]', scalar(raw)),
+            'expected Constructor: [child, ...]',
         )
         args = raw[1:-1].strip()
-        children = [x.strip() for x in args.split(",")] if args else []
+        children = [x.strip() for x in args.split(',')] if args else []
         require(
             len(set(children)) == len(children)
             and all(re.fullmatch(ID, x) for x in children),
-            "invalid or repeated child",
+            'invalid or repeated child',
         )
         ctors[k] = children
-    require([] in ctors.values(), "structure needs a base constructor")
-    measures = {k: block(v) for k, v in block(cfg["measures"]).items()}
+    require([] in ctors.values(), 'structure needs a base constructor')
+    measures = {k: block(v) for k, v in block(cfg['measures']).items()}
     for k, rows in measures.items():
         require(
             re.fullmatch(ID, k) and rows.keys() == ctors.keys(),
-            "every measure requires exactly one equation per constructor",
+            'every measure requires exactly one equation per constructor',
         )
     for k, args in ctors.items():
-        env = {f"{a}.{m}": sp.Symbol(f"{a}.{m}") for a in args for m in measures}
+        env = {f'{a}.{m}': sp.Symbol(f'{a}.{m}') for a in args for m in measures}
         for rows in measures.values():
             polynomial(rows[k], env)
     return dict(constructors=ctors, measures=measures)
 
 
-def structural(name, cfg, types):
+def structural(
+    name,
+    cfg,
+    types,
+):
     import sympy as sp
 
     require(
-        cfg.keys() == {"structure", "claim"} and scalar(cfg["structure"]) in types,
-        "expected a known structure and claim",
+        cfg.keys() == {'structure', 'claim'} and scalar(cfg['structure']) in types,
+        'expected a known structure and claim',
     )
-    data = types[cfg["structure"]]
-    measures = data["measures"]
+    data = types[cfg['structure']]
+    measures = data['measures']
     symbols = {m: sp.Symbol(m) for m in measures}
-    parts = scalar(cfg["claim"]).split("=")
-    require(len(parts) == 2, "expected equality between measures")
+    parts = scalar(cfg['claim']).split('=')
+    require(len(parts) == 2, 'expected equality between measures')
     lhs, rhs = (polynomial(s, symbols) for s in parts)
     claim = sp.expand(lhs - rhs)
     cases = []
     witness = None
     bases = {
         k: {m: polynomial(rows[k], {}) for m, rows in measures.items()}
-        for k, children in data["constructors"].items()
+        for k, children in data['constructors'].items()
         if not children
     }
-    for ctor, children in data["constructors"].items():
-        env = {f"{a}.{m}": sp.Symbol(f"{a}.{m}") for a in children for m in measures}
+    for ctor, children in data['constructors'].items():
+        env = {f'{a}.{m}': sp.Symbol(f'{a}.{m}') for a in children for m in measures}
         values = {
             symbols[m]: polynomial(rows[ctor], env) for m, rows in measures.items()
         }
@@ -256,32 +289,32 @@ def structural(name, cfg, types):
                     size = len(sp.Add.make_args(values[symbol].expand()))
                     count *= comb(size + int(power) - 1, int(power))
             terms += count
-        require(terms <= 4096, "constructor expansion too large")
+        require(terms <= 4096, 'constructor expansion too large')
         residual = sp.expand(claim.xreplace(values))
         hypotheses = [
-            claim.xreplace({s: env[f"{a}.{m}"] for m, s in symbols.items()})
+            claim.xreplace({s: env[f'{a}.{m}'] for m, s in symbols.items()})
             for a in children
         ]
         remainder = residual
         if hypotheses and claim != 0:
             _, remainder = sp.reduced(residual, hypotheses, *env.values(), domain=sp.QQ)
         detail = (
-            "Assume " + ", ".join(f"{h} = 0" for h in hypotheses) + ". "
+            'Assume ' + ', '.join(f'{h} = 0' for h in hypotheses) + '. '
             if children
-            else "Base. "
+            else 'Base. '
         )
         cases.append(
             case(
                 ctor,
                 remainder == 0,
-                detail + f"Residual {residual} reduces to {remainder}.",
+                detail + f'Residual {residual} reduces to {remainder}.',
             )
         )
         if children and remainder != 0 and not witness:
             # Only a concrete constructor application may refute an open case.
             for leaf, base in bases.items():
                 assignment = {
-                    env[f"{a}.{m}"]: v for a in children for m, v in base.items()
+                    env[f'{a}.{m}']: v for a in children for m, v in base.items()
                 }
                 if residual.xreplace(assignment) != 0:
                     witness = dict(
@@ -299,38 +332,41 @@ def structural(name, cfg, types):
             )
     result = dict(
         name=name,
-        method="structural induction",
-        structure=cfg["structure"],
-        statement=cfg["claim"],
+        method='structural induction',
+        structure=cfg['structure'],
+        statement=cfg['claim'],
         cases=cases,
-        status="PROVED" if all(c["status"] == "PROVED" for c in cases) else "UNKNOWN",
+        status='PROVED' if all(c['status'] == 'PROVED' for c in cases) else 'UNKNOWN',
     )
     if witness:
-        result.update(status="REFUTED", counterexample=witness)
+        result.update(status='REFUTED', counterexample=witness)
     return result
 
 
-def collect(blocks, plan):
+def collect(
+    blocks,
+    plan,
+):
     types = {}
     proofs = []
-    if "structures" in blocks:
-        for name, node in fields(blocks["structures"]).items():
-            require(re.fullmatch(ID, name), "invalid structure name")
+    if 'structures' in blocks:
+        for name, node in fields(blocks['structures']).items():
+            require(re.fullmatch(ID, name), 'invalid structure name')
             types[name] = structure(node)
     linked = set()
-    if "induction" in blocks:
-        for name, node in fields(blocks["induction"]).items():
-            require(re.fullmatch(ID, name), "invalid induction name")
+    if 'induction' in blocks:
+        for name, node in fields(blocks['induction']).items():
+            require(re.fullmatch(ID, name), 'invalid induction name')
             cfg = block(node)
-            if "structure" in cfg:
+            if 'structure' in cfg:
                 proof = structural(name, cfg, types)
             else:
                 proof = natural(name, cfg, plan)
-                if "sequence" in proof:
+                if 'sequence' in proof:
                     require(
-                        proof["sequence"] not in linked,
-                        "ambiguous recurrence for sequence",
+                        proof['sequence'] not in linked,
+                        'ambiguous recurrence for sequence',
                     )
-                    linked.add(proof["sequence"])
+                    linked.add(proof['sequence'])
             proofs.append(proof)
     return dict(structures=types, proofs=proofs)

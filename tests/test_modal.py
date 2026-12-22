@@ -5,25 +5,26 @@ from itertools import product
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
-from modellang_core import parse, Database, encode_modal, decode_modal
+
+from modellang_core import Database, decode_modal, encode_modal, parse
 from modellang_core.editor import Doc, Workspace
-from modellang_core.modal import parse_formula, query, validate_frame, Checker
+from modellang_core.modal import Checker, parse_formula, query, validate_frame
 from tests.test_release import invoke
 
-ROOT = Path("examples/modal")
-WEATHER = (ROOT / "weather.model").read_text()
-T = (ROOT / "nontransitive.model").read_text()
-SELECT = (ROOT / "selection.model").read_text()
+ROOT = Path('examples/modal')
+WEATHER = (ROOT / 'weather.model').read_text()
+T = (ROOT / 'nontransitive.model').read_text()
+SELECT = (ROOT / 'selection.model').read_text()
 
 
 def frame(src):
     name, facts, _, _ = parse(src)
-    return facts.schema["modal"][name]
+    return facts.schema['modal'][name]
 
 
 class ModalTests(TestCase):
     def test_frame_conditions(self):
-        names = "ABC"
+        names = 'ABC'
         for mask in range(512):
             edges = {
                 w: [v for j, v in enumerate(names) if mask & (1 << (3 * i + j))]
@@ -55,210 +56,210 @@ class ModalTests(TestCase):
 
     def test_nontransitive(self):
         report = parse(T)[1].modal_results[0]
-        self.assertEqual(report["status"], "REFUTED")
-        self.assertEqual(report["world"], "A")
+        self.assertEqual(report['status'], 'REFUTED')
+        self.assertEqual(report['world'], 'A')
         self.assertEqual(
-            report["countermodel"]["assignment"],
-            {"A": {"P": True}, "B": {"P": True}, "C": {"P": False}},
+            report['countermodel']['assignment'],
+            {'A': {'P': True}, 'B': {'P': True}, 'C': {'P': False}},
         )
-        with self.assertRaisesRegex(ValueError, "transitivity"):
-            parse(T.replace("system: T", "system: S4"))
+        with self.assertRaisesRegex(ValueError, 'transitivity'):
+            parse(T.replace('system: T', 'system: S4'))
 
     def test_distribution_and_four(self):
-        for system in ("K", "S4", "S5"):
-            s = WEATHER.replace("system: S4", "system: " + system)
-            if system == "S5":
+        for system in ('K', 'S4', 'S5'):
+            s = WEATHER.replace('system: S4', 'system: ' + system)
+            if system == 'S5':
                 s = s.replace(
-                    "Alternative: [Alternative]", "Alternative: [Actual, Alternative]"
+                    'Alternative: [Alternative]', 'Alternative: [Actual, Alternative]'
                 )
             self.assertTrue(
                 all(
-                    r["status"] == "PROVED"
+                    r['status'] == 'PROVED'
                     for r in parse(s)[1].modal_results
-                    if r.get("kind") == "law"
+                    if r.get('kind') == 'law'
                 )
             )
 
     def test_laws_ignore_valuation(self):
-        s = WEATHER.split("laws:")[0] + "laws:\n  - Cloudy\n"
-        self.assertEqual(parse(s)[1].modal_results[-1]["status"], "REFUTED")
+        s = WEATHER.split('laws:')[0] + 'laws:\n  - Cloudy\n'
+        self.assertEqual(parse(s)[1].modal_results[-1]['status'], 'REFUTED')
 
     def test_dead_end(self):
         f = frame(SELECT)
         for term, status in [
-            ("□P", "PROVED"),
-            ("◇P", "REFUTED"),
-            ("contingently P", "REFUTED"),
+            ('□P', 'PROVED'),
+            ('◇P', 'REFUTED'),
+            ('contingently P', 'REFUTED'),
         ]:
-            self.assertEqual(query(f, "Dry", term)["status"], status)
-        with self.assertRaisesRegex(ValueError, "seriality"):
-            parse(SELECT.replace("system: K", "system: D"))
+            self.assertEqual(query(f, 'Dry', term)['status'], status)
+        with self.assertRaisesRegex(ValueError, 'seriality'):
+            parse(SELECT.replace('system: K', 'system: D'))
 
     def test_open(self):
-        open_frame = frame(WEATHER.replace("complete", "open"))
+        open_frame = frame(WEATHER.replace('complete', 'open'))
         self.assertEqual(
-            query(open_frame, "Actual", "impossibly Sunny")["status"], "UNKNOWN"
+            query(open_frame, 'Actual', 'impossibly Sunny')['status'], 'UNKNOWN'
         )
         self.assertEqual(
-            query(frame(WEATHER), "Actual", "impossibly Sunny")["status"], "PROVED"
+            query(frame(WEATHER), 'Actual', 'impossibly Sunny')['status'], 'PROVED'
         )
 
     def test_actual(self):
         f = frame(WEATHER)
         for text, status in [
-            ("@Raining", "PROVED"),
-            ("Raining", "REFUTED"),
-            ("◇Raining", "REFUTED"),
+            ('@Raining', 'PROVED'),
+            ('Raining', 'REFUTED'),
+            ('◇Raining', 'REFUTED'),
         ]:
-            self.assertEqual(query(f, "Alternative", text)["status"], status)
+            self.assertEqual(query(f, 'Alternative', text)['status'], status)
 
     def test_aliases(self):
         for a, b in [
-            ("necessarily P", "[]P"),
-            ("possibly P", "<>P"),
-            ("impossibly P", "¬◇P"),
-            ("actually P", "@P"),
-            ("!(P & Q) -> R", "¬(P ∧ Q) ⇒ R"),
+            ('necessarily P', '[]P'),
+            ('possibly P', '<>P'),
+            ('impossibly P', '¬◇P'),
+            ('actually P', '@P'),
+            ('!(P & Q) -> R', '¬(P ∧ Q) ⇒ R'),
         ]:
             self.assertEqual(parse_formula(a), parse_formula(b))
 
     def test_truthtable(self):
         for mask in range(16):
             edges = {
-                w: [v for j, v in enumerate("AB") if mask & (1 << (2 * i + j))]
-                for i, w in enumerate("AB")
+                w: [v for j, v in enumerate('AB') if mask & (1 << (2 * i + j))]
+                for i, w in enumerate('AB')
             }
             f = dict(
                 edges=edges,
-                actual="A",
-                valuation="open",
+                actual='A',
+                valuation='open',
                 domain=[],
-                worlds={"A": [], "B": []},
+                worlds={'A': [], 'B': []},
             )
             checker = Checker(f, law=True)
-            for w in "AB":
-                claim = checker.eval(w, parse_formula("□P ⇒ □□P"))
+            for w in 'AB':
+                claim = checker.eval(w, parse_formula('□P ⇒ □□P'))
                 valid = True
                 for a, b in product([False, True], repeat=2):
                     val = dict(A=a, B=b)
                     premise = all(val[x] for x in edges[w])
                     conclusion = all(val[y] for x in edges[w] for y in edges[x])
                     valid &= not premise or conclusion
-                self.assertEqual(checker.check(claim)["status"] == "PROVED", valid)
+                self.assertEqual(checker.check(claim)['status'] == 'PROVED', valid)
 
     def test_sandbox(self):
         answer = parse(WEATHER)[1].modal_results[-1]
-        self.assertEqual(answer["status"], "PROVED")
+        self.assertEqual(answer['status'], 'PROVED')
         self.assertEqual(
-            query(frame(WEATHER), "Actual", "GroundWet")["status"], "REFUTED"
+            query(frame(WEATHER), 'Actual', 'GroundWet')['status'], 'REFUTED'
         )
-        changed = WEATHER.replace("Raining ⇒ GroundWet", "Raining ⇒ Windy")
-        self.assertEqual(parse(changed)[1].modal_results[-1]["status"], "UNKNOWN")
+        changed = WEATHER.replace('Raining ⇒ GroundWet', 'Raining ⇒ Windy')
+        self.assertEqual(parse(changed)[1].modal_results[-1]['status'], 'UNKNOWN')
 
     def test_selection(self):
-        self.assertEqual(parse(SELECT)[1].modal_results[0]["status"], "PROVED")
-        with self.assertRaisesRegex(ValueError, "compatible"):
-            parse(SELECT.replace("[Rainy, Dry]", "[Dry]"))
-        with self.assertRaisesRegex(ValueError, "select"):
-            parse(SELECT.replace("    select: accessible\n", ""))
+        self.assertEqual(parse(SELECT)[1].modal_results[0]['status'], 'PROVED')
+        with self.assertRaisesRegex(ValueError, 'compatible'):
+            parse(SELECT.replace('[Rainy, Dry]', '[Dry]'))
+        with self.assertRaisesRegex(ValueError, 'select'):
+            parse(SELECT.replace('    select: accessible\n', ''))
 
     def test_english(self):
         for sentence in (
-            "Necessarily, every square is a rectangle.",
-            "It is possible that Alice is a teacher.",
-            "Alice cannot be a student.",
-            "Alice might be a teacher.",
-            "Alice must be a person.",
-            "If it rains, the ground must be wet.",
+            'Necessarily, every square is a rectangle.',
+            'It is possible that Alice is a teacher.',
+            'Alice cannot be a student.',
+            'Alice might be a teacher.',
+            'Alice must be a person.',
+            'If it rains, the ground must be wet.',
         ):
             formula = encode_modal(sentence)
             self.assertEqual(
                 parse_formula(formula),
                 parse_formula(encode_modal(decode_modal(formula))),
             )
-        self.assertEqual(encode_modal("Alice might be a teacher."), "◇Teacher(Alice)")
+        self.assertEqual(encode_modal('Alice might be a teacher.'), '◇Teacher(Alice)')
         with self.assertRaises(ValueError):
-            encode_modal("Alice is probably a teacher.")
+            encode_modal('Alice is probably a teacher.')
         with self.assertRaises(ValueError):
-            decode_modal("P ∧ Q")
+            decode_modal('P ∧ Q')
 
     def test_context(self):
-        f = frame((ROOT / "structures.model").read_text())
+        f = frame((ROOT / 'structures.model').read_text())
         self.assertEqual(
-            query(f, "Spherical", "ParallelPostulate")["status"], "UNKNOWN"
+            query(f, 'Spherical', 'ParallelPostulate')['status'], 'UNKNOWN'
         )
         self.assertEqual(
-            query(f, "Spherical", "actually ParallelPostulate")["status"], "PROVED"
+            query(f, 'Spherical', 'actually ParallelPostulate')['status'], 'PROVED'
         )
-        self.assertEqual(query(f, "Spherical", "AngleSum = 180")["status"], "REFUTED")
+        self.assertEqual(query(f, 'Spherical', 'AngleSum = 180')['status'], 'REFUTED')
 
     def test_time(self):
-        f = frame((ROOT / "history.model").read_text())
-        self.assertEqual(query(f, "Now", "Teacher(Alice)")["status"], "PROVED")
-        self.assertEqual(query(f, "Then", "Teacher(Alice)")["status"], "REFUTED")
+        f = frame((ROOT / 'history.model').read_text())
+        self.assertEqual(query(f, 'Now', 'Teacher(Alice)')['status'], 'PROVED')
+        self.assertEqual(query(f, 'Then', 'Teacher(Alice)')['status'], 'REFUTED')
 
     def test_class_domain(self):
-        f = frame((ROOT / "shapes.model").read_text())
-        self.assertEqual(query(f, "Actual", "Rectangle(ABCD)")["status"], "PROVED")
+        f = frame((ROOT / 'shapes.model').read_text())
+        self.assertEqual(query(f, 'Actual', 'Rectangle(ABCD)')['status'], 'PROVED')
         with self.assertRaises(ValueError):
-            query(f, "Actual", "Square(X)")
+            query(f, 'Actual', 'Square(X)')
 
     def test_invalid(self):
         for s in (
-            WEATHER.replace("0.20", "0.19"),
-            WEATHER.replace("system: S4", "system: S5"),
-            WEATHER.replace("actual: Actual", "actual: Missing"),
-            WEATHER.replace("¬Raining", "¬Raining\n      - Raining"),
-            WEATHER.replace("necessarily Cloudy", "□(P"),
-            WEATHER.replace("Actual: [Actual, Alternative]", "Actual: [Missing]"),
+            WEATHER.replace('0.20', '0.19'),
+            WEATHER.replace('system: S4', 'system: S5'),
+            WEATHER.replace('actual: Actual', 'actual: Missing'),
+            WEATHER.replace('¬Raining', '¬Raining\n      - Raining'),
+            WEATHER.replace('necessarily Cloudy', '□(P'),
+            WEATHER.replace('Actual: [Actual, Alternative]', 'Actual: [Missing]'),
         ):
             with self.subTest(source=s), self.assertRaises(ValueError):
                 parse(s)
 
     def test_db(self):
         with TemporaryDirectory() as tmp:
-            path = Path(tmp) / "weather.modeldb"
+            path = Path(tmp) / 'weather.modeldb'
             with Database(path, create=True) as db:
                 db.load(WEATHER)
-                db.load(WEATHER.replace("complete", "open"))
+                db.load(WEATHER.replace('complete', 'open'))
                 self.assertEqual(
-                    db.modal("Weather", "Actual", "◇Sunny")["status"], "UNKNOWN"
+                    db.modal('Weather', 'Actual', '◇Sunny')['status'], 'UNKNOWN'
                 )
                 self.assertEqual(
-                    db.modal("Weather", "Actual", "◇Sunny", 1)["status"], "REFUTED"
+                    db.modal('Weather', 'Actual', '◇Sunny', 1)['status'], 'REFUTED'
                 )
                 self.assertEqual(len(db.proof(1)), 0)
             code, out, err = invoke(
-                "db", "modal", str(path), "Weather", "Actual", "◇Sunny", "--at", "1"
+                'db', 'modal', str(path), 'Weather', 'Actual', '◇Sunny', '--at', '1'
             )
             self.assertEqual(code, 0, err)
-            self.assertEqual(json.loads(out)["status"], "REFUTED")
+            self.assertEqual(json.loads(out)['status'], 'REFUTED')
 
     def test_editor(self):
-        doc = Doc((ROOT / "weather.model").resolve(), WEATHER)
+        doc = Doc((ROOT / 'weather.model').resolve(), WEATHER)
         self.assertFalse(doc.diagnostics())
-        line = WEATHER.splitlines().index("    - necessarily Cloudy")
+        line = WEATHER.splitlines().index('    - necessarily Cloudy')
         self.assertIn(
-            "necessarily",
+            'necessarily',
             {
-                r["label"]
+                r['label']
                 for r in Workspace().complete(doc, dict(line=line, character=6))
             },
         )
         self.assertEqual(len(doc.proofs()), 7)
 
     def test_cli(self):
-        for f in ROOT.glob("*.model"):
-            code, out, err = invoke("prove", str(f))
+        for f in ROOT.glob('*.model'):
+            code, out, err = invoke('prove', str(f))
             expected = {
-                "open": "UNKNOWN goal Actual / impossibly Sunny",
-                "nontransitive": "REFUTED law A",
+                'open': 'UNKNOWN goal Actual / impossibly Sunny',
+                'nontransitive': 'REFUTED law A',
             }.get(f.stem)
             self.assertEqual(code, int(expected is not None), err + out)
             if expected:
                 self.assertIn(expected, out)
         code, out, err = invoke(
-            "modal", "ask", str(ROOT / "weather.model"), "Actual", "□Cloudy"
+            'modal', 'ask', str(ROOT / 'weather.model'), 'Actual', '□Cloudy'
         )
         self.assertEqual(code, 0, err)
-        self.assertEqual(json.loads(out)["status"], "PROVED")
+        self.assertEqual(json.loads(out)['status'], 'PROVED')

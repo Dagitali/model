@@ -3,163 +3,164 @@
 import json
 from pathlib import Path
 from unittest import TestCase
+
 from modellang_core import Database, compile_passage, decode_passage, equivalent, parse
 from tests.test_release import invoke
 
-ROOT = Path("examples/advanced")
+ROOT = Path('examples/advanced')
 
 
 def source(text):
-    return compile_passage(text)["model"]
+    return compile_passage(text)['model']
 
 
 class AdvancedTests(TestCase):
     def test_canonical(self):
         statements = [
-            "Every square is a rectangle.",
-            "All squares are rectangles.",
-            "A square is a kind of rectangle.",
-            "If something is a square, then it is a rectangle.",
+            'Every square is a rectangle.',
+            'All squares are rectangles.',
+            'A square is a kind of rectangle.',
+            'If something is a square, then it is a rectangle.',
         ]
         self.assertEqual(len(set(map(source, statements))), 1)
-        self.assertEqual(source(" ".join(statements)), source(statements[0]))
+        self.assertEqual(source(' '.join(statements)), source(statements[0]))
 
     def test_goal_not_premise(self):
-        s = source("Ada is a human. Prove that Ada is mortal.")
-        self.assertEqual(invoke("prove", "-", source=s)[0], 1)
-        self.assertNotIn("Example.Mortal", [a[2] for a in parse(s)[1]])
+        s = source('Ada is a human. Prove that Ada is mortal.')
+        self.assertEqual(invoke('prove', '-', source=s)[0], 1)
+        self.assertNotIn('Example.Mortal', [a[2] for a in parse(s)[1]])
 
     def test_context(self):
-        report = compile_passage((ROOT / "socrates.txt").read_text())
+        report = compile_passage((ROOT / 'socrates.txt').read_text())
         self.assertEqual(
-            [r["status"] for r in report["records"]],
-            ["explicit", "contextual", "explicit", "tentative", "goal"],
+            [r['status'] for r in report['records']],
+            ['explicit', 'contextual', 'explicit', 'tentative', 'goal'],
         )
-        self.assertEqual(report["records"][1]["referent"], "Socrates")
-        self.assertEqual(report["derived"][0]["atom"][2], "Example.Mortal")
-        self.assertEqual(invoke("prove", "-", source=report["model"])[0], 0)
+        self.assertEqual(report['records'][1]['referent'], 'Socrates')
+        self.assertEqual(report['derived'][0]['atom'][2], 'Example.Mortal')
+        self.assertEqual(invoke('prove', '-', source=report['model'])[0], 0)
 
     def test_ambiguity(self):
         for s in (
-            "He is mortal.",
-            "Ada is a human. Bea is a human. She is mortal.",
-            "Ada is human. Bea might be human. She is mortal.",
-            "Someone is mortal.",
+            'He is mortal.',
+            'Ada is a human. Bea is a human. She is mortal.',
+            'Ada is human. Bea might be human. She is mortal.',
+            'Someone is mortal.',
         ):
-            code, out, err = invoke("understand", "-", source=s)
-            self.assertEqual((code, out), (2, ""))
-            self.assertIn("clarification required", err)
+            code, out, err = invoke('understand', '-', source=s)
+            self.assertEqual((code, out), (2, ''))
+            self.assertIn('clarification required', err)
 
     def test_tentative(self):
-        with Database(":memory:") as db:
-            db.load(source("Ada is human. She is probably a poet."))
+        with Database(':memory:') as db:
+            db.load(source('Ada is human. She is probably a poet.'))
             self.assertEqual(
-                db.query("SELECT ?x FROM Example WHERE ?x is_a Poet")["rows"], []
+                db.query('SELECT ?x FROM Example WHERE ?x is_a Poet')['rows'], []
             )
-            self.assertTrue(db.export("Example", fmt="json")["ir"]["uncertain"])
+            self.assertTrue(db.export('Example', fmt='json')['ir']['uncertain'])
 
     def test_quantifiers(self):
         for left, right in [
-            ("Every A is B.", "Not every A is B."),
-            ("No A is B.", "Some B is A."),
-            ("Ada is a student.", "Ada is not a student."),
+            ('Every A is B.', 'Not every A is B.'),
+            ('No A is B.', 'Some B is A.'),
+            ('Ada is a student.', 'Ada is not a student.'),
         ]:
-            self.assertEqual(equivalent(left, right)["result"], "CONTRADICTORY")
+            self.assertEqual(equivalent(left, right)['result'], 'CONTRADICTORY')
         self.assertEqual(
-            equivalent("Every A is B.", "No A is B.")["result"], "INDEPENDENT"
+            equivalent('Every A is B.', 'No A is B.')['result'], 'INDEPENDENT'
         )
         self.assertEqual(
-            equivalent("Every A is B.", "Some A is B.")["result"], "INDEPENDENT"
+            equivalent('Every A is B.', 'Some A is B.')['result'], 'INDEPENDENT'
         )
 
     def test_implication_order(self):
-        self.assertEqual(source("A if B."), source("B only if A."))
-        self.assertEqual(equivalent("A if B.", "A only if B.")["result"], "INDEPENDENT")
+        self.assertEqual(source('A if B.'), source('B only if A.'))
+        self.assertEqual(equivalent('A if B.', 'A only if B.')['result'], 'INDEPENDENT')
         self.assertEqual(
-            equivalent("A if and only if B.", "A only if B. B only if A.")["result"],
-            "EQUIVALENT",
+            equivalent('A if and only if B.', 'A only if B. B only if A.')['result'],
+            'EQUIVALENT',
         )
         self.assertEqual(
-            equivalent("Something is A if it is B.", "Every B is A.")["result"],
-            "EQUIVALENT",
+            equivalent('Something is A if it is B.', 'Every B is A.')['result'],
+            'EQUIVALENT',
         )
 
     def test_xor(self):
-        strong, weak = "Either A or B, but not both.", "Either A or B."
+        strong, weak = 'Either A or B, but not both.', 'Either A or B.'
         r = equivalent(strong, weak)
-        self.assertEqual(r["result"], "IMPLIES")
-        self.assertEqual(r["checks"]["left_without_right"]["status"], "unsat")
-        self.assertIn("True", r["checks"]["right_without_left"]["witness"])
-        self.assertEqual(equivalent(weak, strong)["result"], "IMPLIED_BY")
+        self.assertEqual(r['result'], 'IMPLIES')
+        self.assertEqual(r['checks']['left_without_right']['status'], 'unsat')
+        self.assertIn('True', r['checks']['right_without_left']['witness'])
+        self.assertEqual(equivalent(weak, strong)['result'], 'IMPLIED_BY')
 
     def test_math(self):
         for a, b in [
-            ("x is an even integer.", "x is divisible by 2."),
-            ("x belongs to A.", "x is an element of A."),
-            ("x is greater than y.", "y is less than x."),
-            ("3 divides x.", "x is divisible by 3."),
+            ('x is an even integer.', 'x is divisible by 2.'),
+            ('x belongs to A.', 'x is an element of A.'),
+            ('x is greater than y.', 'y is less than x.'),
+            ('3 divides x.', 'x is divisible by 3.'),
         ]:
-            self.assertEqual(equivalent(a, b)["result"], "EQUIVALENT")
+            self.assertEqual(equivalent(a, b)['result'], 'EQUIVALENT')
         self.assertEqual(
-            equivalent("x is divisible by 6.", "x is divisible by 3.")["result"],
-            "IMPLIES",
+            equivalent('x is divisible by 6.', 'x is divisible by 3.')['result'],
+            'IMPLIES',
         )
 
     def test_unknown(self):
         for a, b in [
-            ("x belongs to A.", "A is greater than x."),
-            ("It is red.", "A."),
-            ("Ada may be a poet.", "Ada is a poet."),
-            ("A. Not A.", "B."),
-            ("Prove that A.", "A."),
-            ("Unsupported syntax.", "A."),
+            ('x belongs to A.', 'A is greater than x.'),
+            ('It is red.', 'A.'),
+            ('Ada may be a poet.', 'Ada is a poet.'),
+            ('A. Not A.', 'B.'),
+            ('Prove that A.', 'A.'),
+            ('Unsupported syntax.', 'A.'),
         ]:
             result = equivalent(a, b)
-            self.assertEqual(result["result"], "UNKNOWN")
-            self.assertIn("reason", result)
+            self.assertEqual(result['result'], 'UNKNOWN')
+            self.assertIn('reason', result)
 
     def test_inconsistent(self):
         for sample in [
-            "No A is B. Some A is B.",
-            "x is greater than y. y is greater than x.",
-            "x belongs to A. A is a prime number.",
-            "x is divisible by 0.",
-            "9 is a prime number.",
+            'No A is B. Some A is B.',
+            'x is greater than y. y is greater than x.',
+            'x belongs to A. A is a prime number.',
+            'x is divisible by 0.',
+            '9 is a prime number.',
         ]:
             with self.subTest(sample=sample), self.assertRaises(ValueError):
                 source(sample)
 
     def test_roundtrip(self):
         for sample in [
-            "Something is a human if and only if it is a person.",
-            "Ada is either a poet or a pilot, but not both.",
-            "Ada is not a poet. Ada might be a pilot.",
-            "Either A or B. A if B. A and B.",
-            "All people are humans. Prove that every person is a human.",
-            "Not A. Either A or B, but not both.",
+            'Something is a human if and only if it is a person.',
+            'Ada is either a poet or a pilot, but not both.',
+            'Ada is not a poet. Ada might be a pilot.',
+            'Either A or B. A if B. A and B.',
+            'All people are humans. Prove that every person is a human.',
+            'Not A. Either A or B, but not both.',
         ]:
             s = source(sample)
             self.assertEqual(source(decode_passage(s)), s)
 
     def test_examples(self):
-        for p in ROOT.glob("*.model"):
+        for p in ROOT.glob('*.model'):
             s = p.read_text()
-            self.assertEqual(source(p.with_suffix(".txt").read_text()), s.strip())
-            for action in ("roundtrip", "prove", "lint"):
+            self.assertEqual(source(p.with_suffix('.txt').read_text()), s.strip())
+            for action in ('roundtrip', 'prove', 'lint'):
                 code, _, err = invoke(action, str(p))
                 self.assertEqual(code, 0, err)
 
     def test_cli(self):
         code, out, _ = invoke(
-            "equivalent", str(ROOT / "weak.txt"), str(ROOT / "strong.txt")
+            'equivalent', str(ROOT / 'weak.txt'), str(ROOT / 'strong.txt')
         )
-        self.assertEqual((code, json.loads(out)["result"]), (0, "IMPLIED_BY"))
-        s = "Every square is a rectangle."
-        report = json.loads(invoke("understand", "-", "--report", source=s)[1])
+        self.assertEqual((code, json.loads(out)['result']), (0, 'IMPLIED_BY'))
+        s = 'Every square is a rectangle.'
+        report = json.loads(invoke('understand', '-', '--report', source=s)[1])
         self.assertEqual(
-            invoke("encode", "--advanced", "-", source=s)[1].strip(), report["model"]
+            invoke('encode', '--advanced', '-', source=s)[1].strip(), report['model']
         )
 
     def test_version_gate(self):
         with self.assertRaises(ValueError):
-            parse(source("A only if B.").replace("0.18", "0.17"))
+            parse(source('A only if B.').replace('0.18', '0.17'))

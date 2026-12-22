@@ -1,4 +1,24 @@
-# Automatic proof search in MODEL 0.24
+<!--
+SEARCH.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Automatic proof search and interpretation of search results.
+
+Maintainer Notes
+- Distinguish exhausted search bounds from refutations.
+-->
+
+# Automatic Proof Search
+
+- [Search for a Geometry Proof](#search-for-a-geometry-proof)
+- [Request a Strategy in Source](#request-a-strategy-in-source)
+- [Run a Separate Search](#run-a-separate-search)
+- [How MODEL Checks the Result](#how-model-checks-the-result)
+- [Python and Database History](#python-and-database-history)
+
+## Search for a Geometry Proof
 
 From the extracted MODEL directory, run `uv sync` and try a focused search.
 
@@ -6,15 +26,33 @@ From the extracted MODEL directory, run `uv sync` and try a focused search.
 uv run model search examples/search/geometry.model --goal tile_shape
 ```
 
-[Geometry](examples/search/geometry.model) defines a tile as a square. MODEL first establishes the universal theorem that every square is a polygon. It assumes an arbitrary square and derives three local lemmas, in order.
+[Geometry] defines a tile as a square.  MODEL first establishes the universal theorem that every
+square is a polygon.  It assumes an arbitrary square and derives three local lemmas, in order.
 
 1. The square is a rectangle.
 2. The rectangle is a parallelogram.
 3. The parallelogram is a quadrilateral.
 
-The fourth hierarchy edge establishes that the quadrilateral is a polygon. Only four of the eight available premises are needed. The facts about mammals play no role. MODEL then proves that the tile is a polygon in one step using its membership and the verified universal theorem. The intermediate claims about the arbitrary square never become global facts.
+The fourth hierarchy edge establishes that the quadrilateral is a polygon.  Only four of the eight
+available premises are needed.  The facts about mammals play no role.  MODEL then proves that the
+tile is a polygon in one step using its membership and the verified universal theorem.  The
+intermediate claims about the arbitrary square never become global facts.
 
-## Request a strategy in source
+The longer path proves a rule for any square.  Only after that proof succeeds does the search
+combine the rule with the fact about Tile.  This is where the two goals meet.
+
+```mermaid
+flowchart TD
+    S["Assume Square(x)"] --> R["Rectangle(x)"]
+    R --> P["Parallelogram(x)"]
+    P --> Q["Quadrilateral(x)"]
+    Q --> G["Polygon(x)"]
+    G --> U["square_polygon: every square is a polygon"]
+    U --> T["tile_shape: Polygon(Tile)"]
+    F["Square(Tile)"] --> T
+```
+
+## Request a Strategy in Source
 
 ```yaml
 ontology: Shapes
@@ -29,9 +67,12 @@ strategies:
   inclusion: automatic
 ```
 
-Use `automatic` as an inline strategy on a named formula lemma or theorem in 0.24. It takes no manual steps. The usual `model prove` and `model run` commands invoke search for those names. Explicit strategies on other goals keep their existing semantics. A proved automatic lemma or theorem becomes available to later goals during that run. Search does not edit the source.
+Use `automatic` as an inline strategy on a named formula lemma or theorem in 0.24.  It takes no
+manual steps.  The usual `model prove` and `model run` commands invoke search for those names.
+Explicit strategies on other goals keep their existing semantics.  A proved automatic lemma or
+theorem becomes available to later goals during that run.  Search does not edit the source.
 
-## Run a separate search
+## Run a Separate Search
 
 ```sh
 uv run model search examples/search/logic.model --goal nonanimal --json
@@ -39,9 +80,15 @@ uv run model search examples/search/arithmetic.model
 uv run model search examples/search/geometry.model --budget 1
 ```
 
-The standalone command runs automatic search on first-order formula goals, Horn theorems and ground proof requests in linked MODEL files from version 0.4 onward. It does not require a strategies section. Source validation still applies. Use `model prove` for dedicated probability, modal and recursive induction sections or to check a supplied strategy.
+The standalone command runs automatic search on first-order formula goals, Horn theorems and ground
+proof requests in linked MODEL files from version 0.4 onward.  It does not require a strategies
+section.  Source validation still applies.  Use `model prove` for dedicated probability, modal and
+recursive induction sections or to check a supplied strategy.
 
-With no filter, search visits goals in compiler order. It may reuse earlier successful lemmas and theorems. A focused search accepts a unique short or qualified goal name. It tries earlier goals sharing vocabulary with the requested one, then reports only the prerequisites actually used. An unproved goal never supplies evidence. Cycles in the rules cannot prove a fact by themselves.
+With no filter, search visits goals in compiler order.  It may reuse earlier successful lemmas and
+theorems.  A focused search accepts a unique short or qualified goal name.  It tries earlier goals
+sharing vocabulary with the requested one, then reports only the prerequisites actually used.  An
+unproved goal never supplies evidence.  Cycles in the rules cannot prove a fact by themselves.
 
 | Goal form | First strategy attempted |
 | --- | --- |
@@ -54,15 +101,27 @@ With no filter, search visits goals in compiler order. It may reuse earlier succ
 | Atomic membership or relation | Backward chaining with local lemmas |
 | Other goals | Direct entailment |
 
-[Logic](examples/search/logic.model) demonstrates lemma reuse, contraposition and conjunction. [Arithmetic](examples/search/arithmetic.model) includes a proof that the product of consecutive natural numbers is even.
+[Logic] demonstrates lemma reuse, contraposition and conjunction.  [Arithmetic] includes a proof
+that the product of consecutive natural numbers is even.
 
-## How MODEL checks the result
+## How MODEL Checks the Result
 
-The prover checks consistency of the complete linked premises before search. A contradictory ontology is an error. The search collects premises connected to the goal through shared logical symbols and gives priority to previously checked lemmas and theorems. Backward chaining matches an atomic conclusion against implication heads whose variables can all be bound. It searches for the required inputs, checks each derived claim, and discards unused branches. It explores at most 128 candidate expansions with a depth limit of 12 per goal.
+The prover checks consistency of the complete linked premises before search.  A contradictory
+ontology is an error.  The search collects premises connected to the goal through shared logical
+symbols and gives priority to previously checked lemmas and theorems.  Backward chaining matches an
+atomic conclusion against implication heads whose variables can all be bound.  It searches for the
+required inputs, checks each derived claim, and discards unused branches.  It explores at most 128
+candidate expansions with a depth limit of 12 per goal.
 
-Each accepted solver obligation requires two successful checks. First the selected premises and negated obligation must be unsatisfiable. MODEL then takes the supporting subset identified by Z3 and repeats the check in a fresh Z3 solver with only those inputs. The subset may contain redundant premises. The report is an explanation of solver checks, not a portable kernel certificate.
+Each accepted solver obligation requires two successful checks.  First the selected premises and
+negated obligation must be unsatisfiable.  MODEL then takes the supporting subset identified by Z3
+and repeats the check in a fresh Z3 solver with only those inputs.  The subset may contain redundant
+premises.  The report is an explanation of solver checks, not a portable kernel certificate.
 
-When a specialized strategy fails, search can try direct entailment and the full premise set within the remaining budget. A refutation requires the premises to entail the negation. If the budget runs out before replay completes, the goal stays UNKNOWN. The final command above intentionally exercises this case.
+When a specialized strategy fails, search can try direct entailment and the full premise set within
+the remaining budget.  A refutation requires the premises to entail the negation.  If the budget
+runs out before replay completes, the goal stays UNKNOWN.  The final command above intentionally
+exercises this case.
 
 | Result | Interpretation |
 | --- | --- |
@@ -70,9 +129,14 @@ When a specialized strategy fails, search can try direct entailment and the full
 | REFUTED | The statement is inconsistent with the checked premises. |
 | UNKNOWN | Neither direction was established, or a resource limit intervened. |
 
-The default budget is 64 solver calls per attempted goal, including replays. Use 1 through 512. Each search call has a 1.5-second timeout. Validation and initial consistency checks are separate. A focused search may also spend a budget on each earlier candidate. Exit codes are 0 for all requested goals proved, 1 for an unresolved or refuted goal, and 2 for invalid input. JSON includes the methods attempted, number of checks, selected premise labels, assumptions, intermediate claims, dependencies and any reason for an unresolved result.
+The default budget is 64 solver calls per attempted goal, including replays.  Use 1 through 512.
+Each search call has a 1.5-second timeout.  Validation and initial consistency checks are separate.
+A focused search may also spend a budget on each earlier candidate.  Exit codes are 0 for all
+requested goals proved, 1 for an unresolved or refuted goal, and 2 for invalid input.  JSON includes
+the methods attempted, number of checks, selected premise labels, assumptions, intermediate claims,
+dependencies and any reason for an unresolved result.
 
-## Python and database history
+## Python and Database History
 
 ```python
 from pathlib import Path
@@ -83,11 +147,20 @@ report = search_proofs(path.read_text(), path, goal="tile_shape")[0]
 print(report["status"], report["selected"])
 ```
 
-Importing a file with an automatic strategy records the standalone search reports for the entry's first-order goals. A stored report belongs to that revision. Retrieving it does not rerun the search. Reports are also in JSON exports and available through `Database.search(scope, at=None)`.
+Importing a file with an automatic strategy records the standalone search reports for the entry's
+first-order goals.  A stored report belongs to that revision.  Retrieving it does not rerun the
+search.  Reports are also in JSON exports and available through `Database.search(scope, at=None)`.
 
 ```sh
 uv run model db search examples/search/examples.modeldb Logic --at 1
 uv run model db search examples/search/examples.modeldb Logic
 ```
 
-[Revision one](examples/search/open.model) says every bird is feathered. Whether every bird is an animal remains UNKNOWN. Revision two adds the axiom that every feathered thing is an animal. This closes the proof and supplies a reusable lemma.
+[Revision one] says every bird is feathered.  Whether every bird is an
+animal remains UNKNOWN.  Revision two adds the axiom that every feathered thing is an animal.  This
+closes the proof and supplies a reusable lemma.
+
+[Arithmetic]: examples/search/arithmetic.model
+[Geometry]: examples/search/geometry.model
+[Logic]: examples/search/logic.model
+[Revision one]: examples/search/open.model

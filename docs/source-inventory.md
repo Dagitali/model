@@ -1,0 +1,104 @@
+<!--
+source-inventory.md
+model/docs
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Maintained sources, public contracts, and committed source inventories.
+
+Maintainer Notes
+- Keep source links and test commands aligned with component ownership.
+- Distinguish tests against a checkout from tests against installed artifacts.
+- Keep source-only evidence distinct from dependency SBOMs and release approval.
+- Preserve explicit revision selection and read-only consumer behavior.
+- Verify both output formats against the same committed revision.
+-->
+
+# Source Inventory
+
+Use the component map to choose tests for a change.  Popo's `source-inventory` command records files
+and hashes from a selected Git commit without running package manifests or changing the checkout.
+The report covers committed sources.  It does not establish licensing or release approval.
+
+- [Maintained Sources](#maintained-sources)
+- [Invocation](#invocation)
+- [Revision and File Semantics](#revision-and-file-semantics)
+- [Output Contracts](#output-contracts)
+- [Errors and Limits](#errors-and-limits)
+- [Consumer Adoption](#consumer-adoption)
+
+## Maintained Sources
+
+| Source | Maintained contract | Local evidence |
+| --- | --- | --- |
+| [Package exports] | Python helpers and session types | `make test-meta` |
+| [SDK] and [wire protocol] | Four structured operations | `make test-integration` |
+| [Language specification] | Syntax, semantics and compatibility | `make conformance` |
+| [Proof kernel] | Standalone Horn replay | `python -IS modellang_core/kernel.py examples/proofs/squares.modelproof` |
+| [Editor] and [Node client] | Editor integration and SDK transport | [Client checks] |
+| [Release verification] | Packaged metadata and contents | `make check-release` |
+
+Use the [change impact map] to select additional tests.
+
+## Invocation
+
+After [setting up the environment], run either command from the repository root.  Both print a JSON
+document to standard output.  Inventory generation is separate from `make guardrails`.
+
+```sh
+popo source-inventory --revision HEAD --name MODEL
+popo source-inventory --revision HEAD --name MODEL --format spdx
+```
+
+Use `--root` to specify the top of the working tree when running from another directory.
+`--revision` is required.  The default name is `Source` and the default format is `json`.  For a
+release comparison, pass the same full commit ID to both commands so a change to `HEAD` between runs
+cannot change the inputs.
+
+## Revision and File Semantics
+
+Popo resolves a revision or tag to a commit and reads the Git blobs in that commit.  Staged edits,
+unstaged changes and untracked files have no effect on the inventory.  Popo records symlink targets
+as text and Git LFS pointers as stored in Git.  It does not follow links or fetch LFS payloads.
+
+## Output Contracts
+
+| Format | Contents | Comparison |
+| --- | --- | --- |
+| Default JSON | Resolved commit ID and sorted paths with Git modes and SHA-256 hashes | Compare entire reports for the same name and commit. |
+| SPDX 2.3 JSON | Source package, file relationships and checksums | Compare file entries.  The namespace and creation time vary between runs. |
+
+Check `revision` in the default report against the commit in the SPDX document’s `comment`.  For
+each JSON `path`, find the SPDX `fileName` with the leading `./` and compare the JSON `sha256` with
+the `SHA256` entry in `checksums`.  SPDX also includes a `SHA1` entry.
+
+## Errors and Limits
+
+| Exit status | Result |
+| --- | --- |
+| `0` | One complete inventory on standard output |
+| `1` | Collection or rendering failed.  Read standard error for the diagnostic. |
+| `2` | Invalid command arguments, such as omitting `--revision` |
+
+An unavailable Git object, a revision that cannot resolve to a commit or a submodule entry prevents
+a complete inventory.  Check the exit status before using redirected output.  The shell can create
+an empty file even when the command fails.  Review paths and hashes before sharing a report.
+
+## Consumer Adoption
+
+For release review, use the commit that produced the artifacts.  A source inventory omits installed
+dependencies and generated files outside that commit.  Follow the [release contracts] to verify the
+built archives and test installed clients separately.
+
+[Client checks]: ../DEVELOPMENT.md
+[Editor]: ../editors/vscode/README.md
+[Package exports]: ../modellang_core/__init__.py
+[Proof kernel]: ../modellang_core/kernel.py
+[wire protocol]: ../modellang_core/protocol.py
+[SDK]: ../modellang_core/v1.py
+[Node client]: ../sdk/node/README.md
+[Language specification]: ../spec/SPEC.md
+[Release verification]: ../tools/verify_release.py
+[setting up the environment]: REPOSITORY_TOOLS.md
+[change impact map]: architecture/change-impact-map.md
+[release contracts]: release-contracts.md

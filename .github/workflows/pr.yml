@@ -1,4 +1,31 @@
-# Adapted from Dagitali/popo. PR jobs never receive a deployment token.
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+#
+# pr.yml
+# MODEL
+#
+# Copyright © 2026 Dagitali LLC. All rights reserved.
+#
+# GitHub Actions workflow for pull-request policy.
+#
+# Responsibilities
+# - Validate and enforce optional repository-configured target-branch rules.
+# - Require release records to agree with dated changelog sections.
+# - Check the target version and roadmap with MODEL's release policy.
+# - Run source checks and report branch coverage on GitFlow pushes.
+# - Keep artifact validation in ci.yml.
+#
+# Maintainer Notes
+# - Routing needs no checkout; release records use a read-only checkout.
+# - PR_TARGET_RULES is a JSON object keyed by exact target branch name.
+# - MODEL always requires a same-repository release or hotfix into main.
+# - An unset PR_TARGET_RULES leaves this rule in force without extra restrictions.
+# - Merge groups inherit routing checks from their constituent pull requests.
+#
+# References
+# - GitHub Actions workflow syntax:
+#   https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+
+---
 name: PR Gates
 
 run-name: >-
@@ -100,10 +127,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # Pinned v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # Pinned v6
         with:
           python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
-      - name: Check release records, target version and roadmap
+
+      - name: Validate changelog and versioned release records
         env:
           HEAD_REF: ${{ github.head_ref || github.ref_name }}
         run: python tools/release_policy.py records --branch "$HEAD_REF"
@@ -117,20 +147,38 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ['3.13', '3.14']
+        python-version:
+          - '3.13'
+          - '3.14'
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # Pinned v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-python-project
+
+      - name: Set up project
+        uses: ./.github/actions/setup-python-project
         with:
           python-version: ${{ matrix.python-version }}
-      - run: uv lock --check
-      - run: uvx ruff@0.15.1 check .
-      - run: uvx ruff@0.15.1 format --check .
+
+      - name: Verify the dependency lock
+        run: uv lock --check
+
+      - name: Install and verify locked quality tools
+        run: make setup
+
+      - name: Run Python lint and formatting checks
+        run: make lint
+
+      - name: Run repository guardrails
+        run: make guardrails
+
+      - name: Check Python and SDK types
+        run: make typecheck
+
       - name: Exercise the public contract
-        run: uv run python tools/conformance.py
-      - name: Run unit tests with branch coverage
-        run: |
-          uv run --with coverage coverage run --branch --source=modellang_core -m unittest
-          uv run --with coverage coverage report --skip-covered
+        run: make conformance
+
+      - name: Report branch coverage
+        run: make coverage

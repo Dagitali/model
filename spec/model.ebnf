@@ -177,7 +177,7 @@ priorRow = id, ":", exactNumber, NL ;
 likelihood = id, block, (priorRow, "not", priorRow | "not", priorRow, priorRow), DEDENT ;
 observation = "-", ["not"], id, NL ;
 quotedClaim = id, ":", ? canonical expression from the probability translator ?, NL ;
-probEvent = ? Boolean fragment of modalFormula without modal operators ?, 
+probEvent = ? Boolean fragment of modalFormula without modal operators ?,
     [ "given", ? Boolean event ? ] ;
 informationInput = id | ? Boolean event over weighted worlds ? ;
 probCall = "probability", "(", probEvent, ")"

@@ -1,16 +1,19 @@
 """Repeatable file-backed benchmark with closure and query cross-checks."""
 
+import platform
+import sqlite3
 from pathlib import Path
 from statistics import median
 from tempfile import TemporaryDirectory
 from time import perf_counter_ns
-import platform
-import sqlite3
+
 from .database import Database, require
 
 
-def chain(n):
-    edges = "\n".join(f"  - N{i} edge N{i + 1}" for i in range(n - 1))
+def chain(
+    n,
+):
+    edges = '\n'.join(f'  - N{i} edge N{i + 1}' for i in range(n - 1))
     return f"""ontology: Chain
 version: 0.2
 facts:
@@ -21,55 +24,61 @@ rules:
 """
 
 
-def measure(nodes=64, repeat=5):
+def measure(
+    nodes=64,
+    repeat=5,
+):
     require(
         3 <= nodes <= 300 and 1 <= repeat <= 30,
-        "choose 3..300 nodes and 1..30 repetitions",
+        'choose 3..300 nodes and 1..30 repetitions',
     )
     times = {}
 
-    def timed(label, fn):
+    def timed(
+        label,
+        fn,
+    ):
         start = perf_counter_ns()
         value = fn()
         times.setdefault(label, []).append((perf_counter_ns() - start) / 1e6)
         return value
 
     small, large = chain(nodes - 1), chain(nodes)
-    query = "SELECT ?end FROM Chain WHERE N0 "
+    query = 'SELECT ?end FROM Chain WHERE N0 '
     with TemporaryDirectory() as tmp:
         for run in range(repeat):
-            path = Path(tmp) / f"{run}.modeldb"
+            path = Path(tmp) / f'{run}.modeldb'
             with Database(path, create=True) as db:
-                timed("initial_load", lambda: db.load(small))
-                cold = path.with_suffix(".copy")
+                timed('initial_load', lambda: db.load(small))
+                cold = path.with_suffix('.copy')
                 db.backup(cold)
-                delta = timed("append_one_edge", lambda: db.load(large))
-                storage = db.storage("Chain")
+                delta = timed('append_one_edge', lambda: db.load(large))
+                storage = db.storage('Chain')
                 with Database(cold) as reopened:
-                    fresh = timed("reopened_append", lambda: reopened.load(large))
+                    fresh = timed('reopened_append', lambda: reopened.load(large))
                     require(
-                        reopened.proof(fresh["id"]) == db.proof(delta["id"]),
-                        "cache disagreement",
+                        reopened.proof(fresh['id']) == db.proof(delta['id']),
+                        'cache disagreement',
                     )
-                rebuild = timed("forced_rebuild", lambda: db.load(large, rebuild=True))
+                rebuild = timed('forced_rebuild', lambda: db.load(large, rebuild=True))
                 require(
-                    set(db.proof(delta["id"])) == set(db.proof(rebuild["id"])),
-                    "rebuild disagrees",
+                    set(db.proof(delta['id'])) == set(db.proof(rebuild['id'])),
+                    'rebuild disagrees',
                 )
                 require(
-                    delta["derived"] == nodes * (nodes - 1) // 2,
-                    "incorrect closure size",
+                    delta['derived'] == nodes * (nodes - 1) // 2,
+                    'incorrect closure size',
                 )
                 for _ in range(10):
                     stored = timed(
-                        "indexed_lookup", lambda: db.query(query + "path ?end")
+                        'indexed_lookup', lambda: db.query(query + 'path ?end')
                     )
                     recursive = timed(
-                        "recursive_lookup", lambda: db.query(query + "edge+ ?end")
+                        'recursive_lookup', lambda: db.query(query + 'edge+ ?end')
                     )
                     require(
-                        stored == recursive and len(stored["rows"]) == nodes - 1,
-                        "reachability mismatch",
+                        stored == recursive and len(stored['rows']) == nodes - 1,
+                        'reachability mismatch',
                     )
     return dict(
         python=platform.python_version(),
@@ -79,8 +88,8 @@ def measure(nodes=64, repeat=5):
         repetitions=repeat,
         queries_per_run=10,
         storage=storage,
-        derived=delta["derived"],
-        incremental_processed=delta["processed"],
-        rebuild_processed=rebuild["processed"],
+        derived=delta['derived'],
+        incremental_processed=delta['processed'],
+        rebuild_processed=rebuild['processed'],
         median_ms={k: round(median(v), 3) for k, v in times.items()},
     )

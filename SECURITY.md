@@ -1,0 +1,61 @@
+<!--
+SECURITY.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Private reporting guidance and trust boundaries for MODEL projects.
+
+Maintainer Notes
+- Keep claims grounded in repository sources and preserve consumer-owned policy.
+- Link to detailed guidance rather than maintaining competing copies.
+-->
+
+# Security Policy
+
+- [Reporting a Vulnerability](#reporting-a-vulnerability)
+- [What to Include](#what-to-include)
+- [Security Model](#security-model)
+- [Consumer Responsibilities](#consumer-responsibilities)
+- [Maintenance and Disclosure](#maintenance-and-disclosure)
+
+## Reporting a Vulnerability
+
+Report suspected vulnerabilities privately to the maintainers.  Use GitHub private vulnerability
+reporting if available.  Otherwise ask for a private channel without disclosing sensitive details.
+Keep exploit details and confidential evidence out of public issues and pull requests.  Use the
+[support guide] for routine troubleshooting that involves no sensitive information.
+
+## What to Include
+
+Include the affected version or revision, operating system, exact command, impact and a sanitized
+minimal example.  Describe relevant settings, which inputs the process could access and any known
+mitigation.  Remove credentials, proprietary ontologies, private paths and identifying information.
+Share sensitive evidence only through the agreed private channel.
+
+## Security Model
+
+A proof result describes a claim under stated assumptions.  It provides no assurance about the
+safety of an executable adapter or dependency.  See [trust boundaries] for the scope of proof
+verification and the [workflow map] for dependency audits, package inventories and publication
+permissions.
+
+## Consumer Responsibilities
+
+Treat third-party projects, adapters, solver inputs and editor workspaces as untrusted.  Review
+dependencies before installation.  Run unfamiliar inputs with limited permissions and resource
+limits.
+
+## Maintenance and Disclosure
+
+Coordinate disclosure and mitigation with maintainers.  Follow the [community standards] when
+reporting issues.  See [compatibility] for interface guarantees and the [release policy] and
+[publication controls] for delivery safeguards.  No fixed response or backport window is promised.
+
+[trust boundaries]: ARCHITECTURE.md#trust-boundaries
+[workflow map]: CI-CD-WORKFLOWS.md
+[compatibility]: COMPATIBILITY.md
+[community standards]: CONTRIBUTING.md#community-standards
+[release policy]: CONTRIBUTING.md#release-policy
+[support guide]: SUPPORT.md
+[publication controls]: docs/publishing.md

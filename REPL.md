@@ -1,11 +1,49 @@
-# MODEL interactive shell
+<!--
+REPL.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Interactive shell commands and example sessions.
+
+Maintainer Notes
+- Replay commands in order to check session state.
+-->
+
+# MODEL Interactive Shell
 
 A read–evaluate–print loop (REPL) keeps an ontology in memory between commands. Use it to try a rule, check a consequence and inspect a proof before saving a new .model file. The terminal command and VS Code use the same shell.
 
-## Start and get help
+- [Start and Get Help](#start-and-get-help)
+- [A Conversation with MODEL](#a-conversation-with-model)
+  - [Controlled English](#controlled-english)
+- [Context, Pronouns and Synonyms](#context-pronouns-and-synonyms)
+  - [Resolve Ambiguity Before Committing](#resolve-ambiguity-before-committing)
+- [Review Missing Premises](#review-missing-premises)
+- [Unified Reasoning](#unified-reasoning)
+- [Information Theory](#information-theory)
+- [Fuzzy Logic](#fuzzy-logic)
+- [Knowledge and Belief](#knowledge-and-belief)
+- [Causal Inference](#causal-inference)
+- [Category Theory](#category-theory)
+- [Computer Science](#computer-science)
+- [Astronomy](#astronomy)
+- [Meteorology](#meteorology)
+- [Geology](#geology)
+- [Biology](#biology)
+- [Chemistry](#chemistry)
+- [Measurements and Mechanics](#measurements-and-mechanics)
+- [Explicit Negation](#explicit-negation)
+- [Revising Assumptions](#revising-assumptions)
+- [Native Syntax](#native-syntax)
+- [Enter a Block](#enter-a-block)
+- [Work with an Existing Ontology](#work-with-an-existing-ontology)
+- [Design and Limits](#design-and-limits)
+
+## Start and Get Help
 
 | Terminal command | Result |
-|---|---|
+| --- | --- |
 | `model` | Start an empty REPL. From a source checkout use `uv run model`. |
 | `model repl` | Explicit alias for the same shell. |
 | `model repl examples/analogy/ecology.model` | Start with a saved ontology. |
@@ -13,9 +51,13 @@ A read–evaluate–print loop (REPL) keeps an ontology in memory between comman
 | `model repl --help` | Show supported English forms and REPL commands. |
 | `model analogy verify --help` | Show help for a nested command. |
 
-Type `:help` at the MODEL prompt. Use `:help english` for sample sentences or `:help retract` for a command. The command colon is optional in a topic, so `:help :retract` works too. Help preserves pending choices, proposals and unfinished source blocks. Bare `help` remains a shortcut at the main prompt. Exit with `:quit`. Bare `model` also accepts redirected REPL commands without prompts. Use `model run FILE` for a .model source file.
+Type `:help` at the MODEL prompt.  Use `:help english` for sample sentences or `:help retract` for a
+command.  The command colon is optional in a topic, so `:help :retract` works too.  Help preserves
+pending choices, proposals and unfinished source blocks.  Bare `help` remains a shortcut at the main
+prompt.  Exit with `:quit`.  Bare `model` also accepts redirected REPL commands without prompts.
+Use `model run FILE` for a .model source file.
 
-## A conversation with MODEL
+## A Conversation with MODEL
 
 ```text
 model> Every square is a rectangle.
@@ -34,14 +76,19 @@ Goal — Tile is a quadrilateral
 Therefore Tile is a quadrilateral.
 ```
 
-Try the complete [conversation script](examples/repl/conversation.repl) with `uv run model < examples/repl/conversation.repl` in a POSIX shell. Its second question asks whether every rectangle is a square. The rules only justify the forward direction. MODEL reports UNKNOWN even though Tile belongs to both classes.
+Try the complete [conversation script] with `uv run model < examples/repl/conversation.repl` in a
+POSIX shell.  Its second question asks whether every rectangle is a square.  The rules only justify
+the forward direction.  MODEL reports UNKNOWN even though Tile belongs to both classes.
 
 ### Controlled English
 
-Write one supported sentence per line. End statements with a period and questions with a question mark. Class words get an initial capital. Object and property identifiers retain their spelling. Use single identifiers such as RightTriangle for multiword names. Singular class names are the safest choice. Plural handling uses the existing English inflection rules.
+Write one supported sentence per line.  End statements with a period and questions with a question
+mark.  Class words get an initial capital.  Object and property identifiers retain their spelling.
+Use single identifiers such as RightTriangle for multiword names.  Singular class names are the
+safest choice.  Plural handling uses the existing English inflection rules.
 
 | Example | Formal meaning |
-|---|---|
+| --- | --- |
 | Every square is a rectangle. | A universal implication. Each and simple plural All statements also work. |
 | Tile is a square. | A membership fact. |
 | Every rectangle has 4 sides. | A rule deriving the property sides with value 4. |
@@ -53,11 +100,16 @@ Write one supported sentence per line. End statements with a period and question
 | Which objects are rectangles? | List matching individuals. |
 | Why? or :why | Show the explanation for the most recent yes/no answer. |
 
-Horn answers use the independent certificate checker before presenting a derivation. For first-order reasoning, MODEL identifies solver evidence separately. DISPROVED indicates evidence for the negation. UNKNOWN leaves both directions open. INCONCLUSIVE indicates an unresolved solver check. A new question, edit, load or undo clears the previous explanation. Use `:show` to inspect the native source. Temporary questions never become facts or proof obligations.
+Horn answers use the independent certificate checker before presenting a derivation.  For
+first-order reasoning, MODEL identifies solver evidence separately.  DISPROVED indicates evidence
+for the negation.  UNKNOWN leaves both directions open.  INCONCLUSIVE indicates an unresolved solver
+check.  A new question, edit, load or undo clears the previous explanation.  Use `:show` to inspect
+the native source.  Temporary questions never become facts or proof obligations.
 
-## Context, pronouns and synonyms
+## Context, Pronouns and Synonyms
 
-MODEL tracks the subject of the last successful English turn. A generic class and an individual have different meanings. Try these lines in a fresh shell.
+MODEL tracks the subject of the last successful English turn.  A generic class and an individual
+have different meanings.  Try these lines in a fresh shell.
 
 ```text
 A square is a rectangle.
@@ -69,13 +121,19 @@ Is every square a rhombus?
 Why?
 ```
 
-The first two statements create universal rules about Square. The first question returns UNKNOWN. The explicit recognition rule supplies the missing implication, so the second question returns PROVED. The shell recognizes number words zero through twelve in property values. The phrase equal sides maps to the property equal_side_count. The shorter property sides remains distinct.
+The first two statements create universal rules about Square.  The first question returns UNKNOWN.
+The explicit recognition rule supplies the missing implication, so the second question returns
+PROVED.  The shell recognizes number words zero through twelve in property values.  The phrase equal
+sides maps to the property equal_side_count.  The shorter property sides remains distinct.
 
-For an individual, `Tile is a square.` followed by `It has four sides.` asserts a property of Tile alone. The subject pronouns it, he, she and they use the active subject. They carry no gender inference. A subjectless pronoun prompts you to state a subject explicitly. Check the active subject with `:context`.
+For an individual, `Tile is a square.` followed by `It has four sides.` asserts a property of Tile
+alone.  The subject pronouns it, he, she and they use the active subject.  They carry no gender
+inference.  A subjectless pronoun prompts you to state a subject explicitly.  Check the active
+subject with `:context`.
 
-### Resolve ambiguity before committing
+### Resolve Ambiguity Before Committing
 
-Continue the preceding square example or run [context.repl](examples/repl/context.repl).
+Continue the preceding square example or run [context.repl].
 
 ```text
 :alias diamond = Rhombus
@@ -85,19 +143,35 @@ Is it a diamond?
 Why?
 ```
 
-The prompt lists Block first and Tile second. Choose by the displayed number or type `:cancel` to discard the turn. An assertion containing an ambiguous reference makes no change until you choose. MODEL also asks for clarification when a relationship introduces two individuals or one label has multiple meanings. A script that ends with an outstanding choice returns status 2.
+The prompt lists Block first and Tile second.  Choose by the displayed number or type `:cancel` to
+discard the turn.  An assertion containing an ambiguous reference makes no change until you choose.
+MODEL also asks for clarification when a relationship introduces two individuals or one label has
+multiple meanings.  A script that ends with an outstanding choice returns status 2.
 
-Use `:alias PHRASE = ClassName` for session-local class synonyms. Aliases resolve to canonical identifiers before checking and add no logical premise. The saved source contains the resolved facts and rules. To keep names across sessions, use the English vocabulary section of a typed ontology. Try `model repl examples/language/campus.model`, then `Joseph is a pupil.` and `Is he a student?`. The ontology maps Joseph to Jose and both pupil and student to Learner.
+Use `:alias PHRASE = ClassName` for session-local class synonyms.  Aliases resolve to canonical
+identifiers before checking and add no logical premise.  The saved source contains the resolved
+facts and rules.  To keep names across sessions, use the English vocabulary section of a typed
+ontology.  Try `model repl examples/language/campus.model`, then `Joseph is a pupil.` and
+`Is he a student?`.  The ontology maps Joseph to Jose and both pupil and student to Learner.
 
-Native edits clear the subject. Starting over, loading, reloading or replacing a source also clears session aliases. Undo restores the preceding source, subject and aliases. Questions never become assumptions. The controlled grammar does not infer arbitrary omitted premises or interpret free-form prose. For additional language forms see `model understand --help` and `model document --help`.
+Native edits clear the subject.  Starting over, loading, reloading or replacing a source also clears
+session aliases.  Undo restores the preceding source, subject and aliases.  Questions never become
+assumptions.  The controlled grammar does not infer arbitrary omitted premises or interpret
+free-form prose.  For additional language forms see `model understand --help` and
+`model document --help`.
 
-## Review missing premises
+## Review Missing Premises
 
-For a standalone Horn question that returns UNKNOWN, use `:learn` to request possible premises. You can also test your own with `:propose ?x is_a Rectangle ⇒ ?x is_a Polygon`. Review the exact proposed fact or rule before typing `:approve N`. Use `:reject` to discard all suggestions or `:assumptions` to inspect approved entries. See [Interactive learning](LEARNING.md) for limits, examples and how proof dependencies are displayed.
+For a standalone Horn question that returns UNKNOWN, use `:learn` to request possible premises.  You
+can also test your own with `:propose ?x is_a Rectangle ⇒ ?x is_a Polygon`.  Review the exact
+proposed fact or rule before typing `:approve N`.  Use `:reject` to discard all suggestions or
+`:assumptions` to inspect approved entries.  See [Interactive learning] for limits, examples and how
+proof dependencies are displayed.
 
-## Unified reasoning
+## Unified Reasoning
 
-Use `:help infer` or try this [session](examples/repl/reasoning.repl). Requests use the current source with its imports and leave it unchanged.
+Use `:help infer` or try this [session][reasoning session].  Requests use the current source with
+its imports and leave it unchanged.
 
 ```text
 :load examples/reasoning.model
@@ -107,11 +181,11 @@ Use `:help infer` or try this [session](examples/repl/reasoning.repl). Requests 
 :infer evaluate degree(Warm, 24) --json
 ```
 
-See [Unified reasoning](REASONING.md) for result fields, status and engine selection.
+See [Unified reasoning] for result fields, status and engine selection.
 
-## Information theory
+## Information Theory
 
-Enter `:help information` for syntax or try the [sample session](examples/repl/information.repl).
+Enter `:help information` for syntax or try the [sample session].
 
 ```text
 :load examples/probability/information.model
@@ -122,9 +196,9 @@ Enter `:help information` for syntax or try the [sample session](examples/repl/i
 
 Here observing Y reduces the expected uncertainty about X from one bit to half a bit.
 
-## Fuzzy logic
+## Fuzzy Logic
 
-Use `:help fuzzy` for syntax. Try this [session](examples/repl/fuzzy.repl) or enter the following commands.
+Use `:help fuzzy` for syntax.  Try this [session][fuzzy session] or enter the following commands.
 
 ```text
 :load examples/math/fuzzy.model
@@ -133,53 +207,82 @@ Use `:help fuzzy` for syntax. Try this [session](examples/repl/fuzzy.repl) or en
 :fuzzy cut Warm at 1/2
 ```
 
-The [inclusive cut](FUZZY.md) returns the interval from 15 through 25.
+The [inclusive cut] returns the interval from 15 through 25.
 
-## Knowledge and belief
+## Knowledge and Belief
 
-Use `:load examples/modal/agents.model` followed by `:modal agents`. Compare `:modal ask Actual Bob knows Raining` and `:modal ask Actual Bob believes not Raining`. For nested claims see `:help modal` and the [knowledge and belief guide](AGENTS_LOGIC.md).
+Use `:load examples/modal/agents.model` followed by `:modal agents`.  Compare
+`:modal ask Actual Bob knows Raining` and `:modal ask Actual Bob believes not Raining`.  For nested
+claims see `:help modal` and the [knowledge and belief guide].
 
-## Causal inference
+## Causal Inference
 
-Use `:load examples/probability/causal.model` and `:help causal`. Compare `:causal query Shop Sale given Promotion` with `:causal query Shop Sale given do(Promotion)`. Use `:causal effect Shop Promotion on Sale` to inspect the adjusted difference. See [Causal inference](CAUSAL.md).
+Use `:load examples/probability/causal.model` and `:help causal`.  Compare
+`:causal query Shop Sale given Promotion` with `:causal query Shop Sale given do(Promotion)`.  Use
+`:causal effect Shop Promotion on Sale` to inspect the adjusted difference.  See
+[Causal inference].
 
-## Category theory
+## Category Theory
 
-Enter `:load examples/math/category.model`, then `:category compose f then g` and `:category table Toggle`. Ask `:ask Chain is_a cat.VerifiedCategory` to inspect the proof. See `:help category` and [Category theory](CATEGORY.md).
+Enter `:load examples/math/category.model`, then `:category compose f then g` and
+`:category table Toggle`.  Ask `:ask Chain is_a cat.VerifiedCategory` to inspect the proof.  See
+`:help category` and [Category theory].
 
-## Computer science
+## Computer Science
 
-Load `:load examples/sciences/computer_science.model`, then try `:computer-science trace Missing` and `:ask Missing is_a cs.VerifiedRun`. See `:help computer-science` and the [search guide](COMPUTER_SCIENCE.md) for trace checks and bounds.
+Load `:load examples/sciences/computer_science.model`, then try `:computer-science trace Missing`
+and `:ask Missing is_a cs.VerifiedRun`.  See `:help computer-science` and the [search guide] for
+trace checks and bounds.
 
 ## Astronomy
 
-Use `:load examples/sciences/astronomy.model`, then `:astronomy orbit Moon` and `:ask Moon astro.in_system_of Sun`. The commands `:astronomy convert 1 au to km` and `:astronomy light-time 1 au` also work before loading a file. See `:help astronomy` and the [astronomy guide](ASTRONOMY.md).
+Use `:load examples/sciences/astronomy.model`, then `:astronomy orbit Moon` and
+`:ask Moon astro.in_system_of Sun`.  The commands `:astronomy convert 1 au to km` and
+`:astronomy light-time 1 au` also work before loading a file.  See `:help astronomy` and the
+[astronomy guide].
 
 ## Meteorology
 
-Use `:load examples/sciences/meteorology.model` and `:meteorology report`. Try `:meteorology compare Local with Reference`, `:ask Local met.provided_by Sensor` and `:help meteorology`. The [guide](METEOROLOGY.md) explains when MODEL can compare two readings.
+Use `:load examples/sciences/meteorology.model` and `:meteorology report`.  Try
+`:meteorology compare Local with Reference`, `:ask Local met.provided_by Sensor` and
+`:help meteorology`.  The [guide] explains when MODEL can compare two readings.
 
 ## Geology
 
-Load `:load examples/sciences/geology.model`. Compare `:geology compare 155 ± 3 Ma with 151 ± 2 Ma` with `:geology compare Base with Cap`. The second command uses the recorded orientation. Check `:ask Base geo.older_than Cap` for its evidence. See `:help geology` and the [geology guide](GEOLOGY.md).
+Load `:load examples/sciences/geology.model`.  Compare `:geology compare 155 ± 3 Ma with 151 ± 2 Ma`
+with `:geology compare Base with Cap`.  The second command uses the recorded orientation.  Check
+`:ask Base geo.older_than Cap` for its evidence.  See `:help geology` and the
+[geology guide].
 
 ## Biology
 
-Load the cat example with `:load examples/sciences/biology.model`. Try `:biology lineage Luna`, `:biology parts Luna` and `:biology containers MuscleCell`. Ask `Is Luna in Felidae?` or `Does Luna have MuscleCell as a part?` and type `Why?` for the derivation. See `:help biology` and the [biology guide](BIOLOGY.md).
+Load the cat example with `:load examples/sciences/biology.model`.  Try `:biology lineage Luna`,
+`:biology parts Luna` and `:biology containers MuscleCell`.  Ask `Is Luna in Felidae?` or
+`Does Luna have MuscleCell as a part?` and type `Why?` for the derivation.  See `:help biology` and
+the [biology guide].
 
 ## Chemistry
 
-Use `:chemistry count Ca(OH)2` to inspect atom counts and `:chemistry convert 36.03 g of H2O to mol` to calculate a molar amount. Enter `:chemistry balance Fe + O2 -> Fe2O3` for integer coefficients. These commands leave the current source unchanged. Type `:help chemistry` or see the [chemistry guide](CHEMISTRY.md).
+Use `:chemistry count Ca(OH)2` to inspect atom counts and `:chemistry convert 36.03 g of H2O to mol`
+to calculate a molar amount.  Enter `:chemistry balance Fe + O2 -> Fe2O3` for integer coefficients.
+These commands leave the current source unchanged.  Type `:help chemistry` or see the
+[chemistry guide].
 
-## Measurements and mechanics
+## Measurements and Mechanics
 
-Use `:si convert 1 km to m`, `:si add 25 cm to 1 m`, or `:si subtract 25 cm from 1 m`. The receiving quantity sets the result unit. Use `:physics check F = m*a` to check scalar and vector types as well as dimensions. See `:help si`, `:help physics`, the [SI guide](SI.md) and [mechanics guide](PHYSICS.md).
+Use `:si convert 1 km to m`, `:si add 25 cm to 1 m`, or `:si subtract 25 cm from 1 m`.  The
+receiving quantity sets the result unit.  Use `:physics check F = m*a` to check scalar and vector
+types as well as dimensions.  See `:help si`, `:help physics`, the [SI guide] and
+[mechanics guide].
 
-## Explicit negation
+## Explicit Negation
 
-Enter `No square is a circle.` and `Tile is a square.` Then ask `Is Tile a circle?` and use `Why?` to inspect the evidence for DISPROVED. Try `:ask not Tile is_a Circle` and `:select ?x where ¬?x is_a Circle`. Only objects with negative evidence match. Denying a particular property value leaves other values open. See `:help negation`.
+Enter `No square is a circle.` and `Tile is a square.` Then ask `Is Tile a circle?` and use `Why?`
+to inspect the evidence for DISPROVED.  Try `:ask not Tile is_a Circle` and
+`:select ?x where ¬?x is_a Circle`.  Only objects with negative evidence match.  Denying a
+particular property value leaves other values open.  See `:help negation`.
 
-## Revising assumptions
+## Revising Assumptions
 
 After approving a proposal, run these commands in order.
 
@@ -192,18 +295,31 @@ After approving a proposal, run these commands in order.
 :undo
 ```
 
-The approval number selects a proposal. Use the persistent number printed by `:assumptions` for preview and retraction. Only marked single-line facts and rules can be retracted this way. MODEL reserves removed numbers in source comments. Save the revised source with `:save revised.model` to keep it.
+The approval number selects a proposal.  Use the persistent number printed by `:assumptions` for
+preview and retraction.  Only marked single-line facts and rules can be retracted this way.  MODEL
+reserves removed numbers in source comments.  Save the revised source with `:save revised.model` to
+keep it.
 
-The [revision example](examples/repl/revision.repl) gives two squares a shared route to being rhombi. Tile also qualifies through a separate rule. Removing the shared rule leaves Tile provable and removes support for Block and its downstream classification as a kite. UNKNOWN means the remaining premises do not establish the claim.
+The [revision example] gives two squares a shared route to being rhombi.  Tile also qualifies
+through a separate rule.  Removing the shared rule leaves Tile provable and removes support for
+Block and its downstream classification as a kite.  UNKNOWN means the remaining premises do not
+establish the claim.
 
-MODEL recomputes ground consequences and rechecks proof goals and previous yes/no questions. `:impact` previews the result without editing. `:changes` repeats the most recent committed difference. `:beliefs` lists current facts, derivations and claims. Watched questions live in the session and reset on `:new` or `:load`.
+MODEL recomputes ground consequences and rechecks proof goals and previous yes/no questions.
+`:impact` previews the result without editing.  `:changes` repeats the most recent committed
+difference.  `:beliefs` lists current facts, derivations and claims.  Watched questions live in the
+session and reset on `:new` or `:load`.
 
-A rejected contradiction leaves the active ontology intact. Use `:conflicts` to review the diagnostic and any single assumption that can be removed to allow the edit. Check the proposed removal with `:impact N`, then retract and retry the edit if appropriate. MODEL uses declared constraints such as disjoint classes. Different class names alone do not establish a contradiction.
+A rejected contradiction leaves the active ontology intact.  Use `:conflicts` to review the
+diagnostic and any single assumption that can be removed to allow the edit.  Check the proposed
+removal with `:impact N`, then retract and retry the edit if appropriate.  MODEL uses declared
+constraints such as disjoint classes.  Different class names alone do not establish a contradiction.
 
 
-## Native syntax
+## Native Syntax
 
-Run `uv run model repl` from the extracted project or `model repl` after installing the CLI. At the `model>` prompt, enter one line at a time.
+Run `uv run model repl` from the extracted project or `model repl` after installing the CLI.  At the
+`model>` prompt, enter one line at a time.
 
 ```text
 Tile is_a Square
@@ -212,17 +328,21 @@ Tile is_a Square
 :select ?shape where ?shape is_a Rectangle
 ```
 
-The first answer is PROVED, with the initial fact and rule application. The query returns Tile. Type `:show` to see the generated native ontology. The question and query leave it unchanged. Try `:undo` and repeat the question. The answer becomes UNKNOWN because the rule has been removed.
+The first answer is PROVED, with the initial fact and rule application.  The query returns Tile.
+Type `:show` to see the generated native ontology.  The question and query leave it unchanged.  Try
+`:undo` and repeat the question.  The answer becomes UNKNOWN because the rule has been removed.
 
-To try the complete example with two rules and a guided proof, start a fresh process in a POSIX shell.
+To try the complete example with two rules and a guided proof, start a fresh process in a POSIX
+shell.
 
 ```sh
 uv run model repl < examples/repl/geometry.repl
 ```
 
-## Enter a block
+## Enter a Block
 
-Use `:begin` to add complete native sections. Preserve the two-space indentation. The prompt changes to `... ` until `:end` or `:cancel`. In a fresh session, enter the following.
+Use `:begin` to add complete native sections.  Preserve the two-space indentation.  The prompt
+changes to `... ` until `:end` or `:cancel`.  In a fresh session, enter the following.
 
 ```text
 :begin
@@ -239,14 +359,40 @@ proofs:
 :save shapes.model
 ```
 
-The shell validates the complete candidate before accepting any part of an edit. For example, an invalid second fact leaves the first fact in the same block uncommitted. Undo restores the preceding accepted source and its file location. To enter a complete ontology with its own header and version, use `:replace` through `:end`.
+The shell validates the complete candidate before accepting any part of an edit.  For example, an
+invalid second fact leaves the first fact in the same block uncommitted.  Undo restores the
+preceding accepted source and its file location.  To enter a complete ontology with its own header
+and version, use `:replace` through `:end`.
 
-## Work with an existing ontology
+A block is one edit.  Until validation succeeds, the session keeps its previous source.  Canceling a
+draft and undoing an accepted edit reach the same source by different paths.
 
-Start `model repl examples/construct/geometry.model`. Type `:proof` to switch to the guided `proof>` prompt. Use `choices`, `apply as_rhombus`, `hint`, `next` and `goals`. Inside proof mode, `:help` lists proof commands and `:help apply` explains a single action. Use `save draft.modelsession` before leaving to keep the draft. Type `:back` to discard the in-memory proof session and return to the unchanged ontology. See [proof construction](CONSTRUCTION.md) for resume and replay.
+```mermaid
+stateDiagram-v2
+    state "Previous source" as Previous
+    state "Draft block" as Draft
+    state "Validate whole block" as Check
+    state "Updated source" as Accepted
+    [*] --> Previous
+    Previous --> Draft: begin
+    Draft --> Draft: add a line
+    Draft --> Previous: cancel
+    Draft --> Check: end block
+    Check --> Previous: rejected
+    Check --> Accepted: accepted
+    Accepted --> Previous: undo
+```
+
+## Work with an Existing Ontology
+
+Start `model repl examples/construct/geometry.model`.  Type `:proof` to switch to the guided
+`proof>` prompt.  Use `choices`, `apply as_rhombus`, `hint`, `next` and `goals`.  Inside proof mode,
+`:help` lists proof commands and `:help apply` explains a single action.  Use
+`save draft.modelsession` before leaving to keep the draft.  Type `:back` to discard the in-memory
+proof session and return to the unchanged ontology.  See [proof construction] for resume and replay.
 
 | Input at model> | Effect |
-|---|---|
+| --- | --- |
 | Ground atom, or :fact ATOM | Append an assertion to facts. |
 | :rule NAME: BODY ⇒ HEAD | Append a named rule. Use ∧ for multiple premises. |
 | :ask ATOM | Check a temporary ground claim. UNKNOWN means the premises do not settle the question. |
@@ -259,9 +405,42 @@ Start `model repl examples/construct/geometry.model`. Type `:proof` to switch to
 | :proof | Start a fresh positive Horn proof session. |
 | :help [TOPIC], :quit | List commands or leave without automatic saving. |
 
-## Design and limits
+## Design and Limits
 
-- A scratch session uses the native 0.2 dialect so you can introduce predicates without declarations. Loaded files keep their dialect, checks and import rules. Incremental editing targets hierarchical native sections. Use a full replacement for table syntax, headers and structural changes. Shortcuts must be valid in the current dialect.
-- The source text is authoritative. Edits are parsed, linked and checked before commit. Temporary requests compile against the current source and execute only the requested command. Saving writes a checked copy and leaves the original import base unchanged. Keep copies alongside their dependencies.
-- Session history lives in memory. Ctrl+C cancels a block. End of input exits. A redirected command stream returns 2 on invalid input or an unfinished block. An UNKNOWN answer is a valid result. Use `model prove` for a proof pass/fail gate.
-- A .repl file is a stream of shell commands, including potential file operations. Review scripts before running them. A .model file stores an ontology. To embed a session in Python, create `modellang_core.Repl()` and pass one line per `feed(line)` call. Output goes to stdout, invalid edits raise exceptions and `:quit` returns False.
+- A scratch session uses the native 0.2 dialect so you can introduce predicates without
+  declarations.  Loaded files keep their dialect, checks and import rules.  Incremental editing
+  targets hierarchical native sections.  Use a full replacement for table syntax, headers and
+  structural changes.  Shortcuts must be valid in the current dialect.
+- The source text is authoritative.  Edits are parsed, linked and checked before commit.  Temporary
+  requests compile against the current source and execute only the requested command.  Saving writes
+  a checked copy and leaves the original import base unchanged.  Keep copies alongside their
+  dependencies.
+- Session history lives in memory.  Ctrl+C cancels a block.  End of input exits.  A redirected
+  command stream returns 2 on invalid input or an unfinished block.  An UNKNOWN answer is a valid
+  result.  Use `model prove` for a proof pass/fail gate.
+- A .repl file is a stream of shell commands, including potential file operations.  Review scripts
+  before running them.  A .model file stores an ontology.  To embed a session in Python, create
+  `modellang_core.Repl()` and pass one line per `feed(line)` call.  Output goes to stdout, invalid
+  edits raise exceptions and `:quit` returns False.
+
+[knowledge and belief guide]: AGENTS_LOGIC.md
+[astronomy guide]: ASTRONOMY.md
+[biology guide]: BIOLOGY.md
+[Category theory]: CATEGORY.md
+[Causal inference]: CAUSAL.md
+[chemistry guide]: CHEMISTRY.md
+[search guide]: COMPUTER_SCIENCE.md
+[proof construction]: CONSTRUCTION.md
+[inclusive cut]: FUZZY.md
+[geology guide]: GEOLOGY.md
+[Interactive learning]: LEARNING.md
+[guide]: METEOROLOGY.md
+[mechanics guide]: PHYSICS.md
+[Unified reasoning]: REASONING.md
+[SI guide]: SI.md
+[context.repl]: examples/repl/context.repl
+[conversation script]: examples/repl/conversation.repl
+[fuzzy session]: examples/repl/fuzzy.repl
+[sample session]: examples/repl/information.repl
+[reasoning session]: examples/repl/reasoning.repl
+[revision example]: examples/repl/revision.repl

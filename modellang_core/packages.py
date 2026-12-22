@@ -1,35 +1,45 @@
 """Project commands and immutable, project-local package installations."""
 
 import argparse
-import json
 import hashlib
-from pathlib import Path
+import json
 import re
 import sys
 import tempfile
 import zipfile
+from pathlib import Path
+
 from .resolver import FILES, NAME, Resolver, local, matches, origin, require
 
-COMMANDS = ("init", "lock", "sync", "tree", "test", "build", "install", "docs")
-FORMAT = "MODEL-packages/1"
+COMMANDS = ('init', 'lock', 'sync', 'tree', 'test', 'build', 'install', 'docs')
+FORMAT = 'MODEL-packages/1'
 
 
-def encoded(doc):
+def encoded(
+    doc,
+):
     return (
-        json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+        json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=False) + '\n'
     ).encode()
 
 
-def safe(root, relative):
+def safe(
+    root,
+    relative,
+):
     p = root
     for part in Path(relative).parts:
-        require(part not in ("..", ".") and not Path(part).is_absolute(), "unsafe path")
+        require(part not in ('..', '.') and not Path(part).is_absolute(), 'unsafe path')
         p = p / part
-        require(not p.is_symlink(), f"refusing symlink {p}")
+        require(not p.is_symlink(), f'refusing symlink {p}')
     return p
 
 
-def write(root, relative, data):
+def write(
+    root,
+    relative,
+    data,
+):
     p = safe(root, relative)
     p.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=p.parent, delete=False) as f:
@@ -41,41 +51,50 @@ def write(root, relative, data):
         tmp.unlink(missing_ok=True)
 
 
-def folder(digest):
+def folder(
+    digest,
+):
     require(
-        isinstance(digest, str) and re.fullmatch("[0-9a-f]{64}", digest),
-        "bad package hash",
+        isinstance(digest, str) and re.fullmatch('[0-9a-f]{64}', digest),
+        'bad package hash',
     )
-    return ".model/packages/" + digest
+    return '.model/packages/' + digest
 
 
-def read_lock(root):
-    path = safe(root, "model.lock")
-    require(path.is_file(), "missing model.lock, run model lock")
+def read_lock(
+    root,
+):
+    path = safe(root, 'model.lock')
+    require(path.is_file(), 'missing model.lock, run model lock')
     doc = json.loads(path.read_bytes())
     require(
         isinstance(doc, dict)
-        and doc.get("format") == FORMAT
-        and isinstance(doc.get("packages"), dict),
-        "invalid model.lock",
+        and doc.get('format') == FORMAT
+        and isinstance(doc.get('packages'), dict),
+        'invalid model.lock',
     )
-    for name, item in doc["packages"].items():
+    for name, item in doc['packages'].items():
         require(
             re.fullmatch(NAME, name)
             and isinstance(item, dict)
-            and isinstance(item.get("commit"), str)
+            and isinstance(item.get('commit'), str)
             and (
-                not item["commit"]
-                or re.fullmatch("[a-f0-9]{40}|[a-f0-9]{64}", item["commit"])
+                not item['commit']
+                or re.fullmatch('[a-f0-9]{40}|[a-f0-9]{64}', item['commit'])
             ),
-            "invalid lock record",
+            'invalid lock record',
         )
-        folder(item.get("sha256"))
+        folder(item.get('sha256'))
     return doc
 
 
 class Project:
-    def __init__(self, root, main, packages):
+    def __init__(
+        self,
+        root,
+        main,
+        packages,
+    ):
         self.root = root
         self.main = main
         self.packages = packages
@@ -86,40 +105,44 @@ class Project:
         names = {}
         seen = set()
 
-        def visit(name, stack):
+        def visit(
+            name,
+            stack,
+        ):
             require(
-                name not in stack, "dependency cycle: " + " -> ".join(stack + [name])
+                name not in stack,
+                'dependency cycle: ' + ' -> '.join(stack + [name]),
             )
             if name in seen:
                 return
             p = packages[name]
             require(
                 p.namespace not in names,
-                f"duplicate namespace {p.namespace} in {names.get(p.namespace)} and {name}",
+                f'duplicate namespace {p.namespace} in {names.get(p.namespace)} and {name}',
             )
             names[p.namespace] = name
             for child, dep in sorted(p.deps.items()):
                 require(
                     child in packages
-                    and matches(packages[child].version, dep["version"]),
-                    f"unsatisfied dependency {child}",
+                    and matches(packages[child].version, dep['version']),
+                    f'unsatisfied dependency {child}',
                 )
                 require(
-                    bool(packages[child].commit) == ("git" in dep),
-                    "dependency source mismatch",
+                    bool(packages[child].commit) == ('git' in dep),
+                    'dependency source mismatch',
                 )
                 visit(child, stack + [name])
             seen.add(name)
 
         visit(main.name, [])
-        require(seen == set(packages), "unreachable packages in lock")
+        require(seen == set(packages), 'unreachable packages in lock')
 
     def lock(self):
         standard = {}
         if any(p.uses_std for p in self.packages.values()):
             standard = {
                 p.stem: hashlib.sha256(p.read_bytes()).hexdigest()
-                for p in Path(__file__).with_name("stdlib").glob("*.model")
+                for p in Path(__file__).with_name('stdlib').glob('*.model')
             }
         return dict(
             standard=standard,
@@ -129,24 +152,32 @@ class Project:
         )
 
     def files(self):
-        yield "model.lock", encoded(self.lock())
+        yield 'model.lock', encoded(self.lock())
         for n, p in sorted(self.packages.items()):
-            prefix = "" if n == self.main.name else folder(p.digest) + "/"
+            prefix = '' if n == self.main.name else folder(p.digest) + '/'
             yield prefix + FILES[0], p.manifest
             yield prefix + FILES[1], p.source
 
-    def resolve(self, file, name):
+    def resolve(
+        self,
+        file,
+        name,
+    ):
         parent = next((n for n, p in self.paths.items() if p == file), None)
         require(
-            parent and name in self.packages[parent].deps, f"undeclared package {name}"
+            parent and name in self.packages[parent].deps,
+            f'undeclared package {name}',
         )
         return self.paths[name]
 
-    def store(self, root):
+    def store(
+        self,
+        root,
+    ):
         for name, data in self.files():
-            if name != "model.lock":
+            if name != 'model.lock':
                 write(root, name, data)
-        write(root, "model.lock", encoded(self.lock()))
+        write(root, 'model.lock', encoded(self.lock()))
 
     def check(self):
         from .certificates import checked
@@ -154,46 +185,56 @@ class Project:
         return checked(self.main.source.decode(), self.paths[self.main.name])
 
 
-def installed(root, restore=None):
+def installed(
+    root,
+    restore=None,
+):
     doc = read_lock(root)
     main = local(root)
-    records = doc["packages"]
+    records = doc['packages']
     require(
-        doc.get("root") == main.name and records.get(main.name) == main.record(),
-        "project changed, run model lock",
+        doc.get('root') == main.name and records.get(main.name) == main.record(),
+        'project changed, run model lock',
     )
     packages = {main.name: main}
 
-    def visit(parent):
+    def visit(
+        parent,
+    ):
         for name, dep in parent.deps.items():
             if name in packages:
                 continue
-            require(name in records, "missing lock record " + name)
+            require(name in records, 'missing lock record ' + name)
             record = records[name]
-            path = safe(root, folder(record["sha256"]))
+            path = safe(root, folder(record['sha256']))
             if path.exists():
-                pkg = local(path, record["commit"])
-                if restore and "path" in dep:
+                pkg = local(path, record['commit'])
+                if restore and 'path' in dep:
                     pkg.location = Path(origin(parent, dep)[1])
             else:
-                require(restore, "missing package " + name + ", run model sync")
+                require(restore, 'missing package ' + name + ', run model sync')
                 pkg = next(
-                    restore.candidates(origin(parent, dep), record["commit"]), None
+                    restore.candidates(origin(parent, dep), record['commit']),
+                    None,
                 )
             require(
                 pkg and pkg.name == name and pkg.record() == record,
-                "integrity mismatch for " + name,
+                'integrity mismatch for ' + name,
             )
             packages[name] = pkg
             visit(pkg)
 
     visit(main)
     project = Project(root, main, packages)
-    require(doc == project.lock(), "invalid project lock")
+    require(doc == project.lock(), 'invalid project lock')
     return project
 
 
-def sync(root, update=False, offline=False):
+def sync(
+    root,
+    update=False,
+    offline=False,
+):
     with tempfile.TemporaryDirectory() as d:
         temp = Path(d)
         resolver = Resolver(temp, offline)
@@ -202,200 +243,211 @@ def sync(root, update=False, offline=False):
             project = Project(root, main, resolver.solve(main))
         else:
             project = installed(root, resolver)
-        staging = temp / "test"
+        staging = temp / 'test'
         project.store(staging)
         installed(staging).check()
         for name, data in project.files():
-            if name.startswith(".model/"):
+            if name.startswith('.model/'):
                 dest = safe(root, name)
                 if dest.exists():
-                    require(dest.read_bytes() == data, "modified cache file " + name)
+                    require(dest.read_bytes() == data, 'modified cache file ' + name)
                 else:
                     write(root, name, data)
         if update:
-            write(root, "model.lock", encoded(project.lock()))
+            write(root, 'model.lock', encoded(project.lock()))
     return installed(root)
 
 
-def build(project):
+def build(
+    project,
+):
     import io
 
     project.check()
     stream = io.BytesIO()
-    with zipfile.ZipFile(stream, "w") as archive:
+    with zipfile.ZipFile(stream, 'w') as archive:
         for key, data in sorted(project.files()):
             info = zipfile.ZipInfo(key, (1980, 1, 1, 0, 0, 0))
             info.create_system = 3
             info.external_attr = 0o100644 << 16
             archive.writestr(info, data)
-    name = f"dist/{project.main.name}-{project.main.version}.modelpkg"
+    name = f'dist/{project.main.name}-{project.main.version}.modelpkg'
     blob = stream.getvalue()
-    require(len(blob) <= 32 * 1024 * 1024, "archive exceeds 32 MiB")
+    require(len(blob) <= 32 * 1024 * 1024, 'archive exceeds 32 MiB')
     write(project.root, name, blob)
     print(name, hashlib.sha256(blob).hexdigest())
 
 
-def install(archive, target, expected):
+def install(
+    archive,
+    target,
+    expected,
+):
     require(
-        not target.exists() and not target.is_symlink(), "install target already exists"
+        not target.exists() and not target.is_symlink(),
+        'install target already exists',
     )
-    require(archive.stat().st_size <= 32 * 1024 * 1024, "archive exceeds 32 MiB")
+    require(archive.stat().st_size <= 32 * 1024 * 1024, 'archive exceeds 32 MiB')
     if expected:
         require(
             hashlib.sha256(archive.read_bytes()).hexdigest() == expected,
-            "archive digest mismatch",
+            'archive digest mismatch',
         )
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=target.parent) as temp:
-        root = Path(temp) / "project"
+        root = Path(temp) / 'project'
         with zipfile.ZipFile(archive) as z:
             seen = set()
             require(
                 sum(i.file_size for i in z.infolist()) <= 32 * 1024 * 1024,
-                "expanded package exceeds 32 MiB",
+                'expanded package exceeds 32 MiB',
             )
             for i in z.infolist():
                 key = i.filename
                 require(
                     key not in seen
                     and re.fullmatch(
-                        r"model[.]lock|(?:[.]model/packages/[0-9a-f]{64}/)?(?:model[.]toml|src/main[.]model)",
+                        r'model[.]lock|(?:[.]model/packages/[0-9a-f]{64}/)?(?:model[.]toml|src/main[.]model)',
                         key,
                     ),
-                    "unexpected archive entry " + key,
+                    'unexpected archive entry ' + key,
                 )
                 require(
                     i.compress_type == zipfile.ZIP_STORED and not i.flag_bits & 1,
-                    "unsupported archive encoding",
+                    'unsupported archive encoding',
                 )
                 seen.add(key)
                 write(root, key, z.read(i))
         project = installed(root)
-        require(seen == {k for k, _ in project.files()}, "unexpected package contents")
+        require(seen == {k for k, _ in project.files()}, 'unexpected package contents')
         project.check()
         root.rename(target)
-    print("Installed", target)
+    print('Installed', target)
 
 
-def docs(project):
+def docs(
+    project,
+):
     from .syntax import compact
 
     _, facts, rules, goals = project.check()
-    lines = [f"# {project.main.name} {project.main.version}", "", "## Packages", ""]
+    lines = [f'# {project.main.name} {project.main.version}', '', '## Packages', '']
     for n, p in sorted(project.packages.items()):
         lines.append(
-            f"- `{n}` {p.version} · namespace `{p.namespace}` · dependencies "
-            + (", ".join(sorted(p.deps)) or "none")
+            f'- `{n}` {p.version} · namespace `{p.namespace}` · dependencies '
+            + (', '.join(sorted(p.deps)) or 'none'),
         )
     for section, rows in [
-        ("Classes", sorted(facts.declared)),
+        ('Classes', sorted(facts.declared)),
         (
-            "Properties",
+            'Properties',
             [
-                f"{n} : {s.domain} → {s.range}"
+                f'{n} : {s.domain} → {s.range}'
                 for n, s in sorted(facts.signatures.items())
             ],
         ),
-        ("Facts", [compact(a) for a in sorted(facts)]),
-        ("Individuals", sorted(facts.schema["individuals"])),
+        ('Facts', [compact(a) for a in sorted(facts)]),
+        ('Individuals', sorted(facts.schema['individuals'])),
         (
-            "Tentative memberships",
+            'Tentative memberships',
             [
-                f"{mode} {x} is_a {y}"
-                for mode, x, y in facts.schema.get("uncertain", {}).values()
+                f'{mode} {x} is_a {y}'
+                for mode, x, y in facts.schema.get('uncertain', {}).values()
             ],
         ),
         (
-            "Alignments",
-            [f"{x} ≡ {y}" for _, x, y in facts.schema.get("equivalent", [])],
+            'Alignments',
+            [f'{x} ≡ {y}' for _, x, y in facts.schema.get('equivalent', [])],
         ),
-        ("Rules", [str(r) for r in rules]),
+        ('Rules', [str(r) for r in rules]),
         (
-            "Named formulas",
-            [f"{kind} {name}" for kind, name, _ in facts.schema.get("formulas", [])],
+            'Named formulas',
+            [f'{kind} {name}' for kind, name, _ in facts.schema.get('formulas', [])],
         ),
-        ("Mathematical definitions", sorted(facts.schema.get("mathematics", {}))),
+        ('Mathematical definitions', sorted(facts.schema.get('mathematics', {}))),
         (
-            "Requests",
+            'Requests',
             [
-                f"{kind} {compact(arg) if kind == 'prove' else arg}"
+                f'{kind} {compact(arg) if kind == 'prove' else arg}'
                 for kind, arg in goals
             ],
         ),
     ]:
         if rows:
-            lines.extend(["", "## " + section, "", *["- `" + r + "`" for r in rows]])
-    write(project.root, "dist/ontology.md", ("\n".join(lines) + "\n").encode())
-    print("dist/ontology.md")
+            lines.extend(['', '## ' + section, '', *['- `' + r + '`' for r in rows]])
+    write(project.root, 'dist/ontology.md', ('\n'.join(lines) + '\n').encode())
+    print('dist/ontology.md')
 
 
-def command(argv):
+def command(
+    argv,
+):
     action = argv[0]
-    cli = argparse.ArgumentParser(prog="model " + action)
-    if action == "install":
-        cli.add_argument("archive", type=Path)
-        cli.add_argument("--target", type=Path, required=True)
-        cli.add_argument("--sha256")
+    cli = argparse.ArgumentParser(prog='model ' + action)
+    if action == 'install':
+        cli.add_argument('archive', type=Path)
+        cli.add_argument('--target', type=Path, required=True)
+        cli.add_argument('--sha256')
     else:
-        cli.add_argument("directory", nargs="?", type=Path, default=Path.cwd())
-    if action == "init":
-        cli.add_argument("--name")
-    if action in ("sync", "lock"):
-        cli.add_argument("--offline", action="store_true")
-    if action == "sync":
-        cli.add_argument("--frozen", action="store_true")
+        cli.add_argument('directory', nargs='?', type=Path, default=Path.cwd())
+    if action == 'init':
+        cli.add_argument('--name')
+    if action in ('sync', 'lock'):
+        cli.add_argument('--offline', action='store_true')
+    if action == 'sync':
+        cli.add_argument('--frozen', action='store_true')
     a = cli.parse_args(argv[1:])
     try:
-        if action == "install":
+        if action == 'install':
             install(a.archive, a.target, a.sha256)
             return 0
         root = a.directory.resolve()
-        if action == "init":
+        if action == 'init':
             name = a.name or root.name.lower()
             require(
                 re.fullmatch(NAME, name),
-                "use a lowercase package name starting with a letter",
+                'use a lowercase package name starting with a letter',
             )
             require(
-                not any(safe(root, k).exists() for k in (*FILES, "model.lock")),
-                "project files already exist",
+                not any(safe(root, k).exists() for k in (*FILES, 'model.lock')),
+                'project files already exist',
             )
-            label = "".join(x.capitalize() for x in re.split("[-_]", name))
-            write(
-                root,
-                FILES[0],
-                f'[package]\nname = "{name}"\nversion = "0.1.0"\n\n[dependencies]\n'.encode(),
+            label = ''.join(x.capitalize() for x in re.split('[-_]', name))
+            manifest = (
+                f'[package]\nname = "{name}"\nversion = "0.1.0"\n\n[dependencies]\n'
             )
+            write(root, FILES[0], manifest.encode())
             write(
                 root,
                 FILES[1],
-                f"ontology: {label}\nversion: 0.27\nclasses:\n  - Example\n".encode(),
+                f'ontology: {label}\nversion: 0.27\nclasses:\n  - Example\n'.encode(),
             )
-            print("Created", root)
-        elif action in ("lock", "sync"):
-            update = action == "lock" or (
-                not a.frozen and not (root / "model.lock").exists()
+            print('Created', root)
+        elif action in ('lock', 'sync'):
+            update = action == 'lock' or (
+                not a.frozen and not (root / 'model.lock').exists()
             )
             project = sync(root, update, a.offline)
-            print("Verified", len(project.packages), "package(s)")
+            print('Verified', len(project.packages), 'package(s)')
         else:
             project = installed(root)
-            if action == "build":
+            if action == 'build':
                 build(project)
-            elif action == "docs":
+            elif action == 'docs':
                 docs(project)
-            elif action == "tree":
+            elif action == 'tree':
                 for n, p in sorted(project.packages.items()):
-                    print(n, p.version, "->", ", ".join(sorted(p.deps)) or "(leaf)")
+                    print(n, p.version, '->', ', '.join(sorted(p.deps)) or '(leaf)')
             else:
                 from .cli import run
 
                 return int(
                     not run(
-                        project.main.source.decode(), project.paths[project.main.name]
-                    )
+                        project.main.source.decode(),
+                        project.paths[project.main.name],
+                    ),
                 )
         return 0
     except (OSError, ValueError, zipfile.BadZipFile, RecursionError) as exc:
-        print("model " + action + ": " + str(exc), file=sys.stderr)
+        print('model ' + action + ': ' + str(exc), file=sys.stderr)
         return 2

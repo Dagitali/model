@@ -1,4 +1,75 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+#
+# ci.yml
+# MODEL
+#
+# Copyright © 2026 Dagitali LLC. All rights reserved.
+#
+# GitHub Actions workflow for continuous integration (CI).
+#
+# Responsibilities
+# - Validate source, workflow policy, tests, and repository documentation
+#   before changes merge.
+# - Exercise every explicitly supported Python version.
+# - Build and validate source and wheel distributions.
+# - Smoke-test each distribution in a clean environment outside the checkout.
+# - Test the lowest and newest runtime dependencies allowed by package metadata.
+#   See .github/CI-CD-ALIGNMENT.md for the Z3 and RDFLib exceptions.
+# - Smoke-test installation on each supported operating-system family.
+# - Exercise the editor, language clients, and installed SDK contract.
+#
+# Maintainer Notes
+# - Each job declares the minimum permissions it needs.
+# - External GitHub Actions are pinned to full commit SHAs to reduce supply-
+#   chain risk.
+# - The dynamic run name identifies the source and target context for review.
+# - The dependency matrix covers every supported Python version at both
+#   dependency boundaries.
+# - Preserve job identifiers when changing workflow structure; required checks
+#   may depend on their names.
+# - Test locked dependencies on Linux, macOS, and Windows.
+# - Reuse the local Python setup action for frozen uv environments.
+# - Keep normal CI credential-free, deployment-free, and publication-free.
+# - Fast source validation on GitFlow pushes lives in pr.yml.
+# - The PR workflow reports branch coverage for both supported interpreters.
+#
+# References
+# - GitHub Actions Python guide:
+#   https://docs.github.com/en/actions/automating-builds-and-tests/
+#   building-and-testing-python
+# - GitHub Actions expressions reference:
+#   https://docs.github.com/en/actions/learn-github-actions/expressions
+# - GitHub Actions security hardening guide:
+#   https://docs.github.com/en/actions/security-guides/
+#   security-hardening-for-github-actions
+# - GitHub Actions workflow syntax reference:
+#   https://docs.github.com/en/actions/using-workflows/
+#   workflow-syntax-for-github-actions
+# - GitHub pull request documentation:
+#   https://docs.github.com/en/pull-requests
+# - GitHub merge queue documentation:
+#   https://docs.github.com/en/repositories/
+#   configuring-branches-and-merges-in-your-repository/configuring-merge-queues
+# - Python packaging documentation:
+#   https://packaging.python.org/
+# - Python wheel format specification:
+#   https://packaging.python.org/en/latest/specifications/
+#   binary-distribution-format/#file-contents
+
+---
 name: CI
+
+run-name: >-
+  ${{
+    github.event_name == 'pull_request' &&
+    format('CI: {0} -> {1}', github.head_ref, github.base_ref) ||
+    github.event_name == 'merge_group' &&
+    format('CI: merge queue for {0}', github.ref_name) ||
+    github.event_name == 'push' &&
+    format('CI: push on {0}', github.ref_name) ||
+    'CI: manual dispatch'
+  }}
+
 on:
   pull_request:
     branches: [main, develop]
@@ -8,79 +79,285 @@ on:
   push:
     branches: [develop, main, 'release/**', 'hotfix/**']
     tags: ['v*.*.*']
+
+permissions: {}
+
+env:
+  PYTHONUTF8: '1'
+  ARTIFACT_RETENTION_DAYS: '14'
+  DEFAULT_PYTHON_VERSION: '3.13'
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-env:
-  PYTHONUTF8: "1"
-permissions:
-  contents: read
+
 jobs:
+  guardrails:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # Pinned v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: ./.github/actions/setup-python-project
+        with:
+          install: 'false'
+          python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
+
+      - name: Install and verify locked quality tools
+        run: make setup
+
+      - name: Run repository guardrails
+        id: popo
+        run: make guardrails
+
+      - name: Check types, lint and repository metadata
+        run: make typecheck lint test-meta
+
+      - name: Validate workflow syntax
+        run: |
+          GOBIN="$RUNNER_TEMP" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          PATH="$RUNNER_TEMP:$PATH" make workflows
+
   test:
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 25
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        python: ['3.10', '3.13', '3.14']
-    runs-on: ${{ matrix.os }}
+        python-version: ['3.13', '3.14']
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # Pinned v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-python-project
+
+      - name: Set up project
+        uses: ./.github/actions/setup-python-project
         with:
-          python-version: ${{ matrix.python }}
-      - run: uv run --python ${{ matrix.python }} python -m unittest discover -v
-      - run: uv run python tools/conformance.py
-      - run: uv run model sync projects/lesson --frozen --offline
-      - run: uv run model test projects/lesson
-      - run: uv run model db query examples/database/routes.modeldb "SELECT ?end FROM Routes WHERE A direct+ ?end"
-      - run: uv run python -m unittest tests.test_repl tests.test_workbench tests.test_conversation tests.test_discourse tests.test_learning tests.test_revision tests.test_negation tests.test_si tests.test_physics tests.test_chemistry tests.test_biology tests.test_geology tests.test_meteorology tests.test_astronomy tests.test_computer_science tests.test_category tests.test_causal tests.test_agents tests.test_fuzzy tests.test_information tests.test_reasoning
-      - run: uv run model construct examples/construct/geometry.model --check examples/construct/geometry.modelproof
-      - run: uv run model construct examples/proofs/squares.model --do next --do next
-      - run: uv run model explore examples/analogy/transfer.model -o comparison.html
-      - run: uv run model analogy verify examples/analogy/transfer.model
-      - run: uv run model prove examples/analogy/translated.model
-      - run: uv run model document trace examples/documents/geometry-reviewed.model --against examples/documents/geometry.md
-      - run: uv run model document build examples/documents/geometry.md --strict --review examples/documents/geometry.decisions.json
-      - run: uv run model discover examples/documents/geometry.model --prove
-      - run: uv run model lean export examples/lean/arithmetic.model
-      - run: uv run model lean import examples/lean/counting.lean
-      - run: uv run model prove examples/lean/counting.model
-      - run: uv run model search examples/search/geometry.model --goal tile_shape --json
-      - run: uv run model prove examples/search/arithmetic.model
-      - run: uv run model prove examples/induction/triangular.model
-      - run: uv run model prove examples/induction/trees.model
-      - run: uv run model discover examples/discovery/geometry.model --prove
-      - run: uv run model conjecture examples/discovery/sequences.model --explain
-      - run: uv run model prove examples/probability/identities.model
-      - run: uv run model run examples/probability/manufacturing.model
-      - run: uv run model prove examples/modal/weather.model
-      - run: uv run model prove examples/modal/structures.model
-      - run: uv run model prove examples/temporal/geometry.model
-      - run: uv run model roundtrip examples/temporal/alice.model
-      - run: uv run model roundtrip examples/advanced/socrates.model
-      - run: uv run model prove examples/advanced/mathematics.model
-      - run: uv run model prove examples/concepts/geometry.model
-      - run: uv run model roundtrip examples/concepts/classification.model
-      - run: uv run model db migrate examples/database/routes.modeldb upgraded.modeldb
-      - run: uv run model db benchmark --nodes 12 --repeat 1
-      - run: uv run model build projects/lesson
-      - run: uv run model lint examples/standard.model
-      - run: uv run model prove examples/standard.model
-      - run: uv run model translate examples/language/shapes.en.txt --lang en --to es
-      - run: uv run model prove examples/language/shapes.model
+          python-version: ${{ matrix.python-version }}
+
+      - name: Report resolved dependency versions
+        run: uv pip list
+
+      - name: Run tests
+        run: uv run --python ${{ matrix.python-version }} python -m unittest discover -v
+
+      - name: Check SDK conformance
+        run: uv run python tools/conformance.py
+
+      - name: Sync the lesson project offline
+        run: uv run model sync projects/lesson --frozen --offline
+
+      - name: Test the lesson project
+        run: uv run model test projects/lesson
+
+      - name: Query transitive routes
+        run: uv run model db query examples/database/routes.modeldb "SELECT ?end FROM Routes WHERE A direct+ ?end"
+
+      - name: Run interactive and domain regression tests
+        run: uv run python -m unittest tests.test_repl tests.test_workbench tests.test_conversation tests.test_discourse tests.test_learning tests.test_revision tests.test_negation tests.test_si tests.test_physics tests.test_chemistry tests.test_biology tests.test_geology tests.test_meteorology tests.test_astronomy tests.test_computer_science tests.test_category tests.test_causal tests.test_agents tests.test_fuzzy tests.test_information tests.test_reasoning
+
+      - name: Check the geometry construction proof
+        run: uv run model construct examples/construct/geometry.model --check examples/construct/geometry.modelproof
+
+      - name: Step through the squares construction
+        run: uv run model construct examples/proofs/squares.model --do next --do next
+
+      - name: Generate an analogy comparison
+        run: uv run model explore examples/analogy/transfer.model -o comparison.html
+
+      - name: Verify analogy transfer
+        run: uv run model analogy verify examples/analogy/transfer.model
+
+      - name: Prove the translated model
+        run: uv run model prove examples/analogy/translated.model
+
+      - name: Trace the reviewed document
+        run: uv run model document trace examples/documents/geometry-reviewed.model --against examples/documents/geometry.md
+
+      - name: Build the reviewed document
+        run: uv run model document build examples/documents/geometry.md --strict --review examples/documents/geometry.decisions.json
+
+      - name: Discover and prove document claims
+        run: uv run model discover examples/documents/geometry.model --prove
+
+      - name: Export arithmetic to Lean
+        run: uv run model lean export examples/lean/arithmetic.model
+
+      - name: Import counting from Lean
+        run: uv run model lean import examples/lean/counting.lean
+
+      - name: Prove the counting model
+        run: uv run model prove examples/lean/counting.model
+
+      - name: Search for the tile shape
+        run: uv run model search examples/search/geometry.model --goal tile_shape --json
+
+      - name: Prove arithmetic search results
+        run: uv run model prove examples/search/arithmetic.model
+
+      - name: Prove triangular induction
+        run: uv run model prove examples/induction/triangular.model
+
+      - name: Prove tree induction
+        run: uv run model prove examples/induction/trees.model
+
+      - name: Discover geometry claims
+        run: uv run model discover examples/discovery/geometry.model --prove
+
+      - name: Explain sequence conjectures
+        run: uv run model conjecture examples/discovery/sequences.model --explain
+
+      - name: Prove probability identities
+        run: uv run model prove examples/probability/identities.model
+
+      - name: Run the manufacturing model
+        run: uv run model run examples/probability/manufacturing.model
+
+      - name: Prove modal weather claims
+        run: uv run model prove examples/modal/weather.model
+
+      - name: Prove modal structure claims
+        run: uv run model prove examples/modal/structures.model
+
+      - name: Prove temporal geometry
+        run: uv run model prove examples/temporal/geometry.model
+
+      - name: Round-trip the temporal model
+        run: uv run model roundtrip examples/temporal/alice.model
+
+      - name: Round-trip the Socrates model
+        run: uv run model roundtrip examples/advanced/socrates.model
+
+      - name: Prove advanced mathematics
+        run: uv run model prove examples/advanced/mathematics.model
+
+      - name: Prove conceptual geometry
+        run: uv run model prove examples/concepts/geometry.model
+
+      - name: Round-trip the classification model
+        run: uv run model roundtrip examples/concepts/classification.model
+
+      - name: Migrate the routes database
+        run: uv run model db migrate examples/database/routes.modeldb upgraded.modeldb
+
+      - name: Benchmark the database
+        run: uv run model db benchmark --nodes 12 --repeat 1
+
+      - name: Build the lesson project
+        run: uv run model build projects/lesson
+
+      - name: Lint the standard model
+        run: uv run model lint examples/standard.model
+
+      - name: Prove the standard model
+        run: uv run model prove examples/standard.model
+
+      - name: Translate shapes from English to Spanish
+        run: uv run model translate examples/language/shapes.en.txt --lang en --to es
+
+      - name: Prove the shapes model
+        run: uv run model prove examples/language/shapes.model
+
+      # The artifacts job covers Linux on the default Python version.
+      - name: Test source and wheel installations outside the checkout
+        if: >-
+          (runner.os == 'Linux' && matrix.python-version != env.DEFAULT_PYTHON_VERSION) ||
+          (runner.os != 'Linux' && matrix.python-version == env.DEFAULT_PYTHON_VERSION)
+        shell: bash
+        run: |
+          uv build --out-dir "$RUNNER_TEMP/dist"
+          (cd "$RUNNER_TEMP/dist" && uvx twine@6.2.0 check --strict ./*.whl ./*.tar.gz)
+          python tools/test_dist.py "$RUNNER_TEMP/dist"
+
+  test-dependency-boundaries:
+    name: >-
+      Test Python ${{ matrix.python-version }} with
+      ${{ matrix.dependency-boundary }} dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version:
+          - '3.13'
+          - '3.14'
+        dependency-boundary:
+          - lowest
+          - newest
+    steps:
+
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # Pinned v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: ./.github/actions/setup-python-project
+        with:
+          python-version: ${{ matrix.python-version }}
+          install: 'false'
+
+      - name: Install dependency boundary
+        shell: bash
+        env:
+          DEPENDENCY_BOUNDARY: ${{ matrix.dependency-boundary }}
+        run: |
+          set -euo pipefail
+          uv venv --python "$UV_PYTHON" "$RUNNER_TEMP/runtime"
+          runtime="$RUNNER_TEMP/runtime/bin/python"
+          if [[ "$DEPENDENCY_BOUNDARY" == 'lowest' ]]; then
+            constraints="$RUNNER_TEMP/constraints.txt"
+            # Z3 4.12.0.0 requires an undeclared pkg_resources provider.
+            uv export --frozen --no-default-groups --no-emit-project --no-hashes \
+              --no-annotate --no-header | grep '^z3-solver==' > "$constraints"
+            # RDFLib 7.1.0 through 7.1.3 fail to import on Python 3.14.
+            echo 'rdflib>=7.1.4; python_version >= "3.14"' >> "$constraints"
+            cat "$constraints"
+            uv pip install --python "$runtime" --resolution lowest-direct \
+              --constraint "$constraints" -r requirements.txt -e .
+          else
+            uv pip install --python "$runtime" --resolution highest --upgrade -e .
+          fi
+
+      - name: Verify installed dependencies
+        run: uv pip check --python "$RUNNER_TEMP/runtime/bin/python"
+
+      - name: Report resolved dependency versions
+        run: uv pip list --python "$RUNNER_TEMP/runtime/bin/python"
+
+      # Use the isolated interpreter directly to avoid syncing locked versions.
+      - name: Run tests
+        run: |
+          "$RUNNER_TEMP/runtime/bin/python" -m unittest discover
+
   desktop:
     runs-on: macos-latest
     timeout-minutes: 12
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # Pinned v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-python-project
+
+      - name: Set up project
+        uses: ./.github/actions/setup-python-project
         with:
-          python-version: '3.13'
+          python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
+
       - name: Test the bundled extension in a desktop VS Code host
         run: |
           set -eu
@@ -104,35 +381,64 @@ jobs:
             exit 1
           fi
           cat "$host/sample/result.txt"
+
   artifacts:
-    timeout-minutes: 20
-    needs: [test, desktop]
+    needs: [guardrails, test, desktop]
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # Pinned v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-python-project
+
+      - name: Set up project
+        uses: ./.github/actions/setup-python-project
         with:
-          python-version: '3.13'
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38  # v6
+          python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38  # Pinned v6
         with:
           node-version: '22'
-      - run: uvx ruff@0.15.1 check .
-      - run: uvx ruff@0.15.1 format --check .
-      - run: npm install --no-save --ignore-scripts vscode-textmate@9 vscode-oniguruma@2
-      - run: node tools/test_grammar.cjs
-      - run: npm ci --prefix tools/client --ignore-scripts
-      - run: node tools/client/build.cjs
-      - run: uv run node tools/client/test.cjs
-      - run: uv run node sdk/node/test.mjs
-      - run: uv build
-      - run: python tools/test_dist.py dist
-      - run: npm pack ./sdk/node --ignore-scripts --pack-destination dist
-      - run: python tools/build_vsix.py
-      - run: python tools/verify_release.py
-      - if: startsWith(github.ref, 'refs/tags/')
+
+      - name: Install grammar test dependencies
+        run: npm install --no-save --ignore-scripts vscode-textmate@9 vscode-oniguruma@2
+
+      - name: Test the TextMate grammar
+        run: node tools/test_grammar.cjs
+
+      - name: Install locked editor dependencies
+        working-directory: tools/client
+        run: npm ci --ignore-scripts
+
+      - name: Build the editor client
+        run: node tools/client/build.cjs
+
+      - name: Test the editor client
+        run: uv run node tools/client/test.cjs
+
+      - name: Test the Node.js SDK
+        run: uv run node sdk/node/test.mjs
+
+      - name: Install and verify locked quality tools
+        run: make setup
+
+      - name: Build distributions
+        run: make build
+
+      - name: Validate Python distribution metadata
+        run: uvx twine@6.2.0 check --strict dist/*.whl dist/*.tar.gz
+
+      - name: Check both installed distributions and their types
+        run: .venv/bin/python tools/test_dist.py dist --check-types
+
+      - name: Verify release tag
+        if: startsWith(github.ref, 'refs/tags/')
         run: python tools/verify_release.py "$GITHUB_REF_NAME"
+
       - name: Test installed wheel outside checkout
         run: |
           uv venv "$RUNNER_TEMP/model-test"
@@ -167,11 +473,13 @@ jobs:
           model-test/bin/model si convert 1 km to m
           model-test/bin/model physics check 'F = m*a'
           model-test/bin/model prove standard.model
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+
+      - name: Upload validated artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # Pinned v7.0.2
         with:
           name: MODEL-distributions
           if-no-files-found: error
-          retention-days: 14
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
           path: |
             dist/*.whl
             dist/*.tar.gz

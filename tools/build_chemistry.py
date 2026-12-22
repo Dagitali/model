@@ -1,7 +1,7 @@
 """Generate the standard chemistry ontology from the bundled element table."""
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -50,14 +50,14 @@ facts:"""
     for symbol, (number, name, _) in ELEMENTS.items():
         rows.extend(
             [
-                f"  - {name} is_a Element  # {symbol}",
-                f"  - {name} has_a atomicNumber {number}",
+                f'  - {name} is_a Element  # {symbol}',
+                f'  - {name} has_a atomicNumber {number}',
             ]
         )
-    return "\n".join(rows) + "\n"
+    return '\n'.join(rows) + '\n'
 
 
-if __name__ == "__main__":
-    (ROOT / "modellang_core/stdlib/chemistry.model").write_text(
-        ontology(), encoding="utf8"
+if __name__ == '__main__':
+    (ROOT / 'modellang_core/stdlib/chemistry.model').write_text(
+        ontology(), encoding='utf8'
     )

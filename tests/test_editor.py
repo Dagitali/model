@@ -2,10 +2,10 @@
 
 import io
 import json
-from pathlib import Path
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
@@ -13,7 +13,7 @@ from modellang_core.editor import point
 from modellang_core.server import Server, receive
 from tests.test_release import invoke
 
-SOURCE = Path("examples/proofs/squares.model").read_text()
+SOURCE = Path('examples/proofs/squares.model').read_text()
 
 
 class EditorTests(TestCase):
@@ -21,15 +21,15 @@ class EditorTests(TestCase):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name).resolve()
-        self.path = self.root / "proof 🚀.model"
+        self.path = self.root / 'proof 🚀.model'
         self.notes = []
         self.server = Server(self.notes.append)
-        self.server.handle("initialize", {"rootUri": self.root.as_uri()})
+        self.server.handle('initialize', {'rootUri': self.root.as_uri()})
         self.open(SOURCE)
 
     def open(self, text, path=None):
         self.server.handle(
-            "textDocument/didOpen",
+            'textDocument/didOpen',
             dict(
                 textDocument=dict(
                     uri=(path or self.path).as_uri(), text=text, version=1
@@ -39,7 +39,7 @@ class EditorTests(TestCase):
 
     def request(self, method, line=0, col=0, path=None, **extras):
         return self.server.handle(
-            "textDocument/" + method,
+            'textDocument/' + method,
             dict(
                 textDocument=dict(uri=(path or self.path).as_uri()),
                 position=dict(line=line, character=col),
@@ -49,7 +49,7 @@ class EditorTests(TestCase):
 
     def change(self, text, version=2):
         self.server.handle(
-            "textDocument/didChange",
+            'textDocument/didChange',
             dict(
                 textDocument=dict(uri=self.path.as_uri(), version=version),
                 contentChanges=[dict(text=text)],
@@ -57,153 +57,153 @@ class EditorTests(TestCase):
         )
 
     def test_navigation(self):
-        self.assertEqual(self.notes[-1]["params"]["diagnostics"], [])
+        self.assertEqual(self.notes[-1]['params']['diagnostics'], [])
         self.assertEqual(
-            self.request("definition", 12, 17)["range"]["start"]["line"], 3
+            self.request('definition', 12, 17)['range']['start']['line'], 3
         )
-        self.assertIn("Square", self.request("hover", 12, 17)["contents"]["value"])
+        self.assertIn('Square', self.request('hover', 12, 17)['contents']['value'])
         self.assertEqual(
             len(
-                self.request("references", 12, 17, context={"includeDeclaration": True})
+                self.request('references', 12, 17, context={'includeDeclaration': True})
             ),
             3,
         )
         self.assertEqual(
             len(
                 self.request(
-                    "references", 12, 17, context={"includeDeclaration": False}
+                    'references', 12, 17, context={'includeDeclaration': False}
                 )
             ),
             2,
         )
-        self.assertIn("Square", [s["name"] for s in self.request("documentSymbol")])
+        self.assertIn('Square', [s['name'] for s in self.request('documentSymbol')])
 
     def test_diagnostics(self):
-        self.change(SOURCE.replace("is_a Square", "is_a Hexagon"))
-        self.assertEqual(self.notes[-1]["params"]["diagnostics"][0]["severity"], 1)
+        self.change(SOURCE.replace('is_a Square', 'is_a Hexagon'))
+        self.assertEqual(self.notes[-1]['params']['diagnostics'][0]['severity'], 1)
         self.change(SOURCE, 1)
-        self.assertIn("Hexagon", self.server.buffers[self.path])
+        self.assertIn('Hexagon', self.server.buffers[self.path])
         self.change(SOURCE, 3)
-        self.assertEqual(self.notes[-1]["params"]["diagnostics"], [])
-        self.request("didClose")
+        self.assertEqual(self.notes[-1]['params']['diagnostics'], [])
+        self.request('didClose')
         self.assertFalse(self.server.buffers)
 
     def test_lenses(self):
-        lens = self.request("codeLens")[0]
-        self.assertEqual(lens["range"]["start"]["line"], 10)
-        self.assertEqual(lens["command"]["command"], "model.explore")
-        self.assertIn("PROVED", lens["command"]["title"])
+        lens = self.request('codeLens')[0]
+        self.assertEqual(lens['range']['start']['line'], 10)
+        self.assertEqual(lens['command']['command'], 'model.explore')
+        self.assertIn('PROVED', lens['command']['title'])
         proofs = self.server.handle(
-            "model/proofs", dict(textDocument=dict(uri=self.path.as_uri()))
+            'model/proofs', dict(textDocument=dict(uri=self.path.as_uri()))
         )
-        self.assertIn("Every square is a rectangle", proofs[0]["detail"])
-        self.change(Path("examples/semantics/campus.model").read_text())
+        self.assertIn('Every square is a rectangle', proofs[0]['detail'])
+        self.change(Path('examples/semantics/campus.model').read_text())
         self.assertEqual(
-            [x["command"]["title"].split()[0] for x in self.request("codeLens")],
-            ["PROVED", "UNKNOWN"],
+            [x['command']['title'].split()[0] for x in self.request('codeLens')],
+            ['PROVED', 'UNKNOWN'],
         )
 
     def test_strategies(self):
-        self.change(Path("examples/proofs/strategies.model").read_text())
-        self.assertEqual(len(self.request("codeLens")), 7)
+        self.change(Path('examples/proofs/strategies.model').read_text())
+        self.assertEqual(len(self.request('codeLens')), 7)
         rows = self.server.handle(
-            "model/proofs", dict(textDocument=dict(uri=self.path.as_uri()))
+            'model/proofs', dict(textDocument=dict(uri=self.path.as_uri()))
         )
-        self.assertIn("Base case", rows[1]["detail"])
+        self.assertIn('Base case', rows[1]['detail'])
 
     def test_completion(self):
-        names = {c["label"] for c in self.request("completion", 12, 18)}
-        self.assertIn("Square", names)
-        self.assertNotIn("square_is_rectangle", names)
-        line = "  demo: 🚀 \\for"
-        self.change("theorems:\n" + line)
-        option = self.request("completion", 1, point(1, line)["character"])[0]
-        self.assertEqual(option["textEdit"]["newText"], "∀")
-        self.assertEqual(option["textEdit"]["range"]["start"]["character"], 11)
+        names = {c['label'] for c in self.request('completion', 12, 18)}
+        self.assertIn('Square', names)
+        self.assertNotIn('square_is_rectangle', names)
+        line = '  demo: 🚀 \\for'
+        self.change('theorems:\n' + line)
+        option = self.request('completion', 1, point(1, line)['character'])[0]
+        self.assertEqual(option['textEdit']['newText'], '∀')
+        self.assertEqual(option['textEdit']['range']['start']['character'], 11)
 
     def test_format(self):
-        self.change("ontology:Demo   # ok  \r\nversion:  0.13\r\n")
+        self.change('ontology:Demo   # ok  \r\nversion:  0.13\r\n')
         self.assertEqual(
-            [x["newText"] for x in self.request("formatting")],
-            ["ontology: Demo   # ok", "version: 0.13"],
+            [x['newText'] for x in self.request('formatting')],
+            ['ontology: Demo   # ok', 'version: 0.13'],
         )
 
     def test_rename(self):
-        self.change(SOURCE + "# Square\nvocabulary:\n  Square:\n    en: Square\n")
-        result = self.request("rename", 12, 17, newName="Tile")["changes"]
+        self.change(SOURCE + '# Square\nvocabulary:\n  Square:\n    en: Square\n')
+        result = self.request('rename', 12, 17, newName='Tile')['changes']
         self.assertEqual(len(result[self.path.as_uri()]), 4)
-        self.assertIsNotNone(self.request("prepareRename", 12, 17))
-        for x in ("Rectangle", "Bad name", "is_a"):
+        self.assertIsNotNone(self.request('prepareRename', 12, 17))
+        for x in ('Rectangle', 'Bad name', 'is_a'):
             with self.assertRaises(ValueError):
-                self.request("rename", 12, 17, newName=x)
+                self.request('rename', 12, 17, newName=x)
 
     def test_import_buffers(self):
-        dep = self.root / "lib.model"
-        dep.write_text("ontology: Geo\nversion: 0.13\nclasses:\n  - Box")
-        src = "ontology: App\nversion: 0.13\nimports:\n  g: lib.model\ninstances:\n  S: g.Tile"
+        dep = self.root / 'lib.model'
+        dep.write_text('ontology: Geo\nversion: 0.13\nclasses:\n  - Box')
+        src = 'ontology: App\nversion: 0.13\nimports:\n  g: lib.model\ninstances:\n  S: g.Tile'
         self.change(src)
-        self.assertTrue(self.notes[-1]["params"]["diagnostics"])
-        self.open(dep.read_text().replace("Box", "Tile"), dep)
-        self.assertFalse(self.notes[-2]["params"]["diagnostics"])
-        self.assertEqual(self.request("definition", 5, 9)["uri"], dep.as_uri())
-        self.assertIn("Tile", [c["label"] for c in self.request("completion", 5, 7)])
-        edits = self.request("rename", 5, 9, newName="Square")["changes"]
+        self.assertTrue(self.notes[-1]['params']['diagnostics'])
+        self.open(dep.read_text().replace('Box', 'Tile'), dep)
+        self.assertFalse(self.notes[-2]['params']['diagnostics'])
+        self.assertEqual(self.request('definition', 5, 9)['uri'], dep.as_uri())
+        self.assertIn('Tile', [c['label'] for c in self.request('completion', 5, 7)])
+        edits = self.request('rename', 5, 9, newName='Square')['changes']
         self.assertEqual(set(edits), {self.path.as_uri(), dep.as_uri()})
-        self.assertIn("Box", dep.read_text())
+        self.assertIn('Box', dep.read_text())
 
     def test_std(self):
         self.change(
-            "ontology: App\nversion: 0.13\nimports:\n  g: std.geometry\ninstances:\n  S: g.Square"
+            'ontology: App\nversion: 0.13\nimports:\n  g: std.geometry\ninstances:\n  S: g.Square'
         )
         self.assertTrue(
-            self.request("definition", 5, 8)["uri"].endswith("/stdlib/geometry.model")
+            self.request('definition', 5, 8)['uri'].endswith('/stdlib/geometry.model')
         )
-        self.assertIsNone(self.request("prepareRename", 5, 8))
+        self.assertIsNone(self.request('prepareRename', 5, 8))
         with self.assertRaises(ValueError):
-            self.request("rename", 5, 8, newName="Box")
+            self.request('rename', 5, 8, newName='Box')
 
     def test_package(self):
-        shutil.copytree("projects", self.root / "projects")
-        project = self.root / "projects/lesson"
-        self.assertEqual(invoke("sync", str(project), "--offline", "--frozen")[0], 0)
-        file = project / "src/main.model"
+        shutil.copytree('projects', self.root / 'projects')
+        project = self.root / 'projects/lesson'
+        self.assertEqual(invoke('sync', str(project), '--offline', '--frozen')[0], 0)
+        file = project / 'src/main.model'
         self.open(file.read_text(), file)
         self.assertIn(
-            "/.model/packages/", self.request("definition", 6, 8, path=file)["uri"]
+            '/.model/packages/', self.request('definition', 6, 8, path=file)['uri']
         )
         self.assertIn(
-            "geometry",
-            [x["label"] for x in self.request("completion", 3, 9, path=file)],
+            'geometry',
+            [x['label'] for x in self.request('completion', 3, 9, path=file)],
         )
 
     def test_stdio(self):
         messages = [
-            ("initialize", {}),
+            ('initialize', {}),
             (
-                "textDocument/didOpen",
+                'textDocument/didOpen',
                 dict(textDocument=dict(uri=self.path.as_uri(), version=1, text=SOURCE)),
             ),
-            ("textDocument/codeLens", dict(textDocument=dict(uri=self.path.as_uri()))),
-            ("shutdown", {}),
-            ("exit", {}),
+            ('textDocument/codeLens', dict(textDocument=dict(uri=self.path.as_uri()))),
+            ('shutdown', {}),
+            ('exit', {}),
         ]
         frames = []
         for i, (method, params) in enumerate(messages):
-            msg = dict(jsonrpc="2.0", method=method, params=params)
+            msg = dict(jsonrpc='2.0', method=method, params=params)
             if i in (0, 2, 3):
-                msg["id"] = i
+                msg['id'] = i
             data = json.dumps(msg, ensure_ascii=False).encode()
-            frames.append(f"Content-Length: {len(data)}\r\n\r\n".encode() + data)
+            frames.append(f'Content-Length: {len(data)}\r\n\r\n'.encode() + data)
         proc = subprocess.run(
-            [sys.executable, "-m", "modellang_core.server"],
-            input=b"".join(frames),
+            [sys.executable, '-m', 'modellang_core.server'],
+            input=b''.join(frames),
             capture_output=True,
             timeout=30,
             check=True,
         )
         stream = io.BytesIO(proc.stdout)
-        self.assertIn("capabilities", receive(stream)["result"])
-        self.assertEqual(receive(stream)["params"]["diagnostics"], [])
-        self.assertIn("PROVED", receive(stream)["result"][0]["command"]["title"])
-        self.assertIsNone(receive(stream)["result"])
+        self.assertIn('capabilities', receive(stream)['result'])
+        self.assertEqual(receive(stream)['params']['diagnostics'], [])
+        self.assertIn('PROVED', receive(stream)['result'][0]['command']['title'])
+        self.assertIsNone(receive(stream)['result'])
         self.assertFalse(stream.read())

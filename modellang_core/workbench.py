@@ -10,40 +10,46 @@ class Workbench:
         self.sessions = {}
         self.serial = 0
 
-    def request(self, action, doc, params, version):
+    def request(
+        self,
+        action,
+        doc,
+        params,
+        version,
+    ):
         require(
-            version is not None and params["textDocument"].get("version") == version,
-            "The document changed. Reopen the command.",
+            version is not None and params['textDocument'].get('version') == version,
+            'The document changed. Reopen the command.',
         )
-        if action == "graph":
+        if action == 'graph':
             return explorer_html(explore(doc.path, source=doc.text))
-        op = params.get("action", "open")
+        op = params.get('action', 'open')
         previous = self.sessions.get(doc.path)
         # Recheck the whole linked manifest, including unsaved imported files.
         fresh = ProofSession(doc.path, source=doc.text)
         if previous and previous[1].lock != fresh.lock:
             self.sessions.pop(doc.path)
             previous = None
-        if op == "open":
+        if op == 'open':
             session = previous[1] if previous else fresh
         else:
             require(
-                previous and params.get("revision") == previous[0],
-                "Proof context changed. Reopen Construct Proof.",
+                previous and params.get('revision') == previous[0],
+                'Proof context changed. Reopen Construct Proof.',
             )
             session = previous[1]
-            if op == "apply":
-                session.apply(params.get("number"))
-            elif op == "focus":
-                session.focus(params.get("number"))
-            elif op == "undo":
+            if op == 'apply':
+                session.apply(params.get('number'))
+            elif op == 'focus':
+                session.focus(params.get('number'))
+            elif op == 'undo':
                 session.undo()
-            elif op == "reset":
+            elif op == 'reset':
                 session.reset()
-            elif op == "export":
+            elif op == 'export':
                 return session.certificate()
-            elif op != "hint":
-                raise ValueError("unknown proof action")
+            elif op != 'hint':
+                raise ValueError('unknown proof action')
         self.serial += 1
         self.sessions[doc.path] = (self.serial, session)
         if session.complete:
@@ -55,5 +61,5 @@ class Workbench:
             goals=session.goals(),
             context=session.context(),
             choices=session.choices(),
-            hint=session.hint() if op == "hint" else None,
+            hint=session.hint() if op == 'hint' else None,
         )

@@ -7,14 +7,14 @@ from unittest import TestCase
 
 from modellang_core import Repl
 from modellang_core.certificates import checked
-from modellang_core.physics import check, LAWS, SYMBOLS
+from modellang_core.physics import LAWS, SYMBOLS, check
 from modellang_core.si import parse_unit
 from tests.test_release import invoke
 from tools.check_roadmap import validate
 
 ROOT = Path(__file__).resolve().parents[1]
-CART = ROOT / "examples/sciences/physics.model"
-EXAMPLE = CART.read_text(encoding="utf8")
+CART = ROOT / 'examples/sciences/physics.model'
+EXAMPLE = CART.read_text(encoding='utf8')
 
 
 class MechanicsTests(TestCase):
@@ -28,73 +28,73 @@ class MechanicsTests(TestCase):
                 )
 
     def test_force(self):
-        self.assertEqual(check("F=m*a").dims, parse_unit("kg*m/s^2").dimensions)
-        self.assertTrue(check("F=a*m").vector)
-        self.assertTrue(check("p=F*t").vector)
-        self.assertFalse(check("K=m*speed^2/2").vector)
+        self.assertEqual(check('F=m*a').dims, parse_unit('kg*m/s^2').dimensions)
+        self.assertTrue(check('F=a*m').vector)
+        self.assertTrue(check('p=F*t').vector)
+        self.assertFalse(check('K=m*speed^2/2').vector)
 
     def test_products(self):
-        self.assertTrue(check("tau=cross(r,F)").vector)
-        self.assertFalse(check("W=dot(F,r)").vector)
-        self.assertFalse(check("P=W*t^-1").vector)
+        self.assertTrue(check('tau=cross(r,F)').vector)
+        self.assertFalse(check('W=dot(F,r)').vector)
+        self.assertFalse(check('P=W*t^-1').vector)
 
     def test_invalid(self):
         for eq in [
-            "F=m*v",
-            "v=v0+a",
-            "v=v0+speed",
-            "F=m*speed/t",
-            "F=m*a*t",
-            "K=m*v^2/2",
-            "W=F*r",
-            "P=dot(m,v)",
-            "W=cross(F,r)",
-            "m=p/v",
-            "F=a^13",
-            "F=q",
-            "F =",
-            "F==m*a",
-            "x.y=F",
-            "F=abs(a)",
-            "p=v/0",
-            "F=[a]",
-            "F=m*a; v=0",
+            'F=m*v',
+            'v=v0+a',
+            'v=v0+speed',
+            'F=m*speed/t',
+            'F=m*a*t',
+            'K=m*v^2/2',
+            'W=F*r',
+            'P=dot(m,v)',
+            'W=cross(F,r)',
+            'm=p/v',
+            'F=a^13',
+            'F=q',
+            'F =',
+            'F==m*a',
+            'x.y=F',
+            'F=abs(a)',
+            'p=v/0',
+            'F=[a]',
+            'F=m*a; v=0',
         ]:
             with self.subTest(eq=eq), self.assertRaises(ValueError):
                 check(eq)
 
     def test_limit_of_check(self):
-        self.assertEqual(check("F=2*m*a"), check("F=m*a"))
+        self.assertEqual(check('F=2*m*a'), check('F=m*a'))
 
     def test_standard_quantities(self):
         facts = checked(EXAMPLE, CART)[1]
         for name, _, _ in SYMBOLS.values():
-            self.assertIn("StdPhysics." + name, facts.declared)
+            self.assertIn('StdPhysics.' + name, facts.declared)
         self.assertEqual(len(facts.physics_results), 3)
 
     def test_example(self):
-        status, out, err = invoke("run", str(CART))
-        self.assertEqual((status, err), (0, ""))
-        self.assertEqual(out.count("MATCH "), 3)
+        status, out, err = invoke('run', str(CART))
+        self.assertEqual((status, err), (0, ''))
+        self.assertEqual(out.count('MATCH '), 3)
         self.assertIn(
-            "PROVED goal Cart.CartOne has StdPhysics.secondLawAppliesIn Cart.Lab", out
+            'PROVED goal Cart.CartOne has StdPhysics.secondLawAppliesIn Cart.Lab', out
         )
 
     def test_missing_condition(self):
-        source = EXAMPLE.replace("  - CartOne is_a ph.ConstantMassSystem\n", "")
+        source = EXAMPLE.replace('  - CartOne is_a ph.ConstantMassSystem\n', '')
         shell = Repl()
         with redirect_stdout(StringIO()) as out:
             shell.commit(source, CART)
-            shell.feed(":ask CartOne ph.secondLawAppliesIn Lab")
-        self.assertIn("UNKNOWN", out.getvalue())
+            shell.feed(':ask CartOne ph.secondLawAppliesIn Lab')
+        self.assertIn('UNKNOWN', out.getvalue())
 
     def test_bad_equation(self):
-        with self.assertRaisesRegex(ValueError, "second_law.*incompatible dimensions"):
-            checked(EXAMPLE.replace("F = m*a", "F = m*v"), CART)
+        with self.assertRaisesRegex(ValueError, 'second_law.*incompatible dimensions'):
+            checked(EXAMPLE.replace('F = m*a', 'F = m*v'), CART)
 
     def test_no_assumed_shape(self):
-        with self.assertRaisesRegex(ValueError, "scalar/vector"):
-            checked(EXAMPLE.replace("vector N", "scalar N"), CART)
+        with self.assertRaisesRegex(ValueError, 'scalar/vector'):
+            checked(EXAMPLE.replace('vector N', 'scalar N'), CART)
 
     def test_custom_variables(self):
         source = """ontology: Custom
@@ -110,42 +110,42 @@ physics:
         session = Repl()
         with redirect_stdout(StringIO()) as out:
             session.commit(source, None)
-            session.feed(":physics check length = rate*duration")
-            with self.assertRaisesRegex(ValueError, "unknown quantity"):
-                session.feed(":physics check F=m*a")
-        self.assertIn("MATCH scalar m", out.getvalue())
+            session.feed(':physics check length = rate*duration')
+            with self.assertRaisesRegex(ValueError, 'unknown quantity'):
+                session.feed(':physics check F=m*a')
+        self.assertIn('MATCH scalar m', out.getvalue())
 
     def test_diagnostic(self):
         src = (
-            "ontology: Test\nversion: 0.27\nphysics:\n  equations:\n    bad: F = m*v\n"
+            'ontology: Test\nversion: 0.27\nphysics:\n  equations:\n    bad: F = m*v\n'
         )
-        code, out, err = invoke("check", "-", source=src)
+        code, out, err = invoke('check', '-', source=src)
         self.assertEqual(code, 2)
-        self.assertIn("bad", err)
-        self.assertNotIn("VALID", out)
+        self.assertIn('bad', err)
+        self.assertNotIn('VALID', out)
 
     def test_cli(self):
-        self.assertEqual(invoke("physics", "check", "F = m*a")[0], 0)
-        code, out, err = invoke("physics", "check", "F = m*v")
-        self.assertEqual((code, out), (1, ""))
-        self.assertIn("incompatible dimensions", err)
-        self.assertIn("constant mass", invoke("physics", "laws")[1])
-        self.assertIn("NetForce", invoke("physics", "symbols")[1])
+        self.assertEqual(invoke('physics', 'check', 'F = m*a')[0], 0)
+        code, out, err = invoke('physics', 'check', 'F = m*v')
+        self.assertEqual((code, out), (1, ''))
+        self.assertIn('incompatible dimensions', err)
+        self.assertIn('constant mass', invoke('physics', 'laws')[1])
+        self.assertIn('NetForce', invoke('physics', 'symbols')[1])
 
     def test_repl(self):
-        script = (ROOT / "examples/repl/physics.repl").read_text()
+        script = (ROOT / 'examples/repl/physics.repl').read_text()
         status, out, err = invoke(source=script)
-        self.assertEqual((status, err), (0, ""))
-        self.assertIn("MATCH scalar", out)
-        self.assertIn("MATCH vector", out)
+        self.assertEqual((status, err), (0, ''))
+        self.assertIn('MATCH scalar', out)
+        self.assertIn('MATCH vector', out)
 
     def test_rejected_update(self):
         session = Repl(CART)
         with self.assertRaises(ValueError):
             for line in [
-                ":replace",
-                *EXAMPLE.replace("F = m*a", "F = m*v").splitlines(),
-                ":end",
+                ':replace',
+                *EXAMPLE.replace('F = m*a', 'F = m*v').splitlines(),
+                ':end',
             ]:
                 session.feed(line)
         self.assertEqual(session.source, EXAMPLE)
@@ -154,50 +154,50 @@ physics:
 class GrammarTests(TestCase):
     def test_prepositions(self):
         for args, answer in [
-            ("convert 1 km to m", "1000 m"),
-            ("convert 1 from km to m", "1000 m"),
-            ("add 25 cm to 1 m", "1.25 m"),
-            ("add 1 m to 25 cm", "125 cm"),
-            ("subtract 25 cm from 1 m", "0.75 m"),
-            ("subtract 1 m from 25 cm", "-75 cm"),
-            ("subtract -5 °C from 1 K --interval", "6 K"),
-            ("check N against kg*m/s^2", "MATCH m*kg*s^-2"),
+            ('convert 1 km to m', '1000 m'),
+            ('convert 1 from km to m', '1000 m'),
+            ('add 25 cm to 1 m', '1.25 m'),
+            ('add 1 m to 25 cm', '125 cm'),
+            ('subtract 25 cm from 1 m', '0.75 m'),
+            ('subtract 1 m from 25 cm', '-75 cm'),
+            ('subtract -5 °C from 1 K --interval', '6 K'),
+            ('check N against kg*m/s^2', 'MATCH m*kg*s^-2'),
         ]:
             with self.subTest(args=args):
                 for result in [
-                    invoke("si", *args.split()),
-                    invoke(source=f":si {args}\n:quit\n"),
+                    invoke('si', *args.split()),
+                    invoke(source=f':si {args}\n:quit\n'),
                 ]:
-                    self.assertEqual(result, (0, answer + "\n", ""))
+                    self.assertEqual(result, (0, answer + '\n', ''))
 
     def test_wrong_grammar(self):
         for args in (
-            "convert 1 km m",
-            "add 2 m from 1 m",
-            "subtract 3 m to 5 m",
-            "convert 1 to km from m",
-            "check kg s",
+            'convert 1 km m',
+            'add 2 m from 1 m',
+            'subtract 3 m to 5 m',
+            'convert 1 to km from m',
+            'check kg s',
         ):
             with self.subTest(args=args):
-                status, out, err = invoke("si", *args.split())
-                self.assertEqual((status, out), (2, ""))
-                self.assertIn("expected", err)
+                status, out, err = invoke('si', *args.split())
+                self.assertEqual((status, out), (2, ''))
+                self.assertIn('expected', err)
 
     def test_roadmap(self):
         import re
 
-        text = (ROOT / "ROADMAP.md").read_text(encoding="utf8")
+        text = (ROOT / 'ROADMAP.md').read_text(encoding='utf8')
         version = re.search(
-            r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(), re.M
+            r'^version = "([^"]+)"', (ROOT / 'pyproject.toml').read_text(), re.M
         )[1]
         validate(text, version)
         with self.assertRaises(ValueError):
-            validate(text, "99.0.0")
+            validate(text, '99.0.0')
         with self.assertRaises(ValueError):
             validate(
                 text.replace(
-                    "## Planned releases",
-                    f"## Planned releases\n| {version} | duplicate | item |",
+                    '## Planned Releases',
+                    f'## Planned Releases\n| {version} | duplicate | item |',
                 ),
                 version,
             )

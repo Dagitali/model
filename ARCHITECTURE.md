@@ -1,0 +1,150 @@
+<!--
+ARCHITECTURE.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+System context, component ownership, execution flow, and trust boundaries.
+
+Maintainer Notes
+- Keep optional tool requirements separate from the Python runtime requirements.
+- Trace changes across the CLI, SDK, editor, and standalone proof kernel.
+- Link to detailed guidance rather than maintaining competing copies.
+-->
+
+# Architecture
+
+This guide maps MODEL's public interfaces to the code that parses ontologies, proves claims and
+checks evidence.  The [design guidance] explains the compatibility constraints on these components.
+
+- [System Context](#system-context)
+- [Repository Architecture](#repository-architecture)
+- [Execution Flow](#execution-flow)
+- [Optional Integrations](#optional-integrations)
+- [Automation Architecture](#automation-architecture)
+- [Trust Boundaries](#trust-boundaries)
+- [Change Impact and Sources of Truth](#change-impact-and-sources-of-truth)
+
+## System Context
+
+MODEL exposes the same language through a command line, a Python API and an editor service.  The
+Python package lives in [modellang_core].  The [specification] and [compatibility policy] define
+observable behavior.
+
+```mermaid
+flowchart LR
+    terminal["Terminal"] --> cli["model prove"] --> engine["Language engine"]
+    node["Node.js SDK"] --> protocol["model sdk"] --> api["Python SDK v1"]
+    python["Python client"] --> api
+    api --> engine
+    extension["VS Code extension"] --> server["model lsp"] --> engine
+```
+
+## Repository Architecture
+
+| Boundary | Responsibility | Start reading |
+| --- | --- | --- |
+| Input | Parse text, track locations and report errors | [syntax], [diagnostics] |
+| Linking | Resolve names, imports, types and project dependencies | [modules], [packages] |
+| Reasoning | Derive consequences and evaluate obligations | [logic], [prover], [strategies] |
+| Evidence | Encode certificates and independently check supported proofs | [certificates], [kernel] |
+| Public interfaces | Dispatch commands and expose versioned results | [CLI], [Python v1], [Node SDK] |
+| Editing | Track open documents and answer language service requests | [server], [editor], [extension] |
+
+## Execution Flow
+
+The commands share parsing and linking.  The selected command determines which result the user
+receives.  The inspection file from `compile` is optional when running `prove` or a query.
+
+```mermaid
+flowchart TD
+    A["MODEL source"] --> B["Parse declarations and resolve imports"]
+    B --> C["Resolve names and check types"]
+    C --> D["Linked program"]
+    D -->|compile| E["Inspection IR and module manifest"]
+    D --> F["Derive facts and validate constraints"]
+    F --> G["Check proof obligations"]
+    F --> H["Evaluate queries"]
+    G --> I["Verdicts and evidence"]
+    H --> J["Matching bindings"]
+```
+
+Run `model prove examples/standard.model` from the repository root.
+
+1. The [CLI] reads the [standard example] and selects proof mode, skipping the two `evaluate`
+   outputs.
+2. The [parser][syntax] recognizes the `0.7` language header and calls the [linker][modules] to
+   resolve the five standard ontology imports.
+3. The [logic] engine derives facts from the rules.  The CLI validates the result and the [prover]
+   checks consistency before attempting the theorems.
+4. The command reports `PROVED` with supporting evidence for `truth`, `inclusion`, `digits`,
+   `values` and `geometry`, then exits with status `0`.
+
+Compare these results with [the release tests].  For changes spanning interfaces, use the
+[architecture guide].
+
+## Optional Integrations
+
+The [Node SDK] calls the local `model sdk` command over JSON Lines.  The [protocol] routes requests
+to [Python v1].  The [VS Code extension][extension] uses the language server for diagnostics and
+navigation.  Both clients depend on a local MODEL installation.
+
+For [Lean interchange], translation runs in Python.  Verification and round trips also need the
+`lean` executable on PATH.
+
+## Automation Architecture
+
+The [shared guardrails] run through Make in local hooks and GitHub Actions.  Use the
+[configuration reference] to trace a check to its settings and the [adoption playbook] to compare
+results when upgrading Popo.
+
+The [workflow map] shows which jobs check source, test installations and validate release records.
+The delivery workflow passes the validated wheel and source archive to the upload jobs.  See the
+[release contracts] for how each job verifies the files against the original build.
+
+## Trust Boundaries
+
+The [standalone kernel][kernel] checks supported proof certificates independently of the installed
+package.  See the [design guidance] for how MODEL handles uncertainty and the [security policy] for
+the risks of processing files and invoking external adapters.
+
+## Change Impact and Sources of Truth
+
+The [source inventory] links public contracts to their implementations and verification commands.
+Use the [change-impact map] to select tests for each component and the [test layout] to locate the
+suite and its fixtures.  Follow the [contribution guide] to update the affected documentation.
+
+[workflow map]: CI-CD-WORKFLOWS.md
+[compatibility policy]: COMPATIBILITY.md
+[contribution guide]: CONTRIBUTING.md#documentation-synchronization
+[design guidance]: DESIGN.md
+[Lean interchange]: LEAN.md
+[security policy]: SECURITY.md
+[configuration reference]: docs/CONFIGURATION.md#check-selection
+[architecture guide]: docs/architecture/README.md
+[change-impact map]: docs/architecture/change-impact-map.md
+[shared guardrails]: docs/guardrails.md
+[adoption playbook]: docs/playbooks/adopt-popo.md
+[release contracts]: docs/release-contracts.md
+[source inventory]: docs/source-inventory.md
+[extension]: editors/vscode/README.md
+[standard example]: examples/standard.model
+[modellang_core]: modellang_core
+[certificates]: modellang_core/certificates.py
+[CLI]: modellang_core/cli.py
+[diagnostics]: modellang_core/diagnostics.py
+[editor]: modellang_core/editor.py
+[kernel]: modellang_core/kernel.py
+[logic]: modellang_core/logic.py
+[modules]: modellang_core/modules.py
+[packages]: modellang_core/packages.py
+[protocol]: modellang_core/protocol.py
+[prover]: modellang_core/prover.py
+[server]: modellang_core/server.py
+[strategies]: modellang_core/strategies.py
+[syntax]: modellang_core/syntax.py
+[Python v1]: modellang_core/v1.py
+[Node SDK]: sdk/node/README.md
+[specification]: spec/SPEC.md
+[test layout]: tests/README.md
+[the release tests]: tests/test_release.py

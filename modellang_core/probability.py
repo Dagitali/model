@@ -1,110 +1,124 @@
-"""Exact distributions, evidence updates and universal finite-event identities."""
+"""
+Exact distributions, evidence updates and universal finite-event identities.
+"""
 
+import re
 from fractions import Fraction as F
 from itertools import product
 from operator import eq, ge, gt, le, lt, ne
-import re
-from .logic import ID
-from .information import MEASURES
-from .modal import Checker, parse_formula, require
-from .contexts import bullets
 
-NUMBER = r"-?(?:[0-9]+/[0-9]+|[0-9]+(?:\.[0-9]+)?)"
+from .contexts import bullets
+from .contracts import Evaluation
+from .information import MEASURES
+from .logic import ID
+from .modal import Checker, parse_formula, require
+
+NUMBER = r'-?(?:[0-9]+/[0-9]+|[0-9]+(?:\.[0-9]+)?)'
 FUNCTIONS = (
-    r"probability|independent|expectation|variance|standard_deviation|posterior|causal|adjusted|effect|"
-    + "|".join(MEASURES)
+    r'probability|independent|expectation|variance|standard_deviation|posterior|causal|adjusted|effect|'
+    + '|'.join(MEASURES)
 )
 OPS = {
-    "=": eq,
-    "!=": ne,
-    "≠": ne,
-    "<": lt,
-    ">": gt,
-    "<=": le,
-    ">=": ge,
-    "≤": le,
-    "≥": ge,
+    '=': eq,
+    '!=': ne,
+    '≠': ne,
+    '<': lt,
+    '>': gt,
+    '<=': le,
+    '>=': ge,
+    '≤': le,
+    '≥': ge,
 }
 
 
-def relevant(text):
-    return bool(re.search(rf"\b(?:{FUNCTIONS})\(", text))
+def relevant(
+    text,
+):
+    return bool(re.search(rf'\b(?:{FUNCTIONS})\(', text))
 
 
-def number(text, prob=False):
-    require(re.fullmatch(NUMBER, text), "expected an exact rational number: " + text)
+def number(
+    text,
+    prob=False,
+):
+    require(re.fullmatch(NUMBER, text), 'expected an exact rational number: ' + text)
     try:
         value = F(text)
     except ZeroDivisionError:
-        raise ValueError("zero denominator") from None
-    require(not prob or 0 <= value <= 1, "probability outside [0,1]: " + text)
+        raise ValueError('zero denominator') from None
+    require(not prob or 0 <= value <= 1, 'probability outside [0,1]: ' + text)
     return value
 
 
-def distribution(node):
+def distribution(
+    node,
+):
     entries = list(node.mapping())
-    node.check(len(entries) == 1, "expected one distribution")
+    node.check(len(entries) == 1, 'expected one distribution')
     header, _, table = entries[0]
-    m = re.fullmatch(r"distribution\[([0-9]+)\]\{value,probability\}", header)
+    m = re.fullmatch(r'distribution\[([0-9]+)\]\{value,probability\}', header)
     table.check(
         m and int(m[1]) == len(table.children) > 0,
-        "expected distribution[N]{value,probability} with N rows",
+        'expected distribution[N]{value,probability} with N rows',
     )
     outcomes = {}
     for row in table.children:
-        cols = row.leaf().split(",")
-        row.check(len(cols) == 2, "expected value, probability")
+        cols = row.leaf().split(',')
+        row.check(len(cols) == 2, 'expected value, probability')
         value = number(cols[0].strip())
-        row.check(value not in outcomes, "duplicate outcome")
+        row.check(value not in outcomes, 'duplicate outcome')
         outcomes[value] = number(cols[1].strip(), True)
-    node.check(sum(outcomes.values()) == 1, "distribution probabilities must sum to 1")
+    node.check(sum(outcomes.values()) == 1, 'distribution probabilities must sum to 1')
     return {str(k): str(v) for k, v in outcomes.items()}
 
 
-def bayes(name, node):
+def bayes(
+    name,
+    node,
+):
     data = {k: (v, n) for k, v, n in node.mapping()}
-    keys = {"priors", "likelihoods", "evidence", "infer"}
+    keys = {'priors', 'likelihoods', 'evidence', 'infer'}
     node.check(
-        keys <= data.keys() <= keys | {"conditionally_independent", "source"},
-        "expected priors, likelihoods, evidence and infer",
+        keys <= data.keys() <= keys | {'conditionally_independent', 'source'},
+        'expected priors, likelihoods, evidence and infer',
     )
-    if "source" in data:
-        node.check(data["source"][0], "expected inline source text")
-    priors = list(data["priors"][1].mapping())
-    node.check(len(priors) == 1, "expected one binary hypothesis per model")
+    if 'source' in data:
+        node.check(data['source'][0], 'expected inline source text')
+    priors = list(data['priors'][1].mapping())
+    node.check(len(priors) == 1, 'expected one binary hypothesis per model')
     h, prior, _ = priors[0]
     node.check(
-        re.fullmatch(ID, h) and list(bullets(data["infer"][1])) == [h],
-        "infer must name the binary hypothesis",
+        re.fullmatch(ID, h) and list(bullets(data['infer'][1])) == [h],
+        'infer must name the binary hypothesis',
     )
     p = number(prior, True)
     table = {}
-    for event, _, row in data["likelihoods"][1].mapping():
-        row.check(re.fullmatch(ID, event) and event != h, "invalid evidence name")
+    for event, _, row in data['likelihoods'][1].mapping():
+        row.check(re.fullmatch(ID, event) and event != h, 'invalid evidence name')
         pair = {k: number(v, True) for k, v, _ in row.mapping()}
-        row.check(set(pair) == {h, "not " + h}, "likelihoods require both branches")
+        row.check(set(pair) == {h, 'not ' + h}, 'likelihoods require both branches')
         table[event] = pair
-    observations = list(bullets(data["evidence"][1]))
-    node.check(observations, "missing evidence")
-    independent = data.get("conditionally_independent", ("false",))[0]
-    node.check(independent in ("true", "false"), "expected true or false")
+    observations = list(bullets(data['evidence'][1]))
+    node.check(observations, 'missing evidence')
+    independent = data.get('conditionally_independent', ('false',))[0]
+    node.check(independent in ('true', 'false'), 'expected true or false')
     node.check(
-        len(observations) == 1 or independent == "true",
-        "multiple observations require explicit conditional independence",
+        len(observations) == 1 or independent == 'true',
+        'multiple observations require explicit conditional independence',
     )
     seen = set()
     steps = []
     for obs in observations:
-        event = obs.removeprefix("not ")
+        event = obs.removeprefix('not ')
         node.check(
-            event in table and event not in seen, "missing or repeated evidence: " + obs
+            event in table and event not in seen, 'missing or repeated evidence: ' + obs
         )
         seen.add(event)
-        a, b = table[event][h], table[event]["not " + h]
+        a, b = table[event][h], table[event]['not ' + h]
         if event != obs:
             a, b = 1 - a, 1 - b
         yes, no = p * a, (1 - p) * b
-        node.check(yes + no > 0, "zero-probability evidence: " + obs)
+        node.check(yes + no > 0, 'zero-probability evidence: ' + obs)
         updated = yes / (yes + no)
         steps.append(
             dict(
@@ -122,43 +136,50 @@ def bayes(name, node):
     return dict(
         name=name,
         hypothesis=h,
-        method="exact Bayes",
-        source=data.get("source", ("",))[0],
-        conditionally_independent=independent == "true",
+        method='exact Bayes',
+        source=data.get('source', ('',))[0],
+        conditionally_independent=independent == 'true',
         steps=steps,
         value=str(p),
     )
 
 
-def split(text, ops):
+def split(
+    text,
+    ops,
+):
     depth = 0
     choice = None
     i = 0
     while i < len(text):
         c = text[i]
-        if c == "(":
+        if c == '(':
             depth += 1
-        elif c == ")":
+        elif c == ')':
             depth -= 1
         elif not depth and i:
             op = next((s for s in ops if text.startswith(s, i)), None)
-            if op and not (op == "-" and text[:i].rstrip().endswith(("+", "-", "*"))):
+            if op and not (op == '-' and text[:i].rstrip().endswith(('+', '-', '*'))):
                 choice = (text[:i].strip(), op, text[i + len(op) :].strip())
                 i += len(op)
                 continue
-        require(depth >= 0, "unmatched parenthesis")
+        require(depth >= 0, 'unmatched parenthesis')
         i += 1
-    require(depth == 0, "unmatched parenthesis")
+    require(depth == 0, 'unmatched parenthesis')
     return choice
 
 
-def event(text):
+def event(
+    text,
+):
     t = parse_formula(text)
 
-    def check(a):
-        if a[0] in ("atom", "member"):
+    def check(
+        a,
+    ):
+        if a[0] in ('atom', 'member'):
             return
-        require(a[0] in ("¬", "∧", "∨", "⇒", "⇔"), "expected a Boolean event")
+        require(a[0] in ('¬', '∧', '∨', '⇒', '⇔'), 'expected a Boolean event')
         for child in a[1:]:
             check(child)
 
@@ -166,34 +187,44 @@ def event(text):
     return t
 
 
-def indicator(tree, assignment):
+def indicator(
+    tree,
+    assignment,
+):
     op = tree[0]
-    if op in ("atom", "member"):
+    if op in ('atom', 'member'):
         return assignment[Checker.key(tree)]
     a = indicator(tree[1], assignment)
-    if op == "¬":
+    if op == '¬':
         return not a
     b = indicator(tree[2], assignment)
-    return {"∧": a and b, "∨": a or b, "⇒": not a or b, "⇔": a == b}[op]
+    return {'∧': a and b, '∨': a or b, '⇒': not a or b, '⇔': a == b}[op]
 
 
 class Engine:
-    def __init__(self, data, frame):
+    def __init__(
+        self,
+        data: dict[str, object],
+        frame: dict[str, object] | None,
+    ) -> None:
         self.data = data
         self.frame = frame
-        self.weights = {k: F(v) for k, v in data["weights"].items()}
+        self.weights = {k: F(v) for k, v in data['weights'].items()}
         self.checker = Checker(frame) if self.weights else None
         self.cache = {}
         self.trace = []
         self.symbolic = False
 
-    def mass(self, tree):
+    def mass(
+        self,
+        tree,
+    ):
         if self.symbolic:
             import z3
 
             matching = [v for row, v in self.rows if indicator(tree, row)]
             return z3.Sum(matching) if matching else z3.RealVal(0)
-        require(self.weights, "probability evaluation requires weighted worlds")
+        require(self.weights, 'probability evaluation requires weighted worlds')
         if tree not in self.cache:
             hits = {}
             for w, p in self.weights.items():
@@ -201,25 +232,30 @@ class Engine:
                     continue
                 check = self.checker.check(self.checker.eval(w, tree))
                 require(
-                    check["status"] != "UNKNOWN",
-                    f"event is undetermined at {w}. Supply a fact or use valuation: complete",
+                    check['status'] != 'UNKNOWN',
+                    f'event is undetermined at {w}. Supply a fact or use valuation: complete',
                 )
-                if check["status"] == "PROVED":
+                if check['status'] == 'PROVED':
                     hits[w] = str(p)
             self.cache[tree] = hits
         return sum((F(v) for v in self.cache[tree].values()), F(0))
 
-    def value(self, s):
+    def value(
+        self,
+        s,
+    ):
         s = s.strip()
-        for ops in (("+", "-"), ("*",)):
+        for ops in (('+', '-'), ('*',)):
             parts = split(s, ops)
             if parts:
                 a, op, b = parts
                 x, y = self.value(a), self.value(b)
-                return {"+": lambda: x + y, "-": lambda: x - y, "*": lambda: x * y}[
-                    op
-                ]()
-        if s.startswith("(") and s.endswith(")"):
+                if op == '+':
+                    return x + y
+                if op == '-':
+                    return x - y
+                return x * y
+        if s.startswith('(') and s.endswith(')'):
             return self.value(s[1:-1])
         if re.fullmatch(NUMBER, s):
             if self.symbolic:
@@ -227,11 +263,11 @@ class Engine:
 
                 return z3.RealVal(str(number(s)))
             return number(s)
-        m = re.fullmatch(rf"({FUNCTIONS})\((.+)\)", s)
-        require(m, "invalid probability expression: " + s)
+        m = re.fullmatch(rf'({FUNCTIONS})\((.+)\)', s)
+        require(m, 'invalid probability expression: ' + s)
         fn, arg = m.groups()
-        if fn == "probability":
-            a, sep, b = arg.partition(" given ")
+        if fn == 'probability':
+            a, sep, b = arg.partition(' given ')
             tree = event(a)
             if not sep:
                 value = self.mass(tree)
@@ -242,15 +278,15 @@ class Engine:
                 return value
             require(
                 not self.symbolic,
-                "conditional proofs require a distribution with positive evidence",
+                'conditional proofs require a distribution with positive evidence',
             )
             cond = event(b)
             denominator = self.mass(cond)
             require(
                 denominator > 0,
-                "conditional probability undefined for zero-probability evidence",
+                'conditional probability undefined for zero-probability evidence',
             )
-            joint = ("∧", tree, cond)
+            joint = ('∧', tree, cond)
             numerator = self.mass(joint)
             self.trace.append(
                 dict(
@@ -263,90 +299,98 @@ class Engine:
                 )
             )
             return numerator / denominator
-        require(not self.symbolic, "missing distribution")
-        if fn in ("causal", "effect", "adjusted"):
+        require(not self.symbolic, 'missing distribution')
+        if fn in ('causal', 'effect', 'adjusted'):
             from .causal import evaluate
 
-            value, trace = evaluate(self.data.get("causal", {}), fn, arg)
+            value, trace = evaluate(self.data.get('causal', {}), fn, arg)
             self.trace.append(trace)
             return value
         if fn in MEASURES:
             from .information import evaluate
 
             return evaluate(self, fn, arg)
-        if fn == "posterior":
-            model = self.data["bayesian"].get(arg)
-            require(model, "unknown Bayesian model " + arg)
+        if fn == 'posterior':
+            model = self.data['bayesian'].get(arg)
+            require(model, 'unknown Bayesian model ' + arg)
             self.trace.append(model)
-            return F(model["value"])
-        require(fn != "independent", "use independent as a standalone proposition")
-        dist = self.data["variables"].get(arg)
-        require(dist, "unknown random variable " + arg)
+            return F(model['value'])
+        require(fn != 'independent', 'use independent as a standalone proposition')
+        dist = self.data['variables'].get(arg)
+        require(dist, 'unknown random variable ' + arg)
         pairs = [(F(x), F(p)) for x, p in dist.items()]
         mean = sum(x * p for x, p in pairs)
         var = sum(p * (x - mean) ** 2 for x, p in pairs)
         self.trace.append(
             dict(variable=arg, distribution=dist, mean=str(mean), variance=str(var))
         )
-        if fn == "expectation":
+        if fn == 'expectation':
             return mean
-        if fn == "variance":
+        if fn == 'variance':
             return var
-        from sympy import sqrt, Rational
+        from sympy import Rational, sqrt
 
         return sqrt(Rational(var.numerator, var.denominator))
 
-    def assertion(self, s):
-        if s.startswith("independent(") and s.endswith(")"):
-            args = split(s[12:-1], (",",))
-            require(args, "independent expects two events")
+    def assertion(
+        self,
+        s,
+    ):
+        if s.startswith('independent(') and s.endswith(')'):
+            args = split(s[12:-1], (',',))
+            require(args, 'independent expects two events')
             a, _, b = args
-            s = f"probability(({a}) and ({b})) = probability({a}) * probability({b})"
-        parts = split(s, (">=", "<=", "!=", "≠", "≥", "≤", "=", ">", "<"))
-        require(parts, "expected a probability comparison")
+            s = f'probability(({a}) and ({b})) = probability({a}) * probability({b})'
+        parts = split(s, ('>=', '<=', '!=', '≠', '≥', '≤', '=', '>', '<'))
+        require(parts, 'expected a probability comparison')
         a, op, b = parts
         x, y = self.value(a), self.value(b)
         if not self.symbolic:
             self.trace.append(dict(left=str(x), operator=op, right=str(y)))
-        if any("measure" in step for step in self.trace):
+        if any('measure' in step for step in self.trace):
             from .information import compare
 
             return compare(x, op, y)
         return OPS[op](x, y)
 
-    def universal(self, s):
+    def universal(
+        self,
+        s,
+    ):
         import z3
 
         names = set()
 
-        def collect(t):
-            if t[0] in ("atom", "member"):
+        def collect(
+            t,
+        ):
+            if t[0] in ('atom', 'member'):
                 names.add(Checker.key(t))
             else:
                 for c in t[1:]:
                     collect(c)
 
-        for m in re.finditer(r"\b(probability|independent)\(", s):
+        for m in re.finditer(r'\b(probability|independent)\(', s):
             depth = 1
             for i in range(m.end(), len(s)):
-                depth += (s[i] == "(") - (s[i] == ")")
+                depth += (s[i] == '(') - (s[i] == ')')
                 if depth == 0:
                     break
-            require(not depth, "unclosed probability")
+            require(not depth, 'unclosed probability')
             body = s[m.end() : i]
-            if m[1] == "independent":
-                args = split(body, (",",))
-                require(args, "independent expects two events")
+            if m[1] == 'independent':
+                args = split(body, (',',))
+                require(args, 'independent expects two events')
                 collect(event(args[0]))
                 collect(event(args[2]))
             else:
                 collect(event(body))
         require(
-            0 < len(names) <= 10, "symbolic identities require 1 to 10 Boolean events"
+            0 < len(names) <= 10, 'symbolic identities require 1 to 10 Boolean events'
         )
         self.symbolic = True
         self.rows = [
-            (dict(zip(sorted(names), bits)), z3.Real(f"mass_{i}"))
+            (dict(zip(sorted(names), bits, strict=False)), z3.Real(f'mass_{i}'))
             for i, bits in enumerate(product((False, True), repeat=len(names)))
         ]
         masses = [v for _, v in self.rows]
@@ -360,7 +404,7 @@ class Engine:
             dict(
                 events=sorted(names),
                 assignments=len(masses),
-                assumptions="nonnegative masses summing to one",
+                assumptions='nonnegative masses summing to one',
             )
         )
         if status == z3.sat:
@@ -370,175 +414,195 @@ class Engine:
                     counterexample=[
                         dict(events=row, weight=str(model.eval(v)))
                         for row, v in self.rows
-                        if str(model.eval(v)) != "0"
+                        if str(model.eval(v)) != '0'
                     ]
                 )
             )
         if status == z3.unknown:
             self.trace.append(dict(reason=solver.reason_unknown()))
         return (
-            "PROVED"
+            'PROVED'
             if status == z3.unsat
-            else "REFUTED"
+            else 'REFUTED'
             if status == z3.sat
-            else "UNKNOWN"
+            else 'UNKNOWN'
         )
 
-    def result(self, s, proof=False):
+    def result(
+        self,
+        s: str,
+        proof: bool = False,
+    ) -> Evaluation:
         self.trace = []
         self.symbolic = False
-        method = "exact finite enumeration"
+        method = 'exact finite enumeration'
         if (
             proof
             and not self.weights
-            and re.search(r"\b(probability|independent)\(", s)
+            and re.search(r'\b(probability|independent)\(', s)
         ):
             require(
                 not self.frame,
-                "probability proofs over worlds require explicit weights",
+                'probability proofs over worlds require explicit weights',
             )
             status = self.universal(s)
             return dict(
-                method="symbolic event masses",
+                method='symbolic event masses',
                 expression=s,
                 status=status,
                 trace=self.trace,
             )
-        assertion = proof or s.startswith("independent(")
+        assertion = proof or s.startswith('independent(')
         value = self.assertion(s) if assertion else self.value(s)
         if assertion and value is not None:
             value = bool(value)
-        if any("measure" in step for step in self.trace):
-            method = "exact Shannon expressions in bits"
-        if s.startswith("posterior("):
-            method = "exact Bayes"
-        if any("operation" in step for step in self.trace):
-            method = "exact causal inference"
-        result = dict(method=method, expression=s, value=str(value), trace=self.trace)
+        if any('measure' in step for step in self.trace):
+            method = 'exact Shannon expressions in bits'
+        if s.startswith('posterior('):
+            method = 'exact Bayes'
+        if any('operation' in step for step in self.trace):
+            method = 'exact causal inference'
+        result: Evaluation = dict(
+            method=method, expression=s, value=str(value), trace=self.trace
+        )
         if proof:
-            result["status"] = (
-                "UNKNOWN" if value is None else "PROVED" if value else "REFUTED"
+            result['status'] = (
+                'UNKNOWN' if value is None else 'PROVED' if value else 'REFUTED'
             )
         return result
 
 
-def collect(module, frame):
+def collect(
+    module,
+    frame,
+):
     blocks = module.graph_blocks
     data = dict(weights={}, variables={}, bayesian={}, evaluations={}, proofs=[])
-    if "claims" in blocks:
-        from .probability_language import encode, decode
+    if 'claims' in blocks:
+        from .probability_language import decode, encode
 
-        data["claims"] = {}
-        for k, v, node in blocks["claims"].mapping():
-            node.check(re.fullmatch(ID, k) and v, "expected a labeled claim")
+        data['claims'] = {}
+        for k, v, node in blocks['claims'].mapping():
+            node.check(re.fullmatch(ID, k) and v, 'expected a labeled claim')
             english = decode(v)
-            node.check(encode(english) == v, "use the canonical claim expression")
-            data["claims"][k] = dict(expression=v, english=english, asserted=False)
-    if "worlds" in blocks:
-        for w, _, node in blocks["worlds"].mapping():
+            node.check(encode(english) == v, 'use the canonical claim expression')
+            data['claims'][k] = dict(expression=v, english=english, asserted=False)
+    if 'worlds' in blocks:
+        for w, _, node in blocks['worlds'].mapping():
             entries = {k: v for k, v, _ in node.mapping()}
-            if "weight" in entries:
-                data["weights"][w] = str(number(entries["weight"], True))
-        if data["weights"]:
+            if 'weight' in entries:
+                data['weights'][w] = str(number(entries['weight'], True))
+        if data['weights']:
             require(
-                data["weights"].keys() == frame["worlds"].keys(),
-                "every world requires a weight",
+                data['weights'].keys() == frame['worlds'].keys(),
+                'every world requires a weight',
             )
             require(
-                sum(map(F, data["weights"].values())) == 1,
-                "world weights must sum to 1",
+                sum(map(F, data['weights'].values())) == 1,
+                'world weights must sum to 1',
             )
-    for section in ("random_variables", "bayesian"):
+    for section in ('random_variables', 'bayesian'):
         if section not in blocks:
             continue
         for key, _, node in blocks[section].mapping():
-            node.check(re.fullmatch(ID, key), "invalid model name")
-            if section == "random_variables":
-                data["variables"][key] = distribution(node)
+            node.check(re.fullmatch(ID, key), 'invalid model name')
+            if section == 'random_variables':
+                data['variables'][key] = distribution(node)
             else:
-                data["bayesian"][key] = bayes(key, node)
-    if "joint_distributions" in blocks:
+                data['bayesian'][key] = bayes(key, node)
+    if 'joint_distributions' in blocks:
         from .information import collect as collect_joint
 
-        collect_joint(blocks["joint_distributions"], data)
-    if "causal" in blocks:
+        collect_joint(blocks['joint_distributions'], data)
+    if 'causal' in blocks:
         from .causal import collect as collect_causal
 
-        data["causal"] = collect_causal(blocks["causal"])
+        data['causal'] = collect_causal(blocks['causal'])
     engine = Engine(data, frame)
-    if "evaluate" in blocks:
-        for key, text, node in blocks["evaluate"].mapping():
+    if 'evaluate' in blocks:
+        for key, text, _node in blocks['evaluate'].mapping():
             if relevant(text):
-                data["evaluations"][key] = engine.result(text)
-    for claim in blocks.get("_probability_proofs", []):
-        data["proofs"].append(engine.result(claim, True))
+                data['evaluations'][key] = engine.result(text)
+    for claim in blocks.get('_probability_proofs', []):
+        data['proofs'].append(engine.result(claim, True))
     return data
 
 
-def engine(schema, scope):
-    data = schema.get("probability", {}).get(scope)
-    require(data is not None, "no probability model in " + scope)
-    return Engine(data, schema.get("modal", {}).get(scope))
+def engine(
+    schema: dict[str, object],
+    scope: str,
+) -> Engine:
+    data = schema.get('probability', {}).get(scope)
+    require(data is not None, 'no probability model in ' + scope)
+    return Engine(data, schema.get('modal', {}).get(scope))
 
 
-def select(db, rev, fields, body, order, limit, plan):
+def select(
+    db,
+    rev,
+    fields,
+    body,
+    order,
+    limit,
+    plan,
+):
     import json
 
     require(
-        not order and re.fullmatch(rf"\?{ID}", fields),
-        "project one event variable and order by its probability",
+        not order and re.fullmatch(rf'\?{ID}', fields),
+        'project one event variable and order by its probability',
     )
     m = re.fullmatch(
-        rf"probability\(({re.escape(fields)}(?: given [^?]+?)?)\) (>=|<=|!=|=|<|>|≥|≤|≠) ({NUMBER})(?: ORDER BY probability\(\1\)(?: (ASC|DESC))?)?",
+        rf'probability\(({re.escape(fields)}(?: given [^?]+?)?)\) (>=|<=|!=|=|<|>|≥|≤|≠) ({NUMBER})(?: ORDER BY probability\(\1\)(?: (ASC|DESC))?)?',
         body,
         re.I | re.ASCII,
     )
     require(
-        m, "expected probability(?event) >= threshold with optional matching ORDER BY"
+        m, 'expected probability(?event) >= threshold with optional matching ORDER BY'
     )
     arg, op, value, direction = m.groups()
     if limit:
-        require(0 < int(limit) <= 1000000, "LIMIT must be 1..1000000")
+        require(0 < int(limit) <= 1000000, 'LIMIT must be 1..1000000')
     threshold = number(value, True)
-    scope = rev["scope"]
-    calculator = engine(json.loads(db.export(scope, rev["version"], "ir")), scope)
-    require(calculator.weights, "event queries require weighted worlds")
+    scope = rev['scope']
+    calculator = engine(json.loads(db.export(scope, rev['version'], 'ir')), scope)
+    require(calculator.weights, 'event queries require weighted worlds')
     events = set()
-    for facts in calculator.frame["worlds"].values():
+    for facts in calculator.frame['worlds'].values():
         for _, text in facts:
             tree = parse_formula(text)
-            if tree[0] == "¬":
+            if tree[0] == '¬':
                 tree = tree[1]
-            if tree[0] in ("atom", "member"):
+            if tree[0] in ('atom', 'member'):
                 events.add(Checker.key(tree))
     result = dict(
         scope=scope,
-        version=rev["version"],
-        recorded=rev["created"],
-        method="exact finite enumeration",
+        version=rev['version'],
+        recorded=rev['created'],
+        method='exact finite enumeration',
     )
     if plan:
         return dict(
             **result,
             plan=[
-                "load stored weighted frame",
-                "enumerate signed event names",
-                "compare exact rational masses",
+                'load stored weighted frame',
+                'enumerate signed event names',
+                'compare exact rational masses',
             ],
             events=sorted(events),
         )
     rows = []
     for name in sorted(events):
         formula = (
-            "probability("
-            + re.sub(" given ", " given ", arg.replace(fields, name), flags=re.I)
-            + ")"
+            'probability('
+            + re.sub(' given ', ' given ', arg.replace(fields, name), flags=re.I)
+            + ')'
         )
         score = calculator.value(formula)
         if OPS[op](score, threshold):
             rows.append((name, score))
-    if " ORDER BY " in body.upper():
-        rows.sort(key=lambda r: r[1], reverse=(direction or "ASC").upper() == "DESC")
+    if ' ORDER BY ' in body.upper():
+        rows.sort(key=lambda r: r[1], reverse=(direction or 'ASC').upper() == 'DESC')
     if limit:
         rows = rows[: int(limit)]
     return dict(

@@ -3,35 +3,71 @@
 import re
 
 
-def validate(text, version):
-    version = re.sub(r"rc([0-9]+)$", r"-rc.\1", version)
+def validate(
+    text: str,
+    version: str,
+) -> None:
+    """
+    Compare ordered roadmap entries to package metadata.
 
-    def number(label):
-        base, _, candidate = label.partition("-rc.")
-        return (*map(int, base.split(".")), 0 if candidate else 1, int(candidate or 0))
+    Parameters
+    ----------
+    text : str
+        Complete roadmap Markdown.
+    version : str
+        Current implementation version.
 
-    delivered, divider, planned = text.partition("## Planned releases")
-    if not divider or "## Delivered milestones" not in delivered:
-        raise ValueError("ROADMAP.md needs delivered and planned sections")
-    label = r"\d+\.\d+\.\d+(?:-rc\.[1-9]\d*)?"
-    rows = rf"(?m)^\| ({label})(?:–({label}))? \| [^|\n]+ \|"
+    Raises
+    ------
+    ValueError
+        If a milestone is stale, duplicated, missing or out of order.
+    """
+    version = re.sub(r'rc([0-9]+)$', r'-rc.\1', version)
+
+    def number(
+        label: str,
+    ) -> tuple[int, ...]:
+        """
+        Order candidates before the corresponding stable version.
+
+        Parameters
+        ----------
+        label : str
+            Public milestone version.
+
+        Returns
+        -------
+        tuple of int
+            Numeric sort key.
+        """
+        base, _, candidate = label.partition('-rc.')
+        return (*map(int, base.split('.')), 0 if candidate else 1, int(candidate or 0))
+
+    sections = re.split(r'^## Planned Releases[ \t]*$', text, flags=re.I | re.M)
+    if len(sections) != 2 or not re.search(
+        r'^## Delivered Milestones[ \t]*$', sections[0], re.I | re.M
+    ):
+        raise ValueError('ROADMAP.md needs delivered and planned sections')
+    delivered, planned = sections
+    label = r'\d+\.\d+\.\d+(?:-rc\.[1-9]\d*)?'
+    rows = rf'(?m)^\| ({label})(?:–({label}))? \| [^|\n]+ \|'
     for row in text.splitlines():
-        if re.match(r"^\| \d", row) and not re.match(rows, row):
-            raise ValueError(f"Invalid roadmap row {row}")
+        if re.match(r'^\| \d', row) and not re.match(rows, row):
+            raise ValueError(f'Invalid roadmap row {row}')
     history = re.findall(rows, delivered)
     future = re.findall(rows, planned)
     if not history or history[-1][0] != version or history[-1][1]:
         raise ValueError(
-            f"Record {version} as the latest delivered milestone in ROADMAP.md"
+            f'Record {version} as the latest delivered milestone in ROADMAP.md'
         )
     previous = None
     for first, last in history + future:
         if previous is not None and number(first) <= previous:
             raise ValueError(
-                f"Duplicate, stale or unordered milestone {first} in ROADMAP.md"
+                f'Duplicate, stale or unordered milestone {first} in ROADMAP.md'
             )
         previous = number(last or first)
         if previous < number(first):
-            raise ValueError("Reversed milestone range in ROADMAP.md")
-    if number(version) < number("1.0.0") and not future:
-        raise ValueError("Keep upcoming milestones in ROADMAP.md")
+            raise ValueError('Reversed milestone range in ROADMAP.md')
+    if number(version) < number('1.0.0') and not future:
+        raise ValueError('Keep upcoming milestones in ROADMAP.md')
