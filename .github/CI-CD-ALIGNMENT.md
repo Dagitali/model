@@ -41,6 +41,19 @@ required checks and local verification.
 The [PR Gates] workflow enforces routing into `main`.  Review branch protections and required checks
 separately in GitHub.  The workflow files cannot grant package ownership or approve a merge.
 
+When reviewing required checks for `main` and `develop`, compare these names with a recent PR and
+merge queue run.  These are the checks defined in [PR Gates].  Keep any additional required checks
+configured in GitHub.
+
+| Check | Purpose |
+| --- | --- |
+| `Guard pull request target` | Enforce branch routing on PRs and validate routing rules in the merge queue. |
+| `Validate release records` | Check the package version, changelog, release notes and roadmap. |
+| `Source checks (3.13)` | Run lint, conformance, coverage, guardrails and type checks. |
+| `Source checks (3.14)` | Run lint, conformance and coverage. |
+
+MODEL enforces the same-repository release or hotfix rule for `main` even when `PR_TARGET_RULES`
+is unset.  Use the variable only for additional restrictions.
 - [Dependabot] targets `develop` for Actions, uv, pre-commit and the bundled npm editor client.
   Review changes against the lockfiles.
 - [Release categories] and [ownership] follow Popo.
