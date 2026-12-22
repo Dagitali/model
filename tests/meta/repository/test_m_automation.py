@@ -1,5 +1,6 @@
 """Verify the local and hosted quality gates without executing workflows."""
 
+from importlib.util import find_spec
 from unittest import TestCase
 
 from . import ROOT
@@ -31,7 +32,25 @@ class AutomationTests(TestCase):
                 self.assertIn('tools/test_dist.py dist --check-types', text)
 
     def test_public_documentation(self) -> None:
+        """Verify the public guides and their links in the documentation index."""
         index = (ROOT / 'docs/README.md').read_text(encoding='utf8')
-        for name in ('api/README.md', 'tutorials/README.md', 'python-style.md'):
-            self.assertIn(f']({name})', index)
+        guides = ('api/README.md', 'tutorials/README.md', 'python-style.md')
+        for name in guides:
             self.assertTrue((ROOT / 'docs' / name).is_file())
+
+        if find_spec('markdown_it') is None:
+            # Runtime-only environments lack the quality group's Markdown parser.
+            for name in guides:
+                self.assertTrue(f']({name})' in index or f']: {name}\n' in index, name)
+            return
+
+        from markdown_it import MarkdownIt
+
+        targets = {
+            child.attrGet('href')
+            for token in MarkdownIt('commonmark').enable('table').parse(index)
+            for child in token.children or []
+            if child.type == 'link_open'
+        }
+        for name in guides:
+            self.assertIn(name, targets)
