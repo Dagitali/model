@@ -4,12 +4,13 @@ model/docs
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-File headers, required paths, and preservation rules.
+Required files, header checks, and preservation rules for MODEL.
 
 Maintainer Notes
 - Keep exceptions aligned with fixtures and generated artifacts.
 - Keep header examples consistent with the repository checks.
 - Match the Markdown style settings to pyproject.toml.
+- Distinguish Popo's read-only checks from MODEL's header tests.
 -->
 
 # File Policies
@@ -29,8 +30,16 @@ Maintainer Notes
 ## Required Files
 
 The `tool.popo.files.required` list in [pyproject.toml] names exact paths relative to the repository
-root.  Use one file path per entry.  Directories and glob patterns cannot stand in for files.
-Update the list when moving a required file.
+root.  For example, these three entries cover contributor guidance, documentation and the Python
+typing marker.  The full list also covers release tools, tests and other project files.
+
+```toml
+[tool.popo.files]
+required = ["CONTRIBUTING.md", "docs/README.md", "modellang_core/py.typed"]
+```
+
+Use one unique path per file with forward slashes.  Directories and glob patterns cannot stand in
+for files.  Update the list when moving a required file.
 
 `make check-required-files` reports missing files and paths that resolve outside the repository.
 Run the header and documentation checks separately to validate their contents.
@@ -63,6 +72,10 @@ indent subsections by two spaces.  Keep reference definitions at the end of the 
 destination and then by label.  Compare both strings case-sensitively.  Preserve the original path,
 fragment and URL encoding when sorting.  Put each definition on one line so Popo can check its order
 and placement.
+
+For example, changing `## First proof` to `## First Proof` preserves the anchor `#first-proof`.
+Update the contents label to `First Proof` as well.  If two headings produce the same anchor, the
+second gets a numeric suffix such as `#first-proof-1`.  Check incoming links after reordering them.
 
 `make docs` checks existing contents links and labels.  Compare the list with the headings in order
 to catch missing sections and incorrect nesting.
@@ -147,9 +160,18 @@ blanket whitespace rewrite across fixtures.  Update the source before rebuilding
 
 ## Commands and Adoption
 
-Run `make check-required-files` for required paths and `make check-file-headers` for Markdown and
-Python headers.  After renaming a section, update its contents entry and incoming links, then run
-`make docs`.
+Run these checks from the repository root after `make setup`.
+
+| Command | What Runs |
+| --- | --- |
+| `make check-required-files` | Popo checks the configured paths with `popo check-required-files`. |
+| `make check-file-headers` | MODEL runs its Markdown and Python header tests. |
+| `make docs` | `popo check-docs` checks links and style, then MODEL runs its documentation tests. |
+
+MODEL has no `[tool.popo.headers]` policy.  Before moving header checks to Popo, compare the results
+for the [guide template](#rules-and-templates), front matter and every
+[header exception](#header-exceptions).  Follow the [adoption playbook] to verify the locked version
+against the existing tests.
 
 [EditorConfig]: ../.editorconfig
 [Git attributes]: ../.gitattributes
@@ -163,4 +185,5 @@ Python headers.  After renaming a section, update its contents entry and incomin
 [Markdown header check]: ../tests/meta/repository/test_m_documentation.py
 [Python policy tests]: ../tests/meta/repository/test_m_python_policy.py
 [validation rules]: CONFIGURATION.md#validation-rules
+[adoption playbook]: playbooks/adopt-popo.md
 [repository tutorial]: tutorials/check-first-repository.md#observe-and-fix-a-failure

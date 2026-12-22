@@ -4,12 +4,13 @@ model/docs/tutorials
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-First Popo check with broken Markdown links within and between files.
+First Popo check with deliberate Markdown link failures and recovery.
 
 Maintainer Notes
 - Verify the example and exit statuses with MODEL's locked Popo revision.
 - Keep the failing example outside the repository.
 - Check both reported line numbers after editing the sample files.
+- Verify check limitations against the installed CLI.
 -->
 
 # Check a First Repository
@@ -60,6 +61,11 @@ popo check-docs --root "$guide"
 
 Expect `PASS: local Markdown links are valid` and exit status `0`.  The explicit root selects the
 temporary directory.  Keep the quotes around `$guide` for paths containing spaces.
+
+Popo also checks local image paths and destinations in single-line reference definitions.  It
+reports missing definitions for full references such as `[Guide][intro]` and collapsed references
+such as `[Guide][]`.  A shortcut such as `[Guide]` can pass without a definition.  Review shortcut
+links in the rendered document and check external URLs separately.
 
 ## Observe and Fix a Failure
 

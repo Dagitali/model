@@ -4,10 +4,10 @@ model/docs/tutorials
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-Learning paths for MODEL users and repository contributors.
+End-to-end learning paths for MODEL users and repository contributors.
 
 Maintainer Notes
-- Keep prerequisites and example paths current.
+- Keep prerequisites, example paths, and check limitations current.
 - State the observable result of each exercise so readers can verify their work.
 - Distinguish exercises that create files from checks that only read them.
 - Keep tutorials reproducible and separate from contributor setup.
@@ -31,7 +31,8 @@ Follow the [installation instructions], then use the [CLI quickstart] to verify 
 For repository contributors, [Check a First Repository] uses the quality tools installed by
 `make setup`.  Rename headings in two temporary files, diagnose a broken contents link and a broken
 link between files, then verify both repairs with `popo check-docs`.  The checker leaves the files
-unchanged.
+unchanged.  See [Markdown Discovery] for the additional checks that apply once Git tracks a guide in
+MODEL.
 
 [Construct a Proof]: ../../CONSTRUCTION.md
 [Try the Three-Package Lesson]: ../../PACKAGES.md#try-the-three-package-lesson
@@ -39,5 +40,6 @@ unchanged.
 [CLI quickstart]: ../../README.md#quickstart
 [MODEL SDK v1]: ../../SDK.md
 [configuration reference]: ../CONFIGURATION.md
+[Markdown Discovery]: ../file-policies.md#markdown-discovery
 [Check a First Repository]: check-first-repository.md
 [Prove Your First Ontology]: first-ontology.md
