@@ -21,7 +21,8 @@
   and Windows with the default version.
 - Run the full quality checks before delivery and use a separate GitHub release environment.  Keep
   historical releases from replacing the latest release.
-- Skip duplicate automatic GitHub releases and verify the annotated tag again before publication.
+- Skip duplicate automatic GitHub releases and recheck the annotated tag before GitHub release
+  creation and each PyPI upload attempt.
 - Reuse the validated artifact name and package version when retrying delivery jobs.
 - Verify the downloaded TestPyPI wheel against the build and run the installed CLI self-test.
 - Report the development version and overall TestPyPI verification result even when installation is

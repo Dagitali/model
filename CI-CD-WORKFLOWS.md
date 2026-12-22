@@ -115,8 +115,10 @@ The build job records the artifact name, validated version and manifest digest. 
 verification jobs use these outputs even when retried in a later attempt of the same run.  Only CD
 upload jobs may request an OIDC token.  Each verifies the manifest digest and file hashes, then
 stages only the expected wheel and source archive.  Upload jobs do not check out repository code.
-Only the release creation job can write repository contents.  PRs never use deployment environments.
-Use the [alignment notes] when reviewing workflow changes.
+The PyPI job uses read access to check the annotated tag again immediately before upload, including
+on retries.  The TestPyPI job needs no repository contents access.  Only the release creation job
+can write repository contents.  PRs never use deployment environments.  Use the [alignment notes]
+when reviewing workflow changes.
 
 ## How the Workflows Interact
 
