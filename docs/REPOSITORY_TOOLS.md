@@ -132,12 +132,16 @@ read-only Popo profile alone.
 
 Hook installation is optional.  Neither `make setup` nor `popo check-all` installs hooks.  MODEL
 uses `make hooks` to install the [local hooks] through Pre-Commit.  To exercise the commit and push
-stages without installing hooks, run these commands in the activated environment.
+stages without installing hooks, run these commands on a feature branch in the activated environment.
 
 ```sh
 pre-commit run --all-files
 pre-commit run --hook-stage pre-push --all-files
 ```
+
+The `no-commit-to-branch` hook rejects direct commits on `develop` and `main`.  It also reports
+failure on those branches during a manual `pre-commit run --all-files`.  Use `make check` to
+validate a protected branch checkout and follow the [branch routing guide] for changes.
 
 The commit stage runs `make guardrails` and reports mixed line endings without rewriting files.
 Markdown changes trigger `make docs` to check links, headers and contents labels.  Python source and
@@ -162,6 +166,7 @@ commands and `pre-commit run popo --all-files` to exercise the hook.  Check host
 separately.
 
 [local hooks]: ../.pre-commit-config.yaml
+[branch routing guide]: ../CONTRIBUTING.md#protected-branches-and-pr-routing
 [development guide]: ../DEVELOPMENT.md
 [Makefile]: ../Makefile
 [pyproject.toml]: ../pyproject.toml
