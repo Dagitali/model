@@ -60,7 +60,9 @@ Use the [guide template](#rules-and-templates) for spacing and field order.
 Use Title Case for headings.  Preserve package names, version identifiers and code spelling.  Place
 the contents list before the first section.  Link each section with its visible heading text and
 indent subsections by two spaces.  Keep reference definitions at the end of the document, sorted by
-destination and then by label.
+destination and then by label.  Compare both strings case-sensitively.  Preserve the original path,
+fragment and URL encoding when sorting.  Put each definition on one line so Popo can check its order
+and placement.
 
 `make docs` checks existing contents links and labels.  Compare the list with the headings in order
 to catch missing sections and incorrect nesting.
@@ -87,10 +89,15 @@ Maintainer Notes
 # Checking an Ontology
 
 - [Check the File](#check-the-file)
+  - [Prove the Claims](#prove-the-claims)
 
 ## Check the File
 
 Run `model check examples/standard.model` and look for `VALID` on the last line.
+
+### Prove the Claims
+
+Run `model prove examples/standard.model` and look for five lines beginning with `PROVED theorem`.
 ```
 
 ## Directives and Comment Formats
