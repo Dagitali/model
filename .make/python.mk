@@ -79,6 +79,9 @@ HOST_TEST_ARGS ?=
 # through uv without installing a new interpreter during read-only checks.
 FIND_PYTHON = command -v "$(PY)" || $(UV) python find --no-project "$(PY)"
 
+# Both runtime and development installs use the verified environment.
+UV_SYNC = UV_PROJECT_ENVIRONMENT="$(VENV_PATH)" $(UV) sync --locked --python "$(VENV_PYTHON)"
+
 # The upper bound applies only to development tools.
 CHECK_RUNTIME = -c 'import sys; minimum=tuple(map(int, "$(MINIMUM_PYTHON_VERSION)".split("."))); maximum=tuple(map(int, "$(MAXIMUM_PYTHON_VERSION)".split("."))); sys.exit(0 if minimum <= sys.version_info[:2] < maximum else "Python >=$(MINIMUM_PYTHON_VERSION),<$(MAXIMUM_PYTHON_VERSION) is required")'
 
@@ -98,7 +101,7 @@ endif
 
 .PHONY: dev
 dev: venv ## Install pinned development tools with network access and no hooks
-	UV_PROJECT_ENVIRONMENT="$(VENV_PATH)" $(UV) sync --locked $(DEV_INSTALL_ARGS) --python "$(VENV_PYTHON)"
+	$(UV_SYNC) $(DEV_INSTALL_ARGS)
 	$(UV) pip check --python "$(VENV_PATH)"
 
 .PHONY: fix-python
