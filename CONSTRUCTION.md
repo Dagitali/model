@@ -72,8 +72,11 @@ claims.
 ## Resume and Verify
 
 Type `save draft.modelsession` at any point to keep your progress.  Both save and export require a
-new filename.  Paths are relative to the working directory.  To resume the supplied session, which
-already contains the first rhombus step, run the following commands from the project root.
+new filename.  Paths are relative to the working directory.  Sessions and exported certificates use
+UTF-8 and LF line endings on every platform.
+
+To resume the supplied session, which already contains the first rhombus step, run the following
+commands from the project root.
 
 ```sh
 d=examples/construct

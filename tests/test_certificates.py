@@ -38,6 +38,7 @@ class ProofTests(TestCase):
             path.write_text(SRC)
             self.assertEqual(invoke('prove', str(path), '--certificate')[0], 0)
             proof = str(path.with_suffix('.modelproof'))
+            self.assertNotIn(b'\r\n', Path(proof).read_bytes())
             command = [sys.executable, '-IS', 'modellang_core/kernel.py', proof]
             self.assertIn('VERIFIED', subprocess.check_output(command, text=True))
             self.assertEqual(invoke('verify', proof, '--against', str(path))[0], 0)

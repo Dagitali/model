@@ -228,7 +228,7 @@ def output(
         if isinstance(data, str)
         else json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True)
     )
-    dest.write_text(text + '\n', encoding='utf8')
+    dest.write_text(text + '\n', encoding='utf8', newline='\n')
     print(dest)
 
 

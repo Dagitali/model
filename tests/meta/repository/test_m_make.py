@@ -106,6 +106,20 @@ class MakeEnvironmentTests(TestCase):
             plan.index('tools/test_dist.py'),
         )
 
+    def test_windows_uv_path(self) -> None:
+        """Keep the executable inherited from uv run intact in shell recipes."""
+        plan = subprocess.run(
+            ['make', '-n', 'install', 'dev', 'build', 'OS=Windows_NT', 'PY=3.13'],
+            cwd=ROOT,
+            env=dict(os.environ, UV=r'C:\Program Files\uv\uv.exe'),
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        for command in ('python find', 'run', 'venv', 'sync', 'pip check', 'build'):
+            with self.subTest(command=command):
+                self.assertIn(f'"C:/Program Files/uv/uv.exe" {command} ', plan)
+
     @skipUnless(shutil.which('uv'), 'uv required for fresh environments')
     def test_venv_bootstrap(self) -> None:
         """Check the version before creation and use the new interpreter."""

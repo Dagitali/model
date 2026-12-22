@@ -17,6 +17,13 @@
 
 # Honor uv's interpreter and environment settings unless Make overrides them.
 UV ?= uv
+# uv run exports its executable path. Keep it one shell word on every platform.
+ifeq ($(OS),Windows_NT)
+UV_COMMAND := "$(subst \,/,$(UV))"
+else
+UV_COMMAND := "$(UV)"
+endif
+
 PY ?= $(UV_PYTHON)
 MINIMUM_PYTHON_VERSION ?= 3.13
 MAXIMUM_PYTHON_VERSION ?= 3.15
@@ -77,10 +84,10 @@ HOST_TEST_ARGS ?=
 
 # Use an available bootstrap executable directly. Resolve version selectors
 # through uv without installing a new interpreter during read-only checks.
-FIND_PYTHON = command -v "$(PY)" || $(UV) python find --no-project "$(PY)"
+FIND_PYTHON = command -v "$(PY)" || $(UV_COMMAND) python find --no-project "$(PY)"
 
 # Both runtime and development installs use the verified environment.
-UV_SYNC = UV_PROJECT_ENVIRONMENT="$(VENV_PATH)" $(UV) sync --locked --python "$(VENV_PYTHON)"
+UV_SYNC = UV_PROJECT_ENVIRONMENT="$(VENV_PATH)" $(UV_COMMAND) sync --locked --python "$(VENV_PYTHON)"
 
 # The upper bound applies only to development tools.
 CHECK_RUNTIME = -c 'import sys; minimum=tuple(map(int, "$(MINIMUM_PYTHON_VERSION)".split("."))); maximum=tuple(map(int, "$(MAXIMUM_PYTHON_VERSION)".split("."))); sys.exit(0 if minimum <= sys.version_info[:2] < maximum else "Python >=$(MINIMUM_PYTHON_VERSION),<$(MAXIMUM_PYTHON_VERSION) is required")'
@@ -102,7 +109,7 @@ endif
 .PHONY: dev
 dev: venv ## Install pinned development tools with network access and no hooks
 	$(UV_SYNC) $(DEV_INSTALL_ARGS)
-	$(UV) pip check --python "$(VENV_PATH)"
+	$(UV_COMMAND) pip check --python "$(VENV_PATH)"
 
 .PHONY: fix-python
 fix-python: ## Apply safe Ruff fixes to Python code
@@ -165,9 +172,9 @@ venv: ## Create or reuse a matching environment without replacing it
 	  echo "Using existing environment: $(VENV_PATH) (Python $$current)"; \
 	else \
 	  if [ -n "$(PY)" ]; then \
-	    $(UV) run --no-project --python "$(PY)" python $(CHECK_RUNTIME) || exit 2; \
+	    $(UV_COMMAND) run --no-project --python "$(PY)" python $(CHECK_RUNTIME) || exit 2; \
 	  fi; \
-	  $(UV) venv $(if $(PY),--python "$(PY)") "$(VENV_PATH)"; \
+	  $(UV_COMMAND) venv $(if $(PY),--python "$(PY)") "$(VENV_PATH)"; \
 	fi
 	@"$(VENV_PYTHON)" $(CHECK_RUNTIME)
 
