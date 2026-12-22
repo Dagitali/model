@@ -2,6 +2,9 @@
 
 import shutil
 import subprocess
+import tempfile
+import venv
+from pathlib import Path
 from unittest import TestCase, skipUnless
 
 from . import ROOT
@@ -51,3 +54,38 @@ class MakeEnvironmentTests(TestCase):
                 executable = 'python.exe' if system == 'Windows_NT' else 'python'
                 self.assertEqual(python, f'{expected}/{executable}')
                 self.assertEqual(search, f'{expected}{separator}{path}')
+
+    def test_venv_reuse(self) -> None:
+        """Reject unrelated directories and reuse an environment offline."""
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp) / 'quality tools'
+            directory.mkdir()
+            marker = directory / 'keep.txt'
+            marker.write_text('keep', encoding='utf8')
+            command = [
+                'make',
+                'venv',
+                f'VENV_DIR={directory.as_posix()}',
+                'PY=',
+                'UV=false',
+            ]
+            invalid = subprocess.run(
+                command,
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(invalid.returncode, 0)
+            self.assertIn('not a usable virtual environment', invalid.stderr)
+            self.assertEqual(marker.read_text(encoding='utf8'), 'keep')
+
+            venv.EnvBuilder(with_pip=False).create(directory)
+            reused = subprocess.run(
+                command,
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertIn('Using existing environment', reused.stdout)
+            self.assertEqual(marker.read_text(encoding='utf8'), 'keep')
