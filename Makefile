@@ -22,6 +22,7 @@ types:
 
 docs:
 	popo check-docs
+	python -m unittest tests.meta.repository.test_m_documentation
 
 workflows:
 	popo check-actionlint

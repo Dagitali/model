@@ -445,6 +445,7 @@ dependencies = [
 [package.dev-dependencies]
 quality = [
     { name = "coverage", marker = "python_full_version >= '3.13' and python_full_version < '3.15'" },
+    { name = "markdown-it-py", marker = "python_full_version >= '3.13' and python_full_version < '3.15'" },
     { name = "mypy", marker = "python_full_version >= '3.13' and python_full_version < '3.15'" },
     { name = "popo", marker = "python_full_version >= '3.13' and python_full_version < '3.15'" },
     { name = "pre-commit", marker = "python_full_version >= '3.13' and python_full_version < '3.15'" },
@@ -466,6 +467,7 @@ requires-dist = [
 [package.metadata.requires-dev]
 quality = [
     { name = "coverage", marker = "python_full_version >= '3.13' and python_full_version < '3.15'", specifier = ">=7,<8" },
+    { name = "markdown-it-py", marker = "python_full_version >= '3.13' and python_full_version < '3.15'", specifier = ">=4.3.0,<5" },
     { name = "mypy", marker = "python_full_version >= '3.13' and python_full_version < '3.15'", specifier = ">=1.19,<3" },
     { name = "popo", marker = "python_full_version >= '3.13' and python_full_version < '3.15'", git = "https://github.com/Dagitali/popo.git?rev=77ed9b84473ad36cf20102a5a4c10d03a55f24f8" },
     { name = "pre-commit", marker = "python_full_version >= '3.13' and python_full_version < '3.15'", specifier = ">=4.3,<5" },
