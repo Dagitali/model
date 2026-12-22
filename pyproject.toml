@@ -1,4 +1,33 @@
+# pyproject.toml
+# MODEL
+#
+# Copyright © 2026 Dagitali LLC. All rights reserved.
+#
+# Python project configuration and canonical package metadata.
+#
+# Responsibilities
+# - Define build-system requirements and uv_build backend configuration.
+# - Declare canonical package metadata, runtime dependencies, dependency groups,
+#   command-line entry points, and package data.
+# - Configure Python tooling that reads project settings from pyproject.toml.
+#
+# Maintainer Notes
+# - Treat this file as the canonical source for packaging metadata.
+# - Keep the explicit project version in sync with release records and tags.
+# - Mirror runtime requirements in requirements.txt and refresh uv.lock.
+# - Keep the Python 3.10 runtime independent of the quality group's interpreter.
+# - Keep distribution tests opt-in and coverage reporting threshold-free.
+#
+# References
+# - uv build backend:
+#   https://docs.astral.sh/uv/concepts/build-backend/
+# - pyproject.toml specification:
+#   https://packaging.python.org/en/latest/specifications/pyproject-toml/
+# - PEP 621 project metadata:
+#   https://peps.python.org/pep-0621/
+
 [build-system]
+# Use the same backend for editable installs, wheels, and source distributions.
 requires = ["uv_build>=0.9,<0.14"]
 build-backend = "uv_build"
 
@@ -6,23 +35,194 @@ build-backend = "uv_build"
 name = "modellang-core"
 version = "1.0.0rc1"
 description = "Mathematical Ontology Decoder/Encoder Language"
-readme = "README.md"
+readme = {file = "README.md", content-type = "text/markdown"}
 requires-python = ">=3.10"
-dependencies = ["tomli>=2; python_version < '3.11'", "z3-solver>=4.12", "sympy>=1.13", "rdflib>=7.1,<8"]
-
-[project.urls]
-Repository = "https://github.com/Dagitali/model"
-Documentation = "https://github.com/Dagitali/model/blob/main/MANUAL.md"
-Issues = "https://github.com/Dagitali/model/issues"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+  {name = "Dagitali LLC"},
+]
+classifiers = [
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Typing :: Typed",
+]
+# Runtime dependencies support the CLI and SDK. Contributor tools live below.
+dependencies = [
+  "tomli>=2; python_version < '3.11'",
+  "z3-solver>=4.12",
+  "sympy>=1.13",
+  "rdflib>=7.1,<8",
+]
 
 [project.scripts]
+# Keep the installed commands aligned with the CLI and language server.
 model = "modellang_core.cli:main"
 model-lsp = "modellang_core.server:serve"
 
-[tool.uv.build-backend]
-module-name = "modellang_core"
-module-root = ""
-source-include = ["sdk/node/*.mjs","sdk/node/*.json","sdk/node/*.md","projects/*/model.toml","projects/*/model.lock","projects/*/src/main.model","projects/artifacts/*","*.md","model.py","requirements.txt","tests/**/*.py","tests/README.md","examples/**/*","spec/**/*","tools/*.py","tools/*.cjs","tools/client/*.cjs","tools/client/*.json","editors/vscode/**/*",".github/**/*.yml",".github/**/*.md",".github/CODEOWNERS","docs/**/*.md","Makefile",".python-version",".pre-commit-config.yaml",".editorconfig","uv.lock"]
+[project.urls]
+Changelog = "https://github.com/Dagitali/model/blob/main/CHANGELOG.md"
+Documentation = "https://github.com/Dagitali/model/blob/main/MANUAL.md"
+Homepage = "https://github.com/Dagitali/model"
+Issues = "https://github.com/Dagitali/model/issues"
+Repository = "https://github.com/Dagitali/model"
+
+[dependency-groups]
+# Install the locked contributor tools with make setup.
+quality = [
+  "coverage>=7,<8",
+  "markdown-it-py>=4.3.0,<5",
+  "mypy>=1.19,<3",
+  "popo",
+  "pre-commit>=4.3,<5",
+  "pytest>=9.1.1,<10",
+  "pytest-cov>=7.1.0,<8",
+  "pyyaml>=6,<7",
+  "ruff==0.15.1",
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+skip_empty = true
+
+# Measure the import package, including branches, independently of the runner.
+[tool.coverage.run]
+branch = true
+source = ["modellang_core"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+explicit_package_bases = true
+# Check these modules strictly while reading signatures from legacy imports.
+# Keep this list aligned with tool.popo.python-source.include.
+follow_imports = "silent"
+files = [
+  "modellang_core/contracts.py",
+  "modellang_core/diagnostics.py",
+  "modellang_core/kernel.py",
+  "modellang_core/logic.py",
+  "modellang_core/protocol.py",
+  "modellang_core/reasoning.py",
+  "modellang_core/v1.py",
+  "tools/check_roadmap.py",
+  "tools/release_policy.py",
+  "tools/test_dist.py",
+]
+
+# Repository policy: these tables configure MODEL's own checks.
+# Keep the guardrails profile shared by Make, the local hook, and CI.
+[tool.popo.profiles.guardrails]
+checks = [
+  "check-dependency-boundaries",
+  "check-automation-contracts",
+  "check-python-source",
+  "check-docs",
+  "check-required-files",
+  "check-github-actions-pins",
+  "check-repository-safety",
+  "check-guardrail-parity",
+  "check-python-policy",
+]
+
+[tool.popo.docs-style]
+title-case = true
+reference-order = true
+reference-footer = true
+# Preserve release and SDK identifiers, the generated lesson name and npm branding.
+brands = ["rc", "v1", "lesson", "npm"]
+
+[tool.popo.files]
+required = [
+  "AGENTS.md",
+  ".github/copilot-instructions.md",
+  "CONTRIBUTING.md",
+  "SECURITY.md",
+  "SUPPORT.md",
+  "CODE_OF_CONDUCT.md",
+  "docs/README.md",
+  "docs/guardrails.md",
+  "ARCHITECTURE.md",
+  "DESIGN.md",
+  "spec/SPEC.md",
+  "uv.lock",
+  "tools/release_policy.py",
+  "tools/conformance.py",
+  "docs/api/README.md",
+  "docs/python-style.md",
+  "docs/CONFIGURATION.md",
+  "modellang_core/py.typed",
+  "tests/e2e/test_e_typed_client.py",
+]
+
+[tool.popo.safety]
+workflow-globs = [".github/workflows/*.yml"]
+npm-pairs = [{manifest = "tools/client/package.json", lockfile = "tools/client/package-lock.json"}]
+
+[tool.popo.guardrails]
+# Use the default popo hook ID, guardrails Make target, and CI step.
+
+[tool.popo.python-policy]
+metadata = "pyproject.toml"
+requires-python = ">=3.10"
+python-version = "3.13"
+python-version-file = ".python-version"
+ruff-config = "pyproject.toml"
+ruff-target-version = "py310"
+mypy-python-version = "3.10"
+workflow-directory = ".github/workflows"
+workflow-parser = "scoped"
+
+[tool.popo.python-source]
+include = [
+  "modellang_core/contracts.py",
+  "modellang_core/diagnostics.py",
+  "modellang_core/kernel.py",
+  "modellang_core/logic.py",
+  "modellang_core/protocol.py",
+  "modellang_core/reasoning.py",
+  "modellang_core/v1.py",
+  "tools/check_roadmap.py",
+  "tools/release_policy.py",
+  "tools/test_dist.py",
+]
+annotations = true
+documentation-width = 79
+file-overviews = true
+parameter-lines = true
+declaration-docs = true
+parameter-docs = true
+return-docs = true
+raises-docs = true
+
+# Keep unittest discovery as the Make and CI default during the transition.
+[tool.pytest]
+minversion = "9.1"
+addopts = [
+  "-ra",
+  "--import-mode=importlib",
+  "--strict-config",
+  "--strict-markers",
+  # This executable fixture requires installed artifacts and a version argument.
+  "--ignore=tests/e2e/test_e_typed_client.py",
+]
+# Include top-level regressions alongside the unit, integration, and meta suites.
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = [
+  "unit: isolated language and implementation contracts",
+  "integration: interactions across CLI, SDK, and editor boundaries",
+  "meta: repository structure, configuration, and package artifact contracts",
+  "e2e: installed package workflows through the public CLI",
+]
 
 [tool.ruff]
 target-version = "py310"
@@ -36,37 +236,40 @@ select = ["B", "E", "F", "I", "UP", "W"]
 # Ruff's formatter leaves long diagnostics, URLs and embedded language examples intact.
 ignore = ["E501"]
 
-[tool.coverage.report]
-show_missing = true
-skip_covered = true
-skip_empty = true
-
-[tool.coverage.run]
-branch = true
-source = ["modellang_core"]
-
-[tool.mypy]
-python_version = "3.10"
-strict = true
-explicit_package_bases = true
-# Check the selected modules strictly while reading signatures from legacy imports.
-follow_imports = "silent"
-files = [
-    "modellang_core/contracts.py", "modellang_core/diagnostics.py",
-    "modellang_core/kernel.py", "modellang_core/logic.py", "modellang_core/protocol.py",
-    "modellang_core/reasoning.py", "modellang_core/v1.py",
-    "tools/check_roadmap.py", "tools/release_policy.py", "tools/test_dist.py",
-]
-
-[dependency-groups]
-quality = [
-    "coverage>=7,<8",
-    "markdown-it-py>=4.3.0,<5",
-    "mypy>=1.19,<3",
-    "popo",
-    "pre-commit>=4.3,<5",
-    "pyyaml>=6,<7",
-    "ruff==0.15.1",
+# Distribution-only settings for MODEL's flat package layout.
+[tool.uv.build-backend]
+module-name = "modellang_core"
+module-root = ""
+# Include the examples, clients, and verification inputs used by source releases.
+source-include = [
+  "sdk/node/*.mjs",
+  "sdk/node/*.json",
+  "sdk/node/*.md",
+  "projects/*/model.toml",
+  "projects/*/model.lock",
+  "projects/*/src/main.model",
+  "projects/artifacts/*",
+  "*.md",
+  "model.py",
+  "requirements.txt",
+  "tests/**/*.py",
+  "tests/README.md",
+  "examples/**/*",
+  "spec/**/*",
+  "tools/*.py",
+  "tools/*.cjs",
+  "tools/client/*.cjs",
+  "tools/client/*.json",
+  "editors/vscode/**/*",
+  ".github/**/*.yml",
+  ".github/**/*.md",
+  ".github/CODEOWNERS",
+  "docs/**/*.md",
+  "Makefile",
+  ".python-version",
+  ".pre-commit-config.yaml",
+  ".editorconfig",
+  "uv.lock",
 ]
 
 [tool.uv.dependency-groups]
@@ -74,56 +277,3 @@ quality = {requires-python = ">=3.13,<3.15"}
 
 [tool.uv.sources]
 popo = {git = "https://github.com/Dagitali/popo.git", rev = "77ed9b84473ad36cf20102a5a4c10d03a55f24f8"}
-
-[tool.popo.profiles.guardrails]
-checks = [
-    "check-dependency-boundaries", "check-automation-contracts", "check-python-source",
-    "check-docs", "check-required-files", "check-github-actions-pins",
-    "check-repository-safety", "check-guardrail-parity", "check-python-policy",
-]
-
-[tool.popo.docs-style]
-title-case = true
-reference-order = true
-reference-footer = true
-# Preserve release and SDK identifiers, the generated lesson name and npm branding.
-brands = ["rc", "v1", "lesson", "npm"]
-
-[tool.popo.files]
-required = [
-    "AGENTS.md", ".github/copilot-instructions.md", "CONTRIBUTING.md",
-    "SECURITY.md", "SUPPORT.md", "CODE_OF_CONDUCT.md", "docs/README.md",
-    "docs/guardrails.md", "ARCHITECTURE.md", "DESIGN.md", "spec/SPEC.md",
-    "uv.lock", "tools/release_policy.py", "tools/conformance.py",
-    "docs/api/README.md", "docs/python-style.md", "docs/CONFIGURATION.md",
-    "modellang_core/py.typed", "tests/e2e/test_e_typed_client.py",
-]
-
-[tool.popo.safety]
-workflow-globs = [".github/workflows/*.yml"]
-npm-pairs = [{manifest = "tools/client/package.json", lockfile = "tools/client/package-lock.json"}]
-
-[tool.popo.guardrails]
-
-[tool.popo.python-policy]
-requires-python = ">=3.10"
-python-version = "3.13"
-ruff-target-version = "py310"
-mypy-python-version = "3.10"
-workflow-parser = "scoped"
-
-[tool.popo.python-source]
-include = [
-    "modellang_core/contracts.py", "modellang_core/diagnostics.py",
-    "modellang_core/kernel.py", "modellang_core/logic.py", "modellang_core/protocol.py",
-    "modellang_core/reasoning.py", "modellang_core/v1.py",
-    "tools/check_roadmap.py", "tools/release_policy.py", "tools/test_dist.py",
-]
-annotations = true
-documentation-width = 79
-file-overviews = true
-parameter-lines = true
-declaration-docs = true
-parameter-docs = true
-return-docs = true
-raises-docs = true
