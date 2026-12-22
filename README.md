@@ -34,14 +34,6 @@ the [architecture map].  Report suspected vulnerabilities [privately].
 - [Getting Started](#getting-started)
 - [At a Glance](#at-a-glance)
 - [Release Status](#release-status)
-- [Architecture](#architecture)
-- [Requirements](#requirements)
-- [Installation](#installation)
-- [Quickstart](#quickstart)
-  - [Ask MODEL a Question](#ask-model-a-question)
-- [Configuration](#configuration)
-  - [Automation Contracts](#automation-contracts)
-  - [Hosted Settings Audit](#hosted-settings-audit)
 - [Features](#features)
   - [Unified Reasoning](#unified-reasoning)
   - [Information Theory](#information-theory)
@@ -58,6 +50,14 @@ the [architecture map].  Report suspected vulnerabilities [privately].
   - [Chemistry](#chemistry)
   - [Classical Mechanics](#classical-mechanics)
   - [SI Units and Dimensional Analysis](#si-units-and-dimensional-analysis)
+- [Architecture](#architecture)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Quickstart](#quickstart)
+  - [Ask MODEL a Question](#ask-model-a-question)
+- [Configuration](#configuration)
+  - [Automation Contracts](#automation-contracts)
+  - [Hosted Settings Audit](#hosted-settings-audit)
 - [Worked Examples](#worked-examples)
   - [Keep the Subject in Context](#keep-the-subject-in-context)
   - [Investigate an Unknown Answer](#investigate-an-unknown-answer)
@@ -109,9 +109,11 @@ the [architecture map].  Report suspected vulnerabilities [privately].
 
 ## Getting Started
 
-Check the [Requirements](#requirements) and follow the [Installation](#installation) steps.  From
-the project root, run the [Quickstart](#quickstart) to check an existing ontology.  For an
-interactive session, start with [Ask MODEL a Question](#ask-model-a-question).
+- Check the [Requirements](#requirements) and follow the [Installation](#installation) steps.
+- Run the [Quickstart](#quickstart) from the project root to check an existing ontology.
+- Try [Ask MODEL a Question](#ask-model-a-question) for an interactive session.
+- Review [Configuration](#configuration) for file versions, dependencies and editor settings.
+- Follow [Development](#development) and [development setup] to work on MODEL itself.
 
 ## At a Glance
 
@@ -134,88 +136,6 @@ migration and rollback.  Stable 1.0.0 remains on the [roadmap].
 Follow the [installation instructions](#installation) to install `modellang-core` from the checkout
 or a built wheel.  The package named `model` on the Python package indexes belongs to a different
 project.
-
-## Architecture
-
-The CLI, Python SDK and editor share a language engine.  It parses an ontology, resolves imports and
-checks declarations before evaluating queries or proving claims.  The Node.js client calls
-`model sdk` over JSON Lines.  VS Code sends editor requests to `model lsp`.  See the
-[architecture map] to trace a request through the implementation.
-
-## Requirements
-
-Run the examples from the extracted MODEL directory with Python 3.10 or newer and uv.  The first
-sync needs access to the dependency packages.  Contributors running the quality checks need Python
-3.13 or 3.14.  See [development setup] for the full toolchain.
-
-## Installation
-
-```sh
-uv sync
-uv run model --version
-```
-
-For an isolated command available outside this directory, use `uv tool install .` or
-`uv tool install dist/modellang_core-1.0.0rc1-py3-none-any.whl`.  With pip, run
-`python3 -m pip install .` in a virtual environment.  The source launcher is `python3 model.py`.
-See [Project Names](#project-names) for the distribution, import and executable names.
-
-## Quickstart
-
-```sh
-uv run model lint examples/standard.model
-uv run model prove examples/standard.model
-```
-
-The last command proves five claims using five standard imports.
-
-### Ask MODEL a Question
-
-Run `model` after installing the CLI, or `uv run model` in this directory.  Enter these lines one at
-a time.
-
-```text
-Every square is a rectangle.
-Every rectangle is a quadrilateral.
-Tile is a square.
-Is Tile a quadrilateral?
-Why?
-```
-
-MODEL shows its formal translation, proves the claim and explains both rule applications.  Try
-`Is every rectangle a square?` to see what remains unknown.
-
-Use `model --help` for an overview, `model repl --help` for examples and `model prove --help` for
-proof options.  Use `-h` as the short option.  The CLI help subcommand was removed in 0.33.0.
-Inside the REPL, enter `:help` for commands, `:help retract` for a topic or `:quit` to exit.  The
-explicit `model repl [FILE]` entry point remains available.
-
-See the [REPL guide] for controlled English, native syntax, undo and proof mode.  The
-[VS Code guide] covers live proof diagnostics, interactive graphs, guided construction and the
-integrated terminal.
-
-## Configuration
-
-| To change | Where to look |
-| --- | --- |
-| The language dialect of a native file | Its `version` header and the [migration policy] |
-| An ontology project's dependencies | `model.toml` and the resolved versions in `model.lock`. See [Ontology packages]. |
-| The executable VS Code starts | `model.serverPath` in User Settings. See [VS Code setup]. |
-
-Installing a newer CLI leaves existing ontology headers intact.  The [configuration reference] also
-covers Python dependencies, repository checks and automation.
-
-### Automation Contracts
-
-After `make setup`, run `make guardrails` to check workflow references and the inputs passed to
-local actions.  For a setup failure, compare the workflow's `with` block with the
-[Python setup inputs].  Run `make workflows` with actionlint installed to check workflow syntax.
-
-### Hosted Settings Audit
-
-Local checks cannot confirm which jobs GitHub requires for a merge or which publishers the package
-indexes trust.  Use the [hosted settings checklist] to compare live settings with the [workflow map]
-before changing branch rules or publishing a release.
 
 ## Features
 
@@ -312,6 +232,88 @@ delivered and planned releases.
 Try `model si convert 1 km to m`, `model si check N against 'kg*m/s^2'` and
 `model run examples/sciences/si.model`.  Inside the REPL type `:help si`.  Read the [SI guide] and
 the [release roadmap][roadmap].  For 0.36.0 measurement scripts, see the [new command grammar].
+
+## Architecture
+
+The CLI, Python SDK and editor share a language engine.  It parses an ontology, resolves imports and
+checks declarations before evaluating queries or proving claims.  The Node.js client calls
+`model sdk` over JSON Lines.  VS Code sends editor requests to `model lsp`.  See the
+[architecture map] to trace a request through the implementation.
+
+## Requirements
+
+Run the examples from the extracted MODEL directory with Python 3.10 or newer and uv.  The first
+sync needs access to the dependency packages.  Contributors running the quality checks need Python
+3.13 or 3.14.  See [development setup] for the full toolchain.
+
+## Installation
+
+```sh
+uv sync
+uv run model --version
+```
+
+For an isolated command available outside this directory, use `uv tool install .` or
+`uv tool install dist/modellang_core-1.0.0rc1-py3-none-any.whl`.  With pip, run
+`python3 -m pip install .` in a virtual environment.  The source launcher is `python3 model.py`.
+See [Project Names](#project-names) for the distribution, import and executable names.
+
+## Quickstart
+
+```sh
+uv run model lint examples/standard.model
+uv run model prove examples/standard.model
+```
+
+The last command proves five claims using five standard imports.
+
+### Ask MODEL a Question
+
+Run `model` after installing the CLI, or `uv run model` in this directory.  Enter these lines one at
+a time.
+
+```text
+Every square is a rectangle.
+Every rectangle is a quadrilateral.
+Tile is a square.
+Is Tile a quadrilateral?
+Why?
+```
+
+MODEL shows its formal translation, proves the claim and explains both rule applications.  Try
+`Is every rectangle a square?` to see what remains unknown.
+
+Use `model --help` for an overview, `model repl --help` for examples and `model prove --help` for
+proof options.  Use `-h` as the short option.  The CLI help subcommand was removed in 0.33.0.
+Inside the REPL, enter `:help` for commands, `:help retract` for a topic or `:quit` to exit.  The
+explicit `model repl [FILE]` entry point remains available.
+
+See the [REPL guide] for controlled English, native syntax, undo and proof mode.  The
+[VS Code guide] covers live proof diagnostics, interactive graphs, guided construction and the
+integrated terminal.
+
+## Configuration
+
+| To change | Where to look |
+| --- | --- |
+| The language dialect of a native file | Its `version` header and the [migration policy] |
+| An ontology project's dependencies | `model.toml` and the resolved versions in `model.lock`. See [Ontology packages]. |
+| The executable VS Code starts | `model.serverPath` in User Settings. See [VS Code setup]. |
+
+Installing a newer CLI leaves existing ontology headers intact.  The [configuration reference] also
+covers Python dependencies, repository checks and automation.
+
+### Automation Contracts
+
+After `make setup`, run `make guardrails` to check workflow references and the inputs passed to
+local actions.  For a setup failure, compare the workflow's `with` block with the
+[Python setup inputs].  Run `make workflows` with actionlint installed to check workflow syntax.
+
+### Hosted Settings Audit
+
+Local checks cannot confirm which jobs GitHub requires for a merge or which publishers the package
+indexes trust.  Use the [hosted settings checklist] to compare live settings with the [workflow map]
+before changing branch rules or publishing a release.
 
 ## Worked Examples
 

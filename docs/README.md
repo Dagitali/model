@@ -31,7 +31,8 @@ in which an example appeared.  Check the [compatibility policy] before changing 
 | Goal | Guides |
 | --- | --- |
 | Run the first example | [Quickstart], [manual], [REPL] |
-| Learn by doing | [Tutorials], [configuration] |
+| Learn by doing | [Tutorials], [Examples] |
+| Configure an ontology project or editor | [Configuration reference] |
 | Write an ontology | [Language], [specification][language specification], [modules], [packages] |
 | Interpret a result | [Semantics], [proofs], [reasoning], [search] |
 | Explore a domain | [Mathematics], [sciences], [database], [documents] |
@@ -48,20 +49,25 @@ make setup
 make docs
 ```
 
-See [file policies] for header conventions and [guardrails] for Title Case, local anchors and
-contents labels.  The [first repository tutorial] shows how to reproduce and fix a broken anchor in
-a temporary guide.
+`make docs` checks local Markdown links and anchors, file headers, Title Case and contents labels.
+Review external links and verify examples separately.  See [file policies] for header conventions
+and [guardrails] for the checks MODEL adds to Popo.  The [first repository tutorial] shows how to
+reproduce and fix a broken anchor in a temporary guide.
 
 ## Guides
 
 | Goal | Guides |
 | --- | --- |
 | Change the implementation | [Architecture], [development], [tools], [guardrails] |
-| Upgrade Popo | [Adoption playbook], [configuration] |
+| Upgrade Popo | [Adoption playbook], [Configuration reference] |
 | Prepare a change | [Contributing], [engineering], [playbooks] |
+| Choose tests for a change | [Change-impact map], [Tests Overview] |
+| Generate a source inventory for a commit | [Inventory commands] |
 | Review code | [Python style], [file policies], [coverage] |
 | Check release readiness | [Release contracts], [repository safety], [hosted settings] |
-| Review delivery | [Workflows], [runbooks], [releases], [PyPI publication guide] |
+| Investigate a missing CI check | [Workflows], [Required-check runbook] |
+| Prepare a release | [Releases], [Release checklist], [PyPI publication guide] |
+| Recover from a failed publication | [Publication runbook], [Retry instructions] |
 
 ## Topic Indexes
 
@@ -78,15 +84,15 @@ a temporary guide.
 
 ## Related Repository Documents
 
-- [Design decisions] and [change-impact map]
+- [Design decisions] and [Change-impact map]
 - [Changelog], [roadmap] and [candidate report]
-- [Agent instructions] and [code of conduct]
+- [Agent instructions] and [Code of Conduct]
 - [MIT License]
 
 [Agent instructions]: ../AGENTS.md
 [Changelog]: ../CHANGELOG.md
 [Workflows]: ../CI-CD-WORKFLOWS.md
-[code of conduct]: ../CODE_OF_CONDUCT.md
+[Code of Conduct]: ../CODE_OF_CONDUCT.md
 [compatibility policy]: ../COMPATIBILITY.md
 [Contributing]: ../CONTRIBUTING.md
 [database]: ../DATABASE.md
@@ -116,11 +122,11 @@ a temporary guide.
 [Examples]: ../examples/README.md
 [language specification]: ../spec/SPEC.md
 [Tests Overview]: ../tests/README.md
-[configuration]: CONFIGURATION.md
+[Configuration reference]: CONFIGURATION.md
 [tools]: REPOSITORY_TOOLS.md
 [Public API]: api/README.md
 [Architecture]: architecture/README.md
-[change-impact map]: architecture/change-impact-map.md
+[Change-impact map]: architecture/change-impact-map.md
 [coverage]: coverage-summaries.md
 [engineering]: engineering.md
 [file policies]: file-policies.md
@@ -129,11 +135,16 @@ a temporary guide.
 [playbooks]: playbooks/README.md
 [Adoption playbook]: playbooks/adopt-popo.md
 [PyPI publication guide]: publishing.md
+[Retry instructions]: publishing.md#retrying-a-delivery-job
 [Python style]: python-style.md
 [Release contracts]: release-contracts.md
 [releases]: releases/README.md
+[Release checklist]: releases/README.md#release-checklist
 [repository safety]: repository-safety.md
 [runbooks]: runbooks/README.md
+[Publication runbook]: runbooks/README.md#a-publication-fails
+[Required-check runbook]: runbooks/README.md#a-required-check-is-missing
 [source inventory]: source-inventory.md
+[Inventory commands]: source-inventory.md#invocation
 [Tutorials]: tutorials/README.md
 [first repository tutorial]: tutorials/check-first-repository.md
