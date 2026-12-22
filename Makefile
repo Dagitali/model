@@ -39,6 +39,7 @@
 # $ make test
 # $ make test-host
 # $ make docs-markdown
+# $ make release-changelog RELEASE_VERSION=1.0.0-rc.1
 # $ make test-distribution
 # $ make check-release
 
@@ -69,6 +70,7 @@ HELP_TARGET_WIDTH ?= 22
 PROJECT_TOOLS_COMMAND ?= popo
 SELF_CHECK_COMMAND ?= $(PROJECT_TOOLS_COMMAND) check-all --profile guardrails
 TESTS_DIR ?= tests
+RELEASE_VERSION ?=
 HOSTED_AUDIT_ARGS ?=
 NPM ?= npm
 PRE_COMMIT_CHECK_TARGETS ?= lint typecheck
@@ -90,7 +92,7 @@ PYTHON_DIST_DIR ?= dist
 RUNTIME_INSTALL_ARGS ?= --no-default-groups --inexact
 DEV_INSTALL_ARGS ?= --group quality
 
-### Packaging ###
+### Packaging (Python, Node and VSIX) ###
 
 # Share the output directory with the VSIX builder and release verifier.
 export PYTHON_DIST_DIR
@@ -157,6 +159,13 @@ dependency-policy: ## Verify runtime dependencies match package metadata
 .PHONY: python-policy
 python-policy: ## Verify the repository-wide supported Python version policy
 	$(PROJECT_TOOLS_COMMAND) check-python-policy
+
+# MODEL also accepts release candidates and checks the matching release notes.
+.PHONY: release-changelog
+release-changelog: ## Verify a dated changelog section (RELEASE_VERSION=x.y.z)
+	@test -n "$(strip $(RELEASE_VERSION))" || \
+		(echo "RELEASE_VERSION is required" >&2; exit 2)
+	$(PYTHON) tools/release_policy.py records --release-version "$(RELEASE_VERSION)"
 
 .PHONY: check-python-source
 check-python-source: ## Check Python source conventions
