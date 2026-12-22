@@ -14,8 +14,10 @@ Maintainer Notes
 
 # Change-Impact Map
 
-Run `make check` for the shared baseline.  Use these additional checks to investigate failures or
-validate work outside the Python suite.  Run commands after activating the development environment.
+Start with the row for the changed component and follow any other rows affected by the change.
+Paths are relative to the repository root.  Activate the [quality environment] before running
+commands.  Use the focused checks to investigate failures and run `make check` for the shared
+baseline.
 
 - [Changed Surfaces](#changed-surfaces)
 - [Review Lenses](#review-lenses)
@@ -23,27 +25,37 @@ validate work outside the Python suite.  Run commands after activating the devel
 
 ## Changed Surfaces
 
-| Change | Focused check | Review alongside the code |
-| --- | --- | --- |
-| Parsing and diagnostics | `python -m unittest tests.test_release tests.test_native` | [Specification] and grammar fixtures |
-| Proofs and verdicts | `model prove examples/standard.model` and the standalone kernel command in [design] | [Proofs] and regression cases |
-| Import and package resolution | `python -m unittest tests.test_packages` and `model sync projects/lesson --frozen --offline` | [Packages] and lesson locks |
-| SDK v1 | `python tools/conformance.py` and `node sdk/node/test.mjs` | [SDK] and compatibility cases |
-| Editor and language server | `python -m unittest tests.test_editor` and the [client checks] | [Editor] and generated bundle |
-| Python exports and type hints | `make typecheck test-meta` and `make check-release` | [API guide] and [Python style] |
-| Runtime dependencies | `make setup check` after refreshing the lock | [Dependency playbook] and [configuration reference] |
-| Packaging and versioning | `make check-release` including the isolated typed client | [Release records] and [publishing] |
-| Markdown guides and examples | `make docs` and the affected example commands | [File policies] and [documentation index] |
-| GitHub automation | `make workflows` and `make test-meta` | [Workflow guide] and job permissions |
+| Changed surface | Evidence to inspect | Focused validation | Documentation to review |
+| --- | --- | --- | --- |
+| CLI commands and flags | `modellang_core/cli.py`, `tests/test_release.py` | `python -m unittest tests.test_release` | [Command reference] and [CLI quickstart] |
+| Parsing and diagnostics | `modellang_core/syntax.py`, `modellang_core/diagnostics.py` | `python -m unittest tests.test_release tests.test_native` | [Specification] and grammar fixtures |
+| Proofs and verdicts | `modellang_core/logic.py`, `modellang_core/prover.py`, `modellang_core/kernel.py` | `model prove examples/standard.model` and the standalone kernel command in [design] | [Proofs] and regression cases |
+| Import and package resolution | `modellang_core/modules.py`, `modellang_core/packages.py` | `python -m unittest tests.test_packages` and `model sync projects/lesson --frozen --offline` | [Packages] and lesson locks |
+| SDK v1 | `modellang_core/v1.py`, `modellang_core/protocol.py`, `modellang_core/contracts.py` | `python tools/conformance.py` and `node sdk/node/test.mjs` | [SDK] and compatibility cases |
+| Editor and language server | `modellang_core/server.py`, `modellang_core/editor.py`, `editors/vscode/client.js` | `python -m unittest tests.test_editor` and the [client checks] | [Editor] and generated bundle |
+| Python exports and type hints | `modellang_core/__init__.py`, `modellang_core/py.typed`, `tests/e2e/test_e_typed_client.py` | `make typecheck test-meta` and `make check-release` | [API guide] and [Python style] |
+| Runtime dependencies | `pyproject.toml`, `requirements.txt`, `uv.lock` | `make setup check` after refreshing the lock | [Dependency playbook] and [configuration reference] |
+| Packaging and versioning | `tools/release_policy.py`, `tools/verify_release.py`, `tools/test_dist.py` | `make check-release` including the isolated typed client | [Release records] and [publishing] |
+| Make targets and test selection | `Makefile`, `tests/`, `.github/workflows/` | Run the affected test target and compare with `make test` | [Tests overview] and [testing guide] |
+| Guardrail configuration | `pyproject.toml`, `.pre-commit-config.yaml`, `Makefile`, `.github/workflows/ci.yml` | `popo explain --profile guardrails` and `make guardrails` | [Configuration reference] and [guardrails guide] |
+| Markdown guides and examples | `tests/meta/repository/test_m_documentation.py`, `pyproject.toml` | `make docs` and the affected example commands | [File policies] and [documentation index] |
+| GitHub automation | `.github/workflows/`, `.github/actions/`, `tests/meta/repository/test_m_workflows.py` | `make workflows` and `make test-meta` | [Workflow guide] and job permissions |
 
 ## Review Lenses
+
+For CLI changes, compare defaults, path resolution, diagnostics and exit codes for valid and
+malformed inputs.  Review the [interface checklist] before changing a public contract.
 
 For parser changes, compare diagnostic locations as well as accepted syntax.  For reasoning changes,
 exercise a proved claim, a counterexample and a case with insufficient evidence.  Compare SDK output
 and CLI verdicts for the same input when a change affects both.
 
-For delivery changes, check the triggering event, job permissions, selected version and artifact
-hashes.  Verify hosted approvals separately using the [hosted settings audit].
+For dependency changes, compare the supported Python versions and runtime requirements with the
+[CI dependency matrix].  Keep constraints used only in CI separate from published version ranges.
+
+For delivery changes, check the triggering event, job permissions, pinned actions, required check
+names, selected version and artifact hashes.  Verify hosted approvals separately using the
+[hosted settings audit].
 
 ## Boundary Rules
 
@@ -51,19 +63,27 @@ Keep the standalone proof kernel independent of the installed package.  Change e
 rebuilding the bundle.  Preserve existing ontology headers during migration tests.  Follow the
 [documentation synchronization guide] when updating public examples and release notes.
 
+[CI dependency matrix]: ../../.github/CI-CD-ALIGNMENT.md#dependency-coverage
 [Workflow guide]: ../../CI-CD-WORKFLOWS.md
 [documentation synchronization guide]: ../../CONTRIBUTING.md#documentation-synchronization
+[testing guide]: ../../CONTRIBUTING.md#testing
 [design]: ../../DESIGN.md
 [client checks]: ../../DEVELOPMENT.md#language-server-and-client
 [Editor]: ../../EDITOR.md
 [Packages]: ../../PACKAGES.md
 [Proofs]: ../../PROOFS.md
+[Command reference]: ../../README.md#command-reference
+[CLI quickstart]: ../../README.md#quickstart
 [SDK]: ../../SDK.md
 [Specification]: ../../spec/SPEC.md
+[Tests overview]: ../../tests/README.md
 [configuration reference]: ../CONFIGURATION.md
 [documentation index]: ../README.md
+[quality environment]: ../REPOSITORY_TOOLS.md
 [API guide]: ../api/README.md
+[interface checklist]: ../engineering.md#shared-procedures
 [File policies]: ../file-policies.md
+[guardrails guide]: ../guardrails.md
 [hosted settings audit]: ../hosted-audit.md
 [Dependency playbook]: ../playbooks/README.md#update-a-runtime-dependency
 [publishing]: ../publishing.md

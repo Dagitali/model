@@ -8,6 +8,7 @@ Public Python interfaces, SDK operations, and structured results.
 
 Maintainer Notes
 - Keep package exports distinct from the versioned wire protocol.
+- Review CLI flags, configuration, diagnostics and exit codes for compatibility.
 - Check result fields and error behavior against the installed SDK client tests.
 -->
 
@@ -17,6 +18,9 @@ For structured Python calls, import `v1` from `modellang_core`.  The same operat
 over [JSON Lines] through `model sdk`.  The [package root] also exports compilers, translators,
 proof sessions and database helpers.  Its broader set of helpers does not define additional SDK wire
 methods.
+
+Use the [CLI quickstart] to try a command and the [configuration reference] to check defaults and
+paths.  For the request and response format, see the [local protocol].
 
 - [SDK Operations](#sdk-operations)
 - [Typed Clients](#typed-clients)
@@ -71,11 +75,14 @@ client against both Python distribution formats.
 [public API guidance]: ../../CONTRIBUTING.md#public-api-and-type-checking
 [proofs]: ../../PROOFS.md
 [installation guide]: ../../README.md#installation
+[CLI quickstart]: ../../README.md#quickstart
 [JSON Lines]: ../../SDK.md
+[local protocol]: ../../SDK.md#local-protocol
 [negation fixture]: ../../examples/negation.model
 [package root]: ../../modellang_core/__init__.py
 [result definitions]: ../../modellang_core/contracts.py
 [consumer test]: ../../tests/e2e/test_e_typed_client.py
+[configuration reference]: ../CONFIGURATION.md
 [dependency settings]: ../CONFIGURATION.md#dependency-settings
 [Python policy]: ../python-style.md
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md

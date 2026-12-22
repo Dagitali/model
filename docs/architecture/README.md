@@ -4,12 +4,12 @@ model/docs/architecture
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-Component ownership, interface review, and editor diagnostics.
+Architecture navigation, component ownership, and editor diagnostics.
 
 Maintainer Notes
 - Trace saved files and unsaved buffers through their respective entry points.
 - Keep the component map and change-impact links current when modules move.
-- Distinguish proposed changes from behavior covered by tests.
+- Keep implementation evidence separate from proposed design changes.
 -->
 
 # Architecture Notes
@@ -18,6 +18,10 @@ Start with the [architecture overview], then use the [component map] to trace re
 SDK or editor to the language engines.  The [design decisions] explain the compatibility
 constraints.  Before changing a public interface, use the [change-impact map] to select tests and
 the [interface checklist] to review the effect on existing clients.
+
+For a change that crosses components, trace the request from its entry point to the code that
+produces the result.  The [API guide] distinguishes Python exports from SDK v1 operations.  The
+[source inventory] pairs each public contract with its implementation and validation command.
 
 To trace an editor issue, compare the same input in a saved file and an unsaved buffer.  If the CLI
 reproduces the issue with the saved files, investigate the shared language implementation.  If only
@@ -40,5 +44,7 @@ python -m unittest tests.test_editor.EditorTests.test_import_buffers
 [server]: ../../modellang_core/server.py
 [import buffer test]: ../../tests/test_editor.py
 [quality environment]: ../REPOSITORY_TOOLS.md
+[API guide]: ../api/README.md
 [interface checklist]: ../engineering.md#shared-procedures
+[source inventory]: ../source-inventory.md#maintained-sources
 [change-impact map]: change-impact-map.md
