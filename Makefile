@@ -1,110 +1,169 @@
-# Use the locked tools even when a Git hook runs outside an activated shell.
+# Makefile
+# MODEL
+#
+# Copyright © 2026 Dagitali LLC. All rights reserved.
+#
+# Facilitates automation for local development environments.
+#
+# Responsibilities
+# - Automate common local setup, quality, testing, and packaging workflows.
+# - Provide stable, discoverable entry points shared by contributors and CI.
+#
+# Maintainer Notes
+# - Keep common target names consistent when their behavior is equivalent.
+# - Keep project-specific commands and variables clearly labeled so reusable
+#   conventions can be extracted without coupling projects.
+# - Prefer overridable variables for paths, interpreters, and outputs.
+# - Use the locked uv environment even when Git runs outside an active shell.
+# - Keep setup as the default and lint and format checks together.
+# - Distribution tests use the Python, Node and VSIX artifacts in dist/.
+# - No target publishes packages, deploys resources, or deletes build output.
+# - Only setup and dev synchronize the locked quality environment.
+#
+# References
+# - GNU Make documentation:
+#   https://www.gnu.org/software/make/manual/make.html
+# - GNU Make conventions:
+#   https://www.gnu.org/prep/standards/html_node/Makefile-Conventions.html
+#
+# Common Flows
+# $ make help
+# $ make setup
+# $ make show-venv
+# $ make check
+# $ make test
+# $ make docs-markdown
+# $ make check-release
+
+# SECTION: VARIABLES
+
+### Make ###
+
 SHELL := /usr/bin/env sh
-export PATH := $(CURDIR)/.venv/bin:$(PATH)
+DEFAULT_TARGET ?= setup
+CHECK_TARGETS ?= guardrails lint typecheck records conformance test
+BUILD_TARGETS ?= dist
+FORMAT_TARGETS ?= format-python
+FORMAT_CHECK_TARGETS ?= format-python-check
+LINT_TARGETS ?= lint-python
+FIX_TARGETS ?= fix-python
+HELP_TARGET_WIDTH ?= 22
 
-.PHONY: setup guardrails lint format types docs test conformance records check build hooks workflows
-setup:
-	uv sync --locked --group quality
-	uv pip check --python "$${UV_PROJECT_ENVIRONMENT:-.venv}"
+### Project ###
 
+NPM ?= npm
+PRE_COMMIT_CHECK_TARGETS ?= lint typecheck
+HOOK_INSTALL_ARGS ?= --hook-type pre-commit --hook-type pre-push
+
+### Testing ###
+
+# Keep unittest as the default runner during the pytest migration.
+TESTS_DIR ?= tests
+TEST_ARGS ?=
+UNIT_TEST_PATH ?= $(TESTS_DIR)/unit
+INTEGRATION_TEST_PATH ?= $(TESTS_DIR)/integration
+REPOSITORY_TEST_PATH ?= $(TESTS_DIR)/meta
+INSTALLATION_TEST_PATH ?= $(TESTS_DIR)/e2e
+
+include .make/common.mk .make/python.mk .make/policy.mk
+
+# !SECTION
+
+# SECTION: PHONY TARGETS
+
+##@ Quality
+
+# Popo checks this literal target and command against the hook and CI.
+.PHONY: guardrails
+## Run the repository guardrails profile
 guardrails:
 	popo check-all --profile guardrails
 
-lint:
-	ruff check .
-	ruff format --check .
+.PHONY: check-pre-push
+check-pre-push: check ## Run the local pre-push checks
 
-format:
-	ruff check --select I --fix .
-	ruff format .
+.PHONY: types
+types: ## Check Python types using pyproject.toml
+	$(MYPY)
 
-types:
-	mypy
+.PHONY: typecheck
+typecheck: types ## Check the strict module set and typed SDK client
+	$(MYPY) $(INSTALLATION_TEST_PATH)/test_e_typed_client.py
 
-docs:
-	popo check-docs
-	python -m unittest tests.meta.repository.test_m_documentation
+.PHONY: type-audit
+type-audit: ## Report remaining package-wide typing errors
+	$(MYPY) -p modellang_core
 
-workflows:
-	popo check-actionlint
-
-test:
-	python -m unittest discover
-
-conformance:
-	python tools/conformance.py
-
-records:
-	python tools/release_policy.py records
-
-check: guardrails lint typecheck records conformance test
-
-build:
-	uv build
-	npm pack ./sdk/node --ignore-scripts --pack-destination dist
-	python tools/build_vsix.py
-	python tools/verify_release.py
-
-hooks:
-	pre-commit install --hook-type pre-commit --hook-type pre-push
-
-.PHONY: help typecheck check-python-source check-file-headers check-required-files \
-        check-pre-commit check-pre-push test-unit test-integration test-meta \
-        test-e2e coverage check-release check-all type-audit
-help:
-	@printf '%s\n' \
-	  'setup                Install and verify locked runtime and development tools' \
-	  'check                Run the offline quality gate and all tests' \
-	  'lint / format        Check or rewrite Python style' \
-	  'typecheck            Verify the strict module set and SDK client' \
-	  'type-audit           Report remaining package-wide typing errors' \
-	  'test-unit            Run isolated language tests' \
-	  'test-integration     Run SDK and cross-component tests' \
-	  'test-meta            Check repository policies and public contracts' \
-	  'coverage             Run the full suite with branch measurement' \
-	  'workflows            Run actionlint through Popo' \
-	  'check-release        Build and verify distributions in isolation' \
-	  'check-all            Run offline, workflow and distribution checks'
-
-typecheck: types
-	mypy tests/e2e/test_e_typed_client.py
-
-type-audit:
-	mypy -p modellang_core
-
-check-python-source:
-	popo check-python-source
-
-check-file-headers:
-	python -m unittest tests.meta.repository.test_m_python_policy.PythonPolicyTests.test_headers \
+.PHONY: check-file-headers
+check-file-headers: ## Check Python and Markdown file headers
+	$(PYTHON) -m unittest tests.meta.repository.test_m_python_policy.PythonPolicyTests.test_headers \
 		tests.meta.repository.test_m_documentation.MarkdownHeaderTests
 
-check-required-files:
-	popo check-required-files
+.PHONY: docs
+docs: docs-markdown ## Check Markdown links, headers and contents labels
+	$(PYTHON) -m unittest tests.meta.repository.test_m_documentation
 
-check-pre-commit: lint typecheck
+.PHONY: records
+records: ## Verify release records
+	$(PYTHON) tools/release_policy.py records
 
-check-pre-push: check
+.PHONY: conformance
+conformance: ## Verify grammar, compatibility and SDK conformance
+	$(PYTHON) tools/conformance.py
 
-test-unit:
-	python -m unittest discover -s tests/unit -t .
-	python -m unittest tests.test_model tests.test_native tests.test_formulas
+.PHONY: check-all
+check-all: check workflows check-release ## Run offline, workflow and distribution checks
 
-test-integration:
-	python -m unittest discover -s tests/integration -t .
-	python -m unittest tests.test_sdk tests.test_editor tests.test_database tests.test_packages
+##@ Testing
 
-test-meta:
-	python -m unittest discover -s tests/meta -t .
-	python -m unittest tests.test_delivery
+.PHONY: test
+test: ## Run the default regression suite
+	$(PYTHON) -m unittest discover $(TEST_ARGS)
 
-test-e2e: build
-	python tools/test_dist.py dist --check-types
+# Include the top-level regressions that have not moved into suite packages.
+.PHONY: test-unit
+test-unit: ## Run isolated language tests
+	$(PYTHON) -m unittest discover -s "$(UNIT_TEST_PATH)" -t . $(TEST_ARGS)
+	$(PYTHON) -m unittest tests.test_model tests.test_native tests.test_formulas $(TEST_ARGS)
 
-coverage:
-	coverage run -m unittest discover
-	coverage report
+.PHONY: test-integration
+test-integration: ## Run SDK and cross-component tests
+	$(PYTHON) -m unittest discover -s "$(INTEGRATION_TEST_PATH)" -t . $(TEST_ARGS)
+	$(PYTHON) -m unittest tests.test_sdk tests.test_editor tests.test_database tests.test_packages $(TEST_ARGS)
 
-check-release: records test-e2e
+.PHONY: test-meta
+test-meta: ## Check repository policies and public contracts
+	$(PYTHON) -m unittest discover -s "$(REPOSITORY_TEST_PATH)" -t . $(TEST_ARGS)
+	$(PYTHON) -m unittest tests.test_delivery $(TEST_ARGS)
 
-check-all: check workflows check-release
+.PHONY: test-repository
+test-repository: test-meta ## Run repository structure and policy meta-tests
+
+.PHONY: test-e2e
+test-e2e: build ## Test installed distributions and type-check the SDK client
+	$(PYTHON) tools/test_dist.py dist --check-types
+
+.PHONY: test-installation
+test-installation: test-e2e ## Smoke-test the wheel and sdist in clean environments
+
+.PHONY: test-full
+test-full: test test-installation ## Run source and installation tests
+
+.PHONY: coverage
+coverage: ## Run the full source suite with branch measurement
+	$(COVERAGE) run -m unittest discover $(TEST_ARGS)
+	$(COVERAGE) report
+
+##@ Packaging
+
+.PHONY: dist
+dist: ## Build and verify Python archives, Node SDK and VSIX
+	$(UV) build
+	$(NPM) pack ./sdk/node --ignore-scripts --pack-destination dist
+	$(PYTHON) tools/build_vsix.py
+	$(PYTHON) tools/verify_release.py
+
+.PHONY: check-release
+check-release: records test-e2e ## Validate release records and installed distributions
+
+# !SECTION
