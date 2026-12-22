@@ -120,6 +120,7 @@ indent_style = tab
 trim_trailing_whitespace = false
 
 # MODEL
+# https://github.com/Dagitali/model
 [*.{model,modeldb}]
 indent_size = 2
 indent_style = space
