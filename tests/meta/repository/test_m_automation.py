@@ -1,11 +1,40 @@
 """Verify the local and hosted quality gates without executing workflows."""
 
-from unittest import TestCase
+from importlib.util import find_spec
+from unittest import TestCase, skipUnless
 
 from . import ROOT
 
 
 class AutomationTests(TestCase):
+    @skipUnless(find_spec('popo'), 'Generated heading checks require the quality group')
+    def test_generated_github_headings(self) -> None:
+        """Apply the Markdown title policy to headings GitHub builds from YAML."""
+        import tomllib
+        import yaml
+        from popo.checks.docs_style import heading_errors
+
+        config = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf8'))
+        brands = set(config['tool']['popo']['docs-style']['brands'])
+        github = ROOT / '.github'
+        release = github / 'release.yml'
+        notes = yaml.load(release.read_text(encoding='utf8'), Loader=yaml.BaseLoader)
+        for category in notes['changelog']['categories']:
+            title = category['title']
+            with self.subTest(file=release.name, title=title):
+                self.assertEqual(heading_errors(f'## {title}', brands=brands), [])
+
+        for path in (github / 'ISSUE_TEMPLATE').glob('*.yml'):
+            if path.name == 'config.yml':
+                continue
+            form = yaml.load(path.read_text(encoding='utf8'), Loader=yaml.BaseLoader)
+            for field in form['body']:
+                if field['type'] == 'markdown':
+                    continue
+                label = field['attributes']['label']
+                with self.subTest(file=path.name, label=label):
+                    self.assertEqual(heading_errors(f'### {label}', brands=brands), [])
+
     def test_pre_commit(self) -> None:
         hooks = (ROOT / '.pre-commit-config.yaml').read_text(encoding='utf8')
         for target in ('guardrails', 'check-pre-commit', 'check-pre-push'):
