@@ -4,9 +4,11 @@ model/docs
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-Repository checks, tool prerequisites, and explicit setup operations.
+Consumer-selected repository checks and explicit setup operations.
 
 Maintainer Notes
+- Keep consumer identities and supported workflows in caller policy.
+- Keep write and network operations outside `popo check-all`.
 - Distinguish local verification from targets that build or install artifacts.
 - Check tool requirements against the Makefile and dependency groups.
 - Keep the read-only commands aligned with the guardrails profile.
@@ -14,10 +16,10 @@ Maintainer Notes
 
 # Repository Tools
 
-Install Git, uv and GNU Make.  Building all artifacts also requires Node.js 22+ and npm.  Run
-`make setup` from the repository root.  On POSIX shells activate with `. .venv/bin/activate` for
-direct CLI commands.  On Windows use `.venv\Scripts\Activate.ps1` in PowerShell after
-`uv sync --locked --group quality` and run the underlying commands from the [Makefile].
+MODEL uses the Popo CLI for shared repository checks.  The [Makefile] combines those checks with
+MODEL's language tests, release validation and packaging tasks.  Follow the
+[setup instructions](#explicit-operations) before running the installed `popo` command.
+Popo's checker modules are internal implementation details.
 
 - [Read-Only Checks](#read-only-checks)
 - [Consumer Configuration](#consumer-configuration)
@@ -27,11 +29,12 @@ direct CLI commands.  On Windows use `.venv\Scripts\Activate.ps1` in PowerShell 
 
 ## Read-Only Checks
 
-Run `popo check-all --profile guardrails` in the activated environment to reproduce the checks
-behind `make guardrails`.  To investigate one failure, run the corresponding command from the
+Run `popo check-all --profile guardrails` in the activated environment to reproduce `make
+guardrails`.  The profile reads local inputs without installing dependencies, rewriting files or
+installing Git hooks.  To investigate one failure, run the corresponding command from the
 repository root.
 
-| Command | What it checks |
+| Command | Contract |
 | --- | --- |
 | `popo check-dependency-boundaries` | Runtime requirements against package metadata |
 | `popo check-automation-contracts` | Workflow references and inputs to local actions |
@@ -43,16 +46,32 @@ repository root.
 | `popo check-guardrail-parity` | The commands in Make, the local hook and CI |
 | `popo check-python-policy` | Supported Python versions, the default interpreter and tool targets |
 
+MODEL opts into Markdown style checks for Git-tracked `*.md` files.  Popo checks Title Case and
+the placement and order of single-line reference definitions.  Sort definitions by destination,
+then by label, comparing both case-sensitively.  Review multiline definitions separately.
+
 For Markdown changes, follow up with `make docs`.  It also checks file headers, contents labels and
-headings generated from GitHub templates.  Popo checks style on Git-tracked Markdown files.  The
-[file policies] explain which checks also inspect new files and how to format headers.
+headings generated from GitHub templates.  The [file policies] explain which checks inspect new
+files.  The [Markdown tutorial] shows how to diagnose broken anchors and verify a repair.
 
 ## Consumer Configuration
 
-MODEL selects checks in `tool.popo.profiles.guardrails` in [pyproject.toml].  Run
-`popo explain --profile guardrails` to see the active configuration path and check order without
-running the checks.  If the list differs from [check selection], look for a standalone `popo.toml`
-at the repository root.  It takes precedence over the embedded settings.
+MODEL selects checks in `[tool.popo.profiles.guardrails]` in [pyproject.toml].  Separate tables
+configure individual checks.  For example, the Markdown policy preserves the spelling of release
+and SDK identifiers, the generated lesson name and npm.
+
+```toml
+[tool.popo.docs-style]
+title-case = true
+reference-order = true
+reference-footer = true
+brands = ["rc", "v1", "lesson", "npm"]
+```
+
+Run `popo explain --profile guardrails` to see the active configuration path and check order
+without running the checks.  If the list differs from [check selection], look for a standalone
+`popo.toml` at the repository root.  Popo uses that file instead of the embedded policy.  Its
+top-level `[docs-style]` table corresponds to `[tool.popo.docs-style]` above.
 
 ## Local Quality Gates
 
@@ -77,6 +96,18 @@ at the repository root.  It takes precedence over the embedded settings.
 
 ## Explicit Operations
 
+Install Git, uv and GNU Make.  Use Python 3.13 or 3.14 for the locked quality tools.  Building all
+artifacts also requires Node.js 22+ and npm.  From the repository root in a POSIX shell, run
+
+```sh
+make setup
+. .venv/bin/activate
+popo explain --profile guardrails
+```
+
+On Windows, run `uv sync --locked --group quality` in PowerShell, activate the environment with
+`.venv\Scripts\Activate.ps1` and run the underlying commands from the [Makefile].
+
 `make check-all` runs `make check`, `make workflows` and `make check-release`.  It requires
 actionlint and can download dependencies and build distributions.  Use `make guardrails` for the
 read-only Popo profile alone.
@@ -90,11 +121,12 @@ read-only Popo profile alone.
 | `make build` | Build Python archives, the Node SDK and VSIX, then verify their contents |
 | `make hooks` | Install the optional local pre-commit and pre-push hooks |
 
-Hook installation is optional and separate from `make setup`.  Once installed, the [local hooks] run
-`make guardrails` on every commit and report mixed line endings without rewriting files.  Markdown
-changes trigger `make docs` to check links, headers and contents labels.  Python source and stub
-changes trigger `make check-pre-commit` for lint, formatting and type checks.  The pre-push hook
-runs `make check-pre-push`, which delegates to `make check`.
+Hook installation is optional.  Neither `make setup` nor `popo check-all` installs hooks. Run
+`pre-commit run --all-files` to exercise the commit stage without installing hooks. The [local
+hooks] run `make guardrails` on every commit and report mixed line endings without rewriting
+files.  Markdown changes trigger `make docs` to check links, headers and contents labels.
+Python source and stub changes trigger `make check-pre-commit` for lint, formatting and type
+checks.  The pre-push hook runs `make check-pre-push`, which delegates to `make check`.
 
 Run `python tools/test_dist.py dist` to install both Python artifacts in disposable environments.
 Use a fresh output directory for release testing.  The [development guide] covers the Node client,
@@ -102,16 +134,25 @@ VSIX and desktop tests.  The [guardrails guide] describes enforcement and how to
 
 ## Adoption and Evidence
 
-Before changing the profile, record the current findings.  Repeat the same checks after the change
-and review any findings that disappeared.  The [adoption playbook] explains how to compare results
-and share redacted examples.
+Before changing the profile or upgrading Popo, record the selected checks, versions, exit statuses
+and findings.  For an upgrade, review the pinned Git revision in [pyproject.toml] and the matching
+[lockfile] change.  Run `make setup` and repeat the checks on the same inputs.  Investigate any
+findings that disappeared.  The [adoption playbook] explains how to compare results and share
+redacted examples.
+
+Keep language conformance, SDK compatibility and release tests in MODEL.  Report shared checker
+defects to Popo with a minimal reproduction.  Use `popo check-guardrail-parity` to compare local
+commands and `pre-commit run popo --all-files` to exercise the hook.  Check hosted CI results
+separately.
 
 [local hooks]: ../.pre-commit-config.yaml
 [development guide]: ../DEVELOPMENT.md
 [Makefile]: ../Makefile
 [pyproject.toml]: ../pyproject.toml
+[lockfile]: ../uv.lock
 [check selection]: CONFIGURATION.md#check-selection
 [branch coverage]: coverage-summaries.md
 [file policies]: file-policies.md
 [guardrails guide]: guardrails.md
 [adoption playbook]: playbooks/adopt-popo.md
+[Markdown tutorial]: tutorials/check-first-repository.md
