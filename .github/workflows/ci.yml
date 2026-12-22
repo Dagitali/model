@@ -31,6 +31,7 @@
 # - Reuse the local Python setup action for frozen uv environments.
 # - Keep normal CI credential-free, deployment-free, and publication-free.
 # - Fast source validation on GitFlow pushes lives in pr.yml.
+# - The PR workflow reports branch coverage for both supported interpreters.
 #
 # References
 # - GitHub Actions Python guide:
@@ -102,7 +103,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up project
+      - name: Set up Python
         uses: ./.github/actions/setup-python-project
         with:
           install: 'false'
@@ -147,7 +148,7 @@ jobs:
       - name: Report resolved dependency versions
         run: uv pip list
 
-      - name: Run unit tests
+      - name: Run tests
         run: uv run --python ${{ matrix.python-version }} python -m unittest discover -v
 
       - name: Check SDK conformance

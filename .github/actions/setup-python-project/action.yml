@@ -8,7 +8,7 @@
 # Composite GitHub Action for consistent Python project setup.
 #
 # Responsibilities
-# - Install the requested Python and the uv package manager.
+# - Install the requested Python through actions/setup-python and set up uv.
 # - Optionally install this project from the frozen uv lockfile.
 # - Support editable and non-editable project installations.
 # - Verify installed dependency compatibility and report tool versions.
@@ -17,6 +17,7 @@
 # - External GitHub Actions must remain pinned to full commit SHAs.
 # - Boolean-like inputs are strings and must be compared explicitly.
 # - Callers must check out the repository before invoking this local action.
+# - Keep the Python default aligned with .python-version and the workflows.
 # - Skipping installation still sets UV_PYTHON and UV_FROZEN for later steps.
 #
 # References

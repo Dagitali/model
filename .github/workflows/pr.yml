@@ -11,7 +11,8 @@
 # - Validate and enforce optional repository-configured target-branch rules.
 # - Require release records to agree with dated changelog sections.
 # - Check the target version and roadmap with MODEL's release policy.
-# - Run source checks on GitFlow pushes; keep artifact validation in ci.yml.
+# - Run source checks and report branch coverage on GitFlow pushes.
+# - Keep artifact validation in ci.yml.
 #
 # Maintainer Notes
 # - Routing needs no checkout; release records use a read-only checkout.
@@ -179,5 +180,5 @@ jobs:
       - name: Exercise the public contract
         run: make conformance
 
-      - name: Run unit tests with branch coverage
+      - name: Report branch coverage
         run: make coverage
