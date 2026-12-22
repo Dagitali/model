@@ -9,6 +9,7 @@ File headers, required paths, and preservation rules.
 Maintainer Notes
 - Keep exceptions aligned with fixtures and generated artifacts.
 - Keep header examples consistent with the repository checks.
+- Match the Markdown style settings to pyproject.toml.
 -->
 
 # File Policies
@@ -28,19 +29,41 @@ Maintainer Notes
 ## Required Files
 
 The `tool.popo.files.required` list in [pyproject.toml] names exact paths relative to the repository
-root.  Update the list when moving a required file.
+root.  Use one file path per entry.  Directories and glob patterns cannot stand in for files.
+Update the list when moving a required file.
+
+`make check-required-files` reports missing files and paths that resolve outside the repository.
+Run the header and documentation checks separately to validate their contents.
 
 ## Header Configuration
 
-MODEL checks file headers in its [Markdown header check] and [Python policy tests].  Popo uses
-`tool.popo.docs-style` for heading capitalization, preserved names and reference definitions.  See
-the [validation rules] for accepted setting types and common errors.
+MODEL runs its [Markdown header check] and [Python policy tests] through `make check-file-headers`.
+Popo reads the following settings from [pyproject.toml] when checking Markdown style.
+
+```toml
+[tool.popo.docs-style]
+title-case = true
+reference-order = true
+reference-footer = true
+brands = ["rc", "v1", "lesson", "npm"]
+```
+
+The `brands` list preserves the spelling of release and SDK identifiers, the generated lesson name
+and npm.  See the [validation rules] for accepted setting types and common errors.
 
 ## Markdown Headers and Titles
 
-Use Title Case for headings and match contents labels to the visible headings.  Preserve package
-names, version identifiers and code spelling.  Place reference definitions at the end of the
-document, sorted by destination and then by label.
+Start the header comment with the filename and repository directory on separate lines.  Follow the
+copyright notice with a short purpose statement and at least one bullet under `Maintainer Notes`.
+Use the [guide template](#rules-and-templates) for spacing and field order.
+
+Use Title Case for headings.  Preserve package names, version identifiers and code spelling.  Place
+the contents list before the first section.  Link each section with its visible heading text and
+indent subsections by two spaces.  Keep reference definitions at the end of the document, sorted by
+destination and then by label.
+
+`make docs` checks existing contents links and labels.  Compare the list with the headings in order
+to catch missing sections and incorrect nesting.
 
 ## Rules and Templates
 
