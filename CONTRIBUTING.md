@@ -23,10 +23,9 @@ Use the [issue forms] for reproducible bugs and proposed changes.  For security 
   - [Configurable PR Routing](#configurable-pr-routing)
   - [Release Record Gate](#release-record-gate)
   - [Required Checks](#required-checks)
-- [Before Review](#before-review)
-  - [Local Quality Gates](#local-quality-gates)
-  - [GitHub Automation](#github-automation)
 - [Public API and Type Checking](#public-api-and-type-checking)
+- [Local Quality Gates](#local-quality-gates)
+  - [GitHub Automation](#github-automation)
 - [Testing](#testing)
   - [Distribution Validation](#distribution-validation)
   - [Release Preparation](#release-preparation)
@@ -101,12 +100,17 @@ Compare the [workflow guide] with the checks reported for the proposed merge.  W
 missing, check the event and target branch before requesting a rule change.  Use the
 [required-check runbook] to investigate merge queue results and renamed jobs.
 
-## Before Review
+## Public API and Type Checking
+
+Treat package exports, SDK results, CLI exit codes and diagnostic locations as compatibility
+surfaces.  Give new public callables precise parameter and return annotations, NumPy-style
+documentation and regression cases.  Follow the [Python guide].  Keep examples on supported
+[public interfaces].
+
+## Local Quality Gates
 
 Use a short imperative commit subject and keep mechanical reformatting separate from behavior
 changes when possible.
-
-### Local Quality Gates
 
 Run `make setup` and `make check`.  Use `make format` for import order and Python formatting.
 Maintain Python 3.10 compatibility and add type annotations to new release tooling.  For workflow
@@ -122,13 +126,6 @@ requirements and the [client checks] cover changes under `tools/client/`.
 For workflow changes, compare triggers, job permissions and check names with the [workflow guide].
 Keep external actions pinned to full commit SHAs.  Run `make test-meta` to check routing,
 installation matrices and publisher permissions locally.
-
-## Public API and Type Checking
-
-Treat package exports, SDK results, CLI exit codes and diagnostic locations as compatibility
-surfaces.  Give new public callables precise parameter and return annotations, NumPy-style
-documentation and regression cases.  Follow the [Python guide].  Keep examples on supported
-[public interfaces].
 
 ## Testing
 

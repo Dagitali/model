@@ -13,27 +13,30 @@ Maintainer Notes
 
 # Agent Instructions
 
-Read [CONTRIBUTING.md] and inspect `git status --short` before editing.  Preserve unrelated work.
-Do not stage, commit, push, tag or publish without authorization.
-
-- [Boundaries](#boundaries)
+- [Repository Boundaries](#repository-boundaries)
+- [Agent Operating Model](#agent-operating-model)
 - [Repository Map](#repository-map)
 - [Development Policy](#development-policy)
   - [Python Contracts](#python-contracts)
 - [Documentation Obligations](#documentation-obligations)
+- [Validation Commands](#validation-commands)
 - [Git and Automation](#git-and-automation)
-- [Verification](#verification)
-  - [Validation Commands](#validation-commands)
-  - [Release Readiness](#release-readiness)
+- [Release Readiness](#release-readiness)
+- [Validation and Completion](#validation-and-completion)
 - [Completion Report](#completion-report)
 
-## Boundaries
+## Repository Boundaries
 
 - Preserve language headers, proof outcomes, diagnostic locations and runtime validation.  Keep SDK
   v1 output compatible, including error fields.
 - Keep the standalone proof kernel independent of the installed package.  Treat solver uncertainty
   as uncertainty.  Add a counterexample or an inconclusive case for reasoning changes.
 - Keep the distribution name `modellang-core`, import `modellang_core` and CLI `model` distinct.
+
+## Agent Operating Model
+
+Read [CONTRIBUTING.md] and inspect `git status --short` before editing.  Preserve unrelated work.
+Do not stage, commit, push, tag or publish without authorization.
 
 ## Repository Map
 
@@ -67,17 +70,7 @@ label.
 Follow the [documentation synchronization guide] to update examples, public documentation and the
 [unreleased changelog] when behavior changes.
 
-## Git and Automation
-
-Use the [branch routing guide] for pull requests.  Read the [delivery rules] before changing
-automation.  Keep CI actions pinned to full SHAs and publication credentials confined to CD upload
-jobs.  Never put credentials, private inputs or unredacted logs in examples or reports.
-
-## Verification
-
-Run `make setup` and `make check` from the repository root.
-
-### Validation Commands
+## Validation Commands
 
 | Change | Focused checks |
 | --- | --- |
@@ -86,11 +79,21 @@ Run `make setup` and `make check` from the repository root.
 | Workflows | `make workflows` with actionlint installed |
 | Editor or Lean integration | See [development] for client and optional Lean checks |
 
-### Release Readiness
+## Git and Automation
+
+Use the [branch routing guide] for pull requests.  Read the [delivery rules] before changing
+automation.  Keep CI actions pinned to full SHAs and publication credentials confined to CD upload
+jobs.  Never put credentials, private inputs or unredacted logs in examples or reports.
+
+## Release Readiness
 
 For packaging changes, run `make build` and `.venv/bin/python tools/test_dist.py dist` with a fresh
 output directory.  Run `make check-release` for distribution or typing changes.  See the
 [release contracts] for the checks on installed artifacts.
+
+## Validation and Completion
+
+Run `make setup` and `make check` from the repository root.
 
 ## Completion Report
 

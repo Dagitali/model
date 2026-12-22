@@ -28,12 +28,12 @@ New to MODEL?  Jump to [Installation](#installation) and the [Quickstart](#quick
 Browse the [documentation index] or [get help].  Contributors can start with [development setup] and
 the [architecture map].  Report suspected vulnerabilities [privately].
 
+- [Getting Started](#getting-started)
 - [At a Glance](#at-a-glance)
 - [Release Status](#release-status)
-- [Start Here](#start-here)
-  - [Requirements](#requirements)
-  - [Installation](#installation)
-  - [Quickstart](#quickstart)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Quickstart](#quickstart)
   - [Ask MODEL a Question](#ask-model-a-question)
 - [Features](#features)
   - [Unified Reasoning](#unified-reasoning)
@@ -96,12 +96,18 @@ the [architecture map].  Report suspected vulnerabilities [privately].
   - [Maintainer Docs](#maintainer-docs)
 - [References](#references)
 
+## Getting Started
+
+Check the [Requirements](#requirements) and follow the [Installation](#installation) steps.  From
+the project root, run the [Quickstart](#quickstart) to check an existing ontology.  For an
+interactive session, start with [Ask MODEL a Question](#ask-model-a-question).
+
 ## At a Glance
 
 | Goal | Where to begin |
 | --- | --- |
-| Check declarations and prove five claims | Run the [Quickstart](#quickstart). |
-| Trace the rules behind an answer | [Ask MODEL a Question](#ask-model-a-question) and enter `Why?`. |
+| Check declarations and prove five claims | Run `model lint` and `model prove` as shown in the [Quickstart](#quickstart). |
+| Trace the rules behind an answer | Enter `Why?` after a question in the [REPL][REPL guide]. |
 | Distinguish a disproved claim from an unknown one | Follow the [first ontology tutorial]. |
 | Explore a subject area | Choose an example from the [scientific ontology previews]. |
 | Call MODEL from Python | Start with the [SDK guide] and the [API reference]. |
@@ -118,15 +124,13 @@ Follow the [installation instructions](#installation) to install `modellang-core
 or a built wheel.  The package named `model` on the Python package indexes belongs to a different
 project.
 
-## Start Here
-
-### Requirements
+## Requirements
 
 Run the examples from the extracted MODEL directory with Python 3.10 or newer and uv.  The first
 sync needs access to the dependency packages.  Contributors running the quality checks need Python
 3.13 or 3.14.  See [development setup] for the full toolchain.
 
-### Installation
+## Installation
 
 ```sh
 uv sync
@@ -138,7 +142,7 @@ For an isolated command available outside this directory, use `uv tool install .
 `python3 -m pip install .` in a virtual environment.  The source launcher is `python3 model.py`.
 See [Project Names](#project-names) for the distribution, import and executable names.
 
-### Quickstart
+## Quickstart
 
 ```sh
 uv run model lint examples/standard.model
