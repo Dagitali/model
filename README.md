@@ -31,10 +31,12 @@ the [architecture map].  Report suspected vulnerabilities [privately].
 - [Getting Started](#getting-started)
 - [At a Glance](#at-a-glance)
 - [Release Status](#release-status)
+- [Architecture](#architecture)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Quickstart](#quickstart)
   - [Ask MODEL a Question](#ask-model-a-question)
+- [Configuration](#configuration)
 - [Features](#features)
   - [Unified Reasoning](#unified-reasoning)
   - [Information Theory](#information-theory)
@@ -85,9 +87,11 @@ the [architecture map].  Report suspected vulnerabilities [privately].
   - [Typed Modules in 0.3](#typed-modules-in-03)
   - [One Ontology, Two Layouts (0.2)](#one-ontology-two-layouts-02)
 - [Converting Files](#converting-files)
-- [Limits](#limits)
+- [Design Boundaries](#design-boundaries)
+  - [Limits](#limits)
 - [Project Names](#project-names)
   - [Possible Future Package Structure](#possible-future-package-structure)
+- [Development](#development)
 - [Contributing and Delivery](#contributing-and-delivery)
 - [PyPI Publication](#pypi-publication)
 - [Documentation](#documentation)
@@ -112,8 +116,8 @@ interactive session, start with [Ask MODEL a Question](#ask-model-a-question).
 | Explore a subject area | Choose an example from the [scientific ontology previews]. |
 | Call MODEL from Python | Start with the [SDK guide] and the [API reference]. |
 
-Try [explicit negation] with `model run examples/negation.model` or replay a scripted
-conversation with `model < examples/repl/negation.repl`.
+Try [explicit negation] with `model run examples/negation.model` or replay a scripted conversation
+with `model < examples/repl/negation.repl`.
 
 ## Release Status
 
@@ -123,6 +127,13 @@ migration and rollback.  Stable 1.0.0 remains on the [roadmap][ROADMAP.md].
 Follow the [installation instructions](#installation) to install `modellang-core` from the checkout
 or a built wheel.  The package named `model` on the Python package indexes belongs to a different
 project.
+
+## Architecture
+
+The CLI, Python SDK and editor share a language engine.  It parses an ontology, resolves imports and
+checks declarations before evaluating queries or proving claims.  The Node.js client calls
+`model sdk` over JSON Lines.  VS Code sends editor requests to `model lsp`.  See the
+[architecture map] to trace a request through the implementation.
 
 ## Requirements
 
@@ -175,6 +186,17 @@ explicit `model repl [FILE]` entry point remains available.
 See the [REPL guide] for controlled English, native syntax, undo and proof mode.  The
 [VS Code guide] covers live proof diagnostics, interactive graphs, guided construction and the
 integrated terminal.
+
+## Configuration
+
+| To change | Where to look |
+| --- | --- |
+| The language dialect of a native file | Its `version` header and the [migration policy] |
+| An ontology project's dependencies | `model.toml` and the resolved versions in `model.lock`. See [Ontology packages]. |
+| The executable VS Code starts | `model.serverPath` in User Settings. See [VS Code setup]. |
+
+Installing a newer CLI leaves existing ontology headers intact.  The [configuration reference] also
+covers Python dependencies, repository checks and automation.
 
 ## Features
 
@@ -706,17 +728,24 @@ python3 model.py ir examples/shapes.model > shapes.json
 ```
 
 Use a different output path from the input.  Shell redirection truncates the destination first.  Use
-- for standard input.  The default English encoder emits 0.2.  Add --legacy to emit 0.1 or --table
-  for tables.  The Python function model.encode retains its legacy return value for compatibility.
-  The CLI compiles that result to native syntax.
+`-` for standard input.  The default English encoder emits 0.2.  Add `--legacy` to emit 0.1 or
+`--table` for tables.  The Python function `model.encode` retains its legacy return value for
+compatibility.  The CLI compiles that result to native syntax.
 
-Format rewrites the logical program.  It drops comments, flattens class trees, groups commands by
-purpose and may change proof order or labels for generated rules.  User-named rules are retained
-except for reserved english_N labels on simple English patterns.  Tables are used for eligible
-blocks.  The ir command emits inspection JSON with sorted facts and named rules, without source
-lines.  This is an output format only.
+`model format` drops comments, flattens class trees and groups commands by purpose.  It can change
+proof order and generated rule labels.  It preserves user-named rules except for reserved
+`english_N` labels on simple English patterns.  With `--table`, it uses tables for eligible blocks.
 
-## Limits
+`model ir` emits JSON for inspection with sorted facts and named rules.  It omits source lines.
+This is an output format only.
+
+## Design Boundaries
+
+An `UNKNOWN` answer leaves a claim open.  To see how evidence changes an answer, compare the
+[examples of uncertainty and explicit negation][example index].  For supported proof certificates,
+the [standalone verifier] can replay the proof independently of the engine that produced it.
+
+### Limits
 
 Use small trusted inputs.  Inference and finite enumeration can be expensive.  Solver support lists
 are not independently verified proof certificates.  See [References](#references) for semantic and
@@ -741,6 +770,12 @@ package is built today.  The command names remain `model` and `model-lsp`.
 | `modellang-lsp` | Language server |
 | `modellang-stdlib` | Standard ontologies |
 | `modellang-lean` | Lean interoperability |
+
+## Development
+
+From the repository root, run `make setup` to install the locked quality tools and `make check`
+to run the local checks.  For Markdown changes, run `make docs` to check links, headings and
+contents labels.  See [development setup] for the editor and optional Lean checks.
 
 ## Contributing and Delivery
 
@@ -795,6 +830,7 @@ tests.  The [release contracts] describe the evidence required for each artifact
 [guided proof tutorial]: CONSTRUCTION.md
 [Contributing]: CONTRIBUTING.md
 [database guide]: DATABASE.md
+[standalone verifier]: DESIGN.md#keep-verification-independent
 [development setup]: DEVELOPMENT.md
 [MODEL 0.22]: DISCOVERY.md
 [MODEL 0.26]: DOCUMENTS.md
@@ -832,6 +868,7 @@ tests.  The [release contracts] describe the evidence required for each artifact
 [new command grammar]: SI.md#measurement-grammar-in-0370
 [get help]: SUPPORT.md
 [timelines, spatial relations and local assumptions]: TEMPORAL.md
+[configuration reference]: docs/CONFIGURATION.md
 [documentation index]: docs/README.md
 [API reference]: docs/api/README.md
 [change impact map]: docs/architecture/change-impact-map.md
