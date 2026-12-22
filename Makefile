@@ -17,7 +17,8 @@
 # - Use the locked uv environment even when Git runs outside an active shell.
 # - Support POSIX and Windows virtual environments. Recipes use sh and awk.
 # - Preserve the default setup target and combined lint/format validation.
-# - Distribution tests use the Python, Node and VSIX artifacts in dist/.
+# - Distribution tests use the same Python, Node and VSIX artifacts built
+#   in PYTHON_DIST_DIR (dist/ by default).
 # - No target publishes packages, deploys resources, or deletes build output.
 # - Environment setup is explicit. Never replace an existing environment.
 #
@@ -81,6 +82,7 @@ MAXIMUM_PYTHON_VERSION ?= 3.15
 MYPY ?= $(PYTHON) -m mypy
 PYTHON_BUILD ?= $(UV) build
 PYTHON_FORMAT_PATHS ?= .
+PYTHON_DIST_DIR ?= dist
 
 ### Installation ###
 
@@ -90,8 +92,9 @@ DEV_INSTALL_ARGS ?= --group quality
 
 ### Packaging ###
 
-# The Node and VSIX builders share dist/ with the release verifier.
-DIST_BUILD_COMMAND ?= $(PYTHON_BUILD)
+# Share the output directory with the VSIX builder and release verifier.
+export PYTHON_DIST_DIR
+DIST_BUILD_COMMAND ?= $(PYTHON_BUILD) --out-dir "$(PYTHON_DIST_DIR)"
 DIST_CHECK_COMMAND ?= $(PYTHON) tools/verify_release.py
 
 ### Testing ###
@@ -203,11 +206,6 @@ test-full: test test-distribution test-installation ## Run all available test su
 test-installation: test-e2e ## Build and smoke-test wheel and sdist in clean environments
 
 # Include the top-level regressions that have not moved into suite packages.
-.PHONY: test-unit
-test-unit: ## Run isolated language tests
-	$(PYTHON) -m unittest discover -s "$(UNIT_TEST_PATH)" -t . $(UNIT_TEST_ARGS)
-	$(PYTHON) -m unittest tests.test_model tests.test_native tests.test_formulas $(UNIT_TEST_ARGS)
-
 .PHONY: test-integration
 test-integration: ## Run SDK and cross-component tests
 	$(PYTHON) -m unittest discover -s "$(INTEGRATION_TEST_PATH)" -t . $(INTEGRATION_TEST_ARGS)
@@ -219,11 +217,16 @@ test-meta: ## Check repository policies and public contracts
 	$(PYTHON) -m unittest tests.test_delivery $(REPOSITORY_TEST_ARGS)
 
 .PHONY: test-repository
-test-repository: test-meta ## Run repository structure and policy meta-tests
+test-repository: test-meta ## Run deterministic repository structure and policy meta-tests
+
+.PHONY: test-unit
+test-unit: ## Run isolated language tests
+	$(PYTHON) -m unittest discover -s "$(UNIT_TEST_PATH)" -t . $(UNIT_TEST_ARGS)
+	$(PYTHON) -m unittest tests.test_model tests.test_native tests.test_formulas $(UNIT_TEST_ARGS)
 
 .PHONY: test-e2e
 test-e2e: test-distribution ## Test installed distributions and type-check the SDK client
-	$(PYTHON) tools/test_dist.py dist --check-types
+	$(PYTHON) tools/test_dist.py "$(PYTHON_DIST_DIR)" --check-types
 
 .PHONY: coverage
 coverage: ## Run the full source suite with branch measurement
@@ -235,7 +238,7 @@ coverage: ## Run the full source suite with branch measurement
 .PHONY: dist
 dist: ## Build and verify Python archives, Node SDK and VSIX
 	$(DIST_BUILD_COMMAND)
-	$(NPM) pack ./sdk/node --ignore-scripts --pack-destination dist
+	$(NPM) pack ./sdk/node --ignore-scripts --pack-destination "$(PYTHON_DIST_DIR)"
 	$(PYTHON) tools/build_vsix.py
 	$(DIST_CHECK_COMMAND)
 
