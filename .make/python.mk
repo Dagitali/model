@@ -75,6 +75,10 @@ PYTHON_LINT_PATHS ?= $(PYTHON_FORMAT_PATHS)
 HOST_TEST_PATHS ?= "$(TESTS_DIR)"
 HOST_TEST_ARGS ?=
 
+# Use an available bootstrap executable directly. Resolve version selectors
+# through uv without installing a new interpreter during read-only checks.
+FIND_PYTHON = command -v "$(PY)" || $(UV) python find --no-project "$(PY)"
+
 # The upper bound applies only to development tools.
 CHECK_RUNTIME = -c 'import sys; minimum=tuple(map(int, "$(MINIMUM_PYTHON_VERSION)".split("."))); maximum=tuple(map(int, "$(MAXIMUM_PYTHON_VERSION)".split("."))); sys.exit(0 if minimum <= sys.version_info[:2] < maximum else "Python >=$(MINIMUM_PYTHON_VERSION),<$(MAXIMUM_PYTHON_VERSION) is required")'
 
@@ -87,7 +91,7 @@ CHECK_RUNTIME = -c 'import sys; minimum=tuple(map(int, "$(MINIMUM_PYTHON_VERSION
 .PHONY: check-python-runtime
 check-python-runtime: ## Validate the bootstrap interpreter version
 ifneq ($(strip $(PY)),)
-	@bootstrap="$$($(UV) python find --no-project "$(PY)")" && "$$bootstrap" $(CHECK_RUNTIME)
+	@bootstrap="$$($(FIND_PYTHON))" && "$$bootstrap" $(CHECK_RUNTIME)
 else
 	@$(PYTHON) $(CHECK_RUNTIME)
 endif
@@ -149,9 +153,10 @@ venv: ## Create or reuse a matching environment without replacing it
 	  fi; \
 	  current="$$("$(VENV_PYTHON)" -c 'import sys; sys.stdout.write("%s.%s" % sys.version_info[:2]) if sys.prefix != sys.base_prefix else sys.exit("Existing environment is incompatible: not a virtual environment")')" || exit 2; \
 	  if [ -n "$(PY)" ]; then \
-	    requested="$$($(UV) python find --no-project --show-version "$(PY)")" || exit 2; \
-	    if [ "$$current" != "$${requested%.*}" ]; then \
-	      echo "Existing environment uses Python $$current. Requested $$requested. Choose another PY or VENV_DIR." >&2; exit 2; \
+	    bootstrap="$$($(FIND_PYTHON))" || exit 2; \
+	    requested="$$("$$bootstrap" -c 'import sys; sys.stdout.write("%s.%s" % sys.version_info[:2])')" || exit 2; \
+	    if [ "$$current" != "$$requested" ]; then \
+	      echo "Existing environment is incompatible with Python $$requested (found $$current). Choose another PY or VENV_DIR. Nothing was replaced." >&2; exit 2; \
 	    fi; \
 	  fi; \
 	  echo "Using existing environment: $(VENV_PATH) (Python $$current)"; \
