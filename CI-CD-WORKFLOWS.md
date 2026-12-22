@@ -41,9 +41,11 @@ reviewers and publisher settings separately in GitHub and on each index.
 | [CD] | Push to `develop`, `main` or a release tag, or dispatch on `main` | Validate releases and publish eligible builds. |
 
 Python jobs that use uv call the local [Python setup action].  It selects the interpreter for uv and
-installs from the frozen lockfile unless the caller skips installation.  Release record checks and
-TestPyPI verification use Python directly.  External actions are pinned to full commit SHAs.  Jobs
-declare their own permissions and checkouts disable credential persistence.
+installs from the frozen lockfile unless the caller skips installation.  Jobs that need development
+tools run `make setup` to install the locked quality group and check the combined environment with
+`uv pip check`.  Release record checks and TestPyPI verification use Python directly.  External
+actions are pinned to full commit SHAs.  Jobs declare their own permissions and checkouts disable
+credential persistence.
 
 ## PR Gates and CI
 
