@@ -29,8 +29,9 @@ Title Case for Markdown headings, GitHub release categories and issue form label
 contents entries to their headings.  Sort reference definitions by destination at the end of the
 file.  Limit documentation to 79 columns.
 
-Run `make setup` and `make check`.  Include `make typecheck test-meta` for public API changes.
-Report skipped checks and read the [delivery rules] before changing automation.
+Run `make setup` and `make check`.  Use `make docs` to check headings, contents entries and links.
+Include `make typecheck test-meta` for public API changes.  Report skipped checks and read the
+[delivery rules] before changing automation.
 
 <!-- mermaid-ai-skills:start -->
 ## Mermaid Diagrams
