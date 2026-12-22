@@ -34,9 +34,10 @@ width.  Review changes to solver behavior separately from style fixes.
 
 ## Additional Checks
 
-Run `make docs` to check Markdown links, headings and GitHub-generated titles.  It compares the
-visible text of local links in the opening contents list with the document's headings, including
-capitalization.  Links in later sections can use descriptive text.
+Run `make docs` to check Markdown links, headings and GitHub-generated titles.  Each local link in
+the opening contents list must match the visible text and capitalization of its target heading.  For
+repeated headings, use the numbered anchor for the intended occurrence and keep the number out of
+the label.  Links in later sections can use descriptive text.
 
 After `make setup`, run `make test-meta` to check GitFlow triggers, installation platforms and
 publisher permissions.  The tests read workflow YAML without running any steps.  They also apply
