@@ -16,9 +16,9 @@ default runtime, audit and SBOM environments.
 and CI commands to detect drift.
 
 - Check local Markdown references, required files and immutable remote action pins.
-- Use Title Case for Markdown headings and match the corresponding contents entries.  Run
-  `make docs` to check headings and links.  Use inline code for case-sensitive identifiers.  The
-  `docs-style` settings preserve release identifiers and the generated lesson name.
+- Use Title Case for Markdown headings and match the corresponding contents entries.  Use inline
+  code for case-sensitive identifiers.  The `docs-style` settings preserve release identifiers and
+  the generated lesson name.
 - Keep link reference definitions together at the end of the document, sorted by destination and
   then by label.  Inline links remain supported.
 - Check workflow contracts, privileged triggers and the editor client's npm lock pairing.
@@ -33,6 +33,10 @@ quotes.  E501 is excluded because embedded MODEL programs and diagnostics can ex
 width.  Review changes to solver behavior separately from style fixes.
 
 ## Additional Checks
+
+Run `make docs` to check Markdown links, headings and GitHub-generated titles.  It compares the
+visible text of local links in the opening contents list with the document's headings, including
+capitalization.  Links in later sections can use descriptive text.
 
 After `make setup`, run `make test-meta` to check GitFlow triggers, installation platforms and
 publisher permissions.  The tests read workflow YAML without running any steps.  They also apply
