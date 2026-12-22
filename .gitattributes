@@ -5,36 +5,40 @@
 #
 # Git attributes configuration for repository path handling.
 #
-# Git detects text by default. Explicit text rules keep project inputs and
-# document fixtures on LF checkouts. Binary rules protect packaged bytes
-# from line-ending conversion and disable text diffs and merges.
+# Git is a distributed version control system that tracks changes in source
+# code during software development. The `.gitattributes` file allows you to
+# define attributes for paths in your repository, which can affect how Git
+# handles those files in various operations such as merging, diffing, and
+# checking out.
 #
 # Responsibilities
 # - Define Git attributes by path pattern.
+# - Auto-detect text paths and normalize their checkout line endings to LF.
 # - Reduce line-ending churn in diffs and generated patches.
 #
 # Maintainer Notes
 # - Keep LF normalization aligned with `.editorconfig`.
-# - Preserve the binary attribute for MODEL packages and extension bundles.
+# - Add binary or generated-file attributes here when Git should treat those
+#   paths differently from the repository default.
 #
 # References
 # - Git attributes reference:
 #   https://git-scm.com/docs/gitattributes
 
-# Text Normalization
+# Auto detect text files and perform LF normalization.
 * text=auto eol=lf
 
-# Binary Archives
+# Preserve binary packages and extension bundles without text conversion.
 *.modelpkg binary
 *.tgz binary
 *.vsix binary
 *.whl binary
 
-# Project Inputs
+# Normalize MODEL project manifests, ontology sources, and lockfiles to LF.
 projects/**/*.toml text eol=lf
 projects/**/*.model text eol=lf
 projects/**/*.lock text eol=lf
 
-# Document Fixtures
+# Keep document fixtures on LF to preserve source offsets across platforms.
 examples/documents/*.md text eol=lf
 examples/documents/*.txt text eol=lf
