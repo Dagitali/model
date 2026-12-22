@@ -23,7 +23,8 @@ class ProofTests(TestCase):
         for s in [
             SRC.replace('      - qed', ''),
             SRC.replace(
-                'apply: square_is_rectangle', 'apply: rectangle_is_quadrilateral'
+                'apply: square_is_rectangle',
+                'apply: rectangle_is_quadrilateral',
             ),
             SRC.replace('      - apply: rectangle_is_quadrilateral', ''),
             SRC.replace('apply: square_is_rectangle', 'apply: absent'),
@@ -87,11 +88,12 @@ proofs:
             dep.write_text('ontology: Lib\nversion: 0.9\nclasses:\n  - Square')
             path = Path(tmp) / 'app.model'
             path.write_text(
-                'ontology: X\nversion: 0.10.0\nimports:\n  g: lib.model\ninstances:\n  S: g.Square'
+                'ontology: X\nversion: 0.10.0\nimports:\n  g: lib.model\ninstances:\n  S: g.Square',
             )
             self.assertEqual(invoke('compile', str(path))[0], 0)
             self.assertEqual(
-                json.loads(path.with_suffix('.modelir').read_text())['version'], '0.10'
+                json.loads(path.with_suffix('.modelir').read_text())['version'],
+                '0.10',
             )
             args = (
                 'verify',
@@ -121,16 +123,21 @@ proofs:
             ):
                 path.write_text(invoke('export', f, '--format', 'lean')[1])
                 subprocess.run(
-                    ['lean', str(path)], check=True, capture_output=True, timeout=45
+                    ['lean', str(path)],
+                    check=True,
+                    capture_output=True,
+                    timeout=45,
                 )
 
     def test_explain(self):
         self.assertIn('Every square is a rectangle', invoke('explain', FILE)[1])
         self.assertIn(
-            'Shapes.Rectangle(?x)', invoke('explain', FILE, '--level', 'formal')[1]
+            'Shapes.Rectangle(?x)',
+            invoke('explain', FILE, '--level', 'formal')[1],
         )
         self.assertIn(
-            r'\end{document}', invoke('explain', FILE, '--format', 'latex')[1]
+            r'\end{document}',
+            invoke('explain', FILE, '--format', 'latex')[1],
         )
 
     def test_limits(self):

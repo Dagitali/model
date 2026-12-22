@@ -69,10 +69,12 @@ class RevisionTests(TestCase):
         state = self.shell.source, len(self.shell.history), self.shell.explanation
         preview = self.send(':impact 1')
         self.assertEqual(
-            state, (self.shell.source, len(self.shell.history), self.shell.explanation)
+            state,
+            (self.shell.source, len(self.shell.history), self.shell.explanation),
         )
         self.assertEqual(
-            preview.splitlines()[1:], self.send(':retract 1').splitlines()[1:]
+            preview.splitlines()[1:],
+            self.send(':retract 1').splitlines()[1:],
         )
 
     def test_alternative(self):
@@ -103,7 +105,8 @@ class RevisionTests(TestCase):
         with self.assertRaisesRegex(ValueError, ':assumptions'):
             without(
                 CYCLE.replace(
-                    'rules:', '  - Bob is_a Person  # MODEL assumption 1\nrules:'
+                    'rules:',
+                    '  - Bob is_a Person  # MODEL assumption 1\nrules:',
                 ),
                 '1',
             )

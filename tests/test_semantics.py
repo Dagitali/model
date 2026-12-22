@@ -24,9 +24,9 @@ def encode(s, lang='en'):
 class SemanticTests(TestCase):
     def test_bilingual(self):
         for stem in ('scene', 'campus'):
-            en, es = [
+            en, es = (
                 (HERE / f'{stem}.{lang}.txt').read_text() for lang in ('en', 'es')
-            ]
+            )
             self.assertTrue(compare(en, es, 'en', 'es')['equivalent'])
             self.assertEqual(encode(en), encode(es, 'es'))
             self.assertEqual(encode(en), (HERE / f'{stem}.model').read_text().strip())
@@ -34,7 +34,8 @@ class SemanticTests(TestCase):
                 translated = translate(src, lang, to, semantic=True)
                 self.assertEqual(encode(translated, to), encode(en))
                 self.assertEqual(
-                    dump_ir(parse(encode(src, lang))), dump_ir(parse(encode(en)))
+                    dump_ir(parse(encode(src, lang))),
+                    dump_ir(parse(encode(en))),
                 )
 
     def test_disambiguation(self):
@@ -84,7 +85,7 @@ class SemanticTests(TestCase):
         self.assertFalse(
             compare('Not every pupil is a teacher.', 'No student is a teacher.')[
                 'equivalent'
-            ]
+            ],
         )
 
     def test_time(self):
@@ -102,7 +103,8 @@ class SemanticTests(TestCase):
             'A is not left of B.',
         ]:
             self.assertEqual(
-                encode(s), encode(translate(s, 'en', 'es', semantic=True), 'es')
+                encode(s),
+                encode(translate(s, 'en', 'es', semantic=True), 'es'),
             )
         with self.assertRaises(ValueError):
             encode('A contains B.\nB is not inside A.')
@@ -113,7 +115,9 @@ class SemanticTests(TestCase):
         self.assertIn(
             'DISPROVED',
             invoke(
-                'prove', '-', source=encode(src + '\nNot every student is a teacher.')
+                'prove',
+                '-',
+                source=encode(src + '\nNot every student is a teacher.'),
             )[1],
         )
         other = 'Every student except Bea is a teacher.\nAda is a student.\nIs Ada a teacher?'
@@ -134,7 +138,7 @@ class SemanticTests(TestCase):
             self.assertEqual(invoke('export', '-', source=src)[0], 2)
             self.assertEqual(invoke('export', '-', '--project', source=src)[0], 0)
         self.assertFalse(
-            compare('Ada is a teacher.', 'Ada might be a teacher.')['equivalent']
+            compare('Ada is a teacher.', 'Ada might be a teacher.')['equivalent'],
         )
 
     def test_review(self):

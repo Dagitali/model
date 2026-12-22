@@ -75,7 +75,7 @@ def check_table(
             right = table[f, table[g, h]]
             if left != right:
                 raise ValueError(
-                    f'associativity fails. ({f} then {g}) then {h} = {left}, but {f} then ({g} then {h}) = {right}'
+                    f'associativity fails. ({f} then {g}) then {h} = {left}, but {f} then ({g} then {h}) = {right}',
                 )
             triples += 1
     return Category(identities, arrows, table, triples)

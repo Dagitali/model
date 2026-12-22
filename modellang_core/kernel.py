@@ -37,7 +37,7 @@ def digest(
         If a value cannot be serialized.
     """
     return hashlib.sha256(
-        json.dumps(obj, sort_keys=True, separators=(',', ':')).encode()
+        json.dumps(obj, sort_keys=True, separators=(',', ':')).encode(),
     ).hexdigest()
 
 
@@ -87,7 +87,7 @@ def atom(
     """
     if type(a) is list and a and isinstance(a[0], str) and a[0].startswith('¬'):
         require(
-            re.fullmatch(r'¬[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)?', a[0])
+            re.fullmatch(r'¬[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)?', a[0]),
         )
         a = [a[0][1:], *a[1:]]
     require(
@@ -96,15 +96,16 @@ def atom(
         and all(
             isinstance(t, str)
             and re.fullmatch(
-                r'\??[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)?|[0-9]+', t
+                r'\??[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)?|[0-9]+',
+                t,
             )
             for t in a
-        )
+        ),
     )
     tokens = cast(list[str], a)
     require(
         not tokens[0].startswith('?')
-        and not (tokens[0] == 'isa' and tokens[2].startswith('?'))
+        and not (tokens[0] == 'isa' and tokens[2].startswith('?')),
     )
     return {t for t in tokens if t.startswith('?')}
 
@@ -159,7 +160,7 @@ def replay(
     if type(doc) is not dict:
         raise ValueError('malformed certificate')
     require(
-        set(doc) == {'format', 'payload', 'sha256'} and doc['format'] == 'MODEL-Horn/1'
+        set(doc) == {'format', 'payload', 'sha256'} and doc['format'] == 'MODEL-Horn/1',
     )
     d = doc['payload']
     require(digest(d) == doc['sha256'], 'certificate checksum mismatch')
@@ -167,7 +168,7 @@ def replay(
     require(type(d['lock']) is str and re.fullmatch('[a-f0-9]{64}', d['lock']))
     facts, rules, claims = d['facts'], d['rules'], d['claims']
     require(
-        type(facts) is list and type(rules) is dict and type(claims) is list and claims
+        type(facts) is list and type(rules) is dict and type(claims) is list and claims,
     )
     for a in facts:
         require(not atom(a), 'non-ground fact')
@@ -178,7 +179,7 @@ def replay(
         require(
             type(item) is dict
             and set(item) == {'name', 'given', 'goal', 'steps'}
-            and isinstance(item['name'], str)
+            and isinstance(item['name'], str),
         )
         clause(item['given'], item['goal'])
         seen = facts + item['given']
@@ -189,7 +190,8 @@ def replay(
             require(isinstance(name, str) and name in rules, 'unknown rule')
             body, head = rules[name]
             require(
-                type(refs) is list and len(refs) == len(body), 'wrong premise count'
+                type(refs) is list and len(refs) == len(body),
+                'wrong premise count',
             )
             env: dict[str, str] = {}
             for pattern, i in zip(body, refs, strict=False):

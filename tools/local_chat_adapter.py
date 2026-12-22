@@ -25,7 +25,9 @@ def propose(
         'temperature': 0,
     }
     client = http.client.HTTPConnection(
-        '127.0.0.1', int(os.environ.get('MODEL_LOCAL_PORT', '8080')), timeout=45
+        '127.0.0.1',
+        int(os.environ.get('MODEL_LOCAL_PORT', '8080')),
+        timeout=45,
     )
     try:
         client.request(

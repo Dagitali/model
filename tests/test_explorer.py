@@ -36,7 +36,7 @@ class Explorer(unittest.TestCase):
                 ('Plant', 'grows_in'),
                 ('grows_in', 'Habitat'),
             }
-            <= links
+            <= links,
         )
 
     def test_inference(self):
@@ -94,7 +94,8 @@ class Explorer(unittest.TestCase):
         ]:
             for g in explore(D / source)['views']:
                 self.assertEqual(
-                    [n['id'] for n in g['nodes']], list(range(len(g['nodes'])))
+                    [n['id'] for n in g['nodes']],
+                    list(range(len(g['nodes']))),
                 )
                 for e in g['edges']:
                     for k in ('source', 'target'):

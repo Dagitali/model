@@ -94,7 +94,8 @@ class Request:
         s = self.expression
         if not isinstance(s, str) or not s.strip() or s.splitlines() != [s] or '#' in s:
             raise SDKError(
-                'INVALID_PARAMS', 'expected one nonempty expression without comments'
+                'INVALID_PARAMS',
+                'expected one nonempty expression without comments',
             )
         if self.world is not None and (
             not isinstance(self.world, str) or not re.fullmatch(ID, self.world)
@@ -225,7 +226,10 @@ def _logic(
         Verdict and explanation or projected bindings.
     """
     program, request = Repl.request(
-        text, 'prove' if method == 'ask' else 'select', arg, path
+        text,
+        'prove' if method == 'ask' else 'select',
+        arg,
+        path,
     )
     name, facts, rules, _ = program
     if method == 'ask':
@@ -307,7 +311,10 @@ def execute(
                 raise SDKError('MISSING_CONTEXT', 'a modal frame is required')
             modal_data = modal.query(frame, request.world or frame['actual'], s)
             return Result(
-                *head, str(modal_data.pop('status')), 'modal entailment', [modal_data]
+                *head,
+                str(modal_data.pop('status')),
+                'modal entailment',
+                [modal_data],
             )
         if engines == ['fuzzy']:
             data = schema.get('fuzzy', {}).get(scope)
@@ -322,7 +329,8 @@ def execute(
                     and not schema.get('modal', {}).get(scope)
                 ):
                     engine = probability.Engine(
-                        dict(weights={}, variables={}, bayesian={}), None
+                        dict(weights={}, variables={}, bayesian={}),
+                        None,
                     )
                 else:
                     raise SDKError('MISSING_CONTEXT', 'a probability model is required')
@@ -341,7 +349,11 @@ def execute(
     except (ValueError, OSError, RecursionError) as exc:
         d = error(exc, text, path)
         raise SDKError(
-            'MODEL_ERROR', d.message, line=d.line, column=d.column, path=d.path
+            'MODEL_ERROR',
+            d.message,
+            line=d.line,
+            column=d.column,
+            path=d.path,
         ) from exc
 
 
@@ -370,7 +382,7 @@ def render(
     lines.append('Method: ' + result['method'])
     for step in result['evidence']:
         lines.append(
-            str(step.get('explanation') or json.dumps(step, ensure_ascii=False))
+            str(step.get('explanation') or json.dumps(step, ensure_ascii=False)),
         )
     return '\n'.join(lines)
 
@@ -442,7 +454,9 @@ def command(
             sub.add_argument('file')
         sub.add_argument('expression', nargs='+')
         sub.add_argument(
-            '--engine', default='auto', help='auto or ' + ', '.join(ENGINES)
+            '--engine',
+            default='auto',
+            help='auto or ' + ', '.join(ENGINES),
         )
         sub.add_argument('--world', help='world for a modal proof')
         sub.add_argument(
@@ -456,7 +470,10 @@ def command(
         return exc.code if isinstance(exc.code, int) else 2
     try:
         request = Request(
-            args.operation, ' '.join(args.expression), args.engine, args.world
+            args.operation,
+            ' '.join(args.expression),
+            args.engine,
+            args.world,
         )
         if session:
             result = execute(request, session.source, session.path).export()

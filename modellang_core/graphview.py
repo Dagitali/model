@@ -49,7 +49,7 @@ def meaning(
     edges = set()
     classes = set(g.subjects(RDF.type, OWL.Class))
     props = set(g.subjects(RDF.type, OWL.DatatypeProperty)) | set(
-        g.subjects(RDF.type, OWL.ObjectProperty)
+        g.subjects(RDF.type, OWL.ObjectProperty),
     )
     for s, p, o in records(g):
         if p in (SKOS.prefLabel, SKOS.altLabel):
@@ -156,11 +156,12 @@ def html(
                 labels.get(p, names.get(p, str(p))),
                 node(o),
                 [info for t, info in notes if t == (s, p, o)],
-            ]
+            ],
         )
     title = names.get(next(g.subjects(RDF.type, OWL.Ontology)), 'MODEL')
     return PAGE.replace(
-        'DATA_HERE', json.dumps([title, nodes, links]).replace('<', '\\u003c')
+        'DATA_HERE',
+        json.dumps([title, nodes, links]).replace('<', '\\u003c'),
     )
 
 

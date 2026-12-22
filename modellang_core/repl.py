@@ -142,7 +142,7 @@ class Repl:
                 self.path,
                 deepcopy(self.context),
                 self.watched.copy() if reset else None,
-            )
+            ),
         )
 
     def inspect(
@@ -260,7 +260,7 @@ class Repl:
         elif not reset:
             for row in changes:
                 if ' → ' in row and not row.startswith(
-                    ('ADDED', 'NO LONGER DERIVED', 'NEW ')
+                    ('ADDED', 'NO LONGER DERIVED', 'NEW '),
                 ):
                     print(row)
 
@@ -290,7 +290,7 @@ class Repl:
             print('Preview without assumption', number)
             print(
                 '\n'.join(self.snapshot.report(trial, number))
-                or 'No conclusions changed.'
+                or 'No conclusions changed.',
             )
         else:
             self.commit(text, self.path, number=number)
@@ -467,7 +467,7 @@ class Repl:
                 break
         if self.proposals:
             print(
-                'Each proposal suffices in a trial proof. Is one true in your domain? Use :approve N or :reject.'
+                'Each proposal suffices in a trial proof. Is one true in your domain? Use :approve N or :reject.',
             )
         else:
             print(diagnose(program, request))
@@ -781,13 +781,16 @@ class Repl:
                     f'ASSUMPTION {n} · {body}'
                     for _, n, body in assumptions(self.source)
                 )
-                or 'No approved learning assumptions.'
+                or 'No approved learning assumptions.',
             )
         elif op in (':begin', ':replace'):
             self.block = [op]
         elif op == ':new':
             self.commit(
-                'ontology: Scratch\nversion: 0.2\n', None, fresh=True, reset=True
+                'ontology: Scratch\nversion: 0.2\n',
+                None,
+                fresh=True,
+                reset=True,
             )
         elif op == ':load':
             self.load(arg)
@@ -814,7 +817,8 @@ class Repl:
             )
         elif op == ':proof':
             self.proof = ProofSession(
-                self.path or Path.cwd() / 'Scratch.model', source=self.source
+                self.path or Path.cwd() / 'Scratch.model',
+                source=self.source,
             )
             show(self.proof)
             print('Use :help for proof commands or :back to leave proof mode.')
@@ -826,8 +830,9 @@ class Repl:
                 require(dest.suffix == '.html', 'expected .html output')
                 text = explorer_html(
                     explore(
-                        self.path or Path.cwd() / 'Scratch.model', source=self.source
-                    )
+                        self.path or Path.cwd() / 'Scratch.model',
+                        source=self.source,
+                    ),
                 )
             else:
                 require(dest.suffix == '.model', 'expected .model output')
@@ -863,7 +868,7 @@ def command(
         except ImportError:
             pass
         print(
-            'MODEL · Try “Every square is a rectangle.” · :help for commands · :quit to exit'
+            'MODEL · Try “Every square is a rectangle.” · :help for commands · :quit to exit',
         )
     failed = False
     while True:

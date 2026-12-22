@@ -12,7 +12,8 @@ T = (D / 'triangular.model').read_text()
 S = (D / 'squares.model').read_text()
 B = (D / 'trees.model').read_text()
 LATE = T.replace(
-    'previous + n + 1', 'previous + n + 1 + (n-1)*(n-2)*(n-3)*(n-4)*(n-5)*(n-6)'
+    'previous + n + 1',
+    'previous + n + 1 + (n-1)*(n-2)*(n-3)*(n-4)*(n-5)*(n-6)',
 )
 LIST = """ontology: Lists
 version: 0.23
@@ -45,7 +46,8 @@ class Induction(unittest.TestCase):
         self.assertEqual({r['status'] for r in discover(T)}, {'SUPPORTED'})
         rows = discover(T, prove=True)
         self.assertEqual(
-            [r['kind'] for r in rows if r['status'] == 'PROVED'], ['polynomial']
+            [r['kind'] for r in rows if r['status'] == 'PROVED'],
+            ['polynomial'],
         )
         self.assertEqual(rows[-1]['proof'], proof(T))
         self.assertEqual(len(proof(T)['cases']), 2)
@@ -55,12 +57,13 @@ class Induction(unittest.TestCase):
             all(
                 r['status'] == 'SUPPORTED'
                 for r in discover(T.split('induction:')[0], prove=True)
-            )
+            ),
         )
 
     def test_mismatch_after_last_sample(self):
         self.assertEqual(
-            proof(LATE)['counterexample'], dict(n=8, actual='756', claimed='36')
+            proof(LATE)['counterexample'],
+            dict(n=8, actual='756', claimed='36'),
         )
         self.assertEqual(discover(LATE, prove=True)[-1]['status'], 'REFUTED')
 
@@ -104,8 +107,9 @@ class Induction(unittest.TestCase):
         self.assertEqual(
             proof(
                 B.replace('branches + 1\n', 'branches + 2\n').replace(
-                    'right.branches + 2', 'right.branches + 1'
-                )
+                    'right.branches + 2',
+                    'right.branches + 1',
+                ),
             )['counterexample']['constructor'],
             'Leaf',
         )
@@ -113,7 +117,8 @@ class Induction(unittest.TestCase):
     def test_incomplete_invariant(self):
         # The two measures remain zero but the claim alone is too weak.
         s = LIST.replace('tail.length + 1', 'tail.length').replace(
-            'tail.doubled + 2', 'tail.doubled + tail.length'
+            'tail.doubled + 2',
+            'tail.doubled + tail.length',
         )
         self.assertEqual(proof(s)['status'], 'UNKNOWN')
 
@@ -177,11 +182,14 @@ class Induction(unittest.TestCase):
             db.load(LATE)
             db.load(T)
             self.assertEqual(
-                db.induction('Triangular', at=1)['proofs'][0]['status'], 'REFUTED'
+                db.induction('Triangular', at=1)['proofs'][0]['status'],
+                'REFUTED',
             )
             self.assertEqual(
-                db.induction('Triangular')['proofs'][0]['status'], 'PROVED'
+                db.induction('Triangular')['proofs'][0]['status'],
+                'PROVED',
             )
             self.assertEqual(
-                db.query('DISCOVER ALL FROM Triangular')['rows'][-1]['proof'], proof(T)
+                db.query('DISCOVER ALL FROM Triangular')['rows'][-1]['proof'],
+                proof(T),
             )

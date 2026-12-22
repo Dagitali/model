@@ -90,14 +90,22 @@ def signatures(
             raise ValueError(f'duplicate attribute {key}')
         module.declare(key, 'predicate')
         module.signatures[prefix + key] = Signature(
-            'attribute', prefix + owner, kind, 0, 1
+            'attribute',
+            prefix + owner,
+            kind,
+            0,
+            1,
         )
     for owner, key, value in local.fixed:
         if prefix + key not in module.signatures:
             module.declare(key, 'predicate')
             kind = 'Boolean' if value in ('true', 'false') else 'Natural'
             module.signatures[prefix + key] = Signature(
-                'attribute', prefix + owner, kind, 0, 1
+                'attribute',
+                prefix + owner,
+                kind,
+                0,
+                1,
             )
         sig = module.signatures[prefix + key]
         if sig.kind != 'attribute' or sig.maximum != 1:
@@ -112,7 +120,7 @@ def signatures(
                 'transitive(part_of)',
                 (('part_of', '?x', '?y'), ('part_of', '?y', '?z')),
                 ('part_of', '?x', '?z'),
-            )
+            ),
         )
 
 
@@ -168,7 +176,7 @@ def conflict(
         lines.append(
             f'{describe(a)} [{reason}]'
             if parents
-            else f'Asserted: {describe(a)} [{reason}]'
+            else f'Asserted: {describe(a)} [{reason}]',
         )
     return '\n'.join(lines)
 
@@ -185,5 +193,5 @@ def check(
                 b = ('isa', a[1], y)
                 if a[0] == 'isa' and a[2] == x and b in proof:
                     raise ValueError(
-                        conflict(proof, [a, b], f'{x} and {y} are disjoint')
+                        conflict(proof, [a, b], f'{x} and {y} are disjoint'),
                     )

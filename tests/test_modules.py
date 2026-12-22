@@ -140,7 +140,7 @@ class ModuleTests(unittest.TestCase):
             path = Path(d) / 'main.model'
             (path.parent / 'other.model').write_text(
                 VALID.replace('ontology: Test', 'ontology: Other')
-                + 'proofs:\n  - Alice reads C'
+                + 'proofs:\n  - Alice reads C',
             )
             ok, out = execute(
                 VALID + 'imports:\n  a: other.model\nproofs:\n  - a.Alice a.reads a.B',

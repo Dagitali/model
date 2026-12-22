@@ -26,37 +26,39 @@ class ModelTests(unittest.TestCase):
         b = model.encode(model.decode(a), 'Geometry')
         self.assertEqual(model.parse(a)[1].keys(), model.parse(b)[1].keys())
         self.assertEqual(
-            [r.body for r in model.parse(a)[2]], [r.body for r in model.parse(b)[2]]
+            [r.body for r in model.parse(a)[2]],
+            [r.body for r in model.parse(b)[2]],
         )
         self.assertEqual(
-            [r.head for r in model.parse(a)[2]], [r.head for r in model.parse(b)[2]]
+            [r.head for r in model.parse(a)[2]],
+            [r.head for r in model.parse(b)[2]],
         )
         self.assertEqual(model.parse(a)[3], model.parse(b)[3])
 
     def test_fresh(self):
         self.assertFalse(
             evaluate(
-                'S is a Square.\nS is a Blue.\ntheorem t: if ?x is a Square then ?x is a Blue.'
-            )[0]
+                'S is a Square.\nS is a Blue.\ntheorem t: if ?x is a Square then ?x is a Blue.',
+            )[0],
         )
 
     def test_scope(self):
         ok, out = evaluate(
-            'theorem t: if ?x is a A then ?x is a A.\nselect ?x where ?x is a A.'
+            'theorem t: if ?x is a A then ?x is a A.\nselect ?x where ?x is a A.',
         )
         self.assertTrue(ok)
         self.assertIn('(0 rows)', out)
 
     def test_cycle(self):
         ok, out = evaluate(
-            'x is a A.\nrule a: if ?x is a A then ?x is a B.\nrule b: if ?x is a B then ?x is a A.\nprove x is a B.'
+            'x is a A.\nrule a: if ?x is a A then ?x is a B.\nrule b: if ?x is a B then ?x is a A.\nprove x is a B.',
         )
         self.assertTrue(ok)
         self.assertIn('1 inferred', out)
 
     def test_join(self):
         _, out = evaluate(
-            'a has edge b.\nb has edge c.\na has edge a.\nselect ?x where ?x has edge ?x.'
+            'a has edge b.\nb has edge c.\na has edge a.\nselect ?x where ?x has edge ?x.',
         )
         self.assertIn('?x\na\n(1 rows)', out)
 
@@ -79,7 +81,7 @@ class ModelTests(unittest.TestCase):
 
     def test_forged_step(self):
         _, facts, rules, _ = model.parse(
-            'ontology T.\na is a A.\nrule r: if ?x is a A then ?x is a B.'
+            'ontology T.\na is a A.\nrule r: if ?x is a A then ?x is a B.',
         )
         proof, _ = model.close(facts, rules)
         proof['isa', 'b', 'B'] = ('r', (('isa', 'a', 'A'),))

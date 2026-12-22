@@ -45,7 +45,9 @@ def validate(
 
     sections = re.split(r'^## Planned Releases[ \t]*$', text, flags=re.I | re.M)
     if len(sections) != 2 or not re.search(
-        r'^## Delivered Milestones[ \t]*$', sections[0], re.I | re.M
+        r'^## Delivered Milestones[ \t]*$',
+        sections[0],
+        re.I | re.M,
     ):
         raise ValueError('ROADMAP.md needs delivered and planned sections')
     delivered, planned = sections
@@ -58,13 +60,13 @@ def validate(
     future = re.findall(rows, planned)
     if not history or history[-1][0] != version or history[-1][1]:
         raise ValueError(
-            f'Record {version} as the latest delivered milestone in ROADMAP.md'
+            f'Record {version} as the latest delivered milestone in ROADMAP.md',
         )
     previous = None
     for first, last in history + future:
         if previous is not None and number(first) <= previous:
             raise ValueError(
-                f'Duplicate, stale or unordered milestone {first} in ROADMAP.md'
+                f'Duplicate, stale or unordered milestone {first} in ROADMAP.md',
             )
         previous = number(last or first)
         if previous < number(first):

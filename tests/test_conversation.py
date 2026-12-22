@@ -101,7 +101,9 @@ class Conversation(TestCase):
         with self.assertRaises(ValueError):
             self.send('Why?')
         self.send(
-            'Tile is a square.', 'Is Tile a square?', 'Which objects are squares?'
+            'Tile is a square.',
+            'Is Tile a square?',
+            'Which objects are squares?',
         )
         with self.assertRaises(ValueError):
             self.send('Why?')

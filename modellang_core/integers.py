@@ -31,7 +31,7 @@ def compute(
             values.append(x)
         else:
             raise ValueError(
-                f'{name} requires integers (GCF and LCM require concrete arguments)'
+                f'{name} requires integers (GCF and LCM require concrete arguments)',
             )
     if name in ('gcf', 'gcd', 'lcm'):
         return Fraction((lcm if name == 'lcm' else gcd)(*values))

@@ -122,7 +122,7 @@ def _infer(
                 or not 0 <= power.value <= 12
             ):
                 raise ValueError(
-                    'powers require a scalar and an integer exponent from -12 through 12'
+                    'powers require a scalar and an integer exponent from -12 through 12',
                 )
             n = -power.value if negative else power.value
             return Quantity(tuple(n * x for x in left.dims))

@@ -55,7 +55,8 @@ class AdvancedTests(TestCase):
         with Database(':memory:') as db:
             db.load(source('Ada is human. She is probably a poet.'))
             self.assertEqual(
-                db.query('SELECT ?x FROM Example WHERE ?x is_a Poet')['rows'], []
+                db.query('SELECT ?x FROM Example WHERE ?x is_a Poet')['rows'],
+                [],
             )
             self.assertTrue(db.export('Example', fmt='json')['ir']['uncertain'])
 
@@ -67,10 +68,12 @@ class AdvancedTests(TestCase):
         ]:
             self.assertEqual(equivalent(left, right)['result'], 'CONTRADICTORY')
         self.assertEqual(
-            equivalent('Every A is B.', 'No A is B.')['result'], 'INDEPENDENT'
+            equivalent('Every A is B.', 'No A is B.')['result'],
+            'INDEPENDENT',
         )
         self.assertEqual(
-            equivalent('Every A is B.', 'Some A is B.')['result'], 'INDEPENDENT'
+            equivalent('Every A is B.', 'Some A is B.')['result'],
+            'INDEPENDENT',
         )
 
     def test_implication_order(self):
@@ -152,13 +155,16 @@ class AdvancedTests(TestCase):
 
     def test_cli(self):
         code, out, _ = invoke(
-            'equivalent', str(ROOT / 'weak.txt'), str(ROOT / 'strong.txt')
+            'equivalent',
+            str(ROOT / 'weak.txt'),
+            str(ROOT / 'strong.txt'),
         )
         self.assertEqual((code, json.loads(out)['result']), (0, 'IMPLIED_BY'))
         s = 'Every square is a rectangle.'
         report = json.loads(invoke('understand', '-', '--report', source=s)[1])
         self.assertEqual(
-            invoke('encode', '--advanced', '-', source=s)[1].strip(), report['model']
+            invoke('encode', '--advanced', '-', source=s)[1].strip(),
+            report['model'],
         )
 
     def test_version_gate(self):

@@ -125,7 +125,11 @@ def _execute(
     except (ValueError, OSError, RecursionError) as exc:
         d = error(exc, text, path)
         raise SDKError(
-            'MODEL_ERROR', d.message, line=d.line, column=d.column, path=d.path
+            'MODEL_ERROR',
+            d.message,
+            line=d.line,
+            column=d.column,
+            path=d.path,
         ) from exc
 
 

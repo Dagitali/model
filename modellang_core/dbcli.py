@@ -48,7 +48,9 @@ def command(
             sub.add_argument('--rebuild', action='store_true')
         if name == 'migrate':
             sub.add_argument(
-                '--keep-order', action='store_true', help='retain exact proof ordinals'
+                '--keep-order',
+                action='store_true',
+                help='retain exact proof ordinals',
             )
         if name in ('backup', 'restore', 'migrate'):
             sub.add_argument('destination', type=Path)
@@ -96,7 +98,9 @@ def command(
             )
         if name == 'export':
             sub.add_argument(
-                '--format', choices=('model', 'ir', 'json'), default='model'
+                '--format',
+                choices=('model', 'ir', 'json'),
+                default='model',
             )
     args = cli.parse_args(argv)
     action = args.action
@@ -113,7 +117,9 @@ def command(
                     with db.transaction(dry_run=args.dry_run):
                         revisions = [
                             db.load(
-                                p.read_text(encoding='utf8'), p, rebuild=args.rebuild
+                                p.read_text(encoding='utf8'),
+                                p,
+                                rebuild=args.rebuild,
                             )
                             for p in args.files
                         ]

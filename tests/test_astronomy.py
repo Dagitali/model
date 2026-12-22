@@ -25,7 +25,8 @@ class AstronomyTests(TestCase):
             self.proof,
         )
         self.assertNotIn(
-            ('StdAstronomy.orbits', 'SolarSystem.Moon', 'SolarSystem.Sun'), self.proof
+            ('StdAstronomy.orbits', 'SolarSystem.Moon', 'SolarSystem.Sun'),
+            self.proof,
         )
         self.assertNotIn(
             ('StdAstronomy.has_satellite', 'SolarSystem.Sun', 'SolarSystem.Moon'),
@@ -70,7 +71,7 @@ class AstronomyTests(TestCase):
                     'StdAstronomy.closer_on_average_than',
                 )
                 for p, _, _ in proof
-            )
+            ),
         )
 
     def test_si(self):
@@ -79,7 +80,8 @@ class AstronomyTests(TestCase):
             ('Moon_mean_distance', 'Metre'),
         ]:
             self.assertIn(
-                ('StdPhysics.measuredIn', 'SolarSystem.' + x, 'StdSI.' + y), self.proof
+                ('StdPhysics.measuredIn', 'SolarSystem.' + x, 'StdSI.' + y),
+                self.proof,
             )
 
     def test_orbit(self):
@@ -143,13 +145,15 @@ class AstronomyTests(TestCase):
         )
         self.assertIn('384400000 m', invoke('astronomy', 'report', str(FILE))[1])
         self.assertIn(
-            'Moon orbits Earth', invoke('astronomy', 'orbit', str(FILE), 'Moon')[1]
+            'Moon orbits Earth',
+            invoke('astronomy', 'orbit', str(FILE), 'Moon')[1],
         )
         for args in ('light-time -1 au', 'convert 1 kg to km', 'convert 1 km in m'):
             self.assertEqual(invoke('astronomy', *args.split())[0], 2)
         for cmd in ['report', 'orbit', 'light-time', 'convert']:
             self.assertIn(
-                'usage: model astronomy ' + cmd, invoke('astronomy', cmd, '--help')[1]
+                'usage: model astronomy ' + cmd,
+                invoke('astronomy', cmd, '--help')[1],
             )
 
     def test_repl(self):

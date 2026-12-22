@@ -39,7 +39,8 @@ class DatabaseTests(TestCase):
         r = self.db.load(EXTENDED.read_text())
         self.assertEqual((r['mode'], r['processed']), ('incremental', 4))
         self.assertEqual(
-            self.db.query(Q), self.db.query(Q.replace('direct+', 'reachable'))
+            self.db.query(Q),
+            self.db.query(Q.replace('direct+', 'reachable')),
         )
         self.assertEqual(self.db.load(EXTENDED.read_text())['processed'], 0)
         self.assertEqual(self.db.load(ROUTES.read_text())['mode'], 'rebuild')
@@ -49,7 +50,8 @@ class DatabaseTests(TestCase):
         src = ROUTES.read_text().replace('  onward:', '  # onward:')
         self.assertEqual(self.db.load(src)['mode'], 'rebuild')
         self.assertEqual(
-            self.db.query(Q.replace('direct+', 'reachable'))['rows'], [['Routes.B']]
+            self.db.query(Q.replace('direct+', 'reachable'))['rows'],
+            [['Routes.B']],
         )
 
     def test_history(self):
@@ -76,7 +78,8 @@ class DatabaseTests(TestCase):
     def test_cycle(self):
         self.db.load(ROUTES.read_text().replace('rules:', '  - C direct A\nrules:'))
         self.assertEqual(
-            self.db.query(Q)['rows'], [['Routes.A'], ['Routes.B'], ['Routes.C']]
+            self.db.query(Q)['rows'],
+            [['Routes.A'], ['Routes.B'], ['Routes.C']],
         )
         self.assertEqual(
             self.db.query('SELECT COUNT(*) FROM Routes WHERE ?x direct+ ?x')['rows'],
@@ -85,7 +88,8 @@ class DatabaseTests(TestCase):
 
     def test_planner(self):
         report = self.db.query(
-            'SELECT ?x FROM Routes WHERE ?x is_a Stop AND ?x direct C', plan=True
+            'SELECT ?x FROM Routes WHERE ?x is_a Stop AND ?x direct C',
+            plan=True,
         )
         self.assertEqual(report['patterns'][0][0], 'Routes.direct')
         self.assertTrue(any('SEARCH' in row for row in report['plan']))
@@ -96,7 +100,8 @@ class DatabaseTests(TestCase):
         query = 'select ?a, ?c from Routes where ?a direct ?b and ?b direct ?c'
         self.assertEqual(self.db.query(query)['rows'], [['Routes.A', 'Routes.C']])
         self.assertEqual(
-            self.db.query(Q + ' ORDER BY ?end DESC LIMIT 1;')['rows'], [['Routes.C']]
+            self.db.query(Q + ' ORDER BY ?end DESC LIMIT 1;')['rows'],
+            [['Routes.C']],
         )
         self.assertEqual(
             self.db.query('SELECT * FROM Routes WHERE A is_a ?type')['rows'],
@@ -126,7 +131,11 @@ class DatabaseTests(TestCase):
         self.db.backup(dest)
         with Database(dest) as clone:
             self.assertEqual(
-                clone.export('Routes', fmt='json'), self.db.export('Routes', fmt='json')
+                clone.export('Routes', fmt='json'),
+                self.db.export(
+                    'Routes',
+                    fmt='json',
+                ),
             )
         with self.assertRaises(FileExistsError):
             self.db.backup(dest)
@@ -169,7 +178,7 @@ class DatabaseTests(TestCase):
             return invoke('db', op, file, *args)
 
         self.assertFalse(
-            json.loads(cli('import', str(EXTENDED), '--dry-run')[1])['committed']
+            json.loads(cli('import', str(EXTENDED), '--dry-run')[1])['committed'],
         )
         self.assertEqual(cli('import', str(EXTENDED), file + '.missing')[0], 2)
         self.assertEqual(len(self.db.history()), 1)
@@ -190,7 +199,8 @@ class DatabaseTests(TestCase):
             with self.subTest(file=p):
                 _, facts, rules, _ = parse(p.read_text(), p)
                 self.assertEqual(
-                    set(extend(facts, rules)[0]), set(close(facts, rules)[0])
+                    set(extend(facts, rules)[0]),
+                    set(close(facts, rules)[0]),
                 )
         rng = random.Random(14)
         _, _, rules, _ = parse(ROUTES.read_text())
@@ -260,7 +270,7 @@ class DatabaseTests(TestCase):
                 len(
                     self.db.query('SELECT ?v FROM Chain WHERE N0 path ?v', at=n - 1)[
                         'rows'
-                    ]
+                    ],
                 ),
                 n - 1,
             )

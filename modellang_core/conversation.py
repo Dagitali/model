@@ -60,7 +60,7 @@ def translate(
     if m := match(rf'({ID}) has ({ID}) ({VALUE})\.'):
         return 'fact', f'{m[1]} has_a {m[2]} {m[3]}'
     if match(
-        rf'(?:(?:Every|Each) {ID} is an? {ID}|All {ID} are {ID}|{ID} is an? {ID})\.'
+        rf'(?:(?:Every|Each) {ID} is an? {ID}|All {ID} are {ID}|{ID} is an? {ID})\.',
     ):
         kind, a, b = statement(text[:-1])
         if kind == 'all':
@@ -112,7 +112,7 @@ def answer(
             return (
                 'DISPROVED' if result['status'] == 'REFUTED' else 'PROVED'
             ), 'Solver evidence · ' + result['method'] + '\n' + '\n'.join(
-                result['selected']
+                result['selected'],
             )
         if result['reason'] != 'neither side entailed':
             return 'INCONCLUSIVE', result['reason']

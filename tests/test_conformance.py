@@ -24,7 +24,8 @@ class CandidateTests(TestCase):
 
     def test_grammar(self):
         self.assertGreater(
-            grammar((ROOT / 'spec/model.ebnf').read_text(encoding='utf8')), 250
+            grammar((ROOT / 'spec/model.ebnf').read_text(encoding='utf8')),
+            250,
         )
         for broken in [
             'source = missing ;',

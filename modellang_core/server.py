@@ -87,7 +87,7 @@ class Server(Workspace):
                         severity=1,
                         source='MODEL',
                         message=str(e),
-                    )
+                    ),
                 ]
             self.send(
                 dict(
@@ -97,7 +97,7 @@ class Server(Workspace):
                         version=self.versions[path],
                         diagnostics=findings,
                     ),
-                )
+                ),
             )
 
     def handle(
@@ -147,7 +147,7 @@ class Server(Workspace):
                     dict(
                         method='textDocument/publishDiagnostics',
                         params=dict(uri=uri, diagnostics=[]),
-                    )
+                    ),
                 )
             else:
                 if action == 'didChange':
@@ -208,7 +208,7 @@ class Server(Workspace):
                         'contents': {
                             'kind': 'plaintext',
                             'value': f'{name} · {kind} · {owner.path.name}\n{detail}',
-                        }
+                        },
                     }
                 token = d.word(pos)[1]
                 if token in KEYS:
@@ -229,8 +229,10 @@ class Server(Workspace):
                 return (
                     list(
                         self.occurrences(
-                            owner, name, p['context']['includeDeclaration']
-                        )
+                            owner,
+                            name,
+                            p['context']['includeDeclaration'],
+                        ),
                     )
                     if owner
                     else []
@@ -304,7 +306,7 @@ def serve() -> int:
     ) -> None:
         payload = json.dumps({'jsonrpc': '2.0', **msg}, ensure_ascii=False).encode()
         sys.stdout.buffer.write(
-            f'Content-Length: {len(payload)}\r\n\r\n'.encode() + payload
+            f'Content-Length: {len(payload)}\r\n\r\n'.encode() + payload,
         )
         sys.stdout.buffer.flush()
 
@@ -339,7 +341,7 @@ def serve() -> int:
                             else -32602,
                             message=str(exc),
                         ),
-                    )
+                    ),
                 )
             else:
                 print(str(exc), file=sys.stderr)

@@ -34,7 +34,8 @@ class MigrationTests(TestCase):
             for r in self.db.history():
                 v = r['version']
                 self.assertEqual(
-                    self.db.query(Q, at=v), upgraded.query(Q, at=r['created'])
+                    self.db.query(Q, at=v),
+                    upgraded.query(Q, at=r['created']),
                 )
                 self.assertEqual(self.db.proof(r['id']), upgraded.proof(r['id']))
                 for fmt in ('model', 'ir'):
@@ -55,14 +56,19 @@ class MigrationTests(TestCase):
 
     def test_exact_cli(self):
         code, out, *_ = invoke(
-            'db', 'migrate', str(self.file), str(self.out), '--keep-order'
+            'db',
+            'migrate',
+            str(self.file),
+            str(self.out),
+            '--keep-order',
         )
         self.assertEqual(code, 0)
         self.assertEqual(json.loads(out)['reordered_revisions'], 0)
         with Database(self.out) as db:
             for v in (1, 2):
                 self.assertEqual(
-                    db.export('Routes', v, 'json'), self.db.export('Routes', v, 'json')
+                    db.export('Routes', v, 'json'),
+                    self.db.export('Routes', v, 'json'),
                 )
 
     def test_multiple_scopes(self):
@@ -99,7 +105,7 @@ class MigrationTests(TestCase):
 
     def test_invalid_proof(self):
         self.db.conn.execute(
-            "UPDATE edges SET reason='missing' WHERE asserted=0 AND revision=2"
+            "UPDATE edges SET reason='missing' WHERE asserted=0 AND revision=2",
         )
         with self.assertRaisesRegex(ValueError, 'Routes version 2'):
             self.db.migrate(self.out)

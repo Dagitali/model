@@ -29,12 +29,14 @@ class FormulaTests(TestCase):
         self.assertEqual(len({item[1] for item in ELEMENTS.values()}), 118)
         self.assertEqual(sum(data[2] is not None for data in ELEMENTS.values()), 84)
         self.assertEqual(
-            (ROOT / 'modellang_core/stdlib/chemistry.model').read_text(), ontology()
+            (ROOT / 'modellang_core/stdlib/chemistry.model').read_text(),
+            ontology(),
         )
 
     def test_groups(self):
         self.assertEqual(
-            composition('K4[ON(SO3)2]2'), {'K': 4, 'O': 14, 'N': 2, 'S': 4}
+            composition('K4[ON(SO3)2]2'),
+            {'K': 4, 'O': 14, 'N': 2, 'S': 4},
         )
         self.assertEqual(composition('Ca(OH)₂'), {'Ca': 1, 'O': 2, 'H': 2})
         self.assertEqual(composition('CuSO4·5H2O'), {'Cu': 1, 'S': 1, 'O': 9, 'H': 10})
@@ -91,7 +93,8 @@ class FormulaTests(TestCase):
         self.assertEqual(balance('Al + O2 -> Al2O3'), '4 Al + 3 O2 -> 2 Al2O3')
         self.assertEqual(balance('CaCO3 -> CaO + CO2'), 'CaCO3 -> CaO + CO2')
         self.assertEqual(
-            balance('CuSO4·5H2O -> CuSO4 + H2O'), 'CuSO4·5H2O -> CuSO4 + 5 H2O'
+            balance('CuSO4·5H2O -> CuSO4 + H2O'),
+            'CuSO4·5H2O -> CuSO4 + 5 H2O',
         )
 
     def test_no_unique_balance(self):
@@ -149,7 +152,7 @@ class IntegrationTests(TestCase):
 
     def test_repl(self):
         code, out, err = invoke(
-            source=(ROOT / 'examples/repl/chemistry.repl').read_text(encoding='utf8')
+            source=(ROOT / 'examples/repl/chemistry.repl').read_text(encoding='utf8'),
         )
         self.assertEqual((code, err), (0, ''))
         for snippet in (
@@ -163,13 +166,19 @@ class IntegrationTests(TestCase):
 
     def test_cli(self):
         self.assertEqual(
-            invoke('chemistry', 'balance', 'Fe + O2 -> Fe2O3'), (0, IRON + '\n', '')
+            invoke('chemistry', 'balance', 'Fe + O2 -> Fe2O3'),
+            (0, IRON + '\n', ''),
         )
         code, out, err = invoke('chemistry', 'check', 'Fe + O2 -> Fe2O3')
         self.assertEqual((code, out), (1, ''))
         self.assertIn('O 2 → 3', err)
         self.assertIn(
-            'VALUE UNIT of FORMULA to UNIT', invoke('chemistry', 'convert', '--help')[1]
+            'VALUE UNIT of FORMULA to UNIT',
+            invoke(
+                'chemistry',
+                'convert',
+                '--help',
+            )[1],
         )
         self.assertEqual(
             invoke('chemistry', 'convert', '36.03', 'g', 'of', 'H2O', 'to', 'mol'),

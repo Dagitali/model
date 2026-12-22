@@ -70,14 +70,15 @@ class ModalTests(TestCase):
             s = WEATHER.replace('system: S4', 'system: ' + system)
             if system == 'S5':
                 s = s.replace(
-                    'Alternative: [Alternative]', 'Alternative: [Actual, Alternative]'
+                    'Alternative: [Alternative]',
+                    'Alternative: [Actual, Alternative]',
                 )
             self.assertTrue(
                 all(
                     r['status'] == 'PROVED'
                     for r in parse(s)[1].modal_results
                     if r.get('kind') == 'law'
-                )
+                ),
             )
 
     def test_laws_ignore_valuation(self):
@@ -98,10 +99,12 @@ class ModalTests(TestCase):
     def test_open(self):
         open_frame = frame(WEATHER.replace('complete', 'open'))
         self.assertEqual(
-            query(open_frame, 'Actual', 'impossibly Sunny')['status'], 'UNKNOWN'
+            query(open_frame, 'Actual', 'impossibly Sunny')['status'],
+            'UNKNOWN',
         )
         self.assertEqual(
-            query(frame(WEATHER), 'Actual', 'impossibly Sunny')['status'], 'PROVED'
+            query(frame(WEATHER), 'Actual', 'impossibly Sunny')['status'],
+            'PROVED',
         )
 
     def test_actual(self):
@@ -151,7 +154,8 @@ class ModalTests(TestCase):
         answer = parse(WEATHER)[1].modal_results[-1]
         self.assertEqual(answer['status'], 'PROVED')
         self.assertEqual(
-            query(frame(WEATHER), 'Actual', 'GroundWet')['status'], 'REFUTED'
+            query(frame(WEATHER), 'Actual', 'GroundWet')['status'],
+            'REFUTED',
         )
         changed = WEATHER.replace('Raining ⇒ GroundWet', 'Raining ⇒ Windy')
         self.assertEqual(parse(changed)[1].modal_results[-1]['status'], 'UNKNOWN')
@@ -186,10 +190,12 @@ class ModalTests(TestCase):
     def test_context(self):
         f = frame((ROOT / 'structures.model').read_text())
         self.assertEqual(
-            query(f, 'Spherical', 'ParallelPostulate')['status'], 'UNKNOWN'
+            query(f, 'Spherical', 'ParallelPostulate')['status'],
+            'UNKNOWN',
         )
         self.assertEqual(
-            query(f, 'Spherical', 'actually ParallelPostulate')['status'], 'PROVED'
+            query(f, 'Spherical', 'actually ParallelPostulate')['status'],
+            'PROVED',
         )
         self.assertEqual(query(f, 'Spherical', 'AngleSum = 180')['status'], 'REFUTED')
 
@@ -223,14 +229,23 @@ class ModalTests(TestCase):
                 db.load(WEATHER)
                 db.load(WEATHER.replace('complete', 'open'))
                 self.assertEqual(
-                    db.modal('Weather', 'Actual', '◇Sunny')['status'], 'UNKNOWN'
+                    db.modal('Weather', 'Actual', '◇Sunny')['status'],
+                    'UNKNOWN',
                 )
                 self.assertEqual(
-                    db.modal('Weather', 'Actual', '◇Sunny', 1)['status'], 'REFUTED'
+                    db.modal('Weather', 'Actual', '◇Sunny', 1)['status'],
+                    'REFUTED',
                 )
                 self.assertEqual(len(db.proof(1)), 0)
             code, out, err = invoke(
-                'db', 'modal', str(path), 'Weather', 'Actual', '◇Sunny', '--at', '1'
+                'db',
+                'modal',
+                str(path),
+                'Weather',
+                'Actual',
+                '◇Sunny',
+                '--at',
+                '1',
             )
             self.assertEqual(code, 0, err)
             self.assertEqual(json.loads(out)['status'], 'REFUTED')
@@ -259,7 +274,11 @@ class ModalTests(TestCase):
             if expected:
                 self.assertIn(expected, out)
         code, out, err = invoke(
-            'modal', 'ask', str(ROOT / 'weather.model'), 'Actual', '□Cloudy'
+            'modal',
+            'ask',
+            str(ROOT / 'weather.model'),
+            'Actual',
+            '□Cloudy',
         )
         self.assertEqual(code, 0, err)
         self.assertEqual(json.loads(out)['status'], 'PROVED')

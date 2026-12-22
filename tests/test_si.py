@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 class MeasurementTests(TestCase):
     def test_generated(self):
         self.assertEqual(
-            (ROOT / 'modellang_core/stdlib/si.model').read_text(), ontology()
+            (ROOT / 'modellang_core/stdlib/si.model').read_text(),
+            ontology(),
         )
         self.assertEqual(len({s for s, *_ in CATALOG}), 29)
 
@@ -27,7 +28,8 @@ class MeasurementTests(TestCase):
     def test_axes(self):
         for i, s in enumerate(BASE):
             self.assertEqual(
-                parse_unit(s).dimensions, tuple(int(j == i) for j in range(7))
+                parse_unit(s).dimensions,
+                tuple(int(j == i) for j in range(7)),
             )
 
     def test_derived(self):
@@ -119,7 +121,8 @@ class MeasurementTests(TestCase):
 
     def test_signed_cli(self):
         self.assertEqual(
-            invoke('si', 'convert', '-1e-3', 'm', 'to', 'mm'), (0, '-1 mm\n', '')
+            invoke('si', 'convert', '-1e-3', 'm', 'to', 'mm'),
+            (0, '-1 mm\n', ''),
         )
         self.assertEqual(
             invoke('si', 'add', '-1/2', '°C', 'to', '1', 'K', '--interval'),
@@ -128,10 +131,12 @@ class MeasurementTests(TestCase):
 
     def test_cli(self):
         self.assertEqual(
-            invoke('si', 'convert', '0', '°C', 'to', 'K'), (0, '273.15 K\n', '')
+            invoke('si', 'convert', '0', '°C', 'to', 'K'),
+            (0, '273.15 K\n', ''),
         )
         self.assertEqual(
-            invoke('si', 'convert', '1/3', 'm', 'to', 'cm'), (0, '100/3 cm\n', '')
+            invoke('si', 'convert', '1/3', 'm', 'to', 'cm'),
+            (0, '100/3 cm\n', ''),
         )
         self.assertEqual(
             invoke('si', 'convert', '1', '°C', 'to', 'K', '--interval'),

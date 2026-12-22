@@ -49,7 +49,9 @@ def command(
 ):
     parser = argparse.ArgumentParser(prog='model self-test', description=__doc__)
     parser.add_argument(
-        '--json', action='store_true', help='emit machine-readable results'
+        '--json',
+        action='store_true',
+        help='emit machine-readable results',
     )
     try:
         args = parser.parse_args(argv)
@@ -68,6 +70,6 @@ def command(
     print(
         json.dumps(dict(ok=True, checks=passed))
         if args.json
-        else 'PASS — ' + ', '.join(passed)
+        else 'PASS — ' + ', '.join(passed),
     )
     return 0

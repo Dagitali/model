@@ -87,7 +87,7 @@ def ordering(
                 or not {parts[0], parts[2]} <= m.events.keys()
             ):
                 raise ValueError(
-                    'ordering expects two timeline entries separated by before'
+                    'ordering expects two timeline entries separated by before',
                 )
             edges.add((parts[0], parts[2]))
     return sorted(edges)
@@ -129,7 +129,7 @@ def temporal_theory(
 
     if solver.check() != z.sat:
         raise ValueError(
-            'inconsistent or inconclusive temporal order ' + ', '.join(support())
+            'inconsistent or inconclusive temporal order ' + ', '.join(support()),
         )
 
     def prove(
@@ -186,7 +186,10 @@ def link(
         if edges or 'temporal' in m.graph_blocks:
             m.interval_goal = temporal_theory(m, edges)
         meta[m.namespace] = dict(
-            intervals=m.periods, events=m.events, ordering=edges, contexts=m.contexts
+            intervals=m.periods,
+            events=m.events,
+            ordering=edges,
+            contexts=m.contexts,
         )
         for key, bounds in m.events.items():
             if bounds:
@@ -196,7 +199,7 @@ def link(
                         bounds,
                         ('isa', m.resolve(who, 'individual'), m.resolve(role, 'class')),
                         m.namespace + ' timeline ' + key,
-                    )
+                    ),
                 )
     facts.schema['spatial'] = sorted(spatial)
     facts.schema['scope_data'] = meta
@@ -234,6 +237,6 @@ def link(
                 proof=[
                     [*atom, label, parents] for atom, (label, parents) in proof.items()
                 ],
-            )
+            ),
         )
     facts.schema['slices'] = slices

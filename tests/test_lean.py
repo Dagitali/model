@@ -42,7 +42,8 @@ class Interchange(unittest.TestCase):
         _, f, r, _ = parse(back)
         self.assertIn(('isa', 'Shapes.Tile', 'Shapes.Rectangle'), close(f, r)[0])
         self.assertEqual(
-            {k for k, _, _ in f.schema['formulas']}, {'definition', 'theorem'}
+            {k for k, _, _ in f.schema['formulas']},
+            {'definition', 'theorem'},
         )
 
     def test_handwritten(self):
@@ -168,16 +169,18 @@ class LeanKernel(unittest.TestCase):
                 not a.startswith('Arithmetic.')
                 for deps in report['dependencies'].values()
                 for a in deps
-            )
+            ),
         )
 
     def test_prove_geometry(self):
         report = lean_roundtrip(G)
         self.assertIn(
-            'Shapes.modelFact1', report['dependencies']['Shapes.example_tile']
+            'Shapes.modelFact1',
+            report['dependencies']['Shapes.example_tile'],
         )
         self.assertNotIn(
-            'Shapes.modelFact1', report['dependencies']['Shapes.inclusion']
+            'Shapes.modelFact1',
+            report['dependencies']['Shapes.inclusion'],
         )
 
     def test_negative(self):
@@ -195,7 +198,8 @@ class LeanKernel(unittest.TestCase):
             timeout=30,
         )
         self.assertEqual(
-            lean_roundtrip(import_lean(C))['verified'], ['triple_value', 'larger']
+            lean_roundtrip(import_lean(C))['verified'],
+            ['triple_value', 'larger'],
         )
 
     def test_search_compatibility(self):
@@ -203,7 +207,7 @@ class LeanKernel(unittest.TestCase):
             len(
                 lean_roundtrip((D.parent / 'search' / 'logic.model').read_text())[
                     'verified'
-                ]
+                ],
             ),
             3,
         )

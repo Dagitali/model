@@ -39,10 +39,12 @@ class Concepts(TestCase):
     def test_sufficient(self):
         facts = closure(C)
         self.assertIn(
-            ('isa', 'Classification.Frame', 'Classification.Quadrilateral'), facts
+            ('isa', 'Classification.Frame', 'Classification.Quadrilateral'),
+            facts,
         )
         self.assertNotIn(
-            ('isa', 'Classification.Frame', 'Classification.Square'), facts
+            ('isa', 'Classification.Frame', 'Classification.Square'),
+            facts,
         )
         self.assertIn(('isa', 'Classification.Tile', 'Classification.Rhombus'), facts)
         self.assertNotIn(
@@ -77,21 +79,25 @@ class Concepts(TestCase):
             validate_program(
                 parse(
                     G.replace('    disjoint_with: Quadrilateral', '').replace(
-                        'is: Rectangle', 'is: [Rectangle, Triangle]'
-                    )
-                )
+                        'is: Rectangle',
+                        'is: [Rectangle, Triangle]',
+                    ),
+                ),
             )
 
     def test_parts(self):
         facts = closure(P.replace('prove:', '  - Battery depends_on Hub\nprove:'))
         self.assertIn(
-            ('Components.part_of', 'Components.Hub', 'Components.Bicycle'), facts
+            ('Components.part_of', 'Components.Hub', 'Components.Bicycle'),
+            facts,
         )
         self.assertNotIn(
-            ('Components.depends_on', 'Components.Controller', 'Components.Hub'), facts
+            ('Components.depends_on', 'Components.Controller', 'Components.Hub'),
+            facts,
         )
         self.assertNotIn(
-            ('Components.part_of', 'Components.Bicycle', 'Components.Hub'), facts
+            ('Components.part_of', 'Components.Bicycle', 'Components.Hub'),
+            facts,
         )
 
     def test_english(self):
@@ -103,7 +109,8 @@ class Concepts(TestCase):
     def test_roundtrip(self):
         for s in (G, C, P):
             self.assertEqual(
-                dump_ir(parse(encode(decode(s), parse(s)[0]))), dump_ir(parse(s))
+                dump_ir(parse(encode(decode(s), parse(s)[0]))),
+                dump_ir(parse(s)),
             )
             self.assertEqual(dump_ir(parse(s)), dump_ir(parse(serialize(parse(s)))))
 
@@ -128,7 +135,8 @@ class Concepts(TestCase):
                 [['Geometry.ABCD']],
             )
             self.assertEqual(
-                db.why('Geometry', 'ABCD has_a sides 4')[-1]['atom'][-1], '4'
+                db.why('Geometry', 'ABCD has_a sides 4')[-1]['atom'][-1],
+                '4',
             )
 
     def test_imports(self):

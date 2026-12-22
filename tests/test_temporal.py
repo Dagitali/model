@@ -40,7 +40,8 @@ class TemporalTests(TestCase):
             ('2022-06-01', False),
         ]:
             self.assertEqual(
-                self.db.query(Q + ' AT ' + day)['rows'], ALICE if match else []
+                self.db.query(Q + ' AT ' + day)['rows'],
+                ALICE if match else [],
             )
         self.assertEqual(self.db.query(Q)['rows'], [])
 
@@ -55,10 +56,12 @@ class TemporalTests(TestCase):
         window = ' DURING 2018-01-01 TO 2026-01-01'
         self.assertEqual(self.db.query(Q + ' AND ?x is_a Teacher' + window)['rows'], [])
         self.assertEqual(
-            self.db.query(Q + ' AND ?x is_a Person' + window)['rows'], ALICE
+            self.db.query(Q + ' AND ?x is_a Person' + window)['rows'],
+            ALICE,
         )
         self.assertEqual(
-            self.db.query(Q.replace('Student', 'Teacher') + window)['rows'], ALICE
+            self.db.query(Q.replace('Student', 'Teacher') + window)['rows'],
+            ALICE,
         )
         with self.assertRaises(ValueError):
             self.db.query(Q + ' DURING 2020-03-01 TO 2020-01-01')
@@ -75,7 +78,8 @@ class TemporalTests(TestCase):
         q = Q + ' AT 2020-01-01'
         self.assertEqual(self.db.query(q)['rows'], [])
         self.assertEqual(
-            self.db.query(q.replace(' WHERE', ' AS OF 1 WHERE'))['rows'], ALICE
+            self.db.query(q.replace(' WHERE', ' AS OF 1 WHERE'))['rows'],
+            ALICE,
         )
         self.assertEqual(self.db.query(q, at=first['created'])['rows'], ALICE)
         self.db.revert('Education', 1)
@@ -129,7 +133,8 @@ class TemporalTests(TestCase):
             'prove',
             '-',
             source=G.replace(
-                '    - TriangleAngleSum = 180', '    - TriangleAngleSum > 180'
+                '    - TriangleAngleSum = 180',
+                '    - TriangleAngleSum > 180',
             ),
         )
         self.assertEqual(code, 1)
@@ -200,14 +205,17 @@ class TemporalTests(TestCase):
 
     def test_cli(self):
         code, out, err = invoke(
-            'understand', str(ROOT / 'alice.txt'), '--name', 'AliceHistory'
+            'understand',
+            str(ROOT / 'alice.txt'),
+            '--name',
+            'AliceHistory',
         )
         self.assertEqual(code, 0, err)
         self.assertEqual(out, (ROOT / 'alice.model').read_text())
         self.assertEqual(invoke('roundtrip', '-', source=out)[0], 0)
         with self.assertRaises(ValueError):
             compile_time(
-                'Alice was a teacher in 2020. Bob was a teacher in 2020. He was a teacher in 2021.'
+                'Alice was a teacher in 2020. Bob was a teacher in 2020. He was a teacher in 2021.',
             )
 
     def test_backup(self):
@@ -221,7 +229,7 @@ class TemporalTests(TestCase):
 
     def test_undated_chain(self):
         s = compile_time(
-            'Alice was a student before becoming a teacher. Alice was a teacher before becoming a principal.'
+            'Alice was a student before becoming a teacher. Alice was a teacher before becoming a principal.',
         )['model']
         code, out, err = invoke(
             'prove',
@@ -233,7 +241,7 @@ class TemporalTests(TestCase):
         self.assertIn('Alice.Student before Alice.Teacher', out)
         with self.assertRaises(ValueError):
             compile_time(
-                'Alice became a student in 2024. Alice was a student before becoming a teacher.'
+                'Alice became a student in 2024. Alice was a student before becoming a teacher.',
             )
 
     def test_gate(self):

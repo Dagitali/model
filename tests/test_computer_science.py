@@ -53,7 +53,8 @@ class SearchTests(TestCase):
         proof = close(*program[1:3])[0]
         self.assertIn(('StdComputerScience.probes', 'SearchLab.Scan', '0'), proof)
         self.assertIn(
-            ('isa', 'SearchLab.Scan', 'StdComputerScience.VerifiedRun'), proof
+            ('isa', 'SearchLab.Scan', 'StdComputerScience.VerifiedRun'),
+            proof,
         )
 
     def test_trace(self):
@@ -107,10 +108,12 @@ class SearchTests(TestCase):
         proof = close(*checked(SRC, FILE)[1:3])[0]
         for name in ['Lookup', 'Missing', 'Scan']:
             self.assertIn(
-                ('isa', 'SearchLab.' + name, 'StdComputerScience.VerifiedRun'), proof
+                ('isa', 'SearchLab.' + name, 'StdComputerScience.VerifiedRun'),
+                proof,
             )
         self.assertIn(
-            ('StdComputerScience.result_index', 'SearchLab.Lookup', '5'), proof
+            ('StdComputerScience.result_index', 'SearchLab.Lookup', '5'),
+            proof,
         )
         self.assertNotIn(
             (
@@ -124,7 +127,7 @@ class SearchTests(TestCase):
             any(
                 p.endswith('.result_index') and x == 'SearchLab.Missing'
                 for p, x, y in proof
-            )
+            ),
         )
 
     def test_cli(self):
@@ -132,7 +135,8 @@ class SearchTests(TestCase):
         self.assertEqual((code, err), (0, ''))
         self.assertIn('[4, 7) · Primes[5]', out)
         self.assertIn(
-            'generated trace', invoke('computer-science', 'report', str(FILE))[1]
+            'generated trace',
+            invoke('computer-science', 'report', str(FILE))[1],
         )
         self.assertEqual(invoke('computer-science', 'trace', str(FILE), 'Bad')[0], 2)
 

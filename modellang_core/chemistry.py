@@ -47,7 +47,9 @@ def composition(
             multiplier = _integer(prefix[0])
             component = component[prefix.end() :]
         tokens = re.findall(
-            r'[A-Z][a-z]?|[0-9]+|.', component.translate(SUBSCRIPTS), re.S
+            r'[A-Z][a-z]?|[0-9]+|.',
+            component.translate(SUBSCRIPTS),
+            re.S,
         )
         stack = []
         counts = Counter()
@@ -102,7 +104,7 @@ def _unit(
         unit == p + base for p in si.PREFIX for base in ('g', 'mol')
     ):
         raise ValueError(
-            'expected an SI mass or amount unit such as g, kg, mg, mol or mmol'
+            'expected an SI mass or amount unit such as g, kg, mg, mol or mmol',
         )
     return 'mol' if unit.endswith('mol') else 'g'
 
@@ -167,7 +169,7 @@ def _equation(
             formula = formula.translate(SUBSCRIPTS)
             if formula in seen:
                 raise ValueError(
-                    f'repeated species {formula}, use a single net equation'
+                    f'repeated species {formula}, use a single net equation',
                 )
             seen.add(formula)
             if len(seen) > 32:
@@ -291,7 +293,7 @@ def evaluate(
         return sign + si.display(result) + ' ' + target
     if op == 'stoich' and len(parts) >= 10 and parts[2:9:2] == ['of', 'to', 'of', 'in']:
         value, unit, _, reactant, _, target, _, product, _, equation = line.split(
-            maxsplit=9
+            maxsplit=9,
         )
         result = stoich(value, unit, reactant, target, product, equation)
         sign = '≈ ' if 'g' in (_unit(unit), _unit(target)) else ''
@@ -333,7 +335,8 @@ def read_block(
     results = {}
     standard = Path(__file__).resolve().parent / 'stdlib' / 'chemistry.model'
     alias = next(
-        (name for name, dep in module.imports.items() if dep.path == standard), None
+        (name for name, dep in module.imports.items() if dep.path == standard),
+        None,
     )
     facts = module.program[1]
     sections = list(node.mapping())
@@ -363,7 +366,9 @@ def read_block(
                         source = f'formula line {row.line}'
                         facts['isa', label, alias + '.' + kind] = source
                         facts[
-                            alias + '.atomCount', label, str(sum(counts.values()))
+                            alias + '.atomCount',
+                            label,
+                            str(sum(counts.values())),
                         ] = source
                         for symbol in counts:
                             facts[

@@ -164,8 +164,9 @@ class Doc:
         section = ''
         semantic = bool(
             re.search(
-                r'(?m)^version *: *0[.](?:1[789]|2[01234567])(?:[.]0)? *(?:#.*)?$', text
-            )
+                r'(?m)^version *: *0[.](?:1[789]|2[01234567])(?:[.]0)? *(?:#.*)?$',
+                text,
+            ),
         )
         field = ''
         for i, line in enumerate(self.lines):
@@ -175,7 +176,8 @@ class Doc:
                 section = re.split(r'[:\[\{ ]', s)[0]
                 if semantic:
                     section = {'prove': 'proofs', 'instance_of': 'instances'}.get(
-                        section, section
+                        section,
+                        section,
                     )
                 self.table |= '[' in s.split(':')[0] or '{' in s.split(':')[0]
             self.sections.append(section)
@@ -343,7 +345,7 @@ class Doc:
                     source='MODEL',
                     code=d.code,
                     message=msg,
-                )
+                ),
             )
         if not any(item['severity'] == 1 for item in result):
             if comparison and comparison['status'] == 'BLOCKED':
@@ -363,7 +365,7 @@ class Doc:
                         code='proof-blocked',
                         message='BLOCKED · '
                         + (', '.join(blocked) or 'unverified mapping'),
-                    )
+                    ),
                 )
             for proof in self.proofs():
                 status = proof['status']
@@ -377,7 +379,7 @@ class Doc:
                         source='MODEL',
                         code='proof-' + status.lower(),
                         message=status + ' · ' + proof['goal'],
-                    )
+                    ),
                 )
         return result
 
@@ -400,7 +402,8 @@ class Doc:
                 continue
             current.append(line)
             match = re.match(
-                r'^(PROVED|UNKNOWN|REFUTED|UNPROVED|INCONCLUSIVE) (.+)', line
+                r'^(PROVED|UNKNOWN|REFUTED|UNPROVED|INCONCLUSIVE) (.+)',
+                line,
             )
             if match:
                 target = (
@@ -422,7 +425,7 @@ class Doc:
                         status=match[1],
                         goal=match[2],
                         detail='\n'.join(current),
-                    )
+                    ),
                 )
                 current = []
             elif (
@@ -440,7 +443,9 @@ class Doc:
                 if len(data['claims']) == len(results):
                     for row, claim in zip(results, data['claims'], strict=False):
                         row['detail'] += '\n\n' + explain(
-                            {**data, 'claims': [claim]}, 'beginner', False
+                            {**data, 'claims': [claim]},
+                            'beginner',
+                            False,
                         )
             except ValueError:
                 pass  # Formula goals have the native solver trace instead.
@@ -485,7 +490,7 @@ class Workspace:
                         paths.add(p)
                     if len(paths) > 500:
                         raise ValueError(
-                            'Open a smaller workspace for references and rename (500 MODEL files maximum)'
+                            'Open a smaller workspace for references and rename (500 MODEL files maximum)',
                         )
         return sorted(paths)
 
@@ -499,7 +504,7 @@ class Workspace:
         if doc.sections[i] == 'vocabulary' and len(line) - len(line.lstrip()) > 2:
             return None, None
         if doc.sections[i] == 'provenance' and not line.strip().startswith(
-            'statement:'
+            'statement:',
         ):
             return None, None
         if not alias and name in doc.imports:
@@ -546,7 +551,7 @@ class Workspace:
             or owner.table
         ):
             raise ValueError(
-                'Rename requires an editable class, individual or property in hierarchical syntax'
+                'Rename requires an editable class, individual or property in hierarchical syntax',
             )
         if (
             not re.fullmatch(ID, new)
@@ -558,7 +563,7 @@ class Workspace:
         edits = {}
         for loc in self.occurrences(owner, name):
             edits.setdefault(loc['uri'], []).append(
-                {'range': loc['range'], 'newText': new}
+                {'range': loc['range'], 'newText': new},
             )
         updated = dict(self.buffers)
         for uri, changes in edits.items():
@@ -604,7 +609,10 @@ class Workspace:
             value=None,
         ):
             options[label] = dict(
-                label=label, kind=kind, detail=desc, insertText=value or label
+                label=label,
+                kind=kind,
+                detail=desc,
+                insertText=value or label,
             )
 
         math = re.search(r'\\([a-z]*)$', head)
@@ -662,7 +670,8 @@ class Workspace:
                     section == 'classes'
                     and head.startswith('    ')
                     and re.search(
-                        r'(?m)^version *: *0[.](?:1[789]|2[01234567])', doc.text
+                        r'(?m)^version *: *0[.](?:1[789]|2[01234567])',
+                        doc.text,
                     )
                 ):
                     from .concepts import KEYS as CLASS_FIELDS
@@ -687,16 +696,19 @@ class Workspace:
                     ):
                         add(word, 14, 'Modal operator', word + ' ')
                 if section == 'strategies' and re.search(
-                    r'(?m)^version *: *0[.]2[4567](?:[.]0)? *(?:#.*)?$', doc.text
+                    r'(?m)^version *: *0[.]2[4567](?:[.]0)? *(?:#.*)?$',
+                    doc.text,
                 ):
                     add('automatic', 14, KEYS['automatic'])
                 if section in ('proofs', 'evaluate') and re.search(
-                    r'(?m)^version *: *0[.]2[1234567]', doc.text
+                    r'(?m)^version *: *0[.]2[1234567]',
+                    doc.text,
                 ):
                     from .probability import FUNCTIONS
 
                     if section in ('proofs', 'evaluate') and re.search(
-                        r'(?m)^fuzzy *:', doc.text
+                        r'(?m)^fuzzy *:',
+                        doc.text,
                     ):
                         add('degree', 3, 'Fuzzy membership', 'degree(')
                     for word in FUNCTIONS.split('|'):

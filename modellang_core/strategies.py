@@ -118,7 +118,7 @@ def build(
             base = formula(predicate, {v: z.IntVal(0)})
             y = z.FreshInt('right')
             intro.append(
-                'Construct a binary tree from two subtrees of arbitrary nonnegative sizes.'
+                'Construct a binary tree from two subtrees of arbitrary nonnegative sizes.',
             )
             assumptions.extend([y >= 0, claim, formula(predicate, {v: y})])
             claim = formula(predicate, {v: x + y + 1})
@@ -231,7 +231,7 @@ def verify(
             return False
         if method == 'induction':
             line(
-                'The base and successor cases establish the claim for every natural number.'
+                'The base and successor cases establish the claim for every natural number.',
             )
         if method == 'contradiction':
             line('The negated claim is inconsistent with the premises.')

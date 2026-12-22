@@ -39,7 +39,8 @@ class LearningTests(TestCase):
             report = self.send(':learn')
             verifier.assert_called_once()
         self.assertIn(
-            '?x is_a Rectangle ∧ ?x has_a equal_side_count 4 ⇒ ?x is_a Rhombus', report
+            '?x is_a Rectangle ∧ ?x has_a equal_side_count 4 ⇒ ?x is_a Rhombus',
+            report,
         )
         self.assertEqual(original, self.shell.source)
         self.assertIn('do not establish', self.send('Why?'))
@@ -52,7 +53,8 @@ class LearningTests(TestCase):
         self.assertIn('ASSUMPTION 1', report)
         self.assertIn('PROVED', report)
         self.assertIn(
-            '[ASSUMPTION 1]', self.send('Tile is a square.', 'Is it a rhombus?')
+            '[ASSUMPTION 1]',
+            self.send('Tile is a square.', 'Is it a rhombus?'),
         )
         self.assertNotIn('ASSUMPTION', self.send('Is it a rectangle?', 'Why?'))
         with self.assertRaises(ValueError):
@@ -125,7 +127,8 @@ class LearningTests(TestCase):
             ':learn',
         )
         self.assertEqual(
-            [p.statement for p in self.shell.proposals], ['Tile is_a B', 'Tile is_a C']
+            [p.statement for p in self.shell.proposals],
+            ['Tile is_a B', 'Tile is_a C'],
         )
         self.send(':approve 2')
         self.assertIn('ASSUMPTION 1 · Tile is_a C', self.send('Why?'))

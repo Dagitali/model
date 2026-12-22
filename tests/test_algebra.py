@@ -30,7 +30,7 @@ class AlgebraTests(unittest.TestCase):
             + """  a: expand((x + 1)^2)
   b: simplify(x + 3*x - 2*x)
   c: factor(x^2 - 1)
-  d: expand((x + 0.5)^2)"""
+  d: expand((x + 0.5)^2)""",
         )
         self.assertIn('x^2 + 2*x + 1', out)
         self.assertIn('b = 2*x', out)
@@ -45,7 +45,7 @@ class AlgebraTests(unittest.TestCase):
   nonnegative: solve(k^2 = 4, k)
   fraction: solve(3*q = 1, q)
   closed: solve(x^2 ≤ 4, x)
-  strict: solve(x^2 < 4, x)"""
+  strict: solve(x^2 < 4, x)""",
         )
         for result in (
             '-sqrt(2)',
@@ -139,7 +139,7 @@ theorems:
             with self.subTest(method=method), self.assertRaises(ValueError):
                 run(
                     'theorems:\n  identity: ∀ ?n: Integer. ?n = ?n\nstrategies:\n  identity: '
-                    + method
+                    + method,
                 )
 
     def test_no_assumption_leak(self):

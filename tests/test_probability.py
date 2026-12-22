@@ -71,10 +71,12 @@ class ProbabilityTests(TestCase):
         with Database(':memory:') as db:
             db.load(s)
             self.assertEqual(
-                db.probability('Weather', 'probability(Raining)')['value'], '0'
+                db.probability('Weather', 'probability(Raining)')['value'],
+                '0',
             )
             self.assertEqual(
-                db.modal('Weather', 'Sunny', 'possibly Raining')['status'], 'PROVED'
+                db.modal('Weather', 'Sunny', 'possibly Raining')['status'],
+                'PROVED',
             )
 
     def test_open_world(self):
@@ -126,7 +128,8 @@ prove:
         with self.assertRaisesRegex(ValueError, 'conditional independence'):
             parse(s)
         s = s.replace(
-            '    evidence:', '    conditionally_independent: true\n    evidence:'
+            '    evidence:',
+            '    conditionally_independent: true\n    evidence:',
         )
         self.assertEqual(calculate(s).value('posterior(Manufacturing)'), F(38, 87))
         with self.assertRaisesRegex(ValueError, 'repeated evidence'):
@@ -149,7 +152,7 @@ prove:
             all(
                 i['status'] == 'PROVED' and i['method'] == 'symbolic event masses'
                 for i in items
-            )
+            ),
         )
 
     def test_counterexample(self):
@@ -216,7 +219,7 @@ prove:
         with Database(':memory:') as db:
             rev = db.load(W)
             db.load(
-                W.split('prove:')[0].replace('0.20', '0.10').replace('0.30', '0.40')
+                W.split('prove:')[0].replace('0.20', '0.10').replace('0.30', '0.40'),
             )
             self.assertEqual(
                 db.query(Q.replace(' WHERE', ' AS OF 1 WHERE'))['probabilities'][
@@ -225,7 +228,8 @@ prove:
                 '4/5',
             )
             self.assertEqual(
-                db.probability('Weather', 'probability(Raining)')['value'], '1/10'
+                db.probability('Weather', 'probability(Raining)')['value'],
+                '1/10',
             )
             self.assertEqual(
                 db.probability('Weather', 'probability(Raining)', at=rev['created'])[

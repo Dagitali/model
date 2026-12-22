@@ -67,7 +67,7 @@ def short(
             ('¬' if p.startswith('¬') else '') + local(p.removeprefix('¬')),
             local(x),
             local(y),
-        )
+        ),
     )
 
 
@@ -91,7 +91,11 @@ def project(
         if name not in vocabulary:
             kind = kind or ('Class' if name in classes else 'Individual')
             vocabulary[name] = ontology.node(
-                (scope, name), local(name), kind, name, scope=scope
+                (scope, name),
+                local(name),
+                kind,
+                name,
+                scope=scope,
             )
         return vocabulary[name]
 
@@ -202,7 +206,7 @@ def add_goal(
                 row['reason'],
                 row.get('antecedent') and 'Antecedent ' + row['antecedent'],
             ],
-        )
+        ),
     )
     goal = graph.node(
         (scope, kind + ' ' + name),
@@ -295,8 +299,13 @@ def explore(
                 kind = symbols[node]['kind'] if node is not None else 'Symbol'
                 ids.append(
                     maps.node(
-                        (i, key), key, kind, name, report['mapping_status'], scopes[i]
-                    )
+                        (i, key),
+                        key,
+                        kind,
+                        name,
+                        report['mapping_status'],
+                        scopes[i],
+                    ),
                 )
             maps.edge(*ids, 'maps to')
         for row in report['obligations']:
@@ -329,7 +338,7 @@ def explore(
                     {},
                 )
                 for i, (side, field) in enumerate(
-                    (('source', 'statement'), ('target', 'translated'))
+                    (('source', 'statement'), ('target', 'translated')),
                 )
             ]
             result = proof.node(
@@ -380,7 +389,9 @@ def command(
     parser.add_argument('file', type=Path)
     parser.add_argument('-o', '--output', type=Path, help='write a new file')
     parser.add_argument(
-        '--json', action='store_true', help='emit graph data instead of HTML'
+        '--json',
+        action='store_true',
+        help='emit graph data instead of HTML',
     )
     args = parser.parse_args(argv)
     try:

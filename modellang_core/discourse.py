@@ -25,7 +25,7 @@ class Clarify(ValueError):
             + ', '.join(
                 f'{i}. {kind} {name}' for i, (kind, name) in enumerate(self.options, 1)
             )
-            + '. Use :choose N or :cancel.'
+            + '. Use :choose N or :cancel.',
         )
 
 
@@ -85,7 +85,7 @@ def vocabulary(
                 if kind == 'class':
                     for label in (cls, re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', cls)):
                         words.setdefault(('class', label.casefold()), set()).add(
-                            alias + '.' + cls
+                            alias + '.' + cls,
                         )
             break
     return words
@@ -146,7 +146,10 @@ def resolve(
         )
         kind, subject = choose(pair[1].lower(), set(context.focus))
         tail = re.sub(
-            r'^(is |are |has |have )?also +', lambda m: m[1] or '', pair[2], flags=flags
+            r'^(is |are |has |have )?also +',
+            lambda m: m[1] or '',
+            pair[2],
+            flags=flags,
         )
         if text.endswith('?'):
             prop = tail.lower().startswith(('have ', 'not have '))
@@ -199,7 +202,7 @@ def resolve(
             ('a subtaxon of', 'subtaxon_of'),
         ):
             if m := match(rf'Is ({ID}) {phrase} ({ID})\?') or match(
-                rf'({ID}) is {phrase} ({ID})\.'
+                rf'({ID}) is {phrase} ({ID})\.',
             ):
                 a, b = name(m[1], 'individual'), name(m[2], 'individual')
                 return (
@@ -208,7 +211,7 @@ def resolve(
                     (('individual', a),),
                 )
         if m := match(
-            rf'Does ({ID}) have ({ID}) as a (part|direct component)\?'
+            rf'Does ({ID}) have ({ID}) as a (part|direct component)\?',
         ) or match(rf'({ID}) has ({ID}) as a (part|direct component)\.'):
             a, b = name(m[1], 'individual'), name(m[2], 'individual')
             role = 'has_part' if m[3].lower() == 'part' else 'has_component'
@@ -226,7 +229,7 @@ def resolve(
         op, arg, focus = inclusion(name(m[1]), name(m[2]), text.endswith('?'))
         return op, arg.replace('⇒ ', '⇒ ¬'), focus
     if m := match(rf'({ID}) is not an? ({phrase})\.') or match(
-        rf'Is ({ID}) not an? ({phrase})\?'
+        rf'Is ({ID}) not an? ({phrase})\?',
     ):
         a = name(m[1], 'individual')
         return (
@@ -235,7 +238,7 @@ def resolve(
             (('individual', a),),
         )
     if m := match(rf'({ID}) does not have (.+)\.') or match(
-        rf'Does ({ID}) not have (.+)\?'
+        rf'Does ({ID}) not have (.+)\?',
     ):
         op, arg, focus = resolve(f'{m[1]} has {m[2]}.', context, words, bindings)
         require(op == 'fact' and ' has_a ' in arg, 'Expected a property and value.')
@@ -258,7 +261,7 @@ def resolve(
             (('individual', a), ('individual', b)),
         )
     if m := match(rf'({ID}) is an? ({phrase})\.') or match(
-        rf'Is ({ID}) an? ({phrase})\?'
+        rf'Is ({ID}) an? ({phrase})\?',
     ):
         a = name(m[1], 'individual')
         return (
@@ -278,7 +281,8 @@ def resolve(
     else:
         i = 2 if op == 'select' else 0
         require(
-            not re.fullmatch(pron, parts[i], flags), 'State the subject explicitly.'
+            not re.fullmatch(pron, parts[i], flags),
+            'State the subject explicitly.',
         )
         parts[i] = name(parts[i], 'individual')
         focus = (('individual', parts[i]),)

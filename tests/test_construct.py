@@ -41,7 +41,8 @@ class Construction(unittest.TestCase):
         with patch('modellang_core.certificates.replay', wraps=replay) as checker:
             s.hint()
             self.assertEqual(
-                len(checker.call_args.args[0]['payload']['claims'][0]['steps']), 3
+                len(checker.call_args.args[0]['payload']['claims'][0]['steps']),
+                3,
             )
 
     def test_manual(self):
@@ -101,7 +102,7 @@ class Construction(unittest.TestCase):
     def test_unreachable(self):
         p = self.out.with_suffix('.model')
         p.write_text(
-            'ontology: Open\nversion: 0.2\ninstances:\n  Tile: Square\nproofs:\n  - Tile is_a Square\n  - Tile is_a Circle\n'
+            'ontology: Open\nversion: 0.2\ninstances:\n  Tile: Square\nproofs:\n  - Tile is_a Square\n  - Tile is_a Circle\n',
         )
         s = ProofSession(p)
         self.assertEqual(s.current, 2)
@@ -194,7 +195,8 @@ class Construction(unittest.TestCase):
         ]
         self.assertEqual(self.run_cli(*args)[0], 0)
         self.assertEqual(
-            self.out.read_bytes(), G.with_suffix('.modelproof').read_bytes()
+            self.out.read_bytes(),
+            G.with_suffix('.modelproof').read_bytes(),
         )
         self.assertEqual(self.run_cli(G, '--check', self.out)[0], 0)
         self.assertEqual(self.run_cli(*args)[0], 2)

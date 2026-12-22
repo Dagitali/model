@@ -22,7 +22,8 @@ class WorkbenchTests(TestCase):
     def open(self, name, text):
         doc = dict(uri=(self.root / name).as_uri(), version=1)
         self.server.handle(
-            'textDocument/didOpen', dict(textDocument=dict(doc, text=text))
+            'textDocument/didOpen',
+            dict(textDocument=dict(doc, text=text)),
         )
         return doc
 
@@ -50,7 +51,8 @@ class WorkbenchTests(TestCase):
         self.assertIn('TileShape', html)
         with self.assertRaises(ValueError):
             self.server.handle(
-                'model/graph', dict(textDocument=dict(self.doc, version=1))
+                'model/graph',
+                dict(textDocument=dict(self.doc, version=1)),
             )
 
     def test_full_proof(self):
@@ -86,14 +88,14 @@ class WorkbenchTests(TestCase):
 
     def test_unknown_clears(self):
         self.change(
-            'ontology: Review\nversion: 0.2\ninstances:\n  Tile: Square\nproofs:\n  - Tile is_a Circle\n'
+            'ontology: Review\nversion: 0.2\ninstances:\n  Tile: Square\nproofs:\n  - Tile is_a Circle\n',
         )
         warnings = self.notes[-1]['params']['diagnostics']
         self.assertTrue(
             any(
                 d.get('code') == 'proof-unknown' and d['severity'] == 2
                 for d in warnings
-            )
+            ),
         )
         self.change(SOURCE)
         self.assertFalse(
@@ -101,7 +103,7 @@ class WorkbenchTests(TestCase):
                 d
                 for d in self.notes[-1]['params']['diagnostics']
                 if d.get('code', '').startswith('proof-')
-            ]
+            ],
         )
 
     def test_overlay_analogy(self):
@@ -116,7 +118,7 @@ class WorkbenchTests(TestCase):
                 d.get('code') == 'proof-blocked'
                 for event in self.notes
                 for d in event['params']['diagnostics']
-            )
+            ),
         )
 
     def test_cannot_export_early(self):

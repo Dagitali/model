@@ -41,7 +41,7 @@ PREFIX = dict(
             -30,
         ),
         strict=False,
-    )
+    ),
 )
 # Symbol, ontology individual, quantity kind, coherent expansion.
 CATALOG = (
@@ -120,7 +120,10 @@ def _symbol(
                 if tail in UNITS and tail not in ('kg', '1'):
                     u = UNITS[tail]
                     result = Unit(
-                        u.dimensions, u.scale * Fraction(10) ** n, u.offset, u.kind
+                        u.dimensions,
+                        u.scale * Fraction(10) ** n,
+                        u.offset,
+                        u.kind,
                     )
                     break
         else:
@@ -234,7 +237,8 @@ def _number(
         not isinstance(value, str)
         or len(value) > 128
         or not re.fullmatch(
-            r'[+-]?(?:\d+/\d+|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d{1,3})?)', value
+            r'[+-]?(?:\d+/\d+|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d{1,3})?)',
+            value,
         )
     ):
         raise ValueError('use an integer, decimal, scientific notation or fraction')
@@ -289,7 +293,7 @@ def display(
         return str(value)
     places = max(digits, fives)
     scaled = str(abs(value.numerator) * 10**places // value.denominator).zfill(
-        places + 1
+        places + 1,
     )
     return ('-' if value < 0 else '') + scaled[:-places] + '.' + scaled[-places:]
 
@@ -357,7 +361,8 @@ def command(
     argv,
 ):
     parser = argparse.ArgumentParser(
-        prog='model si', description='Convert SI quantities and compare dimensions.'
+        prog='model si',
+        description='Convert SI quantities and compare dimensions.',
     )
     commands = parser.add_subparsers(dest='operation', required=True)
     for op, (pattern, description) in OPERATIONS.items():
@@ -365,7 +370,10 @@ def command(
             '%(prog)s [-h] ' + ('[--interval] ' if pattern else '') + pattern
         ).strip()
         p = commands.add_parser(
-            op, help=description, description=description, usage=usage
+            op,
+            help=description,
+            description=description,
+            usage=usage,
         )
         p.set_defaults(interval=False, terms=[])
         if pattern:
