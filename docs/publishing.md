@@ -38,8 +38,9 @@ version only in a disposable checkout.  It never commits these edits or creates 
 
 After both registry digests match the build, CD downloads the exact development wheel from TestPyPI
 without dependencies.  It compares the bytes with the verified build before installing the wheel in
-a fresh environment.  Only PyPI supplies dependencies.  The job checks dependency compatibility, the
-installed package version, `model --version` and `model self-test --json`.
+a fresh environment.  Only PyPI supplies dependencies.  The job checks dependency compatibility and
+the installed package version.  It runs `--version` and `--help` through both `model` and
+`python -m modellang_core`, then runs `model self-test --json`.
 
 The workflow summary links the source commit and TestPyPI package and lists the development version.
 If verification failed and installation was skipped, inspect the artifact download, manifest,
