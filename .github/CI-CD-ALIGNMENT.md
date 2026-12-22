@@ -13,7 +13,7 @@ Maintainer Notes
 
 # CI/CD Alignment
 
-MODEL follows [Popo v0.25.1] for GitFlow review and delivery.  See the [workflow map] for triggers,
+MODEL follows [Popo] v0.25.1 for GitFlow review and delivery.  See the [workflow map] for triggers,
 required checks and local verification.
 
 - [Workflow Changes](#workflow-changes)
@@ -110,7 +110,7 @@ review workflows.  The [source policy] introduces strict typing in stages.  See 
 [Python Setup]: actions/setup-python-project/action.yml
 [Dependabot]: dependabot.yml
 [Python testing guide]: https://github.com/Dagitali/engineering/blob/main/testing/python.md
-[Popo v0.25.1]: https://github.com/Dagitali/popo/tree/v0.25.1
+[Popo]: https://github.com/Dagitali/popo/tree/main
 [Release categories]: release.yml
 [CD]: workflows/cd.yml
 [CI]: workflows/ci.yml
