@@ -12,6 +12,14 @@ Maintainer Notes
 
 # Information Theory
 
+- [Model an Erasure Channel](#model-an-erasure-channel)
+- [Read the Results](#read-the-results)
+- [Run the Example](#run-the-example)
+- [Choose a Distribution](#choose-a-distribution)
+- [Precision and Scope](#precision-and-scope)
+
+## Model an Erasure Channel
+
 How much does a partial observation tell us?  Suppose X is a fair bit.  A channel either reveals X
 or outputs the erasure symbol 2, each with probability 1/2.  The receiver sees Y.  Seeing 0 or 1
 resolves all uncertainty about X.  Seeing 2 leaves a full bit of uncertainty.  The average remaining
@@ -33,11 +41,6 @@ prove:
   - conditional_entropy(X given Y) = 1/2
   - mutual_information(X, Y) = entropy(X) - conditional_entropy(X given Y)
 ```
-
-- [Read the Results](#read-the-results)
-- [Run the Example](#run-the-example)
-- [Choose a Distribution](#choose-a-distribution)
-- [Precision and Scope](#precision-and-scope)
 
 ## Read the Results
 

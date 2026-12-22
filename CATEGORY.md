@@ -10,7 +10,14 @@ Maintainer Notes
 - Verify composition examples against the declared domains and codomains.
 -->
 
-# Category Theory in MODEL 0.44.0
+# Category Theory
+
+- [Compose Two Arrows](#compose-two-arrows)
+- [Check a Larger Diagram](#check-a-larger-diagram)
+- [Which Laws Are Checked?](#which-laws-are-checked)
+- [Proof Vocabulary and Scope](#proof-vocabulary-and-scope)
+
+## Compose Two Arrows
 
 If `f` takes A to B and `g` takes B to C, their composite takes A to C.  Write `f then g` in
 application order.  In mathematical notation this is \(g \circ f\).
@@ -42,10 +49,6 @@ prove:
 This example needs just one explicit composite.  Naming `idA` under A declares the identity arrow
 from A to itself.  MODEL supplies the identity compositions.  The six arrows give ten composable
 pairs and fifteen composable triples.
-
-- [Check a Larger Diagram](#check-a-larger-diagram)
-- [Which Laws Are Checked?](#which-laws-are-checked)
-- [Proof Vocabulary and Scope](#proof-vocabulary-and-scope)
 
 ## Check a Larger Diagram
 

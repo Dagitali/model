@@ -10,7 +10,18 @@ Maintainer Notes
 - Verify replay examples with the independent kernel where supported.
 -->
 
-# Proof Construction and Replay in MODEL 0.10
+# Proof Construction and Replay
+
+- [Prove a Theorem About Squares](#prove-a-theorem-about-squares)
+- [Try It](#try-it)
+- [Logical Contract](#logical-contract)
+- [Trust Boundary](#trust-boundary)
+- [File Formats](#file-formats)
+- [Lean 4](#lean-4)
+- [Broader Proof Strategies](#broader-proof-strategies)
+- [Mathematical Library](#mathematical-library)
+
+## Prove a Theorem About Squares
 
 Start with [squares.model].  Its two named rules say every square is a rectangle and every rectangle
 is a quadrilateral.  Its theorem concerns an arbitrary object, so it requires no example square.
@@ -27,14 +38,6 @@ theorems:
       - apply: rectangle_is_quadrilateral
       - qed
 ```
-
-- [Try It](#try-it)
-- [Logical Contract](#logical-contract)
-- [Trust Boundary](#trust-boundary)
-- [File Formats](#file-formats)
-- [Lean 4](#lean-4)
-- [Broader Proof Strategies](#broader-proof-strategies)
-- [Mathematical Library](#mathematical-library)
 
 ## Try It
 

@@ -10,7 +10,15 @@ Maintainer Notes
 - Check example claims against the cited astronomical data.
 -->
 
-# Astronomy in MODEL 0.42.0
+# Astronomy
+
+- [Trace the Orbit of the Moon](#trace-the-orbit-of-the-moon)
+- [Run the Example](#run-the-example)
+- [Model a System](#model-a-system)
+- [Distances and Time](#distances-and-time)
+- [Data Sources](#data-sources)
+
+## Trace the Orbit of the Moon
 
 The Moon orbits Earth.  Earth orbits the Sun.  What follows about the Moon?
 
@@ -42,11 +50,6 @@ The first claim follows from the Moon's type and direct orbit.  The second follo
 links.  MODEL reserves `orbits` for the single recorded primary.  The third compares periods around
 the same primary.  The complete [Solar System example] adds proofs about physics quantities and SI
 units.
-
-- [Run the Example](#run-the-example)
-- [Model a System](#model-a-system)
-- [Distances and Time](#distances-and-time)
-- [Data Sources](#data-sources)
 
 ## Run the Example
 

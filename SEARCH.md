@@ -10,7 +10,15 @@ Maintainer Notes
 - Distinguish exhausted search bounds from refutations.
 -->
 
-# Automatic Proof Search in MODEL 0.24
+# Automatic Proof Search
+
+- [Search for a Geometry Proof](#search-for-a-geometry-proof)
+- [Request a Strategy in Source](#request-a-strategy-in-source)
+- [Run a Separate Search](#run-a-separate-search)
+- [How MODEL Checks the Result](#how-model-checks-the-result)
+- [Python and Database History](#python-and-database-history)
+
+## Search for a Geometry Proof
 
 From the extracted MODEL directory, run `uv sync` and try a focused search.
 
@@ -29,11 +37,6 @@ The fourth hierarchy edge establishes that the quadrilateral is a polygon.  Only
 available premises are needed.  The facts about mammals play no role.  MODEL then proves that the
 tile is a polygon in one step using its membership and the verified universal theorem.  The
 intermediate claims about the arbitrary square never become global facts.
-
-- [Request a Strategy in Source](#request-a-strategy-in-source)
-- [Run a Separate Search](#run-a-separate-search)
-- [How MODEL Checks the Result](#how-model-checks-the-result)
-- [Python and Database History](#python-and-database-history)
 
 ## Request a Strategy in Source
 

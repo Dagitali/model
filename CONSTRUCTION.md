@@ -10,7 +10,15 @@ Maintainer Notes
 - Replay the session when proof commands change.
 -->
 
-# Construct a Proof in MODEL 0.29
+# Construct a Proof
+
+- [Construct a Geometry Proof](#construct-a-geometry-proof)
+- [Resume and Verify](#resume-and-verify)
+- [Prompt Reference](#prompt-reference)
+- [Python](#python)
+- [Scope](#scope)
+
+## Construct a Geometry Proof
 
 Open a terminal in the extracted project. Run `uv sync` once, then start a proof session.
 
@@ -48,11 +56,6 @@ The second goal starts a fresh context.  The two assumptions are that the same a
 rectangle and a rhombus.  The recognize_square rule needs both.  The exported proof includes both
 claims.
 
-- [Resume and Verify](#resume-and-verify)
-- [Prompt Reference](#prompt-reference)
-- [Python](#python)
-- [Scope](#scope)
-
 ## Resume and Verify
 
 Type `save draft.modelsession` at any point to keep your progress.  Both save and export require a
@@ -74,23 +77,23 @@ claims to pass the standalone Horn checker.
 
 | Command | What it checks |
 | --- | --- |
-| model construct SOURCE --check PROOF | Independent replay plus the same source manifest, rules, facts and complete ordered list of claims and assumptions. Alternative valid derivations are accepted. |
-| model verify PROOF | Replay using the embedded premises. |
-| model verify PROOF --against SOURCE | Exact match to the regenerated certificate, including the chosen steps. The example's alternative rhombus proof differs from the default rectangle derivation. |
+| `model construct SOURCE --check PROOF` | Independent replay plus the same source manifest, rules, facts and complete ordered list of claims and assumptions. Alternative valid derivations are accepted. |
+| `model verify PROOF` | Replay using the embedded premises. |
+| `model verify PROOF --against SOURCE` | Exact match to the regenerated certificate, including the chosen steps. The example's alternative rhombus proof differs from the default rectangle derivation. |
 
 ## Prompt Reference
 
 | Input | Action |
 | --- | --- |
-| goals, focus NAME or focus N | Inspect open and completed obligations or change the active one. |
-| context | Show numbered facts, assumptions and prior conclusions. |
-| choices | List each rule and distinct new conclusion with supporting row numbers. |
-| apply NAME or apply N | Apply a uniquely identified rule or select the current application number. The list changes after each step. |
-| hint | Find a completion by forward chaining, replay it and display only its first step. |
-| next | Apply one verified hint. |
-| undo, reset | Remove one step or clear the active goal's derivation. |
-| save PATH, export PATH | Write a draft or a completed certificate. |
-| :help [TOPIC], quit | Print commands or leave without automatically saving. |
+| `goals`, `focus NAME` or `focus N` | Inspect open and completed obligations or change the active one. |
+| `context` | Show numbered facts, assumptions and prior conclusions. |
+| `choices` | List each rule and distinct new conclusion with supporting row numbers. |
+| `apply NAME` or `apply N` | Apply a uniquely identified rule or select the current application number. The list changes after each step. |
+| `hint` | Find a completion by forward chaining, replay it and display only its first step. |
+| `next` | Apply one verified hint. |
+| `undo`, `reset` | Remove one step or clear the active goal's derivation. |
+| `save PATH`, `export PATH` | Write a draft or a completed certificate. |
+| `:help [TOPIC]`, `quit` | Print commands or leave without automatically saving. |
 
 The prompt uses one-based numbers.  Certificate references are zero-based.  If several bindings of
 the same rule yield the same conclusion, MODEL shows one witness.  When several conclusions are

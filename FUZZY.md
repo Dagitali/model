@@ -12,6 +12,14 @@ Maintainer Notes
 
 # Fuzzy Logic and Graded Membership
 
+- [Calculate a Membership Grade](#calculate-a-membership-grade)
+- [Try It](#try-it)
+- [Define a Set](#define-a-set)
+- [Combine Grades](#combine-grades)
+- [Membership and Probability](#membership-and-probability)
+
+## Calculate a Membership Grade
+
 How well does a reading of 24°C fit the description “warm”?  In this example warmth peaks at 20°C
 and falls linearly to zero at 30°C.  At 24°C, six of those ten degrees remain, so the grade is 6/10
 or 3/5.
@@ -32,11 +40,6 @@ prove:
   - degree(Warm and Hot, 24) = 2/5
   - degree(Quiet, Cafe) >= 1/2
 ```
-
-- [Try It](#try-it)
-- [Define a Set](#define-a-set)
-- [Combine Grades](#combine-grades)
-- [Membership and Probability](#membership-and-probability)
 
 ## Try It
 

@@ -10,7 +10,14 @@ Maintainer Notes
 - Preserve observation units and measurement context.
 -->
 
-# Comparing Weather Observations in MODEL 0.41.0
+# Comparing Weather Observations
+
+- [Compare Pressure Readings](#compare-pressure-readings)
+- [Try the Complete Example](#try-the-complete-example)
+- [Record Conventions](#record-conventions)
+- [Scope and Assumptions](#scope-and-assumptions)
+
+## Compare Pressure Readings
 
 Two fictional instruments report the pressure at Ridge.  The first records local time and
 hectopascals.  The archive uses UTC and pascals.  MODEL keeps each reading and its source so you can
@@ -40,10 +47,6 @@ prove:
   - Reference met.observed_at Ridge
   - Local met.observed_on UTC_20261221140000
 ```
-
-- [Try the Complete Example](#try-the-complete-example)
-- [Record Conventions](#record-conventions)
-- [Scope and Assumptions](#scope-and-assumptions)
 
 ## Try the Complete Example
 

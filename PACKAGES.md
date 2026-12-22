@@ -10,7 +10,7 @@ Maintainer Notes
 - Keep the lesson manifests and lockfiles synchronized.
 -->
 
-# MODEL 0.12 · Ontology Packages
+# Ontology Packages
 
 A MODEL project has a package name, a stable release version, a public ontology in `src/main.model`
 and zero or more dependencies.  The Python wheel installs the language tools.  A `.modelpkg`
@@ -118,15 +118,15 @@ The directory defaults to the current working directory.
 
 | Command | Behavior |
 | --- | --- |
-| model init DIR [--name NAME] | Create the manifest and starter ontology, preserving existing project files. |
-| model lock DIR [--offline] | Resolve current sources and write a new lock after validation. Use this after edits or to intentionally update dependencies. |
-| model sync DIR | Use the lock if present. Otherwise resolve and lock. Restore missing snapshots from declared sources. |
-| model sync DIR --frozen --offline | Require the current lock and prohibit HTTPS fetches. Local paths and local Git repositories remain available. |
-| model tree DIR | Print each package, its selected version and immediate dependencies. |
-| model test DIR | Execute the root ontology including its proof obligations and queries. Imported proof requests do not execute. |
-| model docs DIR | Generate dist/ontology.md with package dependencies, declarations, facts, rules and requests. |
-| model build DIR | Validate the locked project and write dist/NAME-VERSION.modelpkg. Prints the archive SHA-256. Run test separately to check proof results. |
-| model install FILE --target DIR [--sha256 HEX] | Verify and install the archive into a new directory. No remote resolution or install scripts run. |
+| `model init DIR [--name NAME]` | Create the manifest and starter ontology, preserving existing project files. |
+| `model lock DIR [--offline]` | Resolve current sources and write a new lock after validation. Use this after edits or to intentionally update dependencies. |
+| `model sync DIR` | Use the lock if present. Otherwise resolve and lock. Restore missing snapshots from declared sources. |
+| `model sync DIR --frozen --offline` | Require the current lock and prohibit HTTPS fetches. Local paths and local Git repositories remain available. |
+| `model tree DIR` | Print each package, its selected version and immediate dependencies. |
+| `model test DIR` | Execute the root ontology including its proof obligations and queries. Imported proof requests do not execute. |
+| `model docs DIR` | Generate dist/ontology.md with package dependencies, declarations, facts, rules and requests. |
+| `model build DIR` | Validate the locked project and write dist/NAME-VERSION.modelpkg. Prints the archive SHA-256. Run test separately to check proof results. |
+| `model install FILE --target DIR [--sha256 HEX]` | Verify and install the archive into a new directory. No remote resolution or install scripts run. |
 
 Run the ordinary file commands on src/main.model after sync.  For example, prove with --certificate
 works for projects in the portable proof fragment.  Run test in each dependency's own project to

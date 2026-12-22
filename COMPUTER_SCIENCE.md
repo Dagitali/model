@@ -10,7 +10,14 @@ Maintainer Notes
 - Keep trace steps consistent with the example search order.
 -->
 
-# Checking Search Traces in MODEL 0.43.0
+# Checking Search Traces
+
+- [Trace a Binary Search](#trace-a-binary-search)
+- [Inspect the Search](#inspect-the-search)
+- [Write a Contract](#write-a-contract)
+- [What the Proof Covers](#what-the-proof-covers)
+
+## Trace a Binary Search
 
 How can two probes find 13 in seven values?  Start with the entire array and inspect index 3.  The
 value there is 7.  Since the array is nondecreasing, every index through 3 can be discarded.  The
@@ -35,10 +42,6 @@ prove:
   - Lookup has_a cs.probes 2
   - Lookup has_a cs.probe_limit 3
 ```
-
-- [Inspect the Search](#inspect-the-search)
-- [Write a Contract](#write-a-contract)
-- [What the Proof Covers](#what-the-proof-covers)
 
 ## Inspect the Search
 

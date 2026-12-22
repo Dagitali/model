@@ -10,7 +10,14 @@ Maintainer Notes
 - Check claims against the example data and references.
 -->
 
-# Geology in MODEL 0.40.0
+# Geology
+
+- [Compare the Ages of Two Beds](#compare-the-ages-of-two-beds)
+- [Reading the Evidence](#reading-the-evidence)
+- [Time and Uncertainty](#time-and-uncertainty)
+- [References](#references)
+
+## Compare the Ages of Two Beds
 
 Which bed formed first?  In this fictional exposure the two estimates overlap between 152 and 153
 million years ago.  The orientation of the beds supplies independent evidence.
@@ -54,10 +61,6 @@ terminal.
 | `:geology time Base` | [152, 158] Ma — Phanerozoic, Mesozoic, Jurassic |
 | `:ask Base geo.contains_element chem.Silicon` | PROVED through quartz and its chemical formula |
 | `:geology report` | Local ages and thicknesses, including [2.45, 2.55] m |
-
-- [Reading the Evidence](#reading-the-evidence)
-- [Time and Uncertainty](#time-and-uncertainty)
-- [References](#references)
 
 ## Reading the Evidence
 

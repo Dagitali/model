@@ -12,6 +12,12 @@ Maintainer Notes
 
 # Interactive Ontology Learning
 
+- [Learn a Rule About Squares](#learn-a-rule-about-squares)
+- [Ask About One Object](#ask-about-one-object)
+- [Search Behavior and Limits](#search-behavior-and-limits)
+
+## Learn a Rule About Squares
+
 Start `model` and enter the following statements.  The shell remembers that “it” refers to an
 arbitrary square.
 
@@ -50,9 +56,6 @@ The last answer cites ASSUMPTION 1.  The explanation identifies the precise prem
 steps that used it.  Ask whether Tile is a rectangle and that assumption drops out of the
 explanation.  For the complete demonstration, run `model < examples/repl/learning.repl` in a POSIX
 shell.
-
-- [Ask About One Object](#ask-about-one-object)
-- [Search Behavior and Limits](#search-behavior-and-limits)
 
 ## Ask About One Object
 

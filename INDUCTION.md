@@ -10,11 +10,19 @@ Maintainer Notes
 - Verify the assumptions and conclusions of each induction example.
 -->
 
-# Induction in MODEL 0.23
+# Induction
 
 The `induction` section checks equalities for every term of a recurrence or every finite value built
 from a set of constructors.  Each named proof has its own definitions.  Its result is a checked
 report and does not become a global premise.  The older numeric `strategies` syntax still works.
+
+- [Compare Discovery and Proof](#compare-discovery-and-proof)
+- [From Seven Observations to a Theorem](#from-seven-observations-to-a-theorem)
+- [Structural Induction](#structural-induction)
+- [Inspect Stored Proofs](#inspect-stored-proofs)
+- [Scope and Limits](#scope-and-limits)
+
+## Compare Discovery and Proof
 
 Run `uv sync` from the extracted MODEL directory.  Then compare these three commands.
 
@@ -23,11 +31,6 @@ uv run model discover examples/induction/triangular.model
 uv run model discover examples/induction/triangular.model --prove --explain
 uv run model prove examples/induction/triangular.model
 ```
-
-- [From Seven Observations to a Theorem](#from-seven-observations-to-a-theorem)
-- [Structural Induction](#structural-induction)
-- [Inspect Stored Proofs](#inspect-stored-proofs)
-- [Scope and Limits](#scope-and-limits)
 
 ## From Seven Observations to a Theorem
 

@@ -12,6 +12,14 @@ Maintainer Notes
 
 # Interactive Knowledge Graphs
 
+- [Explore the Offline Examples](#explore-the-offline-examples)
+- [Generate a Snapshot](#generate-a-snapshot)
+- [Reading the Graph](#reading-the-graph)
+- [Python and Graph Data](#python-and-graph-data)
+- [Verification](#verification)
+
+## Explore the Offline Examples
+
 Open any of these files in a browser directly from the extracted project.  The HTML contains the
 graph, styles and controls.  It works offline.
 
@@ -20,11 +28,6 @@ graph, styles and controls.  It works offline.
 | [Geometry] | In Inferences, select Tile is a Polygon and choose Trace upstream. Follow the four subclass steps from Square. |
 | [Verified comparison] | In Proofs, select the living_tree transfer and trace upstream. Compare the rules behind the two proofs. |
 | [Blocked comparison] | Inspect the same transfer. The education ontology lacks the rule that students are people. The translation remains UNKNOWN. |
-
-- [Generate a Snapshot](#generate-a-snapshot)
-- [Reading the Graph](#reading-the-graph)
-- [Python and Graph Data](#python-and-graph-data)
-- [Verification](#verification)
 
 ## Generate a Snapshot
 

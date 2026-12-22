@@ -10,7 +10,15 @@ Maintainer Notes
 - Check the example data against the cited sources.
 -->
 
-# Chemistry in MODEL 0.38.0
+# Chemistry
+
+- [Run the Chemistry Lesson](#run-the-chemistry-lesson)
+- [Calculator](#calculator)
+- [Store and Prove a Formula](#store-and-prove-a-formula)
+- [Syntax and Limits](#syntax-and-limits)
+- [Maintenance](#maintenance)
+
+## Run the Chemistry Lesson
 
 The [lesson] connects formulas with the standard ontology.  Run it from the extracted project.
 
@@ -22,11 +30,6 @@ model < examples/repl/chemistry.repl
 The first command checks an equation, evaluates three calculations, proves seven claims and lists
 the elements of water.  The second runs the calculator interactively from a script.  Use
 `model chemistry --help` in a shell or `:help chemistry` at the MODEL prompt.
-
-- [Calculator](#calculator)
-- [Store and Prove a Formula](#store-and-prove-a-formula)
-- [Syntax and Limits](#syntax-and-limits)
-- [Maintenance](#maintenance)
 
 ## Calculator
 
