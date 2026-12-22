@@ -78,6 +78,7 @@ contents labels.
 - [Design decisions] and [change-impact map]
 - [Changelog], [roadmap] and [candidate report]
 - [Agent instructions] and [code of conduct]
+- [MIT License]
 
 [Agent instructions]: ../AGENTS.md
 [Changelog]: ../CHANGELOG.md
@@ -92,6 +93,7 @@ contents labels.
 [editor]: ../EDITOR.md
 [interoperability]: ../INTEROPERABILITY.md
 [Language]: ../LANGUAGE.md
+[MIT License]: ../LICENSE
 [manual]: ../MANUAL.md
 [Mathematics]: ../MATHEMATICS.md
 [modules]: ../MODULES.md

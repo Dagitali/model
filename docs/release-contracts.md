@@ -49,6 +49,11 @@ exercise the Python clients.
 The installation tests run the client outside the checkout against each Python distribution.  The
 `--check-types` option used by `make check-release` also checks the client with mypy.
 
+Review the [MIT License] separately before distribution.  Check the wheel and source archive for the
+copyright and permission notices, and inspect the wheel's `METADATA` for the license declaration.
+The [release verifier] does not check these items.  The [bundled client licenses] cover the VS Code
+extension's third-party dependencies.
+
 ## Delivery Verification
 
 The [delivery workflow] records SHA-256 hashes for the wheel, source archive and CycloneDX inventory
@@ -66,6 +71,8 @@ files with the manifest from the original workflow run.  If only one file arrive
 differs, follow the [retry instructions] before attempting another upload.
 
 [delivery workflow]: ../.github/workflows/cd.yml
+[MIT License]: ../LICENSE
+[bundled client licenses]: ../editors/vscode/THIRD_PARTY.md
 [release policy]: ../tools/release_policy.py
 [installation tests]: ../tools/test_dist.py
 [release verifier]: ../tools/verify_release.py

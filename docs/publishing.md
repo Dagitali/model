@@ -128,9 +128,10 @@ registry digests and Python setup before retrying.  A failed check does not undo
 
 ## Production
 
-Coordinate project licensing, repository visibility and publisher registration before a stable
-release.  Only `pypi` needs a production index publisher.  Reviewers can approve GitHub release
-creation separately from the PyPI upload.
+Before a stable release, check the distributions against the [MIT License] and review
+[distribution readiness] for publisher names.  Confirm repository visibility and publisher
+registration separately.  Only `pypi` needs a production index publisher.  Reviewers can approve
+GitHub release creation separately from the PyPI upload.
 
 ### Publish to PyPI
 
@@ -205,6 +206,8 @@ version and artifacts from the successful build.
 [disposable installation test]: ../CI-CD-WORKFLOWS.md#disposable-installation-test
 [review and permissions]: ../CI-CD-WORKFLOWS.md#review-and-permissions
 [development setup]: ../DEVELOPMENT.md
+[distribution readiness]: ../DEVELOPMENT.md#distribution-readiness
+[MIT License]: ../LICENSE
 [release policy]: ../tools/release_policy.py
 [distribution harness]: ../tools/test_dist.py
 [hosted settings]: hosted-audit.md
