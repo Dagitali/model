@@ -15,6 +15,7 @@
 #   conventions can be extracted without coupling projects.
 # - Prefer overridable variables for paths, interpreters, and outputs.
 # - Use the locked uv environment even when Git runs outside an active shell.
+# - Support POSIX and Windows virtual environments. Recipes use sh and awk.
 # - Preserve the default setup target and combined lint/format validation.
 # - Distribution tests use the Python, Node and VSIX artifacts in dist/.
 # - No target publishes packages, deploys resources, or deletes build output.
@@ -41,7 +42,14 @@
 
 ### Make ###
 
+# Native Windows Make needs a POSIX shell on PATH (for example, Git Bash).
+ifeq ($(OS),Windows_NT)
+SHELL := sh
+else
+# GNU Make 3.81 can bypass the exported PATH for simple commands.
 SHELL := /usr/bin/env sh
+endif
+
 DEFAULT_TARGET ?= setup
 CHECK_TARGETS ?= guardrails lint typecheck records conformance test
 BUILD_TARGETS ?= dist
