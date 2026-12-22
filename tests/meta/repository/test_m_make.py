@@ -60,7 +60,7 @@ class MakeEnvironmentTests(TestCase):
     def test_install_and_distribution_targets(self) -> None:
         """Keep runtime installs additive and verify a single release build."""
         plan = subprocess.run(
-            ['make', '-n', 'install', 'test-full'],
+            ['make', '-n', 'install', 'test-full', 'PYTHON_DIST_DIR=release output'],
             cwd=ROOT,
             capture_output=True,
             text=True,
@@ -71,7 +71,12 @@ class MakeEnvironmentTests(TestCase):
         self.assertIn('--inexact', sync)
         self.assertNotIn('--group quality', sync)
         self.assertEqual(plan.count('tools/verify_release.py'), 1)
-        self.assertEqual(plan.count('tools/test_dist.py dist --check-types'), 1)
+        self.assertIn('--out-dir "release output"', plan)
+        self.assertIn('--pack-destination "release output"', plan)
+        self.assertEqual(
+            plan.count('tools/test_dist.py "release output" --check-types'),
+            1,
+        )
         self.assertLess(
             plan.index('tools/verify_release.py'),
             plan.index('tools/test_dist.py'),
