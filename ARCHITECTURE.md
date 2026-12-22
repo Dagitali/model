@@ -53,9 +53,12 @@ Verification and round trips also need the `lean` executable on PATH.
 
 ## Automation Architecture
 
-The [shared guardrails] run through Make in local hooks and GitHub Actions.  The [workflow map]
-shows which jobs check source, test installations and validate release records.  The delivery
-workflow passes the validated wheel and source archive to the upload jobs.  See the
+The [shared guardrails] run through Make in local hooks and GitHub Actions.  Use the
+[configuration reference] to trace a check to its settings and the [adoption playbook] to compare
+results when upgrading Popo.
+
+The [workflow map] shows which jobs check source, test installations and validate release records.
+The delivery workflow passes the validated wheel and source archive to the upload jobs.  See the
 [release contracts] for how each job verifies the files against the original build.
 
 ## Trust Boundaries
@@ -66,17 +69,21 @@ processing files and invoking external adapters.
 
 ## Change Impact and Sources of Truth
 
-Use the [change-impact map] to select tests for each component.  The [source inventory] links public
-contracts to their implementations and verification commands.
+The [source inventory] links public contracts to their implementations and verification commands.
+Use the [change-impact map] to select tests for each component and the [test layout] to locate the
+suite and its fixtures.  Follow the [contribution guide] to update the affected documentation.
 
 [workflow map]: CI-CD-WORKFLOWS.md
 [compatibility policy]: COMPATIBILITY.md
+[contribution guide]: CONTRIBUTING.md#documentation-synchronization
 [design decisions]: DESIGN.md
 [Lean interchange]: LEAN.md
 [security]: SECURITY.md
+[configuration reference]: docs/CONFIGURATION.md#check-selection
 [architecture guide]: docs/architecture/README.md
 [change-impact map]: docs/architecture/change-impact-map.md
 [shared guardrails]: docs/guardrails.md
+[adoption playbook]: docs/playbooks/adopt-popo.md
 [release contracts]: docs/release-contracts.md
 [source inventory]: docs/source-inventory.md
 [extension]: editors/vscode/README.md
@@ -96,4 +103,5 @@ contracts to their implementations and verification commands.
 [Python v1]: modellang_core/v1.py
 [Node SDK]: sdk/node/README.md
 [specification]: spec/SPEC.md
+[test layout]: tests/README.md
 [the release tests]: tests/test_release.py

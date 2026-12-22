@@ -832,8 +832,14 @@ discussions and report security concerns [privately].
 
 ### Maintainer Docs
 
-Start with the [architecture map] to locate the implementation and the [change impact map] to select
-tests.  The [release contracts] describe the evidence required for each artifact.
+| Task | Guides |
+| --- | --- |
+| Trace a public interface | [Architecture map], [source inventory] |
+| Select tests and interpret missed branches | [Change impact map], [test layout], [coverage summaries] |
+| Set up a checkout or a coding agent | [Repository tools], [agent instructions], [engineering guidance] |
+| Review a documentation change | [File policies], [repository guardrails] |
+| Update Popo or review workflow permissions | [Adoption playbook], [repository safety] |
+| Check release evidence | [Release contracts], [release notes archive] |
 
 ## References
 
@@ -842,6 +848,7 @@ tests.  The [release contracts] describe the evidence required for each artifact
 - [Testing and release validation][development setup]
 
 [0.18 guide]: ADVANCED.md
+[agent instructions]: AGENTS.md
 [knowledge and belief guide]: AGENTS_LOGIC.md
 [ALGEBRA.md]: ALGEBRA.md
 [the analogy guide]: ANALOGY.md
@@ -906,13 +913,22 @@ tests.  The [release contracts] describe the evidence required for each artifact
 [configuration reference]: docs/CONFIGURATION.md
 [Python setup inputs]: docs/CONFIGURATION.md#automation-settings
 [documentation index]: docs/README.md
+[repository tools]: docs/REPOSITORY_TOOLS.md
 [API reference]: docs/api/README.md
 [change impact map]: docs/architecture/change-impact-map.md
+[coverage summaries]: docs/coverage-summaries.md
+[engineering guidance]: docs/engineering.md
+[file policies]: docs/file-policies.md
+[repository guardrails]: docs/guardrails.md
 [hosted settings checklist]: docs/hosted-audit.md
+[adoption playbook]: docs/playbooks/adopt-popo.md
 [PyPI publication guide]: docs/publishing.md
 [TestPyPI rehearsal]: docs/publishing.md#rehearse-on-testpypi
 [release contracts]: docs/release-contracts.md
+[release notes archive]: docs/releases/README.md
 [release notes]: docs/releases/v1.0.0-rc.1.md
+[repository safety]: docs/repository-safety.md
+[source inventory]: docs/source-inventory.md
 [first ontology tutorial]: docs/tutorials/first-ontology.md
 [VS Code setup]: editors/vscode/README.md
 [bundled client licenses]: editors/vscode/THIRD_PARTY.md

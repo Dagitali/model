@@ -56,6 +56,10 @@ Use Python 3.13 or 3.14 for the locked quality tools.  Run `make setup` at the r
 direct Python commands, activate the environment as described in [repository tools].  See
 [development setup] for the editor and optional Lean checks.
 
+Use the [quickstart] to check your installation.  The [architecture map] shows where each component
+lives, and the [design decisions] explain the compatibility constraints.  When working with a coding
+agent, review the [agent instructions].
+
 ## Protected Branches and PR Routing
 
 Use `bugfix/NAME` for ordinary corrections.  Create `release/X.Y.Z` from `develop` for release
@@ -187,15 +191,19 @@ report for the [issue forms].  Remove credentials, private paths and confidentia
 [template]: .github/PULL_REQUEST_TEMPLATE.md
 [Dependabot]: .github/dependabot.yml
 [PR workflow]: .github/workflows/pr.yml
+[agent instructions]: AGENTS.md
+[architecture map]: ARCHITECTURE.md
 [Unreleased]: CHANGELOG.md
 [pending changes]: CHANGELOG.md#unreleased
 [workflow guide]: CI-CD-WORKFLOWS.md
 [code of conduct]: CODE_OF_CONDUCT.md
 [compatibility policy]: COMPATIBILITY.md
+[design decisions]: DESIGN.md
 [development setup]: DEVELOPMENT.md
 [client checks]: DEVELOPMENT.md#language-server-and-client
 [MIT License]: LICENSE
 [manual]: MANUAL.md
+[quickstart]: README.md#quickstart
 [private reporting process]: SECURITY.md
 [support guide]: SUPPORT.md#what-to-include
 [repository tools]: docs/REPOSITORY_TOOLS.md
