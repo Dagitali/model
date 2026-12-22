@@ -7,7 +7,9 @@ Copyright © 2026 Dagitali LLC.  All rights reserved.
 Project overview, installation, examples, and documentation entry points.
 
 Maintainer Notes
+- Keep the package, import and executable names distinct in installation examples.
 - Check the candidate version and installation instructions against package metadata.
+- Keep historical examples tied to the dialects they demonstrate.
 -->
 
 # MODEL 1.0.0-rc.1
@@ -27,7 +29,9 @@ Try [explicit negation] with `model run examples/negation.model` or
 Browse the [documentation index] or [get help].  Contributors can start with [development setup] and
 the [architecture map].  Report suspected vulnerabilities [privately].
 
+- [Release Status](#release-status)
 - [Start Here](#start-here)
+  - [Requirements](#requirements)
   - [Installation](#installation)
   - [Quickstart](#quickstart)
   - [Ask MODEL a Question](#ask-model-a-question)
@@ -87,11 +91,21 @@ the [architecture map].  Report suspected vulnerabilities [privately].
 - [Contributing and Delivery](#contributing-and-delivery)
 - [References](#references)
 
+## Release Status
+
+MODEL 1.0.0-rc.1 is a private validation build.  The [release notes] describe compatibility,
+migration and rollback.  Stable 1.0.0 remains on the [roadmap][ROADMAP.md].
+
+Install from the checkout or a built wheel.  The package named `model` on the Python package indexes
+belongs to a different project.
+
 ## Start Here
 
-From the extracted MODEL directory, use Python 3.10 or newer with uv.  The first sync needs access
-to the dependency packages.  For this private candidate, install from the checkout or a built wheel.
-The package named `model` on the Python package indexes belongs to a different project.
+### Requirements
+
+Run the examples from the extracted MODEL directory with Python 3.10 or newer and uv.  The first
+sync needs access to the dependency packages.  Contributors running the quality checks need Python
+3.13 or 3.14.  See [development setup] for the full toolchain.
 
 ### Installation
 
@@ -768,6 +782,7 @@ See [Contributing], [CI and delivery] and the [changelog].
 [get help]: SUPPORT.md
 [timelines, spatial relations and local assumptions]: TEMPORAL.md
 [documentation index]: docs/README.md
+[release notes]: docs/releases/v1.0.0-rc.1.md
 [VS Code setup]: editors/vscode/README.md
 [interactive comparison]: examples/explorer/transfer.html
 [interactive geometry example]: examples/interop/geometry.html

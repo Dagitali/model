@@ -7,6 +7,7 @@ Copyright © 2026 Dagitali LLC.  All rights reserved.
 Delivered milestones and planned releases.
 
 Maintainer Notes
+- Keep current capabilities separate from planned work and publication evidence.
 - Preserve milestone ordering and distinguish implementation versions from dialects.
 -->
 
@@ -19,8 +20,18 @@ order, with a separate milestone for each remaining reasoning and interoperabili
 When recording a delivered milestone, follow the [release record checklist].  Run `make records` to
 compare the roadmap with the project version and changelog.
 
+- [Current Foundations](#current-foundations)
 - [Delivered Milestones](#delivered-milestones)
 - [Planned Releases](#planned-releases)
+- [Before Broader Publication](#before-broader-publication)
+
+## Current Foundations
+
+The [science previews] are runnable examples.  The standard library now includes `std.si`,
+`std.physics`, `std.chemistry`, `std.biology`, `std.geology`, `std.meteorology`, `std.astronomy`,
+`std.computer_science` and `std.category`.  The versioned SDK supports validation, ground questions,
+projected queries and unified reasoning.  Lean and RDF exchange remain available.  The graph
+explorer originally targeted 0.24.0 and shipped in 0.28.0.
 
 ## Delivered Milestones
 
@@ -63,11 +74,12 @@ compare the roadmap with the project version and changelog.
 |---|---|---|
 | 1.0.0 | Stable language specification and reference implementation | Verify the candidate across the supported platform matrix, resolve blocking regressions and ratify the language and SDK contracts. |
 
-The [science previews] are runnable examples.  The standard library now includes
-std.si, std.physics, std.chemistry, std.biology, std.geology, std.meteorology, std.astronomy,
-std.computer_science and std.category.  The versioned SDK supports validation, ground questions,
-projected queries and unified reasoning.  Lean and RDF exchange remain available.  The graph
-explorer originally targeted 0.24.0 and shipped in 0.28.0.
+## Before Broader Publication
+
+Use the [candidate report] to identify the revisions already tested.  Repeat the [release checks] on
+the proposed stable revision and review the [hosted settings] before relying on branch protections
+or publisher approvals.  The planned milestone above records acceptance criteria.  See the
+[release record checklist] for recording the outcome.
 
 [Knowledge and belief]: AGENTS_LOGIC.md
 [Analogy]: ANALOGY.md
@@ -99,5 +111,7 @@ explorer originally targeted 0.24.0 and shipped in 0.28.0.
 [SDK]: SDK.md
 [Search]: SEARCH.md
 [SI]: SI.md
+[hosted settings]: docs/hosted-audit.md
+[release checks]: docs/release-contracts.md
 [release record checklist]: docs/releases/README.md
 [Semantics]: spec/SPEC.md#explicit-negation-and-three-outcomes

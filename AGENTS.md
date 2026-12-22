@@ -8,6 +8,7 @@ Repository boundaries, development conventions, and agent validation duties.
 
 Maintainer Notes
 - Keep verification commands aligned with Make and the change impact map.
+- Preserve authorization boundaries for Git operations and publication.
 -->
 
 # Agent Instructions

@@ -7,37 +7,60 @@ Copyright © 2026 Dagitali LLC.  All rights reserved.
 Pending changes and dated release history.
 
 Maintainer Notes
+- Preserve dated entries and group pending changes under Unreleased.
 - Keep release headings aligned with the roadmap and versioned notes.
+- Use the release archive for validation evidence and migration guidance.
 -->
 
 # Changelog
 
-- [\[Unreleased\]](#unreleased)
+The [release notes archive] links each version to its compatibility guidance, validation evidence
+and rollback instructions.  Pending changes are grouped by the part of MODEL they affect.
+
+- [Unreleased](#unreleased)
+  - [Python Package and SDK](#python-package-and-sdk)
+  - [Repository Guardrails](#repository-guardrails)
+  - [Dependencies and Installation](#dependencies-and-installation)
+  - [Release Artifacts and Publication](#release-artifacts-and-publication)
+  - [TestPyPI Verification](#testpypi-verification)
 - [\[1.0.0-rc.1\] - 2026-12-21](#100-rc1---2026-12-21)
 
-## [Unreleased]
+## Unreleased
 
+### Python Package and SDK
+
+- Rename the Python distribution to `modellang-core` and the import to `modellang_core`.  Keep the
+  commands `model` and `model-lsp`.
 - Ship inline Python typing information and structured SDK result types.  Document exported
   functions and constructors with NumPy-style parameter and return contracts.
 - Verify SDK clients against installed Python archives and check source conventions, repository
   policies and coverage through shared Make targets.
+
+### Repository Guardrails
+
 - Add locked Popo checks, local Make targets, optional Git hooks and a documentation index.
 - Align Python formatting and lint rules with Popo and type-check release tooling.
-- Rename the Python distribution to `modellang-core` and the import to `modellang_core`.  Keep the
-  commands `model` and `model-lsp`.
-- Test the newest and lowest direct runtime dependencies separately from the locked CI matrix.
-  Lower-bound tests use the locked Z3 version and require RDFLib 7.1.4 or later on Python 3.14.
 - Check Markdown headings, GitHub release categories and issue form labels for Title Case with Popo.
 - Check each contents entry against its target heading in `make docs`, including capitalization.
-- Validate wheel and source metadata with Twine before each CI and manual installation test.
-- Verify the embedded name and version in both Python archives before installing either package.
-- Check the release runtime before generating its SBOM and limit the CD artifact to the two
-  distributions, SBOM and checksum manifest.
 - Check GitFlow triggers, installation matrices and delivery permissions directly in workflow YAML.
 - Run repository guardrails and type checks on both Python 3.13 and 3.14 in PR Gates.
 - Check dependency compatibility after installing the locked quality tools in `make setup`.
+
+### Dependencies and Installation
+
+- Test the newest and lowest direct runtime dependencies separately from the locked CI matrix.
+  Lower-bound tests use the locked Z3 version and require RDFLib 7.1.4 or later on Python 3.14.
+- Validate wheel and source metadata with Twine before each CI and manual installation test.
+- Verify the embedded name and version in both Python archives before installing either package.
 - Test clean wheel and source installations on Linux with each supported Python version and on macOS
   and Windows with the default version.
+
+### Release Artifacts and Publication
+
+- Add GitFlow pull request checks, isolated installation tests, dependency auditing, SBOMs and
+  environment-scoped Trusted Publishing.
+- Check the release runtime before generating its SBOM and limit the CD artifact to the two
+  distributions, SBOM and checksum manifest.
 - Run the full quality checks before delivery and use a separate GitHub release environment.  Keep
   historical releases from replacing the latest release.
 - Skip duplicate automatic GitHub releases and recheck the annotated tag before GitHub release
@@ -46,14 +69,15 @@ Maintainer Notes
 - Reject missing, extra or incorrectly named distributions before GitHub, TestPyPI and PyPI uploads.
 - Verify the complete checksum manifest before publication and when checking published files.
 - Require an explicit tag for manual delivery and reserve automatic tag selection for pushes.
+
+### TestPyPI Verification
+
 - Verify the downloaded TestPyPI wheel against the build and run the installed CLI self-test.
 - Isolate TestPyPI download attempts, limit their duration and reject unexpected wheels.
 - Test version and help commands through both `model` and `python -m modellang_core` before
   publication and after downloading the TestPyPI wheel.
 - Report the development version and overall TestPyPI verification result even when installation is
   skipped.
-- Add GitFlow pull request checks, isolated installation tests, dependency auditing, SBOMs and
-  environment-scoped Trusted Publishing.
 
 ## [1.0.0-rc.1] - 2026-12-21
 
@@ -61,4 +85,5 @@ The [first release candidate] establishes the language and SDK contracts, adds c
 and corrects continued probability proofs.  See the [roadmap] for earlier development milestones.
 
 [roadmap]: ROADMAP.md
+[release notes archive]: docs/releases/README.md
 [first release candidate]: docs/releases/v1.0.0-rc.1.md
