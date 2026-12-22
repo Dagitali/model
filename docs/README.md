@@ -58,7 +58,7 @@ contents labels.
 | Prepare a change | [Contributing], [engineering], [playbooks] |
 | Review code | [Python style], [file policies], [coverage] |
 | Check release readiness | [Release contracts], [repository safety], [hosted settings] |
-| Review delivery | [Workflows], [runbooks], [releases], [publishing] |
+| Review delivery | [Workflows], [runbooks], [releases], [PyPI publication guide] |
 
 ## Topic Indexes
 
@@ -122,7 +122,7 @@ contents labels.
 [guardrails]: guardrails.md
 [hosted settings]: hosted-audit.md
 [playbooks]: playbooks/README.md
-[publishing]: publishing.md
+[PyPI publication guide]: publishing.md
 [Python style]: python-style.md
 [Release contracts]: release-contracts.md
 [releases]: releases/README.md

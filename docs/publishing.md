@@ -23,6 +23,7 @@ build.
 - [Delivery Alignment](#delivery-alignment)
 - [TestPyPI](#testpypi)
   - [Publish Development Builds](#publish-development-builds)
+  - [Rehearse on TestPyPI](#rehearse-on-testpypi)
   - [TestPyPI Development Verification](#testpypi-development-verification)
 - [Production](#production)
   - [Publish to PyPI](#publish-to-pypi)
@@ -88,6 +89,26 @@ candidate uses its base version.  After a stable release the patch component adv
 development serial combines the GitHub run ID and a four-digit attempt number.  The build adjusts
 the Python package, CLI and server version only in a disposable checkout.  It never commits these
 edits or creates a release tag.
+
+### Rehearse on TestPyPI
+
+This rehearsal uploads a real development build.  Before an approved merge into `develop`, confirm
+the [TestPyPI publisher][publisher setup] and review the [hosted settings].  Use the normal feature
+PR process.  No release branch, version bump or tag is needed.
+
+After the merge, open **Continuous Delivery (CD)** for the resulting `develop` commit.  Compare the
+jobs in the [delivery workflow] with the run.
+
+| Job IDs | Expected result |
+| --- | --- |
+| `select-release`, `build` | Select development delivery and build the wheel and source archive |
+| `testpypi` | Upload both distributions to TestPyPI |
+| `release`, `pypi` | Skip GitHub release creation and production publication |
+| `verify-index` | Compare both registry hashes and test the downloaded development wheel |
+
+Record the run URL, source commit, exact development version and verification result.  If the upload
+succeeded but verification failed, follow the [retry instructions](#retrying-a-delivery-job) before
+starting another build.
 
 ### TestPyPI Development Verification
 
