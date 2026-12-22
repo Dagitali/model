@@ -22,14 +22,47 @@ MAXIMUM_PYTHON_VERSION ?= 3.15
 
 # Use the same environment for uv sync and Git hooks, including custom paths.
 VENV_DIR ?= $(or $(UV_PROJECT_ENVIRONMENT),.venv)
-# Windows paths use Make's forward-slash spelling, including drive roots.
-VENV_ROOT := $(if $(or $(filter /%,$(firstword $(VENV_DIR))),$(findstring :/,$(VENV_DIR))),$(VENV_DIR),$(CURDIR)/$(VENV_DIR))
-VENV_BIN := $(VENV_ROOT)/$(if $(filter Windows_NT,$(OS)),Scripts,bin)
-VENV_PYTHON := $(VENV_BIN)/$(if $(filter Windows_NT,$(OS)),python.exe,python)
-export PATH := $(VENV_BIN):$(PATH)
 
+# Generic Python consumers can use either virtual-environment layout.
+# Windows paths use Make's forward-slash spelling, including drive roots.
+ifeq ($(OS),Windows_NT)
+VENV_PATH := $(subst \,/,$(VENV_DIR))
+VENV_ROOT := $(if $(or $(filter /%,$(firstword $(VENV_PATH))),$(findstring :/,$(VENV_PATH))),$(VENV_PATH),$(CURDIR)/$(VENV_PATH))
+VENV_BIN := $(VENV_ROOT)/Scripts
+VENV_PYTHON := $(VENV_BIN)/python.exe
+ACTIVE_ENV_PYTHON := $(subst \,/,$(VIRTUAL_ENV))/Scripts/python.exe
+# MSYS Make inherits a POSIX PATH. Native Windows Make uses semicolons.
+ifeq ($(findstring ;,$(PATH)),)
+MSYS_VENV_BIN := $(shell command -v cygpath >/dev/null && cygpath -u "$(VENV_BIN)")
+endif
+ifneq ($(MSYS_VENV_BIN),)
+export PATH := $(MSYS_VENV_BIN):$(PATH)
+else
+export PATH := $(VENV_BIN);$(PATH)
+endif
+else
+VENV_PATH := $(VENV_DIR)
+VENV_ROOT := $(if $(filter /%,$(firstword $(VENV_DIR))),$(VENV_DIR),$(CURDIR)/$(VENV_DIR))
+VENV_BIN := $(VENV_ROOT)/bin
+VENV_PYTHON := $(VENV_BIN)/python
+ACTIVE_ENV_PYTHON := $(VIRTUAL_ENV)/bin/python
+export PATH := $(VENV_BIN):$(PATH)
+endif
+
+# Explicit overrides win. MODEL hooks prefer locked tools, then an active
+# environment, then the interpreter available on PATH.
 UV ?= uv
+ifeq ($(origin PYTHON),undefined)
+ifneq ($(shell test -x "$(VENV_PYTHON)" && echo yes),)
+PYTHON ?= "$(VENV_PYTHON)"
+else ifneq ($(and $(strip $(VIRTUAL_ENV)),$(shell test -x "$(ACTIVE_ENV_PYTHON)" && echo yes)),)
+PYTHON ?= "$(ACTIVE_ENV_PYTHON)"
+else ifeq ($(OS),Windows_NT)
 PYTHON ?= python
+else
+PYTHON ?= python3
+endif
+endif
 PYTEST ?= $(PYTHON) -m pytest
 RUFF ?= $(PYTHON) -m ruff
 COVERAGE ?= $(PYTHON) -m coverage
@@ -49,12 +82,12 @@ HOST_TEST_ARGS ?=
 
 .PHONY: check-python-runtime
 check-python-runtime: ## Validate the development interpreter version
-	@$(or $(PY),$(PYTHON)) -c 'import sys; minimum=tuple(map(int, "$(MINIMUM_PYTHON_VERSION)".split("."))); maximum=tuple(map(int, "$(MAXIMUM_PYTHON_VERSION)".split("."))); sys.exit(0 if minimum <= sys.version_info[:2] < maximum else "Python >=$(MINIMUM_PYTHON_VERSION),<$(MAXIMUM_PYTHON_VERSION) is required")'
+	@$(if $(PY),"$(PY)",$(PYTHON)) -c 'import sys; minimum=tuple(map(int, "$(MINIMUM_PYTHON_VERSION)".split("."))); maximum=tuple(map(int, "$(MAXIMUM_PYTHON_VERSION)".split("."))); sys.exit(0 if minimum <= sys.version_info[:2] < maximum else "Python >=$(MINIMUM_PYTHON_VERSION),<$(MAXIMUM_PYTHON_VERSION) is required")'
 
 .PHONY: dev
 dev: ## Install and verify locked development tools without installing hooks
-	UV_PROJECT_ENVIRONMENT="$(VENV_DIR)" $(UV) sync --locked $(DEV_INSTALL_ARGS)$(if $(PY), --python "$(PY)")
-	$(UV) pip check --python "$(VENV_DIR)"
+	UV_PROJECT_ENVIRONMENT="$(VENV_PATH)" $(UV) sync --locked $(DEV_INSTALL_ARGS)$(if $(PY), --python "$(PY)")
+	$(UV) pip check --python "$(VENV_PATH)"
 
 .PHONY: fix-python
 fix-python: ## Apply safe Ruff fixes to Python code
