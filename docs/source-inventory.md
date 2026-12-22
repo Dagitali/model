@@ -10,13 +10,15 @@ Maintainer Notes
 - Keep source links and test commands aligned with component ownership.
 - Distinguish tests against a checkout from tests against installed artifacts.
 - Keep source-only evidence distinct from dependency SBOMs and release approval.
+- Preserve explicit revision selection and read-only consumer behavior.
 - Verify both output formats against the same committed revision.
 -->
 
 # Source Inventory
 
-Use the component map to choose tests for a change.  Use Popo to record the files and hashes for a
-specific commit.
+Use the component map to choose tests for a change.  Popo's `source-inventory` command records files
+and hashes from a selected Git commit without running package manifests or changing the checkout.
+The report covers committed sources.  It does not establish licensing or release approval.
 
 - [Maintained Sources](#maintained-sources)
 - [Invocation](#invocation)

@@ -4,7 +4,7 @@ model/docs
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-Navigation for users, contributors, and release maintainers.
+Navigation for maintained user, contributor, and release documentation.
 
 Maintainer Notes
 - Keep the topic indexes tied to maintained directories in this checkout.
@@ -13,6 +13,10 @@ Maintainer Notes
 -->
 
 # Documentation
+
+Use this directory for maintained guides and reference material.  The [manual] and
+[language specification] cover the language itself.  Repository governance stays at the root or
+under `.github/` so contributors and GitHub can find it in the usual locations.
 
 - [Document Scope](#document-scope)
 - [Start Here](#start-here)
