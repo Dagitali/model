@@ -29,6 +29,7 @@
 # Common Flows
 # $ make help
 # $ make setup
+# $ make dev PY=python3.13
 # $ make show-venv
 # $ make check
 # $ make test
@@ -52,23 +53,43 @@ HELP_TARGET_WIDTH ?= 22
 
 ### Project ###
 
+# Use the installed Popo CLI and the same profile as the guardrails hook.
+PROJECT_TOOLS_COMMAND ?= popo
+SELF_CHECK_COMMAND ?= $(PROJECT_TOOLS_COMMAND) check-all --profile guardrails
 TESTS_DIR ?= tests
+HOSTED_AUDIT_ARGS ?=
 NPM ?= npm
 PRE_COMMIT_CHECK_TARGETS ?= lint typecheck
 HOOK_INSTALL_ARGS ?= --hook-type pre-commit --hook-type pre-push
 
 ### Python ###
 
+# Match the locked quality group's Python range. Runtime metadata has no ceiling.
+MINIMUM_PYTHON_VERSION ?= 3.13
+MAXIMUM_PYTHON_VERSION ?= 3.15
 MYPY ?= $(PYTHON) -m mypy
 PYTHON_FORMAT_PATHS ?= .
+
+### Installation ###
+
+DEV_INSTALL_ARGS ?= --group quality
+
+### Packaging ###
+
+# The Node and VSIX builders share dist/ with the release verifier.
+DIST_BUILD_COMMAND ?= $(UV) build
+DIST_CHECK_COMMAND ?= $(PYTHON) tools/verify_release.py
 
 ### Testing ###
 
 # Keep unittest as the default runner during the pytest migration.
 TEST_ARGS ?=
 UNIT_TEST_PATH ?= $(TESTS_DIR)/unit
+UNIT_TEST_ARGS ?= $(TEST_ARGS)
 INTEGRATION_TEST_PATH ?= $(TESTS_DIR)/integration
+INTEGRATION_TEST_ARGS ?= $(TEST_ARGS)
 REPOSITORY_TEST_PATH ?= $(TESTS_DIR)/meta
+REPOSITORY_TEST_ARGS ?= $(TEST_ARGS)
 INSTALLATION_TEST_PATH ?= $(TESTS_DIR)/e2e
 
 # Host regressions remain separate from artifact and clean-install tests.
@@ -154,18 +175,18 @@ test: ## Run the default regression suite
 # Include the top-level regressions that have not moved into suite packages.
 .PHONY: test-unit
 test-unit: ## Run isolated language tests
-	$(PYTHON) -m unittest discover -s "$(UNIT_TEST_PATH)" -t . $(TEST_ARGS)
-	$(PYTHON) -m unittest tests.test_model tests.test_native tests.test_formulas $(TEST_ARGS)
+	$(PYTHON) -m unittest discover -s "$(UNIT_TEST_PATH)" -t . $(UNIT_TEST_ARGS)
+	$(PYTHON) -m unittest tests.test_model tests.test_native tests.test_formulas $(UNIT_TEST_ARGS)
 
 .PHONY: test-integration
 test-integration: ## Run SDK and cross-component tests
-	$(PYTHON) -m unittest discover -s "$(INTEGRATION_TEST_PATH)" -t . $(TEST_ARGS)
-	$(PYTHON) -m unittest tests.test_sdk tests.test_editor tests.test_database tests.test_packages $(TEST_ARGS)
+	$(PYTHON) -m unittest discover -s "$(INTEGRATION_TEST_PATH)" -t . $(INTEGRATION_TEST_ARGS)
+	$(PYTHON) -m unittest tests.test_sdk tests.test_editor tests.test_database tests.test_packages $(INTEGRATION_TEST_ARGS)
 
 .PHONY: test-meta
 test-meta: ## Check repository policies and public contracts
-	$(PYTHON) -m unittest discover -s "$(REPOSITORY_TEST_PATH)" -t . $(TEST_ARGS)
-	$(PYTHON) -m unittest tests.test_delivery $(TEST_ARGS)
+	$(PYTHON) -m unittest discover -s "$(REPOSITORY_TEST_PATH)" -t . $(REPOSITORY_TEST_ARGS)
+	$(PYTHON) -m unittest tests.test_delivery $(REPOSITORY_TEST_ARGS)
 
 .PHONY: test-repository
 test-repository: test-meta ## Run repository structure and policy meta-tests
@@ -189,10 +210,10 @@ coverage: ## Run the full source suite with branch measurement
 
 .PHONY: dist
 dist: ## Build and verify Python archives, Node SDK and VSIX
-	$(UV) build
+	$(DIST_BUILD_COMMAND)
 	$(NPM) pack ./sdk/node --ignore-scripts --pack-destination dist
 	$(PYTHON) tools/build_vsix.py
-	$(PYTHON) tools/verify_release.py
+	$(DIST_CHECK_COMMAND)
 
 .PHONY: check-release
 check-release: records test-e2e ## Validate release records and installed distributions
