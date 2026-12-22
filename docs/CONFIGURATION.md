@@ -23,6 +23,7 @@ Maintainer Notes
 - [File Policy Settings](#file-policy-settings)
 - [Repository Safety Settings](#repository-safety-settings)
 - [Output and Explanation](#output-and-explanation)
+- [Validation Rules](#validation-rules)
 - [Command Boundaries](#command-boundaries)
 
 ## Configuration Sources
@@ -59,15 +60,26 @@ The `tool.popo.profiles.guardrails` table in [pyproject.toml] selects the checks
 | --- | --- |
 | `docs-style` | Title Case, preserved names and reference footers |
 | `files` | Required repository paths |
+| `guardrails` | Make, pre-commit and CI entry points checked for parity |
+| `profiles.guardrails` | Ordered list of checks run by `make guardrails` |
 | `python-policy` | Supported Python versions and tool targets |
 | `python-source` | Modules checked for annotations and documentation conventions |
 | `safety` | Workflow files and the npm manifest and lockfile pair |
 
 ## Guardrail Parity
 
-The local hook and CI both invoke the [Makefile] target.  When changing the profile, check the
-[guardrails] for the corresponding workflow and hook references.  Run `make docs` separately to
-check Markdown headers, contents labels and GitHub-generated headings.
+MODEL leaves `tool.popo.guardrails` empty to use Popo's defaults.  The parity check follows these
+settings from the local hook and CI step to the profile selected by Make.
+
+| Settings | Defaults | What to verify |
+| --- | --- | --- |
+| `hooks`, `hook` | [`.pre-commit-config.yaml`][hook configuration], `popo` | The hook runs `make guardrails`. |
+| `workflow`, `job`, `step` | [`.github/workflows/ci.yml`][CI workflow], `guardrails`, `popo` | The step in that job runs the same target. |
+| `makefile`, `target`, `profile` | [Makefile], `guardrails`, `guardrails` | The recipe runs `popo check-all --profile guardrails`. |
+
+Run `popo check-guardrail-parity` after renaming an entry point.  See [guardrails] for the limits of
+this static check.  Run `make docs` separately to check Markdown headers, contents labels and
+GitHub-generated headings.
 
 ## Python-Policy Settings
 
@@ -121,6 +133,18 @@ In the `check-all` JSON report, the top-level `passed` flag covers the whole run
 entry in `checks`, read its `check` name and the `message` in each diagnostic.  An unknown profile
 appears as a failed `configuration` entry.  Popo exits with status 1 for that failure.
 
+## Validation Rules
+
+Use TOML booleans for `title-case`, `reference-order` and `reference-footer` under
+`tool.popo.docs-style`.  For example, `true` enables a check and the string `"true"` fails
+validation.  The `brands` setting takes an array of strings.  Popo rejects unknown keys in this
+table.
+
+Run `popo check-docs` to validate these settings and the Markdown files they cover.  The command
+returns 0 on success and 1 for a configuration or document failure.  Correct the reported setting or
+document and rerun the command.  See [Markdown discovery] for the different file sets used by the
+link and style checks.
+
 ## Command Boundaries
 
 | Command | Scope |
@@ -131,7 +155,9 @@ appears as a failed `configuration` entry.  Popo exits with status 1 for that fa
 | `make check-required-files` | Paths declared in `tool.popo.files.required` |
 | `make workflows` | Workflow syntax with actionlint installed |
 
+[CI workflow]: ../.github/workflows/ci.yml
 [PR workflow]: ../.github/workflows/pr.yml
+[hook configuration]: ../.pre-commit-config.yaml
 [.python-version]: ../.python-version
 [configurable PR routing]: ../CONTRIBUTING.md#configurable-pr-routing
 [Makefile]: ../Makefile
@@ -143,6 +169,7 @@ appears as a failed `configuration` entry.  Popo exits with status 1 for that fa
 [uv.lock]: ../uv.lock
 [quality environment]: REPOSITORY_TOOLS.md
 [file policies]: file-policies.md
+[Markdown discovery]: file-policies.md#markdown-discovery
 [guardrails]: guardrails.md
 [hosted settings audit]: hosted-audit.md
 [Python guide]: python-style.md

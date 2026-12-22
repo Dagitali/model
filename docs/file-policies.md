@@ -16,6 +16,7 @@ Maintainer Notes
 - [Required Files](#required-files)
 - [Header Configuration](#header-configuration)
 - [Markdown Headers and Titles](#markdown-headers-and-titles)
+  - [Markdown Discovery](#markdown-discovery)
   - [Rules and Templates](#rules-and-templates)
   - [Directives and Comment Formats](#directives-and-comment-formats)
 - [Python Headers](#python-headers)
@@ -30,15 +31,27 @@ root.  Update the list when moving a required file.
 ## Header Configuration
 
 MODEL checks file headers in its [Markdown header check] and [Python policy tests].  Popo uses
-`tool.popo.docs-style` for heading capitalization, preserved names and reference definitions.  The
-Markdown header and style checks inspect Git-tracked `*.md` files.  A passing run therefore does not
-verify the header of an untracked guide.
+`tool.popo.docs-style` for heading capitalization, preserved names and reference definitions.
 
 ## Markdown Headers and Titles
 
 Use Title Case for headings and match contents labels to the visible headings.  Preserve package
 names, version identifiers and code spelling.  Place reference definitions at the end of the
 document, sorted by destination and then by label.
+
+### Markdown Discovery
+
+`make docs` can report a broken link in a new guide before Git tracks it.  The checks in that target
+select files differently.
+
+| Check | Files inspected |
+| --- | --- |
+| Local links and anchors | `*.md` files under the repository root, including untracked guides. Popo skips directories such as `build/`, `dist/` and `.venv/`. |
+| Title Case, reference order and footer placement | Git-tracked `*.md` files |
+| Contents labels and file headers | Git-tracked `*.md` files, with the four exceptions below applying only to headers |
+
+For a new guide, repeat `make docs` once Git tracks the file.  Use the [repository tutorial] to
+practice fixing a broken anchor in a temporary directory.
 
 ### Rules and Templates
 
@@ -99,7 +112,7 @@ blanket whitespace rewrite across fixtures.  Update the source before rebuilding
 
 Run `make check-required-files` for required paths and `make check-file-headers` for Markdown and
 Python headers.  After renaming a section, update its contents entry and incoming links, then run
-`make docs`.  The [repository tutorial] shows how to reproduce and fix a broken anchor.
+`make docs`.
 
 [EditorConfig]: ../.editorconfig
 [Git attributes]: ../.gitattributes
