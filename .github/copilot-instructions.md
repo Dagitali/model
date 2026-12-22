@@ -25,9 +25,9 @@ editor source and generated bundles in sync.  Include a minimal regression test 
 example for behavior changes.
 
 Follow the [Python source conventions] for typing, parameter layout and NumPy-style docstrings.  Use
-Title Case for Markdown headings, GitHub release categories and issue form labels.  Match table of
-contents entries to their headings.  Sort reference definitions by destination at the end of the
-file.  Limit documentation to 79 columns.
+Title Case for Markdown headings, GitHub release categories and issue form labels.  Match each table
+of contents entry to the exact wording and capitalization of the heading it links to.  Sort
+reference definitions by destination at the end of the file.  Limit documentation to 79 columns.
 
 Run `make setup` and `make check`.  Use `make docs` to check headings, contents entries and links.
 Include `make typecheck test-meta` for public API changes.  Report skipped checks and read the
