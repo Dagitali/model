@@ -4,7 +4,7 @@ model
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-Design decisions behind MODEL language and implementation contracts.
+Design principles and compatibility constraints for the MODEL language and SDK.
 
 Maintainer Notes
 - Link implementation details to the architecture and configuration guides.
@@ -14,7 +14,8 @@ Maintainer Notes
 
 # Design
 
-[Architecture] maps these decisions to the components that implement them.
+This guide explains how MODEL preserves the meaning of existing files and the evidence behind proof
+results as the language evolves.  [Architecture] describes the components and execution flow.
 
 - [Goals and Non-Goals](#goals-and-non-goals)
 - [Public Interface](#public-interface)
@@ -34,9 +35,13 @@ accurately describe the world.
 
 ## Public Interface
 
-The [API guide] distinguishes Python package exports from the four SDK v1 operations.  When
-reviewing a change, compare the result fields and verdicts that clients receive as well as the
-command's exit status and diagnostic locations.
+The [API guide] distinguishes Python package exports from the four SDK v1 operations.  Compare
+result fields, verdicts and errors across SDK clients.  For the CLI, check option defaults, exit
+status and diagnostic locations.
+
+Stricter validation can reject a previously valid ontology even when the command line stays the
+same.  Use the [interface checklist] to review accepted inputs and migration requirements for each
+supported language header.
 
 ## Configuration Strategy
 

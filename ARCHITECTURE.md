@@ -14,6 +14,9 @@ Maintainer Notes
 
 # Architecture
 
+This guide maps MODEL's public interfaces to the code that parses ontologies, proves claims and
+checks evidence.  The [design guidance] explains the compatibility constraints on these components.
+
 - [System Context](#system-context)
 - [Repository Architecture](#repository-architecture)
 - [Execution Flow](#execution-flow)
@@ -28,6 +31,15 @@ MODEL exposes the same language through a command line, a Python API and an edit
 Python package lives in [modellang_core].  The [specification] and [compatibility policy] define
 observable behavior.
 
+```mermaid
+flowchart LR
+    terminal["Terminal"] --> cli["model prove"] --> engine["Language engine"]
+    node["Node.js SDK"] --> protocol["model sdk"] --> api["Python SDK v1"]
+    python["Python client"] --> api
+    api --> engine
+    extension["VS Code extension"] --> server["model lsp"] --> engine
+```
+
 ## Repository Architecture
 
 | Boundary | Responsibility | Start reading |
@@ -41,16 +53,28 @@ observable behavior.
 
 ## Execution Flow
 
-For a concrete trace, run `model prove examples/standard.model`.  Follow the command from the CLI to
-the imported standard ontologies and compare the five proved claims with [the release tests].  For
-changes spanning interfaces, use the [architecture guide].
+Run `model prove examples/standard.model` from the repository root.
+
+1. The [CLI] reads the [standard example] and selects proof mode, skipping the two `evaluate`
+   outputs.
+2. The [parser][syntax] recognizes the `0.7` language header and calls the [linker][modules] to
+   resolve the five standard ontology imports.
+3. The [logic] engine derives facts from the rules.  The CLI validates the result and the [prover]
+   checks consistency before attempting the theorems.
+4. The command reports `PROVED` with supporting evidence for `truth`, `inclusion`, `digits`,
+   `values` and `geometry`, then exits with status `0`.
+
+Compare these results with [the release tests].  For changes spanning interfaces, use the
+[architecture guide].
 
 ## Optional Integrations
 
-The [Node SDK] calls the local `model sdk` command over JSON Lines.  The
-[VS Code extension][extension] uses the language server for diagnostics and navigation.  Both
-clients depend on a local MODEL installation.  For [Lean interchange], translation runs in Python.
-Verification and round trips also need the `lean` executable on PATH.
+The [Node SDK] calls the local `model sdk` command over JSON Lines.  The [protocol] routes requests
+to [Python v1].  The [VS Code extension][extension] uses the language server for diagnostics and
+navigation.  Both clients depend on a local MODEL installation.
+
+For [Lean interchange], translation runs in Python.  Verification and round trips also need the
+`lean` executable on PATH.
 
 ## Automation Architecture
 
@@ -88,6 +112,7 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [release contracts]: docs/release-contracts.md
 [source inventory]: docs/source-inventory.md
 [extension]: editors/vscode/README.md
+[standard example]: examples/standard.model
 [modellang_core]: modellang_core
 [certificates]: modellang_core/certificates.py
 [CLI]: modellang_core/cli.py
@@ -97,6 +122,7 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [logic]: modellang_core/logic.py
 [modules]: modellang_core/modules.py
 [packages]: modellang_core/packages.py
+[protocol]: modellang_core/protocol.py
 [prover]: modellang_core/prover.py
 [server]: modellang_core/server.py
 [strategies]: modellang_core/strategies.py
