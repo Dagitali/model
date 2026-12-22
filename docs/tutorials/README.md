@@ -29,8 +29,9 @@ Follow the [installation instructions], then use the [CLI quickstart] to verify 
   circle question.
 
 For repository contributors, [Check a First Repository] uses the quality tools installed by
-`make setup`.  Edit a temporary guide to break an anchor, then verify the repair with
-`popo check-docs`.  The checker leaves the guide unchanged.
+`make setup`.  Rename headings in two temporary files, diagnose a broken contents link and a broken
+link between files, then verify both repairs with `popo check-docs`.  The checker leaves the files
+unchanged.
 
 [Construct a Proof]: ../../CONSTRUCTION.md
 [Try the Three-Package Lesson]: ../../PACKAGES.md#try-the-three-package-lesson
