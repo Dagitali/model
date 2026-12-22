@@ -4,7 +4,7 @@ model/docs
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-Trusted publisher configuration and delivery routes for modellang-core.
+Account setup, artifact validation, and PyPI publication for modellang-core.
 
 Maintainer Notes
 - Check publisher names against the workflow filename and environment names.
@@ -13,23 +13,34 @@ Maintainer Notes
 
 # Trusted Publishing for `modellang-core`
 
-The distribution is `modellang-core`, the Python namespace is `modellang_core` and the executable is
-`model`.  Register a separate publisher on each service.  Both must identify the workflow that
-requests the token.
+The [delivery workflow] publishes development builds to TestPyPI and stable releases to PyPI.  The
+distribution is `modellang-core`, the Python namespace is `modellang_core` and the executable is
+`model`.  See [Delivery Alignment](#delivery-alignment) to identify which event can publish each
+build.
 
 - [Prepare the Accounts](#prepare-the-accounts)
 - [Configure GitHub](#configure-github)
+- [Delivery Alignment](#delivery-alignment)
 - [TestPyPI](#testpypi)
+  - [Publish Development Builds](#publish-development-builds)
   - [TestPyPI Development Verification](#testpypi-development-verification)
 - [Production](#production)
+  - [Publish to PyPI](#publish-to-pypi)
+  - [Manual Validation](#manual-validation)
 - [Verification and Recovery](#verification-and-recovery)
+  - [Verify Installation](#verify-installation)
+  - [Recover From Failures](#recover-from-failures)
 - [Evidence and Recovery](#evidence-and-recovery)
   - [Retrying a Delivery Job](#retrying-a-delivery-job)
 
 ## Prepare the Accounts
 
-| Field | [TestPyPI](https://test.pypi.org/manage/account/publishing/) | [PyPI](https://pypi.org/manage/account/publishing/) |
-|---|---|---|
+Confirm project ownership or name availability on each index before the first upload.  Register a
+separate trusted publisher on each service.  Both must identify the workflow that requests the
+token.
+
+| Field | [TestPyPI] | [PyPI] |
+| --- | --- | --- |
 | Project | `modellang-core` | `modellang-core` |
 | Owner | `Dagitali` | `Dagitali` |
 | Repository | `model` | `model` |
@@ -39,24 +50,44 @@ requests the token.
 Use the exact filename without the directory.  If a pending publisher names `pr.yml` or
 `publish.yml`, replace it with `cd.yml`.  For an existing project, use its publishing settings.  A
 GitHub environment does not register the project with either Python index.  Do not store registry
-passwords or long-lived tokens in GitHub.  See the
-[PyPA guide](https://packaging.python.org/en/latest/guides/publishing-package-distribution-releases-using-github-actions-ci-cd-workflows/).
+passwords or long-lived tokens in GitHub.  See the [PyPA guide].
 
 ## Configure GitHub
 
-Compare the environment names and permitted branches or tags against the
-[delivery workflow](../.github/workflows/cd.yml).  Review the [hosted settings](hosted-audit.md) and
-publisher registrations before the first upload.  Approval for the `release` environment controls
-GitHub release creation.  The `testpypi` and `pypi` environments control registry uploads.
+Compare the [publisher setup] with the actual [hosted settings] and registry registrations.
+Preserve existing reviewer requirements.  When approval is required, the corresponding job waits for
+a reviewer.
+
+| Environment | Intended refs | Operation |
+| --- | --- | --- |
+| `testpypi` | `develop` and `main` | Upload a development build to TestPyPI on a `develop` push only |
+| `release` | `main` and `v*.*.*` tags | Create the GitHub release and attach its artifacts |
+| `pypi` | `main` and `v*.*.*` tags | Upload the validated packages to PyPI after GitHub release creation |
+
+## Delivery Alignment
+
+The [release policy] selects the route.  Only the two index upload jobs can request an OIDC token.
+See [review and permissions] for the checks each job performs on the build artifacts.
+
+| Event | Result |
+| --- | --- |
+| Push to `develop` | Build a development version and publish to TestPyPI |
+| Push to `main` | Publish with one eligible tag. Skip with none and reject multiple matches. |
+| Push of an annotated stable tag | Validate against `main` and the release records, then publish if eligible |
+| Manual dispatch on `main` | Validate the specified stable tag. Publication requires explicit opt-in. |
 
 ## TestPyPI
 
-A push to `develop` starts a development build automatically once the workflow is on that branch.
-Configure the TestPyPI publisher before merging.  The `testpypi` environment permits `develop` and
-`main`.  Automatic development delivery uses only `develop`.  A release candidate uses its base
-version.  After a stable release the patch component advances.  The development serial combines the
-GitHub run ID and a four-digit attempt number.  The build adjusts the Python package, CLI and server
-version only in a disposable checkout.  It never commits these edits or creates a release tag.
+Configure the TestPyPI publisher before merging into `develop`.  A manual CD run cannot publish to
+TestPyPI.  To test a checkout without publishing, use the [disposable installation test].
+
+### Publish Development Builds
+
+A push to `develop` starts development delivery once the workflow is on that branch.  A release
+candidate uses its base version.  After a stable release the patch component advances.  The
+development serial combines the GitHub run ID and a four-digit attempt number.  The build adjusts
+the Python package, CLI and server version only in a disposable checkout.  It never commits these
+edits or creates a release tag.
 
 ### TestPyPI Development Verification
 
@@ -76,11 +107,15 @@ registry digests and Python setup before retrying.  A failed check does not undo
 
 ## Production
 
-Configure the `release` and `pypi` environments to permit `main` and tags matching `v*.*.*`.
-Reviewers can approve GitHub release creation separately from the PyPI upload.  Only `pypi` needs a
-production index publisher.  CD additionally checks strict stable syntax, an annotated tag pointing
-to the event commit, reachability from `main`, project metadata, roadmap and dated release records.
-A main push with no eligible tag skips delivery.  Push the approved main commit before its annotated
+Coordinate project licensing, repository visibility and publisher registration before a stable
+release.  Only `pypi` needs a production index publisher.  Reviewers can approve GitHub release
+creation separately from the PyPI upload.
+
+### Publish to PyPI
+
+A stable tag or tagged `main` push can create a GitHub release and upload to PyPI.  CD requires an
+annotated `vX.Y.Z` tag pointing to the event commit, reachability from `main` and matching project
+metadata, roadmap and dated release records.  Push the approved `main` commit before its annotated
 tag.  Do not create or move tags solely to test CD.
 
 If both pushes select the same tag, the later run skips delivery when the GitHub release already
@@ -96,36 +131,64 @@ release before retrying.
 For a commit behind the tip of `main`, CD passes `--latest=false` to keep
 the historical release from replacing the latest release.
 
-A stable tag or tagged main push can create a GitHub release and upload to PyPI.  Manual dispatch on
-`main` requires the annotated tag at HEAD.  Only pushes discover tags automatically.  A manual run
-without a tag stops before the build.  Leave `publish` unchecked for validation only.  Enabling it
-requests both GitHub and PyPI publication.  This workflow never changes repository visibility.
-Coordinate project licensing, visibility and publisher registration separately before a stable
-release.
+### Manual Validation
+
+Dispatch on `main` with the annotated tag at HEAD in `release_tag`.  Only pushes discover tags
+automatically.  A manual run without a tag stops before the build.  Leave `publish` unchecked for
+validation only.  Enabling it requests both GitHub and PyPI publication.  This workflow never
+changes repository visibility.
 
 ## Verification and Recovery
 
 The isolated builds verify metadata, install both formats and create a CycloneDX inventory and
-SHA-256 manifest.  After upload, CD compares both registry digests with the build.  If matching
-files already exist, stop and inspect the prior run.  Never overwrite a release, reuse a public
-version with different bytes, or move a tag.  A production failure after GitHub release creation
-requires reconciliation before another upload.  For a failed development build, rerun all jobs for a
-fresh attempt version.  Keep test and production environments separate.
+SHA-256 manifest.  After upload, CD compares both registry digests with the build.
+
+### Verify Installation
+
+After [development setup], run `make check-release` from a clean checkout with an empty `dist/`
+directory.  The [distribution harness] installs each local package in a fresh environment outside
+the checkout.  It checks dependencies, exercises the typed client and runs the CLI self-test.
+
+Only TestPyPI triggers the [downloaded wheel check](#testpypi-development-verification).  Production
+verification compares the published wheel and source archive hashes.
+
+### Recover From Failures
+
+If matching files already exist, stop and inspect the prior run.  Never overwrite a release, reuse a
+public version with different bytes or move a tag.  If GitHub release creation succeeded but PyPI
+publication failed, reconcile the registry state before retrying the original upload.  Keep test and
+production environments separate.
 
 ## Evidence and Recovery
 
 Record the triggering SHA, tag when applicable, workflow run and attempt, destination, artifact
 filenames and SHA-256 digests.  Compare the downloaded artifacts against the build manifest and
 confirm the intended project version before promotion.  For an interrupted publication, follow the
-[delivery runbook](runbooks/README.md) and check the destination before retrying.  Retain the
-[release notes](releases/README.md) and validation results with the review.
+[delivery runbook] and check the destination before retrying.  Retain the [release notes] and
+validation results with the review.
 
 ### Retrying a Delivery Job
 
-Check the destination and the original run before retrying.  If only verification failed, rerun that
-job.  It uses the original build's artifact name, version and manifest digest.  If an upload failed,
-confirm that no files were published before retrying the upload against the same build.  Stop and
-reconcile partial uploads or missing artifacts.
+| Failure | Next step |
+| --- | --- |
+| Development build failed | Rerun all jobs for a fresh attempt version. |
+| Upload failed and the registry confirms no files were published | Check the publisher binding and retry the failed job against the same build. |
+| Only verification failed | Rerun verification with the successful build's artifact name, version and manifest digest. |
+| Partial upload or missing artifact | Stop and reconcile the original run with the registry before taking further action. |
 
-A new development build uses its own attempt number.  Retrying a downstream job alone keeps the
+The workflow requests 14 days of artifact retention.  Retrying a downstream job alone keeps the
 version and artifacts from the successful build.
+
+[publisher setup]: ../.github/CI-CD-ALIGNMENT.md#publisher-setup
+[delivery workflow]: ../.github/workflows/cd.yml
+[disposable installation test]: ../CI-CD-WORKFLOWS.md#disposable-installation-test
+[review and permissions]: ../CI-CD-WORKFLOWS.md#review-and-permissions
+[development setup]: ../DEVELOPMENT.md
+[release policy]: ../tools/release_policy.py
+[distribution harness]: ../tools/test_dist.py
+[hosted settings]: hosted-audit.md
+[PyPA guide]: https://packaging.python.org/en/latest/guides/publishing-package-distribution-releases-using-github-actions-ci-cd-workflows/
+[PyPI]: https://pypi.org/manage/account/publishing/
+[TestPyPI]: https://test.pypi.org/manage/account/publishing/
+[release notes]: releases/README.md
+[delivery runbook]: runbooks/README.md
