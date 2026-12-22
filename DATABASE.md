@@ -16,6 +16,14 @@ A .model file describes an ontology.  A .modeldb file stores immutable revisions
 ontologies in SQLite.  Use the MODEL commands to write the database.  Direct SQL writes bypass
 validation and proof checking.
 
+- [Follow a Deduction Across Revisions](#follow-a-deduction-across-revisions)
+- [Build and Recover a Database](#build-and-recover-a-database)
+- [Query Syntax](#query-syntax)
+- [Python Transactions](#python-transactions)
+- [Upgrade a Database in 0.16](#upgrade-a-database-in-016)
+- [Shared Proof Storage in 0.15](#shared-proof-storage-in-015)
+- [Reproduce the Measurements](#reproduce-the-measurements)
+
 ## Follow a Deduction Across Revisions
 
 Run these from the project root after uv sync.  The supplied database already contains both imports.

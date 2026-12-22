@@ -12,6 +12,13 @@ Maintainer Notes
 
 # Classes, Properties and Explanations in MODEL 0.17
 
+- [Start with an Argument](#start-with-an-argument)
+- [Define Properties Once](#define-properties-once)
+- [Necessary and Sufficient Conditions](#necessary-and-sufficient-conditions)
+- [Parts and Dependencies](#parts-and-dependencies)
+- [Diagnose a Contradiction](#diagnose-a-contradiction)
+- [Controlled English and Round Trips](#controlled-english-and-round-trips)
+
 ## Start with an Argument
 
 > Every square is a rectangle. Every rectangle is a quadrilateral. ABCD is a square. Prove that ABCD is a quadrilateral.

@@ -19,6 +19,11 @@ Alice know that Bob believes something false?
 [complete example](examples/modal/agents.model) checks both, including a claim about what Bob
 believes Alice knows.
 
+- [A Two-World Example](#a-two-world-example)
+- [Query the Model](#query-the-model)
+- [Choose the Alternatives](#choose-the-alternatives)
+- [Scope and Laws](#scope-and-laws)
+
 ## A Two-World Example
 
 ```model

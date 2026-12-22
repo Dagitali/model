@@ -16,6 +16,10 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) and inspect `git status --short` before 
 unrelated work.  Keep generated bundles, archives and locks in sync with their sources.  Do not
 stage, commit, push, tag or publish without authorization.
 
+- [Boundaries](#boundaries)
+- [Verification](#verification)
+- [Python Contracts](#python-contracts)
+
 ## Boundaries
 
 - Follow [the change impact map](docs/architecture/change-impact-map.md) to select tests.  Preserve

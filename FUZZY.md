@@ -33,6 +33,11 @@ prove:
   - degree(Quiet, Cafe) >= 1/2
 ```
 
+- [Try It](#try-it)
+- [Define a Set](#define-a-set)
+- [Combine Grades](#combine-grades)
+- [Membership and Probability](#membership-and-probability)
+
 ## Try It
 
 From the release root, use the [complete example](examples/math/fuzzy.model).

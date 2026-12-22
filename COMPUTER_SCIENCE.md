@@ -36,6 +36,10 @@ prove:
   - Lookup has_a cs.probe_limit 3
 ```
 
+- [Inspect the Search](#inspect-the-search)
+- [Write a Contract](#write-a-contract)
+- [What the Proof Covers](#what-the-proof-covers)
+
 ## Inspect the Search
 
 Use the [complete example](examples/sciences/computer_science.model) from the extracted project

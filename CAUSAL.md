@@ -20,6 +20,12 @@ probability by 50 percentage points compared with never running one?
 sales.  To compare policies, keep the population mix of high and low demand the same under both
 policies.
 
+- [Define a Causal Graph](#define-a-causal-graph)
+- [Compare Three Calculations](#compare-three-calculations)
+- [Run the Example](#run-the-example)
+- [Expressions and Limits](#expressions-and-limits)
+- [Further Reading](#further-reading)
+
 ## Define a Causal Graph
 
 ```model

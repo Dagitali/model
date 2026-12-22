@@ -12,6 +12,12 @@ Maintainer Notes
 
 # Compatibility and Migration Policy
 
+- [Adopted Contract for the 1.0 Line](#adopted-contract-for-the-10-line)
+- [Version Boundaries](#version-boundaries)
+- [Upgrade an Earlier Private Installation](#upgrade-an-earlier-private-installation)
+- [Upgrade from 0.50.0](#upgrade-from-0500)
+- [Convert an Older File](#convert-an-older-file)
+
 ## Adopted Contract for the 1.0 Line
 
 The [language specification](spec/SPEC.md) governs syntax and semantics together with the [EBNF](spec/model.ebnf). The [SDK v1 schema](spec/sdk-v1.json) and [reasoning contract](REASONING.md) govern structured requests, evidence and results. The [conformance cases](spec/conformance.json) and [SDK cases](spec/sdk-v1-cases.json) exercise the contract. Preserve prior expected results when adding cases. Document a corrected expectation with the defect, rationale and affected dialects.

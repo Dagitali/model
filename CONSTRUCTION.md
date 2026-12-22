@@ -48,6 +48,11 @@ The second goal starts a fresh context.  The two assumptions are that the same a
 rectangle and a rhombus.  The recognize_square rule needs both.  The exported proof includes both
 claims.
 
+- [Resume and Verify](#resume-and-verify)
+- [Prompt Reference](#prompt-reference)
+- [Python](#python)
+- [Scope](#scope)
+
 ## Resume and Verify
 
 Type `save draft.modelsession` at any point to keep your progress.  Both save and export require a

@@ -12,6 +12,12 @@ Maintainer Notes
 
 # Advanced English and Equivalence in MODEL 0.18
 
+- [From a Passage to a Proof](#from-a-passage-to-a-proof)
+- [Writing Statements](#writing-statements)
+- [Mathematics and Propositions](#mathematics-and-propositions)
+- [Compare Two Statements](#compare-two-statements)
+- [Boundaries](#boundaries)
+
 ## From a Passage to a Proof
 
 The [Socrates passage](examples/advanced/socrates.txt) contains two asserted memberships, a
