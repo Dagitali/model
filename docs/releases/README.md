@@ -64,7 +64,7 @@ known limitations and follow-up work.
 
 Run `make docs` and `make records` to check links, headings and version consistency.  Run
 `make check` and `make check-release` in a clean checkout.  Check the SDK and editor tests.  Review
-[delivery routes] separately before any tag or publication.
+the [PyPI publication guide] separately before any tag or publication.
 
 [delivery workflow]: ../../.github/workflows/cd.yml
 [changelog]: ../../CHANGELOG.md
@@ -73,7 +73,7 @@ Run `make docs` and `make records` to check links, headings and version consiste
 [release policy]: ../../CONTRIBUTING.md#release-policy
 [validation history]: ../../RELEASE.md#validation-history
 [roadmap]: ../../ROADMAP.md
-[delivery routes]: ../publishing.md
+[PyPI publication guide]: ../publishing.md
 [delivery evidence]: ../publishing.md#evidence-and-recovery
 [artifact contracts]: ../release-contracts.md#artifact-contracts
 [MODEL v1.0.0-rc.1]: v1.0.0-rc.1.md

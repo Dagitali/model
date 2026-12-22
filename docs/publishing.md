@@ -7,40 +7,41 @@ Copyright © 2026 Dagitali LLC.  All rights reserved.
 Account setup, artifact validation, and PyPI publication for modellang-core.
 
 Maintainer Notes
+- Keep account setup separate from repository changes and actual uploads.
 - Check publisher names against the workflow filename and environment names.
 - Keep test and production environments separate and omit credentials.
 -->
 
-# Trusted Publishing for `modellang-core`
+# PyPI Publication
 
-The [delivery workflow] publishes development builds to TestPyPI and stable releases to PyPI.  The
-distribution is `modellang-core`, the Python namespace is `modellang_core` and the executable is
-`model`.  See [Delivery Alignment](#delivery-alignment) to identify which event can publish each
-build.
+The [delivery workflow] uses Trusted Publishing to upload development builds to TestPyPI and stable
+releases to PyPI.  The distribution is `modellang-core`, the Python namespace is `modellang_core`
+and the executable is `model`.  See [Delivery Alignment](#delivery-alignment) to identify which
+event can publish each build.
 
 - [Prepare the Accounts](#prepare-the-accounts)
 - [Configure GitHub](#configure-github)
 - [Delivery Alignment](#delivery-alignment)
-- [TestPyPI](#testpypi)
-  - [Publish Development Builds](#publish-development-builds)
-  - [Rehearse on TestPyPI](#rehearse-on-testpypi)
+- [Publish Development Builds](#publish-development-builds)
+- [Rehearse on TestPyPI](#rehearse-on-testpypi)
   - [TestPyPI Development Verification](#testpypi-development-verification)
-- [Production](#production)
-  - [Publish to PyPI](#publish-to-pypi)
+- [Publish to PyPI](#publish-to-pypi)
   - [Manual Validation](#manual-validation)
-- [Verification and Recovery](#verification-and-recovery)
-  - [Verify Installation](#verify-installation)
-  - [Recover From Failures](#recover-from-failures)
-- [Evidence and Recovery](#evidence-and-recovery)
+- [Verify Installation](#verify-installation)
+- [Recover From Failures](#recover-from-failures)
+  - [Evidence and Recovery](#evidence-and-recovery)
   - [Retrying a Delivery Job](#retrying-a-delivery-job)
 
 ## Prepare the Accounts
 
-Confirm project ownership or name availability on each index before the first upload.  Register a
-separate trusted publisher on each service.  Both must identify the workflow that requests the
-token.
+[TestPyPI] and [PyPI] use separate accounts.  Before the first upload, confirm that you control
+`modellang-core` on each index or that the name is available.  See the [name guidance] if PyPI
+rejects the name.
 
-| Field | [TestPyPI] | [PyPI] |
+Register a trusted publisher on each index.  Both registrations must identify the workflow that
+requests the token.
+
+| Field | [TestPyPI publishing] | [PyPI publishing] |
 | --- | --- | --- |
 | Project | `modellang-core` | `modellang-core` |
 | Owner | `Dagitali` | `Dagitali` |
@@ -49,8 +50,10 @@ token.
 | Environment | `testpypi` | `pypi` |
 
 Use the exact filename without the directory.  If a pending publisher names `pr.yml` or
-`publish.yml`, replace it with `cd.yml`.  For an existing project, use its publishing settings.  A
-GitHub environment does not register the project with either Python index.  Do not store registry
+`publish.yml`, replace it with `cd.yml`.  Follow the [pending publisher guide] for a new project or
+the [Trusted Publishing guide] for an existing project.
+
+A GitHub environment does not register the project with either Python index.  Do not store registry
 passwords or long-lived tokens in GitHub.  See the [PyPA guide].
 
 ## Configure GitHub
@@ -67,8 +70,9 @@ a reviewer.
 
 ## Delivery Alignment
 
-The [release policy] selects the route.  Only the two index upload jobs can request an OIDC token.
-See [review and permissions] for the checks each job performs on the build artifacts.
+The [release selector] implements the [release policy].  Only the two index upload jobs can request
+an OIDC token.  See [review and permissions] for the checks each job performs on the build
+artifacts.
 
 | Event | Result |
 | --- | --- |
@@ -77,12 +81,10 @@ See [review and permissions] for the checks each job performs on the build artif
 | Push of an annotated stable tag | Validate against `main` and the release records, then publish if eligible |
 | Manual dispatch on `main` | Validate the specified stable tag. Publication requires explicit opt-in. |
 
-## TestPyPI
+## Publish Development Builds
 
 Configure the TestPyPI publisher before merging into `develop`.  A manual CD run cannot publish to
 TestPyPI.  To test a checkout without publishing, use the [disposable installation test].
-
-### Publish Development Builds
 
 A push to `develop` starts development delivery once the workflow is on that branch.  A release
 candidate uses its base version.  After a stable release the patch component advances.  The
@@ -126,7 +128,7 @@ The workflow summary links the source commit and TestPyPI package and lists the 
 If verification failed and installation was skipped, inspect the artifact download, manifest,
 registry digests and Python setup before retrying.  A failed check does not undo an upload.
 
-## Production
+## Publish Production Builds
 
 Before a stable release, check the distributions against the [MIT License] and review
 [distribution readiness] for publisher names.  Confirm repository visibility and publisher
@@ -174,14 +176,14 @@ the checkout.  It checks dependencies, exercises the typed client and runs the C
 Only TestPyPI triggers the [downloaded wheel check](#testpypi-development-verification).  Production
 verification compares the published wheel and source archive hashes.
 
-### Recover From Failures
+## Recover From Failures
 
 If matching files already exist, stop and inspect the prior run.  Never overwrite a release, reuse a
 public version with different bytes or move a tag.  If GitHub release creation succeeded but PyPI
 publication failed, reconcile the registry state before retrying the original upload.  Keep test and
 production environments separate.
 
-## Evidence and Recovery
+### Evidence and Recovery
 
 Record the triggering SHA, tag when applicable, workflow run and attempt, destination, artifact
 filenames and SHA-256 digests.  Compare the downloaded artifacts against the build manifest and
@@ -205,14 +207,20 @@ version and artifacts from the successful build.
 [delivery workflow]: ../.github/workflows/cd.yml
 [disposable installation test]: ../CI-CD-WORKFLOWS.md#disposable-installation-test
 [review and permissions]: ../CI-CD-WORKFLOWS.md#review-and-permissions
+[release policy]: ../CONTRIBUTING.md#release-policy
 [development setup]: ../DEVELOPMENT.md
 [distribution readiness]: ../DEVELOPMENT.md#distribution-readiness
 [MIT License]: ../LICENSE
-[release policy]: ../tools/release_policy.py
+[release selector]: ../tools/release_policy.py
 [distribution harness]: ../tools/test_dist.py
 [hosted settings]: hosted-audit.md
+[name guidance]: https://docs.pypi.org/project-management/choosing-a-name/
+[pending publisher guide]: https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/
+[Trusted Publishing guide]: https://docs.pypi.org/trusted-publishers/using-a-publisher/
 [PyPA guide]: https://packaging.python.org/en/latest/guides/publishing-package-distribution-releases-using-github-actions-ci-cd-workflows/
-[PyPI]: https://pypi.org/manage/account/publishing/
-[TestPyPI]: https://test.pypi.org/manage/account/publishing/
+[PyPI]: https://pypi.org/
+[PyPI publishing]: https://pypi.org/manage/account/publishing/
+[TestPyPI]: https://test.pypi.org/
+[TestPyPI publishing]: https://test.pypi.org/manage/account/publishing/
 [release notes]: releases/README.md
 [delivery runbook]: runbooks/README.md
