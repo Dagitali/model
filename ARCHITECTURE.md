@@ -7,6 +7,7 @@ Copyright © 2026 Dagitali LLC.  All rights reserved.
 Component ownership, execution flow, and interface boundaries.
 
 Maintainer Notes
+- Keep optional tool requirements separate from the Python runtime requirements.
 - Trace changes across the CLI, SDK, editor, and standalone proof kernel.
 -->
 
@@ -15,6 +16,8 @@ Maintainer Notes
 - [System Context](#system-context)
 - [Repository Architecture](#repository-architecture)
 - [Execution Flow](#execution-flow)
+- [Optional Integrations](#optional-integrations)
+- [Automation Architecture](#automation-architecture)
 - [Trust Boundaries](#trust-boundaries)
 - [Change Impact and Sources of Truth](#change-impact-and-sources-of-truth)
 
@@ -41,6 +44,20 @@ For a concrete trace, run `model prove examples/standard.model`.  Follow the com
 the imported standard ontologies and compare the five proved claims with [the release tests].  For
 changes spanning interfaces, use the [architecture guide].
 
+## Optional Integrations
+
+The [Node SDK] calls the local `model sdk` command over JSON Lines.  The
+[VS Code extension][extension] uses the language server for diagnostics and navigation.  Both
+clients depend on a local MODEL installation.  For [Lean interchange], translation runs in Python.
+Verification and round trips also need the `lean` executable on PATH.
+
+## Automation Architecture
+
+The [shared guardrails] run through Make in local hooks and GitHub Actions.  The [workflow map]
+shows which jobs check source, test installations and validate release records.  The delivery
+workflow passes the validated wheel and source archive to the upload jobs.  See the
+[release contracts] for how each job verifies the files against the original build.
+
 ## Trust Boundaries
 
 The [standalone kernel][kernel] checks supported proof certificates independently of the installed
@@ -52,11 +69,15 @@ processing files and invoking external adapters.
 Use the [change-impact map] to select tests for each component.  The [source inventory] links public
 contracts to their implementations and verification commands.
 
+[workflow map]: CI-CD-WORKFLOWS.md
 [compatibility policy]: COMPATIBILITY.md
 [design decisions]: DESIGN.md
+[Lean interchange]: LEAN.md
 [security]: SECURITY.md
 [architecture guide]: docs/architecture/README.md
 [change-impact map]: docs/architecture/change-impact-map.md
+[shared guardrails]: docs/guardrails.md
+[release contracts]: docs/release-contracts.md
 [source inventory]: docs/source-inventory.md
 [extension]: editors/vscode/README.md
 [modellang_core]: modellang_core

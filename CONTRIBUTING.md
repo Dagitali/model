@@ -16,13 +16,25 @@ Maintainer Notes
 Use the [issue forms] for reproducible bugs and proposed changes.  For security concerns, follow the
 [private reporting process].
 
+- [Ways to Contribute](#ways-to-contribute)
 - [Development Workflow](#development-workflow)
+  - [Development Setup](#development-setup)
 - [Protected Branches and PR Routing](#protected-branches-and-pr-routing)
+  - [Release Record Gate](#release-record-gate)
 - [Before Review](#before-review)
+  - [Local Quality Gates](#local-quality-gates)
 - [Public API and Type Checking](#public-api-and-type-checking)
 - [Testing](#testing)
+  - [Distribution Validation](#distribution-validation)
 - [Documentation](#documentation)
   - [Documentation Synchronization](#documentation-synchronization)
+
+## Ways to Contribute
+
+For a language defect, include a minimal ontology with its original dialect header, the command you
+ran and the expected verdict or diagnostic.  For a documentation fix, identify the affected guide
+and check the example against the documented version.  The [playbooks] cover language changes and
+dependency updates.
 
 ## Development Workflow
 
@@ -30,6 +42,12 @@ Start from an up-to-date `develop` branch.  Use `git flow feature start NAME` or
 `git switch -c feature/NAME develop`.  Push only the feature branch.  Open a draft PR into `develop`
 using the [template].  Document tests, compatibility and rollback before marking it ready.  Leave
 integration to reviewed pull requests.  Do not finish locally into a protected branch.
+
+### Development Setup
+
+Use Python 3.13 or 3.14 for the locked quality tools.  Run `make setup` at the repository root.  For
+direct Python commands, activate the environment as described in [repository tools].  See
+[development setup] for the editor and optional Lean checks.
 
 ## Protected Branches and PR Routing
 
@@ -43,11 +61,23 @@ behavioral change.  Keep pending entries in [Unreleased], then add the dated rel
 notes and roadmap entry when preparing a release.  Merging into `develop` triggers TestPyPI.  Review
 [publisher configuration] before merging delivery changes.
 
+### Release Record Gate
+
+Run `make records` to check the project version, changelog, roadmap and release notes.  The
+[PR workflow] also passes the source branch to the checker.  For a release or hotfix, the branch
+version must match a stable project version.  To reproduce that check on the source branch, run
+
+```sh
+python tools/release_policy.py records --branch "$(git branch --show-current)"
+```
+
 ## Before Review
 
 Follow the [code of conduct].  Keep sensitive reports in the [private reporting process].  Use a
 short imperative commit subject and keep mechanical reformatting separate from behavior changes when
 possible.
+
+### Local Quality Gates
 
 Run `make setup` and `make check`.  Use `make format` for import order and Python formatting.
 Maintain Python 3.10 compatibility and add type annotations to new release tooling.  For workflow
@@ -68,6 +98,12 @@ in `tests/integration`, policy tests in `tests/meta` and installed-client fixtur
 Existing top-level tests remain discoverable.  Keep new test packages importable on Python 3.10.
 Reserve dependency installations for the explicit release checks.
 
+### Distribution Validation
+
+Run `make check-release` for packaging or typing changes.  This builds the artifacts and tests the
+typed client against the installed wheel and source archive.  Use the [release contracts] to review
+the evidence for each artifact before considering publication.
+
 ## Documentation
 
 Use Title Case for section headings and copy their visible text into the contents list.  Preserve
@@ -87,6 +123,7 @@ the documented dialect and preserve historical version headers.  For public chan
 Follow the [release checklist] when preparing a versioned note.
 
 [template]: .github/PULL_REQUEST_TEMPLATE.md
+[PR workflow]: .github/workflows/pr.yml
 [Unreleased]: CHANGELOG.md
 [pending changes]: CHANGELOG.md#unreleased
 [workflow guide]: CI-CD-WORKFLOWS.md
@@ -95,10 +132,13 @@ Follow the [release checklist] when preparing a versioned note.
 [development setup]: DEVELOPMENT.md
 [manual]: MANUAL.md
 [private reporting process]: SECURITY.md
+[repository tools]: docs/REPOSITORY_TOOLS.md
 [public interfaces]: docs/api/README.md
 [impact map]: docs/architecture/change-impact-map.md
 [file policies]: docs/file-policies.md#markdown-headers-and-titles
+[playbooks]: docs/playbooks/README.md
 [publisher configuration]: docs/publishing.md
 [Python guide]: docs/python-style.md
+[release contracts]: docs/release-contracts.md
 [release checklist]: docs/releases/README.md
 [issue forms]: https://github.com/Dagitali/model/issues/new/choose

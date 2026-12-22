@@ -7,15 +7,41 @@ Copyright © 2026 Dagitali LLC.  All rights reserved.
 Design decisions behind MODEL language and implementation contracts.
 
 Maintainer Notes
+- Link implementation details to the architecture and configuration guides.
 - Record compatibility effects when revising a decision.
 -->
 
 # Design
 
+[Architecture] maps these decisions to the components that implement them.
+
+- [Goals and Non-Goals](#goals-and-non-goals)
+- [Public Interface](#public-interface)
+- [Configuration Strategy](#configuration-strategy)
 - [Keep Files Readable Across Releases](#keep-files-readable-across-releases)
 - [Preserve Uncertainty](#preserve-uncertainty)
 - [Keep Verification Independent](#keep-verification-independent)
 - [Separate Package and Interface Versions](#separate-package-and-interface-versions)
+- [Testing and Change Safety](#testing-and-change-safety)
+- [Decision Recording and Evolution](#decision-recording-and-evolution)
+
+## Goals and Non-Goals
+
+MODEL lets a reader state assumptions, ask a question and inspect the evidence for the answer.  A
+proof establishes a consequence of those assumptions.  It cannot establish that the assumptions
+accurately describe the world.
+
+## Public Interface
+
+The [API guide] distinguishes Python package exports from the four SDK v1 operations.  When
+reviewing a change, compare the result fields and verdicts that clients receive as well as the
+command's exit status and diagnostic locations.
+
+## Configuration Strategy
+
+An ontology header selects a dialect.  Its project manifest and lockfile control package resolution.
+The Python environment supplies the implementation.  The [configuration reference] identifies the
+files and commands for checking each choice independently.
 
 ## Keep Files Readable Across Releases
 
@@ -42,8 +68,24 @@ The wheel and source archive share the project version.  SDK compatibility is go
 [the versioned contract].  Check both the repository and installed distributions so a missing
 bundled ontology cannot be hidden by the checkout.
 
+## Testing and Change Safety
+
+Use the [change-impact map] to select checks across affected interfaces.  For example, a parser
+change can alter both the CLI diagnostic and the range highlighted by the editor.  Exercise the same
+malformed input through both paths and compare the reported location.
+
+## Decision Recording and Evolution
+
+Document a changed guarantee in [compatibility] and describe its migration path.  Follow the
+[documentation synchronization guide] to update affected examples, tests and release notes.
+
+[Architecture]: ARCHITECTURE.md
 [compatibility]: COMPATIBILITY.md
+[documentation synchronization guide]: CONTRIBUTING.md#documentation-synchronization
 [proofs]: PROOFS.md
 [the versioned contract]: SDK.md
 [semantics]: SEMANTICS.md
+[configuration reference]: docs/CONFIGURATION.md
+[API guide]: docs/api/README.md
+[change-impact map]: docs/architecture/change-impact-map.md
 [standalone kernel]: modellang_core/kernel.py
