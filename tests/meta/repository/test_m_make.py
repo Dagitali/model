@@ -57,6 +57,26 @@ class MakeEnvironmentTests(TestCase):
                 self.assertEqual(python, f'{expected}/{executable}')
                 self.assertEqual(search, f'{expected}{separator}{path}')
 
+    def test_install_and_distribution_targets(self) -> None:
+        """Keep runtime installs additive and verify a single release build."""
+        plan = subprocess.run(
+            ['make', '-n', 'install', 'test-full'],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        (sync,) = (line for line in plan.splitlines() if ' sync --locked' in line)
+        self.assertIn('--no-default-groups', sync)
+        self.assertIn('--inexact', sync)
+        self.assertNotIn('--group quality', sync)
+        self.assertEqual(plan.count('tools/verify_release.py'), 1)
+        self.assertEqual(plan.count('tools/test_dist.py dist --check-types'), 1)
+        self.assertLess(
+            plan.index('tools/verify_release.py'),
+            plan.index('tools/test_dist.py'),
+        )
+
     @skipUnless(shutil.which('uv'), 'uv required for fresh environments')
     def test_venv_bootstrap(self) -> None:
         """Check the version before creation and use the new interpreter."""
