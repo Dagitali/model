@@ -23,7 +23,7 @@ RC1 records the [adopted 1.x contract] for the existing MODEL dialects. Stable 1
 ## Findings and Corrections
 
 | Area | Finding | RC1 correction |
-|---|---|---|
+| --- | --- | --- |
 | Grammar | URI bindings and values shared a duplicate production name. Three domain productions had no definition. | Distinct URI bindings, explicit SI and mechanics productions, and a context-bound chemistry production. |
 | Fuzzy logic | The grammar omitted degree evaluations and did not connect fuzzy comparisons to proof bullets. | Both forms are reachable. Either operand of a grade comparison may be a degree. |
 | Probability | A proof with its only probability call on the continuation line missed the probability engine. | Classify the logical line as a whole. Regression tests check both proved and refuted cases. |

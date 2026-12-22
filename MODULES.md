@@ -100,7 +100,7 @@ and the query returns Gallery.R and Gallery.S with four sides each.
 ## Types and Declarations
 
 | Construct | Meaning |
-|---|---|
+| --- | --- |
 | classes | Explicit class names, flat or nested. Declare every local class, including parents. |
 | individuals | Optional list of named individuals with no required starting classification. |
 | instances | A local membership assertion also declares its subject as an individual. |
@@ -145,7 +145,7 @@ no implicit disjointness.
    never logical proof premises.
 
 | Cardinality | Allowed count per subject |
-|---|---|
+| --- | --- |
 | omitted or 0..* | Any count |
 | 1 | Exactly one |
 | 0..1 | Optional single value |

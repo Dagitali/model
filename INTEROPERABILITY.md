@@ -91,7 +91,7 @@ The commands write UTF-8 to standard output.  Export defaults to Turtle.  Import
 from the extension, or uses Turtle for standard input.  Set `--format` explicitly for other inputs.
 
 | Option | Representation |
-|---|---|
+| --- | --- |
 | ttl, turtle | RDF in Turtle |
 | rdf, xml, owl | RDF/XML with OWL vocabulary. OWL/XML and Manchester syntax are outside this profile. |
 | nt | N-Triples |
@@ -99,7 +99,7 @@ from the extension, or uses Turtle for standard input.  Set `--format` explicitl
 | toon | MODEL's two-table TOON encoding below |
 
 | MODEL | Graph representation |
-|---|---|
+| --- | --- |
 | Ontology, class, individual | owl:Ontology, owl:Class, owl:NamedIndividual |
 | Membership, subclass | rdf:type, rdfs:subClassOf |
 | Attribute, relation | owl:DatatypeProperty or owl:ObjectProperty with one rdfs:domain and rdfs:range |

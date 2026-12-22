@@ -95,7 +95,7 @@ model.toml and src/main.model at its root.  Git packages can reference other rep
 HTTPS.  Relative dependency paths inside Git packages are unsupported.
 
 | Constraint | Accepted stable releases |
-|---|---|
+| --- | --- |
 | 1.2.3 or =1.2.3 | Exactly 1.2.3 |
 | >=1.2.0,<2.0.0 | Both comparisons hold |
 | ~1.2.3 | At least 1.2.3 and below 1.3.0 |
@@ -117,7 +117,7 @@ constraints.
 The directory defaults to the current working directory.
 
 | Command | Behavior |
-|---|---|
+| --- | --- |
 | model init DIR [--name NAME] | Create the manifest and starter ontology, preserving existing project files. |
 | model lock DIR [--offline] | Resolve current sources and write a new lock after validation. Use this after edits or to intentionally update dependencies. |
 | model sync DIR | Use the lock if present. Otherwise resolve and lock. Restore missing snapshots from declared sources. |

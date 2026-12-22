@@ -48,7 +48,7 @@ require one engine.  A mismatch produces an error.  MODEL never changes engines 
 negative or unknown verdict.
 
 | Engine | Operation | Example expression |
-|---|---|---|
+| --- | --- | --- |
 | `logic` | prove a ground claim or select rows | `Tile is_a Square` or `?x where ?x is_a Square` |
 | `modal` | prove at a world, including agent knowledge and belief | `Bob knows Raining` |
 | `probability` | prove or evaluate probabilities and distribution statistics | `probability(Sunny)` |
@@ -107,7 +107,7 @@ and comparison operands.  These traces are explanations.  Independently checkabl
 the existing certificate workflow.
 
 | Operation | Status and extra fields |
-|---|---|
+| --- | --- |
 | `prove` | PROVED for success. DISPROVED records a logical opposite. REFUTED records a negative result under the selected engine's semantics. UNKNOWN and INCONCLUSIVE preserve uncertainty. |
 | `evaluate` | EVALUATED with a string `value` that retains exact fractions or symbolic expressions |
 | `select` | ANSWERED with `columns` and sorted `rows`. Zero matches give an empty array. |

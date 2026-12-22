@@ -57,7 +57,7 @@ analogy:
 ```
 
 | Source claim | Translated claim |
-|---|---|
+| --- | --- |
 | Every tree is an organism. | Every graduate is a person. |
 | Everything that grows in a habitat is an organism. | Everyone who studies at a school is a person. |
 

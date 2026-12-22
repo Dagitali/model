@@ -82,7 +82,7 @@ proof preview is an unsaved snapshot.
 ## Edit and Navigate
 
 | Action | Behavior |
-|---|---|
+| --- | --- |
 | Problems | Current syntax, type, import, consistency and lint diagnostics. Refuted goals are errors. Unresolved goals and blocked analogy transfers are warnings. An invalid dependency points back to the import. |
 | Trigger Suggest | Section names, keywords and declarations from the current file. A period after an import alias lists symbols in the imported file. |
 | Type a backslash | Complete mathematical symbols such as \forall, \exists, \implies, \iff, \in, \subseteq, \nat, \real and \divides. |

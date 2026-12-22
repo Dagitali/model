@@ -43,7 +43,7 @@ A read–evaluate–print loop (REPL) keeps an ontology in memory between comman
 ## Start and Get Help
 
 | Terminal command | Result |
-|---|---|
+| --- | --- |
 | `model` | Start an empty REPL. From a source checkout use `uv run model`. |
 | `model repl` | Explicit alias for the same shell. |
 | `model repl examples/analogy/ecology.model` | Start with a saved ontology. |
@@ -88,7 +88,7 @@ Use single identifiers such as RightTriangle for multiword names.  Singular clas
 safest choice.  Plural handling uses the existing English inflection rules.
 
 | Example | Formal meaning |
-|---|---|
+| --- | --- |
 | Every square is a rectangle. | A universal implication. Each and simple plural All statements also work. |
 | Tile is a square. | A membership fact. |
 | Every rectangle has 4 sides. | A rule deriving the property sides with value 4. |
@@ -373,7 +373,7 @@ Start `model repl examples/construct/geometry.model`.  Type `:proof` to switch t
 proof session and return to the unchanged ontology.  See [proof construction] for resume and replay.
 
 | Input at model> | Effect |
-|---|---|
+| --- | --- |
 | Ground atom, or :fact ATOM | Append an assertion to facts. |
 | :rule NAME: BODY ⇒ HEAD | Append a named rule. Use ∧ for multiple premises. |
 | :ask ATOM | Check a temporary ground claim. UNKNOWN means the premises do not settle the question. |

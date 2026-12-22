@@ -71,7 +71,7 @@ A .model file uses its own indentation grammar with two spaces per level.  The
 class block accepts the following fields.  List entries are conjunctive.  Each field may occur once.
 
 | Form | Meaning |
-|---|---|
+| --- | --- |
 | `is: [A, B]` | Every member belongs to both A and B. This is multiple inheritance. |
 | `has: ` followed by typed slots | Each slot is an optional, single-valued attribute on this class. Supported ranges are Natural, PositiveInteger and Boolean. |
 | `where:` followed by values | Membership entails all the stated attribute values. A child cannot override an inherited value. |
@@ -129,7 +129,7 @@ The diagnostic cites the asserted value 3, the asserted Square membership, the t
 Use these sentence patterns, ending each sentence with a period. Use single identifiers for names and capitalize class identifiers in MODEL. The English encoder capitalizes the first letter of class names. It preserves individual and attribute spelling.
 
 | Purpose | Sentence |
-|---|---|
+| --- | --- |
 | Declaration | Polygon is a class. |
 | Inclusion | Every Square is a Rectangle. |
 | Signature | Every Polygon can have sides of type Natural. |

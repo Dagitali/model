@@ -63,7 +63,7 @@ model prove examples/math/category.model
 Start `model` and use `:load examples/math/category.model` to try these commands interactively.
 
 | REPL input | Result |
-|---|---|
+| --- | --- |
 | `:category compose f then g` | `f then g = fg` |
 | `:category compose fg then h` | `fg then h = fgh` |
 | `:category compose f then gh` | `f then gh = fgh` |

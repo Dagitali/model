@@ -82,7 +82,7 @@ The formatter keeps scripted theorems hierarchical even with --table.  Theorems 
 ## Trust Boundary
 
 | Command | What success establishes |
-|---|---|
+| --- | --- |
 | check | Well-formed input, script validation and the applicable consistency checks |
 | prove | The requested obligations succeeded using the native engine and, for typed formulas, Z3 |
 | prove --certificate | Each goal has a replayable positive Horn derivation |
@@ -108,7 +108,7 @@ generation can leave artifacts from an earlier run, so check exit status before 
 All files use UTF-8.  The three generated artifacts are JSON.
 
 | Suffix | Meaning |
-|---|---|
+| --- | --- |
 | .model | Editable ontology, proof requests and optional scripts |
 | .modelir | Linked inspection form identical to model ir, with statements, rules, commands and metadata |
 | .modellock | MODEL-lock/1 records module identities, versions, normalized source digests and import edges |
@@ -141,7 +141,7 @@ obligation must succeed before the reasoning continues.  Steps in a solver strat
 from named Horn rule applications.
 
 | Strategy | Obligation |
-|---|---|
+| --- | --- |
 | direct | Establish the conclusion under the antecedent |
 | contradiction | Derive inconsistency from the negation |
 | contraposition | Establish the negated antecedent under the negated conclusion |
@@ -163,7 +163,7 @@ algebra hierarchy classifies structures without verifying their full operation l
 theory module uses finite digit sets.
 
 | Operation | Meaning |
-|---|---|
+| --- | --- |
 | compose(f,g) | Apply g then f. The codomain of g must be contained in the domain of f. |
 | inverse(f) | Reverse a finite bijection. Reject missing or repeated outputs. |
 | probability(p,A) | Sum the masses of an event within a finite sample space. Require nonnegative masses totaling exactly one. |
@@ -174,7 +174,7 @@ Use parenthesized expressions for compound comparisons.  In mathematical express
 pairs normalize to the same operator.
 
 | Text | Symbol |
-|---|---|
+| --- | --- |
 | forall, exists | ∀, ∃ |
 | implies, iff | ⇒, ⇔ |
 | element_of, subset_of | ∈, ⊆ |

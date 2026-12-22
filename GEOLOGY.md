@@ -48,7 +48,7 @@ Type `model` to open the shell.  Use `:help geology` for examples or `model geol
 terminal.
 
 | REPL input after `:load examples/sciences/geology.model` | Result |
-|---|---|
+| --- | --- |
 | `:geology compare 155 ± 3 Ma with 151 ± 2 Ma` | UNKNOWN |
 | `:geology compare Base with Cap` | OLDER |
 | `:geology time Base` | [152, 158] Ma — Phanerozoic, Mesozoic, Jurassic |
@@ -79,7 +79,7 @@ terminal.
   expose the quantity and its unit.
 
 | Rock class | Subtypes |
-|---|---|
+| --- | --- |
 | IgneousRock | Granite, Basalt, Gabbro, Rhyolite |
 | SedimentaryRock | Sandstone, Limestone, Shale, Conglomerate |
 | MetamorphicRock | Marble, Gneiss, Quartzite, Slate |

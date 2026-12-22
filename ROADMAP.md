@@ -38,7 +38,7 @@ explorer originally targeted 0.24.0 and shipped in 0.28.0.
 ## Delivered Milestones
 
 | Version | Capability | Reference |
-|---|---|---|
+| --- | --- | --- |
 | 0.20.0 | Modal logic and possible worlds | [Modal logic] |
 | 0.21.0 | Probabilistic reasoning and uncertainty | [Probability] |
 | 0.22.0 | Automated conjecture generation and theorem discovery | [Discovery] |
@@ -73,7 +73,7 @@ explorer originally targeted 0.24.0 and shipped in 0.28.0.
 ## Planned Releases
 
 | Target | Primary focus | Acceptance example |
-|---|---|---|
+| --- | --- | --- |
 | 1.0.0 | Stable language specification and reference implementation | Verify the candidate across the supported platform matrix, resolve blocking regressions and ratify the language and SDK contracts. |
 
 ## Near-Term Review

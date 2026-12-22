@@ -31,7 +31,7 @@ the elements of water.  The second runs the calculator interactively from a scri
 ## Calculator
 
 | Shell command | Result |
-|---|---|
+| --- | --- |
 | `model chemistry count 'Ca(OH)2'` | Ca=1, O=2, H=2 |
 | `model chemistry molar-mass H2O` | ≈ 18.015 g/mol |
 | `model chemistry convert 36.03 g of H2O to mol` | ≈ 2 mol |

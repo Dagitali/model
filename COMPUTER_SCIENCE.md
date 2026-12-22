@@ -64,7 +64,7 @@ The missing target is 4.  Each row shows the interval immediately before the pro
 endpoint is excluded.
 
 | Interval | Index | Value | Next interval |
-|---|---:|---:|---|
+| --- | ---: | ---: | --- |
 | [0, 7) | 3 | 7 | [0, 3) |
 | [0, 3) | 1 | 3 | [2, 3) |
 | [2, 3) | 2 | 5 | [2, 2) |
@@ -90,7 +90,7 @@ search names a target, an array and an algorithm.
 ## What the Proof Covers
 
 | Algorithm | Input requirement | Maximum probes | Worst-case probe growth |
-|---|---|---:|---|
+| --- | --- | ---: | --- |
 | BinarySearch | Nondecreasing values | ⌈log₂(n + 1)⌉ | O(log n) |
 | LinearSearch | Integer array | n | O(n) |
 

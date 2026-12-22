@@ -43,7 +43,7 @@ Neither the dictionary nor the translator supplies the geometric premises.
 ## Supported Sentence Families
 
 | English | Spanish | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | Every square is a rectangle. | Cada cuadrado es un rectángulo. | ∀x (Square(x) ⇒ Rectangle(x)) |
 | All squares are rectangles. | Todos los cuadrados son rectángulos. | Same inclusion |
 | Some squares are rectangles. | Algunos cuadrados son rectángulos. | ∃x (Square(x) ∧ Rectangle(x)) |

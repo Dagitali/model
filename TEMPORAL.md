@@ -85,7 +85,7 @@ single-day intervals and a shared boundary.  For intervals X = [a,b) and Y = [c,
 definitions are directional.
 
 | Claim | Condition |
-|---|---|
+| --- | --- |
 | X before Y | b < c |
 | X after Y | d < a |
 | X meets Y | b = c |
@@ -133,7 +133,7 @@ relation names under spatial.  MODEL declares their inverses automatically.  All
 objects must belong to the selected domain.
 
 | Relations | Rules |
-|---|---|
+| --- | --- |
 | inside / contains | Transitive strict containment and its inverse |
 | left_of / right_of | Transitive strict horizontal order and its inverse |
 | above / below | Transitive strict vertical order and its inverse |
@@ -154,7 +154,7 @@ echo 'Alice is currently a teacher.' | uv run model understand - --today 2026-12
 ```
 
 | Controlled sentence | Encoding convention |
-|---|---|
+| --- | --- |
 | Alice was a student in 2020. | Full calendar year 2020 |
 | Alice became a teacher in 2024. | January 1, 2024 onward |
 | Alice was a student before becoming a teacher. | Relative order only, with no invented dates |

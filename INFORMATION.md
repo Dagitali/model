@@ -42,7 +42,7 @@ prove:
 ## Read the Results
 
 | Expression | Meaning | Bits |
-|---|---|---:|
+| --- | --- | ---: |
 | `entropy(X)` | Uncertainty before observing Y | 1 |
 | `entropy(Y)` | Uncertainty in the channel output | 3/2 |
 | `joint_entropy(X, Y)` | Uncertainty in the pair | 2 |

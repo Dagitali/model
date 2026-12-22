@@ -59,7 +59,7 @@ Use one sentence per line.  The letters X and Y below denote ground terms, C and
 names, and P denotes a role.  Use a or an for the article.
 
 | Accepted template | Output form |
-|---|---|
+| --- | --- |
 | X is a C. | X is a C. |
 | X has P Y. | X has P Y. |
 | Every C is a D. | rule english_N: if ?x is a C then ?x is a D. |

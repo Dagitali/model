@@ -48,7 +48,7 @@ endpoints.  Change ≤ to < and the solution becomes the open interval (2, 3).  
 square-root problems.  The real domain admits two solutions while the integer domain admits none.
 
 | Feature | Meaning |
-|---|---|
+| --- | --- |
 | symbols | Module-local algebraic indeterminates. Use Natural, Integer, Rational or Real, or ℕ, ℤ, ℚ or ℝ. Naturals include zero. |
 | expand, simplify, factor | Transform polynomials in one or more symbols with exact rational coefficients. MODEL compares the expanded difference to zero before displaying the result. |
 | solve | Solve a univariate polynomial comparison over the selected symbol's domain. Use =, ≠, <, ≤, > or ≥. |
@@ -113,7 +113,7 @@ Write `even: induction` instead of the nested method and steps when no intermedi
 needed.  Without a strategy, the 0.4 entailment check applies.
 
 | Method | What MODEL checks |
-|---|---|
+| --- | --- |
 | direct | For P ⇒ Q, assume P locally and establish Q. Otherwise establish the claim directly. |
 | contradiction | Assume the negated goal locally and establish that no assignment satisfies the assumptions. |
 | contraposition | For P ⇒ Q, assume ¬Q and establish ¬P. |

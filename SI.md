@@ -34,7 +34,7 @@ adjacent positional operands.  The Python functions keep their existing signatur
 ## Try It
 
 | Command | Result |
-|---|---|
+| --- | --- |
 | `model si convert 1 km to m` | 1000 m |
 | `model si convert 1013.25 hPa to Pa` | 101325 Pa |
 | `model si add 25 cm to 1 m` | 1.25 m |

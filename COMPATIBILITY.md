@@ -32,7 +32,7 @@ import.  Standard help uses `model --help`, `model COMMAND --help` or `:help` in
 ## Version Boundaries
 
 | Surface | Candidate | Policy for stable 1.x |
-|---|---|---|
+| --- | --- | --- |
 | Executable | 1.0.0-rc.1 | Minor releases add features. Patches correct defects. Document any change to proof outcomes. |
 | Python distribution | 1.0.0rc1 | Keep the `model` and `model-lsp` entry points. |
 | Native files | 0.2 through 0.27 | Preserve the semantics of a declared dialect. Add incompatible syntax under a new opt-in dialect. |

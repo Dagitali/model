@@ -12,13 +12,25 @@ Maintainer Notes
 
 # Scientific and Technical Ontology Previews
 
-Run `model prove examples/sciences/si.model` from the extracted project.  Each preview includes
-example individuals and proof requests.  SI, physics, chemistry, geology, meteorology and astronomy
+Each preview includes example individuals and proof requests.
+
+- [Quickstart](#quickstart)
+- [Examples by Subject](#examples-by-subject)
+- [Standard Module Guidelines](#standard-module-guidelines)
+
+## Quickstart
+
+Run `model prove examples/sciences/si.model` from the extracted project.  Look for six
+`PROVED` results, including the proof that a newton is a unit of force.
+
+## Examples by Subject
+
+SI, physics, chemistry, geology, meteorology and astronomy
 use the bundled [std.si] module.  See the [release sequence].  The chemistry example includes a
 mass-to-amount conversion and checks an equation before calculating its product amount.
 
 | Example | Library scope |
-|---|---|
+| --- | --- |
 | [SI] | Available in 0.36.0 through std.si and model si |
 | [Physics] | Available in 0.37.0 through [std.physics and model physics] |
 | [Chemistry] | Available in 0.38.0 through [std.chemistry and model chemistry] |
@@ -27,6 +39,8 @@ mass-to-amount conversion and checks an equation before calculating its product 
 | [Meteorology] | Available in 0.41.0 through [std.meteorology and model meteorology] |
 | [Astronomy] | Available in 0.42.0 through [std.astronomy and model astronomy] |
 | [Computer science] | Available in 0.43.0 through [std.computer_science and model computer-science] |
+
+## Standard Module Guidelines
 
 Keep example individuals outside future standard modules so imports do not introduce observations.
 Each module should include sources, positive and negative cases, unknown cases, contradictions and

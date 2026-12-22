@@ -70,7 +70,7 @@ If you have no evidence for it, use `:reject`.  The original answer stays UNKNOW
 propose a different premise by typing `:propose` followed by one native fact or Horn rule.
 
 | Command | Effect |
-|---|---|
+| --- | --- |
 | `:learn` | Search for sufficient changes to explain the last unresolved yes/no question. |
 | `:propose FACT_OR_RULE` | Test a user-supplied premise in isolation. Direct restatements of the requested fact or implication are rejected. |
 | `:approve N` | Recheck the selected change, add it to the current source and report the conditional result. |

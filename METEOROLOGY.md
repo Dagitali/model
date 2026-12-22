@@ -60,7 +60,7 @@ model repl examples/sciences/meteorology.model < examples/repl/meteorology.repl
 Or type `model`, then `:load examples/sciences/meteorology.model` and `:help meteorology`.
 
 | REPL comparison | Result | Evidence |
-|---|---|---|
+| --- | --- | --- |
 | `:meteorology compare Local with Reference` | MATCH | 1013.25 hPa and 101325 Pa at the same UTC instant |
 | `:meteorology compare Local with Check` | DIFFERENT | The backup instrument reports 101300 Pa |
 | `:meteorology compare Local with SeaLevel` | INCOMPARABLE | Station pressure and sea-level pressure use different reference levels |
@@ -81,7 +81,7 @@ numeric offset.  MODEL uses the UTC instant as the observation time or the end o
 interval.
 
 | Quantity | Input symbols | Normalization and constraints |
-|---|---|---|
+| --- | --- | --- |
 | `pressure` | Pa, hPa, kPa | Positive station pressure in Pa |
 | `sea_level_pressure` | Pa, hPa, kPa | Positive pressure reduced to sea level in Pa |
 | `temperature` | °C, K | Air temperature in K, at least 0 K |

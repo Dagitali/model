@@ -51,7 +51,7 @@ theorems:
 ```
 
 | Section | Contract |
-|---|---|
+| --- | --- |
 | definitions | Introduces a fresh unary class. The body is necessary and sufficient for membership. |
 | axioms | Adds a named premise. MODEL checks consistency with the rest of the theory. |
 | lemmas | Checks each claim in order. Only a successful lemma becomes a named premise for later proofs. |
@@ -66,7 +66,7 @@ and then theorems, regardless of section order.
 ## Operators
 
 | Meaning | Symbol | Alternatives |
-|---|---|---|
+| --- | --- | --- |
 | Universal | ∀ ?x. | forall ?x. |
 | Existential | ∃ ?x. | exists ?x. |
 | Equal | = | |
@@ -122,7 +122,7 @@ The solver first checks the premises for consistency.  Given consistent premises
 tests T ∧ ¬G and, if needed, T ∧ G.
 
 | Result | Interpretation |
-|---|---|
+| --- | --- |
 | PROVED | No model of the premises falsifies the goal. |
 | REFUTED | No model of the premises satisfies the goal. |
 | UNKNOWN | There are models of the premises on both sides of the question. |

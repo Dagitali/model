@@ -16,7 +16,7 @@ Open any of these files in a browser directly from the extracted project.  The H
 graph, styles and controls.  It works offline.
 
 | File | Try this |
-|---|---|
+| --- | --- |
 | [Geometry] | In Inferences, select Tile is a Polygon and choose Trace upstream. Follow the four subclass steps from Square. |
 | [Verified comparison] | In Proofs, select the living_tree transfer and trace upstream. Compare the rules behind the two proofs. |
 | [Blocked comparison] | Inspect the same transfer. The education ontology lacks the rule that students are people. The translation remains UNKNOWN. |
@@ -53,7 +53,7 @@ downstream follow every reachable link in the chosen direction.  Drag the backgr
 the wheel or zoom buttons for detail.  Fit recenters the visible graph and Reset clears filters.
 
 | View | Meaning |
-|---|---|
+| --- | --- |
 | Ontology | Class inclusion, membership, explicit facts, and domain → predicate → range for declared signatures. General rules can appear in the reasoning views. |
 | Inferences | Assertions and their forward-chaining consequences. Each derived fact displays the first replayed derivation. All parents of one rule application are needed together. |
 | Proofs | First-order proof search with selected supports, including prior lemmas when used. Steps appear in the inspector when available. Open or refuted goals have no incoming proof supports. In comparison plans, the original and translated checks feed a transfer decision. Its two incoming arrows are checks, even when the transfer is blocked. |

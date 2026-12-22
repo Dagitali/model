@@ -189,7 +189,7 @@ SQLite 3.53.1 on macOS.  Each trial added one connection to a 63-node chain.  MO
 reopened and cached proofs matched and that the rebuilt closure contained the same facts.
 
 | Operation | Median time |
-|---|---:|
+| --- | ---: |
 | Append on the same connection | 3.461 ms |
 | Append after reopening | 12.257 ms |
 | Forced rebuild | 21.228 ms |

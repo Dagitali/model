@@ -63,7 +63,7 @@ ontology graphs within the graph exchange profile.
 ## Resolve References Deliberately
 
 | Input | Interpretation |
-|---|---|
+| --- | --- |
 | Ada is a teacher. Then on the next line, She is a person. | The previous affirmative fact named only Ada. |
 | The student is a person. | Exactly one individual must have been identified as a student in this paragraph. |
 | Here diamond means rhombus. | Narrow the existing dictionary sense for following sentences in this document. |
@@ -79,7 +79,7 @@ paragraph boundaries.
 ## Quantification and Exceptions
 
 | Controlled English | Logical reading |
-|---|---|
+| --- | --- |
 | Every student is a person. | ∀x (Student(x) ⇒ Person(x)) |
 | No student is a teacher. | ∀x (Student(x) ⇒ ¬Teacher(x)) |
 | There exists a student who is a teacher. | ∃x (Student(x) ∧ Teacher(x)) |
@@ -100,7 +100,7 @@ The second answer changes to REFUTED because Bea must now be the counterexample.
 ## Time and Space
 
 | Forward reading | Inverse reading | Canonical fact |
-|---|---|---|
+| --- | --- | --- |
 | A occurs before B. | B follows A. | A before B |
 | A is inside B. | B contains A. | A inside B |
 | A is left of B. | B is to the right of A. | A leftOf B |

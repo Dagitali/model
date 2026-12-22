@@ -61,7 +61,7 @@ and try `:fuzzy degree Warm and Hot at 24`.  See the [REPL example].
 ## Define a Set
 
 | Definition | Membership |
-|---|---|
+| --- | --- |
 | `rising(a, b)` | Zero through a, then rises to one at b and stays there |
 | `falling(a, b)` | One through a, then falls to zero at b and stays there |
 | `triangle(a, b, c)` | Zero at a, one at b, zero at c |
@@ -76,7 +76,7 @@ input.  An absent table entry is an error.
 ## Combine Grades
 
 | Operator in precedence order | Calculation |
-|---|---|
+| --- | --- |
 | `not` or `¬` | 1 − x |
 | `and` or `∧` | min(x, y) |
 | `or` or `∨` | max(x, y) |

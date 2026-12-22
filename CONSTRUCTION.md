@@ -73,7 +73,7 @@ applications.  Even a comment edit changes the manifest.  A session is a draft. 
 claims to pass the standalone Horn checker.
 
 | Command | What it checks |
-|---|---|
+| --- | --- |
 | model construct SOURCE --check PROOF | Independent replay plus the same source manifest, rules, facts and complete ordered list of claims and assumptions. Alternative valid derivations are accepted. |
 | model verify PROOF | Replay using the embedded premises. |
 | model verify PROOF --against SOURCE | Exact match to the regenerated certificate, including the chosen steps. The example's alternative rhombus proof differs from the default rectangle derivation. |
@@ -81,7 +81,7 @@ claims to pass the standalone Horn checker.
 ## Prompt Reference
 
 | Input | Action |
-|---|---|
+| --- | --- |
 | goals, focus NAME or focus N | Inspect open and completed obligations or change the active one. |
 | context | Show numbered facts, assumptions and prior conclusions. |
 | choices | List each rule and distinct new conclusion with supporting row numbers. |

@@ -553,7 +553,7 @@ With no uniqueness or exclusion axiom, that new claim is UNKNOWN.
 ## Command Reference
 
 | Command | Result |
-|---|---|
+| --- | --- |
 | `model run FILE` | Validate and execute calculations, proofs and queries. |
 | `model prove FILE` | Verify entry-file lemmas, theorems and ground proof requests. Skip calculations in the output and skip queries. No proof obligations is an input error. |
 | `model check FILE` | Check the snapshot and premise consistency without attempting requested proofs. |
@@ -725,7 +725,7 @@ describe potential boundaries within this repository or across separate projects
 package is built today.  The command names remain `model` and `model-lsp`.
 
 | Distribution | Responsibility |
-|---|---|
+| --- | --- |
 | `modellang-core` | Language implementation and reasoning engine |
 | `modellang-cli` | Command-line interface and REPL |
 | `modellang-sdk` | Programmatic interfaces |

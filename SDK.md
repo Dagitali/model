@@ -79,7 +79,7 @@ structured result.  See [Unified reasoning] for the operation contract.
 ## Interface Guarantees
 
 | Operation | Additional parameter | Successful result |
-|---|---|---|
+| --- | --- | --- |
 | `infer` | `operation` and `expression`, optional `engine` and `world` | `ontology`, `operation`, `expression`, `engines`, `method`, `status`, `evidence` and operation-specific fields |
 | `check` | None | `ontology`, `valid: true`, counts of compiled `facts` and `rules` |
 | `ask` | `goal`, one ground atom | `ontology`, `status`, `explanation` |
@@ -127,7 +127,7 @@ or missing ID is returned as null.
 ```
 
 | Code | Meaning |
-|---|---|
+| --- | --- |
 | `INVALID_JSON` | The input line could not be decoded |
 | `INVALID_REQUEST` | The envelope or ID is invalid |
 | `UNSUPPORTED_VERSION` | The requested API version is unavailable |

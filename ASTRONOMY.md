@@ -63,7 +63,7 @@ Start `model` and enter `:help astronomy`.  Try this [session] after
 loading the example.
 
 | Input | Result |
-|---|---|
+| --- | --- |
 | `:load examples/sciences/astronomy.model` | Load the teaching example |
 | `:astronomy orbit Moon` | Moon orbits Earth, which orbits Sun |
 | `:ask Moon astro.in_system_of Sun` | PROVED with the two orbital links |

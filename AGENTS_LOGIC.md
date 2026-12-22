@@ -61,7 +61,7 @@ considers only Dry when evaluating a belief.  Under `complete`, the omission of 
 that proposition false there.
 
 | Claim at Actual | Result | Reason |
-|---|---|---|
+| --- | --- | --- |
 | `Raining` | PROVED | Rain is an explicit fact at Actual. |
 | `Bob knows Cloudy` | PROVED | Both worlds are cloudy. |
 | `Bob knows Raining` | REFUTED | Dry is a knowledge alternative for Bob. |

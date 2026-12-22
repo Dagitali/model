@@ -101,7 +101,7 @@ obligation is unresolved or refuted.
 At world w let R(w) be its accessible worlds.  Truth is evaluated under one assignment at a time.
 
 | Spelling | Alternate spelling | Truth condition |
-|---|---|---|
+| --- | --- | --- |
 | necessarily P | □P or []P | P holds at every member of R(w). |
 | possibly P | ◇P or <>P | P holds at some member of R(w). |
 | impossibly P | ¬◇P or !<>P | No member of R(w) satisfies P. |
@@ -122,7 +122,7 @@ inclusion.  Names are case-sensitive.
 ## Frame Validity and Countermodels
 
 | System | Required edges |
-|---|---|
+| --- | --- |
 | K (default) | Any declared relation |
 | D | At least one successor per world |
 | T | Every world reaches itself |

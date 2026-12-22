@@ -60,7 +60,7 @@ mathematical names exported by a direct import use alias.name.  A 0.5 file can i
 from 0.3 through 0.5.
 
 | Section | Example entry | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | numbers | third: 1 / 3 | Exact rational value |
 | sets | A: {1, 2, 3} | Finite set, duplicates removed |
 | tuples | t: (3, 2, 1) | Ordered tuple of at least two elements |
@@ -74,7 +74,7 @@ An evaluate label describes an output. To reuse a result, bind it under numbers,
 ### Sets and Products
 
 | Expression | Meaning |
-|---|---|
+| --- | --- |
 | x ∈ A, x ∉ A | Membership, nonmembership |
 | A ⊆ B, A ⊂ B | Subset, proper subset |
 | A ∪ B, A ∩ B | Union, intersection |
@@ -109,7 +109,7 @@ to several outputs.
 Use f(1) for application, le(1,2) for a truth value and image(f,{1,2}) for an image. domain, codomain, range and graph accept a named function or relation. For a relation, domain means the declared source set. Range always means the attained outputs.
 
 | Property on X | Test for the graph R |
-|---|---|
+| --- | --- |
 | reflexive(R) | Every x in X has (x,x) in R. |
 | symmetric(R) | Every (x,y) in R has (y,x) in R. |
 | antisymmetric(R) | If both directions occur, then x = y. |
@@ -144,7 +144,7 @@ Use conjunction for a two-sided comparison.  Write 0 ≤ ?x ∧ ?x ≤ 1.  Each 
 variable and extends to the end of its scope.  Nest quantifiers for several variables.
 
 | Domain | Numeric interpretation |
-|---|---|
+| --- | --- |
 | Natural or ℕ | Integers greater than or equal to zero |
 | Integer or ℤ | All integers |
 | Rational or ℚ | Integer numerator divided by a strictly positive integer denominator |

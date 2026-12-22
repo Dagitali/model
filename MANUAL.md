@@ -116,7 +116,7 @@ Inspect the vocabulary and the statements before treating a translation as knowl
 ## Choose a Reference
 
 | Task | Reference |
-|---|---|
+| --- | --- |
 | Write rules, compact tables or typed modules | [Native grammar] and [modules] |
 | Understand dialects, scope, precedence and results | [Language reference] and [EBNF] |
 | Compare numeric, modal and logical claims | [Unified reasoning] |

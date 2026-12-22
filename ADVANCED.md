@@ -63,7 +63,7 @@ Repeat the intended name.  Plural They is unsupported.  A tentative mention is s
 referent.
 
 | Sentence | Reading |
-|---|---|
+| --- | --- |
 | Every A is B. | ∀x (A(x) ⇒ B(x)) |
 | Some A is B. | ∃x (A(x) ∧ B(x)) |
 | No A is B. | ∀x (A(x) ⇒ ¬B(x)) |
@@ -88,7 +88,7 @@ with a space.  Each symbol has one sort within the module.  Symbols are free con
 entries.  Entailment must hold for every assignment satisfying the premises.
 
 | Controlled English | MODEL | Interpretation |
-|---|---|---|
+| --- | --- | --- |
 | x is greater than y. | `x > y` | Integers |
 | x is divisible by 3. | `3 ∣ x` | Positive literal divisor |
 | x belongs to A. | `x ∈ A` | Set of integers |
@@ -123,7 +123,7 @@ checks.  A sat result has a satisfying interpretation.  An unsat result rules ou
 Witnesses use Z3 notation and can omit irrelevant symbols.
 
 | Result | Meaning |
-|---|---|
+| --- | --- |
 | EQUIVALENT | Each side entails the other. |
 | IMPLIES | Only the left entails the right. |
 | IMPLIED_BY | Only the right entails the left. |

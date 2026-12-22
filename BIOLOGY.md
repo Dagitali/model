@@ -82,7 +82,7 @@ recorded in this file, so intermediate ranks may be omitted.  The shortened exam
 The full example includes Carnivora.
 
 | Statement | Meaning |
-|---|---|
+| --- | --- |
 | `Felis_catus is_a bio.Species` | The taxon has species rank. |
 | `Felis_catus bio.parent_taxon Felis` | Felis is the recorded parent. |
 | `Felis_catus bio.subtaxon_of Felidae` | Ancestry extends through the recorded parent chain. |
@@ -102,7 +102,7 @@ connection within the model.  This shorthand compiles to bio.direct_part_of.  Us
 with bio.part_of for containment when the intermediate structures are unspecified.
 
 | Statement | Meaning |
-|---|---|
+| --- | --- |
 | `LunaHeart is_a bio.Organ` | Classification of one structure. |
 | `Luna has_a bio.has_component Circulation` | A direct component of Luna. |
 | `MuscleCell bio.direct_part_of Myocardium` | The inverse direct connection. |

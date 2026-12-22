@@ -67,7 +67,7 @@ flowchart TD
 ## Compare Three Calculations
 
 | Quantity | Promotion | No promotion | Difference |
-|---|---:|---:|---:|
+| --- | ---: | ---: | ---: |
 | Observed sale probability | 3/4 | 1/4 | 1/2 |
 | Sale probability under intervention | 3/5 | 2/5 | 1/5 |
 | Sale probability by parent adjustment | 3/5 | 2/5 | 1/5 |
@@ -83,7 +83,7 @@ sale mechanism remains unchanged.  Half the days still have high demand.
 the within-group rates using each group's original population share.
 
 | Demand | Weight | Sale with promotion | Sale without promotion |
-|---|---:|---:|---:|
+| --- | ---: | ---: | ---: |
 | Low | 1/2 | 3/10 | 1/10 |
 | High | 1/2 | 9/10 | 7/10 |
 

@@ -68,7 +68,7 @@ integer symbols.  No arithmetic is performed.
 ## Sections
 
 | Section | Entry | Interpretation |
-|---|---|---|
+| --- | --- | --- |
 | classes | - Class or nested class names | Declare a class. Each nested child is a subclass of its parent. |
 | is_a | Child: Parent or Child: [P, Q] | Every Child is a member of each parent class. |
 | has_a | Class then indented role: value | Every member of Class has this fixed value. |
@@ -124,7 +124,7 @@ An optional row count appears before the braces.  The compiler validates the cou
 row widths.  Blank lines and comments do not count.
 
 | Header | Rows |
-|---|---|
+| --- | --- |
 | is_a{subclass,superclass} | One inclusion per row |
 | instances{entity,class} or facts{entity,class} | One membership per row |
 | has_a{class,property,value} | One universal property per row |
