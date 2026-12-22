@@ -94,7 +94,8 @@ constraints.  Passing CI does not establish compatibility with the excluded vers
 
 Run `make setup`, `make check` and `make workflows` before review.  The [guardrails profile] runs
 Popo from the locked quality group through the same Make target locally, in pre-commit and in both
-review workflows.  The [source policy] introduces strict typing in stages.
+review workflows.  The [source policy] introduces strict typing in stages.  See the
+[Python testing guide] for choosing regression cases across the supported interpreters.
 
 [workflow map]: ../CI-CD-WORKFLOWS.md
 [Documentation]: ../docs/guardrails.md
@@ -108,6 +109,7 @@ review workflows.  The [source policy] introduces strict typing in stages.
 [PR template]: PULL_REQUEST_TEMPLATE.md
 [Python Setup]: actions/setup-python-project/action.yml
 [Dependabot]: dependabot.yml
+[Python testing guide]: https://github.com/Dagitali/engineering/blob/main/testing/python.md
 [Popo v0.25.1]: https://github.com/Dagitali/popo/tree/v0.25.1
 [Release categories]: release.yml
 [CD]: workflows/cd.yml
