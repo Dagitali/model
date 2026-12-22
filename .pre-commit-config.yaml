@@ -10,11 +10,10 @@
 # defines the hooks used after an explicit `pre-commit install`, or when run
 # manually. Some hooks rewrite files. It enables code reviews to focus on
 # design and implementation quality by automating checks for formatting,
-# syntax, metadata, and repository hygiene issues. Use `make format` for
-# explicit Python formatting.
+# syntax, metadata, and repository hygiene issues.
 #
 # Responsibilities
-# - Configure commit-message, pre-commit and pre-push hook installation.
+# - Configure commit-message, pre-commit, and pre-push hook installation.
 # - Catch formatting, syntax, metadata, and repository-hygiene issues before
 #   code review.
 # - Keep local checks aligned with the repository's CI quality gates where
@@ -25,7 +24,7 @@
 # - Repository policy hooks delegate interpreter selection to Make; install
 #   the development environment documented in CONTRIBUTING.md before using them.
 # - Common hook definitions can be shared; repository policy stays in tool
-#   configuration and Make targets. Preserve explicit native/security rules
+#   configuration and Make targets. Preserve explicit native/security rules.
 # - Keep branch and commit-message hooks aligned with repository policy;
 #   hosted PR routing is configurable rather than implicitly GitFlow.
 # - Prefer targeted hook exclusions over broad disables when generated or
@@ -41,8 +40,8 @@
 
 ---
 # Install the default commit, commit-message, and push hook types.
-# Run `make setup` before `make hooks`. Commit subjects follow CONTRIBUTING.md
-# and are reviewed without a commit-msg hook.
+# After `make setup`, `make hooks` installs pre-commit and pre-push only.
+# Use `pre-commit install` to include Commitizen's commit-msg hook.
 default_install_hook_types:
   - commit-msg
   - pre-commit
@@ -57,9 +56,8 @@ default_stages:
 # Require the configuration capabilities used by these hooks.
 minimum_pre_commit_version: '4.0.0'
 
-# Check for issues or automatically fix issues. On a feature branch, run
-# `pre-commit run --all-files` to check the commit stage without installing
-# hooks.
+# Check for issues or automatically fix issues. To check the commit stage
+# without installing hooks, run `pre-commit run --all-files`.
 repos:
 
   ### Pre-commit ###
@@ -113,14 +111,22 @@ repos:
       - id: mixed-line-ending
         # Preserve fixture bytes and report mixed endings for review.
         args: [--fix=no]
-      # Match the test_ prefix used by unittest discovery in tests/README.md.
       - id: name-tests-test
         args: [--pytest-test-first]
-        files: ^tests/.*\.py$
+        files: (^|/)[Tt]ests/.*\.py$
+        # Shared helpers and fixtures are support modules, not test modules.
+        # exclude: (^|/)support/|(^|/)fixtures\.py$
       # This local check runs independently of hosted PR routing. It also
       # applies to manual all-file runs on the protected branches.
       - id: no-commit-to-branch
         args: [--branch, develop, --branch, main]
+      # - id: pretty-format-json
+      #   args: [--autofix, --no-sort-keys]
+      # - id: requirements-txt-fixer
+      # - id: sort-simple-yaml
+      - id: trailing-whitespace
+        # Preserve fixtures, generated bundles and EditorConfig whitespace exceptions.
+        exclude: ^(examples/|projects/artifacts/|editors/vscode/extension\.js$)|\.(md|txt)$
 
   ### Markdown ###
 
@@ -166,8 +172,6 @@ repos:
   #     - id: setup-cfg-fmt
 
   # Python: authoritative linting, import ordering, and pyupgrade-style rules
-  # Make runs the locked Ruff checks and formatter in check mode, then mypy.
-  # Keep both tools on MODEL's Python 3.13 target in pyproject.toml.
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.6
     hooks:
@@ -205,7 +209,8 @@ repos:
   - repo: local
     hooks:
       - id: python-style
-        # Preserve the MODEL hook ID and expose the shared Make target.
+        # Make runs the locked Ruff checks and mypy. Use `make format` to apply
+        # fixes.
         alias: make-check-pre-commit
         name: Python lint, format, and type checks
         entry: make check-pre-commit
