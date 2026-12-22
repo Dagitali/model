@@ -91,9 +91,10 @@ read-only Popo profile alone.
 | `make hooks` | Install the optional local pre-commit and pre-push hooks |
 
 Hook installation is optional and separate from `make setup`.  Once installed, the [local hooks] run
-`make guardrails` on every commit.  When Python files are selected, `make check-pre-commit` also
-runs lint and type checks.  The pre-push hook runs `make check-pre-push`, which delegates to
-`make check`.
+`make guardrails` on every commit and report mixed line endings without rewriting files.  Markdown
+changes trigger `make docs` to check links, headers and contents labels.  Python source and stub
+changes trigger `make check-pre-commit` for lint, formatting and type checks.  The pre-push hook
+runs `make check-pre-push`, which delegates to `make check`.
 
 Run `python tools/test_dist.py dist` to install both Python artifacts in disposable environments.
 Use a fresh output directory for release testing.  The [development guide] covers the Node client,
