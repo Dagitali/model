@@ -8,10 +8,11 @@ Consumer-selected repository checks and explicit setup operations.
 
 Maintainer Notes
 - Keep consumer identities and supported workflows in caller policy.
-- Keep write and network operations outside `popo check-all`.
+- Keep write/network operations outside `popo check-all`.
 - Distinguish local verification from targets that build or install artifacts.
 - Check tool requirements against the Makefile and dependency groups.
-- Keep the read-only commands aligned with the guardrails profile.
+- Keep the command table aligned with the guardrails profile.
+- Verify commands against the locked Popo revision when its main branch changes.
 -->
 
 # Repository Tools
@@ -29,9 +30,9 @@ Popo's checker modules are internal implementation details.
 
 ## Read-Only Checks
 
-Run `popo check-all --profile guardrails` in the activated environment to reproduce `make
-guardrails`.  The profile reads local inputs without installing dependencies, rewriting files or
-installing Git hooks.  To investigate one failure, run the corresponding command from the
+To reproduce `make guardrails`, run `popo check-all --profile guardrails` in the activated
+environment.  The profile reads local inputs without installing dependencies, rewriting files or
+installing Git hooks.  To investigate one failure, run the corresponding command below from the
 repository root.
 
 | Command | Contract |
@@ -46,9 +47,11 @@ repository root.
 | `popo check-guardrail-parity` | The commands in Make, the local hook and CI |
 | `popo check-python-policy` | Supported Python versions, the default interpreter and tool targets |
 
-MODEL opts into Markdown style checks for Git-tracked `*.md` files.  Popo checks Title Case and
-the placement and order of single-line reference definitions.  Sort definitions by destination,
-then by label, comparing both case-sensitively.  Review multiline definitions separately.
+MODEL opts into Markdown style checks for Git-tracked `*.md` files.  Popo checks headings for Title
+Case and single-line reference definitions for duplicate labels, order and placement.  Put
+definitions at the end of the file.  Sort by destination, then by label, comparing both
+case-sensitively.  Labels that differ only in case count as duplicates.  Review multiline
+definitions separately.
 
 For Markdown changes, follow up with `make docs`.  It also checks file headers, contents labels and
 headings generated from GitHub templates.  The [file policies] explain which checks inspect new
@@ -72,6 +75,12 @@ Run `popo explain --profile guardrails` to see the active configuration path and
 without running the checks.  If the list differs from [check selection], look for a standalone
 `popo.toml` at the repository root.  Popo uses that file instead of the embedded policy.  Its
 top-level `[docs-style]` table corresponds to `[tool.popo.docs-style]` above.
+
+The [Popo repository tools guide] on `main` also covers `popo check-file-manifest`,
+`popo check-uv-sources` and `popo check-dbt-package`.  MODEL has no `[tool.popo.repository-tools]`
+table and selects none of these checks.  Running one directly reports
+`repository-tools must be a TOML table`.  Adding settings alone would still leave the check outside
+the named `guardrails` profile.
 
 ## Local Quality Gates
 
@@ -121,12 +130,19 @@ read-only Popo profile alone.
 | `make build` | Build Python archives, the Node SDK and VSIX, then verify their contents |
 | `make hooks` | Install the optional local pre-commit and pre-push hooks |
 
-Hook installation is optional.  Neither `make setup` nor `popo check-all` installs hooks. Run
-`pre-commit run --all-files` to exercise the commit stage without installing hooks. The [local
-hooks] run `make guardrails` on every commit and report mixed line endings without rewriting
-files.  Markdown changes trigger `make docs` to check links, headers and contents labels.
-Python source and stub changes trigger `make check-pre-commit` for lint, formatting and type
-checks.  The pre-push hook runs `make check-pre-push`, which delegates to `make check`.
+Hook installation is optional.  Neither `make setup` nor `popo check-all` installs hooks.  MODEL
+uses `make hooks` to install the [local hooks] through Pre-Commit.  To exercise the commit and push
+stages without installing hooks, run these commands in the activated environment.
+
+```sh
+pre-commit run --all-files
+pre-commit run --hook-stage pre-push --all-files
+```
+
+The commit stage runs `make guardrails` and reports mixed line endings without rewriting files.
+Markdown changes trigger `make docs` to check links, headers and contents labels.  Python source and
+stub changes trigger `make check-pre-commit` for lint, formatting and type checks.  The pre-push
+hook runs `make check-pre-push`, which delegates to `make check`.
 
 Run `python tools/test_dist.py dist` to install both Python artifacts in disposable environments.
 Use a fresh output directory for release testing.  The [development guide] covers the Node client,
@@ -154,5 +170,6 @@ separately.
 [branch coverage]: coverage-summaries.md
 [file policies]: file-policies.md
 [guardrails guide]: guardrails.md
+[Popo repository tools guide]: https://github.com/Dagitali/popo/blob/main/docs/REPOSITORY_TOOLS.md
 [adoption playbook]: playbooks/adopt-popo.md
 [Markdown tutorial]: tutorials/check-first-repository.md
