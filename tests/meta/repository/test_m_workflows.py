@@ -158,3 +158,17 @@ class WorkflowTests(TestCase):
         self.assertIn('uvx --from', inventory)
         self.assertIn('.venv/bin/python --pyproject pyproject.toml', inventory)
         self.assertIn('--validate', inventory)
+
+    def test_source_checks_on_each_quality_python(self) -> None:
+        """Keep the same source checks active on both quality interpreters."""
+        job = workflow('pr')['jobs']['check']
+        self.assertCountEqual(
+            job['strategy']['matrix']['python-version'], ['3.13', '3.14']
+        )
+        commands = {
+            step['run']
+            for step in job['steps']
+            if 'run' in step and 'if' not in step and 'continue-on-error' not in step
+        }
+        for target in ('lint', 'guardrails', 'typecheck', 'conformance', 'coverage'):
+            self.assertIn(f'make {target}', commands)
