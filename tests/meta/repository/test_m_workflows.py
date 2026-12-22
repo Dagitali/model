@@ -85,9 +85,9 @@ class WorkflowTests(TestCase):
             self.assertEqual(jobs[name]['permissions'], {'contents': 'read'})
 
     def test_publication_inputs(self) -> None:
-        """Validate the downloaded bundle before any release or index upload."""
+        """Validate the complete bundle before publication and index checks."""
         jobs = workflow('cd')['jobs']
-        for name in ('release', 'testpypi', 'pypi'):
+        for name in ('release', 'testpypi', 'pypi', 'verify-index'):
             with self.subTest(job=name):
                 download, verify, *remaining = jobs[name]['steps']
                 self.assertTrue(
@@ -101,12 +101,16 @@ class WorkflowTests(TestCase):
                     verify['env']['VERSION'], '${{ needs.build.outputs.version }}'
                 )
                 command = verify['run']
-                self.assertIn('sha256sum -c SHA256SUMS', command)
+                self.assertIn('echo "$DIGEST  SHA256SUMS" | sha256sum -c -', command)
+                self.assertIn(
+                    'sha256sum "./${wheels[0]}" "./${sources[0]}" ./python-sbom.json | cmp - SHA256SUMS',
+                    command,
+                )
                 for group in ('wheels', 'sources'):
                     self.assertIn('test "${#' + group + '[@]}" -eq 1', command)
                 self.assertIn('modellang_core-$VERSION-py3-none-any.whl', command)
                 self.assertIn('modellang_core-$VERSION.tar.gz', command)
-                if name != 'release':
+                if name in ('testpypi', 'pypi'):
                     self.assertIn('mkdir packages', remaining[0]['run'])
                     self.assertEqual(remaining[-1]['with']['packages-dir'], 'packages/')
 
