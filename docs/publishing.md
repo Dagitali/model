@@ -83,6 +83,25 @@ artifacts.
 | Push of an annotated stable tag | Validate against `main` and the release records, then publish if eligible |
 | Manual dispatch on `main` | Validate the specified stable tag. Publication requires explicit opt-in. |
 
+Follow a successful delivery from the selected event to the index.  The stable route requires an
+eligible annotated tag and matching release records.  A validation-only dispatch stops after the
+build.  PR jobs have no publication step.
+
+```mermaid
+flowchart TD
+    D["Push to develop"] --> P["Select development version"]
+    S["Stable tag or manual validation"] --> R["Validate tag and release records"]
+    P --> B["Build and test wheel and source archive"]
+    R --> B
+    B -->|Development| T["Upload through testpypi"]
+    B -->|Validation only| N["Stop before publication"]
+    B -->|Stable publication| G["Create GitHub release"]
+    G --> Y["Upload through pypi"]
+    T --> V["Compare both published hashes with the build"]
+    Y --> V
+    V -->|TestPyPI only| W["Install published wheel and test CLI"]
+```
+
 ## Publish Development Builds
 
 Configure the TestPyPI publisher before merging into `develop`.  A manual CD run cannot publish to
