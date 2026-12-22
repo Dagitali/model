@@ -59,8 +59,12 @@ exists.  Check the original run for any failed upload.  An unexpected lookup err
 Manual validation remains available for existing releases.
 
 CD records the annotated tag object during selection.  It checks the tag object and target commit
-again before building and before creating the GitHub release.  Replacing an annotation on the same
-commit stops publication.  For a commit behind the tip of `main`, CD passes `--latest=false` to keep
+again before building and before creating the GitHub release.  After any environment approval, the
+PyPI job checks the tag object again on every upload attempt.  A deleted tag, a replacement
+annotation on the same commit or a failed lookup stops the upload.  Inspect the existing GitHub
+release before retrying.
+
+For a commit behind the tip of `main`, CD passes `--latest=false` to keep
 the historical release from replacing the latest release.
 
 A stable tag or tagged main push can create a GitHub release and upload to PyPI.  Manual dispatch on
