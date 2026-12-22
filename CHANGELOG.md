@@ -57,6 +57,8 @@ Maintainer Notes
 
 ## [1.0.0-rc.1] - 2026-12-21
 
-The [first release candidate](docs/releases/v1.0.0-rc.1.md) establishes the language and SDK
-contracts, adds compatibility tests and corrects continued probability proofs.  See the
-[roadmap](ROADMAP.md) for earlier development milestones.
+The [first release candidate] establishes the language and SDK contracts, adds compatibility tests
+and corrects continued probability proofs.  See the [roadmap] for earlier development milestones.
+
+[roadmap]: ROADMAP.md
+[first release candidate]: docs/releases/v1.0.0-rc.1.md

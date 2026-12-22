@@ -24,21 +24,20 @@ Maintainer Notes
 
 ### Supported Surface
 
-See the [manual](MANUAL.md) for the CLI and the [API guide](docs/api/README.md) for the Python SDK.
-The [compatibility policy](COMPATIBILITY.md) covers file dialects, proof outcomes and SDK contracts.
+See the [manual] for the CLI and the [API guide] for the Python SDK.  The [compatibility policy]
+covers file dialects, proof outcomes and SDK contracts.
 
 ### Supported Versions
 
 Run `model --version` and `model self-test` to check your installation.  Compare the result with the
-[release notes](CHANGELOG.md).  The [workflow map](CI-CD-WORKFLOWS.md) lists the Python versions and
-operating systems tested in CI.
+[release notes].  The [workflow map] lists the Python versions and operating systems tested in CI.
 
 ## Where to Get Help
 
-- Start with the [README](README.md) and [documentation index](docs/README.md).
-- Use the [issue forms](https://github.com/Dagitali/model/issues/new/choose) for bugs and feature requests.
-- Follow the [security policy](SECURITY.md) for suspected vulnerabilities.
-- Follow the [Code of Conduct](CODE_OF_CONDUCT.md) in community spaces.
+- Start with the [README] and [documentation index].
+- Use the [issue forms] for bugs and feature requests.
+- Follow the [security policy] for suspected vulnerabilities.
+- Follow the [Code of Conduct] in community spaces.
 
 ## What to Include
 
@@ -48,5 +47,17 @@ credentials, private paths and confidential input before posting.
 
 ## Maintenance Expectations
 
-The [compatibility policy](COMPATIBILITY.md) distinguishes release candidates from stable releases.
-See [maintenance and disclosure](SECURITY.md#maintenance-and-disclosure) for security reports.
+The [compatibility policy] distinguishes release candidates from stable releases.  See
+[maintenance and disclosure] for security reports.
+
+[release notes]: CHANGELOG.md
+[workflow map]: CI-CD-WORKFLOWS.md
+[Code of Conduct]: CODE_OF_CONDUCT.md
+[compatibility policy]: COMPATIBILITY.md
+[manual]: MANUAL.md
+[README]: README.md
+[security policy]: SECURITY.md
+[maintenance and disclosure]: SECURITY.md#maintenance-and-disclosure
+[documentation index]: docs/README.md
+[API guide]: docs/api/README.md
+[issue forms]: https://github.com/Dagitali/model/issues/new/choose

@@ -12,9 +12,9 @@ Maintainer Notes
 
 # Agent Instructions
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) and inspect `git status --short` before editing.  Preserve
-unrelated work.  Keep generated bundles, archives and locks in sync with their sources.  Do not
-stage, commit, push, tag or publish without authorization.
+Read [CONTRIBUTING.md] and inspect `git status --short` before editing.  Preserve unrelated work.
+Keep generated bundles, archives and locks in sync with their sources.  Do not stage, commit, push,
+tag or publish without authorization.
 
 - [Boundaries](#boundaries)
 - [Verification](#verification)
@@ -22,8 +22,8 @@ stage, commit, push, tag or publish without authorization.
 
 ## Boundaries
 
-- Follow [the change impact map](docs/architecture/change-impact-map.md) to select tests.  Preserve
-  language headers, proof outcomes, diagnostic locations and SDK v1 contracts.
+- Follow [the change impact map] to select tests.  Preserve language headers, proof outcomes,
+  diagnostic locations and SDK v1 contracts.
 - Keep the standalone proof kernel independent of the installed package.  Treat solver uncertainty
   as uncertainty.  Add a counterexample or an inconclusive case for reasoning changes.
 - Keep the distribution name `modellang-core`, import `modellang_core` and CLI `model` distinct.
@@ -37,17 +37,22 @@ stage, commit, push, tag or publish without authorization.
 
 Run `make setup` and `make check` from the repository root.  For workflow changes run
 `make workflows` with actionlint installed.  For packaging changes run `make build` and
-`.venv/bin/python tools/test_dist.py dist` with a fresh output directory.  See
-[development](DEVELOPMENT.md) for the editor and optional Lean checks.
+`.venv/bin/python tools/test_dist.py dist` with a fresh output directory.  See [development] for the
+editor and optional Lean checks.
 
 Update examples, public documentation and the unreleased changelog when behavior changes.  Summarize
 the change, checks run, skipped checks and remaining compatibility risks.
 
 ## Python Contracts
 
-Follow [Python source conventions](docs/python-style.md).  Use NumPy-style docstrings with 79-column
-documentation, precise boundary types and one parameter per line.  Preserve the distinction between
-raised errors and returned diagnostics.  Keep declaration dependencies intact when grouping
-functions.  Run `make typecheck test-meta` for API edits and `make check-release` for distribution
-or typing changes.  Keep the public contract tests and [API guide](docs/api/README.md) synchronized
-with exports.
+Follow [Python source conventions].  Use NumPy-style docstrings with 79-column documentation,
+precise boundary types and one parameter per line.  Preserve the distinction between raised errors
+and returned diagnostics.  Keep declaration dependencies intact when grouping functions.  Run
+`make typecheck test-meta` for API edits and `make check-release` for distribution or typing
+changes.  Keep the public contract tests and [API guide] synchronized with exports.
+
+[CONTRIBUTING.md]: CONTRIBUTING.md
+[development]: DEVELOPMENT.md
+[API guide]: docs/api/README.md
+[the change impact map]: docs/architecture/change-impact-map.md
+[Python source conventions]: docs/python-style.md

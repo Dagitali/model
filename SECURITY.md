@@ -33,8 +33,8 @@ Remove credentials, proprietary ontologies, private paths and identifying inform
 ## Security Model
 
 A proof result describes a claim under stated assumptions.  It provides no assurance about the
-safety of an executable adapter or dependency.  See the [workflow map](CI-CD-WORKFLOWS.md) for
-dependency audits, package inventories and publication permissions.
+safety of an executable adapter or dependency.  See the [workflow map] for dependency audits,
+package inventories and publication permissions.
 
 ## Consumer Responsibilities
 
@@ -44,5 +44,9 @@ limits.
 
 ## Maintenance and Disclosure
 
-Coordinate disclosure and mitigation with maintainers.  See [compatibility](COMPATIBILITY.md) and
-[publication controls](docs/publishing.md).  No fixed response or backport window is promised.
+Coordinate disclosure and mitigation with maintainers.  See [compatibility] and
+[publication controls].  No fixed response or backport window is promised.
+
+[workflow map]: CI-CD-WORKFLOWS.md
+[compatibility]: COMPATIBILITY.md
+[publication controls]: docs/publishing.md

@@ -13,8 +13,8 @@ Maintainer Notes
 
 # Contributing Guidelines
 
-Use the [issue forms](https://github.com/Dagitali/model/issues/new/choose) for reproducible bugs and
-proposed changes.  For security concerns, follow the [private reporting process](SECURITY.md).
+Use the [issue forms] for reproducible bugs and proposed changes.  For security concerns, follow the
+[private reporting process].
 
 - [Development Workflow](#development-workflow)
 - [Protected Branches and PR Routing](#protected-branches-and-pr-routing)
@@ -28,9 +28,8 @@ proposed changes.  For security concerns, follow the [private reporting process]
 
 Start from an up-to-date `develop` branch.  Use `git flow feature start NAME` or
 `git switch -c feature/NAME develop`.  Push only the feature branch.  Open a draft PR into `develop`
-using the [template](.github/PULL_REQUEST_TEMPLATE.md).  Document tests, compatibility and rollback
-before marking it ready.  Leave integration to reviewed pull requests.  Do not finish locally into a
-protected branch.
+using the [template].  Document tests, compatibility and rollback before marking it ready.  Leave
+integration to reviewed pull requests.  Do not finish locally into a protected branch.
 
 ## Protected Branches and PR Routing
 
@@ -39,30 +38,28 @@ preparation and `hotfix/X.Y.Z` from `main` for urgent stable fixes.  Omit the le
 names.  Submit release or hotfix PRs to `main` and bring their changes back into `develop` through
 review.  Use annotated `vX.Y.Z` tags only for approved stable releases.
 
-Read [development setup](DEVELOPMENT.md), the [workflow guide](CI-CD-WORKFLOWS.md) and
-[compatibility policy](COMPATIBILITY.md).  Update tests for each behavioral change.  Keep pending
-entries in [Unreleased](CHANGELOG.md), then add the dated release, versioned notes and roadmap entry
-when preparing a release.  Merging into `develop` triggers TestPyPI.  Review
-[publisher configuration](docs/publishing.md) before merging delivery changes.
+Read [development setup], the [workflow guide] and [compatibility policy].  Update tests for each
+behavioral change.  Keep pending entries in [Unreleased], then add the dated release, versioned
+notes and roadmap entry when preparing a release.  Merging into `develop` triggers TestPyPI.  Review
+[publisher configuration] before merging delivery changes.
 
 ## Before Review
 
-Follow the [code of conduct](CODE_OF_CONDUCT.md).  Keep sensitive reports in the
-[private reporting process](SECURITY.md).  Use a short imperative commit subject and keep mechanical
-reformatting separate from behavior changes when possible.
+Follow the [code of conduct].  Keep sensitive reports in the [private reporting process].  Use a
+short imperative commit subject and keep mechanical reformatting separate from behavior changes when
+possible.
 
 Run `make setup` and `make check`.  Use `make format` for import order and Python formatting.
 Maintain Python 3.10 compatibility and add type annotations to new release tooling.  For workflow
-edits run `make workflows` with actionlint installed.  The
-[impact map](docs/architecture/change-impact-map.md) lists focused tests and documentation by
-component.  Include results, skips and migration risks in the PR.
+edits run `make workflows` with actionlint installed.  The [impact map] lists focused tests and
+documentation by component.  Include results, skips and migration risks in the PR.
 
 ## Public API and Type Checking
 
 Treat package exports, SDK results, CLI exit codes and diagnostic locations as compatibility
 surfaces.  Give new public callables precise parameter and return annotations, NumPy-style
-documentation and regression cases.  Follow the [Python guide](docs/python-style.md).  Keep examples
-on supported [public interfaces](docs/api/README.md).
+documentation and regression cases.  Follow the [Python guide].  Keep examples on supported
+[public interfaces].
 
 ## Testing
 
@@ -75,15 +72,33 @@ Reserve dependency installations for the explicit release checks.
 
 Use Title Case for section headings and copy their visible text into the contents list.  Preserve
 the spelling of product names and put commands, filenames and identifiers in backticks.  Follow the
-[file policies](docs/file-policies.md#markdown-headers-and-titles) for new Markdown headers.
+[file policies] for new Markdown headers.
 
-Use repository-relative links for local guides.  When a heading changes, check incoming links as
-well as its contents entry.  Run `make docs` from the repository root after `make setup`.
+Use repository-relative links for local guides.  Keep contents links inline and use reference links
+for shared destinations.  Group definitions at the end of the file, sorted by destination and then
+by label.  When a heading changes, check incoming links and its contents entry.  Run `make docs`
+from the repository root after `make setup`.
 
 ### Documentation Synchronization
 
-Use the [change-impact map](docs/architecture/change-impact-map.md) to find affected guides and
-tests.  Check examples against the documented dialect and preserve historical version headers.  For
-public changes, update the [manual](MANUAL.md) or [API guide](docs/api/README.md) and record the
-change in [Unreleased](CHANGELOG.md#unreleased).  Follow the
-[release checklist](docs/releases/README.md) when preparing a versioned note.
+Use the [change-impact map][impact map] to find affected guides and tests.  Check examples against
+the documented dialect and preserve historical version headers.  For public changes, update the
+[manual] or [API guide][public interfaces] and record the change in [Unreleased][pending changes].
+Follow the [release checklist] when preparing a versioned note.
+
+[template]: .github/PULL_REQUEST_TEMPLATE.md
+[Unreleased]: CHANGELOG.md
+[pending changes]: CHANGELOG.md#unreleased
+[workflow guide]: CI-CD-WORKFLOWS.md
+[code of conduct]: CODE_OF_CONDUCT.md
+[compatibility policy]: COMPATIBILITY.md
+[development setup]: DEVELOPMENT.md
+[manual]: MANUAL.md
+[private reporting process]: SECURITY.md
+[public interfaces]: docs/api/README.md
+[impact map]: docs/architecture/change-impact-map.md
+[file policies]: docs/file-policies.md#markdown-headers-and-titles
+[publisher configuration]: docs/publishing.md
+[Python guide]: docs/python-style.md
+[release checklist]: docs/releases/README.md
+[issue forms]: https://github.com/Dagitali/model/issues/new/choose
