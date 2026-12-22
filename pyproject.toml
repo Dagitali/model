@@ -22,7 +22,7 @@ model-lsp = "modellang_core.server:serve"
 [tool.uv.build-backend]
 module-name = "modellang_core"
 module-root = ""
-source-include = ["sdk/node/*.mjs","sdk/node/*.json","sdk/node/*.md","projects/*/model.toml","projects/*/model.lock","projects/*/src/main.model","projects/artifacts/*","*.md","model.py","requirements.txt","tests/**/*.py","examples/**/*","spec/**/*","tools/*.py","tools/*.cjs","tools/client/*.cjs","tools/client/*.json","editors/vscode/**/*",".github/**/*.yml",".github/**/*.md",".github/CODEOWNERS","docs/**/*.md","Makefile",".python-version",".pre-commit-config.yaml",".editorconfig","uv.lock"]
+source-include = ["sdk/node/*.mjs","sdk/node/*.json","sdk/node/*.md","projects/*/model.toml","projects/*/model.lock","projects/*/src/main.model","projects/artifacts/*","*.md","model.py","requirements.txt","tests/**/*.py","tests/README.md","examples/**/*","spec/**/*","tools/*.py","tools/*.cjs","tools/client/*.cjs","tools/client/*.json","editors/vscode/**/*",".github/**/*.yml",".github/**/*.md",".github/CODEOWNERS","docs/**/*.md","Makefile",".python-version",".pre-commit-config.yaml",".editorconfig","uv.lock"]
 
 [tool.ruff]
 target-version = "py310"
