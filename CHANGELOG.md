@@ -17,6 +17,7 @@
   Lower-bound tests use the locked Z3 version and require RDFLib 7.1.4 or later on Python 3.14.
 - Check Markdown heading capitalization with Popo.
 - Validate wheel and source metadata with Twine before each CI and manual installation test.
+- Verify the embedded name and version in both Python archives before installing either package.
 - Check the release runtime before generating its SBOM and limit the CD artifact to the two
   distributions, SBOM and checksum manifest.
 - Check GitFlow triggers, installation matrices and delivery permissions directly in workflow YAML.

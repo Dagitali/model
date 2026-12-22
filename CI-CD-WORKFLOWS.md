@@ -78,8 +78,10 @@ environment.  See [dependency coverage] for the lower-bound constraints on Z3 an
 
 CI tests wheel and source installations on Linux with every supported Python version and on macOS
 and Windows with Python 3.13.  Each job checks both distributions with Twine before installation.
-The Linux artifact job also tests typed clients against both formats.  CI exercises the desktop VS
-Code extension and Node.js clients, then uploads the Python packages, SDK, VSIX and roadmap.
+The shared installation test reads the wheel's `METADATA` and the source archive's `PKG-INFO`.  Both
+must declare `modellang-core` and the version in the build's `pyproject.toml`.  The Linux artifact
+job also tests typed clients against both formats.  CI exercises the desktop VS Code extension and
+Node.js clients, then uploads the Python packages, SDK, VSIX and roadmap.
 
 ## Security and Inventory
 
