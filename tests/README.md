@@ -7,7 +7,7 @@ Copyright © 2026 Dagitali LLC.  All rights reserved.
 Test layout, selection, and artifact-validation boundaries.
 
 Maintainer Notes
-- Keep test paths synchronized with unittest discovery, Make, and CI.
+- Keep test paths and filename patterns synchronized with unittest discovery, Make, and CI.
 - Keep installation checks separate from the default suite.
 - Keep default tests independent of package-index access and cloud credentials.
 -->
@@ -28,18 +28,22 @@ run `make check` before review.  See the [testing guide] for suite selection and
 
 | Path | Scope | Example |
 | --- | --- | --- |
-| `tests/unit/` | Isolated language operations | [Horn proof replay] |
-| `tests/integration/` | Behavior across interfaces | [SDK transport] |
-| `tests/meta/repository/` | Repository policies and public contracts | [Documentation checks] and [API checks] |
+| `tests/unit/test_u_*.py` | Isolated language operations | [Horn proof replay] |
+| `tests/integration/test_i_*.py` | Behavior across interfaces | [SDK transport] |
+| `tests/meta/repository/test_m_*.py` | Repository policies and public contracts | [Documentation checks] and [API checks] |
 | `tests/test_*.py` | Existing language, client and delivery regressions | [CLI tests] and [delivery tests] |
-| `tests/e2e/` | Client executed against installed packages | [Typed client] |
+| `tests/e2e/test_e_*.py` | Client executed against installed packages | [Typed client] |
 
 ## Discovery and Selection
 
 `make test` runs `python -m unittest discover`.  Discovery includes the top-level regression modules
-and importable test packages.  Keep new test packages importable on Python 3.10.  The focused
-[Makefile] targets also select individual top-level modules, so running only the focused targets
-misses some tests in the full suite.
+and importable test packages.  Use the filename prefixes in [Current Layout](#current-layout) for
+new modules and `test_` for test methods.  Keep unit, integration and meta-test packages importable
+on Python 3.10.
+
+The focused [Makefile] targets also select individual top-level modules.  Running only those targets
+misses some regressions in the full suite.  The [typed client] under `tests/e2e/` runs separately
+through `make test-e2e` because it needs an installed distribution and an expected version argument.
 
 To reproduce a single failure, activate the development environment and pass the dotted test name to
 unittest.  For example, this case checks that an empty SDK projection survives JSON serialization.
@@ -77,6 +81,7 @@ import can hide.
 
 | Command | What it checks |
 | --- | --- |
+| `make test` | All tests collected by unittest discovery |
 | `make test-unit` | Unit tests plus model, native syntax and formula regressions |
 | `make test-integration` | Integration tests plus SDK, editor, database and package regressions |
 | `make test-meta` | Repository policy, public interfaces and delivery rules |
