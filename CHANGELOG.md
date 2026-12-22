@@ -16,7 +16,7 @@
 - Test the newest and lowest direct runtime dependencies separately from the locked CI matrix.
   Lower-bound tests use the locked Z3 version and require RDFLib 7.1.4 or later on Python 3.14.
 - Check Markdown headings, GitHub release categories and issue form labels for Title Case with Popo.
-- Check the capitalization of contents entries against visible Markdown headings in `make docs`.
+- Check each contents entry against its target heading in `make docs`, including capitalization.
 - Validate wheel and source metadata with Twine before each CI and manual installation test.
 - Verify the embedded name and version in both Python archives before installing either package.
 - Check the release runtime before generating its SBOM and limit the CD artifact to the two
