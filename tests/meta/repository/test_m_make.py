@@ -122,7 +122,6 @@ class MakeEnvironmentTests(TestCase):
                 'make',
                 'venv',
                 f'VENV_DIR={directory.as_posix()}',
-                'PY=',
                 'UV=false',
             ]
             invalid = subprocess.run(
@@ -136,9 +135,15 @@ class MakeEnvironmentTests(TestCase):
             self.assertEqual(marker.read_text(encoding='utf8'), 'keep')
 
             venv.EnvBuilder(with_pip=False).create(directory)
-            command.insert(2, 'show-venv')
+            # Reuse and version checks need only the supplied Python executable.
+            executable = 'Scripts/python.exe' if os.name == 'nt' else 'bin/python'
             reused = subprocess.run(
-                command,
+                [
+                    *command,
+                    'check-python-runtime',
+                    'show-venv',
+                    f'PY={(directory / executable).as_posix()}',
+                ],
                 cwd=ROOT,
                 capture_output=True,
                 text=True,
