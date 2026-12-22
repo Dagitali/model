@@ -1,4 +1,16 @@
-# Hosted Settings Review
+<!--
+hosted-audit.md
+model/docs
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Review procedure for hosted checks, environments, and publishers.
+
+Maintainer Notes
+- Keep observed settings separate from repository defaults.
+-->
+
+# Hosted Settings Audit
 
 Repository files describe intended behavior.  Verify these settings separately in GitHub before
 changing required checks or publishing a release.

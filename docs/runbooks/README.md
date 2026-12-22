@@ -1,3 +1,15 @@
+<!--
+README.md
+model/docs/runbooks
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Troubleshooting procedures for CI and delivery failures.
+
+Maintainer Notes
+- Verify recovery steps against workflow gates before retrying a publication.
+-->
+
 # CI and Delivery Runbooks
 
 - [A Repository Check Fails](#a-repository-check-fails)

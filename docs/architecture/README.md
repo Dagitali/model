@@ -1,4 +1,16 @@
-# Architecture Guide
+<!--
+README.md
+model/docs/architecture
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Architecture navigation and an editor troubleshooting example.
+
+Maintainer Notes
+- Trace saved files and unsaved buffers through their respective entry points.
+-->
+
+# Architecture Notes
 
 Read the [component map](../../ARCHITECTURE.md) for ownership and the
 [design decisions](../../DESIGN.md) for compatibility constraints.  Use the

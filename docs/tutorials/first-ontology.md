@@ -1,3 +1,15 @@
+<!--
+first-ontology.md
+model/docs/tutorials
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+First proof, explicit negation, and inspection of supporting evidence.
+
+Maintainer Notes
+- Check results against the negation example and Python API.
+-->
+
 # Prove Your First Ontology
 
 Run the following commands from the repository root in a POSIX shell.

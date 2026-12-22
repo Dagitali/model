@@ -1,3 +1,15 @@
+<!--
+publishing.md
+model/docs
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Trusted publisher configuration and delivery routes for modellang-core.
+
+Maintainer Notes
+- Keep test and production environments separate and omit credentials.
+-->
+
 # Trusted Publishing for `modellang-core`
 
 The distribution is `modellang-core`, the Python namespace is `modellang_core` and the executable is

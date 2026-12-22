@@ -1,4 +1,16 @@
-# MODEL Tutorials
+<!--
+README.md
+model/docs/tutorials
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Starting points for hands-on language and SDK tutorials.
+
+Maintainer Notes
+- Keep prerequisites and example paths current.
+-->
+
+# Tutorials
 
 1. [Prove your first ontology](first-ontology.md) and inspect evidence through Python.
 2. [Try the three-package lesson](../../PACKAGES.md#try-the-three-package-lesson) to resolve imports.

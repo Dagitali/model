@@ -1,3 +1,15 @@
+<!--
+engineering.md
+model/docs
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Shared engineering references and their application to MODEL.
+
+Maintainer Notes
+- Check external guidance against local policy before adoption.
+-->
+
 # Shared Engineering Guidance
 
 Dagitali Engineering maintains the

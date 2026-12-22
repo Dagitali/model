@@ -1,3 +1,15 @@
+<!--
+python-style.md
+model/docs
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Python source, typing, and documentation conventions.
+
+Maintainer Notes
+- Check examples against the supported Python versions and source policies.
+-->
+
 # Python Source Conventions
 
 Target Python 3.10.  Run `make format` to apply the locked Ruff formatter and import order.  Use

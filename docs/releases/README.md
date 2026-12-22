@@ -1,4 +1,16 @@
-# Release Records
+<!--
+README.md
+model/docs/releases
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Release notes archive and checklist for recording a release.
+
+Maintainer Notes
+- Link each versioned note and verify its changelog and roadmap entries.
+-->
+
+# Release Notes Archive
 
 - [MODEL v1.0.0-rc.1](v1.0.0-rc.1.md)
 

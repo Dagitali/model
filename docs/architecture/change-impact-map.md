@@ -1,4 +1,16 @@
-# Change Impact Map
+<!--
+change-impact-map.md
+model/docs/architecture
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Tests and documentation affected by changes to each component.
+
+Maintainer Notes
+- Verify focused checks against the available Make targets.
+-->
+
+# Change-Impact Map
 
 Run `make check` for the shared baseline.  Use these additional checks to investigate failures or
 validate work outside the Python suite.  Run commands after activating the development environment.

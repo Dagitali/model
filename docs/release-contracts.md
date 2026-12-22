@@ -1,3 +1,15 @@
+<!--
+release-contracts.md
+model/docs
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Release records, artifact requirements, and validation evidence.
+
+Maintainer Notes
+- Check the required evidence against release policy and artifact verification.
+-->
+
 # Release Contracts
 
 The [release policy](../tools/release_policy.py) checks the static project version against dated

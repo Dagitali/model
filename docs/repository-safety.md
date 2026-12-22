@@ -1,3 +1,15 @@
+<!--
+repository-safety.md
+model/docs
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Repository safety checks and their scope.
+
+Maintainer Notes
+- Describe only the safeguards enforced by the configured checks.
+-->
+
 # Repository Safety
 
 The shared [guardrails](guardrails.md) inspect workflow triggers, remote action pins, dependency

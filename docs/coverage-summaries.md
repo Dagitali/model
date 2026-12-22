@@ -1,4 +1,16 @@
-# Reading Coverage
+<!--
+coverage-summaries.md
+model/docs
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Branch coverage reports and guidance for reviewing missed paths.
+
+Maintainer Notes
+- Keep report settings aligned with the quality workflow.
+-->
+
+# Coverage Summaries
 
 Run `make coverage` after `make setup`.  The PR workflow uses this command on Python 3.13 and 3.14.
 Coverage measures branches as well as statements in `modellang_core`.  The report omits empty and

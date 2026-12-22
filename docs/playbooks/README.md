@@ -1,4 +1,16 @@
-# Change Playbooks
+<!--
+README.md
+model/docs/playbooks
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Procedures for common changes to MODEL.
+
+Maintainer Notes
+- Verify each procedure against the change impact map.
+-->
+
+# Playbooks
 
 - [Change a Language Feature](#change-a-language-feature)
 - [Update a Runtime Dependency](#update-a-runtime-dependency)

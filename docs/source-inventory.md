@@ -1,3 +1,15 @@
+<!--
+source-inventory.md
+model/docs
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Maintained sources, public contracts, and local verification evidence.
+
+Maintainer Notes
+- Keep source links and test commands aligned with component ownership.
+-->
+
 # Source Inventory
 
 | Source | Maintained contract | Local evidence |

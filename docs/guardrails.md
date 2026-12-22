@@ -1,3 +1,15 @@
+<!--
+guardrails.md
+model/docs
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Shared local and CI checks and their configuration sources.
+
+Maintainer Notes
+- Keep profile names and commands synchronized with Make, hooks, and workflows.
+-->
+
 # Repository Guardrails
 
 Run `make setup` then `make check` from a checkout.  The quality group in

@@ -1,4 +1,16 @@
-# MODEL Public Interfaces
+<!--
+README.md
+model/docs/api
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Public Python interfaces, SDK operations, and structured results.
+
+Maintainer Notes
+- Keep package exports distinct from the versioned wire protocol.
+-->
+
+# API Documentation
 
 For structured Python calls, import `v1` from `modellang_core`.  The same operations are available
 over [JSON Lines](../../SDK.md) through `model sdk`.  The

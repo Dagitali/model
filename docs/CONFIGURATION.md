@@ -1,4 +1,16 @@
-# MODEL Configuration
+<!--
+CONFIGURATION.md
+model/docs
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Configuration sources and commands for verifying effective settings.
+
+Maintainer Notes
+- Keep development and ontology lockfiles distinct.
+-->
+
+# Configuration Reference
 
 | Decision | Source | Verification |
 | --- | --- | --- |

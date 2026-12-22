@@ -1,3 +1,15 @@
+<!--
+REPOSITORY_TOOLS.md
+model/docs
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Repository tooling, prerequisites, and local verification commands.
+
+Maintainer Notes
+- Check tool requirements against the Makefile and dependency groups.
+-->
+
 # Repository Tools
 
 Install Git, uv and GNU Make.  Building all artifacts also requires Node.js 22+ and npm.  Run

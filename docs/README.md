@@ -1,4 +1,16 @@
-# MODEL Documentation
+<!--
+README.md
+model/docs
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Navigation for users, contributors, and release maintainers.
+
+Maintainer Notes
+- Update links when guides move or new entry points become available.
+-->
+
+# Documentation
 
 | Goal | Guides |
 | --- | --- |
