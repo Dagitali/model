@@ -51,7 +51,7 @@ configured in GitHub.
 | `Guard pull request target` | Enforce branch routing on PRs and validate routing rules in the merge queue. |
 | `Validate release records` | Check the package version, changelog, release notes and roadmap. |
 | `Source checks (3.13)` | Run lint, conformance, coverage, guardrails and type checks. |
-| `Source checks (3.14)` | Run lint, conformance and coverage. |
+| `Source checks (3.14)` | Run lint, conformance, coverage, guardrails and type checks. |
 
 MODEL enforces the same-repository release or hotfix rule for `main` even when `PR_TARGET_RULES`
 is unset.  Use the variable only for additional restrictions.
