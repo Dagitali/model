@@ -13,8 +13,8 @@ Maintainer Notes
 
 # CI/CD Workflow Map
 
-The [workflow files] define how MODEL tests and publishes changes.  Check branch rules, environment
-reviewers and publisher settings separately in GitHub and on each index.
+The [workflow files] define how MODEL tests and publishes changes.  Use the [hosted settings audit]
+to verify branch rules, environment reviewers and publisher settings in GitHub and on each index.
 
 - [Workflow Overview](#workflow-overview)
 - [PR Gates and CI](#pr-gates-and-ci)
@@ -181,5 +181,6 @@ result in the [example index].
 [roadmap]: ROADMAP.md
 [branch coverage]: docs/coverage-summaries.md
 [guardrails profile]: docs/guardrails.md
+[hosted settings audit]: docs/hosted-audit.md
 [PyPI publication guide]: docs/publishing.md
 [example index]: examples/README.md
