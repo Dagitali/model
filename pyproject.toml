@@ -13,10 +13,13 @@
 #
 # Maintainer Notes
 # - Treat this file as the canonical source for packaging metadata.
+# - Share tool defaults with Popo. Keep package metadata, discovery paths
+#   and repository policy explicit for MODEL.
 # - Keep the explicit project version in sync with release records and tags.
 # - Mirror runtime requirements in requirements.txt and refresh uv.lock.
 # - Keep the runtime minimum aligned with Ruff, mypy, pyupgrade, and CI.
-# - Keep distribution tests opt-in and coverage reporting threshold-free.
+# - Keep distribution tests opt-in and report coverage without enforcing
+#   a minimum percentage.
 #
 # References
 # - uv build backend:
@@ -27,7 +30,7 @@
 #   https://peps.python.org/pep-0621/
 
 [build-system]
-# Use the same backend for editable installs, wheels, and source distributions.
+# Use uv_build for PEP 621 metadata and editable installs (PEP 660).
 requires = ["uv_build>=0.9,<0.14"]
 build-backend = "uv_build"
 
@@ -51,7 +54,8 @@ classifiers = [
   "Programming Language :: Python :: 3.14",
   "Typing :: Typed",
 ]
-# Runtime dependencies support the CLI and SDK. Contributor tools live below.
+# Runtime dependencies support the CLI and SDK. The quality group contains
+# contributor tools.
 dependencies = [
   "z3-solver>=4.12",
   "sympy>=1.13",
@@ -59,7 +63,8 @@ dependencies = [
 ]
 
 [project.scripts]
-# Keep the installed commands aligned with the CLI and language server.
+# Keep the installed commands aligned with the public CLI and language
+# server entry points.
 model = "modellang_core.cli:main"
 model-lsp = "modellang_core.server:serve"
 
@@ -71,16 +76,16 @@ Issues = "https://github.com/Dagitali/model/issues"
 Repository = "https://github.com/Dagitali/model"
 
 [dependency-groups]
-# Install the locked contributor tools with make setup.
+# Development-only tools (install with `make setup`).
 quality = [
   "coverage>=7,<8",
   "markdown-it-py>=4.3.0,<5",
-  "mypy>=1.19,<3",
+  "mypy>=2.3.1,<3",
   "popo",
-  "pre-commit>=4.3,<5",
+  "pre-commit>=4.6.2,<5",
   "pytest>=9.1.1,<10",
   "pytest-cov>=7.1.0,<8",
-  "pyyaml>=6,<7",
+  "PyYAML>=6.0.4,<7",
   "ruff>=0.16.9,<0.18",
 ]
 
@@ -94,7 +99,7 @@ show_missing = true
 skip_covered = true
 skip_empty = true
 
-# Measure the import package, including branches, independently of the runner.
+# Python-package tooling: source layout and measurement are consumer-specific.
 [tool.coverage.run]
 branch = true
 source = ["modellang_core"]
@@ -204,7 +209,7 @@ parameter-docs = true
 return-docs = true
 raises-docs = true
 
-# Keep unittest discovery as the Make and CI default during the transition.
+# Shared Python tooling defaults. Discovery and policy remain repository-owned.
 [tool.pytest]
 minversion = "9.1"
 addopts = [
@@ -215,9 +220,13 @@ addopts = [
   # This executable fixture requires installed artifacts and a version argument.
   "--ignore=tests/e2e/test_e_typed_client.py",
 ]
-# Include top-level regressions alongside the unit, integration, and meta suites.
+# Repository-specific discovery and artifact-layer boundaries.
+# Discover top-level regressions alongside unit, integration and repository
+# tests while Make and CI still use unittest discovery.
 testpaths = ["tests"]
+# Source tests do not depend on an editable-install .pth file being processed.
 pythonpath = ["."]
+# Register suite names before converting unittest cases to marked pytest tests.
 markers = [
   "unit: isolated language and implementation contracts",
   "integration: interactions across CLI, SDK, and editor boundaries",
