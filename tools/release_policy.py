@@ -49,6 +49,7 @@ def read_version(
 def records(
     root: Path,
     branch: str = '',
+    release_version: str | None = None,
 ) -> str:
     """
     Validate release notes, dates, roadmap and branch identity.
@@ -59,6 +60,8 @@ def records(
         Repository root.
     branch : str, optional
         Source branch for GitFlow version matching.
+    release_version : str, optional
+        Additional stable or candidate version to require in the changelog.
 
     Returns
     -------
@@ -92,13 +95,15 @@ def records(
         seen.add(version)
     if current not in seen:
         raise ValueError(f'Missing dated section for {current}')
+    if release_version is not None and release_version.removeprefix('v') not in seen:
+        raise ValueError(f'Missing dated section for {release_version}')
     if branch.startswith(('release/', 'hotfix/')):
         candidate = branch.split('/', 1)[1]
         if branch.startswith('release/'):
             candidate = candidate.removeprefix('prepare-')
         if candidate.removeprefix('v') != current or not re.fullmatch(STABLE, current):
             raise ValueError(
-                'Release or hotfix branch must match the stable project version'
+                'Release or hotfix branch must match the stable project version',
             )
     return current
 
@@ -163,7 +168,7 @@ def select(
     if event == 'workflow_dispatch':
         if ref != 'refs/heads/main' or not requested:
             raise ValueError(
-                'Manual delivery requires main and an explicit release tag'
+                'Manual delivery requires main and an explicit release tag',
             )
         tag = requested
     elif event != 'push':
@@ -290,16 +295,25 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mode', choices=['records', 'delivery', 'prepare'])
     parser.add_argument('--branch', default='')
+    parser.add_argument('--release-version', help='Require a dated changelog section')
     args = parser.parse_args()
+    if args.release_version is not None and args.mode != 'records':
+        parser.error('--release-version requires records mode')
     root = Path.cwd()
-    version = records(root, args.branch)
     if args.mode == 'records':
-        print('Validated release records for', version)
+        try:
+            version = records(root, args.branch, args.release_version)
+        except ValueError as error:
+            parser.error(str(error))
+        print('Validated release records for', args.release_version or version)
         return
+    version = records(root, args.branch)
     env = os.environ
     if args.mode == 'prepare':
         new = development_version(
-            version, env['GITHUB_RUN_ID'], env['GITHUB_RUN_ATTEMPT']
+            version,
+            env['GITHUB_RUN_ID'],
+            env['GITHUB_RUN_ATTEMPT'],
         )
         prepare(root, version, new)
         if output := env.get('GITHUB_OUTPUT'):
@@ -312,13 +326,18 @@ def main() -> None:
     if git('rev-parse', 'HEAD') != sha:
         raise ValueError('Checkout differs from event SHA')
     mode, tag = select(
-        ref, sha, env.get('REQUESTED_TAG', ''), event=env['GITHUB_EVENT_NAME']
+        ref,
+        sha,
+        env.get('REQUESTED_TAG', ''),
+        event=env['GITHUB_EVENT_NAME'],
     )
     if tag and tag != 'v' + version:
         raise ValueError('Release tag and project version disagree')
     if mode == 'develop':
         version = development_version(
-            version, env['GITHUB_RUN_ID'], env['GITHUB_RUN_ATTEMPT']
+            version,
+            env['GITHUB_RUN_ID'],
+            env['GITHUB_RUN_ATTEMPT'],
         )
     with open(env['GITHUB_OUTPUT'], 'a', encoding='utf8') as out:
         print(f'mode={mode}\ntag={tag}\nversion={version}', file=out)
