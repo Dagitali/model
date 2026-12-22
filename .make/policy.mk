@@ -9,7 +9,7 @@
 # - Expose self-checks, commit checks, documentation, and action-pin checks.
 #
 # Maintainer Notes
-# - Configure PROJECT_TOOLS_COMMAND before inclusion to select a bounded runner.
+# - Configure PROJECT_TOOLS_COMMAND before inclusion to select the policy CLI.
 # - Keep the literal guardrails target in the root Makefile for Popo.
 # - Never choose a default goal, install tools, or modify hosted settings.
 
@@ -28,32 +28,21 @@ PRE_COMMIT_CHECK_TARGETS ?= self-check
 check-pre-commit: $(PRE_COMMIT_CHECK_TARGETS) ## Run configured local pre-commit checks
 	@test -n "$(strip $(PRE_COMMIT_CHECK_TARGETS))" || (echo "PRE_COMMIT_CHECK_TARGETS must select repository checks" >&2; exit 2)
 
+.PHONY: check-upstream-manifests
+check-upstream-manifests: ## Validate configured upstream provenance and copied bytes
+	@$(PROJECT_TOOLS_COMMAND) check-upstream-manifests
+
 .PHONY: github-actions-pins
 github-actions-pins: ## Verify remote GitHub Actions use immutable commits
 	@$(PROJECT_TOOLS_COMMAND) check-github-actions-pins
 
+# Hosted inspection is an explicit read-only operation, never a routine dependency.
+.PHONY: hosted-audit
+hosted-audit: ## Audit configured GitHub settings (opt-in, read-only; requires gh)
+	@$(PROJECT_TOOLS_COMMAND) audit-github-settings $(HOSTED_AUDIT_ARGS)
+
 .PHONY: self-check
 self-check: guardrails ## Run the configured repository self-check
-
-.PHONY: dependency-policy
-dependency-policy: ## Verify runtime dependencies match package metadata
-	$(PROJECT_TOOLS_COMMAND) check-dependency-boundaries
-
-.PHONY: python-policy
-python-policy: ## Verify the repository-wide supported Python version policy
-	$(PROJECT_TOOLS_COMMAND) check-python-policy
-
-.PHONY: check-python-source
-check-python-source: ## Check Python source conventions
-	$(PROJECT_TOOLS_COMMAND) check-python-source
-
-.PHONY: check-required-files
-check-required-files: ## Verify required repository files
-	$(PROJECT_TOOLS_COMMAND) check-required-files
-
-.PHONY: workflows
-workflows: ## Run actionlint through Popo
-	$(PROJECT_TOOLS_COMMAND) check-actionlint
 
 ##@ Documentation
 
