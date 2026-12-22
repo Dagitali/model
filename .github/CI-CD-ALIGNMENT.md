@@ -39,8 +39,9 @@ required checks and local verification.
 
 ## Repository Settings
 
-The [PR Gates] workflow enforces routing into `main`.  Review branch protections and required checks
-separately in GitHub.  The workflow files cannot grant package ownership or approve a merge.
+The [PR Gates] workflow enforces routing into `main`.  Follow the [hosted settings audit] to review
+branch protections and required checks in GitHub.  The workflow files cannot grant package ownership
+or approve a merge.
 
 When reviewing required checks for `main` and `develop`, compare these names with a recent PR and
 merge queue run.  These are the checks defined in [PR Gates].  Keep any additional required checks
@@ -98,6 +99,7 @@ review workflows.  The [source policy] introduces strict typing in stages.
 [workflow map]: ../CI-CD-WORKFLOWS.md
 [Documentation]: ../docs/guardrails.md
 [guardrails profile]: ../docs/guardrails.md
+[hosted settings audit]: ../docs/hosted-audit.md
 [PyPI guide]: ../docs/publishing.md
 [source policy]: ../docs/python-style.md
 [Workflow Tests]: ../tests/meta/repository/test_m_workflows.py
