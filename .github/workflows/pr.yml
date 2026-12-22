@@ -169,11 +169,9 @@ jobs:
         run: make lint
 
       - name: Run repository guardrails
-        if: matrix.python-version == env.DEFAULT_PYTHON_VERSION
         run: make guardrails
 
       - name: Check Python and SDK types
-        if: matrix.python-version == env.DEFAULT_PYTHON_VERSION
         run: make typecheck
 
       - name: Exercise the public contract
