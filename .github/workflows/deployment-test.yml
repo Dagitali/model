@@ -8,7 +8,7 @@
 # Manually test disposable package installations, not cloud deployment.
 #
 # Responsibilities
-# - Build the selected checkout and test its wheel and source distribution.
+# - Build the selected checkout and validate both distributions with Twine.
 # - Exercise installed commands outside the checkout on supported platforms.
 #
 # Maintainer Notes
@@ -61,6 +61,10 @@ jobs:
 
       - name: Build distributions
         run: uv build
+
+      - name: Validate Python distribution metadata
+        shell: bash
+        run: uvx twine@6.2.0 check --strict dist/*.whl dist/*.tar.gz
 
       - name: Test source and wheel installations outside the checkout
         run: python tools/test_dist.py dist
