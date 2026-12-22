@@ -8,27 +8,26 @@
 # Pre-commit is a multi-language package manager and hook orchestrator that
 # runs configured checks before code is committed or pushed. This configuration
 # defines the hooks used after an explicit `pre-commit install`, or when run
-# manually. These hooks automate checks for formatting, syntax, metadata,
-# and repository hygiene without rewriting source files, fixtures, or
-# generated artifacts.
+# manually. Some hooks rewrite files. It enables code reviews to focus on
+# design and implementation quality by automating checks for formatting,
+# syntax, metadata, and repository hygiene issues. Use `make format` for
+# explicit Python formatting.
 #
 # Responsibilities
-# - Configure pre-commit and pre-push hook installation.
+# - Configure commit-message, pre-commit and pre-push hook installation.
 # - Catch formatting, syntax, metadata, and repository-hygiene issues before
 #   code review.
 # - Keep local checks aligned with the repository's CI quality gates where
 #   practical.
-# - Run the full MODEL validation suite before pushing.
 #
 # Maintainer Notes
 # - Keep hook revisions compatible with the Python target in `pyproject.toml`.
-# - Repository policy hooks delegate interpreter selection to Make. Install
+# - Repository policy hooks delegate interpreter selection to Make; install
 #   the development environment documented in CONTRIBUTING.md before using them.
-# - Common hook definitions can be shared. Repository policy stays in tool
-#   configuration and Make targets. Preserve explicit security checks.
-# - Keep the protected branches aligned with CONTRIBUTING.md. The local
-#   branch check runs independently of GitHub's pull request routing rules.
-# - Preserve MODEL hook IDs and expose shared Make targets through aliases.
+# - Common hook definitions can be shared; repository policy stays in tool
+#   configuration and Make targets. Preserve explicit native/security rules
+# - Keep branch and commit-message hooks aligned with repository policy;
+#   hosted PR routing is configurable rather than implicitly GitFlow.
 # - Prefer targeted hook exclusions over broad disables when generated or
 #   nonstandard files need special handling.
 #
@@ -41,10 +40,11 @@
 #   https://pre-commit.com/index.html#plugins
 
 ---
-# Install the default commit and push hook types with `make hooks`.
-# Run `make setup` first. Use `pre-commit run --all-files` to check the
-# pre-commit stage without installing hooks.
+# Install the default commit, commit-message, and push hook types.
+# Run `make setup` before `make hooks`. Commit subjects follow CONTRIBUTING.md
+# and are reviewed without a commit-msg hook.
 default_install_hook_types:
+  - commit-msg
   - pre-commit
   - pre-push
 
@@ -57,7 +57,9 @@ default_stages:
 # Require the configuration capabilities used by these hooks.
 minimum_pre_commit_version: '4.0.0'
 
-# Check for issues without rewriting files.
+# Check for issues or automatically fix issues. On a feature branch, run
+# `pre-commit run --all-files` to check the commit stage without installing
+# hooks.
 repos:
 
   ### Pre-commit ###
@@ -67,6 +69,15 @@ repos:
     hooks:
       - id: check-hooks-apply
       - id: check-useless-excludes
+
+  ### Git ###
+
+  # Conventional commit messages
+  - repo: https://github.com/commitizen-tools/commitizen
+    rev: v4.20.1
+    hooks:
+      - id: commitizen
+        stages: [commit-msg]
 
   ### Git, Polyglot ###
 
@@ -79,16 +90,26 @@ repos:
       - id: check-builtin-literals
       - id: check-case-conflict
       - id: check-docstring-first
+      # - id: check-executables-have-shebangs
+      #   exclude_types: [batch]
       - id: check-json
       - id: check-merge-conflict
         args: [--assume-in-merge]
       - id: check-shebang-scripts-are-executable
+      # - id: check-symlinks
       - id: check-toml
       - id: check-vcs-permalinks
+      # - id: check-xml
       - id: check-yaml
       - id: debug-statements
       - id: destroyed-symlinks
+      - id: detect-aws-credentials
       - id: detect-private-key
+      - id: double-quote-string-fixer
+      - id: end-of-file-fixer
+      # - id: file-contents-sorter
+      - id: fix-byte-order-marker
+      # - id: forbid-new-submodules
       - id: mixed-line-ending
         # Preserve fixture bytes and report mixed endings for review.
         args: [--fix=no]
@@ -96,13 +117,21 @@ repos:
       - id: name-tests-test
         args: [--pytest-test-first]
         files: ^tests/.*\.py$
-      # Integrate changes into protected branches through reviewed PRs.
+      # This local check runs independently of hosted PR routing. It also
+      # applies to manual all-file runs on the protected branches.
       - id: no-commit-to-branch
         args: [--branch, develop, --branch, main]
 
   ### Markdown ###
 
-  # Markdown: check links, file headers, and hand-maintained contents labels.
+  # Markdown: Table of Contents updates
+  - repo: https://github.com/frnmst/md-toc
+    rev: 9.1.0
+    hooks:
+      - id: md-toc
+
+  # Markdown: Table of Contents validation
+  # Keep contents lists hand-maintained. Make checks links, headers, and labels.
   - repo: local
     hooks:
       - id: make-docs
@@ -114,11 +143,68 @@ repos:
 
   ### Python ###
 
-  # Python: linting, import ordering, formatting, and type checking.
-  # Make uses the locked Ruff and mypy versions with MODEL's Python target.
+  - repo: https://github.com/asottile/add-trailing-comma
+    rev: v4.0.0
+    hooks:
+      - id: add-trailing-comma
+
+  - repo: https://github.com/asottile/pyupgrade
+    rev: v3.22.0
+    hooks:
+      - id: pyupgrade
+        args: [--py313-plus]
+
+  # - repo: https://github.com/asottile/reorder_python_imports
+  #   rev: v3.16.0
+  #   hooks:
+  #     - id: reorder-python-imports
+  #       args: [--py3-plus]
+  # - repo: https://github.com/asottile/setup-cfg-fmt
+  #   rev: v2.8.0
+  #   hooks:
+  #     - id: setup-cfg-fmt
+
+  # Python: authoritative linting, import ordering, and pyupgrade-style rules
+  # Make runs the locked Ruff checks and formatter in check mode, then mypy.
+  # Keep both tools on MODEL's Python 3.10 target in pyproject.toml.
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      # Run the linter
+      - id: ruff-check
+        # Ruff will:
+        # - enforce explicitly selected lint rules
+        # - apply configured import-ordering and modernization fixes
+        # - respect the configured Python target
+        args: [--fix, --exit-non-zero-on-fix]
+
+      # Run the formatter.
+      # - id: ruff-format
+
+  # Python: compatibility formatting; align with pyproject.toml.
+  - repo: https://github.com/hhatto/autopep8
+    rev: v2.3.2
+    hooks:
+      - id: autopep8
+        args:
+          - --in-place
+
+  # Python: type checking
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v2.4.1
+    hooks:
+      - id: mypy
+        stages: [manual]
+        args:
+          - --cache-dir=.mypy_cache/pre-commit
+          - --ignore-missing-imports
+          - --install-types
+          - --non-interactive
+
   - repo: local
     hooks:
       - id: python-style
+        # Preserve the MODEL hook ID and expose the shared Make target.
         alias: make-check-pre-commit
         name: Python lint, format, and type checks
         entry: make check-pre-commit
@@ -126,20 +212,38 @@ repos:
         types_or: [python, pyi]
         pass_filenames: false
 
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: Ruff lint
+        entry: python -m ruff check
+        language: python
+        additional_dependencies: &ruff_dependencies ['ruff>=0.16.9,<0.18']
+        types_or: [python, pyi]
+      - id: ruff-format
+        name: Ruff format check
+        entry: python -m ruff format --check
+        language: python
+        additional_dependencies: *ruff_dependencies
+        types_or: [python, pyi]
+
   ### Repository ###
 
   - repo: local
     hooks:
       # Repository-specific selection belongs behind this common interface.
       # Run the same Popo profile as CI on every commit.
+      # - id: make-check-pre-commit
       - id: popo
-        name: Repository guardrails
+        alias: popo-self-check
+        name: Run repository guardrails
         entry: make guardrails
         language: system
         pass_filenames: false
         always_run: true
-      - id: model-tests
-        alias: make-check-pre-push
+      - id: make-check-pre-push
+        # Run the full MODEL validation suite before pushing.
+        alias: model-tests
         name: Run pre-push checks
         entry: make check-pre-push
         language: system
