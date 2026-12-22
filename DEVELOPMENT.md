@@ -144,9 +144,9 @@ The private GitHub repository is `Dagitali/model`.  A checkout can be created wi
 `gh repo clone Dagitali/model`.  Work from the directory containing `pyproject.toml`.  Build from a
 clean checkout so previously built versions cannot enter the release set.
 
-No license has been selected.  Before public distribution, choose licensing terms and confirm
-ownership of the package and editor publisher names.  Check `modellang-core` separately on each
-registry and review the wheel and source archive contents.
+MODEL is licensed under the [MIT License].  Before public distribution, review the wheel and source
+archive for the copyright and permission notices from `LICENSE`.  Confirm ownership of the package
+and editor publisher names.  Check `modellang-core` separately on each registry.
 
 Keep TestPyPI and PyPI credentials and environments separate.  Prefer distinct trusted publishers
 with protected environments.  Check the metadata and rendered description before any upload.  Verify
@@ -167,6 +167,7 @@ validation and the full suite.
 [architecture map]: ARCHITECTURE.md
 [CI and delivery]: CI-CD-WORKFLOWS.md
 [Lean interchange]: LEAN.md
+[MIT License]: LICENSE
 [package guide]: PACKAGES.md#try-the-three-package-lesson
 [tool reference]: docs/REPOSITORY_TOOLS.md
 [guardrails]: docs/guardrails.md

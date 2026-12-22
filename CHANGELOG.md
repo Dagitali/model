@@ -59,6 +59,7 @@ Use the [reading guide] to distinguish a candidate's preparation date from its p
 
 ### Release Artifacts and Publication
 
+- License MODEL under the [MIT License].
 - Add GitFlow pull request checks, isolated installation tests, dependency auditing, SBOMs and
   environment-scoped Trusted Publishing.
 - Check the release runtime before generating its SBOM and limit the CD artifact to the two
@@ -86,6 +87,7 @@ Use the [reading guide] to distinguish a candidate's preparation date from its p
 The [first release candidate] establishes the language and SDK contracts, adds compatibility tests
 and corrects continued probability proofs.  See the [roadmap] for earlier development milestones.
 
+[MIT License]: LICENSE
 [roadmap]: ROADMAP.md
 [release notes archive]: docs/releases/README.md
 [reading guide]: docs/releases/README.md#reading-the-records

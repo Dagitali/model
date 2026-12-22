@@ -14,6 +14,8 @@ Maintainer Notes
 
 # MODEL 1.0.0-rc.1
 
+[Release notes] · [Python 3.10+](#requirements) · [MIT License] · [CI] · [PR Gates]
+
 **Mathematical Ontology Decoder/Encoder Language**
 
 This is a release candidate.  Start with the [user manual], [candidate report], [migration policy]
@@ -96,6 +98,7 @@ the [architecture map].  Report suspected vulnerabilities [privately].
 - [Development](#development)
 - [Support MODEL](#support-model)
 - [PyPI Publication](#pypi-publication)
+- [License](#license)
 - [Contributing](#contributing)
 - [Documentation](#documentation)
   - [User Documentation](#user-documentation)
@@ -804,6 +807,11 @@ A push to `develop` triggers a [TestPyPI rehearsal] that publishes and verifies 
 build.  Stable releases go to GitHub before PyPI.  See the [PyPI publication guide] for
 publisher setup, eligible tags and recovery after a partial upload.
 
+## License
+
+MODEL is licensed under the [MIT License].  The [bundled client licenses] cover third-party
+dependencies in the VS Code extension.  See [distribution readiness] for release checks.
+
 ## Contributing
 
 Follow the [contributing guide][Contributing] for branch routing and review.  Use the [test layout]
@@ -845,6 +853,8 @@ tests.  The [release contracts] describe the evidence required for each artifact
 [changelog]: CHANGELOG.md
 [chemistry guide]: CHEMISTRY.md
 [CI and delivery]: CI-CD-WORKFLOWS.md
+[CI]: CI-CD-WORKFLOWS.md#ci
+[PR Gates]: CI-CD-WORKFLOWS.md#pr-gates
 [code of conduct]: CODE_OF_CONDUCT.md
 [migration policy]: COMPATIBILITY.md
 [computer science guide]: COMPUTER_SCIENCE.md
@@ -854,6 +864,7 @@ tests.  The [release contracts] describe the evidence required for each artifact
 [database guide]: DATABASE.md
 [standalone verifier]: DESIGN.md#keep-verification-independent
 [development setup]: DEVELOPMENT.md
+[distribution readiness]: DEVELOPMENT.md#distribution-readiness
 [MODEL 0.22]: DISCOVERY.md
 [MODEL 0.26]: DOCUMENTS.md
 [VS Code guide]: EDITOR.md
@@ -865,6 +876,7 @@ tests.  The [release contracts] describe the evidence required for each artifact
 [Graph exchange]: INTEROPERABILITY.md
 [MODEL 0.25]: LEAN.md
 [guided example]: LEARNING.md
+[MIT License]: LICENSE
 [LOGIC.md]: LOGIC.md
 [user manual]: MANUAL.md
 [MATHEMATICS.md]: MATHEMATICS.md
@@ -903,6 +915,7 @@ tests.  The [release contracts] describe the evidence required for each artifact
 [release notes]: docs/releases/v1.0.0-rc.1.md
 [first ontology tutorial]: docs/tutorials/first-ontology.md
 [VS Code setup]: editors/vscode/README.md
+[bundled client licenses]: editors/vscode/THIRD_PARTY.md
 [example index]: examples/README.md
 [interactive comparison]: examples/explorer/transfer.html
 [interactive geometry example]: examples/interop/geometry.html

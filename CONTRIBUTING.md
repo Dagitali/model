@@ -13,8 +13,9 @@ Maintainer Notes
 
 # Contributing Guidelines
 
-Use the [issue forms] for reproducible bugs and proposed changes.  For security concerns, follow the
-[private reporting process].
+MODEL welcomes contributions to the language, tests, documentation and repository automation.  The
+project uses the [MIT License].  Use the [issue forms] for reproducible bugs and proposed changes.
+For security concerns, follow the [private reporting process].
 
 - [Ways to Contribute](#ways-to-contribute)
 - [Development Workflow](#development-workflow)
@@ -193,6 +194,7 @@ report for the [issue forms].  Remove credentials, private paths and confidentia
 [compatibility policy]: COMPATIBILITY.md
 [development setup]: DEVELOPMENT.md
 [client checks]: DEVELOPMENT.md#language-server-and-client
+[MIT License]: LICENSE
 [manual]: MANUAL.md
 [private reporting process]: SECURITY.md
 [support guide]: SUPPORT.md#what-to-include
