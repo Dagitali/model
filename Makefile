@@ -15,7 +15,7 @@
 #   conventions can be extracted without coupling projects.
 # - Prefer overridable variables for paths, interpreters, and outputs.
 # - Use the locked uv environment even when Git runs outside an active shell.
-# - Keep setup as the default and lint and format checks together.
+# - Preserve the default setup target and combined lint/format validation.
 # - Distribution tests use the Python, Node and VSIX artifacts in dist/.
 # - No target publishes packages, deploys resources, or deletes build output.
 # - Only setup and dev synchronize the locked quality environment.
@@ -32,6 +32,7 @@
 # $ make show-venv
 # $ make check
 # $ make test
+# $ make test-host
 # $ make docs-markdown
 # $ make check-release
 
@@ -51,19 +52,29 @@ HELP_TARGET_WIDTH ?= 22
 
 ### Project ###
 
+TESTS_DIR ?= tests
 NPM ?= npm
 PRE_COMMIT_CHECK_TARGETS ?= lint typecheck
 HOOK_INSTALL_ARGS ?= --hook-type pre-commit --hook-type pre-push
 
+### Python ###
+
+MYPY ?= $(PYTHON) -m mypy
+PYTHON_FORMAT_PATHS ?= .
+
 ### Testing ###
 
 # Keep unittest as the default runner during the pytest migration.
-TESTS_DIR ?= tests
 TEST_ARGS ?=
 UNIT_TEST_PATH ?= $(TESTS_DIR)/unit
 INTEGRATION_TEST_PATH ?= $(TESTS_DIR)/integration
 REPOSITORY_TEST_PATH ?= $(TESTS_DIR)/meta
 INSTALLATION_TEST_PATH ?= $(TESTS_DIR)/e2e
+
+# Host regressions remain separate from artifact and clean-install tests.
+# Let pytest use the discovery paths in pyproject.toml unless overridden.
+HOST_TEST_ARGS ?=
+HOST_TEST_PATHS ?=
 
 include .make/common.mk .make/python.mk .make/policy.mk
 
@@ -88,11 +99,31 @@ types: ## Check Python types using pyproject.toml
 
 .PHONY: typecheck
 typecheck: types ## Check the strict module set and typed SDK client
-	$(MYPY) $(INSTALLATION_TEST_PATH)/test_e_typed_client.py
+	$(MYPY) "$(INSTALLATION_TEST_PATH)/test_e_typed_client.py"
 
 .PHONY: type-audit
 type-audit: ## Report remaining package-wide typing errors
 	$(MYPY) -p modellang_core
+
+.PHONY: dependency-policy
+dependency-policy: ## Verify runtime dependencies match package metadata
+	$(PROJECT_TOOLS_COMMAND) check-dependency-boundaries
+
+.PHONY: python-policy
+python-policy: ## Verify the repository-wide supported Python version policy
+	$(PROJECT_TOOLS_COMMAND) check-python-policy
+
+.PHONY: check-python-source
+check-python-source: ## Check Python source conventions
+	$(PROJECT_TOOLS_COMMAND) check-python-source
+
+.PHONY: check-required-files
+check-required-files: ## Verify required repository files
+	$(PROJECT_TOOLS_COMMAND) check-required-files
+
+.PHONY: workflows
+workflows: ## Run actionlint through Popo
+	$(PROJECT_TOOLS_COMMAND) check-actionlint
 
 .PHONY: check-file-headers
 check-file-headers: ## Check Python and Markdown file headers
