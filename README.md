@@ -10,6 +10,7 @@ Maintainer Notes
 - Keep the package, import and executable names distinct in installation examples.
 - Check the candidate version and installation instructions against package metadata.
 - Keep historical examples tied to the dialects they demonstrate.
+- Keep local links and documented behavior consistent with repository sources.
 -->
 
 # MODEL 1.0.0-rc.1

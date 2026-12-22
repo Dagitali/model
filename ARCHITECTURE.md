@@ -4,11 +4,12 @@ model
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-Component ownership, execution flow, and interface boundaries.
+System context, component ownership, execution flow, and trust boundaries.
 
 Maintainer Notes
 - Keep optional tool requirements separate from the Python runtime requirements.
 - Trace changes across the CLI, SDK, editor, and standalone proof kernel.
+- Link to detailed guidance rather than maintaining competing copies.
 -->
 
 # Architecture

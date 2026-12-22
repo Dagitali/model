@@ -10,6 +10,7 @@ Maintainer Notes
 - Preserve dated entries and group pending changes under Unreleased.
 - Keep release headings aligned with the roadmap and versioned notes.
 - Keep version headings unlinked and put per-version links in the release archive.
+- Keep local links and documented behavior consistent with repository sources.
 -->
 
 # Changelog

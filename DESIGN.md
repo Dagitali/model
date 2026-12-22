@@ -9,6 +9,7 @@ Design decisions behind MODEL language and implementation contracts.
 Maintainer Notes
 - Link implementation details to the architecture and configuration guides.
 - Record compatibility effects when revising a decision.
+- Link to detailed guidance rather than maintaining competing copies.
 -->
 
 # Design

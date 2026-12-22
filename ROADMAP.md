@@ -9,6 +9,7 @@ Delivered milestones, planned releases, and evidence for future changes.
 Maintainer Notes
 - Keep current capabilities separate from planned work and publication evidence.
 - Preserve milestone ordering and distinguish implementation versions from dialects.
+- Link to detailed guidance rather than maintaining competing copies.
 -->
 
 # Roadmap
