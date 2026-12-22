@@ -36,12 +36,12 @@ Maintainer Notes
 
 ## Normative Contract for Implementation 0.1.0
 
-MODEL v0.1.0 defines one language.  Typed ontologies use `version: 0.1.0`.  Basic blocks and
-tables with implicit declarations omit `version`.  Readers MUST honor the file header, reject
-unknown values and reject unsupported sections.  Readers MUST NOT infer a header from the
-installed package.
-The words MUST and MUST NOT identify requirements.
-SHOULD identifies a recommended practice.
+Every new `.model` file MUST declare `version: 1` exactly once.  This identifies the file format
+independently of the software release.  Native blocks and tables use strict declarations by default.
+Use `declarations: implicit` to introduce names as they occur.  Readers also accept earlier headers
+and headerless basic files.  Readers MUST honor the file header, reject unknown values and reject
+unsupported sections.  Readers MUST NOT infer a header from the installed package.  The words MUST
+and MUST NOT identify requirements.  SHOULD identifies a recommended practice.
 
 Use the EBNF for canonical structure after layout processing.  This specification controls context
 restrictions, precedence and outcomes.  Linked domain references supply the unit tables, operators
@@ -71,7 +71,7 @@ Use the following references for syntax, validation rules and worked examples.
 
 | Reference | Features |
 | --- | --- |
-| [Period-terminated statements] | Period-terminated statements use `is a`, `has`, ASCII `and` and unqualified names. No `version` field is needed. |
+| [Period-terminated statements] | Period-terminated statements use `is a`, `has`, ASCII `and` and unqualified names. Place `version: 1` after the ontology name. |
 | [Native grammar] | Implicit declarations, Horn rules, signed literals and tables. |
 | [Modules] | Explicit classes, data signatures, local imports and validation. |
 | [Logic] | Closed logical formulas and first-order entailment. |
