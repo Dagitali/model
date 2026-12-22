@@ -1,14 +1,45 @@
 """Check visible GitHub headings and contents labels alongside Popo's link checks."""
 
+import re
 import subprocess
+from collections.abc import Iterable
 from importlib.util import find_spec
 from unittest import TestCase, skipUnless
+from urllib.parse import unquote
 
 from . import ROOT
 
 
+def heading_targets(
+    titles: Iterable[str],
+) -> dict[str, str]:
+    """Map Popo-style heading anchors to titles in document order."""
+    targets: dict[str, str] = {}
+    for title in titles:
+        base = re.sub(r'[^\w -]', '', title.strip().lower()).replace(' ', '-')
+        anchor = base
+        suffix = 0
+        while anchor in targets:
+            suffix += 1
+            anchor = f'{base}-{suffix}'
+        targets[anchor] = title
+    return targets
+
+
 @skipUnless(find_spec('popo'), 'Heading checks require the quality group')
 class DocumentationTests(TestCase):
+    def test_duplicate_heading_targets(self) -> None:
+        """Preserve punctuation in labels and skip occupied suffixes."""
+        self.assertEqual(
+            heading_targets(['CI/CD', 'CICD-1', 'CI/CD?', 'Build & Test']),
+            {
+                'cicd': 'CI/CD',
+                'cicd-1': 'CICD-1',
+                'cicd-2': 'CI/CD?',
+                'build--test': 'Build & Test',
+            },
+        )
+
     @skipUnless((ROOT / '.git').exists(), 'Tracked documents require a Git checkout')
     def test_contents_labels(self) -> None:
         """Compare opening contents links with the rendered section titles."""
@@ -25,17 +56,19 @@ class DocumentationTests(TestCase):
                 if child.type in ('text', 'code_inline')
             )
 
-        parser = MarkdownIt('commonmark')
+        # Popo resolves anchors for hash-prefixed headings. Disable underlined
+        # headings so a YAML front matter delimiter cannot turn metadata into one.
+        parser = MarkdownIt('commonmark').disable('lheading')
         files = subprocess.check_output(
             ['git', 'ls-files', '-z', '--', '*.md'], cwd=ROOT, text=True
         )
         for name in filter(None, files.split('\0')):
             tokens = parser.parse((ROOT / name).read_text(encoding='utf8'))
-            headings = {
+            headings = heading_targets(
                 visible(tokens[i + 1])
                 for i, token in enumerate(tokens)
                 if token.type == 'heading_open'
-            }
+            )
             # MODEL places contents lists before the first section. Later
             # cross-references can use their own descriptive link text.
             for i, token in enumerate(tokens):
@@ -56,8 +89,10 @@ class DocumentationTests(TestCase):
                     continue
                 target = children[0].attrGet('href')
                 if isinstance(target, str) and target.startswith('#'):
+                    anchor = unquote(target[1:]).lower()
                     with self.subTest(file=name, target=target):
-                        self.assertIn(visible(token), headings)
+                        self.assertIn(anchor, headings)
+                        self.assertEqual(visible(token), headings[anchor])
 
     def test_generated_github_headings(self) -> None:
         """Apply the Markdown title policy to headings GitHub builds from YAML."""
