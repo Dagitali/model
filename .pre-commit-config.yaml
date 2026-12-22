@@ -8,9 +8,8 @@
 # Pre-commit is a multi-language package manager and hook orchestrator that
 # runs configured checks before code is committed or pushed. This configuration
 # defines the hooks used after an explicit `pre-commit install`, or when run
-# manually. Run `make setup` to prepare the locked tools. Use `make hooks`
-# to install both hook types or `pre-commit run --all-files` to check the
-# pre-commit stage without installing hooks.
+# manually. These hooks check formatting, syntax, metadata, and repository
+# hygiene without rewriting source files, fixtures, or generated artifacts.
 #
 # Responsibilities
 # - Configure pre-commit and pre-push hook installation.
@@ -24,9 +23,9 @@
 # - Keep hook revisions compatible with the Python target in `pyproject.toml`.
 # - Repository policy hooks delegate interpreter selection to Make. Install
 #   the development environment documented in CONTRIBUTING.md before using them.
-# - Keep repository policy in tool configuration and Make targets.
+# - Common hook definitions can be shared. Repository policy stays in tool
+#   configuration and Make targets. Preserve explicit security checks.
 # - Preserve MODEL hook IDs and expose shared Make targets through aliases.
-# - Use read-only checks to preserve fixtures and generated artifacts.
 # - Prefer targeted hook exclusions over broad disables when generated or
 #   nonstandard files need special handling.
 #
@@ -39,7 +38,9 @@
 #   https://pre-commit.com/index.html#plugins
 
 ---
-# Install the same commit and push hook types as `make hooks`.
+# Install the default commit and push hook types with `make hooks`.
+# Run `make setup` first. Use `pre-commit run --all-files` to check the
+# pre-commit stage without installing hooks.
 default_install_hook_types:
   - pre-commit
   - pre-push
@@ -85,10 +86,38 @@ repos:
       - id: debug-statements
       - id: destroyed-symlinks
       - id: detect-private-key
+      - id: mixed-line-ending
+        # Preserve fixture bytes and report mixed endings for review.
+        args: [--fix=no]
       # Match the test_ prefix used by unittest discovery in tests/README.md.
       - id: name-tests-test
         args: [--pytest-test-first]
         files: ^tests/.*\.py$
+
+  ### Markdown ###
+
+  # Check file headers and hand-maintained contents labels alongside links.
+  - repo: local
+    hooks:
+      - id: make-docs
+        name: Markdown documentation checks
+        entry: make docs
+        language: system
+        files: \.md$
+        pass_filenames: false
+
+  ### Python ###
+
+  # Use the locked Ruff and mypy versions from the quality group.
+  - repo: local
+    hooks:
+      - id: python-style
+        alias: make-check-pre-commit
+        name: Python lint, format, and type checks
+        entry: make check-pre-commit
+        language: system
+        types_or: [python, pyi]
+        pass_filenames: false
 
   ### Repository ###
 
@@ -102,14 +131,6 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
-      # Use the locked Ruff and mypy versions from the quality group.
-      - id: python-style
-        alias: make-check-pre-commit
-        name: Python lint, format, and type checks
-        entry: make check-pre-commit
-        language: system
-        types_or: [python, pyi]
-        pass_filenames: false
       - id: model-tests
         alias: make-check-pre-push
         name: Run pre-push checks
