@@ -67,6 +67,7 @@ contents labels.
 | [Tutorials] | A first proof, package imports and interactive proof construction |
 | [Public API] | SDK operations, typed clients and lower-level Python interfaces |
 | [Architecture] | Component ownership and a path for tracing editor issues |
+| [Tests Overview] | Suite selection, shared fixtures and installed-client checks |
 | [Playbooks] | Steps for changing language features and runtime dependencies |
 | [Runbooks] | Recovery procedures for failed checks and interrupted publication |
 | [Releases] | Versioned notes and the release checklist |
@@ -107,6 +108,7 @@ contents labels.
 [Semantics]: ../SEMANTICS.md
 [Support]: ../SUPPORT.md
 [language specification]: ../spec/SPEC.md
+[Tests Overview]: ../tests/README.md
 [configuration]: CONFIGURATION.md
 [tools]: REPOSITORY_TOOLS.md
 [Public API]: api/README.md
