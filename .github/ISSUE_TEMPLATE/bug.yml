@@ -1,9 +1,21 @@
+# bug.yml
+# MODEL
+#
+# Copyright © 2026 Dagitali LLC. All rights reserved.
+#
+# Collect a minimal reproduction and the expected MODEL behavior.
+
+---
 name: MODEL Defect
 description: Report a reproducible language, tooling or distribution failure.
 body:
   - type: markdown
     attributes:
-      value: Remove private data and credentials. Report security issues privately.
+      value: |
+        ### Before You Submit
+
+        Remove private data and credentials. Report suspected vulnerabilities
+        [privately](https://github.com/Dagitali/model/security/policy).
   - type: textarea
     id: environment
     attributes:

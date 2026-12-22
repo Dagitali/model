@@ -290,7 +290,9 @@ jobs:
   testpypi:
     name: Publish to TestPyPI using OIDC
     needs: [select-release, build]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/develop' && needs.select-release.outputs.mode == 'develop'
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/develop' &&
+      needs.select-release.outputs.mode == 'develop'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:

@@ -1,6 +1,21 @@
+# feature.yml
+# MODEL
+#
+# Copyright © 2026 Dagitali LLC. All rights reserved.
+#
+# Collect a proposed change, acceptance criteria and compatibility concerns.
+
+---
 name: MODEL Enhancement
 description: Propose a language, standard library, developer tooling or delivery change.
 body:
+  - type: markdown
+    attributes:
+      value: |
+        ### Before You Submit
+
+        Remove private data and credentials. Report suspected vulnerabilities
+        [privately](https://github.com/Dagitali/model/security/policy).
   - type: textarea
     id: problem
     attributes:
