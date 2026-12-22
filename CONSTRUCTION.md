@@ -1,3 +1,15 @@
+<!--
+CONSTRUCTION.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Interactive proof construction with a geometry example.
+
+Maintainer Notes
+- Replay the session when proof commands change.
+-->
+
 # Construct a Proof in MODEL 0.29
 
 Open a terminal in the extracted project. Run `uv sync` once, then start a proof session.

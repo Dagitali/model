@@ -1,3 +1,15 @@
+<!--
+DATABASE.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Knowledge database operations and query examples.
+
+Maintainer Notes
+- Keep database commands aligned with the CLI.
+-->
+
 # MODEL Knowledge Databases
 
 A .model file describes an ontology.  A .modeldb file stores immutable revisions of one or more

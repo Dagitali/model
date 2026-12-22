@@ -1,3 +1,15 @@
+<!--
+DEVELOPMENT.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Development environment setup and validation procedures.
+
+Maintainer Notes
+- Keep commands aligned with Make and the supported interpreter matrix.
+-->
+
 # Developing and Validating MODEL
 
 The Python package uses uv_build and includes text ontologies as package data.  The repository

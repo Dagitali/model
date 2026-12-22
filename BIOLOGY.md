@@ -1,3 +1,15 @@
+<!--
+BIOLOGY.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Taxonomic and anatomical relationships in the biology example.
+
+Maintainer Notes
+- Keep subclass, membership, and part relationships distinct.
+-->
+
 # Biology in MODEL 0.39.0
 
 A cat belongs to a species.  Its heart is an organ.  A muscle cell can be part of that heart without

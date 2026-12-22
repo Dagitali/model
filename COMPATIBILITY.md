@@ -1,3 +1,15 @@
+<!--
+COMPATIBILITY.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Compatibility guarantees, migration guidance, and rollback procedures.
+
+Maintainer Notes
+- Distinguish ontology dialects from package and SDK versions.
+-->
+
 # Compatibility and Migration Policy
 
 ## Adopted Contract for the 1.0 Line

@@ -1,3 +1,15 @@
+<!--
+ANALOGY.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Cross-domain mappings and verification of analogous arguments.
+
+Maintainer Notes
+- Check both vocabularies when changing a mapping.
+-->
+
 # Cross-Domain Analogy in MODEL 0.27
 
 What does “Every tree is an organism” have in common with “Every graduate is a person”?  In these

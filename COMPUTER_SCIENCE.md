@@ -1,3 +1,15 @@
+<!--
+COMPUTER_SCIENCE.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Search traces and their verification.
+
+Maintainer Notes
+- Keep trace steps consistent with the example search order.
+-->
+
 # Checking Search Traces in MODEL 0.43.0
 
 How can two probes find 13 in seven values?  Start with the entire array and inspect index 3.  The

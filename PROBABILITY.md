@@ -1,3 +1,15 @@
+<!--
+PROBABILITY.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Probability and uncertainty in ontology queries.
+
+Maintainer Notes
+- Check numerical conclusions against the declared distributions.
+-->
+
 # Probability and Uncertainty in MODEL 0.21
 
 Run these commands in the extracted MODEL directory after `uv sync`.  The inputs in

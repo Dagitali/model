@@ -1,3 +1,15 @@
+<!--
+REPL.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Interactive shell commands and example sessions.
+
+Maintainer Notes
+- Replay commands in order to check session state.
+-->
+
 # MODEL Interactive Shell
 
 A read–evaluate–print loop (REPL) keeps an ontology in memory between commands. Use it to try a rule, check a consequence and inspect a proof before saving a new .model file. The terminal command and VS Code use the same shell.

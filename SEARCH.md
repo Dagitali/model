@@ -1,3 +1,15 @@
+<!--
+SEARCH.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Automatic proof search and interpretation of search results.
+
+Maintainer Notes
+- Distinguish exhausted search bounds from refutations.
+-->
+
 # Automatic Proof Search in MODEL 0.24
 
 From the extracted MODEL directory, run `uv sync` and try a focused search.

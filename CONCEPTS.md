@@ -1,3 +1,15 @@
+<!--
+CONCEPTS.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Class and property extraction with explanations.
+
+Maintainer Notes
+- Verify generated statements against the source passage.
+-->
+
 # Classes, Properties and Explanations in MODEL 0.17
 
 ## Start with an Argument

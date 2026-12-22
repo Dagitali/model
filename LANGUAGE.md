@@ -1,3 +1,15 @@
+<!--
+LANGUAGE.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Native language syntax and example declarations.
+
+Maintainer Notes
+- Preserve historical dialect headers in example source.
+-->
+
 # MODEL 0.2 • Native Language Reference
 
 - [File Structure](#file-structure)

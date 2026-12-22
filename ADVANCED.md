@@ -1,3 +1,15 @@
+<!--
+ADVANCED.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Passage interpretation, equivalence, and proof examples.
+
+Maintainer Notes
+- Keep tentative interpretations distinct from asserted premises.
+-->
+
 # Advanced English and Equivalence in MODEL 0.18
 
 ## From a Passage to a Proof

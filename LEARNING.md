@@ -1,3 +1,15 @@
+<!--
+LEARNING.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+An interactive lesson on building an ontology.
+
+Maintainer Notes
+- Replay shell input in order to preserve conversational context.
+-->
+
 # Interactive Ontology Learning
 
 Start `model` and enter the following statements.  The shell remembers that “it” refers to an

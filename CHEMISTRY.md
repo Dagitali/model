@@ -1,3 +1,15 @@
+<!--
+CHEMISTRY.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Chemical relationships and worked ontology examples.
+
+Maintainer Notes
+- Check the example data against the cited sources.
+-->
+
 # Chemistry in MODEL 0.38.0
 
 The [lesson](examples/sciences/chemistry.model) connects formulas with the standard ontology.  Run

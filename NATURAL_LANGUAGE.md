@@ -1,3 +1,15 @@
+<!--
+NATURAL_LANGUAGE.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Controlled natural language syntax and translation examples.
+
+Maintainer Notes
+- Check translations against the supported grammar.
+-->
+
 # MODEL 0.8 • Controlled Natural Language
 
 The translator maps English and Spanish statements to one typed program.  It recognizes a bounded

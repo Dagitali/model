@@ -1,3 +1,15 @@
+<!--
+ALGEBRA.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Algebraic reasoning and proof examples.
+
+Maintainer Notes
+- Check polynomial examples against the supported algebraic fragment.
+-->
+
 # MODEL 0.6 • Algebra and Proof Construction
 
 Install the dependencies as described in README.md.  The standard library handles concrete integer

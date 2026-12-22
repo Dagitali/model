@@ -1,3 +1,15 @@
+<!--
+EXPLORER.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Interactive exploration of ontology graphs.
+
+Maintainer Notes
+- Verify graph controls against the generated viewer.
+-->
+
 # Interactive Knowledge Graphs
 
 Open any of these files in a browser directly from the extracted project.  The HTML contains the

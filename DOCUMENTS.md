@@ -1,3 +1,15 @@
+<!--
+DOCUMENTS.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Ontology extraction from English documents.
+
+Maintainer Notes
+- Keep source locations aligned with the document fixtures.
+-->
+
 # Building an Ontology from English Documents
 
 MODEL 0.26 reads UTF-8 text, Markdown and Word .docx files locally.  A deterministic English grammar

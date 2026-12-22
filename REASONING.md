@@ -1,3 +1,15 @@
+<!--
+REASONING.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Reasoning commands and interpretation of their results.
+
+Maintainer Notes
+- Preserve inconclusive outcomes when documenting solver behavior.
+-->
+
 # Unified Reasoning
 
 Use `infer` for a single question about an ontology. The CLI, REPL, Python SDK and Node.js client share the same operations, engine selection and evidence. Existing commands remain available. In particular, `model reason FILE` explains class membership and `model prove FILE` checks the file's declared proof obligations.

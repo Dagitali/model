@@ -1,3 +1,15 @@
+<!--
+PACKAGES.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Ontology packages, dependency resolution, and project examples.
+
+Maintainer Notes
+- Keep the lesson manifests and lockfiles synchronized.
+-->
+
 # MODEL 0.12 · Ontology Packages
 
 A MODEL project has a package name, a stable release version, a public ontology in `src/main.model`

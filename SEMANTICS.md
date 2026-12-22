@@ -1,3 +1,15 @@
+<!--
+SEMANTICS.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Contextual meaning and reference resolution in controlled language.
+
+Maintainer Notes
+- Use the same dictionary when comparing translations.
+-->
+
 # From Controlled Language to Meaning
 
 MODEL 0.11 adds a contextual grammar for English and Spanish.  Use one complete sentence per line.

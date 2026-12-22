@@ -1,4 +1,16 @@
-# MODEL Release Roadmap
+<!--
+ROADMAP.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Delivered milestones and planned releases.
+
+Maintainer Notes
+- Preserve milestone ordering and distinguish implementation versions from dialects.
+-->
+
+# Roadmap
 
 These are implementation versions.  Native files continue to use their own language headers.
 Planned versions are sequencing targets and may change.  The science series keeps its proposed

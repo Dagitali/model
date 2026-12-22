@@ -1,3 +1,15 @@
+<!--
+LEGACY.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Legacy language syntax and reader behavior.
+
+Maintainer Notes
+- Check examples with the legacy reader before revising syntax.
+-->
+
 # MODEL Language Reference • Version 0.1
 
 - [Storage and Syntax](#storage-and-syntax)

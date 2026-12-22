@@ -1,3 +1,15 @@
+<!--
+FUZZY.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Fuzzy logic and graded membership examples.
+
+Maintainer Notes
+- Preserve the stated membership values when updating conclusions.
+-->
+
 # Fuzzy Logic and Graded Membership
 
 How well does a reading of 24°C fit the description “warm”?  In this example warmth peaks at 20°C

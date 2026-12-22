@@ -1,3 +1,15 @@
+<!--
+DISCOVERY.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Candidate generation, refutation, and discovery history.
+
+Maintainer Notes
+- Keep generated candidates separate from proved facts.
+-->
+
 # Discovery in MODEL 0.22
 
 Start in the extracted MODEL directory and run `uv sync`. The examples use local data and deterministic candidate generation. Discovery never appends a theorem, premise or fact to your ontology.

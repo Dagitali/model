@@ -1,4 +1,16 @@
-# MODEL Architecture
+<!--
+ARCHITECTURE.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Component ownership, execution flow, and interface boundaries.
+
+Maintainer Notes
+- Trace changes across the CLI, SDK, editor, and standalone proof kernel.
+-->
+
+# Architecture
 
 MODEL exposes the same language through a command line, a Python API and an editor service.  The
 Python package lives in [modellang_core](modellang_core).  The [specification](spec/SPEC.md) and

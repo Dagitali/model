@@ -1,3 +1,15 @@
+<!--
+SI.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+SI units and dimensional analysis examples.
+
+Maintainer Notes
+- Check conversions and dimensions when updating calculations.
+-->
+
 # SI Units and Dimensional Analysis
 
 Use the standard ontology to prove classifications.  Use the quantity calculator for conversion and

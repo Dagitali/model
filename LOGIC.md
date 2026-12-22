@@ -1,3 +1,15 @@
+<!--
+LOGIC.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+First-order logic declarations and inference examples.
+
+Maintainer Notes
+- Keep conclusions consistent with the stated premises.
+-->
+
 # MODEL 0.4 • First-Order Logic
 
 Use Python 3.10+ and the Z3 Python bindings.  Install the dependency with

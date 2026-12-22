@@ -1,3 +1,15 @@
+<!--
+PROOFS.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Proof construction, certificates, and replay.
+
+Maintainer Notes
+- Verify replay examples with the independent kernel where supported.
+-->
+
 # Proof Construction and Replay in MODEL 0.10
 
 Start with [squares.model](examples/proofs/squares.model).  Its two named rules say every square is

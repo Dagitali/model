@@ -1,3 +1,15 @@
+<!--
+MODAL.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Modal reasoning over finite worlds.
+
+Maintainer Notes
+- Check accessibility relations when revising example verdicts.
+-->
+
 # MODEL 0.20 • Modal Logic on Finite Frames
 
 See [Knowledge and belief](AGENTS_LOGIC.md) for agent-specific alternatives and nested claims

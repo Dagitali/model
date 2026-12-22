@@ -1,3 +1,15 @@
+<!--
+EDITOR.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Interactive editing and language service behavior.
+
+Maintainer Notes
+- Check examples against the server and editor client.
+-->
+
 # MODEL 0.34 · Interactive Editing
 
 - [Set Up the Tools](#set-up-the-tools)

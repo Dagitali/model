@@ -1,3 +1,15 @@
+<!--
+AGENTS_LOGIC.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Knowledge and belief across possible worlds.
+
+Maintainer Notes
+- Preserve the distinction between an agent's beliefs and facts in each world.
+-->
+
 # Knowledge and Belief in MODEL 0.47.0
 
 Alice looks outside and sees rain.  Bob relies on an incorrect report that says it is dry.  Can

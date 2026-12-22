@@ -1,3 +1,15 @@
+<!--
+TEMPORAL.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Temporal, contextual, and spatial reasoning examples.
+
+Maintainer Notes
+- Preserve interval boundaries and the scope of assumptions.
+-->
+
 # MODEL 0.19 • Time, Context and Spatial Reasoning
 
 - [What Did We Know About Alice?](#what-did-we-know-about-alice)

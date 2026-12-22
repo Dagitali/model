@@ -1,6 +1,6 @@
 <!--
 CI-CD-WORKFLOWS.md
-MODEL
+model
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 

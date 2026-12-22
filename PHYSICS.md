@@ -1,3 +1,15 @@
+<!--
+PHYSICS.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Examples of classical mechanics in MODEL.
+
+Maintainer Notes
+- Verify units and assumptions when changing worked calculations.
+-->
+
 # Classical Mechanics
 
 MODEL 0.37.0 includes the std.physics ontology, a checker for physical equations, and commands for

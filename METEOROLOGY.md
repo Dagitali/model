@@ -1,3 +1,15 @@
+<!--
+METEOROLOGY.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Comparison of weather observations.
+
+Maintainer Notes
+- Preserve observation units and measurement context.
+-->
+
 # Comparing Weather Observations in MODEL 0.41.0
 
 Two fictional instruments report the pressure at Ridge.  The first records local time and

@@ -1,3 +1,15 @@
+<!--
+ASTRONOMY.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Astronomy examples and their ontology declarations.
+
+Maintainer Notes
+- Check example claims against the cited astronomical data.
+-->
+
 # Astronomy in MODEL 0.42.0
 
 The Moon orbits Earth.  Earth orbits the Sun.  What follows about the Moon?

@@ -1,3 +1,15 @@
+<!--
+MODULES.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Module imports and typed ontology declarations.
+
+Maintainer Notes
+- Verify name resolution against the linked module examples.
+-->
+
 # MODEL 0.3 • Modules and Typed Ontologies
 
 Use `version: 0.3` or `version: 0.3.0` to opt into strict declarations.  The native 0.2 blocks,

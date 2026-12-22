@@ -1,3 +1,15 @@
+<!--
+CAUSAL.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Causal graphs and intervention examples.
+
+Maintainer Notes
+- Preserve the distinction between observed and intervention probabilities.
+-->
+
 # Causal Inference in MODEL 0.46.0
 
 A fictional shop runs promotions more often when demand is high.  On promotion days, the chance of a

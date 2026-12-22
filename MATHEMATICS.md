@@ -1,3 +1,15 @@
+<!--
+MATHEMATICS.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Mathematical structures and worked language examples.
+
+Maintainer Notes
+- Check declarations against the documented dialect.
+-->
+
 # MODEL 0.5 • Mathematical Structures
 
 Use `version: 0.5` and the Z3 bindings described in README.md.  The files in examples/math are

@@ -1,3 +1,15 @@
+<!--
+BENCHMARKS.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Performance measurements for the release candidate.
+
+Maintainer Notes
+- Preserve workload and environment details when comparing runs.
+-->
+
 # Performance Baseline for RC1
 
 Median elapsed milliseconds per successful in-process SDK request on macOS arm64, CPython 3.13.15.

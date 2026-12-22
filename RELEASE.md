@@ -1,3 +1,15 @@
+<!--
+RELEASE.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Candidate scope, validation evidence, and known limitations.
+
+Maintainer Notes
+- Record evidence for the specific build under review.
+-->
+
 # MODEL 1.0.0-rc.1 Candidate Report
 
 RC1 records the [adopted 1.x contract](COMPATIBILITY.md) for the existing MODEL dialects. Stable 1.0.0 remains planned. See the [manual](MANUAL.md), [language specification](spec/SPEC.md), [compatibility policy](COMPATIBILITY.md) and [benchmarks](BENCHMARKS.md).

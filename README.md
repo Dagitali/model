@@ -1,3 +1,15 @@
+<!--
+README.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Project overview, installation, examples, and documentation entry points.
+
+Maintainer Notes
+- Check the candidate version and installation instructions against package metadata.
+-->
+
 # MODEL 1.0.0-rc.1
 
 **Mathematical Ontology Decoder/Encoder Language**

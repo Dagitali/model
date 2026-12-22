@@ -1,3 +1,15 @@
+<!--
+MANUAL.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+User guidance for writing, running, and inspecting ontologies.
+
+Maintainer Notes
+- Verify command examples against the CLI and linked sample files.
+-->
+
 # MODEL User Manual
 
 MODEL records premises and asks what follows from them.  Begin with a small file whose results you

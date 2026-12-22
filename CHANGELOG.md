@@ -1,4 +1,16 @@
-# MODEL Changelog
+<!--
+CHANGELOG.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Pending changes and dated release history.
+
+Maintainer Notes
+- Keep release headings aligned with the roadmap and versioned notes.
+-->
+
+# Changelog
 
 - [\[Unreleased\]](#unreleased)
 - [\[1.0.0-rc.1\] - 2026-12-21](#100-rc1---2026-12-21)

@@ -1,3 +1,15 @@
+<!--
+SDK.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+SDK v1 operations and examples for supported clients.
+
+Maintainer Notes
+- Keep Python, Node.js, and JSON Lines examples consistent.
+-->
+
 # MODEL SDK v1
 
 See the [typed Python API](docs/api/README.md) for result fields and client examples.

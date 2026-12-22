@@ -1,3 +1,15 @@
+<!--
+SCIENCES.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Navigation for scientific and technical ontology examples.
+
+Maintainer Notes
+- Keep example paths and subject guides synchronized.
+-->
+
 # Scientific and Technical Ontology Previews
 
 Run `model prove examples/sciences/si.model` from the extracted project.  Each preview includes

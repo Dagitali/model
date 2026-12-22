@@ -1,3 +1,15 @@
+<!--
+CATEGORY.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Category theory examples and formal checks.
+
+Maintainer Notes
+- Verify composition examples against the declared domains and codomains.
+-->
+
 # Category Theory in MODEL 0.44.0
 
 If `f` takes A to B and `g` takes B to C, their composite takes A to C.  Write `f then g` in

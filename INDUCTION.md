@@ -1,3 +1,15 @@
+<!--
+INDUCTION.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Inductive reasoning and worked examples.
+
+Maintainer Notes
+- Verify the assumptions and conclusions of each induction example.
+-->
+
 # Induction in MODEL 0.23
 
 The `induction` section checks equalities for every term of a recurrence or every finite value built

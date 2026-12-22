@@ -1,3 +1,15 @@
+<!--
+INFORMATION.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Information measures and their interpretation.
+
+Maintainer Notes
+- Keep units and numerical examples consistent.
+-->
+
 # Information Theory
 
 How much does a partial observation tell us?  Suppose X is a fair bit.  A channel either reveals X

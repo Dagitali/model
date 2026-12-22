@@ -1,3 +1,15 @@
+<!--
+LEAN.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Lean 4 interchange and external proof checking.
+
+Maintainer Notes
+- Identify which checks require an installed Lean toolchain.
+-->
+
 # Lean 4 Interchange in MODEL 0.25
 
 Use the extracted MODEL directory and run `uv sync`.  Translation needs the MODEL Python package.

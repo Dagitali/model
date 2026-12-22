@@ -1,3 +1,15 @@
+<!--
+GEOLOGY.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Geological relationships in the scientific ontology examples.
+
+Maintainer Notes
+- Check claims against the example data and references.
+-->
+
 # Geology in MODEL 0.40.0
 
 Which bed formed first?  In this fictional exposure the two estimates overlap between 152 and 153

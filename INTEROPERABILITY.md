@@ -1,3 +1,15 @@
+<!--
+INTEROPERABILITY.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Graph exchange, identity alignment, and evidence across formats.
+
+Maintainer Notes
+- Verify round trips against the supported exchange profile.
+-->
+
 # MODEL Interoperability
 
 Use the [public SDK](SDK.md) for Python, Node.js and JSON Lines queries.  The graph exchange

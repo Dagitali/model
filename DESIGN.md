@@ -1,4 +1,16 @@
-# MODEL Design Decisions
+<!--
+DESIGN.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Design decisions behind MODEL language and implementation contracts.
+
+Maintainer Notes
+- Record compatibility effects when revising a decision.
+-->
+
+# Design
 
 - [Keep Files Readable Across Releases](#keep-files-readable-across-releases)
 - [Preserve Uncertainty](#preserve-uncertainty)

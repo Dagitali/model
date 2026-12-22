@@ -1,4 +1,16 @@
-# Working on MODEL
+<!--
+AGENTS.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Repository boundaries, development conventions, and agent validation duties.
+
+Maintainer Notes
+- Keep verification commands aligned with Make and the change impact map.
+-->
+
+# Agent Instructions
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) and inspect `git status --short` before editing.  Preserve
 unrelated work.  Keep generated bundles, archives and locks in sync with their sources.  Do not
