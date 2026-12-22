@@ -18,9 +18,8 @@
 # Maintainer Notes
 # - Keep ignore rules focused on this project's generated and local-only files.
 # - Prefer narrow project-specific ignore rules when adding new local artifacts.
-# - Refresh only the block between the gitignore.io creation and end markers.
-# - Keep MODEL overrides after the generated block so they take precedence.
-# - Verify that Git can still discover examples, lockfiles, and release fixtures.
+# - Do not ignore release artifacts that CI needs to build, audit, or publish
+#   from tracked source files.
 #
 # References
 # - Git ignore reference: https://git-scm.com/docs/gitignore
@@ -460,6 +459,10 @@ $RECYCLE.BIN/
 # End of https://www.toptal.com/developers/gitignore/api/dropbox,emacs,linux,macos,pycharm+all,python,vim,visualstudiocode,windows
 
 ### MODEL ###
+
+# When refreshing gitignore.io, replace only the block from "Created by"
+# through "End of" above. Keep these overrides last and verify that Git can
+# still discover examples, lockfiles, and release fixtures.
 
 # The Python template treats every lib directory as build output. MODEL
 # projects use lib for importable ontology sources, including examples/modules/lib.
