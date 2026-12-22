@@ -36,7 +36,7 @@ exercise in reading a diagnostic, try the [first-check tutorial].
 
 Follow the [development setup] from the MODEL root with Python 3.13 or 3.14.  Run `make setup`.
 Activate the environment using the [repository tools guide].  Popo belongs to the quality group.
-Keep the runtime dependency list and Python 3.10 support independent of the checker.
+Keep Popo in the quality group when updating the Python 3.13 runtime dependencies.
 
 ## Capture the Existing Baseline
 

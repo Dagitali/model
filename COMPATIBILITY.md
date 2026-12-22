@@ -49,6 +49,10 @@ fields and status codes for automation.
 
 ## Upgrade an Earlier Private Installation
 
+MODEL now requires Python 3.13 or later.  If you use Python 3.10 through 3.12, create a fresh
+environment with Python 3.13 or 3.14 and reinstall MODEL before running the upgrade checks.
+Changing the interpreter does not require changing ontology version headers.
+
 The Python distribution moved from `dagitali-model` to `modellang-core` during the candidate phase.
 Change `from model_lang import v1` to `from modellang_core import v1` and update any qualified
 imports.  There is no old-name import shim because another distribution uses that namespace.  Use a

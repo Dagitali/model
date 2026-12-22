@@ -62,7 +62,7 @@ authorization boundaries apply throughout.
 
 ### Python Contracts
 
-Preserve Python 3.10 support.  Use the locked Ruff configuration for import order and formatting.
+Preserve Python 3.13 support.  Use the locked Ruff configuration for import order and formatting.
 Follow [Python source conventions] for NumPy-style docstrings, 79-column documentation, precise
 boundary types and one parameter per line.  Preserve the distinction between raised errors and
 returned diagnostics.  Keep declaration dependencies intact when grouping functions.  Keep the

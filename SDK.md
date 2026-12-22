@@ -27,7 +27,7 @@ their own dialect headers.
 
 ## Install from the Extracted Project
 
-From the MODEL directory, use a virtual environment with Python 3.10 or newer.  Install the Python
+From the MODEL directory, use a virtual environment with Python 3.13 or newer.  Install the Python
 wheel and, for JavaScript, install the Node.js client using Node.js 18 or newer.
 
 ```sh

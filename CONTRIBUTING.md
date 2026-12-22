@@ -136,7 +136,7 @@ Use a short imperative commit subject and keep mechanical reformatting separate 
 changes when possible.
 
 Run `make setup` and `make check`.  Use `make format` for import order and Python formatting.
-Maintain Python 3.10 compatibility and add type annotations to new release tooling.  For workflow
+Maintain Python 3.13 compatibility and add type annotations to new release tooling.  For workflow
 edits run `make workflows` with actionlint installed.  The [impact map] lists focused tests and
 documentation by component.  Include results, skips and migration risks in the PR.
 
@@ -154,7 +154,7 @@ installation matrices and publisher permissions locally.
 
 Run `make typecheck test-meta` before review.  Keep isolated tests in `tests/unit`, interface tests
 in `tests/integration`, policy tests in `tests/meta` and installed-client fixtures in `tests/e2e`.
-Existing top-level tests remain discoverable.  Keep new test packages importable on Python 3.10.
+Existing top-level tests remain discoverable.  Keep new test packages importable on Python 3.13.
 Reserve dependency installations for the explicit release checks.  See the [test layout] for
 discovery rules, shared fixtures and focused commands.
 

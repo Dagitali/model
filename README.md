@@ -15,7 +15,7 @@ Maintainer Notes
 
 # MODEL 1.0.0-rc.1
 
-[Release notes] · [Python 3.10+](#requirements) · [MIT License] · [CI] · [PR Gates]
+[Release notes] · [Python 3.13+](#requirements) · [MIT License] · [CI] · [PR Gates]
 
 **Mathematical Ontology Decoder/Encoder Language**
 
@@ -242,7 +242,7 @@ checks declarations before evaluating queries or proving claims.  The Node.js cl
 
 ## Requirements
 
-Run the examples from the extracted MODEL directory with Python 3.10 or newer and uv.  The first
+Run the examples from the extracted MODEL directory with Python 3.13 or newer and uv.  The first
 sync needs access to the dependency packages.  Contributors running the quality checks need Python
 3.13 or 3.14.  See [development setup] for the full toolchain.
 

@@ -23,7 +23,7 @@ can predict.  A successful proof establishes a conclusion relative to the record
 
 ## Install the Candidate
 
-Extract the ZIP and open a terminal in the MODEL directory.  Use Python 3.10 or later.  The first
+Extract the ZIP and open a terminal in the MODEL directory.  Use Python 3.13 or later.  The first
 installation needs access to the dependencies or a populated package cache.  With uv, install the
 command in an isolated environment.
 

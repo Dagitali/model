@@ -12,7 +12,7 @@ Maintainer Notes
 
 # First-Order Logic
 
-Use Python 3.10+ and the Z3 Python bindings.  Install the dependency with
+Use Python 3.13+ and the Z3 Python bindings.  Install the dependency with
 `python3 -m pip install -r requirements.txt` in a virtual environment.  The earlier languages still
 work without Z3.  Run `python3 model.py run examples/logic/geometry.model` for a complete example.
 

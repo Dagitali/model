@@ -39,7 +39,7 @@ run `make check` before review.  See the [testing guide] for suite selection and
 `make test` runs `python -m unittest discover`.  Discovery includes the top-level regression modules
 and importable test packages.  Use the filename prefixes in [Current Layout](#current-layout) for
 new modules and `test_` for test methods.  Keep unit, integration and meta-test packages importable
-on Python 3.10.
+on Python 3.13.
 
 The focused [Makefile] targets also select individual top-level modules.  Running only those targets
 misses some regressions in the full suite.  The [typed client] under `tests/e2e/` runs separately
@@ -51,6 +51,20 @@ unittest.  For example, this case checks that an empty SDK projection survives J
 ```sh
 python -m unittest tests.integration.test_i_sdk_transport.SDKTransportTests.test_empty_projection
 ```
+
+The locked quality environment also supports pytest during the migration.  After `make setup`,
+activate the environment and run these commands from the repository root.
+
+```sh
+pytest --collect-only -q
+pytest -q
+pytest tests/integration/test_i_sdk_transport.py::SDKTransportTests::test_empty_projection
+```
+
+Pytest collects existing unittest cases under `tests/` and skips the standalone typed client during
+discovery.  Select suites by path until tests have markers.  The registered `unit`, `integration`,
+`meta` and `e2e` markers do not label tests automatically.  Keep new tests discoverable by unittest
+while Make and CI use it.
 
 ## Dependency Prerequisites
 
@@ -82,6 +96,7 @@ import can hide.
 | Command | What it checks |
 | --- | --- |
 | `make test` | All tests collected by unittest discovery |
+| `pytest --cov=modellang_core --cov-branch` | Run the source suite with pytest and report branch coverage |
 | `make test-unit` | Unit tests plus model, native syntax and formula regressions |
 | `make test-integration` | Integration tests plus SDK, editor, database and package regressions |
 | `make test-meta` | Repository policy, public interfaces and delivery rules |

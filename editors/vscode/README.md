@@ -20,7 +20,7 @@ Maintainer Notes
 
 ## Requirements
 
-Use VS Code 1.85 or later in the 1.x series and Python 3.10 or later.  The VSIX includes the
+Use VS Code 1.85 or later in the 1.x series and Python 3.13 or later.  The VSIX includes the
 JavaScript client.  It does not install a Python interpreter or fetch ontology packages.
 
 ## Installation

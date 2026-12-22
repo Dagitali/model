@@ -32,8 +32,8 @@ selection.
 ## Local Checks
 
 Use Git, uv and GNU Make from the repository root.  Python 3.13 is the development default.  The
-runtime matrix includes 3.10, 3.13 and 3.14.  The optional quality group supports 3.13 and 3.14 and
-installs Popo from a pinned Git revision.
+runtime and quality checks run on Python 3.13 and 3.14.  The optional quality group installs Popo
+from a pinned Git revision.
 
 ```sh
 make setup
@@ -44,8 +44,9 @@ model self-test
 ```
 
 Use `make hooks` to opt into pre-commit checks and pre-push validation.  A runtime-only sync can
-remove these tools.  Run `make setup` again to restore them.  Ruff 0.15.1 is locked for local and
-hosted checks.  Review formatter changes separately when upgrading.  See the [tool reference] and
+remove these tools.  Run `make setup` again to restore them.  Local and hosted checks use Ruff
+from `uv.lock`.  Keep autopep8 and Ruff at 88 columns and target Python 3.13 in pyupgrade and Ruff.
+Review formatter changes separately when upgrading.  See the [tool reference] and
 [guardrails] for detailed commands and scope.
 
 For the VS Code grammar, use Node.js 22+ and install the two test dependencies locally.

@@ -47,9 +47,13 @@ Use the [reading guide] to distinguish a candidate's preparation date from its p
 - Check GitFlow triggers, installation matrices and delivery permissions directly in workflow YAML.
 - Run repository guardrails and type checks on both Python 3.13 and 3.14 in PR Gates.
 - Check dependency compatibility after installing the locked quality tools in `make setup`.
+- Add pytest and pytest-cov to the quality group for migration testing.  Make and CI continue to run
+  unittest, and the installed SDK client still runs separately.
 
 ### Dependencies and Installation
 
+- Raise the minimum Python version to 3.13 and use the standard library's `tomllib`.  Python 3.10
+  through 3.12 are no longer supported.  Test Python 3.13 and 3.14 across all three CI platforms.
 - Include the [tests overview] in the source archive alongside the test suites.
 - Test the newest and lowest direct runtime dependencies separately from the locked CI matrix.
   Lower-bound tests use the locked Z3 version and require RDFLib 7.1.4 or later on Python 3.14.

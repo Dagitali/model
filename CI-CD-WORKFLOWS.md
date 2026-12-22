@@ -72,7 +72,7 @@ both Python 3.13 and 3.14.
 ### CI
 
 CI runs Popo guardrails, Ruff, actionlint, repository meta-tests and strict typing for the SDK and
-selected tools.  The locked matrix covers Python 3.10, 3.13 and 3.14 on Linux, macOS and Windows.
+selected tools.  The locked matrix covers Python 3.13 and 3.14 on Linux, macOS and Windows.
 
 A separate Linux matrix tests the newest allowed dependencies and the lowest direct dependencies on
 each interpreter.  Each job reports the installed versions and runs the suite in a fresh
@@ -111,9 +111,9 @@ artifact contains only the wheel, source archive, `python-sbom.json` and `SHA256
 ## Disposable Installation Test
 
 The manual workflow builds the selected checkout, validates metadata with Twine and tests both
-distribution formats in temporary environments outside the checkout.  It covers all nine platform
-and interpreter combinations.  It has no publication permissions, deploys no cloud resources and
-leaves published packages untouched.
+distribution formats in temporary environments outside the checkout.  It covers all six platform and
+interpreter combinations.  It has no publication permissions, deploys no cloud resources and leaves
+published packages untouched.
 
 ## Release Validation and Publication
 

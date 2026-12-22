@@ -41,7 +41,7 @@ theorems:
 
 ## Try It
 
-Run from the project root with Python 3.10 or later.  After installing the package you can omit the
+Run from the project root with Python 3.13 or later.  After installing the package you can omit the
 uv run prefix.  The example directory includes generated artifacts for inspection.  Repeating the
 commands replaces the corresponding files.
 

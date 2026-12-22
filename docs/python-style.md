@@ -13,7 +13,7 @@ Maintainer Notes
 
 # Python Source Conventions
 
-Target Python 3.10.  Run `make format` to apply the locked Ruff formatter and import order.  Use
+Target Python 3.13.  Run `make format` to apply the locked Ruff formatter and import order.  Use
 single-quoted strings and an 88-column code target.  Limit docstrings to 79 columns including
 indentation.  Keep examples, diagnostic literals and generated data intact.
 

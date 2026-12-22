@@ -117,8 +117,8 @@ runtime-only sync to restore developer tools.
 
 ## Python-Policy Settings
 
-The runtime supports Python 3.10 and later.  The [interpreter file][.python-version] selects 3.13
-for development.  The quality group runs on 3.13 and 3.14.  Keep Ruff's `py310` and mypy's `3.10`
+The runtime supports Python 3.13 and later.  The [interpreter file][.python-version] selects 3.13
+for development.  The quality group runs on 3.13 and 3.14.  Keep Ruff's `py313` and mypy's `3.13`
 targets aligned with the runtime minimum when changing the development interpreter.
 
 The `tool.popo.python-source.include` and `tool.mypy.files` lists cover the same modules.  Follow
