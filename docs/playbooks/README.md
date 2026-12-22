@@ -7,9 +7,9 @@ Copyright © 2026 Dagitali LLC.  All rights reserved.
 Navigation for repeatable maintainer workflows.
 
 Maintainer Notes
-- Verify each procedure against the change impact map.
-- Include the verification steps and recovery options for each change.
+- Include only supported procedures with explicit validation boundaries.
 - Keep secrets and operator-only evidence out of tracked files.
+- Check verification steps against the change impact map and document recovery options.
 -->
 
 # Playbooks

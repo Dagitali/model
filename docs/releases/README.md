@@ -8,6 +8,7 @@ Index and maintenance guidance for release-aligned records.
 
 Maintainer Notes
 - Index records newest first and distinguish candidates from stable releases.
+- Verify tag and publication status before recording either outcome.
 - Link each versioned note and verify its changelog and roadmap entries.
 - Preserve historical validation results when documenting a later build.
 -->

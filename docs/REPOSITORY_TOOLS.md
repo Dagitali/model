@@ -93,22 +93,30 @@ not change the profile.
 The [Makefile] combines Popo checks with MODEL's language tests, release validation and packaging
 tasks.  Use `make check` for the offline suite after setup.
 
+The root Makefile configures three local files.  [common.mk] combines the selected checks, builds
+and formatting targets.  [python.mk] manages the Python environment and runs tools and host tests.
+[policy.mk] dispatches shared repository checks to Popo.
+
 | Command | Result |
 | --- | --- |
 | `make guardrails` | Run the shared Popo profile used by local hooks and CI |
 | `make check` | Run guardrails, lint, type checks, release records, conformance and full unittest discovery |
 | `make lint` | Check Python style, import order and formatting |
+| `make format-check` | Check formatting without editing files |
 | `make help` | List common validation targets |
 | `make types` / `make typecheck` | Check selected files or include the SDK consumer as well |
 | `make type-audit` | Report outstanding typing problems across the full implementation |
 | `make check-python-source` | Verify selected signatures and NumPy docstrings |
 | `make check-file-headers` / `make check-required-files` | Check Python and Markdown headers or mandatory paths |
 | `make records` | Compare the project version with the changelog, roadmap and release notes |
+| `make release-changelog RELEASE_VERSION=x.y.z` | Run the record checks and require a dated entry for that version |
 | `make conformance` | Check grammar and language conformance cases |
 | `make test` | Run full unittest discovery without building distributions |
+| `make test-host` | Run the source suite with pytest during the migration |
 | `make test-unit` / `make test-integration` | Run focused suites, including selected legacy tests |
 | `make test-meta` | Check repository structure, automation and API contracts |
 | `make coverage` | Measure the complete suite with [branch coverage] |
+| `make docs-markdown` | Run the shared Popo Markdown checks |
 | `make docs` | Check headers, links, contents labels and Title Case, including GitHub-generated headings |
 | `make workflows` | Check GitHub Actions with an installed actionlint |
 
@@ -152,6 +160,7 @@ read-only Popo profile alone.
 | `make format` | Rewrite Python imports and formatting |
 | `make test-distribution` | Run `make build` to verify artifact contents and metadata |
 | `make test-e2e` | Build the distributions and type-check the SDK client against each installed Python artifact |
+| `make test-full` | Run the default suite, distribution checks and installation tests |
 | `make check-release` | Check release records and run `make test-e2e` |
 | `make check-all` | Include workflows and release checks alongside the offline suite |
 | `make build` | Build Python archives, the Node SDK and VSIX, then verify their contents |
@@ -200,6 +209,9 @@ Review hosted CI results and [security checks] separately.  MODEL's quality audi
 registry dependencies for `pip-audit`, including Popo's registry dependencies.  It omits Popo itself
 from the export.  Review that dependency by its pinned Git revision.
 
+[common.mk]: ../.make/common.mk
+[policy.mk]: ../.make/policy.mk
+[python.mk]: ../.make/python.mk
 [local hooks]: ../.pre-commit-config.yaml
 [security checks]: ../CI-CD-WORKFLOWS.md#security-checks
 [branch routing guide]: ../CONTRIBUTING.md#protected-branches-and-pr-routing

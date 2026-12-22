@@ -7,10 +7,9 @@ Copyright © 2026 Dagitali LLC.  All rights reserved.
 End-to-end learning paths for MODEL users and repository contributors.
 
 Maintainer Notes
-- Keep prerequisites, example paths, and check limitations current.
-- State the observable result of each exercise so readers can verify their work.
-- Distinguish exercises that create files from checks that only read them.
 - Keep tutorials reproducible and separate from contributor setup.
+- State prerequisites, expected outcomes, and check limitations.
+- Verify example paths and distinguish file creation from read-only checks.
 -->
 
 # Tutorials

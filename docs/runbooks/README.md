@@ -4,12 +4,12 @@ model/docs/runbooks
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-Troubleshooting procedures for CI and delivery failures.
+Navigation for CI and delivery diagnosis and recovery.
 
 Maintainer Notes
-- Verify recovery steps against workflow gates before retrying a publication.
 - Distinguish verification from externally authorized recovery actions.
 - Never include credentials or confidential incident evidence.
+- Verify recovery steps against workflow gates before retrying a publication.
 -->
 
 # Runbooks

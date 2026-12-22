@@ -7,9 +7,8 @@ Copyright © 2026 Dagitali LLC.  All rights reserved.
 Navigation for maintained user, contributor, and release documentation.
 
 Maintainer Notes
-- Keep the topic indexes tied to maintained directories in this checkout.
-- Update links when guides move or new entry points become available.
 - Link to canonical guidance rather than maintaining duplicate policies.
+- Update topic indexes and links when maintained guides move or new entry points appear.
 -->
 
 # Documentation
@@ -53,10 +52,11 @@ make setup
 make docs
 ```
 
-`make docs` checks local Markdown links and anchors, file headers, Title Case and contents labels.
-Review external links and verify examples separately.  See [file policies] for header conventions
-and [guardrails] for the checks MODEL adds to Popo.  The [first repository tutorial] shows how to
-reproduce and fix a broken anchor in a temporary guide.
+`make docs-markdown` runs Popo's Markdown checks, including local links and anchors.  `make docs`
+also runs MODEL's tests for file headers, Title Case and contents labels.  Review external links and
+verify examples separately.  See [file policies] for header conventions and [guardrails] for the
+checks MODEL adds to Popo.  The [first repository tutorial] shows how to reproduce and fix a broken
+anchor in a temporary guide.
 
 ## Guides
 

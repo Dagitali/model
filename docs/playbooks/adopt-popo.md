@@ -7,7 +7,8 @@ Copyright © 2026 Dagitali LLC.  All rights reserved.
 Adoption and upgrade checks for MODEL's shared Popo guardrails.
 
 Maintainer Notes
-- Preserve MODEL-specific checks until equivalent behavior is demonstrated.
+- Preserve existing policy until behavioral differences are explicitly reviewed.
+- Verify equivalent behavior before replacing MODEL-specific checks.
 - Keep the selected profile aligned with Make, Git hooks and CI.
 - Verify the expected diagnostics against the first-check tutorial.
 -->
