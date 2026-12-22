@@ -5,8 +5,11 @@ import os
 import re
 import subprocess
 import sys
+import tarfile
 import tempfile
+from email.parser import BytesHeaderParser
 from pathlib import Path
+from zipfile import ZipFile
 
 
 def smoke(
@@ -48,6 +51,7 @@ def smoke(
         prefix + '.tar.gz',
     ]:
         raise ValueError('Expected exactly one matching wheel and source distribution')
+    verify_metadata(wheels[0], sources[0], version)
     for package in wheels + sources:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -100,6 +104,58 @@ def smoke(
             if result != 'MODEL ' + version.replace('rc', '-rc.'):
                 raise ValueError(f'Unexpected CLI version {result}')
             print(package.name, result)
+
+
+def verify_metadata(
+    wheel: Path,
+    source: Path,
+    version: str,
+) -> None:
+    """
+    Check both archives before installation can regenerate metadata.
+
+    Parameters
+    ----------
+    wheel : pathlib.Path
+        Built wheel.
+    source : pathlib.Path
+        Source distribution from the same build.
+    version : str
+        Expected Python package version from the project metadata.
+
+    Raises
+    ------
+    ValueError
+        If metadata is missing, ambiguous or inconsistent with the project.
+    """
+    prefix = f'modellang_core-{version}'
+    with ZipFile(wheel) as package:
+        names = [n for n in package.namelist() if n.endswith('.dist-info/METADATA')]
+        if names != [f'{prefix}.dist-info/METADATA']:
+            raise ValueError(f'Expected one matching METADATA in {wheel.name}')
+        wheel_data = package.read(names[0])
+    with tarfile.open(source, 'r:gz') as archive:
+        entries = [
+            m
+            for m in archive
+            if m.name.count('/') == 1 and m.name.endswith('/PKG-INFO')
+        ]
+        if (
+            len(entries) != 1
+            or entries[0].name != f'{prefix}/PKG-INFO'
+            or not entries[0].isfile()
+        ):
+            raise ValueError(f'Expected one matching PKG-INFO in {source.name}')
+        stream = archive.extractfile(entries[0])
+        if stream is None:
+            raise ValueError(f'Unreadable PKG-INFO in {source.name}')
+        with stream:
+            source_data = stream.read()
+    for path, data in ((wheel, wheel_data), (source, source_data)):
+        metadata = BytesHeaderParser().parsebytes(data)
+        for field, expected in (('Name', 'modellang-core'), ('Version', version)):
+            if metadata.get_all(field) != [expected]:
+                raise ValueError(f'Expected {field}: {expected} in {path.name}')
 
 
 if __name__ == '__main__':
