@@ -289,7 +289,10 @@ class DeliveryTests(TestCase):
             '--extra-index-url',
         ):
             self.assertNotIn(forbidden, job)
-        self.assertIn('needs.build.outputs.digest', job)
+        self.assertLess(
+            job.index('*verify-distributions'), job.index('Verify published digests')
+        )
+        self.assertIn('expected="$PWD/dist/$wheel"', job)
         self.assertIn("if: needs.testpypi.result == 'success'", job)
         self.assertIn('--no-deps --only-binary=:all:', job)
         download = job.index('https://test.pypi.org/simple/')
