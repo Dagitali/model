@@ -9,6 +9,7 @@
 #
 # Responsibilities
 # - Audit resolved runtime dependencies against public vulnerability advisories.
+# - Audit the locked quality group separately from runtime dependencies.
 # - Retain machine-readable findings without suppressing a failing audit.
 #
 # Maintainer Notes
@@ -65,6 +66,7 @@ jobs:
       run:
         shell: bash
     steps:
+
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # Pinned v7.0.1
         with:
@@ -83,12 +85,13 @@ jobs:
 
       - name: Audit resolved runtime dependencies
         run: |
-          uvx "pip-audit@$PIP_AUDIT_VERSION" --requirement "$RUNNER_TEMP/runtime-requirements.txt" \
+          uvx "pip-audit@$PIP_AUDIT_VERSION" \
+            --requirement "$RUNNER_TEMP/runtime-requirements.txt" \
             --no-deps --disable-pip --strict --format json --output "$AUDIT_FILENAME"
 
       - name: Upload findings even when vulnerabilities are found
+        if: ${{ always() && hashFiles(env.AUDIT_FILENAME) != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # Pinned v7.0.2
-        if: always() && hashFiles(env.AUDIT_FILENAME) != ''
         with:
           name: ${{ env.AUDIT_ARTIFACT_NAME }}
           path: ${{ env.AUDIT_FILENAME }}
@@ -105,6 +108,7 @@ jobs:
       run:
         shell: bash
     steps:
+
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # Pinned v7.0.1
         with:
@@ -124,12 +128,13 @@ jobs:
 
       - name: Audit resolved quality dependencies
         run: |
-          uvx "pip-audit@$PIP_AUDIT_VERSION" --requirement "$RUNNER_TEMP/quality.txt" \
+          uvx "pip-audit@$PIP_AUDIT_VERSION" \
+            --requirement "$RUNNER_TEMP/quality.txt" \
             --no-deps --disable-pip --strict --format json --output "$QUALITY_AUDIT_FILENAME"
 
       - name: Upload findings even when vulnerabilities are found
+        if: ${{ always() && hashFiles(env.QUALITY_AUDIT_FILENAME) != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # Pinned v7.0.2
-        if: always() && hashFiles(env.QUALITY_AUDIT_FILENAME) != ''
         with:
           name: ${{ env.QUALITY_AUDIT_ARTIFACT_NAME }}
           path: ${{ env.QUALITY_AUDIT_FILENAME }}

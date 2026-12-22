@@ -13,15 +13,20 @@
 # - Exercise every explicitly supported Python version.
 # - Build and validate source and wheel distributions.
 # - Smoke-test each distribution in a clean environment outside the checkout.
-# - Test the newest and lowest runtime dependencies with the Z3 and RDFLib
-#   exceptions documented in .github/CI-CD-ALIGNMENT.md.
+# - Test the lowest and newest runtime dependencies allowed by package metadata.
+#   See .github/CI-CD-ALIGNMENT.md for the Z3 and RDFLib exceptions.
 # - Smoke-test installation on each supported operating-system family.
 # - Exercise the editor, language clients, and installed SDK contract.
 #
 # Maintainer Notes
 # - Each job declares the minimum permissions it needs.
-# - External GitHub Actions are pinned to full commit SHAs.
-# - Keep job identifiers stable for required checks.
+# - External GitHub Actions are pinned to full commit SHAs to reduce supply-
+#   chain risk.
+# - The dynamic run name identifies the source and target context for review.
+# - The dependency matrix covers every supported Python version at both
+#   dependency boundaries.
+# - Preserve job identifiers when changing workflow structure; required checks
+#   may depend on their names.
 # - Test locked dependencies on Linux, macOS and Windows.
 # - Keep normal CI credential-free, deployment-free, and publication-free.
 # - Fast source validation on GitFlow pushes lives in pr.yml.
@@ -118,15 +123,15 @@ jobs:
           PATH="$RUNNER_TEMP:$PATH" make workflows
 
   test:
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 25
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         python-version: ['3.10', '3.13', '3.14']
-    runs-on: ${{ matrix.os }}
-    permissions:
-      contents: read
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # Pinned v7.0.1
@@ -291,6 +296,7 @@ jobs:
           - lowest
           - newest
     steps:
+
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # Pinned v7.0.1
         with:
@@ -376,9 +382,9 @@ jobs:
           cat "$host/sample/result.txt"
 
   artifacts:
-    timeout-minutes: 20
     needs: [guardrails, test, desktop]
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
