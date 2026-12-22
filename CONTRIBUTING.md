@@ -68,8 +68,8 @@ names.  Submit release or hotfix PRs to `main` and bring their changes back into
 review.  Use annotated `vX.Y.Z` tags only for approved stable releases.
 
 Read [development setup], the [workflow guide] and [compatibility policy].  Update tests for each
-behavioral change.  Keep pending entries in [Unreleased] and review [publisher configuration] before
-merging delivery changes.
+behavioral change.  Keep pending entries in [Unreleased] and review the [PyPI publication guide]
+before merging delivery changes.
 
 ### Configurable PR Routing
 
@@ -213,7 +213,7 @@ report for the [issue forms].  Remove credentials, private paths and confidentia
 [hosted settings]: docs/hosted-audit.md
 [playbooks]: docs/playbooks/README.md
 [dependency playbook]: docs/playbooks/README.md#update-a-runtime-dependency
-[publisher configuration]: docs/publishing.md
+[PyPI publication guide]: docs/publishing.md
 [delivery routes]: docs/publishing.md#delivery-alignment
 [manual validation]: docs/publishing.md#manual-validation
 [retry instructions]: docs/publishing.md#retrying-a-delivery-job

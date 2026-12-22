@@ -117,7 +117,7 @@ leaves published packages untouched.
 
 ## Release Validation and Publication
 
-Review the [publication rules] before merging delivery changes.  Manual runs validate by default.
+Read the [PyPI publication guide] before merging CD changes.  Manual runs validate by default.
 Pushes skip delivery when the GitHub release already exists.  CD verifies the checkout and runs
 `make check` before building.  For stable releases it checks the annotated tag object and target
 commit before the build and again before publication.  GitHub release creation through `release`
@@ -180,5 +180,5 @@ result in the [example index].
 [configurable PR routing]: CONTRIBUTING.md#configurable-pr-routing
 [roadmap]: ROADMAP.md
 [guardrails profile]: docs/guardrails.md
-[publication rules]: docs/publishing.md
+[PyPI publication guide]: docs/publishing.md
 [example index]: examples/README.md
