@@ -68,8 +68,9 @@ For a commit behind the tip of `main`, CD passes `--latest=false` to keep
 the historical release from replacing the latest release.
 
 A stable tag or tagged main push can create a GitHub release and upload to PyPI.  Manual dispatch on
-`main` requires the annotated tag at HEAD.  Leave `publish` unchecked for validation only.  Enabling
-it requests both GitHub and PyPI publication.  This workflow never changes repository visibility.
+`main` requires the annotated tag at HEAD.  Only pushes discover tags automatically.  A manual run
+without a tag stops before the build.  Leave `publish` unchecked for validation only.  Enabling it
+requests both GitHub and PyPI publication.  This workflow never changes repository visibility.
 Coordinate project licensing, visibility and publisher registration separately before a stable
 release.
 
