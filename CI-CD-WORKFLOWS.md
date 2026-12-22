@@ -58,8 +58,8 @@ run the same checks plus the routing guard.
 Feature work starts from `develop` and returns through a PR.  `Guard pull request target` requires a
 same-repository release or hotfix head for `main`.  The optional `PR_TARGET_RULES` variable can
 tighten exact-target rules using a full-match `head_pattern` and optional Boolean `same_repository`.
-The queue inherits routing from PRs.  The guard uses no checkout.  Updating this workflow does not
-change GitHub branch protection.
+See [configurable PR routing] for defaults and an example.  The queue inherits routing from PRs.
+The guard uses no checkout.  Updating this workflow does not change GitHub branch protection.
 
 `Validate release records` checks the [changelog], dated version records and [roadmap].  The current
 RC is allowed in the changelog.  Release and hotfix branch versions must match a stable package
@@ -176,6 +176,7 @@ artifact first.
 [SBOM]: .github/workflows/sbom.yml
 [Security]: .github/workflows/security.yml
 [changelog]: CHANGELOG.md
+[configurable PR routing]: CONTRIBUTING.md#configurable-pr-routing
 [roadmap]: ROADMAP.md
 [guardrails profile]: docs/guardrails.md
 [publication rules]: docs/publishing.md

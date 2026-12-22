@@ -20,10 +20,12 @@ Use the [issue forms] for reproducible bugs and proposed changes.  For security 
 - [Development Workflow](#development-workflow)
   - [Development Setup](#development-setup)
 - [Protected Branches and PR Routing](#protected-branches-and-pr-routing)
+  - [Configurable PR Routing](#configurable-pr-routing)
   - [Release Record Gate](#release-record-gate)
   - [Required Checks](#required-checks)
 - [Before Review](#before-review)
   - [Local Quality Gates](#local-quality-gates)
+  - [GitHub Automation](#github-automation)
 - [Public API and Type Checking](#public-api-and-type-checking)
 - [Testing](#testing)
   - [Distribution Validation](#distribution-validation)
@@ -32,6 +34,7 @@ Use the [issue forms] for reproducible bugs and proposed changes.  For security 
   - [Recovery Notes](#recovery-notes)
 - [Documentation](#documentation)
   - [Documentation Synchronization](#documentation-synchronization)
+- [Community Standards](#community-standards)
 
 ## Ways to Contribute
 
@@ -64,6 +67,24 @@ Read [development setup], the [workflow guide] and [compatibility policy].  Upda
 behavioral change.  Keep pending entries in [Unreleased] and review [publisher configuration] before
 merging delivery changes.
 
+### Configurable PR Routing
+
+The [PR workflow] always requires a same-repository `release/` or `hotfix/` branch for a PR into
+`main`.  The optional GitHub variable `PR_TARGET_RULES` can add restrictions.  Leaving it unset or
+setting it to `{}` preserves the built-in rule.
+
+Each key names an exact target branch.  The required `head_pattern` is a Python regular expression
+matched against the entire source branch name.  The optional Boolean `same_repository` defaults to
+`false`.  For example, this rule would restrict PRs into `develop` to the same repository while
+accepting any nonempty source branch name.
+
+```json
+{"develop": {"head_pattern": ".+", "same_repository": true}}
+```
+
+The guard rejects malformed JSON, invalid patterns and unknown rule fields.  Merge groups validate
+the configuration and inherit the routing decisions for the queued PRs.
+
 ### Release Record Gate
 
 Run `make records` to check the project version, changelog, roadmap and release notes.  The
@@ -82,9 +103,8 @@ missing, check the event and target branch before requesting a rule change.  Use
 
 ## Before Review
 
-Follow the [code of conduct].  Keep sensitive reports in the [private reporting process].  Use a
-short imperative commit subject and keep mechanical reformatting separate from behavior changes when
-possible.
+Use a short imperative commit subject and keep mechanical reformatting separate from behavior
+changes when possible.
 
 ### Local Quality Gates
 
@@ -92,6 +112,16 @@ Run `make setup` and `make check`.  Use `make format` for import order and Pytho
 Maintain Python 3.10 compatibility and add type annotations to new release tooling.  For workflow
 edits run `make workflows` with actionlint installed.  The [impact map] lists focused tests and
 documentation by component.  Include results, skips and migration risks in the PR.
+
+### GitHub Automation
+
+[Dependabot] targets `develop` for GitHub Actions, uv, pre-commit and the npm editor client.  Review
+the manifest and lockfile together for dependency changes.  The [dependency playbook] covers runtime
+requirements and the [client checks] cover changes under `tools/client/`.
+
+For workflow changes, compare triggers, job permissions and check names with the [workflow guide].
+Keep external actions pinned to full commit SHAs.  Run `make test-meta` to check routing,
+installation matrices and publisher permissions locally.
 
 ## Public API and Type Checking
 
@@ -150,7 +180,14 @@ the documented dialect and preserve historical version headers.  For public chan
 [manual] or [API guide][public interfaces] and record the change in [Unreleased][pending changes].
 Follow the [release checklist] when preparing a versioned note.
 
+## Community Standards
+
+Follow the [code of conduct] in project spaces.  Use the [support guide] to prepare a reproducible
+report for the [issue forms].  Remove credentials, private paths and confidential inputs.  Use the
+[private reporting process] for suspected vulnerabilities.
+
 [template]: .github/PULL_REQUEST_TEMPLATE.md
+[Dependabot]: .github/dependabot.yml
 [PR workflow]: .github/workflows/pr.yml
 [Unreleased]: CHANGELOG.md
 [pending changes]: CHANGELOG.md#unreleased
@@ -158,14 +195,17 @@ Follow the [release checklist] when preparing a versioned note.
 [code of conduct]: CODE_OF_CONDUCT.md
 [compatibility policy]: COMPATIBILITY.md
 [development setup]: DEVELOPMENT.md
+[client checks]: DEVELOPMENT.md#language-server-and-client
 [manual]: MANUAL.md
 [private reporting process]: SECURITY.md
+[support guide]: SUPPORT.md#what-to-include
 [repository tools]: docs/REPOSITORY_TOOLS.md
 [public interfaces]: docs/api/README.md
 [impact map]: docs/architecture/change-impact-map.md
 [file policies]: docs/file-policies.md#markdown-headers-and-titles
 [hosted settings]: docs/hosted-audit.md
 [playbooks]: docs/playbooks/README.md
+[dependency playbook]: docs/playbooks/README.md#update-a-runtime-dependency
 [publisher configuration]: docs/publishing.md
 [delivery routes]: docs/publishing.md#delivery-alignment
 [manual validation]: docs/publishing.md#manual-validation
