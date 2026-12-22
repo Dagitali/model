@@ -27,7 +27,7 @@ required checks and local verification.
 
 | Area | Alignment | Preserved Difference |
 | --- | --- | --- |
-| [Python Setup] | Pin external actions, validate inputs and report versions. | Select Python for uv and install from the frozen lockfile. Build-only jobs can skip installation. |
+| [Python Setup] | Pin external actions, validate inputs, report versions and check dependency compatibility after installation. | Select Python for uv, install the frozen runtime and verify the locked quality group through `make setup`. Build-only jobs can skip installation. |
 | [PR Gates] | Check branch routing, release records and source changes. | Require same-repository release or hotfix branches into main. Check release candidates and roadmap milestones. |
 | [Workflow Tests] | Parse workflow YAML with string-valued scalars and check triggers, job permissions and publication order. | Use unittest and keep the parser in the quality group. |
 | [CI] | Check both distributions with Twine on each supported interpreter and test installations outside the checkout. | Run unittest on three operating systems with Python 3.10, 3.13 and 3.14. Test clean installs on each operating system. Check the typed SDK client against both package formats and exercise the desktop editor and Node.js clients. |
