@@ -777,6 +777,23 @@ size limits.
 The GitHub repository is `Dagitali/model`.  The Python distribution is `modellang-core`, the import
 is `modellang_core`, and the executable is `model`.
 
+One installation provides both terminal commands and the Python API.  The arrows show how each
+public name reaches the installed code.  Use the distribution name when installing and the
+underscore form when importing.
+
+```mermaid
+flowchart TD
+    D["Install modellang-core"] --> M["model"]
+    D --> L["model-lsp"]
+    D --> P["import modellang_core"]
+    M --> C["cli.main"]
+    L --> S["server.serve"]
+    C --> R["REPL with no arguments"]
+    C --> A["Requested subcommand"]
+    S --> E["Language server"]
+    P --> V["Python SDK v1"]
+```
+
 ### Possible Future Package Structure
 
 Today one Python distribution, `modellang-core`, includes all six capabilities.  The names below

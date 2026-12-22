@@ -145,6 +145,23 @@ its own build and compares both published digests with that build.  After a Test
 with no token permissions downloads the development wheel, checks its bytes and tests the installed
 CLI.  A successful CI run does not authorize publication.
 
+For a pull request into develop or main, follow the arrows to see which CI checks must finish before
+the artifact job can start.  Dependency boundary tests report separately.  Review their status even
+when the artifact job succeeds.
+
+```mermaid
+flowchart TD
+    P["Integration pull request"] --> G["PR Gates"]
+    P --> C["Continuous integration"]
+    C --> A["Guardrails"]
+    C --> T["Platform tests"]
+    C --> D["Desktop tests"]
+    C --> B["Dependency boundary tests"]
+    A --> X["Build and test artifacts"]
+    T --> X
+    D --> X
+```
+
 ## Required Checks and Local Validation
 
 The [alignment notes] list the PR check names for branch protection reviews.  Use the

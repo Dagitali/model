@@ -364,6 +364,25 @@ invalid second fact leaves the first fact in the same block uncommitted.  Undo r
 preceding accepted source and its file location.  To enter a complete ontology with its own header
 and version, use `:replace` through `:end`.
 
+A block is one edit.  Until validation succeeds, the session keeps its previous source.  Canceling a
+draft and undoing an accepted edit reach the same source by different paths.
+
+```mermaid
+stateDiagram-v2
+    state "Previous source" as Previous
+    state "Draft block" as Draft
+    state "Validate whole block" as Check
+    state "Updated source" as Accepted
+    [*] --> Previous
+    Previous --> Draft: begin
+    Draft --> Draft: add a line
+    Draft --> Previous: cancel
+    Draft --> Check: end block
+    Check --> Previous: rejected
+    Check --> Accepted: accepted
+    Accepted --> Previous: undo
+```
+
 ## Work with an Existing Ontology
 
 Start `model repl examples/construct/geometry.model`.  Type `:proof` to switch to the guided

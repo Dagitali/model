@@ -155,6 +155,22 @@ const replies = model.batch([
 ]);
 ```
 
+For the Tiny example above, the client keeps the process open while it reads the reply.  The request
+ID pairs the response with its caller.  Each subsequent request must supply its own input.
+
+```mermaid
+sequenceDiagram
+    participant C as Local client
+    participant P as model sdk
+    participant A as Python SDK v1
+    C->>P: Write and flush check request q1 with Tiny source
+    P->>A: Check the supplied source
+    A-->>P: Valid ontology, one fact, zero rules
+    P-->>C: One JSON line with id q1 and result
+    C->>P: Close standard input
+    Note over P: Exit on EOF
+```
+
 ## Check Interoperability
 
 Run these commands from the project directory with the installed command on PATH.

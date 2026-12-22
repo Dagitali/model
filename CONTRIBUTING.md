@@ -74,6 +74,21 @@ Read [development setup], the [workflow map] and [compatibility policy].  Update
 behavioral change.  Keep pending [changelog] entries under [Unreleased].  Review the
 [PyPI publication guide] before merging delivery changes.
 
+Choose the starting branch on the left.  Follow the PR arrows to the review target.  The two develop
+nodes represent the same branch at different points in time, as do the two main nodes.  Bring stable
+fixes back to develop through a separate review.
+
+```mermaid
+flowchart LR
+    D["develop"] --> F["feature/* or bugfix/*"]
+    D --> R["release/*"]
+    M["main"] --> H["hotfix/*"]
+    F -->|PR| Next["develop after review"]
+    R -->|PR| Stable["main after review"]
+    H -->|PR| Stable
+    Stable -->|Review integration PR| Next
+```
+
 ### Configurable PR Routing
 
 The [PR workflow] always requires a same-repository `release/` or `hotfix/` branch for a PR into

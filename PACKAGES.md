@@ -45,6 +45,17 @@ lesson states that S is a square.  MODEL proves that S is a polygon across the t
 Inspect the [manifest], [lock], [generated documentation] and [portable package].  Use a fresh
 target for each installation.  Building the installed lesson again produces the same package bytes.
 
+The lesson and geometry need compatible versions of base.  Follow both paths to see why `model.lock`
+contains just one base entry.  Version 1.2.0 satisfies both constraints.
+
+```mermaid
+flowchart TD
+    L["lesson 1.0.0"] -->|requires ~0.4.0| G["geometry 0.4.2"]
+    L -->|at least 1.1.0 and below 2.0.0| B["base 1.2.0"]
+    G -->|requires ^1.0.0| B
+    B --> F["Shared namespace Foundation"]
+```
+
 ## Start a Project
 
 ```sh

@@ -109,6 +109,28 @@ settings.
 For complete canonical rewriting, use `model format` and a separate output path.  It can discard
 comments.  The interactive formatter is intentionally conservative.
 
+When an editor sends two changes for the same document version, MODEL keeps the first.  Closing the
+document clears its diagnostics and lets the server recheck any remaining open documents without
+that buffer.
+
+```mermaid
+sequenceDiagram
+    participant E as Editor
+    participant S as MODEL language server
+    participant B as Open buffers
+    E->>S: didOpen version 1
+    S->>B: Store text and version
+    S-->>E: publishDiagnostics
+    E->>S: didChange version 2
+    S->>B: Replace text and record version 2
+    S-->>E: publishDiagnostics
+    E->>S: didChange version 2 again
+    Note over S: Ignore the duplicate version
+    E->>S: didClose
+    S->>B: Remove the closed document
+    S-->>E: Clear its diagnostics
+```
+
 ## Imports and Refactoring
 
 Open the folder containing your .model sources.  Edit [gallery.model] and follow geo.Square to its
