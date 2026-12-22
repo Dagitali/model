@@ -9,6 +9,7 @@ Repository safety checks and their scope.
 Maintainer Notes
 - Describe only the safeguards enforced by the configured checks.
 - Identify hosted controls that require review outside the checkout.
+- Do not describe static checks as a sandbox or complete dependency audit.
 -->
 
 # Repository Safety

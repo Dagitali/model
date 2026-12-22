@@ -9,6 +9,7 @@ Maintained sources, public contracts, and committed source inventories.
 Maintainer Notes
 - Keep source links and test commands aligned with component ownership.
 - Distinguish tests against a checkout from tests against installed artifacts.
+- Keep source-only evidence distinct from dependency SBOMs and release approval.
 -->
 
 # Source Inventory

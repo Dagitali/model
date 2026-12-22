@@ -9,6 +9,7 @@ Navigation for users, contributors, and release maintainers.
 Maintainer Notes
 - Keep the topic indexes tied to maintained directories in this checkout.
 - Update links when guides move or new entry points become available.
+- Link to canonical guidance rather than maintaining duplicate policies.
 -->
 
 # Documentation

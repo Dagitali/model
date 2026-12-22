@@ -8,7 +8,8 @@ Troubleshooting procedures for CI and delivery failures.
 
 Maintainer Notes
 - Verify recovery steps against workflow gates before retrying a publication.
-- Exclude credentials and confidential incident details from shared evidence.
+- Distinguish verification from externally authorized recovery actions.
+- Never include credentials or confidential incident evidence.
 -->
 
 # Runbooks

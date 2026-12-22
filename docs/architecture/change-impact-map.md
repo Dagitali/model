@@ -4,11 +4,12 @@ model/docs/architecture
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-Tests and documentation affected by changes to each component.
+Source, validation, and documentation ownership for scoped repository changes.
 
 Maintainer Notes
 - Review all affected interfaces when a change spans several components.
 - Verify focused checks against the available Make targets.
+- Keep source paths and commands synchronized with the checkout.
 -->
 
 # Change-Impact Map

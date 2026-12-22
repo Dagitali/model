@@ -9,6 +9,7 @@ Shared local and CI checks and their configuration sources.
 Maintainer Notes
 - Distinguish the checks Popo runs from the additional MODEL checks.
 - Keep profile names and commands synchronized with Make, hooks, and workflows.
+- Separate static invocation evidence from execution and hosted enforcement.
 -->
 
 # Shared Local and CI Guardrails

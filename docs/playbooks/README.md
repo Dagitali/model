@@ -9,6 +9,7 @@ Procedures for common changes to MODEL.
 Maintainer Notes
 - Verify each procedure against the change impact map.
 - Include the verification steps and recovery options for each change.
+- Keep secrets and operator-only evidence out of tracked files.
 -->
 
 # Playbooks

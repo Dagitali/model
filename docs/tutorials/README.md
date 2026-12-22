@@ -10,6 +10,7 @@ Maintainer Notes
 - Keep prerequisites and example paths current.
 - State the observable result of each exercise so readers can verify their work.
 - Distinguish exercises that create files from checks that only read them.
+- Keep tutorials reproducible and separate from contributor setup.
 -->
 
 # Tutorials
