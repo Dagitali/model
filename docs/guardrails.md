@@ -51,35 +51,58 @@ the settings behind each check.
 
 ## Make Target
 
-The [Makefile] runs `popo check-all --profile guardrails` through `make guardrails`.  Run this
-target from the repository root to reproduce a guardrail failure without running the full suite.
+Run `make guardrails` from the repository root to reproduce a failure without running the full
+suite.  The [Makefile] puts `.venv/bin` first on `PATH`.  Keep the leading tab on the recipe line.
+
+```makefile
+guardrails:
+	popo check-all --profile guardrails
+```
 
 ## Pre-Commit Hook
 
-The optional [pre-commit hook] uses the ID `popo`.  It runs `make guardrails` on every commit
-without passing a list of staged filenames.  A broken link in another tracked document can therefore
-block the commit.  To run only this hook, use `pre-commit run popo --all-files` in the activated
-quality environment.
+The optional [pre-commit hook] runs on every commit.  This entry under `repo: local` passes no
+filenames to Make, so a broken link in another document can block the commit.
+
+```yaml
+- id: popo
+  name: Repository guardrails
+  entry: make guardrails
+  language: system
+  pass_filenames: false
+  always_run: true
+```
+
+After activating the [quality environment], run `pre-commit run popo --all-files` to exercise only
+this hook.  If Make reports an error, look above it for Popo's diagnostic and the file or check that
+failed.
 
 ## CI Step
 
-The [CI] job `guardrails` runs the same target in its `popo` step.  The [PR checks] also run
-`make guardrails` on both quality interpreters.  Popo compares the literal Make, hook and CI
-commands to detect drift.
+The `guardrails` job in [CI] runs this step after setup.  The [PR checks] also run `make guardrails`
+on both quality interpreters.
+
+```yaml
+- name: Run repository guardrails
+  id: popo
+  run: make guardrails
+```
 
 ## Inspection and Results
 
-Run `popo explain --profile guardrails` to see which configuration and checks Popo selected.  See
-the [output contract] for the JSON fields that identify a failing check.
+To isolate a failure, run the relevant command in the [quality environment].
+
+| Command | What to check |
+| --- | --- |
+| `popo explain --profile guardrails` | Confirm the configuration path and selected checks without running them. |
+| `popo check-guardrail-parity` | Compare the Make recipe, hook and CI step with the [configured entry points]. |
+| `popo check-all --profile guardrails --format json` | Find the failed check and its diagnostics in the [JSON report]. |
 
 For a Markdown anchor failure, compare the reported fragment with the target heading.  Check whether
 the apparent heading is inside a fenced example.  A comment in a code block does not create a
 section.  For moved example files, update the [example index] and any guides that link to them.  Try
 the [first-check tutorial] to reproduce the failure in a temporary directory.  After updating the
 link, run `make docs` and then `make guardrails`.
-
-Run `popo check-guardrail-parity` to isolate a parity failure.  Compare the Make recipe, hook ID, CI
-job and step ID before changing the profile.
 
 ## Boundaries
 
@@ -129,7 +152,9 @@ previous configuration and lock together if the change is incompatible.
 [example index]: ../examples/README.md
 [pyproject.toml]: ../pyproject.toml
 [configuration reference]: CONFIGURATION.md#check-selection
-[output contract]: CONFIGURATION.md#output-and-explanation
+[configured entry points]: CONFIGURATION.md#guardrail-parity
+[JSON report]: CONFIGURATION.md#output-and-explanation
+[quality environment]: REPOSITORY_TOOLS.md
 [file headers]: file-policies.md#markdown-headers-and-titles
 [adoption playbook]: playbooks/adopt-popo.md
 [Python guide]: python-style.md

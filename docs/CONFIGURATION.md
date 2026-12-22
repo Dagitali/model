@@ -7,7 +7,7 @@ Copyright © 2026 Dagitali LLC.  All rights reserved.
 Configuration sources and commands for verifying effective settings.
 
 Maintainer Notes
-- Keep the policy names aligned with the Popo tables in pyproject.toml.
+- Keep policy names and the guardrails check order aligned with pyproject.toml.
 - Keep development and ontology lockfiles distinct.
 -->
 
@@ -46,8 +46,19 @@ for an unexpected local file if a profile disappears or a setting has no effect.
 
 ## Check Selection
 
-The `tool.popo.profiles.guardrails` table in [pyproject.toml] selects the checks for
-`make guardrails`.  Use these settings to trace a finding to its source.
+When you run `make guardrails`, the [Makefile] selects the following profile from [pyproject.toml].
+Popo runs the checks in the order listed.
+
+```toml
+[tool.popo.profiles.guardrails]
+checks = [
+    "check-dependency-boundaries", "check-automation-contracts", "check-python-source",
+    "check-docs", "check-required-files", "check-github-actions-pins",
+    "check-repository-safety", "check-guardrail-parity", "check-python-policy",
+]
+```
+
+Use these settings to trace a finding to its source.
 
 | Table under `tool.popo` | What it controls |
 | --- | --- |
