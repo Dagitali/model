@@ -7,6 +7,7 @@ Copyright © 2026 Dagitali LLC.  All rights reserved.
 Repository tooling, prerequisites, and local verification commands.
 
 Maintainer Notes
+- Distinguish local verification from targets that build or install artifacts.
 - Check tool requirements against the Makefile and dependency groups.
 -->
 
@@ -24,6 +25,7 @@ direct CLI commands.  On Windows use `.venv\Scripts\Activate.ps1` in PowerShell 
 
 | Command | Result |
 | --- | --- |
+| `make guardrails` | Run the shared Popo profile used by local hooks and CI |
 | `make check` | Run repository, Python, release, conformance and unit checks |
 | `make lint` | Check Python style, import order and formatting |
 | `make help` | List common validation targets |
@@ -31,6 +33,8 @@ direct CLI commands.  On Windows use `.venv\Scripts\Activate.ps1` in PowerShell 
 | `make type-audit` | Report outstanding typing problems across the full implementation |
 | `make check-python-source` | Verify selected signatures and NumPy docstrings |
 | `make check-file-headers` / `make check-required-files` | Check Python and Markdown headers or mandatory paths |
+| `make records` | Compare the project version with the changelog, roadmap and release notes |
+| `make conformance` | Check grammar and language conformance cases |
 | `make test-unit` / `make test-integration` | Run focused suites, including selected legacy tests |
 | `make test-meta` | Check repository structure, automation and API contracts |
 | `make coverage` | Measure the complete suite with [branch coverage] |

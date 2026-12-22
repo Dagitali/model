@@ -7,6 +7,7 @@ Copyright © 2026 Dagitali LLC.  All rights reserved.
 Shared local and CI checks and their configuration sources.
 
 Maintainer Notes
+- Distinguish the checks Popo runs from the additional MODEL checks.
 - Keep profile names and commands synchronized with Make, hooks, and workflows.
 -->
 
@@ -18,13 +19,18 @@ v0.25.1 by Git commit and keeps quality tools out of the default runtime, audit 
 environments.
 
 - [Shared Policy](#shared-policy)
+- [Make Target](#make-target)
+- [Pre-Commit Hook](#pre-commit-hook)
+- [CI Step](#ci-step)
+- [Inspection and Results](#inspection-and-results)
 - [Additional Checks](#additional-checks)
+- [Additional Checks](#additional-checks-1)
+- [Updating Popo](#updating-popo)
 
 ## Shared Policy
 
-`make guardrails` runs `popo check-all --profile guardrails`.  The optional [pre-commit hook], [CI]
-and [PR checks] call that target.  Popo validates the literal Make, hook and CI commands to detect
-drift.
+The `tool.popo.profiles.guardrails` table in [pyproject.toml] selects the checks.  See the
+[configuration reference] for the settings behind each check.
 
 - Check local Markdown references, required files and immutable remote action pins.
 - Use Title Case for Markdown headings and match the corresponding contents entries.  Use inline
@@ -38,6 +44,35 @@ drift.
 - Check annotations, parameter layout, documentation width and NumPy-style contracts for the SDK,
   proof kernel, logic, diagnostics, inference, protocol and selected release tools.  Strict mypy
   covers the same files.  Expand both lists together following the [Python guide].
+
+## Make Target
+
+The [Makefile] runs `popo check-all --profile guardrails` through `make guardrails`.  Run this
+target from the repository root to reproduce a guardrail failure without running the full suite.
+
+## Pre-Commit Hook
+
+The optional [pre-commit hook] uses the ID `popo`.  It runs `make guardrails` on every commit
+without passing a list of staged filenames.  A broken link in another tracked document can therefore
+block the commit.  To run only this hook, use `pre-commit run popo --all-files` in the activated
+quality environment.
+
+## CI Step
+
+The [CI] job `guardrails` runs the same target in its `popo` step.  The [PR checks] also run
+`make guardrails` on both quality interpreters.  Popo compares the literal Make, hook and CI
+commands to detect drift.
+
+## Inspection and Results
+
+For a Markdown anchor failure, compare the reported fragment with the target heading.  Check whether
+the apparent heading is inside a fenced example.  A comment in a code block does not create a
+section.  After updating the link, run `make docs` and then `make guardrails`.
+
+For a parity failure, compare the Make recipe, hook ID, CI job and step ID before changing the
+profile.  The [runbooks] cover failures that need investigation beyond these checks.
+
+## Additional Checks
 
 `make lint` applies Ruff's B, E, F, I, UP and W rules.  Formatting targets 88 columns and single
 quotes.  E501 is excluded because embedded MODEL programs and diagnostics can exceed the formatter
@@ -60,6 +95,8 @@ uses MODEL's release checker because release candidates use `X.Y.Z-rc.N` and req
 and versioned notes.  See [release records].  Hosted rules and publisher bindings require separate
 review.
 
+## Updating Popo
+
 To update Popo, review the upstream change and edit the full Git revision in `tool.uv.sources`.  Run
 `uv lock`, review the dependency diff, then run `make setup check`.  Compare a deliberately broken
 link and a clean fixture in a disposable checkout before replacing any existing check.  Restore the
@@ -68,7 +105,10 @@ previous configuration and lock together if the change is incompatible.
 [CI]: ../.github/workflows/ci.yml
 [PR checks]: ../.github/workflows/pr.yml
 [pre-commit hook]: ../.pre-commit-config.yaml
+[Makefile]: ../Makefile
 [pyproject.toml]: ../pyproject.toml
+[configuration reference]: CONFIGURATION.md#check-selection
 [file headers]: file-policies.md#markdown-headers-and-titles
 [Python guide]: python-style.md
 [release records]: releases/README.md
+[runbooks]: runbooks/README.md

@@ -7,6 +7,7 @@ Copyright © 2026 Dagitali LLC.  All rights reserved.
 Navigation for users, contributors, and release maintainers.
 
 Maintainer Notes
+- Keep the topic indexes tied to maintained directories in this checkout.
 - Update links when guides move or new entry points become available.
 -->
 
@@ -16,6 +17,7 @@ Maintainer Notes
 - [Start Here](#start-here)
 - [Validate Documentation](#validate-documentation)
 - [Guides](#guides)
+- [Topic Indexes](#topic-indexes)
 - [Related Repository Documents](#related-repository-documents)
 
 ## Document Scope
@@ -57,6 +59,17 @@ contents labels.
 | Review code | [Python style], [file policies], [coverage] |
 | Check release readiness | [Release contracts], [repository safety], [hosted settings] |
 | Review delivery | [Workflows], [runbooks], [releases], [publishing] |
+
+## Topic Indexes
+
+| Index | What You Can Find |
+| --- | --- |
+| [Tutorials] | A first proof, package imports and interactive proof construction |
+| [Public API] | SDK operations, typed clients and lower-level Python interfaces |
+| [Architecture] | Component ownership and a path for tracing editor issues |
+| [Playbooks] | Steps for changing language features and runtime dependencies |
+| [Runbooks] | Recovery procedures for failed checks and interrupted publication |
+| [Releases] | Versioned notes and the release checklist |
 
 ## Related Repository Documents
 
