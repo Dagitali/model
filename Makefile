@@ -19,7 +19,8 @@
 # - Preserve the default setup target and combined lint/format validation.
 # - Distribution tests use the Python, Node and VSIX artifacts in dist/.
 # - No target publishes packages, deploys resources, or deletes build output.
-# - Only setup and dev synchronize the locked quality environment.
+# - Environment setup is explicit. Reuse compatible environments and refuse
+#   to replace an existing environment during setup.
 #
 # References
 # - GNU Make documentation:
@@ -29,6 +30,7 @@
 #
 # Common Flows
 # $ make help
+# $ make venv
 # $ make setup
 # $ make dev PY=python3.13
 # $ make show-venv
