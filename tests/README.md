@@ -52,8 +52,9 @@ unittest.  For example, this case checks that an empty SDK projection survives J
 python -m unittest tests.integration.test_i_sdk_transport.SDKTransportTests.test_empty_projection
 ```
 
-The locked quality environment also supports pytest during the migration.  After `make setup`,
-activate the environment and run these commands from the repository root.
+After `make setup`, run `make test-host` to exercise the source suite with pytest.  To focus on one
+suite, use `make test-host HOST_TEST_PATHS=tests/unit HOST_TEST_ARGS=-q`.  For direct pytest
+commands, activate the locked environment and run from the repository root.
 
 ```sh
 pytest --collect-only -q
@@ -64,7 +65,7 @@ pytest tests/integration/test_i_sdk_transport.py::SDKTransportTests::test_empty_
 Pytest collects existing unittest cases under `tests/` and skips the standalone typed client during
 discovery.  Select suites by path until tests have markers.  The registered `unit`, `integration`,
 `meta` and `e2e` markers do not label tests automatically.  Keep new tests discoverable by unittest
-while Make and CI use it.
+while `make test` and CI use it.
 
 ## Dependency Prerequisites
 
@@ -96,6 +97,7 @@ import can hide.
 | Command | What it checks |
 | --- | --- |
 | `make test` | All tests collected by unittest discovery |
+| `make test-host` | Source tests collected by pytest during the migration |
 | `pytest --cov=modellang_core --cov-branch` | Run the source suite with pytest and report branch coverage |
 | `make test-unit` | Unit tests plus model, native syntax and formula regressions |
 | `make test-integration` | Integration tests plus SDK, editor, database and package regressions |
