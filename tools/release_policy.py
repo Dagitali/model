@@ -131,6 +131,8 @@ def select(
     ref: str,
     sha: str,
     requested: str = '',
+    *,
+    event: str = 'push',
 ) -> tuple[str, str]:
     """
     Resolve the permitted delivery route for a GitHub event.
@@ -143,6 +145,8 @@ def select(
         Checked out event commit.
     requested : str, optional
         Annotated tag requested by a manual dispatch.
+    event : str, optional
+        GitHub event name, either push or workflow_dispatch.
 
     Returns
     -------
@@ -156,24 +160,31 @@ def select(
     subprocess.CalledProcessError
         If Git cannot verify release ancestry.
     """
-    if ref == 'refs/heads/develop' and not requested:
+    if event == 'workflow_dispatch':
+        if ref != 'refs/heads/main' or not requested:
+            raise ValueError(
+                'Manual delivery requires main and an explicit release tag'
+            )
+        tag = requested
+    elif event != 'push':
+        raise ValueError('Unsupported delivery event')
+    elif requested:
+        raise ValueError('Push events cannot supply a manual release tag')
+    elif ref == 'refs/heads/develop':
         return 'develop', ''
-    if ref == 'refs/heads/main':
-        if requested:
-            tag = requested
-        else:
-            tags = [
-                t
-                for t in git('tag', '--points-at', sha).splitlines()
-                if re.fullmatch('v' + STABLE, t)
-                and git('cat-file', '-t', 'refs/tags/' + t) == 'tag'
-            ]
-            if not tags:
-                return 'skip', ''
-            if len(tags) != 1:
-                raise ValueError('Expected one annotated stable tag')
-            tag = tags[0]
-    elif ref.startswith('refs/tags/') and not requested:
+    elif ref == 'refs/heads/main':
+        tags = [
+            t
+            for t in git('tag', '--points-at', sha).splitlines()
+            if re.fullmatch('v' + STABLE, t)
+            and git('cat-file', '-t', 'refs/tags/' + t) == 'tag'
+        ]
+        if not tags:
+            return 'skip', ''
+        if len(tags) != 1:
+            raise ValueError('Expected one annotated stable tag')
+        tag = tags[0]
+    elif ref.startswith('refs/tags/'):
         tag = ref.removeprefix('refs/tags/')
     else:
         raise ValueError('Use develop for development builds or main for a release')
@@ -300,7 +311,9 @@ def main() -> None:
     sha = env['GITHUB_SHA']
     if git('rev-parse', 'HEAD') != sha:
         raise ValueError('Checkout differs from event SHA')
-    mode, tag = select(ref, sha, env.get('REQUESTED_TAG', ''))
+    mode, tag = select(
+        ref, sha, env.get('REQUESTED_TAG', ''), event=env['GITHUB_EVENT_NAME']
+    )
     if tag and tag != 'v' + version:
         raise ValueError('Release tag and project version disagree')
     if mode == 'develop':
