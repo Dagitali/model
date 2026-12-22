@@ -5,6 +5,7 @@ export PATH := $(CURDIR)/.venv/bin:$(PATH)
 .PHONY: setup guardrails lint format types docs test conformance records check build hooks workflows
 setup:
 	uv sync --locked --group quality
+	uv pip check --python "$${UV_PROJECT_ENVIRONMENT:-.venv}"
 
 guardrails:
 	popo check-all --profile guardrails
@@ -52,7 +53,7 @@ hooks:
         test-e2e coverage check-release check-all type-audit
 help:
 	@printf '%s\n' \
-	  'setup                Install locked runtime and development tools' \
+	  'setup                Install and verify locked runtime and development tools' \
 	  'check                Run the offline quality gate and all tests' \
 	  'lint / format        Check or rewrite Python style' \
 	  'typecheck            Verify the strict module set and SDK client' \
