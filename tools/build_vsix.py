@@ -26,10 +26,12 @@ manifest = f"""<?xml version="1.0" encoding="utf-8"?>
 <Property Id="Microsoft.VisualStudio.Code.ExtensionKind" Value="workspace"/></Properties></Metadata>
 <Installation><InstallationTarget Id="Microsoft.VisualStudio.Code"/></Installation><Dependencies/>
 <Assets><Asset Type="Microsoft.VisualStudio.Code.Manifest" Path="extension/package.json" Addressable="true"/>
+<Asset Type="Microsoft.VisualStudio.Services.Content.License" Path="extension/LICENSE.txt" Addressable="true"/>
 <Asset Type="Microsoft.VisualStudio.Services.Content.Details" Path="extension/README.md" Addressable="true"/></Assets>
 </PackageManifest>"""
 types = """<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
 <Default Extension="js" ContentType="application/javascript"/><Default Extension="json" ContentType="application/json"/><Default Extension="md" ContentType="text/markdown"/>
+<Default Extension="txt" ContentType="text/plain"/>
 <Default Extension="vsixmanifest" ContentType="text/xml"/></Types>"""
 for data in (manifest, types):
     ElementTree.fromstring(data)
@@ -37,6 +39,7 @@ dist = root / os.environ.get('PYTHON_DIST_DIR', 'dist')
 out = dist / f'model-language-{version}.vsix'
 dist.mkdir(parents=True, exist_ok=True)
 with ZipFile(out, 'w', compression=ZIP_DEFLATED) as archive:
+    archive.write(root / 'LICENSE', 'extension/LICENSE.txt')
     archive.write(root / 'ROADMAP.md', 'extension/ROADMAP.md')
     archive.writestr('extension.vsixmanifest', manifest)
     archive.writestr('[Content_Types].xml', types)
