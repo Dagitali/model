@@ -3,6 +3,7 @@
   "displayName": "MODEL Language",
   "description": "MODEL live proof diagnostics, guided construction, interactive knowledge graphs and REPL.",
   "version": "0.1.0",
+  "license": "MIT",
   "publisher": "dagitali",
   "engines": {
     "vscode": "^1.85.0"
