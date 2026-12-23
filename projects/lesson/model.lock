@@ -5,7 +5,7 @@
       "commit": "",
       "dependencies": {},
       "namespace": "Foundation",
-      "sha256": "516751a29dae889e9082df73cd4580112c5b24eda876b05a7f171dbc532c5abe",
+      "sha256": "1b3c49c32e5e969bb441ce0978e7e4280dc98d3f83bcd59b0b541e4fa2bee2cb",
       "version": "1.2.0"
     },
     "geometry": {
@@ -17,7 +17,7 @@
         }
       },
       "namespace": "Geometry",
-      "sha256": "cc63bc53c2e6589e15aa170b7851f634a7ec39c89f580e69f48c91234cdabe80",
+      "sha256": "47bb8c12eda6aaed7d50a1bc6929e49a6615a340f2dfebab94da20dc8c408bc6",
       "version": "0.4.2"
     },
     "lesson": {
@@ -33,7 +33,7 @@
         }
       },
       "namespace": "Lesson",
-      "sha256": "e4bd0c297d5efb85a0a3911f51fe1dfbc5ad6264ca10f2d60e79efe8dd94b05e",
+      "sha256": "ae9ee2375cfef63c7b2eb5227acfec3eef342d0e4b9749c5fa43743725b17b56",
       "version": "1.0.0"
     }
   },

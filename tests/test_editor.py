@@ -258,19 +258,35 @@ class EditorTests(TestCase):
 
     def test_package(self):
         """Navigate installed package imports."""
-        shutil.copytree('projects', self.root / 'projects')
+        shutil.copytree(
+            'projects',
+            self.root / 'projects',
+            ignore=shutil.ignore_patterns('.model', 'dist'),
+        )
         project = self.root / 'projects/lesson'
-        self.assertEqual(invoke('sync', str(project), '--offline', '--frozen')[0], 0)
+        code, _, err = invoke('sync', str(project), '--offline', '--frozen')
+        self.assertEqual(code, 0, err)
         file = project / 'src/main.model'
-        self.open(file.read_text(), file)
-        self.assertIn(
-            '/.model/packages/',
-            self.request('definition', 6, 8, path=file)['uri'],
+        source = file.read_text(encoding='utf8')
+        self.open(source, file)
+        lines = source.splitlines()
+        instance = lines.index('  S: g.Square')
+        dependency = lines.index('  g: pkg.geometry')
+        definition = self.request(
+            'definition',
+            instance,
+            lines[instance].index('Square'),
+            path=file,
         )
-        self.assertIn(
-            'geometry',
-            [x['label'] for x in self.request('completion', 3, 9, path=file)],
+        self.assertIsNotNone(definition)
+        self.assertIn('/.model/packages/', definition['uri'])
+        completions = self.request(
+            'completion',
+            dependency,
+            lines[dependency].index('geometry'),
+            path=file,
         )
+        self.assertIn('geometry', [item['label'] for item in completions])
 
     def test_stdio(self):
         """Check language server message framing."""
