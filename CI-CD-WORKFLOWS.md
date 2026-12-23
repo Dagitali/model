@@ -43,9 +43,9 @@ to verify branch rules, environment reviewers and publisher settings in GitHub a
 Python jobs that use uv call the local [Python setup action].  It selects the interpreter for uv and
 installs from the frozen lockfile unless the caller skips installation.  Jobs that need development
 tools run `make setup` to install the locked quality group and check the combined environment with
-`uv pip check`.  Release record checks and TestPyPI verification use Python directly.  External
-actions are pinned to full commit SHAs.  Jobs declare their own permissions and checkouts disable
-credential persistence.
+`uv pip check`.  Release record checks and index verification use Python directly.  External actions
+are pinned to full commit SHAs.  Jobs declare their own permissions and checkouts disable credential
+persistence.
 
 ## PR Gates and CI
 
@@ -142,9 +142,10 @@ reviewing workflow changes.
 
 PR Gates and CI run independently.  A merge to `develop` triggers TestPyPI delivery.  CD keeps the
 major, minor and patch numbers from `pyproject.toml` and appends a development serial based on the
-workflow run and attempt.  It validates the build and checks both published digests.  After a
-TestPyPI upload, a job with no token permissions downloads the development wheel, checks its bytes
-and tests the installed CLI.  A successful CI run does not authorize publication.
+workflow run and attempt.  It validates the build and checks both published digests.  After either
+index upload, a job with no token permissions downloads the wheel, checks its bytes against the
+build and tests the installed CLI and SDK import.  A successful CI run does not authorize
+publication.
 
 For a pull request into develop or main, follow the arrows to see which CI checks must finish before
 the artifact job can start.  Dependency boundary tests report separately.  Review their status even

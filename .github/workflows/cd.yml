@@ -13,7 +13,7 @@
 #   SBOM.
 # - Publish development builds to TestPyPI and tagged releases to GitHub
 #   before production PyPI.
-# - Check both published digests and smoke-test the downloaded TestPyPI wheel.
+# - Check both published digests and smoke-test the wheel from the selected index.
 #
 # Maintainer Notes
 # - Development: develop pushes publish uniquely versioned builds to TestPyPI
@@ -378,13 +378,16 @@ jobs:
           repository-url: https://upload.pypi.org/legacy/
 
   verify-index:
-    name: Compare registry hashes with both build files
+    name: Verify published hashes and installed wheel
     needs: [select-release, build, testpypi, pypi]
     if: >-
       !cancelled() && (needs.testpypi.result == 'success' || needs.pypi.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions: {}
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      INDEX_HOST: ${{ needs.testpypi.result == 'success' && 'test.pypi.org' || 'pypi.org' }}
     steps:
       - name: Download validated artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # Pinned v8.0.2
@@ -396,12 +399,9 @@ jobs:
 
       - name: Verify published digests
         shell: python
-        env:
-          VERSION: ${{ needs.build.outputs.version }}
-          HOST: ${{ needs.testpypi.result == 'success' && 'test.pypi.org' || 'pypi.org' }}
         run: |
           import hashlib, json, os, pathlib, time, urllib.error, urllib.request
-          url = "https://{HOST}/pypi/modellang-core/{VERSION}/json".format(**os.environ)
+          url = "https://{INDEX_HOST}/pypi/modellang-core/{VERSION}/json".format(**os.environ)
           expected = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                       for p in pathlib.Path("dist").iterdir() if p.name.endswith((".whl", ".tar.gz"))}
           for attempt in range(12):
@@ -419,24 +419,25 @@ jobs:
               raise SystemExit("Index files did not match the validated artifacts")
 
       - name: Set up verification Python
-        if: needs.testpypi.result == 'success'
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # Pinned v6
         with:
           python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
 
-      - name: Install and verify the published development version
+      - name: Install and verify the published wheel
         id: verify
-        if: needs.testpypi.result == 'success'
         shell: bash
         env:
-          VERSION: ${{ needs.build.outputs.version }}
           PIP_CONFIG_FILE: /dev/null
         run: |
           set -euo pipefail
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.dev[0-9]+$ ]]
+          case "$INDEX_HOST" in
+            test.pypi.org) [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.dev[0-9]+$ ]] ;;
+            pypi.org) [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ;;
+            *) exit 1 ;;
+          esac
           wheel="modellang_core-$VERSION-py3-none-any.whl"
           expected="$PWD/dist/$wheel"
-          cd "$(mktemp -d "$RUNNER_TEMP/model-testpypi.XXXXXX")"
+          cd "$(mktemp -d "$RUNNER_TEMP/model-verify.XXXXXX")"
           unset PYTHONPATH PYTHONHOME VIRTUAL_ENV
           python -m venv env
           pip_cmd=(env/bin/python -I -m pip --isolated --disable-pip-version-check)
@@ -447,11 +448,11 @@ jobs:
             downloads="downloads-$attempt"
             mkdir "$downloads"
             if timeout 45s "${pip_cmd[@]}" download --no-cache-dir --no-deps --only-binary=:all: \
-                --index-url https://test.pypi.org/simple/ --dest "$downloads" "modellang-core==$VERSION"; then
+                --index-url "https://$INDEX_HOST/simple/" --dest "$downloads" "modellang-core==$VERSION"; then
               break
             fi
             if [[ "$attempt" == 5 ]]; then
-              echo "Failed to download $wheel from TestPyPI after five attempts." >&2
+              echo "Failed to download $wheel from $INDEX_HOST after five attempts." >&2
               exit 1
             fi
             sleep 10
@@ -459,11 +460,11 @@ jobs:
           shopt -s nullglob
           published=("$downloads"/*.whl)
           if [[ ${#published[@]} -ne 1 || "${published[0]}" != "$downloads/$wheel" ]]; then
-            echo "Expected exactly one TestPyPI wheel named $wheel." >&2
+            echo "Expected exactly one $INDEX_HOST wheel named $wheel." >&2
             exit 1
           fi
           if ! cmp "$expected" "${published[0]}"; then
-            echo "Published TestPyPI wheel differs from the verified build." >&2
+            echo "Published $INDEX_HOST wheel differs from the verified build." >&2
             exit 1
           fi
 
@@ -480,13 +481,13 @@ jobs:
           }
           verify_cli env/bin/model
           verify_cli env/bin/python -I -m modellang_core
+          timeout 30s env/bin/python -I -c 'from modellang_core import v1'
           env/bin/model self-test --json
 
-      - name: Summarize TestPyPI development verification
-        if: always() && needs.testpypi.result == 'success'
+      - name: Summarize published package verification
+        if: always()
         shell: python
         env:
-          VERSION: ${{ needs.build.outputs.version }}
           VERIFICATION_OUTCOME: ${{ job.status }}
           INSTALLATION_OUTCOME: ${{ steps.verify.outcome }}
         run: |
@@ -498,7 +499,9 @@ jobs:
           commit = os.environ['GITHUB_SHA']
           repository = os.environ['GITHUB_REPOSITORY']
           source = f"{os.environ['GITHUB_SERVER_URL']}/{repository}/commit/{commit}"
-          package = f'https://test.pypi.org/project/modellang-core/{quote(version, safe="")}/'
+          host = os.environ['INDEX_HOST']
+          index = 'TestPyPI' if host == 'test.pypi.org' else 'PyPI'
+          package = f'https://{host}/project/modellang-core/{quote(version, safe="")}/'
           results = {
               'success': 'Passed', 'failure': 'Failed',
               'cancelled': 'Cancelled', 'skipped': 'Skipped',
@@ -508,11 +511,11 @@ jobs:
           installation = results[os.environ['INSTALLATION_OUTCOME']]
           with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a', encoding='utf-8') as summary:
               summary.write(
-                  '## TestPyPI Development Verification\n\n'
+                  f'## {index} Package Verification\n\n'
                   '| Field | Value |\n| --- | --- |\n'
                   f'| Source Commit | [`{commit}`]({source}) |\n'
-                  f'| Development Version | `{version}` |\n'
-                  f'| TestPyPI Package | [modellang-core {version}]({package}) |\n'
+                  f'| Package Version | `{version}` |\n'
+                  f'| {index} Package | [modellang-core {version}]({package}) |\n'
                   f'| Installation and Self-Test | {installation} |\n'
                   f'| Verification Result | **{result}** |\n'
               )

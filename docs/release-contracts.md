@@ -65,10 +65,11 @@ exercise the Python clients.
 The installation tests run the client outside the checkout against each Python distribution.  The
 `--check-types` option used by `make check-release` also checks the client with mypy.
 
-Review the [MIT License] separately before distribution.  Check the wheel and source archive for the
-copyright and permission notices, and inspect the wheel's `METADATA` for the license declaration.
-The [release verifier] does not check these items.  The [bundled client licenses] cover the VS Code
-extension's third-party dependencies.
+The [release verifier] and [installation tests] require both Python archives to declare
+`License-Expression: MIT` and `License-File: LICENSE`.  Each archive must contain one copy of the
+[MIT License] at its expected path, byte-for-byte identical to the checkout.  The release verifier
+also compares the VSIX notices with the [bundled client licenses].  Review the source notices when
+dependencies change.
 
 ## Delivery Verification
 
@@ -77,9 +78,9 @@ in `SHA256SUMS`.  Each downstream job checks the manifest against its build dige
 the files.  The registry receives only the wheel and source archive.  After upload, the workflow
 compares both registry hashes with the build.
 
-For [TestPyPI development verification], the workflow also downloads the wheel, checks its digest,
-installs it and runs the CLI self-test.  Production verification ends with the registry hash
-comparison.
+For both indexes, [published wheel verification] downloads the exact wheel, compares its bytes with
+the build and installs it in a fresh environment.  It checks dependencies, the installed version,
+both CLI entry points, the SDK v1 import and the self-test.
 
 Keep the source revision, artifact hashes and validation output with the review.  See [publishing]
 for promotion and [recovery] if evidence differs.
@@ -99,8 +100,8 @@ differs, follow the [retry instructions] before attempting another upload.
 [release verifier]: ../tools/verify_release.py
 [quality environment]: REPOSITORY_TOOLS.md
 [publishing]: publishing.md
+[published wheel verification]: publishing.md#published-wheel-verification
 [retry instructions]: publishing.md#retrying-a-delivery-job
-[TestPyPI development verification]: publishing.md#testpypi-development-verification
 [archive]: releases/README.md
 [release checklist]: releases/README.md#release-checklist
 [recovery]: runbooks/README.md

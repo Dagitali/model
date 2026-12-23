@@ -38,6 +38,38 @@ ROOT = Path(__file__).resolve().parents[1]
 class DeliveryTests(TestCase):
     """Exercise GitFlow delivery and distribution metadata."""
 
+    def test_archive_license(self) -> None:
+        """Reject missing or changed license notices in either archive."""
+        version = '0.1.0'
+        prefix = f'modellang_core-{version}'
+        original = (ROOT / 'LICENSE').read_bytes()
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            wheel = folder / 'test.whl'
+            source = folder / 'test.tar.gz'
+            for wheel_license, source_license in (
+                (None, original),
+                (b'MIT License', original),
+                (original, None),
+                (original, b'MIT License'),
+            ):
+                with self.subTest(wheel=wheel_license, source=source_license):
+                    with ZipFile(wheel, 'w') as package:
+                        package.writestr(f'{prefix}.dist-info/METADATA', b'')
+                        if wheel_license is not None:
+                            package.writestr(
+                                f'{prefix}.dist-info/licenses/LICENSE',
+                                wheel_license,
+                            )
+                    with tarfile.open(source, 'w:gz') as archive:
+                        archive.addfile(tarfile.TarInfo(f'{prefix}/PKG-INFO'))
+                        if source_license is not None:
+                            info = tarfile.TarInfo(f'{prefix}/LICENSE')
+                            info.size = len(source_license)
+                            archive.addfile(info, BytesIO(source_license))
+                    with self.assertRaisesRegex(ValueError, 'LICENSE'):
+                        verify_metadata(wheel, source, version)
+
     def test_archive_metadata(self) -> None:
         """
         Reject inconsistent or ambiguous identity even with correct filenames.
@@ -47,6 +79,7 @@ class DeliveryTests(TestCase):
         headers = (
             f'Name: modellang-core\nVersion: {version}\n'
             'Description-Content-Type: text/markdown\n'
+            'License-Expression: MIT\nLicense-File: LICENSE\n'
         ).encode()
         valid = headers + b'\n' + (ROOT / 'docs/PYPI.md').read_bytes()
         with tempfile.TemporaryDirectory() as tmp:
@@ -59,12 +92,19 @@ class DeliveryTests(TestCase):
                 (valid, b'Name: other\n' + valid, 'Name'),
                 (valid, headers + b'\n[Manual](MANUAL.md)', 'description'),
                 (valid.replace(b'text/markdown', b'text/plain'), valid, 'Content-Type'),
+                (valid.replace(b'MIT', b'BSD', 1), valid, 'License-Expression'),
+                (valid, valid.replace(b'License-File: LICENSE\n', b''), 'License-File'),
                 (valid, None, 'PKG-INFO'),
             ):
                 with self.subTest(wheel=wheel_data, source=source_data):
                     with ZipFile(wheel, 'w') as package:
                         package.writestr(f'{prefix}.dist-info/METADATA', wheel_data)
+                        package.write(
+                            ROOT / 'LICENSE',
+                            f'{prefix}.dist-info/licenses/LICENSE',
+                        )
                     with tarfile.open(source, 'w:gz') as archive:
+                        archive.add(ROOT / 'LICENSE', arcname=f'{prefix}/LICENSE')
                         if source_data is not None:
                             info = tarfile.TarInfo(f'{prefix}/PKG-INFO')
                             info.size = len(source_data)
@@ -348,7 +388,7 @@ class DeliveryTests(TestCase):
         self.assertIn('--latest=false', release[:publish])
         self.assertIn('"${latest_args[@]}"', release[publish:])
 
-    def test_testpypi_verification(self) -> None:
+    def test_published_wheel_verification(self) -> None:
         """
         Keep the published wheel check isolated from checkout and publication.
         """
@@ -367,9 +407,18 @@ class DeliveryTests(TestCase):
             job.index('Verify published digests'),
         )
         self.assertIn('expected="$PWD/dist/$wheel"', job)
-        self.assertIn("if: needs.testpypi.result == 'success'", job)
+        self.assertIn(
+            "needs.testpypi.result == 'success' && 'test.pypi.org' || 'pypi.org'",
+            job,
+        )
+        self.assertIn("needs.pypi.result == 'success'", job)
+        self.assertIn('https://{INDEX_HOST}/pypi/', job)
+        self.assertNotIn(
+            'if:',
+            job.split('Set up verification Python')[1].split('shell: bash')[0],
+        )
         self.assertIn('--no-deps --only-binary=:all:', job)
-        download = job.index('https://test.pypi.org/simple/')
+        download = job.index('--index-url "https://$INDEX_HOST/simple/"')
         self.assertIn('timeout 45s "${pip_cmd[@]}" download', job)
         self.assertIn('downloads="downloads-$attempt"', job)
         self.assertIn('--dest "$downloads"', job)
@@ -389,13 +438,18 @@ class DeliveryTests(TestCase):
         self.assertIn('timeout 30s "$@" --help', job[install:])
         for command in ('env/bin/model', 'env/bin/python -I -m modellang_core'):
             self.assertIn(f'verify_cli {command}', job[install:])
+        self.assertIn(
+            "env/bin/python -I -c 'from modellang_core import v1'",
+            job[install:],
+        )
         self.assertLess(install, job.index('model self-test --json'))
-        summary = job.split('- name: Summarize TestPyPI development verification', 1)[1]
-        self.assertIn("if: always() && needs.testpypi.result == 'success'", summary)
+        summary = job.split('- name: Summarize published package verification', 1)[1]
+        self.assertIn('if: always()\n', summary)
+        self.assertIn('https://{host}/project/modellang-core/', summary)
         self.assertIn('VERIFICATION_OUTCOME: ${{ job.status }}', summary)
         self.assertIn('INSTALLATION_OUTCOME: ${{ steps.verify.outcome }}', summary)
-        self.assertIn('## TestPyPI Development Verification', summary)
-        self.assertIn('| Development Version |', summary)
+        self.assertIn('## {index} Package Verification', summary)
+        self.assertIn('| Package Version |', summary)
         self.assertIn('| Verification Result |', summary)
 
 

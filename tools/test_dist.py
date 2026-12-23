@@ -149,12 +149,22 @@ def verify_metadata(
     ValueError
         If metadata is missing, ambiguous or inconsistent with the project.
     """
+    root = Path(__file__).resolve().parents[1]
+    license_text = (root / 'LICENSE').read_bytes()
+    if not license_text.strip():
+        raise ValueError('Empty project LICENSE')
     prefix = f'modellang_core-{version}'
     with ZipFile(wheel) as package:
         names = [n for n in package.namelist() if n.endswith('.dist-info/METADATA')]
         if names != [f'{prefix}.dist-info/METADATA']:
             raise ValueError(f'Expected one matching METADATA in {wheel.name}')
         wheel_data = package.read(names[0])
+        notice = f'{prefix}.dist-info/licenses/LICENSE'
+        if (
+            package.namelist().count(notice) != 1
+            or package.read(notice) != license_text
+        ):
+            raise ValueError(f'Expected one matching LICENSE in {wheel.name}')
     with tarfile.open(source, 'r:gz') as archive:
         entries = [
             m
@@ -172,13 +182,24 @@ def verify_metadata(
             raise ValueError(f'Unreadable PKG-INFO in {source.name}')
         with stream:
             source_data = stream.read()
-    description = Path('docs/PYPI.md').read_text(encoding='utf8').strip()
+        notices = [m for m in archive if m.name == f'{prefix}/LICENSE']
+        if len(notices) != 1 or not notices[0].isfile():
+            raise ValueError(f'Expected one regular LICENSE in {source.name}')
+        stream = archive.extractfile(notices[0])
+        if stream is None:
+            raise ValueError(f'Unreadable LICENSE in {source.name}')
+        with stream:
+            if stream.read() != license_text:
+                raise ValueError(f'Incorrect LICENSE in {source.name}')
+    description = (root / 'docs/PYPI.md').read_text(encoding='utf8').strip()
     for path, data in ((wheel, wheel_data), (source, source_data)):
         metadata = BytesHeaderParser().parsebytes(data)
         for field, expected in (
             ('Name', 'modellang-core'),
             ('Version', version),
             ('Description-Content-Type', 'text/markdown'),
+            ('License-Expression', 'MIT'),
+            ('License-File', 'LICENSE'),
         ):
             if metadata.get_all(field) != [expected]:
                 raise ValueError(f'Expected {field}: {expected} in {path.name}')
