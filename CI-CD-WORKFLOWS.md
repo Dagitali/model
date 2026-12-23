@@ -140,10 +140,11 @@ reviewing workflow changes.
 
 ## How the Workflows Interact
 
-PR Gates and CI run independently.  A merge to `develop` triggers TestPyPI delivery.  CD validates
-its own build and compares both published digests with that build.  After a TestPyPI upload, a job
-with no token permissions downloads the development wheel, checks its bytes and tests the installed
-CLI.  A successful CI run does not authorize publication.
+PR Gates and CI run independently.  A merge to `develop` triggers TestPyPI delivery.  CD keeps the
+major, minor and patch numbers from `pyproject.toml` and appends a development serial based on the
+workflow run and attempt.  It validates the build and checks both published digests.  After a
+TestPyPI upload, a job with no token permissions downloads the development wheel, checks its bytes
+and tests the installed CLI.  A successful CI run does not authorize publication.
 
 For a pull request into develop or main, follow the arrows to see which CI checks must finish before
 the artifact job can start.  Dependency boundary tests report separately.  Review their status even
