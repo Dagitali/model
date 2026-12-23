@@ -110,18 +110,6 @@ class MarkdownHeaderTests(TestCase):
 class DocumentationTests(TestCase):
     """Check heading anchors, link targets and contents entries."""
 
-    def test_duplicate_heading_targets(self) -> None:
-        """Preserve punctuation in labels and skip occupied suffixes."""
-        self.assertEqual(
-            heading_targets(['CI/CD', 'CICD-1', 'CI/CD?', 'Build & Test']),
-            {
-                'cicd': 'CI/CD',
-                'cicd-1': 'CICD-1',
-                'cicd-2': 'CI/CD?',
-                'build--test': 'Build & Test',
-            },
-        )
-
     @skipUnless((ROOT / '.git').exists(), 'Tracked documents require a Git checkout')
     def test_contents_labels(self) -> None:
         """Compare opening contents links with the rendered section titles."""
@@ -185,6 +173,18 @@ class DocumentationTests(TestCase):
                         self.assertIn(anchor, headings)
                         self.assertEqual(visible(token), headings[anchor])
 
+    def test_duplicate_heading_targets(self) -> None:
+        """Preserve punctuation in labels and skip occupied suffixes."""
+        self.assertEqual(
+            heading_targets(['CI/CD', 'CICD-1', 'CI/CD?', 'Build & Test']),
+            {
+                'cicd': 'CI/CD',
+                'cicd-1': 'CICD-1',
+                'cicd-2': 'CI/CD?',
+                'build--test': 'Build & Test',
+            },
+        )
+
     def test_generated_github_headings(self) -> None:
         """
         Apply the Markdown title policy to headings GitHub builds from YAML.
@@ -216,6 +216,25 @@ class DocumentationTests(TestCase):
                     markdown = f'### {attributes['label']}'
                 with self.subTest(file=path.name, field=field.get('id', field['type'])):
                     self.assertEqual(heading_errors(markdown, brands=brands), [])
+
+    def test_pypi_links(self) -> None:
+        """Resolve package links against files on the intended main branch."""
+        from markdown_it import MarkdownIt
+
+        text = (ROOT / 'docs/PYPI.md').read_text(encoding='utf8')
+        targets = {
+            str(child.attrGet('href' if child.type == 'link_open' else 'src'))
+            for token in MarkdownIt().parse(text)
+            for child in token.children or []
+            if child.type in ('link_open', 'image')
+        }
+        prefix = 'https://github.com/Dagitali/model/blob/main/'
+        self.assertIn(prefix + 'MANUAL.md', targets)
+        for target in targets:
+            with self.subTest(target=target):
+                self.assertTrue(target.startswith(prefix))
+                path = unquote(target.removeprefix(prefix).partition('#')[0])
+                self.assertTrue((ROOT / path).is_file(), path)
 
 
 # !SECTION
