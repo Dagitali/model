@@ -107,11 +107,14 @@ flowchart TD
 Configure the TestPyPI publisher before merging into `develop`.  A manual CD run cannot publish to
 TestPyPI.  To test a checkout without publishing, use the [disposable installation test].
 
-A push to `develop` starts development delivery once the workflow is on that branch.  A release
-candidate uses its base version.  After a stable release the patch component advances.  The
-development serial combines the GitHub run ID and a four-digit attempt number.  The build adjusts
-the Python package, CLI and server version only in a disposable checkout.  It never commits these
-edits or creates a release tag.
+A push to `develop` starts development delivery.  CD uses the major, minor and patch numbers from
+`pyproject.toml` and replaces any release candidate suffix with `.dev` followed by the GitHub run ID
+and a four-digit attempt number.  For example, run `123`, attempt `2` produces `0.1.0.dev1230002`
+for both `0.1.0` and `0.1.0rc2`.
+
+The build updates the Python package, CLI and server versions in a disposable checkout.  It never
+commits these edits or creates a tag.  When development moves to a new release, update the project
+version and release records explicitly.  CD keeps the declared patch number.
 
 ### Rehearse on TestPyPI
 
