@@ -57,9 +57,6 @@ personal data and confidential inputs from examples, logs and screenshots before
      checks with reasons.
      Use N/A - reason for inapplicable evidence, not a passing result. -->
 
-<!-- For a changed reasoning rule, include a minimal example and the
-     expected verdict. -->
-
 <!-- For UI or user-facing copy changes, include sanitized screenshots or
      recordings where useful, or explain why they are not. Describe relevant
      accessibility and localization checks without assuming a platform. -->
@@ -68,13 +65,16 @@ personal data and confidential inputs from examples, logs and screenshots before
      hosted run links, representative consumer evidence, and checks not yet
      run. -->
 
-<!-- For MODEL workflows, also identify the trigger, environment, and
-     permissions. -->
-
 <!-- For packaging or artifact changes: record the affected repository's
      build, content/integrity, and clean-installation checks as applicable.
      Use its documented commands rather than assuming a package manager
      or build system. -->
+
+<!-- For a changed reasoning rule, include a minimal example and the
+     expected verdict. -->
+
+<!-- For MODEL workflows, also identify the trigger, environment, and
+     permissions. -->
 
 ## Deployment and Rollback
 
@@ -100,15 +100,11 @@ production upload.
 <!-- For an inapplicable item, leave it unchecked and add N/A - reason
      beneath it. A skipped check is not a successful check. -->
 
-- [ ] The base is `develop` for ordinary work. Only same-repository release or hotfix
-      branches target `main`.
 - [ ] I kept this change focused and reviewed my own diff.
-- [ ] I checked the effect on ontology syntax, proof outcomes, the CLI and SDK v1.
 - [ ] I added or updated tests for changed behavior where applicable.
 - [ ] I followed the affected repository's contribution and safety instructions.
       This includes `AGENTS.md` and its safety invariants when provided.
 - [ ] I updated documentation where appropriate.
-      This includes relevant MODEL release records.
 - [ ] I confirmed that relevant checks pass.
 - [ ] I recorded compatibility risks, intentional limitations, and follow-up work.
 - [ ] I identified breaking changes, deprecations, and migration steps explicitly.
@@ -119,3 +115,7 @@ production upload.
       consumer-independent behavior where those are part of the tool's contract.
 - [ ] I updated the changelog for user-visible changes where applicable.
 - [ ] I kept secrets and confidential evidence out of the change and PR description.
+- [ ] The base is `develop` for ordinary work. Only same-repository release or hotfix
+      branches target `main`.
+- [ ] I checked the effect on ontology syntax, proof outcomes, the CLI and SDK v1.
+- [ ] I updated the relevant MODEL release records.
