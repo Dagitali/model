@@ -41,7 +41,7 @@ export class Client {
         if (reply.version !== API_VERSION || reply.id !== String(i) ||
             ("result" in reply) === ("error" in reply) ||
             !(reply.result?.ontology || reply.error?.code)) {
-          throw new Error("Invalid MODEL v1 response at index " + i);
+          throw new Error("Invalid MODEL SDK v1 response at index " + i);
         }
         return reply;
       });
