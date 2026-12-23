@@ -95,7 +95,7 @@ flowchart TD
     R --> B
     B -->|Development| T["Upload through testpypi"]
     B -->|Validation only| N["Stop before publication"]
-    B -->|Stable publication| G["Create GitHub release"]
+    B -->|Stable publication| G["Attach Python packages, VSIX, Node.js SDK, SBOM and checksums to GitHub release"]
     G --> Y["Upload through pypi"]
     T --> V["Compare both published hashes with the build"]
     Y --> V
@@ -137,6 +137,11 @@ succeeded but verification failed, follow the [retry instructions](#retrying-a-d
 starting another build.
 
 ## Publish Production Builds
+
+Stable builds use `make build` to package all four distributions.  The GitHub release includes the
+wheel, source archive, `model-language-VERSION.vsix`, `dagitali-model-VERSION.tgz`,
+`python-sbom.json` and `SHA256SUMS`.  Only the wheel and source archive go to PyPI.  The workflow
+leaves npm and the VS Code Marketplace untouched.
 
 Before a stable release, check the distributions against the [MIT License] and review
 [distribution readiness] for publisher names.  Confirm repository visibility and publisher
