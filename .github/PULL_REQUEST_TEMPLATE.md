@@ -13,9 +13,12 @@ Responsibilities
 - Prompt safe delivery, synchronized documentation, and read-only CLI checks.
 
 Maintainer Notes
+- Keep guidance language- and platform-neutral; retain relevant CLI contracts.
+- Use each affected repository's documented checks and safety contracts.
+- Keep project-specific commands in its contribution guidance, not here.
+- Record missing evidence explicitly; never include credentials.
 - Keep branch routing and delivery guidance aligned with CONTRIBUTING.md
   and CI-CD-WORKFLOWS.md.
-- Record missing evidence explicitly and keep credentials private.
 -->
 
 <!--
@@ -61,10 +64,12 @@ personal data and confidential inputs from examples, logs and screenshots before
      recordings where useful, or explain why they are not. Describe relevant
      accessibility and localization checks without assuming a platform. -->
 
-<!-- For automation changes, identify the trigger, environment, and
-     permissions. Record the validated SHA, local commands,
+<!-- For automation changes: record the validated SHA, local commands,
      hosted run links, representative consumer evidence, and checks not yet
      run. -->
+
+<!-- For MODEL workflows, also identify the trigger, environment, and
+     permissions. -->
 
 <!-- For packaging or artifact changes: record the affected repository's
      build, content/integrity, and clean-installation checks as applicable.
@@ -102,7 +107,8 @@ production upload.
 - [ ] I added or updated tests for changed behavior where applicable.
 - [ ] I followed the affected repository's contribution and safety instructions.
       This includes `AGENTS.md` and its safety invariants when provided.
-- [ ] I updated the relevant documentation and release records.
+- [ ] I updated documentation where appropriate.
+      This includes relevant MODEL release records.
 - [ ] I confirmed that relevant checks pass.
 - [ ] I recorded compatibility risks, intentional limitations, and follow-up work.
 - [ ] I identified breaking changes, deprecations, and migration steps explicitly.
