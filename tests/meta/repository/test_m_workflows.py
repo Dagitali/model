@@ -147,16 +147,30 @@ class WorkflowTests(TestCase):
                 )
                 command = verify['run']
                 self.assertIn('echo "$DIGEST  SHA256SUMS" | sha256sum -c -', command)
+                self.assertEqual(
+                    verify['env']['MODE'],
+                    '${{ needs.select-release.outputs.mode }}',
+                )
+                self.assertIn('sha256sum "${files[@]}" | cmp - SHA256SUMS', command)
                 self.assertIn(
-                    'sha256sum "./${wheels[0]}" "./${sources[0]}" ./python-sbom.json | cmp - SHA256SUMS',
+                    'test "${#entries[@]}" -eq "$((${#files[@]} + 1))"',
                     command,
                 )
-                for group in ('wheels', 'sources'):
-                    self.assertIn('test "${#' + group + '[@]}" -eq 1', command)
+                self.assertIn(
+                    'release) files+=("./model-language-$VERSION.vsix" "./dagitali-model-$VERSION.tgz")',
+                    command,
+                )
                 self.assertIn('modellang_core-$VERSION-py3-none-any.whl', command)
                 self.assertIn('modellang_core-$VERSION.tar.gz', command)
                 if name in ('testpypi', 'pypi'):
-                    self.assertIn('mkdir packages', remaining[0]['run'])
+                    self.assertEqual(
+                        remaining[0]['run'].splitlines(),
+                        [
+                            'mkdir packages',
+                            'cp -- "dist/modellang_core-$VERSION-py3-none-any.whl" '
+                            '"dist/modellang_core-$VERSION.tar.gz" packages/',
+                        ],
+                    )
                     self.assertEqual(remaining[-1]['with']['packages-dir'], 'packages/')
 
     def test_publication_routes(self) -> None:
@@ -212,7 +226,14 @@ class WorkflowTests(TestCase):
         )
         self.assertCountEqual(
             upload['with']['path'].splitlines(),
-            ['dist/*.tar.gz', 'dist/*.whl', 'dist/python-sbom.json', 'dist/SHA256SUMS'],
+            [
+                'dist/*.tar.gz',
+                'dist/*.whl',
+                'dist/*.vsix',
+                'dist/*.tgz',
+                'dist/python-sbom.json',
+                'dist/SHA256SUMS',
+            ],
         )
         commands = '\n'.join(s.get('run', '') for s in steps[: steps.index(upload)])
         runtime = '"$RUNNER_TEMP/runtime/bin/python"'
@@ -226,7 +247,10 @@ class WorkflowTests(TestCase):
             '--validate --output-file dist/python-sbom.json',
             commands[inventory:],
         )
-        self.assertIn('./python-sbom.json > SHA256SUMS', commands[inventory:])
+        self.assertIn(
+            'sha256sum ./*.whl ./*.tar.gz "${clients[@]}" ./python-sbom.json > SHA256SUMS',
+            commands[inventory:],
+        )
 
     def test_runtime_inventory(self) -> None:
         """Keep the SBOM generator outside the installed runtime."""
@@ -265,6 +289,37 @@ class WorkflowTests(TestCase):
         }
         for target in ('lint', 'guardrails', 'typecheck', 'conformance', 'coverage'):
             self.assertIn(f'make {target}', commands)
+
+    def test_stable_client_artifacts(self) -> None:
+        """Check client builds, smoke tests and GitHub release assets."""
+        jobs = workflow('cd')['jobs']
+        steps = jobs['build']['steps']
+        build = next(s for s in steps if s.get('id') == 'distributions')
+        bundle = next(s for s in steps if s.get('id') == 'bundle')
+        for step in (build, bundle):
+            self.assertEqual(
+                step['env']['MODE'],
+                '${{ needs.select-release.outputs.mode }}',
+            )
+            self.assertIn('if [[ "$MODE" == release ]]; then', step['run'])
+        self.assertIn('make build', build['run'])
+        self.assertIn('uv build', build['run'])
+        self.assertIn('check --strict dist/*.whl dist/*.tar.gz', build['run'])
+        smoke = next(s for s in steps if '@dagitali/model/v1' in s.get('run', ''))
+        self.assertEqual(smoke['if'], "needs.select-release.outputs.mode == 'release'")
+        self.assertLess(steps.index(build), steps.index(smoke))
+        self.assertLess(steps.index(smoke), steps.index(bundle))
+        self.assertIn('npm install --offline --ignore-scripts', smoke['run'])
+        self.assertIn('clients=()', bundle['run'])
+        self.assertIn(
+            'clients=("./model-language-$VERSION.vsix" "./dagitali-model-$VERSION.tgz")',
+            bundle['run'],
+        )
+        publish = jobs['release']['steps'][-1]['run'].split('gh release create', 1)[1]
+        self.assertIn(
+            './*.whl ./*.tar.gz ./*.vsix ./*.tgz python-sbom.json SHA256SUMS',
+            publish,
+        )
 
 
 # !SECTION
