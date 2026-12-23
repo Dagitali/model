@@ -104,13 +104,24 @@ class DeliveryTests(TestCase):
             if job != 'release':
                 self.assertIn('VERSION: ${{ needs.build.outputs.version }}', section)
 
-    def test_development_version(self):
-        """Derive the development build version."""
-        first = development_version('0.1.0-rc.2', '123', '1')
-        self.assertEqual(first, '0.1.0.dev1230001')
-        self.assertEqual(development_version('0.0.0', '123', '2'), '0.0.1.dev1230002')
+    def test_development_version(self) -> None:
+        """Keep the declared release target across builds and retries."""
+        for target in ('0.1.0', '0.1.0-rc.2'):
+            with self.subTest(target=target):
+                self.assertEqual(
+                    development_version(target, '123', '1'),
+                    '0.1.0.dev1230001',
+                )
+                self.assertEqual(
+                    development_version(target, '123', '2'),
+                    '0.1.0.dev1230002',
+                )
+        self.assertEqual(development_version('0.0.0', '123', '2'), '0.0.0.dev1230002')
         with self.assertRaises(ValueError):
             development_version('0.1.0', 'bad', '1')
+
+    def test_prepare_development_build(self) -> None:
+        """Check the workflow output and all three package version literals."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / 'modellang_core').mkdir()
@@ -128,7 +139,7 @@ class DeliveryTests(TestCase):
                 'GITHUB_OUTPUT': str(output),
             }
             version = records(ROOT)
-            expected = development_version(version, '123', '2')
+            expected = version.split('-')[0] + '.dev1230002'
             with (
                 patch.dict(os.environ, env),
                 redirect_stdout(StringIO()) as log,
