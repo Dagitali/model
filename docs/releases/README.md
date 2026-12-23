@@ -28,7 +28,7 @@ changes and the versioned notes for compatibility, validation and rollback guida
 
 ## 0.1 Series
 
-- [MODEL v0.1.0] — 2026-12-22.  Typed Python SDK, Windows portability fixes, and expanded
+- [MODEL v0.1.0] — 2026-12-23.  Typed Python SDK, Windows portability fixes, and expanded
   installation and delivery checks.  See the [dated changelog entry].
 
 ## 0.0 Series
@@ -85,8 +85,9 @@ headings and order below.
    the [artifact contracts].  Distinguish completed checks from pending or skipped checks.  Keep
    later migration advice separate from the original release results.  Include rollback steps, known
    limitations and follow-up work.
-4. Link the note at the top of its series in this archive.  Include a short summary and label a
-   candidate’s preparation date explicitly.  For a tagged release, verify the tag date in UTC.
+4. Link the note at the top of its series in this archive.  Label preparation dates explicitly.  At
+   release, verify the UTC tag date and update the changelog, its contents and inbound links, this
+   archive and the versioned note together.  Remove any pending publication notices.
 5. Run `make docs` and `make records` to check links, headings and version consistency.  Run
    `make check` and `make check-release` in a clean checkout.  Check the SDK and editor tests.
    Review the [PyPI publication guide] separately before any tag or publication.
@@ -94,7 +95,7 @@ headings and order below.
 [delivery workflow]: ../../.github/workflows/cd.yml
 [changelog]: ../../CHANGELOG.md
 [initial changelog entry]: ../../CHANGELOG.md#000---2026-12-21
-[dated changelog entry]: ../../CHANGELOG.md#010---2026-12-22
+[dated changelog entry]: ../../CHANGELOG.md#010---2026-12-23
 [Unreleased]: ../../CHANGELOG.md#unreleased
 [version boundaries]: ../../COMPATIBILITY.md#version-boundaries
 [release policy]: ../../CONTRIBUTING.md#release-policy

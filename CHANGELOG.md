@@ -20,7 +20,7 @@ links each version to its compatibility guidance, validation evidence and rollba
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
-- [\[0.1.0\] - 2026-12-22](#010---2026-12-22)
+- [\[0.1.0\] - 2026-12-23](#010---2026-12-23)
   - [Python Package and SDK](#python-package-and-sdk)
   - [Repository Guardrails](#repository-guardrails)
   - [Dependencies and Installation](#dependencies-and-installation)
@@ -32,7 +32,7 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
-## [0.1.0] - 2026-12-22
+## [0.1.0] - 2026-12-23
 
 [MODEL v0.1.0] introduces the typed `modellang_core` package and expands cross-platform
 installation and delivery checks.  All `.model` files use `version: 1`.  Basic blocks and tables
@@ -93,6 +93,7 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 
 ### TestPyPI Verification
 
+- Preserve the declared package version when adding the development build suffix.
 - Verify the downloaded TestPyPI wheel against the build and run the installed CLI self-test.
 - Isolate TestPyPI download attempts, limit their duration and reject unexpected wheels.
 - Test version and help commands through both `model` and `python -m modellang_core` before
