@@ -131,6 +131,10 @@ install: venv ## Install runtime dependencies in the managed environment
 
 ##@ Quality
 
+.PHONY: check-model-headers
+check-model-headers: ## Check the format version in tracked MODEL files
+	$(PYTHON) -m unittest tests.test_conformance.ConformanceTests.test_public_headers
+
 # Popo checks this literal target and command against the hook and CI.
 .PHONY: guardrails
 ## Run the repository guardrails profile
