@@ -10,11 +10,11 @@ import re
 import sys
 import tarfile
 import xml.etree.ElementTree as ET
-from email.parser import BytesParser
 from pathlib import Path
 from zipfile import ZipFile
 
 from check_roadmap import validate
+from test_dist import verify_metadata
 
 # SECTION: MAIN ENTRY POINT
 
@@ -31,13 +31,13 @@ if len(sys.argv) > 1 and sys.argv[1] != 'v' + public:
     raise SystemExit('Git tag must match pyproject.toml')
 roadmap = (root / 'ROADMAP.md').read_bytes()
 validate(roadmap.decode('utf8'), version)
-with ZipFile(dist / f'modellang_core-{version}-py3-none-any.whl') as whl:
+wheel = dist / f'modellang_core-{version}-py3-none-any.whl'
+source = dist / f'modellang_core-{version}.tar.gz'
+verify_metadata(wheel, source, version)
+with ZipFile(wheel) as whl:
     prefix = f'modellang_core-{version}.dist-info/'
-    meta = BytesParser().parsebytes(whl.read(prefix + 'METADATA'))
     assert 'modellang_core/py.typed' in whl.namelist()
     assert 'modellang_core/contracts.py' in whl.namelist()
-    assert meta['Version'] == version
-    assert meta['Name'] == 'modellang-core'
     scripts = whl.read(prefix + 'entry_points.txt').decode().replace(' ', '')
     for script in (
         'model=modellang_core.cli:main',
@@ -137,7 +137,7 @@ with ZipFile(dist / f'modellang_core-{version}-py3-none-any.whl') as whl:
         assert whl.read(f'modellang_core/{part}.py')
     assert b'/*DATA*/' in whl.read('modellang_core/explorer.html')
     assert whl.testzip() is None
-with tarfile.open(dist / f'modellang_core-{version}.tar.gz') as archive:
+with tarfile.open(source) as archive:
     package = json.load(
         archive.extractfile(f'modellang_core-{version}/sdk/node/package.json'),
     )
@@ -383,7 +383,13 @@ with ZipFile(dist / f'model-language-{public}.vsix') as vsix:
     assert b'model/construct' in vsix.read('extension/extension.js')
     assert b'model/graph' in vsix.read('extension/extension.js')
     assert vsix.read('extension/' + meta['main'].removeprefix('./'))
-    assert vsix.read('extension/THIRD_PARTY.md')
+    notices = (root / 'editors/vscode/THIRD_PARTY.md').read_bytes()
+    if (
+        not notices.strip()
+        or vsix.namelist().count('extension/THIRD_PARTY.md') != 1
+        or vsix.read('extension/THIRD_PARTY.md') != notices
+    ):
+        raise SystemExit('Missing or stale third-party notices in VSIX')
     assert 'model.explore' in {c['command'] for c in meta['contributes']['commands']}
     assert (
         ET.fromstring(vsix.read('extension.vsixmanifest'))
