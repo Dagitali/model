@@ -61,6 +61,7 @@ keywords = [
   "symbolic-computation",
   "theorem-proving",
 ]
+
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Environment :: Console",
@@ -119,9 +120,11 @@ Support = "https://github.com/Dagitali/model/blob/main/SUPPORT.md"
 
 [tool.autopep8]
 max_line_length = 88
+
 # Preserve autopep8 defaults and let Ruff own complex-slice spacing (E203).
 ignore = ["E203", "E226", "E24", "W50", "W690"]
 
+# Coverage reporting and branch measurement for the MODEL Python package.
 [tool.coverage.report]
 show_missing = true
 skip_covered = true
@@ -136,6 +139,7 @@ source = ["modellang_core"]
 python_version = "3.13"
 strict = true
 explicit_package_bases = true
+
 # Read signatures from imported modules outside the strict check.
 follow_imports = "silent"
 
@@ -235,13 +239,14 @@ secret-scanning = true
 secret-scanning-push-protection = true
 
 [tool.popo.hosted.repositories.branches]
-main = [
+develop = [
   "Guard pull request target",
   "Validate release records",
   "Source checks (3.13)",
   "Source checks (3.14)",
 ]
-develop = [
+
+main = [
   "Guard pull request target",
   "Validate release records",
   "Source checks (3.13)",
@@ -314,7 +319,9 @@ raises-docs = true
 
 [tool.popo.safety]
 workflow-globs = [".github/workflows/*.yml"]
-npm-pairs = [{manifest = "tools/client/package.json", lockfile = "tools/client/package-lock.json"}]
+npm-pairs = [
+  {manifest = "tools/client/package.json", lockfile = "tools/client/package-lock.json"},
+]
 
 # Shared Python tooling defaults. Discovery and policy remain repository-owned.
 [tool.pytest]
@@ -338,6 +345,7 @@ testpaths = [
   "tests/meta/repository",
   "tests/test_*.py",
 ]
+
 # Source tests do not depend on an editable-install .pth file being processed.
 pythonpath = ["."]
 
@@ -359,11 +367,13 @@ line-length = 88
 [tool.ruff.format]
 quote-style = "single"
 nested-string-quote-style = "preferred"
+
 # Keep the Python formatter scoped to source files and preserve Markdown examples.
 exclude = ["*.md"]
 
 [tool.ruff.lint]
 select = ["B", "E", "F", "I", "UP", "W"]
+
 # Ruff's formatter leaves long diagnostics, URLs and embedded language examples intact.
 ignore = ["E501"]
 
@@ -423,7 +433,9 @@ source-include = [
 ]
 
 [tool.uv.dependency-groups]
+# Limit quality tools to the Python versions tested in CI.
 quality = {requires-python = ">=3.13,<3.15"}
 
 [tool.uv.sources]
+# Update uv.lock whenever the pinned Popo commit changes.
 popo = {git = "https://github.com/Dagitali/popo.git", rev = "77ed9b84473ad36cf20102a5a4c10d03a55f24f8"}
