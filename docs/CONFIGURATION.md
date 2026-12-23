@@ -158,10 +158,11 @@ cover and when to run the client tests.
 
 ## Hosted Audit Settings
 
-MODEL does not declare a `tool.popo.hosted` table.  The local guardrails profile reads repository
-files and cannot confirm which checks GitHub requires or which publishers the registries trust.  Use
-the [Hosted Settings Audit] to compare workflow names, environment approvals and publisher
-registrations with the live settings.  Record any setting you cannot inspect as unverified.
+The `tool.popo.hosted` table declares expectations for `Dagitali/model`.  Run
+`make audit-github-settings` with an authenticated GitHub CLI to compare them with the live
+repository.  The [Hosted Settings Audit] explains missing and inaccessible findings and the separate
+checks for environments, tag rules and publisher registrations.  Ordinary local checks do not
+contact GitHub to verify hosted settings.
 
 ## Command Boundaries
 

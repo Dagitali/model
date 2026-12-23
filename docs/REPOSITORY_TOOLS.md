@@ -155,6 +155,8 @@ read-only Popo profile alone.
 
 | Command | Result |
 | --- | --- |
+| `make audit-github-settings` | Run the read-only [hosted settings audit] using authenticated `gh` |
+| `make audit-secrets` | Scan staged changes and local Git history with Gitleaks and redacted output |
 | `make venv` | Create or verify the development environment without syncing dependencies |
 | `make install` | Install the locked runtime dependencies and keep existing development tools |
 | `make setup` | Sync the locked quality environment and check installed dependencies |
@@ -224,6 +226,7 @@ from the export.  Review that dependency by its pinned Git revision.
 [branch coverage]: coverage-summaries.md
 [file policies]: file-policies.md
 [guardrails guide]: guardrails.md
+[hosted settings audit]: hosted-audit.md
 [Popo repository tools guide]: https://github.com/Dagitali/popo/blob/main/docs/REPOSITORY_TOOLS.md
 [adoption playbook]: playbooks/adopt-popo.md
 [Markdown tutorial]: tutorials/check-first-repository.md
