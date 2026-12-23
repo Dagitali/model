@@ -1,5 +1,6 @@
 ontology: Geometry
-version: 0.3
+version: 1
+
 namespace: Geo
 
 classes:

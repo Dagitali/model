@@ -1,5 +1,6 @@
 ontology: Arithmetic
-version: 0.24
+version: 1
+
 theorems:
   consecutive: ∀ ?n: Natural. 2 ∣ (?n * (?n + 1))
   sign: ∀ ?x: Integer. ?x = 0 ∨ ?x^2 > 0

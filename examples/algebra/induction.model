@@ -1,5 +1,5 @@
 ontology: ConsecutiveIntegers
-version: 0.6
+version: 1
 
 # Two consecutive natural numbers always have an even product.
 theorems:

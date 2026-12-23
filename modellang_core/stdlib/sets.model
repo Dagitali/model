@@ -1,6 +1,7 @@
 ontology: Sets
 namespace: StdSets
-version: 0.7
+version: 1
+
 classes:
   - Set
   - Element

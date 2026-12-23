@@ -1,4 +1,5 @@
 ontology Sets.
+version: 1
 # The direction of each relation is significant.
 A has subset B.
 B has subset C.

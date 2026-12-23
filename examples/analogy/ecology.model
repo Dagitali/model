@@ -1,5 +1,6 @@
 ontology: Ecology
-version: 0.27
+version: 1
+
 classes:
   Organism:
     Plant:

@@ -87,7 +87,7 @@
         "Geometry.RegularQuadrilateral"
       ]
     ],
-    "lock": "93d8477bae034b06cae8d9b6bd6023436e1dbb139348ca7c59dac061ef6b5f5a",
+    "lock": "3f4f0ab50802a8c706956e76ff3f2a5480b11c0469ac16efe8e32dab191e3451",
     "rules": {
       "Geometry.has_a(Quadrilateral,sides,4)": [
         [
@@ -161,5 +161,5 @@
       ]
     }
   },
-  "sha256": "2c828734f3d0107d43cd60b545bde1d809b6c76c285c518d566431900132559c"
+  "sha256": "7cecf91f35687807278b915432bc658cfa94dabe2319e569ff66ea611ca453bd"
 }

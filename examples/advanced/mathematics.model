@@ -1,5 +1,6 @@
 ontology: Example
-version: 0.18
+version: 1
+
 constraints:
   constraints_1: 6 ∣ x
   constraints_2: A ⊆ B

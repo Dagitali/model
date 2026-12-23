@@ -1,5 +1,6 @@
 ontology: Geometry
-version: 0.9
+version: 1
+
 base_uri: <https://example.org/geometry#>
 classes:
   - Square

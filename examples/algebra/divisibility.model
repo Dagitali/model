@@ -1,5 +1,5 @@
 ontology: Divisibility
-version: 0.6
+version: 1
 
 evaluate:
   greatest_common_factor: gcf(48, 180)

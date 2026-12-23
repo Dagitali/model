@@ -1,5 +1,7 @@
 ontology: Shapes
-version: 0.2
+version: 1
+declarations: implicit
+
 facts:
   - Tile is_a Square
   - ¬Tile has_a sides 3

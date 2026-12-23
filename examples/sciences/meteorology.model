@@ -1,5 +1,6 @@
 ontology: Weather
-version: 0.27
+version: 1
+
 imports:
   met: std.meteorology
   si: std.si
@@ -38,7 +39,7 @@ prove:
   - Reference met.provided_by Archive
   - Local met.normalized_unit si.Pascal
   - Air met.normalized_unit si.Kelvin
-  - Rain met.normalized_unit si.Metre
+  - Rain met.normalized_unit si.Meter
   - Local met.agrees_with Reference
   - OtherAir met.agrees_with Air
   - Rain met.agrees_with OtherRain

@@ -1,5 +1,5 @@
 ontology: Numbers
-version: 0.5
+version: 1
 
 numbers:
   third: 1 / 3

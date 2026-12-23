@@ -1,6 +1,7 @@
 ontology: Geology
 namespace: StdGeology
-version: 0.27
+version: 1
+
 imports:
   chem: std.chemistry
   ph: std.physics
@@ -149,4 +150,4 @@ rules:
   lower: ?x below ?y ∧ ?y below ?z ⇒ ?x below ?z
   distinct: ?x is_a Stratum ⇒ ¬?x below ?x
   broader: ?x formed_during ?y ∧ ?y within ?z ⇒ ?x formed_during ?z
-  length: ?x is_a Thickness ⇒ ?x ph.measuredIn si.Metre
+  length: ?x is_a Thickness ⇒ ?x ph.measuredIn si.Meter

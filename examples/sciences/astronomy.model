@@ -1,5 +1,6 @@
 ontology: SolarSystem
-version: 0.27
+version: 1
+
 imports:
   astro: std.astronomy
   ph: std.physics
@@ -28,6 +29,6 @@ prove:
   - Earth astro.closer_on_average_than Mars
   - Earth astro.shorter_period_than Mars
   - Moon_mean_distance is_a ph.Distance
-  - Moon_mean_distance ph.measuredIn si.Metre
+  - Moon_mean_distance ph.measuredIn si.Meter
   - Earth_orbital_period is_a ph.Time
   - Earth_orbital_period ph.measuredIn si.Second

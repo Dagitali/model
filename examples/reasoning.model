@@ -1,5 +1,6 @@
 ontology: Forecast
-version: 0.27
+version: 1
+
 modal:
   actual: Clear
   valuation: complete

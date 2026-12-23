@@ -1,6 +1,7 @@
 ontology: Meteorology
 namespace: StdMeteorology
-version: 0.27
+version: 1
+
 imports:
   si: std.si
 classes:
@@ -71,7 +72,7 @@ rules:
   instant: ?x reported_in ?r ∧ ?r time ?t ⇒ ?x observed_on ?t
   pressureUnit: ?x is_a Pressure ⇒ ?x normalized_unit si.Pascal
   temperatureUnit: ?x is_a AirTemperature ⇒ ?x normalized_unit si.Kelvin
-  depthUnit: ?x is_a PrecipitationDepth ⇒ ?x normalized_unit si.Metre
+  depthUnit: ?x is_a PrecipitationDepth ⇒ ?x normalized_unit si.Meter
   agreement: ?x agrees_with ?y ⇒ ?y agrees_with ?x
   difference: ?x differs_from ?y ⇒ ?y differs_from ?x
   exclusive: ?x differs_from ?y ⇒ ¬?x agrees_with ?y

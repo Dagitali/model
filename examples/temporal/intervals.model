@@ -1,5 +1,6 @@
 ontology: Calendar
-version: 0.19
+version: 1
+
 intervals:
   Term:
     from: 2024-01-01

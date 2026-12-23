@@ -1,5 +1,6 @@
 ontology: AliceHistory
-version: 0.19
+version: 1
+
 timeline:
   Alice:
     Student:

@@ -1,7 +1,7 @@
 {
   "format": "MODEL-Horn/1",
   "payload": {
-    "lock": "7ac22d58967bac89cb77f17b5d4d27a81dccf11570fe905be3da6e564d2e8c9c",
+    "lock": "b4b87d7ef60943c1fbffb7f1e089aa2c48b1af426e6148f79df8b409de0cad42",
     "facts": [],
     "rules": {
       "Geometry.as_rectangle": [
@@ -181,5 +181,5 @@
       }
     ]
   },
-  "sha256": "6e08a111418cafdd953df2d51bd4ed3e4f112465a98536e833a187e1a3aa99aa"
+  "sha256": "58fc79b7419fa2284ccc6babb065c70a02cc901d14bd8f922eb332e422f60dea"
 }

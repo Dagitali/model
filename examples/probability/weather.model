@@ -1,5 +1,6 @@
 ontology: Weather
-version: 0.21
+version: 1
+
 worlds:
   Sunny:
     weight: 0.50

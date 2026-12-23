@@ -4,8 +4,8 @@
   "modules": {
     "Shapes": {
       "imports": {},
-      "sha256": "98ad6c57a0cf740e7c1a0a0a683f60dab8f4bd649e0ad24adc80a80909935777",
-      "version": "0.10"
+      "sha256": "2f11362a0269ef202f6aa85a78900fb526be9df7048d4b6b3c4134b2ed0a8835",
+      "version": "1"
     }
   }
 }

@@ -1,5 +1,5 @@
 ontology: Polynomials
-version: 0.6
+version: 1
 
 symbols:
   x: Real

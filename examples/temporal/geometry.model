@@ -1,5 +1,5 @@
 ontology: Geometry
-version: 0.19
+version: 1
 
 # A simplified theory of nondegenerate geodesic triangles, in degrees.
 contexts:

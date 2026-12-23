@@ -1,6 +1,7 @@
 ontology: Statistics
 namespace: StdStatistics
-version: 0.10
+version: 1
+
 imports:
   p: std.probability
 tuples:

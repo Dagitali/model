@@ -1,5 +1,6 @@
 ontology: Store
-version: 0.27
+version: 1
+
 causal:
   Shop:
     source: Fictional promotion and sales example

@@ -1,5 +1,6 @@
 ontology: SquareSums
-version: 0.23
+version: 1
+
 induction:
   sum_of_squares:
     start: 0

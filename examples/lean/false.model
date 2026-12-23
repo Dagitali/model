@@ -1,5 +1,6 @@
 # Intentional negative test. Neither checker should prove this.
 ontology: Negative
-version: 0.25
+version: 1
+
 theorems:
   false_successor: ∀ ?n: Natural. ?n + 1 = ?n

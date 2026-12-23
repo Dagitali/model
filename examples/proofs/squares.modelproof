@@ -43,7 +43,7 @@
       }
     ],
     "facts": [],
-    "lock": "58a6c20d3ac95c605e07787ba1a172814cd6cb454cbed7efac9d871f8eaf9410",
+    "lock": "a673754db2ee70b06a8ca6e0b1e6bd6d9a846b21d05ac6bea9a1233d17e6de13",
     "rules": {
       "Shapes.rectangle_is_quadrilateral": [
         [
@@ -75,5 +75,5 @@
       ]
     }
   },
-  "sha256": "603e7488db376a72b79de255df219654a3b846f54c5a0f5fc35f27955e927646"
+  "sha256": "f31a59e5ea9fadcf25648e992d3b52fb89448cf8907adc2eb6ad6147c3467b5b"
 }

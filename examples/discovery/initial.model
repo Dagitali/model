@@ -1,5 +1,5 @@
 ontology: Geometry
-version: 0.22
+version: 1
 classes:
   Quadrilateral:
     Parallelogram:

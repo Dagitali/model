@@ -1,5 +1,7 @@
 ontology: Numbers
-version: 0.2
+
+version: 1
+declarations: implicit
 
 classes:
   Integer:

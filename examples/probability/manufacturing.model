@@ -1,5 +1,6 @@
 ontology: Quality
-version: 0.21
+version: 1
+
 bayesian:
   Manufacturing:
     source: Illustrative inspection model

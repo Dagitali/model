@@ -1,6 +1,7 @@
 ontology: Functions
 namespace: StdFunctions
-version: 0.10
+version: 1
+
 imports:
   n: std.numbers
 functions:

@@ -1,5 +1,6 @@
 ontology: Shapes
-version: 0.20
+version: 1
+
 modal:
   system: S5
   domain: [ABCD, EFGH]
