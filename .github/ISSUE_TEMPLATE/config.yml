@@ -11,13 +11,17 @@
 #
 # Maintainer Notes
 # - Link to the security policy even when private reporting is unavailable.
-# - Keep contact links aligned with SECURITY.md and SUPPORT.md.
+# - Keep links aligned with the repository's supported reporting surfaces.
 #
 # References
 # - GitHub issue forms syntax:
-#   https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/syntax-for-issue-forms
+#   https://docs.github.com/en/repositories/
+#   managing-your-repositorys-settings-and-features/
+#   customizing-your-repository/syntax-for-issue-forms
 # - GitHub issue template chooser configuration:
-#   https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/configuring-issue-templates-for-your-repository
+#   https://docs.github.com/en/repositories/
+#   managing-your-repositorys-settings-and-features/
+#   customizing-your-repository/configuring-issue-templates-for-your-repository
 # - SECURITY.md
 # - SUPPORT.md
 
