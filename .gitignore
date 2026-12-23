@@ -480,8 +480,16 @@ $RECYCLE.BIN/
 # Keep sample configuration visible while excluding local secrets.
 .env.*
 !.env.example
+.npmrc
+.pypirc
+.netrc
+_netrc
+.aws/credentials
+.ssh/
 *.pem
 *.key
+*.p12
+*.pfx
 
 # Python wheels and Node.js package archives are local build products.
 # Keep .modelpkg release fixtures and the generated VS Code client visible.
