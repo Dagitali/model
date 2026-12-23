@@ -227,12 +227,12 @@ def development_version(
     attempt: str,
 ) -> str:
     """
-    Compute an isolated development version for a workflow run.
+    Derive a unique development build from the declared release target.
 
     Parameters
     ----------
     version : str
-        Current public version.
+        Project version with an optional release candidate suffix.
     run : str
         Positive workflow run identifier.
     attempt : str
@@ -254,11 +254,8 @@ def development_version(
         or not re.fullmatch(r'[1-9]\d{0,3}', attempt)
     ):
         raise ValueError('Invalid version or workflow run identity')
-    major, minor, patch = map(int, version.split('-')[0].split('.'))
-    # An RC already names the next target. After a stable release advance the patch.
-    if '-rc.' not in version:
-        patch += 1
-    return f'{major}.{minor}.{patch}.dev{run}{int(attempt):04d}'
+    target = version.partition('-rc.')[0]
+    return f'{target}.dev{run}{int(attempt):04d}'
 
 
 def prepare(
