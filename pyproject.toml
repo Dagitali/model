@@ -282,6 +282,7 @@ module-name = "modellang_core"
 module-root = ""
 # Include the examples, clients, and verification inputs used by source releases.
 source-include = [
+  "sdk/node/LICENSE",
   "sdk/node/*.mjs",
   "sdk/node/*.json",
   "sdk/node/*.md",
