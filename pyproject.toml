@@ -45,13 +45,26 @@ license-files = ["LICENSE"]
 authors = [
   {name = "Dagitali LLC"},
 ]
+keywords = [
+  "formal-verification",
+  "knowledge-representation",
+  "mathematics",
+  "ontology",
+  "reasoning",
+  "symbolic-computation",
+  "theorem-proving",
+]
 classifiers = [
+  "Development Status :: 3 - Alpha",
   "Environment :: Console",
   "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: Scientific/Engineering :: Mathematics",
   "Typing :: Typed",
 ]
 # Runtime dependencies support the CLI and SDK. Contributor tools belong in
@@ -86,7 +99,9 @@ Changelog = "https://github.com/Dagitali/model/blob/main/CHANGELOG.md"
 Documentation = "https://github.com/Dagitali/model/blob/main/MANUAL.md"
 Homepage = "https://github.com/Dagitali/model"
 Issues = "https://github.com/Dagitali/model/issues"
+"Release Notes" = "https://github.com/Dagitali/model/blob/main/docs/releases/README.md"
 Repository = "https://github.com/Dagitali/model"
+Support = "https://github.com/Dagitali/model/blob/main/SUPPORT.md"
 
 [tool.autopep8]
 max_line_length = 88
