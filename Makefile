@@ -131,6 +131,17 @@ install: venv ## Install runtime dependencies in the managed environment
 
 ##@ Quality
 
+# Requires authenticated gh access. Keep live checks outside the offline gates.
+.PHONY: audit-github-settings
+audit-github-settings: ## Compare GitHub settings with the public repository policy
+	$(PROJECT_TOOLS_COMMAND) audit-github-settings --root .
+
+# Optional local review. Never print matching credentials in audit output.
+.PHONY: audit-secrets
+audit-secrets: ## Scan staged changes and reachable Git history with Gitleaks
+	gitleaks git --staged --redact=100 --no-banner .
+	gitleaks git --log-opts="--all -m" --redact=100 --no-banner .
+
 .PHONY: check-model-headers
 check-model-headers: ## Check the format version in tracked MODEL files
 	$(PYTHON) -m unittest tests.test_conformance.ConformanceTests.test_public_headers
