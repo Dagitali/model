@@ -5,12 +5,12 @@
 #
 # Copyright © 2026 Dagitali LLC. All rights reserved.
 #
-# GitHub Actions workflow for development and production Python delivery.
+# GitHub Actions workflow for development builds and stable MODEL releases.
 #
 # Responsibilities
 # - Validate an existing annotated version tag on the default branch history.
-# - Build once, test both distributions, and attach checksums and a runtime
-#   SBOM.
+# - Build once and verify the distributions, checksums and Python SBOM.
+# - Include the VSIX and Node.js SDK only in stable GitHub releases.
 # - Publish development builds to TestPyPI and tagged releases to GitHub
 #   before production PyPI.
 # - Check both published digests and smoke-test the wheel from the selected index.
@@ -125,7 +125,7 @@ jobs:
           fi
 
   build:
-    name: Build and test both Python artifacts
+    name: Build and test release artifacts
     needs: select-release
     if: >-
       needs.select-release.outputs.mode == 'develop' ||
@@ -181,15 +181,27 @@ jobs:
         if: needs.select-release.outputs.mode == 'develop'
         run: python tools/release_policy.py prepare
 
-      - name: Build, verify both archive identities and test disposable installations
+      - name: Set up Node.js for stable client packages
+        if: needs.select-release.outputs.mode == 'release'
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38  # Pinned v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+
+      - name: Build distributions and test disposable Python installations
         id: distributions
         env:
           VERSION: ${{ steps.development.outputs.version || needs.select-release.outputs.version }}
+          MODE: ${{ needs.select-release.outputs.mode }}
         run: |
-          uv build
+          if [[ "$MODE" == release ]]; then
+            make build
+          else
+            uv build
+          fi
           test -f "dist/modellang_core-$VERSION-py3-none-any.whl"
           test -f "dist/modellang_core-$VERSION.tar.gz"
-          uvx twine@6.2.0 check --strict dist/*
+          uvx twine@6.2.0 check --strict dist/*.whl dist/*.tar.gz
           python tools/test_dist.py dist
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
@@ -202,6 +214,22 @@ jobs:
             "$RUNNER_TEMP/runtime/bin/python" --output-format JSON \
             --validate --output-file dist/python-sbom.json
 
+      - name: Test the packaged Node.js SDK against the installed wheel
+        if: needs.select-release.outputs.mode == 'release'
+        env:
+          VERSION: ${{ steps.distributions.outputs.version }}
+        run: |
+          archive="$PWD/dist/dagitali-model-$VERSION.tgz"
+          cd "$(mktemp -d "$RUNNER_TEMP/model-sdk.XXXXXX")"
+          npm install --offline --ignore-scripts --no-audit --no-fund "$archive"
+          export PATH="$RUNNER_TEMP/runtime/bin:$PATH"
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { Client } from '@dagitali/model/v1';
+          const source = 'ontology: Shapes\nversion: 1\ndeclarations: implicit\nfacts:\n  - Tile is_a Square\n';
+          assert.equal(new Client().ask('Tile is_a Square', {source}).status, 'PROVED');
+          JS
+
       - name: Validate Python SBOM
         run: |
           jq -e '
@@ -213,11 +241,17 @@ jobs:
       - name: Generate checksums
         id: bundle
         env:
-          ARTIFACT_NAME: python-${{ github.run_id }}-${{ github.run_attempt }}
+          MODE: ${{ needs.select-release.outputs.mode }}
+          VERSION: ${{ steps.distributions.outputs.version }}
+          ARTIFACT_NAME: model-${{ github.run_id }}-${{ github.run_attempt }}
         run: |
           cd dist
           echo "artifact_name=$ARTIFACT_NAME" >> "$GITHUB_OUTPUT"
-          sha256sum ./*.whl ./*.tar.gz ./python-sbom.json > SHA256SUMS
+          clients=()
+          if [[ "$MODE" == release ]]; then
+            clients=("./model-language-$VERSION.vsix" "./dagitali-model-$VERSION.tgz")
+          fi
+          sha256sum ./*.whl ./*.tar.gz "${clients[@]}" ./python-sbom.json > SHA256SUMS
           echo "digest=$(sha256sum SHA256SUMS | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
 
       - name: Upload validated artifacts
@@ -227,6 +261,8 @@ jobs:
           path: |
             dist/*.tar.gz
             dist/*.whl
+            dist/*.vsix
+            dist/*.tgz
             dist/python-sbom.json
             dist/SHA256SUMS
           if-no-files-found: error
@@ -256,19 +292,23 @@ jobs:
         working-directory: dist
         env:
           DIGEST: ${{ needs.build.outputs.digest }}
+          MODE: ${{ needs.select-release.outputs.mode }}
           VERSION: ${{ needs.build.outputs.version }}
         run: |
           set -euo pipefail
           echo "$DIGEST  SHA256SUMS" | sha256sum -c -
-          shopt -s nullglob
-          wheels=(*.whl)
-          sources=(*.tar.gz)
-          test "${#wheels[@]}" -eq 1
-          test "${#sources[@]}" -eq 1
-          test "${wheels[0]}" = "modellang_core-$VERSION-py3-none-any.whl"
-          test "${sources[0]}" = "modellang_core-$VERSION.tar.gz"
-          # Reproduce the build manifest so an omitted file also fails verification.
-          sha256sum "./${wheels[0]}" "./${sources[0]}" ./python-sbom.json | cmp - SHA256SUMS
+          files=("./modellang_core-$VERSION-py3-none-any.whl" "./modellang_core-$VERSION.tar.gz")
+          case "$MODE" in
+            release) files+=("./model-language-$VERSION.vsix" "./dagitali-model-$VERSION.tgz") ;;
+            develop) ;;
+            *) exit 1 ;;
+          esac
+          files+=(./python-sbom.json)
+          # Only the expected files and their manifest may reach a publisher.
+          shopt -s dotglob nullglob
+          entries=(*)
+          test "${#entries[@]}" -eq "$((${#files[@]} + 1))"
+          sha256sum "${files[@]}" | cmp - SHA256SUMS
 
       - name: Verify tag and publish without replacing an existing release
         shell: bash
@@ -289,7 +329,7 @@ jobs:
           current_tag=$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq '.object.sha')
           test "$current_tag" = "$EXPECTED_TAG_OBJECT"
           gh release create "$TAG" --verify-tag --title "MODEL $TAG" --generate-notes \
-            "${latest_args[@]}" ./*.whl ./*.tar.gz python-sbom.json SHA256SUMS
+            "${latest_args[@]}" ./*.whl ./*.tar.gz ./*.vsix ./*.tgz python-sbom.json SHA256SUMS
 
   testpypi:
     name: Publish to TestPyPI using OIDC
