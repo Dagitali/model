@@ -11,7 +11,7 @@
     "prefix": "ontology",
     "body": [
       "ontology: ${1:Example}",
-      "version: 0.14",
+      "version: 1",
       "",
       "$0"
     ]
