@@ -90,7 +90,7 @@ class ExchangeTests(TestCase):
 
     def test_property(self):
         src = """ontology: People
-version: 0.9
+version: 1
 classes:
   - Person
 relations:

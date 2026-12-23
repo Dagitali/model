@@ -7,7 +7,7 @@ from pathlib import Path
 from .kernel import digest, replay, require
 from .logic import Program, close, matches, substitute, verify
 from .modules import validate
-from .syntax import dump_ir, parse
+from .syntax import SOURCE_VERSION, dump_ir, parse, source_header, source_level
 
 
 def manifest(
@@ -16,13 +16,17 @@ def manifest(
     entry = getattr(program[1], 'module', None)
     if not entry:
         name, facts, _, _ = program
-        require(hasattr(facts, 'original'), 'use a native MODEL file (0.2 or later)')
+        require(
+            hasattr(facts, 'original'),
+            'use a native MODEL file with an ontology: header',
+        )
+        header = source_header(facts.original)
         return {
             'format': 'MODEL-lock/1',
             'entry': name,
             'modules': {
                 name: dict(
-                    version='0.2',
+                    version=header.removesuffix('.0') if header else SOURCE_VERSION,
                     sha256=hashlib.sha256(facts.original.encode()).hexdigest(),
                     imports={},
                 ),
@@ -269,7 +273,7 @@ def dispatch(
         return
     if (
         args.action == 'export'
-        and getattr(program[1], 'schema', {}).get('version') in ('0.25', '0.26', '0.27')
+        and source_level(getattr(program[1], 'schema', {}).get('version')) >= 25
         and (
             program[1].schema.get('formulas')
             or 'natural_functions' in program[1].module.graph_blocks

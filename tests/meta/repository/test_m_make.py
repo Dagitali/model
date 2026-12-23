@@ -60,7 +60,7 @@ class MakeEnvironmentTests(TestCase):
                 self.assertEqual(search, f'{expected}{separator}{path}')
 
     def test_release_changelog(self) -> None:
-        """Require a specific dated entry, including candidate releases."""
+        """Require a specific dated entry with or without a tag prefix."""
         version = read_version(ROOT)
         for requested, error in (
             (version, None),

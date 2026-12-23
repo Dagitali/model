@@ -1,4 +1,4 @@
-"""MODEL 0.3 module linker and schema checks."""
+"""Module linker and schema checks for MODEL."""
 
 import re
 from contextvars import ContextVar
@@ -10,8 +10,40 @@ from . import mathematics
 from .diagnostics import SourceError
 from .formulas import SECTIONS, collect
 from .logic import ID, Rule
-from .syntax import Facts, Selection, compile_native, serialize, tree
+from .syntax import (
+    CURRENT_HEADERS,
+    SOURCE_VERSION,
+    Facts,
+    Selection,
+    compile_native,
+    serialize,
+    source_header,
+    source_level,
+    tree,
+)
 
+# Original parser level of each bundled module for compatibility imports.
+STANDARD_LEVELS = {
+    'std.logic': 7,
+    'std.sets': 7,
+    'std.numbers': 7,
+    'std.algebra': 7,
+    'std.geometry': 7,
+    'std.functions': 10,
+    'std.relations': 10,
+    'std.statistics': 10,
+    'std.probability': 10,
+    'std.number_theory': 10,
+    'std.si': 27,
+    'std.physics': 27,
+    'std.chemistry': 27,
+    'std.biology': 27,
+    'std.geology': 27,
+    'std.meteorology': 27,
+    'std.astronomy': 27,
+    'std.computer_science': 27,
+    'std.category': 27,
+}
 BUFFERS = ContextVar('editor_buffers', default=MappingProxyType({}))
 SCALARS = {'Natural', 'PositiveInteger', 'Boolean'}
 EXTRA = {'namespace', 'imports', 'individuals', 'attributes', 'relations'}
@@ -31,7 +63,7 @@ class Module:
     namespace: str
     program: tuple
     extensions: str
-    version: str = '0.3'
+    version: str = SOURCE_VERSION
     formulas: list = field(default_factory=list)
     imports: dict = field(default_factory=dict)
     symbols: dict = field(default_factory=dict)
@@ -39,7 +71,7 @@ class Module:
 
     @property
     def minor(self):
-        return int(self.version.split('.')[1])
+        return source_level(self.version)
 
     def format(
         self,
@@ -47,9 +79,14 @@ class Module:
     ):
         if self.minor >= 17:
             return self.source.rstrip()
-        source = serialize(self.program, table, structured=self.minor >= 4)
-        header, _, body = source.partition('version: 0.2')
-        return header + f'version: {self.version}\n' + self.extensions + body
+        source = serialize(
+            self.program,
+            table,
+            structured=self.minor >= 4,
+            implicit=False,
+        )
+        header, _, body = source.partition('\n')
+        return header + f'\nversion: {self.version}\n' + self.extensions + body
 
     def declare(
         self,
@@ -138,7 +175,7 @@ class Module:
 def split(
     source,
 ):
-    if re.search(r'(?m)^version *: *0[.]2[1234567](?:[.]0)? *(?:#.*)?$', source):
+    if source_level(source_header(source)) >= 21:
         # Also accept a continuation aligned under the text after a list bullet.
         source = re.sub(r'(?m)^(  - [^\n]*= *)\n      (?=\S)', r'\1\n    ', source)
     lines = source.splitlines()
@@ -148,11 +185,7 @@ def split(
     entries = list(root.mapping())
     version = next((v for k, v, _ in entries if k == 'version'), '')
     extra = EXTRA.copy()
-    minor = (
-        int(version.split('.')[1])
-        if re.fullmatch(r'0[.](?:[3-9]|1[0-9]|2[01234567])(?:[.]0)?', version)
-        else 0
-    )
+    minor = source_level(version)
     if minor >= 27:
         extra.update(
             {
@@ -248,10 +281,7 @@ def split(
         if key != 'version' and key not in extra:
             continue
         if key == 'version':
-            node.check(
-                re.fullmatch(r'0[.](?:[3-9]|1[0-9]|2[01234567])(?:[.]0)?', value),
-                'imports require version 0.3 through 0.27',
-            )
+            node.check(source_level(value) >= 3, 'imports require version: 1')
         elif key == 'base_uri':
             node.check(value, 'expected an absolute URI')
         elif key == 'namespace':
@@ -267,7 +297,7 @@ def split(
             extensions.append('\n'.join(lines[start:end]).rstrip())
         lines[start:end] = [''] * (end - start)
     if 'version' not in blocks:
-        raise ValueError('imported module must declare version 0.3 through 0.27')
+        raise ValueError('imported module must declare version: 1')
     program = compile_native(
         '\n'.join(lines),
         scripts=minor >= 10,
@@ -278,7 +308,12 @@ def split(
         if 'namespace' in blocks
         else program[0]
     )
-    return Module(namespace, program, '\n'.join(extensions), f'0.{minor}'), blocks
+    return Module(
+        namespace,
+        program,
+        '\n'.join(extensions),
+        version.removesuffix('.0') if version not in CURRENT_HEADERS else version,
+    ), blocks
 
 
 def load(
@@ -330,36 +365,14 @@ def load(
 
                         node.check(
                             module.minor >= 12 and root.name == 'src',
-                            'package imports need a 0.12 project entry',
+                            'package imports require a typed entry under src/',
                         )
                         if project is None:
                             project = installed(root.parent)
                         dest = project.resolve(file, rel[4:])
                     elif rel.startswith('std.') and not rel.endswith('.model'):
                         node.check(
-                            module.minor >= 7
-                            and rel
-                            in {
-                                'std.logic',
-                                'std.sets',
-                                'std.numbers',
-                                'std.algebra',
-                                'std.geometry',
-                                'std.functions',
-                                'std.relations',
-                                'std.statistics',
-                                'std.probability',
-                                'std.number_theory',
-                                'std.si',
-                                'std.physics',
-                                'std.chemistry',
-                                'std.biology',
-                                'std.geology',
-                                'std.meteorology',
-                                'std.astronomy',
-                                'std.computer_science',
-                                'std.category',
-                            },
+                            module.minor >= 7 and rel in STANDARD_LEVELS,
                             f'unknown standard module {rel}',
                         )
                         dest = (
@@ -387,12 +400,25 @@ def load(
                         buffered is not None or dest.is_file(),
                         f'missing module {rel}',
                     )
-                    module.imports[alias] = visit(
+                    imported = (
                         buffered
                         if buffered is not None
-                        else dest.read_text(encoding='utf8'),
-                        dest,
+                        else dest.read_text(encoding='utf8')
                     )
+                    # Keep the original standard-library source and proof hashes for
+                    # callers using compatibility headers.
+                    if (
+                        rel.startswith('std.')
+                        and not editable
+                        and module.version not in CURRENT_HEADERS
+                    ):
+                        level = STANDARD_LEVELS[rel]
+                        imported = imported.replace(
+                            'version: 1',
+                            f'version: 0.{level}',
+                            1,
+                        )
+                    module.imports[alias] = visit(imported, dest)
             if any(d.minor > module.minor for d in module.imports.values()):
                 raise ValueError('cannot import a newer language version')
             if 'categories' in blocks:
@@ -792,19 +818,7 @@ def validate(
     Closed snapshot validation. Count distinct objects after all inferences.
     """
     signatures = getattr(facts, 'signatures', {})
-    semantic = getattr(facts, 'schema', {}).get('version') in (
-        '0.17',
-        '0.18',
-        '0.19',
-        '0.20',
-        '0.21',
-        '0.22',
-        '0.23',
-        '0.24',
-        '0.25',
-        '0.26',
-        '0.27',
-    )
+    semantic = source_level(getattr(facts, 'schema', {}).get('version')) >= 17
     if semantic:
         from .concepts import check, conflict
 

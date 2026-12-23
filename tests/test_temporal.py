@@ -5,6 +5,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 
 from modellang_core import Database, compile_time, decode_time, parse
+from tests.support.headers import compatibility_header
 from tests.test_release import invoke
 
 ROOT = Path('examples/temporal')
@@ -247,4 +248,4 @@ class TemporalTests(TestCase):
     def test_gate(self):
         for s in (ED, G, S):
             with self.assertRaises(ValueError):
-                parse(s.replace('0.19', '0.18'))
+                parse(s.replace('version: 1', compatibility_header(18)))

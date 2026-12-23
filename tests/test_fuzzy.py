@@ -8,6 +8,7 @@ from unittest import TestCase
 
 from modellang_core import parse, v1
 from modellang_core.fuzzy import cut, degree, membership, result
+from tests.support.headers import compatibility_header
 from tests.test_release import invoke
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -112,7 +113,7 @@ class FuzzyTests(TestCase):
 
     def test_invalid_declarations(self):
         for old, new in [
-            ('0.27', '0.26'),
+            ('version: 1', compatibility_header(26)),
             ('9/10', '1.1'),
             ('9/10', '-1/10'),
             ('9/10', '1/0'),

@@ -7,7 +7,7 @@ from .concepts import describe, names, trace
 from .language import validate_program
 from .logic import ID, close, verify
 from .modules import validate
-from .syntax import compact, dump_ir, parse, tree
+from .syntax import CURRENT_HEADERS, compact, dump_ir, parse, source_level, tree
 
 PHRASES = {
     'is': 'is a',
@@ -107,7 +107,7 @@ def encode(
             target.append(f'{m[1]} has_a {m[2]} {m[3]}')
         else:
             raise ValueError(f'unsupported concept sentence: {s}')
-    lines = [f'ontology: {name}', 'version: 0.17', 'classes:']
+    lines = [f'ontology: {name}', 'version: 1', 'classes:']
     for c, data in classes.items():
         lines.append(f'  {c}:' if data else f'  - {c}')
         for key, value in data.items():
@@ -160,8 +160,9 @@ def decode(
         If the source cannot be rendered without loss.
     """
     program = parse(source, path)
-    if getattr(program[1], 'schema', {}).get('version') != '0.17':
-        raise ValueError('concept English requires version 0.17')
+    header = getattr(program[1], 'schema', {}).get('version')
+    if header not in CURRENT_HEADERS and source_level(header) != 17:
+        raise ValueError('concept English requires a typed ontology')
     validate_program(program)
     name, facts, _, _ = program
     module = facts.module

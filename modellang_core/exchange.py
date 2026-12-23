@@ -59,7 +59,7 @@ def build(
     name, facts, rules, _ = parse(source, path)
     if not hasattr(facts, 'signatures'):
         raise ValueError(
-            'graph exchange requires a typed ontology (version 0.3 or later)',
+            'graph exchange requires a typed ontology',
         )
     if any(p.startswith('¬') for p, _, _ in facts) or any(
         a[0].startswith('¬') for r in rules for a in (*r.body, r.head)
@@ -392,7 +392,7 @@ def restore(
     root = next(iter(roots), None)
     header = [
         'ontology: ' + (label(root) if root is not None else 'Imported'),
-        'version: 0.9',
+        'version: 1',
     ]
     if root is not None:
         header.append('base_uri: ' + address(root))

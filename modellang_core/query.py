@@ -5,7 +5,7 @@ import re
 
 from .database import require
 from .logic import ID
-from .syntax import REF, TERM
+from .syntax import REF, TERM, source_level
 
 SELECT = re.compile(
     rf'SELECT (.+?) FROM ({ID})(?: AS OF ([0-9]+))? WHERE (.+?)(?: ORDER BY (\?{ID})(?: (ASC|DESC))?)?(?: LIMIT ([0-9]+))?',
@@ -48,23 +48,7 @@ def bindings(
         pred = (
             'isa'
             if p in ('isa', 'is_a')
-            or (
-                config.get('version')
-                in (
-                    '0.17',
-                    '0.18',
-                    '0.19',
-                    '0.20',
-                    '0.21',
-                    '0.22',
-                    '0.23',
-                    '0.24',
-                    '0.25',
-                    '0.26',
-                    '0.27',
-                )
-                and p == 'instance_of'
-            )
+            or (source_level(config.get('version')) >= 17 and p == 'instance_of')
             else qualify(p)
         )
         require(

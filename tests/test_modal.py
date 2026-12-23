@@ -9,6 +9,7 @@ from unittest import TestCase
 from modellang_core import Database, decode_modal, encode_modal, parse
 from modellang_core.editor import Doc, Workspace
 from modellang_core.modal import Checker, parse_formula, query, validate_frame
+from tests.support.headers import compatibility_header
 from tests.test_release import invoke
 
 ROOT = Path('examples/modal')
@@ -212,7 +213,7 @@ class ModalTests(TestCase):
 
     def test_invalid(self):
         for s in (
-            WEATHER.replace('0.20', '0.19'),
+            WEATHER.replace('version: 1', compatibility_header(19)),
             WEATHER.replace('system: S4', 'system: S5'),
             WEATHER.replace('actual: Actual', 'actual: Missing'),
             WEATHER.replace('¬Raining', '¬Raining\n      - Raining'),

@@ -14,7 +14,7 @@ def check():
     for dep in ('sympy', 'rdflib', 'z3'):
         import_module(dep)
     source = """ontology: Shapes
-version: 0.7
+version: 1
 imports:
   geo: std.geometry
 instances:
@@ -37,7 +37,7 @@ instances:
     result = v1.infer(
         'prove',
         'probability(A) + probability(not A) = 1',
-        source='ontology: Check\nversion: 0.27\n',
+        source='ontology: Check\nversion: 1\n',
     )
     if result['status'] != 'PROVED':
         raise ValueError('symbolic probability check failed')

@@ -32,7 +32,7 @@ class PublicAPITests(TestCase):
                         self.assertIn('Returns\n-------', doc)
 
     def test_wire_results_match_annotations(self) -> None:
-        source = 'ontology: Sample\nversion: 0.2\nclasses:\n  - Shape\ninstances:\n  A: Shape\n'
+        source = 'ontology: Sample\nclasses:\n  - Shape\ninstances:\n  A: Shape\n'
         for method, args in (
             (v1.check, ()),
             (v1.ask, ('A is_a Shape',)),

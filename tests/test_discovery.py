@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from modellang_core import Database, close, discover, parse
+from tests.support.headers import compatibility_header
 
 ROOT = Path(__file__).resolve().parents[1]
 D = ROOT / 'examples/discovery'
@@ -14,7 +15,7 @@ S = (D / 'sequences.model').read_text()
 R = (D / 'relations.model').read_text()
 Q = 'What relationships can you discover between squares, rectangles, rhombuses and parallelograms?'
 OPEN = """ontology: Sample
-version: 0.22
+version: 1
 classes:
   - A
   - B
@@ -141,7 +142,7 @@ class Discovery(unittest.TestCase):
 
     def test_input_errors(self):
         for src in (
-            S.replace('0.22', '0.21'),
+            S.replace('version: 1', compatibility_header(21)),
             S.replace('1, 3', 'x, 3'),
             S.replace('differences', 'random'),
             S.replace('triangular:', 'missing:', 1),

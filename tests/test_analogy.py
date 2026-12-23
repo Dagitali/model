@@ -12,6 +12,7 @@ from modellang_core.analogy import (
     verify_analogy,
 )
 from modellang_core.database import Database
+from tests.support.headers import compatibility_header
 
 D = Path(__file__).resolve().parents[1] / 'examples/analogy'
 A, B, P = D / 'ecology.model', D / 'education.model', D / 'transfer.model'
@@ -38,7 +39,7 @@ class AnalogyTests(unittest.TestCase):
         return path
 
     def pair(self, src='', dst=''):
-        header = 'ontology: Shared\nversion: 0.27\nclasses:\n  A\n  B\n'
+        header = 'ontology: Shared\nversion: 1\nclasses:\n  A\n  B\n'
         return self.write('left', header + src), self.write('right', header + dst)
 
     def test_best(self):
@@ -165,7 +166,12 @@ class AnalogyTests(unittest.TestCase):
 
     def test_gate(self):
         with self.assertRaises(ValueError):
-            read_plan(self.write('plan', P.read_text().replace('0.27', '0.26')))
+            read_plan(
+                self.write(
+                    'plan',
+                    P.read_text().replace('version: 1', compatibility_header(26)),
+                ),
+            )
 
     def test_history(self):
         with Database(':memory:') as db:

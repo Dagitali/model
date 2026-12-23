@@ -6,8 +6,9 @@ from tempfile import TemporaryDirectory
 
 from modellang_core import run
 from modellang_core.syntax import parse
+from tests.support.headers import compatibility_header
 
-HEADER = 'ontology: Test\nversion: 0.3\n'
+HEADER = 'ontology: Test\nversion: 1\n'
 BASE = (
     HEADER
     + """classes:
@@ -58,7 +59,7 @@ class ModuleTests(unittest.TestCase):
         ok, output = execute(src, path)
         self.assertTrue(ok)
         self.assertIn('Gallery.S | 4', output)
-        self.assertIn('PROVED Gallery.four_sides', output)
+        self.assertIn('PROVED theorem Gallery.four_sides', output)
 
     def test_closed_snapshot(self):
         with self.assertRaisesRegex(ValueError, 'found 0'):
@@ -69,8 +70,11 @@ class ModuleTests(unittest.TestCase):
         self.assertTrue(execute(VALID + 'facts:\n  - Alice reads B')[0])
 
     def test_derived_maximum(self):
+        source = VALID + 'rules:\n  second: ?x reads B ⇒ ?x reads C'
+        with self.assertRaisesRegex(ValueError, 'incompatible values of Test.reads'):
+            execute(source)
         with self.assertRaisesRegex(ValueError, 'found 2'):
-            execute(VALID + 'rules:\n  second: ?x reads B ⇒ ?x reads C')
+            execute(source.replace('version: 1', compatibility_header(3)))
 
     def test_derived_minimum(self):
         self.assertTrue(execute(BASE + 'has_a:\n  Person:\n    active: false')[0])
@@ -93,7 +97,7 @@ class ModuleTests(unittest.TestCase):
     def test_domain_and_range(self):
         for fact, word in [('B reads C', 'domain'), ('Alice reads Alice', 'range')]:
             with self.subTest(fact=fact), self.assertRaisesRegex(ValueError, word):
-                execute(VALID + 'facts:\n  - ' + fact)
+                execute(VALID.replace('    reads: B', '') + 'facts:\n  - ' + fact)
 
     def test_rule_types(self):
         for rule in [

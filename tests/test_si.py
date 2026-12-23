@@ -23,6 +23,7 @@ class MeasurementTests(TestCase):
         code, out, err = invoke('run', str(ROOT / 'examples/sciences/si.model'))
         self.assertEqual((code, err), (0, ''))
         self.assertIn('(7 rows)', out)
+        self.assertIn('StdSI.Meter', out)
         self.assertIn('PROVED goal ¬StdSI.Newton', out)
 
     def test_axes(self):

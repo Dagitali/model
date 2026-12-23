@@ -14,6 +14,42 @@ REF = rf'{ID}(?:\.{ID})?'
 TERM = rf'(?:\?{ID}|{REF}|0|[1-9][0-9]*)'
 
 
+SOURCE_VERSION = '1'
+CURRENT_HEADERS = (SOURCE_VERSION, '0.1.0')
+
+
+def source_level(
+    version: str | None,
+) -> int:
+    """Return the parser feature level for a supported source header."""
+    if version in CURRENT_HEADERS:
+        return 27
+    if version and re.fullmatch(r'0[.](?:[2-9]|1[0-9]|2[0-7])(?:[.]0)?', version):
+        return int(version.split('.')[1])
+    return 0
+
+
+def source_header(
+    source: str,
+) -> str | None:
+    """Read the source header without shifting diagnostic locations."""
+    match = re.search(r'(?m)^version *: *([^ #\n]+) *(?:#.*)?$', source)
+    return match[1] if match else None
+
+
+def document_level(
+    source: str,
+) -> int:
+    """Select the parser while retaining implicit and period syntax."""
+    header = source_header(source)
+    if header == SOURCE_VERSION and re.search(
+        r'(?m)^(?:declarations *: *implicit *(?:#.*)?$|ontology +\w+ *\.)',
+        source,
+    ):
+        return 2
+    return source_level(header)
+
+
 def parse_atom(
     text,
 ):
@@ -268,13 +304,25 @@ def compile_native(
             section = match[1] if match else header
             n.check(section not in sections, f'duplicate section {section}')
             sections.add(section)
+            if section == 'declarations':
+                n.check(
+                    not match
+                    and value == 'implicit'
+                    and not block.children
+                    and source_header(source) == SOURCE_VERSION,
+                    'invalid declarations header',
+                )
+                continue
             if section in ('ontology', 'version'):
                 n.check(not match, 'invalid header')
                 if section == 'ontology':
                     n.check(re.fullmatch(ID, value), 'invalid ontology name')
                     name = value
                 else:
-                    n.check(value in ('0.2', '0.2.0'), 'unsupported language version')
+                    n.check(
+                        value == SOURCE_VERSION or source_level(value) == 2,
+                        'unsupported language version',
+                    )
                 continue
             n.check(not value, 'expected indented block')
             if match:
@@ -414,7 +462,7 @@ def parse(
     path: Path | None = None,
 ) -> Program:
     """
-    Parse a legacy or native ontology using its declared dialect.
+    Parse a MODEL ontology using its source header.
 
     Parameters
     ----------
@@ -435,10 +483,7 @@ def parse(
     OSError
         If an imported file cannot be read.
     """
-    if re.search(
-        r'(?m)^version *: *0[.](?:[3-9]|1[0-9]|2[01234567])(?:[.]0)? *(?:#.*)?$',
-        source,
-    ):
+    if document_level(source) >= 3:
         from .modules import link
 
         return link(source, path)
@@ -511,6 +556,7 @@ def serialize(
     table: bool = False,
     *,
     structured: bool = False,
+    implicit: bool = True,
 ) -> str:
     """
     Write native syntax, preserving order within command groups.
@@ -523,6 +569,8 @@ def serialize(
         Use tabular layout where supported.
     structured : bool, optional
         Expand supported statements into structured blocks.
+    implicit : bool, optional
+        Emit the headers for a standalone implicit ontology.
 
     Returns
     -------
@@ -532,7 +580,9 @@ def serialize(
     name, facts, rules, commands = program
     if hasattr(facts, 'module'):
         return facts.module.format(table)
-    out = [f'ontology: {name}', 'version: 0.2']
+    out = [f'ontology: {name}']
+    if implicit:
+        out.extend(['version: 1', 'declarations: implicit'])
 
     def section(
         title,

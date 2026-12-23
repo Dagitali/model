@@ -512,7 +512,7 @@ def import_lean(
             raise ValueError(f'line {i}: {exc}') from None
     require(not namespace or ended, 'missing namespace end')
     require(sections, 'no supported declarations')
-    lines = ['ontology: ' + (namespace or 'Imported'), 'version: 0.25']
+    lines = ['ontology: ' + (namespace or 'Imported'), 'version: 1', '']
     for section, items in sections.items():
         if section == 'is_a':
             edges = defaultdict(list)

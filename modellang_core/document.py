@@ -637,7 +637,7 @@ def render(
         sections['provenance'].append(
             f'{i}:\n    statement: {statement}\n    source: <{uri}>\n    citation: {i}',
         )
-    lines = [f'ontology: {name}', 'version: 0.26']
+    lines = [f'ontology: {name}', 'version: 1']
     for section in (
         'classes',
         'individuals',

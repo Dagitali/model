@@ -129,7 +129,9 @@ class IntegrationTests(TestCase):
         self.assertIn('StdChemistry.Hydrogen\nStdChemistry.Oxygen\n(2 rows)', out)
 
     def test_standalone_block(self):
-        source = 'ontology: Batch\nversion: 0.27\nchemistry:\n  formulas:\n    Calcite: CaCO3\n'
+        source = (
+            'ontology: Batch\nversion: 1\nchemistry:\n  formulas:\n    Calcite: CaCO3\n'
+        )
         self.assertIn('Ca=1, C=1, O=3', invoke('check', '-', source=source)[1])
 
     def test_rejected_edit(self):
@@ -187,7 +189,7 @@ class IntegrationTests(TestCase):
 
     def test_single_valued_attributes(self):
         source = """ontology: Book
-version: 0.27
+version: 1
 classes:
   - Item
 attributes:

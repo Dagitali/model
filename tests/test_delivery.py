@@ -5,7 +5,8 @@ import re
 import subprocess
 import tarfile
 import tempfile
-from io import BytesIO
+from contextlib import redirect_stdout
+from io import BytesIO, StringIO
 from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
@@ -20,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class DeliveryTests(TestCase):
     def test_archive_metadata(self) -> None:
         """Reject inconsistent or ambiguous identity even with correct filenames."""
-        version = '1.0.0.dev1230002'
+        version = '0.1.0.dev1230002'
         prefix = f'modellang_core-{version}'
         valid = f'Name: modellang-core\nVersion: {version}\n'.encode()
         with tempfile.TemporaryDirectory() as tmp:
@@ -29,7 +30,7 @@ class DeliveryTests(TestCase):
             for wheel_data, source_data, error in (
                 (valid, valid, None),
                 (valid.replace(b'modellang-core', b'other'), valid, 'Name'),
-                (valid, valid.replace(version.encode(), b'1.0.0'), 'Version'),
+                (valid, valid.replace(version.encode(), b'0.1.0'), 'Version'),
                 (valid, valid + b'Name: other\n', 'Name'),
                 (valid, None, 'PKG-INFO'),
             ):
@@ -51,9 +52,9 @@ class DeliveryTests(TestCase):
         """Prevent manual runs from falling back to automatic tag discovery."""
         for event, ref, tag in (
             ('workflow_dispatch', 'refs/heads/main', ''),
-            ('workflow_dispatch', 'refs/tags/v1.0.0', 'v1.0.0'),
-            ('workflow_dispatch', 'refs/heads/develop', 'v1.0.0'),
-            ('push', 'refs/heads/main', 'v1.0.0'),
+            ('workflow_dispatch', 'refs/tags/v0.1.0', 'v0.1.0'),
+            ('workflow_dispatch', 'refs/heads/develop', 'v0.1.0'),
+            ('push', 'refs/heads/main', 'v0.1.0'),
             ('pull_request', 'refs/heads/main', ''),
         ):
             with (
@@ -83,11 +84,11 @@ class DeliveryTests(TestCase):
                 self.assertIn('VERSION: ${{ needs.build.outputs.version }}', section)
 
     def test_development_version(self):
-        first = development_version('1.0.0-rc.1', '123', '1')
-        self.assertEqual(first, '1.0.0.dev1230001')
-        self.assertEqual(development_version('1.0.0', '123', '2'), '1.0.1.dev1230002')
+        first = development_version('0.1.0-rc.2', '123', '1')
+        self.assertEqual(first, '0.1.0.dev1230001')
+        self.assertEqual(development_version('0.0.0', '123', '2'), '0.0.1.dev1230002')
         with self.assertRaises(ValueError):
-            development_version('1.0.0', 'bad', '1')
+            development_version('0.1.0', 'bad', '1')
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / 'modellang_core').mkdir()
@@ -108,11 +109,13 @@ class DeliveryTests(TestCase):
             expected = development_version(version, '123', '2')
             with (
                 patch.dict(os.environ, env),
+                redirect_stdout(StringIO()) as log,
                 patch('sys.argv', ['release_policy.py', 'prepare']),
                 patch.object(Path, 'cwd', return_value=root),
                 patch('tools.release_policy.records', return_value=version),
             ):
                 main()
+            self.assertEqual(log.getvalue().strip(), f'Development build {expected}')
             self.assertEqual(output.read_text(), f'version={expected}\n')
             for name in files:
                 self.assertIn(expected, (root / name).read_text())
@@ -122,22 +125,23 @@ class DeliveryTests(TestCase):
             root = Path(tmp)
             directory = root / 'docs/releases'
             directory.mkdir(parents=True)
-            (root / 'pyproject.toml').write_text('version = "1.2.3"\n')
+            (root / 'pyproject.toml').write_text('version = "0.1.0"\n')
             (root / 'ROADMAP.md').write_text(
-                '## Delivered Milestones\n| 1.2.3 | Release | Guide |\n## Planned Releases\n',
+                '## Delivered Milestones\n| 0.1.0 | Release | Guide |\n'
+                '## Planned Releases\n| Unscheduled | Compatibility | Verify the SDK |\n',
             )
-            record = directory / 'v1.2.3.md'
-            record.write_text('# MODEL v1.2.3\n')
+            record = directory / 'v0.1.0.md'
+            record.write_text('# MODEL v0.1.0\n')
             changelog = root / 'CHANGELOG.md'
-            valid = '## [1.2.3] - 2026-12-21\n'
+            valid = '## [0.1.0] - 2026-12-22\n'
             changelog.write_text(valid)
-            for branch in ['release/1.2.3', 'hotfix/1.2.3', 'feature/test']:
-                self.assertEqual(records(root, branch), '1.2.3')
+            for branch in ['release/0.1.0', 'hotfix/0.1.0', 'feature/test']:
+                self.assertEqual(records(root, branch), '0.1.0')
             with self.assertRaises(ValueError):
-                records(root, 'release/1.2.2')
+                records(root, 'release/0.0.0')
             for bad in [
                 valid * 2,
-                valid.replace('12-21', '02-31'),
+                valid.replace('12-22', '02-31'),
                 '## [Unreleased]\n',
             ]:
                 changelog.write_text(bad)
@@ -153,13 +157,13 @@ class DeliveryTests(TestCase):
         for ref in [
             'refs/heads/feature/test',
             'refs/pull/1/merge',
-            'refs/tags/v1.0.0-rc.1',
-            'refs/tags/v1.2.3oops',
+            'refs/tags/v0.1.0-rc.2',
+            'refs/tags/v0.1.0oops',
         ]:
             with self.assertRaises(ValueError):
                 select(ref, 'abc')
         with self.assertRaises(ValueError):
-            select('refs/heads/develop', 'abc', 'v1.0.0')
+            select('refs/heads/develop', 'abc', 'v0.1.0')
 
     def test_release_tag(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -183,20 +187,20 @@ class DeliveryTests(TestCase):
                 {'GIT_DIR': str(Path(tmp) / '.git'), 'GIT_WORK_TREE': tmp},
             ):
                 self.assertEqual(select('refs/heads/main', sha), ('skip', ''))
-                git('tag', 'v1.0.1')
+                git('tag', 'v0.0.0')
                 with self.assertRaises(ValueError):
-                    select('refs/tags/v1.0.1', sha)
-                git('tag', '-a', 'v1.0.0', '-m', 'release')
-                self.assertEqual(select('refs/heads/main', sha), ('release', 'v1.0.0'))
-                self.assertEqual(select('refs/tags/v1.0.0', sha), ('release', 'v1.0.0'))
+                    select('refs/tags/v0.0.0', sha)
+                git('tag', '-a', 'v0.1.0', '-m', 'release')
+                self.assertEqual(select('refs/heads/main', sha), ('release', 'v0.1.0'))
+                self.assertEqual(select('refs/tags/v0.1.0', sha), ('release', 'v0.1.0'))
                 self.assertEqual(
-                    select('refs/heads/main', sha, 'v1.0.0', event='workflow_dispatch'),
-                    ('release', 'v1.0.0'),
+                    select('refs/heads/main', sha, 'v0.1.0', event='workflow_dispatch'),
+                    ('release', 'v0.1.0'),
                 )
                 git('commit', '--allow-empty', '-qm', 'off main')
-                git('tag', '-a', 'v1.0.2', '-m', 'not released')
+                git('tag', '-a', 'v0.0.1', '-m', 'not released')
                 with self.assertRaises(subprocess.CalledProcessError):
-                    select('refs/tags/v1.0.2', git('rev-parse', 'HEAD'))
+                    select('refs/tags/v0.0.1', git('rev-parse', 'HEAD'))
 
     def test_publisher_isolation(self) -> None:
         """Keep both index uploads isolated from the checkout and each other."""

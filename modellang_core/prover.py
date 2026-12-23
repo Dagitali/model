@@ -1,12 +1,12 @@
 """
-Classical first-order entailment for MODEL 0.4 through 0.27 using the Z3 Python
-bindings.
+Classical first-order entailment for MODEL using the Z3 Python bindings.
 """
 
 from itertools import product
 from math import prod
 
 from .logic import Atom, Rule, render, variables
+from .syntax import source_level
 
 
 class Prover:
@@ -19,7 +19,7 @@ class Prover:
             import z3
         except ImportError:
             raise ValueError(
-                'MODEL 0.4 through 0.27 require Z3. Install with python3 -m pip install z3-solver',
+                'First-order reasoning requires Z3. Install with python3 -m pip install z3-solver',
             ) from None
         self.z = z3
         self.has_math = hasattr(facts, 'math_values')
@@ -49,20 +49,7 @@ class Prover:
             elif sig.range != 'Boolean':
                 requirements.append(self.classes[sig.range](y))
             if (
-                facts.schema.get('version')
-                in (
-                    '0.17',
-                    '0.18',
-                    '0.19',
-                    '0.20',
-                    '0.21',
-                    '0.22',
-                    '0.23',
-                    '0.24',
-                    '0.25',
-                    '0.26',
-                    '0.27',
-                )
+                source_level(facts.schema.get('version')) >= 17
                 and sig.kind == 'attribute'
                 and sig.maximum == 1
             ):

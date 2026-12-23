@@ -59,7 +59,7 @@ class InformationTests(TestCase):
 
     def test_worlds(self):
         e = load("""ontology: Signal
-version: 0.27
+version: 1
 modal:
   valuation: complete
 worlds:

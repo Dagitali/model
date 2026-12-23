@@ -82,7 +82,7 @@ class Repl:
         self.pending = None
         self.clear_answer()
         self.path = None
-        self.source = 'ontology: Scratch\nversion: 0.2\n'
+        self.source = 'ontology: Scratch\nversion: 1\ndeclarations: implicit\n'
         self.block = None
         self.proof = None
         self.snapshot = Snapshot.build(checked(self.source, None))
@@ -345,7 +345,7 @@ class Repl:
         require(items, 'unsupported temporary request')
         request = items[-1]
         if kind == 'theorem':
-            # Resolve both predicates using the loaded dialect's query binder.
+            # Resolve both predicates using the loaded ontology's query binder.
             # No result rows are consulted for the universal claim.
             _, (premise, goal) = request[1]
             request = ('theorem', Rule('repl_universal', (premise,), goal))
@@ -787,7 +787,7 @@ class Repl:
             self.block = [op]
         elif op == ':new':
             self.commit(
-                'ontology: Scratch\nversion: 0.2\n',
+                'ontology: Scratch\nversion: 1\ndeclarations: implicit\n',
                 None,
                 fresh=True,
                 reset=True,

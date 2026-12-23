@@ -8,6 +8,7 @@ from modellang_core import Database, close, dump_ir, parse, serialize
 from modellang_core.concept_language import decode, encode, reasons
 from modellang_core.editor import Doc, Workspace
 from modellang_core.language import validate_program
+from tests.support.headers import compatibility_header
 from tests.test_release import invoke
 
 ROOT = Path('examples/concepts')
@@ -120,7 +121,7 @@ class Concepts(TestCase):
         with self.assertRaises(ValueError):
             encode('Maybe every square is a rectangle.')
         with self.assertRaises(ValueError):
-            decode('ontology: Legacy\nversion: 0.2')
+            decode('ontology: Legacy')
 
     def test_db(self):
         with Database(':memory:') as db:
@@ -144,7 +145,7 @@ class Concepts(TestCase):
             root = Path(tmp)
             (root / 'geometry.model').write_text(G)
             source = """ontology: Entry
-version: 0.17
+version: 1
 imports:
   geo: geometry.model
 classes:
@@ -159,7 +160,7 @@ prove:
 
     def test_rejections(self):
         for s in [
-            G.replace('0.17', '0.16'),
+            G.replace('version: 1', compatibility_header(16)),
             G.replace('is: Polygon', 'is: Missing'),
             G.replace('is: Rectangle', 'is: [Rectangle, Rectangle]'),
             G.replace('sides: 4', 'sides: false'),

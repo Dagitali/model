@@ -1,4 +1,4 @@
-"""Typed open mathematical constraints and propositions for MODEL 0.18."""
+"""Typed open mathematical constraints and propositions in MODEL."""
 
 import re
 

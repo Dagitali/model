@@ -102,7 +102,7 @@ class Construction(unittest.TestCase):
     def test_unreachable(self):
         p = self.out.with_suffix('.model')
         p.write_text(
-            'ontology: Open\nversion: 0.2\ninstances:\n  Tile: Square\nproofs:\n  - Tile is_a Square\n  - Tile is_a Circle\n',
+            'ontology: Open\ninstances:\n  Tile: Square\nproofs:\n  - Tile is_a Square\n  - Tile is_a Circle\n',
         )
         s = ProofSession(p)
         self.assertEqual(s.current, 2)

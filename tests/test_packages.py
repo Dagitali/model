@@ -78,7 +78,7 @@ class Packages(TestCase):
         self.ok('sync', self.app, '--offline', '--frozen')
         self.assertEqual(old, self.lock.read_bytes())
         shutil.rmtree(self.app / '.model')
-        (self.base / 'src/main.model').write_text('ontology: Other\nversion: 0.12')
+        (self.base / 'src/main.model').write_text('ontology: Other\nversion: 1')
         self.assertIn('integrity', self.bad('sync', self.app, '--frozen'))
         self.assertEqual(old, self.lock.read_bytes())
 

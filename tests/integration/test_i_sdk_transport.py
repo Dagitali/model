@@ -13,7 +13,7 @@ class SDKTransportTests(TestCase):
         params = {
             'operation': 'select',
             'expression': '?x where ?x is_a Shape',
-            'source': 'ontology: Sample\nversion: 0.2\nclasses:\n  - Shape\n',
+            'source': 'ontology: Sample\nclasses:\n  - Shape\n',
         }
         request = dict(id='1', version=1, method='infer', params=params)
         stream = io.StringIO()

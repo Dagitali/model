@@ -170,7 +170,10 @@ class LanguageTests(TestCase):
         self.assertEqual((code, err), (0, ''))
         self.assertIn('Every square is a rectangle.', out)
         self.assertEqual(invoke('decode', '-', source=compile_text(ES, 'es'))[1], out)
-        self.assertIn('version: 0.2', invoke('encode', '-', source='S is a Square.')[1])
+        code, basic, err = invoke('encode', '-', source='S is a Square.')
+        self.assertEqual((code, err), (0, ''))
+        self.assertIn('version: 1', basic)
+        self.assertIn(('isa', 'S', 'Square'), parse(basic)[1])
 
     def test_suggestion_is_review_only(self):
         report = suggest(

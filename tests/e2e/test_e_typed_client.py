@@ -10,7 +10,7 @@ from modellang_core.contracts import AskResult, CheckResult, InferResult, Select
 assert version('modellang-core') == argv[1]
 assert files('modellang_core').joinpath('py.typed').is_file()
 assert v1.API_VERSION == 1
-source = 'ontology: Sample\nversion: 0.2\nclasses:\n  - Shape\ninstances:\n  A: Shape\n'
+source = 'ontology: Sample\nclasses:\n  - Shape\ninstances:\n  A: Shape\n'
 check: CheckResult = v1.check(source)
 answer: AskResult = v1.ask('A is_a Shape', source=source)
 rows: SelectResult = v1.select('?x where ?x is_a Shape', source=source)

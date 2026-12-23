@@ -409,7 +409,7 @@ def run_search(
     _, facts, rules, commands = program
     if 'formulas' not in getattr(facts, 'schema', {}):
         raise ValueError(
-            'search requires a linked first-order MODEL ontology (0.4 or later)',
+            'search requires a linked first-order ontology',
         )
     prover = Prover(facts, rules)
     prover.consistent()

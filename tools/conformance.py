@@ -89,7 +89,9 @@ def run():
         for case in cases:
             run_case(case)
         summary[suite] = len(cases)
-    baseline = json.loads((spec / 'compatibility-0.50.json').read_text(encoding='utf8'))
+    baseline = json.loads(
+        (spec / 'compatibility-baseline.json').read_text(encoding='utf8'),
+    )
     verdicts = Counter()
     for file, expected in baseline.items():
         if v1.check(file=ROOT / file) != expected['check']:

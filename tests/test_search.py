@@ -8,6 +8,7 @@ from pathlib import Path
 
 from modellang_core import Database, parse, run, search_proofs
 from modellang_core.editor import Doc
+from tests.support.headers import compatibility_header
 
 ROOT = Path(__file__).resolve().parents[1]
 D = ROOT / 'examples' / 'search'
@@ -16,7 +17,7 @@ L = (D / 'logic.model').read_text()
 OPEN = (D / 'open.model').read_text()
 A = (D / 'arithmetic.model').read_text()
 HEADER = """ontology: Example
-version: 0.24
+version: 1
 classes:
   - A
   - B
@@ -143,7 +144,7 @@ class SearchTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             search_proofs(G, goal='absent')
         with self.assertRaises(ValueError):
-            parse(G.replace('0.24', '0.23'))
+            parse(G.replace('version: 1', compatibility_header(23)))
         with self.assertRaises(ValueError):
             search_proofs(HEADER)
 

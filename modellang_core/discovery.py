@@ -334,7 +334,7 @@ def discover(
     plan = facts.schema.get('discovery', {}).get(scope)
     if not plan:
         raise ValueError(
-            'expected discover, sequences or conjectures in MODEL 0.22 or later',
+            'expected discover, sequences or conjectures',
         )
     selected = None
     if question:
@@ -493,14 +493,14 @@ def analyze(
     Raises
     ------
     ValueError
-        If the dialect or discovery request is unsupported.
+        If the source header or discovery request is unsupported.
     """
     from .modules import validate
     from .syntax import parse
 
     _, facts, rules, _ = parse(source, path)
     if not hasattr(facts, 'schema'):
-        raise ValueError('expected MODEL 0.22 or later')
+        raise ValueError('discovery requires a typed ontology')
     base, _ = close(facts, rules)
     verify(base, facts, rules)
     validate(facts, base)

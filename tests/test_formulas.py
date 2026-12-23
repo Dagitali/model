@@ -8,7 +8,7 @@ from modellang_core import run
 from modellang_core.syntax import dump_ir, parse, serialize
 
 BASE = """ontology: Logic
-version: 0.4
+version: 1
 classes:
   - A
   - B
@@ -137,7 +137,7 @@ lemmas:
             )
             ok, out = execute(
                 """ontology: Root
-version: 0.4
+version: 1
 imports:
   lib: lib.model
 theorems:

@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FILE = ROOT / 'examples/sciences/biology.model'
 SRC = FILE.read_text(encoding='utf8')
 HEADER = """ontology: Sample
-version: 0.27
+version: 1
 imports:
   b: std.biology
 """

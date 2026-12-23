@@ -119,7 +119,7 @@ class ReasoningTests(TestCase):
         r = v1.infer(
             'prove',
             'probability(A) >= 0',
-            source='ontology: Events\nversion: 0.27\n',
+            source='ontology: Events\nversion: 1\n',
         )
         self.assertEqual(r['status'], 'PROVED')
         self.assertEqual(r['method'], 'symbolic event masses')

@@ -81,7 +81,7 @@ class ReplTests(TestCase):
         self.send(
             ':replace',
             'ontology: Fresh',
-            'version: 0.27',
+            'version: 1',
             'classes:',
             '  - Circle',
             ':end',

@@ -20,7 +20,7 @@ from tests.test_release import invoke
 ROOT = Path(__file__).resolve().parents[1]
 FILE = ROOT / 'examples/sciences/geology.model'
 SMALL = """ontology: Site
-version: 0.27
+version: 1
 imports:
   g: std.geology
 geology:

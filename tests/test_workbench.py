@@ -88,7 +88,7 @@ class WorkbenchTests(TestCase):
 
     def test_unknown_clears(self):
         self.change(
-            'ontology: Review\nversion: 0.2\ninstances:\n  Tile: Square\nproofs:\n  - Tile is_a Circle\n',
+            'ontology: Review\ninstances:\n  Tile: Square\nproofs:\n  - Tile is_a Circle\n',
         )
         warnings = self.notes[-1]['params']['diagnostics']
         self.assertTrue(

@@ -104,7 +104,7 @@ class Theory:
         _, facts, rules, commands = checked(text, self.path)
         require(
             hasattr(facts, 'module') and facts.module.minor >= 4,
-            'analogy requires first-order MODEL 0.4 or later',
+            'analogy requires a first-order ontology',
         )
         require(
             all(k == 'prove' for k, _ in commands),
@@ -124,7 +124,7 @@ class Theory:
         if 'attribute' in self.types.values():
             require(
                 facts.module.minor >= 17,
-                'attribute mappings require version 0.17 or later',
+                'attribute mappings require typed properties',
             )
         self.features = set()
         self.premises = []
@@ -572,7 +572,7 @@ def plan_text(
 ):
     lines = [
         'ontology: ProposedAnalogy',
-        'version: 0.27',
+        'version: 1',
         'analogy:',
         '  source: ' + relative(source, path),
         '  target: ' + relative(target, path),
@@ -636,7 +636,8 @@ def transfer_analogy(
     base = Path(output or plan).resolve()
     lines = [
         f'ontology: {name}',
-        'version: 0.27',
+        'version: 1',
+        '',
         'imports:',
         '  domain: ' + relative(target, base),
         'theorems:',

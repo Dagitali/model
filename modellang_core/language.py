@@ -11,7 +11,7 @@ from pathlib import Path
 from .logic import ID, close, verify
 from .modules import validate
 from .prover import Prover
-from .syntax import parse, serialize, tree
+from .syntax import CURRENT_HEADERS, parse, serialize, tree
 
 DEFAULT = Path(__file__).with_name('vocabulary.model')
 LANGS = ('en', 'es')
@@ -361,7 +361,7 @@ def dictionary(
             )
     facts = parse(source, path)[1]
     if not getattr(getattr(facts, 'module', None), 'labels', None):
-        raise ValueError('expected a 0.8 vocabulary file')
+        raise ValueError('expected a vocabulary file')
     return Lexicon(facts.module, lang)
 
 
@@ -489,7 +489,7 @@ def compile_text(
     if semantic and 'before' in roles and lex.kinds.get('before') == 'relation':
         rules.append('temporal_order: ?x before ?y ∧ ?y before ?z ⇒ ?x before ?z')
         axioms.append('strict_time: ∀ ?x. ¬before(?x,?x)')
-    out = [f'ontology: {name}', 'version: 0.11' if semantic else 'version: 0.8']
+    out = [f'ontology: {name}', 'version: 1']
 
     def section(
         title,
@@ -580,7 +580,7 @@ def recover(
     _, facts, _, _ = program
     module = getattr(facts, 'module', None)
     if not getattr(module, 'labels', None) and getattr(module, 'minor', 0) < 11:
-        raise ValueError('expected a 0.8 ontology with vocabulary labels')
+        raise ValueError('expected an ontology with vocabulary labels')
     validate_program(program)
     _, local, rules, commands = module.program
     items = set()
@@ -724,7 +724,10 @@ def render_text(
         'some': 2,
         'ask_all': 5,
     }
-    if module.minor >= 11:
+    if module.minor >= 11 and (
+        module.version not in CURRENT_HEADERS
+        or any(mode not in ranks or pred == 'before' for mode, _, pred, _ in items)
+    ):
         from .semantics import canonical, read, say
 
         expected = {canonical(t) for t in items}

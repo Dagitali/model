@@ -15,7 +15,8 @@ def chain(
 ):
     edges = '\n'.join(f'  - N{i} edge N{i + 1}' for i in range(n - 1))
     return f"""ontology: Chain
-version: 0.2
+version: 1
+declarations: implicit
 facts:
 {edges}
 rules:

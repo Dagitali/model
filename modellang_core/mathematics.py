@@ -1,4 +1,4 @@
-"""MODEL 0.5 mathematical expression grammar and finite structures."""
+"""Mathematical expression grammar and finite structures for MODEL."""
 
 import re
 from dataclasses import dataclass

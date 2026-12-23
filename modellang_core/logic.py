@@ -373,6 +373,7 @@ def legacy(
         If the ontology is empty or a declaration is invalid.
     """
     name = None
+    allow_version = False
     facts: dict[Atom, str] = {}
     rules: dict[str, Rule] = {}
     commands: list[tuple[str, object]] = []
@@ -381,6 +382,10 @@ def legacy(
         line = ' '.join(raw.partition('#')[0].split())
         if not line:
             continue
+        if allow_version and re.fullmatch(r'version *: *1', line):
+            allow_version = False
+            continue
+        allow_version = False
         try:
             if not line.endswith('.'):
                 raise ValueError('missing final period')
@@ -389,6 +394,7 @@ def legacy(
                 if not re.fullmatch(rf'ontology {ID}', s):
                     raise ValueError('expected ontology NAME.')
                 name = s.split()[1]
+                allow_version = True
             elif s.startswith(('rule ', 'theorem ')):
                 kind, rest = s.split(' ', 1)
                 r = parse_rule(rest)

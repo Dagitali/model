@@ -11,7 +11,6 @@ from tests.test_release import invoke
 
 DEMO = (D / 'repl/revision.repl').read_text().splitlines()
 CYCLE = """ontology: Example
-version: 0.2
 facts:
   - Ada is_a Student  # MODEL assumption 1
 rules:

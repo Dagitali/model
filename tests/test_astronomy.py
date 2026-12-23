@@ -77,7 +77,7 @@ class AstronomyTests(TestCase):
     def test_si(self):
         for x, y in [
             ('Earth_orbital_period', 'Second'),
-            ('Moon_mean_distance', 'Metre'),
+            ('Moon_mean_distance', 'Meter'),
         ]:
             self.assertIn(
                 ('StdPhysics.measuredIn', 'SolarSystem.' + x, 'StdSI.' + y),

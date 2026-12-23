@@ -296,7 +296,10 @@ def collect(
     )
     validate_frame(frame)
     if 'agents' in blocks:
-        blocks['agents'].check(module.minor >= 27, 'agents require dialect 0.27')
+        blocks['agents'].check(
+            module.minor >= 27,
+            'agents require a typed ontology with worlds',
+        )
         frame['agents'] = collect_agents(blocks['agents'], worlds)
     if 'prove' in blocks:
         for w, _, node in blocks['prove'].mapping():

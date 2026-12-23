@@ -1,10 +1,11 @@
-"""Meaning, scope, evidence and failure modes of the v0.18 English fragment."""
+"""Meaning, scope, evidence and failure modes of the English fragment in MODEL."""
 
 import json
 from pathlib import Path
 from unittest import TestCase
 
 from modellang_core import Database, compile_passage, decode_passage, equivalent, parse
+from tests.support.headers import compatibility_header
 from tests.test_release import invoke
 
 ROOT = Path('examples/advanced')
@@ -169,4 +170,6 @@ class AdvancedTests(TestCase):
 
     def test_version_gate(self):
         with self.assertRaises(ValueError):
-            parse(source('A only if B.').replace('0.18', '0.17'))
+            parse(
+                source('A only if B.').replace('version: 1', compatibility_header(17)),
+            )

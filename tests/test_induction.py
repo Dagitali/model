@@ -6,6 +6,7 @@ from pathlib import Path
 from modellang_core import Database, discover, parse, run
 from modellang_core.certificates import certificate
 from modellang_core.editor import Doc
+from tests.support.headers import compatibility_header
 
 D = Path(__file__).resolve().parents[1] / 'examples' / 'induction'
 T = (D / 'triangular.model').read_text()
@@ -16,7 +17,7 @@ LATE = T.replace(
     'previous + n + 1 + (n-1)*(n-2)*(n-3)*(n-4)*(n-5)*(n-6)',
 )
 LIST = """ontology: Lists
-version: 0.23
+version: 1
 structures:
   List:
     constructors:
@@ -153,7 +154,7 @@ class Induction(unittest.TestCase):
 
     def test_input_errors(self):
         for s in (
-            T.replace('0.23', '0.22'),
+            T.replace('version: 1', compatibility_header(22)),
             T.replace('start: 1', 'start: 0'),
             T.replace('sequence: triangular', 'sequence: missing'),
             S.replace('    base: 0\n', ''),

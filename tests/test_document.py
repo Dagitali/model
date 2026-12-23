@@ -16,6 +16,7 @@ from modellang_core import (
     trace_document,
 )
 from modellang_core.document import command
+from tests.support.headers import compatibility_header
 
 D = Path(__file__).resolve().parents[1] / 'examples' / 'documents'
 G = D / 'geometry.md'
@@ -230,7 +231,12 @@ class Documents(unittest.TestCase):
 
     def test_version_gate(self):
         with self.assertRaises(ValueError):
-            parse(build_document(G)['model'].replace('version: 0.26', 'version: 0.25'))
+            parse(
+                build_document(G)['model'].replace(
+                    'version: 1',
+                    compatibility_header(25),
+                ),
+            )
 
     def test_cli(self):
         out = self.root / 'example.model'

@@ -12,10 +12,10 @@ from .certificates import checked
 from .diagnostics import error, lint
 from .logic import ID
 from .modules import BUFFERS
-from .syntax import parse
+from .syntax import document_level, parse
 
 STD = Path(__file__).parent.resolve() / 'stdlib'
-SECTIONS = 'ontology version namespace imports classes individuals attributes relations is_a has_a properties instances instance_of facts rules proofs prove theorems queries definitions axioms lemmas strategies vocabulary sets numbers tuples binary_relations functions evaluate symbols algebra base_uri uris equivalent provenance uncertain constraints goals timeline temporal intervals ordering contexts spatial modal worlds accessibility agents laws counterfactuals random_variables joint_distributions bayesian causal fuzzy claims sequences discover conjectures structures induction natural_functions citations analogy'.split()
+SECTIONS = 'ontology version declarations namespace imports classes individuals attributes relations is_a has_a properties instances instance_of facts rules proofs prove theorems queries definitions axioms lemmas strategies vocabulary sets numbers tuples binary_relations functions evaluate symbols algebra base_uri uris equivalent provenance uncertain constraints goals timeline temporal intervals ordering contexts spatial modal worlds accessibility agents laws counterfactuals random_variables joint_distributions bayesian causal fuzzy claims sequences discover conjectures structures induction natural_functions citations analogy'.split()
 MATH = {
     'box': '□',
     'diamond': '◇',
@@ -162,12 +162,8 @@ class Doc:
         self.goals = []
         self.table = False
         section = ''
-        semantic = bool(
-            re.search(
-                r'(?m)^version *: *0[.](?:1[789]|2[01234567])(?:[.]0)? *(?:#.*)?$',
-                text,
-            ),
-        )
+        self.level = document_level(text)
+        semantic = self.level >= 17
         field = ''
         for i, line in enumerate(self.lines):
             s = code(line)
@@ -666,25 +662,22 @@ class Workspace:
                     return []
                 owner = self.doc(path)
             else:
-                if (
-                    section == 'classes'
-                    and head.startswith('    ')
-                    and re.search(
-                        r'(?m)^version *: *0[.](?:1[789]|2[01234567])',
-                        doc.text,
-                    )
-                ):
+                if section == 'classes' and head.startswith('    ') and doc.level >= 17:
                     from .concepts import KEYS as CLASS_FIELDS
 
                     for k in sorted(CLASS_FIELDS):
                         add(k, 14, 'Class definition', k + ': ')
-                if section in (
-                    'proofs',
-                    'prove',
-                    'worlds',
-                    'laws',
-                    'counterfactuals',
-                ) and re.search(r'(?m)^version *: *0[.]2[01234567]', doc.text):
+                if (
+                    section
+                    in (
+                        'proofs',
+                        'prove',
+                        'worlds',
+                        'laws',
+                        'counterfactuals',
+                    )
+                    and doc.level >= 20
+                ):
                     for word in (
                         'knows',
                         'believes',
@@ -695,15 +688,9 @@ class Workspace:
                         'actually',
                     ):
                         add(word, 14, 'Modal operator', word + ' ')
-                if section == 'strategies' and re.search(
-                    r'(?m)^version *: *0[.]2[4567](?:[.]0)? *(?:#.*)?$',
-                    doc.text,
-                ):
+                if section == 'strategies' and doc.level >= 24:
                     add('automatic', 14, KEYS['automatic'])
-                if section in ('proofs', 'evaluate') and re.search(
-                    r'(?m)^version *: *0[.]2[1234567]',
-                    doc.text,
-                ):
+                if section in ('proofs', 'evaluate') and doc.level >= 21:
                     from .probability import FUNCTIONS
 
                     if section in ('proofs', 'evaluate') and re.search(

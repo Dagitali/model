@@ -18,6 +18,7 @@ from modellang_core import (
 )
 from modellang_core.lean import command
 from modellang_core.logic import close
+from tests.support.headers import compatibility_header
 
 D = Path(__file__).resolve().parents[1] / 'examples' / 'lean'
 A = (D / 'arithmetic.model').read_text()
@@ -89,7 +90,7 @@ class Interchange(unittest.TestCase):
             A + 'evaluate:\n  value: twice(2)\n',
             F.replace('Natural', 'Real'),
             F.replace('?n + 1', '?n - 1'),
-            A.replace('0.25', '0.24'),
+            A.replace('version: 1', compatibility_header(24)),
             G.replace('Tile', 'x'),
             G.replace('Square', 'sorry'),
         ):

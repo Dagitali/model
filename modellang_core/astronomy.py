@@ -25,7 +25,7 @@ BODIES = set(
 )
 
 
-def metres(
+def meters(
     unit,
 ):
     if unit in LENGTHS:
@@ -104,7 +104,7 @@ def read_block(
                     factor = TIMES[unit]
                     symbol = 's'
                 else:
-                    factor = metres(unit)
+                    factor = meters(unit)
                     symbol = 'm'
                 amount = _number(number) * factor
             except ValueError as exc:
@@ -165,11 +165,11 @@ def evaluate(
     if len(args) == 2 and args[0] == 'orbit' and program:
         return orbit(program, args[1])
     if len(args) == 3 and args[0] == 'light-time':
-        return light_time(_number(args[1]) * metres(args[2]))
+        return light_time(_number(args[1]) * meters(args[2]))
     if len(args) == 5 and args[0] == 'convert' and args[3] == 'to':
-        distance = _number(args[1]) * metres(args[2])
+        distance = _number(args[1]) * meters(args[2])
         require(distance >= 0, 'distance must be nonnegative')
-        return display(distance / metres(args[4])) + ' ' + args[4]
+        return display(distance / meters(args[4])) + ' ' + args[4]
     raise ValueError(
         'expected report, orbit BODY, light-time VALUE UNIT or convert VALUE UNIT to UNIT',
     )

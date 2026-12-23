@@ -126,7 +126,7 @@ class Conversation(TestCase):
         self.send(
             ':replace',
             'ontology: Logic',
-            'version: 0.27',
+            'version: 1',
             'classes:',
             '  - Bird',
             'individuals:',

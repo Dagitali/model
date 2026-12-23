@@ -9,6 +9,7 @@ from unittest import TestCase
 from modellang_core import Database, decode_modal, encode_modal, parse
 from modellang_core.modal import collect_agents, parse_formula, query
 from modellang_core.syntax import tree
+from tests.support.headers import compatibility_header
 from tests.test_release import invoke
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -100,7 +101,7 @@ class AgentTests(TestCase):
 
     def test_bad_frames(self):
         for a, b in [
-            ('0.27', '0.26'),
+            ('version: 1', compatibility_header(26)),
             ('Alice:', 'not:'),
             ('belief: [Dry]', 'belief: []'),
             ('belief: [Dry]', 'belief: [Elsewhere]'),

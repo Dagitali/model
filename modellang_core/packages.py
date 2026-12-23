@@ -420,7 +420,7 @@ def command(
             write(
                 root,
                 FILES[1],
-                f'ontology: {label}\nversion: 0.27\nclasses:\n  - Example\n'.encode(),
+                f'ontology: {label}\nversion: 1\nclasses:\n  - Example\n'.encode(),
             )
             print('Created', root)
         elif action in ('lock', 'sync'):

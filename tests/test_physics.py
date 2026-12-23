@@ -99,7 +99,7 @@ class MechanicsTests(TestCase):
 
     def test_custom_variables(self):
         source = """ontology: Custom
-version: 0.27
+version: 1
 physics:
   quantities:
     length: scalar km
@@ -117,9 +117,7 @@ physics:
         self.assertIn('MATCH scalar m', out.getvalue())
 
     def test_diagnostic(self):
-        src = (
-            'ontology: Test\nversion: 0.27\nphysics:\n  equations:\n    bad: F = m*v\n'
-        )
+        src = 'ontology: Test\nversion: 1\nphysics:\n  equations:\n    bad: F = m*v\n'
         code, out, err = invoke('check', '-', source=src)
         self.assertEqual(code, 2)
         self.assertIn('bad', err)
@@ -195,7 +193,7 @@ class GrammarTests(TestCase):
         )[1]
         validate(text, version)
         with self.assertRaises(ValueError):
-            validate(text, '99.0.0')
+            validate(text, '0.0.0')
         with self.assertRaises(ValueError):
             validate(
                 text.replace(

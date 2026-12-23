@@ -5,7 +5,7 @@ from contextlib import redirect_stdout
 import modellang_core as model
 from modellang_core.syntax import parse
 
-HEAD = 'ontology: Test\nversion: 0.6\n'
+HEAD = 'ontology: Test\nversion: 1\n'
 ALG = """symbols:
   x: Real
   y: Real

@@ -113,7 +113,7 @@ class Server(Workspace):
             ]
             return {
                 'capabilities': CAPS,
-                'serverInfo': {'name': 'MODEL', 'version': '1.0.0-rc.1'},
+                'serverInfo': {'name': 'MODEL', 'version': '0.1.0'},
             }
         if method == 'shutdown':
             self.stopping = True

@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from modellang_core import run
 from modellang_core.syntax import parse
 
-BASE = 'ontology: T\nversion: 0.5\n'
+BASE = 'ontology: T\nversion: 1\n'
 
 
 def execute(body, path=None):
@@ -144,7 +144,7 @@ theorems:
         with TemporaryDirectory() as d:
             path = Path(d) / 'entry.model'
             (path.parent / 'a.model').write_text(
-                'ontology: Lib\nversion: 0.5\nsets:\n  A: {1,2}',
+                'ontology: Lib\nversion: 1\nsets:\n  A: {1,2}',
             )
             ok, out = execute(
                 'imports:\n  lib: a.model\nevaluate:\n  size: card(lib.A)\ntheorems:\n  membership: 1 ∈ lib.A',

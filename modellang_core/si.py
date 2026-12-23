@@ -45,7 +45,7 @@ PREFIX = dict(
 )
 # Symbol, ontology individual, quantity kind, coherent expansion.
 CATALOG = (
-    ('m', 'Metre', 'Length', 'm'),
+    ('m', 'Meter', 'Length', 'm'),
     ('kg', 'Kilogram', 'Mass', 'kg'),
     ('s', 'Second', 'Time', 's'),
     ('A', 'Ampere', 'ElectricCurrent', 'A'),

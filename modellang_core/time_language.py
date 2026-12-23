@@ -8,7 +8,7 @@ from datetime import date
 from pathlib import Path
 
 from .logic import ID
-from .syntax import dump_ir, parse
+from .syntax import CURRENT_HEADERS, dump_ir, parse
 from .temporal import END, day, iso
 
 DATE = r'[0-9]{4}(?:-[0-9]{2}-[0-9]{2})?'
@@ -138,7 +138,7 @@ def compile_time(
                 bounds=[iso(v) for v in bounds] if bounds else None,
             ),
         )
-    lines = [f'ontology: {name}', 'version: 0.19', 'timeline:']
+    lines = [f'ontology: {name}', 'version: 1', '', 'timeline:']
     for who, items in sorted(roles.items()):
         lines.append(f'  {who}:')
         for role, span in sorted(items.items()):
@@ -184,7 +184,9 @@ def decode_time(
     """
     program = parse(source, path)
     module = program[1].module
-    if module.minor != 19 or not module.events:
+    if (
+        module.version not in CURRENT_HEADERS and module.minor != 19
+    ) or not module.events:
         raise ValueError('expected a timeline')
     lines = []
     for key, span in module.events.items():

@@ -16,6 +16,9 @@ from tests.test_release import invoke
 SOURCE = Path('examples/proofs/squares.model').read_text()
 
 
+SQUARE_LINE = SOURCE.splitlines().index('      - ?x is_a Square')
+
+
 class EditorTests(TestCase):
     def setUp(self):
         tmp = TemporaryDirectory()
@@ -61,15 +64,18 @@ class EditorTests(TestCase):
     def test_navigation(self):
         self.assertEqual(self.notes[-1]['params']['diagnostics'], [])
         self.assertEqual(
-            self.request('definition', 12, 17)['range']['start']['line'],
-            3,
+            self.request('definition', SQUARE_LINE, 17)['range']['start']['line'],
+            SOURCE.splitlines().index('  - Square'),
         )
-        self.assertIn('Square', self.request('hover', 12, 17)['contents']['value'])
+        self.assertIn(
+            'Square',
+            self.request('hover', SQUARE_LINE, 17)['contents']['value'],
+        )
         self.assertEqual(
             len(
                 self.request(
                     'references',
-                    12,
+                    SQUARE_LINE,
                     17,
                     context={
                         'includeDeclaration': True,
@@ -82,7 +88,7 @@ class EditorTests(TestCase):
             len(
                 self.request(
                     'references',
-                    12,
+                    SQUARE_LINE,
                     17,
                     context={'includeDeclaration': False},
                 ),
@@ -103,7 +109,10 @@ class EditorTests(TestCase):
 
     def test_lenses(self):
         lens = self.request('codeLens')[0]
-        self.assertEqual(lens['range']['start']['line'], 10)
+        self.assertEqual(
+            lens['range']['start']['line'],
+            SOURCE.splitlines().index('  square_is_quadrilateral:'),
+        )
         self.assertEqual(lens['command']['command'], 'model.explore')
         self.assertIn('PROVED', lens['command']['title'])
         proofs = self.server.handle(
@@ -127,7 +136,7 @@ class EditorTests(TestCase):
         self.assertIn('Base case', rows[1]['detail'])
 
     def test_completion(self):
-        names = {c['label'] for c in self.request('completion', 12, 18)}
+        names = {c['label'] for c in self.request('completion', SQUARE_LINE, 18)}
         self.assertIn('Square', names)
         self.assertNotIn('square_is_rectangle', names)
         line = '  demo: 🚀 \\for'
@@ -137,25 +146,25 @@ class EditorTests(TestCase):
         self.assertEqual(option['textEdit']['range']['start']['character'], 11)
 
     def test_format(self):
-        self.change('ontology:Demo   # ok  \r\nversion:  0.13\r\n')
+        self.change('ontology:Demo   # ok  \r\nversion:  1\r\n')
         self.assertEqual(
             [x['newText'] for x in self.request('formatting')],
-            ['ontology: Demo   # ok', 'version: 0.13'],
+            ['ontology: Demo   # ok', 'version: 1'],
         )
 
     def test_rename(self):
         self.change(SOURCE + '# Square\nvocabulary:\n  Square:\n    en: Square\n')
-        result = self.request('rename', 12, 17, newName='Tile')['changes']
+        result = self.request('rename', SQUARE_LINE, 17, newName='Tile')['changes']
         self.assertEqual(len(result[self.path.as_uri()]), 4)
-        self.assertIsNotNone(self.request('prepareRename', 12, 17))
+        self.assertIsNotNone(self.request('prepareRename', SQUARE_LINE, 17))
         for x in ('Rectangle', 'Bad name', 'is_a'):
             with self.assertRaises(ValueError):
-                self.request('rename', 12, 17, newName=x)
+                self.request('rename', SQUARE_LINE, 17, newName=x)
 
     def test_import_buffers(self):
         dep = self.root / 'lib.model'
-        dep.write_text('ontology: Geo\nversion: 0.13\nclasses:\n  - Box')
-        src = 'ontology: App\nversion: 0.13\nimports:\n  g: lib.model\ninstances:\n  S: g.Tile'
+        dep.write_text('ontology: Geo\nversion: 1\nclasses:\n  - Box')
+        src = 'ontology: App\nversion: 1\nimports:\n  g: lib.model\ninstances:\n  S: g.Tile'
         self.change(src)
         self.assertTrue(self.notes[-1]['params']['diagnostics'])
         self.open(dep.read_text().replace('Box', 'Tile'), dep)
@@ -168,7 +177,7 @@ class EditorTests(TestCase):
 
     def test_std(self):
         self.change(
-            'ontology: App\nversion: 0.13\nimports:\n  g: std.geometry\ninstances:\n  S: g.Square',
+            'ontology: App\nversion: 1\nimports:\n  g: std.geometry\ninstances:\n  S: g.Square',
         )
         self.assertTrue(
             self.request('definition', 5, 8)['uri'].endswith('/stdlib/geometry.model'),

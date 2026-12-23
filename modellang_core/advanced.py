@@ -10,7 +10,7 @@ from .logic import ID, close, verify
 from .modules import validate
 from .prover import Prover
 from .symbolic import INT
-from .syntax import dump_ir, parse
+from .syntax import CURRENT_HEADERS, dump_ir, parse, source_level
 
 ART = r'(?:(?:a|an) )?'
 WORDS = {'only if': '⇒', 'if': '⇒', 'if and only if': '⇔', 'or': '∨', 'and': '∧'}
@@ -245,7 +245,7 @@ def render(
                 )
                 value = expression(op, a, b)
             blocks[section].append(f'{section}_{len(blocks[section]) + 1}: {value}')
-    lines = [f'ontology: {name}', 'version: 0.18']
+    lines = [f'ontology: {name}', 'version: 1', '']
     if parents:
         lines.append('classes:')
         for c, ps in sorted(parents.items()):
@@ -495,8 +495,9 @@ def decode(
     """
     program = parse(source, path)
     name, facts, rules, commands = program
-    if getattr(facts, 'schema', {}).get('version') != '0.18':
-        raise ValueError('expected version 0.18')
+    header = getattr(facts, 'schema', {}).get('version')
+    if header not in CURRENT_HEADERS and source_level(header) != 18:
+        raise ValueError('expected a typed ontology')
     lines = []
     for r in rules:
         if not r.name.startswith(name + '.is_a('):

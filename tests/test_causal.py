@@ -8,6 +8,7 @@ from unittest import TestCase
 from modellang_core import parse
 from modellang_core.causal import worlds
 from modellang_core.probability import engine
+from tests.support.headers import compatibility_header
 from tests.test_release import invoke
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -120,7 +121,7 @@ class CausalTests(TestCase):
             ('01:', '02:'),
             ('01:', '1:'),
             ('variables:', 'hidden: [Missing]\n    variables:'),
-            ('version: 0.27', 'version: 0.26'),
+            ('version: 1', compatibility_header(26)),
         ]:
             with self.subTest(b=b), self.assertRaises(ValueError):
                 calculator(GRAPH.replace(a, b))

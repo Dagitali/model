@@ -14,6 +14,7 @@ from modellang_core import (
     serialize,
 )
 from modellang_core.probability import engine
+from tests.support.headers import compatibility_header
 from tests.test_release import invoke
 
 ROOT = Path('examples/probability')
@@ -88,7 +89,7 @@ class ProbabilityTests(TestCase):
 
     def test_independence(self):
         source = """ontology: Coins
-version: 0.21
+version: 1
 modal:
   valuation: complete
 worlds:
@@ -276,7 +277,7 @@ prove:
             code, out, err = invoke('prove', '-', source=serialize(parse(s)))
             self.assertEqual(code, 0, err + out)
             with self.assertRaises(ValueError):
-                parse(s.replace('version: 0.21', 'version: 0.20'))
+                parse(s.replace('version: 1', compatibility_header(20)))
 
     def test_combined(self):
         s = D.replace(
