@@ -32,6 +32,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Verify MIT metadata and license contents in both Python archives and check the VSIX notices.
+- Install the verified wheel from PyPI or TestPyPI and check the CLI, SDK import and self-test.
 - Add an interactive quickstart and a first ontology tutorial that work outside a checkout.
 - Give PyPI and TestPyPI a standalone quickstart with absolute links to MODEL documentation.
 

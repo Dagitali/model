@@ -24,11 +24,11 @@ event can publish each build.
 - [Delivery Alignment](#delivery-alignment)
 - [Publish Development Builds](#publish-development-builds)
   - [Rehearse on TestPyPI](#rehearse-on-testpypi)
-  - [TestPyPI Development Verification](#testpypi-development-verification)
 - [Publish Production Builds](#publish-production-builds)
   - [Publish to PyPI](#publish-to-pypi)
   - [Manual Validation](#manual-validation)
 - [Verification and Recovery](#verification-and-recovery)
+  - [Published Wheel Verification](#published-wheel-verification)
   - [Verify Installation](#verify-installation)
 - [Recover From Failures](#recover-from-failures)
   - [Evidence and Recovery](#evidence-and-recovery)
@@ -99,7 +99,7 @@ flowchart TD
     G --> Y["Upload through pypi"]
     T --> V["Compare both published hashes with the build"]
     Y --> V
-    V -->|TestPyPI only| W["Install published wheel and test CLI"]
+    V --> W["Compare wheel bytes, install and test the CLI and SDK import"]
 ```
 
 ## Publish Development Builds
@@ -135,22 +135,6 @@ jobs in the [delivery workflow] with the run.
 Record the run URL, source commit, exact development version and verification result.  If the upload
 succeeded but verification failed, follow the [retry instructions](#retrying-a-delivery-job) before
 starting another build.
-
-### TestPyPI Development Verification
-
-After both registry digests match the build, CD downloads the exact development wheel from TestPyPI
-without dependencies.  To allow for index delays, CD tries up to five times with a fresh directory
-and a 45-second timeout for each attempt.  A successful download must contain exactly one wheel with
-the expected filename and the same bytes as the verified build.
-
-CD installs that wheel in a fresh environment.  Only PyPI supplies dependencies.  The job checks
-dependency compatibility and the installed package version.  It runs `--version` and `--help`
-through both `model` and `python -m modellang_core`, allowing 30 seconds per command.  It then runs
-`model self-test --json`.
-
-The workflow summary links the source commit and TestPyPI package and lists the development version.
-If verification failed and installation was skipped, inspect the artifact download, manifest,
-registry digests and Python setup before retrying.  A failed check does not undo an upload.
 
 ## Publish Production Builds
 
@@ -191,6 +175,22 @@ changes repository visibility.
 The isolated builds verify metadata, install both formats and create a CycloneDX inventory and
 SHA-256 manifest.  After upload, CD compares both registry digests with the build.
 
+### Published Wheel Verification
+
+After both registry digests match the build, CD downloads the exact development wheel from TestPyPI
+or the stable wheel from PyPI without dependencies.  CD makes up to five attempts with a fresh
+directory and a 45-second timeout per attempt.  A successful download must contain exactly one wheel
+with the expected filename and the same bytes as the verified build.
+
+CD installs that wheel in a fresh environment.  Only PyPI supplies dependencies.  The job checks
+dependency compatibility and the installed package version.  It runs `--version` and `--help`
+through both `model` and `python -m modellang_core`, allowing 30 seconds per command.  It then
+imports `v1` from `modellang_core` and runs `model self-test --json`.
+
+The workflow summary links the source commit and package page and lists the verified version.  If
+verification failed and installation was skipped, inspect the artifact download, manifest, registry
+digests and Python setup before retrying.  A failed check does not undo an upload.
+
 ### Verify Installation
 
 After [development setup], run `make check-release` from a clean checkout with an empty `dist/`
@@ -200,9 +200,6 @@ the checkout.  It checks dependencies, exercises the typed client and runs the C
 Both archives must embed the [package description] as Markdown.  Use absolute GitHub links to files
 on `main` there so PyPI and TestPyPI can resolve them.  Keep checkout-relative links in the
 repository README.  Preview the rendered description on TestPyPI before publishing to PyPI.
-
-Only TestPyPI triggers the [downloaded wheel check](#testpypi-development-verification).  Production
-verification compares the published wheel and source archive hashes.
 
 ## Recover From Failures
 
