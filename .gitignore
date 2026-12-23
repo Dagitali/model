@@ -8,7 +8,7 @@
 # Git is a distributed version control system that tracks changes in source
 # code during software development. The `.gitignore` file allows you to
 # define patterns for files and directories that should be ignored by Git.
-#
+
 # Responsibilities
 # - Ignore operating-system metadata and generated build, cache, coverage,
 #   and virtual environment artifacts that should not be committed.
@@ -457,6 +457,11 @@ $RECYCLE.BIN/
 *.lnk
 
 # End of https://www.toptal.com/developers/gitignore/api/dropbox,emacs,linux,macos,pycharm+all,python,vim,visualstudiocode,windows
+
+### Python ###
+
+# Sphinx documentation
+docs/_build/
 
 ### MODEL ###
 
