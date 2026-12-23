@@ -32,6 +32,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Add opt-in GitHub settings and Git history audits.  Check pull request workflow permissions.
+- Direct sensitive reports to the security policy and exclude local credentials from Git.
 - Attach the VS Code extension and Node.js SDK to stable GitHub releases with SHA-256 checksums.
 - Test the packaged Node.js client against the installed Python wheel before publication.
 - Verify MIT metadata and license contents in both Python archives and check the VSIX notices.

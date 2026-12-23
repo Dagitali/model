@@ -21,10 +21,13 @@ Maintainer Notes
 
 ## Reporting a Vulnerability
 
-Report suspected vulnerabilities privately to the maintainers.  Use GitHub private vulnerability
-reporting if available.  Otherwise ask for a private channel without disclosing sensitive details.
-Keep exploit details and confidential evidence out of public issues and pull requests.  Use the
-[support guide] for routine troubleshooting that involves no sensitive information.
+Use GitHub’s [private reporting form] when available.  If you cannot access the form, ask a
+maintainer for a private channel.  A public request should say only that you need a confidential way
+to contact the maintainers.  Keep the affected component, reproduction steps and evidence out of
+public issues, pull requests and workflow logs.
+
+If a credential was exposed, revoke or rotate it through its provider.  Omit the value from your
+report.  Use the [support guide] for routine troubleshooting with sanitized examples.
 
 ## What to Include
 
@@ -59,3 +62,4 @@ reporting issues.  See [compatibility] for interface guarantees and the [release
 [release policy]: CONTRIBUTING.md#release-policy
 [support guide]: SUPPORT.md
 [publication controls]: docs/publishing.md
+[private reporting form]: https://github.com/Dagitali/model/security/advisories/new

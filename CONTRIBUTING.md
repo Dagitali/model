@@ -154,7 +154,10 @@ requirements and the [client checks] cover changes under `tools/client/`.
 
 For workflow changes, compare triggers, job permissions and check names with the [workflow map].
 Keep external actions pinned to full commit SHAs.  Run `make test-meta` to check routing,
-installation matrices and publisher permissions locally.
+installation matrices and publisher permissions locally.  For pull requests and merge groups, use
+read-only jobs, disable persisted checkout credentials and keep secrets and deployment environments
+out of the workflow.  Maintainers can run `make audit-github-settings` separately to compare the
+live repository with the declared protections.
 
 ## Testing
 
