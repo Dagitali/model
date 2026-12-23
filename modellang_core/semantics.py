@@ -1,4 +1,12 @@
-"""Controlled discourse. Resolve references before deduplication or sorting."""
+"""
+:mod:`modellang_core.semantics` module.
+
+Resolve references in controlled discourse.
+
+Notes
+-----
+Resolution precedes deduplication and sorting.
+"""
 
 import json
 import re
@@ -6,6 +14,9 @@ from collections import defaultdict
 from pathlib import Path
 
 from .language import Lexicon, clean, compile_text, dictionary, key
+
+# SECTION: CONSTANTS
+
 
 # Direct and inverse wording map to the same ordered predicate.
 PAIRS = {
@@ -24,9 +35,28 @@ PAIRS = {
 }
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def canonical(
     item,
 ):
+    """
+    Normalize a statement to its canonical argument order.
+
+    Parameters
+    ----------
+    item : tuple
+        Statement kind and resolved arguments.
+
+    Returns
+    -------
+    tuple
+        Statement with normalized argument positions.
+    """
     mode, x, p, y = item
     if mode in ('some', 'none') and p == 'isa':
         x, y = sorted((x, y))
@@ -39,6 +69,30 @@ def references(
     previous,
     known,
 ):
+    """
+    Resolve references using the preceding discourse context.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+    lex : Lexicon
+        Vocabulary for the selected language.
+    previous : object
+        Previously established state or referent.
+    known : object
+        Previously established facts or names.
+
+    Returns
+    -------
+    str
+        Text with references resolved.
+
+    Raises
+    ------
+    ValueError
+        If a pronoun cannot be resolved uniquely.
+    """
     es = lex.lang == 'es'
     m = re.match(
         r'^(él|ella|ello|este|esta) ' if es else r'^(he|she|it|they) ',
@@ -70,22 +124,83 @@ def parse_sentence(
     text,
     lex,
 ):
+    """
+    Interpret a sentence using the active lexicon.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+    lex : Lexicon
+        Vocabulary for the selected language.
+
+    Returns
+    -------
+    tuple
+        Statement with its interpreted sense.
+
+    Raises
+    ------
+    ValueError
+        If the input is not one complete supported sentence.
+    """
     es = lex.lang == 'es'
 
     def match(
         en,
         sp,
     ):
+        """
+        Match the entire phrase against the requested pattern.
+
+        Parameters
+        ----------
+        en : str
+            English pattern to match.
+        sp : str
+            Spanish pattern to match.
+
+        Returns
+        -------
+        re.Match or None
+            Match groups, or None if the complete phrase does not match.
+        """
         return re.fullmatch(sp if es else en, text, re.I)
 
     def cls(
         s,
     ):
+        """
+        Resolve a localized class label.
+
+        Parameters
+        ----------
+        s : str
+            Source text to interpret.
+
+        Returns
+        -------
+        str
+            Identifier of the named class.
+        """
         return lex.resolve(s, 'class')
 
     def ind(
         s,
     ):
+        """
+        Resolve a localized individual label.
+
+        Parameters
+        ----------
+        s : str
+            Source text to interpret.
+
+        Returns
+        -------
+        str
+            Identifier of the named individual.
+        """
         return lex.resolve(s, 'individual')
 
     if not text.endswith(('.', '?')) or re.search(r'[.!?]', text[:-1]):
@@ -190,6 +305,26 @@ def read(
     text,
     lex,
 ):
+    """
+    Resolve references before deduplicating and sorting statements.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+    lex : Lexicon
+        Vocabulary for the selected language.
+
+    Returns
+    -------
+    list
+        Unique statements in deterministic order.
+
+    Raises
+    ------
+    ValueError
+        If a sense or reference cannot be resolved.
+    """
     lex = Lexicon(lex.module, lex.lang)
     items = set()
     known = defaultdict(set)
@@ -243,12 +378,40 @@ def say(
     item,
     lex,
 ):
+    """
+    Render a semantic statement in the active language.
+
+    Parameters
+    ----------
+    item : tuple
+        Statement kind and resolved arguments.
+    lex : Lexicon
+        Vocabulary for the selected language.
+
+    Returns
+    -------
+    str
+        Sentence in the selected language.
+    """
     mode, x, p, y = item
     es = lex.lang == 'es'
 
     def ind(
         s,
     ):
+        """
+        Select the display label for an individual.
+
+        Parameters
+        ----------
+        s : str
+            Source text to interpret.
+
+        Returns
+        -------
+        str
+            Localized label for the individual.
+        """
         return lex.label(s, 'individual')
 
     if mode == 'distinct':
@@ -456,3 +619,6 @@ def review(
         semantic=True,
     )
     return compile_text('\n'.join(selected), lang, name, vocab, semantic=True)
+
+
+# !SECTION

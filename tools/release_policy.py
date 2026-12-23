@@ -1,4 +1,8 @@
-"""Validate MODEL release records and select an immutable GitFlow delivery."""
+"""
+:mod:`tools.release_policy` module.
+
+Validate MODEL release records and select an immutable GitFlow delivery.
+"""
 
 import argparse
 import os
@@ -13,9 +17,18 @@ if TYPE_CHECKING or __package__:
 else:
     from check_roadmap import validate
 
+# SECTION: CONSTANTS
+
+
 NUMBER = r'(?:0|[1-9][0-9]*)'
 STABLE = rf'{NUMBER}\.{NUMBER}\.{NUMBER}'
 VERSION = rf'{STABLE}(?:-rc\.[1-9][0-9]*)?'
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
 
 
 def read_version(
@@ -292,7 +305,11 @@ def main() -> None:
     ValueError
         If validation fails or event metadata disagrees with Git.
     """
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=(
+            'Validate MODEL release records and select an immutable GitFlow delivery.'
+        ),
+    )
     parser.add_argument('mode', choices=['records', 'delivery', 'prepare'])
     parser.add_argument('--branch', default='')
     parser.add_argument('--release-version', help='Require a dated changelog section')
@@ -343,5 +360,14 @@ def main() -> None:
         print(f'mode={mode}\ntag={tag}\nversion={version}', file=out)
 
 
+# !SECTION
+
+
+# SECTION: MAIN ENTRY POINT
+
+
 if __name__ == '__main__':
     main()
+
+
+# !SECTION

@@ -1,4 +1,6 @@
 """
+:mod:`modellang_core.probability` module.
+
 Exact distributions, evidence updates and universal finite-event identities.
 """
 
@@ -12,6 +14,9 @@ from .contracts import Evaluation
 from .information import MEASURES
 from .logic import ID
 from .modal import Checker, parse_formula, require
+
+# SECTION: CONSTANTS
+
 
 NUMBER = r'-?(?:[0-9]+/[0-9]+|[0-9]+(?:\.[0-9]+)?)'
 FUNCTIONS = (
@@ -31,9 +36,28 @@ OPS = {
 }
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (1 of 2)
+
+
 def relevant(
     text,
 ):
+    """
+    Detect a probability operation in text.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    bool
+        Whether a probability operator occurs.
+    """
     return bool(re.search(rf'\b(?:{FUNCTIONS})\(', text))
 
 
@@ -41,6 +65,26 @@ def number(
     text,
     prob=False,
 ):
+    """
+    Parse an exact number and enforce probability bounds when required.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+    prob : bool, optional
+        Whether to enforce the closed unit interval.
+
+    Returns
+    -------
+    Fraction
+        Exact rational value.
+
+    Raises
+    ------
+    ValueError
+        If the denominator is zero or the probability is out of range.
+    """
     require(re.fullmatch(NUMBER, text), 'expected an exact rational number: ' + text)
     try:
         value = F(text)
@@ -53,6 +97,19 @@ def number(
 def distribution(
     node,
 ):
+    """
+    Normalize a finite distribution by outcome.
+
+    Parameters
+    ----------
+    node : Node
+        Parsed declaration with its source location.
+
+    Returns
+    -------
+    dict
+        Exact weights indexed by outcome.
+    """
     entries = list(node.mapping())
     node.check(len(entries) == 1, 'expected one distribution')
     header, _, table = entries[0]
@@ -76,6 +133,21 @@ def bayes(
     name,
     node,
 ):
+    """
+    Record the hypothesis, evidence and posterior calculation.
+
+    Parameters
+    ----------
+    name : str
+        Identifier to look up or declare.
+    node : Node
+        Parsed declaration with its source location.
+
+    Returns
+    -------
+    dict
+        Posterior calculation with its evidence.
+    """
     data = {k: (v, n) for k, v, n in node.mapping()}
     keys = {'priors', 'likelihoods', 'evidence', 'infer'}
     node.check(
@@ -149,6 +221,21 @@ def split(
     text,
     ops,
 ):
+    """
+    Locate the operator that divides the current expression.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+    ops : sequence
+        Operators eligible for splitting the expression.
+
+    Returns
+    -------
+    object
+        Selected split point and operation.
+    """
     depth = 0
     choice = None
     i = 0
@@ -173,11 +260,32 @@ def split(
 def event(
     text,
 ):
+    """
+    Parse a Boolean event expression.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    tuple
+        Logical tree for the event.
+    """
     t = parse_formula(text)
 
     def check(
         a,
     ):
+        """
+        Validate a component of the event expression.
+
+        Parameters
+        ----------
+        a : object
+            Left operand or item under consideration.
+        """
         if a[0] in ('atom', 'member'):
             return
         require(a[0] in ('¬', '∧', '∨', '⇒', '⇔'), 'expected a Boolean event')
@@ -192,6 +300,21 @@ def indicator(
     tree,
     assignment,
 ):
+    """
+    Evaluate an event under a truth assignment.
+
+    Parameters
+    ----------
+    tree : tuple
+        Parsed expression with its operator and operands.
+    assignment : dict
+        Truth value assigned to each event.
+
+    Returns
+    -------
+    bool
+        Truth of the event in the supplied assignment.
+    """
     op = tree[0]
     if op in ('atom', 'member'):
         return assignment[Checker.key(tree)]
@@ -202,12 +325,30 @@ def indicator(
     return {'∧': a and b, '∨': a or b, '⇒': not a or b, '⇔': a == b}[op]
 
 
+# !SECTION
+
+
+# SECTION: CLASSES
+
+
 class Engine:
+    """Evaluate probability expressions over a finite model."""
+
     def __init__(
         self,
         data: dict[str, object],
         frame: dict[str, object] | None,
     ) -> None:
+        """
+        Initialize event masses and caches for the selected frame.
+
+        Parameters
+        ----------
+        data : dict[str, object]
+            Content supplied for this operation.
+        frame : dict[str, object] or None
+            Worlds, accessibility relations and local assertions.
+        """
         self.data = data
         self.frame = frame
         self.weights = {k: F(v) for k, v in data['weights'].items()}
@@ -220,6 +361,19 @@ class Engine:
         self,
         tree,
     ):
+        """
+        Sum the masses of assignments satisfying an event.
+
+        Parameters
+        ----------
+        tree : tuple
+            Parsed expression with its operator and operands.
+
+        Returns
+        -------
+        object
+            Total probability of the event.
+        """
         if self.symbolic:
             import z3
 
@@ -245,6 +399,19 @@ class Engine:
         self,
         s,
     ):
+        """
+        Evaluate a probability expression or distribution statistic.
+
+        Parameters
+        ----------
+        s : str
+            Source text to interpret.
+
+        Returns
+        -------
+        object
+            Numeric or symbolic value.
+        """
         s = s.strip()
         for ops in (('+', '-'), ('*',)):
             parts = split(s, ops)
@@ -337,6 +504,19 @@ class Engine:
         self,
         s,
     ):
+        """
+        Compare the two sides of a probabilistic assertion.
+
+        Parameters
+        ----------
+        s : str
+            Source text to interpret.
+
+        Returns
+        -------
+        object
+            Truth of the comparison when determined.
+        """
         if s.startswith('independent(') and s.endswith(')'):
             args = split(s[12:-1], (',',))
             require(args, 'independent expects two events')
@@ -358,6 +538,19 @@ class Engine:
         self,
         s,
     ):
+        """
+        Classify a claim across admissible probability distributions.
+
+        Parameters
+        ----------
+        s : str
+            Source text to interpret.
+
+        Returns
+        -------
+        str
+            Verdict over all admissible assignments.
+        """
         import z3
 
         names = set()
@@ -365,6 +558,14 @@ class Engine:
         def collect(
             t,
         ):
+            """
+            Accumulate the event variables in a formula.
+
+            Parameters
+            ----------
+            t : object
+                Term or expression subtree being processed.
+            """
             if t[0] in ('atom', 'member'):
                 names.add(Checker.key(t))
             else:
@@ -437,6 +638,21 @@ class Engine:
         s: str,
         proof: bool = False,
     ) -> Evaluation:
+        """
+        Record a calculation or proof with its supporting method.
+
+        Parameters
+        ----------
+        s : str
+            Source text to interpret.
+        proof : bool, optional
+            Whether to check a claim instead of computing a value.
+
+        Returns
+        -------
+        Evaluation
+            Evaluation or proof record.
+        """
         self.trace = []
         self.symbolic = False
         method = 'exact finite enumeration'
@@ -479,10 +695,31 @@ class Engine:
         return result
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (2 of 2)
+
+
 def collect(
     module,
     frame,
 ):
+    """
+    Compile probability declarations and their supporting frame.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+    frame : dict
+        Worlds, accessibility relations and local assertions.
+
+    Returns
+    -------
+    dict
+        Distributions, declarations and probability results.
+    """
     blocks = module.graph_blocks
     data = dict(weights={}, variables={}, bayesian={}, evaluations={}, proofs=[])
     if 'claims' in blocks:
@@ -539,6 +776,21 @@ def engine(
     schema: dict[str, object],
     scope: str,
 ) -> Engine:
+    """
+    Select the probability engine for a schema scope.
+
+    Parameters
+    ----------
+    schema : dict[str, object]
+        Linked declarations grouped by reasoning domain.
+    scope : str
+        Namespace or context that limits the operation.
+
+    Returns
+    -------
+    Engine
+        Calculator for the selected namespace.
+    """
     data = schema.get('probability', {}).get(scope)
     require(data is not None, 'no probability model in ' + scope)
     return Engine(data, schema.get('modal', {}).get(scope))
@@ -553,6 +805,31 @@ def select(
     limit,
     plan,
 ):
+    """
+    Evaluate a stored probability query or report its plan.
+
+    Parameters
+    ----------
+    db : Database
+        Store containing the selected revision.
+    rev : int
+        Revision identifier in the open database.
+    fields : sequence
+        Requested fields in display order.
+    body : object
+        Premises or expression forming the body.
+    order : object
+        Requested ordering of result rows.
+    limit : int
+        Maximum number of rows to return.
+    plan : bool
+        Whether to describe the query plan.
+
+    Returns
+    -------
+    dict
+        Projected rows or an execution plan.
+    """
     import json
 
     require(
@@ -619,3 +896,6 @@ def select(
         rows=[[n] for n, _ in rows],
         probabilities={n: str(p) for n, p in rows},
     )
+
+
+# !SECTION

@@ -1,4 +1,8 @@
-"""MODEL 0.5 mathematical expression grammar and finite structures."""
+"""
+:mod:`modellang_core.mathematics` module.
+
+Mathematical expression grammar and finite structures for MODEL.
+"""
 
 import re
 from dataclasses import dataclass
@@ -8,6 +12,9 @@ from itertools import product
 from . import integers
 from .formulas import ALIASES, PREC
 from .logic import ID
+
+# SECTION: CONSTANTS (1 of 2)
+
 
 SECTIONS = {'numbers', 'sets', 'tuples', 'functions', 'binary_relations', 'evaluate'}
 DOMAINS = {'ℕ': 'Natural', 'ℤ': 'Integer', 'ℚ': 'Rational', 'ℝ': 'Real'}
@@ -48,13 +55,38 @@ TOKEN = re.compile(
 LIMIT = 10000
 
 
+# !SECTION
+
+
+# SECTION: CLASSES
+
+
 class Expression:
+    """Parse mathematical expressions with precedence and scoped names."""
+
     def __init__(
         self,
         text,
         module,
         variables=(),
     ):
+        """
+        Tokenize a mathematical expression and record its scope.
+
+        Parameters
+        ----------
+        text : str
+            Source text to interpret.
+        module : Module
+            Module whose declarations are in scope.
+        variables : sequence, optional
+            Variables visible while parsing the expression.
+
+        Raises
+        ------
+        ValueError
+            If the text contains an invalid token.
+        """
         self.module = module
         self.bound = set(variables)
         self.stream = []
@@ -71,12 +103,38 @@ class Expression:
         self.i = 0
 
     def peek(self):
+        """
+        Inspect the current token without consuming it.
+
+        Returns
+        -------
+        str or None
+            Token under the cursor, or None at the end.
+        """
         return self.stream[self.i] if self.i < len(self.stream) else ''
 
     def pop(
         self,
         expected=None,
     ):
+        """
+        Consume one token and check its expected value.
+
+        Parameters
+        ----------
+        expected : str, optional
+            Expected token spelling.
+
+        Returns
+        -------
+        str
+            Token consumed by the parser.
+
+        Raises
+        ------
+        ValueError
+            If the expected operand or delimiter is absent.
+        """
         t = self.peek()
         if not t or expected and expected != t:
             raise ValueError(f'expected {expected or 'term'}, found {t or 'end'}')
@@ -87,6 +145,19 @@ class Expression:
         self,
         end,
     ):
+        """
+        Parse a delimited list of arguments.
+
+        Parameters
+        ----------
+        end : str
+            Closing token for the argument list.
+
+        Returns
+        -------
+        list
+            Parsed arguments in input order.
+        """
         args = []
         if self.peek() != end:
             args.append(self.expr())
@@ -97,6 +168,19 @@ class Expression:
         return args
 
     def primary(self):
+        """
+        Parse a literal, reference, call or binding expression.
+
+        Returns
+        -------
+        tuple
+            Expression tree for one operand.
+
+        Raises
+        ------
+        ValueError
+            If an operand or bound variable is invalid.
+        """
         t = self.pop()
         op = OPS.get(t, t)
         if op in ('∀', '∃'):
@@ -165,6 +249,19 @@ class Expression:
         self,
         minimum=1,
     ):
+        """
+        Parse operators at or above the minimum precedence.
+
+        Parameters
+        ----------
+        minimum : int, optional
+            Lowest operator precedence accepted here.
+
+        Returns
+        -------
+        tuple
+            Subtree with operator precedence applied.
+        """
         a = self.primary()
         while True:
             op = OPS.get(self.peek(), self.peek())
@@ -175,6 +272,19 @@ class Expression:
             a = (op, a, self.expr(level if op in ('^', '⇒') else level + 1))
 
     def parse(self):
+        """
+        Parse the complete expression and reject unused tokens.
+
+        Returns
+        -------
+        tuple
+            Complete mathematical expression tree.
+
+        Raises
+        ------
+        ValueError
+            If the expression leaves unconsumed tokens.
+        """
         result = self.expr()
         if self.peek():
             raise ValueError(f'unexpected token {self.peek()}')
@@ -183,10 +293,33 @@ class Expression:
         return result
 
 
+# !SECTION
+
+
+# SECTION: DATA CLASSES (1 of 2)
+
+
 @dataclass(frozen=True)
 class NaturalFunction:
+    """
+    Represent a natural-number function by its argument and expression.
+
+    Attributes
+    ----------
+    parameter : str
+        Name bound to the function argument.
+    body : tuple
+        Parsed expression evaluated for the supplied argument.
+    """
+
     parameter: str
     body: tuple
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS (1 of 3)
 
 
 def natural_term(
@@ -194,6 +327,23 @@ def natural_term(
     names,
     bound,
 ):
+    """
+    Recognize natural-number terms with the permitted variables.
+
+    Parameters
+    ----------
+    tree : tuple
+        Parsed expression with its operator and operands.
+    names : sequence
+        Names available for lookup.
+    bound : object
+        Variables bound in the enclosing expression.
+
+    Returns
+    -------
+    bool
+        Whether the term uses only permitted natural operations.
+    """
     op, *args = tree
     if op == 'var':
         return args[0] in bound
@@ -220,6 +370,23 @@ def validate_calls(
     names,
     bound,
 ):
+    """
+    Validate calls and their bound arguments.
+
+    Parameters
+    ----------
+    tree : tuple
+        Parsed expression with its operator and operands.
+    names : sequence
+        Names available for lookup.
+    bound : object
+        Variables bound in the enclosing expression.
+
+    Raises
+    ------
+    ValueError
+        If a natural function is called with invalid arguments.
+    """
     op, *args = tree
     if op == 'name' and args[0] in names:
         raise ValueError('natural function requires an argument')
@@ -235,18 +402,60 @@ def validate_calls(
             validate_calls(child, names, bound)
 
 
+# !SECTION
+
+
+# SECTION: DATA CLASSES (2 of 2)
+
+
 @dataclass(frozen=True)
 class Table:
+    """
+    Represent a finite relation or function as ordered pairs.
+
+    Attributes
+    ----------
+    domain : frozenset
+        Permitted input values.
+    codomain : frozenset
+        Permitted output values.
+    graph : frozenset
+        Ordered pairs belonging to the relation.
+    function : bool
+        Whether the relation must define a total function.
+    """
+
     domain: frozenset
     codomain: frozenset
     graph: frozenset
     function: bool
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (2 of 3)
+
+
 def require(
     condition,
     message,
 ):
+    """
+    Enforce the condition using the supplied diagnostic.
+
+    Parameters
+    ----------
+    condition : bool
+        Condition required for the operation to proceed.
+    message : str
+        Diagnostic to report when the check fails.
+
+    Raises
+    ------
+    ValueError
+        If the condition is false.
+    """
     if not condition:
         raise ValueError(message)
 
@@ -254,6 +463,19 @@ def require(
 def finite(
     value,
 ):
+    """
+    Check whether a value belongs to the finite calculation domain.
+
+    Parameters
+    ----------
+    value : object
+        Value to check or convert.
+
+    Returns
+    -------
+    bool
+        Whether the value is a supported finite operand.
+    """
     return isinstance(value, Fraction) or (
         isinstance(value, (tuple, frozenset)) and all(map(finite, value))
     )
@@ -262,6 +484,19 @@ def finite(
 def show(
     x,
 ):
+    """
+    Format a mathematical value deterministically.
+
+    Parameters
+    ----------
+    x : object
+        Left operand or item under consideration.
+
+    Returns
+    -------
+    str
+        Canonical text for a value.
+    """
     if isinstance(x, frozenset):
         return '{' + ', '.join(show(v) for v in sorted(x, key=order)) + '}'
     if isinstance(x, tuple):
@@ -274,6 +509,19 @@ def show(
 def order(
     v,
 ):
+    """
+    Construct a stable sorting key for heterogeneous values.
+
+    Parameters
+    ----------
+    v : object
+        Current value to inspect.
+
+    Returns
+    -------
+    tuple
+        Type rank and comparable representation.
+    """
     if isinstance(v, Fraction):
         return (0, v)
     if isinstance(v, tuple):
@@ -284,6 +532,24 @@ def order(
 def as_set(
     x,
 ):
+    """
+    Require a finite set operand.
+
+    Parameters
+    ----------
+    x : object
+        Left operand or item under consideration.
+
+    Returns
+    -------
+    frozenset
+        Validated set operand.
+
+    Raises
+    ------
+    ValueError
+        If the operand is not a finite set.
+    """
     require(isinstance(x, frozenset), 'expected a finite set')
     return x
 
@@ -294,6 +560,25 @@ def table(
     graph,
     function,
 ):
+    """
+    Check a relation or function against its domain and codomain.
+
+    Parameters
+    ----------
+    domain : set
+        Allowed input elements.
+    codomain : set
+        Allowed output elements.
+    graph : set
+        Ordered pairs defining the relation.
+    function : bool
+        Whether to require exactly one output per input.
+
+    Returns
+    -------
+    Table
+        Checked relation or total function.
+    """
     as_set(domain)
     as_set(codomain)
     as_set(graph)
@@ -307,6 +592,12 @@ def table(
         require(len(dict(graph)) == len(graph), 'multiple outputs for one input')
         require(set(dict(graph)) == domain, 'missing function output')
     return Table(domain, codomain, graph, function)
+
+
+# !SECTION
+
+
+# SECTION: CONSTANTS (2 of 2)
 
 
 PROPERTIES = {'reflexive', 'symmetric', 'antisymmetric', 'transitive'}
@@ -332,10 +623,31 @@ BUILTINS = PROPERTIES | {
 }
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (3 of 3)
+
+
 def builtin(
     name,
     args,
 ):
+    """
+    Evaluate a named mathematical operation.
+
+    Parameters
+    ----------
+    name : str
+        Identifier to look up or declare.
+    args : sequence
+        Operands in the order supplied by the caller.
+
+    Returns
+    -------
+    object
+        Exact value of the named operation.
+    """
     require(
         len(args)
         == (
@@ -439,22 +751,80 @@ def binary(
     b,
     z=None,
 ):
+    """
+    Apply a binary operator to exact or symbolic operands.
+
+    Parameters
+    ----------
+    op : str
+        Operation or operator to apply.
+    a : object
+        Left operand or item under consideration.
+    b : object
+        Right operand in the operation.
+    z : module, optional
+        Solver bindings for symbolic operations.
+
+    Returns
+    -------
+    object
+        Combined value in the active arithmetic domain.
+    """
     if op == '∣':
         return integers.compute('divides', [a, b], z)
 
     def symbolic(
         x,
     ):
+        """
+        Check whether the active solver recognizes the operand.
+
+        Parameters
+        ----------
+        x : object
+            Left operand or item under consideration.
+
+        Returns
+        -------
+        bool
+            Whether the operand is a solver expression.
+        """
         return z is not None and z.is_expr(x)
 
     def number(
         x,
     ):
+        """
+        Recognize a numeric value or arithmetic solver expression.
+
+        Parameters
+        ----------
+        x : object
+            Left operand or item under consideration.
+
+        Returns
+        -------
+        bool
+            Whether the operand represents a number.
+        """
         return isinstance(x, Fraction) or symbolic(x) and z.is_arith(x)
 
     def boolean(
         x,
     ):
+        """
+        Recognize a truth value or Boolean solver expression.
+
+        Parameters
+        ----------
+        x : object
+            Left operand or item under consideration.
+
+        Returns
+        -------
+        bool
+            Whether the operand represents a truth value.
+        """
         return isinstance(x, bool) or symbolic(x) and z.is_bool(x)
 
     if op in PREC:
@@ -576,12 +946,49 @@ def evaluate(
     env=None,
     z=None,
 ):
+    """
+    Evaluate an expression in its current variable environment.
+
+    Parameters
+    ----------
+    tree : tuple
+        Parsed expression with its operator and operands.
+    values : dict
+        Values assigned to mathematical names.
+    env : dict, optional
+        Current bindings for variables.
+    z : module, optional
+        Solver bindings for symbolic operations.
+
+    Returns
+    -------
+    object
+        Value of the expression in the given scope.
+
+    Raises
+    ------
+    ValueError
+        If the expression requires an unsupported symbolic operation.
+    """
     env = {} if env is None else env
     op, *args = tree
 
     def ev(
         t,
     ):
+        """
+        Evaluate a subtree in the current environment.
+
+        Parameters
+        ----------
+        t : object
+            Term or expression subtree being processed.
+
+        Returns
+        -------
+        object
+            Value computed for this subtree.
+        """
         return evaluate(t, values, env, z)
 
     if op == 'symbol':
@@ -677,6 +1084,21 @@ def setup(
     module,
     blocks,
 ):
+    """
+    Register named mathematical declarations and check their definitions.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+    blocks : dict
+        Source sections indexed by header.
+
+    Raises
+    ------
+    ValueError
+        If a mathematical declaration fails validation.
+    """
     module.values = {}
     module.display = []
     module.math_ir = {}
@@ -745,6 +1167,21 @@ def setup(
                 s,
                 variables=(),
             ):
+                """
+                Parse an expression with the specified free variables.
+
+                Parameters
+                ----------
+                s : str
+                    Source text to interpret.
+                variables : sequence, optional
+                    Variables visible while parsing the expression.
+
+                Returns
+                -------
+                tuple
+                    Resolved tree for the supplied text.
+                """
                 return Expression(s, module, variables).parse()
 
             try:
@@ -834,3 +1271,6 @@ def setup(
                 module.math_ir[full] = item
             except ValueError as e:
                 raise ValueError(f'line {node.line} ({key}): {e}') from None
+
+
+# !SECTION

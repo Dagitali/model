@@ -1,3 +1,13 @@
+"""
+:mod:`tests.test_discovery` module.
+
+Test conjecture generation and refutation.
+
+Notes
+-----
+Check that confidence alone cannot establish a proof.
+"""
+
 import json
 import subprocess
 import sys
@@ -6,6 +16,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from modellang_core import Database, close, discover, parse
+from tests.support.headers import compatibility_header
+
+# SECTION: CONSTANTS
+
 
 ROOT = Path(__file__).resolve().parents[1]
 D = ROOT / 'examples/discovery'
@@ -14,7 +28,7 @@ S = (D / 'sequences.model').read_text()
 R = (D / 'relations.model').read_text()
 Q = 'What relationships can you discover between squares, rectangles, rhombuses and parallelograms?'
 OPEN = """ontology: Sample
-version: 0.22
+version: 1
 classes:
   - A
   - B
@@ -26,16 +40,47 @@ discover:
 """
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def find(rows, *classes):
+    """
+    Locate the discovery result for the requested classes.
+
+    Parameters
+    ----------
+    rows : sequence
+        Records in the order in which they are processed.
+    *classes : str
+        Classes characterizing the requested conjecture.
+
+    Returns
+    -------
+    dict
+        First record matching the requested class list.
+    """
     return next(r for r in rows if r.get('classes') == list(classes))
 
 
+# !SECTION
+
+
+# SECTION: TESTS
+
+
 class Discovery(unittest.TestCase):
+    """Exercise conjecture generation and refutation."""
+
     @classmethod
     def setUpClass(cls):
+        """Load the shared discovery fixture."""
         cls.rows = discover(G, prove=True)
 
     def test_refutation(self):
+        """Refute a candidate conjecture."""
         r = find(self.rows, 'Rectangle', 'Square')
         self.assertEqual(
             (r['status'], r['name'], r['confidence']),
@@ -50,6 +95,7 @@ class Discovery(unittest.TestCase):
         self.assertEqual(len({r['statement'] for r in self.rows}), len(self.rows))
 
     def test_intersection(self):
+        """Find overlapping class memberships."""
         r = find(self.rows, 'Square', 'Rectangle', 'Rhombus')
         self.assertEqual(r['status'], 'PROVED')
         self.assertIn('intersection', r['dependencies'])
@@ -62,12 +108,14 @@ class Discovery(unittest.TestCase):
         )
 
     def test_redundancy_and_inheritance(self):
+        """Separate redundant proposals from inheritance."""
         self.assertEqual(find(self.rows, 'Square', 'Rectangle')['status'], 'REDUNDANT')
         self.assertEqual(find(self.rows, 'Square', 'Quadrilateral')['status'], 'PROVED')
         rows = discover(G.replace('    - implication\n', '').split('conjectures:')[0])
         self.assertEqual(find(rows, 'Square', 'Quadrilateral')['kind'], 'inheritance')
 
     def test_confidence_is_not_proof(self):
+        """Keep confidence scores distinct from proof verdicts."""
         r = find(self.rows, 'Parallelogram', 'Rectangle')
         self.assertEqual((r['confidence'], r['status']), ('1', 'UNKNOWN'))
         self.assertEqual(
@@ -76,12 +124,14 @@ class Discovery(unittest.TestCase):
         )
 
     def test_open_world(self):
+        """Preserve uncertainty for incomplete observations."""
         rows = discover(OPEN)
         self.assertEqual(find(rows, 'A', 'B')['status'], 'PROPOSED')
         self.assertIsNone(find(rows, 'B', 'A')['confidence'])
         self.assertEqual({r['status'] for r in discover(OPEN, prove=True)}, {'UNKNOWN'})
 
     def test_no_assumption(self):
+        """Keep proposed conclusions out of the premises."""
         src = (
             OPEN.split('discover:')[0]
             + 'conjectures:\n  wish:\n    statement: B(Item)\n'
@@ -91,10 +141,12 @@ class Discovery(unittest.TestCase):
         self.assertNotIn(('isa', 'Sample.Item', 'Sample.B'), close(facts, rules)[0])
 
     def test_inconsistent(self):
+        """Detect an inconsistent discovery theory."""
         with self.assertRaisesRegex(ValueError, 'inconsistent'):
             discover(OPEN + 'axioms:\n  impossible: ¬A(Item)\n', prove=True)
 
     def test_relation(self):
+        """Generate relationship candidates."""
         rows = discover(R, prove=True)
         self.assertEqual({r['kind'] for r in rows}, {'symmetry', 'transitivity'})
         self.assertTrue(
@@ -103,6 +155,7 @@ class Discovery(unittest.TestCase):
         self.assertEqual(rows[1]['support'], 27)
 
     def test_question(self):
+        """Ask about a particular candidate."""
         rows = discover(G, question=Q)
         self.assertTrue(rows)
         self.assertFalse(any('Quadrilateral' in r['classes'] for r in rows))
@@ -112,6 +165,7 @@ class Discovery(unittest.TestCase):
                 discover(G, question=q)
 
     def test_triangular(self):
+        """Identify the triangular sequence."""
         rows = discover(S, prove=True)
         self.assertEqual(
             [r['kind'] for r in rows],
@@ -123,6 +177,7 @@ class Discovery(unittest.TestCase):
         self.assertIn('n*(n + 1)/2', rows[-1]['statement'])
 
     def test_patterns(self):
+        """Compare candidate sequence patterns."""
         for terms, next_value in [
             ([0, 1, 1, 2, 3, 5], '8'),
             ([8, 4, 2, 1], '1/2'),
@@ -134,14 +189,16 @@ class Discovery(unittest.TestCase):
             self.assertEqual({r['prediction'] for r in rows}, {next_value})
 
     def test_no_interpolation_from_single_difference(self):
+        """Require enough differences to justify interpolation."""
         self.assertEqual(
             discover(S.replace('[1, 3, 6, 10, 15, 21, 28]', '[1,3,8]')),
             [],
         )
 
     def test_input_errors(self):
+        """Reject malformed discovery inputs."""
         for src in (
-            S.replace('0.22', '0.21'),
+            S.replace('version: 1', compatibility_header(21)),
             S.replace('1, 3', 'x, 3'),
             S.replace('differences', 'random'),
             S.replace('triangular:', 'missing:', 1),
@@ -153,6 +210,7 @@ class Discovery(unittest.TestCase):
                 parse(src)
 
     def test_persistence(self):
+        """Store and retrieve discovery results."""
         with TemporaryDirectory() as d:
             p = Path(d) / 'example.modeldb'
             with Database(p, create=True) as db:
@@ -174,6 +232,7 @@ class Discovery(unittest.TestCase):
                 self.assertEqual(db.query(q)['rows'], db.query(q, at=1)['rows'])
 
     def test_query(self):
+        """Query stored conjectures."""
         with Database(':memory:') as db:
             db.load(G)
             q = 'DISCOVER IMPLICATIONS FROM Geometry WHERE confidence >= 0.95 ORDER BY support DESC'
@@ -189,6 +248,7 @@ class Discovery(unittest.TestCase):
                 db.query('DISCOVER ALL FROM Geometry AS OF 1', at=1)
 
     def test_cli(self):
+        """Run discovery commands."""
         for action, file, status in [
             ('conjecture', 'sequences', 'SUPPORTED'),
             ('refute', 'geometry', 'REFUTED'),
@@ -203,3 +263,6 @@ class Discovery(unittest.TestCase):
                 ],
             )
             self.assertEqual({r['status'] for r in json.loads(output)}, {status})
+
+
+# !SECTION

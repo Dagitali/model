@@ -1,5 +1,11 @@
 """
-Measure validated in-process SDK operations. Use an installed MODEL wheel.
+:mod:`tools.benchmark_sdk` module.
+
+Measure validated SDK operations in the current process.
+
+Notes
+-----
+Run the benchmark against an installed MODEL wheel.
 """
 
 import argparse
@@ -12,12 +18,39 @@ from pathlib import Path
 
 from modellang_core import v1
 
+# SECTION: CONSTANTS
+
+
 ROOT = Path(__file__).resolve().parents[1]
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
 
 
 def measure(
     repeats,
 ):
+    """
+    Measure SDK operations and collect validated timing results.
+
+    Parameters
+    ----------
+    repeats : int
+        Number of benchmark repetitions.
+
+    Returns
+    -------
+    dict
+        Package metadata, execution settings and measured timings.
+
+    Raises
+    ------
+    RuntimeError
+        If an operation returns an unexpected result.
+    """
     tests = [
         (
             'logic',
@@ -88,10 +121,23 @@ def measure(
     )
 
 
+# !SECTION
+
+
+# SECTION: MAIN ENTRY POINT
+
+
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=(
+            'Measure validated in-process SDK operations. Use an installed MODEL wheel.'
+        ),
+    )
     parser.add_argument('--repeats', type=int, default=15)
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error('positive repeats required')
     print(json.dumps(measure(args.repeats), indent=2))
+
+
+# !SECTION

@@ -1,4 +1,8 @@
-"""Offline directed graph projections of MODEL's checked reasoning."""
+"""
+:mod:`modellang_core.explorer` module.
+
+Offline directed graph projections of MODEL's checked reasoning.
+"""
 
 import argparse
 import hashlib
@@ -12,12 +16,24 @@ from .logic import close, render
 from .search import run_search
 from .syntax import tree
 
+# SECTION: CLASSES
+
 
 class Graph:
+    """Collect labeled nodes and directed edges for an explorer view."""
+
     def __init__(
         self,
         title,
     ):
+        """
+        Initialize a titled graph with empty node and edge indexes.
+
+        Parameters
+        ----------
+        title : str
+            Heading to display.
+        """
         self.title = title
         self.nodes = {}
         self.edges = {}
@@ -31,6 +47,29 @@ class Graph:
         status='',
         scope='',
     ):
+        """
+        Register a node and obtain its stable identifier.
+
+        Parameters
+        ----------
+        key : str
+            Lookup key in the current scope.
+        label : str
+            Name used to identify the statement in reports.
+        kind : str
+            Category of declaration or operation.
+        detail : str, optional
+            Additional text for the selected node.
+        status : str, optional
+            Outcome to display.
+        scope : str, optional
+            Namespace or context that limits the operation.
+
+        Returns
+        -------
+        int
+            Identifier shared by references to this node.
+        """
         if key not in self.nodes:
             self.nodes[key] = dict(
                 id=len(self.nodes),
@@ -48,9 +87,29 @@ class Graph:
         b,
         label,
     ):
+        """
+        Connect two nodes with a labeled edge.
+
+        Parameters
+        ----------
+        a : int
+            Source node index.
+        b : int
+            Destination node index.
+        label : str
+            Name used to identify the statement in reports.
+        """
         self.edges[a, b, label] = dict(source=a, target=b, label=label)
 
     def data(self):
+        """
+        Export the nodes and edges for rendering.
+
+        Returns
+        -------
+        dict
+            Graph title, nodes and edges.
+        """
         return dict(
             title=self.title,
             nodes=list(self.nodes.values()),
@@ -58,9 +117,28 @@ class Graph:
         )
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def short(
     atom,
 ):
+    """
+    Render an atom with short local names.
+
+    Parameters
+    ----------
+    atom : tuple
+        Predicate and its two arguments.
+
+    Returns
+    -------
+    str
+        Atom with local display names.
+    """
     p, x, y = atom
     return render(
         (
@@ -77,6 +155,25 @@ def project(
     graphs,
     search=True,
 ):
+    """
+    Populate graph views and index their vocabulary.
+
+    Parameters
+    ----------
+    program : Program
+        Parsed ontology, facts, rules and commands.
+    scope : str
+        Namespace or context that limits the operation.
+    graphs : tuple
+        Ontology, inference and proof views to populate.
+    search : bool, optional
+        Whether to include proof search results.
+
+    Returns
+    -------
+    dict
+        Index of the vocabulary nodes.
+    """
     _, facts, rules, commands = program
     ontology, inference, proofs = graphs
     schema = getattr(facts, 'schema', {})
@@ -88,6 +185,21 @@ def project(
         name,
         kind=None,
     ):
+        """
+        Resolve a vocabulary symbol to its graph node.
+
+        Parameters
+        ----------
+        name : str
+            Identifier to look up or declare.
+        kind : str, optional
+            Category of declaration or operation.
+
+        Returns
+        -------
+        int
+            Identifier of the matching vocabulary node.
+        """
         if name not in vocabulary:
             kind = kind or ('Class' if name in classes else 'Individual')
             vocabulary[name] = ontology.node(
@@ -197,6 +309,31 @@ def add_goal(
     row,
     rules,
 ):
+    """
+    Attach an obligation and its supporting evidence to the graph.
+
+    Parameters
+    ----------
+    graph : Graph
+        Destination view for the obligation.
+    scope : str
+        Namespace or context that limits the operation.
+    name : str
+        Identifier to look up or declare.
+    kind : str
+        Category of declaration or operation.
+    statement : object
+        Statement to inspect or render.
+    row : dict
+        Recorded verdict and evidence for the obligation.
+    rules : sequence
+        Horn clauses available for inference.
+
+    Returns
+    -------
+    int
+        Identifier of the goal node.
+    """
     detail = '\n'.join(
         filter(
             None,
@@ -235,6 +372,19 @@ def add_goal(
 def read_buffer(
     path,
 ):
+    """
+    Read a source buffer from a file or standard input.
+
+    Parameters
+    ----------
+    path : Path
+        Location of the source or artifact.
+
+    Returns
+    -------
+    str
+        Source text for graph generation.
+    """
     from .modules import BUFFERS
 
     text = BUFFERS.get().get(path.resolve())
@@ -385,7 +535,23 @@ def explorer_html(
 def command(
     argv,
 ):
-    parser = argparse.ArgumentParser(prog='model explore', description=__doc__)
+    """
+    Run the graph explorer command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
+    parser = argparse.ArgumentParser(
+        prog='model explore',
+        description="Offline directed graph projections of MODEL's checked reasoning.",
+    )
     parser.add_argument('file', type=Path)
     parser.add_argument('-o', '--output', type=Path, help='write a new file')
     parser.add_argument(
@@ -410,3 +576,6 @@ def command(
     except (ValueError, OSError, RecursionError) as e:
         print(f'model explore: {e}', file=sys.stderr)
         return 2
+
+
+# !SECTION

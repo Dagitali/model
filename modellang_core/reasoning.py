@@ -1,4 +1,8 @@
-"""Typed requests and evidence shared by the CLI, REPL and SDK v1."""
+"""
+:mod:`modellang_core.reasoning` module.
+
+Typed requests and evidence shared by the CLI, REPL and SDK v1.
+"""
 
 import argparse
 import json
@@ -18,8 +22,17 @@ from .information import MEASURES
 from .logic import ID, Atom, close, matches
 from .repl import Repl
 
+# SECTION: CONSTANTS
+
+
 ENGINES = ('logic', 'modal', 'probability', 'causal', 'information', 'fuzzy')
 OPERATIONS = ('prove', 'select', 'evaluate')
+
+
+# !SECTION
+
+
+# SECTION: ERRORS
 
 
 class SDKError(ValueError):
@@ -61,9 +74,28 @@ class SDKError(ValueError):
         return {'code': self.code, 'message': str(self), **self.details}
 
 
+# !SECTION
+
+
+# SECTION: DATA CLASSES
+
+
 @dataclass(frozen=True)
 class Request:
-    """An expression and optional constraints on engine selection."""
+    """
+    An expression and optional constraints on engine selection.
+
+    Attributes
+    ----------
+    operation : Operation
+        Requested inference operation.
+    expression : str
+        Expression submitted for evaluation.
+    engine : str
+        Requested reasoning engine.
+    world : str or None
+        Modal world in which to interpret the expression.
+    """
 
     operation: Operation
     expression: str
@@ -158,7 +190,32 @@ class Request:
 
 @dataclass(frozen=True)
 class Result:
-    """Engine evidence with fields specific to the requested operation."""
+    """
+    Engine evidence with fields specific to the requested operation.
+
+    Attributes
+    ----------
+    ontology : str
+        Name declared by the entry ontology.
+    operation : Operation
+        Requested inference operation.
+    expression : str
+        Expression submitted for evaluation.
+    engines : list[str]
+        Reasoning engines involved in the request.
+    status : str
+        Verdict or calculation status.
+    method : str
+        Procedure used to obtain the result.
+    evidence : list[dict[str, object]]
+        Records supporting the reported outcome.
+    value : str or None
+        Computed value in its external string representation.
+    columns : list[str] or None
+        Projected variable names in result order.
+    rows : list[list[str]] or None
+        Matching MODEL tokens in column order.
+    """
 
     ontology: str
     operation: Operation
@@ -198,6 +255,12 @@ class Result:
         if self.rows is not None:
             data['rows'] = self.rows
         return deepcopy(data)
+
+
+# !SECTION
+
+
+# SECTION: PROTECTED FUNCTIONS
 
 
 def _logic(
@@ -248,6 +311,12 @@ def _logic(
         'columns': list(cols),
         'rows': [list(row) for row in sorted(rows)],
     }
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
 
 
 def execute(
@@ -487,3 +556,6 @@ def command(
         return 2
     print(json.dumps(result, ensure_ascii=False) if args.json else render(result))
     return int(args.operation == 'prove' and result['status'] != 'PROVED')
+
+
+# !SECTION

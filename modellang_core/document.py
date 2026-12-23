@@ -1,4 +1,6 @@
 """
+:mod:`modellang_core.document` module.
+
 Offline English document extraction, reproducible review and source tracing.
 """
 
@@ -16,6 +18,9 @@ from zipfile import BadZipFile, ZipFile
 from .advanced import concept
 from .logic import ID
 from .syntax import tree
+
+# SECTION: CONSTANTS
+
 
 LIMIT = 8 * 1024 * 1024
 W = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
@@ -38,10 +43,31 @@ REFERENCE = r'(?i:he|she|they|them|this|that|it|these|those|we|you|i|someone|som
 UNSAFE = r'\b(?:potential|alleged|possible|suspected|former|future|purported|presumed|prospective|supposed|aspiring|may|might|possibly|likely|probably|could|reportedly|allegedly|perhaps|sometimes|usually|often|typically|generally|can|must|should|believes?|claims?|according to|seems?|suggests?)\b'
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (1 of 2)
+
+
 def require(
     ok,
     msg,
 ):
+    """
+    Enforce the condition using the supplied diagnostic.
+
+    Parameters
+    ----------
+    ok : bool
+        Condition required for the operation to proceed.
+    msg : str
+        Diagnostic to report when the check fails.
+
+    Raises
+    ------
+    ValueError
+        If the condition is false.
+    """
     if not ok:
         raise ValueError(msg)
 
@@ -49,6 +75,24 @@ def require(
 def data_file(
     path,
 ):
+    """
+    Decode a document and capture its source metadata.
+
+    Parameters
+    ----------
+    path : Path
+        Location of the source or artifact.
+
+    Returns
+    -------
+    tuple
+        Decoded contents and source metadata.
+
+    Raises
+    ------
+    ValueError
+        If the document cannot be decoded in a supported format.
+    """
     path = Path(path)
     require(path.stat().st_size <= LIMIT, 'document exceeds 8 MiB')
     raw = path.read_bytes()
@@ -111,7 +155,21 @@ def sentences(
     text,
     fmt,
 ):
-    """Offsets refer to the decoded text or extracted Word paragraphs."""
+    """
+    Iterate over sentences with paragraph and source offsets.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+    fmt : str
+        Source or serialization format.
+
+    Yields
+    ------
+    dict
+        Sentence record with source offsets.
+    """
     heading = ''
     fence = None
     paragraph = 0
@@ -119,6 +177,14 @@ def sentences(
     pending = []
 
     def flush():
+        """
+        Emit the accumulated paragraph with its heading and offsets.
+
+        Yields
+        ------
+        dict
+            Record for the current paragraph.
+        """
         nonlocal paragraph
         if not pending:
             return
@@ -177,6 +243,21 @@ def noun(
     raw,
     plural=False,
 ):
+    """
+    Normalize a noun phrase to a MODEL identifier.
+
+    Parameters
+    ----------
+    raw : str
+        Unprocessed text of the noun phrase.
+    plural : bool, optional
+        Whether the input denotes a plural noun.
+
+    Returns
+    -------
+    str
+        Class identifier derived from the phrase.
+    """
     words = raw.split()
     require(
         re.fullmatch(TERM, raw)
@@ -208,6 +289,19 @@ def noun(
 def person(
     text,
 ):
+    """
+    Join the components of a person's name.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    str
+        Identifier with spaces removed.
+    """
     require(
         re.fullmatch(NAME, text)
         and not re.match(REFERENCE + r'\b', text)
@@ -221,6 +315,26 @@ def extract(
     sentence,
     heading='',
 ):
+    """
+    Extract a candidate statement from a sentence in context.
+
+    Parameters
+    ----------
+    sentence : str
+        Complete sentence to analyze.
+    heading : str, optional
+        Heading associated with the source passage.
+
+    Returns
+    -------
+    dict
+        Proposed statement and extracted terms.
+
+    Raises
+    ------
+    ValueError
+        If the sentence uses unsupported wording.
+    """
     s = ' '.join(sentence.split()).rstrip('.')
     require(0 < len(s) <= 500, 'empty or long sentence')
     require(
@@ -263,12 +377,40 @@ def extract(
     def match(
         pattern,
     ):
+        """
+        Match the entire phrase against the requested pattern.
+
+        Parameters
+        ----------
+        pattern : str
+            Regular expression for the accepted syntax.
+
+        Returns
+        -------
+        re.Match or None
+            Match groups, or None if the complete phrase does not match.
+        """
         return re.fullmatch(pattern, s, re.I | re.ASCII)
 
     def row(
         kind,
         *terms,
     ):
+        """
+        Record a candidate's kind, terms and source evidence.
+
+        Parameters
+        ----------
+        kind : str
+            Category of declaration or operation.
+        *terms : str
+            Terms in statement order.
+
+        Returns
+        -------
+        dict
+            Candidate record linked to the current passage.
+        """
         require(
             not goal
             or kind
@@ -337,9 +479,28 @@ def extract(
     raise ValueError('unsupported wording')
 
 
+# !SECTION
+
+
+# SECTION: PROTECTED FUNCTIONS
+
+
 def _analyze(
     path,
 ):
+    """
+    Prepare a review report with source passages and proposals.
+
+    Parameters
+    ----------
+    path : Path
+        Location of the source or artifact.
+
+    Returns
+    -------
+    dict
+        Review document with evidence for each proposal.
+    """
     text, source = data_file(path)
     rows = []
     for i, span in enumerate(sentences(text, source['format']), 1):
@@ -354,9 +515,28 @@ def _analyze(
     return dict(format='MODEL-review/1', source=source, sentences=rows)
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (2 of 2)
+
+
 def quoted(
     text,
 ):
+    """
+    Quote a source value for inclusion in a citation.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    str
+        Escaped string literal.
+    """
     return json.dumps(text, ensure_ascii=True).replace('#', r'\u0023')
 
 
@@ -364,7 +544,17 @@ def citations(
     source,
 ):
     """
-    Bind citations to actual, named source statements rather than line numbers.
+    Read document references and their passage locations.
+
+    Parameters
+    ----------
+    source : str
+        MODEL text containing source references.
+
+    Returns
+    -------
+    dict
+        Source metadata and cited passages.
     """
     sections = {k: n for k, _, n in tree(source).mapping()}
     targets = set()
@@ -391,6 +581,19 @@ def citations(
     def string(
         text,
     ):
+        """
+        Decode a quoted citation field.
+
+        Parameters
+        ----------
+        text : str
+            Source text to interpret.
+
+        Returns
+        -------
+        str
+            Unescaped citation value.
+        """
         value = json.loads(text)
         require(isinstance(value, str) and value, 'expected quoted text')
         return value
@@ -439,6 +642,23 @@ def select_rows(
     review=None,
     strict=False,
 ):
+    """
+    Separate accepted rows from proposals held for review.
+
+    Parameters
+    ----------
+    report : dict
+        Verification or analysis results.
+    review : dict, optional
+        Recorded decisions about proposed statements.
+    strict : bool, optional
+        Whether unresolved review entries prevent acceptance.
+
+    Returns
+    -------
+    tuple
+        Accepted rows and rows held back.
+    """
     if review is None:
         review = report
     require(
@@ -494,6 +714,23 @@ def render(
     source,
     rows,
 ):
+    """
+    Render accepted statements with their source citations.
+
+    Parameters
+    ----------
+    name : str
+        Identifier to look up or declare.
+    source : dict
+        Document identity and passage metadata.
+    rows : sequence
+        Records in the order in which they are processed.
+
+    Returns
+    -------
+    str
+        Ontology source with passage references.
+    """
     require(re.fullmatch(ID, name), 'invalid ontology name')
     classes = set()
     individuals = set()
@@ -513,6 +750,21 @@ def render(
         section,
         statement,
     ):
+        """
+        Append a statement and identify its section for later tracing.
+
+        Parameters
+        ----------
+        section : str
+            Name of the destination block.
+        statement : str
+            Native statement text.
+
+        Returns
+        -------
+        str
+            Reference to the appended statement.
+        """
         sections[section].append(statement)
         return section + ' / ' + statement
 
@@ -637,7 +889,7 @@ def render(
         sections['provenance'].append(
             f'{i}:\n    statement: {statement}\n    source: <{uri}>\n    citation: {i}',
         )
-    lines = [f'ontology: {name}', 'version: 0.26']
+    lines = [f'ontology: {name}', 'version: 1']
     for section in (
         'classes',
         'individuals',
@@ -831,7 +1083,26 @@ def review_document(
 def command(
     argv,
 ):
-    cli = argparse.ArgumentParser(prog='model document', description=__doc__)
+    """
+    Run the document command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
+    cli = argparse.ArgumentParser(
+        prog='model document',
+        description=(
+            'Offline English document extraction, reproducible '
+            'review and source tracing.'
+        ),
+    )
     modes = cli.add_subparsers(dest='action', required=True)
     for action in ('review', 'build', 'trace'):
         parser = modes.add_parser(action)
@@ -888,3 +1159,6 @@ def command(
     except (OSError, ValueError, RecursionError) as exc:
         print(str(exc), file=sys.stderr)
         return 1
+
+
+# !SECTION

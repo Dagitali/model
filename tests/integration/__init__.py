@@ -1,1 +1,5 @@
-"""Checks spanning MODEL interfaces and components."""
+"""
+:mod:`tests.integration` package.
+
+Checks spanning MODEL interfaces and components.
+"""

@@ -1,4 +1,8 @@
-"""Compile ranked taxa and anatomical components to ordinary typed facts."""
+"""
+:mod:`modellang_core.biology` module.
+
+Compile ranked taxa and anatomical components to ordinary typed facts.
+"""
 
 import argparse
 import re
@@ -8,6 +12,9 @@ from pathlib import Path
 
 from .kernel import require
 from .logic import ID, close
+
+# SECTION: CONSTANTS (1 of 2)
+
 
 STANDARD = Path(__file__).resolve().parent / 'stdlib' / 'biology.model'
 NS = 'StdBiology.'
@@ -23,12 +30,37 @@ PHRASES = {
 }
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (1 of 2)
+
+
 def sentence(
     predicate: str,
     x: str,
     y: str,
     negative: bool = False,
 ) -> str:
+    """
+    Express a biological relationship as a signed sentence.
+
+    Parameters
+    ----------
+    predicate : str
+        Name of the biological relationship.
+    x : str
+        Subject of the biological relationship.
+    y : str
+        Object of the biological relationship.
+    negative : bool, optional
+        Whether to negate the relationship.
+
+    Returns
+    -------
+    str
+        English sentence with the requested polarity.
+    """
     role = predicate.removeprefix(NS)
     phrase = PHRASES[role]
     if negative:
@@ -41,6 +73,12 @@ def sentence(
         verb, tail = phrase.split(' as ')
         return f'{x} {verb} {y} as {tail}'
     return f'{x} {phrase} {y}'
+
+
+# !SECTION
+
+
+# SECTION: CONSTANTS (2 of 2)
 
 
 RANKS = ('Domain', 'Kingdom', 'Phylum', 'Class', 'Order', 'Family', 'Genus', 'Species')
@@ -57,10 +95,26 @@ STRUCTURES = (
 REF = rf'{ID}(?:\.{ID})?'
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (2 of 2)
+
+
 def read_block(
     module,
     block,
 ):
+    """
+    Compile taxonomic and anatomical declarations into facts.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+    block : Node
+        Root of the indented declarations to read.
+    """
     alias = next(
         (key for key, dep in module.imports.items() if dep.path == STANDARD),
         None,
@@ -109,6 +163,19 @@ def read_block(
 def ranks(
     proof,
 ):
+    """
+    Index known taxa by rank.
+
+    Parameters
+    ----------
+    proof : dict
+        Derived atoms and their supporting evidence.
+
+    Returns
+    -------
+    dict
+        Rank assigned to each known taxon.
+    """
     result = {}
     for p, x, y in proof:
         if p == 'isa' and y.startswith(NS) and y[len(NS) :] in RANKS:
@@ -124,7 +191,12 @@ def validate(
     proof,
 ):
     """
-    Check direct and inferred rank order, including edits outside the block.
+    Check direct and inferred rank order across the linked ontology.
+
+    Parameters
+    ----------
+    proof : dict
+        Derived atoms and their supporting evidence.
     """
     rank = ranks(proof)
     for p, x, y in proof:
@@ -140,6 +212,23 @@ def describe(
     op,
     name,
 ):
+    """
+    Describe the lineage or components of an entity.
+
+    Parameters
+    ----------
+    program : Program
+        Parsed ontology, facts, rules and commands.
+    op : str
+        Operation or operator to apply.
+    name : str
+        Identifier to look up or declare.
+
+    Returns
+    -------
+    str
+        Ordered lineage or list of related parts.
+    """
     _, facts, rules, _ = program
     require(
         getattr(facts, 'has_biology', False),
@@ -151,11 +240,37 @@ def describe(
     def related(
         role,
     ):
+        """
+        Collect objects linked by the requested relation.
+
+        Parameters
+        ----------
+        role : str
+            Relation whose objects are required.
+
+        Returns
+        -------
+        set
+            Distinct objects of the selected relationship.
+        """
         return {y for p, x, y in proof if p == NS + role and x == subject}
 
     def local(
         token,
     ):
+        """
+        Remove the current ontology's namespace prefix.
+
+        Parameters
+        ----------
+        token : str
+            Source token to interpret.
+
+        Returns
+        -------
+        str
+            Name relative to the active ontology.
+        """
         return token.removeprefix(facts.module.namespace + '.')
 
     if op == 'lineage':
@@ -172,6 +287,19 @@ def describe(
         def order(
             item,
         ):
+            """
+            Sort taxa by rank and then by name.
+
+            Parameters
+            ----------
+            item : str
+                Taxon identifier used for ordering.
+
+            Returns
+            -------
+            tuple
+                Rank position and tie-breaking identifier.
+            """
             return (RANKS.index(rank[item]) if item in rank else len(RANKS), item)
 
         return (
@@ -224,6 +352,19 @@ def describe(
 def command(
     argv,
 ):
+    """
+    Run the biology command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
     from .certificates import checked
 
     parser = argparse.ArgumentParser(
@@ -249,3 +390,6 @@ def command(
         print(f'model biology: {exc}', file=sys.stderr)
         return 2
     return 0
+
+
+# !SECTION

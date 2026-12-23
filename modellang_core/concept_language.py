@@ -1,4 +1,8 @@
-"""A reversible controlled-English fragment for local class descriptions."""
+"""
+:mod:`modellang_core.concept_language` module.
+
+A reversible controlled-English fragment for local class descriptions.
+"""
 
 import re
 from pathlib import Path
@@ -7,7 +11,10 @@ from .concepts import describe, names, trace
 from .language import validate_program
 from .logic import ID, close, verify
 from .modules import validate
-from .syntax import compact, dump_ir, parse, tree
+from .syntax import CURRENT_HEADERS, compact, dump_ir, parse, source_level, tree
+
+# SECTION: CONSTANTS
+
 
 PHRASES = {
     'is': 'is a',
@@ -16,6 +23,12 @@ PHRASES = {
     'disjoint_with': 'is disjoint from',
 }
 VALUE = r'(?:true|false|0|[1-9][0-9]*)'
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
 
 
 def encode(
@@ -51,6 +64,19 @@ def encode(
     def cls(
         key,
     ):
+        """
+        Locate a class and its mutable declaration block.
+
+        Parameters
+        ----------
+        key : str
+            Lookup key in the current scope.
+
+        Returns
+        -------
+        tuple
+            Class key and its declaration mapping.
+        """
         key = key[0].upper() + key[1:]
         return key, classes.setdefault(key, {})
 
@@ -107,7 +133,7 @@ def encode(
             target.append(f'{m[1]} has_a {m[2]} {m[3]}')
         else:
             raise ValueError(f'unsupported concept sentence: {s}')
-    lines = [f'ontology: {name}', 'version: 0.17', 'classes:']
+    lines = [f'ontology: {name}', 'version: 1', 'classes:']
     for c, data in classes.items():
         lines.append(f'  {c}:' if data else f'  - {c}')
         for key, value in data.items():
@@ -160,8 +186,9 @@ def decode(
         If the source cannot be rendered without loss.
     """
     program = parse(source, path)
-    if getattr(program[1], 'schema', {}).get('version') != '0.17':
-        raise ValueError('concept English requires version 0.17')
+    header = getattr(program[1], 'schema', {}).get('version')
+    if header not in CURRENT_HEADERS and source_level(header) != 17:
+        raise ValueError('concept English requires a typed ontology')
     validate_program(program)
     name, facts, _, _ = program
     module = facts.module
@@ -266,3 +293,6 @@ def reasons(
     if not lines:
         raise ValueError('expected a ground proof request')
     return '\n'.join(lines)
+
+
+# !SECTION

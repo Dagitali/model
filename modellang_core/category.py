@@ -1,4 +1,13 @@
-"""Exhaustive checks of finite categories in diagram order (f then g)."""
+"""
+:mod:`modellang_core.category` module.
+
+Check finite categories by exhaustive enumeration.
+
+Notes
+-----
+Composition follows diagram order. The first arrow is applied before the
+second.
+"""
 
 import argparse
 import re
@@ -9,17 +18,49 @@ from pathlib import Path
 from .kernel import require
 from .logic import ID
 
+# SECTION: CONSTANTS
+
+
 STANDARD = Path(__file__).resolve().parent / 'stdlib' / 'category.model'
+
+
+# !SECTION
+
+
+# SECTION: DATA CLASSES
 
 
 @dataclass
 class Category:
+    """
+    Represent a finite category with a checked composition table.
+
+    Attributes
+    ----------
+    identities : dict
+        Identity arrow for each object.
+    arrows : dict
+        Source and target objects of each arrow.
+    table : dict
+        Composite arrow for each composable pair.
+    triples : int
+        Number of composable triples checked for associativity.
+    """
+
     identities: dict
     arrows: dict
     table: dict
     triples: int
 
     def summary(self):
+        """
+        Summarize the size and verified laws of the category.
+
+        Returns
+        -------
+        str
+            Object and arrow counts with the verification outcome.
+        """
         counts = (
             (len(self.identities), 'object'),
             (len(self.arrows), 'morphism'),
@@ -34,8 +75,29 @@ class Category:
         f,
         g,
     ):
+        """
+        Look up the arrow obtained by following the first with the second.
+
+        Parameters
+        ----------
+        f : str
+            First arrow in diagram order.
+        g : str
+            Second arrow in diagram order.
+
+        Returns
+        -------
+        str
+            Name of the composite arrow.
+        """
         require((f, g) in self.table, f'cannot compose {f} then {g}')
         return self.table[f, g]
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
 
 
 def check_table(
@@ -43,7 +105,28 @@ def check_table(
     arrows,
     explicit,
 ):
-    """Return a complete table, or identify the pair or triple that fails."""
+    """
+    Complete the composition table and check the category laws.
+
+    Parameters
+    ----------
+    identities : dict
+        Identity arrows indexed by object.
+    arrows : dict
+        Arrow endpoints indexed by name.
+    explicit : dict
+        Declared composites by arrow pair.
+
+    Returns
+    -------
+    Category
+        Validated category and its complete table.
+
+    Raises
+    ------
+    ValueError
+        If an identity, composite or associativity check fails.
+    """
     table = dict(explicit)
     outgoing = {x: [] for x in identities}
     for f, (x, _y) in arrows.items():
@@ -85,6 +168,21 @@ def parse_category(
     node,
     declare,
 ):
+    """
+    Parse objects, arrows and explicit composites.
+
+    Parameters
+    ----------
+    node : Node
+        Parsed declaration with its source location.
+    declare : callable
+        Callback that registers a symbol.
+
+    Returns
+    -------
+    Category
+        Category with declared objects and arrows.
+    """
     sections = {key: (val, part) for key, val, part in node.mapping()}
     node.check(
         'objects' in sections
@@ -128,6 +226,21 @@ def read_block(
     module,
     block,
 ):
+    """
+    Register finite categories and their derived relationships.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+    block : Node
+        Root of the indented declarations to read.
+
+    Returns
+    -------
+    dict
+        Checked categories indexed by name.
+    """
     alias = next((k for k, v in module.imports.items() if v.path == STANDARD), None)
     block.check(alias, 'categories requires a direct import of std.category')
     prefix = alias + '.'
@@ -139,6 +252,16 @@ def read_block(
         name,
         row,
     ):
+        """
+        Register an object or arrow at its source location.
+
+        Parameters
+        ----------
+        name : str
+            Identifier to look up or declare.
+        row : object
+            Current record in the input sequence.
+        """
         row.check(
             re.fullmatch(ID, name) and name not in names,
             'invalid or duplicate category identifier ' + name,
@@ -157,6 +280,22 @@ def read_block(
             node=node,
             name=name,
         ):
+            """
+            Record a category relationship with its supporting declaration.
+
+            Parameters
+            ----------
+            role : str
+                Predicate identifying the category relationship.
+            x : str
+                Subject of the generated fact.
+            y : str
+                Object of the generated fact.
+            node : Node, optional
+                Parsed declaration with its source location.
+            name : str, optional
+                Identifier to look up or declare.
+            """
             facts[
                 'isa' if role == 'isa' else prefix + role,
                 x,
@@ -201,6 +340,26 @@ def evaluate(
     args,
     program,
 ):
+    """
+    Inspect a category or evaluate a composite arrow.
+
+    Parameters
+    ----------
+    args : sequence
+        Operands in the order supplied by the caller.
+    program : Program
+        Parsed ontology, facts, rules and commands.
+
+    Returns
+    -------
+    str
+        Report or composition result.
+
+    Raises
+    ------
+    ValueError
+        If the requested morphism or operation is unknown.
+    """
     cats = getattr(program[1], 'categories', {})
     require(cats, 'load an ontology with a categories block')
     if args == ['report']:
@@ -225,6 +384,19 @@ def evaluate(
 def command(
     argv,
 ):
+    """
+    Run the category command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
     from .certificates import checked
 
     parser = argparse.ArgumentParser(
@@ -260,3 +432,6 @@ def command(
         print(f'model category: {exc}', file=sys.stderr)
         return 2
     return 0
+
+
+# !SECTION

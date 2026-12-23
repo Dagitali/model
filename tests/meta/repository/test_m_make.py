@@ -1,4 +1,12 @@
-"""Check GNU Make environment selection without installing any tools."""
+"""
+:mod:`tests.meta.repository.test_m_make` module.
+
+Test GNU Make environment selection.
+
+Notes
+-----
+Use temporary environments to exercise interpreter and executable paths.
+"""
 
 import os
 import shutil
@@ -13,10 +21,14 @@ from tools.release_policy import read_version
 
 from . import ROOT
 
+# SECTION: TESTS
+
 
 @skipUnless(shutil.which('make') and shutil.which('sh'), 'GNU Make and sh required')
 class MakeEnvironmentTests(TestCase):
-    """Exercise both environment layouts using Make's own variable expansion."""
+    """
+    Exercise both environment layouts using Make's own variable expansion.
+    """
 
     def test_environment_paths(self) -> None:
         """Keep drive letters, network shares and spaces intact in PATH."""
@@ -60,7 +72,7 @@ class MakeEnvironmentTests(TestCase):
                 self.assertEqual(search, f'{expected}{separator}{path}')
 
     def test_release_changelog(self) -> None:
-        """Require a specific dated entry, including candidate releases."""
+        """Require a specific dated entry with or without a tag prefix."""
         version = read_version(ROOT)
         for requested, error in (
             (version, None),
@@ -107,7 +119,9 @@ class MakeEnvironmentTests(TestCase):
         )
 
     def test_windows_uv_path(self) -> None:
-        """Keep the executable inherited from uv run intact in shell recipes."""
+        """
+        Keep the executable inherited from uv run intact in shell recipes.
+        """
         plan = subprocess.run(
             ['make', '-n', 'install', 'dev', 'build', 'OS=Windows_NT', 'PY=3.13'],
             cwd=ROOT,
@@ -220,3 +234,6 @@ class MakeEnvironmentTests(TestCase):
             self.assertIn('Using existing environment', reused.stdout)
             self.assertIn(f'VENV_DIR = {directory.as_posix()}', reused.stdout)
             self.assertEqual(marker.read_text(encoding='utf8'), 'keep')
+
+
+# !SECTION

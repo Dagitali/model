@@ -1,5 +1,8 @@
 """
-Bind persistent identities, explicit class/property equivalences and evidence.
+:mod:`modellang_core.identity` module.
+
+Bind persistent identities, explicit class/property equivalences and
+evidence.
 """
 
 import re
@@ -8,10 +11,30 @@ from urllib.parse import urlsplit
 from .logic import ID, Rule
 from .syntax import atom
 
+# SECTION: FUNCTIONS
+
 
 def uri(
     value,
 ):
+    """
+    Validate a resource identifier for graph exchange.
+
+    Parameters
+    ----------
+    value : str
+        Candidate absolute identifier.
+
+    Returns
+    -------
+    str
+        Validated absolute identifier.
+
+    Raises
+    ------
+    ValueError
+        If the value is not an absolute URI.
+    """
     if value.startswith('<') and value.endswith('>'):
         value = value[1:-1]
     if not re.fullmatch(
@@ -28,6 +51,19 @@ def uri(
 def edge(
     rule,
 ):
+    """
+    Recognize a rule encoding a relationship between symbols.
+
+    Parameters
+    ----------
+    rule : Rule
+        Candidate identity rule.
+
+    Returns
+    -------
+    tuple or None
+        Relationship triple, or None for a different rule.
+    """
     if len(rule.body) != 1:
         return None
     p, x, c = rule.body[0]
@@ -43,6 +79,25 @@ def align(
     facts,
     rules,
 ):
+    """
+    Link explicit equivalences and evidence across modules.
+
+    Parameters
+    ----------
+    entry : Module
+        Root module of the linked program.
+    modules : sequence
+        Modules sharing the linked identity map.
+    facts : dict
+        Ground assertions and associated schema metadata.
+    rules : sequence
+        Horn clauses available for inference.
+
+    Raises
+    ------
+    ValueError
+        If identifiers collide or an equivalence is invalid.
+    """
     ids, base, equivs, evidence = {}, {}, set(), {}
     for m in modules:
         blocks = m.graph_blocks
@@ -157,3 +212,6 @@ def align(
         equivalent=sorted(equivs),
         provenance=evidence,
     )
+
+
+# !SECTION

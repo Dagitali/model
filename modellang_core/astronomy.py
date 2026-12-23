@@ -1,4 +1,8 @@
-"""Simple orbital hierarchies, mean distances and vacuum light travel times."""
+"""
+:mod:`modellang_core.astronomy` module.
+
+Simple orbital hierarchies, mean distances and vacuum light travel times.
+"""
 
 import argparse
 import re
@@ -11,6 +15,9 @@ from pathlib import Path
 from .kernel import require
 from .logic import ID, close
 from .si import _number, convert, display
+
+# SECTION: CONSTANTS
+
 
 STANDARD = Path(__file__).resolve().parent / 'stdlib' / 'astronomy.model'
 NS = 'StdAstronomy.'
@@ -25,9 +32,28 @@ BODIES = set(
 )
 
 
-def metres(
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
+def meters(
     unit,
 ):
+    """
+    Convert a unit of astronomical length to meters.
+
+    Parameters
+    ----------
+    unit : str
+        Symbol or compound unit of measurement.
+
+    Returns
+    -------
+    int or Fraction
+        Length of one input unit in meters.
+    """
     if unit in LENGTHS:
         return LENGTHS[unit]
     return convert(1, unit, 'm')
@@ -36,6 +62,24 @@ def metres(
 def light_time(
     distance,
 ):
+    """
+    Format the vacuum travel time for the specified distance.
+
+    Parameters
+    ----------
+    distance : Fraction
+        Distance in meters.
+
+    Returns
+    -------
+    str
+        Elapsed seconds with a rounding marker when needed.
+
+    Raises
+    ------
+    ValueError
+        If the supplied distance is negative.
+    """
     require(distance >= 0, 'distance must be nonnegative')
     seconds = Fraction(distance, C)
     with localcontext() as ctx:
@@ -48,6 +92,21 @@ def read_block(
     module,
     block,
 ):
+    """
+    Compile orbital relationships and measurements into facts.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+    block : Node
+        Root of the indented declarations to read.
+
+    Returns
+    -------
+    dict
+        Orbital data and measurements by body.
+    """
     alias = next((k for k, v in module.imports.items() if v.path == STANDARD), None)
     block.check(alias, 'astronomy requires a direct import of std.astronomy')
     prefix = alias + '.'
@@ -70,6 +129,20 @@ def read_block(
         y,
         row,
     ):
+        """
+        Record a relationship with its source location.
+
+        Parameters
+        ----------
+        p : str
+            Predicate of the generated fact.
+        x : str
+            Subject of the generated fact.
+        y : str
+            Object of the generated fact.
+        row : Node
+            Source declaration that supports the generated facts.
+        """
         facts.setdefault((p, x, y), f'astronomy line {row.line}')
 
     for name, (value, row) in bodies.items():
@@ -104,7 +177,7 @@ def read_block(
                     factor = TIMES[unit]
                     symbol = 's'
                 else:
-                    factor = metres(unit)
+                    factor = meters(unit)
                     symbol = 'm'
                 amount = _number(number) * factor
             except ValueError as exc:
@@ -134,6 +207,21 @@ def orbit(
     program,
     name,
 ):
+    """
+    Trace the chain of primary bodies from a named object.
+
+    Parameters
+    ----------
+    program : Program
+        Parsed ontology, facts, rules and commands.
+    name : str
+        Identifier to look up or declare.
+
+    Returns
+    -------
+    str
+        Description of the recorded orbit chain.
+    """
     _, facts, rules, _ = program
     require(hasattr(facts, 'module'), 'load an astronomy ontology')
     subject = facts.module.resolve(name, 'individual')
@@ -158,6 +246,26 @@ def evaluate(
     args,
     program=None,
 ):
+    """
+    Evaluate a distance, light time or orbit request.
+
+    Parameters
+    ----------
+    args : sequence
+        Operands in the order supplied by the caller.
+    program : Program, optional
+        Parsed ontology, facts, rules and commands.
+
+    Returns
+    -------
+    str
+        Text for the requested report or calculation.
+
+    Raises
+    ------
+    ValueError
+        If the request has an unsupported operation or argument list.
+    """
     if args == ['report'] and program:
         rows = getattr(program[1], 'astronomy', {})
         require(rows, 'load a file with an astronomy block')
@@ -165,11 +273,11 @@ def evaluate(
     if len(args) == 2 and args[0] == 'orbit' and program:
         return orbit(program, args[1])
     if len(args) == 3 and args[0] == 'light-time':
-        return light_time(_number(args[1]) * metres(args[2]))
+        return light_time(_number(args[1]) * meters(args[2]))
     if len(args) == 5 and args[0] == 'convert' and args[3] == 'to':
-        distance = _number(args[1]) * metres(args[2])
+        distance = _number(args[1]) * meters(args[2])
         require(distance >= 0, 'distance must be nonnegative')
-        return display(distance / metres(args[4])) + ' ' + args[4]
+        return display(distance / meters(args[4])) + ' ' + args[4]
     raise ValueError(
         'expected report, orbit BODY, light-time VALUE UNIT or convert VALUE UNIT to UNIT',
     )
@@ -178,6 +286,19 @@ def evaluate(
 def command(
     argv,
 ):
+    """
+    Run the astronomy command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
     from .certificates import checked
 
     parser = argparse.ArgumentParser(
@@ -221,3 +342,6 @@ def command(
         print(f'model astronomy: {exc}', file=sys.stderr)
         return 2
     return 0
+
+
+# !SECTION

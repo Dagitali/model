@@ -1,5 +1,11 @@
 """
-Small, typed MODEL ↔ Lean 4 interchange language. Only generated Lean is run.
+:mod:`modellang_core.lean` module.
+
+Translate a typed subset of MODEL to and from Lean 4.
+
+Notes
+-----
+Only generated Lean code is executed.
 """
 
 import argparse
@@ -12,6 +18,9 @@ from pathlib import Path
 
 from .certificates import checked
 from .logic import ID
+
+# SECTION: CONSTANTS (1 of 2)
+
 
 TYPES = {'Entity': None, 'Nat': 'Natural', 'Int': 'Integer'}
 RESERVED = set(
@@ -35,10 +44,31 @@ OPS = {
 }
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (1 of 2)
+
+
 def require(
     ok,
     message,
 ):
+    """
+    Enforce the condition using the supplied diagnostic.
+
+    Parameters
+    ----------
+    ok : bool
+        Condition required for the operation to proceed.
+    message : str
+        Diagnostic to report when the check fails.
+
+    Raises
+    ------
+    ValueError
+        If the condition is false.
+    """
     if not ok:
         raise ValueError(message)
 
@@ -46,6 +76,19 @@ def require(
 def ident(
     name,
 ):
+    """
+    Validate an identifier for Lean output.
+
+    Parameters
+    ----------
+    name : str
+        Identifier to look up or declare.
+
+    Returns
+    -------
+    str
+        Validated Lean name.
+    """
     require(
         re.fullmatch(ID, name) and name not in RESERVED,
         'invalid or reserved Lean name ' + name,
@@ -56,6 +99,19 @@ def ident(
 def short(
     name,
 ):
+    """
+    Convert a qualified MODEL name to a Lean identifier.
+
+    Parameters
+    ----------
+    name : str
+        Identifier to look up or declare.
+
+    Returns
+    -------
+    str
+        Local identifier suitable for Lean output.
+    """
     return ident(name.split('.')[-1].removeprefix('?'))
 
 
@@ -63,6 +119,21 @@ def render(
     tree,
     bound=(),
 ):
+    """
+    Render a bound expression in the supported Lean syntax.
+
+    Parameters
+    ----------
+    tree : object
+        Expression or proposition to translate.
+    bound : object, optional
+        Variables bound in the enclosing expression.
+
+    Returns
+    -------
+    str
+        Lean expression with explicit grouping.
+    """
     if isinstance(tree, str):
         return short(tree)
     op, *args = tree
@@ -178,6 +249,18 @@ def export_lean(
         line,
         hint=False,
     ):
+        """
+        Append a named Lean declaration and its source hint.
+
+        Parameters
+        ----------
+        name : str
+            Identifier to look up or declare.
+        line : str
+            Input line to interpret.
+        hint : bool, optional
+            Whether to include a generated proof hint.
+        """
         ident(name)
         require(name not in used, 'duplicate Lean declaration ' + name)
         used.add(name)
@@ -247,6 +330,12 @@ def export_lean(
     return '\n'.join([*lines, f'end {ns}', ''])
 
 
+# !SECTION
+
+
+# SECTION: CONSTANTS (2 of 2)
+
+
 # Lean expressions are parsed by precedence, then printed with explicit grouping.
 TOKEN = re.compile(rf'{ID}|[0-9]+|->|<->|<=|>=|!=|[∀∃:(),¬∧∨→↔=≠<>≤≥+*^∣]')
 LEVEL = {
@@ -268,7 +357,15 @@ LEVEL = {
 ALIASES = {'->': '→', '<->': '↔', '<=': '≤', '>=': '≥', '!=': '≠'}
 
 
+# !SECTION
+
+
+# SECTION: CLASSES
+
+
 class Reader:
+    """Translate the supported subset of Lean expressions into MODEL."""
+
     def __init__(
         self,
         text,
@@ -276,6 +373,20 @@ class Reader:
         individuals,
         variables,
     ):
+        """
+        Initialize the token stream and declarations in scope.
+
+        Parameters
+        ----------
+        text : str
+            Source text to interpret.
+        functions : object
+            Function symbols available to the reader.
+        individuals : object
+            Individual constants in scope.
+        variables : object
+            Variable names or declarations available in this scope.
+        """
         self.tokens = []
         pos = 0
         while pos < len(text):
@@ -292,12 +403,33 @@ class Reader:
         self.bound = set(variables)
 
     def peek(self):
+        """
+        Inspect the next token without advancing.
+
+        Returns
+        -------
+        str or None
+            Next token, or None at the end.
+        """
         return self.tokens[self.pos] if self.pos < len(self.tokens) else ''
 
     def take(
         self,
         want=None,
     ):
+        """
+        Consume the next token and verify its expected spelling.
+
+        Parameters
+        ----------
+        want : str, optional
+            Expected token spelling.
+
+        Returns
+        -------
+        str
+            Token removed from the stream.
+        """
         token = self.peek()
         require(
             token and (not want or token == want),
@@ -307,6 +439,14 @@ class Reader:
         return token
 
     def primary(self):
+        """
+        Translate a Lean operand or application to MODEL.
+
+        Returns
+        -------
+        str
+            MODEL spelling of the operand.
+        """
         t = self.take()
         if t == '(':
             body = self.expr()
@@ -339,6 +479,19 @@ class Reader:
         self,
         minimum=1,
     ):
+        """
+        Parse operators down to the requested precedence.
+
+        Parameters
+        ----------
+        minimum : int, optional
+            Lowest operator precedence accepted here.
+
+        Returns
+        -------
+        str
+            Expression with grouping preserved.
+        """
         result = self.primary()
         while LEVEL.get(self.peek(), 0) >= minimum:
             op = self.take()
@@ -354,9 +507,23 @@ class Reader:
         return result
 
     def read(self):
+        """
+        Translate a complete expression and check for unused input.
+
+        Returns
+        -------
+        str
+            Translated expression text.
+        """
         result = self.expr()
         require(not self.peek(), 'trailing Lean tokens near ' + self.peek())
         return result
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS (2 of 2)
 
 
 def import_lean(
@@ -457,6 +624,21 @@ def import_lean(
                 text,
                 args=args,
             ):
+                """
+                Translate an expression in the scope of its arguments.
+
+                Parameters
+                ----------
+                text : str
+                    Source text to interpret.
+                args : sequence, optional
+                    Operands in the order supplied by the caller.
+
+                Returns
+                -------
+                str
+                    Translated expression in its argument scope.
+                """
                 return Reader(text, functions, individuals, [v for v, _ in args]).read()
 
             if kind == 'axiom' and tail in (
@@ -512,7 +694,7 @@ def import_lean(
             raise ValueError(f'line {i}: {exc}') from None
     require(not namespace or ended, 'missing namespace end')
     require(sections, 'no supported declarations')
-    lines = ['ontology: ' + (namespace or 'Imported'), 'version: 0.25']
+    lines = ['ontology: ' + (namespace or 'Imported'), 'version: 1', '']
     for section, items in sections.items():
         if section == 'is_a':
             edges = defaultdict(list)
@@ -632,7 +814,32 @@ def roundtrip(
 def command(
     argv,
 ):
-    parser = argparse.ArgumentParser(prog='model lean', description=__doc__)
+    """
+    Run the Lean command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+
+    Raises
+    ------
+    ValueError
+        Handled internally if the input does not match the selected translation
+        direction.
+    """
+    parser = argparse.ArgumentParser(
+        prog='model lean',
+        description=(
+            'Small, typed MODEL ↔ Lean 4 interchange language. Only '
+            'generated Lean is run.'
+        ),
+    )
     parser.add_argument('action', choices=['export', 'import', 'verify', 'roundtrip'])
     parser.add_argument('file', type=Path)
     parser.add_argument('-o', '--output', type=Path, help='create a new output file')
@@ -662,3 +869,6 @@ def command(
     except (OSError, ValueError, RecursionError) as e:
         print(str(e), file=sys.stderr)
         return 1
+
+
+# !SECTION

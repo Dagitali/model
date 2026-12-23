@@ -1,4 +1,6 @@
 """
+:mod:`modellang_core.modal_language` module.
+
 Controlled English for modal formula fragments, without inventing a frame.
 """
 
@@ -11,6 +13,9 @@ from pathlib import Path
 from .logic import ID
 from .modal import parse_formula, query, require
 from .syntax import parse
+
+# SECTION: CONSTANTS
+
 
 PREFIX = {
     'necessarily, ': '□',
@@ -32,9 +37,28 @@ WEATHER = {
 }
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def cap(
     word,
 ):
+    """
+    Capitalize the initial letter of a word.
+
+    Parameters
+    ----------
+    word : str
+        Word from the controlled vocabulary.
+
+    Returns
+    -------
+    str
+        Phrase with its first letter capitalized.
+    """
     return word[0].upper() + word[1:]
 
 
@@ -63,6 +87,24 @@ def encode(
     def clause(
         s,
     ):
+        """
+        Translate a controlled clause to a modal formula.
+
+        Parameters
+        ----------
+        s : str
+            Source text to interpret.
+
+        Returns
+        -------
+        str
+            MODEL expression for the clause.
+
+        Raises
+        ------
+        ValueError
+            If the clause is outside the reversible English fragment.
+        """
         lower = s.lower()
         if lower in WEATHER:
             return WEATHER[lower]
@@ -120,6 +162,24 @@ def decode(
     def clause(
         t,
     ):
+        """
+        Express a modal formula as a controlled English clause.
+
+        Parameters
+        ----------
+        t : object
+            Term or expression subtree being processed.
+
+        Returns
+        -------
+        str
+            English rendering of the clause.
+
+        Raises
+        ------
+        ValueError
+            If the clause is outside the reversible English fragment.
+        """
         match t:
             case ('atom', name):
                 return {'Raining': 'it rains', 'GroundWet': 'the ground is wet'}.get(
@@ -176,6 +236,21 @@ def inspect_frame(
     program,
     args,
 ):
+    """
+    Inspect agent relations or evaluate a world query.
+
+    Parameters
+    ----------
+    program : Program
+        Parsed ontology, facts, rules and commands.
+    args : sequence
+        Operands in the order supplied by the caller.
+
+    Returns
+    -------
+    dict
+        Agent relations or the requested modal verdict.
+    """
     schema = getattr(program[1], 'schema', {})
     frame = schema.get('modal', {}).get(schema.get('namespace'))
     require(frame, 'expected a modal frame')
@@ -188,7 +263,25 @@ def inspect_frame(
 def command(
     argv,
 ):
-    parser = argparse.ArgumentParser(prog='model modal', description=__doc__)
+    """
+    Run the modal command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
+    parser = argparse.ArgumentParser(
+        prog='model modal',
+        description=(
+            'Controlled English for modal formula fragments, without inventing a frame.'
+        ),
+    )
     actions = parser.add_subparsers(dest='action', required=True)
     for action in ('encode', 'decode', 'roundtrip'):
         actions.add_parser(action).add_argument('text')
@@ -235,3 +328,6 @@ def command(
     except (ValueError, OSError, RecursionError) as exc:
         print(f'model modal: {exc}', file=sys.stderr)
         return 2
+
+
+# !SECTION

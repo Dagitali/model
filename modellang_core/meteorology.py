@@ -1,4 +1,8 @@
-"""Compile grouped weather records and compare like measurements exactly."""
+"""
+:mod:`modellang_core.meteorology` module.
+
+Compile grouped weather records and compare like measurements exactly.
+"""
 
 import argparse
 import re
@@ -12,6 +16,9 @@ from pathlib import Path
 from .kernel import require
 from .logic import ID
 from .si import _number, convert, display
+
+# SECTION: CONSTANTS (1 of 2)
+
 
 STANDARD = Path(__file__).resolve().parent / 'stdlib' / 'meteorology.model'
 # Class, canonical symbol and supported input units.
@@ -27,8 +34,35 @@ KINDS = {
 DURATIONS = {'s': 1, 'min': 60, 'h': 3600}
 
 
+# !SECTION
+
+
+# SECTION: DATA CLASSES
+
+
 @dataclass(frozen=True)
 class Reading:
+    """
+    Retain a weather observation and its normalized measurement.
+
+    Attributes
+    ----------
+    station : str
+        Station that reported the observation.
+    instant : str
+        Normalized observation timestamp.
+    source : str
+        Provenance of the weather record.
+    original : str
+        Measurement as reported by the source.
+    kind : str
+        Type of weather measurement.
+    value : Fraction
+        Exact measurement after conversion.
+    duration : Fraction or None
+        Observation period, when the measurement spans an interval.
+    """
+
     station: str
     instant: str
     source: str
@@ -38,15 +72,47 @@ class Reading:
     duration: Fraction | None
 
     def describe(self):
+        """
+        Display the original measurement alongside its conversion.
+
+        Returns
+        -------
+        str
+            Original reading and canonical measurement.
+        """
         return (
             f'{self.original} = {display(self.value)} {KINDS[self.kind][1]} '
             f'at {self.station} on {self.instant} from {self.source}'
         )
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (1 of 2)
+
+
 def timestamp(
     value,
 ):
+    """
+    Normalize a timestamp with an explicit offset to UTC.
+
+    Parameters
+    ----------
+    value : str
+        Observation timestamp with a time zone offset.
+
+    Returns
+    -------
+    str
+        UTC timestamp in ISO notation.
+
+    Raises
+    ------
+    ValueError
+        If the timestamp or UTC offset is invalid.
+    """
     require(
         re.fullmatch(
             r'\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)',
@@ -67,6 +133,25 @@ def parse_reading(
     instant,
     source,
 ):
+    """
+    Parse a measurement with its station, time and provenance.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+    station : str
+        Name of the observing station.
+    instant : str
+        Timestamp of the observation.
+    source : str
+        Provenance label for this observation.
+
+    Returns
+    -------
+    Reading
+        Original observation and normalized value.
+    """
     parts = text.split()
     require(len(parts) in (3, 6), 'expected QUANTITY VALUE UNIT [over NUMBER UNIT]')
     kind, number, unit = parts[:3]
@@ -101,13 +186,40 @@ def parse_reading(
     return Reading(station, instant, source, text, kind, value, duration)
 
 
+# !SECTION
+
+
+# SECTION: CONSTANTS (2 of 2)
+
+
 CONTEXT = ('kind', 'station', 'instant', 'duration')
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS (2 of 2)
 
 
 def compare(
     a,
     b,
 ):
+    """
+    Compare observations after checking that their contexts match.
+
+    Parameters
+    ----------
+    a : Reading
+        First recorded observation.
+    b : Reading
+        Second recorded observation.
+
+    Returns
+    -------
+    str
+        Comparison outcome or reason for incomparability.
+    """
     differences = [field for field in CONTEXT if getattr(a, field) != getattr(b, field)]
     if differences:
         return 'INCOMPARABLE — ' + ', '.join(differences)
@@ -118,6 +230,21 @@ def read_block(
     module,
     block,
 ):
+    """
+    Compile weather records and their normalized quantities.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+    block : Node
+        Root of the indented declarations to read.
+
+    Returns
+    -------
+    dict
+        Observations indexed by declaration name.
+    """
     alias = next(
         (key for key, dep in module.imports.items() if dep.path == STANDARD),
         None,
@@ -133,6 +260,18 @@ def read_block(
         kind,
         row,
     ):
+        """
+        Declare a weather symbol at its source row.
+
+        Parameters
+        ----------
+        name : str
+            Identifier to look up or declare.
+        kind : str
+            Category of declaration or operation.
+        row : object
+            Current record in the input sequence.
+        """
         row.check(re.fullmatch(ID, name), 'expected an identifier')
         row.check(
             name not in roles
@@ -188,6 +327,21 @@ def evaluate(
     args,
     program,
 ):
+    """
+    Format the requested observations or comparison.
+
+    Parameters
+    ----------
+    args : sequence
+        Operands in the order supplied by the caller.
+    program : Program
+        Parsed ontology, facts, rules and commands.
+
+    Returns
+    -------
+    str
+        Weather report or comparison text.
+    """
     records = getattr(program[1], 'weather', {})
     require(records, 'load a file with a meteorology block')
     if args == ['report']:
@@ -210,6 +364,19 @@ def evaluate(
 def command(
     argv,
 ):
+    """
+    Run the meteorology command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
     from .certificates import checked
 
     parser = argparse.ArgumentParser(
@@ -242,3 +409,6 @@ def command(
         print(f'model meteorology: {exc}', file=sys.stderr)
         return 2
     return 0
+
+
+# !SECTION

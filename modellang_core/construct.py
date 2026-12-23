@@ -1,4 +1,6 @@
 """
+:mod:`modellang_core.construct` module.
+
 Construct positive Horn proofs interactively and replay them independently.
 """
 
@@ -12,14 +14,39 @@ from .certificates import checked, completion, horn_payload, pack
 from .kernel import replay, require
 from .logic import matches, render, substitute
 
+# SECTION: FUNCTIONS (1 of 3)
+
 
 def save_new(
     path,
     data,
 ):
+    """
+    Write a new session file without overwriting an existing file.
+
+    Parameters
+    ----------
+    path : Path
+        Location of the source or artifact.
+    data : dict
+        Structured data to encode as JSON.
+
+    Raises
+    ------
+    FileExistsError
+        If the destination already exists.
+    OSError
+        If the new session cannot be written.
+    """
     text = json.dumps(data, ensure_ascii=False, indent=2) + '\n'
     with Path(path).open('x', encoding='utf8', newline='\n') as stream:
         stream.write(text)
+
+
+# !SECTION
+
+
+# SECTION: CLASSES
 
 
 class ProofSession:
@@ -75,18 +102,52 @@ class ProofSession:
 
     @property
     def _active(self):
+        """
+        Locate the obligation currently in focus.
+
+        Returns
+        -------
+        dict
+            Mutable claim record for the current goal.
+        """
         return self._claims[self.current - 1]
 
     def _rows(
         self,
         claim,
     ):
+        """
+        Collect base facts, assumptions and derived rows in proof order.
+
+        Parameters
+        ----------
+        claim : dict
+            Proof obligation with its assumptions and derived steps.
+
+        Returns
+        -------
+        list
+            Available rows in the order used by step numbers.
+        """
         return [*self._base['facts'], *claim['given'], *(s[2] for s in claim['steps'])]
 
     def _done(
         self,
         claim,
     ):
+        """
+        Check whether the target is present among the available rows.
+
+        Parameters
+        ----------
+        claim : dict
+            Proof obligation with its assumptions and derived steps.
+
+        Returns
+        -------
+        bool
+            Whether the goal is among the established rows.
+        """
         return claim['goal'] in self._rows(claim)
 
     @property
@@ -163,6 +224,14 @@ class ProofSession:
         ]
 
     def _options(self):
+        """
+        Enumerate distinct applicable steps for the current obligation.
+
+        Returns
+        -------
+        list
+            Possible next steps, empty for a completed claim.
+        """
         if self._done(self._active):
             return []
         rows = self._rows(self._active)
@@ -205,6 +274,16 @@ class ProofSession:
         steps,
         goal,
     ):
+        """
+        Replay the selected steps against the specified goal.
+
+        Parameters
+        ----------
+        steps : sequence
+            Recorded applications in proof order.
+        goal : tuple
+            Ground conclusion to derive.
+        """
         claim = dict(self._active, steps=steps, goal=goal)
         pack(dict(self._base, claims=[claim]))
 
@@ -404,11 +483,34 @@ class ProofSession:
         return session
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (2 of 3)
+
+
 def select(
     key,
     names,
     what,
 ):
+    """
+    Resolve a name or one-based selection to a zero-based index.
+
+    Parameters
+    ----------
+    key : str
+        Lookup key in the current scope.
+    names : sequence
+        Names available for lookup.
+    what : str
+        Item category used in selection diagnostics.
+
+    Returns
+    -------
+    int
+        Index into the supplied choices.
+    """
     key = str(key)
     if key.isdecimal():
         number = int(key)
@@ -419,6 +521,12 @@ def select(
     ]
     require(len(hits) == 1, 'expected one matching ' + what + '; use its number')
     return hits[0]
+
+
+# !SECTION
+
+
+# SECTION: CONSTANTS
 
 
 HELP = """:help [TOPIC]      list proof commands or explain one
@@ -436,9 +544,23 @@ export PATH        write a replayed certificate for all goals
 quit               leave the session"""
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (3 of 3)
+
+
 def show(
     session,
 ):
+    """
+    Print the active goal and available proof steps.
+
+    Parameters
+    ----------
+    session : ProofSession
+        Active proof workspace.
+    """
     for g in session.goals():
         print(
             '>' if g['number'] == session.current else ' ',
@@ -456,6 +578,19 @@ def show(
 def describe(
     o,
 ):
+    """
+    Format a numbered rule application and its premises.
+
+    Parameters
+    ----------
+    o : dict
+        Rule application to display.
+
+    Returns
+    -------
+    str
+        Numbered description of a possible step.
+    """
     return f'{o['number']}. {o['rule']} on rows {', '.join(map(str, o['rows']))} → {o['conclusion']}'
 
 
@@ -463,6 +598,21 @@ def execute(
     session,
     line,
 ):
+    """
+    Apply an interactive command to the current proof session.
+
+    Parameters
+    ----------
+    session : ProofSession
+        Active proof workspace.
+    line : str
+        Input line to interpret.
+
+    Raises
+    ------
+    ValueError
+        If the requested proof command is unknown.
+    """
     op, _, arg = line.strip().partition(' ')
     arg = arg.strip()
     if op in ('help', ':help'):
@@ -515,9 +665,25 @@ def execute(
 def command(
     argv,
 ):
+    """
+    Run the proof construction command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
     parser = argparse.ArgumentParser(
         prog='model construct',
-        description=__doc__,
+        description=(
+            'Construct positive Horn proofs interactively and replay '
+            'them independently.'
+        ),
         epilog=HELP,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -573,3 +739,6 @@ def command(
     except (ValueError, OSError, RecursionError) as e:
         print('model construct:', e, file=sys.stderr)
         return 2
+
+
+# !SECTION

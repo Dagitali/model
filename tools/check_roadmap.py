@@ -1,6 +1,12 @@
-"""Fail the release when the roadmap still describes the previous version."""
+"""
+:mod:`tools.check_roadmap` module.
+
+Fail the release when the roadmap still describes the previous version.
+"""
 
 import re
+
+# SECTION: FUNCTIONS
 
 
 def validate(
@@ -71,5 +77,18 @@ def validate(
         previous = number(last or first)
         if previous < number(first):
             raise ValueError('Reversed milestone range in ROADMAP.md')
-    if number(version) < number('1.0.0') and not future:
+    # A concrete plan can precede assignment of a release number.
+    plan = planned.split('\n## ', 1)[0]
+    unscheduled = any(
+        target.strip() == 'Unscheduled' and focus.strip() and example.strip()
+        for target, focus, example in re.findall(
+            r'^\|([^|\n]+)\|([^|\n]+)\|([^|\n]+)\|$',
+            plan,
+            re.M,
+        )
+    )
+    if number(version)[0] == 0 and not future and not unscheduled:
         raise ValueError('Keep upcoming milestones in ROADMAP.md')
+
+
+# !SECTION

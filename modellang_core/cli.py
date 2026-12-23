@@ -1,4 +1,12 @@
-"""MODEL 1.0.0-rc.1 — ontology compiler, inference and proof checking."""
+"""
+:mod:`modellang_core.cli` module.
+
+Dispatch MODEL commands for compilation, inference and proof checking.
+
+Notes
+-----
+Running ``model`` without arguments opens the interactive workspace.
+"""
 
 import argparse
 import json
@@ -21,7 +29,25 @@ from .logic import (
     variables,
     verify,
 )
-from .syntax import dump_ir, parse, serialize
+from .syntax import (
+    CURRENT_HEADERS,
+    document_level,
+    dump_ir,
+    parse,
+    serialize,
+    source_header,
+)
+
+# SECTION: CONSTANTS
+
+
+_DESCRIPTION = 'MODEL 0.1.0 — ontology compiler, inference and proof checking.'
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS (1 of 2)
 
 
 def run(
@@ -197,6 +223,29 @@ def execute_commands(
     index,
     prover,
 ):
+    """
+    Execute pending queries and proofs and track overall success.
+
+    Parameters
+    ----------
+    facts : dict
+        Ground assertions and associated schema metadata.
+    rules : sequence
+        Horn clauses available for inference.
+    commands : sequence
+        Pending operations in source order.
+    base : object
+        Starting context for the operation.
+    index : object
+        Lookup structure for derived facts.
+    prover : Prover
+        Reasoning context with the current premises.
+
+    Returns
+    -------
+    bool
+        Whether the requested checks succeeded.
+    """
     ok = True
     for kind, arg in commands:
         if kind == 'select':
@@ -277,7 +326,7 @@ def encode(
     """
     if not re.fullmatch(ID, name):
         raise ValueError('invalid ontology name')
-    lines = [f'ontology {name}.']
+    lines = [f'ontology {name}.', 'version: 1']
     for n, raw in enumerate(source.splitlines(), 1):
         s = ' '.join(raw.split())
         if not s:
@@ -336,6 +385,19 @@ def decode(
     def phrase(
         atom,
     ):
+        """
+        Render an atomic predicate as an English verb phrase.
+
+        Parameters
+        ----------
+        atom : tuple
+            Predicate, subject and object of the assertion.
+
+        Returns
+        -------
+        str
+            Text suitable for inclusion in a sentence.
+        """
         p, x, y = atom
         article = 'an' if y[0].lower() in 'aeiou' else 'a'
         return f'is {article} {y}' if p == 'isa' else f'has {p} {y}'
@@ -360,6 +422,12 @@ def decode(
             f'Is {x} {phrase(a)[3:]}?' if p == 'isa' else f'Does {x} have {p} {y}?',
         )
     return '\n'.join(lines)
+
+
+# !SECTION
+
+
+# SECTION: COMMAND REGISTRY
 
 
 FILE_HELP = {
@@ -417,6 +485,12 @@ HELP_TOPICS.update(
 SUBCOMMANDS = 'repl si physics chemistry biology geology meteorology astronomy computer-science category causal fuzzy information infer sdk self-test construct explore analogy document lean search discover conjecture refute probability modal understand equivalent db'.split()
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (2 of 2)
+
+
 def main(
     argv: list[str] | None = None,
 ) -> int:
@@ -432,6 +506,11 @@ def main(
     -------
     int
         Process exit status for the selected command.
+
+    Raises
+    ------
+    ValueError
+        Handled internally when the requested format is unknown.
     """
     from .packages import COMMANDS
 
@@ -445,7 +524,7 @@ def main(
         )
         return 2
     if argv in (['-h'], ['--help']):
-        print(__doc__)
+        print(_DESCRIPTION)
         print(
             """usage: model [COMMAND [OPTIONS] ...]
   model                     Start the conversational REPL
@@ -602,7 +681,7 @@ Project commands
         return command(argv)
     cli = argparse.ArgumentParser(
         prog='model',
-        description=__doc__
+        description=_DESCRIPTION
         + '\nRun model without arguments to start the REPL. Use model COMMAND --help for a topic.',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog='Interactive and specialized commands\n  '
@@ -612,13 +691,17 @@ Project commands
         + '\nExamples\n  model\n  model repl --help\n  model analogy verify --help\n  model prove shapes.model',
     )
     cli.add_argument('action', choices=ACTIONS)
-    cli.add_argument('--version', action='version', version='MODEL 1.0.0-rc.1')
+    cli.add_argument('--version', action='version', version='MODEL 0.1.0')
     cli.add_argument(
         '--table',
         action='store_true',
         help='use tables in encode or format',
     )
-    cli.add_argument('--legacy', action='store_true', help='encode to 0.1')
+    cli.add_argument(
+        '--legacy',
+        action='store_true',
+        help='encode period-terminated statements',
+    )
     cli.add_argument('file', help='UTF-8 source or - for standard input')
     cli.add_argument('--name', default='Example', help='ontology name for encode')
     cli.add_argument(
@@ -667,7 +750,7 @@ Project commands
     cli.add_argument(
         '--semantic',
         action='store_true',
-        help='enable contextual v0.11 translation',
+        help='enable contextual translation',
     )
     cli.add_argument('--accept', help='numbered review selections, e.g. 1,3')
     cli.add_argument(
@@ -758,9 +841,11 @@ Project commands
             if args.file == '-'
             else Path(args.file).read_text(encoding='utf8')
         )
-        if args.action in ('roundtrip', 'decode') and re.search(
-            r'(?m)^version *: *0[.]19(?:[.]0)? *(?:#.*)?$',
-            src,
+        header = source_header(src)
+        level = document_level(src)
+        public = header in CURRENT_HEADERS and level >= 3
+        if args.action in ('roundtrip', 'decode') and (
+            level == 19 or public and re.search(r'(?m)^timeline *:', src)
         ):
             from .time_language import decode_time
 
@@ -775,7 +860,15 @@ Project commands
             args.action in ('decode', 'roundtrip')
             and args.lang in (None, 'en')
             and not args.vocab
-            and re.search(r'(?m)^version *: *0[.]18(?:[.]0)? *(?:#.*)?$', src)
+            and (
+                level == 18
+                or public
+                and not re.search(r'(?m)^vocabulary *:', src)
+                and re.search(
+                    r'(?m)^(?:constraints|goals|axioms|uncertain|theorems) *:',
+                    src,
+                )
+            )
         ):
             from . import advanced
 
@@ -796,7 +889,12 @@ Project commands
                 args.action == 'decode'
                 and not args.vocab
                 and args.lang in (None, 'en')
-                and re.search(r'(?m)^version *: *0[.]17(?:[.]0)? *(?:#.*)?$', src)
+                and (
+                    level == 17
+                    or public
+                    and not re.search(r'(?m)^vocabulary *:', src)
+                    and re.search(r'(?m)^classes *:', src)
+                )
             )
         ):
             from . import concept_language
@@ -875,13 +973,7 @@ Project commands
             or args.action in ('translate', 'suggest')
             or args.lang
             or args.vocab
-            or (
-                args.action == 'decode'
-                and re.search(
-                    r'(?m)^version *: *0[.](?:[89]|1[0-9]|2[01234567])(?:[.]0)? *(?:#.*)?$',
-                    src,
-                )
-            )
+            or (args.action == 'decode' and level >= 8)
         ):
             from .language import adapter, compile_text, render_text, suggest, translate
 
@@ -959,5 +1051,14 @@ Project commands
         return 2
 
 
+# !SECTION
+
+
+# SECTION: MAIN ENTRY POINT
+
+
 if __name__ == '__main__':
     sys.exit(main())
+
+
+# !SECTION

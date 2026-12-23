@@ -1,4 +1,8 @@
-"""Repack a consistent read snapshot into a checked, new schema-2 file."""
+"""
+:mod:`modellang_core.migration` module.
+
+Repack a consistent read snapshot into a checked, new schema-2 file.
+"""
 
 import json
 import os
@@ -10,10 +14,20 @@ from .database import Database, require
 from .inference import extend
 from .logic import Rule, verify
 
+# SECTION: FUNCTIONS
+
 
 def integrity(
     db,
 ):
+    """
+    Check SQLite integrity before accepting the database.
+
+    Parameters
+    ----------
+    db : Database
+        Open database containing the requested revision.
+    """
     require(
         db.conn.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
         and not db.conn.execute('PRAGMA foreign_key_check').fetchone(),
@@ -26,7 +40,19 @@ def checked_proof(
     row,
 ):
     """
-    Replay stored steps and independently recompute the set of consequences.
+    Replay stored steps and recompute their consequences independently.
+
+    Parameters
+    ----------
+    db : Database
+        Open database containing the requested revision.
+    row : sqlite3.Row
+        Stored revision to verify or copy.
+
+    Returns
+    -------
+    dict
+        Recomputed proof indexed by ground fact.
     """
     ir = json.loads(row['ir'])
     facts = {tuple(a): None for a in ir['facts']}
@@ -73,6 +99,27 @@ def copy_revision(
     base,
     keep_order,
 ):
+    """
+    Copy a revision and report whether its proof changed.
+
+    Parameters
+    ----------
+    target : Database
+        Open destination database.
+    row : sqlite3.Row
+        Stored revision to verify or copy.
+    proof : dict
+        Derived atoms and their supporting evidence.
+    base : object
+        Starting context for the operation.
+    keep_order : bool
+        Whether to retain the original proof step order.
+
+    Returns
+    -------
+    int
+        One for a changed proof and zero otherwise.
+    """
     rid = row['id']
     target.conn.execute(
         'INSERT INTO revisions VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
@@ -115,6 +162,30 @@ def migrate(
     *,
     keep_order=False,
 ):
+    """
+    Rebuild a checked snapshot and report the migration counts.
+
+    Parameters
+    ----------
+    source : Path
+        Database snapshot to migrate.
+    destination : Path
+        New database file to create.
+    keep_order : bool, optional
+        Whether to retain the original proof step order.
+
+    Returns
+    -------
+    dict
+        Destination and counts of copied and updated records.
+
+    Raises
+    ------
+    FileExistsError
+        If the destination already exists.
+    ValueError
+        If the destination already exists.
+    """
     require(not source.conn.in_transaction, 'finish transaction before migration')
     dest = Path(destination).absolute()
     if os.path.lexists(dest):
@@ -175,3 +246,6 @@ def migrate(
         destination_rows=after,
         reordered_revisions=changed,
     )
+
+
+# !SECTION

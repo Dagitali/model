@@ -1,4 +1,8 @@
-"""MODEL SDK v1 operations shared with the wire protocol."""
+"""
+:mod:`modellang_core.v1` module.
+
+MODEL SDK v1 operations shared with the wire protocol.
+"""
 
 from pathlib import Path
 from typing import cast
@@ -9,6 +13,9 @@ from .diagnostics import error
 from .logic import close, verify
 from .reasoning import Request, SDKError, _logic, execute
 from .syntax import dump_ir, parse, serialize
+
+# SECTION: EXPORTS / PACKAGE API
+
 
 __all__ = [
     'API_VERSION',
@@ -23,7 +30,18 @@ __all__ = [
     'serialize',
     'dump_ir',
 ]
+
+
+# !SECTION
+
+
+# SECTION: CONSTANTS
+
+
 API_VERSION = 1
+
+
+# !SECTION
 
 
 # SECTION: INPUT VALIDATION
@@ -131,6 +149,9 @@ def _execute(
             column=d.column,
             path=d.path,
         ) from exc
+
+
+# !SECTION
 
 
 # SECTION: PUBLIC OPERATIONS
@@ -265,3 +286,6 @@ def infer(
     """
     text, path = _input(source, file)
     return execute(Request(operation, expression, engine, world), text, path).export()
+
+
+# !SECTION

@@ -1,4 +1,8 @@
-"""Finite binary causal DAGs with exact intervention and parent adjustment."""
+"""
+:mod:`modellang_core.causal` module.
+
+Finite binary causal DAGs with exact intervention and parent adjustment.
+"""
 
 import argparse
 import json
@@ -13,10 +17,25 @@ from .kernel import require
 from .logic import ID
 from .probability import number
 
+# SECTION: FUNCTIONS
+
 
 def collect(
     block,
 ):
+    """
+    Parse binary causal graphs and conditional probabilities.
+
+    Parameters
+    ----------
+    block : Node
+        Root of the indented declarations to read.
+
+    Returns
+    -------
+    dict
+        Conditional probability tables by graph.
+    """
     graphs = {}
     for name, _, node in block.mapping():
         node.check(re.fullmatch(ID, name), 'expected graph identifier')
@@ -45,6 +64,21 @@ def collect(
                 v,
                 line,
             ):
+                """
+                Normalize a conditional probability to an exact string.
+
+                Parameters
+                ----------
+                v : object
+                    Current value to inspect.
+                line : int
+                    Source line for error reporting.
+
+                Returns
+                -------
+                str
+                    Canonical probability literal.
+                """
                 try:
                     return str(number(v, True))
                 except ValueError as exc:
@@ -102,7 +136,21 @@ def worlds(
     graph,
     interventions,
 ):
-    """Enumerate the truncated product, dropping each intervened factor."""
+    """
+    Enumerate assignments and masses after applying interventions.
+
+    Parameters
+    ----------
+    graph : dict
+        Causal relationships and conditional probabilities.
+    interventions : dict
+        Values fixed by the intervention.
+
+    Yields
+    ------
+    tuple
+        Assignment and exact probability mass.
+    """
     names = graph['order']
     factors = []
     for x in names:
@@ -131,6 +179,30 @@ def distribution(
     observations,
     interventions,
 ):
+    """
+    Compute an outcome probability and its conditioning evidence.
+
+    Parameters
+    ----------
+    graph : dict
+        Causal relationships and conditional probabilities.
+    outcome : str
+        Event whose probability is requested.
+    observations : dict
+        Observed binary values indexed by variable name.
+    interventions : dict
+        Values fixed by the intervention.
+
+    Returns
+    -------
+    tuple
+        Conditional probability and supporting calculation.
+
+    Raises
+    ------
+    ValueError
+        If the observed evidence has zero probability.
+    """
     total = joint = Fraction(0)
     for row, p in worlds(graph, interventions):
         if all(row[x] == bit for x, bit in observations.items()):
@@ -153,7 +225,23 @@ def adjust(
     bit,
 ):
     """
-    Standardize over the treatment's measured parents, with overlap checks.
+    Standardize over the measured parents of the treatment.
+
+    Parameters
+    ----------
+    graph : dict
+        Causal relationships and conditional probabilities.
+    x : str
+        Treatment variable.
+    y : str
+        Outcome variable.
+    bit : int
+        Treatment value under consideration.
+
+    Returns
+    -------
+    tuple
+        Adjusted probability and treatment metadata.
     """
     parents = graph['variables'][x]['parents']
     require(
@@ -196,6 +284,23 @@ def evaluate(
     fn,
     arg,
 ):
+    """
+    Evaluate a causal query and collect its calculation trace.
+
+    Parameters
+    ----------
+    graphs : dict
+        Causal models indexed by name.
+    fn : str
+        Name of the requested calculation.
+    arg : str
+        Argument following the operation name.
+
+    Returns
+    -------
+    tuple
+        Calculated value and its trace.
+    """
     name, sep, expression = arg.partition(',')
     name = name.strip()
     require(
@@ -207,6 +312,19 @@ def evaluate(
     def variable(
         x,
     ):
+        """
+        Validate the name of a graph variable.
+
+        Parameters
+        ----------
+        x : str
+            Candidate variable name.
+
+        Returns
+        -------
+        str
+            Validated variable identifier.
+        """
         require(x in graph['variables'], 'unknown causal variable ' + x)
         require(x not in graph['hidden'], 'cannot query hidden variable ' + x)
         return x
@@ -214,6 +332,19 @@ def evaluate(
     def literal(
         s,
     ):
+        """
+        Split a signed observation into its variable and truth value.
+
+        Parameters
+        ----------
+        s : str
+            Source text to interpret.
+
+        Returns
+        -------
+        tuple
+            Variable name and binary value.
+        """
         bit = int(not s.startswith('not '))
         return variable(s.removeprefix('not ')), bit
 
@@ -260,6 +391,21 @@ def describe(
     program,
     args,
 ):
+    """
+    Present causal graph details or a calculated result.
+
+    Parameters
+    ----------
+    program : Program
+        Parsed ontology, facts, rules and commands.
+    args : sequence
+        Operands in the order supplied by the caller.
+
+    Returns
+    -------
+    str
+        Graph inventory or result with evidence.
+    """
     schema = getattr(program[1], 'schema', {})
     data = schema.get('probability', {}).get(schema.get('namespace'), {})
     graphs = data.get('causal', {})
@@ -293,6 +439,19 @@ def describe(
 def command(
     argv,
 ):
+    """
+    Run the causal command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
     from .certificates import checked
 
     parser = argparse.ArgumentParser(
@@ -326,3 +485,6 @@ def command(
         print(f'model causal: {exc}', file=sys.stderr)
         return 2
     return 0
+
+
+# !SECTION

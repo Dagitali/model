@@ -1,16 +1,37 @@
 """
+:mod:`modellang_core.strategies` module.
+
 Compile proof plans and verify local obligations against the linked theory.
 """
 
 from .mathematics import Expression, evaluate, require
 
+# SECTION: CONSTANTS
+
+
 METHODS = {'direct', 'contradiction', 'contraposition', 'induction'}
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
 
 
 def collect(
     module,
     blocks,
 ):
+    """
+    Register proof strategies with their target declarations.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+    blocks : dict
+        Source sections indexed by header.
+    """
     module.plans = {}
     if 'strategies' not in blocks:
         return
@@ -71,7 +92,23 @@ def build(
     plan,
 ):
     """
-    Produce assumptions and claims. Each claim is checked before it is usable.
+    Build the assumptions and obligations for a proof strategy.
+
+    Parameters
+    ----------
+    prover : Prover
+        Reasoning context with the current premises.
+    tree : object
+        Parsed expression to traverse.
+    goal : z3.ExprRef
+        Solver expression for the current obligation.
+    plan : object
+        Requested strategy or execution plan.
+
+    Returns
+    -------
+    tuple
+        Method, initial context, assumptions and obligations.
     """
     z = prover.z
     method = plan['method']
@@ -91,6 +128,21 @@ def build(
         t,
         env,
     ):
+        """
+        Translate a strategy expression using local bindings.
+
+        Parameters
+        ----------
+        t : tuple
+            Parsed expression with its operator and operands.
+        env : dict
+            Current bindings for variables.
+
+        Returns
+        -------
+        z3.ExprRef
+            Solver constraint for the statement.
+        """
         value = evaluate(t, prover.math_values, env, z)
         if isinstance(value, bool):
             return z.BoolVal(value)
@@ -158,6 +210,27 @@ def verify(
     goal,
     plan,
 ):
+    """
+    Replay the strategy and record whether every obligation holds.
+
+    Parameters
+    ----------
+    prover : Prover
+        Reasoning context with the current premises.
+    kind : str
+        Category of declaration or operation.
+    label : str
+        Name used to identify the statement in reports.
+    goal : z3.ExprRef
+        Solver expression for the current obligation.
+    plan : object
+        Requested strategy or execution plan.
+
+    Returns
+    -------
+    bool
+        Whether the plan established the target.
+    """
     z = prover.z
     method, base, intro, assumptions, steps, claim = plan
     print(f'{method.upper()} {label}')
@@ -166,6 +239,14 @@ def verify(
     def line(
         msg,
     ):
+        """
+        Append a line to the strategy report.
+
+        Parameters
+        ----------
+        msg : str
+            Diagnostic to report when the check fails.
+        """
         nonlocal number
         number += 1
         print(f'  {number}. {msg}')
@@ -174,6 +255,21 @@ def verify(
         description,
         expression,
     ):
+        """
+        Verify a named obligation in the active solver.
+
+        Parameters
+        ----------
+        description : str
+            Label for the proof obligation.
+        expression : z3.ExprRef
+            Obligation to check in the solver.
+
+        Returns
+        -------
+        bool
+            Whether the current context proves the claim.
+        """
         ok, why = prover.try_unsat(z.Not(expression))
         if ok:
             line(f'{description} [checked by Z3]')
@@ -185,6 +281,19 @@ def verify(
     def pretty(
         expr,
     ):
+        """
+        Render a solver expression in MODEL notation.
+
+        Parameters
+        ----------
+        expr : z3.ExprRef
+            Solver expression for the current obligation.
+
+        Returns
+        -------
+        str
+            Formatted expression for the proof report.
+        """
         if z.is_not(expr):
             inner = expr.arg(0)
             if z.is_not(inner):
@@ -200,6 +309,14 @@ def verify(
         )
 
     def attempt():
+        """
+        Try the current proof plan and record its outcome.
+
+        Returns
+        -------
+        bool
+            Whether the candidate method succeeded.
+        """
         if base is not None and not check(f'Base case at 0: {pretty(base)}', base):
             return False
         for text in intro:
@@ -252,3 +369,6 @@ def verify(
         refuted, _ = prover.try_unsat(goal)
         print(('REFUTED' if refuted else 'UNPROVED') + f' {kind} {label}')
     return success
+
+
+# !SECTION

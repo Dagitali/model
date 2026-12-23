@@ -1,11 +1,20 @@
-"""GitFlow and packaging checks. All tags are local to temporary repositories."""
+"""
+:mod:`tests.test_delivery` module.
+
+Test GitFlow delivery and distribution metadata.
+
+Notes
+-----
+Create release tags only in temporary repositories.
+"""
 
 import os
 import re
 import subprocess
 import tarfile
 import tempfile
-from io import BytesIO
+from contextlib import redirect_stdout
+from io import BytesIO, StringIO
 from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
@@ -14,13 +23,26 @@ from zipfile import ZipFile
 from tools.release_policy import development_version, main, records, select
 from tools.test_dist import verify_metadata
 
+# SECTION: CONSTANTS
+
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
+# !SECTION
+
+
+# SECTION: TESTS
+
+
 class DeliveryTests(TestCase):
+    """Exercise GitFlow delivery and distribution metadata."""
+
     def test_archive_metadata(self) -> None:
-        """Reject inconsistent or ambiguous identity even with correct filenames."""
-        version = '1.0.0.dev1230002'
+        """
+        Reject inconsistent or ambiguous identity even with correct filenames.
+        """
+        version = '0.1.0.dev1230002'
         prefix = f'modellang_core-{version}'
         valid = f'Name: modellang-core\nVersion: {version}\n'.encode()
         with tempfile.TemporaryDirectory() as tmp:
@@ -29,7 +51,7 @@ class DeliveryTests(TestCase):
             for wheel_data, source_data, error in (
                 (valid, valid, None),
                 (valid.replace(b'modellang-core', b'other'), valid, 'Name'),
-                (valid, valid.replace(version.encode(), b'1.0.0'), 'Version'),
+                (valid, valid.replace(version.encode(), b'0.1.0'), 'Version'),
                 (valid, valid + b'Name: other\n', 'Name'),
                 (valid, None, 'PKG-INFO'),
             ):
@@ -51,9 +73,9 @@ class DeliveryTests(TestCase):
         """Prevent manual runs from falling back to automatic tag discovery."""
         for event, ref, tag in (
             ('workflow_dispatch', 'refs/heads/main', ''),
-            ('workflow_dispatch', 'refs/tags/v1.0.0', 'v1.0.0'),
-            ('workflow_dispatch', 'refs/heads/develop', 'v1.0.0'),
-            ('push', 'refs/heads/main', 'v1.0.0'),
+            ('workflow_dispatch', 'refs/tags/v0.1.0', 'v0.1.0'),
+            ('workflow_dispatch', 'refs/heads/develop', 'v0.1.0'),
+            ('push', 'refs/heads/main', 'v0.1.0'),
             ('pull_request', 'refs/heads/main', ''),
         ):
             with (
@@ -83,11 +105,12 @@ class DeliveryTests(TestCase):
                 self.assertIn('VERSION: ${{ needs.build.outputs.version }}', section)
 
     def test_development_version(self):
-        first = development_version('1.0.0-rc.1', '123', '1')
-        self.assertEqual(first, '1.0.0.dev1230001')
-        self.assertEqual(development_version('1.0.0', '123', '2'), '1.0.1.dev1230002')
+        """Derive the development build version."""
+        first = development_version('0.1.0-rc.2', '123', '1')
+        self.assertEqual(first, '0.1.0.dev1230001')
+        self.assertEqual(development_version('0.0.0', '123', '2'), '0.0.1.dev1230002')
         with self.assertRaises(ValueError):
-            development_version('1.0.0', 'bad', '1')
+            development_version('0.1.0', 'bad', '1')
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / 'modellang_core').mkdir()
@@ -108,36 +131,40 @@ class DeliveryTests(TestCase):
             expected = development_version(version, '123', '2')
             with (
                 patch.dict(os.environ, env),
+                redirect_stdout(StringIO()) as log,
                 patch('sys.argv', ['release_policy.py', 'prepare']),
                 patch.object(Path, 'cwd', return_value=root),
                 patch('tools.release_policy.records', return_value=version),
             ):
                 main()
+            self.assertEqual(log.getvalue().strip(), f'Development build {expected}')
             self.assertEqual(output.read_text(), f'version={expected}\n')
             for name in files:
                 self.assertIn(expected, (root / name).read_text())
 
     def test_records_and_branch(self):
+        """Check release records against branch selection."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             directory = root / 'docs/releases'
             directory.mkdir(parents=True)
-            (root / 'pyproject.toml').write_text('version = "1.2.3"\n')
+            (root / 'pyproject.toml').write_text('version = "0.1.0"\n')
             (root / 'ROADMAP.md').write_text(
-                '## Delivered Milestones\n| 1.2.3 | Release | Guide |\n## Planned Releases\n',
+                '## Delivered Milestones\n| 0.1.0 | Release | Guide |\n'
+                '## Planned Releases\n| Unscheduled | Compatibility | Verify the SDK |\n',
             )
-            record = directory / 'v1.2.3.md'
-            record.write_text('# MODEL v1.2.3\n')
+            record = directory / 'v0.1.0.md'
+            record.write_text('# MODEL v0.1.0\n')
             changelog = root / 'CHANGELOG.md'
-            valid = '## [1.2.3] - 2026-12-21\n'
+            valid = '## [0.1.0] - 2026-12-22\n'
             changelog.write_text(valid)
-            for branch in ['release/1.2.3', 'hotfix/1.2.3', 'feature/test']:
-                self.assertEqual(records(root, branch), '1.2.3')
+            for branch in ['release/0.1.0', 'hotfix/0.1.0', 'feature/test']:
+                self.assertEqual(records(root, branch), '0.1.0')
             with self.assertRaises(ValueError):
-                records(root, 'release/1.2.2')
+                records(root, 'release/0.0.0')
             for bad in [
                 valid * 2,
-                valid.replace('12-21', '02-31'),
+                valid.replace('12-22', '02-31'),
                 '## [Unreleased]\n',
             ]:
                 changelog.write_text(bad)
@@ -149,22 +176,37 @@ class DeliveryTests(TestCase):
                 records(root)
 
     def test_routing(self):
+        """Validate branch routing."""
         self.assertEqual(select('refs/heads/develop', 'abc'), ('develop', ''))
         for ref in [
             'refs/heads/feature/test',
             'refs/pull/1/merge',
-            'refs/tags/v1.0.0-rc.1',
-            'refs/tags/v1.2.3oops',
+            'refs/tags/v0.1.0-rc.2',
+            'refs/tags/v0.1.0oops',
         ]:
             with self.assertRaises(ValueError):
                 select(ref, 'abc')
         with self.assertRaises(ValueError):
-            select('refs/heads/develop', 'abc', 'v1.0.0')
+            select('refs/heads/develop', 'abc', 'v0.1.0')
 
     def test_release_tag(self):
+        """Check the release tag against package metadata."""
         with tempfile.TemporaryDirectory() as tmp:
 
             def git(*args):
+                """
+                Run Git in the temporary delivery repository.
+
+                Parameters
+                ----------
+                *args : str
+                    Operands in the order supplied by the caller.
+
+                Returns
+                -------
+                str
+                    Captured Git output.
+                """
                 return subprocess.check_output(
                     ['git', '-C', tmp, *args],
                     text=True,
@@ -183,23 +225,25 @@ class DeliveryTests(TestCase):
                 {'GIT_DIR': str(Path(tmp) / '.git'), 'GIT_WORK_TREE': tmp},
             ):
                 self.assertEqual(select('refs/heads/main', sha), ('skip', ''))
-                git('tag', 'v1.0.1')
+                git('tag', 'v0.0.0')
                 with self.assertRaises(ValueError):
-                    select('refs/tags/v1.0.1', sha)
-                git('tag', '-a', 'v1.0.0', '-m', 'release')
-                self.assertEqual(select('refs/heads/main', sha), ('release', 'v1.0.0'))
-                self.assertEqual(select('refs/tags/v1.0.0', sha), ('release', 'v1.0.0'))
+                    select('refs/tags/v0.0.0', sha)
+                git('tag', '-a', 'v0.1.0', '-m', 'release')
+                self.assertEqual(select('refs/heads/main', sha), ('release', 'v0.1.0'))
+                self.assertEqual(select('refs/tags/v0.1.0', sha), ('release', 'v0.1.0'))
                 self.assertEqual(
-                    select('refs/heads/main', sha, 'v1.0.0', event='workflow_dispatch'),
-                    ('release', 'v1.0.0'),
+                    select('refs/heads/main', sha, 'v0.1.0', event='workflow_dispatch'),
+                    ('release', 'v0.1.0'),
                 )
                 git('commit', '--allow-empty', '-qm', 'off main')
-                git('tag', '-a', 'v1.0.2', '-m', 'not released')
+                git('tag', '-a', 'v0.0.1', '-m', 'not released')
                 with self.assertRaises(subprocess.CalledProcessError):
-                    select('refs/tags/v1.0.2', git('rev-parse', 'HEAD'))
+                    select('refs/tags/v0.0.1', git('rev-parse', 'HEAD'))
 
     def test_publisher_isolation(self) -> None:
-        """Keep both index uploads isolated from the checkout and each other."""
+        """
+        Keep both index uploads isolated from the checkout and each other.
+        """
         workflows = ROOT / '.github/workflows'
         for path in workflows.glob('*.yml'):
             text = path.read_text(encoding='utf8')
@@ -242,7 +286,10 @@ class DeliveryTests(TestCase):
         self.assertIn('*verify-distributions', before_upload)
 
     def test_release_identity(self) -> None:
-        """Preserve duplicate detection and tag checks before GitHub release creation."""
+        """
+        Preserve duplicate detection and tag checks before GitHub release
+        creation.
+        """
         text = (ROOT / '.github/workflows/cd.yml').read_text(encoding='utf8')
         selection = text.split('\n  select-release:\n', 1)[1].split('\n  build:', 1)[0]
         self.assertIn(
@@ -285,7 +332,9 @@ class DeliveryTests(TestCase):
         self.assertIn('"${latest_args[@]}"', release[publish:])
 
     def test_testpypi_verification(self) -> None:
-        """Keep the published wheel check isolated from checkout and publication."""
+        """
+        Keep the published wheel check isolated from checkout and publication.
+        """
         text = (ROOT / '.github/workflows/cd.yml').read_text(encoding='utf8')
         job = text.split('\n  verify-index:\n', 1)[1]
         self.assertIn('permissions: {}', job)
@@ -331,3 +380,6 @@ class DeliveryTests(TestCase):
         self.assertIn('## TestPyPI Development Verification', summary)
         self.assertIn('| Development Version |', summary)
         self.assertIn('| Verification Result |', summary)
+
+
+# !SECTION

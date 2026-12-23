@@ -1,4 +1,8 @@
-"""Generate conjectures separately from the premises used to test them."""
+"""
+:mod:`modellang_core.discovery` module.
+
+Generate conjectures separately from the premises used to test them.
+"""
 
 import argparse
 import json
@@ -13,14 +17,38 @@ from .formulas import Parser
 from .logic import ID, close, verify
 from .prover import Prover
 
+# SECTION: CONSTANTS
+
+
 KINDS = {'implication', 'inheritance', 'equivalence', 'symmetry', 'transitivity'}
 METHODS = {'differences', 'recurrence', 'polynomial'}
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
 
 
 def fields(
     node,
     allowed,
 ):
+    """
+    Read permitted discovery fields and their source locations.
+
+    Parameters
+    ----------
+    node : Node
+        Parsed declaration with its source location.
+    allowed : sequence
+        Permitted names or fields.
+
+    Returns
+    -------
+    dict
+        Field values with their source nodes.
+    """
     data = {k: (v, n) for k, v, n in node.mapping()}
     node.check(
         data.keys() <= allowed,
@@ -33,6 +61,21 @@ def choices(
     node,
     allowed,
 ):
+    """
+    Validate the selected discovery options.
+
+    Parameters
+    ----------
+    node : Node
+        Parsed declaration with its source location.
+    allowed : sequence
+        Permitted names or fields.
+
+    Returns
+    -------
+    list
+        Selected options in input order.
+    """
     items = list(bullets(node))
     node.check(
         items and set(items) <= allowed and len(set(items)) == len(items),
@@ -46,6 +89,23 @@ def prepare(
     facts,
     rules,
 ):
+    """
+    Prepare a discovery plan from the linked theory.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+    facts : dict
+        Ground assertions and associated schema metadata.
+    rules : sequence
+        Horn clauses available for inference.
+
+    Returns
+    -------
+    dict
+        Candidate generation settings for the theory.
+    """
     blocks = module.graph_blocks
     plan = dict(sequences={}, goals=[], scope=None, relationships=[])
     prefix = module.namespace + '.'
@@ -117,6 +177,25 @@ def prepare(
         english,
         **meta,
     ):
+        """
+        Register a candidate statement and its metadata.
+
+        Parameters
+        ----------
+        kind : str
+            Category of declaration or operation.
+        statement : str
+            Native statement text.
+        english : str
+            Natural language form of the candidate.
+        **meta : dict
+            Additional fields for the discovery record.
+
+        Raises
+        ------
+        ValueError
+            If the candidate count exceeds the discovery limit.
+        """
         if len(plan['goals']) >= 500:
             raise ValueError('discovery exceeds 500 goals; narrow the scope')
         tree = Parser(statement, module, facts.signatures).parse()
@@ -206,6 +285,21 @@ def patterns(
     name,
     config,
 ):
+    """
+    Generate candidate patterns and predictions for a sequence.
+
+    Parameters
+    ----------
+    name : str
+        Name of the sequence under consideration.
+    config : dict
+        Options governing the declaration.
+
+    Yields
+    ------
+    dict
+        One proposed sequence pattern with its prediction.
+    """
     values = config['values']
     methods = config['methods']
 
@@ -214,6 +308,23 @@ def patterns(
         statement,
         prediction,
     ):
+        """
+        Describe a sequence pattern and its prediction.
+
+        Parameters
+        ----------
+        method : str
+            Operation selected by the caller.
+        statement : str
+            Native statement text.
+        prediction : object
+            Predicted continuation of the sequence.
+
+        Returns
+        -------
+        dict
+            Candidate description and next predicted value.
+        """
         return dict(
             kind=method,
             name=name,
@@ -270,6 +381,23 @@ def observations(
     base,
     scope,
 ):
+    """
+    Partition observed instances for a proposed relationship.
+
+    Parameters
+    ----------
+    goal : dict
+        Proposed relationship and participating classes.
+    base : dict
+        Inferred facts available before testing the conjecture.
+    scope : str
+        Namespace or context that limits the operation.
+
+    Returns
+    -------
+    tuple
+        Two sets of supporting or conflicting observations.
+    """
     names = goal.get('classes')
     if names:
         groups = [
@@ -294,6 +422,20 @@ def check_goal(
     row,
     base,
 ):
+    """
+    Check a proposed goal and record its proof outcome.
+
+    Parameters
+    ----------
+    prover : Prover
+        Reasoning context with the current premises.
+    tree : tuple
+        Parsed conjecture passed to the prover.
+    row : dict
+        Candidate record updated with the verdict and evidence.
+    base : dict
+        Inferred facts available before testing the conjecture.
+    """
     z = prover.z
     expr = prover.formula(tree, {})
     yes, why = prover.try_unsat(z.Not(expr))
@@ -330,11 +472,37 @@ def discover(
     prove=False,
     question=None,
 ):
+    """
+    Generate and assess conjectures within the requested scope.
+
+    Parameters
+    ----------
+    facts : dict
+        Ground assertions and associated schema metadata.
+    rules : sequence
+        Horn clauses available for inference.
+    base : dict
+        Inferred facts available before testing the conjecture.
+    prove : bool, optional
+        Whether to check candidates against the theory.
+    question : object, optional
+        Optional candidate to investigate.
+
+    Returns
+    -------
+    list
+        Candidate records with available evidence.
+
+    Raises
+    ------
+    ValueError
+        If the requested discovery operation is unsupported.
+    """
     scope = facts.schema['namespace']
     plan = facts.schema.get('discovery', {}).get(scope)
     if not plan:
         raise ValueError(
-            'expected discover, sequences or conjectures in MODEL 0.22 or later',
+            'expected discover, sequences or conjectures',
         )
     selected = None
     if question:
@@ -412,6 +580,30 @@ def select(
     at,
     plan,
 ):
+    """
+    Execute a discovery query against a database snapshot.
+
+    Parameters
+    ----------
+    db : Database
+        Open database containing the requested revision.
+    text : str
+        Source text to interpret.
+    at : object
+        Revision or time at which to evaluate the query.
+    plan : bool
+        Whether to describe the query plan.
+
+    Returns
+    -------
+    dict
+        Query results or planning information.
+
+    Raises
+    ------
+    ValueError
+        If the query is outside the discovery grammar.
+    """
     m = re.fullmatch(
         rf'DISCOVER (IMPLICATIONS|EQUIVALENCES|INHERITANCE|SYMMETRY|TRANSITIVITY|CONJECTURES|ALL) FROM ({ID})(?: AS OF (\d+))?(?: WHERE confidence >= (\d+(?:\.\d+)?))?(?: ORDER BY (support|confidence)(?: (ASC|DESC))?)?(?: LIMIT (\d+))?',
         text,
@@ -493,14 +685,14 @@ def analyze(
     Raises
     ------
     ValueError
-        If the dialect or discovery request is unsupported.
+        If the source header or discovery request is unsupported.
     """
     from .modules import validate
     from .syntax import parse
 
     _, facts, rules, _ = parse(source, path)
     if not hasattr(facts, 'schema'):
-        raise ValueError('expected MODEL 0.22 or later')
+        raise ValueError('discovery requires a typed ontology')
     base, _ = close(facts, rules)
     verify(base, facts, rules)
     validate(facts, base)
@@ -512,7 +704,19 @@ def analyze(
 def command(
     argv,
 ):
+    """
+    Run the discovery command.
 
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
     parser = argparse.ArgumentParser(prog='model ' + argv[0])
     parser.add_argument('file', type=Path)
     parser.add_argument('--ask')
@@ -571,3 +775,6 @@ def command(
     except (OSError, ValueError) as e:
         print(str(e), file=sys.stderr)
         return 1
+
+
+# !SECTION

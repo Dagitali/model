@@ -1,4 +1,13 @@
-"""Public Python API for MODEL."""
+"""
+:mod:`modellang_core` package.
+
+Expose the public Python API for MODEL.
+
+Notes
+-----
+The package exports the parser, reasoning tools and proof sessions. Use
+:mod:`modellang_core.v1` for the versioned SDK.
+"""
 
 from .advanced import compile_passage, equivalent
 from .advanced import decode as decode_passage
@@ -35,6 +44,9 @@ from .search import search_proofs
 from .semantics import compare, normalize, review
 from .syntax import dump_ir, parse, serialize
 from .time_language import compile_time, decode_time
+
+# SECTION: EXPORTS / PACKAGE API
+
 
 __all__ = [
     'Database',
@@ -82,3 +94,6 @@ __all__ = [
     'serialize',
     'verify',
 ]
+
+
+# !SECTION

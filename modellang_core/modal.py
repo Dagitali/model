@@ -1,6 +1,11 @@
 """
-Finite Kripke frames. World facts constrain valuations, laws quantify over all
-of them.
+:mod:`modellang_core.modal` module.
+
+Evaluate modal formulas on finite Kripke frames.
+
+Notes
+-----
+World facts constrain valuations. Laws range over all admissible valuations.
 """
 
 import re
@@ -10,6 +15,9 @@ from .contexts import bullets
 from .logic import ID
 from .syntax import fields
 from .temporal import day
+
+# SECTION: CONSTANTS
+
 
 ALIASES = {
     'necessarily': '□',
@@ -39,10 +47,31 @@ TOKEN = re.compile(rf'{ID}|-?[0-9]+|<->|<=>|->|=>|<>|\[\]|[□◇@¬∧∨⇒⇔
 SECTIONS = {'worlds', 'accessibility', 'agents', 'modal', 'laws', 'counterfactuals'}
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (1 of 2)
+
+
 def require(
     condition,
     message,
 ):
+    """
+    Enforce the condition using the supplied diagnostic.
+
+    Parameters
+    ----------
+    condition : bool
+        Condition required for the operation to proceed.
+    message : str
+        Diagnostic to report when the check fails.
+
+    Raises
+    ------
+    ValueError
+        If the condition is false.
+    """
     if not condition:
         raise ValueError(message)
 
@@ -51,6 +80,19 @@ def require(
 def parse_formula(
     text,
 ):
+    """
+    Parse a modal formula with nested operators.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    tuple
+        Tree of modal operations and operands.
+    """
     tokens = []
     pos = 0
     while pos < len(text):
@@ -64,12 +106,33 @@ def parse_formula(
     tokens.reverse()
 
     def take():
+        """
+        Consume the next formula token.
+
+        Returns
+        -------
+        str
+            Next token from the formula.
+        """
         require(tokens, 'incomplete modal expression ' + text)
         return tokens.pop()
 
     def identifier(
         t,
     ):
+        """
+        Validate an identifier in a modal expression.
+
+        Parameters
+        ----------
+        t : str
+            Token used as a modal identifier.
+
+        Returns
+        -------
+        str
+            Validated symbol name.
+        """
         require(
             re.fullmatch(ID, t) and t not in PREFIX,
             'expected identifier in ' + text,
@@ -79,6 +142,19 @@ def parse_formula(
     def read(
         level=0,
     ):
+        """
+        Parse a modal expression at the specified precedence.
+
+        Parameters
+        ----------
+        level : int, optional
+            Nesting or precedence level.
+
+        Returns
+        -------
+        tuple
+            Subformula at the requested precedence.
+        """
         t = take()
         if t in PREFIX:
             left = ('¬', ('◇', read(5))) if t == 'impossible' else (t, read(5))
@@ -115,6 +191,19 @@ def parse_formula(
 def array(
     value,
 ):
+    """
+    Read a list of distinct names.
+
+    Parameters
+    ----------
+    value : object
+        Value to check or convert.
+
+    Returns
+    -------
+    list
+        Validated names in input order.
+    """
     require(value.startswith('[') and value.endswith(']'), 'expected a bracketed list')
     names = fields(value[1:-1]) if value[1:-1].strip() else []
     require(
@@ -127,6 +216,14 @@ def array(
 def validate_frame(
     frame,
 ):
+    """
+    Check the declared worlds and accessibility relation.
+
+    Parameters
+    ----------
+    frame : dict
+        Worlds, accessibility relations and local assertions.
+    """
     edges = frame['edges']
     system = frame['system']
     require(
@@ -155,7 +252,19 @@ def collect_agents(
     worlds,
 ):
     """
-    Knowledge partitions induce S5. KD45 belief rows are nonempty clusters.
+    Validate knowledge partitions and belief relations by agent.
+
+    Parameters
+    ----------
+    block : Node
+        Root of the indented declarations to read.
+    worlds : object
+        Worlds declared in the frame.
+
+    Returns
+    -------
+    dict
+        Relations indexed by agent and modality.
     """
     agents = {}
     for name, _, node in block.mapping():
@@ -218,6 +327,21 @@ def collect(
     module,
     facts,
 ):
+    """
+    Compile world facts, accessibility and modal laws.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+    facts : dict
+        Ground assertions and associated schema metadata.
+
+    Returns
+    -------
+    dict
+        Frame with its world constraints and laws.
+    """
     blocks = module.graph_blocks
     require('worlds' in blocks, 'modal sections require worlds')
     options = (
@@ -296,7 +420,10 @@ def collect(
     )
     validate_frame(frame)
     if 'agents' in blocks:
-        blocks['agents'].check(module.minor >= 27, 'agents require dialect 0.27')
+        blocks['agents'].check(
+            module.minor >= 27,
+            'agents require a typed ontology with worlds',
+        )
         frame['agents'] = collect_agents(blocks['agents'], worlds)
     if 'prove' in blocks:
         for w, _, node in blocks['prove'].mapping():
@@ -331,13 +458,33 @@ def collect(
     return frame
 
 
+# !SECTION
+
+
+# SECTION: CLASSES
+
+
 class Checker:
+    """
+    Translate modal formulas at individual worlds into solver constraints.
+    """
+
     def __init__(
         self,
         frame,
         *,
         law=False,
     ):
+        """
+        Initialize the solver cache for one frame and evaluation mode.
+
+        Parameters
+        ----------
+        frame : dict
+            Worlds, accessibility relations and local assertions.
+        law : bool, optional
+            Whether to check the formula across all valuations.
+        """
         import z3 as z
 
         self.z = z
@@ -367,6 +514,19 @@ class Checker:
     def key(
         t,
     ):
+        """
+        Identify a proposition or a comparison in the valuation.
+
+        Parameters
+        ----------
+        t : object
+            Term or expression subtree being processed.
+
+        Returns
+        -------
+        str
+            Name used to identify the valuation entry.
+        """
         return t[1] if t[0] == 'atom' else f'{t[1]}({t[2]})'
 
     def var(
@@ -375,6 +535,23 @@ class Checker:
         key,
         integer=False,
     ):
+        """
+        Allocate a typed solver variable for a world and symbol.
+
+        Parameters
+        ----------
+        w : str
+            World in which to evaluate the formula.
+        key : str
+            Lookup key in the current scope.
+        integer : bool, optional
+            Whether the symbol denotes an integer.
+
+        Returns
+        -------
+        z3.ExprRef
+            Cached variable of the requested sort.
+        """
         require(
             self.sorts.setdefault(key, integer) == integer,
             'mixed Boolean and integer use of ' + key,
@@ -389,6 +566,19 @@ class Checker:
         self,
         t,
     ):
+        """
+        Select the accessibility relation for an agent operator.
+
+        Parameters
+        ----------
+        t : tuple
+            Parsed expression with its operator and operands.
+
+        Returns
+        -------
+        object
+            Relation governing the current modal operator.
+        """
         kind = 'knowledge' if t[0] == 'knows' else 'belief'
         agents = self.frame.get('agents', {})
         require(t[1] in agents, 'unknown agent ' + t[1])
@@ -400,6 +590,14 @@ class Checker:
         t,
     ):
         # Reject undeclared agents even under a box with no successors.
+        """
+        Validate all agent references in a formula.
+
+        Parameters
+        ----------
+        t : tuple
+            Parsed expression with its operator and operands.
+        """
         if t[0] in ('knows', 'believes'):
             self.relation(t)
         for child in t[1:]:
@@ -411,6 +609,21 @@ class Checker:
         w,
         t,
     ):
+        """
+        Translate a formula at a world and cache the result.
+
+        Parameters
+        ----------
+        w : str
+            World in which to evaluate the formula.
+        t : tuple
+            Parsed expression with its operator and operands.
+
+        Returns
+        -------
+        z3.ExprRef
+            Constraint for the formula in this world.
+        """
         if (w, t) in self.cache:
             return self.cache[w, t]
         z = self.z
@@ -467,6 +680,19 @@ class Checker:
         self,
         extra=(),
     ):
+        """
+        Create a solver and the labels for its assumptions.
+
+        Parameters
+        ----------
+        extra : sequence, optional
+            Additional constraints for this check.
+
+        Returns
+        -------
+        tuple
+            Configured solver and premise labels.
+        """
         z = self.z
         solver = z.Solver()
         solver.set(timeout=5000)
@@ -488,10 +714,38 @@ class Checker:
         claim,
         extra=(),
     ):
+        """
+        Determine the verdict and extract support or a countermodel.
+
+        Parameters
+        ----------
+        claim : z3.ExprRef
+            Boolean condition to establish in the current frame.
+        extra : sequence, optional
+            Additional constraints for this check.
+
+        Returns
+        -------
+        dict
+            Proof support, countermodel or reason for uncertainty.
+
+        Raises
+        ------
+        ValueError
+            If the modal premises are inconsistent.
+        """
         z = self.z
         solver, labels = self.solver(extra)
 
         def core():
+            """
+            Recover the labels in a proof's unsatisfiable core.
+
+            Returns
+            -------
+            list
+                Source labels in stable order.
+            """
             return sorted(labels[str(k)] for k in solver.unsat_core())
 
         ok = solver.check()
@@ -528,11 +782,34 @@ class Checker:
         )
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (2 of 2)
+
+
 def query(
     frame: dict[str, object],
     world: str,
     text: str,
 ) -> dict[str, object]:
+    """
+    Check a formula at a particular world.
+
+    Parameters
+    ----------
+    frame : dict[str, object]
+        Worlds, accessibility relations and local assertions.
+    world : str
+        World in which to evaluate the formula.
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    dict[str, object]
+        Verdict with available support or countermodel.
+    """
     require(world in frame['worlds'], 'unknown world ' + world)
     checker = Checker(frame)
     tree = parse_formula(text)
@@ -547,6 +824,16 @@ def query(
             w,
             t,
         ):
+            """
+            Visit subformulas at the worlds needed for evaluation.
+
+            Parameters
+            ----------
+            w : str
+                World in which to evaluate the formula.
+            t : tuple
+                Parsed expression with its operator and operands.
+            """
             if (w, t) in visited:
                 return
             visited.add((w, t))
@@ -577,6 +864,19 @@ def query(
 def evaluate(
     frame,
 ):
+    """
+    Evaluate the obligations attached to a frame.
+
+    Parameters
+    ----------
+    frame : dict
+        Worlds, accessibility relations and local assertions.
+
+    Returns
+    -------
+    list
+        Evaluation records for the requested obligations.
+    """
     results = []
     checker = Checker(frame)
     checker.check(checker.z.BoolVal(True))
@@ -615,6 +915,25 @@ def evaluate(
                 s=s,
                 z=z,
             ):
+                """
+                Conjoin the local clauses at a world.
+
+                Parameters
+                ----------
+                w : str
+                    World in which to evaluate the formula.
+                c : Checker, optional
+                    Evaluator bound to the current frame.
+                s : object, optional
+                    Local statements for the current world.
+                z : module, optional
+                    Solver bindings for symbolic operations.
+
+                Returns
+                -------
+                z3.ExprRef
+                    Combined constraint for the local statements.
+                """
                 return z.And(
                     *(c.eval(w, parse_formula(t)) for t in s['assuming'] + s['rules']),
                 )
@@ -645,3 +964,6 @@ def evaluate(
                 dict(world=origin, formula=goal, kind='scenario ' + label, **answer),
             )
     return results
+
+
+# !SECTION

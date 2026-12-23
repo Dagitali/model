@@ -1,4 +1,8 @@
-"""One controlled-English sentence per turn, compiled into native MODEL."""
+"""
+:mod:`modellang_core.conversation` module.
+
+One controlled-English sentence per turn, compiled into native MODEL.
+"""
 
 import re
 
@@ -7,6 +11,9 @@ from .certificates import certificate
 from .kernel import require
 from .logic import ID, Program
 from .presentation import explain
+
+# SECTION: CONSTANTS
+
 
 VALUE = rf'(?:{ID}|0|[1-9][0-9]*)'
 ENGLISH_HELP = """Every square is a rectangle.       add a class rule
@@ -24,17 +31,51 @@ Which objects are rectangles?       list matching objects
 Why?                                explain the last yes/no answer"""
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def translate(
     line,
 ):
     """
-    Return the REPL operation and its native argument. Reject partial parses.
+    Translate a complete sentence to a REPL operation and argument.
+
+    Parameters
+    ----------
+    line : str
+        Input line to interpret.
+
+    Returns
+    -------
+    tuple
+        Operation name and native argument.
+
+    Raises
+    ------
+    ValueError
+        If the input is incomplete or ambiguous.
     """
     text = ' '.join(line.split())
 
     def match(
         pattern,
     ):
+        """
+        Match the entire phrase against the requested pattern.
+
+        Parameters
+        ----------
+        pattern : str
+            Regular expression for the accepted syntax.
+
+        Returns
+        -------
+        re.Match or None
+            Match groups, or None if the complete phrase does not match.
+        """
         return re.fullmatch(pattern, text, re.I | re.ASCII)
 
     if m := match(rf'How many ({ID}) does ({ID}) have\?'):
@@ -75,7 +116,19 @@ def answer(
     request: tuple[str, object],
 ) -> tuple[str, str]:
     """
-    Replay a Horn derivation when possible. Otherwise report solver evidence.
+    Explain the verdict using replayed steps or solver evidence.
+
+    Parameters
+    ----------
+    program : Program
+        Parsed ontology, facts, rules and commands.
+    request : tuple[str, object]
+        Operation and arguments to process.
+
+    Returns
+    -------
+    tuple[str, str]
+        Verdict and human-readable explanation.
     """
     from .logic import close, counterexample, opposite, render
     from .prover import Prover
@@ -128,6 +181,23 @@ def temporary(
     kind,
     arg,
 ):
+    """
+    Build a temporary MODEL section for a conversational query.
+
+    Parameters
+    ----------
+    source : str
+        Source text to interpret.
+    kind : str
+        Category of declaration or operation.
+    arg : str
+        Argument following the operation name.
+
+    Returns
+    -------
+    str
+        Source fragment for the temporary operation.
+    """
     label = 'repl_query'
     while label in source:
         label += '_'
@@ -140,3 +210,6 @@ def temporary(
     match = re.fullmatch(r'(.+?)\s+where\s+(.+)', arg, re.I)
     require(match, 'use :select ?x where ?x is_a Square')
     return f'queries:\n  {label}:\n    select: {match[1]}\n    where: {match[2]}'
+
+
+# !SECTION

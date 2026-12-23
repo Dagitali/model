@@ -1,12 +1,25 @@
-"""Regression checks for typed Horn operations."""
+"""
+:mod:`tests.unit.test_u_logic` module.
+
+Test typed Horn proof replay.
+
+Notes
+-----
+Verify that replay checks variable bindings.
+"""
 
 from unittest import TestCase
 
 from modellang_core.logic import Rule, close, opposite, verify
 
+# SECTION: TESTS
+
 
 class LogicTests(TestCase):
+    """Exercise typed Horn proof replay."""
+
     def test_replay_checks_bound_variables(self) -> None:
+        """Verify bound variables during proof replay."""
         premise = ('isa', 'A', 'Square')
         result = ('isa', 'A', 'Shape')
         facts = {premise: 'given'}
@@ -17,3 +30,6 @@ class LogicTests(TestCase):
         proof[opposite(result)] = proof[result]
         with self.assertRaisesRegex(ValueError, 'invalid rule instance'):
             verify(proof, facts, rules)
+
+
+# !SECTION

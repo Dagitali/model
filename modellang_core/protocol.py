@@ -1,4 +1,12 @@
-"""Stateless UTF-8 JSON Lines transport for the MODEL SDK."""
+"""
+:mod:`modellang_core.protocol` module.
+
+Exchange SDK requests and results over UTF-8 JSON Lines.
+
+Notes
+-----
+Each request is independent of preceding requests in the stream.
+"""
 
 import argparse
 import json
@@ -8,12 +16,21 @@ from typing import NoReturn, TextIO
 
 from . import v1
 
+# SECTION: CONSTANTS
+
+
 METHODS: dict[str, tuple[Callable[..., object], str | None]] = {
     'check': (v1.check, None),
     'infer': (v1.infer, None),
     'ask': (v1.ask, 'goal'),
     'select': (v1.select, 'query'),
 }
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS (1 of 2)
 
 
 def dispatch(
@@ -88,6 +105,12 @@ def dispatch(
     return response
 
 
+# !SECTION
+
+
+# SECTION: PROTECTED FUNCTIONS
+
+
 def _object(
     pairs: list[tuple[str, object]],
 ) -> dict[str, object]:
@@ -132,6 +155,12 @@ def _invalid(
         Always raised for this decoder callback.
     """
     raise ValueError('nonfinite number')
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS (2 of 2)
 
 
 def serve(
@@ -214,3 +243,6 @@ def command(
         return exc.code if isinstance(exc.code, int) else 2
     serve(getattr(sys.stdin, 'buffer', sys.stdin), sys.stdout)
     return 0
+
+
+# !SECTION

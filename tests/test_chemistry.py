@@ -1,4 +1,12 @@
-"""Neutral formula arithmetic, solver behavior and chemistry integration."""
+"""
+:mod:`tests.test_chemistry` module.
+
+Test molecular formulas and stoichiometry.
+
+Notes
+-----
+Check the generated element table, grouped formulas and ambiguous balances.
+"""
 
 from fractions import Fraction as F
 from pathlib import Path
@@ -17,14 +25,26 @@ from modellang_core.chemistry import (
 from tests.test_release import invoke
 from tools.build_chemistry import ontology
 
+# SECTION: CONSTANTS
+
+
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = ROOT / 'examples/sciences/chemistry.model'
 SOURCE = EXAMPLE.read_text(encoding='utf8')
 IRON = '4 Fe + 3 O2 -> 2 Fe2O3'
 
 
+# !SECTION
+
+
+# SECTION: TESTS
+
+
 class FormulaTests(TestCase):
+    """Check the parsing and arithmetic of chemical formulas."""
+
     def test_table(self):
+        """Compare the generated element table with the bundled ontology."""
         self.assertEqual([item[0] for item in ELEMENTS.values()], list(range(1, 119)))
         self.assertEqual(len({item[1] for item in ELEMENTS.values()}), 118)
         self.assertEqual(sum(data[2] is not None for data in ELEMENTS.values()), 84)
@@ -34,6 +54,7 @@ class FormulaTests(TestCase):
         )
 
     def test_groups(self):
+        """Count atoms in nested groups."""
         self.assertEqual(
             composition('K4[ON(SO3)2]2'),
             {'K': 4, 'O': 14, 'N': 2, 'S': 4},
@@ -43,10 +64,12 @@ class FormulaTests(TestCase):
         self.assertEqual(composition('CH3COOH'), {'C': 2, 'H': 4, 'O': 2})
 
     def test_case(self):
+        """Respect case in element symbols."""
         self.assertEqual(composition('Co'), {'Co': 1})
         self.assertEqual(composition('CO'), {'C': 1, 'O': 1})
 
     def test_malformed(self):
+        """Reject malformed chemical formulas."""
         for text in (
             '',
             'Xx',
@@ -70,17 +93,20 @@ class FormulaTests(TestCase):
                 composition(text)
 
     def test_mass(self):
+        """Compute a molar mass."""
         self.assertEqual(molar_mass('H₂O'), F('18.015'))
         self.assertEqual(molar_mass('CO2'), F('44.009'))
         self.assertEqual(molar_mass('Ca(OH)2'), F('74.092'))
 
     def test_missing(self):
+        """Handle missing atomic weights."""
         self.assertEqual(composition('Og'), {'Og': 1})
         with self.assertRaisesRegex(ValueError, 'no standard atomic weight'):
             molar_mass('Og')
         self.assertEqual(convert('1', 'mol', 'Og', 'mmol'), 1000)
 
     def test_conversion(self):
+        """Convert between mass and amount."""
         self.assertEqual(convert('36.03', 'g', 'H2O', 'mol'), 2)
         self.assertEqual(convert('18.015', 'mg', 'H2O', 'mmol'), 1)
         self.assertEqual(convert('1/2', 'mol', 'H2O', 'kg'), F('0.0090075'))
@@ -89,6 +115,7 @@ class FormulaTests(TestCase):
                 convert(number, unit, 'H2O', 'g')
 
     def test_balancing(self):
+        """Balance element counts across a reaction."""
         self.assertEqual(balance('Fe + O₂ → Fe₂O₃'), IRON)
         self.assertEqual(balance('Al + O2 -> Al2O3'), '4 Al + 3 O2 -> 2 Al2O3')
         self.assertEqual(balance('CaCO3 -> CaO + CO2'), 'CaCO3 -> CaO + CO2')
@@ -98,6 +125,7 @@ class FormulaTests(TestCase):
         )
 
     def test_no_unique_balance(self):
+        """Handle reactions without a unique balance."""
         for equation in (
             'Fe + O2 -> FeO + Fe2O3',
             'Fe -> O2',
@@ -111,6 +139,7 @@ class FormulaTests(TestCase):
                 balance(equation)
 
     def test_stoichiometry(self):
+        """Calculate product quantities."""
         self.assertEqual(stoich('3', 'mol', 'O2', 'mol', 'Fe2O3', IRON), 2)
         self.assertEqual(stoich('4', 'mol', 'Fe', 'g', 'Fe2O3', IRON), F('319.374'))
         self.assertEqual(stoich('55.845', 'g', 'Fe', 'mmol', 'Fe2O3', IRON), 500)
@@ -121,7 +150,10 @@ class FormulaTests(TestCase):
 
 
 class IntegrationTests(TestCase):
+    """Check chemistry declarations across the parser and user interfaces."""
+
     def test_example(self):
+        """Run the chemistry example."""
         code, out, err = invoke('run', str(EXAMPLE))
         self.assertEqual((code, err), (0, ''))
         self.assertEqual(out.count('PROVED goal'), 7)
@@ -129,10 +161,14 @@ class IntegrationTests(TestCase):
         self.assertIn('StdChemistry.Hydrogen\nStdChemistry.Oxygen\n(2 rows)', out)
 
     def test_standalone_block(self):
-        source = 'ontology: Batch\nversion: 0.27\nchemistry:\n  formulas:\n    Calcite: CaCO3\n'
+        """Check a standalone chemistry block."""
+        source = (
+            'ontology: Batch\nversion: 1\nchemistry:\n  formulas:\n    Calcite: CaCO3\n'
+        )
         self.assertIn('Ca=1, C=1, O=3', invoke('check', '-', source=source)[1])
 
     def test_rejected_edit(self):
+        """Preserve the workspace after an invalid edit."""
         repl = Repl(EXAMPLE)
         with self.assertRaisesRegex(ValueError, 'unbalanced equation'):
             for line in [
@@ -144,6 +180,7 @@ class IntegrationTests(TestCase):
         self.assertEqual(repl.source, SOURCE)
 
     def test_formula_conflict(self):
+        """Detect conflicting compound formulas."""
         with self.assertRaises(ValueError):
             checked(
                 SOURCE.replace('facts:', 'facts:\n  - Water has_a chem.atomCount 4'),
@@ -151,6 +188,7 @@ class IntegrationTests(TestCase):
             )
 
     def test_repl(self):
+        """Exercise chemistry in the REPL."""
         code, out, err = invoke(
             source=(ROOT / 'examples/repl/chemistry.repl').read_text(encoding='utf8'),
         )
@@ -165,6 +203,7 @@ class IntegrationTests(TestCase):
             self.assertIn(snippet, out)
 
     def test_cli(self):
+        """Run chemistry commands."""
         self.assertEqual(
             invoke('chemistry', 'balance', 'Fe + O2 -> Fe2O3'),
             (0, IRON + '\n', ''),
@@ -186,8 +225,9 @@ class IntegrationTests(TestCase):
         )
 
     def test_single_valued_attributes(self):
+        """Enforce single-valued attributes."""
         source = """ontology: Book
-version: 0.27
+version: 1
 classes:
   - Item
 attributes:
@@ -207,3 +247,6 @@ prove:
         self.assertEqual((status, err), (1, ''))
         self.assertIn('DISPROVED goal Book.A', out)
         self.assertIn('UNKNOWN goal Book.B', out)
+
+
+# !SECTION

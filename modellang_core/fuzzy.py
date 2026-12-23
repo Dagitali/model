@@ -1,4 +1,8 @@
-"""Exact fuzzy membership, set operations and inclusive alpha cuts."""
+"""
+:mod:`modellang_core.fuzzy` module.
+
+Exact fuzzy membership, set operations and inclusive alpha cuts.
+"""
 
 import argparse
 import re
@@ -12,20 +16,60 @@ from .logic import ID
 from .probability import NUMBER, OPS, number, split
 from .probability import relevant as probabilistic
 
+# SECTION: CONSTANTS
+
+
 SHAPES = {'triangle': 3, 'trapezoid': 4, 'rising': 2, 'falling': 2}
 OPERATORS = {'not', 'and', 'or'}
 METHOD = 'exact fuzzy membership'
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def relevant(
     text: str,
 ) -> bool:
+    """
+    Detect a fuzzy membership query.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    bool
+        Whether the expression refers to membership degrees.
+    """
     return bool(re.search(r'\bdegree\(', text))
 
 
 def grade(
     text,
 ):
+    """
+    Parse a membership grade in the closed unit interval.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    Fraction
+        Exact grade between zero and one.
+
+    Raises
+    ------
+    ValueError
+        If the grade falls outside the closed unit interval.
+    """
     value = number(text)
     require(0 <= value <= 1, 'membership degree must be in [0, 1]')
     return value
@@ -34,6 +78,19 @@ def grade(
 def definitions(
     block,
 ):
+    """
+    Compile named membership functions and explicit sets.
+
+    Parameters
+    ----------
+    block : Node
+        Root of the indented declarations to read.
+
+    Returns
+    -------
+    dict
+        Set definitions indexed by name.
+    """
     sets = {}
     for name, value, row in block.mapping():
         row.check(
@@ -75,6 +132,21 @@ def membership(
     spec,
     item,
 ):
+    """
+    Evaluate the membership of a single item.
+
+    Parameters
+    ----------
+    spec : dict
+        Shape parameters or explicit membership table.
+    item : str
+        Member label or numeric input text.
+
+    Returns
+    -------
+    Fraction
+        Membership grade for the given item.
+    """
     shape = spec['shape']
     if shape == 'table':
         require(item in spec['members'], 'unlisted fuzzy member ' + item)
@@ -86,6 +158,21 @@ def membership(
         a,
         b,
     ):
+        """
+        Interpolate a linear ramp and clamp it to the unit interval.
+
+        Parameters
+        ----------
+        a : Fraction
+            Lower endpoint of the ramp.
+        b : Fraction
+            Upper endpoint of the ramp.
+
+        Returns
+        -------
+        Fraction
+            Interpolated grade within the unit interval.
+        """
         return max(F(0), min(F(1), (x - a) / (b - a)))
 
     if shape == 'falling':
@@ -100,7 +187,21 @@ def cut(
     spec,
     alpha,
 ):
-    """Closed superlevel set on the declared domain, including degree zero."""
+    """
+    Format the inclusive alpha cut of a fuzzy set.
+
+    Parameters
+    ----------
+    spec : dict
+        Shape parameters or explicit membership table.
+    alpha : Fraction
+        Inclusive membership threshold.
+
+    Returns
+    -------
+    str
+        Members or interval meeting the threshold.
+    """
     if spec['shape'] == 'table':
         return (
             '['
@@ -125,11 +226,43 @@ def degree(
     item,
     trace,
 ):
+    """
+    Evaluate a compound set expression and record its operations.
+
+    Parameters
+    ----------
+    sets : dict
+        Fuzzy sets indexed by name.
+    expr : str
+        Expression combining named fuzzy sets.
+    item : str
+        Member label or numeric input text.
+    trace : list
+        Calculation steps appended during evaluation.
+
+    Returns
+    -------
+    Fraction
+        Combined membership grade.
+    """
     tokens = re.findall(rf'{ID}|[^\s]', expr)[::-1]
 
     def read(
         level=0,
     ):
+        """
+        Parse a membership expression at the requested precedence.
+
+        Parameters
+        ----------
+        level : int, optional
+            Nesting or precedence level.
+
+        Returns
+        -------
+        Fraction
+            Grade of the parsed subexpression.
+        """
         require(tokens, 'incomplete fuzzy expression')
         token = tokens.pop()
         if token in ('not', '¬'):
@@ -163,6 +296,23 @@ def result(
     text: str,
     proof: bool = False,
 ) -> Evaluation:
+    """
+    Record the outcome of a fuzzy query or assertion.
+
+    Parameters
+    ----------
+    sets : dict[str, object]
+        Fuzzy sets indexed by name.
+    text : str
+        Source text to interpret.
+    proof : bool, optional
+        Whether to check a claim instead of computing a value.
+
+    Returns
+    -------
+    Evaluation
+        Evaluation record with supporting details.
+    """
     require(
         not probabilistic(text),
         'membership and probability require separate expressions',
@@ -172,6 +322,19 @@ def result(
     def term(
         s,
     ):
+        """
+        Resolve a numeric grade or membership expression.
+
+        Parameters
+        ----------
+        s : str
+            Source text to interpret.
+
+        Returns
+        -------
+        Fraction
+            Literal grade or evaluated membership.
+        """
         m = re.fullmatch(r'degree\(([^,]+),\s*([^,()]+)\)', s)
         if m:
             return degree(sets, m[1], m[2].strip(), trace)
@@ -193,6 +356,19 @@ def result(
 def collect(
     blocks,
 ):
+    """
+    Collect fuzzy definitions and claims by name.
+
+    Parameters
+    ----------
+    blocks : dict
+        Source sections indexed by header.
+
+    Returns
+    -------
+    dict
+        Definitions, evaluations and proofs.
+    """
     sets = definitions(blocks['fuzzy'])
     data = dict(sets=sets, evaluations={}, proofs=[])
     if 'evaluate' in blocks:
@@ -212,6 +388,26 @@ def describe(
     program,
     args,
 ):
+    """
+    Describe a fuzzy set or its threshold members.
+
+    Parameters
+    ----------
+    program : Program
+        Parsed ontology, facts, rules and commands.
+    args : sequence
+        Operands in the order supplied by the caller.
+
+    Returns
+    -------
+    str
+        Formatted members, grades or cuts.
+
+    Raises
+    ------
+    ValueError
+        If the operation or its arguments are unsupported.
+    """
     schema = getattr(program[1], 'schema', {})
     data = schema.get('fuzzy', {}).get(schema.get('namespace'))
     require(data, 'load a file with a fuzzy block')
@@ -239,6 +435,19 @@ def describe(
 def command(
     argv,
 ):
+    """
+    Run the fuzzy command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
     from .certificates import checked
 
     parser = argparse.ArgumentParser(
@@ -287,3 +496,6 @@ def command(
         print(f'model fuzzy: {exc}', file=sys.stderr)
         return 2
     return 0
+
+
+# !SECTION

@@ -1,4 +1,8 @@
-"""Geological time intervals and compilation of field observations."""
+"""
+:mod:`modellang_core.geology` module.
+
+Geological time intervals and compilation of field observations.
+"""
 
 import argparse
 import re
@@ -11,6 +15,9 @@ from pathlib import Path
 from .kernel import require
 from .logic import ID, close
 from .si import _number, convert, display
+
+# SECTION: CONSTANTS
+
 
 STANDARD = Path(__file__).resolve().parent / 'stdlib' / 'geology.model'
 # ICS 2024/12. Each entry gives the older boundary and its quoted error in Ma.
@@ -28,7 +35,21 @@ KINDS = {'Rock', *ROCKS, *(n for group in ROCKS.values() for n in group.split())
 UNITS = {'a': Fraction(1, 10**6), 'ka': Fraction(1, 1000), 'Ma': 1, 'Ga': 1000}
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def scale():
+    """
+    Enumerate the geological time scale with boundary uncertainties.
+
+    Yields
+    ------
+    tuple
+        Rank, interval name and boundary measurements.
+    """
     for rank, entries in BOUNDS.items():
         start = delta = 0
         for item in entries.split():
@@ -42,6 +63,19 @@ def scale():
 def intervals(
     bounds,
 ):
+    """
+    Enumerate time intervals that overlap the measured bounds.
+
+    Parameters
+    ----------
+    bounds : tuple
+        Lower and upper limits of the measurement.
+
+    Yields
+    ------
+    tuple
+        Matching interval with its boundary classification.
+    """
     lo, hi = bounds
     for rank, name, start, delta, end, error in scale():
         if hi >= start - delta and lo <= end + error:
@@ -52,6 +86,21 @@ def measurement(
     value,
     length=False,
 ):
+    """
+    Normalize a measurement to lower and upper limits.
+
+    Parameters
+    ----------
+    value : str
+        Measurement text or a named observation.
+    length : bool, optional
+        Whether the quantity represents a length.
+
+    Returns
+    -------
+    tuple
+        Normalized lower and upper bounds.
+    """
     m = re.fullmatch(r'(\S+?)(?:\s*(?:±|\+/-)\s*(\S+))?\s+(\S+)', value.strip())
     require(m, 'expected VALUE [± ERROR] UNIT')
     center, width = _number(m[1]), _number(m[2] or '0')
@@ -68,6 +117,21 @@ def compare(
     a,
     b,
 ):
+    """
+    Compare the ages of two possibly overlapping intervals.
+
+    Parameters
+    ----------
+    a : tuple
+        Lower and upper bounds of the first age.
+    b : tuple
+        Lower and upper bounds of the second age.
+
+    Returns
+    -------
+    str
+        Age ordering or an inconclusive verdict.
+    """
     if a[0] > b[1]:
         return 'OLDER'
     if b[0] > a[1]:
@@ -81,6 +145,21 @@ def report(
     bounds,
     length=False,
 ):
+    """
+    Format a measurement range with applicable time labels.
+
+    Parameters
+    ----------
+    bounds : tuple
+        Lower and upper limits of the measurement.
+    length : bool, optional
+        Whether the quantity represents a length.
+
+    Returns
+    -------
+    str
+        Range in meters or millions of years.
+    """
     lo, hi = bounds
     span = f'[{display(lo)}, {display(hi)}]'
     if length:
@@ -95,6 +174,21 @@ def date(
     fraction,
     half_life,
 ):
+    """
+    Estimate elapsed time from the remaining fraction and half-life.
+
+    Parameters
+    ----------
+    fraction : Fraction
+        Remaining proportion of the initial quantity.
+    half_life : str
+        Time required for the original amount to halve.
+
+    Returns
+    -------
+    str
+        Elapsed time range with applicable interval labels.
+    """
     f = _number(fraction)
     require(0 < f <= 1, 'remaining fraction must be in (0, 1]')
     lo, hi = measurement(half_life)
@@ -109,6 +203,19 @@ def date(
         def decimal(
             q,
         ):
+            """
+            Convert a rational value to decimal for display.
+
+            Parameters
+            ----------
+            q : Fraction
+                Rational value to convert.
+
+            Returns
+            -------
+            Decimal
+                Decimal approximation at the active precision.
+            """
             return Decimal(q.numerator) / q.denominator
 
         cycles = (Decimal(d).ln() - Decimal(f.numerator).ln()) / Decimal(2).ln()
@@ -119,6 +226,21 @@ def read_block(
     module,
     block,
 ):
+    """
+    Compile field observations and their measured ranges.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+    block : Node
+        Root of the indented declarations to read.
+
+    Returns
+    -------
+    dict
+        Compiled observations by identifier.
+    """
     alias = next((k for k, v in module.imports.items() if v.path == STANDARD), None)
     block.check(alias, 'geology requires a direct import of std.geology')
     prefix = alias + '.'
@@ -146,6 +268,20 @@ def read_block(
         y,
         row,
     ):
+        """
+        Record a field relationship with its source location.
+
+        Parameters
+        ----------
+        p : str
+            Predicate of the generated fact.
+        x : str
+            Subject of the generated fact.
+        y : str
+            Object of the generated fact.
+        row : Node
+            Source declaration that supports the generated facts.
+        """
         facts.setdefault((p, x, y), f'geology line {row.line}')
 
     for name, (value, row) in rocks.items():
@@ -210,6 +346,16 @@ def validate(
     ages,
     proof,
 ):
+    """
+    Check inferred age relationships against recorded measurements.
+
+    Parameters
+    ----------
+    ages : dict
+        Measured age bounds by object.
+    proof : dict
+        Derived atoms and their supporting evidence.
+    """
     for p, x, y in proof:
         if p == 'StdGeology.older_than' and x in ages and y in ages:
             require(
@@ -222,9 +368,43 @@ def evaluate(
     args,
     program=None,
 ):
+    """
+    Evaluate a geological comparison or dating request.
+
+    Parameters
+    ----------
+    args : sequence
+        Operands in the order supplied by the caller.
+    program : Program, optional
+        Parsed ontology, facts, rules and commands.
+
+    Returns
+    -------
+    str
+        Requested geological report.
+
+    Raises
+    ------
+    ValueError
+        If the operation or measurement syntax is unsupported.
+    """
+
     def age(
         value,
     ):
+        """
+        Look up a named age or parse an explicit range.
+
+        Parameters
+        ----------
+        value : str
+            Measurement text or a named observation.
+
+        Returns
+        -------
+        tuple
+            Measured bounds for the supplied age.
+        """
         if program and re.fullmatch(ID, value):
             facts = program[1]
             require(hasattr(facts, 'geology_ages'), 'load a geological ontology')
@@ -276,6 +456,19 @@ def evaluate(
 def command(
     argv,
 ):
+    """
+    Run the geology command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
     parser = argparse.ArgumentParser(
         prog='model geology',
         description='Compare geological ages and inspect field observations.',
@@ -306,3 +499,6 @@ def command(
         print(f'model geology: {exc}', file=sys.stderr)
         return 2
     return 0
+
+
+# !SECTION

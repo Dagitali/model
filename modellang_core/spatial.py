@@ -1,8 +1,15 @@
-"""Opt-in spatial algebra on a homogeneous domain."""
+"""
+:mod:`modellang_core.spatial` module.
+
+Opt-in spatial algebra on a homogeneous domain.
+"""
 
 from .logic import Rule
 from .modules import Signature
 from .syntax import fields
+
+# SECTION: CONSTANTS
+
 
 PAIRS = {'inside': 'contains', 'left_of': 'right_of', 'above': 'below'}
 INVERSE = (
@@ -12,10 +19,26 @@ INVERSE = (
 )
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def install(
     module,
     block,
 ):
+    """
+    Register spatial relations and their closure rules.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+    block : Node
+        Root of the indented declarations to read.
+    """
     for cls, s, node in block.mapping():
         domain = module.resolve(cls, 'class')
         node.check(
@@ -51,6 +74,21 @@ def check(
     facts,
     proof,
 ):
+    """
+    Reject incompatible spatial relationships in the closure.
+
+    Parameters
+    ----------
+    facts : dict
+        Ground assertions and associated schema metadata.
+    proof : dict
+        Derived atoms and their supporting evidence.
+
+    Raises
+    ------
+    ValueError
+        If the spatial closure contains a prohibited cycle or conflict.
+    """
     for p in facts.schema.get('spatial', []):
         ns, key = p.split('.')
         for op, x, y in proof:
@@ -62,3 +100,6 @@ def check(
                 raise ValueError(
                     f'spatial contradiction: {x} and {y} intersect and are disjoint',
                 )
+
+
+# !SECTION

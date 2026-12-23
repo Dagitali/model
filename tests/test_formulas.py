@@ -1,3 +1,13 @@
+"""
+:mod:`tests.test_formulas` module.
+
+Test first-order entailment and counterexamples.
+
+Notes
+-----
+Include unnamed witnesses and cases where a lemma fails.
+"""
+
 import io
 import unittest
 from contextlib import redirect_stdout
@@ -7,8 +17,11 @@ from tempfile import TemporaryDirectory
 from modellang_core import run
 from modellang_core.syntax import dump_ir, parse, serialize
 
+# SECTION: CONSTANTS
+
+
 BASE = """ontology: Logic
-version: 0.4
+version: 1
 classes:
   - A
   - B
@@ -18,15 +31,47 @@ individuals:
 """
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def execute(src, path=None, check=False):
+    """
+    Run a formula example and capture its status and output.
+
+    Parameters
+    ----------
+    src : str
+        Source text to interpret.
+    path : Path, optional
+        Location of the source or artifact.
+    check : bool, optional
+        Whether to validate without executing commands.
+
+    Returns
+    -------
+    tuple
+        Success flag and printed output.
+    """
     buf = io.StringIO()
     with redirect_stdout(buf):
         ok = run(src, path, check)
     return ok, buf.getvalue()
 
 
+# !SECTION
+
+
+# SECTION: TESTS
+
+
 class FormalTests(unittest.TestCase):
+    """Exercise first-order entailment and counterexamples."""
+
     def test_unnamed_witness(self):
+        """Allow an unnamed existential witness."""
         path = Path('examples/logic/mentors.model')
         ok, out = execute(path.read_text())
         self.assertTrue(ok)
@@ -34,6 +79,7 @@ class FormalTests(unittest.TestCase):
         self.assertIn('?s\nMentors.Ada', out)
 
     def test_no_domain_closure(self):
+        """Avoid closing the domain over named individuals."""
         ok, out = execute(
             BASE
             + 'axioms:\n  all_named: A(a) ∧ A(b)\ntheorems:\n  everyone: ∀ ?x. A(?x)',
@@ -42,6 +88,7 @@ class FormalTests(unittest.TestCase):
         self.assertIn('UNKNOWN theorem', out)
 
     def test_outcomes_and_failed_lemma(self):
+        """Preserve verdicts when a lemma fails."""
         ok, out = execute(
             BASE
             + """axioms:
@@ -60,11 +107,13 @@ theorems:
         self.assertIn('PROVED theorem Logic.good', out)
 
     def test_contradiction(self):
+        """Reject contradictory premises."""
         for check in (True, False):
             with self.assertRaisesRegex(ValueError, 'inconsistent premises'):
                 execute(BASE + 'axioms:\n  pos: A(a)\n  neg: not A(a)', check=check)
 
     def test_equality_substitution(self):
+        """Substitute equals in formulas."""
         ok, _ = execute(
             BASE + 'axioms:\n  same: a = b\n  info: A(a)\ntheorems:\n  replace: A(b)',
         )
@@ -73,6 +122,7 @@ theorems:
         self.assertIn('UNKNOWN', out)
 
     def test_precedence_and_aliases(self):
+        """Check operator precedence and aliases."""
         ok, _ = execute(
             BASE
             + """theorems:
@@ -86,6 +136,7 @@ theorems:
         self.assertTrue(ok)
 
     def test_malformed(self):
+        """Reject incomplete formulas."""
         for expr in [
             'A(?x)',
             'A(z)',
@@ -101,11 +152,13 @@ theorems:
                 parse(BASE + 'theorems:\n  bad: ' + expr)
 
     def test_fresh_definitions(self):
+        """Check fresh definition names."""
         for expr in ['A(?x): B(?x)', 'D(?x): D(?x)', 'D(?x): A(?y)']:
             with self.assertRaises(ValueError):
                 parse(BASE + 'definitions:\n  ' + expr)
 
     def test_defined_query(self):
+        """Query a defined predicate."""
         ok, out = execute(
             BASE
             + """definitions:
@@ -123,6 +176,7 @@ queries:
         self.assertIn('Logic.a\n(1 rows)', out)
 
     def test_imports(self):
+        """Resolve imported formula symbols."""
         with TemporaryDirectory() as d:
             f = Path(d) / 'root.model'
             (f.parent / 'lib.model').write_text(
@@ -137,7 +191,7 @@ lemmas:
             )
             ok, out = execute(
                 """ontology: Root
-version: 0.4
+version: 1
 imports:
   lib: lib.model
 theorems:
@@ -151,6 +205,7 @@ theorems:
             self.assertIn('UNKNOWN theorem Root.unsupported', out)
 
     def test_old_style(self):
+        """Read earlier formula syntax."""
         src = (
             BASE
             + """is_a:
@@ -167,11 +222,13 @@ theorems:
             self.assertTrue(execute(formatted)[0])
 
     def test_validation_mode(self):
+        """Separate validation from proving."""
         ok, out = execute(BASE + 'theorems:\n  missing: A(a)', check=True)
         self.assertTrue(ok)
         self.assertNotIn('PROVED', out)
 
     def test_ground_proof_and_attributes(self):
+        """Check ground proofs with attributes."""
         ok, out = execute(
             BASE
             + """attributes:
@@ -187,3 +244,6 @@ proofs:
         )
         self.assertTrue(ok)
         self.assertEqual(out.count('PROVED'), 2)
+
+
+# !SECTION

@@ -1,4 +1,8 @@
-"""Civil-day intervals, temporal proof obligations and dated Horn snapshots."""
+"""
+:mod:`modellang_core.temporal` module.
+
+Civil-day intervals, temporal proof obligations and dated Horn snapshots.
+"""
 
 import re
 from copy import copy
@@ -8,6 +12,9 @@ from .contexts import bullets
 from .logic import ID, close, verify
 from .modules import validate
 from .prover import Prover
+
+# SECTION: CONSTANTS
+
 
 END = date.max.toordinal() + 1
 RELATIONS = {
@@ -22,9 +29,33 @@ RELATIONS = {
 }
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def day(
     s,
 ):
+    """
+    Convert an ISO calendar date to an ordinal.
+
+    Parameters
+    ----------
+    s : str
+        Source text to interpret.
+
+    Returns
+    -------
+    int
+        Ordinal day in the proleptic Gregorian calendar.
+
+    Raises
+    ------
+    ValueError
+        If the value is not a valid ISO calendar date.
+    """
     if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', s):
         raise ValueError('expected YYYY-MM-DD')
     return date.fromisoformat(s).toordinal()
@@ -33,12 +64,38 @@ def day(
 def iso(
     i,
 ):
+    """
+    Format an ordinal or the open-ended present boundary.
+
+    Parameters
+    ----------
+    i : int
+        Calendar ordinal or the open-ended sentinel.
+
+    Returns
+    -------
+    str
+        ISO date or the present marker.
+    """
     return 'present' if i == END else date.fromordinal(i).isoformat()
 
 
 def interval(
     node,
 ):
+    """
+    Read a date or half-open interval as ordinal bounds.
+
+    Parameters
+    ----------
+    node : Node
+        Parsed declaration with its source location.
+
+    Returns
+    -------
+    tuple
+        Inclusive start and exclusive end.
+    """
     data = {k: v for k, v, _ in node.mapping()}
     if set(data) == {'at'}:
         start = day(data['at'])
@@ -54,6 +111,16 @@ def install(
     module,
     blocks,
 ):
+    """
+    Register timelines, interval constraints and dated statements.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+    blocks : dict
+        Source sections indexed by header.
+    """
     module.events = {}
     module.periods = {}
     if 'intervals' in blocks:
@@ -77,6 +144,24 @@ def install(
 def ordering(
     m,
 ):
+    """
+    Validate and order the temporal relationships.
+
+    Parameters
+    ----------
+    m : Module
+        Module with timeline declarations.
+
+    Returns
+    -------
+    list
+        Validated ordering edges in stable order.
+
+    Raises
+    ------
+    ValueError
+        If the ordering declaration is malformed.
+    """
     edges = set()
     if 'ordering' in m.graph_blocks:
         for stmt in bullets(m.graph_blocks['ordering']):
@@ -97,6 +182,26 @@ def temporal_theory(
     module,
     edges,
 ):
+    """
+    Prepare a prover for the module's temporal relationships.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+    edges : object
+        Relationships in the dependency or ordering graph.
+
+    Returns
+    -------
+    callable
+        Function that checks a proposed interval relation.
+
+    Raises
+    ------
+    ValueError
+        If the ordering is inconsistent or cannot be established.
+    """
     import z3 as z
 
     solver = z.Solver()
@@ -108,6 +213,16 @@ def temporal_theory(
         expression,
         label,
     ):
+        """
+        Assert a temporal constraint with a supporting label.
+
+        Parameters
+        ----------
+        expression : str
+            Expression in MODEL syntax.
+        label : str
+            Name used to identify the statement in reports.
+        """
         key = f'interval_{len(labels)}'
         labels[key] = label
         solver.assert_and_track(expression, key)
@@ -125,6 +240,14 @@ def temporal_theory(
         add(spans[x][1] < spans[y][0], f'{x} before {y}')
 
     def support():
+        """
+        Collect the labels supporting the current temporal result.
+
+        Returns
+        -------
+        list
+            Source labels in the unsatisfiable core.
+        """
         return sorted(labels[str(item)] for item in solver.unsat_core())
 
     if solver.check() != z.sat:
@@ -137,6 +260,28 @@ def temporal_theory(
         op,
         y,
     ):
+        """
+        Check an ordering claim and report its verdict and support.
+
+        Parameters
+        ----------
+        x : str
+            Identifier of the first interval.
+        op : str
+            Operation or operator to apply.
+        y : str
+            Identifier of the second interval.
+
+        Returns
+        -------
+        tuple
+            Verdict and available supporting labels.
+
+        Raises
+        ------
+        ValueError
+            If an interval is unknown.
+        """
         if x not in spans or y not in spans:
             raise ValueError('unknown interval')
         a, b = spans[x]
@@ -170,6 +315,25 @@ def link(
     facts,
     rules,
 ):
+    """
+    Link dated facts and compute the affected snapshots.
+
+    Parameters
+    ----------
+    entry : Module
+        Root module of the linked program.
+    modules : sequence
+        Modules reachable from the entry point.
+    facts : dict
+        Ground assertions and associated schema metadata.
+    rules : sequence
+        Horn clauses available for inference.
+
+    Raises
+    ------
+    ValueError
+        If a temporal goal or interval is invalid.
+    """
     events = []
     meta = {}
     spatial = []
@@ -240,3 +404,6 @@ def link(
             ),
         )
     facts.schema['slices'] = slices
+
+
+# !SECTION

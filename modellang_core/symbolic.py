@@ -1,8 +1,15 @@
-"""Typed open mathematical constraints and propositions for MODEL 0.18."""
+"""
+:mod:`modellang_core.symbolic` module.
+
+Typed open mathematical constraints and propositions in MODEL.
+"""
 
 import re
 
 from .logic import ID
+
+# SECTION: CONSTANTS
+
 
 INT = rf'(?:{ID}|-?(?:0|[1-9][0-9]*))'
 PATTERNS = {
@@ -18,10 +25,31 @@ PATTERNS = {
 }
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def collect(
     module,
     blocks,
 ):
+    """
+    Collect symbolic declarations and validate their constraints.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+    blocks : dict
+        Source sections indexed by header.
+
+    Raises
+    ------
+    ValueError
+        If a constraint is unsupported or ill-typed.
+    """
     types = {}
     labels = {r[1] for r in module.formulas} | {
         module.namespace + '.' + r.name for r in module.program[2]
@@ -58,12 +86,42 @@ def formula(
     tree,
     z,
 ):
+    """
+    Translate a symbolic formula into a solver expression.
+
+    Parameters
+    ----------
+    tree : tuple
+        Parsed expression with its operator and operands.
+    z : module
+        Solver bindings for symbolic operations.
+
+    Returns
+    -------
+    z3.ExprRef
+        Constraint for the requested relation.
+    """
     _, op, *names = tree
 
     def term(
         t,
         sort,
     ):
+        """
+        Resolve a literal or variable at the requested sort.
+
+        Parameters
+        ----------
+        t : object
+            Term or expression subtree being processed.
+        sort : object
+            Expected symbolic type of the term.
+
+        Returns
+        -------
+        z3.ExprRef
+            Solver term with the selected sort.
+        """
         if '.' not in t:
             return z.IntVal(t)
         return {
@@ -95,3 +153,6 @@ def formula(
         '⊕': lambda: z.Xor(a, b),
         '∧': lambda: z.And(a, b),
     }[op]()
+
+
+# !SECTION

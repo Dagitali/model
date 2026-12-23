@@ -1,4 +1,6 @@
 """
+:mod:`modellang_core.revision` module.
+
 Recompute finite Horn consequences and compare independent proof snapshots.
 """
 
@@ -9,12 +11,33 @@ from .learning import assumptions
 from .logic import close, counterexample, matches, substitute, verdict
 from .syntax import compact, tree
 
+# SECTION: FUNCTIONS (1 of 2)
+
 
 def without(
     source,
     number,
 ):
-    """Remove only a marked, top-level premise and reserve its number."""
+    """
+    Remove a marked premise while reserving its assumption number.
+
+    Parameters
+    ----------
+    source : str
+        Source text to interpret.
+    number : int
+        Identifier of the assumption to inspect.
+
+    Returns
+    -------
+    str
+        Source with the selected premise removed.
+
+    Raises
+    ------
+    ValueError
+        If the number does not identify a marked premise.
+    """
     rows = source.splitlines(keepends=True)
     hits = [i for i, n, _ in assumptions(source) if n == number]
     require(
@@ -43,7 +66,21 @@ def affected(
     program,
     number,
 ):
-    """Find all ground rule applications reachable from this assumption."""
+    """
+    Trace ground consequences reachable from the selected assumption.
+
+    Parameters
+    ----------
+    program : Program
+        Parsed ontology, facts, rules and commands.
+    number : int
+        Identifier of the assumption to inspect.
+
+    Returns
+    -------
+    set
+        Atoms affected by the assumption.
+    """
     _, facts, rules, _ = program
     prefix = getattr(facts, 'schema', {}).get('namespace', '')
     line = next(i for i, n, _ in assumptions(facts.original) if n == number)
@@ -69,8 +106,27 @@ def affected(
     return touched
 
 
+# !SECTION
+
+
+# SECTION: DATA CLASSES
+
+
 @dataclass
 class Snapshot:
+    """
+    Capture the ground consequences and verdicts of a theory revision.
+
+    Attributes
+    ----------
+    program : tuple
+        Parsed ontology, facts, rules and commands.
+    ground : dict
+        Ground consequences indexed by atom.
+    claims : dict
+        Proof outcomes indexed by claim.
+    """
+
     program: tuple
     ground: dict
     claims: dict
@@ -80,6 +136,19 @@ class Snapshot:
         cls,
         program,
     ):
+        """
+        Capture the current facts and claim outcomes for comparison.
+
+        Parameters
+        ----------
+        program : Program
+            Parsed ontology, facts, rules and commands.
+
+        Returns
+        -------
+        Snapshot
+            Independent view of the current consequences.
+        """
         _, facts, rules, commands = program
         ground, index = close(facts, rules)
         claims = {}
@@ -112,6 +181,21 @@ class Snapshot:
         after,
         number=None,
     ):
+        """
+        Report changes in support and verdicts after a retraction.
+
+        Parameters
+        ----------
+        after : Snapshot
+            Theory state after the proposed change.
+        number : int, optional
+            Identifier of the assumption to inspect.
+
+        Returns
+        -------
+        list
+            Differences between the two snapshots.
+        """
         rows = []
         if number:
             touched = affected(self.program, number)
@@ -131,6 +215,12 @@ class Snapshot:
         return rows
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (2 of 2)
+
+
 def conflict_report(
     text,
     path,
@@ -138,7 +228,23 @@ def conflict_report(
     active,
 ):
     """
-    Check which single retractions would make the entire proposed edit valid.
+    Explain which individual retractions would resolve the conflict.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+    path : Path
+        Location of the source or artifact.
+    error : Exception
+        Failure encountered while applying the edit.
+    active : object
+        Current set of accepted premises.
+
+    Returns
+    -------
+    str
+        Explanation of candidate retractions.
     """
     from .certificates import checked
 
@@ -156,3 +262,6 @@ def conflict_report(
             f'Removing assumption {number} would allow this edit. Preview with :impact {number}.',
         )
     return '\n'.join(lines)
+
+
+# !SECTION

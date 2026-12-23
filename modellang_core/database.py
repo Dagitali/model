@@ -1,4 +1,8 @@
-"""SQLite snapshots of linked MODEL programs and verified Horn derivations."""
+"""
+:mod:`modellang_core.database` module.
+
+SQLite snapshots of linked MODEL programs and verified Horn derivations.
+"""
 
 import json
 import sqlite3
@@ -12,6 +16,9 @@ from .inference import _extend
 from .logic import Proof
 from .modules import validate
 from .syntax import dump_ir, parse
+
+# SECTION: CONSTANTS
+
 
 APP_ID = 0x4D4F444C
 SCHEMA = f"""
@@ -40,10 +47,31 @@ COMMIT;
 SUMMARY = 'id,scope,version,created,mode,asserted,derived,processed'
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def require(
     ok,
     msg,
 ):
+    """
+    Enforce the condition using the supplied diagnostic.
+
+    Parameters
+    ----------
+    ok : bool
+        Condition required for the operation to proceed.
+    msg : str
+        Diagnostic to report when the check fails.
+
+    Raises
+    ------
+    ValueError
+        If the condition is false.
+    """
     if not ok:
         raise ValueError(msg)
 
@@ -51,11 +79,32 @@ def require(
 def sources(
     facts,
 ):
+    """
+    Collect source text for the linked modules.
+
+    Parameters
+    ----------
+    facts : dict
+        Ground assertions and associated schema metadata.
+
+    Returns
+    -------
+    dict
+        Source metadata for each reachable module.
+    """
     result = {}
 
     def visit(
         module,
     ):
+        """
+        Visit imported modules once while gathering source text.
+
+        Parameters
+        ----------
+        module : Module
+            Module whose declarations are in scope.
+        """
         if module.namespace in result:
             return
         result[module.namespace] = dict(
@@ -68,6 +117,12 @@ def sources(
     if hasattr(facts, 'module'):
         visit(facts.module)
     return result
+
+
+# !SECTION
+
+
+# SECTION: CLASSES
 
 
 class Database:
@@ -269,6 +324,19 @@ class Database:
         self,
         rid,
     ):
+        """
+        Identify a revision and its connection state for cache invalidation.
+
+        Parameters
+        ----------
+        rid : int
+            Revision identifier in the open database.
+
+        Returns
+        -------
+        tuple
+            Revision and connection counters used by the cache.
+        """
         return (
             rid,
             self.conn.total_changes,
@@ -280,6 +348,16 @@ class Database:
         rid,
         base,
     ):
+        """
+        Share unchanged revision data with its base.
+
+        Parameters
+        ----------
+        rid : int
+            Revision identifier in the open database.
+        base : int
+            Revision whose segments are reused.
+        """
         self.conn.execute(
             'INSERT INTO segments SELECT ?,part FROM segments WHERE revision=?',
             (rid, base),
@@ -946,3 +1024,6 @@ class Database:
         except BaseException:
             path.unlink(missing_ok=True)
             raise
+
+
+# !SECTION

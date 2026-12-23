@@ -1,4 +1,8 @@
-"""Position-aware MODEL source index shared by language server requests."""
+"""
+:mod:`modellang_core.editor` module.
+
+Position-aware MODEL source index shared by language server requests.
+"""
 
 import io
 import os
@@ -12,10 +16,13 @@ from .certificates import checked
 from .diagnostics import error, lint
 from .logic import ID
 from .modules import BUFFERS
-from .syntax import parse
+from .syntax import document_level, parse
+
+# SECTION: CONSTANTS
+
 
 STD = Path(__file__).parent.resolve() / 'stdlib'
-SECTIONS = 'ontology version namespace imports classes individuals attributes relations is_a has_a properties instances instance_of facts rules proofs prove theorems queries definitions axioms lemmas strategies vocabulary sets numbers tuples binary_relations functions evaluate symbols algebra base_uri uris equivalent provenance uncertain constraints goals timeline temporal intervals ordering contexts spatial modal worlds accessibility agents laws counterfactuals random_variables joint_distributions bayesian causal fuzzy claims sequences discover conjectures structures induction natural_functions citations analogy'.split()
+SECTIONS = 'ontology version declarations namespace imports classes individuals attributes relations is_a has_a properties instances instance_of facts rules proofs prove theorems queries definitions axioms lemmas strategies vocabulary sets numbers tuples binary_relations functions evaluate symbols algebra base_uri uris equivalent provenance uncertain constraints goals timeline temporal intervals ordering contexts spatial modal worlds accessibility agents laws counterfactuals random_variables joint_distributions bayesian causal fuzzy claims sequences discover conjectures structures induction natural_functions citations analogy'.split()
 MATH = {
     'box': '□',
     'diamond': '◇',
@@ -92,9 +99,33 @@ TYPES = {
 EDITABLE = {'classes', 'individuals', 'instances', 'attributes', 'relations'}
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def path_of(
     uri,
 ):
+    """
+    Decode a local file URI to an absolute path.
+
+    Parameters
+    ----------
+    uri : str
+        File URI supplied by the language client.
+
+    Returns
+    -------
+    Path
+        Absolute filesystem path.
+
+    Raises
+    ------
+    ValueError
+        If the URI does not identify a local file.
+    """
     u = urlsplit(uri)
     if u.scheme != 'file' or u.netloc not in ('', 'localhost'):
         raise ValueError('expected local file URI')
@@ -105,6 +136,21 @@ def point(
     n,
     s,
 ):
+    """
+    Count UTF-16 code units up to a source position.
+
+    Parameters
+    ----------
+    n : int
+        Zero-based line number.
+    s : str
+        Source prefix ending at the cursor.
+
+    Returns
+    -------
+    dict
+        Protocol line and character coordinates.
+    """
     return {'line': n, 'character': len(s.encode('utf-16-le')) // 2}
 
 
@@ -114,6 +160,25 @@ def span(
     a,
     b,
 ):
+    """
+    Convert a source span to a language server range.
+
+    Parameters
+    ----------
+    n : int
+        Zero-based line number.
+    line : str
+        Input line to interpret.
+    a : int
+        Starting character offset.
+    b : int
+        Exclusive end offset.
+
+    Returns
+    -------
+    dict
+        Start and end positions in UTF-16 units.
+    """
     return {'start': point(n, line[:a]), 'end': point(n, line[:b])}
 
 
@@ -121,12 +186,40 @@ def offset(
     line,
     units,
 ):
+    """
+    Convert a UTF-16 column to a Python string index.
+
+    Parameters
+    ----------
+    line : str
+        Input line to interpret.
+    units : int
+        Position measured in UTF-16 code units.
+
+    Returns
+    -------
+    int
+        Character offset in the original line.
+    """
     return len(line.encode('utf-16-le')[: 2 * units].decode('utf-16-le', 'ignore'))
 
 
 def protected(
     p,
 ):
+    """
+    Identify standard library and installed package files.
+
+    Parameters
+    ----------
+    p : Path
+        File being considered for editing.
+
+    Returns
+    -------
+    bool
+        Whether editing the file is prohibited.
+    """
     return p.is_relative_to(STD) or '.model' in p.parts
 
 
@@ -134,6 +227,19 @@ def protected(
 def overlay(
     sources,
 ):
+    """
+    Apply unsaved source buffers for the duration of a request.
+
+    Parameters
+    ----------
+    sources : dict
+        In-memory text indexed by source path.
+
+    Yields
+    ------
+    None
+        Control while the temporary buffers are visible.
+    """
     token = BUFFERS.set(sources)
     try:
         yield
@@ -144,15 +250,46 @@ def overlay(
 def code(
     line,
 ):
+    """
+    Mask comments and URI literals while preserving offsets.
+
+    Parameters
+    ----------
+    line : str
+        Input line to interpret.
+
+    Returns
+    -------
+    str
+        Line with non-code regions replaced by spaces.
+    """
     return re.sub(r'<[^<>\s]+>|#.*', lambda m: ' ' * len(m[0]), line).rstrip()
 
 
+# !SECTION
+
+
+# SECTION: CLASSES
+
+
 class Doc:
+    """Index a source buffer for navigation, diagnostics and proof results."""
+
     def __init__(
         self,
         path,
         text,
     ):
+        """
+        Index the current contents of a source document.
+
+        Parameters
+        ----------
+        path : Path
+            Location of the source or artifact.
+        text : str
+            Source text to interpret.
+        """
         self.path, self.text = path, text
         self.lines = text.split('\n')
         self.symbols = {}
@@ -162,12 +299,8 @@ class Doc:
         self.goals = []
         self.table = False
         section = ''
-        semantic = bool(
-            re.search(
-                r'(?m)^version *: *0[.](?:1[789]|2[01234567])(?:[.]0)? *(?:#.*)?$',
-                text,
-            ),
-        )
+        self.level = document_level(text)
+        semantic = self.level >= 17
         field = ''
         for i, line in enumerate(self.lines):
             s = code(line)
@@ -263,18 +396,61 @@ class Doc:
         a,
         b,
     ):
+        """
+        Build a location for a span in this document.
+
+        Parameters
+        ----------
+        i : int
+            Zero-based index in the current sequence.
+        a : int
+            Starting character offset.
+        b : int
+            Exclusive end offset.
+
+        Returns
+        -------
+        dict
+            Document URI and source range.
+        """
         return dict(uri=self.path.as_uri(), range=span(i, self.lines[i], a, b))
 
     def declaration(
         self,
         name,
     ):
+        """
+        Locate the declaration of a local symbol.
+
+        Parameters
+        ----------
+        name : str
+            Identifier to look up or declare.
+
+        Returns
+        -------
+        dict
+            Location of the named declaration.
+        """
         return self.loc(*self.symbols[name][1:])
 
     def position(
         self,
         pos,
     ):
+        """
+        Resolve a protocol position to its line and offset.
+
+        Parameters
+        ----------
+        pos : dict
+            Zero-based line and UTF-16 character position.
+
+        Returns
+        -------
+        tuple
+            Line index, text and character offset.
+        """
         i = pos['line']
         line = self.lines[i]
         return i, line, offset(line, pos['character'])
@@ -283,6 +459,19 @@ class Doc:
         self,
         pos,
     ):
+        """
+        Identify the import alias and word at the cursor.
+
+        Parameters
+        ----------
+        pos : dict
+            Zero-based line and UTF-16 character position.
+
+        Returns
+        -------
+        tuple
+            Alias and identifier, with None for absent parts.
+        """
         i, line, col = self.position(pos)
         for m in re.finditer(ID, code(line)):
             if m.start() <= col <= m.end():
@@ -296,6 +485,19 @@ class Doc:
         self,
         alias,
     ):
+        """
+        Locate the file associated with an import.
+
+        Parameters
+        ----------
+        alias : str
+            Import prefix used to qualify names.
+
+        Returns
+        -------
+        Path or None
+            Resolved path, or None for an unknown alias.
+        """
         rel = self.imports.get(alias, '')
         if not rel:
             return None
@@ -315,6 +517,14 @@ class Doc:
         return None
 
     def diagnostics(self):
+        """
+        Collect diagnostics for this document.
+
+        Returns
+        -------
+        list
+            Diagnostics for the current document contents.
+        """
         comparison = None
         try:
             program = checked(self.text, self.path)
@@ -384,6 +594,14 @@ class Doc:
         return result
 
     def proofs(self):
+        """
+        Order proof results by source location.
+
+        Returns
+        -------
+        list
+            Proof summaries ordered by source line.
+        """
         from .cli import run
 
         if not self.goals:
@@ -453,7 +671,10 @@ class Doc:
 
 
 class Workspace:
+    """Coordinate open documents, project files and cross-file edits."""
+
     def __init__(self):
+        """Initialize the buffer and version registries."""
         self.buffers = {}
         self.roots = []
         self.versions = {}
@@ -462,6 +683,19 @@ class Workspace:
         self,
         path,
     ):
+        """
+        Read a document, preferring its open buffer.
+
+        Parameters
+        ----------
+        path : Path
+            Location of the source or artifact.
+
+        Returns
+        -------
+        Doc
+            Index of the latest available source text.
+        """
         return Doc(
             path,
             self.buffers[path]
@@ -473,6 +707,24 @@ class Workspace:
         self,
         path,
     ):
+        """
+        Collect the source files participating in a workspace request.
+
+        Parameters
+        ----------
+        path : Path
+            Location of the source or artifact.
+
+        Returns
+        -------
+        list
+            Paths eligible for cross-file references.
+
+        Raises
+        ------
+        ValueError
+            If the workspace exceeds the reference search limit.
+        """
         paths = {path, *self.buffers}
         for root in self.roots:
             if not path.is_relative_to(root):
@@ -499,6 +751,21 @@ class Workspace:
         doc,
         pos,
     ):
+        """
+        Resolve a reference to its owner and declared name.
+
+        Parameters
+        ----------
+        doc : Doc
+            Source buffer and its symbol index.
+        pos : dict
+            Zero-based line and UTF-16 character position.
+
+        Returns
+        -------
+        tuple
+            Owning document and symbol, or two None values.
+        """
         alias, name = doc.word(pos)
         i, line, col = doc.position(pos)
         if doc.sections[i] == 'vocabulary' and len(line) - len(line.lstrip()) > 2:
@@ -521,6 +788,23 @@ class Workspace:
         name,
         include=True,
     ):
+        """
+        Enumerate matching source locations across the workspace.
+
+        Parameters
+        ----------
+        owner : Doc
+            Document containing the declaration.
+        name : str
+            Identifier to look up or declare.
+        include : bool, optional
+            Whether to include the declaration itself.
+
+        Yields
+        ------
+        dict
+            Source location of a matching occurrence.
+        """
         decl = owner.declaration(name)
         for path in self.files(owner.path):
             d = self.doc(path)
@@ -544,6 +828,28 @@ class Workspace:
         name,
         new,
     ):
+        """
+        Prepare workspace edits for a validated rename.
+
+        Parameters
+        ----------
+        owner : Doc
+            Document containing the declaration.
+        name : str
+            Identifier to look up or declare.
+        new : str
+            Replacement identifier.
+
+        Returns
+        -------
+        dict
+            Text replacements grouped by document URI.
+
+        Raises
+        ------
+        ValueError
+            If the symbol is protected or the new name conflicts.
+        """
         if (
             not owner
             or protected(owner.path)
@@ -597,6 +903,21 @@ class Workspace:
         doc,
         pos,
     ):
+        """
+        Suggest completions in the current syntactic context.
+
+        Parameters
+        ----------
+        doc : Doc
+            Source buffer and its symbol index.
+        pos : dict
+            Zero-based line and UTF-16 character position.
+
+        Returns
+        -------
+        list
+            Distinct completion items for the current cursor.
+        """
         i, line, col = doc.position(pos)
         head = line[:col]
         section = doc.sections[i]
@@ -608,6 +929,20 @@ class Workspace:
             desc='MODEL symbol',
             value=None,
         ):
+            """
+            Register a completion item and its replacement text.
+
+            Parameters
+            ----------
+            label : str
+                Name used to identify the statement in reports.
+            kind : int, optional
+                Language server completion item code.
+            desc : str, optional
+                Description shown by the editor.
+            value : str, optional
+                Replacement text for the completion.
+            """
             options[label] = dict(
                 label=label,
                 kind=kind,
@@ -666,25 +1001,22 @@ class Workspace:
                     return []
                 owner = self.doc(path)
             else:
-                if (
-                    section == 'classes'
-                    and head.startswith('    ')
-                    and re.search(
-                        r'(?m)^version *: *0[.](?:1[789]|2[01234567])',
-                        doc.text,
-                    )
-                ):
+                if section == 'classes' and head.startswith('    ') and doc.level >= 17:
                     from .concepts import KEYS as CLASS_FIELDS
 
                     for k in sorted(CLASS_FIELDS):
                         add(k, 14, 'Class definition', k + ': ')
-                if section in (
-                    'proofs',
-                    'prove',
-                    'worlds',
-                    'laws',
-                    'counterfactuals',
-                ) and re.search(r'(?m)^version *: *0[.]2[01234567]', doc.text):
+                if (
+                    section
+                    in (
+                        'proofs',
+                        'prove',
+                        'worlds',
+                        'laws',
+                        'counterfactuals',
+                    )
+                    and doc.level >= 20
+                ):
                     for word in (
                         'knows',
                         'believes',
@@ -695,15 +1027,9 @@ class Workspace:
                         'actually',
                     ):
                         add(word, 14, 'Modal operator', word + ' ')
-                if section == 'strategies' and re.search(
-                    r'(?m)^version *: *0[.]2[4567](?:[.]0)? *(?:#.*)?$',
-                    doc.text,
-                ):
+                if section == 'strategies' and doc.level >= 24:
                     add('automatic', 14, KEYS['automatic'])
-                if section in ('proofs', 'evaluate') and re.search(
-                    r'(?m)^version *: *0[.]2[1234567]',
-                    doc.text,
-                ):
+                if section in ('proofs', 'evaluate') and doc.level >= 21:
                     from .probability import FUNCTIONS
 
                     if section in ('proofs', 'evaluate') and re.search(
@@ -735,3 +1061,6 @@ class Workspace:
                     continue
                 add(name, 7 if kind == 'classes' else 6, kind + ' · ' + owner.path.name)
         return list(options.values())
+
+
+# !SECTION

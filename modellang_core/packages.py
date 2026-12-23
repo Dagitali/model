@@ -1,4 +1,8 @@
-"""Project commands and immutable, project-local package installations."""
+"""
+:mod:`modellang_core.packages` module.
+
+Project commands and immutable, project-local package installations.
+"""
 
 import argparse
 import hashlib
@@ -11,13 +15,35 @@ from pathlib import Path
 
 from .resolver import FILES, NAME, Resolver, local, matches, origin, require
 
+# SECTION: CONSTANTS
+
+
 COMMANDS = ('init', 'lock', 'sync', 'tree', 'test', 'build', 'install', 'docs')
 FORMAT = 'MODEL-packages/1'
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS (1 of 2)
 
 
 def encoded(
     doc,
 ):
+    """
+    Encode deterministic JSON for an archive or lock file.
+
+    Parameters
+    ----------
+    doc : dict
+        Record to serialize as JSON.
+
+    Returns
+    -------
+    bytes
+        UTF-8 bytes with stable key ordering.
+    """
     return (
         json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=False) + '\n'
     ).encode()
@@ -27,6 +53,21 @@ def safe(
     root,
     relative,
 ):
+    """
+    Resolve a relative path within the package root.
+
+    Parameters
+    ----------
+    root : Path
+        Project or package directory.
+    relative : str
+        Path relative to the package directory.
+
+    Returns
+    -------
+    Path
+        Validated path inside the project.
+    """
     p = root
     for part in Path(relative).parts:
         require(part not in ('..', '.') and not Path(part).is_absolute(), 'unsafe path')
@@ -40,6 +81,18 @@ def write(
     relative,
     data,
 ):
+    """
+    Write package data beneath a validated root.
+
+    Parameters
+    ----------
+    root : Path
+        Project or package directory.
+    relative : str
+        Path relative to the package directory.
+    data : bytes
+        File contents to write.
+    """
     p = safe(root, relative)
     p.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=p.parent, delete=False) as f:
@@ -54,6 +107,19 @@ def write(
 def folder(
     digest,
 ):
+    """
+    Derive a project-local package directory from a digest.
+
+    Parameters
+    ----------
+    digest : str
+        Content digest identifying the snapshot.
+
+    Returns
+    -------
+    str
+        Relative location of the cached snapshot.
+    """
     require(
         isinstance(digest, str) and re.fullmatch('[0-9a-f]{64}', digest),
         'bad package hash',
@@ -64,6 +130,19 @@ def folder(
 def read_lock(
     root,
 ):
+    """
+    Load the project's dependency lock.
+
+    Parameters
+    ----------
+    root : Path
+        Project or package directory.
+
+    Returns
+    -------
+    dict
+        Parsed lock data.
+    """
     path = safe(root, 'model.lock')
     require(path.is_file(), 'missing model.lock, run model lock')
     doc = json.loads(path.read_bytes())
@@ -88,13 +167,33 @@ def read_lock(
     return doc
 
 
+# !SECTION
+
+
+# SECTION: CLASSES
+
+
 class Project:
+    """Resolve imports against the packages installed for a project."""
+
     def __init__(
         self,
         root,
         main,
         packages,
     ):
+        """
+        Index the main package and resolved dependencies by location.
+
+        Parameters
+        ----------
+        root : Path
+            Project or package directory.
+        main : Package
+            Entry package of the project.
+        packages : dict
+            Dependencies available to the project.
+        """
         self.root = root
         self.main = main
         self.packages = packages
@@ -109,6 +208,16 @@ class Project:
             name,
             stack,
         ):
+            """
+            Traverse dependencies while checking for cycles.
+
+            Parameters
+            ----------
+            name : str
+                Identifier to look up or declare.
+            stack : sequence
+                Active dependency path used to detect cycles.
+            """
             require(
                 name not in stack,
                 'dependency cycle: ' + ' -> '.join(stack + [name]),
@@ -138,6 +247,14 @@ class Project:
         require(seen == set(packages), 'unreachable packages in lock')
 
     def lock(self):
+        """
+        Build the lock record for this dependency graph.
+
+        Returns
+        -------
+        dict
+            Dependency metadata and standard library hashes.
+        """
         standard = {}
         if any(p.uses_std for p in self.packages.values()):
             standard = {
@@ -152,6 +269,14 @@ class Project:
         )
 
     def files(self):
+        """
+        Enumerate archive paths and their byte contents.
+
+        Yields
+        ------
+        tuple
+            Archive member path and byte contents.
+        """
         yield 'model.lock', encoded(self.lock())
         for n, p in sorted(self.packages.items()):
             prefix = '' if n == self.main.name else folder(p.digest) + '/'
@@ -163,6 +288,21 @@ class Project:
         file,
         name,
     ):
+        """
+        Resolve a package import relative to the importing file.
+
+        Parameters
+        ----------
+        file : Path
+            Source file to inspect.
+        name : str
+            Imported package name.
+
+        Returns
+        -------
+        Path
+            Path to the imported ontology.
+        """
         parent = next((n for n, p in self.paths.items() if p == file), None)
         require(
             parent and name in self.packages[parent].deps,
@@ -174,21 +314,63 @@ class Project:
         self,
         root,
     ):
+        """
+        Store immutable dependency files in the project directory.
+
+        Parameters
+        ----------
+        root : Path
+            Project or package directory.
+        """
         for name, data in self.files():
             if name != 'model.lock':
                 write(root, name, data)
         write(root, 'model.lock', encoded(self.lock()))
 
     def check(self):
+        """
+        Validate the installed program from its entry source.
+
+        Returns
+        -------
+        Program
+            Linked program after proof replay.
+
+        Raises
+        ------
+        ValueError
+            If the linked source fails validation or proof replay.
+        """
         from .certificates import checked
 
         return checked(self.main.source.decode(), self.paths[self.main.name])
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS (2 of 2)
 
 
 def installed(
     root,
     restore=None,
 ):
+    """
+    Load and verify installed dependencies against the lock.
+
+    Parameters
+    ----------
+    root : Path
+        Project or package directory.
+    restore : object, optional
+        Source of missing package contents, if available.
+
+    Returns
+    -------
+    Project
+        Verified project with local dependency paths.
+    """
     doc = read_lock(root)
     main = local(root)
     records = doc['packages']
@@ -201,6 +383,14 @@ def installed(
     def visit(
         parent,
     ):
+        """
+        Visit the dependencies declared by a parent package.
+
+        Parameters
+        ----------
+        parent : Package
+            Package declaring the dependency.
+        """
         for name, dep in parent.deps.items():
             if name in packages:
                 continue
@@ -235,6 +425,23 @@ def sync(
     update=False,
     offline=False,
 ):
+    """
+    Resolve and install dependencies under the requested update policy.
+
+    Parameters
+    ----------
+    root : Path
+        Project or package directory.
+    update : bool, optional
+        Whether dependency choices may be refreshed.
+    offline : bool, optional
+        Whether resolution is restricted to local sources.
+
+    Returns
+    -------
+    Project
+        Project ready for offline imports.
+    """
     with tempfile.TemporaryDirectory() as d:
         temp = Path(d)
         resolver = Resolver(temp, offline)
@@ -261,6 +468,14 @@ def sync(
 def build(
     project,
 ):
+    """
+    Build a distribution archive for the checked project.
+
+    Parameters
+    ----------
+    project : Project
+        Checked project and its resolved dependencies.
+    """
     import io
 
     project.check()
@@ -283,6 +498,18 @@ def install(
     target,
     expected,
 ):
+    """
+    Validate and unpack a package archive into its destination.
+
+    Parameters
+    ----------
+    archive : Path
+        Package archive to install.
+    target : Path
+        Installation directory.
+    expected : object
+        Value required by the caller.
+    """
     require(
         not target.exists() and not target.is_symlink(),
         'install target already exists',
@@ -328,6 +555,14 @@ def install(
 def docs(
     project,
 ):
+    """
+    Generate ontology documentation for the project.
+
+    Parameters
+    ----------
+    project : Project
+        Checked project and its resolved dependencies.
+    """
     from .syntax import compact
 
     _, facts, rules, goals = project.check()
@@ -382,6 +617,19 @@ def docs(
 def command(
     argv,
 ):
+    """
+    Run the packages command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
     action = argv[0]
     cli = argparse.ArgumentParser(prog='model ' + action)
     if action == 'install':
@@ -420,7 +668,7 @@ def command(
             write(
                 root,
                 FILES[1],
-                f'ontology: {label}\nversion: 0.27\nclasses:\n  - Example\n'.encode(),
+                f'ontology: {label}\nversion: 1\nclasses:\n  - Example\n'.encode(),
             )
             print('Created', root)
         elif action in ('lock', 'sync'):
@@ -451,3 +699,6 @@ def command(
     except (OSError, ValueError, zipfile.BadZipFile, RecursionError) as exc:
         print('model ' + action + ': ' + str(exc), file=sys.stderr)
         return 2
+
+
+# !SECTION

@@ -1,4 +1,8 @@
-"""Validate release contents and versions without publishing."""
+"""
+:mod:`tools.verify_release` module.
+
+Validate release contents and versions without publishing.
+"""
 
 import json
 import os
@@ -12,6 +16,9 @@ from zipfile import ZipFile
 
 from check_roadmap import validate
 
+# SECTION: MAIN ENTRY POINT
+
+
 root = Path(__file__).resolve().parents[1]
 dist = root / os.environ.get('PYTHON_DIST_DIR', 'dist')
 version = re.search(
@@ -20,7 +27,6 @@ version = re.search(
     re.M,
 )[1]
 public = re.sub(r'rc([0-9]+)$', r'-rc.\1', version)
-editor_version = '0.99.1' if public == '1.0.0-rc.1' else public
 if len(sys.argv) > 1 and sys.argv[1] != 'v' + public:
     raise SystemExit('Git tag must match pyproject.toml')
 roadmap = (root / 'ROADMAP.md').read_bytes()
@@ -139,9 +145,9 @@ with tarfile.open(dist / f'modellang_core-{version}.tar.gz') as archive:
     for item in (
         'sdk-v1.json',
         'sdk-v1-cases.json',
-        'benchmark-rc1.json',
+        'benchmark-sdk.json',
         'conformance.json',
-        'compatibility-0.50.json',
+        'compatibility-baseline.json',
     ):
         assert json.load(
             archive.extractfile(f'modellang_core-{version}/spec/{item}'),
@@ -149,9 +155,9 @@ with tarfile.open(dist / f'modellang_core-{version}.tar.gz') as archive:
     for name in [
         'spec/model.ebnf',
         'spec/conformance.json',
-        'spec/compatibility-0.50.json',
+        'spec/compatibility-baseline.json',
         'tools/conformance.py',
-        'tools/benchmark_rc.py',
+        'tools/benchmark_sdk.py',
         'tests/README.md',
         'tests/test_conformance.py',
         'tests/e2e/test_e_typed_client.py',
@@ -367,11 +373,11 @@ with tarfile.open(dist / f'modellang_core-{version}.tar.gz') as archive:
         assert archive.getmember(f'modellang_core-{version}/' + name)
     if archive.extractfile(f'modellang_core-{version}/ROADMAP.md').read() != roadmap:
         raise SystemExit('Stale ROADMAP.md in source archive')
-with ZipFile(dist / f'model-language-{editor_version}.vsix') as vsix:
+with ZipFile(dist / f'model-language-{public}.vsix') as vsix:
     if vsix.read('extension/ROADMAP.md') != roadmap:
         raise SystemExit('Stale ROADMAP.md in VSIX')
     meta = json.loads(vsix.read('extension/package.json'))
-    assert meta['version'] == editor_version
+    assert meta['version'] == public
     for command in ('model.construct', 'model.graph', 'model.repl', 'model.explore'):
         assert command in {row['command'] for row in meta['contributes']['commands']}
     assert b'model/construct' in vsix.read('extension/extension.js')
@@ -383,7 +389,7 @@ with ZipFile(dist / f'model-language-{editor_version}.vsix') as vsix:
         ET.fromstring(vsix.read('extension.vsixmanifest'))
         .find('.//{*}Identity')
         .get('Version')
-        == editor_version
+        == public
     )
     for item in meta['contributes']['grammars'] + meta['contributes']['snippets']:
         json.loads(vsix.read('extension/' + item['path'].removeprefix('./')))
@@ -395,3 +401,6 @@ with tarfile.open(dist / f'dagitali-model-{public}.tgz') as node_package:
         ):
             raise SystemExit(f'Stale {item} in Node package')
 print('Validated MODEL', version)
+
+
+# !SECTION

@@ -1,5 +1,11 @@
 """
-Native MODEL syntax. Both layouts compile to the same atoms and Horn clauses.
+:mod:`modellang_core.syntax` module.
+
+Parse and serialize native MODEL source.
+
+Notes
+-----
+Block and table layouts compile to the same atoms and Horn clauses.
 """
 
 import json
@@ -10,18 +16,131 @@ from pathlib import Path
 from .logic import ID, Program, Rule, legacy, variables
 from .logic import parse_atom as read_atom
 
+# SECTION: CONSTANTS
+
+
 REF = rf'{ID}(?:\.{ID})?'
 TERM = rf'(?:\?{ID}|{REF}|0|[1-9][0-9]*)'
+
+
+SOURCE_VERSION = '1'
+CURRENT_HEADERS = (SOURCE_VERSION, '0.1.0')
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS (1 of 3)
+
+
+def source_level(
+    version: str | None,
+) -> int:
+    """
+    Map a supported source header to its parser feature level.
+
+    Parameters
+    ----------
+    version : str or None
+        Version token, or None when the header is absent.
+
+    Returns
+    -------
+    int
+        Parser level, or zero for an unrecognized header.
+    """
+    if version in CURRENT_HEADERS:
+        return 27
+    if version and re.fullmatch(r'0[.](?:[2-9]|1[0-9]|2[0-7])(?:[.]0)?', version):
+        return int(version.split('.')[1])
+    return 0
+
+
+def source_header(
+    source: str,
+) -> str | None:
+    """
+    Read the version header without shifting source positions.
+
+    Parameters
+    ----------
+    source : str
+        Source text to interpret.
+
+    Returns
+    -------
+    str or None
+        Header value, or None if the declaration is absent.
+    """
+    match = re.search(r'(?m)^version *: *([^ #\n]+) *(?:#.*)?$', source)
+    return match[1] if match else None
+
+
+def document_level(
+    source: str,
+) -> int:
+    """
+    Select the parser for the document's declaration mode.
+
+    Parameters
+    ----------
+    source : str
+        Source text to interpret.
+
+    Returns
+    -------
+    int
+        Parser level appropriate to this document.
+    """
+    header = source_header(source)
+    if header == SOURCE_VERSION and re.search(
+        r'(?m)^(?:declarations *: *implicit *(?:#.*)?$|ontology +\w+ *\.)',
+        source,
+    ):
+        return 2
+    return source_level(header)
 
 
 def parse_atom(
     text,
 ):
+    """
+    Read an atom with MODEL references and terms.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    tuple
+        Predicate, subject and object.
+    """
     return read_atom(text, REF, TERM)
+
+
+# !SECTION
+
+
+# SECTION: DATA CLASSES
 
 
 @dataclass
 class Node:
+    """
+    Preserve a source line and its nested declarations during parsing.
+
+    Attributes
+    ----------
+    line : int
+        One-based source line number.
+    text : str
+        Content at this indentation level.
+    children : list
+        Nested declarations in source order.
+    """
+
     line: int
     text: str
     children: list = field(default_factory=list)
@@ -31,14 +150,55 @@ class Node:
         condition,
         message,
     ):
+        """
+        Report a failed syntax condition at this node's source line.
+
+        Parameters
+        ----------
+        condition : bool
+            Condition required for the operation to proceed.
+        message : str
+            Diagnostic to report when the check fails.
+
+        Raises
+        ------
+        ValueError
+            If the supplied condition is false.
+        """
         if not condition:
             raise ValueError(f'line {self.line}: {message}')
 
     def leaf(self):
+        """
+        Require a node without children and read its text.
+
+        Returns
+        -------
+        str
+            Text of the validated leaf.
+
+        Raises
+        ------
+        ValueError
+            If this node contains indented children.
+        """
         self.check(not self.children, 'unexpected nested block')
         return self.text
 
     def mapping(self):
+        """
+        Iterate over keys, inline values and child nodes.
+
+        Yields
+        ------
+        tuple
+            Field name, inline value and source node.
+
+        Raises
+        ------
+        ValueError
+            If the block is empty or a field is repeated or malformed.
+        """
         seen = set()
         self.check(self.children, 'expected a nonempty block')
         for child in self.children:
@@ -53,9 +213,28 @@ class Node:
             yield key, value, child
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (2 of 3)
+
+
 def tree(
     source,
 ):
+    """
+    Build an indentation tree with original source line numbers.
+
+    Parameters
+    ----------
+    source : str
+        Source text to interpret.
+
+    Returns
+    -------
+    Node
+        Root node containing all top-level declarations.
+    """
     root = Node(1, '')
     stack = [root]
     for line, raw in enumerate(source.splitlines(), 1):
@@ -84,12 +263,43 @@ def tree(
 def fields(
     text,
 ):
+    """
+    Split a table header into trimmed field names.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    list
+        Column names in source order.
+    """
     return [s.strip() for s in text.split(',')]
 
 
 def atom(
     text,
 ):
+    """
+    Parse a signed atom and validate its negation.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    tuple
+        Atom with the requested polarity.
+
+    Raises
+    ------
+    ValueError
+        If the literal has invalid negation syntax.
+    """
     text = ' '.join(text.split())
     if text.startswith(('¬', 'not ')):
         from .logic import opposite
@@ -113,6 +323,21 @@ def atoms(
     text,
     node,
 ):
+    """
+    Read a group of atoms from inline or nested syntax.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+    node : Node
+        Parsed declaration with its source location.
+
+    Returns
+    -------
+    tuple
+        Atoms in statement order.
+    """
     if text:
         return tuple(atom(s) for s in re.split(r'\s+and\s+|∧', text))
     result = []
@@ -123,26 +348,58 @@ def atoms(
     return tuple(result)
 
 
+# !SECTION
+
+
+# SECTION: CLASSES
+
+
 class Facts(dict):
     """
     Keep declarations alongside the ground facts without asserting existence.
     """
 
     def __init__(self):
+        """Initialize the fact mapping and its source metadata."""
         super().__init__()
         self.declared = set()
 
 
 class Selection(tuple):
+    """Pair a projected query with its optional source label."""
+
     def __new__(
         cls,
         cols,
         body,
         label,
     ):
+        """
+        Attach a query label to the projected columns and body.
+
+        Parameters
+        ----------
+        cols : sequence
+            Variables in projection order.
+        body : object
+            Premises or expression forming the body.
+        label : str
+            Name used to identify the statement in reports.
+
+        Returns
+        -------
+        Selection
+            Tuple of columns and body with its attached label.
+        """
         obj = super().__new__(cls, (cols, body))
         obj.label = label
         return obj
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS (3 of 3)
 
 
 def compile_native(
@@ -151,6 +408,28 @@ def compile_native(
     scripts=False,
     concepts=False,
 ):
+    """
+    Compile native declarations, facts, rules and pending commands.
+
+    Parameters
+    ----------
+    source : str
+        Source text to interpret.
+    scripts : bool, optional
+        Whether to process proof scripts.
+    concepts : bool, optional
+        Whether to process concept declarations.
+
+    Returns
+    -------
+    Program
+        Ontology name, ground facts, rules and commands.
+
+    Raises
+    ------
+    ValueError
+        If a header, section or statement is malformed.
+    """
     facts, rules, commands, labels, sections = Facts(), [], [], set(), set()
     facts.scripts = {}
     facts.slots, facts.fixed, facts.exclusions = {}, [], []
@@ -159,6 +438,14 @@ def compile_native(
     def fact(
         a,
     ):
+        """
+        Register a ground assertion at the current source line.
+
+        Parameters
+        ----------
+        a : tuple
+            Predicate, subject and object of the assertion.
+        """
         n.check(not variables([a]), 'expected a ground fact')
         facts.setdefault(a, f'fact line {n.line}')
 
@@ -168,6 +455,20 @@ def compile_native(
         head,
         theorem=False,
     ):
+        """
+        Append a named rule or theorem with its premises.
+
+        Parameters
+        ----------
+        label : str
+            Name used to identify the statement in reports.
+        body : tuple
+            Premise atoms in declaration order.
+        head : tuple
+            Conclusion of the Horn clause.
+        theorem : bool, optional
+            Whether to record a theorem rather than a rule.
+        """
         n.check(label not in labels, f'duplicate label {label}')
         labels.add(label)
         n.check(
@@ -184,6 +485,16 @@ def compile_native(
         child,
         parent,
     ):
+        """
+        Record a subclass relationship.
+
+        Parameters
+        ----------
+        child : str
+            Name of the subclass.
+        parent : str
+            Name of the enclosing class.
+        """
         n.check(re.fullmatch(REF, child) and re.fullmatch(REF, parent), 'invalid class')
         label = f'is_a({child},{parent})'
         if label not in labels:
@@ -194,6 +505,18 @@ def compile_native(
         key,
         value,
     ):
+        """
+        Associate a property value with its owner.
+
+        Parameters
+        ----------
+        owner : str
+            Entity or class that owns the property.
+        key : str
+            Lookup key in the current scope.
+        value : object
+            Value to check or convert.
+        """
         if section == 'has_a':
             n.check(
                 re.fullmatch(REF, owner) and '?' not in value,
@@ -214,6 +537,18 @@ def compile_native(
         body,
         heads,
     ):
+        """
+        Expand a named declaration with multiple conclusions.
+
+        Parameters
+        ----------
+        label : str
+            Name used to identify the statement in reports.
+        body : tuple
+            Premise atoms in declaration order.
+        heads : sequence
+            Conclusions sharing the same premises.
+        """
         n.check(re.fullmatch(ID, label), 'invalid label')
         n.check(
             section != 'theorems' or len(heads) == 1,
@@ -231,6 +566,16 @@ def compile_native(
         node,
         parent=None,
     ):
+        """
+        Compile nested class declarations and their relationships.
+
+        Parameters
+        ----------
+        node : Node
+            Parsed declaration with its source location.
+        parent : str, optional
+            Name of the enclosing class.
+        """
         nonlocal n
         for n in node.children:
             key = n.text.removeprefix('- ').removesuffix(':')
@@ -268,13 +613,25 @@ def compile_native(
             section = match[1] if match else header
             n.check(section not in sections, f'duplicate section {section}')
             sections.add(section)
+            if section == 'declarations':
+                n.check(
+                    not match
+                    and value == 'implicit'
+                    and not block.children
+                    and source_header(source) == SOURCE_VERSION,
+                    'invalid declarations header',
+                )
+                continue
             if section in ('ontology', 'version'):
                 n.check(not match, 'invalid header')
                 if section == 'ontology':
                     n.check(re.fullmatch(ID, value), 'invalid ontology name')
                     name = value
                 else:
-                    n.check(value in ('0.2', '0.2.0'), 'unsupported language version')
+                    n.check(
+                        value == SOURCE_VERSION or source_level(value) == 2,
+                        'unsupported language version',
+                    )
                 continue
             n.check(not value, 'expected indented block')
             if match:
@@ -414,7 +771,7 @@ def parse(
     path: Path | None = None,
 ) -> Program:
     """
-    Parse a legacy or native ontology using its declared dialect.
+    Parse a MODEL ontology using its source header.
 
     Parameters
     ----------
@@ -435,10 +792,7 @@ def parse(
     OSError
         If an imported file cannot be read.
     """
-    if re.search(
-        r'(?m)^version *: *0[.](?:[3-9]|1[0-9]|2[01234567])(?:[.]0)? *(?:#.*)?$',
-        source,
-    ):
+    if document_level(source) >= 3:
         from .modules import link
 
         return link(source, path)
@@ -478,6 +832,19 @@ def dump_ir(
     def encode(
         obj,
     ):
+        """
+        Convert a logical record to its JSON representation.
+
+        Parameters
+        ----------
+        obj : object
+            Record encountered by the JSON encoder.
+
+        Returns
+        -------
+        object
+            JSON-compatible representation.
+        """
         return vars(obj) if isinstance(obj, Rule) else obj
 
     return json.dumps(
@@ -498,6 +865,19 @@ def dump_ir(
 def compact(
     a,
 ):
+    """
+    Render an atom in compact MODEL syntax.
+
+    Parameters
+    ----------
+    a : tuple
+        Predicate, subject and object of the assertion.
+
+    Returns
+    -------
+    str
+        Inline spelling of the signed atom.
+    """
     if a[0].startswith('¬'):
         from .logic import opposite
 
@@ -511,6 +891,7 @@ def serialize(
     table: bool = False,
     *,
     structured: bool = False,
+    implicit: bool = True,
 ) -> str:
     """
     Write native syntax, preserving order within command groups.
@@ -523,6 +904,8 @@ def serialize(
         Use tabular layout where supported.
     structured : bool, optional
         Expand supported statements into structured blocks.
+    implicit : bool, optional
+        Emit the headers for a standalone implicit ontology.
 
     Returns
     -------
@@ -532,12 +915,24 @@ def serialize(
     name, facts, rules, commands = program
     if hasattr(facts, 'module'):
         return facts.module.format(table)
-    out = [f'ontology: {name}', 'version: 0.2']
+    out = [f'ontology: {name}']
+    if implicit:
+        out.extend(['version: 1', 'declarations: implicit'])
 
     def section(
         title,
         rows,
     ):
+        """
+        Append a section and its indented rows.
+
+        Parameters
+        ----------
+        title : str
+            Heading to display.
+        rows : sequence
+            Records in the order in which they are processed.
+        """
         if rows:
             out.extend(['', title + ':', *('  ' + row for row in rows)])
 
@@ -546,6 +941,23 @@ def serialize(
         columns,
         pairs,
     ):
+        """
+        Emit a mapping in block or tabular form.
+
+        Parameters
+        ----------
+        title : str
+            Heading to display.
+        columns : sequence
+            Column names in table order.
+        pairs : sequence
+            Key and value rows for this section.
+
+        Raises
+        ------
+        ValueError
+            If the block is empty or a field is repeated or malformed.
+        """
         if table:
             section(title + '{' + columns + '}', [f'{x},{y}' for x, y in pairs])
         else:
@@ -611,6 +1023,19 @@ def serialize(
     def unique(
         i,
     ):
+        """
+        Choose an unused label for a serialized command.
+
+        Parameters
+        ----------
+        i : int
+            Zero-based index in the current sequence.
+
+        Returns
+        -------
+        str
+            Label distinct from existing command names.
+        """
         label = f'generated_{i}'
         while label in labels:
             label += '_'
@@ -665,3 +1090,6 @@ def serialize(
     result = '\n'.join(out)
     compile_native(result, scripts=True)
     return result
+
+
+# !SECTION

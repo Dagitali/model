@@ -1,4 +1,6 @@
 """
+:mod:`modellang_core.language` module.
+
 Controlled natural language with a shared, typed statement representation.
 """
 
@@ -11,7 +13,10 @@ from pathlib import Path
 from .logic import ID, close, verify
 from .modules import validate
 from .prover import Prover
-from .syntax import parse, serialize, tree
+from .syntax import CURRENT_HEADERS, parse, serialize, tree
+
+# SECTION: CONSTANTS
+
 
 DEFAULT = Path(__file__).with_name('vocabulary.model')
 LANGS = ('en', 'es')
@@ -39,9 +44,28 @@ NUMBERS = {
 }
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (1 of 2)
+
+
 def clean(
     text,
 ):
+    """
+    Normalize whitespace in a vocabulary entry.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    str
+        Text with normalized spacing.
+    """
     return ' '.join(unicodedata.normalize('NFC', text).split())
 
 
@@ -50,6 +74,23 @@ def key(
     lang,
     kind,
 ):
+    """
+    Construct the lookup key for a localized label.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+    lang : str
+        Language code for the selected vocabulary.
+    kind : str
+        Category of declaration or operation.
+
+    Returns
+    -------
+    str
+        Normalized label for vocabulary lookup.
+    """
     text = clean(text).casefold()
     if kind == 'class':
         text = re.sub(r'^(?:a|an) ' if lang == 'en' else r'^(?:un|una) ', '', text)
@@ -60,6 +101,21 @@ def read_labels(
     module,
     block,
 ):
+    """
+    Collect labels by symbol and language.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+    block : Node
+        Root of the indented declarations to read.
+
+    Returns
+    -------
+    dict
+        Localized labels indexed by symbol.
+    """
     labels = {}
     if block is None:
         return labels
@@ -86,12 +142,35 @@ def read_labels(
     return labels
 
 
+# !SECTION
+
+
+# SECTION: CLASSES
+
+
 class Lexicon:
+    """Resolve multilingual labels and render statements for one module."""
+
     def __init__(
         self,
         module,
         lang,
     ):
+        """
+        Index names and translations for a module and language.
+
+        Parameters
+        ----------
+        module : Module
+            Module whose declarations are in scope.
+        lang : str
+            Language code for the selected vocabulary.
+
+        Raises
+        ------
+        ValueError
+            If the grammar or vocabulary is unsupported.
+        """
         if lang not in LANGS:
             raise ValueError('supported grammars: en, es')
         self.lang = lang
@@ -111,6 +190,26 @@ class Lexicon:
         text,
         kind,
     ):
+        """
+        Resolve a localized label of the required kind.
+
+        Parameters
+        ----------
+        text : str
+            Source text to interpret.
+        kind : str
+            Category of declaration or operation.
+
+        Returns
+        -------
+        str
+            Matching symbol in the active vocabulary.
+
+        Raises
+        ------
+        ValueError
+            If the label has no unique matching symbol.
+        """
         hint = re.fullmatch(rf'(.+?)\s*\[({ID})\]', text)
         phrase = hint[1] if hint else text
         found = self.index[kind, key(phrase, self.lang, kind)]
@@ -137,6 +236,26 @@ class Lexicon:
         symbol,
         kind,
     ):
+        """
+        Select an unambiguous label for a declared symbol.
+
+        Parameters
+        ----------
+        symbol : str
+            Declared identifier or unit symbol.
+        kind : str
+            Category of declaration or operation.
+
+        Returns
+        -------
+        str
+            Display label for the resolved symbol.
+
+        Raises
+        ------
+        ValueError
+            If no usable translation exists.
+        """
         choices = self.module.labels.get(symbol, {}).get(self.lang, [])
         if not choices:
             if (
@@ -155,6 +274,24 @@ class Lexicon:
         self,
         text,
     ):
+        """
+        Parse a sentence into a typed statement.
+
+        Parameters
+        ----------
+        text : str
+            Source text to interpret.
+
+        Returns
+        -------
+        tuple
+            Statement kind and resolved operands.
+
+        Raises
+        ------
+        ValueError
+            If the text does not contain one supported statement or question.
+        """
         es = self.lang == 'es'
         text = clean(text)
         if not text.endswith(('.', '?')) or any(c in text[:-1] for c in '?.!'):
@@ -196,6 +333,19 @@ class Lexicon:
         def subject(
             s,
         ):
+            """
+            Resolve the subject in the current statement mode.
+
+            Parameters
+            ----------
+            s : str
+                Source text to interpret.
+
+            Returns
+            -------
+            str
+                Identifier in the selected grammatical role.
+            """
             return self.resolve(
                 s,
                 'class' if mode in ('all', 'none', 'some', 'ask_all') else 'individual',
@@ -272,6 +422,19 @@ class Lexicon:
         self,
         statement,
     ):
+        """
+        Render a typed statement in the selected language.
+
+        Parameters
+        ----------
+        statement : tuple
+            Statement kind and resolved arguments.
+
+        Returns
+        -------
+        str
+            Localized statement or question.
+        """
         mode, x, p, y = statement
         es = self.lang == 'es'
         universal = mode in ('all', 'none', 'some', 'ask_all')
@@ -334,10 +497,36 @@ class Lexicon:
         )
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (2 of 2)
+
+
 def dictionary(
     path,
     lang,
 ):
+    """
+    Load a vocabulary from a declaration file.
+
+    Parameters
+    ----------
+    path : Path
+        Location of the source or artifact.
+    lang : str
+        Language code for the selected vocabulary.
+
+    Returns
+    -------
+    Lexicon
+        Verified vocabulary for translation.
+
+    Raises
+    ------
+    ValueError
+        If the file does not contain a valid vocabulary.
+    """
     path = Path(path) if path else DEFAULT
     source = path.read_text(encoding='utf-8')
     allowed = {
@@ -361,7 +550,7 @@ def dictionary(
             )
     facts = parse(source, path)[1]
     if not getattr(getattr(facts, 'module', None), 'labels', None):
-        raise ValueError('expected a 0.8 vocabulary file')
+        raise ValueError('expected a vocabulary file')
     return Lexicon(facts.module, lang)
 
 
@@ -369,6 +558,26 @@ def statements(
     text,
     lex,
 ):
+    """
+    Parse controlled sentences into a stable statement order.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+    lex : Lexicon
+        Vocabulary for the selected language.
+
+    Returns
+    -------
+    list
+        Statements in canonical order.
+
+    Raises
+    ------
+    ValueError
+        If a sentence has no valid interpretation.
+    """
     result = set()
     for i, line in enumerate(text.splitlines(), 1):
         if not line.strip():
@@ -385,6 +594,14 @@ def statements(
 def validate_program(
     program,
 ):
+    """
+    Check that the compiled program fits the translation fragment.
+
+    Parameters
+    ----------
+    program : Program
+        Parsed ontology, facts, rules and commands.
+    """
     _, facts, rules, _ = program
     proof, _ = close(facts, rules)
     verify(proof, facts, rules)
@@ -489,12 +706,22 @@ def compile_text(
     if semantic and 'before' in roles and lex.kinds.get('before') == 'relation':
         rules.append('temporal_order: ?x before ?y ∧ ?y before ?z ⇒ ?x before ?z')
         axioms.append('strict_time: ∀ ?x. ¬before(?x,?x)')
-    out = [f'ontology: {name}', 'version: 0.11' if semantic else 'version: 0.8']
+    out = [f'ontology: {name}', 'version: 1']
 
     def section(
         title,
         lines,
     ):
+        """
+        Append a nonempty section to the translated source.
+
+        Parameters
+        ----------
+        title : str
+            Heading to display.
+        lines : sequence
+            Lines in their original order.
+        """
         if lines:
             out.extend(['', title + ':', *('  ' + s for s in lines)])
 
@@ -549,7 +776,24 @@ def recover(
     path=None,
 ):
     """
-    Extract the supported statement fragment. Never silently omit a claim.
+    Recover the module and its translatable statements.
+
+    Parameters
+    ----------
+    source : str
+        Source text to interpret.
+    path : Path, optional
+        Location of the source or artifact.
+
+    Returns
+    -------
+    tuple
+        Owning module and recovered statements.
+
+    Raises
+    ------
+    ValueError
+        If the program cannot be rendered without losing information.
     """
     allowed = {
         'ontology',
@@ -580,7 +824,7 @@ def recover(
     _, facts, _, _ = program
     module = getattr(facts, 'module', None)
     if not getattr(module, 'labels', None) and getattr(module, 'minor', 0) < 11:
-        raise ValueError('expected a 0.8 ontology with vocabulary labels')
+        raise ValueError('expected an ontology with vocabulary labels')
     validate_program(program)
     _, local, rules, commands = module.program
     items = set()
@@ -623,6 +867,19 @@ def recover(
     def local_name(
         s,
     ):
+        """
+        Extract the local part of a qualified symbol.
+
+        Parameters
+        ----------
+        s : str
+            Source text to interpret.
+
+        Returns
+        -------
+        str
+            Final component of the identifier.
+        """
         return s.split('.')[-1]
 
     for mode, x, y in facts.schema.get('uncertain', {}).values():
@@ -724,7 +981,10 @@ def render_text(
         'some': 2,
         'ask_all': 5,
     }
-    if module.minor >= 11:
+    if module.minor >= 11 and (
+        module.version not in CURRENT_HEADERS
+        or any(mode not in ranks or pred == 'before' for mode, _, pred, _ in items)
+    ):
         from .semantics import canonical, read, say
 
         expected = {canonical(t) for t in items}
@@ -937,6 +1197,24 @@ def suggest(
 def adapter(
     path,
 ):
+    """
+    Prepare an external translation adapter for JSON requests.
+
+    Parameters
+    ----------
+    path : Path
+        Local adapter executable or script.
+
+    Returns
+    -------
+    callable
+        Function accepting one structured request.
+
+    Raises
+    ------
+    ValueError
+        If the path does not identify a trusted adapter.
+    """
     import json
     import subprocess
     import sys
@@ -948,6 +1226,24 @@ def adapter(
     def send(
         payload,
     ):
+        """
+        Send one JSON request and decode the adapter response.
+
+        Parameters
+        ----------
+        payload : dict
+            Structured request or proof data.
+
+        Returns
+        -------
+        dict
+            Decoded JSON reply.
+
+        Raises
+        ------
+        ValueError
+            If the adapter times out or returns an invalid response.
+        """
         cmd = [str(target)]
         if target.suffix == '.py':
             cmd.insert(0, sys.executable)
@@ -967,3 +1263,6 @@ def adapter(
         return json.loads(proc.stdout)
 
     return send
+
+
+# !SECTION

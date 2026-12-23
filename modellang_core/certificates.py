@@ -1,4 +1,8 @@
-"""Construct explicit proofs, source manifests and portable artifacts."""
+"""
+:mod:`modellang_core.certificates` module.
+
+Construct explicit proofs, source manifests and portable artifacts.
+"""
 
 import hashlib
 import json
@@ -7,22 +11,41 @@ from pathlib import Path
 from .kernel import digest, replay, require
 from .logic import Program, close, matches, substitute, verify
 from .modules import validate
-from .syntax import dump_ir, parse
+from .syntax import SOURCE_VERSION, dump_ir, parse, source_header, source_level
+
+# SECTION: FUNCTIONS
 
 
 def manifest(
     program,
 ):
+    """
+    Build a manifest of module versions, hashes and imports.
+
+    Parameters
+    ----------
+    program : Program
+        Parsed ontology, facts, rules and commands.
+
+    Returns
+    -------
+    dict
+        Entry identity and source hashes for the import graph.
+    """
     entry = getattr(program[1], 'module', None)
     if not entry:
         name, facts, _, _ = program
-        require(hasattr(facts, 'original'), 'use a native MODEL file (0.2 or later)')
+        require(
+            hasattr(facts, 'original'),
+            'use a native MODEL file with an ontology: header',
+        )
+        header = source_header(facts.original)
         return {
             'format': 'MODEL-lock/1',
             'entry': name,
             'modules': {
                 name: dict(
-                    version='0.2',
+                    version=header.removesuffix('.0') if header else SOURCE_VERSION,
                     sha256=hashlib.sha256(facts.original.encode()).hexdigest(),
                     imports={},
                 ),
@@ -33,6 +56,14 @@ def manifest(
     def visit(
         m,
     ):
+        """
+        Add one imported module and its dependencies to the manifest.
+
+        Parameters
+        ----------
+        m : Module
+            Module that owns the declarations.
+        """
         if m.namespace in modules:
             return
         modules[m.namespace] = dict(
@@ -93,6 +124,29 @@ def derive(
     script,
     namespace,
 ):
+    """
+    Replay a proof script against the available facts and rules.
+
+    Parameters
+    ----------
+    facts : dict
+        Ground assertions and associated schema metadata.
+    rules : sequence
+        Horn clauses available for inference.
+    given : sequence
+        Initial assumptions for the current claim.
+    goal : tuple
+        Ground atom to establish.
+    script : sequence
+        Proof steps supplied by the author.
+    namespace : str
+        Namespace for resolving rule labels.
+
+    Returns
+    -------
+    list
+        Verified rule applications in replay order.
+    """
     known = dict.fromkeys([*sorted(facts), *given], 'initial')
     ids = {a: i for i, a in enumerate([*sorted(facts), *given])}
     steps = []
@@ -130,7 +184,23 @@ def completion(
     rules,
     goal,
 ):
-    """Return only the steps needed after the given ordered context."""
+    """
+    Find the remaining steps needed to derive the requested goal.
+
+    Parameters
+    ----------
+    rows : sequence
+        Records in the order in which they are processed.
+    rules : sequence
+        Horn clauses available for inference.
+    goal : tuple
+        Ground conclusion to derive.
+
+    Returns
+    -------
+    list or None
+        Required suffix, or None if the goal is unreachable.
+    """
     proof, _ = close(dict.fromkeys(rows), rules)
     if goal not in proof:
         return None
@@ -150,6 +220,19 @@ def completion(
 def horn_payload(
     program,
 ):
+    """
+    Assemble the Horn obligations and source digest for replay.
+
+    Parameters
+    ----------
+    program : Program
+        Parsed ontology, facts, rules and commands.
+
+    Returns
+    -------
+    dict
+        Ground facts, rules, claims and source lock.
+    """
     _, facts, rules, commands = program
     lock = manifest(program)
     require(
@@ -179,6 +262,19 @@ def horn_payload(
 def pack(
     payload,
 ):
+    """
+    Wrap the proof payload with its format and integrity digest.
+
+    Parameters
+    ----------
+    payload : dict
+        Structured request or proof data.
+
+    Returns
+    -------
+    dict
+        Envelope containing the payload and digest.
+    """
     doc = json.loads(
         json.dumps(
             dict(format='MODEL-Horn/1', payload=payload, sha256=digest(payload)),
@@ -191,6 +287,19 @@ def pack(
 def certificate(
     program,
 ):
+    """
+    Produce a portable certificate for the program's obligations.
+
+    Parameters
+    ----------
+    program : Program
+        Parsed ontology, facts, rules and commands.
+
+    Returns
+    -------
+    dict
+        Certificate ready for independent replay.
+    """
     payload = horn_payload(program)
     _, facts, rules, commands = program
     scripts = getattr(facts, 'schema', {}).get('scripts', {})
@@ -217,6 +326,25 @@ def output(
     ext,
     data,
 ):
+    """
+    Write a proof artifact beside the source file.
+
+    Parameters
+    ----------
+    path : Path
+        Location of the source or artifact.
+    ext : str
+        Suffix of the output artifact.
+    data : str or dict
+        Text or structured data to serialize.
+
+    Raises
+    ------
+    ValueError
+        If the destination is missing or would overwrite the source.
+    OSError
+        If the output cannot be written.
+    """
     require(path is not None, 'artifact generation needs a source file path')
     dest = path.with_suffix(ext)
     require(
@@ -237,6 +365,18 @@ def dispatch(
     src,
     path,
 ):
+    """
+    Run the requested compilation or certificate operation.
+
+    Parameters
+    ----------
+    args : sequence
+        Operands in the order supplied by the caller.
+    src : str
+        Source text to interpret.
+    path : Path
+        Location of the source or artifact.
+    """
     if args.action == 'verify':
         doc = json.loads(src)
         if args.against:
@@ -269,7 +409,7 @@ def dispatch(
         return
     if (
         args.action == 'export'
-        and getattr(program[1], 'schema', {}).get('version') in ('0.25', '0.26', '0.27')
+        and source_level(getattr(program[1], 'schema', {}).get('version')) >= 25
         and (
             program[1].schema.get('formulas')
             or 'natural_functions' in program[1].module.graph_blocks
@@ -291,3 +431,6 @@ def dispatch(
             if args.action == 'export'
             else explain(doc['payload'], args.level or 'beginner', args.fmt == 'latex'),
         )
+
+
+# !SECTION

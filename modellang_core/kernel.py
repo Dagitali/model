@@ -1,18 +1,47 @@
-"""Replay Horn certificates using only the Python standard library."""
+"""
+:mod:`modellang_core.kernel` module.
+
+Replay Horn certificates independently of the MODEL package.
+
+Notes
+-----
+The standalone verifier depends only on the Python standard library.
+"""
 
 import hashlib
 import json
 import re
 from typing import TypedDict, cast
 
+# SECTION: TYPED DICTIONARIES
+
 
 class Payload(TypedDict):
-    """The validated fields of a standalone Horn proof."""
+    """
+    The validated fields of a standalone Horn proof.
+
+    Attributes
+    ----------
+    rules : dict[str, list[object]]
+        Rule bodies and heads indexed by their identifiers.
+    facts : list[list[str]]
+        Ground premises available before proof replay.
+    claims : list[dict[str, object]]
+        Proof obligations and their replay steps.
+    lock : str
+        Digest of the source manifest.
+    """
 
     rules: dict[str, list[object]]
     facts: list[list[str]]
     claims: list[dict[str, object]]
     lock: str
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
 
 
 def digest(
@@ -214,6 +243,12 @@ def replay(
     return cast(Payload, d)
 
 
+# !SECTION
+
+
+# SECTION: MAIN ENTRY POINT
+
+
 if __name__ == '__main__':
     import sys
 
@@ -223,3 +258,6 @@ if __name__ == '__main__':
         print('VERIFIED', len(data['claims']), 'claim(s) under embedded premises')
     except (IndexError, ValueError, OSError, RecursionError) as e:
         sys.exit(str(e))
+
+
+# !SECTION

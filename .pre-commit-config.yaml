@@ -115,7 +115,7 @@ repos:
         args: [--pytest-test-first]
         files: (^|/)[Tt]ests/.*\.py$
         # Shared helpers and fixtures are support modules, not test modules.
-        # exclude: (^|/)support/|(^|/)fixtures\.py$
+        exclude: (^|/)support/|(^|/)fixtures\.py$
       # This local check runs independently of hosted PR routing. It also
       # applies to manual all-file runs on the protected branches.
       - id: no-commit-to-branch

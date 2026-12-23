@@ -1,5 +1,11 @@
 """
-Controlled English for dated roles. Relative dates are frozen at encoding.
+:mod:`modellang_core.time_language` module.
+
+Translate controlled English about dated roles.
+
+Notes
+-----
+Encoding fixes the dates of relative time expressions.
 """
 
 import re
@@ -8,16 +14,38 @@ from datetime import date
 from pathlib import Path
 
 from .logic import ID
-from .syntax import dump_ir, parse
+from .syntax import CURRENT_HEADERS, dump_ir, parse
 from .temporal import END, day, iso
+
+# SECTION: CONSTANTS
+
 
 DATE = r'[0-9]{4}(?:-[0-9]{2}-[0-9]{2})?'
 ART = r'(?:(?:a|an) )?'
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def boundary(
     s,
 ):
+    """
+    Resolve a calendar year or date to its starting day.
+
+    Parameters
+    ----------
+    s : str
+        Source text to interpret.
+
+    Returns
+    -------
+    int
+        Ordinal day of the boundary.
+    """
     return day(s + '-01-01' if len(s) == 4 else s)
 
 
@@ -82,11 +110,39 @@ def compile_time(
             pattern,
             phrase=phrase,
         ):
+            """
+            Match the entire phrase against the requested pattern.
+
+            Parameters
+            ----------
+            pattern : str
+                Regular expression for the accepted syntax.
+            phrase : str, optional
+                Text to match against the pattern.
+
+            Returns
+            -------
+            re.Match or None
+                Match groups, or None if the complete phrase does not match.
+            """
             return re.fullmatch(pattern, phrase, re.I | re.ASCII)
 
         def cls(
             token,
         ):
+            """
+            Capitalize a temporal class name.
+
+            Parameters
+            ----------
+            token : str
+                Source token to interpret.
+
+            Returns
+            -------
+            str
+                Capitalized class identifier.
+            """
             return token[0].upper() + token[1:]
 
         bounds = None
@@ -138,7 +194,7 @@ def compile_time(
                 bounds=[iso(v) for v in bounds] if bounds else None,
             ),
         )
-    lines = [f'ontology: {name}', 'version: 0.19', 'timeline:']
+    lines = [f'ontology: {name}', 'version: 1', '', 'timeline:']
     for who, items in sorted(roles.items()):
         lines.append(f'  {who}:')
         for role, span in sorted(items.items()):
@@ -184,7 +240,9 @@ def decode_time(
     """
     program = parse(source, path)
     module = program[1].module
-    if module.minor != 19 or not module.events:
+    if (
+        module.version not in CURRENT_HEADERS and module.minor != 19
+    ) or not module.events:
         raise ValueError('expected a timeline')
     lines = []
     for key, span in module.events.items():
@@ -210,3 +268,6 @@ def decode_time(
     ) != dump_ir(program):
         raise ValueError('temporal English cannot preserve this program')
     return result
+
+
+# !SECTION

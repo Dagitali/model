@@ -1,13 +1,40 @@
-"""Diagnostics use one-based Unicode columns in the original source."""
+"""
+:mod:`modellang_core.diagnostics` module.
+
+Report syntax errors and lint warnings in MODEL source.
+
+Notes
+-----
+Positions use one-based Unicode columns in the original text.
+"""
 
 import re
 from dataclasses import dataclass
 from pathlib import Path
 
+# SECTION: DATA CLASSES
+
 
 @dataclass(frozen=True)
 class Diagnostic:
-    """A source line and its one-based Unicode diagnostic location."""
+    """
+    A source line and its one-based Unicode diagnostic location.
+
+    Attributes
+    ----------
+    path : str
+        Source file or input label.
+    line : int
+        One-based source line number.
+    column : int
+        One-based Unicode column in the source line.
+    code : str
+        Stable diagnostic identifier.
+    message : str
+        Explanation of the diagnostic.
+    source : str
+        Original text of the source line.
+    """
 
     path: str
     line: int
@@ -36,6 +63,12 @@ class Diagnostic:
         return head + '\n  ' + self.source + '\n  ' + indent + '^'
 
 
+# !SECTION
+
+
+# SECTION: ERRORS
+
+
 class SourceError(ValueError):
     """A failure tied to the contents of an imported source file."""
 
@@ -59,6 +92,12 @@ class SourceError(ValueError):
         """
         self.path, self.source = path, source
         super().__init__(message)
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
 
 
 def error(
@@ -205,3 +244,6 @@ def lint(
                 report(i, 3, 'W004', 'repeated fact')
             seen.add(fact)
     return findings
+
+
+# !SECTION

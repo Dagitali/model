@@ -1,4 +1,8 @@
-"""Repeatable file-backed benchmark with closure and query cross-checks."""
+"""
+:mod:`modellang_core.benchmark` module.
+
+Repeatable file-backed benchmark with closure and query cross-checks.
+"""
 
 import platform
 import sqlite3
@@ -9,13 +13,29 @@ from time import perf_counter_ns
 
 from .database import Database, require
 
+# SECTION: FUNCTIONS
+
 
 def chain(
     n,
 ):
+    """
+    Build a chain ontology for transitive closure timing.
+
+    Parameters
+    ----------
+    n : int
+        Number of items to process.
+
+    Returns
+    -------
+    str
+        Source containing the generated edge facts and rules.
+    """
     edges = '\n'.join(f'  - N{i} edge N{i + 1}' for i in range(n - 1))
     return f"""ontology: Chain
-version: 0.2
+version: 1
+declarations: implicit
 facts:
 {edges}
 rules:
@@ -28,6 +48,21 @@ def measure(
     nodes=64,
     repeat=5,
 ):
+    """
+    Measure storage, inference and query times across repeated runs.
+
+    Parameters
+    ----------
+    nodes : int, optional
+        Number of vertices in the generated chain.
+    repeat : int, optional
+        Number of benchmark repetitions.
+
+    Returns
+    -------
+    dict
+        Run settings, timing measurements and validation counts.
+    """
     require(
         3 <= nodes <= 300 and 1 <= repeat <= 30,
         'choose 3..300 nodes and 1..30 repetitions',
@@ -38,6 +73,21 @@ def measure(
         label,
         fn,
     ):
+        """
+        Record elapsed time and pass through the operation's result.
+
+        Parameters
+        ----------
+        label : str
+            Name used to identify the statement in reports.
+        fn : callable
+            Operation to time without arguments.
+
+        Returns
+        -------
+        object
+            Value returned by the timed operation.
+        """
         start = perf_counter_ns()
         value = fn()
         times.setdefault(label, []).append((perf_counter_ns() - start) / 1e6)
@@ -95,3 +145,6 @@ def measure(
         rebuild_processed=rebuild['processed'],
         median_ms={k: round(median(v), 3) for k, v in times.items()},
     )
+
+
+# !SECTION

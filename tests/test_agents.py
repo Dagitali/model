@@ -1,4 +1,12 @@
-"""Finite knowledge and belief relations, nested queries and client surfaces."""
+"""
+:mod:`tests.test_agents` module.
+
+Test knowledge and belief in finite models.
+
+Notes
+-----
+Exercise nested queries, missing relations and invalid frames.
+"""
 
 import json
 from itertools import product
@@ -9,7 +17,11 @@ from unittest import TestCase
 from modellang_core import Database, decode_modal, encode_modal, parse
 from modellang_core.modal import collect_agents, parse_formula, query
 from modellang_core.syntax import tree
+from tests.support.headers import compatibility_header
 from tests.test_release import invoke
+
+# SECTION: CONSTANTS
+
 
 ROOT = Path(__file__).resolve().parents[1]
 FILE = ROOT / 'examples/modal/agents.model'
@@ -17,13 +29,41 @@ SRC = FILE.read_text(encoding='utf8')
 BASE = SRC.split('prove:')[0]
 
 
+# !SECTION
+
+
+# SECTION: FIXTURES
+
+
 def frame(src=BASE):
+    """
+    Extract the named modal frame from a linked ontology.
+
+    Parameters
+    ----------
+    src : str, optional
+        Source text to interpret.
+
+    Returns
+    -------
+    dict
+        World and agent declarations for the example.
+    """
     name, facts, _, _ = parse(src)
     return facts.schema['modal'][name]
 
 
+# !SECTION
+
+
+# SECTION: TESTS
+
+
 class AgentTests(TestCase):
+    """Exercise knowledge and belief in finite models."""
+
     def test_actual(self):
+        """Check the actual world's knowledge claims."""
         f = frame()
         for text, status in [
             ('Raining', 'PROVED'),
@@ -37,6 +77,7 @@ class AgentTests(TestCase):
             self.assertEqual(query(f, 'Actual', text)['status'], status, text)
 
     def test_nested(self):
+        """Evaluate nested beliefs."""
         f = frame()
         result = query(f, 'Actual', 'Bob believes (Alice knows not Raining)')
         self.assertEqual(result['status'], 'PROVED')
@@ -53,6 +94,7 @@ class AgentTests(TestCase):
         )
 
     def test_open(self):
+        """Preserve uncertainty in an open frame."""
         f = frame(BASE.replace('complete', 'open'))
         self.assertEqual(query(f, 'Actual', 'Bob knows Raining')['status'], 'UNKNOWN')
         self.assertEqual(
@@ -62,6 +104,7 @@ class AgentTests(TestCase):
         self.assertEqual(query(f, 'Actual', 'Alice knows Raining')['status'], 'PROVED')
 
     def test_laws(self):
+        """Check modal laws for agents."""
         rows = parse(SRC + '  - Bob believes P implies P\n')[1].modal_results
         self.assertEqual([r['status'] for r in rows], ['PROVED'] * 17 + ['REFUTED'])
         witness = rows[-1]['countermodel']
@@ -70,6 +113,7 @@ class AgentTests(TestCase):
         self.assertEqual(witness['agents']['Bob']['belief']['Actual'], ['Dry'])
 
     def test_kd45_exhaustive(self):
+        """Exhaustively check KD45 belief relations."""
         names = 'ABC'
         for mask in range(512):
             edges = {
@@ -99,8 +143,9 @@ class AgentTests(TestCase):
             self.assertEqual(valid, serial and transitive and euclidean, edges)
 
     def test_bad_frames(self):
+        """Reject invalid agent frames."""
         for a, b in [
-            ('0.27', '0.26'),
+            ('version: 1', compatibility_header(26)),
             ('Alice:', 'not:'),
             ('belief: [Dry]', 'belief: []'),
             ('belief: [Dry]', 'belief: [Elsewhere]'),
@@ -117,6 +162,7 @@ class AgentTests(TestCase):
                 frame(BASE.replace(a, b))
 
     def test_missing_relation(self):
+        """Handle an absent accessibility relation."""
         f = frame(BASE.replace('    belief: [Dry]\n', ''))
         for expr in [
             'Bob believes P',
@@ -129,6 +175,7 @@ class AgentTests(TestCase):
                 query(f, 'Actual', expr)
 
     def test_negation_scope(self):
+        """Keep negation within its intended scope."""
         self.assertNotEqual(
             parse_formula('not Bob knows P'),
             parse_formula('Bob knows not P'),
@@ -143,6 +190,7 @@ class AgentTests(TestCase):
         )
 
     def test_premise(self):
+        """Distinguish modal premises from goals."""
         src = BASE.replace('complete', 'open').replace(
             'facts: [Raining, Cloudy]',
             'facts:\n      - Bob knows Raining',
@@ -152,6 +200,7 @@ class AgentTests(TestCase):
             frame(src.replace('facts: [Cloudy]', 'facts:\n      - not Raining'))
 
     def test_generic_edges(self):
+        """Check generic accessibility edges."""
         f = frame(BASE + 'accessibility:\n  Actual: [Dry]\n')
         self.assertEqual(query(f, 'Actual', 'necessarily Raining')['status'], 'REFUTED')
         self.assertEqual(query(f, 'Actual', 'Alice knows Raining')['status'], 'PROVED')
@@ -163,6 +212,7 @@ class AgentTests(TestCase):
         )
 
     def test_english(self):
+        """Translate statements about agents."""
         for s in [
             'Alice knows that Bob believes that it is not raining.',
             'Bob believes that Ada is a teacher.',
@@ -183,6 +233,7 @@ class AgentTests(TestCase):
         )
 
     def test_persistence(self):
+        """Preserve agent relations in stored snapshots."""
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / 'reports.modeldb'
             with Database(path, create=True) as db:
@@ -197,6 +248,7 @@ class AgentTests(TestCase):
                     )
 
     def test_cli(self):
+        """Run agent queries through the CLI."""
         code, out, err = invoke('modal', 'agents', str(FILE))
         self.assertEqual((code, err), (0, ''))
         self.assertEqual(json.loads(out)['Bob']['knowledge']['Dry'], ['Actual', 'Dry'])
@@ -215,6 +267,7 @@ class AgentTests(TestCase):
         )
 
     def test_repl(self):
+        """Query beliefs in an interactive session."""
         code, out, err = invoke(
             'repl',
             str(FILE),
@@ -224,3 +277,6 @@ class AgentTests(TestCase):
         self.assertIn('"status": "REFUTED"', out)
         self.assertIn('"operator": "believes"', out)
         self.assertIn('"status": "PROVED"', out)
+
+
+# !SECTION

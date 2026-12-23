@@ -1,4 +1,13 @@
-"""MODEL 0.3 module linker and schema checks."""
+"""
+:mod:`modellang_core.modules` module.
+
+Link MODEL modules and validate their declarations.
+
+Notes
+-----
+Imports bind names in the importing module and retain the origin of each
+declaration.
+"""
 
 import re
 from contextvars import ContextVar
@@ -10,15 +19,73 @@ from . import mathematics
 from .diagnostics import SourceError
 from .formulas import SECTIONS, collect
 from .logic import ID, Rule
-from .syntax import Facts, Selection, compile_native, serialize, tree
+from .syntax import (
+    CURRENT_HEADERS,
+    SOURCE_VERSION,
+    Facts,
+    Selection,
+    compile_native,
+    serialize,
+    source_header,
+    source_level,
+    tree,
+)
 
+# SECTION: CONSTANTS
+
+
+# Original parser level of each bundled module for compatibility imports.
+STANDARD_LEVELS = {
+    'std.logic': 7,
+    'std.sets': 7,
+    'std.numbers': 7,
+    'std.algebra': 7,
+    'std.geometry': 7,
+    'std.functions': 10,
+    'std.relations': 10,
+    'std.statistics': 10,
+    'std.probability': 10,
+    'std.number_theory': 10,
+    'std.si': 27,
+    'std.physics': 27,
+    'std.chemistry': 27,
+    'std.biology': 27,
+    'std.geology': 27,
+    'std.meteorology': 27,
+    'std.astronomy': 27,
+    'std.computer_science': 27,
+    'std.category': 27,
+}
 BUFFERS = ContextVar('editor_buffers', default=MappingProxyType({}))
 SCALARS = {'Natural', 'PositiveInteger', 'Boolean'}
 EXTRA = {'namespace', 'imports', 'individuals', 'attributes', 'relations'}
 
 
+# !SECTION
+
+
+# SECTION: DATA CLASSES
+
+
 @dataclass(frozen=True)
 class Signature:
+    """
+    Describe the types and cardinality bounds of a predicate.
+
+    Attributes
+    ----------
+    kind : str
+        Classification of the declared predicate.
+    domain : str
+        Type required for the first argument.
+    range : str
+        Type required for the second argument.
+    minimum : int
+        Minimum number of distinct values per subject.
+    maximum : int or None
+        Maximum number of values, or None for no upper bound.
+    """
+
     kind: str
     domain: str
     range: str
@@ -28,10 +95,33 @@ class Signature:
 
 @dataclass
 class Module:
+    """
+    Hold an ontology's local program and linked declarations.
+
+    Attributes
+    ----------
+    namespace : str
+        Prefix used to qualify imported symbols.
+    program : tuple
+        Parsed ontology, facts, rules and commands.
+    extensions : str
+        Source blocks retained alongside the native program.
+    version : str
+        Source format declared by the module.
+    formulas : list
+        Logical expressions attached to this module.
+    imports : dict
+        Imported modules indexed by local alias.
+    symbols : dict
+        Declaration kind for each local name.
+    signatures : dict
+        Type and cardinality requirements by predicate.
+    """
+
     namespace: str
     program: tuple
     extensions: str
-    version: str = '0.3'
+    version: str = SOURCE_VERSION
     formulas: list = field(default_factory=list)
     imports: dict = field(default_factory=dict)
     symbols: dict = field(default_factory=dict)
@@ -39,23 +129,65 @@ class Module:
 
     @property
     def minor(self):
-        return int(self.version.split('.')[1])
+        """
+        Map the declared header to its parser feature level.
+
+        Returns
+        -------
+        int
+            Internal feature level for this source.
+        """
+        return source_level(self.version)
 
     def format(
         self,
         table,
     ):
+        """
+        Serialize this module with its extension blocks.
+
+        Parameters
+        ----------
+        table : bool
+            Whether to use tabular serialization where available.
+
+        Returns
+        -------
+        str
+            Formatted source including retained extensions.
+        """
         if self.minor >= 17:
             return self.source.rstrip()
-        source = serialize(self.program, table, structured=self.minor >= 4)
-        header, _, body = source.partition('version: 0.2')
-        return header + f'version: {self.version}\n' + self.extensions + body
+        source = serialize(
+            self.program,
+            table,
+            structured=self.minor >= 4,
+            implicit=False,
+        )
+        header, _, body = source.partition('\n')
+        return header + f'\nversion: {self.version}\n' + self.extensions + body
 
     def declare(
         self,
         key,
         kind,
     ):
+        """
+        Reserve a symbol and reject conflicting declarations.
+
+        Parameters
+        ----------
+        key : str
+            Lookup key in the current scope.
+        kind : str
+            Category of declaration or operation.
+
+        Raises
+        ------
+        ValueError
+            If the identifier is reserved or conflicts with another
+            declaration.
+        """
         if not re.fullmatch(ID, key) or key in SCALARS | {'true', 'false', 'isa'}:
             raise ValueError(f'invalid or reserved {kind} name {key}')
         previous = self.symbols.setdefault(key, kind)
@@ -69,6 +201,26 @@ class Module:
         token,
         kind,
     ):
+        """
+        Qualify a symbol after checking its declaration kind.
+
+        Parameters
+        ----------
+        token : str
+            Source token to interpret.
+        kind : str
+            Category of declaration or operation.
+
+        Returns
+        -------
+        str
+            Fully qualified identifier.
+
+        Raises
+        ------
+        ValueError
+            If the name is unknown or has the wrong kind.
+        """
         module = self
         if '.' in token:
             alias, key = token.split('.', 1)
@@ -88,6 +240,14 @@ class Module:
         self,
         blocks,
     ):
+        """
+        Register the types and predicates in the schema blocks.
+
+        Parameters
+        ----------
+        blocks : dict
+            Source sections indexed by header.
+        """
         _, facts, _, _ = self.program
         for key in sorted(facts.declared):
             self.declare(key, 'class')
@@ -135,10 +295,34 @@ class Module:
                 )
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def split(
     source,
 ):
-    if re.search(r'(?m)^version *: *0[.]2[1234567](?:[.]0)? *(?:#.*)?$', source):
+    """
+    Separate declarations from the native program and its extensions.
+
+    Parameters
+    ----------
+    source : str
+        Source text to interpret.
+
+    Returns
+    -------
+    tuple
+        Module and its remaining declaration blocks.
+
+    Raises
+    ------
+    ValueError
+        If the source lacks a valid module header or declaration.
+    """
+    if source_level(source_header(source)) >= 21:
         # Also accept a continuation aligned under the text after a list bullet.
         source = re.sub(r'(?m)^(  - [^\n]*= *)\n      (?=\S)', r'\1\n    ', source)
     lines = source.splitlines()
@@ -148,11 +332,7 @@ def split(
     entries = list(root.mapping())
     version = next((v for k, v, _ in entries if k == 'version'), '')
     extra = EXTRA.copy()
-    minor = (
-        int(version.split('.')[1])
-        if re.fullmatch(r'0[.](?:[3-9]|1[0-9]|2[01234567])(?:[.]0)?', version)
-        else 0
-    )
+    minor = source_level(version)
     if minor >= 27:
         extra.update(
             {
@@ -248,10 +428,7 @@ def split(
         if key != 'version' and key not in extra:
             continue
         if key == 'version':
-            node.check(
-                re.fullmatch(r'0[.](?:[3-9]|1[0-9]|2[01234567])(?:[.]0)?', value),
-                'imports require version 0.3 through 0.27',
-            )
+            node.check(source_level(value) >= 3, 'imports require version: 1')
         elif key == 'base_uri':
             node.check(value, 'expected an absolute URI')
         elif key == 'namespace':
@@ -267,7 +444,7 @@ def split(
             extensions.append('\n'.join(lines[start:end]).rstrip())
         lines[start:end] = [''] * (end - start)
     if 'version' not in blocks:
-        raise ValueError('imported module must declare version 0.3 through 0.27')
+        raise ValueError('imported module must declare version: 1')
     program = compile_native(
         '\n'.join(lines),
         scripts=minor >= 10,
@@ -278,13 +455,33 @@ def split(
         if 'namespace' in blocks
         else program[0]
     )
-    return Module(namespace, program, '\n'.join(extensions), f'0.{minor}'), blocks
+    return Module(
+        namespace,
+        program,
+        '\n'.join(extensions),
+        version.removesuffix('.0') if version not in CURRENT_HEADERS else version,
+    ), blocks
 
 
 def load(
     source,
     path,
 ):
+    """
+    Load the entry module and its transitive dependencies.
+
+    Parameters
+    ----------
+    source : str
+        Source text to interpret.
+    path : Path
+        Location of the source or artifact.
+
+    Returns
+    -------
+    tuple
+        Entry module and all loaded modules.
+    """
     cache, namespaces, active = {}, {}, []
     root = path.parent if path else None
     project = None
@@ -293,6 +490,28 @@ def load(
         text,
         file,
     ):
+        """
+        Load a dependency once and detect import cycles.
+
+        Parameters
+        ----------
+        text : str
+            Source text to interpret.
+        file : Path
+            Source file to inspect.
+
+        Returns
+        -------
+        Module
+            Cached or newly parsed dependency.
+
+        Raises
+        ------
+        ValueError
+            If an import is cyclic or the dependency is invalid.
+        SourceError
+            If a dependency fails validation at its own source location.
+        """
         nonlocal project
         if file in active:
             raise ValueError(
@@ -330,36 +549,14 @@ def load(
 
                         node.check(
                             module.minor >= 12 and root.name == 'src',
-                            'package imports need a 0.12 project entry',
+                            'package imports require a typed entry under src/',
                         )
                         if project is None:
                             project = installed(root.parent)
                         dest = project.resolve(file, rel[4:])
                     elif rel.startswith('std.') and not rel.endswith('.model'):
                         node.check(
-                            module.minor >= 7
-                            and rel
-                            in {
-                                'std.logic',
-                                'std.sets',
-                                'std.numbers',
-                                'std.algebra',
-                                'std.geometry',
-                                'std.functions',
-                                'std.relations',
-                                'std.statistics',
-                                'std.probability',
-                                'std.number_theory',
-                                'std.si',
-                                'std.physics',
-                                'std.chemistry',
-                                'std.biology',
-                                'std.geology',
-                                'std.meteorology',
-                                'std.astronomy',
-                                'std.computer_science',
-                                'std.category',
-                            },
+                            module.minor >= 7 and rel in STANDARD_LEVELS,
                             f'unknown standard module {rel}',
                         )
                         dest = (
@@ -387,12 +584,25 @@ def load(
                         buffered is not None or dest.is_file(),
                         f'missing module {rel}',
                     )
-                    module.imports[alias] = visit(
+                    imported = (
                         buffered
                         if buffered is not None
-                        else dest.read_text(encoding='utf8'),
-                        dest,
+                        else dest.read_text(encoding='utf8')
                     )
+                    # Keep the original standard-library source and proof hashes for
+                    # callers using compatibility headers.
+                    if (
+                        rel.startswith('std.')
+                        and not editable
+                        and module.version not in CURRENT_HEADERS
+                    ):
+                        level = STANDARD_LEVELS[rel]
+                        imported = imported.replace(
+                            'version: 1',
+                            f'version: 0.{level}',
+                            1,
+                        )
+                    module.imports[alias] = visit(imported, dest)
             if any(d.minor > module.minor for d in module.imports.values()):
                 raise ValueError('cannot import a newer language version')
             if 'categories' in blocks:
@@ -482,6 +692,21 @@ def scalar(
     value,
     target,
 ):
+    """
+    Check whether a literal belongs to the requested scalar type.
+
+    Parameters
+    ----------
+    value : str
+        Literal or identifier from the source.
+    target : str
+        Required type for the term.
+
+    Returns
+    -------
+    bool
+        Whether the literal satisfies the scalar type.
+    """
     if target == 'Boolean':
         return value in ('true', 'false')
     return value.isdecimal() and (target != 'PositiveInteger' or value != '0')
@@ -491,6 +716,26 @@ def link(
     source,
     path=None,
 ):
+    """
+    Resolve imports and assemble a single checked program.
+
+    Parameters
+    ----------
+    source : str
+        Source text to interpret.
+    path : Path, optional
+        Location of the source or artifact.
+
+    Returns
+    -------
+    Program
+        Combined ontology with validated imports.
+
+    Raises
+    ------
+    SourceError
+        If a dependency fails validation at its own source location.
+    """
     entry, modules = load(source, Path(path).resolve() if path else None)
     facts, rules, commands = Facts(), [], []
     facts.module = entry
@@ -531,12 +776,47 @@ def link(
             group,
             m=m,
         ):
+            """
+            Bind the atoms of a group in the owning namespace.
+
+            Parameters
+            ----------
+            group : sequence
+                Atoms belonging to the same clause.
+            m : Module, optional
+                Module that owns the declarations.
+
+            Returns
+            -------
+            tuple
+                Resolved atoms in source order.
+            """
             sorts = {}
 
             def term(
                 value,
                 target,
             ):
+                """
+                Resolve an individual or validate a scalar literal.
+
+                Parameters
+                ----------
+                value : str
+                    Literal or identifier from the source.
+                target : str
+                    Required type for the term.
+
+                Returns
+                -------
+                str
+                    Checked scalar or qualified individual.
+
+                Raises
+                ------
+                ValueError
+                    If the term is incompatible with the required type.
+                """
                 if value.startswith('?'):
                     sort = (
                         'Boolean'
@@ -572,6 +852,21 @@ def link(
             r,
             m=m,
         ):
+            """
+            Qualify a rule and its references in the owning module.
+
+            Parameters
+            ----------
+            r : Rule
+                Local rule before qualification.
+            m : Module, optional
+                Module that owns the declarations.
+
+            Returns
+            -------
+            Rule
+                Qualified rule with its original logical structure.
+            """
             *body, head = bind((*r.body, r.head))
             return Rule(f'{m.namespace}.{r.name}', tuple(body), head)
 
@@ -738,7 +1033,19 @@ def check_heads(
     signatures,
 ):
     """
-    Check variable assignments even when there are no current rule matches.
+    Check rule variables even when the current facts yield no matches.
+
+    Parameters
+    ----------
+    rules : sequence
+        Horn clauses available for inference.
+    signatures : dict
+        Predicate declarations available to the parser.
+
+    Raises
+    ------
+    ValueError
+        If the premises do not establish the required variable types.
     """
     parents = {'PositiveInteger': {'Natural'}}
     for r in rules:
@@ -752,6 +1059,21 @@ def check_heads(
         types,
         expected,
     ):
+        """
+        Check whether the available types cover the required type.
+
+        Parameters
+        ----------
+        types : dict
+            Type declarations in the current scope.
+        expected : object
+            Value required by the caller.
+
+        Returns
+        -------
+        bool
+            Whether the expected type is established.
+        """
         todo = list(types)
         seen = set()
         while todo:
@@ -789,22 +1111,22 @@ def validate(
     proof,
 ):
     """
-    Closed snapshot validation. Count distinct objects after all inferences.
+    Validate cardinality and type constraints after inference.
+
+    Parameters
+    ----------
+    facts : dict
+        Ground assertions and associated schema metadata.
+    proof : dict
+        Derived atoms and their supporting evidence.
+
+    Raises
+    ------
+    ValueError
+        If the inferred snapshot violates a schema constraint.
     """
     signatures = getattr(facts, 'signatures', {})
-    semantic = getattr(facts, 'schema', {}).get('version') in (
-        '0.17',
-        '0.18',
-        '0.19',
-        '0.20',
-        '0.21',
-        '0.22',
-        '0.23',
-        '0.24',
-        '0.25',
-        '0.26',
-        '0.27',
-    )
+    semantic = source_level(getattr(facts, 'schema', {}).get('version')) >= 17
     if semantic:
         from .concepts import check, conflict
 
@@ -861,3 +1183,6 @@ def validate(
                 errors.append(f'{x} {p}: cardinality {sig.minimum}..{upper}, found {n}')
     if errors:
         raise ValueError('schema violations:\n' + '\n'.join(errors))
+
+
+# !SECTION
