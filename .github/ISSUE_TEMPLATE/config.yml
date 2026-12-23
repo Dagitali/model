@@ -1,0 +1,22 @@
+# config.yml
+# MODEL
+#
+# Copyright © 2026 Dagitali LLC. All rights reserved.
+#
+# Route confidential reports and support requests before collecting issue
+# details.
+#
+# Maintainer Notes
+# - Keep the security policy available even when private reporting is
+#   unavailable.
+# - Preserve the existing defect and feature forms and general issue access.
+
+---
+blank_issues_enabled: true
+contact_links:
+  - name: Report a Security Vulnerability
+    url: https://github.com/Dagitali/model/security/policy
+    about: Follow the private reporting instructions. Keep sensitive details out of public issues.
+  - name: Get Help With MODEL
+    url: https://github.com/Dagitali/model/blob/main/SUPPORT.md
+    about: Find setup guidance and learn how to share a minimal, sanitized example.
