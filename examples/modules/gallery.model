@@ -1,5 +1,5 @@
 ontology: Gallery
-version: 0.3
+version: 1
 
 imports:
   geo: lib/geometry.model
@@ -21,7 +21,9 @@ rules:
   displayed: ?c cat.contains ?shape ⇒ ?shape is_a Exhibit
 
 theorems:
-  four_sides: ?x is_a geo.Square ⇒ ?x has_a geo.side_count 4
+  four_sides:
+    given: ?x is_a geo.Square
+    prove: ?x has_a geo.side_count 4
 
 proofs:
   - S is_a Exhibit

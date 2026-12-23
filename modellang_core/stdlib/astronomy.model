@@ -1,6 +1,7 @@
 ontology: Astronomy
 namespace: StdAstronomy
-version: 0.27
+version: 1
+
 imports:
   ph: std.physics
   si: std.si
@@ -63,5 +64,5 @@ rules:
   satellite: ?x is_a NaturalSatellite ∧ ?x orbits ?y ⇒ ?y has_satellite ?x
   planet: ?x is_a Planet ⇒ ¬?x is_a Star
   star: ?x is_a Star ⇒ ¬?x is_a Planet
-  distanceUnit: ?d is_a MeanDistance ⇒ ?d ph.measuredIn si.Metre
+  distanceUnit: ?d is_a MeanDistance ⇒ ?d ph.measuredIn si.Meter
   periodUnit: ?t is_a OrbitalPeriod ⇒ ?t ph.measuredIn si.Second

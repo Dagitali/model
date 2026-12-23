@@ -1,9 +1,10 @@
 ontology: Measurements
-version: 0.27
+version: 1
+
 imports:
   si: std.si
 prove:
-  - si.Metre is_a si.LengthUnit
+  - si.Meter is_a si.LengthUnit
   - si.Second is_a si.TimeUnit
   - si.Newton is_a si.ForceUnit
   - ¬si.Newton is_a si.BaseUnit

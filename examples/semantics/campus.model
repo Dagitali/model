@@ -1,13 +1,21 @@
 ontology: Example
-version: 0.11
+version: 1
+
+classes:
+  - Person
+  - Student
+  - Teacher
+
 individuals:
   - Ada
   - Bea
+
 relations:
   mentors:
     domain: Teacher
     range: Student
     cardinality: 0..*
+
 vocabulary:
   Person:
     en: person | people | human being
@@ -21,29 +29,24 @@ vocabulary:
   mentors:
     en: mentors | mentor | advises | advise
     es: orienta a | asesora a
+
 uncertain:
   claim_1: possible Bea is_a Teacher
+
+rules:
+  english_1: ?x is_a Teacher ⇒ ?x is_a Person
+
+facts:
+  - Ada is_a Teacher
+  - Ada has_a mentors Bea
+  - Bea is_a Person
+  - Bea is_a Student
+
 axioms:
   negative_1: ¬Student(Ada)
   exception_2: ∀ ?x. (Student(?x) ∧ ?x ≠ Bea) ⇒ Teacher(?x)
   witness_3: ∃ ?x. Person(?x) ∧ Teacher(?x)
   counterexample_4: ∃ ?x. Person(?x) ∧ ¬Student(?x)
-
-classes:
-  - Person
-  - Student
-  - Teacher
-
-is_a:
-  Teacher: Person
-
-instances:
-  Teacher: [Ada]
-  Person: [Bea]
-  Student: [Bea]
-
-facts:
-  - Ada has_a mentors Bea
 
 proofs:
   - Ada is_a Person

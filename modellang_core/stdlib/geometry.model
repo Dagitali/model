@@ -1,6 +1,7 @@
 ontology: Geometry
 namespace: StdGeometry
-version: 0.7
+
+version: 1
 classes:
   Polygon:
     Quadrilateral:

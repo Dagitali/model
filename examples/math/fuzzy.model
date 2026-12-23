@@ -1,5 +1,6 @@
 ontology: Comfort
-version: 0.27
+version: 1
+
 # Illustrative temperatures in degrees Celsius.
 fuzzy:
   Cool: falling(10, 20)

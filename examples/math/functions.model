@@ -1,5 +1,5 @@
 ontology: Functions
-version: 0.5
+version: 1
 
 sets:
   X: {-2, -1, 0, 1, 2}

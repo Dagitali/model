@@ -1,5 +1,5 @@
 ontology: Geometry
-version: 0.17
+version: 1
 
 classes:
   Polygon:

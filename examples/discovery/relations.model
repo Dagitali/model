@@ -1,5 +1,5 @@
 ontology: Connections
-version: 0.22
+version: 1
 classes:
   - Point
 relations:

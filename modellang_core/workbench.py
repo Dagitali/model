@@ -1,12 +1,21 @@
-"""Versioned editor requests for the same checked sessions used by the CLI."""
+"""
+:mod:`modellang_core.workbench` module.
+
+Versioned editor requests for the same checked sessions used by the CLI.
+"""
 
 from .construct import ProofSession
 from .explorer import explore, explorer_html
 from .kernel import require
 
+# SECTION: CLASSES
+
 
 class Workbench:
+    """Manage interactive proof sessions and versioned editor actions."""
+
     def __init__(self):
+        """Initialize the session registry and revision counter."""
         self.sessions = {}
         self.serial = 0
 
@@ -17,6 +26,30 @@ class Workbench:
         params,
         version,
     ):
+        """
+        Handle an editor action against the specified document revision.
+
+        Parameters
+        ----------
+        action : str
+            Requested editor operation.
+        doc : Doc
+            Source buffer and its symbol index.
+        params : dict
+            Arguments supplied by the language client.
+        version : int
+            Editor document revision.
+
+        Returns
+        -------
+        object
+            Updated session state or rendered graph for the action.
+
+        Raises
+        ------
+        ValueError
+            If the action is unsupported or the session state is invalid.
+        """
         require(
             version is not None and params['textDocument'].get('version') == version,
             'The document changed. Reopen the command.',
@@ -63,3 +96,6 @@ class Workbench:
             choices=session.choices(),
             hint=session.hint() if op == 'hint' else None,
         )
+
+
+# !SECTION

@@ -1,6 +1,7 @@
 ontology: Numbers
 namespace: StdNumbers
-version: 0.7
+version: 1
+
 classes:
   Integer:
     NaturalNumber:

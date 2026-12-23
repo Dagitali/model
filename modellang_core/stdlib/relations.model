@@ -1,6 +1,7 @@
 ontology: Relations
 namespace: StdRelations
-version: 0.10
+version: 1
+
 imports:
   n: std.numbers
 binary_relations:

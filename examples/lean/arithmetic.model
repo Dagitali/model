@@ -1,5 +1,6 @@
 ontology: Arithmetic
-version: 0.25
+version: 1
+
 natural_functions:
   twice(?n): ?n + ?n
   successor(?n): ?n + 1

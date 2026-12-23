@@ -1,6 +1,7 @@
 ontology: Algebra
 namespace: StdAlgebra
-version: 0.7
+version: 1
+
 sets:
   Inputs: {-2,-1,0,1,2}
   Outputs: {0,1,2,3,4}

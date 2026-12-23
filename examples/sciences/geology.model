@@ -1,5 +1,6 @@
 ontology: Outcrop
-version: 0.27
+version: 1
+
 imports:
   geo: std.geology
   chem: std.chemistry
@@ -32,4 +33,4 @@ prove:
   - Base geo.older_than Cap
   - Cap geo.older_than Intrusion
   - Base_thickness is_a ph.Distance
-  - Base_thickness ph.measuredIn si.Metre
+  - Base_thickness ph.measuredIn si.Meter

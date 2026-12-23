@@ -1,5 +1,6 @@
 ontology: Components
-version: 0.17
+version: 1
+
 classes:
   - Component
 relations:

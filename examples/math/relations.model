@@ -1,5 +1,5 @@
 ontology: Relations
-version: 0.5
+version: 1
 
 sets:
   X: {1, 2, 3}

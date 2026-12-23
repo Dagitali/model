@@ -1,6 +1,7 @@
 ontology: CategoryTheory
 namespace: StdCategory
-version: 0.27
+version: 1
+
 classes:
   - FiniteCategory
   - VerifiedCategory

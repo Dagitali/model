@@ -1,5 +1,6 @@
 ontology: Diagrams
-version: 0.27
+version: 1
+
 imports:
   cat: std.category
 categories:

@@ -1,5 +1,6 @@
 ontology: ProbabilityLaws
-version: 0.21
+version: 1
+
 prove:
   - probability(A) >= 0
   - probability(A) <= 1

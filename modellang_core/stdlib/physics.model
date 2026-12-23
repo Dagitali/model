@@ -1,6 +1,7 @@
 ontology: Physics
 namespace: StdPhysics
-version: 0.27
+version: 1
+
 imports:
   si: std.si
 classes:

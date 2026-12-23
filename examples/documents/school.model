@@ -1,5 +1,6 @@
 ontology: School
-version: 0.26
+version: 1
+
 classes:
   - DocumentEntity
   - Mathematician

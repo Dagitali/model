@@ -1,4 +1,5 @@
 ontology Geometry.
+version: 1
 rule english_1: if ?x is a Square then ?x is a Rectangle.
 rule english_2: if ?x is a Rectangle then ?x is a Quadrilateral.
 rule english_3: if ?x is a Quadrilateral then ?x has side_count 4.

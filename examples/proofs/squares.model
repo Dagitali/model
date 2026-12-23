@@ -1,5 +1,6 @@
 ontology: Shapes
-version: 0.10
+version: 1
+
 classes:
   - Square
   - Rectangle

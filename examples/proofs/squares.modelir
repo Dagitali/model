@@ -71,19 +71,30 @@
       "name": "Shapes.square_is_rectangle"
     }
   ],
+  "scope_data": {
+    "Shapes": {
+      "contexts": {},
+      "events": {},
+      "intervals": {},
+      "ordering": []
+    }
+  },
   "scripts": {
     "Shapes.square_is_quadrilateral": [
       "square_is_rectangle",
       "rectangle_is_quadrilateral"
     ]
   },
+  "spatial": [],
   "strategies": {},
   "symbols": {},
+  "temporal_goals": [],
+  "uncertain": {},
   "uris": {
     "Shapes.Quadrilateral": "urn:model:Shapes:Quadrilateral",
     "Shapes.Rectangle": "urn:model:Shapes:Rectangle",
     "Shapes.Square": "urn:model:Shapes:Square"
   },
-  "version": "0.10",
+  "version": "1",
   "vocabulary": {}
 }

@@ -1,6 +1,7 @@
 ontology: NumberTheory
 namespace: StdNumberTheory
-version: 0.10
+version: 1
+
 imports:
   n: std.numbers
 sets:
