@@ -29,22 +29,31 @@
 # - PEP 621 project metadata:
 #   https://peps.python.org/pep-0621/
 
+# SECTION: BUILD SYSTEM AND PROJECT METADATA
+
 [build-system]
 # Use uv_build for PEP 621 metadata and editable installs (PEP 660).
 requires = ["uv_build>=0.9,<0.14"]
 build-backend = "uv_build"
 
 [project]
+# Package identity and description
 name = "modellang-core"
 version = "0.1.0"
 description = "Mathematical Ontology Decoder/Encoder Language"
 readme = {file = "docs/PYPI.md", content-type = "text/markdown"}
+
+# Python compatibility
 requires-python = ">=3.13"
+
+# Licensing and authorship
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [
   {name = "Dagitali LLC"},
 ]
+
+# Keywords and classifiers
 keywords = [
   "formal-verification",
   "knowledge-representation",
@@ -67,8 +76,8 @@ classifiers = [
   "Topic :: Scientific/Engineering :: Mathematics",
   "Typing :: Typed",
 ]
-# Runtime dependencies support the CLI and SDK. Contributor tools belong in
-# the quality group.
+
+# Runtime dependencies in the same order as requirements.txt
 dependencies = [
   "z3-solver>=4.12",
   "sympy>=1.13",
@@ -78,15 +87,22 @@ dependencies = [
 [dependency-groups]
 # Development-only tools (install with `make setup`).
 quality = [
-  "coverage>=7,<8",
+  # Documentation
   "markdown-it-py>=4.3.0,<5",
+
+  # Formatting, linting, and type checking
   "mypy>=2.3.1,<3",
+  "ruff>=0.16.9,<0.18",
+
+  # Repository guardrails and automation
   "popo",
   "pre-commit>=4.6.2,<5",
+  "PyYAML>=6.0.4,<7",
+
+  # Testing and coverage
+  "coverage>=7,<8",
   "pytest>=9.1.1,<10",
   "pytest-cov>=7.1.0,<8",
-  "PyYAML>=6.0.4,<7",
-  "ruff>=0.16.9,<0.18",
 ]
 
 [project.scripts]
@@ -103,17 +119,22 @@ Issues = "https://github.com/Dagitali/model/issues"
 Repository = "https://github.com/Dagitali/model"
 Support = "https://github.com/Dagitali/model/blob/main/SUPPORT.md"
 
+# !SECTION
+
+# SECTION: FORMATTING, COVERAGE, AND TYPE CHECKING
+
 [tool.autopep8]
 max_line_length = 88
+
 # Preserve autopep8 defaults and let Ruff own complex-slice spacing (E203).
 ignore = ["E203", "E226", "E24", "W50", "W690"]
 
+# Coverage reporting and branch measurement for the MODEL Python package.
 [tool.coverage.report]
 show_missing = true
 skip_covered = true
 skip_empty = true
 
-# Python-package tooling: source layout and measurement are consumer-specific.
 [tool.coverage.run]
 branch = true
 source = ["modellang_core"]
@@ -122,10 +143,13 @@ source = ["modellang_core"]
 python_version = "3.13"
 strict = true
 explicit_package_bases = true
-# Check these modules strictly while reading signatures from legacy imports.
-# Keep this list aligned with tool.popo.python-source.include.
+
+# Read signatures from imported modules outside the strict check.
 follow_imports = "silent"
+
+# Keep this list aligned with tool.popo.python-source.include.
 files = [
+  # Runtime and SDK modules
   "modellang_core/contracts.py",
   "modellang_core/diagnostics.py",
   "modellang_core/kernel.py",
@@ -133,83 +157,152 @@ files = [
   "modellang_core/protocol.py",
   "modellang_core/reasoning.py",
   "modellang_core/v1.py",
+
+  # Repository and release tooling
   "tools/check_roadmap.py",
   "tools/release_policy.py",
   "tools/test_dist.py",
 ]
 
-# Repository policy: these tables configure MODEL's own checks.
+# !SECTION
+
+# SECTION: REPOSITORY POLICY
+
 [tool.popo.dependencies]
 # Mirror the full runtime dependency ranges in requirements.txt.
 metadata = "pyproject.toml"
 requirements = "requirements.txt"
 mode = "exact"
 
-# Keep the guardrails profile shared by Make, the local hook, and CI.
-[tool.popo.profiles.guardrails]
-checks = [
-  "check-dependency-boundaries",
-  "check-automation-contracts",
-  "check-python-source",
-  "check-docs",
-  "check-required-files",
-  "check-github-actions-pins",
-  "check-repository-safety",
-  "check-guardrail-parity",
-  "check-python-policy",
-]
-
 [tool.popo.docs-style]
 title-case = true
 reference-order = true
 reference-footer = true
+
 # Preserve release and SDK identifiers, the generated lesson name and npm branding.
 brands = ["rc", "v0", "v1", "lesson", "npm"]
 
 [tool.popo.files]
 required = [
-  "AGENTS.md",
+  # GitHub governance and configuration
+  ".github/CODEOWNERS",
+  ".github/ISSUE_TEMPLATE/bug.yml",
+  ".github/ISSUE_TEMPLATE/config.yml",
+  ".github/ISSUE_TEMPLATE/feature.yml",
+  ".github/PULL_REQUEST_TEMPLATE.md",
   ".github/copilot-instructions.md",
+  ".github/dependabot.yml",
+
+  # GitHub Actions workflows
+  ".github/workflows/cd.yml",
+  ".github/workflows/ci.yml",
+  ".github/workflows/pr.yml",
+  ".github/workflows/security.yml",
+
+  # Repository governance
+  "AGENTS.md",
+  "CODE_OF_CONDUCT.md",
   "CONTRIBUTING.md",
+  "LICENSE",
   "SECURITY.md",
   "SUPPORT.md",
-  "CODE_OF_CONDUCT.md",
-  "docs/README.md",
-  "docs/PYPI.md",
-  "docs/guardrails.md",
-  "ARCHITECTURE.md",
-  "DESIGN.md",
-  "spec/SPEC.md",
-  "uv.lock",
-  "tools/release_policy.py",
-  "tools/conformance.py",
-  "docs/api/README.md",
-  "docs/python-style.md",
-  "docs/CONFIGURATION.md",
-  "modellang_core/py.typed",
-  "tests/e2e/test_e_typed_client.py",
-]
 
-[tool.popo.safety]
-workflow-globs = [".github/workflows/*.yml"]
-npm-pairs = [{manifest = "tools/client/package.json", lockfile = "tools/client/package-lock.json"}]
+  # Documentation and language specification
+  "ARCHITECTURE.md",
+  "CHANGELOG.md",
+  "DESIGN.md",
+  "README.md",
+  "ROADMAP.md",
+  "docs/CONFIGURATION.md",
+  "docs/PYPI.md",
+  "docs/README.md",
+  "docs/api/README.md",
+  "docs/guardrails.md",
+  "docs/python-style.md",
+  "spec/SPEC.md",
+
+  # Python packaging and dependencies
+  "modellang_core/py.typed",
+  "uv.lock",
+
+  # Testing and release tooling
+  "tests/e2e/test_e_typed_client.py",
+  "tools/conformance.py",
+  "tools/release_policy.py",
+  "tools/verify_release.py",
+]
 
 [tool.popo.guardrails]
 # Use the default popo hook ID, guardrails Make target, and CI step.
 
+# Opt-in live review only. Keep the required contexts aligned with PR Gates.
+[tool.popo.hosted]
+exceptions = []
+
+[[tool.popo.hosted.repositories]]
+name = "Dagitali/model"
+codeowners = true
+
+[tool.popo.hosted.repositories.settings]
+private-vulnerability-reporting = true
+secret-scanning = true
+secret-scanning-push-protection = true
+
+[tool.popo.hosted.repositories.branches]
+develop = [
+  "Guard pull request target",
+  "Validate release records",
+  "Source checks (3.13)",
+  "Source checks (3.14)",
+]
+
+main = [
+  "Guard pull request target",
+  "Validate release records",
+  "Source checks (3.13)",
+  "Source checks (3.14)",
+]
+
+# Keep the guardrails profile shared by Make, the local hook, and CI.
+[tool.popo.profiles.guardrails]
+checks = [
+  # Dependency, automation, and source contracts
+  "check-dependency-boundaries",
+  "check-automation-contracts",
+  "check-python-source",
+
+  # Documentation and required files
+  "check-docs",
+  "check-required-files",
+
+  # Workflow and repository safety
+  "check-github-actions-pins",
+  "check-repository-safety",
+
+  # Guardrail and Python policy consistency
+  "check-guardrail-parity",
+  "check-python-policy",
+]
+
 [tool.popo.python-policy]
+# Runtime compatibility
 metadata = "pyproject.toml"
 requires-python = ">=3.13"
 python-version = "3.13"
 python-version-file = ".python-version"
+
+# Formatting, linting, and type checking
 ruff-config = "pyproject.toml"
 ruff-target-version = "py313"
 mypy-python-version = "3.13"
+
+# CI workflow discovery
 workflow-directory = ".github/workflows"
 workflow-parser = "scoped"
 
 [tool.popo.python-source]
 include = [
+  # Runtime and SDK modules
   "modellang_core/contracts.py",
   "modellang_core/diagnostics.py",
   "modellang_core/kernel.py",
@@ -217,49 +310,76 @@ include = [
   "modellang_core/protocol.py",
   "modellang_core/reasoning.py",
   "modellang_core/v1.py",
+
+  # Repository and release tooling
   "tools/check_roadmap.py",
   "tools/release_policy.py",
   "tools/test_dist.py",
 ]
+
+# Source conventions
 annotations = true
 documentation-width = 79
 file-overviews = true
 parameter-lines = true
+
+# Docstring requirements
 declaration-docs = true
 parameter-docs = true
 return-docs = true
 raises-docs = true
 
-# Shared Python tooling defaults. Discovery and policy remain repository-owned.
+[tool.popo.safety]
+workflow-globs = [".github/workflows/*.yml"]
+
+# npm manifests and their lockfiles
+npm-pairs = [
+  {manifest = "tools/client/package.json", lockfile = "tools/client/package-lock.json"},
+]
+
+# !SECTION
+
+# SECTION: TESTING
+
 [tool.pytest]
+# Test execution
 minversion = "9.1"
 addopts = [
   "-ra",
   "--import-mode=importlib",
   "--strict-config",
   "--strict-markers",
+
   # Explicit directory arguments bypass norecursedirs. The distribution
   # harness supplies the installed package and version this client requires.
   "--ignore=tests/e2e/test_e_typed_client.py",
 ]
-# Repository-specific discovery and artifact-layer boundaries.
-# Keep top-level regressions in discovery as they move into the named suites.
+
+# Discover both the named suites and top-level regressions during migration.
 testpaths = [
   "tests/unit",
   "tests/integration",
   "tests/meta/repository",
   "tests/test_*.py",
 ]
+
 # Source tests do not depend on an editable-install .pth file being processed.
 pythonpath = ["."]
+
 # Clean-install tests are opt-in. Reserve support directories for fixtures.
 norecursedirs = ["e2e", "support"]
+
+# Suite markers
 markers = [
   "unit: isolated language and implementation contracts",
   "integration: interactions across CLI, SDK, and editor boundaries",
   "meta: repository structure, configuration, and package artifact contracts",
   "e2e: installed package workflows through the public CLI",
 ]
+
+# !SECTION
+
+# SECTION: RUFF
 
 [tool.ruff]
 target-version = "py313"
@@ -268,54 +388,83 @@ line-length = 88
 [tool.ruff.format]
 quote-style = "single"
 nested-string-quote-style = "preferred"
+
 # Keep the Python formatter scoped to source files and preserve Markdown examples.
 exclude = ["*.md"]
 
 [tool.ruff.lint]
 select = ["B", "E", "F", "I", "UP", "W"]
+
 # Ruff's formatter leaves long diagnostics, URLs and embedded language examples intact.
 ignore = ["E501"]
 
-# Distribution-only settings for MODEL's flat package layout.
+# !SECTION
+
+# SECTION: UV BUILD AND DEPENDENCY MANAGEMENT
+
+# MODEL uses a flat package layout.
 [tool.uv.build-backend]
 module-name = "modellang_core"
 module-root = ""
-# Include the examples, clients, and verification inputs used by source releases.
+
 source-include = [
-  "sdk/node/LICENSE",
-  "sdk/node/*.mjs",
-  "sdk/node/*.json",
-  "sdk/node/*.md",
-  "projects/*/model.toml",
+  # Repository configuration
+  ".editorconfig",
+  ".pre-commit-config.yaml",
+  ".python-version",
+
+  # GitHub governance and automation
+  ".github/**/*.md",
+  ".github/**/*.yml",
+  ".github/CODEOWNERS",
+
+  # Build and dependency management
+  ".make/*.mk",
+  "Makefile",
+  "requirements.txt",
+  "uv.lock",
+
+  # Documentation and language specification
+  "*.md",
+  "docs/**/*.md",
+  "spec/**/*",
+
+  # Python launcher
+  "model.py",
+
+  # Examples and ontology packages
+  "examples/**/*",
   "projects/*/model.lock",
+  "projects/*/model.toml",
   "projects/*/src/main.model",
   "projects/artifacts/*",
-  "*.md",
-  "model.py",
-  "requirements.txt",
+
+  # VS Code extension
+  "editors/vscode/**/*",
+
+  # Node.js SDK
+  "sdk/node/*.json",
+  "sdk/node/*.md",
+  "sdk/node/*.mjs",
+  "sdk/node/LICENSE",
+
+  # Testing
   "tests/**/*.py",
   "tests/README.md",
-  "examples/**/*",
-  "spec/**/*",
-  "tools/*.py",
+
+  # Development and release tooling
   "tools/*.cjs",
+  "tools/*.py",
   "tools/client/*.cjs",
   "tools/client/*.json",
-  "editors/vscode/**/*",
-  ".github/**/*.yml",
-  ".github/**/*.md",
-  ".github/CODEOWNERS",
-  "docs/**/*.md",
-  "Makefile",
-  ".make/*.mk",
-  ".python-version",
-  ".pre-commit-config.yaml",
-  ".editorconfig",
-  "uv.lock",
 ]
 
 [tool.uv.dependency-groups]
+# Limit quality tools to the Python versions tested in CI.
 quality = {requires-python = ">=3.13,<3.15"}
 
 [tool.uv.sources]
+# Update uv.lock whenever the pinned Popo commit changes.
 popo = {git = "https://github.com/Dagitali/popo.git", rev = "77ed9b84473ad36cf20102a5a4c10d03a55f24f8"}
+
+# !SECTION

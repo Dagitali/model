@@ -17,6 +17,7 @@ Maintainer Notes
 
 - [Configuration](#configuration)
 - [Workflow Trust Boundaries](#workflow-trust-boundaries)
+- [Public History Checklist](#public-history-checklist)
 - [npm Consistency](#npm-consistency)
 
 ## Configuration
@@ -60,6 +61,25 @@ SDK file requests can read local files.  Give adapters only inputs approved for 
 Follow [private reporting] for sensitive findings and the [hosted settings review] for checks
 outside this checkout.
 
+## Public History Checklist
+
+Review the [visibility guidance] and work from a private, up-to-date clone with all branches and
+tags available.  A clean checkout covers only one revision.
+
+1. Inventory local and remote-tracking branches and tags with `git branch -a` and `git tag --list`.
+   Review commit messages, author metadata, historical files and release snapshots for private
+   information and obsolete release labels.  Check binary fixtures and packaged examples separately.
+2. With Gitleaks 8.30.1 on PATH, run `make audit-secrets` in a trusted checkout.  It scans the
+   staged diff first, then Git history across local refs, including merge diffs.  Both commands
+   redact matches.  Review unstaged and untracked files separately.  Keep reports private and revoke
+   or rotate exposed credentials before coordinating cleanup.  Ignore rules only affect untracked
+   files.  A later deletion leaves earlier revisions intact.
+3. Review issues, pull requests, attachments, Actions logs, artifacts and release assets separately.
+   Confirm what can become visible outside the repository.  Obtain maintainer approval before
+   changing history, deleting records or switching visibility.
+4. Complete the [hosted settings review] and record any controls that require another check
+   immediately after the visibility change.
+
 ## npm Consistency
 
 Popo accepts npm lockfile versions 2 and 3.  MODEL uses version 3.  Compare the [client manifest]
@@ -86,4 +106,5 @@ Popo does not resolve ranges or install dependencies.  Follow the [client checks
 [quality environment]: REPOSITORY_TOOLS.md
 [guardrails guide]: guardrails.md
 [hosted settings review]: hosted-audit.md
+[visibility guidance]: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility
 [publisher environments]: publishing.md#configure-github

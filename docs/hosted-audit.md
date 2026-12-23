@@ -17,15 +17,46 @@ Maintainer Notes
 # Hosted Settings Audit
 
 Use this checklist to compare MODEL’s intended settings with GitHub, TestPyPI and PyPI before
-changing required checks or publishing a release.  MODEL has no [hosted audit settings] for Popo’s
-optional `audit-github-settings` command.  Neither `make guardrails` nor `make check` performs this
-live review.
+changing visibility, changing required checks or publishing a release.  The [hosted audit settings]
+describe expected protections.  Run the live audit separately from `make guardrails` and
+`make check`.
 
 - [Configuration](#configuration)
+- [Public Repository Checklist](#public-repository-checklist)
 - [Evidence and Access](#evidence-and-access)
 - [Approved Exceptions](#approved-exceptions)
 
 ## Configuration
+
+From a trusted checkout, run `make setup` and authenticate the GitHub CLI with read access to
+the repository settings.  Use either command to inspect the configured repository.  The second
+command assumes the quality environment is active.
+
+```sh
+make audit-github-settings
+popo audit-github-settings --root . --format json
+```
+
+Popo checks the default branch’s CODEOWNERS file, private vulnerability reporting, secret scanning,
+push protection and the required checks on both integration branches.  It only reads settings.
+A nonzero result requires review.  Separate missing controls from evidence that the current account
+cannot access.  Review the remaining settings manually.
+
+## Public Repository Checklist
+
+- Review the [public history checklist] before changing visibility.  Verify the default branch
+  contains the intended README, license, security policy, issue forms and ownership file.
+- Require pull requests and passing checks on `main` and `develop`.  Require conversation resolution,
+  block force pushes and deletion, and review bypass permissions.  Protect `v*.*.*` tags against
+  replacement and deletion.  Verify an authorized maintainer can still create a release tag.
+- In [Actions settings], choose read-only default workflow permissions and disable approval of pull
+  requests by Actions.  Review fork workflow approvals and keep write tokens and secrets out of fork
+  jobs.  Check workflow changes before approving a run.
+- Enable Dependabot alerts and security updates.  Confirm that the [security policy] is visible and
+  the private reporting form is available to contributors.  Review secret scanning and push
+  protection again after visibility changes.
+- Repeat the live audit after changing visibility or the default branch.  Record outstanding
+  controls and recheck the following delivery requirements.
 
 1. Compare the [PR check names] with the checks GitHub requires on `develop` and `main`.  Review
    effective branch rules and any legacy protection settings.  Check the exact names on a recent PR
@@ -71,8 +102,11 @@ Flag differences without supporting evidence for review.  For a missing or renam
 [publisher environments]: ../.github/CI-CD-ALIGNMENT.md#publisher-setup
 [PR check names]: ../.github/CI-CD-ALIGNMENT.md#repository-settings
 [workflow guide]: ../CI-CD-WORKFLOWS.md
+[security policy]: ../SECURITY.md
 [hosted audit settings]: CONFIGURATION.md#hosted-audit-settings
+[Actions settings]: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository
 [publishing routes]: publishing.md
 [delivery routes]: publishing.md#delivery-alignment
 [account settings]: publishing.md#prepare-the-accounts
+[public history checklist]: repository-safety.md#public-history-checklist
 [required-check runbook]: runbooks/README.md#a-required-check-is-missing

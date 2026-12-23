@@ -8,7 +8,7 @@
 # Git is a distributed version control system that tracks changes in source
 # code during software development. The `.gitignore` file allows you to
 # define patterns for files and directories that should be ignored by Git.
-#
+
 # Responsibilities
 # - Ignore operating-system metadata and generated build, cache, coverage,
 #   and virtual environment artifacts that should not be committed.
@@ -458,6 +458,11 @@ $RECYCLE.BIN/
 
 # End of https://www.toptal.com/developers/gitignore/api/dropbox,emacs,linux,macos,pycharm+all,python,vim,visualstudiocode,windows
 
+### Python ###
+
+# Sphinx documentation
+docs/_build/
+
 ### MODEL ###
 
 # When refreshing gitignore.io, replace only the block from "Created by"
@@ -480,8 +485,16 @@ $RECYCLE.BIN/
 # Keep sample configuration visible while excluding local secrets.
 .env.*
 !.env.example
+.npmrc
+.pypirc
+.netrc
+_netrc
+.aws/credentials
+.ssh/
 *.pem
 *.key
+*.p12
+*.pfx
 
 # Python wheels and Node.js package archives are local build products.
 # Keep .modelpkg release fixtures and the generated VS Code client visible.

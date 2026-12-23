@@ -45,6 +45,20 @@ class AutomationTests(TestCase):
         self.assertEqual(hook['args'], ['--branch', 'develop', '--branch', 'main'])
         self.assertIn('pre-commit', hook.get('stages', config['default_stages']))
 
+    @skipUnless(find_spec('yaml'), 'Issue templates require the quality group')
+    def test_security_reporting(self) -> None:
+        """Route sensitive reports to the security policy from each form."""
+        import yaml
+
+        forms = ROOT / '.github/ISSUE_TEMPLATE'
+        config = yaml.safe_load((forms / 'config.yml').read_text(encoding='utf8'))
+        policy = 'https://github.com/Dagitali/model/security/policy'
+        self.assertIn(policy, [link['url'] for link in config['contact_links']])
+        for name in ('bug.yml', 'feature.yml'):
+            with self.subTest(form=name):
+                form = yaml.safe_load((forms / name).read_text(encoding='utf8'))
+                self.assertIn(policy, form['body'][0]['attributes']['value'])
+
     def test_workflows(self) -> None:
         """Check workflow commands against the local quality gates."""
         workflows = ROOT / '.github/workflows'

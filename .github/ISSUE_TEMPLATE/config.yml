@@ -1,0 +1,36 @@
+# config.yml
+# MODEL
+#
+# Copyright © 2026 Dagitali LLC. All rights reserved.
+#
+# GitHub issue template configuration.
+#
+# Responsibilities
+# - Offer structured issue forms while retaining blank issues for other needs.
+# - Direct security reports and support requests to the appropriate guides.
+#
+# Maintainer Notes
+# - Link to the security policy even when private reporting is unavailable.
+# - Keep links aligned with the repository's supported reporting surfaces.
+#
+# References
+# - GitHub issue forms syntax:
+#   https://docs.github.com/en/repositories/
+#   managing-your-repositorys-settings-and-features/
+#   customizing-your-repository/syntax-for-issue-forms
+# - GitHub issue template chooser configuration:
+#   https://docs.github.com/en/repositories/
+#   managing-your-repositorys-settings-and-features/
+#   customizing-your-repository/configuring-issue-templates-for-your-repository
+# - SECURITY.md
+# - SUPPORT.md
+
+---
+blank_issues_enabled: true
+contact_links:
+  - name: Report a Security Vulnerability
+    url: https://github.com/Dagitali/model/security/policy
+    about: Follow the private reporting instructions. Keep sensitive details out of public issues.
+  - name: Get Help With MODEL
+    url: https://github.com/Dagitali/model/blob/main/SUPPORT.md
+    about: Find setup guidance and learn how to share a minimal, sanitized example.

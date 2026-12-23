@@ -8,6 +8,7 @@ Notes
 Inspect triggers, installation steps and publication permissions offline.
 """
 
+import tomllib
 from importlib.util import find_spec
 from typing import Any
 from unittest import TestCase, skipUnless
@@ -49,53 +50,32 @@ def workflow(
 class WorkflowTests(TestCase):
     """Check GitHub Actions workflow boundaries."""
 
-    def test_gitflow_triggers(self) -> None:
-        """Keep PR and queue coverage aligned with the GitFlow push checks."""
-        gates = workflow('pr')
-        branches = gates['on']['push']['branches']
-        for prefix in ('feature', 'bugfix', 'release', 'hotfix', 'chore', 'ci', 'docs'):
-            self.assertIn(f'**/{prefix}/**', branches)
-        self.assertTrue({'main', 'develop'} <= set(branches))
-        for document in (gates, workflow('ci')):
-            for event in ('pull_request', 'merge_group'):
-                self.assertCountEqual(
-                    document['on'][event]['branches'],
-                    ['main', 'develop'],
+    def test_contributor_permissions(self) -> None:
+        """Keep contributor jobs read-only and free of deployment access."""
+        for path in (ROOT / '.github/workflows').glob('*.yml'):
+            document = workflow(path.stem)
+            if not {'pull_request', 'merge_group'}.intersection(document['on']):
+                continue
+            with self.subTest(workflow=path.name):
+                self.assertEqual(document['permissions'], {})
+                self.assertNotRegex(
+                    str(document),
+                    r'(?i)\bsecrets\s*[.\[]',
                 )
-        self.assertIn('edited', gates['on']['pull_request']['types'])
-        guard = gates['jobs']['guard']
-        self.assertEqual(guard['permissions'], {})
-        for step in guard['steps']:
-            self.assertNotIn('actions/checkout@', step.get('uses', ''))
-        for job in ('release-records', 'check'):
-            self.assertEqual(gates['jobs'][job]['permissions'], {'contents': 'read'})
-
-    def test_disposable_installation(self) -> None:
-        """
-        Keep manual installation coverage aligned with the CI platform matrix.
-        """
-        document = workflow('deployment-test')
-        self.assertEqual(set(document['on']), {'workflow_dispatch'})
-        self.assertEqual(document['permissions'], {})
-        job = document['jobs']['install-test']
-        self.assertEqual(job['permissions'], {'contents': 'read'})
-        matrix = job['strategy']['matrix']
-        jobs = workflow('ci')['jobs']
-        self.assertEqual(matrix, jobs['test']['strategy']['matrix'])
-        boundaries = jobs['test-dependency-boundaries']['strategy']['matrix']
-        self.assertCountEqual(
-            boundaries['python-version'],
-            matrix['python-version'],
-        )
-        self.assertCountEqual(
-            matrix['os'],
-            ['ubuntu-latest', 'macos-latest', 'windows-latest'],
-        )
-        self.assertCountEqual(matrix['python-version'], ['3.13', '3.14'])
-        self.assertIn(
-            'python tools/test_dist.py dist',
-            [s.get('run') for s in job['steps']],
-        )
+            for name, job in document['jobs'].items():
+                with self.subTest(workflow=path.name, job=name):
+                    self.assertIn(
+                        job.get('permissions', {}),
+                        ({}, {'contents': 'read'}),
+                    )
+                    self.assertNotIn('environment', job)
+                    self.assertNotIn('secrets', job)
+                    for step in job.get('steps', []):
+                        if step.get('uses', '').startswith('actions/checkout@'):
+                            self.assertEqual(
+                                step['with']['persist-credentials'],
+                                'false',
+                            )
 
     def test_delivery_permissions(self) -> None:
         """
@@ -126,6 +106,80 @@ class WorkflowTests(TestCase):
         self.assertEqual(jobs['verify-index']['permissions'], {})
         for name in ('select-release', 'build'):
             self.assertEqual(jobs[name]['permissions'], {'contents': 'read'})
+
+    def test_disposable_installation(self) -> None:
+        """
+        Keep manual installation coverage aligned with the CI platform matrix.
+        """
+        document = workflow('deployment-test')
+        self.assertEqual(set(document['on']), {'workflow_dispatch'})
+        self.assertEqual(document['permissions'], {})
+        job = document['jobs']['install-test']
+        self.assertEqual(job['permissions'], {'contents': 'read'})
+        matrix = job['strategy']['matrix']
+        jobs = workflow('ci')['jobs']
+        self.assertEqual(matrix, jobs['test']['strategy']['matrix'])
+        boundaries = jobs['test-dependency-boundaries']['strategy']['matrix']
+        self.assertCountEqual(
+            boundaries['python-version'],
+            matrix['python-version'],
+        )
+        self.assertCountEqual(
+            matrix['os'],
+            ['ubuntu-latest', 'macos-latest', 'windows-latest'],
+        )
+        self.assertCountEqual(matrix['python-version'], ['3.13', '3.14'])
+        self.assertIn(
+            'python tools/test_dist.py dist',
+            [s.get('run') for s in job['steps']],
+        )
+
+    def test_gitflow_triggers(self) -> None:
+        """Keep PR and queue coverage aligned with the GitFlow push checks."""
+        gates = workflow('pr')
+        branches = gates['on']['push']['branches']
+        for prefix in ('feature', 'bugfix', 'release', 'hotfix', 'chore', 'ci', 'docs'):
+            self.assertIn(f'**/{prefix}/**', branches)
+        self.assertTrue({'main', 'develop'} <= set(branches))
+        for document in (gates, workflow('ci')):
+            for event in ('pull_request', 'merge_group'):
+                self.assertCountEqual(
+                    document['on'][event]['branches'],
+                    ['main', 'develop'],
+                )
+        self.assertIn('edited', gates['on']['pull_request']['types'])
+        guard = gates['jobs']['guard']
+        self.assertEqual(guard['permissions'], {})
+        for step in guard['steps']:
+            self.assertNotIn('actions/checkout@', step.get('uses', ''))
+        for job in ('release-records', 'check'):
+            self.assertEqual(gates['jobs'][job]['permissions'], {'contents': 'read'})
+
+    def test_hosted_policy(self) -> None:
+        """Keep the opt-in GitHub audit aligned with the PR gate matrix."""
+        config = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf8'))
+        (policy,) = config['tool']['popo']['hosted']['repositories']
+        self.assertEqual(policy['name'], 'Dagitali/model')
+        self.assertTrue(policy['codeowners'])
+        self.assertEqual(
+            policy['settings'],
+            {
+                'private-vulnerability-reporting': True,
+                'secret-scanning': True,
+                'secret-scanning-push-protection': True,
+            },
+        )
+        jobs = workflow('pr')['jobs']
+        check = jobs['check']
+        contexts = [jobs['guard']['name'], jobs['release-records']['name']]
+        for version in check['strategy']['matrix']['python-version']:
+            contexts.append(
+                check['name'].replace('${{ matrix.python-version }}', version),
+            )
+        self.assertEqual(set(policy['branches']), {'main', 'develop'})
+        for branch, required in policy['branches'].items():
+            with self.subTest(branch=branch):
+                self.assertCountEqual(required, contexts)
 
     def test_publication_inputs(self) -> None:
         """Validate the complete bundle before publication and index checks."""
