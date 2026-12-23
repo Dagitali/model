@@ -73,10 +73,15 @@ dependencies change.
 
 ## Delivery Verification
 
-The [delivery workflow] records SHA-256 hashes for the wheel, source archive and CycloneDX inventory
-in `SHA256SUMS`.  Each downstream job checks the manifest against its build digest before verifying
-the files.  The registry receives only the wheel and source archive.  After upload, the workflow
-compares both registry hashes with the build.
+The [delivery workflow] records SHA-256 hashes for the wheel, source archive and Python CycloneDX
+inventory in `SHA256SUMS`.  Stable builds also hash the VSIX and Node.js archive.  Both clients
+include the project license.  Keep `sdk/node/LICENSE` identical to the root `LICENSE`.  The stable
+build installs the Node.js archive offline and uses the installed Python CLI to prove a sample
+claim.
+
+Each downstream job checks the manifest against its build digest before verifying the files.
+The registry receives only the wheel and source archive.  After upload, the workflow compares
+both registry hashes with the build.
 
 For both indexes, [published wheel verification] downloads the exact wheel, compares its bytes with
 the build and installs it in a fresh environment.  It checks dependencies, the installed version,

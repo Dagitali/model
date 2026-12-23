@@ -142,6 +142,13 @@ with tarfile.open(source) as archive:
         archive.extractfile(f'modellang_core-{version}/sdk/node/package.json'),
     )
     assert package['version'] == public, 'Node SDK version differs from MODEL'
+    assert package['name'] == '@dagitali/model' and package['license'] == 'MIT'
+    license_text = (root / 'LICENSE').read_bytes()
+    if (
+        archive.extractfile(f'modellang_core-{version}/sdk/node/LICENSE').read()
+        != license_text
+    ):
+        raise SystemExit('Stale Node.js SDK license in source archive')
     for item in (
         'sdk-v1.json',
         'sdk-v1-cases.json',
@@ -378,6 +385,14 @@ with ZipFile(dist / f'model-language-{public}.vsix') as vsix:
         raise SystemExit('Stale ROADMAP.md in VSIX')
     meta = json.loads(vsix.read('extension/package.json'))
     assert meta['version'] == public
+    assert meta['name'] == 'model-language' and meta['license'] == 'MIT'
+    if vsix.read('extension/LICENSE.txt') != license_text:
+        raise SystemExit('Stale MIT license in VSIX')
+    if (
+        vsix.read('extension/extension.js')
+        != (root / 'editors/vscode/extension.js').read_bytes()
+    ):
+        raise SystemExit('Stale editor bundle in VSIX')
     for command in ('model.construct', 'model.graph', 'model.repl', 'model.explore'):
         assert command in {row['command'] for row in meta['contributes']['commands']}
     assert b'model/construct' in vsix.read('extension/extension.js')
@@ -400,6 +415,8 @@ with ZipFile(dist / f'model-language-{public}.vsix') as vsix:
     for item in meta['contributes']['grammars'] + meta['contributes']['snippets']:
         json.loads(vsix.read('extension/' + item['path'].removeprefix('./')))
 with tarfile.open(dist / f'dagitali-model-{public}.tgz') as node_package:
+    if node_package.extractfile('package/LICENSE').read() != license_text:
+        raise SystemExit('Stale MIT license in Node.js SDK')
     for item in ('index.mjs', 'package.json', 'README.md'):
         if (
             node_package.extractfile('package/' + item).read()

@@ -34,7 +34,7 @@ required checks and local verification.
 | [Disposable Installation] | Build and test the wheel and source distribution on demand. | Run all six platform and interpreter combinations without publishing. |
 | [Security] | Keep audit tools separate and retain findings on failure. | Audit a non-editable runtime installation and the quality group separately. Review Popo by Git revision and audit its registry dependencies. |
 | [Documentation] | Check Markdown headings for Title Case and sort reference footers. | Match each contents label to its linked heading. Apply the same title rules to GitHub release categories, issue form labels and embedded Markdown headings. Preserve release identifiers and the generated lesson name. |
-| [SBOM] | Check installed dependencies before generating the CycloneDX inventory. Upload only the two packages, inventory and checksums in CD. | Inventory a non-editable install from the lockfile in CI and the installed wheel in delivery. Validate the JSON structure with jq. |
+| [SBOM] | Check installed dependencies before generating the CycloneDX inventory. Include the VSIX and Node.js SDK in stable GitHub releases alongside the Python packages, inventory and checksums. | Inventory a non-editable install from the lockfile in CI and the installed wheel in delivery. Validate the JSON structure with jq. |
 | [CD] | Verify wheel and source metadata, reuse the validated build on retries, skip duplicate automatic releases, recheck annotated tag identity and verify the installed wheel from either index. | Change the static version only for temporary development builds. Verify published hashes against the original artifacts. |
 
 ## Repository Settings

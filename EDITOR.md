@@ -24,10 +24,10 @@ Maintainer Notes
 Follow the [installation guide] to install the CLI and Python language server from source or a
 release wheel.  Run `model --version` to confirm the installation.
 
-For the matching VSIX, download and extract the `MODEL-distributions` artifact from a successful CI
-run for the same revision, or [build the distributions] locally.  Both place
-`model-language-0.1.0.vsix` in `dist/`.  The GitHub release assets omit the VSIX.  The extension
-bundles its JavaScript dependencies, so you do not need Node.js to use it.
+Download `model-language-0.1.0.vsix` from the [GitHub release] matching your CLI version.  For a
+checkout, extract the `MODEL-distributions` artifact from the same CI revision or
+[build the distributions] locally.  Both place the VSIX in `dist/`.  The extension bundles its
+JavaScript dependencies, so you do not need Node.js to use it.
 
 In VS Code, choose **Extensions → … → Install from VSIX** and select the VSIX file.  The extension
 starts `model lsp` when a local .model file opens in a trusted workspace.  If VS Code cannot find
@@ -174,3 +174,4 @@ workspace.
 [squares.model]: examples/proofs/squares.model
 [strategies.model]: examples/proofs/strategies.model
 [campus.model]: examples/semantics/campus.model
+[GitHub release]: https://github.com/Dagitali/model/releases/tag/v0.1.0

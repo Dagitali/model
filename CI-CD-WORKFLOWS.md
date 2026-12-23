@@ -106,7 +106,8 @@ a report is available, GitHub retains it for 14 days even if the audit fails.
 The inventory job installs MODEL in non-editable mode from the lockfile and runs CycloneDX in an
 isolated environment.  It validates the JSON before upload.  CD installs the built wheel in a fresh
 environment and checks its dependencies before generating the release inventory.  The delivery
-artifact contains only the wheel, source archive, `python-sbom.json` and `SHA256SUMS`.
+artifact contains the wheel, source archive, `python-sbom.json` and `SHA256SUMS`.  Stable builds
+also include the VSIX and Node.js SDK archive.  The SBOM covers the Python runtime.
 
 ## Disposable Installation Test
 
@@ -129,8 +130,9 @@ The build job records the artifact name, validated version and manifest digest. 
 verification jobs use these outputs even when retried in a later attempt of the same run.  Only CD
 upload jobs may request an OIDC token.  All three publishers and the registry verification job check
 the manifest digest and require exactly one wheel and one source archive matching the build version.
-They reproduce the manifest from both packages and the SBOM to detect missing entries as well as
-changed files.
+They reproduce the manifest from the expected files for each delivery route and reject missing,
+extra or altered files.  Stable builds test the packaged Node.js SDK against the installed wheel
+before attaching the six files to the GitHub release.
 
 The index jobs stage only the wheel and source archive in `packages/`.  They skip checkout.  The
 PyPI job uses read access to check the annotated tag again immediately before upload, including on

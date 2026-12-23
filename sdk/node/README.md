@@ -27,9 +27,9 @@ dependencies.
 
 ## Installation
 
-Install the Python wheel from the MODEL release archive first.  Keep the environment active so
-`model` is on `PATH`.  From your Node.js project, run `npm install ./dagitali-model-0.1.0.tgz`,
-adjusting the path to the client archive.
+Download the Python wheel and `dagitali-model-0.1.0.tgz` from the same [GitHub release].  Install
+the wheel first and keep the environment active so `model` is on `PATH`.  From your Node.js project,
+run `npm install ./dagitali-model-0.1.0.tgz`, adjusting the archive path as needed.
 
 ## Quickstart
 
@@ -61,3 +61,5 @@ working directory and timeout in milliseconds.  Defaults are `model`, an empty a
 current directory and 60,000 ms. Each invocation appends `sdk` and blocks while the process runs.
 Output is limited to 16 MiB per batch.  Use only trusted local models and paths.  See `SDK.md` in
 the MODEL distribution for the protocol and shared tests.
+
+[GitHub release]: https://github.com/Dagitali/model/releases/tag/v0.1.0

@@ -45,9 +45,10 @@ make check-release
 ```
 
 For installed packages, run `model self-test --json`.  The delivery workflow includes the wheel,
-source archive, runtime inventory, and `SHA256SUMS` in its artifact.  On macOS, verify the files
-with `shasum -a 256 -c SHA256SUMS` in the downloaded artifact directory.  These hashes detect
-changes.  They do not authenticate the publisher.
+source archive, Python runtime inventory and `SHA256SUMS` in its artifact.  Stable releases also
+include the VSIX and Node.js archive.  Download all six assets together.  On macOS, verify them with
+`shasum -a 256 -c SHA256SUMS` in the downloaded artifact directory.  These hashes detect changes.
+They do not authenticate the publisher.
 
 ## Audit Results and Limits
 
