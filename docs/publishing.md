@@ -197,6 +197,10 @@ After [development setup], run `make check-release` from a clean checkout with a
 directory.  The [distribution harness] installs each local package in a fresh environment outside
 the checkout.  It checks dependencies, exercises the typed client and runs the CLI self-test.
 
+Both archives must embed the [package description] as Markdown.  Use absolute GitHub links to files
+on `main` there so PyPI and TestPyPI can resolve them.  Keep checkout-relative links in the
+repository README.  Preview the rendered description on TestPyPI before publishing to PyPI.
+
 Only TestPyPI triggers the [downloaded wheel check](#testpypi-development-verification).  Production
 verification compares the published wheel and source archive hashes.
 
@@ -237,6 +241,7 @@ version and artifacts from the successful build.
 [MIT License]: ../LICENSE
 [release selector]: ../tools/release_policy.py
 [distribution harness]: ../tools/test_dist.py
+[package description]: PYPI.md
 [hosted settings]: hosted-audit.md
 [name guidance]: https://docs.pypi.org/project-management/choosing-a-name/
 [pending publisher guide]: https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/
