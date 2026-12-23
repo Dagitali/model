@@ -29,6 +29,8 @@
 # - PEP 621 project metadata:
 #   https://peps.python.org/pep-0621/
 
+# SECTION: BUILD SYSTEM AND PROJECT METADATA
+
 [build-system]
 # Use uv_build for PEP 621 metadata and editable installs (PEP 660).
 requires = ["uv_build>=0.9,<0.14"]
@@ -51,7 +53,7 @@ authors = [
   {name = "Dagitali LLC"},
 ]
 
-# Package discovery
+# Keywords and classifiers
 keywords = [
   "formal-verification",
   "knowledge-representation",
@@ -61,7 +63,6 @@ keywords = [
   "symbolic-computation",
   "theorem-proving",
 ]
-
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Environment :: Console",
@@ -118,6 +119,10 @@ Issues = "https://github.com/Dagitali/model/issues"
 Repository = "https://github.com/Dagitali/model"
 Support = "https://github.com/Dagitali/model/blob/main/SUPPORT.md"
 
+# !SECTION
+
+# SECTION: FORMATTING, COVERAGE, AND TYPE CHECKING
+
 [tool.autopep8]
 max_line_length = 88
 
@@ -130,7 +135,6 @@ show_missing = true
 skip_covered = true
 skip_empty = true
 
-# Python-package tooling: source layout and measurement are consumer-specific.
 [tool.coverage.run]
 branch = true
 source = ["modellang_core"]
@@ -160,7 +164,10 @@ files = [
   "tools/test_dist.py",
 ]
 
-# Repository policy: these tables configure MODEL's own checks.
+# !SECTION
+
+# SECTION: REPOSITORY POLICY
+
 [tool.popo.dependencies]
 # Mirror the full runtime dependency ranges in requirements.txt.
 metadata = "pyproject.toml"
@@ -171,12 +178,13 @@ mode = "exact"
 title-case = true
 reference-order = true
 reference-footer = true
+
 # Preserve release and SDK identifiers, the generated lesson name and npm branding.
 brands = ["rc", "v0", "v1", "lesson", "npm"]
 
 [tool.popo.files]
 required = [
-  # GitHub governance and automation
+  # GitHub governance and configuration
   ".github/CODEOWNERS",
   ".github/ISSUE_TEMPLATE/bug.yml",
   ".github/ISSUE_TEMPLATE/config.yml",
@@ -184,6 +192,8 @@ required = [
   ".github/PULL_REQUEST_TEMPLATE.md",
   ".github/copilot-instructions.md",
   ".github/dependabot.yml",
+
+  # GitHub Actions workflows
   ".github/workflows/cd.yml",
   ".github/workflows/ci.yml",
   ".github/workflows/pr.yml",
@@ -307,11 +317,13 @@ include = [
   "tools/test_dist.py",
 ]
 
-# Source and docstring conventions
+# Source conventions
 annotations = true
 documentation-width = 79
 file-overviews = true
 parameter-lines = true
+
+# Docstring requirements
 declaration-docs = true
 parameter-docs = true
 return-docs = true
@@ -319,11 +331,16 @@ raises-docs = true
 
 [tool.popo.safety]
 workflow-globs = [".github/workflows/*.yml"]
+
+# npm manifests and their lockfiles
 npm-pairs = [
   {manifest = "tools/client/package.json", lockfile = "tools/client/package-lock.json"},
 ]
 
-# Shared Python tooling defaults. Discovery and policy remain repository-owned.
+# !SECTION
+
+# SECTION: TESTING
+
 [tool.pytest]
 # Test execution
 minversion = "9.1"
@@ -360,6 +377,10 @@ markers = [
   "e2e: installed package workflows through the public CLI",
 ]
 
+# !SECTION
+
+# SECTION: RUFF
+
 [tool.ruff]
 target-version = "py313"
 line-length = 88
@@ -377,7 +398,11 @@ select = ["B", "E", "F", "I", "UP", "W"]
 # Ruff's formatter leaves long diagnostics, URLs and embedded language examples intact.
 ignore = ["E501"]
 
-# Distribution-only settings for MODEL's flat package layout.
+# !SECTION
+
+# SECTION: UV BUILD AND DEPENDENCY MANAGEMENT
+
+# MODEL uses a flat package layout.
 [tool.uv.build-backend]
 module-name = "modellang_core"
 module-root = ""
@@ -414,8 +439,10 @@ source-include = [
   "projects/*/src/main.model",
   "projects/artifacts/*",
 
-  # Node.js SDK and VS Code extension
+  # VS Code extension
   "editors/vscode/**/*",
+
+  # Node.js SDK
   "sdk/node/*.json",
   "sdk/node/*.md",
   "sdk/node/*.mjs",
@@ -439,3 +466,5 @@ quality = {requires-python = ">=3.13,<3.15"}
 [tool.uv.sources]
 # Update uv.lock whenever the pinned Popo commit changes.
 popo = {git = "https://github.com/Dagitali/popo.git", rev = "77ed9b84473ad36cf20102a5a4c10d03a55f24f8"}
+
+# !SECTION
