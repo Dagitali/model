@@ -32,6 +32,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Give PyPI and TestPyPI a standalone quickstart with absolute links to MODEL documentation.
+
 ## [0.1.0] - 2026-12-23
 
 [MODEL v0.1.0] introduces the typed `modellang_core` package and expands cross-platform

@@ -38,7 +38,7 @@ build-backend = "uv_build"
 name = "modellang-core"
 version = "0.1.0"
 description = "Mathematical Ontology Decoder/Encoder Language"
-readme = {file = "README.md", content-type = "text/markdown"}
+readme = {file = "docs/PYPI.md", content-type = "text/markdown"}
 requires-python = ">=3.13"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -175,6 +175,7 @@ required = [
   "SUPPORT.md",
   "CODE_OF_CONDUCT.md",
   "docs/README.md",
+  "docs/PYPI.md",
   "docs/guardrails.md",
   "ARCHITECTURE.md",
   "DESIGN.md",

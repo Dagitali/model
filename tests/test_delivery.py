@@ -44,7 +44,11 @@ class DeliveryTests(TestCase):
         """
         version = '0.1.0.dev1230002'
         prefix = f'modellang_core-{version}'
-        valid = f'Name: modellang-core\nVersion: {version}\n'.encode()
+        headers = (
+            f'Name: modellang-core\nVersion: {version}\n'
+            'Description-Content-Type: text/markdown\n'
+        ).encode()
+        valid = headers + b'\n' + (ROOT / 'docs/PYPI.md').read_bytes()
         with tempfile.TemporaryDirectory() as tmp:
             wheel = Path(tmp) / f'{prefix}-py3-none-any.whl'
             source = Path(tmp) / f'{prefix}.tar.gz'
@@ -52,7 +56,9 @@ class DeliveryTests(TestCase):
                 (valid, valid, None),
                 (valid.replace(b'modellang-core', b'other'), valid, 'Name'),
                 (valid, valid.replace(version.encode(), b'0.1.0'), 'Version'),
-                (valid, valid + b'Name: other\n', 'Name'),
+                (valid, b'Name: other\n' + valid, 'Name'),
+                (valid, headers + b'\n[Manual](MANUAL.md)', 'description'),
+                (valid.replace(b'text/markdown', b'text/plain'), valid, 'Content-Type'),
                 (valid, None, 'PKG-INFO'),
             ):
                 with self.subTest(wheel=wheel_data, source=source_data):
