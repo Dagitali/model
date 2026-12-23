@@ -172,11 +172,19 @@ def verify_metadata(
             raise ValueError(f'Unreadable PKG-INFO in {source.name}')
         with stream:
             source_data = stream.read()
+    description = Path('docs/PYPI.md').read_text(encoding='utf8').strip()
     for path, data in ((wheel, wheel_data), (source, source_data)):
         metadata = BytesHeaderParser().parsebytes(data)
-        for field, expected in (('Name', 'modellang-core'), ('Version', version)):
+        for field, expected in (
+            ('Name', 'modellang-core'),
+            ('Version', version),
+            ('Description-Content-Type', 'text/markdown'),
+        ):
             if metadata.get_all(field) != [expected]:
                 raise ValueError(f'Expected {field}: {expected} in {path.name}')
+        body = data.decode('utf8').replace('\r\n', '\n').partition('\n\n')[2]
+        if body.strip() != description:
+            raise ValueError(f'Expected docs/PYPI.md as the description in {path.name}')
 
 
 # !SECTION
