@@ -38,6 +38,8 @@ explorer displays relationships interactively.
 
 ## Delivered Milestones
 
+These milestones track implementation.  See the [release record checklist] for publication checks.
+
 | Version | Capability | Reference |
 | --- | --- | --- |
 | 0.0.0 | Initial release of the language tools, standard library, SDKs, and editor | [Initial release] |
