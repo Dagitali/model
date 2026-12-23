@@ -32,6 +32,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Attach the VS Code extension and Node.js SDK to stable GitHub releases with SHA-256 checksums.
+- Test the packaged Node.js client against the installed Python wheel before publication.
 - Verify MIT metadata and license contents in both Python archives and check the VSIX notices.
 - Install the verified wheel from PyPI or TestPyPI and check the CLI, SDK import and self-test.
 - Add an interactive quickstart and a first ontology tutorial that work outside a checkout.
@@ -85,8 +87,7 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 - License MODEL under the [MIT License].
 - Add GitFlow pull request checks, isolated installation tests, dependency auditing, SBOMs and
   environment-scoped Trusted Publishing.
-- Check the release runtime before generating its SBOM and limit the CD artifact to the two
-  distributions, SBOM and checksum manifest.
+- Check the release runtime before generating its SBOM and include checksums for all release files.
 - Run the full quality checks before delivery and use a separate GitHub release environment.  Keep
   historical releases from replacing the latest release.
 - Skip duplicate automatic GitHub releases and recheck the annotated tag before GitHub release

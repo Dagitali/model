@@ -36,8 +36,9 @@ model --version
 npm install ./sdk/node
 ```
 
-The GitHub release provides the Python wheel.  For both packaged clients, extract the
-`MODEL-distributions` CI artifact or [build the distributions] locally.  Run
+For packaged clients, download the wheel and `dagitali-model-0.1.0.tgz` from the same
+[GitHub release] into `dist/`.  You can also extract the `MODEL-distributions` CI artifact or
+[build the distributions] locally.  Run
 `python -m pip install ./dist/modellang_core-0.1.0-py3-none-any.whl` and
 `npm install ./dist/dagitali-model-0.1.0.tgz` from the directory containing `dist/`.
 
@@ -196,6 +197,7 @@ workflows.
 [Unified reasoning]: REASONING.md
 [typed Python API]: docs/api/README.md
 [example file]: examples/negation.model
+[GitHub release]: https://github.com/Dagitali/model/releases/tag/v0.1.0
 [Node.js client]: sdk/node/README.md
 [the same cases]: spec/sdk-v1-cases.json
 [JSON Schema]: spec/sdk-v1.json
