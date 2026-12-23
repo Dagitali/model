@@ -1,4 +1,6 @@
 """
+:mod:`modellang_core.prover` module.
+
 Classical first-order entailment for MODEL using the Z3 Python bindings.
 """
 
@@ -8,13 +10,32 @@ from math import prod
 from .logic import Atom, Rule, render, variables
 from .syntax import source_level
 
+# SECTION: CLASSES
+
 
 class Prover:
+    """Check consistency, entailment and projected queries with Z3."""
+
     def __init__(
         self,
         facts: dict[Atom, str],
         rules: list[Rule],
     ) -> None:
+        """
+        Build the solver vocabulary and assert the theory's premises.
+
+        Parameters
+        ----------
+        facts : dict[Atom, str]
+            Ground assertions and associated schema metadata.
+        rules : list[Rule]
+            Horn clauses available for inference.
+
+        Raises
+        ------
+        ValueError
+            If the solver is unavailable or the theory cannot be encoded.
+        """
         try:
             import z3
         except ImportError:
@@ -106,6 +127,19 @@ class Prover:
         self,
         target,
     ):
+        """
+        Select the solver sort for a MODEL type.
+
+        Parameters
+        ----------
+        target : str
+            Name of the declared type.
+
+        Returns
+        -------
+        z3.SortRef
+            Solver sort corresponding to the declared type.
+        """
         if target == 'Boolean':
             return self.z.BoolSort()
         if target in ('Natural', 'PositiveInteger'):
@@ -117,6 +151,21 @@ class Prover:
         t,
         env,
     ):
+        """
+        Resolve a bound term or a declared constant.
+
+        Parameters
+        ----------
+        t : str
+            Variable name, literal or declared constant.
+        env : dict
+            Current bindings for variables.
+
+        Returns
+        -------
+        z3.ExprRef
+            Solver representation of the term.
+        """
         if t.startswith('?'):
             return env[t]
         if t.isdecimal():
@@ -132,6 +181,21 @@ class Prover:
         a,
         env,
     ):
+        """
+        Encode a signed ground or variable atom.
+
+        Parameters
+        ----------
+        a : tuple
+            Predicate, subject and object of the assertion.
+        env : dict
+            Current bindings for variables.
+
+        Returns
+        -------
+        z3.ExprRef
+            Boolean predicate with the requested polarity.
+        """
         p, x, y = a
         if p.startswith('¬'):
             return self.z.Not(self.atom((p[1:], x, y), env))
@@ -147,6 +211,19 @@ class Prover:
         self,
         r,
     ):
+        """
+        Quantify a Horn implication over its variables.
+
+        Parameters
+        ----------
+        r : Rule
+            Horn implication to encode.
+
+        Returns
+        -------
+        z3.ExprRef
+            Universally closed implication.
+        """
         z = self.z
         env = {v: z.Const(v, self.obj) for v in sorted(variables(r.body))}
         for p, _x, y in r.body:
@@ -166,6 +243,26 @@ class Prover:
         t,
         env,
     ):
+        """
+        Translate a typed formula under the current bindings.
+
+        Parameters
+        ----------
+        t : tuple
+            Parsed expression with its operator and operands.
+        env : dict
+            Current bindings for variables.
+
+        Returns
+        -------
+        z3.ExprRef
+            Solver expression for the formula.
+
+        Raises
+        ------
+        ValueError
+            If the formula cannot be translated to a solver proposition.
+        """
         z = self.z
         op = t[0]
         if op == 'symbolic':
@@ -206,17 +303,43 @@ class Prover:
         label,
         expr,
     ):
+        """
+        Assert a premise with a label for proof explanations.
+
+        Parameters
+        ----------
+        label : str
+            Name used to identify the statement in reports.
+        expr : z3.ExprRef
+            Solver expression for the current obligation.
+        """
         key = f'track_{len(self.names)}'
         self.names[key] = label
         self.premises.append(expr)
         self.solver.assert_and_track(expr, key)
 
     def support(self):
+        """
+        Format the labels in the most recent unsatisfiable core.
+
+        Returns
+        -------
+        str
+            Comma-separated labels of supporting premises.
+        """
         return ', '.join(self.names[str(k)] for k in self.solver.unsat_core()) or (
             'logic and mathematical definitions' if self.has_math else 'logic alone'
         )
 
     def consistent(self):
+        """
+        Reject a theory with contradictory premises.
+
+        Raises
+        ------
+        ValueError
+            If the asserted premises are inconsistent.
+        """
         result = self.solver.check()
         if result == self.z.unsat:
             raise ValueError('inconsistent premises: ' + self.support())
@@ -231,7 +354,24 @@ class Prover:
         body: tuple[Atom, ...],
     ) -> set[tuple[str, ...]]:
         """
-        Entailed projected tuples. Hidden query variables are existential.
+        Project entailed tuples with existentially bound hidden variables.
+
+        Parameters
+        ----------
+        cols : tuple[str, ...]
+            Variables in projection order.
+        body : tuple[Atom, ...]
+            Premises or expression forming the body.
+
+        Returns
+        -------
+        set[tuple[str, ...]]
+            Entailed rows in projection order.
+
+        Raises
+        ------
+        ValueError
+            If the candidate count exceeds the query limit.
         """
         z = self.z
         targets = {v: 'individual' for v in variables(body)}
@@ -242,6 +382,19 @@ class Prover:
         def candidates(
             v,
         ):
+            """
+            Enumerate possible values for a projected variable.
+
+            Parameters
+            ----------
+            v : str
+                Projected query variable.
+
+            Returns
+            -------
+            sequence
+                Possible tokens for the projected variable.
+            """
             t = targets[v]
             if t == 'Boolean':
                 return ('false', 'true')
@@ -289,6 +442,19 @@ class Prover:
         self,
         expr,
     ):
+        """
+        Check unsatisfiability and collect available support.
+
+        Parameters
+        ----------
+        expr : z3.ExprRef
+            Solver expression for the current obligation.
+
+        Returns
+        -------
+        tuple
+            Unsatisfiability flag and supporting labels.
+        """
         self.solver.push()
         try:
             self.solver.add(expr)
@@ -307,6 +473,23 @@ class Prover:
         label,
         expr,
     ):
+        """
+        Report the proof outcome and indicate whether the claim holds.
+
+        Parameters
+        ----------
+        kind : str
+            Category of declaration or operation.
+        label : str
+            Name used to identify the statement in reports.
+        expr : z3.ExprRef
+            Solver expression for the current obligation.
+
+        Returns
+        -------
+        bool
+            Whether the solver established the claim.
+        """
         if self.plans.get(label) == ('automatic',):
             from .search import display, solve
 
@@ -334,3 +517,6 @@ class Prover:
         else:
             print(f'UNKNOWN {kind} {label}')
         return False
+
+
+# !SECTION

@@ -1,3 +1,13 @@
+"""
+:mod:`tests.test_semantics` module.
+
+Test meaning across controlled language inputs.
+
+Notes
+-----
+Cover disambiguation, inverse relations and the scope of negation.
+"""
+
 import json
 from pathlib import Path
 from unittest import TestCase
@@ -14,15 +24,48 @@ from modellang_core import (
 from modellang_core.semantics import compare, review
 from tests.test_release import invoke
 
+# SECTION: CONSTANTS
+
+
 HERE = Path('examples/semantics')
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def encode(s, lang='en'):
+    """
+    Compile controlled text with semantic analysis enabled.
+
+    Parameters
+    ----------
+    s : str
+        Source text to interpret.
+    lang : str, optional
+        Language code for the selected vocabulary.
+
+    Returns
+    -------
+    str
+        Generated MODEL source.
+    """
     return compile_text(s, lang, semantic=True)
 
 
+# !SECTION
+
+
+# SECTION: TESTS
+
+
 class SemanticTests(TestCase):
+    """Exercise meaning across controlled language inputs."""
+
     def test_bilingual(self):
+        """Compare statements across two languages."""
         for stem in ('scene', 'campus'):
             en, es = (
                 (HERE / f'{stem}.{lang}.txt').read_text() for lang in ('en', 'es')
@@ -39,6 +82,7 @@ class SemanticTests(TestCase):
                 )
 
     def test_disambiguation(self):
+        """Disambiguate vocabulary senses."""
         self.assertEqual(
             encode('Here diamond means rhombus.\nS is a diamond.'),
             encode('S is a rhombus.'),
@@ -52,6 +96,7 @@ class SemanticTests(TestCase):
                 encode(s)
 
     def test_context(self):
+        """Use the surrounding discourse to resolve references."""
         self.assertEqual(
             encode('Ada is a teacher.\nShe is a person.'),
             encode('Ada is a person.\nAda is an instructor.'),
@@ -67,6 +112,7 @@ class SemanticTests(TestCase):
                 encode(text)
 
     def test_inverses(self):
+        """Normalize inverse relationships."""
         for a, b in [
             ('A precedes B.', 'B follows A.'),
             ('A is inside B.', 'B contains A.'),
@@ -76,6 +122,7 @@ class SemanticTests(TestCase):
             self.assertEqual(encode(a), encode(b))
 
     def test_quantifiers(self):
+        """Preserve quantifier scope."""
         for a, b in [
             ('Not every pupil is a teacher.', 'Some students are not teachers.'),
             ('There exists a student who is a person.', 'Some people are students.'),
@@ -89,6 +136,7 @@ class SemanticTests(TestCase):
         )
 
     def test_time(self):
+        """Check temporal expressions."""
         code, out, err = invoke('prove', str(HERE / 'scene.model'))
         self.assertEqual(code, 0, err)
         self.assertIn('temporal_order', out)
@@ -96,6 +144,7 @@ class SemanticTests(TestCase):
             encode('A precedes B.\nB precedes A.')
 
     def test_negative_relations(self):
+        """Represent explicitly negative relationships."""
         for s in [
             'Ada does not mentor Bea.',
             'A is not before B.',
@@ -110,6 +159,7 @@ class SemanticTests(TestCase):
             encode('A contains B.\nB is not inside A.')
 
     def test_exception(self):
+        """Interpret exceptions to general statements."""
         src = 'Every student except Bea is a teacher.\nBea is a student.\nIs Bea a teacher?'
         self.assertIn('UNKNOWN', invoke('prove', '-', source=encode(src))[1])
         self.assertIn(
@@ -130,6 +180,7 @@ class SemanticTests(TestCase):
         )
 
     def test_pending(self):
+        """Keep unresolved proposals pending."""
         for q in ['might be', 'is probably']:
             src = encode(f'Ada {q} a teacher.\nIs Ada a teacher?')
             self.assertIn('UNKNOWN', invoke('prove', '-', source=src)[1])
@@ -142,6 +193,7 @@ class SemanticTests(TestCase):
         )
 
     def test_review(self):
+        """Review semantic interpretations."""
         data = suggest(
             'Ada is a teacher.\nBea might be a teacher.',
             'en',
@@ -162,6 +214,7 @@ class SemanticTests(TestCase):
             review(json.dumps(data), '2', 'Example')
 
     def test_suggestion_guard(self):
+        """Validate proposed interpretations before use."""
         for s in [
             'Ada might be a teacher.',
             'Ada could be a teacher.',
@@ -177,6 +230,7 @@ class SemanticTests(TestCase):
                 )
 
     def test_commands(self):
+        """Run semantic translation commands."""
         self.assertEqual(
             json.loads(invoke('normalize', '-', source='Ada is a pupil.')[1]),
             [['fact', 'Ada', 'isa', 'Student']],
@@ -191,3 +245,6 @@ class SemanticTests(TestCase):
         self.assertEqual(code, 0, err)
         self.assertTrue(json.loads(out)['equivalent'])
         self.assertEqual(invoke('review', '-', '--accept', '1', source='{}')[0], 2)
+
+
+# !SECTION

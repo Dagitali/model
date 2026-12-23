@@ -1,4 +1,8 @@
-"""A reversible controlled-English fragment for local class descriptions."""
+"""
+:mod:`modellang_core.concept_language` module.
+
+A reversible controlled-English fragment for local class descriptions.
+"""
 
 import re
 from pathlib import Path
@@ -9,6 +13,9 @@ from .logic import ID, close, verify
 from .modules import validate
 from .syntax import CURRENT_HEADERS, compact, dump_ir, parse, source_level, tree
 
+# SECTION: CONSTANTS
+
+
 PHRASES = {
     'is': 'is a',
     'implies': 'implies membership in',
@@ -16,6 +23,12 @@ PHRASES = {
     'disjoint_with': 'is disjoint from',
 }
 VALUE = r'(?:true|false|0|[1-9][0-9]*)'
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
 
 
 def encode(
@@ -51,6 +64,19 @@ def encode(
     def cls(
         key,
     ):
+        """
+        Locate a class and its mutable declaration block.
+
+        Parameters
+        ----------
+        key : str
+            Lookup key in the current scope.
+
+        Returns
+        -------
+        tuple
+            Class key and its declaration mapping.
+        """
         key = key[0].upper() + key[1:]
         return key, classes.setdefault(key, {})
 
@@ -267,3 +293,6 @@ def reasons(
     if not lines:
         raise ValueError('expected a ground proof request')
     return '\n'.join(lines)
+
+
+# !SECTION

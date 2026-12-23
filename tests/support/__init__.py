@@ -1,1 +1,5 @@
-"""Shared helpers for MODEL tests."""
+"""
+:mod:`tests.support` package.
+
+Shared helpers for MODEL tests.
+"""

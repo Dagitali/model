@@ -1,3 +1,13 @@
+"""
+:mod:`tests.test_document` module.
+
+Test document extraction, review and source tracing.
+
+Notes
+-----
+Keep hypotheses separate from accepted premises during review.
+"""
+
 import io
 import json
 import unittest
@@ -18,23 +28,51 @@ from modellang_core import (
 from modellang_core.document import command
 from tests.support.headers import compatibility_header
 
+# SECTION: CONSTANTS
+
+
 D = Path(__file__).resolve().parents[1] / 'examples' / 'documents'
 G = D / 'geometry.md'
 S = D / 'school.txt'
 
 
+# !SECTION
+
+
+# SECTION: TESTS
+
+
 class Documents(unittest.TestCase):
+    """Exercise document extraction, review and source tracing."""
+
     def setUp(self):
+        """Create an isolated document workspace."""
         self.tmp = TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
 
     def source(self, s, filename='test.txt'):
+        """
+        Write a document fixture for extraction.
+
+        Parameters
+        ----------
+        s : str
+            Source text to interpret.
+        filename : str, optional
+            Name of the temporary input file.
+
+        Returns
+        -------
+        Path
+            Path to the temporary document.
+        """
         p = self.root / filename
         p.write_text(s, encoding='utf8')
         return p
 
     def test_review(self):
+        """Review extracted statements before acceptance."""
         r = review_document(G)
         self.assertEqual(r['summary'], dict(include=10, hold=2))
         self.assertEqual(r['validation'], 'consistent')
@@ -43,6 +81,7 @@ class Documents(unittest.TestCase):
         self.assertEqual(r['sentences'][8]['decision'], 'hold')
 
     def test_conjectures(self):
+        """Keep conjectures separate from accepted facts."""
         model = build_document(G)['model']
         rows = discover(model, prove=True)
         self.assertEqual([r['status'] for r in rows], ['PROVED', 'PROVED'])
@@ -50,6 +89,7 @@ class Documents(unittest.TestCase):
         self.assertNotIn(('isa', 'Document.Panel', 'Document.Square'), close(f, r)[0])
 
     def test_hypothesis_not_assumed(self):
+        """Exclude hypotheses from the premises."""
         path = self.source('# Conjectures\nAlice is a student.', 'claims.md')
         model = build_document(path)['model']
         self.assertFalse(parse(model)[1])
@@ -57,6 +97,7 @@ class Documents(unittest.TestCase):
         self.assertTrue(trace_document(model, path)['verified'])
 
     def test_named_relations(self):
+        """Extract named relationships."""
         model = build_document(S, 'School')['model']
         _, facts, rules, _ = parse(model)
         self.assertIn(('School.teaches', 'School.Bob', 'School.Alice'), facts)
@@ -67,6 +108,7 @@ class Documents(unittest.TestCase):
         )
 
     def test_plural(self):
+        """Resolve plural references."""
         model = build_document(
             self.source('All rhombuses are quadrilaterals. All people are mammals.'),
         )['model']
@@ -74,6 +116,7 @@ class Documents(unittest.TestCase):
         self.assertIn('Person: [Mammal]', model)
 
     def test_pronouns_and_modality(self):
+        """Check pronouns and modal qualifiers."""
         path = self.source(
             'Alice is a doctor. Bob is a teacher. She is a musician. It is a star. Alice may be a pilot. Bob is either a student or a teacher. Alice is Bob. Alice is a former senator. Alice is working today.',
         )
@@ -82,6 +125,7 @@ class Documents(unittest.TestCase):
             build_document(path, strict=True)
 
     def test_negation(self):
+        """Preserve explicit negation."""
         p = self.source('Alice is not a robot. Conjecture: Alice is a robot.')
         self.assertEqual(
             discover(build_document(p)['model'], prove=True)[0]['status'],
@@ -89,6 +133,7 @@ class Documents(unittest.TestCase):
         )
 
     def test_conflicts(self):
+        """Identify conflicting extractions."""
         for src in (
             'Alice is a person. No person is a robot. Alice is a robot.',
             'Bob has two cars. Bob has three cars.',
@@ -102,6 +147,7 @@ class Documents(unittest.TestCase):
                     build_document(p)
 
     def test_conflict_review(self):
+        """Review contradictory proposals."""
         path = self.source('Alice is a teacher. Alice is not a teacher.')
         review = review_document(path)
         review['sentences'][1]['decision'] = 'exclude'
@@ -111,12 +157,14 @@ class Documents(unittest.TestCase):
         )
 
     def test_duplicates(self):
+        """Handle repeated source passages."""
         path = self.source('Alice is a teacher. Alice is a teacher.')
         model = build_document(path)['model']
         self.assertEqual(len(parse(model)[1]), 1)
         self.assertEqual(len(trace_document(model, path)['passages']), 2)
 
     def test_correction(self):
+        """Apply a reviewed correction."""
         review = json.loads((D / 'geometry.decisions.json').read_text())
         result = build_document(G, review=review, strict=True)
         row = trace_document(result['model'], G)['passages']['s0009']
@@ -125,6 +173,7 @@ class Documents(unittest.TestCase):
         self.assertEqual(result['held'], [])
 
     def test_stale_review(self):
+        """Reject a review of an outdated source."""
         path = self.source('Alice is a teacher.')
         review = review_document(path)
         self.source('Alice is a student.')
@@ -132,6 +181,7 @@ class Documents(unittest.TestCase):
             build_document(path, review=review)
 
     def test_no_review_injection(self):
+        """Prevent reviews from inserting unrelated statements."""
         for changes in (
             dict(terms=['Other', 'Teacher']),
             dict(decision='include'),
@@ -146,6 +196,7 @@ class Documents(unittest.TestCase):
                 build_document(G, review=r)
 
     def test_changed_target(self):
+        """Detect changes to a review target."""
         path = self.source('Alice is a teacher. Alice is a scholar.')
         model = build_document(path)['model']
         with self.assertRaisesRegex(ValueError, 'provenance'):
@@ -167,6 +218,7 @@ class Documents(unittest.TestCase):
             )
 
     def test_source_hash(self):
+        """Check the source digest."""
         path = self.source('Alice is a teacher.')
         model = build_document(path)['model']
         self.source('Alice is a teacher.\n')
@@ -174,6 +226,7 @@ class Documents(unittest.TestCase):
             trace_document(model, path)
 
     def test_markdown(self):
+        """Preserve Markdown passage context."""
         p = self.source(
             '# Text #1\n\n- Alice is a teacher\n- Bob is a student\n\n```text\nAlice is a robot.\n```\n> Bob is a robot. Alice is a fish.\n',
             'notes.md',
@@ -186,6 +239,7 @@ class Documents(unittest.TestCase):
         )
 
     def test_docx(self):
+        """Read Word document paragraphs."""
         p = self.root / 'word.docx'
         with ZipFile(p, 'w') as z:
             z.writestr(
@@ -201,11 +255,13 @@ class Documents(unittest.TestCase):
         )
 
     def test_bad_documents(self):
+        """Reject malformed documents."""
         for filename in ('bad.docx', 'binary.pdf', 'empty.txt'):
             with self.assertRaises(ValueError):
                 review_document(self.source('', filename))
 
     def test_proof_sources(self):
+        """Trace proofs to their source passages."""
         with Database(':memory:') as db:
             db.load(build_document(G, 'Geometry')['model'])
             proof = db.why('Geometry', 'Tile has_a sides 4')
@@ -223,6 +279,7 @@ class Documents(unittest.TestCase):
             )
 
     def test_db_versions(self):
+        """Track document revisions in storage."""
         with Database(':memory:') as db:
             for f in ('geometry.model', 'geometry-reviewed.model'):
                 db.load((D / f).read_text())
@@ -230,6 +287,7 @@ class Documents(unittest.TestCase):
             self.assertIn('s0009', db.citations('Geometry')['passages'])
 
     def test_version_gate(self):
+        """Enforce source version requirements."""
         with self.assertRaises(ValueError):
             parse(
                 build_document(G)['model'].replace(
@@ -239,6 +297,7 @@ class Documents(unittest.TestCase):
             )
 
     def test_cli(self):
+        """Run document review commands."""
         out = self.root / 'example.model'
         args = ['build', str(G), '-o', str(out)]
         with redirect_stderr(io.StringIO()):
@@ -246,3 +305,6 @@ class Documents(unittest.TestCase):
             self.assertFalse(out.exists())
             self.assertEqual(command(args), 0)
             self.assertEqual(command(args), 1)
+
+
+# !SECTION

@@ -1,4 +1,6 @@
 """
+:mod:`modellang_core.concepts` module.
+
 Lower hierarchical class descriptions into typed Horn rules and exclusions.
 """
 
@@ -7,13 +9,37 @@ import re
 from .logic import ID, Rule
 from .syntax import REF, fields
 
+# SECTION: CONSTANTS
+
+
 KEYS = {'is', 'has', 'where', 'iff', 'implies', 'equivalent_to', 'disjoint_with'}
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
 
 
 def names(
     value,
     node,
 ):
+    """
+    Parse the class names in a declaration.
+
+    Parameters
+    ----------
+    value : object
+        Value to check or convert.
+    node : Node
+        Parsed declaration with its source location.
+
+    Returns
+    -------
+    list
+        Names in declaration order.
+    """
     items = (
         fields(value[1:-1])
         if value.startswith('[') and value.endswith(']')
@@ -33,6 +59,22 @@ def definition(
     inherit,
     clause,
 ):
+    """
+    Expand a class definition into inheritance and logical clauses.
+
+    Parameters
+    ----------
+    owner : str
+        Name of the owning declaration.
+    node : Node
+        Parsed declaration with its source location.
+    facts : dict
+        Ground assertions and associated schema metadata.
+    inherit : callable
+        Callback for subclass relationships.
+    clause : callable
+        Callback for generated Horn clauses.
+    """
     data = {k: (v, n) for k, v, n in node.mapping()}
     for k, (_, n) in data.items():
         n.check(k in KEYS, f'unknown class field {k}')
@@ -81,6 +123,19 @@ def definition(
 def signatures(
     module,
 ):
+    """
+    Validate the signatures used by class descriptions.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+
+    Raises
+    ------
+    ValueError
+        If a declaration duplicates or conflicts with another signature.
+    """
     from .modules import Signature
 
     local = module.program[1]
@@ -127,6 +182,19 @@ def signatures(
 def exclusions(
     module,
 ):
+    """
+    Compile exclusions between disjoint classes.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+
+    Raises
+    ------
+    ValueError
+        If a disjointness declaration is inconsistent.
+    """
     for a, b in module.program[1].exclusions:
         x, y = sorted([module.resolve(a, 'class'), module.resolve(b, 'class')])
         if x == y:
@@ -145,6 +213,21 @@ def trace(
     proof,
     goals,
 ):
+    """
+    Trace the proof rows supporting a set of conclusions.
+
+    Parameters
+    ----------
+    proof : dict
+        Derived atoms and their supporting evidence.
+    goals : sequence
+        Conclusions whose supporting facts are needed.
+
+    Returns
+    -------
+    list
+        Relevant atoms in proof order.
+    """
     needed = set(goals)
     for a in reversed(proof):
         if a in needed:
@@ -155,6 +238,19 @@ def trace(
 def describe(
     a,
 ):
+    """
+    Express a ground relationship in English.
+
+    Parameters
+    ----------
+    a : tuple
+        Predicate, subject and object of the assertion.
+
+    Returns
+    -------
+    str
+        English statement of the relationship.
+    """
     p, x, y = a
     if p == 'isa':
         return f'{x} is a {y}'
@@ -170,6 +266,23 @@ def conflict(
     goals,
     title,
 ):
+    """
+    Explain the premises behind a class conflict.
+
+    Parameters
+    ----------
+    proof : dict
+        Derived atoms and their supporting evidence.
+    goals : sequence
+        Conclusions whose supporting facts are needed.
+    title : str
+        Heading to display.
+
+    Returns
+    -------
+    str
+        Conflict heading and supporting statements.
+    """
     lines = ['CONTRADICTION — ' + title]
     for a in trace(proof, goals):
         reason, parents = proof[a]
@@ -185,6 +298,21 @@ def check(
     facts,
     proof,
 ):
+    """
+    Reject incompatible memberships in the derived closure.
+
+    Parameters
+    ----------
+    facts : dict
+        Ground assertions and associated schema metadata.
+    proof : dict
+        Derived atoms and their supporting evidence.
+
+    Raises
+    ------
+    ValueError
+        If the closure entails incompatible class memberships.
+    """
     for kind, label, expr in facts.schema.get('formulas', ()):
         if kind == 'axiom' and '.disjoint_with(' in label:
             _, left, right = expr[2][1]
@@ -195,3 +323,6 @@ def check(
                     raise ValueError(
                         conflict(proof, [a, b], f'{x} and {y} are disjoint'),
                     )
+
+
+# !SECTION

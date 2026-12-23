@@ -1,4 +1,6 @@
 """
+:mod:`modellang_core.analogy` module.
+
 Structural suggestions and one-way, independently checked theory mappings.
 """
 
@@ -16,15 +18,39 @@ from .prover import Prover
 from .search import solve
 from .syntax import tree
 
+# SECTION: CONSTANTS
+
+
 ALLOWED = set(
     'version ontology namespace classes individuals attributes relations instances instance_of is_a has_a properties facts rules definitions axioms lemmas theorems strategies prove proofs provenance citations base_uri uris'.split(),
 )
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS (1 of 2)
 
 
 def require(
     test,
     msg,
 ):
+    """
+    Enforce the condition using the supplied diagnostic.
+
+    Parameters
+    ----------
+    test : bool
+        Condition required for the operation to proceed.
+    msg : str
+        Diagnostic to report when the check fails.
+
+    Raises
+    ------
+    ValueError
+        If the condition is false.
+    """
     if not test:
         raise ValueError(msg)
 
@@ -32,6 +58,19 @@ def require(
 def local(
     name,
 ):
+    """
+    Strip the module prefix from a name.
+
+    Parameters
+    ----------
+    name : str
+        Identifier to look up or declare.
+
+    Returns
+    -------
+    str
+        Unqualified identifier.
+    """
     return name.split('.')[-1]
 
 
@@ -39,6 +78,21 @@ def replace(
     t,
     mapping,
 ):
+    """
+    Substitute mapped symbols throughout a nested expression.
+
+    Parameters
+    ----------
+    t : object
+        Term or expression subtree being processed.
+    mapping : dict
+        Substitutions keyed by the original symbols.
+
+    Returns
+    -------
+    object
+        Expression with the substitutions applied.
+    """
     if isinstance(t, tuple):
         return tuple(replace(a, mapping) for a in t)
     return mapping.get(t, t)
@@ -47,11 +101,37 @@ def replace(
 def normalized(
     t,
 ):
+    """
+    Normalize bound names for structural comparison.
+
+    Parameters
+    ----------
+    t : object
+        Term or expression subtree being processed.
+
+    Returns
+    -------
+    object
+        Expression suitable for structural matching.
+    """
     names = {}
 
     def walk(
         x,
     ):
+        """
+        Rename variables consistently across nested terms.
+
+        Parameters
+        ----------
+        x : object
+            Left operand or item under consideration.
+
+        Returns
+        -------
+        object
+            Subtree with normalized variable names.
+        """
         if isinstance(x, tuple):
             return tuple(walk(a) for a in x)
         if isinstance(x, str) and x.startswith('?'):
@@ -65,9 +145,38 @@ def formula(
     t,
     alias='',
 ):
+    """
+    Render a formula with the requested import qualifier.
+
+    Parameters
+    ----------
+    t : object
+        Term or expression subtree being processed.
+    alias : str, optional
+        Import prefix used to qualify names.
+
+    Returns
+    -------
+    str
+        Formula in the target namespace.
+    """
+
     def term(
         x,
     ):
+        """
+        Qualify a mapped term while preserving variables.
+
+        Parameters
+        ----------
+        x : object
+            Left operand or item under consideration.
+
+        Returns
+        -------
+        str
+            Term with the appropriate prefix.
+        """
         if '.' in x:
             return alias + local(x)
         return x
@@ -88,11 +197,27 @@ def formula(
     return f'({formula(args[0], alias)} {op} {formula(args[1], alias)})'
 
 
+# !SECTION
+
+
+# SECTION: CLASSES
+
+
 class Theory:
+    """Index a theory's symbols and formulas for structural comparison."""
+
     def __init__(
         self,
         path,
     ):
+        """
+        Load the declarations and features of one theory.
+
+        Parameters
+        ----------
+        path : Path
+            Location of the source or artifact.
+        """
         from .modules import BUFFERS
 
         self.path = Path(path).resolve()
@@ -154,9 +279,28 @@ class Theory:
         self,
         k,
     ):
+        """
+        Resolve a symbol against the theory's namespace.
+
+        Parameters
+        ----------
+        k : str
+            Identifier in the current namespace.
+
+        Returns
+        -------
+        str
+            Fully qualified identifier.
+        """
         full = self.ns + '.' + k
         require(full in self.types, 'unknown symbol ' + full)
         return full
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS (2 of 2)
 
 
 def bind(
@@ -165,6 +309,30 @@ def bind(
     pairs,
     complete,
 ):
+    """
+    Complete the symbol mapping subject to the pinned pairs.
+
+    Parameters
+    ----------
+    a : Theory
+        Source theory.
+    b : Theory
+        Target theory.
+    pairs : dict
+        Target symbol for each pinned source symbol.
+    complete : bool
+        Whether all required symbols must be mapped.
+
+    Returns
+    -------
+    dict
+        Source symbols paired with target symbols.
+
+    Raises
+    ------
+    ValueError
+        If the mapping is ambiguous or pairs incompatible symbols.
+    """
     mapping = {a.qualify(x): b.qualify(y) for x, y in pairs.items()}
     require(len(set(mapping.values())) == len(mapping), 'mapping must be injective')
     for x, y in mapping.items():
@@ -188,6 +356,19 @@ def bind(
 def profiles(
     theory,
 ):
+    """
+    Collect structural profiles and dependencies by symbol.
+
+    Parameters
+    ----------
+    theory : Theory
+        Theory whose structural features are compared.
+
+    Returns
+    -------
+    tuple
+        Feature profiles and their symbol dependencies.
+    """
     dependencies = {}
     # Include argument positions, repeated references and edge direction.
     profiles = {x: Counter() for x in theory.types}
@@ -198,6 +379,16 @@ def profiles(
             t,
             involved=involved,
         ):
+            """
+            Accumulate dependencies between symbols in a formula.
+
+            Parameters
+            ----------
+            t : object
+                Term or expression subtree being processed.
+            involved : set, optional
+                Symbols already encountered during traversal.
+            """
             if isinstance(t, tuple):
                 for child in t:
                     visit(child)
@@ -290,6 +481,21 @@ def suggest_analogies(
         stage,
         mapping,
     ):
+        """
+        Count the translated features present in the target theory.
+
+        Parameters
+        ----------
+        stage : int
+            Index of the last source symbol assigned so far.
+        mapping : dict
+            Substitutions keyed by the original symbols.
+
+        Returns
+        -------
+        int
+            Number of matched features.
+        """
         return sum(replace(t, mapping) in b.features for t in ready[stage])
 
     beam = [(seed, 0, score(-1, seed))]
@@ -339,6 +545,21 @@ def check(
     expr,
 ):
     # The fresh replay in solve() uses only premises in this prover.
+    """
+    Retain the proof status and evidence for one mapping obligation.
+
+    Parameters
+    ----------
+    prover : Prover
+        Reasoning context with the current premises.
+    expr : z3.ExprRef
+        Solver expression for the current obligation.
+
+    Returns
+    -------
+    dict
+        Verdict and selected proof metadata.
+    """
     row = solve(prover, 'obligation', '', expr)
     return {k: row[k] for k in ('status', 'method', 'selected', 'reason')}
 
@@ -347,6 +568,21 @@ def nonvacuous(
     prover,
     expr,
 ):
+    """
+    Classify whether the antecedent can hold.
+
+    Parameters
+    ----------
+    prover : Prover
+        Reasoning context with the current premises.
+    expr : z3.ExprRef
+        Solver expression for the current obligation.
+
+    Returns
+    -------
+    str
+        Feasibility status for the antecedent.
+    """
     z = prover.z
     while z.is_quantifier(expr) and expr.is_forall():
         args = [
@@ -408,6 +644,19 @@ def verify_analogy(
     def references(
         term,
     ):
+        """
+        Enumerate symbols referenced by a translated term.
+
+        Parameters
+        ----------
+        term : object
+            Term whose symbols are examined.
+
+        Yields
+        ------
+        str
+            One referenced symbol at a time.
+        """
         if isinstance(term, tuple):
             for child in term:
                 yield from references(child)
@@ -503,6 +752,21 @@ def evaluate_plan(
     node,
     path,
 ):
+    """
+    Resolve both endpoints and verify the proposed analogy.
+
+    Parameters
+    ----------
+    node : Node
+        Parsed declaration with its source location.
+    path : Path
+        Location of the source or artifact.
+
+    Returns
+    -------
+    dict
+        Report for the resolved source and target.
+    """
     require(path, 'analogy plans require an input file path')
     fields = {k: (v, n) for k, v, n in node.mapping()}
     require(
@@ -515,6 +779,19 @@ def evaluate_plan(
     def endpoint(
         key,
     ):
+        """
+        Locate a plan endpoint relative to the source file.
+
+        Parameters
+        ----------
+        key : str
+            Lookup key in the current scope.
+
+        Returns
+        -------
+        Path
+            Resolved ontology path.
+        """
         rel = Path(fields[key][0])
         root = Path(path).resolve().parent
         file = (root / rel).resolve()
@@ -535,6 +812,14 @@ def evaluate_plan(
 def display(
     report,
 ):
+    """
+    Print the mapping and its verification results.
+
+    Parameters
+    ----------
+    report : dict
+        Verification or analysis results.
+    """
     print(
         f'{report['mapping_status']} mapping {report['source']['namespace']} → {report['target']['namespace']}',
     )
@@ -550,6 +835,21 @@ def relative(
     file,
     base,
 ):
+    """
+    Express an ontology path relative to the plan directory.
+
+    Parameters
+    ----------
+    file : Path
+        Source file to inspect.
+    base : Path
+        Directory from which the path is resolved.
+
+    Returns
+    -------
+    str
+        Path spelling used inside the plan.
+    """
     path = Path(file).resolve()
     root = Path(base).resolve().parent
     require(
@@ -570,6 +870,25 @@ def plan_text(
     mapping,
     path,
 ):
+    """
+    Serialize a proposed mapping as a MODEL analogy plan.
+
+    Parameters
+    ----------
+    source : Path
+        Source theory file.
+    target : Path
+        Target theory file.
+    mapping : dict
+        Substitutions keyed by the original symbols.
+    path : Path
+        Location of the source or artifact.
+
+    Returns
+    -------
+    str
+        Complete plan text with pinned pairs.
+    """
     lines = [
         'ontology: ProposedAnalogy',
         'version: 1',
@@ -586,6 +905,19 @@ def plan_text(
 def read_plan(
     path,
 ):
+    """
+    Load a plan and locate the target ontology.
+
+    Parameters
+    ----------
+    path : Path
+        Location of the source or artifact.
+
+    Returns
+    -------
+    tuple
+        Verification report and target path.
+    """
     p = Path(path).resolve()
     text = p.read_text(encoding='utf8')
     _, facts, _, _ = checked(text, p)
@@ -655,7 +987,25 @@ def transfer_analogy(
 def command(
     argv,
 ):
-    parser = argparse.ArgumentParser(prog='model analogy', description=__doc__)
+    """
+    Run the analogy command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
+    parser = argparse.ArgumentParser(
+        prog='model analogy',
+        description=(
+            'Structural suggestions and one-way, independently checked theory mappings.'
+        ),
+    )
     actions = parser.add_subparsers(dest='action', required=True)
     propose = actions.add_parser(
         'suggest',
@@ -739,3 +1089,6 @@ def command(
     except (ValueError, OSError, RecursionError) as exc:
         print(str(exc), file=sys.stderr)
         return 2
+
+
+# !SECTION

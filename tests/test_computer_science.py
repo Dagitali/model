@@ -1,4 +1,12 @@
-"""Finite search contracts, bad traces and command surfaces."""
+"""
+:mod:`tests.test_computer_science` module.
+
+Test finite searches and their contracts.
+
+Notes
+-----
+Check duplicate handling, preconditions and invalid execution traces.
+"""
 
 from itertools import combinations_with_replacement
 from pathlib import Path
@@ -9,13 +17,25 @@ from modellang_core.computer_science import integers, search
 from modellang_core.logic import close
 from tests.test_release import invoke
 
+# SECTION: CONSTANTS
+
+
 ROOT = Path(__file__).resolve().parents[1]
 FILE = ROOT / 'examples/sciences/computer_science.model'
 SRC = FILE.read_text().split('prove:')[0]
 
 
+# !SECTION
+
+
+# SECTION: TESTS
+
+
 class SearchTests(TestCase):
+    """Exercise finite searches and their contracts."""
+
     def test_exhaustive(self):
+        """Exhaustively check the supported search algorithms."""
         for n in range(9):
             for values in combinations_with_replacement(range(-2, 3), n):
                 for target in range(-3, 4):
@@ -35,15 +55,18 @@ class SearchTests(TestCase):
                                 self.assertIn(target, values[lo:hi])
 
     def test_duplicate_policy(self):
+        """Check how duplicate values affect a search."""
         for alg, expected in [('LinearSearch', 0), ('BinarySearch', 2)]:
             self.assertEqual(search([4, 4, 4, 4], 4, alg, 'A').result, expected)
 
     def test_precondition(self):
+        """Enforce search preconditions."""
         with self.assertRaisesRegex(ValueError, 'nondecreasing'):
             search([5, 1], 1, 'BinarySearch', 'A')
         self.assertEqual(search([5, 1], 1, 'LinearSearch', 'A').result, 1)
 
     def test_empty(self):
+        """Handle empty input arrays."""
         program = checked(
             SRC.replace('Unordered: [13, 5, 2, 7]', 'Unordered: []')
             .replace('LinearSearch', 'BinarySearch')
@@ -58,6 +81,7 @@ class SearchTests(TestCase):
         )
 
     def test_trace(self):
+        """Verify recorded search steps."""
         for trace, why in [
             ('[1, 5]', 'probe 1'),
             ('[3, 7]', 'probe 2'),
@@ -70,6 +94,7 @@ class SearchTests(TestCase):
                 checked(SRC.replace('[3, 5]', trace), FILE)
 
     def test_expected(self):
+        """Compare actual and expected outcomes."""
         for old, new in [
             ('index 5', 'index 1'),
             ('index 5', 'absent'),
@@ -80,12 +105,14 @@ class SearchTests(TestCase):
                 checked(SRC.replace(old, new), FILE)
 
     def test_arrays(self):
+        """Validate named arrays."""
         self.assertEqual(integers('[-1, 0, +2]'), (-1, 0, 2))
         for values in ['1, 2', '[1,]', '[3.5]', '[x]', '[[]]']:
             with self.assertRaises(ValueError):
                 integers(values)
 
     def test_bad_blocks(self):
+        """Reject invalid search declarations."""
         for old, new in [
             ('cs: std.computer_science', 'cs: std.si'),
             ('Lookup:', 'Primes:'),
@@ -99,12 +126,14 @@ class SearchTests(TestCase):
                 checked(SRC.replace(old, new), FILE)
 
     def test_reordered_sections(self):
+        """Allow independent sections in different orders."""
         start, tail = SRC.split('  arrays:\n')
         arrays, runs = tail.split('  searches:\n')
         program = checked(start + '  searches:\n' + runs + '  arrays:\n' + arrays, FILE)
         self.assertEqual(program[1].search_runs['Lookup'].result, 5)
 
     def test_proof(self):
+        """Prove facts about the search run."""
         proof = close(*checked(SRC, FILE)[1:3])[0]
         for name in ['Lookup', 'Missing', 'Scan']:
             self.assertIn(
@@ -131,6 +160,7 @@ class SearchTests(TestCase):
         )
 
     def test_cli(self):
+        """Run search examples through the CLI."""
         code, out, err = invoke('computer-science', 'trace', str(FILE), 'Lookup')
         self.assertEqual((code, err), (0, ''))
         self.assertIn('[4, 7) · Primes[5]', out)
@@ -141,6 +171,7 @@ class SearchTests(TestCase):
         self.assertEqual(invoke('computer-science', 'trace', str(FILE), 'Bad')[0], 2)
 
     def test_help(self):
+        """Check the algorithm help text."""
         for op in ['report', 'trace']:
             self.assertIn(
                 'usage: model computer-science ' + op,
@@ -148,6 +179,7 @@ class SearchTests(TestCase):
             )
 
     def test_repl(self):
+        """Inspect search steps interactively."""
         code, out, err = invoke(
             'repl',
             str(FILE),
@@ -161,3 +193,6 @@ class SearchTests(TestCase):
             'Lookup satisfies Precondition',
         ]:
             self.assertIn(phrase, out)
+
+
+# !SECTION

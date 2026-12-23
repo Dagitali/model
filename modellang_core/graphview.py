@@ -1,5 +1,8 @@
 """
-Normalize graph statements independently of source spelling and blank node IDs.
+:mod:`modellang_core.graphview` module.
+
+Normalize graph statements independently of source spelling and blank node
+IDs.
 """
 
 import json
@@ -9,10 +12,25 @@ from rdflib.namespace import DCTERMS, PROV
 
 from .exchange import M
 
+# SECTION: FUNCTIONS
+
 
 def records(
     g,
 ):
+    """
+    Enumerate normalized statements from the RDF graph.
+
+    Parameters
+    ----------
+    g : Graph
+        RDF graph to inspect.
+
+    Yields
+    ------
+    tuple
+        Normalized subject, predicate and object.
+    """
     for s, p, o in g:
         if isinstance(s, BNode) or p == M.identifier or o == OWL.Ontology:
             continue
@@ -25,6 +43,19 @@ def records(
 def evidence(
     g,
 ):
+    """
+    Enumerate provenance records for graph statements.
+
+    Parameters
+    ----------
+    g : Graph
+        RDF graph to inspect.
+
+    Yields
+    ------
+    tuple
+        Statement and its associated evidence.
+    """
     for b in g.subjects(RDF.type, RDF.Statement):
         yield (
             tuple(g.value(b, p) for p in (RDF.subject, RDF.predicate, RDF.object)),
@@ -42,6 +73,19 @@ def evidence(
 def meaning(
     g,
 ):
+    """
+    Separate normalized graph content from its evidence.
+
+    Parameters
+    ----------
+    g : Graph
+        RDF graph to inspect.
+
+    Returns
+    -------
+    tuple
+        Normalized statements and provenance.
+    """
     annotations = {
         json.dumps([[t.n3() for t in triple], info], ensure_ascii=False)
         for triple, info in evidence(g)
@@ -93,6 +137,21 @@ def diff(
     before,
     after,
 ):
+    """
+    Compare graph meaning and list additions and removals.
+
+    Parameters
+    ----------
+    before : Graph
+        Original graph.
+    after : Graph
+        Graph to compare with the original.
+
+    Returns
+    -------
+    dict
+        Equivalence verdict and statement differences.
+    """
     a, m = meaning(before)
     b, n = meaning(after)
     return dict(
@@ -107,6 +166,19 @@ def diff(
 def html(
     g,
 ):
+    """
+    Embed a graph in a self-contained HTML view.
+
+    Parameters
+    ----------
+    g : Graph
+        RDF graph to inspect.
+
+    Returns
+    -------
+    str
+        Standalone graph viewer page.
+    """
     names = {
         s: str(o)
         for s, o in g.subject_objects(M.identifier)
@@ -119,6 +191,19 @@ def html(
     def node(
         s,
     ):
+        """
+        Assign a display identifier to a graph resource.
+
+        Parameters
+        ----------
+        s : object
+            RDF resource to identify.
+
+        Returns
+        -------
+        int
+            Stable identifier used in the rendered graph.
+        """
         if s not in ids:
             kind = (
                 'Class'
@@ -165,6 +250,12 @@ def html(
     )
 
 
+# !SECTION
+
+
+# SECTION: CONSTANTS
+
+
 PAGE = """<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>MODEL · Graph explorer</title>
 <style>
 *{box-sizing:border-box}body{font:16px system-ui;color:#152f41;background:#f4f5ef;margin:5vw auto;padding:0 4%;max-width:1150px}header{color:#007565;letter-spacing:.15em;font:bold 13px monospace}h1{font:46px Georgia;margin:12px 0 20px}main{display:grid;grid-template-columns:230px 1fr;gap:24px}input,button{font:inherit;color:inherit;border:1px solid #ced7d4;padding:12px;background:white;border-radius:8px;overflow-wrap:anywhere}input,nav button{display:block;width:100%;text-align:left;margin-bottom:5px}button{cursor:pointer}button:hover{border-color:#007565}button.active{background:#133545;color:white}small{display:block;font-size:12px;opacity:.8}article{background:white;padding:24px;border-radius:16px;overflow-wrap:anywhere}h2{margin:0}code{color:#52646b}section{display:grid;grid-template-columns:1fr minmax(80px,22%) 1fr;align-items:center;margin-top:20px}span{text-align:center;color:#006f60;font-size:13px;border-bottom:2px solid;padding-bottom:4px}aside{border-left:3px solid #dd9f45;padding:8px 12px;background:#fff8ea;margin:10px 0;font-size:14px}footer{margin:18px 0;color:#516372;font-size:14px}@media(max-width:650px){main{display:block}nav{max-height:180px;overflow:auto}article{padding:12px;margin-top:15px}button{padding:8px;font-size:14px}}
@@ -185,3 +276,6 @@ for(const [src,cite,score] of notes)add(a,'aside',[cite,src,score&&'Confidence '
 $('input').oninput=()=>show(i)}
 show(Math.max(0,nodes.findIndex(n=>n[1]==='Individual')))
 </script></html>"""
+
+
+# !SECTION

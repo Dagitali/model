@@ -1,13 +1,32 @@
-"""Context-local propositional and integer proof obligations."""
+"""
+:mod:`modellang_core.contexts` module.
+
+Context-local propositional and integer proof obligations.
+"""
 
 import re
 
 from .logic import ID
 
+# SECTION: FUNCTIONS
+
 
 def bullets(
     node,
 ):
+    """
+    Iterate over the text of indented list items.
+
+    Parameters
+    ----------
+    node : Node
+        Parsed declaration with its source location.
+
+    Yields
+    ------
+    str
+        List entry without its leading bullet.
+    """
     for item in node.children:
         item.check(item.leaf().startswith('- '), 'expected a list item')
         yield item.text[2:].strip()
@@ -16,6 +35,19 @@ def bullets(
 def collect(
     blocks,
 ):
+    """
+    Read local claims and proof requests by context.
+
+    Parameters
+    ----------
+    blocks : dict
+        Source sections indexed by header.
+
+    Returns
+    -------
+    dict
+        Premises and requests grouped by context.
+    """
     contexts = {}
     if 'contexts' in blocks:
         for name, _, node in blocks['contexts'].mapping():
@@ -43,6 +75,24 @@ def collect(
 def evaluate(
     contexts,
 ):
+    """
+    Check obligations against the premises of their own contexts.
+
+    Parameters
+    ----------
+    contexts : dict
+        Context definitions and their local statements.
+
+    Returns
+    -------
+    list
+        Results for the local proof requests.
+
+    Raises
+    ------
+    ValueError
+        If the parent context is missing or invalid.
+    """
     import z3 as z
 
     results = []
@@ -64,6 +114,30 @@ def evaluate(
             types=types,
             name=name,
         ):
+            """
+            Create a solver symbol with a consistent local type.
+
+            Parameters
+            ----------
+            s : str
+                Name of the context-local symbol.
+            kind : callable
+                Solver constructor for this symbol.
+            types : dict, optional
+                Type declarations in the current scope.
+            name : str, optional
+                Context name for diagnostics.
+
+            Returns
+            -------
+            z3.ExprRef
+                Typed symbol in the context namespace.
+
+            Raises
+            ------
+            ValueError
+                If the name already has an incompatible type.
+            """
             if types.setdefault(s, kind) != kind:
                 raise ValueError(f'{name}: incompatible type for {s}')
             return kind('ctx:' + s)
@@ -72,6 +146,26 @@ def evaluate(
             text,
             name=name,
         ):
+            """
+            Parse a Boolean literal or an integer comparison.
+
+            Parameters
+            ----------
+            text : str
+                Source text to interpret.
+            name : str, optional
+                Context name for diagnostics.
+
+            Returns
+            -------
+            z3.ExprRef
+                Boolean assertion for the parsed clause.
+
+            Raises
+            ------
+            ValueError
+                If the clause is outside the context expression grammar.
+            """
             if m := re.fullmatch(rf'(¬?)({ID})', text):
                 var = symbol(m[2], z.Bool)
                 return z.Not(var) if m[1] else var
@@ -91,6 +185,19 @@ def evaluate(
         def expr(
             text,
         ):
+            """
+            Compile an atomic assertion or implication.
+
+            Parameters
+            ----------
+            text : str
+                Source text to interpret.
+
+            Returns
+            -------
+            z3.ExprRef
+                Boolean expression for the complete statement.
+            """
             if '⇒' not in text:
                 return atom(text)
             left, right = text.split('⇒', 1)
@@ -112,6 +219,21 @@ def evaluate(
             labels=labels,
             solver=solver,
         ):
+            """
+            Collect the labels in the solver's unsatisfiable core.
+
+            Parameters
+            ----------
+            labels : dict, optional
+                Source labels assigned to solver assertions.
+            solver : z3.Solver, optional
+                Solver holding the current assertions.
+
+            Returns
+            -------
+            list
+                Source labels in deterministic order.
+            """
             return sorted(
                 labels[str(k)] for k in solver.unsat_core() if str(k) in labels
             )
@@ -141,3 +263,6 @@ def evaluate(
                 solver.pop()
             results.append((status, f'{name} / {goal}', reasons))
     return results
+
+
+# !SECTION

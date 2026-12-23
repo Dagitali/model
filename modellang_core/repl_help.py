@@ -1,7 +1,14 @@
-"""Use the same command entries for the overview and topic lookup."""
+"""
+:mod:`modellang_core.repl_help` module.
+
+Use the same command entries for the overview and topic lookup.
+"""
 
 from .conversation import ENGLISH_HELP
 from .kernel import require
+
+# SECTION: CONSTANTS
+
 
 COMMANDS = """:help [TOPIC]  list commands or explain a topic, e.g. :help retract
 :modal OPERATION  inspect agents and evaluate formulas at a world
@@ -64,10 +71,31 @@ HELP = (
 )
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def lookup(
     topic,
     commands=COMMANDS,
 ):
+    """
+    Look up a command topic or the general help text.
+
+    Parameters
+    ----------
+    topic : str
+        Help topic selected by the user.
+    commands : sequence, optional
+        Project commands available for help lookup.
+
+    Returns
+    -------
+    str
+        Help text for the matching command or topic.
+    """
     key = topic.strip().removeprefix(':')
     if commands == COMMANDS and key == 'negation':
         return """Tile is not a circle.       assert ¬Tile is_a Circle
@@ -176,3 +204,6 @@ Use * for products and ^ for powers. Symbols are case-sensitive."""
         if key and row.split()[0].removeprefix(':') == key:
             return row
     require(False, 'Unknown help topic. Use :help to list commands.')
+
+
+# !SECTION

@@ -1,9 +1,22 @@
+"""
+:mod:`tests.test_algebra` module.
+
+Test exact algebra, integer arithmetic and induction.
+
+Notes
+-----
+Cover invalid expressions and induction claims that fail at the base case.
+"""
+
 import io
 import unittest
 from contextlib import redirect_stdout
 
 import modellang_core as model
 from modellang_core.syntax import parse
+
+# SECTION: CONSTANTS
+
 
 HEAD = 'ontology: Test\nversion: 1\n'
 ALG = """symbols:
@@ -16,15 +29,43 @@ algebra:
 """
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def run(text):
+    """
+    Run an algebra example and capture its status and output.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    tuple
+        Success flag and printed output.
+    """
     buf = io.StringIO()
     with redirect_stdout(buf):
         ok = model.run(HEAD + text)
     return ok, buf.getvalue()
 
 
+# !SECTION
+
+
+# SECTION: TESTS
+
+
 class AlgebraTests(unittest.TestCase):
+    """Exercise exact algebra, integer arithmetic and induction."""
+
     def test_exact_algebra(self):
+        """Verify exact symbolic identities."""
         _, out = run(
             ALG
             + """  a: expand((x + 1)^2)
@@ -38,6 +79,7 @@ class AlgebraTests(unittest.TestCase):
         self.assertIn('1/4', out)
 
     def test_solving(self):
+        """Check solutions against declared domains."""
         _, out = run(
             ALG
             + """  real: solve(x^2 = 2, x)
@@ -58,6 +100,7 @@ class AlgebraTests(unittest.TestCase):
             self.assertIn(result, out)
 
     def test_invalid_algebra(self):
+        """Reject invalid algebraic expressions."""
         for expr in [
             'expand(x/y)',
             'solve(x+y=0,x)',
@@ -71,6 +114,7 @@ class AlgebraTests(unittest.TestCase):
                 parse(HEAD + ALG + '  result: ' + expr)
 
     def test_integers(self):
+        """Evaluate integer operations."""
         ok, _ = run("""theorems:
   signed: gcf(-24, 36, 60) = 12 ∧ lcm(-4, 6) = 12
   zero: gcd(0, 0) = 0 ∧ lcm(3, 0) = 0
@@ -82,6 +126,7 @@ class AlgebraTests(unittest.TestCase):
         self.assertTrue(ok)
 
     def test_integer_errors(self):
+        """Detect invalid integer operands."""
         for bad in [
             'mod(1,0)',
             'mod(3,-2)',
@@ -93,6 +138,7 @@ class AlgebraTests(unittest.TestCase):
                 parse(HEAD + 'evaluate:\n  bad: ' + bad)
 
     def test_induction(self):
+        """Verify induction obligations."""
         ok, out = run("""theorems:
   squares: ∀ ?n: Natural. ?n^2 ≥ ?n
 strategies:
@@ -102,6 +148,7 @@ strategies:
             self.assertIn(step, out)
 
     def test_false_base(self):
+        """Reject a false base case."""
         ok, out = run("""theorems:
   wrong: ∀ ?n: Natural. ?n > 0
 strategies:
@@ -112,6 +159,7 @@ strategies:
         self.assertIn('REFUTED', out)
 
     def test_false_successor(self):
+        """Reject a false successor case."""
         ok, out = run("""theorems:
   wrong: ∀ ?n: Natural. ?n = 0
 strategies:
@@ -121,6 +169,7 @@ strategies:
         self.assertIn('NOT ESTABLISHED', out)
 
     def test_wrong_step_blocks_true_claim(self):
+        """Require a valid proof step even for a true conclusion."""
         ok, out = run("""lemmas:
   valid: ∀ ?n: Integer. ?n = ?n
 strategies:
@@ -135,6 +184,7 @@ theorems:
         self.assertIn('REFUTED theorem Test.independent', out)
 
     def test_strategy_restrictions(self):
+        """Enforce strategy restrictions."""
         for method in ('induction', 'contraposition', 'guess'):
             with self.subTest(method=method), self.assertRaises(ValueError):
                 run(
@@ -143,6 +193,7 @@ theorems:
                 )
 
     def test_no_assumption_leak(self):
+        """Keep local assumptions from leaking into later goals."""
         ok, out = run("""classes:
   - P
   - Q
@@ -160,6 +211,7 @@ strategies:
         self.assertIn('UNKNOWN theorem Test.missing', out)
 
     def test_correct_and_incorrect_contraposition(self):
+        """Check valid and invalid uses of contraposition."""
         ok, out = run("""theorems:
   forward: ∀ ?n: Integer. divides(4, ?n) ⇒ divides(2, ?n)
   reverse: ∀ ?n: Integer. divides(2, ?n) ⇒ divides(4, ?n)
@@ -171,9 +223,13 @@ strategies:
         self.assertIn('REFUTED theorem Test.reverse', out)
 
     def test_contradiction(self):
+        """Check proof by contradiction."""
         ok, out = run("""theorems:
   odd: ∀ ?n: Integer. ¬(2 * ?n = 1)
 strategies:
   odd: contradiction""")
         self.assertTrue(ok)
         self.assertIn('No assignment satisfies', out)
+
+
+# !SECTION

@@ -1,3 +1,13 @@
+"""
+:mod:`tests.test_lean` module.
+
+Test interchange between MODEL and Lean 4.
+
+Notes
+-----
+Check imported declarations and reject unsupported syntax.
+"""
+
 import contextlib
 import io
 import shutil
@@ -20,6 +30,9 @@ from modellang_core.lean import command
 from modellang_core.logic import close
 from tests.support.headers import compatibility_header
 
+# SECTION: CONSTANTS
+
+
 D = Path(__file__).resolve().parents[1] / 'examples' / 'lean'
 A = (D / 'arithmetic.model').read_text()
 G = (D / 'shapes.model').read_text()
@@ -27,8 +40,17 @@ C = (D / 'counting.lean').read_text()
 F = (D / 'false.model').read_text()
 
 
+# !SECTION
+
+
+# SECTION: TESTS
+
+
 class Interchange(unittest.TestCase):
+    """Check the translation of declarations between MODEL and Lean."""
+
     def test_arithmetic(self):
+        """Translate arithmetic declarations."""
         out = export_lean(A)
         self.assertIn('def twice (n : Nat) : Nat', out)
         self.assertNotIn('axiom', '\n'.join(out.splitlines()[1:]))
@@ -36,6 +58,7 @@ class Interchange(unittest.TestCase):
         self.assertNotIn('sorry', out)
 
     def test_shapes(self):
+        """Translate the geometry example."""
         out = export_lean(G)
         back = import_lean(out)
         self.assertIn('def Both (x : Entity) : Prop', out)
@@ -48,12 +71,14 @@ class Interchange(unittest.TestCase):
         )
 
     def test_handwritten(self):
+        """Import handwritten declarations."""
         src = import_lean(C)
         self.assertEqual(src, (D / 'counting.model').read_text())
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertTrue(run(src, prove_only=True))
 
     def test_multi_binder(self):
+        """Translate multiple bound variables."""
         src = import_lean('theorem comm (x y : Nat) : x + y = y + x := by omega')
         self.assertIn('∀ ?x: Natural.', src)
         self.assertIn('∀ ?y: Natural.', src)
@@ -61,6 +86,7 @@ class Interchange(unittest.TestCase):
             self.assertTrue(run(src, prove_only=True))
 
     def test_import_not_trusted(self):
+        """Check imported claims independently."""
         with patch('modellang_core.lean.subprocess.run') as exe:
             source = import_lean('theorem wrong (n : Nat) : n + 1 = n := by rfl')
             exe.assert_not_called()
@@ -70,6 +96,7 @@ class Interchange(unittest.TestCase):
             self.assertFalse(run(source, prove_only=True))
 
     def test_unsupported_lean(self):
+        """Reject unsupported Lean syntax."""
         for s in (
             'theorem test : 1 = 2 := by sorry',
             'theorem test : 1 = 2 := by admit',
@@ -86,6 +113,7 @@ class Interchange(unittest.TestCase):
                 import_lean(s)
 
     def test_unsupported_model(self):
+        """Reject unsupported MODEL constructs."""
         for s in (
             A + 'evaluate:\n  value: twice(2)\n',
             F.replace('Natural', 'Real'),
@@ -98,6 +126,7 @@ class Interchange(unittest.TestCase):
                 export_lean(s)
 
     def test_reject_function_errors(self):
+        """Reject malformed function declarations."""
         for bad in ('?n - 1', '?n / 2', '2.5', '?x', '?n ^ ?n', 'twice(?n)'):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 parse(A.replace('?n + ?n', bad))
@@ -106,15 +135,18 @@ class Interchange(unittest.TestCase):
                 parse(A.replace('twice(?n) =', bad + ' ='))
 
     def test_evaluate(self):
+        """Evaluate imported expressions."""
         src = A + 'evaluate:\n  eight: twice(successor(3))\n'
         self.assertIn(('eight', '8'), parse(src)[1].schema['evaluate'])
 
     def test_db(self):
+        """Retain translated declarations in storage."""
         with Database(':memory:') as db:
             db.load(A)
             self.assertEqual(export_lean(db.export('Arithmetic')), export_lean(A))
 
     def test_lean_precedence(self):
+        """Preserve Lean operator precedence."""
         from modellang_core.lean import Reader
 
         self.assertEqual(
@@ -125,6 +157,7 @@ class Interchange(unittest.TestCase):
             Reader('A x ↔ B x ↔ C x', {'A', 'B', 'C'}, set(), ['x']).read()
 
     def test_reject_unavailable_lean(self):
+        """Report a missing Lean installation."""
         with patch('modellang_core.lean.subprocess.run', side_effect=FileNotFoundError):
             with self.assertRaisesRegex(ValueError, 'not found'):
                 verify_lean(A)
@@ -136,6 +169,7 @@ class Interchange(unittest.TestCase):
                 verify_lean(A)
 
     def test_reject_missing_audit(self):
+        """Require the expected verification audit."""
         for text in (
             '',
             "warning: uses 'sorry'",
@@ -151,6 +185,7 @@ class Interchange(unittest.TestCase):
                 verify_lean(F)
 
     def test_output_protection(self):
+        """Protect existing output files."""
         with TemporaryDirectory() as dest:
             file = Path(dest) / 'out.lean'
             args = ['export', str(D / 'shapes.model'), '-o', str(file)]
@@ -162,7 +197,10 @@ class Interchange(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which('lean'), 'Lean 4 executable required')
 class LeanKernel(unittest.TestCase):
+    """Check generated proofs with an installed Lean executable."""
+
     def test_prove_arithmetic(self):
+        """Check the arithmetic proof with Lean."""
         report = lean_roundtrip(A)
         self.assertEqual(len(report['verified']), 3)
         self.assertTrue(
@@ -174,6 +212,7 @@ class LeanKernel(unittest.TestCase):
         )
 
     def test_prove_geometry(self):
+        """Check the geometry proof with Lean."""
         report = lean_roundtrip(G)
         self.assertIn(
             'Shapes.modelFact1',
@@ -185,13 +224,16 @@ class LeanKernel(unittest.TestCase):
         )
 
     def test_negative(self):
+        """Reject invalid proof evidence."""
         with self.assertRaisesRegex(ValueError, 'Lean verification failed'):
             verify_lean(F)
 
     def test_reverse_roundtrip(self):
+        """Round-trip from Lean through MODEL."""
         self.assertTrue(lean_roundtrip(C, D / 'counting.lean')['roundtrip'])
 
     def test_original_and_regenerated(self):
+        """Compare original and regenerated proofs."""
         subprocess.run(
             ['lean', str(D / 'counting.lean')],
             check=True,
@@ -204,6 +246,7 @@ class LeanKernel(unittest.TestCase):
         )
 
     def test_search_compatibility(self):
+        """Use proof search on translated input."""
         self.assertEqual(
             len(
                 lean_roundtrip((D.parent / 'search' / 'logic.model').read_text())[
@@ -212,3 +255,6 @@ class LeanKernel(unittest.TestCase):
             ),
             3,
         )
+
+
+# !SECTION

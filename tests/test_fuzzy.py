@@ -1,4 +1,12 @@
-"""Exact membership, operator precedence, threshold sets and domain isolation."""
+"""
+:mod:`tests.test_fuzzy` module.
+
+Test exact membership functions and fuzzy set operations.
+
+Notes
+-----
+Check threshold boundaries, operator precedence and separate domains.
+"""
 
 from fractions import Fraction as F
 from itertools import product
@@ -11,20 +19,33 @@ from modellang_core.fuzzy import cut, degree, membership, result
 from tests.support.headers import compatibility_header
 from tests.test_release import invoke
 
+# SECTION: CONSTANTS
+
+
 ROOT = Path(__file__).resolve().parents[1]
 FILE = ROOT / 'examples/math/fuzzy.model'
 SRC = FILE.read_text(encoding='utf8')
 BASE = SRC.split('modal:')[0]
 
 
+# !SECTION
+
+
+# SECTION: TESTS
+
+
 class FuzzyTests(TestCase):
+    """Exercise exact membership functions and fuzzy set operations."""
+
     @classmethod
     def setUpClass(cls):
+        """Load the shared fuzzy membership example."""
         cls.schema = parse(SRC)[1].schema
         cls.data = cls.schema['fuzzy']['Comfort']
         cls.sets = cls.data['sets']
 
     def test_numeric_shapes(self):
+        """Evaluate numeric membership shapes."""
         for name, points in {
             'Warm': {5: 0, 10: 0, 15: F(1, 2), 20: 1, 24: F(3, 5), 30: 0, 31: 0},
             'Comfortable': {
@@ -45,6 +66,7 @@ class FuzzyTests(TestCase):
                 self.assertEqual(membership(self.sets[name], str(x)), expected)
 
     def test_fractional(self):
+        """Preserve fractional grades."""
         spec = parse(BASE.replace('10, 20, 30', '-1/2, 0, 1.5'))[1].schema['fuzzy'][
             'Comfort'
         ]['sets']['Warm']
@@ -52,6 +74,7 @@ class FuzzyTests(TestCase):
         self.assertEqual(membership(spec, '1/2'), F(2, 3))
 
     def test_boundaries(self):
+        """Include exact cut boundaries."""
         for shape, expected in {
             'Warm': '[15, 25]',
             'Hot': '[25, ∞)',
@@ -66,6 +89,7 @@ class FuzzyTests(TestCase):
         self.assertEqual(cut(self.sets['Quiet'], F(1)), '[]')
 
     def test_de_morgan(self):
+        """Check De Morgan identities."""
         for i, j in product(range(11), repeat=2):
             sets = {
                 k: {'shape': 'table', 'members': {'x': str(F(v, 10))}}
@@ -82,16 +106,19 @@ class FuzzyTests(TestCase):
                 self.assertEqual(degree(sets, expr, 'x', []), F(expected, 10))
 
     def test_precedence(self):
+        """Check fuzzy operator precedence."""
         self.assertEqual(degree(self.sets, 'Warm or Hot and Cool', '24', []), F(3, 5))
         self.assertEqual(degree(self.sets, '(Warm or Hot) and Cool', '24', []), 0)
         self.assertEqual(degree(self.sets, 'not not Warm', '24', []), F(3, 5))
 
     def test_table(self):
+        """Read tabular membership data."""
         self.assertEqual(degree(self.sets, 'Quiet', 'Library', []), F(9, 10))
         with self.assertRaisesRegex(ValueError, 'unlisted'):
             degree(self.sets, 'Quiet', 'Office', [])
 
     def test_separate_engines(self):
+        """Keep membership and probability engines separate."""
         self.assertEqual(self.data['evaluations']['warmth']['value'], '3/5')
         prob = self.schema['probability']['Comfort']
         self.assertEqual(prob['evaluations']['forecast']['value'], '1/4')
@@ -112,6 +139,7 @@ class FuzzyTests(TestCase):
             )
 
     def test_invalid_declarations(self):
+        """Reject malformed set declarations."""
         for old, new in [
             ('version: 1', compatibility_header(26)),
             ('9/10', '1.1'),
@@ -128,6 +156,7 @@ class FuzzyTests(TestCase):
                 parse(BASE.replace(old, new))
 
     def test_invalid_expressions(self):
+        """Reject invalid membership expressions."""
         for text in [
             'degree(Unknown, 20)',
             'degree(Warm and, 21)',
@@ -141,6 +170,7 @@ class FuzzyTests(TestCase):
                 result(self.sets, text)
 
     def test_refutation(self):
+        """Refute a false membership assertion."""
         with TemporaryDirectory() as d:
             p = Path(d) / 'refuted.model'
             p.write_text(BASE + 'prove:\n  - degree(Warm, 24) = 1\n', encoding='utf8')
@@ -150,6 +180,7 @@ class FuzzyTests(TestCase):
             self.assertIn('"left": "3/5"', out)
 
     def test_standalone(self):
+        """Check standalone membership operations."""
         src = BASE + 'prove:\n  - 3/5 =\n      degree(Warm, 24)\n'
         schema = parse(src)[1].schema
         self.assertEqual(schema['fuzzy']['Comfort']['proofs'][0]['status'], 'PROVED')
@@ -157,6 +188,7 @@ class FuzzyTests(TestCase):
         self.assertTrue(v1.check(source=src)['valid'])
 
     def test_cli(self):
+        """Run fuzzy set commands."""
         for op, args, expected in [
             ('degree', ['Warm', 'and', 'not', 'Hot', 'at', '24'], '3/5'),
             ('degree', ['Cool', 'at', '-1/2'], '1'),
@@ -173,10 +205,12 @@ class FuzzyTests(TestCase):
         self.assertEqual(invoke('prove', str(FILE))[1].count('PROVED goal'), 10)
 
     def test_help(self):
+        """Show fuzzy set help."""
         for op in ['report', 'degree', 'cut']:
             self.assertIn('usage: model fuzzy ' + op, invoke('fuzzy', op, '--help')[1])
 
     def test_repl(self):
+        """Inspect membership interactively."""
         code, out, err = invoke(
             'repl',
             str(FILE),
@@ -184,3 +218,6 @@ class FuzzyTests(TestCase):
         )
         self.assertEqual((code, err), (0, ''))
         self.assertIn('3/5\n2/5\n3/5\n[15, 25]\n[Cafe, Library]', out)
+
+
+# !SECTION

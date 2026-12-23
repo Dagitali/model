@@ -1,11 +1,30 @@
-"""Check a local installation without writing files or fetching packages."""
+"""
+:mod:`modellang_core.selftest` module.
+
+Check a local installation without writing files or fetching packages.
+"""
 
 import argparse
 import json
 import sys
 
+# SECTION: FUNCTIONS
+
 
 def check():
+    """
+    Exercise installed dependencies and list successful checks.
+
+    Returns
+    -------
+    list
+        Names of the completed installation checks.
+
+    Raises
+    ------
+    ValueError
+        If an installation check fails.
+    """
     from importlib import import_module
 
     from . import v1
@@ -47,7 +66,25 @@ instances:
 def command(
     argv,
 ):
-    parser = argparse.ArgumentParser(prog='model self-test', description=__doc__)
+    """
+    Run the installation self-test command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
+    parser = argparse.ArgumentParser(
+        prog='model self-test',
+        description=(
+            'Check a local installation without writing files or fetching packages.'
+        ),
+    )
     parser.add_argument(
         '--json',
         action='store_true',
@@ -73,3 +110,6 @@ def command(
         else 'PASS — ' + ', '.join(passed),
     )
     return 0
+
+
+# !SECTION

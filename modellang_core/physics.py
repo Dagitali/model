@@ -1,4 +1,8 @@
-"""Dimension and scalar/vector checks for classical mechanics expressions."""
+"""
+:mod:`modellang_core.physics` module.
+
+Dimension and scalar/vector checks for classical mechanics expressions.
+"""
 
 import argparse
 import ast
@@ -7,6 +11,9 @@ import sys
 from dataclasses import dataclass
 
 from .si import BASE, ZERO, parse_unit
+
+# SECTION: CONSTANTS (1 of 2)
+
 
 # Symbol, physical quantity, SI unit expression, shape.
 SYMBOLS = {
@@ -40,12 +47,37 @@ LAWS = {
 }
 
 
+# !SECTION
+
+
+# SECTION: DATA CLASSES
+
+
 @dataclass(frozen=True)
 class Quantity:
+    """
+    Track physical dimensions and scalar or vector form during inference.
+
+    Attributes
+    ----------
+    dims : tuple[int, ...]
+        Powers of the base dimensions.
+    vector : bool
+        Whether the quantity has vector form.
+    """
+
     dims: tuple[int, ...]
     vector: bool = False
 
     def __str__(self):
+        """
+        Describe the dimensions and scalar or vector form.
+
+        Returns
+        -------
+        str
+            Quantity description in base dimensions.
+        """
         units = (
             '*'.join(
                 b if n == 1 else f'{b}^{n}'
@@ -60,6 +92,24 @@ class Quantity:
         self,
         other,
     ):
+        """
+        Check that two quantities have compatible types.
+
+        Parameters
+        ----------
+        other : Quantity
+            Quantity to combine or compare.
+
+        Returns
+        -------
+        Quantity
+            The original quantity after compatibility checking.
+
+        Raises
+        ------
+        ValueError
+            If dimensions or scalar and vector forms differ.
+        """
         if self.dims != other.dims:
             raise ValueError(f'incompatible dimensions ({self} versus {other})')
         if self.vector != other.vector:
@@ -73,10 +123,33 @@ class Quantity:
         *,
         vector=False,
     ):
+        """
+        Combine dimension powers for a product or quotient.
+
+        Parameters
+        ----------
+        other : Quantity
+            Quantity to combine or compare.
+        sign : int, optional
+            Direction in which to combine dimension exponents.
+        vector : bool, optional
+            Whether the result has vector form.
+
+        Returns
+        -------
+        Quantity
+            Combined dimensions and requested vector form.
+        """
         return Quantity(
             tuple(x + sign * y for x, y in zip(self.dims, other.dims, strict=False)),
             vector,
         )
+
+
+# !SECTION
+
+
+# SECTION: CONSTANTS (2 of 2)
 
 
 DEFAULTS = {
@@ -85,10 +158,36 @@ DEFAULTS = {
 }
 
 
+# !SECTION
+
+
+# SECTION: PROTECTED FUNCTIONS
+
+
 def _infer(
     node,
     variables,
 ):
+    """
+    Infer dimensions and scalar or vector form from an expression.
+
+    Parameters
+    ----------
+    node : ast.AST
+        Parsed operand or operator.
+    variables : dict
+        Quantity types indexed by variable name.
+
+    Returns
+    -------
+    Quantity
+        Dimensions and form of the parsed expression.
+
+    Raises
+    ------
+    ValueError
+        If a symbol is unknown or an operator is unsupported.
+    """
     if isinstance(node, ast.Name):
         if node.id not in variables:
             raise ValueError('unknown quantity ' + node.id)
@@ -142,11 +241,36 @@ def _infer(
     raise ValueError('unsupported physics expression')
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def check(
     equation,
     variables=None,
 ):
-    """Inspect syntax only. No user code is evaluated."""
+    """
+    Compare the two sides of an equation without executing source.
+
+    Parameters
+    ----------
+    equation : str
+        Reaction or equation to check.
+    variables : dict, optional
+        Quantity types indexed by variable name.
+
+    Returns
+    -------
+    Quantity
+        Quantity type shared by the two sides.
+
+    Raises
+    ------
+    ValueError
+        If the equation is invalid or its sides have incompatible types.
+    """
     if (
         len(equation) > 512
         or equation.count('=') != 1
@@ -157,6 +281,24 @@ def check(
     def side(
         text,
     ):
+        """
+        Parse and infer the type of one side of an equation.
+
+        Parameters
+        ----------
+        text : str
+            Source text to interpret.
+
+        Returns
+        -------
+        Quantity
+            Inferred type of the operand.
+
+        Raises
+        ------
+        ValueError
+            If the expression syntax is invalid.
+        """
         try:
             expr = ast.parse(text.strip().replace('^', '**'), mode='eval')
         except SyntaxError:
@@ -170,6 +312,19 @@ def check(
 def read_block(
     node,
 ):
+    """
+    Collect quantity declarations and equation checks.
+
+    Parameters
+    ----------
+    node : Node
+        Parsed declaration with its source location.
+
+    Returns
+    -------
+    tuple
+        Available variables and equation outcomes.
+    """
     variables = {}
     equations = None
     for key, value, part in node.mapping():
@@ -214,6 +369,28 @@ def evaluate(
     expression='',
     variables=None,
 ):
+    """
+    Format a mechanics calculation or dimensional check.
+
+    Parameters
+    ----------
+    op : str
+        Operation or operator to apply.
+    expression : str, optional
+        Expression in MODEL syntax.
+    variables : dict, optional
+        Quantity types indexed by variable name.
+
+    Returns
+    -------
+    str
+        Requested law, symbol or equation report.
+
+    Raises
+    ------
+    ValueError
+        If the operation is unsupported.
+    """
     if op == 'check':
         return 'MATCH ' + str(check(expression, variables))
     if op == 'symbols' and not expression:
@@ -233,6 +410,19 @@ def evaluate(
 def command(
     argv,
 ):
+    """
+    Run the physics command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
     parser = argparse.ArgumentParser(
         prog='model physics',
         description='Check dimensions and scalar/vector consistency.',
@@ -255,3 +445,6 @@ def command(
         print(f'model physics: {exc}', file=sys.stderr)
         return 1
     return 0
+
+
+# !SECTION

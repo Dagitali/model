@@ -1,15 +1,36 @@
-"""Exact induction over polynomial recurrences and finite constructor trees."""
+"""
+:mod:`modellang_core.induction` module.
+
+Exact induction over polynomial recurrences and finite constructor trees.
+"""
 
 import ast
 import re
 
 from .logic import ID
 
+# SECTION: FUNCTIONS
+
 
 def require(
     ok,
     message,
 ):
+    """
+    Enforce the condition using the supplied diagnostic.
+
+    Parameters
+    ----------
+    ok : bool
+        Condition required for the operation to proceed.
+    message : str
+        Diagnostic to report when the check fails.
+
+    Raises
+    ------
+    ValueError
+        If the condition is false.
+    """
     if not ok:
         raise ValueError(message)
 
@@ -17,12 +38,38 @@ def require(
 def fields(
     node,
 ):
+    """
+    Read scalar fields and nested declarations by name.
+
+    Parameters
+    ----------
+    node : Node
+        Parsed declaration with its source location.
+
+    Returns
+    -------
+    dict
+        Declaration fields keyed by name.
+    """
     return {k: v if v else child for k, v, child in node.mapping()}
 
 
 def scalar(
     value,
 ):
+    """
+    Require an inline value.
+
+    Parameters
+    ----------
+    value : object
+        Value to check or convert.
+
+    Returns
+    -------
+    str
+        Value without a nested declaration.
+    """
     require(isinstance(value, str), 'expected an inline expression')
     return value
 
@@ -30,6 +77,19 @@ def scalar(
 def block(
     value,
 ):
+    """
+    Extract fields from a nested declaration.
+
+    Parameters
+    ----------
+    value : object
+        Value to check or convert.
+
+    Returns
+    -------
+    dict
+        Fields of the nested declaration.
+    """
     require(not isinstance(value, str), 'expected an indented block')
     return fields(value)
 
@@ -39,8 +99,24 @@ def polynomial(
     env,
 ):
     """
-    Translate an arithmetic whitelist. Never evaluate source as Python or
-    SymPy.
+    Translate permitted arithmetic operations without executing source text.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+    env : dict
+        Current bindings for variables.
+
+    Returns
+    -------
+    sympy.Expr
+        Exact expression in the supplied environment.
+
+    Raises
+    ------
+    ValueError
+        If the expression uses syntax outside the polynomial grammar.
     """
     from math import comb
 
@@ -59,6 +135,24 @@ def polynomial(
     def visit(
         t,
     ):
+        """
+        Translate a recurrence term to an exact symbolic expression.
+
+        Parameters
+        ----------
+        t : ast.AST
+            Arithmetic syntax node being translated.
+
+        Returns
+        -------
+        sympy.Expr
+            Exact value of the subtree.
+
+        Raises
+        ------
+        ValueError
+            If the subtree contains an unsupported operation.
+        """
         if isinstance(t, ast.Constant) and type(t.value) is int:
             return sp.Integer(t.value)
         if isinstance(t, (ast.Name, ast.Attribute)):
@@ -120,6 +214,23 @@ def case(
     zero,
     detail,
 ):
+    """
+    Record the outcome and evidence for one induction case.
+
+    Parameters
+    ----------
+    label : str
+        Name used to identify the statement in reports.
+    zero : object
+        Residual tested for equality to zero.
+    detail : str
+        Additional text for the selected node.
+
+    Returns
+    -------
+    dict
+        Case label, outcome and supporting detail.
+    """
     return dict(case=label, status='PROVED' if zero else 'OPEN', detail=detail)
 
 
@@ -128,6 +239,23 @@ def natural(
     cfg,
     plan,
 ):
+    """
+    Check the base and successor cases for a sequence.
+
+    Parameters
+    ----------
+    name : str
+        Identifier to look up or declare.
+    cfg : dict
+        Options governing the declaration.
+    plan : object
+        Requested strategy or execution plan.
+
+    Returns
+    -------
+    dict
+        Proof report for the sequence.
+    """
     import sympy as sp
 
     from .discovery import patterns
@@ -220,6 +348,19 @@ def natural(
 def structure(
     node,
 ):
+    """
+    Read constructors and measures for a finite signature.
+
+    Parameters
+    ----------
+    node : Node
+        Parsed declaration with its source location.
+
+    Returns
+    -------
+    dict
+        Constructors and their measures.
+    """
     import sympy as sp
 
     cfg = block(node)
@@ -264,6 +405,23 @@ def structural(
     cfg,
     types,
 ):
+    """
+    Verify the induction obligations for each constructor.
+
+    Parameters
+    ----------
+    name : str
+        Identifier to look up or declare.
+    cfg : dict
+        Options governing the declaration.
+    types : dict
+        Type declarations in the current scope.
+
+    Returns
+    -------
+    dict
+        Verification results for the supplied invariant.
+    """
     import sympy as sp
 
     require(
@@ -358,6 +516,21 @@ def collect(
     blocks,
     plan,
 ):
+    """
+    Compile inductive structures and proof reports.
+
+    Parameters
+    ----------
+    blocks : dict
+        Source sections indexed by header.
+    plan : object
+        Requested strategy or execution plan.
+
+    Returns
+    -------
+    dict
+        Structures and associated proof results.
+    """
     types = {}
     proofs = []
     if 'structures' in blocks:
@@ -381,3 +554,6 @@ def collect(
                     linked.add(proof['sequence'])
             proofs.append(proof)
     return dict(structures=types, proofs=proofs)
+
+
+# !SECTION

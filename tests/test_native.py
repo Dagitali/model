@@ -1,3 +1,13 @@
+"""
+:mod:`tests.test_native` module.
+
+Test native block and table syntax.
+
+Notes
+-----
+Compare parsed programs across layouts and serialization round trips.
+"""
+
 import io
 import unittest
 from contextlib import redirect_stdout
@@ -6,20 +16,65 @@ from pathlib import Path
 import modellang_core as model
 from modellang_core.syntax import dump_ir, parse, serialize
 
+# SECTION: FIXTURES
+
 
 def read(name):
+    """
+    Read a native example by its base name.
+
+    Parameters
+    ----------
+    name : str
+        Identifier to look up or declare.
+
+    Returns
+    -------
+    str
+        Example source text.
+    """
     return Path('examples', name + '.model').read_text()
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def run(source, path=None):
+    """
+    Run a native ontology and capture the result.
+
+    Parameters
+    ----------
+    source : str
+        Source text to interpret.
+    path : Path, optional
+        Location of the source or artifact.
+
+    Returns
+    -------
+    tuple
+        Success flag and printed output.
+    """
     buf = io.StringIO()
     with redirect_stdout(buf):
         ok = model.run(source, path)
     return ok, buf.getvalue()
 
 
+# !SECTION
+
+
+# SECTION: TESTS
+
+
 class NativeTests(unittest.TestCase):
+    """Exercise native block and table syntax."""
+
     def test_equivalence(self):
+        """Compare block and table semantics."""
         self.assertEqual(
             dump_ir(parse(read('shapes'))),
             dump_ir(parse(read('shapes_table'))),
@@ -32,6 +87,7 @@ class NativeTests(unittest.TestCase):
             self.assertIn('is_a(Square,Rectangle)', out)
 
     def test_formats(self):
+        """Round-trip supported source layouts."""
         for path in Path('examples').rglob('*.model'):
             before = parse(path.read_text(), path)
             for table in (True, False):
@@ -48,6 +104,7 @@ class NativeTests(unittest.TestCase):
                         self.assertEqual(dump_ir(before), dump_ir(after))
 
     def test_english(self):
+        """Translate English to native syntax."""
         src = Path('examples/geometry.txt').read_text()
         for table in (False, True):
             native = serialize(parse(model.encode(src, 'Geometry')), table)
@@ -55,6 +112,7 @@ class NativeTests(unittest.TestCase):
             self.assertTrue(run(native)[0])
 
     def test_grouped_instances(self):
+        """Expand grouped instance declarations."""
         ok, out = run(read('numbers'))
         self.assertTrue(ok)
         self.assertIn('even_primes\n?n\n2\n(1 rows)', out)
@@ -64,10 +122,12 @@ class NativeTests(unittest.TestCase):
         )
 
     def test_no_existence(self):
+        """Avoid asserting existence from a class declaration."""
         src = 'ontology: Test\nclasses:\n  A:\n    B:\nproofs:\n  - B is_a A'
         self.assertFalse(run(src)[0])
 
     def test_multiple_heads(self):
+        """Expand rules with multiple conclusions."""
         src = """ontology: T
 instances:
   a: A
@@ -84,11 +144,13 @@ proofs:
         self.assertTrue(run(serialize(parse(src), True))[0])
 
     def test_symbolic(self):
+        """Check symbolic spelling of logical operators."""
         ok, out = run(read('sets'))
         self.assertTrue(ok)
         self.assertIn('PROVED nested', out)
 
     def test_theorems_are_not_rules(self):
+        """Keep theorem goals separate from inference rules."""
         src = """ontology: Test
 instances:
   a: A
@@ -101,6 +163,7 @@ proofs:
         self.assertEqual(run(src)[1].count('UNKNOWN'), 2)
 
     def test_malformed(self):
+        """Reject malformed native input."""
         for bad in [
             'version: 1.0',
             'ontology: Other',
@@ -122,3 +185,6 @@ proofs:
         ]:
             with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, 'line '):
                 parse('ontology: Test\n' + bad)
+
+
+# !SECTION

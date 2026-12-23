@@ -1,4 +1,13 @@
-"""Check visible GitHub headings and contents labels alongside Popo's link checks."""
+"""
+:mod:`tests.meta.repository.test_m_documentation` module.
+
+Check Markdown headers and navigation.
+
+Notes
+-----
+Compare contents labels with visible headings and account for duplicate
+anchors.
+"""
 
 import re
 import subprocess
@@ -10,11 +19,25 @@ from urllib.parse import unquote
 
 from . import ROOT
 
+# SECTION: FUNCTIONS
+
 
 def heading_targets(
     titles: Iterable[str],
 ) -> dict[str, str]:
-    """Map Popo-style heading anchors to titles in document order."""
+    """
+    Map heading anchors to titles in document order.
+
+    Parameters
+    ----------
+    titles : Iterable[str]
+        Heading text in document order.
+
+    Returns
+    -------
+    dict[str, str]
+        Heading text indexed by its GitHub anchor.
+    """
     targets: dict[str, str] = {}
     for title in titles:
         base = re.sub(r'[^\w -]', '', title.strip().lower()).replace(' ', '-')
@@ -28,7 +51,14 @@ def heading_targets(
 
 
 def tracked_markdown() -> list[Path]:
-    """List repository Markdown without scanning build or dependency folders."""
+    """
+    List tracked Markdown files outside generated directories.
+
+    Returns
+    -------
+    list[Path]
+        Repository-relative Markdown paths.
+    """
     files = subprocess.check_output(
         ['git', 'ls-files', '-z', '--', '*.md'],
         cwd=ROOT,
@@ -37,10 +67,20 @@ def tracked_markdown() -> list[Path]:
     return [Path(name) for name in files.split('\0') if name]
 
 
+# !SECTION
+
+
+# SECTION: TESTS
+
+
 @skipUnless((ROOT / '.git').exists(), 'Tracked documents require a Git checkout')
 class MarkdownHeaderTests(TestCase):
+    """Check the required metadata at the start of Markdown files."""
+
     def test_headers(self) -> None:
-        """Check maintained guides while preserving the file policy exceptions."""
+        """
+        Check maintained guides while preserving the file policy exceptions.
+        """
         exceptions = {
             '.github/PULL_REQUEST_TEMPLATE.md',
             'editors/vscode/THIRD_PARTY.md',
@@ -68,6 +108,8 @@ class MarkdownHeaderTests(TestCase):
 
 @skipUnless(find_spec('popo'), 'Heading checks require the quality group')
 class DocumentationTests(TestCase):
+    """Check heading anchors, link targets and contents entries."""
+
     def test_duplicate_heading_targets(self) -> None:
         """Preserve punctuation in labels and skip occupied suffixes."""
         self.assertEqual(
@@ -89,7 +131,19 @@ class DocumentationTests(TestCase):
         def visible(
             token: Token,
         ) -> str:
-            """Read label text without Markdown formatting or link destinations."""
+            """
+            Extract visible label text from Markdown tokens.
+
+            Parameters
+            ----------
+            token : Token
+                Parsed Markdown token with inline children.
+
+            Returns
+            -------
+            str
+                Displayed label without markup.
+            """
             return ''.join(
                 child.content
                 for child in token.children or []
@@ -132,7 +186,9 @@ class DocumentationTests(TestCase):
                         self.assertEqual(visible(token), headings[anchor])
 
     def test_generated_github_headings(self) -> None:
-        """Apply the Markdown title policy to headings GitHub builds from YAML."""
+        """
+        Apply the Markdown title policy to headings GitHub builds from YAML.
+        """
         import tomllib
 
         import yaml
@@ -160,3 +216,6 @@ class DocumentationTests(TestCase):
                     markdown = f'### {attributes['label']}'
                 with self.subTest(file=path.name, field=field.get('id', field['type'])):
                     self.assertEqual(heading_errors(markdown, brands=brands), [])
+
+
+# !SECTION

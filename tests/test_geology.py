@@ -1,4 +1,12 @@
-"""Field observations, numeric boundaries and their proof consequences."""
+"""
+:mod:`tests.test_geology` module.
+
+Test geological observations and time intervals.
+
+Notes
+-----
+Cover uncertain boundaries, unit conversions and relative ages.
+"""
 
 from pathlib import Path
 from unittest import TestCase
@@ -17,6 +25,9 @@ from modellang_core.geology import (
 from modellang_core.logic import close
 from tests.test_release import invoke
 
+# SECTION: CONSTANTS
+
+
 ROOT = Path(__file__).resolve().parents[1]
 FILE = ROOT / 'examples/sciences/geology.model'
 SMALL = """ontology: Site
@@ -33,13 +44,23 @@ geology:
 """
 
 
+# !SECTION
+
+
+# SECTION: TESTS
+
+
 class GeologyTests(TestCase):
+    """Exercise geological observations and time intervals."""
+
     def test_units(self):
+        """Convert geological measurements."""
         for age in ['1000000 a', '1000 ka', '0.001 Ga', '1 Ma']:
             self.assertEqual(measurement(age), (1, 1))
         self.assertEqual(measurement('1000 +/- 100 ka'), measurement('1±0.1 Ma'))
 
     def test_comparisons(self):
+        """Compare age intervals."""
         for other, answer in [
             ('11 Ma', 'UNKNOWN'),
             ('10 ± 1 Ma', 'UNKNOWN'),
@@ -53,6 +74,7 @@ class GeologyTests(TestCase):
         self.assertEqual(compare((1, 1), (1, 1)), 'EQUAL')
 
     def test_boundary_uncertainty(self):
+        """Preserve uncertainty near time boundaries."""
         for value in ['143.1 Ma', '143.6 Ma', '145 ± 2 Ma']:
             line = report(measurement(value))
             self.assertIn('Cretaceous?', line)
@@ -62,6 +84,7 @@ class GeologyTests(TestCase):
         self.assertIn('Quaternary', report(measurement('0 Ma')))
 
     def test_scale(self):
+        """Read the geological time scale."""
         src = STANDARD.read_text()
         for rank, name, *_ in scale():
             self.assertIn(f'- {name} is_a {rank}\n', src)
@@ -69,6 +92,7 @@ class GeologyTests(TestCase):
             self.assertIn(f'  - {name}\n', src)
 
     def test_dates(self):
+        """Calculate radiometric dates."""
         self.assertIn('[98, 102]', date('1/4', '50 ± 1 Ma'))
         self.assertIn('[0, 0]', date('1', '50 Ma'))
         self.assertIn('1.58496', date('1/3', '1 Ma'))
@@ -77,6 +101,7 @@ class GeologyTests(TestCase):
                 date(f, age)
 
     def test_invalid(self):
+        """Reject invalid measurements."""
         for value in ['3 kg', '-1 Ma', '2 ± 3 Ma', '1 ± -1 Ma', '1/0 Ma', 'NaN Ma']:
             with self.assertRaises(ValueError):
                 measurement(value)
@@ -84,6 +109,7 @@ class GeologyTests(TestCase):
             measurement('5 s', True)
 
     def test_sections(self):
+        """Check field section declarations."""
         for orientation, expected in [
             ('upright', 'OLDER'),
             ('overturned', 'YOUNGER'),
@@ -97,10 +123,12 @@ class GeologyTests(TestCase):
             )
 
     def test_crosscut(self):
+        """Infer crosscutting relationships."""
         program = checked(SMALL + 'facts:\n  - C g.cuts A\n', FILE)
         self.assertEqual(evaluate('compare A with C'.split(), program), 'OLDER')
 
     def test_age_proofs(self):
+        """Prove relative ages."""
         program = checked(SMALL + '  ages:\n    A: 143 ± 2 Ma\n    C: 100 Ma\n', FILE)
         proof = close(*program[1:3])[0]
         self.assertIn(('StdGeology.older_than', 'Site.A', 'Site.C'), proof)
@@ -114,6 +142,7 @@ class GeologyTests(TestCase):
         )
 
     def test_conflicts(self):
+        """Detect conflicting age constraints."""
         for ages in ['    A: 100 Ma\n    C: 110 Ma', '    A: 100 Ma\n    C: 100 Ma']:
             with self.assertRaises(ValueError):
                 checked(
@@ -122,6 +151,7 @@ class GeologyTests(TestCase):
                 )
 
     def test_bad_declarations(self):
+        """Reject invalid field observations."""
         for old, new in [
             ('std.geology', 'std.si'),
             ('unknown', 'horizontal'),
@@ -134,6 +164,7 @@ class GeologyTests(TestCase):
                 checked(SMALL.replace(old, new), FILE)
 
     def test_repl(self):
+        """Inspect ages interactively."""
         code, out, err = invoke(
             'repl',
             str(FILE),
@@ -144,6 +175,7 @@ class GeologyTests(TestCase):
         self.assertIn('Therefore Base contains the element Silicon.', out)
 
     def test_cli(self):
+        """Run geology commands."""
         self.assertIn('[2.45, 2.55] m', invoke('geology', 'report', str(FILE))[1])
         self.assertEqual(
             invoke('geology', 'compare', '1 Ga', 'with', '300 Ma'),
@@ -155,3 +187,6 @@ class GeologyTests(TestCase):
                 'usage: model geology ' + cmd,
                 invoke('geology', cmd, '--help')[1],
             )
+
+
+# !SECTION

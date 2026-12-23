@@ -1,4 +1,8 @@
-"""Test MODEL installations independently outside the checkout."""
+"""
+:mod:`tools.test_dist` module.
+
+Test MODEL installations independently outside the checkout.
+"""
 
 import argparse
 import os
@@ -10,6 +14,8 @@ import tempfile
 from email.parser import BytesHeaderParser
 from pathlib import Path
 from zipfile import ZipFile
+
+# SECTION: FUNCTIONS
 
 
 def smoke(
@@ -173,9 +179,20 @@ def verify_metadata(
                 raise ValueError(f'Expected {field}: {expected} in {path.name}')
 
 
+# !SECTION
+
+
+# SECTION: MAIN ENTRY POINT
+
+
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description='Test MODEL installations independently outside the checkout.',
+    )
     parser.add_argument('folder', type=Path)
     parser.add_argument('--check-types', action='store_true')
     args = parser.parse_args()
     smoke(args.folder, check_types=args.check_types)
+
+
+# !SECTION

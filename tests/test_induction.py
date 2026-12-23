@@ -1,3 +1,13 @@
+"""
+:mod:`tests.test_induction` module.
+
+Test induction over recurrences and constructor trees.
+
+Notes
+-----
+Include claims that match the samples but fail beyond them.
+"""
+
 import contextlib
 import io
 import unittest
@@ -7,6 +17,9 @@ from modellang_core import Database, discover, parse, run
 from modellang_core.certificates import certificate
 from modellang_core.editor import Doc
 from tests.support.headers import compatibility_header
+
+# SECTION: CONSTANTS
+
 
 D = Path(__file__).resolve().parents[1] / 'examples' / 'induction'
 T = (D / 'triangular.model').read_text()
@@ -37,13 +50,41 @@ induction:
 """
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def proof(s):
+    """
+    Extract induction proofs from the compiled schema.
+
+    Parameters
+    ----------
+    s : str
+        Source text to interpret.
+
+    Returns
+    -------
+    object
+        Proof records from the active namespace.
+    """
     schema = parse(s)[1].schema
     return schema['induction'][schema['namespace']]['proofs'][0]
 
 
+# !SECTION
+
+
+# SECTION: TESTS
+
+
 class Induction(unittest.TestCase):
+    """Exercise induction over recurrences and constructor trees."""
+
     def test_from_discovery(self):
+        """Test a recurrence proposed by discovery."""
         self.assertEqual({r['status'] for r in discover(T)}, {'SUPPORTED'})
         rows = discover(T, prove=True)
         self.assertEqual(
@@ -54,6 +95,7 @@ class Induction(unittest.TestCase):
         self.assertEqual(len(proof(T)['cases']), 2)
 
     def test_data_alone(self):
+        """Keep observations separate from proof."""
         self.assertTrue(
             all(
                 r['status'] == 'SUPPORTED'
@@ -62,6 +104,7 @@ class Induction(unittest.TestCase):
         )
 
     def test_mismatch_after_last_sample(self):
+        """Detect failure beyond the sampled terms."""
         self.assertEqual(
             proof(LATE)['counterexample'],
             dict(n=8, actual='756', claimed='36'),
@@ -69,19 +112,23 @@ class Induction(unittest.TestCase):
         self.assertEqual(discover(LATE, prove=True)[-1]['status'], 'REFUTED')
 
     def test_conflict(self):
+        """Identify conflicting sequence claims."""
         with self.assertRaisesRegex(ValueError, 'conflicts'):
             parse(T.replace('previous + n + 1', 'previous + n'))
 
     def test_base(self):
+        """Verify the base case."""
         p = proof(S.replace('base: 0', 'base: 1'))
         self.assertEqual(p['status'], 'REFUTED')
         self.assertEqual(p['counterexample']['n'], 0)
 
     def test_closed_form(self):
+        """Check a proposed closed form."""
         self.assertEqual(proof(S)['status'], 'PROVED')
         self.assertEqual(proof(S.replace(' / 6', ' / 3'))['counterexample']['n'], 1)
 
     def test_fractional_start_value(self):
+        """Handle a fractional initial term."""
         src = (
             S.split('    start:')[0]
             + '    start: 4\n    base: 2/3\n    step: previous + 1/6\n    formula: n/6\n'
@@ -89,6 +136,7 @@ class Induction(unittest.TestCase):
         self.assertEqual(proof(src)['status'], 'PROVED')
 
     def test_tree(self):
+        """Prove a tree invariant."""
         p = proof(B)
         self.assertEqual(p['status'], 'PROVED')
         self.assertEqual([r['case'] for r in p['cases']], ['Leaf', 'Branch'])
@@ -96,6 +144,7 @@ class Induction(unittest.TestCase):
             self.assertIn(child + '.leaves', p['cases'][1]['detail'])
 
     def test_list(self):
+        """Prove a list invariant."""
         self.assertEqual(proof(LIST)['status'], 'PROVED')
         self.assertEqual(
             proof(LIST.replace('tail.doubled + 2', 'tail.doubled + 1'))[
@@ -105,6 +154,7 @@ class Induction(unittest.TestCase):
         )
 
     def test_structure_base(self):
+        """Check the initial constructor case."""
         self.assertEqual(
             proof(
                 B.replace('branches + 1\n', 'branches + 2\n').replace(
@@ -117,6 +167,7 @@ class Induction(unittest.TestCase):
 
     def test_incomplete_invariant(self):
         # The two measures remain zero but the claim alone is too weak.
+        """Detect incomplete invariants."""
         s = LIST.replace('tail.length + 1', 'tail.length').replace(
             'tail.doubled + 2',
             'tail.doubled + tail.length',
@@ -124,6 +175,7 @@ class Induction(unittest.TestCase):
         self.assertEqual(proof(s)['status'], 'UNKNOWN')
 
     def test_structure_errors(self):
+        """Reject malformed inductive structures."""
         for s in (
             B.replace('        Leaf: 1\n', ''),
             B.replace('      Leaf: []\n', ''),
@@ -137,6 +189,7 @@ class Induction(unittest.TestCase):
                 parse(s)
 
     def test_no_unchecked_expressions(self):
+        """Require validation of all expressions."""
         for formula in (
             'n/(n-1)',
             '0/0',
@@ -153,6 +206,7 @@ class Induction(unittest.TestCase):
                 parse(S.split('formula:')[0] + 'formula: ' + formula + '\n')
 
     def test_input_errors(self):
+        """Reject invalid induction inputs."""
         for s in (
             T.replace('version: 1', compatibility_header(22)),
             T.replace('start: 1', 'start: 0'),
@@ -165,10 +219,12 @@ class Induction(unittest.TestCase):
                 parse(s)
 
     def test_no_horn_certificate(self):
+        """Prevent Horn export for induction evidence."""
         with self.assertRaises(ValueError):
             certificate(parse(T))
 
     def test_prove_exit(self):
+        """Check the proof command exit status."""
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             self.assertTrue(run(T, prove_only=True))
@@ -176,9 +232,11 @@ class Induction(unittest.TestCase):
         self.assertIn('Counterexample', buf.getvalue())
 
     def test_editor(self):
+        """Expose induction results in the editor."""
         self.assertEqual(Doc(D / 'trees.model', B).proofs()[0]['status'], 'PROVED')
 
     def test_history(self):
+        """Preserve induction results across revisions."""
         with Database(':memory:') as db:
             db.load(LATE)
             db.load(T)
@@ -194,3 +252,6 @@ class Induction(unittest.TestCase):
                 db.query('DISCOVER ALL FROM Triangular')['rows'][-1]['proof'],
                 proof(T),
             )
+
+
+# !SECTION

@@ -1,6 +1,12 @@
 """
-Exact algebra from the restricted MODEL expression tree, never from evaluated
-source.
+:mod:`modellang_core.algebra` module.
+
+Compute exact algebraic results from MODEL expressions.
+
+Notes
+-----
+The evaluator accepts a restricted expression tree and never executes source
+text.
 """
 
 import re
@@ -9,8 +15,17 @@ from fractions import Fraction
 from .logic import ID
 from .mathematics import BUILTINS, DOMAINS, OPS, TYPES, Expression, require
 
+# SECTION: CONSTANTS
+
+
 OPERATIONS = {'expand', 'factor', 'simplify', 'solve'}
 COMPARISONS = {'=', '≠', '<', '≤', '>', '≥'}
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
 
 
 def polynomial(
@@ -18,6 +33,23 @@ def polynomial(
     module,
     sp,
 ):
+    """
+    Convert a restricted expression tree to a SymPy polynomial.
+
+    Parameters
+    ----------
+    tree : tuple
+        Parsed expression with its operator and operands.
+    module : Module
+        Module whose declarations are in scope.
+    sp : module
+        Symbolic mathematics library.
+
+    Returns
+    -------
+    sympy.Expr
+        Exact symbolic expression.
+    """
     op, *args = tree
     if op == 'symbol':
         return module.symbolic[args[0]]
@@ -66,6 +98,30 @@ def solve(
     module,
     sp,
 ):
+    """
+    Intersect the solution set with the variable's declared domain.
+
+    Parameters
+    ----------
+    tree : tuple
+        Parsed expression with its operator and operands.
+    variable : str
+        Unknown to solve for.
+    module : Module
+        Module whose declarations are in scope.
+    sp : module
+        Symbolic mathematics library.
+
+    Returns
+    -------
+    sympy.Expr
+        Solutions restricted to the declared domain.
+
+    Raises
+    ------
+    ValueError
+        If the solver leaves a condition unresolved.
+    """
     require(
         tree[0] in COMPARISONS and variable[0] == 'symbol',
         'use solve(comparison, symbol)',
@@ -98,6 +154,21 @@ def setup(
     module,
     blocks,
 ):
+    """
+    Register symbolic variables and algebraic operations.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+    blocks : dict
+        Source sections indexed by header.
+
+    Raises
+    ------
+    ValueError
+        If the algebra backend or a declaration is invalid.
+    """
     if not {'symbols', 'algebra'} & blocks.keys():
         return
     try:
@@ -156,3 +227,6 @@ def setup(
             }
         except (ValueError, NotImplementedError, ArithmeticError) as e:
             raise ValueError(f'line {node.line} ({label}): {e}') from None
+
+
+# !SECTION

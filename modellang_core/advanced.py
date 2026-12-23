@@ -1,4 +1,6 @@
 """
+:mod:`modellang_core.advanced` module.
+
 Deterministic English statements, provenance and bidirectional entailment.
 """
 
@@ -11,6 +13,9 @@ from .modules import validate
 from .prover import Prover
 from .symbolic import INT
 from .syntax import CURRENT_HEADERS, dump_ir, parse, source_level
+
+# SECTION: CONSTANTS
+
 
 ART = r'(?:(?:a|an) )?'
 WORDS = {'only if': '⇒', 'if': '⇒', 'if and only if': '⇔', 'or': '∨', 'and': '∧'}
@@ -27,10 +32,36 @@ MATH = [
 ]
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def concept(
     word,
     plural=False,
 ):
+    """
+    Normalize a singular or plural noun to a class name.
+
+    Parameters
+    ----------
+    word : str
+        Word from the controlled vocabulary.
+    plural : bool, optional
+        Whether the input denotes a plural noun.
+
+    Returns
+    -------
+    str
+        Capitalized class identifier.
+
+    Raises
+    ------
+    ValueError
+        If the word has no valid class name.
+    """
     if plural:
         special = {
             'people': 'person',
@@ -55,9 +86,41 @@ def concept(
 def statement(
     s,
 ):
+    """
+    Classify a sentence and extract its logical operands.
+
+    Parameters
+    ----------
+    s : str
+        Source text to interpret.
+
+    Returns
+    -------
+    tuple
+        Statement kind and its operands.
+
+    Raises
+    ------
+    ValueError
+        If the sentence falls outside the supported English syntax.
+    """
+
     def match(
         pattern,
     ):
+        """
+        Match the entire phrase against the requested pattern.
+
+        Parameters
+        ----------
+        pattern : str
+            Regular expression for the accepted syntax.
+
+        Returns
+        -------
+        re.Match or None
+            Match groups, or None if the complete phrase does not match.
+        """
         return re.fullmatch(pattern, s, re.I | re.ASCII)
 
     for pattern, template in MATH:
@@ -119,6 +182,24 @@ def statement(
 def analyze(
     text,
 ):
+    """
+    Group the sentences and their evidence in reading order.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    list
+        Statement records in source order.
+
+    Raises
+    ------
+    ValueError
+        If a statement lacks a terminator or cannot be interpreted.
+    """
     if not text.strip().endswith('.'):
         raise ValueError('end each statement with a period')
     named = set()
@@ -194,6 +275,23 @@ def expression(
     a,
     b,
 ):
+    """
+    Translate a quantified relation into MODEL syntax.
+
+    Parameters
+    ----------
+    op : str
+        Operation or operator to apply.
+    a : str
+        Subject or symbolic assertion.
+    b : str or tuple
+        Predicate name or pair of alternatives.
+
+    Returns
+    -------
+    str
+        Formula with the requested quantifier.
+    """
     if op == 'symbolic':
         return a
     if op in ('fact', 'negative'):
@@ -215,6 +313,26 @@ def render(
     records,
     name,
 ):
+    """
+    Assemble an ontology from the analyzed statements.
+
+    Parameters
+    ----------
+    records : sequence
+        Analyzed statements in source order.
+    name : str
+        Identifier to look up or declare.
+
+    Returns
+    -------
+    str
+        Complete native ontology text.
+
+    Raises
+    ------
+    ValueError
+        If the ontology name or statement sequence is invalid.
+    """
     if not re.fullmatch(ID, name):
         raise ValueError('invalid ontology name')
     parents = defaultdict(set)
@@ -351,6 +469,24 @@ def equivalent(
     def side(
         text,
     ):
+        """
+        Compile one side of the equivalence check into a conjunction.
+
+        Parameters
+        ----------
+        text : str
+            Source text to interpret.
+
+        Returns
+        -------
+        z3.ExprRef
+            Conjunction of premises for this side.
+
+        Raises
+        ------
+        ValueError
+            If the passage cannot be compared as a set of assertions.
+        """
         records = analyze(text)
         if any(r['status'] in ('tentative', 'goal') for r in records):
             raise ValueError(
@@ -423,12 +559,43 @@ def equivalent(
 def short(
     symbol,
 ):
+    """
+    Strip the namespace from a symbol.
+
+    Parameters
+    ----------
+    symbol : str
+        Declared identifier or unit symbol.
+
+    Returns
+    -------
+    str
+        Unqualified symbol.
+    """
     return symbol.rsplit('.', 1)[-1]
 
 
 def say(
     tree,
 ):
+    """
+    Render a supported formula in controlled English.
+
+    Parameters
+    ----------
+    tree : tuple
+        Parsed expression with its operator and operands.
+
+    Returns
+    -------
+    str
+        English clause with its logical scope preserved.
+
+    Raises
+    ------
+    ValueError
+        If the formula has no supported English rendering.
+    """
     if tree[0] == 'symbolic':
         _, op, *args = tree
         return {
@@ -530,6 +697,19 @@ def decode(
 def command(
     argv,
 ):
+    """
+    Run the controlled English command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
     import argparse
     import json
     import sys
@@ -553,6 +733,19 @@ def command(
     def read(
         p,
     ):
+        """
+        Read the selected file or standard input.
+
+        Parameters
+        ----------
+        p : Path
+            Input path, with a dash denoting standard input.
+
+        Returns
+        -------
+        str
+            Decoded passage text.
+        """
         return sys.stdin.read() if str(p) == '-' else p.read_text(encoding='utf8')
 
     try:
@@ -582,3 +775,6 @@ def command(
     except (OSError, ValueError, RecursionError) as exc:
         print(str(exc), file=sys.stderr)
         return 2
+
+
+# !SECTION

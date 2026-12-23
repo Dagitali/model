@@ -1,4 +1,12 @@
-"""MODEL 0.1.0 — ontology compiler, inference and proof checking."""
+"""
+:mod:`modellang_core.cli` module.
+
+Dispatch MODEL commands for compilation, inference and proof checking.
+
+Notes
+-----
+Running ``model`` without arguments opens the interactive workspace.
+"""
 
 import argparse
 import json
@@ -29,6 +37,17 @@ from .syntax import (
     serialize,
     source_header,
 )
+
+# SECTION: CONSTANTS
+
+
+_DESCRIPTION = 'MODEL 0.1.0 — ontology compiler, inference and proof checking.'
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS (1 of 2)
 
 
 def run(
@@ -204,6 +223,29 @@ def execute_commands(
     index,
     prover,
 ):
+    """
+    Execute pending queries and proofs and track overall success.
+
+    Parameters
+    ----------
+    facts : dict
+        Ground assertions and associated schema metadata.
+    rules : sequence
+        Horn clauses available for inference.
+    commands : sequence
+        Pending operations in source order.
+    base : object
+        Starting context for the operation.
+    index : object
+        Lookup structure for derived facts.
+    prover : Prover
+        Reasoning context with the current premises.
+
+    Returns
+    -------
+    bool
+        Whether the requested checks succeeded.
+    """
     ok = True
     for kind, arg in commands:
         if kind == 'select':
@@ -343,6 +385,19 @@ def decode(
     def phrase(
         atom,
     ):
+        """
+        Render an atomic predicate as an English verb phrase.
+
+        Parameters
+        ----------
+        atom : tuple
+            Predicate, subject and object of the assertion.
+
+        Returns
+        -------
+        str
+            Text suitable for inclusion in a sentence.
+        """
         p, x, y = atom
         article = 'an' if y[0].lower() in 'aeiou' else 'a'
         return f'is {article} {y}' if p == 'isa' else f'has {p} {y}'
@@ -367,6 +422,12 @@ def decode(
             f'Is {x} {phrase(a)[3:]}?' if p == 'isa' else f'Does {x} have {p} {y}?',
         )
     return '\n'.join(lines)
+
+
+# !SECTION
+
+
+# SECTION: COMMAND REGISTRY
 
 
 FILE_HELP = {
@@ -424,6 +485,12 @@ HELP_TOPICS.update(
 SUBCOMMANDS = 'repl si physics chemistry biology geology meteorology astronomy computer-science category causal fuzzy information infer sdk self-test construct explore analogy document lean search discover conjecture refute probability modal understand equivalent db'.split()
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (2 of 2)
+
+
 def main(
     argv: list[str] | None = None,
 ) -> int:
@@ -439,6 +506,11 @@ def main(
     -------
     int
         Process exit status for the selected command.
+
+    Raises
+    ------
+    ValueError
+        Handled internally when the requested format is unknown.
     """
     from .packages import COMMANDS
 
@@ -452,7 +524,7 @@ def main(
         )
         return 2
     if argv in (['-h'], ['--help']):
-        print(__doc__)
+        print(_DESCRIPTION)
         print(
             """usage: model [COMMAND [OPTIONS] ...]
   model                     Start the conversational REPL
@@ -609,7 +681,7 @@ Project commands
         return command(argv)
     cli = argparse.ArgumentParser(
         prog='model',
-        description=__doc__
+        description=_DESCRIPTION
         + '\nRun model without arguments to start the REPL. Use model COMMAND --help for a topic.',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog='Interactive and specialized commands\n  '
@@ -979,5 +1051,14 @@ Project commands
         return 2
 
 
+# !SECTION
+
+
+# SECTION: MAIN ENTRY POINT
+
+
 if __name__ == '__main__':
     sys.exit(main())
+
+
+# !SECTION

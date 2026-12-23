@@ -1,4 +1,13 @@
-"""Module linker and schema checks for MODEL."""
+"""
+:mod:`modellang_core.modules` module.
+
+Link MODEL modules and validate their declarations.
+
+Notes
+-----
+Imports bind names in the importing module and retain the origin of each
+declaration.
+"""
 
 import re
 from contextvars import ContextVar
@@ -21,6 +30,9 @@ from .syntax import (
     source_level,
     tree,
 )
+
+# SECTION: CONSTANTS
+
 
 # Original parser level of each bundled module for compatibility imports.
 STANDARD_LEVELS = {
@@ -49,8 +61,31 @@ SCALARS = {'Natural', 'PositiveInteger', 'Boolean'}
 EXTRA = {'namespace', 'imports', 'individuals', 'attributes', 'relations'}
 
 
+# !SECTION
+
+
+# SECTION: DATA CLASSES
+
+
 @dataclass(frozen=True)
 class Signature:
+    """
+    Describe the types and cardinality bounds of a predicate.
+
+    Attributes
+    ----------
+    kind : str
+        Classification of the declared predicate.
+    domain : str
+        Type required for the first argument.
+    range : str
+        Type required for the second argument.
+    minimum : int
+        Minimum number of distinct values per subject.
+    maximum : int or None
+        Maximum number of values, or None for no upper bound.
+    """
+
     kind: str
     domain: str
     range: str
@@ -60,6 +95,29 @@ class Signature:
 
 @dataclass
 class Module:
+    """
+    Hold an ontology's local program and linked declarations.
+
+    Attributes
+    ----------
+    namespace : str
+        Prefix used to qualify imported symbols.
+    program : tuple
+        Parsed ontology, facts, rules and commands.
+    extensions : str
+        Source blocks retained alongside the native program.
+    version : str
+        Source format declared by the module.
+    formulas : list
+        Logical expressions attached to this module.
+    imports : dict
+        Imported modules indexed by local alias.
+    symbols : dict
+        Declaration kind for each local name.
+    signatures : dict
+        Type and cardinality requirements by predicate.
+    """
+
     namespace: str
     program: tuple
     extensions: str
@@ -71,12 +129,33 @@ class Module:
 
     @property
     def minor(self):
+        """
+        Map the declared header to its parser feature level.
+
+        Returns
+        -------
+        int
+            Internal feature level for this source.
+        """
         return source_level(self.version)
 
     def format(
         self,
         table,
     ):
+        """
+        Serialize this module with its extension blocks.
+
+        Parameters
+        ----------
+        table : bool
+            Whether to use tabular serialization where available.
+
+        Returns
+        -------
+        str
+            Formatted source including retained extensions.
+        """
         if self.minor >= 17:
             return self.source.rstrip()
         source = serialize(
@@ -93,6 +172,22 @@ class Module:
         key,
         kind,
     ):
+        """
+        Reserve a symbol and reject conflicting declarations.
+
+        Parameters
+        ----------
+        key : str
+            Lookup key in the current scope.
+        kind : str
+            Category of declaration or operation.
+
+        Raises
+        ------
+        ValueError
+            If the identifier is reserved or conflicts with another
+            declaration.
+        """
         if not re.fullmatch(ID, key) or key in SCALARS | {'true', 'false', 'isa'}:
             raise ValueError(f'invalid or reserved {kind} name {key}')
         previous = self.symbols.setdefault(key, kind)
@@ -106,6 +201,26 @@ class Module:
         token,
         kind,
     ):
+        """
+        Qualify a symbol after checking its declaration kind.
+
+        Parameters
+        ----------
+        token : str
+            Source token to interpret.
+        kind : str
+            Category of declaration or operation.
+
+        Returns
+        -------
+        str
+            Fully qualified identifier.
+
+        Raises
+        ------
+        ValueError
+            If the name is unknown or has the wrong kind.
+        """
         module = self
         if '.' in token:
             alias, key = token.split('.', 1)
@@ -125,6 +240,14 @@ class Module:
         self,
         blocks,
     ):
+        """
+        Register the types and predicates in the schema blocks.
+
+        Parameters
+        ----------
+        blocks : dict
+            Source sections indexed by header.
+        """
         _, facts, _, _ = self.program
         for key in sorted(facts.declared):
             self.declare(key, 'class')
@@ -172,9 +295,33 @@ class Module:
                 )
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def split(
     source,
 ):
+    """
+    Separate declarations from the native program and its extensions.
+
+    Parameters
+    ----------
+    source : str
+        Source text to interpret.
+
+    Returns
+    -------
+    tuple
+        Module and its remaining declaration blocks.
+
+    Raises
+    ------
+    ValueError
+        If the source lacks a valid module header or declaration.
+    """
     if source_level(source_header(source)) >= 21:
         # Also accept a continuation aligned under the text after a list bullet.
         source = re.sub(r'(?m)^(  - [^\n]*= *)\n      (?=\S)', r'\1\n    ', source)
@@ -320,6 +467,21 @@ def load(
     source,
     path,
 ):
+    """
+    Load the entry module and its transitive dependencies.
+
+    Parameters
+    ----------
+    source : str
+        Source text to interpret.
+    path : Path
+        Location of the source or artifact.
+
+    Returns
+    -------
+    tuple
+        Entry module and all loaded modules.
+    """
     cache, namespaces, active = {}, {}, []
     root = path.parent if path else None
     project = None
@@ -328,6 +490,28 @@ def load(
         text,
         file,
     ):
+        """
+        Load a dependency once and detect import cycles.
+
+        Parameters
+        ----------
+        text : str
+            Source text to interpret.
+        file : Path
+            Source file to inspect.
+
+        Returns
+        -------
+        Module
+            Cached or newly parsed dependency.
+
+        Raises
+        ------
+        ValueError
+            If an import is cyclic or the dependency is invalid.
+        SourceError
+            If a dependency fails validation at its own source location.
+        """
         nonlocal project
         if file in active:
             raise ValueError(
@@ -508,6 +692,21 @@ def scalar(
     value,
     target,
 ):
+    """
+    Check whether a literal belongs to the requested scalar type.
+
+    Parameters
+    ----------
+    value : str
+        Literal or identifier from the source.
+    target : str
+        Required type for the term.
+
+    Returns
+    -------
+    bool
+        Whether the literal satisfies the scalar type.
+    """
     if target == 'Boolean':
         return value in ('true', 'false')
     return value.isdecimal() and (target != 'PositiveInteger' or value != '0')
@@ -517,6 +716,26 @@ def link(
     source,
     path=None,
 ):
+    """
+    Resolve imports and assemble a single checked program.
+
+    Parameters
+    ----------
+    source : str
+        Source text to interpret.
+    path : Path, optional
+        Location of the source or artifact.
+
+    Returns
+    -------
+    Program
+        Combined ontology with validated imports.
+
+    Raises
+    ------
+    SourceError
+        If a dependency fails validation at its own source location.
+    """
     entry, modules = load(source, Path(path).resolve() if path else None)
     facts, rules, commands = Facts(), [], []
     facts.module = entry
@@ -557,12 +776,47 @@ def link(
             group,
             m=m,
         ):
+            """
+            Bind the atoms of a group in the owning namespace.
+
+            Parameters
+            ----------
+            group : sequence
+                Atoms belonging to the same clause.
+            m : Module, optional
+                Module that owns the declarations.
+
+            Returns
+            -------
+            tuple
+                Resolved atoms in source order.
+            """
             sorts = {}
 
             def term(
                 value,
                 target,
             ):
+                """
+                Resolve an individual or validate a scalar literal.
+
+                Parameters
+                ----------
+                value : str
+                    Literal or identifier from the source.
+                target : str
+                    Required type for the term.
+
+                Returns
+                -------
+                str
+                    Checked scalar or qualified individual.
+
+                Raises
+                ------
+                ValueError
+                    If the term is incompatible with the required type.
+                """
                 if value.startswith('?'):
                     sort = (
                         'Boolean'
@@ -598,6 +852,21 @@ def link(
             r,
             m=m,
         ):
+            """
+            Qualify a rule and its references in the owning module.
+
+            Parameters
+            ----------
+            r : Rule
+                Local rule before qualification.
+            m : Module, optional
+                Module that owns the declarations.
+
+            Returns
+            -------
+            Rule
+                Qualified rule with its original logical structure.
+            """
             *body, head = bind((*r.body, r.head))
             return Rule(f'{m.namespace}.{r.name}', tuple(body), head)
 
@@ -764,7 +1033,19 @@ def check_heads(
     signatures,
 ):
     """
-    Check variable assignments even when there are no current rule matches.
+    Check rule variables even when the current facts yield no matches.
+
+    Parameters
+    ----------
+    rules : sequence
+        Horn clauses available for inference.
+    signatures : dict
+        Predicate declarations available to the parser.
+
+    Raises
+    ------
+    ValueError
+        If the premises do not establish the required variable types.
     """
     parents = {'PositiveInteger': {'Natural'}}
     for r in rules:
@@ -778,6 +1059,21 @@ def check_heads(
         types,
         expected,
     ):
+        """
+        Check whether the available types cover the required type.
+
+        Parameters
+        ----------
+        types : dict
+            Type declarations in the current scope.
+        expected : object
+            Value required by the caller.
+
+        Returns
+        -------
+        bool
+            Whether the expected type is established.
+        """
         todo = list(types)
         seen = set()
         while todo:
@@ -815,7 +1111,19 @@ def validate(
     proof,
 ):
     """
-    Closed snapshot validation. Count distinct objects after all inferences.
+    Validate cardinality and type constraints after inference.
+
+    Parameters
+    ----------
+    facts : dict
+        Ground assertions and associated schema metadata.
+    proof : dict
+        Derived atoms and their supporting evidence.
+
+    Raises
+    ------
+    ValueError
+        If the inferred snapshot violates a schema constraint.
     """
     signatures = getattr(facts, 'signatures', {})
     semantic = source_level(getattr(facts, 'schema', {}).get('version')) >= 17
@@ -875,3 +1183,6 @@ def validate(
                 errors.append(f'{x} {p}: cardinality {sig.minimum}..{upper}, found {n}')
     if errors:
         raise ValueError('schema violations:\n' + '\n'.join(errors))
+
+
+# !SECTION

@@ -1,6 +1,11 @@
 """
-Round-trip probability and uncertainty fragments without asserting reported
-beliefs.
+:mod:`modellang_core.probability_language` module.
+
+Translate controlled English about probability and uncertainty.
+
+Notes
+-----
+Reported beliefs survive a round trip without becoming assertions.
 """
 
 import argparse
@@ -12,6 +17,9 @@ from pathlib import Path
 from .logic import ID
 from .probability import NUMBER, engine, number, require
 from .syntax import parse
+
+# SECTION: CONSTANTS
+
 
 EVENT = rf'{ID}(?:\({ID}\))?'
 WEATHER = {'rain': 'Raining', 'snow': 'Snowing', 'cloudy': 'Cloudy'}
@@ -25,15 +33,47 @@ MODES = {
 }
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def cap(
     s,
 ):
+    """
+    Capitalize the first character of a phrase.
+
+    Parameters
+    ----------
+    s : str
+        Source text to interpret.
+
+    Returns
+    -------
+    str
+        Phrase with initial capitalization.
+    """
     return s[:1].upper() + s[1:]
 
 
 def name(
     s,
 ):
+    """
+    Translate a controlled phrase into an event identifier.
+
+    Parameters
+    ----------
+    s : str
+        Source text to interpret.
+
+    Returns
+    -------
+    str
+        Event name for the phrase.
+    """
     match = re.fullmatch(rf'({ID}) is an? ({ID})', s, re.I)
     if match:
         return f'{cap(match[2])}({match[1]})'
@@ -44,6 +84,19 @@ def name(
 def say(
     s,
 ):
+    """
+    Render a probability event in controlled English.
+
+    Parameters
+    ----------
+    s : str
+        Source text to interpret.
+
+    Returns
+    -------
+    str
+        Controlled English event description.
+    """
     m = re.fullmatch(rf'({ID})\(({ID})\)', s)
     if m:
         return f'{m[2]} is a {m[1]}'
@@ -76,6 +129,19 @@ def encode(
     def match(
         pattern,
     ):
+        """
+        Match the entire phrase against the requested pattern.
+
+        Parameters
+        ----------
+        pattern : str
+            Regular expression for the accepted syntax.
+
+        Returns
+        -------
+        re.Match or None
+            Match groups, or None if the complete phrase does not match.
+        """
         return re.fullmatch(pattern, s, re.I | re.ASCII)
 
     if m := match(
@@ -131,6 +197,19 @@ def decode(
     def match(
         pattern,
     ):
+        """
+        Match the entire phrase against the requested pattern.
+
+        Parameters
+        ----------
+        pattern : str
+            Regular expression for the accepted syntax.
+
+        Returns
+        -------
+        re.Match or None
+            Match groups, or None if the complete phrase does not match.
+        """
         return re.fullmatch(pattern, formula)
 
     if m := match(rf'probability\(({EVENT})\) = ({NUMBER})'):
@@ -160,7 +239,26 @@ def decode(
 def command(
     argv,
 ):
-    cli = argparse.ArgumentParser(prog='model probability', description=__doc__)
+    """
+    Run the probability command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
+    cli = argparse.ArgumentParser(
+        prog='model probability',
+        description=(
+            'Round-trip probability and uncertainty fragments '
+            'without asserting reported beliefs.'
+        ),
+    )
     commands = cli.add_subparsers(dest='action', required=True)
     for op in ('encode', 'decode', 'roundtrip'):
         commands.add_parser(op).add_argument('text')
@@ -207,3 +305,6 @@ def command(
     except (OSError, ValueError, RecursionError) as exc:
         print(f'model probability: {exc}', file=sys.stderr)
         return 2
+
+
+# !SECTION

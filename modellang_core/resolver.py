@@ -1,4 +1,6 @@
 """
+:mod:`modellang_core.resolver` module.
+
 Stable release constraints and backtracking resolution of immutable source
 snapshots.
 """
@@ -12,15 +14,39 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
+# SECTION: CONSTANTS
+
+
 NAME = r'[a-z][a-z0-9_-]{0,62}'
 VERSION = r'(?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)'
 FILES = ('model.toml', 'src/main.model')
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS (1 of 2)
 
 
 def require(
     ok,
     msg,
 ):
+    """
+    Enforce the condition using the supplied diagnostic.
+
+    Parameters
+    ----------
+    ok : bool
+        Condition required for the operation to proceed.
+    msg : str
+        Diagnostic to report when the check fails.
+
+    Raises
+    ------
+    ValueError
+        If the condition is false.
+    """
     if not ok:
         raise ValueError(msg)
 
@@ -28,6 +54,19 @@ def require(
 def version(
     s,
 ):
+    """
+    Parse the numeric components of a package version.
+
+    Parameters
+    ----------
+    s : str
+        Source text to interpret.
+
+    Returns
+    -------
+    tuple
+        Numeric version components.
+    """
     require(
         isinstance(s, str) and re.fullmatch(VERSION, s),
         f'expected stable MAJOR.MINOR.PATCH, got {s!r}',
@@ -39,6 +78,21 @@ def matches(
     v,
     spec,
 ):
+    """
+    Check a candidate version against the supplied constraints.
+
+    Parameters
+    ----------
+    v : object
+        Version under consideration.
+    spec : object
+        Definition or constraint to apply.
+
+    Returns
+    -------
+    bool
+        Whether the version satisfies the constraints.
+    """
     v = version(v)
     if spec == '*':
         return True
@@ -55,14 +109,36 @@ def matches(
     return ok
 
 
+# !SECTION
+
+
+# SECTION: DATA CLASSES
+
+
 @dataclass
 class Package:
+    """
+    Describe an immutable package snapshot and its origin.
+
+    Attributes
+    ----------
+    manifest : bytes
+        Original package manifest bytes.
+    source : bytes
+        Original ontology source bytes.
+    location : Path or None
+        Directory containing the snapshot, when available locally.
+    commit : str
+        Git revision identifying a version-controlled snapshot.
+    """
+
     manifest: bytes
     source: bytes
     location: Path | None = None
     commit: str = ''
 
     def __post_init__(self):
+        """Validate the package manifest and index its metadata."""
         from .modules import split
 
         data = tomllib.loads(self.manifest.decode())
@@ -120,6 +196,14 @@ class Package:
         self.digest = hashlib.sha256(self.manifest + b'\0' + self.source).hexdigest()
 
     def record(self):
+        """
+        Summarize the package identity for the lock file.
+
+        Returns
+        -------
+        dict
+            Version, identity and origin metadata.
+        """
         return dict(
             version=self.version,
             namespace=self.namespace,
@@ -129,10 +213,36 @@ class Package:
         )
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (2 of 2)
+
+
 def local(
     folder,
     commit='',
 ):
+    """
+    Read a package snapshot from a local directory.
+
+    Parameters
+    ----------
+    folder : Path
+        Directory containing a local package.
+    commit : str, optional
+        Revision identifying the package contents.
+
+    Returns
+    -------
+    Package
+        Snapshot with the original file contents.
+
+    Raises
+    ------
+    OSError
+        If the manifest or source file cannot be read.
+    """
     paths = [folder / f for f in FILES]
     require(
         not (folder / 'src').is_symlink()
@@ -146,6 +256,26 @@ def git(
     repo,
     *args,
 ):
+    """
+    Run Git in the selected repository and capture its output.
+
+    Parameters
+    ----------
+    repo : Path
+        Working directory for the Git command.
+    *args : str
+        Operands in the order supplied by the caller.
+
+    Returns
+    -------
+    bytes
+        Standard output from Git.
+
+    Raises
+    ------
+    ValueError
+        If Git times out or the command fails.
+    """
     env = dict(os.environ, GIT_TERMINAL_PROMPT='0', GIT_ALLOW_PROTOCOL='https:file')
     try:
         proc = subprocess.run(
@@ -167,18 +297,51 @@ def origin(
     parent,
     dep,
 ):
+    """
+    Resolve a dependency to its source kind and location.
+
+    Parameters
+    ----------
+    parent : Package
+        Package declaring the dependency.
+    dep : dict
+        Dependency declaration from the manifest.
+
+    Returns
+    -------
+    tuple
+        Source kind and repository location.
+    """
     if 'git' in dep and dep['git'].startswith('https://'):
         return ('git', dep['git'])
     kind = 'git' if 'git' in dep else 'path'
     return kind, str((parent.location / dep[kind]).resolve())
 
 
+# !SECTION
+
+
+# SECTION: CLASSES
+
+
 class Resolver:
+    """Search package snapshots for a compatible dependency graph."""
+
     def __init__(
         self,
         tmp,
         offline=False,
     ):
+        """
+        Initialize the snapshot cache and network policy.
+
+        Parameters
+        ----------
+        tmp : Path
+            Temporary directory for resolver work.
+        offline : bool, optional
+            Whether resolution is restricted to local sources.
+        """
         self.tmp = tmp
         self.offline = offline
         self.repos = {}
@@ -189,6 +352,21 @@ class Resolver:
         source,
         pin=None,
     ):
+        """
+        Enumerate snapshots compatible with the requested pin.
+
+        Parameters
+        ----------
+        source : object
+            Source kind and repository or directory location.
+        pin : object, optional
+            Locked revision or constraint to honor.
+
+        Yields
+        ------
+        Package
+            One available package snapshot.
+        """
         kind, url = source
         if kind == 'path':
             yield local(Path(url))
@@ -247,11 +425,42 @@ class Resolver:
         self,
         root,
     ):
+        """
+        Resolve a consistent dependency set for the root package.
+
+        Parameters
+        ----------
+        root : Package
+            Project whose dependencies must be resolved.
+
+        Returns
+        -------
+        dict
+            Selected packages indexed by name.
+        """
+
         def search(
             chosen,
             origins,
             edges,
         ):
+            """
+            Try compatible candidates and backtrack on dependency conflicts.
+
+            Parameters
+            ----------
+            chosen : dict
+                Candidate packages selected so far.
+            origins : dict
+                Known locations for each dependency.
+            edges : object
+                Relationships in the dependency or ordering graph.
+
+            Returns
+            -------
+            dict or None
+                Consistent selection, or None to trigger backtracking.
+            """
             if not edges:
                 return chosen
             parent, name, dep = edges[0]
@@ -288,3 +497,6 @@ class Resolver:
         )
         require(result, 'no compatible package set: ' + ' / '.join(self.errors[-6:]))
         return result
+
+
+# !SECTION

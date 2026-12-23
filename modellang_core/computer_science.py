@@ -1,4 +1,8 @@
-"""Replay finite integer searches and expose their contract checks as facts."""
+"""
+:mod:`modellang_core.computer_science` module.
+
+Replay finite integer searches and expose their contract checks as facts.
+"""
 
 import argparse
 import re
@@ -9,13 +13,35 @@ from pathlib import Path
 from .kernel import require
 from .logic import ID
 
+# SECTION: CONSTANTS
+
+
 STANDARD = Path(__file__).resolve().parent / 'stdlib' / 'computer_science.model'
 INTEGER = r'[+-]?[0-9]+'
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS (1 of 2)
 
 
 def integers(
     text,
 ):
+    """
+    Read a sequence of integers in input order.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    tuple
+        Integer elements in array order.
+    """
     require(text.startswith('[') and text.endswith(']'), 'expected a bracketed list')
     body = text[1:-1].strip()
     if not body:
@@ -28,8 +54,35 @@ def integers(
     return tuple(map(int, items))
 
 
+# !SECTION
+
+
+# SECTION: DATA CLASSES
+
+
 @dataclass(frozen=True)
 class Run:
+    """
+    Record a finite search, its trace and its verified outcome.
+
+    Attributes
+    ----------
+    algorithm : str
+        Search algorithm used for this run.
+    array : str
+        Name of the input array.
+    target : int
+        Integer sought in the array.
+    steps : tuple
+        Recorded search operations in execution order.
+    result : int or None
+        Matching index, or None when the search found no match.
+    bound : int
+        Upper bound on the number of search steps.
+    supplied : bool
+        Whether the source supplied a trace to verify.
+    """
+
     algorithm: str
     array: str
     target: int
@@ -39,10 +92,26 @@ class Run:
     supplied: bool
 
     def summary(self):
+        """
+        Summarize the algorithm, target and outcome.
+
+        Returns
+        -------
+        str
+            Algorithm, target and search outcome.
+        """
         outcome = 'absent' if self.result is None else f'index {self.result}'
         return f'{self.algorithm} for {self.target} in {self.array} — {outcome} · {len(self.steps)}/{self.bound} probes · {'checked' if self.supplied else 'generated'} trace'
 
     def trace(self):
+        """
+        Render the sequence of search steps.
+
+        Returns
+        -------
+        str
+            One formatted entry per step.
+        """
         lines = [self.summary()]
         for i, (lo, hi, mid, value) in enumerate(self.steps, 1):
             op = '=' if value == self.target else '<' if value < self.target else '>'
@@ -50,6 +119,12 @@ class Run:
                 f'{i}. [{lo}, {hi}) · {self.array}[{mid}] = {value} {op} {self.target}',
             )
         return '\n'.join(lines)
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS (2 of 2)
 
 
 def search(
@@ -60,6 +135,29 @@ def search(
     trace=None,
     expect=None,
 ):
+    """
+    Replay the search and verify its expected trace and outcome.
+
+    Parameters
+    ----------
+    values : sequence
+        Integer array in the supplied order.
+    target : int
+        Value sought in the input array.
+    algorithm : str
+        Name of the search procedure.
+    array : str
+        Identifier of the array being searched.
+    trace : object, optional
+        Intermediate steps used to explain or check the result.
+    expect : object, optional
+        Expected search outcome.
+
+    Returns
+    -------
+    Run
+        Verified trace, result and step bound.
+    """
     binary = algorithm == 'BinarySearch'
     require(binary or algorithm == 'LinearSearch', 'unknown search algorithm')
     n = len(values)
@@ -117,6 +215,21 @@ def read_block(
     module,
     block,
 ):
+    """
+    Compile named searches and their contract facts.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+    block : Node
+        Source declaration that supports the generated facts.
+
+    Returns
+    -------
+    dict
+        Search records keyed by their declaration names.
+    """
     alias = next((k for k, v in module.imports.items() if v.path == STANDARD), None)
     block.check(
         alias,
@@ -198,6 +311,21 @@ def evaluate(
     args,
     program,
 ):
+    """
+    Display a search summary or a step trace.
+
+    Parameters
+    ----------
+    args : sequence
+        Operands in the order supplied by the caller.
+    program : Program
+        Parsed ontology, facts, rules and commands.
+
+    Returns
+    -------
+    str
+        Requested trace or summary text.
+    """
     runs = getattr(program[1], 'search_runs', {})
     require(runs, 'load a file with computer_science searches')
     if args == ['report']:
@@ -210,6 +338,19 @@ def evaluate(
 def command(
     argv,
 ):
+    """
+    Run the computer_science command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
     from .certificates import checked
 
     parser = argparse.ArgumentParser(
@@ -240,3 +381,6 @@ def command(
         print(f'model computer-science: {exc}', file=sys.stderr)
         return 2
     return 0
+
+
+# !SECTION

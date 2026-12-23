@@ -1,4 +1,8 @@
-"""Validate release contents and versions without publishing."""
+"""
+:mod:`tools.verify_release` module.
+
+Validate release contents and versions without publishing.
+"""
 
 import json
 import os
@@ -11,6 +15,9 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from check_roadmap import validate
+
+# SECTION: MAIN ENTRY POINT
+
 
 root = Path(__file__).resolve().parents[1]
 dist = root / os.environ.get('PYTHON_DIST_DIR', 'dist')
@@ -394,3 +401,6 @@ with tarfile.open(dist / f'dagitali-model-{public}.tgz') as node_package:
         ):
             raise SystemExit(f'Stale {item} in Node package')
 print('Validated MODEL', version)
+
+
+# !SECTION

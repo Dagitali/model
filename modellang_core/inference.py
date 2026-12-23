@@ -1,8 +1,14 @@
-"""Incremental Horn closure using a work queue and bound argument indexes."""
+"""
+:mod:`modellang_core.inference` module.
+
+Incremental Horn closure using a work queue and bound argument indexes.
+"""
 
 from collections import defaultdict, deque
 
 from .logic import _verify_steps, substitute, verify
+
+# SECTION: FUNCTIONS
 
 
 def extend(
@@ -10,7 +16,35 @@ def extend(
     rules,
     previous=None,
 ):
+    """
+    Extend a Horn closure from previously derived facts.
+
+    Parameters
+    ----------
+    facts : dict
+        Ground assertions and associated schema metadata.
+    rules : sequence
+        Horn clauses available for inference.
+    previous : dict, optional
+        Previously checked proof indexed by atom.
+
+    Returns
+    -------
+    tuple
+        Proof mapping and number of processed rows.
+
+    Raises
+    ------
+    ValueError
+        If the resulting proof fails verification.
+    """
     return _extend(facts, rules, previous, False)
+
+
+# !SECTION
+
+
+# SECTION: PROTECTED FUNCTIONS
 
 
 def _extend(
@@ -20,8 +54,23 @@ def _extend(
     trusted,
 ):
     """
-    Only new truths trigger rule joins. Reuse checked steps only for a verified
-    prefix.
+    Extend a verified proof prefix using only new facts to trigger joins.
+
+    Parameters
+    ----------
+    facts : dict
+        Ground assertions and associated schema metadata.
+    rules : sequence
+        Horn clauses available for inference.
+    previous : dict
+        Previously checked proof indexed by atom.
+    trusted : bool
+        Whether the previous proof prefix has already been checked.
+
+    Returns
+    -------
+    tuple
+        Updated proof and number of processed rows.
     """
     proof = dict(previous or {})
     proof.update({a: (label, ()) for a, label in facts.items()})
@@ -32,6 +81,14 @@ def _extend(
     def index(
         row,
     ):
+        """
+        Index a derived fact by its bound argument positions.
+
+        Parameters
+        ----------
+        row : tuple
+            Ground predicate and its bound arguments.
+        """
         p, x, y = row
         for key in ((p, None, None), (p, x, None), (p, None, y)):
             indexes[key].append(row)
@@ -40,6 +97,21 @@ def _extend(
         pattern,
         env,
     ):
+        """
+        Select proof rows compatible with the bound arguments.
+
+        Parameters
+        ----------
+        pattern : tuple
+            Rule premise with possible variable arguments.
+        env : dict
+            Bindings already established by earlier premises.
+
+        Returns
+        -------
+        sequence
+            Compatible rows from the argument indexes.
+        """
         p, x, y = substitute(pattern, env)
         x = None if x.startswith('?') else x
         y = None if y.startswith('?') else y
@@ -52,6 +124,23 @@ def _extend(
         row,
         env,
     ):
+        """
+        Extend a substitution with a matching ground fact.
+
+        Parameters
+        ----------
+        pattern : tuple
+            Rule premise with possible variable arguments.
+        row : tuple
+            Ground predicate and its bound arguments.
+        env : dict
+            Bindings already established by earlier premises.
+
+        Returns
+        -------
+        dict or None
+            Extended bindings, or None for a mismatch.
+        """
         values = env.copy()
         for term, value in zip(pattern, row, strict=False):
             if (
@@ -107,3 +196,6 @@ def _extend(
     else:
         verify(proof, facts, rules)
     return proof, processed
+
+
+# !SECTION

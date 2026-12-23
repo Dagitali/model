@@ -1,4 +1,8 @@
-"""Interactive MODEL ontology workspace with transactional edits."""
+"""
+:mod:`modellang_core.repl` module.
+
+Interactive MODEL ontology workspace with transactional edits.
+"""
 
 import argparse
 import sys
@@ -16,12 +20,28 @@ from .repl_help import HELP, lookup
 from .revision import Snapshot, conflict_report, without
 from .syntax import compact, tree
 
+# SECTION: FUNCTIONS (1 of 2)
+
 
 def merge(
     source,
     fragment,
 ):
-    """Extend existing native sections while retaining their indentation."""
+    """
+    Merge new statements into native sections while retaining indentation.
+
+    Parameters
+    ----------
+    source : str
+        Source text to interpret.
+    fragment : str
+        New declarations to merge into the source.
+
+    Returns
+    -------
+    str
+        Updated ontology text with existing indentation preserved.
+    """
     entries = list(tree(fragment).mapping())
     require(entries, 'empty edit')
     rows = source.splitlines()
@@ -54,6 +74,12 @@ def merge(
             )
             rows[pos:pos] = body
     return '\n'.join(rows) + '\n'
+
+
+# !SECTION
+
+
+# SECTION: CLASSES
 
 
 class Repl:
@@ -845,12 +871,31 @@ class Repl:
             raise ValueError('unknown command, use :help')
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (2 of 2)
+
+
 def command(
     argv,
 ):
+    """
+    Run the interactive command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
     parser = argparse.ArgumentParser(
         prog='model repl',
-        description=__doc__,
+        description='Interactive MODEL ontology workspace with transactional edits.',
         epilog=HELP,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -898,3 +943,6 @@ def command(
             failed = True
             print('Error:', exc, file=sys.stderr)
     return 2 if failed and not interactive else 0
+
+
+# !SECTION

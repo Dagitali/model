@@ -1,4 +1,8 @@
-"""Neutral formulas, element conservation and SI stoichiometry."""
+"""
+:mod:`modellang_core.chemistry` module.
+
+Neutral formulas, element conservation and SI stoichiometry.
+"""
 
 import argparse
 import csv
@@ -10,6 +14,9 @@ from math import gcd, lcm
 from pathlib import Path
 
 from . import si
+
+# SECTION: CONSTANTS (1 of 2)
+
 
 with Path(__file__).with_name('elements.csv').open(encoding='utf8') as stream:
     ELEMENTS = {
@@ -24,9 +31,33 @@ with Path(__file__).with_name('elements.csv').open(encoding='utf8') as stream:
 SUBSCRIPTS = str.maketrans('₀₁₂₃₄₅₆₇₈₉', '0123456789')
 
 
+# !SECTION
+
+
+# SECTION: PROTECTED FUNCTIONS (1 of 3)
+
+
 def _integer(
     text,
 ):
+    """
+    Parse a positive multiplier, defaulting to one.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    int
+        Multiplier, with an empty suffix counting once.
+
+    Raises
+    ------
+    ValueError
+        If the multiplier is not a positive integer of at most six digits.
+    """
     if not text:
         return 1
     if not re.fullmatch('[1-9][0-9]{0,5}', text):
@@ -34,10 +65,33 @@ def _integer(
     return int(text)
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (1 of 4)
+
+
 def composition(
     formula,
 ):
-    """Count atoms in nested groups and dot-separated hydrate components."""
+    """
+    Count atoms across nested groups and hydrated components.
+
+    Parameters
+    ----------
+    formula : str
+        Chemical formula of the compound.
+
+    Returns
+    -------
+    Counter
+        Number of atoms per element.
+
+    Raises
+    ------
+    ValueError
+        If the formula contains invalid groups, symbols or counts.
+    """
     if not 1 <= len(formula) <= 256:
         raise ValueError('expected a formula of 1 to 256 characters')
     total = Counter()
@@ -90,6 +144,24 @@ def composition(
 def molar_mass(
     formula,
 ):
+    """
+    Calculate the formula mass in grams per mole.
+
+    Parameters
+    ----------
+    formula : str
+        Chemical formula of the compound.
+
+    Returns
+    -------
+    Fraction
+        Mass of one mole in grams.
+
+    Raises
+    ------
+    ValueError
+        If an element lacks a standard atomic weight.
+    """
     counts = composition(formula)
     missing = [s for s in counts if ELEMENTS[s][2] is None]
     if missing:
@@ -97,9 +169,33 @@ def molar_mass(
     return sum(ELEMENTS[s][2] * n for s, n in counts.items())
 
 
+# !SECTION
+
+
+# SECTION: PROTECTED FUNCTIONS (2 of 3)
+
+
 def _unit(
     unit,
 ):
+    """
+    Identify the base mass or amount unit.
+
+    Parameters
+    ----------
+    unit : str
+        Symbol or compound unit of measurement.
+
+    Returns
+    -------
+    str
+        Base symbol for mass or amount.
+
+    Raises
+    ------
+    ValueError
+        If the unit measures neither mass nor amount.
+    """
     if unit not in ('g', 'kg', 'mol') and not any(
         unit == p + base for p in si.PREFIX for base in ('g', 'mol')
     ):
@@ -114,6 +210,28 @@ def _moles(
     unit,
     formula,
 ):
+    """
+    Convert the input quantity to moles of the specified compound.
+
+    Parameters
+    ----------
+    value : object
+        Amount expressed in the input unit.
+    unit : str
+        Symbol or compound unit of measurement.
+    formula : str
+        Chemical formula of the compound.
+
+    Returns
+    -------
+    Fraction
+        Amount in moles.
+
+    Raises
+    ------
+    ValueError
+        If the quantity is negative.
+    """
     composition(formula)
     base = _unit(unit)
     n = si.convert(value, unit, base)
@@ -127,8 +245,36 @@ def _output(
     unit,
     formula,
 ):
+    """
+    Express a molar amount in the requested output unit.
+
+    Parameters
+    ----------
+    n : Fraction
+        Amount of the compound in moles.
+    unit : str
+        Requested output unit.
+    formula : str
+        Chemical formula of the compound.
+
+    Returns
+    -------
+    Fraction
+        Quantity in the requested unit.
+
+    Raises
+    ------
+    ValueError
+        If the unit or compound cannot be converted.
+    """
     base = _unit(unit)
     return si.convert(n if base == 'mol' else n * molar_mass(formula), base, unit)
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS (2 of 4)
 
 
 def convert(
@@ -137,6 +283,30 @@ def convert(
     formula,
     target,
 ):
+    """
+    Convert mass or amount using the compound's molar mass.
+
+    Parameters
+    ----------
+    value : object
+        Amount expressed in the input unit.
+    unit : str
+        Symbol or compound unit of measurement.
+    formula : str
+        Chemical formula of the compound.
+    target : str
+        Requested output unit.
+
+    Returns
+    -------
+    Fraction
+        Converted mass or substance amount.
+
+    Raises
+    ------
+    ValueError
+        If the amount is negative or the units cannot be converted.
+    """
     composition(formula)
     if _unit(unit) == _unit(target):
         if si._number(value) < 0:
@@ -145,11 +315,37 @@ def convert(
     return _output(_moles(value, unit, formula), target, formula)
 
 
+# !SECTION
+
+
+# SECTION: PROTECTED FUNCTIONS (3 of 3)
+
+
 def _equation(
     text,
     *,
     solve=False,
 ):
+    """
+    Parse the two sides and their stoichiometric coefficients.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+    solve : bool, optional
+        Whether the coefficients are to be solved for.
+
+    Returns
+    -------
+    list
+        Reactant and product entries with coefficients.
+
+    Raises
+    ------
+    ValueError
+        If the reaction syntax or a coefficient is invalid.
+    """
     if len(text) > 2048:
         raise ValueError('equation too long')
     sides = text.replace('→', '->').split('->')
@@ -182,6 +378,19 @@ def _equation(
 def _totals(
     side,
 ):
+    """
+    Sum element counts across one side of a reaction.
+
+    Parameters
+    ----------
+    side : sequence
+        Compounds and coefficients on one side of the reaction.
+
+    Returns
+    -------
+    dict
+        Total count for each element.
+    """
     totals = Counter()
     for k, counts in side.values():
         for s, n in counts.items():
@@ -192,6 +401,24 @@ def _totals(
 def _checked(
     text,
 ):
+    """
+    Check conservation and return both sides with their totals.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    tuple
+        Reactants, products and conserved element totals.
+
+    Raises
+    ------
+    ValueError
+        If the two sides have different element counts.
+    """
     left, right = _equation(text)
     a, b = _totals(left), _totals(right)
     diff = [f'{s} {a[s]} → {b[s]}' for s in sorted(a.keys() | b.keys()) if a[s] != b[s]]
@@ -200,10 +427,33 @@ def _checked(
     return left, right, a
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (3 of 4)
+
+
 def balance(
     text,
 ):
-    """Return the unique positive coefficient ratio in lowest terms."""
+    """
+    Balance a reaction with the smallest positive integer ratio.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    str
+        Balanced equation with integral coefficients.
+
+    Raises
+    ------
+    ValueError
+        If no unique positive balance exists.
+    """
     from sympy import Matrix
 
     left, right = _equation(text, solve=True)
@@ -232,6 +482,19 @@ def balance(
     def term(
         formula,
     ):
+        """
+        Format a compound with its balanced coefficient.
+
+        Parameters
+        ----------
+        formula : str
+            Chemical formula of the compound.
+
+        Returns
+        -------
+        str
+            Formula prefixed by its coefficient when greater than one.
+        """
         n = next(coeff)
         return (f'{n} ' if n != 1 else '') + formula
 
@@ -248,6 +511,34 @@ def stoich(
     product,
     equation,
 ):
+    """
+    Calculate the product quantity from the reactant amount.
+
+    Parameters
+    ----------
+    value : object
+        Amount expressed in the input unit.
+    unit : str
+        Symbol or compound unit of measurement.
+    reactant : str
+        Formula of the starting material.
+    target : str
+        Requested output unit.
+    product : str
+        Formula of the resulting compound.
+    equation : str
+        Reaction or equation to check.
+
+    Returns
+    -------
+    Fraction
+        Product amount in the target unit.
+
+    Raises
+    ------
+    ValueError
+        If the compounds do not occur on the required sides.
+    """
     left, right, _ = _checked(equation)
     reactant = reactant.translate(SUBSCRIPTS)
     product = product.translate(SUBSCRIPTS)
@@ -260,7 +551,26 @@ def stoich(
 def describe(
     counts,
 ):
+    """
+    Format elemental counts in symbol order.
+
+    Parameters
+    ----------
+    counts : dict
+        Atom counts by element symbol.
+
+    Returns
+    -------
+    str
+        Comma-separated element counts.
+    """
     return ', '.join(f'{symbol}={n}' for symbol, n in counts.items())
+
+
+# !SECTION
+
+
+# SECTION: CONSTANTS (2 of 2)
 
 
 USAGE = {
@@ -273,10 +583,36 @@ USAGE = {
 }
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (4 of 4)
+
+
 def evaluate(
     op,
     line,
 ):
+    """
+    Evaluate a chemistry operation and format its result.
+
+    Parameters
+    ----------
+    op : str
+        Operation or operator to apply.
+    line : str
+        Input line to interpret.
+
+    Returns
+    -------
+    str
+        Formatted result with units when applicable.
+
+    Raises
+    ------
+    ValueError
+        If the arguments do not match the requested operation.
+    """
     parts = line.split()
     if op == 'count' and len(parts) == 1:
         return describe(composition(parts[0]))
@@ -306,6 +642,19 @@ def evaluate(
 def command(
     argv,
 ):
+    """
+    Run the chemistry command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
     parser = argparse.ArgumentParser(
         prog='model chemistry',
         description='Count atoms, check conservation and calculate molar quantities.',
@@ -330,7 +679,19 @@ def read_block(
     node,
 ):
     """
-    Check the file and expose named formulas through the imported ontology.
+    Validate named compounds and expose them through the imported ontology.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+    node : Node
+        Parsed declaration with its source location.
+
+    Returns
+    -------
+    dict
+        Named formulas and calculation records.
     """
     results = {}
     standard = Path(__file__).resolve().parent / 'stdlib' / 'chemistry.model'
@@ -388,3 +749,6 @@ def read_block(
             except ValueError as exc:
                 row.check(False, f'{label}: {exc}')
     return results
+
+
+# !SECTION

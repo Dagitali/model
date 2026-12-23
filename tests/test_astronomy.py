@@ -1,4 +1,12 @@
-"""Astronomical units, typed orbits and comparison scope."""
+"""
+:mod:`tests.test_astronomy` module.
+
+Test astronomical distances and orbital relationships.
+
+Notes
+-----
+Cover unit conversions, equal distances and conflicting primary bodies.
+"""
 
 from pathlib import Path
 from unittest import TestCase
@@ -8,18 +16,31 @@ from modellang_core.certificates import checked
 from modellang_core.logic import close
 from tests.test_release import invoke
 
+# SECTION: CONSTANTS
+
+
 ROOT = Path(__file__).resolve().parents[1]
 FILE = ROOT / 'examples/sciences/astronomy.model'
 SRC = FILE.read_text().split('prove:')[0]
 
 
+# !SECTION
+
+
+# SECTION: TESTS
+
+
 class AstronomyTests(TestCase):
+    """Exercise astronomical distances and orbital relationships."""
+
     @classmethod
     def setUpClass(cls):
+        """Load the shared astronomy example for the class."""
         cls.program = checked(SRC, FILE)
         cls.proof = close(*cls.program[1:3])[0]
 
     def test_scope(self):
+        """Restrict comparisons to the applicable scope."""
         self.assertIn(
             ('StdAstronomy.in_system_of', 'SolarSystem.Moon', 'SolarSystem.Sun'),
             self.proof,
@@ -34,6 +55,7 @@ class AstronomyTests(TestCase):
         )
 
     def test_comparisons(self):
+        """Compare recorded distances."""
         self.assertIn(
             (
                 'StdAstronomy.closer_on_average_than',
@@ -60,6 +82,7 @@ class AstronomyTests(TestCase):
         )
 
     def test_ties(self):
+        """Handle tied astronomical measurements."""
         src = SRC.replace('228000000 km', '149597870.7 km').replace('687 d', '1 a')
         program = checked(src, FILE)
         proof = close(*program[1:3])[0]
@@ -75,6 +98,7 @@ class AstronomyTests(TestCase):
         )
 
     def test_si(self):
+        """Check SI unit conversions."""
         for x, y in [
             ('Earth_orbital_period', 'Second'),
             ('Moon_mean_distance', 'Meter'),
@@ -85,6 +109,7 @@ class AstronomyTests(TestCase):
             )
 
     def test_orbit(self):
+        """Trace an orbital hierarchy."""
         self.assertEqual(
             evaluate(['orbit', 'Moon'], self.program),
             'Moon orbits Earth, which orbits Sun',
@@ -94,6 +119,7 @@ class AstronomyTests(TestCase):
             evaluate(['orbit', 'Moon_mean_distance'], self.program)
 
     def test_invalid_orbits(self):
+        """Reject invalid orbits."""
         for old, new in [
             ('Star', 'Star orbiting Moon'),
             ('orbiting Earth', 'orbiting Moon'),
@@ -105,10 +131,12 @@ class AstronomyTests(TestCase):
                 checked(SRC.replace(old, new), FILE)
 
     def test_multiple_primaries(self):
+        """Check bodies with multiple primaries."""
         with self.assertRaises(ValueError):
             checked(SRC + 'facts:\n  - Moon astro.orbits Mars\n', FILE)
 
     def test_measurements(self):
+        """Validate recorded measurements."""
         for old, new in [
             ('1 au', '-1 au'),
             ('1 au', '1 K'),
@@ -121,6 +149,7 @@ class AstronomyTests(TestCase):
                 checked(SRC.replace(old, new), FILE)
 
     def test_units(self):
+        """Convert astronomical length units."""
         for spec, expected in [
             ('1 au to km', '149597870.7 km'),
             ('149597870700 m to au', '1 au'),
@@ -130,15 +159,18 @@ class AstronomyTests(TestCase):
             self.assertEqual(evaluate(['convert', *spec.split()]), expected)
 
     def test_light(self):
+        """Calculate light travel time."""
         self.assertEqual(evaluate(['light-time', '299792458', 'm']), '1 s')
         self.assertEqual(evaluate(['light-time', '1', 'ly']), '31557600 s')
         self.assertEqual(evaluate(['light-time', '1', 'au']), '≈ 499.004783836 s')
 
     def test_inventory(self):
+        """Inspect the available astronomical objects."""
         for name in BODIES:
             self.assertIn(f'  - {name}\n', STANDARD.read_text())
 
     def test_cli(self):
+        """Run astronomy commands."""
         self.assertEqual(
             invoke('astronomy', 'convert', '1', 'au', 'to', 'm'),
             (0, '149597870700 m\n', ''),
@@ -157,6 +189,7 @@ class AstronomyTests(TestCase):
             )
 
     def test_repl(self):
+        """Query astronomical facts interactively."""
         status, out, err = invoke(
             'repl',
             str(FILE),
@@ -169,3 +202,6 @@ class AstronomyTests(TestCase):
             'Therefore Moon belongs to the system of Sun.',
         ):
             self.assertIn(phrase, out)
+
+
+# !SECTION

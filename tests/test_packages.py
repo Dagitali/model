@@ -1,4 +1,12 @@
-"""Package resolution and offline distribution tests. No external repositories."""
+"""
+:mod:`tests.test_packages` module.
+
+Test offline package resolution and installation.
+
+Notes
+-----
+Exercise frozen installs, dependency conflicts and cyclic imports.
+"""
 
 import hashlib
 import json
@@ -12,9 +20,14 @@ from unittest import TestCase, skipUnless
 from modellang_core.resolver import matches
 from tests.test_release import invoke
 
+# SECTION: TESTS
+
 
 class Packages(TestCase):
+    """Exercise offline package resolution and installation."""
+
     def setUp(self):
+        """Create an isolated package workspace."""
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
@@ -30,16 +43,43 @@ class Packages(TestCase):
         self.lock = self.app / 'model.lock'
 
     def ok(self, *args):
+        """
+        Require a successful package command and collect its output.
+
+        Parameters
+        ----------
+        *args : str
+            Operands in the order supplied by the caller.
+
+        Returns
+        -------
+        str
+            Standard output of the successful command.
+        """
         code, out, err = invoke(*map(str, args))
         self.assertEqual(code, 0, err)
         return out
 
     def bad(self, *args):
+        """
+        Require a failed package command and collect its diagnostic.
+
+        Parameters
+        ----------
+        *args : str
+            Operands in the order supplied by the caller.
+
+        Returns
+        -------
+        str
+            Diagnostic from the rejected command.
+        """
         code, out, err = invoke(*map(str, args))
         self.assertEqual(code, 2, out + err)
         return err
 
     def test_init(self):
+        """Initialize a package workspace."""
         folder = self.root / 'new-project'
         self.ok('init', folder)
         self.bad('init', folder)
@@ -48,6 +88,7 @@ class Packages(TestCase):
         self.ok('test', folder)
 
     def test_versions(self):
+        """Check package version constraints."""
         for v, s, ok in [
             ('1.10.0', '^1.9.0', True),
             ('0.3.0', '^0.2.1', False),
@@ -63,6 +104,7 @@ class Packages(TestCase):
                 matches('1.0.0', s)
 
     def test_diamond(self):
+        """Resolve a diamond dependency graph."""
         self.ok('lock', self.app)
         self.assertEqual(len(json.loads(self.lock.read_text())['packages']), 3)
         self.assertIn('PROVED', self.ok('prove', self.app / 'src/main.model'))
@@ -72,6 +114,7 @@ class Packages(TestCase):
         self.assertIn('base 1.2.0', self.ok('tree', self.app))
 
     def test_frozen_recovery(self):
+        """Recover dependencies from a frozen lock."""
         self.ok('lock', self.app)
         old = self.lock.read_bytes()
         shutil.rmtree(self.app / '.model')
@@ -83,27 +126,32 @@ class Packages(TestCase):
         self.assertEqual(old, self.lock.read_bytes())
 
     def test_conflict(self):
+        """Report conflicting version requirements."""
         file = self.geo / 'model.toml'
         file.write_text(file.read_text().replace('^1.0.0', '^2.0.0'))
         self.assertIn('compatible', self.bad('lock', self.app))
         self.assertFalse(self.lock.exists())
 
     def test_cycle(self):
+        """Reject dependency cycles."""
         with (self.base / 'model.toml').open('a') as f:
             f.write('\n[dependencies]\ngeometry = {path="../geometry",version="*"}\n')
         self.assertIn('cycle', self.bad('lock', self.app))
 
     def test_namespace_collision(self):
+        """Detect package namespace collisions."""
         file = self.base / 'src/main.model'
         file.write_text(file.read_text().replace('Foundation', 'Lesson'))
         self.assertIn('duplicate namespace', self.bad('lock', self.app))
 
     def test_bad_import(self):
+        """Reject an invalid package import."""
         file = self.app / 'src/main.model'
         file.write_text(file.read_text().replace('pkg.base', 'pkg.hidden'))
         self.assertIn('declared', self.bad('lock', self.app))
 
     def test_modified_cache(self):
+        """Detect modified cached contents."""
         self.ok('lock', self.app)
         file = next((self.app / '.model').rglob('main.model'))
         file.write_text(file.read_text() + '\n# edited')
@@ -111,6 +159,7 @@ class Packages(TestCase):
         self.assertIn('integrity', self.bad('prove', self.app / 'src/main.model'))
 
     def test_reproducible(self):
+        """Compare independently built archives."""
         self.ok('sync', self.app)
         self.ok('build', self.app)
         archive = next((self.app / 'dist').glob('*.modelpkg'))
@@ -130,6 +179,7 @@ class Packages(TestCase):
         )
 
     def test_unsafe_entry(self):
+        """Reject unsafe archive paths."""
         archive = self.root / 'bad.modelpkg'
         with zipfile.ZipFile(archive, 'w') as z:
             z.writestr('../bad', 'no')
@@ -138,7 +188,22 @@ class Packages(TestCase):
 
     @skipUnless(shutil.which('git'), 'needs Git')
     def test_git_backtracking(self):
+        """Backtrack across Git dependency candidates."""
+
         def git(*args):
+            """
+            Invoke Git in the package fixture.
+
+            Parameters
+            ----------
+            *args : str
+                Operands in the order supplied by the caller.
+
+            Returns
+            -------
+            str
+                Captured Git output.
+            """
             return subprocess.check_output(
                 [
                     'git',
@@ -181,6 +246,7 @@ class Packages(TestCase):
         self.assertIn('PROVED', self.ok('test', self.app))
 
     def test_standard_hashes(self):
+        """Check standard library digests."""
         file = self.base / 'src/main.model'
         file.write_text(file.read_text() + 'imports:\n  stdgeo: std.geometry\n')
         self.ok('lock', self.app)
@@ -197,6 +263,7 @@ class Packages(TestCase):
         self.bad('test', self.app)
 
     def test_no_network_offline(self):
+        """Prevent network access during offline resolution."""
         from unittest.mock import patch
 
         file = self.app / 'model.toml'
@@ -211,9 +278,13 @@ class Packages(TestCase):
             git.assert_not_called()
 
     def test_root_changes(self):
+        """Detect changes to the root package."""
         self.ok('sync', self.app)
         with (self.app / 'src/main.model').open('a') as stream:
             stream.write('# changed\n')
         self.assertIn('project changed', self.bad('sync', self.app, '--frozen'))
         self.ok('lock', self.app)
         self.ok('test', self.app)
+
+
+# !SECTION

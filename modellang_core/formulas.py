@@ -1,4 +1,6 @@
 """
+:mod:`modellang_core.formulas` module.
+
 Parse closed, first-order formulas into JSON-serializable, resolved trees.
 """
 
@@ -6,6 +8,9 @@ import re
 
 from .logic import ID
 from .syntax import REF
+
+# SECTION: CONSTANTS
+
 
 SECTIONS = {'axioms', 'definitions', 'lemmas', 'theorems'}
 TOKEN = re.compile(rf'<=>|<->|=>|->|!=|[≡∀∃¬∧∨⇒⇔↔→≠=(),.]|\?{ID}|{REF}|0|[1-9][0-9]*')
@@ -30,13 +35,38 @@ ALIASES = {
 PREC = {'⇔': 1, '⇒': 2, '∨': 3, '∧': 4}
 
 
+# !SECTION
+
+
+# SECTION: CLASSES
+
+
 class Parser:
+    """Parse first-order formulas against a module's typed vocabulary."""
+
     def __init__(
         self,
         text,
         module,
         signatures,
     ):
+        """
+        Tokenize the formula and initialize its binding environment.
+
+        Parameters
+        ----------
+        text : str
+            Source text to interpret.
+        module : Module
+            Module whose declarations are in scope.
+        signatures : dict
+            Predicate declarations available to the parser.
+
+        Raises
+        ------
+        ValueError
+            If the text contains an unexpected token.
+        """
         self.module = module
         self.signatures = signatures
         self.tokens = []
@@ -54,12 +84,38 @@ class Parser:
         self.pos = 0
 
     def peek(self):
+        """
+        Inspect the next token without consuming it.
+
+        Returns
+        -------
+        str or None
+            Current token, or None at the end.
+        """
         return self.tokens[self.pos] if self.pos < len(self.tokens) else ''
 
     def take(
         self,
         expected=None,
     ):
+        """
+        Consume a token and check the expected spelling.
+
+        Parameters
+        ----------
+        expected : str, optional
+            Expected token spelling.
+
+        Returns
+        -------
+        str
+            Consumed token.
+
+        Raises
+        ------
+        ValueError
+            If the expected token is absent.
+        """
         t = self.peek()
         if not t or (expected and t != expected):
             raise ValueError(f'expected {expected or 'expression'}, found {t or 'end'}')
@@ -70,6 +126,24 @@ class Parser:
         self,
         token,
     ):
+        """
+        Resolve a term and its type.
+
+        Parameters
+        ----------
+        token : str
+            Source token to interpret.
+
+        Returns
+        -------
+        tuple
+            Resolved term and its type.
+
+        Raises
+        ------
+        ValueError
+            If a variable is free or the token has no valid type.
+        """
         if token.startswith('?'):
             if token not in self.bound:
                 raise ValueError(f'free variable {token}')
@@ -85,6 +159,26 @@ class Parser:
         name,
         args,
     ):
+        """
+        Check argument types and construct a predicate application.
+
+        Parameters
+        ----------
+        name : str
+            Identifier to look up or declare.
+        args : sequence
+            Operands in the order supplied by the caller.
+
+        Returns
+        -------
+        tuple
+            Typed atom with checked arguments.
+
+        Raises
+        ------
+        ValueError
+            If the arguments violate the predicate signature.
+        """
         x, kind = self.term(args[0])
         if kind != 'individual':
             raise ValueError('expected individual subject')
@@ -105,6 +199,19 @@ class Parser:
         return ('atom', p, x, y)
 
     def primary(self):
+        """
+        Parse an atomic formula, binder or parenthesized expression.
+
+        Returns
+        -------
+        tuple
+            Expression tree for one operand.
+
+        Raises
+        ------
+        ValueError
+            If a binder or operand is invalid.
+        """
         t = self.take()
         op = ALIASES.get(t, t)
         if t == '(':
@@ -153,6 +260,19 @@ class Parser:
         self,
         minimum=1,
     ):
+        """
+        Parse a formula subject to a minimum operator precedence.
+
+        Parameters
+        ----------
+        minimum : int, optional
+            Lowest operator precedence accepted here.
+
+        Returns
+        -------
+        tuple
+            Tree with precedence and associativity applied.
+        """
         a = self.primary()
         while True:
             op = ALIASES.get(self.peek(), self.peek())
@@ -163,10 +283,29 @@ class Parser:
             a = (op, a, self.expr(prec if op == '⇒' else prec + 1))
 
     def parse(self):
+        """
+        Parse a complete formula and reject trailing tokens.
+
+        Returns
+        -------
+        tuple
+            Resolved tree for the complete formula.
+
+        Raises
+        ------
+        ValueError
+            If tokens remain after the formula.
+        """
         result = self.expr()
         if self.peek():
             raise ValueError(f'unexpected token {self.peek()}')
         return result
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
 
 
 def prepare(
@@ -174,8 +313,19 @@ def prepare(
     blocks,
 ):
     """
-    A definition introduces a new class. Only preceding definitions are
-    visible.
+    Register class definitions in order so each sees only earlier definitions.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+    blocks : dict
+        Source sections indexed by header.
+
+    Raises
+    ------
+    ValueError
+        If a class definition is invalid or refers to a later definition.
     """
     module.formulas = []
     if 'definitions' not in blocks:
@@ -218,6 +368,21 @@ def collect(
     module,
     blocks,
 ):
+    """
+    Collect and type-check named formulas in a module.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+    blocks : dict
+        Source sections indexed by header.
+
+    Raises
+    ------
+    ValueError
+        If a formula fails parsing or type checking.
+    """
     prepare(module, blocks)
     signatures = {
         k: v for dep in module.imports.values() for k, v in dep.signatures.items()
@@ -248,3 +413,6 @@ def collect(
             except ValueError as e:
                 raise ValueError(f'line {node.line}: {e}') from None
             module.formulas.append((section[:-1], module.namespace + '.' + key, expr))
+
+
+# !SECTION

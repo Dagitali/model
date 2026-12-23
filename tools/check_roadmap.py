@@ -1,6 +1,12 @@
-"""Fail the release when the roadmap still describes the previous version."""
+"""
+:mod:`tools.check_roadmap` module.
+
+Fail the release when the roadmap still describes the previous version.
+"""
 
 import re
+
+# SECTION: FUNCTIONS
 
 
 def validate(
@@ -83,3 +89,6 @@ def validate(
     )
     if number(version)[0] == 0 and not future and not unscheduled:
         raise ValueError('Keep upcoming milestones in ROADMAP.md')
+
+
+# !SECTION

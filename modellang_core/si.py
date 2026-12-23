@@ -1,5 +1,11 @@
 """
-Exact SI quantities and dimensions. See SI.md for conventions and sources.
+:mod:`modellang_core.si` module.
+
+Calculate exact SI quantities and check physical dimensions.
+
+Notes
+-----
+See ``SI.md`` for unit conventions and sources.
 """
 
 import argparse
@@ -7,6 +13,9 @@ import re
 import sys
 from dataclasses import dataclass
 from fractions import Fraction
+
+# SECTION: CONSTANTS (1 of 4)
+
 
 BASE = ('m', 'kg', 's', 'A', 'K', 'mol', 'cd')
 ZERO = (0,) * 7
@@ -77,8 +86,29 @@ CATALOG = (
 )
 
 
+# !SECTION
+
+
+# SECTION: DATA CLASSES
+
+
 @dataclass(frozen=True)
 class Unit:
+    """
+    Represent an SI unit as dimensions and an affine conversion.
+
+    Attributes
+    ----------
+    dimensions : tuple[int, ...]
+        Exponents in SI base-unit order.
+    scale : Fraction
+        Factor applied when converting to base units.
+    offset : Fraction
+        Additive adjustment after scaling to base units.
+    kind : str
+        Physical quantity used to distinguish compatible dimensions.
+    """
+
     dimensions: tuple[int, ...]
     scale: Fraction = Fraction(1)
     offset: Fraction = Fraction(0)
@@ -89,6 +119,21 @@ class Unit:
         other,
         sign,
     ):
+        """
+        Combine dimension exponents and scale factors.
+
+        Parameters
+        ----------
+        other : Unit
+            Unit whose dimensions and scale are combined.
+        sign : int
+            Direction in which to combine dimension exponents.
+
+        Returns
+        -------
+        Unit
+            Compound unit with combined scale and dimensions.
+        """
         return Unit(
             tuple(
                 x + sign * y
@@ -101,16 +146,61 @@ class Unit:
         self,
         n,
     ):
+        """
+        Raise the unit to an integer power.
+
+        Parameters
+        ----------
+        n : int
+            Integer exponent.
+
+        Returns
+        -------
+        Unit
+            Unit raised to the requested exponent.
+        """
         return Unit(tuple(x * n for x in self.dimensions), self.scale**n)
 
 
+# !SECTION
+
+
+# SECTION: CONSTANTS (2 of 4)
+
+
 UNITS = {'1': Unit(ZERO)}
+
+
+# !SECTION
+
+
+# SECTION: PROTECTED FUNCTIONS (1 of 2)
 
 
 def _symbol(
     token,
     interval,
 ):
+    """
+    Resolve a prefixed unit symbol in the requested temperature mode.
+
+    Parameters
+    ----------
+    token : str
+        Source token to interpret.
+    interval : bool
+        Whether temperatures represent differences.
+
+    Returns
+    -------
+    Unit
+        Resolved dimensions, scale and offset.
+
+    Raises
+    ------
+    ValueError
+        If the symbol or prefix is unknown.
+    """
     if token in UNITS:
         result = UNITS[token]
     else:
@@ -133,12 +223,37 @@ def _symbol(
     return result
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (1 of 4)
+
+
 def parse_unit(
     expression,
     *,
     interval=False,
 ):
-    """Parse products, quotients and bounded integer powers without eval."""
+    """
+    Parse a product or quotient of units with bounded integer powers.
+
+    Parameters
+    ----------
+    expression : str
+        Expression in MODEL syntax.
+    interval : bool, optional
+        Whether temperatures represent differences.
+
+    Returns
+    -------
+    Unit
+        Unit represented by the entire expression.
+
+    Raises
+    ------
+    ValueError
+        If the expression is malformed or outside the supported limits.
+    """
     text = expression.strip().replace('μ', 'µ').replace('·', '*').replace('−', '-')
     if not text or len(text) > 256:
         raise ValueError('expected a unit expression of 1 to 256 characters')
@@ -146,9 +261,30 @@ def parse_unit(
     pos = 0
 
     def peek():
+        """
+        Inspect the next unit token.
+
+        Returns
+        -------
+        str or None
+            Current token, or None at the end.
+        """
         return tokens[pos] if pos < len(tokens) else ''
 
     def factor():
+        """
+        Parse a symbol or parenthesized factor with an optional power.
+
+        Returns
+        -------
+        Unit
+            Unit corresponding to a single factor.
+
+        Raises
+        ------
+        ValueError
+            If the grouping or exponent is invalid.
+        """
         nonlocal pos
         token = peek()
         pos += 1
@@ -178,6 +314,19 @@ def parse_unit(
         return u
 
     def product():
+        """
+        Combine unit factors from left to right.
+
+        Returns
+        -------
+        Unit
+            Unit for the product or quotient.
+
+        Raises
+        ------
+        ValueError
+            If an affine temperature appears in a compound unit.
+        """
         nonlocal pos
         u = factor()
         while peek() in ('*', '/'):
@@ -200,6 +349,12 @@ def parse_unit(
     return result
 
 
+# !SECTION
+
+
+# SECTION: CONSTANTS (3 of 4)
+
+
 for symbol, _name, kind, expansion in CATALOG:
     dimensions = (
         tuple(int(b == symbol) for b in BASE)
@@ -214,11 +369,32 @@ for symbol, _name, kind, expansion in CATALOG:
 UNITS['g'] = Unit(UNITS['kg'].dimensions, Fraction(1, 1000), kind='Mass')
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (2 of 4)
+
+
 def dimension(
     expression,
     *,
     interval=False,
 ):
+    """
+    Render the base dimensions of a unit expression.
+
+    Parameters
+    ----------
+    expression : str
+        Expression in MODEL syntax.
+    interval : bool, optional
+        Whether temperatures represent differences.
+
+    Returns
+    -------
+    str
+        Base symbols and their exponents.
+    """
     dims = parse_unit(expression, interval=interval).dimensions
     return (
         '*'.join(
@@ -228,9 +404,33 @@ def dimension(
     )
 
 
+# !SECTION
+
+
+# SECTION: PROTECTED FUNCTIONS (2 of 2)
+
+
 def _number(
     value,
 ):
+    """
+    Convert a numeric literal to an exact rational value.
+
+    Parameters
+    ----------
+    value : str or Fraction
+        Numeric input before unit conversion.
+
+    Returns
+    -------
+    Fraction
+        Exact rational representation.
+
+    Raises
+    ------
+    ValueError
+        If the value is not a valid numeric literal.
+    """
     if isinstance(value, (Fraction, int)):
         return Fraction(value)
     if (
@@ -248,6 +448,12 @@ def _number(
         raise ValueError('zero denominator') from None
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (3 of 4)
+
+
 def convert(
     value,
     source,
@@ -255,6 +461,30 @@ def convert(
     *,
     interval=False,
 ):
+    """
+    Convert a quantity between compatible units.
+
+    Parameters
+    ----------
+    value : str or Fraction
+        Numeric input before unit conversion.
+    source : str
+        Unit of the input quantity.
+    target : str
+        Requested output unit.
+    interval : bool, optional
+        Whether temperatures represent differences.
+
+    Returns
+    -------
+    Fraction
+        Value expressed in the target unit.
+
+    Raises
+    ------
+    ValueError
+        If the units have incompatible dimensions or kinds.
+    """
     a, b = (parse_unit(x, interval=interval) for x in (source, target))
     if a.dimensions != b.dimensions:
         raise ValueError(f'incompatible dimensions for {source} and {target}')
@@ -271,6 +501,32 @@ def add(
     *,
     interval=False,
 ):
+    """
+    Express the sum of two quantities in the first unit.
+
+    Parameters
+    ----------
+    left : str or Fraction
+        Numeric input before unit conversion.
+    source : str
+        Unit of the input quantity.
+    right : str or Fraction
+        Numeric input before unit conversion.
+    other : str
+        Unit of the second operand.
+    interval : bool, optional
+        Whether temperatures represent differences.
+
+    Returns
+    -------
+    Fraction
+        Combined value in the first unit.
+
+    Raises
+    ------
+    ValueError
+        If the temperature operation requires interval mode.
+    """
     if not interval and parse_unit(source).dimensions == TEMP:
         raise ValueError('add temperature differences with --interval')
     return _number(left) + convert(right, other, source, interval=interval)
@@ -280,6 +536,19 @@ def display(
     value,
 ):
     # Show terminating decimals exactly and leave recurring values rational.
+    """
+    Format a rational value without losing precision.
+
+    Parameters
+    ----------
+    value : Fraction
+        Exact quantity to render.
+
+    Returns
+    -------
+    str
+        Decimal or fractional spelling.
+    """
     den = value.denominator
     digits = 0
     while den > 1 and den % 2 == 0:
@@ -298,6 +567,12 @@ def display(
     return ('-' if value < 0 else '') + scaled[:-places] + '.' + scaled[-places:]
 
 
+# !SECTION
+
+
+# SECTION: CONSTANTS (4 of 4)
+
+
 OPERATIONS = {
     'convert': ('VALUE [from] UNIT to UNIT', 'convert a quantity exactly'),
     'dimension': ('UNIT', 'show the coherent base dimensions'),
@@ -311,14 +586,48 @@ OPERATIONS = {
 }
 
 
+# !SECTION
+
+
+# SECTION: ERRORS
+
+
 class UsageError(ValueError):
+    """Report a malformed unit command or operand list."""
+
     pass
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS (4 of 4)
 
 
 def operands(
     op,
     args,
 ):
+    """
+    Extract the required operands for a unit operation.
+
+    Parameters
+    ----------
+    op : str
+        Operation or operator to apply.
+    args : sequence
+        Operands in the order supplied by the caller.
+
+    Returns
+    -------
+    list
+        Arguments in operation order.
+
+    Raises
+    ------
+    UsageError
+        If the operation or operand count is invalid.
+    """
     if op not in OPERATIONS:
         raise UsageError('expected ' + ', '.join(OPERATIONS))
     pattern = OPERATIONS[op][0]
@@ -338,6 +647,28 @@ def evaluate(
     args,
     interval=False,
 ):
+    """
+    Evaluate a unit operation and format its result.
+
+    Parameters
+    ----------
+    op : str
+        Operation or operator to apply.
+    args : sequence
+        Operands in the order supplied by the caller.
+    interval : bool, optional
+        Whether temperatures represent differences.
+
+    Returns
+    -------
+    str
+        Formatted calculation or unit report.
+
+    Raises
+    ------
+    ValueError
+        If the quantities cannot be combined as requested.
+    """
     args = operands(op, args)
     if op == 'list':
         return '\n'.join(f'{s}  {n}  {k}  {e}' for s, n, k, e in CATALOG)
@@ -360,6 +691,19 @@ def evaluate(
 def command(
     argv,
 ):
+    """
+    Run the SI command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
     parser = argparse.ArgumentParser(
         prog='model si',
         description='Convert SI quantities and compare dimensions.',
@@ -407,3 +751,6 @@ def command(
         print(f'model si {ns.operation}: {exc}', file=sys.stderr)
         return 1
     return 0
+
+
+# !SECTION

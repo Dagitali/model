@@ -1,4 +1,6 @@
 """
+:mod:`modellang_core.exchange` module.
+
 RDF graph profile shared by the serializers, graph view and semantic diff.
 """
 
@@ -32,6 +34,9 @@ from .logic import close, verify
 from .modules import validate
 from .syntax import parse
 
+# SECTION: CONSTANTS
+
+
 M = Namespace('urn:model:metadata:')
 TYPES = {
     'Natural': XSD.nonNegativeInteger,
@@ -51,11 +56,39 @@ FORMATS = {
 }
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def build(
     source,
     path=None,
     project=False,
 ):
+    """
+    Build the RDF graph and identify unsupported features.
+
+    Parameters
+    ----------
+    source : str
+        Source text to interpret.
+    path : Path, optional
+        Location of the source or artifact.
+    project : bool, optional
+        Whether to project supported statements from a larger theory.
+
+    Returns
+    -------
+    tuple
+        RDF graph and list of unsupported features.
+
+    Raises
+    ------
+    ValueError
+        If the input lacks a typed schema or uses unsupported features.
+    """
     name, facts, rules, _ = parse(source, path)
     if not hasattr(facts, 'signatures'):
         raise ValueError(
@@ -96,6 +129,19 @@ def build(
     def ref(
         x,
     ):
+        """
+        Resolve a MODEL identifier to its graph resource.
+
+        Parameters
+        ----------
+        x : object
+            Left operand or item under consideration.
+
+        Returns
+        -------
+        URIRef
+            Resource identifier for the supplied symbol.
+        """
         return U(meta.get('uris', {}).get(x, 'urn:model:' + x.replace('.', ':')))
 
     ontology = U(meta.get('base_uri', 'urn:model:' + meta['namespace'] + ':'))
@@ -126,6 +172,19 @@ def build(
     def triple(
         a,
     ):
+        """
+        Translate a ground atom to an RDF triple.
+
+        Parameters
+        ----------
+        a : tuple
+            Predicate, subject and object of the assertion.
+
+        Returns
+        -------
+        tuple
+            Subject, predicate and object.
+        """
         p, x, y = a
         if p in ('isa', 'subclass'):
             return (ref(x), RDF.type if p == 'isa' else RDFS.subClassOf, ref(y))
@@ -179,6 +238,21 @@ def encode(
     g,
     fmt,
 ):
+    """
+    Serialize a graph in the requested exchange format.
+
+    Parameters
+    ----------
+    g : Graph
+        RDF graph to inspect.
+    fmt : str
+        Source or serialization format.
+
+    Returns
+    -------
+    str
+        Serialized graph text.
+    """
     if FORMATS[fmt] == 'toon':
         return toon(g)
     return g.serialize(format=FORMATS[fmt]).rstrip()
@@ -187,6 +261,19 @@ def encode(
 def toon(
     g,
 ):
+    """
+    Render graph statements as tabular text.
+
+    Parameters
+    ----------
+    g : Graph
+        RDF graph to inspect.
+
+    Returns
+    -------
+    str
+        Text containing the graph tables.
+    """
     canonical = to_canonical_graph(g)
     terms = sorted({t for row in canonical for t in row}, key=lambda t: t.n3())
     ids = {t: i for i, t in enumerate(terms)}
@@ -217,12 +304,50 @@ def toon(
 def from_toon(
     text,
 ):
+    """
+    Decode a tabular RDF graph.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    Graph
+        Graph reconstructed from table rows.
+
+    Raises
+    ------
+    ValueError
+        If a table or RDF term is malformed.
+    """
     lines = iter(text.splitlines())
 
     def rows(
         name,
         fields,
     ):
+        """
+        Decode the rows of a named table.
+
+        Parameters
+        ----------
+        name : str
+            Identifier to look up or declare.
+        fields : sequence
+            Table columns in expected order.
+
+        Yields
+        ------
+        list
+            Decoded values of one table row.
+
+        Raises
+        ------
+        ValueError
+            If the requested table or its columns are invalid.
+        """
         header = next(lines, '')
         m = re.fullmatch(name + r'\[([0-9]+)\]\{' + fields + r'\}:', header)
         if not m:
@@ -276,6 +401,26 @@ def read_graph(
     text,
     fmt,
 ):
+    """
+    Parse a supported graph serialization.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+    fmt : str
+        Source or serialization format.
+
+    Returns
+    -------
+    Graph
+        Decoded RDF statements.
+
+    Raises
+    ------
+    ValueError
+        If the graph cannot be decoded in the selected format.
+    """
     if fmt == 'toon':
         try:
             return from_toon(text)
@@ -288,6 +433,19 @@ def read_graph(
         def check(
             obj,
         ):
+            """
+            Validate the object of a graph statement.
+
+            Parameters
+            ----------
+            obj : object
+                Object to inspect or serialize.
+
+            Raises
+            ------
+            ValueError
+                If the JSON-LD input is outside the expanded graph profile.
+            """
             if isinstance(obj, list):
                 for v in obj:
                     check(v)
@@ -317,7 +475,24 @@ def read_graph(
 def restore(
     g,
 ):
-    """Consume the supported RDF statements and validate the rebuilt module."""
+    """
+    Reconstruct a MODEL ontology from the supported RDF profile.
+
+    Parameters
+    ----------
+    g : Graph
+        RDF graph to inspect.
+
+    Returns
+    -------
+    str
+        Native ontology source.
+
+    Raises
+    ------
+    ValueError
+        If the graph cannot be represented by a single supported ontology.
+    """
     left = set(g)
     groups = defaultdict(list)
     used = set(
@@ -330,6 +505,28 @@ def restore(
         p,
         default=None,
     ):
+        """
+        Read a single property with a fallback for missing values.
+
+        Parameters
+        ----------
+        s : object
+            RDF subject resource.
+        p : URIRef
+            RDF predicate identifying the property.
+        default : object, optional
+            Fallback when no value is present.
+
+        Returns
+        -------
+        object
+            Unique value or the supplied fallback.
+
+        Raises
+        ------
+        ValueError
+            If the property violates the required cardinality.
+        """
         vals = list(g.objects(s, p))
         if not vals:
             return default
@@ -341,6 +538,24 @@ def restore(
     def address(
         x,
     ):
+        """
+        Delimit a validated resource address.
+
+        Parameters
+        ----------
+        x : object
+            Left operand or item under consideration.
+
+        Returns
+        -------
+        str
+            Absolute URI in angle brackets.
+
+        Raises
+        ------
+        ValueError
+            If the resource lacks an absolute identifier.
+        """
         if not isinstance(x, U) or str(x).startswith(
             'https://invalid.example/model-input/',
         ):
@@ -350,6 +565,24 @@ def restore(
     def safe(
         x,
     ):
+        """
+        Validate text for direct inclusion in MODEL syntax.
+
+        Parameters
+        ----------
+        x : object
+            Left operand or item under consideration.
+
+        Returns
+        -------
+        str
+            Validated literal text.
+
+        Raises
+        ------
+        ValueError
+            If the literal cannot be represented in MODEL.
+        """
         if (
             not isinstance(x, L)
             or len(str(x).splitlines()) != 1
@@ -363,6 +596,19 @@ def restore(
     def label(
         s,
     ):
+        """
+        Recover a local label for a graph subject.
+
+        Parameters
+        ----------
+        s : object
+            RDF subject resource.
+
+        Returns
+        -------
+        str
+            Identifier associated with the subject.
+        """
         v = take(s, M.identifier)
         stem = (
             safe(v) if v is not None else re.split(r'[/#:]', str(s).rstrip('/#:'))[-1]
@@ -381,6 +627,19 @@ def restore(
     def typed(
         kind,
     ):
+        """
+        Collect resources declared with a given type.
+
+        Parameters
+        ----------
+        kind : str
+            Category of declaration or operation.
+
+        Returns
+        -------
+        set
+            Resources matching the requested type.
+        """
         result = set(g.subjects(RDF.type, kind))
         for s in result:
             left.discard((s, RDF.type, kind))
@@ -445,6 +704,24 @@ def restore(
     def name(
         x,
     ):
+        """
+        Look up the assigned MODEL identifier.
+
+        Parameters
+        ----------
+        x : object
+            Left operand or item under consideration.
+
+        Returns
+        -------
+        str
+            Name assigned during graph import.
+
+        Raises
+        ------
+        ValueError
+            If the resource has no declaration.
+        """
         if x not in names:
             raise ValueError(f'undeclared term {x}')
         return names[x]
@@ -468,6 +745,26 @@ def restore(
         p,
         o,
     ):
+        """
+        Format an object according to the predicate signature.
+
+        Parameters
+        ----------
+        p : URIRef
+            RDF predicate identifying the property.
+        o : object
+            RDF object to translate.
+
+        Returns
+        -------
+        str
+            MODEL token representing the object.
+
+        Raises
+        ------
+        ValueError
+            If the object conflicts with the predicate type.
+        """
         if p in rels:
             return name(o)
         if (
@@ -546,3 +843,6 @@ def restore(
     out = '\n'.join(header)
     build(out)
     return out
+
+
+# !SECTION

@@ -1,13 +1,26 @@
-"""Verify the local and hosted quality gates without executing workflows."""
+"""
+:mod:`tests.meta.repository.test_m_automation` module.
+
+Check local hooks and hosted quality gates.
+
+Notes
+-----
+Inspect configuration and documentation without executing workflows.
+"""
 
 from importlib.util import find_spec
 from unittest import TestCase, skipUnless
 
 from . import ROOT
 
+# SECTION: TESTS
+
 
 class AutomationTests(TestCase):
+    """Check local hooks and hosted quality gates."""
+
     def test_pre_commit(self) -> None:
+        """Check the configured hooks and repository guardrails."""
         hooks = (ROOT / '.pre-commit-config.yaml').read_text(encoding='utf8')
         for target in ('guardrails', 'check-pre-commit', 'check-pre-push'):
             self.assertIn('entry: make ' + target + '\n', hooks)
@@ -33,6 +46,7 @@ class AutomationTests(TestCase):
         self.assertIn('pre-commit', hook.get('stages', config['default_stages']))
 
     def test_workflows(self) -> None:
+        """Check workflow commands against the local quality gates."""
         workflows = ROOT / '.github/workflows'
         for workflow in ('pr', 'ci'):
             text = (workflows / f'{workflow}.yml').read_text(encoding='utf8')
@@ -53,7 +67,9 @@ class AutomationTests(TestCase):
                 self.assertIn('tools/test_dist.py dist --check-types', text)
 
     def test_public_documentation(self) -> None:
-        """Verify the public guides and their links in the documentation index."""
+        """
+        Verify the public guides and their links in the documentation index.
+        """
         index = (ROOT / 'docs/README.md').read_text(encoding='utf8')
         guides = ('api/README.md', 'tutorials/README.md', 'python-style.md')
         for name in guides:
@@ -75,3 +91,6 @@ class AutomationTests(TestCase):
         }
         for name in guides:
             self.assertIn(name, targets)
+
+
+# !SECTION

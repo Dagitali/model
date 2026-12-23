@@ -1,4 +1,12 @@
-"""Check GitHub Actions job boundaries without executing workflow steps."""
+"""
+:mod:`tests.meta.repository.test_m_workflows` module.
+
+Check GitHub Actions workflow boundaries.
+
+Notes
+-----
+Inspect triggers, installation steps and publication permissions offline.
+"""
 
 from importlib.util import find_spec
 from typing import Any
@@ -6,19 +14,41 @@ from unittest import TestCase, skipUnless
 
 from . import ROOT
 
+# SECTION: FUNCTIONS
+
 
 def workflow(
     name: str,
 ) -> dict[str, Any]:
-    """Read a workflow while preserving keys like on and string-valued inputs."""
+    """
+    Read a workflow without coercing keys or identifiers.
+
+    Parameters
+    ----------
+    name : str
+        Identifier to look up or declare.
+
+    Returns
+    -------
+    dict[str, Any]
+        Parsed workflow with preserved key spelling.
+    """
     import yaml
 
     path = ROOT / '.github/workflows' / f'{name}.yml'
     return yaml.load(path.read_text(encoding='utf8'), Loader=yaml.BaseLoader)
 
 
+# !SECTION
+
+
+# SECTION: TESTS
+
+
 @skipUnless(find_spec('yaml'), 'Workflow checks require the quality group')
 class WorkflowTests(TestCase):
+    """Check GitHub Actions workflow boundaries."""
+
     def test_gitflow_triggers(self) -> None:
         """Keep PR and queue coverage aligned with the GitFlow push checks."""
         gates = workflow('pr')
@@ -41,7 +71,9 @@ class WorkflowTests(TestCase):
             self.assertEqual(gates['jobs'][job]['permissions'], {'contents': 'read'})
 
     def test_disposable_installation(self) -> None:
-        """Keep manual installation coverage aligned with the CI platform matrix."""
+        """
+        Keep manual installation coverage aligned with the CI platform matrix.
+        """
         document = workflow('deployment-test')
         self.assertEqual(set(document['on']), {'workflow_dispatch'})
         self.assertEqual(document['permissions'], {})
@@ -66,7 +98,9 @@ class WorkflowTests(TestCase):
         )
 
     def test_delivery_permissions(self) -> None:
-        """Reserve release creation and index uploads for separate environments."""
+        """
+        Reserve release creation and index uploads for separate environments.
+        """
         document = workflow('cd')
         self.assertEqual(document['permissions'], {})
         inputs = document['on']['workflow_dispatch']['inputs']
@@ -126,7 +160,9 @@ class WorkflowTests(TestCase):
                     self.assertEqual(remaining[-1]['with']['packages-dir'], 'packages/')
 
     def test_publication_routes(self) -> None:
-        """Keep development pushes and production uploads on separate indexes."""
+        """
+        Keep development pushes and production uploads on separate indexes.
+        """
         jobs = workflow('cd')['jobs']
         development = jobs['testpypi']
         self.assertCountEqual(development['needs'], ['select-release', 'build'])
@@ -167,7 +203,9 @@ class WorkflowTests(TestCase):
                 self.assertLess(commands.index('make setup'), commands.index(command))
 
     def test_release_bundle(self) -> None:
-        """Check the wheel environment before inventory and limit upload scope."""
+        """
+        Check the wheel environment before inventory and limit upload scope.
+        """
         steps = workflow('cd')['jobs']['build']['steps']
         upload = next(
             s for s in steps if s.get('uses', '').startswith('actions/upload-artifact@')
@@ -227,3 +265,6 @@ class WorkflowTests(TestCase):
         }
         for target in ('lint', 'guardrails', 'typecheck', 'conformance', 'coverage'):
             self.assertIn(f'make {target}', commands)
+
+
+# !SECTION

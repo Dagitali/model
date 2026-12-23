@@ -1,4 +1,8 @@
-"""Shannon information from finite distributions or weighted Boolean events."""
+"""
+:mod:`modellang_core.information` module.
+
+Shannon information from finite distributions or weighted Boolean events.
+"""
 
 import argparse
 import re
@@ -10,6 +14,9 @@ from pathlib import Path
 from .logic import ID
 from .modal import require
 
+# SECTION: CONSTANTS
+
+
 MEASURES = (
     'entropy',
     'joint_entropy',
@@ -19,10 +26,26 @@ MEASURES = (
 )
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def collect(
     block,
     data,
 ):
+    """
+    Register finite distributions and information requests.
+
+    Parameters
+    ----------
+    block : Node
+        Root of the indented declarations to read.
+    data : object
+        Content supplied for this operation.
+    """
     from .probability import number
 
     pairs = data['pairs'] = {}
@@ -68,11 +91,37 @@ def collect(
 def entropy(
     masses,
 ):
+    """
+    Compute entropy in bits from exact probability masses.
+
+    Parameters
+    ----------
+    masses : sequence
+        Probabilities of the possible outcomes.
+
+    Returns
+    -------
+    sympy.Expr
+        Entropy expressed in bits.
+    """
     from sympy import S, log
 
     def bits(
         n,
     ):
+        """
+        Express a base-two logarithm using its power-of-two factor.
+
+        Parameters
+        ----------
+        n : int
+            Positive integer whose logarithm is needed.
+
+        Returns
+        -------
+        sympy.Expr
+            Exact base-two logarithm.
+        """
         power = (n & -n).bit_length() - 1
         return power + log(n >> power) / log(2)
 
@@ -87,6 +136,23 @@ def evaluate(
     fn,
     arg,
 ):
+    """
+    Evaluate an information measure against the probability model.
+
+    Parameters
+    ----------
+    engine : Engine
+        Probability model for the requested measure.
+    fn : str
+        Name of the requested calculation.
+    arg : str
+        Argument following the operation name.
+
+    Returns
+    -------
+    sympy.Expr
+        Requested information quantity.
+    """
     from .probability import event
 
     sep = ' given ' if fn in ('conditional_entropy', 'information_gain') else ','
@@ -149,6 +215,23 @@ def compare(
     op,
     y,
 ):
+    """
+    Compare two symbolic quantities when their order is known.
+
+    Parameters
+    ----------
+    x : object
+        Left operand or item under consideration.
+    op : str
+        Operation or operator to apply.
+    y : object
+        Right operand in the operation.
+
+    Returns
+    -------
+    object
+        Comparison outcome when decidable.
+    """
     from sympy import sympify
 
     delta = (sympify(x) - y).expand()
@@ -168,6 +251,19 @@ def compare(
 def unit(
     value,
 ):
+    """
+    Choose the singular or plural unit for a bit count.
+
+    Parameters
+    ----------
+    value : object
+        Value to check or convert.
+
+    Returns
+    -------
+    str
+        Singular or plural bit label.
+    """
     return 'bit' if str(value) == '1' else 'bits'
 
 
@@ -175,6 +271,21 @@ def describe(
     program,
     args,
 ):
+    """
+    Format the available measures or a requested calculation.
+
+    Parameters
+    ----------
+    program : Program
+        Parsed ontology, facts, rules and commands.
+    args : sequence
+        Operands in the order supplied by the caller.
+
+    Returns
+    -------
+    str
+        Formatted result with its unit.
+    """
     from .probability import engine
 
     schema = getattr(program[1], 'schema', {})
@@ -215,6 +326,19 @@ def describe(
 def command(
     argv,
 ):
+    """
+    Run the information command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
     from .certificates import checked
 
     parser = argparse.ArgumentParser(
@@ -252,3 +376,6 @@ def command(
         print(f'model information: {exc}', file=sys.stderr)
         return 2
     return 0
+
+
+# !SECTION

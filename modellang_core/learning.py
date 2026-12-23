@@ -1,4 +1,8 @@
-"""Find sufficient, reviewable changes to a positive Horn theory."""
+"""
+:mod:`modellang_core.learning` module.
+
+Find sufficient, reviewable changes to a positive Horn theory.
+"""
 
 import re
 from collections import deque
@@ -8,14 +12,33 @@ from .kernel import require
 from .logic import close, matches, substitute, variables
 from .syntax import atom, compact
 
+# SECTION: CONSTANTS
+
+
 MARKER = re.compile(r'^\s*(.+?)\s+# MODEL assumption (\d+)\s*$')
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS (1 of 2)
 
 
 def assumptions(
     text,
 ):
     """
-    Return the user-visible labels of approved premises in editable source.
+    Enumerate approved premises with their editable source labels.
+
+    Parameters
+    ----------
+    text : str
+        Editable source containing numbered assumptions.
+
+    Yields
+    ------
+    tuple
+        Assumption number, section and statement.
     """
     for i, line in enumerate(text.splitlines(), 1):
         if m := MARKER.fullmatch(line):
@@ -30,7 +53,21 @@ def support(
     facts,
     payload,
 ):
-    """Attribute only rows actually used by this replayed proof."""
+    """
+    Identify only the assumptions used in the replayed proof.
+
+    Parameters
+    ----------
+    facts : dict
+        Ground assertions and associated schema metadata.
+    payload : dict
+        Structured request or proof data.
+
+    Yields
+    ------
+    str
+        Label of a premise used by the proof.
+    """
     if len(payload['claims']) > 1:
         yield from dict.fromkeys(
             label
@@ -54,14 +91,41 @@ def support(
             yield f'ASSUMPTION {n} · {entry}'
 
 
+# !SECTION
+
+
+# SECTION: DATA CLASSES
+
+
 @dataclass(frozen=True)
 class Proposal:
+    """
+    Describe a possible change to a theory for the user to review.
+
+    Attributes
+    ----------
+    reason : str
+        Explanation of the proposed change.
+    body : tuple
+        Ordered premises of the implication.
+    head : tuple
+        Conclusion derived from the premises.
+    """
+
     reason: str
     body: tuple
     head: tuple
 
     @property
     def statement(self):
+        """
+        Format the proposed fact or conditional rule.
+
+        Returns
+        -------
+        str
+            Proposed statement without an assumption marker.
+        """
         condition = ' ∧ '.join(map(compact, self.body))
         return (condition + ' ⇒ ' if condition else '') + compact(self.head)
 
@@ -69,6 +133,19 @@ class Proposal:
         self,
         source,
     ):
+        """
+        Insert a numbered assumption into an editable source fragment.
+
+        Parameters
+        ----------
+        source : str
+            Source text to interpret.
+
+        Returns
+        -------
+        str
+            Editable source with a numbered marker.
+        """
         n = 1
         while (
             f'assumption_{n}' in source
@@ -80,6 +157,12 @@ class Proposal:
         return f'{prefix}{self.statement}  # MODEL assumption {n}'
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (2 of 2)
+
+
 def missing(
     goal,
     rules,
@@ -87,7 +170,23 @@ def missing(
     index,
 ):
     """
-    Follow matching heads backwards, looking for a single missing premise.
+    Follow rule heads backward to find a single missing premise.
+
+    Parameters
+    ----------
+    goal : tuple
+        Ground conclusion to derive.
+    rules : sequence
+        Horn clauses available for inference.
+    known : object
+        Previously established facts or names.
+    index : object
+        Lookup structure for derived facts.
+
+    Yields
+    ------
+    tuple
+        Rule name and unresolved premise.
     """
     queue = deque([goal])
     seen = {goal}
@@ -115,6 +214,19 @@ def missing(
 def supported(
     facts,
 ):
+    """
+    Determine whether the theory supports premise suggestions.
+
+    Parameters
+    ----------
+    facts : dict
+        Ground assertions and associated schema metadata.
+
+    Returns
+    -------
+    bool
+        Whether the proposal engine supports this program.
+    """
     schema = getattr(facts, 'schema', {})
     return (
         not schema.get('formulas')
@@ -127,6 +239,21 @@ def diagnose(
     program,
     request,
 ):
+    """
+    Explain why the current premises do not establish the goal.
+
+    Parameters
+    ----------
+    program : Program
+        Parsed ontology, facts, rules and commands.
+    request : object
+        Operation and arguments to process.
+
+    Returns
+    -------
+    str
+        Reason the goal remains unresolved.
+    """
     _, facts, rules, _ = program
     kind, arg = request
     given = arg.body if kind == 'theorem' else ()
@@ -154,6 +281,23 @@ def propose(
     request,
     custom=None,
 ):
+    """
+    Generate candidate premises for review before applying them.
+
+    Parameters
+    ----------
+    program : Program
+        Parsed ontology, facts, rules and commands.
+    request : object
+        Operation and arguments to process.
+    custom : object, optional
+        Proposed premise supplied by the user.
+
+    Yields
+    ------
+    Proposal
+        Possible change awaiting approval.
+    """
     _, facts, rules, _ = program
     schema = getattr(facts, 'schema', {})
     require(supported(facts), 'Learning requires a standalone positive Horn ontology.')
@@ -167,6 +311,19 @@ def propose(
     def local(
         atom,
     ):
+        """
+        Remove local namespace prefixes from an atom.
+
+        Parameters
+        ----------
+        atom : tuple
+            Predicate and its two arguments.
+
+        Returns
+        -------
+        tuple
+            Atom expressed in local names.
+        """
         if not prefix:
             return atom
         return tuple(
@@ -229,6 +386,19 @@ def propose(
         def generic(
             atom,
         ):
+            """
+            Replace matching arguments with a shared variable.
+
+            Parameters
+            ----------
+            atom : tuple
+                Predicate and its two arguments.
+
+            Returns
+            -------
+            tuple
+                Atom with matching terms generalized.
+            """
             p, x, y = local(atom)
             return (
                 p,
@@ -250,3 +420,6 @@ def propose(
             body,
             head,
         )
+
+
+# !SECTION

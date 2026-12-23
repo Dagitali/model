@@ -1,4 +1,12 @@
-"""Shared logic and original line-oriented parser."""
+"""
+:mod:`modellang_core.logic` module.
+
+Parse period-terminated statements and apply Horn rules.
+
+Notes
+-----
+The shared operations include substitution, closure and proof replay.
+"""
 
 from __future__ import annotations
 
@@ -6,13 +14,30 @@ import re
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 
+# SECTION: CONSTANTS (1 of 2)
+
+
 ID = r'[A-Za-z_][A-Za-z_0-9]*'
 TERM = rf'(?:\??{ID}|0|[1-9][0-9]*)'
+
+
+# !SECTION
+
+
+# SECTION: TYPE ALIASES (1 of 2)
+
+
 Atom = tuple[str, str, str]
 Bindings = dict[str, str]
 Index = dict[str, list[Atom]]
 Step = tuple[str, tuple[Atom, ...]]
 Proof = dict[Atom, Step]
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS (1 of 4)
 
 
 def variables(
@@ -127,6 +152,12 @@ def counterexample(
     return None
 
 
+# !SECTION
+
+
+# SECTION: CONSTANTS (2 of 2)
+
+
 SCIENCE_VERBS = {
     'StdCategory.object_of': ('is an object of', 'is not an object of'),
     'StdCategory.morphism_of': ('is a morphism of', 'is not a morphism of'),
@@ -202,6 +233,12 @@ SCIENCE_VERBS = {
         'does not contain the element',
     ),
 }
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS (2 of 4)
 
 
 def render(
@@ -294,9 +331,26 @@ def conjunction(
     return tuple(map(parse_atom, s.split(' and ')))
 
 
+# !SECTION
+
+
+# SECTION: DATA CLASSES
+
+
 @dataclass(frozen=True)
 class Rule:
-    """A named implication with ordered premises and one conclusion."""
+    """
+    A named implication with ordered premises and one conclusion.
+
+    Attributes
+    ----------
+    name : str
+        Rule identifier used in proof steps.
+    body : tuple[Atom, ...]
+        Ordered premises of the implication.
+    head : Atom
+        Conclusion derived from the premises.
+    """
 
     name: str
     body: tuple[Atom, ...]
@@ -317,7 +371,19 @@ class Rule:
         return f'{self.name}: if {premises} then {render(self.head)}'
 
 
+# !SECTION
+
+
+# SECTION: TYPE ALIASES (2 of 2)
+
+
 Program = tuple[str, dict[Atom, str], list[Rule], list[tuple[str, object]]]
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS (3 of 4)
 
 
 def parse_rule(
@@ -541,6 +607,12 @@ def verify(
     _verify_steps(proof.items(), facts, rules, set())
 
 
+# !SECTION
+
+
+# SECTION: PROTECTED FUNCTIONS
+
+
 def _verify_steps(
     steps: Iterable[tuple[Atom, Step]],
     facts: Mapping[Atom, str],
@@ -587,6 +659,12 @@ def _verify_steps(
         seen.add(a)
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (4 of 4)
+
+
 def explain(
     goal: Atom,
     proof: Proof,
@@ -611,3 +689,6 @@ def explain(
             ids[a] = str(len(ids) + 1)
             refs = ' from ' + ', '.join(ids[p] for p in parents) if parents else ''
             print(f'  {ids[a]}. {render(a)}  [{label}{refs}]')
+
+
+# !SECTION

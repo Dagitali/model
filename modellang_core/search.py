@@ -1,5 +1,11 @@
 """
-Bounded automatic proof search. Generated steps never modify the ontology.
+:mod:`modellang_core.search` module.
+
+Search for proofs within explicit bounds.
+
+Notes
+-----
+Generated steps leave the input ontology unchanged.
 """
 
 import argparse
@@ -9,12 +15,28 @@ from pathlib import Path
 
 from .logic import render
 
+# SECTION: FUNCTIONS (1 of 2)
+
 
 def symbols(
     z,
     expr,
 ):
-    """Nonlogical vocabulary, including individual constants and predicates."""
+    """
+    Collect the individual constants and predicates in a formula.
+
+    Parameters
+    ----------
+    z : module
+        Solver bindings for symbolic operations.
+    expr : z3.ExprRef
+        Solver expression being examined.
+
+    Returns
+    -------
+    set
+        Nonlogical symbols appearing in the goal.
+    """
     result = set()
     pending = [expr]
     seen = set()
@@ -36,6 +58,21 @@ def flatten(
     z,
     expr,
 ):
+    """
+    Flatten nested conjunctions into individual obligations.
+
+    Parameters
+    ----------
+    z : module
+        Solver bindings for symbolic operations.
+    expr : z3.ExprRef
+        Solver expression being examined.
+
+    Returns
+    -------
+    list
+        Conjuncts in traversal order.
+    """
     if z.is_and(expr):
         return [a for child in expr.children() for a in flatten(z, child)]
     return [expr]
@@ -46,7 +83,23 @@ def instantiate(
     rule,
     target,
 ):
-    """Match a universally quantified atomic head, binding every variable."""
+    """
+    Match a quantified head and instantiate the remaining premises.
+
+    Parameters
+    ----------
+    z : module
+        Solver bindings for symbolic operations.
+    rule : z3.ExprRef
+        Quantified solver expression to instantiate.
+    target : z3.ExprRef
+        Solver expression being examined.
+
+    Returns
+    -------
+    list or None
+        Instantiated premises, or None if matching failed.
+    """
     if not (z.is_quantifier(rule) and rule.is_forall()):
         return None
     body = rule.body()
@@ -76,17 +129,45 @@ def instantiate(
     )
 
 
+# !SECTION
+
+
+# SECTION: ERRORS
+
+
 class Limit(Exception):
+    """Signal exhaustion of the available proof search budget."""
+
     pass
 
 
+# !SECTION
+
+
+# SECTION: CLASSES
+
+
 class Search:
+    """Try candidate proof strategies within a shared resource budget."""
+
     def __init__(
         self,
         prover,
         goal,
         budget,
     ):
+        """
+        Initialize the search goal, solver and resource budget.
+
+        Parameters
+        ----------
+        prover : Prover
+            Reasoning context with the current premises.
+        goal : z3.ExprRef
+            Solver expression for the current obligation.
+        budget : int
+            Limit on the resources available to proof search.
+        """
         self.z = z = prover.z
         self.budget = budget
         self.aliases = {}
@@ -113,10 +194,39 @@ class Search:
         claim,
         role,
     ):
-        """Extract an unsat core and replay it in a fresh untracked solver."""
+        """
+        Extract a proof core and replay it in a fresh solver.
+
+        Parameters
+        ----------
+        items : sequence
+            Assumptions available for this proof step.
+        claim : z3.ExprRef
+            Solver expression for the current obligation.
+        role : str
+            Purpose of the obligation in the candidate proof.
+
+        Returns
+        -------
+        dict or None
+            Checked proof step, or None without a valid core.
+        """
         z = self.z
 
         def solver():
+            """
+            Allocate a solver within the remaining search budget.
+
+            Returns
+            -------
+            z3.Solver
+                Solver charged against the active budget.
+
+            Raises
+            ------
+            Limit
+                If the search budget has been exhausted.
+            """
             if self.calls >= self.budget:
                 raise Limit
             self.calls += 1
@@ -152,6 +262,21 @@ class Search:
         assumptions,
         target,
     ):
+        """
+        Find a chain of rule applications from assumptions to target.
+
+        Parameters
+        ----------
+        assumptions : sequence
+            Local premises for the current obligation.
+        target : z3.ExprRef
+            Solver expression being examined.
+
+        Returns
+        -------
+        list or None
+            Derivation steps, or None if no chain was found.
+        """
         z = self.z
         facts = [
             (f'assumption {i + 1}', a) for i, a in enumerate(assumptions)
@@ -164,6 +289,21 @@ class Search:
             atom,
             ancestors,
         ):
+            """
+            Derive an atom recursively while guarding against cycles.
+
+            Parameters
+            ----------
+            atom : z3.ExprRef
+                Solver expression being examined.
+            ancestors : set
+                Goals already on the current search path.
+
+            Returns
+            -------
+            object
+                Evidence for the atom when a derivation exists.
+            """
             nonlocal fuel
             if atom in known:
                 return known[atom]
@@ -206,6 +346,21 @@ class Search:
         method,
         obligations,
     ):
+        """
+        Verify all obligations for a candidate method.
+
+        Parameters
+        ----------
+        method : str
+            Operation selected by the caller.
+        obligations : sequence
+            Claims required by the candidate strategy.
+
+        Returns
+        -------
+        list or None
+            Checked steps, or None if any obligation failed.
+        """
         self.attempts.append(method)
         steps = []
         for role, assumptions, claim in obligations:
@@ -222,6 +377,23 @@ class Search:
         tree,
         goal,
     ):
+        """
+        Choose a proof method and check its generated steps.
+
+        Parameters
+        ----------
+        prover : Prover
+            Reasoning context with the current premises.
+        tree : object
+            Parsed expression to traverse.
+        goal : z3.ExprRef
+            Solver expression for the current obligation.
+
+        Returns
+        -------
+        list or None
+            Successful plan steps, or None when no method succeeds.
+        """
         z = self.z
         if (
             tree
@@ -304,6 +476,12 @@ class Search:
         return self.attempt('direct', [('conclusion', [], goal)])
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (2 of 2)
+
+
 def solve(
     prover,
     kind,
@@ -311,6 +489,32 @@ def solve(
     goal,
     budget=64,
 ):
+    """
+    Search for a proof within budget and record the outcome.
+
+    Parameters
+    ----------
+    prover : Prover
+        Reasoning context with the current premises.
+    kind : str
+        Category of declaration or operation.
+    label : str
+        Name used to identify the statement in reports.
+    goal : z3.ExprRef
+        Solver expression for the current obligation.
+    budget : int, optional
+        Limit on the resources available to proof search.
+
+    Returns
+    -------
+    dict
+        Search status and replayed evidence.
+
+    Raises
+    ------
+    ValueError
+        If the budget is outside the supported range.
+    """
     if not 1 <= budget <= 512:
         raise ValueError('budget must be from 1 through 512')
     search = Search(prover, goal, budget)
@@ -345,6 +549,19 @@ def solve(
     def describe(
         text,
     ):
+        """
+        Normalize whitespace in a proof description.
+
+        Parameters
+        ----------
+        text : str
+            Source text to interpret.
+
+        Returns
+        -------
+        str
+            Single-line description.
+        """
         for key in sorted(search.aliases, key=len, reverse=True):
             text = text.replace(key, search.aliases[key])
         return ' '.join(text.split())
@@ -370,6 +587,14 @@ def solve(
 def display(
     row,
 ):
+    """
+    Print the search status and supporting steps.
+
+    Parameters
+    ----------
+    row : dict
+        Outcome and steps for one search goal.
+    """
     print(f'{row['status']} {row['kind']} {row['name']}')
     print(
         f'  Search — {row['method']}, {row['checks']} solver checks, {len(row['selected'])} of {row['available']} premises used',
@@ -380,6 +605,19 @@ def display(
     def readable(
         text,
     ):
+        """
+        Rewrite solver syntax for readable proof output.
+
+        Parameters
+        ----------
+        text : str
+            Source text to interpret.
+
+        Returns
+        -------
+        str
+            Readable form of the solver expression.
+        """
         for prefix in ('class:', 'predicate:', 'individual:'):
             text = text.replace(prefix, '')
         return text
@@ -404,6 +642,28 @@ def run_search(
     goal=None,
     budget=64,
 ):
+    """
+    Run proof search for the requested program goals.
+
+    Parameters
+    ----------
+    program : Program
+        Parsed ontology, facts, rules and commands.
+    goal : str, optional
+        Name of the requested proof obligation.
+    budget : int, optional
+        Limit on the resources available to proof search.
+
+    Returns
+    -------
+    list
+        Reports for the selected obligations.
+
+    Raises
+    ------
+    ValueError
+        If the program or goal cannot be searched.
+    """
     from .prover import Prover
 
     _, facts, rules, commands = program
@@ -499,7 +759,25 @@ def search_proofs(
 def command(
     argv,
 ):
-    parser = argparse.ArgumentParser(prog='model search', description=__doc__)
+    """
+    Run the search command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
+    parser = argparse.ArgumentParser(
+        prog='model search',
+        description=(
+            'Bounded automatic proof search. Generated steps never modify the ontology.'
+        ),
+    )
     parser.add_argument('file', type=Path)
     parser.add_argument('--goal', help='named goal, optionally namespace-qualified')
     parser.add_argument(
@@ -528,3 +806,6 @@ def command(
     except (OSError, ValueError, RecursionError) as exc:
         print(str(exc), file=sys.stderr)
         return 2
+
+
+# !SECTION

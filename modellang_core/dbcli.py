@@ -1,4 +1,8 @@
-"""Command-line interface for MODEL knowledge databases."""
+"""
+:mod:`modellang_core.dbcli` module.
+
+Command-line interface for MODEL knowledge databases.
+"""
 
 import argparse
 import json
@@ -9,11 +13,29 @@ from pathlib import Path
 from .database import Database
 from .query import why
 
+# SECTION: FUNCTIONS
+
 
 def command(
     argv,
 ):
-    cli = argparse.ArgumentParser(prog='model db', description=__doc__)
+    """
+    Run the database command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
+    cli = argparse.ArgumentParser(
+        prog='model db',
+        description='Command-line interface for MODEL knowledge databases.',
+    )
     commands = cli.add_subparsers(dest='action', required=True)
     for name, help_text in {
         'init': 'create a new database',
@@ -161,3 +183,6 @@ def command(
     except (OSError, ValueError, OverflowError, sqlite3.Error, RecursionError) as exc:
         print(f'model db {action}: {exc}', file=sys.stderr)
         return 2
+
+
+# !SECTION

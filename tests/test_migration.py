@@ -1,4 +1,12 @@
-"""History, compatibility and failure isolation for database migration."""
+"""
+:mod:`tests.test_migration` module.
+
+Test database migration and failure recovery.
+
+Notes
+-----
+Verify history and proofs and protect existing destination files.
+"""
 
 import json
 from pathlib import Path
@@ -10,12 +18,24 @@ from modellang_core import Database
 from modellang_core.benchmark import chain
 from tests.test_release import invoke
 
+# SECTION: CONSTANTS
+
+
 OLD = Path('examples/database/routes.modeldb')
 Q = 'SELECT ?end FROM Routes WHERE A direct+ ?end'
 
 
+# !SECTION
+
+
+# SECTION: TESTS
+
+
 class MigrationTests(TestCase):
+    """Exercise database migration and failure recovery."""
+
     def setUp(self):
+        """Prepare isolated files for migration checks."""
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
@@ -26,6 +46,7 @@ class MigrationTests(TestCase):
         self.addCleanup(self.db.close)
 
     def test_history_and_proofs(self):
+        """Preserve revision history and proof evidence."""
         report = self.db.migrate(self.out)
         self.assertEqual((report['source_rows'], report['destination_rows']), (22, 13))
         self.assertEqual(self.file.read_bytes(), OLD.read_bytes())
@@ -45,6 +66,21 @@ class MigrationTests(TestCase):
                     )
 
                 def steps(db, v=v):
+                    """
+                    Index stored proof steps by atom at a given revision.
+
+                    Parameters
+                    ----------
+                    db : Database
+                        Open database containing the requested revision.
+                    v : int, optional
+                        Stored revision to inspect.
+
+                    Returns
+                    -------
+                    dict
+                        Reason and parent atoms indexed by conclusion.
+                    """
                     return {
                         s['atom']: (s['reason'], s['parents'])
                         for s in db.why('Routes', 'A reachable C', v)
@@ -55,6 +91,7 @@ class MigrationTests(TestCase):
             self.assertEqual(upgraded.query(Q)['rows'], self.db.query(Q, at=1)['rows'])
 
     def test_exact_cli(self):
+        """Check migration output through the CLI."""
         code, out, *_ = invoke(
             'db',
             'migrate',
@@ -72,6 +109,7 @@ class MigrationTests(TestCase):
                 )
 
     def test_multiple_scopes(self):
+        """Preserve multiple reasoning scopes."""
         p = Path('examples/interop/geometry.model')
         self.db.load(p.read_text(), p)
         self.db.revert('Routes', 1)
@@ -90,6 +128,7 @@ class MigrationTests(TestCase):
                 self.assertEqual(again.history(), upgraded.history())
 
     def test_refuse_overwrite(self):
+        """Refuse to overwrite an existing destination."""
         self.out.write_text('existing')
         for path in (self.out, self.file):
             with self.assertRaises(FileExistsError):
@@ -97,6 +136,7 @@ class MigrationTests(TestCase):
         self.assertEqual(self.out.read_text(), 'existing')
 
     def test_publish_failure(self):
+        """Isolate failures during final publication."""
         with patch('modellang_core.migration.os.link', side_effect=OSError('failed')):
             with self.assertRaises(OSError):
                 self.db.migrate(self.out)
@@ -104,6 +144,7 @@ class MigrationTests(TestCase):
         self.assertFalse(self.db.conn.in_transaction)
 
     def test_invalid_proof(self):
+        """Reject invalid stored proofs."""
         self.db.conn.execute(
             "UPDATE edges SET reason='missing' WHERE asserted=0 AND revision=2",
         )
@@ -113,19 +154,25 @@ class MigrationTests(TestCase):
         self.assertFalse(self.db.conn.in_transaction)
 
     def test_missing_step(self):
+        """Detect a missing derivation step."""
         self.db.conn.execute('DELETE FROM edges WHERE revision=2 AND ordinal=12')
         with self.assertRaises(ValueError):
             self.db.migrate(self.out)
         self.assertFalse(self.out.exists())
 
     def test_active_transaction(self):
+        """Guard against active transactions."""
         with self.db.transaction():
             with self.assertRaises(ValueError):
                 self.db.migrate(self.out)
             self.assertTrue(self.db.conn.in_transaction)
 
     def test_empty(self):
+        """Handle an empty store."""
         with Database(':memory:') as empty:
             self.assertEqual(empty.migrate(self.out)['revisions'], 0)
         with Database(self.out) as db:
             self.assertEqual(db.history(), [])
+
+
+# !SECTION

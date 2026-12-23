@@ -1,4 +1,8 @@
-"""Resolve controlled-English references before compiling a REPL turn."""
+"""
+:mod:`modellang_core.discourse` module.
+
+Resolve controlled-English references before compiling a REPL turn.
+"""
 
 import re
 from dataclasses import dataclass, field
@@ -9,13 +13,27 @@ from .kernel import require
 from .language import NUMBERS, key
 from .logic import ID
 
+# SECTION: ERRORS
+
 
 class Clarify(ValueError):
+    """Signal that a reference has more than one possible interpretation."""
+
     def __init__(
         self,
         slot,
         options,
     ):
+        """
+        Record the unresolved reference and its possible interpretations.
+
+        Parameters
+        ----------
+        slot : str
+            Role of the unresolved reference.
+        options : object
+            Possible interpretations of the reference.
+        """
         self.slot = slot
         self.options = sorted(options)
         super().__init__(
@@ -29,12 +47,30 @@ class Clarify(ValueError):
         )
 
 
+# !SECTION
+
+
+# SECTION: DATA CLASSES
+
+
 @dataclass
 class Context:
+    """
+    Retain the current discourse focus and user-defined aliases.
+
+    Attributes
+    ----------
+    focus : tuple
+        Current referent used to resolve subsequent mentions.
+    aliases : dict
+        Local names associated with their discourse referents.
+    """
+
     focus: tuple = ()
     aliases: dict = field(default_factory=dict)
 
     def describe(self):
+        """Print the current discourse focus."""
         active = ', '.join(f'{k} {v}' for k, v in self.focus) or 'none'
         print('Current subject · ' + active)
         for label, names in sorted(self.aliases.items()):
@@ -44,16 +80,42 @@ class Context:
         self,
         arg,
     ):
+        """
+        Register a user-supplied alias.
+
+        Parameters
+        ----------
+        arg : str
+            Argument following the operation name.
+        """
         m = re.fullmatch(rf'({ID}(?: {ID})*)\s*=\s*({ID})', arg)
         require(m, 'use :alias quadrangle = Quadrilateral')
         label, name = m[1].casefold(), m[2]
         self.aliases.setdefault(label, set()).add(name)
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def vocabulary(
     program,
 ):
-    """Use local English labels in the same namespace as the active module."""
+    """
+    Index local English labels in the active namespace.
+
+    Parameters
+    ----------
+    program : Program
+        Parsed ontology, facts, rules and commands.
+
+    Returns
+    -------
+    dict
+        English labels and their candidate identifiers.
+    """
     module = getattr(program[1], 'module', None)
     words = {}
     if module is None:
@@ -97,18 +159,70 @@ def resolve(
     words,
     bindings,
 ):
+    """
+    Resolve a turn to an operation, argument and discourse focus.
+
+    Parameters
+    ----------
+    line : str
+        Input line to interpret.
+    context : Context
+        Referents retained from preceding turns.
+    words : dict
+        Vocabulary available for resolving references.
+    bindings : dict
+        Previously chosen interpretations.
+
+    Returns
+    -------
+    tuple
+        Operation, translated statement and updated focus.
+    """
     text = ' '.join(line.split())
     flags = re.I | re.ASCII
 
     def match(
         pattern,
     ):
+        """
+        Match the entire phrase against the requested pattern.
+
+        Parameters
+        ----------
+        pattern : str
+            Regular expression for the accepted syntax.
+
+        Returns
+        -------
+        re.Match or None
+            Match groups, or None if the complete phrase does not match.
+        """
         return re.fullmatch(pattern, text, flags)
 
     def choose(
         slot,
         options,
     ):
+        """
+        Select a unique interpretation or ask for clarification.
+
+        Parameters
+        ----------
+        slot : str
+            Role of the unresolved reference.
+        options : object
+            Possible interpretations of the reference.
+
+        Returns
+        -------
+        tuple
+            Selected interpretation of the reference.
+
+        Raises
+        ------
+        Clarify
+            If more than one interpretation remains.
+        """
         if len(options) == 1:
             return next(iter(options))
         if bindings.get(slot) in options:
@@ -120,6 +234,23 @@ def resolve(
         kind='class',
         plural=False,
     ):
+        """
+        Resolve a noun phrase to a class or individual.
+
+        Parameters
+        ----------
+        label : str
+            Name used to identify the statement in reports.
+        kind : str, optional
+            Category of declaration or operation.
+        plural : bool, optional
+            Whether the input denotes a plural noun.
+
+        Returns
+        -------
+        str
+            Resolved identifier for the noun phrase.
+        """
         normalized = key(label, 'en', kind)
         candidates = set(words.get((kind, normalized), ()))
         if kind == 'class':
@@ -186,6 +317,23 @@ def resolve(
         b,
         ask,
     ):
+        """
+        Express class inclusion as a rule or proof request.
+
+        Parameters
+        ----------
+        a : str
+            Class in the premise of the implication.
+        b : str
+            Class in the conclusion of the implication.
+        ask : bool
+            Whether the sentence asks for a proof.
+
+        Returns
+        -------
+        tuple
+            Operation, implication and discourse focus.
+        """
         return (
             'theorem' if ask else 'rule',
             f'?x is_a {a} ⇒ ?x is_a {b}',
@@ -295,3 +443,6 @@ def resolve(
             if parts[-1] != parts[i]:
                 focus += (('individual', parts[-1]),)
     return op, ' '.join(parts), focus
+
+
+# !SECTION

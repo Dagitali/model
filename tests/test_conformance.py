@@ -1,4 +1,12 @@
-"""Contract, migration and packaging regressions for MODEL."""
+"""
+:mod:`tests.test_conformance` module.
+
+Test language, compatibility and release contracts.
+
+Notes
+-----
+Run the shared cases and check format headers and grammar productions.
+"""
 
 import json
 import subprocess
@@ -13,11 +21,23 @@ from tests.test_release import invoke
 from tools.check_roadmap import validate
 from tools.conformance import grammar, run_case
 
+# SECTION: CONSTANTS
+
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
+# !SECTION
+
+
+# SECTION: TESTS
+
+
 class ConformanceTests(TestCase):
+    """Exercise language, compatibility and release contracts."""
+
     def test_contract(self):
+        """Run the shared language contract cases."""
         cases = json.loads((ROOT / 'spec/conformance.json').read_text(encoding='utf8'))
         self.assertEqual(len(cases), len({case['name'] for case in cases}))
         for case in cases:
@@ -25,7 +45,10 @@ class ConformanceTests(TestCase):
                 run_case(case)
 
     def test_compatibility_headers(self):
-        """Accept both existing header spellings without advertising them as releases."""
+        """
+        Accept both existing header spellings without advertising them as
+        releases.
+        """
         for level in range(2, 28):
             for suffix in ('', '.0'):
                 header = compatibility_header(level) + suffix
@@ -61,7 +84,9 @@ class ConformanceTests(TestCase):
             self.assertEqual(headers, ['version: 1'], str(path))
 
     def test_format_version(self):
-        """Keep old inputs readable and require explicit implicit declarations."""
+        """
+        Keep old inputs readable and require explicit implicit declarations.
+        """
         for version in ('1', '0.1.0'):
             self.assertEqual(parse(f'ontology: Test\nversion: {version}\n')[0], 'Test')
         body = 'instances:\n  a: Shape\n'
@@ -77,6 +102,7 @@ class ConformanceTests(TestCase):
                 parse(f'ontology Test.\n{header}\n')
 
     def test_grammar(self):
+        """Validate productions and reject malformed grammars."""
         self.assertGreater(
             grammar((ROOT / 'spec/model.ebnf').read_text(encoding='utf8')),
             250,
@@ -109,6 +135,7 @@ class ConformanceTests(TestCase):
                 validate(history + invalid, '0.1.0')
 
     def test_rc_order(self):
+        """Order prerelease identifiers numerically."""
         s = '## Delivered milestones\n| 0.1.0-rc.2 | A | B |\n## Planned releases\n| 0.1.0 | C | D |\n'
         validate(s, '0.1.0rc2')
         for invalid in (
@@ -122,12 +149,14 @@ class ConformanceTests(TestCase):
                 validate(invalid, '0.1.0rc2')
 
     def test_continuation(self):
+        """Check continuation of a logical statement."""
         for op, status in [('1', 'PROVED'), ('2', 'REFUTED')]:
             src = f'ontology: Coins\nversion: 1\nprove:\n  - {op} =\n      probability(A) + probability(not A)\n'
             r = parse(src)[1].schema['probability']['Coins']['proofs']
             self.assertEqual([i['status'] for i in r], [status])
 
     def test_migration(self):
+        """Convert period-terminated statements to native syntax."""
         old = ROOT / 'examples/legacy/geometry.model'
         code, text, err = invoke('format', str(old))
         self.assertEqual((code, err), (0, ''))
@@ -141,8 +170,12 @@ class ConformanceTests(TestCase):
                 self.assertEqual((code, err, out.count('PROVED ')), (0, '', 2))
 
     def test_cli(self):
+        """Run the conformance interface."""
         code, out, err = invoke('self-test', '--json')
         self.assertEqual((code, err), (0, ''))
         self.assertTrue(json.loads(out)['ok'])
         self.assertIn('usage:', invoke('self-test', '--help')[1])
         self.assertEqual(invoke('help', 'self-test')[0], 2)
+
+
+# !SECTION

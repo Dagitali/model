@@ -1,10 +1,17 @@
-"""Package the bundled language client without npm or publishing."""
+"""
+:mod:`tools.build_vsix` module.
+
+Package the bundled language client without npm or publishing.
+"""
 
 import json
 import os
 from pathlib import Path
 from xml.etree import ElementTree
 from zipfile import ZIP_DEFLATED, ZipFile
+
+# SECTION: MAIN ENTRY POINT
+
 
 root = Path(__file__).resolve().parents[1]
 src = root / 'editors/vscode'
@@ -39,3 +46,6 @@ with ZipFile(out, 'w', compression=ZIP_DEFLATED) as archive:
                 json.loads(path.read_text())
             archive.write(path, 'extension/' + path.relative_to(src).as_posix())
 print(out.name)
+
+
+# !SECTION

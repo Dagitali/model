@@ -1,11 +1,22 @@
 """
+:mod:`modellang_core.integers` module.
+
 Integer operations shared by exact calculations and quantified statements.
 """
 
 from fractions import Fraction
 from math import gcd, lcm
 
+# SECTION: CONSTANTS
+
+
 NAMES = {'gcf', 'gcd', 'lcm', 'divides', 'mod', 'congruent'}
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
 
 
 def compute(
@@ -13,6 +24,28 @@ def compute(
     args,
     z=None,
 ):
+    """
+    Apply an integer operation to concrete or symbolic operands.
+
+    Parameters
+    ----------
+    name : str
+        Identifier to look up or declare.
+    args : sequence
+        Operands in the order supplied by the caller.
+    z : module, optional
+        Solver bindings for symbolic operations.
+
+    Returns
+    -------
+    object
+        Exact or symbolic result of the requested operation.
+
+    Raises
+    ------
+    ValueError
+        If the operand count or integer domain is invalid.
+    """
     if name in ('gcf', 'gcd', 'lcm'):
         if len(args) < 2:
             raise ValueError(f'{name} expects at least two integers')
@@ -47,3 +80,6 @@ def compute(
         return (values[0] - values[1]) % modulus == 0
     answer = values[0] % modulus
     return Fraction(answer) if isinstance(answer, int) else answer
+
+
+# !SECTION

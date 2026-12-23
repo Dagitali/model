@@ -1,4 +1,8 @@
-"""Run portable contract cases against the installed MODEL implementation."""
+"""
+:mod:`tools.conformance` module.
+
+Run portable contract cases against the installed MODEL implementation.
+"""
 
 import contextlib
 import io
@@ -10,14 +14,38 @@ from pathlib import Path
 from modellang_core import v1
 from modellang_core.cli import main
 
+# SECTION: CONSTANTS
+
+
 ROOT = Path(__file__).resolve().parents[1]
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
 
 
 def grammar(
     text,
 ):
     """
-    Check EBNF references and layout delimiters without guessing lexical rules.
+    Check EBNF references and count the reachable productions.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    int
+        Number of grammar productions.
+
+    Raises
+    ------
+    ValueError
+        If a production is invalid, missing or unreachable.
     """
     clean = re.sub(r'\(\*.*?\*\)|"[^"]*"|\?[^?]*\?', ' ', text, flags=re.S)
     graph = {}
@@ -57,6 +85,19 @@ def grammar(
 def run_case(
     case,
 ):
+    """
+    Check one portable case against its expected result or error.
+
+    Parameters
+    ----------
+    case : dict
+        Contract input with its expected outcome.
+
+    Raises
+    ------
+    AssertionError
+        If the actual outcome differs from the contract.
+    """
     params = dict(case['params'])
     if 'file' in params:
         params['file'] = ROOT / params['file']
@@ -82,6 +123,19 @@ def run_case(
 
 
 def run():
+    """
+    Run the compatibility, grammar and SDK checks and summarize outcomes.
+
+    Returns
+    -------
+    dict
+        Counts and outcomes for the checked cases.
+
+    Raises
+    ------
+    AssertionError
+        If a compatibility result differs from the reference data.
+    """
     spec = ROOT / 'spec'
     summary = {'productions': grammar((spec / 'model.ebnf').read_text(encoding='utf8'))}
     for suite in ('conformance', 'sdk-v1-cases'):
@@ -120,5 +174,14 @@ def run():
     return summary
 
 
+# !SECTION
+
+
+# SECTION: MAIN ENTRY POINT
+
+
 if __name__ == '__main__':
     print(json.dumps(run(), sort_keys=True))
+
+
+# !SECTION

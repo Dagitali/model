@@ -1,4 +1,12 @@
-"""Generate the standard SI ontology from the calculation catalogue."""
+"""
+:mod:`tools.build_si` module.
+
+Generate the standard SI ontology from the unit catalog.
+
+Notes
+-----
+The unit symbols and names come from :mod:`modellang_core.si`.
+"""
 
 import sys
 from pathlib import Path
@@ -7,8 +15,18 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from modellang_core.si import BASE, CATALOG  # noqa: E402
 
+# SECTION: FUNCTIONS
+
 
 def ontology():
+    """
+    Generate the standard unit ontology from the SI catalog.
+
+    Returns
+    -------
+    str
+        Native declarations and classifications for SI units.
+    """
     kinds = list(dict.fromkeys(k for _, _, k, _ in CATALOG))
     classes = ['BaseUnit', 'DerivedUnit'] + [k + 'Unit' for k in kinds]
     rows = [
@@ -39,5 +57,14 @@ def ontology():
     return '\n'.join(rows) + '\n'
 
 
+# !SECTION
+
+
+# SECTION: MAIN ENTRY POINT
+
+
 if __name__ == '__main__':
     (ROOT / 'modellang_core/stdlib/si.model').write_text(ontology(), encoding='utf8')
+
+
+# !SECTION

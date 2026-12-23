@@ -1,4 +1,12 @@
-"""Taxon membership, anatomical composition and the interfaces that expose them."""
+"""
+:mod:`tests.test_biology` module.
+
+Test taxonomic membership and anatomical composition.
+
+Notes
+-----
+Exercise nested parts, skipped ranks and imported names.
+"""
 
 from contextlib import redirect_stdout
 from io import StringIO
@@ -9,6 +17,9 @@ from modellang_core import Repl, close
 from modellang_core.biology import RANKS, describe
 from modellang_core.certificates import checked
 from tests.test_release import invoke
+
+# SECTION: CONSTANTS
+
 
 ROOT = Path(__file__).resolve().parents[1]
 FILE = ROOT / 'examples/sciences/biology.model'
@@ -33,13 +44,23 @@ SMALL = (
 )
 
 
+# !SECTION
+
+
+# SECTION: TESTS
+
+
 class BiologyTests(TestCase):
+    """Exercise taxonomic membership and anatomical composition."""
+
     @classmethod
     def setUpClass(cls):
+        """Load the shared biology example for the class."""
         cls.program = checked(SRC, FILE)
         cls.proof = close(*cls.program[1:3])[0]
 
     def test_lineage(self):
+        """Trace the ranks in a lineage."""
         lines = describe(self.program, 'lineage', 'Luna').splitlines()
         self.assertEqual([s.split(' · ')[0] for s in lines], list(RANKS))
         self.assertEqual(lines[-1], 'Species · Felis_catus')
@@ -49,6 +70,7 @@ class BiologyTests(TestCase):
         )
 
     def test_membership(self):
+        """Infer taxonomic membership."""
         self.assertIn(
             ('StdBiology.in_taxon', 'CatAnatomy.Luna', 'CatAnatomy.Animalia'),
             self.proof,
@@ -61,6 +83,7 @@ class BiologyTests(TestCase):
         self.assertNotIn(('isa', 'CatAnatomy.Luna', 'StdBiology.Species'), self.proof)
 
     def test_nested_parts(self):
+        """Follow nested anatomical parts."""
         for p, x, y in (
             ('has_part', 'Luna', 'MuscleCell'),
             ('part_of', 'MuscleCell', 'Luna'),
@@ -85,6 +108,7 @@ class BiologyTests(TestCase):
         )
 
     def test_paths(self):
+        """Check biological relationship paths."""
         self.assertIn(
             'NESTED · MuscleCell via Circulation → LunaHeart → Myocardium',
             describe(self.program, 'parts', 'Luna'),
@@ -95,6 +119,7 @@ class BiologyTests(TestCase):
         )
 
     def test_nondefault_alias_and_skipped_ranks(self):
+        """Resolve aliased imports with skipped ranks."""
         program = checked(SMALL, FILE)
         self.assertEqual(
             describe(program, 'lineage', 'Kit'),
@@ -103,6 +128,7 @@ class BiologyTests(TestCase):
         self.assertEqual(describe(program, 'parts', 'Wall'), 'No recorded parts.')
 
     def test_unknown_relation_is_open(self):
+        """Leave an unrecorded relationship undecided."""
         status, out, err = invoke('prove', str(FILE))
         self.assertEqual((status, err), (0, ''))
         self.assertEqual(out.count('PROVED goal'), 10)
@@ -113,12 +139,14 @@ class BiologyTests(TestCase):
         self.assertEqual(answer(program, program[3][0])[0], 'UNKNOWN')
 
     def test_misordered_taxa(self):
+        """Reject reversed rank order."""
         with self.assertRaisesRegex(ValueError, 'more specific rank'):
             checked(SMALL.replace('species in Cats', 'order in Cats'), FILE)
         with self.assertRaisesRegex(ValueError, 'conflicting ranks'):
             checked(SMALL + 'facts:\n  - Cats is_a b.Genus\n', FILE)
 
     def test_cycles(self):
+        """Detect cycles in biological relationships."""
         for edge in (
             'Kit b.part_of Kit',
             'Kit b.part_of Wall',
@@ -132,6 +160,7 @@ class BiologyTests(TestCase):
                 checked(SMALL + 'facts:\n  - ' + edge + '\n', FILE)
 
     def test_invalid_declarations(self):
+        """Reject malformed biological declarations."""
         for bad in (
             SMALL.replace('family', 'bogus'),
             SMALL.replace('Heart', 'Unknown'),
@@ -147,6 +176,7 @@ class BiologyTests(TestCase):
                 checked(bad, FILE)
 
     def test_multiple_parents(self):
+        """Check multiple parent relationships."""
         with self.assertRaisesRegex(ValueError, 'incompatible values|cardinality'):
             checked(
                 SMALL
@@ -155,6 +185,7 @@ class BiologyTests(TestCase):
             )
 
     def test_inverse_uses_plain_facts(self):
+        """Infer inverse relationships from ordinary facts."""
         program = checked(
             HEADER
             + """facts:
@@ -167,9 +198,11 @@ class BiologyTests(TestCase):
         self.assertIn('DIRECT · AnimalOne', describe(program, 'containers', 'HeartOne'))
 
     def test_unicellular(self):
+        """Check the unicellular example."""
         checked(HEADER + 'facts:\n  - One is_a b.Cell\n  - One is_a b.Organism\n', FILE)
 
     def test_repl_script(self):
+        """Replay the biology session script."""
         status, out, err = invoke(
             'repl',
             str(FILE),
@@ -183,6 +216,7 @@ class BiologyTests(TestCase):
         self.assertNotIn('has has', out)
 
     def test_transaction(self):
+        """Keep rejected edits out of the workspace."""
         session = Repl()
         with redirect_stdout(StringIO()) as out:
             session.commit(SMALL, FILE)
@@ -197,6 +231,7 @@ class BiologyTests(TestCase):
         self.assertIn('NESTED · Wall via Pump', out.getvalue())
 
     def test_cli(self):
+        """Run the biology commands."""
         code, out, err = invoke('biology', 'lineage', str(FILE), 'Luna')
         self.assertEqual((code, err), (0, ''))
         self.assertIn('Domain · Eukaryota', out)
@@ -207,3 +242,6 @@ class BiologyTests(TestCase):
                 'usage: model biology ' + cmd,
                 invoke('biology', cmd, '--help')[1],
             )
+
+
+# !SECTION

@@ -1,4 +1,8 @@
-"""Compile the MODEL SELECT fragment into parameterized SQLite statements."""
+"""
+:mod:`modellang_core.query` module.
+
+Compile the MODEL SELECT fragment into parameterized SQLite statements.
+"""
 
 import json
 import re
@@ -7,16 +11,40 @@ from .database import require
 from .logic import ID
 from .syntax import REF, TERM, source_level
 
+# SECTION: CONSTANTS
+
+
 SELECT = re.compile(
     rf'SELECT (.+?) FROM ({ID})(?: AS OF ([0-9]+))? WHERE (.+?)(?: ORDER BY (\?{ID})(?: (ASC|DESC))?)?(?: LIMIT ([0-9]+))?',
     re.I | re.ASCII,
 )
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
 def bindings(
     db,
     rev,
 ):
+    """
+    Prepare the predicate binder and cardinality estimates.
+
+    Parameters
+    ----------
+    db : Database
+        Open database containing the requested revision.
+    rev : int
+        Revision identifier in the open database.
+
+    Returns
+    -------
+    tuple
+        Pattern compiler and stored cardinalities.
+    """
     config = json.loads(
         db.conn.execute(
             'SELECT bindings FROM revisions WHERE id=?',
@@ -27,6 +55,19 @@ def bindings(
     def qualify(
         term,
     ):
+        """
+        Resolve a term against the root ontology.
+
+        Parameters
+        ----------
+        term : str
+            Identifier or literal in a query pattern.
+
+        Returns
+        -------
+        str
+            Qualified identifier or unchanged literal.
+        """
         if (
             'root' not in config
             or term.startswith('?')
@@ -42,6 +83,19 @@ def bindings(
     def pattern(
         text,
     ):
+        """
+        Parse a signed query pattern and qualify its arguments.
+
+        Parameters
+        ----------
+        text : str
+            Source text to interpret.
+
+        Returns
+        -------
+        tuple
+            Predicate, arguments and polarity.
+        """
         m = re.fullmatch(rf'({TERM}) (?:has_a )?({REF})([+]?) ({TERM})', text)
         require(m, 'expected <subject> <predicate> <object>, got ' + text)
         x, p, plus, y = m.groups()
@@ -66,6 +120,19 @@ def bindings(
 def window(
     text,
 ):
+    """
+    Split a query into its text and optional time range.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    tuple
+        Query body and optional date bounds.
+    """
     from .temporal import day
 
     match = re.fullmatch(r'(.+?) (?:AT ([^ ]+)|DURING ([^ ]+) TO ([^ ]+))', text, re.I)
@@ -82,6 +149,23 @@ def snapshots(
     rev,
     span,
 ):
+    """
+    Select revision slices overlapping the requested interval.
+
+    Parameters
+    ----------
+    db : Database
+        Open database containing the requested revision.
+    rev : int
+        Revision identifier in the open database.
+    span : tuple
+        Start and end bounds for temporal filtering.
+
+    Returns
+    -------
+    list
+        Stored slices within the time window.
+    """
     ir = json.loads(
         db.conn.execute('SELECT ir FROM revisions WHERE id=?', (rev['id'],)).fetchone()[
             0
@@ -101,6 +185,25 @@ def execute(
     plan=False,
     at=None,
 ):
+    """
+    Evaluate a query or describe its execution plan.
+
+    Parameters
+    ----------
+    db : Database
+        Open database containing the requested revision.
+    text : str
+        Source text to interpret.
+    plan : bool, optional
+        Whether to describe the query plan.
+    at : object, optional
+        Revision or time at which to evaluate the query.
+
+    Returns
+    -------
+    dict
+        Query response or execution plan.
+    """
     normalized = ' '.join(text.strip().removesuffix(';').split())
     if normalized.upper().startswith('DISCOVER '):
         from .discovery import select
@@ -129,6 +232,19 @@ def execute(
         def cost(
             row,
         ):
+            """
+            Rank a candidate join by bindings and estimated selectivity.
+
+            Parameters
+            ----------
+            row : object
+                Current record in the input sequence.
+
+            Returns
+            -------
+            tuple
+                Ordering key used by the planner.
+            """
             predicate, x, y, recursive = row
             free = {t for t in (x, y) if t.startswith('?')}
             return (
@@ -251,6 +367,25 @@ def why(
     statement,
     at=None,
 ):
+    """
+    Explain a stored result in the requested revision and scope.
+
+    Parameters
+    ----------
+    db : Database
+        Open database containing the requested revision.
+    scope : str
+        Namespace or context that limits the operation.
+    statement : object
+        Statement to inspect or render.
+    at : object, optional
+        Revision or time at which to evaluate the query.
+
+    Returns
+    -------
+    list
+        Evidence rows for the requested statement.
+    """
     rev = db.revision(scope, at)
     statement, span = window(' '.join(statement.split()))
     require(not span or span[1] == span[0] + 1, 'why requires a single valid day')
@@ -347,3 +482,6 @@ def why(
                     passages=by_target[target],
                 )
     return sorted(seen.values(), key=lambda row: row['ordinal'])
+
+
+# !SECTION

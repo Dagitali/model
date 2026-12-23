@@ -1,5 +1,11 @@
 """
-MODEL Language Server Protocol service. All stdout is reserved for JSON-RPC.
+:mod:`modellang_core.server` module.
+
+Handle Language Server Protocol requests for MODEL.
+
+Notes
+-----
+Standard output is reserved for JSON-RPC messages.
 """
 
 import json
@@ -21,6 +27,9 @@ from .editor import (
 )
 from .workbench import Workbench
 
+# SECTION: CONSTANTS
+
+
 CAPS = {
     'textDocumentSync': {'openClose': True, 'change': 1, 'save': {'includeText': True}},
     'hoverProvider': True,
@@ -33,6 +42,12 @@ CAPS = {
     'codeLensProvider': {'resolveProvider': False},
     'positionEncoding': 'utf-16',
 }
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS (1 of 2)
 
 
 def format_edits(
@@ -62,6 +77,12 @@ def format_edits(
     return result
 
 
+# !SECTION
+
+
+# SECTION: CLASSES
+
+
 class Server(Workspace):
     """Dispatch editor requests while retaining open document state."""
 
@@ -69,6 +90,14 @@ class Server(Workspace):
         self,
         send: Callable[[dict[str, object]], None],
     ) -> None:
+        """
+        Initialize the language server with its message sender.
+
+        Parameters
+        ----------
+        send : Callable[[dict[str, object]], None]
+            Callback that delivers a protocol message.
+        """
         super().__init__()
         self.send = send
         self.stopping = False
@@ -105,7 +134,26 @@ class Server(Workspace):
         method: str,
         p: dict[str, object],
     ) -> object:
-        """Dispatch an LSP method against the active workspace."""
+        """
+        Dispatch a language server request against the active workspace.
+
+        Parameters
+        ----------
+        method : str
+            Operation selected by the caller.
+        p : dict[str, object]
+            Predicate or property identifier.
+
+        Returns
+        -------
+        object
+            Response payload for the selected request.
+
+        Raises
+        ------
+        NotImplementedError
+            If the requested method is unsupported.
+        """
         if method == 'initialize':
             roots = p.get('workspaceFolders') or [{'uri': p.get('rootUri') or ''}]
             self.roots = [
@@ -255,6 +303,12 @@ class Server(Workspace):
         raise NotImplementedError(method)
 
 
+# !SECTION
+
+
+# SECTION: FUNCTIONS (2 of 2)
+
+
 def receive(
     stream: BinaryIO,
 ) -> object:
@@ -299,11 +353,24 @@ def serve() -> int:
     -------
     int
         Zero on clean exit or one on exit without shutdown.
+
+    Raises
+    ------
+    ValueError
+        Handled internally for requests received after shutdown.
     """
 
     def send(
         msg: dict[str, object],
     ) -> None:
+        """
+        Write a framed JSON-RPC message to the output stream.
+
+        Parameters
+        ----------
+        msg : dict[str, object]
+            JSON-RPC response or notification.
+        """
         payload = json.dumps({'jsonrpc': '2.0', **msg}, ensure_ascii=False).encode()
         sys.stdout.buffer.write(
             f'Content-Length: {len(payload)}\r\n\r\n'.encode() + payload,
@@ -347,5 +414,14 @@ def serve() -> int:
                 print(str(exc), file=sys.stderr)
 
 
+# !SECTION
+
+
+# SECTION: MAIN ENTRY POINT
+
+
 if __name__ == '__main__':
     sys.exit(serve())
+
+
+# !SECTION
