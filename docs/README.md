@@ -34,7 +34,7 @@ examples.  Check the [compatibility policy] before changing an ontology header.
 | Goal | Guides |
 | --- | --- |
 | Run the first example | [Quickstart], [manual], [REPL] |
-| Learn by doing | [Tutorials], [Examples] |
+| Learn by doing | [Tutorials], [worked examples], [Examples] |
 | Configure an ontology project or editor | [Configuration reference] |
 | Write an ontology | [Language], [specification][language specification], [modules], [packages] |
 | Interpret a result | [Semantics], [proofs], [reasoning], [search] |
@@ -172,3 +172,4 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [Inventory commands]: source-inventory.md#invocation
 [Tutorials]: tutorials/README.md
 [first repository tutorial]: tutorials/check-first-repository.md
+[worked examples]: worked-examples.md
