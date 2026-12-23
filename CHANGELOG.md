@@ -32,6 +32,7 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Add an interactive quickstart and a first ontology tutorial that work outside a checkout.
 - Give PyPI and TestPyPI a standalone quickstart with absolute links to MODEL documentation.
 
 ## [0.1.0] - 2026-12-23

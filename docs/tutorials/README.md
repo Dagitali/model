@@ -14,9 +14,10 @@ Maintainer Notes
 
 # Tutorials
 
-Follow the [installation instructions], then use the [CLI quickstart] to verify the five claims in
-`examples/standard.model`.  Run examples from the repository root.  See the
-[configuration reference] to select a different interpreter or editor path.
+Follow the [installation instructions], then try the [CLI quickstart] from any directory.  The first
+tutorial needs only the installed Python package.  For examples that use files under `examples/`,
+run commands from the repository root.  See the [configuration reference] to select a different
+interpreter or editor path.
 
 - [Prove Your First Ontology] shows how to inspect two proofs and use Python to find all objects
   known to be outside the class of circles.  The query returns `Tile`.

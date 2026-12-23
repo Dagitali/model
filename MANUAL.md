@@ -24,8 +24,16 @@ can predict.  A successful proof establishes a conclusion relative to the record
 ## Install MODEL
 
 Use Python 3.13 or later.  The first installation needs access to the dependencies or a populated
-package cache.  From the root of a checkout or extracted source ZIP, use uv to install the CLI in an
-isolated environment.
+package cache.  Choose one installation method.
+
+| Source | Command |
+| --- | --- |
+| Stable release on PyPI, once published | `python -m pip install modellang-core` in a virtual environment |
+| Isolated CLI from PyPI, once published | `uv tool install modellang-core` |
+| Local checkout or extracted source archive | `python -m pip install .` from the project root in a virtual environment |
+| Downloaded wheel | `uv tool install ./modellang_core-0.1.0-py3-none-any.whl` from the download directory |
+
+For an isolated CLI from a checkout or extracted source ZIP, run these commands at its root.
 
 ```sh
 uv tool install .
@@ -33,9 +41,9 @@ model --version
 model self-test
 ```
 
-If you downloaded the wheel from a GitHub release, run
-`uv tool install ./modellang_core-0.1.0-py3-none-any.whl` from the download directory instead.  The
-source ZIP does not include a wheel.
+With any method, check that `model --version` reports the expected version and `model self-test`
+prints `PASS`.  For Python SDK examples, install the package in the environment that runs your
+Python code.  A tool installed with `uv tool install` has its own isolated environment.
 
 To install from source with pip, create a fresh environment.  On macOS or Linux, run these
 commands from the project root.
