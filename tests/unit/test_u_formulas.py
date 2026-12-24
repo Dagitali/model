@@ -8,14 +8,15 @@ Notes
 Include unnamed witnesses and cases where a lemma fails.
 """
 
-from pathlib import Path
 from typing import Self
 
 import pytest
 
 from modellang_core.syntax import dump_ir, parse, serialize
+from tests import EXAMPLES
 from tests.support.cli import execute
 from tests.support.headers import compatibility_header
+from tests.support.workspace import ModuleSuite
 
 # SECTION: CONSTANTS
 
@@ -42,7 +43,7 @@ class TestFirstOrderLogic:
 
     def test_unnamed_witness(self: Self) -> None:
         """Allow an unnamed existential witness."""
-        path = Path('examples/logic/mentors.model')
+        path = EXAMPLES / 'logic/mentors.model'
         ok, out = execute(path.read_text(encoding='utf-8'))
         assert ok
         assert 'PROVED theorem Mentors.two_people' in out
@@ -159,44 +160,6 @@ queries:
         assert ok
         assert 'Logic.a\n(1 rows)' in out
 
-    def test_imports(
-        self: Self,
-        module_path: Path,
-    ) -> None:
-        """
-        Resolve imported formula symbols.
-
-        Parameters
-        ----------
-        module_path : Path
-            Root file used to resolve sibling imports.
-        """
-        (module_path.parent / 'lib.model').write_text(
-            BASE
-            + """definitions:
-  D(?x): A(?x) ∨ B(?x)
-axioms:
-  one: A(a)
-lemmas:
-  unproved: A(b)
-""",
-            encoding='utf-8',
-        )
-        ok, out = execute(
-            """ontology: Root
-version: 1
-imports:
-  lib: lib.model
-theorems:
-  imported: lib.D(lib.a)
-  unsupported: lib.A(lib.b)
-""",
-            module_path,
-        )
-        assert not ok
-        assert 'PROVED theorem Root.imported' in out
-        assert 'UNKNOWN theorem Root.unsupported' in out
-
     def test_old_style(
         self: Self,
         table_layout: bool,
@@ -259,6 +222,38 @@ theorems:
                     'measurement: a has_a size 0',
                 ),
             )
+
+
+class TestFormulaImports(ModuleSuite):
+    """Resolve first-order formulas across module boundaries."""
+
+    def test_imports(self: Self) -> None:
+        """Resolve imported formula symbols."""
+        (self.root / 'lib.model').write_text(
+            BASE
+            + """definitions:
+  D(?x): A(?x) ∨ B(?x)
+axioms:
+  one: A(a)
+lemmas:
+  unproved: A(b)
+""",
+            encoding='utf-8',
+        )
+        ok, out = execute(
+            """ontology: Root
+version: 1
+imports:
+  lib: lib.model
+theorems:
+  imported: lib.D(lib.a)
+  unsupported: lib.A(lib.b)
+""",
+            self.path,
+        )
+        assert not ok
+        assert 'PROVED theorem Root.imported' in out
+        assert 'UNKNOWN theorem Root.unsupported' in out
 
 
 # !SECTION

@@ -9,13 +9,13 @@ Check operator precedence, domain constraints and invalid functions.
 """
 
 from functools import partial
-from pathlib import Path
 from typing import Self
 
 import pytest
 
 from modellang_core.syntax import parse
 from tests.support.cli import execute
+from tests.support.workspace import ModuleSuite
 
 # SECTION: CONSTANTS
 
@@ -187,29 +187,6 @@ theorems:
         with pytest.raises(ValueError):
             parse(BASE + 'evaluate:\n  result: ' + bad)
 
-    def test_import(
-        self: Self,
-        module_path: Path,
-    ) -> None:
-        """
-        Resolve imported mathematical declarations.
-
-        Parameters
-        ----------
-        module_path : Path
-            Root file used to resolve sibling imports.
-        """
-        (module_path.parent / 'a.model').write_text(
-            'ontology: Lib\nversion: 1\nsets:\n  A: {1,2}',
-            encoding='utf-8',
-        )
-        ok, out = run_math(
-            'imports:\n  lib: a.model\nevaluate:\n  size: card(lib.A)\ntheorems:\n  membership: 1 ∈ lib.A',
-            module_path,
-        )
-        assert ok
-        assert 'size = 2' in out
-
     def test_reject_false_premise(self: Self) -> None:
         """Reject a false mathematical premise."""
         with pytest.raises(ValueError, match='inconsistent'):
@@ -224,6 +201,23 @@ instances:
 theorems:
   horn: Person(Ada)
   numeric: 2 * 3 = 6""")[0]
+
+
+class TestMathImports(ModuleSuite):
+    """Resolve mathematical symbols across module boundaries."""
+
+    def test_import(self: Self) -> None:
+        """Resolve imported mathematical declarations."""
+        (self.root / 'a.model').write_text(
+            'ontology: Lib\nversion: 1\nsets:\n  A: {1,2}',
+            encoding='utf-8',
+        )
+        ok, out = run_math(
+            'imports:\n  lib: a.model\nevaluate:\n  size: card(lib.A)\ntheorems:\n  membership: 1 ∈ lib.A',
+            self.path,
+        )
+        assert ok
+        assert 'size = 2' in out
 
 
 # !SECTION
