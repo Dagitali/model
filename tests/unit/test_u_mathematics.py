@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_math` module.
+:mod:`tests.unit.test_u_mathematics` module.
 
 Test exact calculations and finite structures.
 
@@ -31,7 +31,7 @@ run_math = partial(execute, header=BASE)
 # SECTION: TESTS
 
 
-class TestMath:
+class TestMathematics:
     """Exercise exact calculations and finite structures."""
 
     def test_precedence(self: Self) -> None:
