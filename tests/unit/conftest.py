@@ -1,35 +1,16 @@
 """
 :mod:`tests.unit.conftest` module.
 
-Provide isolated paths, source layouts and database states for unit tests.
+Provide source layouts and isolated database states for unit tests.
 """
 
 from collections.abc import Iterator
-from pathlib import Path
 
 import pytest
 
 from modellang_core.database import Database
 
 # SECTION: FIXTURES
-
-
-@pytest.fixture(name='module_path')
-def module_path_fixture(tmp_path: Path) -> Path:
-    """
-    Locate a root module next to its temporary dependencies.
-
-    Parameters
-    ----------
-    tmp_path : Path
-        Directory unique to this test case.
-
-    Returns
-    -------
-    Path
-        Source location for resolving sibling imports.
-    """
-    return tmp_path / 'main.model'
 
 
 @pytest.fixture(name='orphaned_database')
