@@ -8,9 +8,8 @@ Notes
 Exercise frame conditions, countermodels and worlds without successors.
 """
 
+from contextlib import nullcontext
 from itertools import product
-from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Self
 
 import pytest
@@ -18,17 +17,19 @@ import pytest
 from modellang_core import Database, decode_modal, encode_modal, parse
 from modellang_core.editor import Doc, Workspace
 from modellang_core.modal import Checker, parse_formula, query, validate_frame
+from tests import EXAMPLES
 from tests.support.cli import invoke, invoke_json
-from tests.support.examples import modal_frame
+from tests.support.examples import modal_frame, relations
 from tests.support.headers import compatibility_header
+from tests.support.workspace import FileSuite
 
 # SECTION: CONSTANTS
 
 
-ROOT = Path('examples/modal')
-WEATHER = (ROOT / 'weather.model').read_text()
-T = (ROOT / 'nontransitive.model').read_text()
-SELECT = (ROOT / 'selection.model').read_text()
+MODAL_DIR = EXAMPLES / 'modal'
+WEATHER = (MODAL_DIR / 'weather.model').read_text(encoding='utf8')
+T = (MODAL_DIR / 'nontransitive.model').read_text(encoding='utf8')
+SELECT = (MODAL_DIR / 'selection.model').read_text(encoding='utf8')
 
 
 # !SECTION
@@ -37,26 +38,16 @@ SELECT = (ROOT / 'selection.model').read_text()
 # SECTION: TESTS
 
 
-class TestModal:
+class TestModal(FileSuite):
     """Exercise modal laws on finite frames."""
+
+    filename = 'weather.modeldb'
 
     def test_frame_conditions(self: Self) -> None:
         """Verify the declared frame properties."""
-        names = 'ABC'
-        for mask in range(512):
-            edges = {
-                w: [v for j, v in enumerate(names) if mask & (1 << (3 * i + j))]
-                for i, w in enumerate(names)
-            }
-            serial = all(edges.values())
-            refl = all(w in edges[w] for w in names)
-            sym = all(
-                (a in edges[b]) == (b in edges[a]) for a, b in product(names, repeat=2)
-            )
-            trans = all(
-                not (b in edges[a] and c in edges[b]) or c in edges[a]
-                for a, b, c in product(names, repeat=3)
-            )
+        for edges, serial, trans in relations('ABC'):
+            refl = all(w in row for w, row in edges.items())
+            sym = all(a in edges[b] for a, row in edges.items() for b in row)
             for system, valid in dict(
                 K=True,
                 D=serial,
@@ -65,12 +56,8 @@ class TestModal:
                 S4=refl and trans,
                 S5=refl and sym and trans,
             ).items():
-                f = dict(edges=edges, system=system)
-                if valid:
-                    validate_frame(f)
-                else:
-                    with pytest.raises(ValueError):
-                        validate_frame(f)
+                with nullcontext() if valid else pytest.raises(ValueError):
+                    validate_frame(dict(edges=edges, system=system))
 
     def test_nontransitive(self: Self) -> None:
         """Find a witness to nontransitivity."""
@@ -94,11 +81,10 @@ class TestModal:
                     'Alternative: [Alternative]',
                     'Alternative: [Actual, Alternative]',
                 )
-            assert all(
-                r['status'] == 'PROVED'
-                for r in parse(s)[1].modal_results
-                if r.get('kind') == 'law'
-            )
+            laws = [
+                r['status'] for r in parse(s)[1].modal_results if r.get('kind') == 'law'
+            ]
+            assert laws == ['PROVED', 'PROVED'], system
 
     def test_laws_ignore_valuation(self: Self) -> None:
         """Test laws independently of the current valuation."""
@@ -149,11 +135,8 @@ class TestModal:
 
     def test_truthtable(self: Self) -> None:
         """Compare modal results with truth tables."""
-        for mask in range(16):
-            edges = {
-                w: [v for j, v in enumerate('AB') if mask & (1 << (2 * i + j))]
-                for i, w in enumerate('AB')
-            }
+        for edges, _, transitive in relations('AB'):
+            valid_worlds = []
             f = dict(
                 edges=edges,
                 actual='A',
@@ -171,6 +154,8 @@ class TestModal:
                     conclusion = all(val[y] for x in edges[w] for y in edges[x])
                     valid &= not premise or conclusion
                 assert (checker.check(claim)['status'] == 'PROVED') == valid
+                valid_worlds.append(valid)
+            assert all(valid_worlds) == transitive
 
     def test_sandbox(self: Self) -> None:
         """Isolate hypothetical changes to a frame."""
@@ -210,20 +195,20 @@ class TestModal:
 
     def test_context(self: Self) -> None:
         """Keep modal reasoning local to its context."""
-        f = modal_frame((ROOT / 'structures.model').read_text())
+        f = modal_frame((MODAL_DIR / 'structures.model').read_text(encoding='utf8'))
         assert query(f, 'Spherical', 'ParallelPostulate')['status'] == 'UNKNOWN'
         assert query(f, 'Spherical', 'actually ParallelPostulate')['status'] == 'PROVED'
         assert query(f, 'Spherical', 'AngleSum = 180')['status'] == 'REFUTED'
 
     def test_time(self: Self) -> None:
         """Combine temporal and modal conditions."""
-        f = modal_frame((ROOT / 'history.model').read_text())
+        f = modal_frame((MODAL_DIR / 'history.model').read_text(encoding='utf8'))
         assert query(f, 'Now', 'Teacher(Alice)')['status'] == 'PROVED'
         assert query(f, 'Then', 'Teacher(Alice)')['status'] == 'REFUTED'
 
     def test_class_domain(self: Self) -> None:
         """Check the domain of class predicates."""
-        f = modal_frame((ROOT / 'shapes.model').read_text())
+        f = modal_frame((MODAL_DIR / 'shapes.model').read_text(encoding='utf8'))
         assert query(f, 'Actual', 'Rectangle(ABCD)')['status'] == 'PROVED'
         with pytest.raises(ValueError):
             query(f, 'Actual', 'Square(X)')
@@ -256,30 +241,19 @@ class TestModal:
 
     def test_db(self: Self) -> None:
         """Store and query modal frames."""
-        with TemporaryDirectory() as tmp:
-            path = Path(tmp) / 'weather.modeldb'
-            with Database(path, create=True) as db:
-                db.load(WEATHER)
-                db.load(WEATHER.replace('complete', 'open'))
-                assert db.modal('Weather', 'Actual', '◇Sunny')['status'] == 'UNKNOWN'
-                assert db.modal('Weather', 'Actual', '◇Sunny', 1)['status'] == 'REFUTED'
-                assert len(db.proof(1)) == 0
-            result = invoke_json(
-                dict,
-                'db',
-                'modal',
-                path,
-                'Weather',
-                'Actual',
-                '◇Sunny',
-                '--at',
-                '1',
-            )
-            assert result['status'] == 'REFUTED'
+        goal = ('Weather', 'Actual', '◇Sunny')
+        with Database(self.path, create=True) as db:
+            db.load(WEATHER)
+            db.load(WEATHER.replace('complete', 'open'))
+            assert db.modal(*goal)['status'] == 'UNKNOWN'
+            assert db.modal(*goal, 1)['status'] == 'REFUTED'
+            assert not db.proof(1)
+        result = invoke_json(dict, 'db', 'modal', self.path, *goal, '--at', '1')
+        assert result['status'] == 'REFUTED'
 
     def test_editor(self: Self) -> None:
         """Display modal results in the editor."""
-        doc = Doc((ROOT / 'weather.model').resolve(), WEATHER)
+        doc = Doc((MODAL_DIR / 'weather.model').resolve(), WEATHER)
         assert not doc.diagnostics()
         line = WEATHER.splitlines().index('    - necessarily Cloudy')
         assert 'necessarily' in {
@@ -289,7 +263,7 @@ class TestModal:
 
     def test_cli(self: Self) -> None:
         """Run modal commands."""
-        for f in ROOT.glob('*.model'):
+        for f in MODAL_DIR.glob('*.model'):
             code, out, err = invoke('prove', f)
             expected = {
                 'open': 'UNKNOWN goal Actual / impossibly Sunny',
@@ -298,14 +272,8 @@ class TestModal:
             assert code == int(expected is not None), err + out
             if expected:
                 assert expected in out
-        result = invoke_json(
-            dict,
-            'modal',
-            'ask',
-            ROOT / 'weather.model',
-            'Actual',
-            '□Cloudy',
-        )
+        file = MODAL_DIR / 'weather.model'
+        result = invoke_json(dict, 'modal', 'ask', file, 'Actual', '□Cloudy')
         assert result['status'] == 'PROVED'
 
 

@@ -9,7 +9,6 @@ Exercise navigation, diagnostics and rename operations on open buffers.
 """
 
 import io
-import json
 import shutil
 import subprocess
 import sys
@@ -20,13 +19,14 @@ import pytest
 
 from modellang_core.editor import point
 from modellang_core.server import receive
+from tests import EXAMPLES, ROOT
 from tests.support.cli import cli_output
-from tests.support.editor import EditorSuite
+from tests.support.editor import EditorSuite, frame
 
 # SECTION: CONSTANTS
 
 
-SOURCE = Path('examples/proofs/squares.model').read_text()
+SOURCE = (EXAMPLES / 'proofs/squares.model').read_text(encoding='utf8')
 
 
 SQUARE_LINE = SOURCE.splitlines().index('      - ?x is_a Square')
@@ -85,44 +85,31 @@ class TestEditor(EditorSuite):
     def test_navigation(self: Self) -> None:
         """Resolve definitions and references at the cursor."""
         assert self.notes[-1]['params']['diagnostics'] == []
-        assert self.request('definition', SQUARE_LINE, 17)['range']['start'][
-            'line'
-        ] == SOURCE.splitlines().index('  - Square')
-        assert 'Square' in self.request('hover', SQUARE_LINE, 17)['contents']['value']
-        assert (
-            len(
-                self.request(
-                    'references',
-                    SQUARE_LINE,
-                    17,
-                    context={
-                        'includeDeclaration': True,
-                    },
-                ),
-            )
-            == 3
+        cursor = (SQUARE_LINE, 17)
+        definition = self.request('definition', *cursor)
+        assert definition['range']['start']['line'] == SOURCE.splitlines().index(
+            '  - Square',
         )
-        assert (
-            len(
-                self.request(
-                    'references',
-                    SQUARE_LINE,
-                    17,
-                    context={'includeDeclaration': False},
-                ),
-            )
-            == 2
-        )
+        assert 'Square' in self.request('hover', *cursor)['contents']['value']
+        for include, count in [(True, 3), (False, 2)]:
+            context = {'includeDeclaration': include}
+            refs = self.request('references', *cursor, context=context)
+            assert len(refs) == count
+            assert (definition in refs) is include
         assert 'Square' in [s['name'] for s in self.request('documentSymbol')]
 
     def test_diagnostics(self: Self) -> None:
         """Refresh diagnostics after buffer changes."""
         self.change(SOURCE.replace('is_a Square', 'is_a Hexagon'))
         assert self.notes[-1]['params']['diagnostics'][0]['severity'] == 1
+        self.server.handle('workspace/didChangeWatchedFiles', {'changes': []})
+        assert self.notes[-1]['params']['diagnostics'][0]['severity'] == 1
         self.change(SOURCE, 1)
         assert 'Hexagon' in self.server.buffers[self.path]
         self.change(SOURCE, 3)
         assert self.notes[-1]['params']['diagnostics'] == []
+        self.request('didSave')
+        assert self.server.buffers[self.path] == SOURCE
         self.request('didClose')
         assert not self.server.buffers
 
@@ -139,7 +126,7 @@ class TestEditor(EditorSuite):
             dict(textDocument=dict(uri=self.path.as_uri())),
         )
         assert 'Every square is a rectangle' in proofs[0]['detail']
-        self.change(Path('examples/semantics/campus.model').read_text())
+        self.change((EXAMPLES / 'semantics/campus.model').read_text(encoding='utf8'))
         assert [x['command']['title'].split()[0] for x in self.request('codeLens')] == [
             'PROVED',
             'UNKNOWN',
@@ -147,7 +134,7 @@ class TestEditor(EditorSuite):
 
     def test_strategies(self: Self) -> None:
         """Expose proof strategies in the editor."""
-        self.change(Path('examples/proofs/strategies.model').read_text())
+        self.change((EXAMPLES / 'proofs/strategies.model').read_text(encoding='utf8'))
         assert len(self.request('codeLens')) == 7
         rows = self.server.handle(
             'model/proofs',
@@ -193,6 +180,7 @@ class TestEditor(EditorSuite):
         assert self.notes[-1]['params']['diagnostics']
         self.open(dep.read_text().replace('Box', 'Tile'), dep)
         assert not self.notes[-2]['params']['diagnostics']
+        assert self.request('definition', 3, 7)['uri'] == dep.as_uri()
         assert self.request('definition', 5, 9)['uri'] == dep.as_uri()
         assert 'Tile' in [c['label'] for c in self.request('completion', 5, 7)]
         edits = self.request('rename', 5, 9, newName='Square')['changes']
@@ -214,7 +202,7 @@ class TestEditor(EditorSuite):
     def test_package(self: Self) -> None:
         """Navigate installed package imports."""
         shutil.copytree(
-            'projects',
+            ROOT / 'projects',
             self.root / 'projects',
             ignore=shutil.ignore_patterns('.model', 'dist'),
         )
@@ -244,23 +232,17 @@ class TestEditor(EditorSuite):
 
     def test_stdio(self: Self) -> None:
         """Check language server message framing."""
-        messages = [
-            ('initialize', {}),
-            (
-                'textDocument/didOpen',
-                dict(textDocument=dict(uri=self.path.as_uri(), version=1, text=SOURCE)),
+        doc = dict(uri=self.path.as_uri())
+        frames = [
+            frame(id=0, method='initialize'),
+            frame(
+                method='textDocument/didOpen',
+                params=dict(textDocument=dict(doc, version=1, text=SOURCE)),
             ),
-            ('textDocument/codeLens', dict(textDocument=dict(uri=self.path.as_uri()))),
-            ('shutdown', {}),
-            ('exit', {}),
+            frame(id=2, method='textDocument/codeLens', params=dict(textDocument=doc)),
+            frame(id=3, method='shutdown'),
+            frame(method='exit'),
         ]
-        frames = []
-        for i, (method, params) in enumerate(messages):
-            msg = dict(jsonrpc='2.0', method=method, params=params)
-            if i in (0, 2, 3):
-                msg['id'] = i
-            data = json.dumps(msg, ensure_ascii=False).encode()
-            frames.append(f'Content-Length: {len(data)}\r\n\r\n'.encode() + data)
         proc = subprocess.run(
             [sys.executable, '-m', 'modellang_core.server'],
             input=b''.join(frames),

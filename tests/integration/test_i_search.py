@@ -18,7 +18,7 @@ import pytest
 from modellang_core import Database, parse, search_proofs
 from modellang_core.editor import Doc
 from tests import EXAMPLES, ROOT
-from tests.support.cli import execute
+from tests.support.cli import execute, invoke
 from tests.support.headers import compatibility_header
 
 # SECTION: CONSTANTS
@@ -220,20 +220,16 @@ class TestSearch:
     def test_cli(self: Self) -> None:
         """Run bounded search from the CLI."""
         for file, status, exitcode in [('logic', 'PROVED', 0), ('open', 'UNKNOWN', 1)]:
-            r = subprocess.run(
-                [
-                    sys.executable,
-                    str(ROOT / 'model.py'),
-                    'search',
-                    str(SEARCH_DIR / (file + '.model')),
-                    '--goal',
-                    'bird_animal',
-                    '--json',
-                ],
-                capture_output=True,
-            )
-            assert r.returncode == exitcode, r.stderr
-            assert json.loads(r.stdout)[0]['status'] == status
+            path = SEARCH_DIR / f'{file}.model'
+            args = ('search', path, '--goal', 'bird_animal', '--json')
+            code, output, error = invoke(*args)
+            assert (code, error) == (exitcode, '')
+            rows = json.loads(output)
+            assert rows[0]['status'] == status
+            command = (sys.executable, ROOT / 'model.py', *args)
+            proc = subprocess.run(command, capture_output=True, timeout=30)
+            assert (proc.returncode, proc.stderr) == (code, b'')
+            assert json.loads(proc.stdout) == rows
 
 
 # !SECTION

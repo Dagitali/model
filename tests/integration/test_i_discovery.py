@@ -8,27 +8,24 @@ Notes
 Check that confidence alone cannot establish a proof.
 """
 
-import json
-import subprocess
-import sys
 from collections.abc import Iterable
-from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Any, ClassVar, Self
 
 import pytest
 
 from modellang_core import Database, close, discover, parse
-from tests import EXAMPLES, ROOT
+from tests import EXAMPLES
+from tests.support.cli import cli_output, invoke, invoke_json
 from tests.support.headers import compatibility_header
+from tests.support.workspace import FileSuite
 
 # SECTION: CONSTANTS
 
 
 D = EXAMPLES / 'discovery'
-G = (D / 'geometry.model').read_text()
-S = (D / 'sequences.model').read_text()
-R = (D / 'relations.model').read_text()
+G = (D / 'geometry.model').read_text(encoding='utf8')
+S = (D / 'sequences.model').read_text(encoding='utf8')
+R = (D / 'relations.model').read_text(encoding='utf8')
 Q = 'What relationships can you discover between squares, rectangles, rhombuses and parallelograms?'
 OPEN = """ontology: Sample
 version: 1
@@ -85,9 +82,7 @@ class TestDiscovery:
     @pytest.fixture(scope='class', autouse=True)
     @classmethod
     def prepare_examples(cls: type[Self]) -> None:
-        """
-        Load the shared discovery fixture.
-        """
+        """Load the shared discovery fixture."""
         cls.rows = discover(G, prove=True)
 
     def test_refutation(self: Self) -> None:
@@ -218,24 +213,25 @@ class TestDiscovery:
         with pytest.raises(ValueError):
             parse(src)
 
+
+class TestDiscoveryStorage(FileSuite):
+    """Compare discovery queries across database revisions."""
+
+    filename = 'example.modeldb'
+
     def test_persistence(self: Self) -> None:
         """Store and retrieve discovery results."""
-        with TemporaryDirectory() as d:
-            p = Path(d) / 'example.modeldb'
-            with Database(p, create=True) as db:
-                db.load(
-                    G.replace('  Panel: Rectangle\n', '').replace(
-                        '  Panel:\n    width: 4\n    height: 3\n',
-                        '',
-                    ),
-                )
-                db.load(G)
-            with Database(p) as db:
-                q = 'DISCOVER CONJECTURES FROM Geometry'
-                assert db.query(q + ' AS OF 1')['rows'][0]['status'] == 'UNKNOWN'
-                assert db.query(q)['rows'][0]['status'] == 'REFUTED'
-                db.revert('Geometry', 1)
-                assert db.query(q)['rows'] == db.query(q, at=1)['rows']
+        panel = '  Panel:\n    width: 4\n    height: 3\n'
+        initial = G.replace('  Panel: Rectangle\n', '').replace(panel, '')
+        with Database(self.path, create=True) as db:
+            db.load(initial)
+            db.load(G)
+        with Database(self.path) as db:
+            q = 'DISCOVER CONJECTURES FROM Geometry'
+            assert db.query(q + ' AS OF 1')['rows'][0]['status'] == 'UNKNOWN'
+            assert db.query(q)['rows'][0]['status'] == 'REFUTED'
+            db.revert('Geometry', 1)
+            assert db.query(q)['rows'] == db.query(q, at=1)['rows']
 
     def test_query(self: Self) -> None:
         """Query stored conjectures."""
@@ -253,22 +249,39 @@ class TestDiscovery:
             with pytest.raises(ValueError):
                 db.query('DISCOVER ALL FROM Geometry AS OF 1', at=1)
 
+
+class TestDiscoveryCLI:
+    """Check discovery reports and command failures."""
+
     def test_cli(self: Self) -> None:
         """Run discovery commands."""
         for action, file, status in [
             ('conjecture', 'sequences', 'SUPPORTED'),
             ('refute', 'geometry', 'REFUTED'),
         ]:
-            output = subprocess.check_output(
-                [
-                    sys.executable,
-                    str(ROOT / 'model.py'),
-                    action,
-                    str(D / (file + '.model')),
-                    '--json',
-                ],
-            )
-            assert {r['status'] for r in json.loads(output)} == {status}
+            rows = invoke_json(list, action, D / f'{file}.model', '--json')
+            assert {row['status'] for row in rows} == {status}
+
+    def test_explanations(self: Self) -> None:
+        """Distinguish predicted terms from observed counterexamples."""
+        sequences = D / 'sequences.model'
+        assert 'Predicted next term 36' in cli_output(
+            'discover',
+            sequences,
+            '--explain',
+        )
+        assert cli_output('refute', sequences).strip() == 'No matching discoveries.'
+        report = cli_output('refute', D / 'geometry.model', '--explain')
+        assert 'Observed support 1/2, confidence 1/2' in report
+        assert 'Counterexample — Geometry.Panel' in report
+        assert 'Geometry.width = 4' in report
+        assert 'is a Geometry.Rectangle' in report
+
+    def test_missing_file(self: Self) -> None:
+        """Report a missing source on stderr without emitting JSON."""
+        code, output, error = invoke('discover', D / 'missing.model', '--json')
+        assert (code, output) == (1, '')
+        assert 'missing.model' in error
 
 
 # !SECTION

@@ -9,8 +9,6 @@ Distinguish zero probability from impossibility.
 """
 
 from fractions import Fraction as F
-from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Self
 
 import pytest
@@ -23,18 +21,20 @@ from modellang_core import (
     serialize,
 )
 from modellang_core.probability import Engine, engine
+from tests import EXAMPLES, ROOT
 from tests.support.cli import cli_error, cli_output, invoke_json
 from tests.support.headers import compatibility_header
+from tests.support.workspace import FileSuite
 
 # SECTION: CONSTANTS
 
 
-ROOT = Path('examples/probability')
-W = (ROOT / 'weather.model').read_text()
-D = (ROOT / 'dice.model').read_text()
-B = (ROOT / 'manufacturing.model').read_text()
-IDENTITIES = (ROOT / 'identities.model').read_text()
-C = (ROOT / 'claims.model').read_text()
+PROBABILITY_DIR = EXAMPLES / 'probability'
+W = (PROBABILITY_DIR / 'weather.model').read_text(encoding='utf8')
+D = (PROBABILITY_DIR / 'dice.model').read_text(encoding='utf8')
+B = (PROBABILITY_DIR / 'manufacturing.model').read_text(encoding='utf8')
+IDENTITIES = (PROBABILITY_DIR / 'identities.model').read_text(encoding='utf8')
+C = (PROBABILITY_DIR / 'claims.model').read_text(encoding='utf8')
 Q = 'SELECT ?event FROM Weather WHERE probability(?event) >= 0.50 ORDER BY probability(?event) DESC'
 
 
@@ -69,8 +69,10 @@ def calculate(s: str) -> Engine:
 # SECTION: TESTS
 
 
-class TestProbability:
+class TestProbability(FileSuite):
     """Exercise finite probability and symbolic event identities."""
+
+    filename = 'inspection.modeldb'
 
     def test_weather(self: Self) -> None:
         """Calculate event probabilities for the weather example."""
@@ -89,9 +91,8 @@ class TestProbability:
 
     def test_die_normalization(self: Self) -> None:
         """Prove the fair case before rejecting excess probability mass."""
-        die = Path('modellang_core/stdlib/probability.model').read_text(
-            encoding='utf-8',
-        )
+        file = ROOT / 'modellang_core/stdlib/probability.model'
+        die = file.read_text(encoding='utf8')
         source = die + 'theorems:\n  even: probability(die,Even) = 1/2\n'
         output = cli_output('run', '-', source=source)
         assert 'PROVED theorem StdProbability.even' in output
@@ -308,21 +309,17 @@ prove:
         with Database(':memory:') as db:
             db.load(C)
             assert db.proof(1) == {}
-            assert (
-                db.export('Interpretations', fmt='json')['ir']['probability'][
-                    'Interpretations'
-                ]['claims']
-                == claims
-            )
+            exported = db.export('Interpretations', fmt='json')
+            assert isinstance(exported, dict)
+            assert exported['ir']['probability']['Interpretations']['claims'] == claims
 
     def test_query(self: Self) -> None:
         """Query a stored probability expression."""
         with Database(':memory:') as db:
             db.load(W)
             assert db.query(Q)['rows'] == [['Warm'], ['Clear'], ['Overcast']]
-            assert db.query(Q.replace('?event)', '?event given Overcast)'))[
-                'probabilities'
-            ] == {'Overcast': '1', 'Warm': '3/5'}
+            conditional = db.query(Q.replace('?event)', '?event given Overcast)'))
+            assert conditional['probabilities'] == {'Overcast': '1', 'Warm': '3/5'}
             assert db.query(Q + ' LIMIT 1')['rows'] == [['Warm']]
             assert 'plan' in db.query(Q, plan=True)
 
@@ -330,53 +327,30 @@ prove:
         """Compare results across revisions."""
         with Database(':memory:') as db:
             rev = db.load(W)
-            db.load(
-                W.split('prove:')[0].replace('0.20', '0.10').replace('0.30', '0.40'),
+            changed = (
+                W.split('prove:')[0].replace('0.20', '0.10').replace('0.30', '0.40')
             )
-            assert (
-                db.query(Q.replace(' WHERE', ' AS OF 1 WHERE'))['probabilities']['Warm']
-                == '4/5'
-            )
-            assert db.probability('Weather', 'probability(Raining)')['value'] == '1/10'
-            assert (
-                db.probability('Weather', 'probability(Raining)', at=rev['created'])[
-                    'value'
-                ]
-                == '1/5'
-            )
+            db.load(changed)
+            original = db.query(Q.replace(' WHERE', ' AS OF 1 WHERE'))
+            assert original['probabilities']['Warm'] == '4/5'
+            event = ('Weather', 'probability(Raining)')
+            assert db.probability(*event)['value'] == '1/10'
+            assert db.probability(*event, at=rev['created'])['value'] == '1/5'
             with pytest.raises(ValueError):
                 db.load(W.replace('0.20', '0.21'))
             assert len(db.history()) == 2
 
     def test_db_cli(self: Self) -> None:
         """Run database probability commands."""
-        with TemporaryDirectory() as tmp:
-            path = Path(tmp) / 'inspection.modeldb'
-            with Database(path, create=True) as db:
-                db.load(B)
-            result = invoke_json(
-                dict,
-                'db',
-                'probability',
-                path,
-                'Quality',
-                'posterior(Manufacturing)',
-                '--at',
-                '1',
-            )
-            assert result['value'] == '19/68'
+        with Database(self.path, create=True) as db:
+            db.load(B)
+        args = ('db', 'probability', self.path, 'Quality', 'posterior(Manufacturing)')
+        assert invoke_json(dict, *args, '--at', '1')['value'] == '19/68'
 
     def test_approximation(self: Self) -> None:
         """Check approximate numeric output."""
-        result = invoke_json(
-            dict,
-            'probability',
-            'explain',
-            ROOT / 'manufacturing.model',
-            'posterior(Manufacturing)',
-            '--digits',
-            '6',
-        )
+        args = ('probability', 'explain', PROBABILITY_DIR / 'manufacturing.model')
+        result = invoke_json(dict, *args, 'posterior(Manufacturing)', '--digits', '6')
         assert result['approximation']['value'] == '0.279412'
         assert result['value'] == '19/68'
 

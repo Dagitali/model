@@ -8,19 +8,16 @@ Notes
 Exercise nested parts, skipped ranks and imported names.
 """
 
-from contextlib import redirect_stdout
-from io import StringIO
 from typing import Self
 
 import pytest
 
-from modellang_core import Repl
 from modellang_core.biology import RANKS, describe
 from modellang_core.certificates import checked
 from tests import EXAMPLES
 from tests.support.cli import cli_error, cli_output
 from tests.support.examples import ExampleSuite
-from tests.support.repl import run_script
+from tests.support.repl import ReplSuite, run_script
 
 # SECTION: CONSTANTS
 
@@ -211,6 +208,17 @@ class TestBiology(ExampleSuite):
         """Check the unicellular example."""
         checked(HEADER + 'facts:\n  - One is_a b.Cell\n  - One is_a b.Organism\n', FILE)
 
+    def test_cli(self: Self) -> None:
+        """Run the biology commands."""
+        out = cli_output('biology', 'lineage', FILE, 'Luna')
+        assert 'Domain · Eukaryota' in out
+        cli_error('biology', 'parts', FILE, 'Mammalia')
+        cli_error('biology', 'lineage', FILE, 'LunaHeart')
+
+
+class TestBiologySession(ReplSuite):
+    """Exercise interactive part relationships and failed edits."""
+
     def test_repl_script(self: Self) -> None:
         """Replay the biology session script."""
         out = run_script('biology', FILE)
@@ -222,25 +230,13 @@ class TestBiology(ExampleSuite):
 
     def test_transaction(self: Self) -> None:
         """Keep rejected edits out of the workspace."""
-        session = Repl()
-        with redirect_stdout(StringIO()) as out:
-            session.commit(SMALL, FILE)
-            session.feed('Is Pump an organ?')
-            session.feed('Is it part of Kit?')
-            session.feed('Why?')
-            with pytest.raises(ValueError, match='CONTRADICTION'):
-                session.feed('Kit is part of Wall.')
-            assert session.source == SMALL
-            session.feed(':biology parts Kit')
-        assert 'PROVED Pump is_a b.Organ' in out.getvalue()
-        assert 'NESTED · Wall via Pump' in out.getvalue()
-
-    def test_cli(self: Self) -> None:
-        """Run the biology commands."""
-        out = cli_output('biology', 'lineage', FILE, 'Luna')
-        assert 'Domain · Eukaryota' in out
-        cli_error('biology', 'parts', FILE, 'Mammalia')
-        cli_error('biology', 'lineage', FILE, 'LunaHeart')
+        self.shell.commit(SMALL, FILE)
+        out = self.send('Is Pump an organ?', 'Is it part of Kit?', 'Why?')
+        assert 'PROVED Pump is_a b.Organ' in out
+        with pytest.raises(ValueError, match='CONTRADICTION'):
+            self.send('Kit is part of Wall.')
+        assert self.shell.source == SMALL
+        assert 'NESTED · Wall via Pump' in self.send(':biology parts Kit')
 
 
 # !SECTION

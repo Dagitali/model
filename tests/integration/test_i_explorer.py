@@ -8,17 +8,13 @@ Notes
 Cover proof references, unresolved goals and escaping in exported views.
 """
 
-import io
-import json
 from collections.abc import Mapping
-from contextlib import redirect_stderr, redirect_stdout
-from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Any, Self
 
 from modellang_core import explore, explorer_html
-from modellang_core.explorer import command
 from tests import EXAMPLES
+from tests.support.cli import cli_error, cli_output, invoke_json
+from tests.support.workspace import FileSuite
 
 # SECTION: CONSTANTS
 
@@ -170,26 +166,27 @@ class TestExplorer:
         assert '/*DATA*/' not in html
         assert "default-src 'none'" in html
 
+
+class TestExplorerCLI(FileSuite):
+    """Exercise graph export through the public command line."""
+
+    filename = 'sample.html'
+
     def test_json(self: Self) -> None:
-        """Serialize views as JSON."""
-        with redirect_stdout(io.StringIO()) as f:
-            assert command([str(PLAN), '--json']) == 0
-        assert json.loads(f.getvalue())['status'] == 'VERIFIED'
+        """Check the exported graph status."""
+        assert invoke_json(dict, 'explore', PLAN, '--json')['status'] == 'VERIFIED'
 
     def test_no_overwrite(self: Self) -> None:
         """Protect existing output files."""
-        with TemporaryDirectory() as d, redirect_stderr(io.StringIO()):
-            p = Path(d) / 'sample.html'
-            args = [str(PLAN), '-o', str(p)]
-            assert command(args) == 0
-            initial = p.read_bytes()
-            assert command(args) == 2
-            assert initial == p.read_bytes()
+        args = ('explore', PLAN, '-o', self.path)
+        cli_output(*args)
+        initial = self.path.read_bytes()
+        assert self.filename in cli_error(*args)
+        assert self.path.read_bytes() == initial
 
     def test_error(self: Self) -> None:
         """Report explorer input errors."""
-        with redirect_stderr(io.StringIO()):
-            assert command([str(EXAMPLES / 'missing.model')]) == 2
+        assert 'missing.model' in cli_error('explore', EXAMPLES / 'missing.model')
 
 
 # !SECTION

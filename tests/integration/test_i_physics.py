@@ -8,8 +8,6 @@ Notes
 Check forces, unit products and the limits of dimensional analysis.
 """
 
-from contextlib import redirect_stdout
-from io import StringIO
 from typing import Self
 
 import pytest
@@ -20,7 +18,7 @@ from modellang_core.physics import LAWS, SYMBOLS, check, evaluate
 from modellang_core.si import parse_unit
 from tests import EXAMPLES
 from tests.support.cli import cli_output, invoke
-from tests.support.repl import run_script
+from tests.support.repl import ReplSuite, run_script
 
 # SECTION: CONSTANTS
 
@@ -128,15 +126,6 @@ class TestMechanics:
             'PROVED goal Cart.CartOne has StdPhysics.secondLawAppliesIn Cart.Lab' in out
         )
 
-    def test_missing_condition(self: Self) -> None:
-        """Handle a missing condition."""
-        source = EXAMPLE.replace('  - CartOne is_a ph.ConstantMassSystem\n', '')
-        shell = Repl()
-        with redirect_stdout(StringIO()) as out:
-            shell.commit(source, CART)
-            shell.feed(':ask CartOne ph.secondLawAppliesIn Lab')
-        assert 'UNKNOWN' in out.getvalue()
-
     def test_bad_equation(self: Self) -> None:
         """Reject an invalid mechanics equation."""
         with pytest.raises(ValueError, match='second_law.*incompatible dimensions'):
@@ -146,28 +135,6 @@ class TestMechanics:
         """Require explicit scalar or vector information."""
         with pytest.raises(ValueError, match='scalar/vector'):
             checked(EXAMPLE.replace('vector N', 'scalar N'), CART)
-
-    def test_custom_variables(self: Self) -> None:
-        """Resolve user-defined quantities."""
-        source = """ontology: Custom
-version: 1
-physics:
-  quantities:
-    length: scalar km
-    duration: scalar s
-    rate: scalar m/s
-  equations:
-    rate_check: rate = length/duration
-"""
-        session = Repl()
-        with redirect_stdout(StringIO()) as out:
-            session.commit(source, None)
-            session.feed(':physics symbols')
-            session.feed(':physics check length = rate*duration')
-            with pytest.raises(ValueError, match='unknown quantity'):
-                session.feed(':physics check F=m*a')
-        assert 'length  scalar m' in out.getvalue()
-        assert 'MATCH scalar m' in out.getvalue()
 
     def test_diagnostic(self: Self) -> None:
         """Locate a dimensional diagnostic."""
@@ -188,6 +155,35 @@ physics:
         assert 'constant mass' in cli_output('physics', 'laws')
         assert 'NetForce' in cli_output('physics', 'symbols')
 
+
+class TestMechanicsSession(ReplSuite):
+    """Check interactive mechanics commands and transactional edits."""
+
+    def test_missing_condition(self: Self) -> None:
+        """Handle a missing condition."""
+        source = EXAMPLE.replace('  - CartOne is_a ph.ConstantMassSystem\n', '')
+        self.shell.commit(source, CART)
+        assert 'UNKNOWN' in self.send(':ask CartOne ph.secondLawAppliesIn Lab')
+
+    def test_custom_variables(self: Self) -> None:
+        """Resolve user-defined quantities."""
+        source = """ontology: Custom
+version: 1
+physics:
+  quantities:
+    length: scalar km
+    duration: scalar s
+    rate: scalar m/s
+  equations:
+    rate_check: rate = length/duration
+"""
+        self.shell.commit(source, None)
+        out = self.send(':physics symbols', ':physics check length = rate*duration')
+        assert 'length  scalar m' in out
+        assert 'MATCH scalar m' in out
+        with pytest.raises(ValueError, match='unknown quantity'):
+            self.send(':physics check F=m*a')
+
     def test_repl(self: Self) -> None:
         """Inspect quantities interactively."""
         out = run_script('physics')
@@ -196,15 +192,12 @@ physics:
 
     def test_rejected_update(self: Self) -> None:
         """Preserve valid state after a rejected update."""
-        session = Repl(CART)
-        with pytest.raises(ValueError):
-            for line in [
-                ':replace',
-                *EXAMPLE.replace('F = m*a', 'F = m*v').splitlines(),
-                ':end',
-            ]:
-                session.feed(line)
-        assert session.source == EXAMPLE
+        self.shell = Repl(CART)
+        invalid = EXAMPLE.replace('F = m*a', 'F = m*v')
+        self.send(':replace', *invalid.splitlines())
+        with pytest.raises(ValueError, match='incompatible dimensions'):
+            self.send(':end')
+        assert self.shell.source == EXAMPLE
 
 
 # !SECTION
