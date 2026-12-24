@@ -14,6 +14,7 @@ import pytest
 from modellang_core import parse
 from modellang_core.certificates import checked
 from modellang_core.logic import Program, Proof, close
+from modellang_core.probability import Engine, engine
 
 # SECTION: CLASSES
 
@@ -58,6 +59,25 @@ def modal_frame(src: str) -> dict[str, Any]:
     result = facts.schema['modal'][name]
     assert isinstance(result, dict)
     return result
+
+
+def probability_engine(source: str) -> Engine:
+    """
+    Select the probability engine for the compiled schema.
+
+    Parameters
+    ----------
+    source : str
+        Source text to interpret.
+
+    Returns
+    -------
+    Engine
+        Calculator bound to the example schema.
+    """
+    name, facts, _, _ = parse(source)
+    assert hasattr(facts, 'schema')
+    return engine(facts.schema, name)
 
 
 def relations[T: Hashable](
