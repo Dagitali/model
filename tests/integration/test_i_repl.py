@@ -15,7 +15,7 @@ import pytest
 
 from modellang_core.repl import Repl, command
 from tests import EXAMPLES
-from tests.support.cli import invoke
+from tests.support.cli import cli_error, invoke
 from tests.support.repl import ReplSuite
 from tests.support.workspace import FileSuite
 
@@ -56,14 +56,16 @@ class TestRepl(ReplSuite, FileSuite):
         """Keep rejected edits atomic."""
         self.send('Tile is_a Square')
         src = self.shell.source
-        for case in [
-            ['nonsense'],
-            [':begin', 'facts:', '  - Ada is_a Person', '  - broken', ':end'],
-            [':load missing-file-12345.model'],
-        ]:
-            with pytest.raises((ValueError, OSError)):
-                self.send(*case)
-            assert self.shell.source == src
+        with pytest.raises(ValueError, match='invalid atom'):
+            self.send('nonsense')
+        assert self.shell.source == src
+        self.send(':begin', 'facts:', '  - Ada is_a Person', '  - broken')
+        with pytest.raises(ValueError, match='invalid atom'):
+            self.send(':end')
+        assert self.shell.source == src
+        with pytest.raises(FileNotFoundError):
+            self.send(f':load {self.path}')
+        assert self.shell.source == src
         self.send(':undo')
         assert 'Tile' not in self.shell.source
 
@@ -88,27 +90,17 @@ class TestRepl(ReplSuite, FileSuite):
         old = self.shell.source
         self.send(':replace', 'bad', ':cancel')
         assert self.shell.source == old
-        self.send(
-            ':replace',
-            'ontology: Fresh',
-            'version: 1',
-            'classes:',
-            '  - Circle',
-            ':end',
-        )
+        source = 'ontology: Fresh\nversion: 1\nclasses:\n  - Circle'
+        self.send(':replace', *source.splitlines(), ':end')
         assert 'VALID' in self.send(':check')
         assert 'Fresh' in self.shell.source
 
     def test_save_reload(self: Self) -> None:
         """Save and reload a workspace."""
-        self.send(
-            'A is_a Square',
-            ':save ' + str(self.path),
-            ':load ' + str(self.path),
-            'B is_a Square',
-        )
+        save, load = f':save {self.path}', f':load {self.path}'
+        self.send('A is_a Square', save, load, 'B is_a Square')
         with pytest.raises(FileExistsError):
-            self.send(':save ' + str(self.path))
+            self.send(save)
         self.send(':reload')
         assert 'B is_a' not in self.shell.source
         self.send(':undo')
@@ -195,9 +187,7 @@ class TestRepl(ReplSuite, FileSuite):
 
     def test_missing_workspace(self: Self) -> None:
         """Report a missing startup file before processing commands."""
-        code, _, error = invoke('repl', self.path)
-        assert code == 2
-        assert self.path.name in error
+        assert self.path.name in cli_error('repl', self.path)
 
 
 # !SECTION

@@ -18,8 +18,8 @@ import pytest
 from modellang_core.cli import ACTIONS, SUBCOMMANDS, main
 from modellang_core.packages import COMMANDS
 from modellang_core.syntax import dump_ir, parse, serialize
-from tests import ROOT
-from tests.support.cli import cli_error, cli_output, invoke
+from tests import EXAMPLES, ROOT
+from tests.support.cli import cli_error, cli_output, invoke_json
 from tests.support.workspace import WorkspaceSuite
 from tools.release_policy import read_version
 
@@ -168,7 +168,7 @@ class TestRelease:
 
     def test_standard(self: Self) -> None:
         """Load the bundled vocabulary."""
-        path = Path('examples/standard.model')
+        path = EXAMPLES / 'standard.model'
         assert cli_output('lint', path, '--json') == '[]\n'
         out = cli_output('prove', path)
         assert out.count('PROVED theorem') == 5
@@ -177,7 +177,7 @@ class TestRelease:
 
     def test_ir(self: Self) -> None:
         """Inspect the intermediate representation."""
-        path = Path('examples/standard.model')
+        path = EXAMPLES / 'standard.model'
         program = parse(path.read_text(encoding='utf-8'), path)
         original = dump_ir(program)
         assert original == dump_ir(parse(serialize(program, True), path))
@@ -185,44 +185,30 @@ class TestRelease:
 
     def test_no_proof(self: Self) -> None:
         """Check behavior without a proof."""
-        code, _, err = invoke('prove', '-', source='ontology: T\nversion: 1')
-        assert code == 2
+        err = cli_error('prove', '-', source='ontology: T\nversion: 1')
         assert 'no proof obligations' in err
 
     def test_unknown(self: Self) -> None:
         """Preserve an unresolved outcome."""
-        code, out, _ = invoke('prove', 'examples/legacy/unknown.model')
-        assert code == 1
-        assert 'UNKNOWN' in out
+        path = EXAMPLES / 'legacy/unknown.model'
+        assert 'UNKNOWN' in cli_output('prove', path, expected=1)
 
     def test_lint_warnings(self: Self) -> None:
         """Report lint warnings."""
         text = 'ontology: X  \nis_a:\n  A: A\nfacts:\n  - x is_a A\n  - x is_a A\n'
-        code, out, _ = invoke('lint', '-', '--json', source=text)
-        assert code == 1
-        assert [f['code'] for f in json.loads(out)] == ['W001', 'W003', 'W004']
+        warnings = invoke_json(list, 'lint', '-', '--json', source=text, expected=1)
+        assert [f['code'] for f in warnings] == ['W001', 'W003', 'W004']
 
     def test_bad_indent(self: Self) -> None:
         """Locate invalid indentation."""
-        code, out, _ = invoke(
-            'lint',
-            '-',
-            '--json',
-            source='ontology: X\nclasses:\n   - A\n',
-        )
-        assert code == 2
-        item = json.loads(out)[0]
+        text = 'ontology: X\nclasses:\n   - A\n'
+        item = invoke_json(list, 'lint', '-', '--json', source=text, expected=2)[0]
         assert (item['line'], item['column']) == (3, 4)
 
     def test_missing_class(self: Self) -> None:
         """Report a missing class."""
-        code, _, err = invoke(
-            'check',
-            '-',
-            source='ontology: X\nversion: 1\ninstances:\n  S: Unknown\n',
-        )
-        assert code == 2
-        assert '<stdin>:4:6:' in err
+        source = 'ontology: X\nversion: 1\ninstances:\n  S: Unknown\n'
+        assert '<stdin>:4:6:' in cli_error('check', '-', source=source)
 
     @pytest.mark.parametrize(
         ('area', 'original', 'invalid', 'message'),
@@ -258,13 +244,11 @@ class TestRelease:
             Expected explanation for the rejected value.
         """
         path = tmp_path / f'{area}.model'
-        source = (Path('examples/sciences') / path.name).read_text(encoding='utf-8')
+        source = (EXAMPLES / 'sciences' / path.name).read_text(encoding='utf-8')
         assert original in source
         modified = source.replace(original, invalid, 1)
         path.write_text(modified, encoding='utf-8')
-        code, output, error = invoke('lint', path, '--json')
-        assert (code, error) == (2, '')
-        (diagnostic,) = json.loads(output)
+        (diagnostic,) = invoke_json(list, 'lint', path, '--json', expected=2)
         assert diagnostic['code'] == 'E001'
         assert message in diagnostic['message']
         assert invalid in diagnostic['source']
@@ -272,9 +256,12 @@ class TestRelease:
 
     def test_problem_matcher(self: Self) -> None:
         """Check diagnostics against the workflow problem matcher."""
-        config = json.loads(Path('editors/vscode/package.json').read_text())
+        config = json.loads(
+            (ROOT / 'editors/vscode/package.json').read_text(encoding='utf8'),
+        )
         rx = config['contributes']['problemMatchers'][0]['pattern']['regexp']
         match = re.match(rx, 'C:/work/model.model:3:7: E001 unknown section')
+        assert match is not None
         assert match.groups()[1:4] == ('3', '7', 'E001')
 
 
@@ -288,15 +275,14 @@ class TestImportDiagnostics(WorkspaceSuite):
         (path.parent / 'b.model').write_text(
             'ontology: Y\nversion: 1\nclasses:\n   - C',
         )
-        code, out, _ = invoke('lint', path, '--json')
-        assert code == 2
-        assert json.loads(out)[0]['path'].endswith('b.model')
+        findings = invoke_json(list, 'lint', path, '--json', expected=2)
+        assert findings[0]['path'].endswith('b.model')
 
     def test_unused_import(self: Self) -> None:
         """Identify unused imports."""
         path = self.root / 'a.model'
         path.write_text('ontology: X\nversion: 1\nimports:\n  g: std.geometry')
-        assert 'W002' in invoke('lint', path)[1]
+        assert 'W002' in cli_output('lint', path, expected=1)
         path.write_text(path.read_text().replace('std.geometry', 'std.unknown'))
         cli_error('lint', path)
 

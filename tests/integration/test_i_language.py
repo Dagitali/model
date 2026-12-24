@@ -9,10 +9,10 @@ Check round trips, Unicode names and ambiguous input.
 """
 
 import json
+import unicodedata
 from collections.abc import Mapping
-from pathlib import Path
 from typing import Self
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -24,6 +24,7 @@ from modellang_core import (
     suggest,
     translate,
 )
+from tests import EXAMPLES
 from tests.support.cli import cli_output, invoke, invoke_json
 from tests.support.subtests import SubtestSuite
 from tests.support.workspace import WorkspaceSuite
@@ -32,7 +33,8 @@ from tools.local_chat_adapter import propose
 # SECTION: CONSTANTS
 
 
-HERE = Path('examples/language')
+HERE = EXAMPLES / 'language'
+PROPOSAL = 'S belongs to the set of squares.'
 EN = (HERE / 'shapes.en.txt').read_text(encoding='utf8')
 ES = (HERE / 'shapes.es.txt').read_text(encoding='utf8')
 CAMPUS = HERE / 'campus.model'
@@ -55,12 +57,8 @@ class TestLanguage(SubtestSuite):
 
     def test_unicode(self: Self) -> None:
         """Preserve Unicode labels."""
-        import unicodedata
-
-        assert compile_text(ES, 'es') == compile_text(
-            unicodedata.normalize('NFD', ES),
-            'es',
-        )
+        decomposed = unicodedata.normalize('NFD', ES)
+        assert compile_text(ES, 'es') == compile_text(decomposed, 'es')
 
     def test_aliases_and_order(self: Self) -> None:
         """Resolve aliases independently of declaration order."""
@@ -70,15 +68,15 @@ class TestLanguage(SubtestSuite):
 
     def test_proved(self: Self) -> None:
         """Check a translated proof obligation."""
-        code, out, err = invoke('prove', '-', source=compile_text(EN))
-        assert (code, out.count('PROVED goal'), err) == (0, 2, '')
+        output = cli_output('prove', '-', source=compile_text(EN))
+        assert output.count('PROVED goal') == 2
 
     def test_round_trip(self: Self) -> None:
         """Round-trip typed statements."""
         for text, lang in (
             (EN, 'en'),
             (ES, 'es'),
-            ((HERE / 'people.en.txt').read_text(), 'en'),
+            ((HERE / 'people.en.txt').read_text(encoding='utf8'), 'en'),
         ):
             source = compile_text(text, lang)
             for to in ('en', 'es'):
@@ -105,6 +103,9 @@ class TestLanguage(SubtestSuite):
             'S is a square',
             'Ada mentors Bea.',
             'No square has 4 sides.',
+            'Q is a quadrilateral.\nQ has 0 sides.',
+            'Q is a quadrilateral.\nQ has 3 sides.\nQ has 4 sides.',
+            'Q is a person.\nQ has 4 sides.',
         ),
     )
     def test_rejection(
@@ -112,7 +113,7 @@ class TestLanguage(SubtestSuite):
         text: str,
     ) -> None:
         """
-        Reject unsupported sentences.
+        Reject unsupported sentences and violations of schema constraints.
 
         Parameters
         ----------
@@ -128,44 +129,21 @@ class TestLanguage(SubtestSuite):
             ('S is not a square.', 'DISPROVED'),
             ('S is a rectangle.', 'UNKNOWN'),
         ]:
-            code, out, _ = invoke(
-                'prove',
-                '-',
-                source=compile_text(phrase + '\nIs S a square?'),
-            )
-            assert code == 1
-            assert expected in out
-        code, out, err = invoke(
-            'encode',
-            '-',
-            '--lang',
-            'en',
-            source='No square is a circle.\nS is a square.\nS is a circle.',
-        )
+            source = compile_text(phrase + '\nIs S a square?')
+            assert expected in cli_output('prove', '-', source=source, expected=1)
+        source = 'No square is a circle.\nS is a square.\nS is a circle.'
+        code, out, err = invoke('encode', '-', '--lang', 'en', source=source)
         assert (code, out) == (2, '')
         assert 'inconsistent' in err
 
-    def test_schema_guards(self: Self) -> None:
-        """Enforce schema constraints during translation."""
-        for bad in [
-            'Q is a quadrilateral.\nQ has 0 sides.',
-            'Q is a quadrilateral.\nQ has 3 sides.\nQ has 4 sides.',
-            'Q is a person.\nQ has 4 sides.',
-        ]:
-            with pytest.raises(ValueError):
-                compile_text(bad)
-
     def test_lexicon(self: Self) -> None:
         """Resolve labels using the selected lexicon."""
-        text = (HERE / 'campus.en.txt').read_text()
+        text = (HERE / 'campus.en.txt').read_text(encoding='utf8')
         output = translate(text, 'en', 'es', CAMPUS)
         assert 'José no es un empleado.' in output
-        assert compile_text(text, vocab=CAMPUS) == compile_text(
-            output,
-            'es',
-            vocab=CAMPUS,
-        )
-        data = parse(compile_text(text, vocab=CAMPUS))[1].schema
+        source = compile_text(text, vocab=CAMPUS)
+        assert source == compile_text(output, 'es', vocab=CAMPUS)
+        data = parse(source)[1].schema
         assert data['vocabulary']['Example.Learner']['fr'] == ['étudiant']
 
     def test_bad_vocabulary(self: Self) -> None:
@@ -182,11 +160,9 @@ class TestLanguage(SubtestSuite):
 
     def test_no_loss(self: Self) -> None:
         """Guard against lost statements during rendering."""
+        query = '\nqueries:\n  q:\n    select: ?x\n    where: ?x is_a Square'
         with pytest.raises(ValueError, match='exceeds'):
-            render_text(
-                compile_text(EN)
-                + '\nqueries:\n  q:\n    select: ?x\n    where: ?x is_a Square',
-            )
+            render_text(compile_text(EN) + query)
 
     def test_table(self: Self) -> None:
         """Translate tabular input."""
@@ -207,7 +183,7 @@ class TestLanguage(SubtestSuite):
     def test_suggestion_is_review_only(self: Self) -> None:
         """Require review of proposed translations."""
         report = suggest(
-            'S belongs to the set of squares.',
+            PROPOSAL,
             'en',
             lambda r: {'sentences': ['S is a square.']},
         )
@@ -226,12 +202,9 @@ class TestLanguage(SubtestSuite):
             ('Example.', 'ontology: Bad'),
             ('Example.', None),
         ]:
-            with self.subtests.test(original=original), pytest.raises(ValueError):
-                suggest(
-                    original,
-                    'en',
-                    lambda r, proposal=proposal: {'sentences': [proposal]},
-                )
+            adapter = Mock(return_value={'sentences': [proposal]})
+            with self.subtests.test(proposal=proposal), pytest.raises(ValueError):
+                suggest(original, 'en', adapter)
         with pytest.raises(ValueError):
             suggest(
                 'A.\nB.',
@@ -245,56 +218,47 @@ class TestLanguage(SubtestSuite):
             {'sentences': ['S is a square.'], 'imports': {}},
         ):
             with pytest.raises(ValueError):
-                suggest('Example.', 'en', lambda r, payload=payload: payload)
+                suggest('Example.', 'en', Mock(return_value=payload))
 
     def test_local_protocol(self: Self) -> None:
         """Check the local adapter protocol."""
         with (
             patch.dict(
                 'os.environ',
-                {
-                    'MODEL_LOCAL_LLM': 'fixture',
-                    'MODEL_LOCAL_PORT': '8080',
-                },
+                MODEL_LOCAL_LLM='fixture',
+                MODEL_LOCAL_PORT='8080',
             ),
             patch('tools.local_chat_adapter.http.client.HTTPConnection') as connection,
         ):
-            response = connection.return_value.getresponse.return_value
+            client = connection.return_value
+            response = client.getresponse.return_value
             response.status = 200
+            content = json.dumps({'sentences': ['S is a square.']})
             response.read.return_value = json.dumps(
-                {
-                    'choices': [
-                        {
-                            'message': {
-                                'content': json.dumps(
-                                    {'sentences': ['S is a square.']},
-                                ),
-                            },
-                        },
-                    ],
-                },
-            )
-            report = suggest('S belongs to the set of squares.', 'en', propose)
-            assert report['status'] == 'review_required'
+                {'choices': [{'message': {'content': content}}]},
+            ).encode()
+            assert suggest(PROPOSAL, 'en', propose)['status'] == 'review_required'
             connection.assert_called_once_with('127.0.0.1', 8080, timeout=45)
+            client.close.assert_called_once()
+            client.reset_mock()
+            response.status = 503
+            with pytest.raises(ValueError, match='unexpected server response 503'):
+                suggest(PROPOSAL, 'en', propose)
+            client.close.assert_called_once()
 
     def test_existential_is_not_universal(self: Self) -> None:
         """Distinguish existential claims from universal ones."""
         src = 'Some squares are rectangles.\nIs every square a rectangle?'
         doc = compile_text(src)
         assert compile_text(translate(src, 'en', 'es'), 'es') == doc
-        code, out, _ = invoke('prove', '-', source=doc)
-        assert code == 1
-        assert 'UNKNOWN theorem' in out
+        assert 'UNKNOWN theorem' in cli_output('prove', '-', source=doc, expected=1)
 
     def test_universal_question(self: Self) -> None:
         """Translate a universal question."""
         doc = compile_text(
             'All squares are rectangles.\nEvery rectangle is a quadrilateral.\nIs every square a quadrilateral?',
         )
-        code, out, _ = invoke('prove', '-', source=doc)
-        assert code == 0
-        assert 'PROVED theorem' in out
+        assert 'PROVED theorem' in cli_output('prove', '-', source=doc)
 
     def test_inconsistent_quantifiers(self: Self) -> None:
         """Detect inconsistent quantifiers."""
@@ -327,14 +291,7 @@ class TestLanguageFiles(WorkspaceSuite):
         path.write_text(
             'import sys,json\nrequest=json.load(sys.stdin)\nassert "Square" in request["vocabulary"]\nprint(json.dumps({"sentences":["S is a square."]}))',
         )
-        result = invoke_json(
-            dict,
-            'suggest',
-            '-',
-            '--adapter',
-            path,
-            source='S belongs to the set of squares.',
-        )
+        result = invoke_json(dict, 'suggest', '-', '--adapter', path, source=PROPOSAL)
         assert result['status'] == 'review_required'
 
 

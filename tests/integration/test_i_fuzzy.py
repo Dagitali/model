@@ -11,7 +11,6 @@ Check threshold boundaries, operator precedence and separate domains.
 from fractions import Fraction as F
 from itertools import product
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Any, ClassVar, Self
 
 import pytest
@@ -19,7 +18,7 @@ import pytest
 from modellang_core import parse, v1
 from modellang_core.fuzzy import cut, degree, membership, result
 from tests import EXAMPLES
-from tests.support.cli import cli_error, cli_output, invoke
+from tests.support.cli import cli_error, cli_output
 from tests.support.headers import compatibility_header
 from tests.support.repl import run_script
 
@@ -47,9 +46,7 @@ class TestFuzzy:
     @pytest.fixture(scope='class', autouse=True)
     @classmethod
     def prepare_examples(cls: type[Self]) -> None:
-        """
-        Load the shared fuzzy membership example.
-        """
+        """Load the shared fuzzy membership example."""
         cls.schema = parse(SRC)[1].schema
         cls.data = cls.schema['fuzzy']['Comfort']
         cls.sets = cls.data['sets']
@@ -77,9 +74,8 @@ class TestFuzzy:
 
     def test_fractional(self: Self) -> None:
         """Preserve fractional grades."""
-        spec = parse(BASE.replace('10, 20, 30', '-1/2, 0, 1.5'))[1].schema['fuzzy'][
-            'Comfort'
-        ]['sets']['Warm']
+        source = BASE.replace('10, 20, 30', '-1/2, 0, 1.5')
+        spec = parse(source)[1].schema['fuzzy']['Comfort']['sets']['Warm']
         assert membership(spec, '-1/4') == F(1, 2)
         assert membership(spec, '1/2') == F(2, 3)
 
@@ -140,13 +136,9 @@ class TestFuzzy:
         ]:
             with pytest.raises(ValueError, match='separate expressions'):
                 parse(SRC + '  - ' + claim + '\n')
+        forecast = 'forecast: probability(Warm)'
         with pytest.raises(ValueError, match='separate expressions'):
-            parse(
-                SRC.replace(
-                    'forecast: probability(Warm)',
-                    'forecast: probability(Warm) + degree(Warm, 24)',
-                ),
-            )
+            parse(SRC.replace(forecast, forecast + ' + degree(Warm, 24)'))
 
     @pytest.mark.parametrize(
         'old, new',
@@ -206,15 +198,24 @@ class TestFuzzy:
         with pytest.raises(ValueError):
             result(self.sets, text)
 
-    def test_refutation(self: Self) -> None:
-        """Refute a false membership assertion."""
-        with TemporaryDirectory() as d:
-            p = Path(d) / 'refuted.model'
-            p.write_text(BASE + 'prove:\n  - degree(Warm, 24) = 1\n', encoding='utf8')
-            status, out, _ = invoke('prove', str(p))
-            assert status == 1
-            assert 'REFUTED goal' in out
-            assert '"left": "3/5"' in out
+    def test_refutation(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Refute a false membership assertion.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated directory for the test ontology.
+        """
+        path = tmp_path / 'refuted.model'
+        source = BASE + 'prove:\n  - degree(Warm, 24) = 1\n'
+        path.write_text(source, encoding='utf8')
+        out = cli_output('prove', path, expected=1)
+        assert 'REFUTED goal' in out
+        assert '"left": "3/5"' in out
 
     def test_standalone(self: Self) -> None:
         """Check standalone membership operations."""

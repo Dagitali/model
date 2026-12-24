@@ -37,6 +37,21 @@ IDENTITIES = (PROBABILITY_DIR / 'identities.model').read_text(encoding='utf8')
 C = (PROBABILITY_DIR / 'claims.model').read_text(encoding='utf8')
 Q = 'SELECT ?event FROM Weather WHERE probability(?event) >= 0.50 ORDER BY probability(?event) DESC'
 
+INVALID_INPUTS = [
+    (D.replace('distribution[6]', 'distribution[7]'), 'expected distribution'),
+    (D.replace('2, 1/6', '1, 1/6'), 'duplicate outcome'),
+    (D.replace('3, 1/6', '3, 0'), 'distribution probabilities must sum'),
+    (D.replace('1/6', '1/0'), 'zero denominator'),
+    (W.replace('0.20', '0.21'), 'world weights must sum'),
+    (W.replace('0.20', '-0.20'), 'probability outside'),
+    (W.replace('    weight: 0.20\n', ''), 'requires a weight'),
+    (W.replace('complete', 'open'), 'undetermined at Sunny'),
+    (W.replace('given Overcast', 'given Absent'), 'conditional probability undefined'),
+    (B.replace('0.02', '1.01'), 'probability outside'),
+    (B.replace('0.95', '0').replace('0.05', '0'), 'zero-probability evidence'),
+    (B.replace('        not Defective: 0.05\n', ''), 'require both branches'),
+    (B.replace('- Alarm', '- Other'), 'missing or repeated evidence'),
+]
 
 # !SECTION
 
@@ -77,13 +92,9 @@ class TestProbability(FileSuite):
     def test_weather(self: Self) -> None:
         """Calculate event probabilities for the weather example."""
         e = calculate(W)
-        assert isinstance(e.data['evaluations'], dict)
-        assert [v['value'] for v in e.data['evaluations'].values()] == [
-            '1/5',
-            '4/5',
-            '1/2',
-            '2/5',
-        ]
+        scores = e.data['evaluations']
+        assert isinstance(scores, dict)
+        assert [v['value'] for v in scores.values()] == ['1/5', '4/5', '1/2', '2/5']
         assert e.value('probability(Warm and Overcast)') == F(3, 10)
         assert e.value('probability(Warm or Overcast)') == 1
         assert e.value('probability(not Raining)') == F(4, 5)
@@ -113,33 +124,24 @@ class TestProbability(FileSuite):
         assert e.value('standard_deviation(Die)') ** 2 == F(35, 12)
 
     @pytest.mark.parametrize(
-        's',
-        [
-            D.replace('distribution[6]', 'distribution[7]'),
-            D.replace('2, 1/6', '1, 1/6'),
-            D.replace('3, 1/6', '3, 0'),
-            D.replace('1/6', '1/0'),
-            W.replace('0.20', '0.21'),
-            W.replace('0.20', '-0.20'),
-            W.replace('    weight: 0.20\n', ''),
-            W.replace('complete', 'open'),
-            W.replace('given Overcast', 'given Absent'),
-        ],
+        ('source', 'reason'),
+        [pytest.param(src, reason, id=reason) for src, reason in INVALID_INPUTS],
     )
     def test_rejections(
         self: Self,
-        s: str,
+        source: str,
+        reason: str,
     ) -> None:
         """
-        Reject malformed probability declarations.
+        Reject malformed distributions, world weights and Bayesian inputs.
 
         Parameters
         ----------
-        s : str
-            Input for this case.
+        source, reason : str
+            Modified example and expected validation diagnostic.
         """
-        with pytest.raises(ValueError):
-            parse(s)
+        with pytest.raises(ValueError, match=reason):
+            parse(source)
 
     def test_probability_zero_possible(self: Self) -> None:
         """Distinguish zero probability from logical impossibility."""
@@ -217,30 +219,6 @@ prove:
         with pytest.raises(ValueError, match='repeated evidence'):
             parse(s.replace('- Light', '- Alarm'))
 
-    @pytest.mark.parametrize(
-        's',
-        (
-            B.replace('0.02', '1.01'),
-            B.replace('0.95', '0').replace('0.05', '0'),
-            B.replace('        not Defective: 0.05\n', ''),
-            B.replace('- Alarm', '- Other'),
-        ),
-    )
-    def test_invalid_bayes(
-        self: Self,
-        s: str,
-    ) -> None:
-        """
-        Reject invalid Bayesian inputs.
-
-        Parameters
-        ----------
-        s : str
-            Input for this case.
-        """
-        with pytest.raises(ValueError):
-            parse(s)
-
     def test_symbolic(self: Self) -> None:
         """Check symbolic probability identities."""
         items = calculate(IDENTITIES).data['proofs']
@@ -259,28 +237,18 @@ prove:
         assert r['status'] == 'REFUTED'
         rows = r['trace'][-1]['counterexample']
 
-        def prob(*keys: str) -> F | int:
-            """
-            Sum the weights of rows matching the requested keys.
-
-            Parameters
-            ----------
-            *keys : str
-                Conditions used to select probability rows.
-
-            Returns
-            -------
-            Fraction or int
-                Combined probability of the selected rows.
-            """
-            return sum(
-                F(item['weight'])
-                for item in rows
-                if all(item['events'][k] for k in keys)
-            )
-
-        assert prob() == 1
-        assert prob('A', 'B') != prob('A') * prob('B')
+        # Sum the exact weights of rows matching each event and their joint
+        # occurrence. A normalized counterexample must violate independence.
+        total = a = b = joint = F(0)
+        for row in rows:
+            weight = F(row['weight'])
+            events = row['events']
+            total += weight
+            a += weight * events['A']
+            b += weight * events['B']
+            joint += weight * (events['A'] and events['B'])
+        assert total == 1
+        assert joint != a * b
 
     def test_english(self: Self) -> None:
         """Translate probability statements."""
@@ -294,10 +262,22 @@ prove:
         ]
         for s in samples:
             f = encode_probability(s)
-            assert encode_probability(decode_probability(f)) == (f)
+            assert encode_probability(decode_probability(f)) == f
         assert encode_probability(samples[0]) == 'probability(Raining) = 3/10'
         with pytest.raises(ValueError):
             encode_probability('There is a 101% chance of rain.')
+
+    def test_probability_cli(self: Self) -> None:
+        """Preserve exact fractions across all three translation commands."""
+        sentence = 'There is a 30% chance of rain.'
+        formula = 'probability(Raining) = 3/10'
+        english = 'The probability of rain is 3/10.'
+        assert cli_output('probability', 'encode', sentence).strip() == formula
+        assert cli_output('probability', 'decode', formula).strip() == english
+        report = invoke_json(dict, 'probability', 'roundtrip', sentence)
+        assert report == dict(formula=formula, english=english, verified=True)
+        assert 'outside controlled' in cli_error('probability', 'encode', 'unknown()')
+        assert 'outside reversible' in cli_error('probability', 'decode', 'unknown()')
 
     def test_claims(self: Self) -> None:
         """Check probabilistic proof obligations."""
@@ -349,10 +329,14 @@ prove:
 
     def test_approximation(self: Self) -> None:
         """Check approximate numeric output."""
-        args = ('probability', 'explain', PROBABILITY_DIR / 'manufacturing.model')
-        result = invoke_json(dict, *args, 'posterior(Manufacturing)', '--digits', '6')
+        file = PROBABILITY_DIR / 'manufacturing.model'
+        args = ('probability', 'explain', file, 'posterior(Manufacturing)')
+        assert 'approximation' not in invoke_json(dict, *args)
+        result = invoke_json(dict, *args, '--digits', '6')
         assert result['approximation']['value'] == '0.279412'
         assert result['value'] == '19/68'
+        for digits in ('0', '101'):
+            assert 'significant digits' in cli_error(*args, '--digits', digits)
 
     def test_examples(self: Self) -> None:
         """Run the probability examples."""

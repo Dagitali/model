@@ -9,7 +9,6 @@ Check the direction of implications and the effect of undoing a turn.
 """
 
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Self
 from unittest.mock import patch
 
@@ -18,7 +17,7 @@ import pytest
 from modellang_core import Repl
 from modellang_core.kernel import replay
 from tests import EXAMPLES
-from tests.support.cli import cli_error, cli_output, invoke
+from tests.support.cli import cli_error, cli_output
 from tests.support.repl import ReplSuite
 
 # SECTION: CONSTANTS
@@ -96,6 +95,7 @@ class TestConversation(ReplSuite):
     def test_invalid(self: Self) -> None:
         """Reject unsupported conversational input."""
         self.send(*SQUARES)
+        before = self.shell.source
         for bad in [
             'Tile is not a rectangle.',
             'Every square is a rectangle. Bob is a cat.',
@@ -103,7 +103,6 @@ class TestConversation(ReplSuite):
             'Some squares are circles.',
             'Can you guess?',
         ]:
-            before = self.shell.source
             with pytest.raises(ValueError):
                 self.send(bad)
             assert before == self.shell.source
@@ -128,14 +127,24 @@ class TestConversation(ReplSuite):
         with pytest.raises(ValueError):
             self.send('Why?')
 
-    def test_save(self: Self) -> None:
-        """Save the conversation's ontology."""
-        with TemporaryDirectory() as d:
-            path = Path(d) / 'shapes.model'
-            self.send(*SQUARES, 'Is Tile a quadrilateral?', ':save ' + str(path))
-            assert 'proofs:' not in path.read_text()
-            self.shell = Repl(path)
-            assert 'PROVED' in self.send('Is Tile a quadrilateral?')
+    def test_save(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Save the conversation's ontology.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated directory for the test ontology.
+        """
+        path = tmp_path / 'shapes.model'
+        question = 'Is Tile a quadrilateral?'
+        self.send(*SQUARES, question, f':save {path}')
+        assert 'proofs:' not in path.read_text(encoding='utf8')
+        self.shell = Repl(path)
+        assert 'PROVED' in self.send(question)
 
     def test_typed(self: Self) -> None:
         """Use typed declarations in conversation."""
@@ -144,20 +153,25 @@ class TestConversation(ReplSuite):
         assert 'Solver evidence' in self.send('Why?')
         assert 'UNKNOWN' in self.send('Is every organism a tree?')
 
+    def test_solver_timeout(self: Self) -> None:
+        """Report inconclusive reasoning and preserve the solver's reason."""
+        self.shell = Repl(EXAMPLES / 'analogy/ecology.model')
+        timeout = dict(status='UNKNOWN', reason='timeout')
+        with patch('modellang_core.search.solve', return_value=timeout):
+            assert 'INCONCLUSIVE' in self.send('Is every tree an organism?')
+        assert self.send('Why?').strip() == 'timeout'
+
     def test_refutation(self: Self) -> None:
         """Explain a refuted statement."""
-        self.send(
-            ':replace',
-            'ontology: Logic',
-            'version: 1',
-            'classes:',
-            '  - Bird',
-            'individuals:',
-            '  - Ada',
-            'axioms:',
-            '  excluded: ¬Bird(Ada)',
-            ':end',
-        )
+        source = """ontology: Logic
+version: 1
+classes:
+  - Bird
+individuals:
+  - Ada
+axioms:
+  excluded: ¬Bird(Ada)"""
+        self.send(':replace', *source.splitlines(), ':end')
         assert 'DISPROVED' in self.send('Is Ada a bird?')
         assert 'excluded' in self.send('Why?')
 
@@ -167,11 +181,10 @@ class TestLaunch:
 
     def test_bare(self: Self) -> None:
         """Check a bare input line."""
-        source = (EXAMPLES / 'repl/conversation.repl').read_text()
-        result = invoke(source=source)
-        assert result == invoke('repl', source=source)
-        assert result[0] == 0
-        assert 'Therefore Tile is a quadrilateral' in result[1]
+        source = (EXAMPLES / 'repl/conversation.repl').read_text(encoding='utf8')
+        result = cli_output(source=source)
+        assert result == cli_output('repl', source=source)
+        assert 'Therefore Tile is a quadrilateral' in result
 
     def test_help(self: Self) -> None:
         """Show conversational help."""

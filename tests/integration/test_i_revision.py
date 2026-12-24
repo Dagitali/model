@@ -9,7 +9,6 @@ Compare proofs before and after removing assumptions, including cycles.
 """
 
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Self
 
 import pytest
@@ -24,7 +23,7 @@ from tests.support.repl import ReplSuite
 # SECTION: CONSTANTS
 
 
-DEMO = (EXAMPLES / 'repl/revision.repl').read_text().splitlines()
+DEMO = (EXAMPLES / 'repl/revision.repl').read_text(encoding='utf8').splitlines()
 CYCLE = """ontology: Example
 facts:
   - Ada is_a Student  # MODEL assumption 1
@@ -87,13 +86,12 @@ class TestRevision(ReplSuite):
     def test_preview(self: Self) -> None:
         """Preview a retraction."""
         self.send(*DEMO[: DEMO.index(':impact 1')])
-        state = self.shell.source, len(self.shell.history), self.shell.explanation
+        source, count = self.shell.source, len(self.shell.history)
+        explanation = self.shell.explanation
         preview = self.send(':impact 1')
-        assert state == (
-            self.shell.source,
-            len(self.shell.history),
-            self.shell.explanation,
-        )
+        assert self.shell.source == source
+        assert len(self.shell.history) == count
+        assert self.shell.explanation == explanation
         assert preview.splitlines()[1:] == self.send(':retract 1').splitlines()[1:]
 
     def test_alternative(self: Self) -> None:
@@ -126,31 +124,27 @@ class TestRevision(ReplSuite):
 
     def test_duplicate(self: Self) -> None:
         """Check repeated assumptions."""
+        duplicate = '  - Bob is_a Person  # MODEL assumption 1'
         with pytest.raises(ValueError, match=':assumptions'):
-            without(
-                CYCLE.replace(
-                    'rules:',
-                    '  - Bob is_a Person  # MODEL assumption 1\nrules:',
-                ),
-                '1',
-            )
+            without(CYCLE.replace('rules:', f'{duplicate}\nrules:'), '1')
 
-    def test_numbering(self: Self) -> None:
-        """Preserve assumption numbering."""
-        with TemporaryDirectory() as folder:
-            dest = Path(folder) / 'copy.model'
-            self.send(
-                *BRIDGE,
-                ':learn',
-                ':approve 1',
-                ':retract 1',
-                f':save {dest}',
-                f':load {dest}',
-                'Is every square a rhombus?',
-                ':learn',
-                ':approve 1',
-            )
-            assert 'ASSUMPTION 2' in self.send(':assumptions')
+    def test_numbering(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Preserve assumption numbering.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated directory for the test ontology.
+        """
+        path = tmp_path / 'copy.model'
+        self.send(*BRIDGE, ':learn', ':approve 1', ':retract 1')
+        self.send(f':save {path}', f':load {path}')
+        self.send('Is every square a rhombus?', ':learn', ':approve 1')
+        assert 'ASSUMPTION 2' in self.send(':assumptions')
 
     def test_watch(self: Self) -> None:
         """Track changes to watched claims."""
@@ -162,14 +156,11 @@ class TestRevision(ReplSuite):
 
     def test_conflict(self: Self) -> None:
         """Report a conflicting update."""
-        src = (
-            (EXAMPLES / 'concepts/geometry.model')
-            .read_text()
-            .replace(
-                'instances:\n  ABCD: Square',
-                'individuals:\n  - ABCD\nfacts:\n  - ABCD is_a Square  # MODEL assumption 1',
-            )
+        geometry = (EXAMPLES / 'concepts/geometry.model').read_text(encoding='utf8')
+        assumption = (
+            'individuals:\n  - ABCD\nfacts:\n  - ABCD is_a Square  # MODEL assumption 1'
         )
+        src = geometry.replace('instances:\n  ABCD: Square', assumption)
         self.shell.commit(src, None)
         with pytest.raises(ValueError, match='CONTRADICTION'):
             self.send('ABCD is a triangle.')

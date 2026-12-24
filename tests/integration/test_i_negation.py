@@ -9,7 +9,6 @@ Check contradictions separately from facts with missing evidence.
 """
 
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Self
 
 import pytest
@@ -21,13 +20,13 @@ from modellang_core.kernel import replay
 from modellang_core.presentation import lean
 from modellang_core.syntax import atom, parse, serialize
 from tests import EXAMPLES
-from tests.support.cli import cli_output, invoke
+from tests.support.cli import cli_output
 from tests.support.repl import ReplSuite, run_script
 
 # SECTION: CONSTANTS
 
 
-SOURCE = (EXAMPLES / 'negation.model').read_text()
+SOURCE = (EXAMPLES / 'negation.model').read_text(encoding='utf8')
 
 
 # !SECTION
@@ -111,17 +110,26 @@ class TestNegation(ReplSuite):
         assert 'DISPROVED → UNKNOWN' in self.send(':retract 1')
         assert 'UNKNOWN → DISPROVED' in self.send(':undo')
 
-    def test_roundtrip(self: Self) -> None:
-        """Round-trip negative statements."""
+    def test_roundtrip(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Round-trip negative statements.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated directory for the test ontology.
+        """
+        path = tmp_path / 'copy.model'
         self.send(
             'No square is a circle.',
             'Tile is a square.',
             'Tile does not have 3 sides.',
         )
-        with TemporaryDirectory() as d:
-            path = Path(d) / 'copy.model'
-            self.send(f':save {path}', ':new', f':load {path}')
-            assert 'DISPROVED' in self.send('Is Tile a circle?')
+        self.send(f':save {path}', ':new', f':load {path}')
+        assert 'DISPROVED' in self.send('Is Tile a circle?')
         restored = serialize(parse(self.shell.source))
         assert '¬?x is_a Circle' in restored
         assert '¬Tile has_a sides 3' in restored
@@ -136,13 +144,8 @@ class TestNegation(ReplSuite):
         """Run signed queries through the CLI."""
         out = cli_output('run', '-', source=SOURCE)
         assert 'Tile\n(1 rows)' in out
-        code, out, err = invoke(
-            'prove',
-            '-',
-            source=SOURCE.replace('- ¬Tile is_a Circle', '- Tile is_a Circle'),
-        )
-        assert code == 1
-        assert 'DISPROVED Tile' in out
+        source = SOURCE.replace('- ¬Tile is_a Circle', '- Tile is_a Circle')
+        assert 'DISPROVED Tile' in cli_output('prove', '-', source=source, expected=1)
 
     def test_typed_property(self: Self) -> None:
         """Type-check a negative property claim."""
