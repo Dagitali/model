@@ -9,6 +9,7 @@ Check round trips, Unicode names and ambiguous input.
 """
 
 import json
+import subprocess
 import unicodedata
 from typing import Self
 from unittest.mock import Mock, patch
@@ -24,7 +25,8 @@ from modellang_core import (
     translate,
 )
 from tests import EXAMPLES
-from tests.support.cli import cli_output, invoke, invoke_json
+from tests.support import InvalidInputSuite
+from tests.support.cli import cli_error, cli_output, invoke, invoke_json
 from tests.support.subtests import SubtestSuite
 from tests.support.workspace import WorkspaceSuite
 from tools.local_chat_adapter import propose
@@ -91,44 +93,6 @@ class TestLanguage(SubtestSuite):
         assert 'gema' in translate('S is a diamond [Gemstone].', 'en', 'es')
         with pytest.raises(ValueError, match='not a meaning'):
             compile_text('S is a diamond [Square].')
-
-    @pytest.mark.parametrize(
-        ('text', 'diagnostic'),
-        [
-            ('It is a square.', 'unknown en individual'),
-            ('S might be a rectangle.', 'unknown en relation'),
-            ('S is a cube.', 'unknown en class'),
-            ('S is a square. X is a circle.', 'one statement'),
-            ('Every square is not a circle.', 'negative universal'),
-            ('S is a square', 'one statement'),
-            ('Ada mentors Bea.', 'lacks domain Example.Teacher'),
-            ('No square has 4 sides.', 'class membership'),
-            ('Q is a quadrilateral.\nQ has 0 sides.', 'expected PositiveInteger'),
-            (
-                'Q is a quadrilateral.\nQ has 3 sides.\nQ has 4 sides.',
-                'incompatible values',
-            ),
-            ('Q is a person.\nQ has 4 sides.', 'lacks domain Example.Quadrilateral'),
-        ],
-    )
-    def test_rejection(
-        self: Self,
-        text: str,
-        diagnostic: str,
-    ) -> None:
-        """
-        Reject unsupported sentences and violations of schema constraints.
-
-        Parameters
-        ----------
-        text : str
-            Input for this case.
-        diagnostic : str
-            Expected parser or schema error.
-        """
-        with pytest.raises(ValueError) as error:
-            compile_text(text)
-        assert diagnostic in str(error.value)
 
     def test_negative_unknown_and_contradiction(self: Self) -> None:
         """Separate negative claims, uncertainty and contradiction."""
@@ -303,14 +267,64 @@ class TestLanguageFiles(WorkspaceSuite):
         with pytest.raises(ValueError, match='declarations'):
             compile_text('Joseph is a learner.', vocab=p)
 
+    def test_adapter_errors(self: Self) -> None:
+        """Reject directories and report process failures without proposals."""
+        suggest_cli = ('suggest', '-', '--adapter')
+        assert 'trusted adapter file' in cli_error(
+            *suggest_cli,
+            self.root,
+            source=PROPOSAL,
+        )
+        adapter = self.root / 'adapter'
+        adapter.touch()
+        failures = [
+            subprocess.TimeoutExpired('adapter', 60),
+            subprocess.CompletedProcess([], 7),
+        ]
+        with patch('subprocess.run', side_effect=failures):
+            for reason in ('adapter timed out', 'adapter failed with exit code 7'):
+                assert reason in cli_error(*suggest_cli, adapter, source=PROPOSAL)
+
     def test_cli_adapter(self: Self) -> None:
         """Exercise an adapter through the CLI."""
         path = self.root / 'fixture.py'
         path.write_text(
-            'import sys,json\nrequest=json.load(sys.stdin)\nassert "Square" in request["vocabulary"]\nprint(json.dumps({"sentences":["S is a square."]}))',
+            'import json, sys\n'
+            'request = json.load(sys.stdin)\n'
+            'assert "Square" in request["vocabulary"]\n'
+            'print(json.dumps({"sentences": ["S is a square."]}))\n',
+            encoding='utf-8',
         )
         result = invoke_json(dict, 'suggest', '-', '--adapter', path, source=PROPOSAL)
         assert result['status'] == 'review_required'
+
+
+@pytest.mark.parametrize(
+    ('text', 'diagnostic'),
+    [
+        ('  ', 'no sentences'),
+        ('S has many sides.', 'expected an integer or Boolean'),
+        ('Hello.', 'unsupported sentence'),
+        ('It is a square.', 'unknown en individual'),
+        ('S might be a rectangle.', 'unknown en relation'),
+        ('S is a cube.', 'unknown en class'),
+        ('S is a square. X is a circle.', 'one statement'),
+        ('Every square is not a circle.', 'negative universal'),
+        ('S is a square', 'one statement'),
+        ('Ada mentors Bea.', 'lacks domain Example.Teacher'),
+        ('No square has 4 sides.', 'class membership'),
+        ('Q is a quadrilateral.\nQ has 0 sides.', 'expected PositiveInteger'),
+        (
+            'Q is a quadrilateral.\nQ has 3 sides.\nQ has 4 sides.',
+            'incompatible values',
+        ),
+        ('Q is a person.\nQ has 4 sides.', 'lacks domain Example.Quadrilateral'),
+    ],
+)
+class TestInvalidSentences(InvalidInputSuite):
+    """Reject unsupported sentences and violations of schema constraints."""
+
+    parse_input = staticmethod(compile_text)
 
 
 # !SECTION

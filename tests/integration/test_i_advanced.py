@@ -12,11 +12,19 @@ from typing import Self
 
 import pytest
 
-from modellang_core import Database, compile_passage, decode_passage, equivalent, parse
+from modellang_core import (
+    Database,
+    compile_passage,
+    compile_text,
+    decode_passage,
+    equivalent,
+    parse,
+)
 from tests import EXAMPLES
-from tests.support import checked_field
+from tests.support import InvalidInputSuite, checked_field
 from tests.support.cli import cli_output, invoke, invoke_json
 from tests.support.headers import compatibility_header
+from tests.support.subtests import SubtestSuite
 
 # SECTION: CONSTANTS
 
@@ -27,7 +35,7 @@ ROOT = EXAMPLES / 'advanced'
 # !SECTION
 
 
-# SECTION: FIXTURES
+# SECTION: FUNCTIONS
 
 
 def source(text: str) -> str:
@@ -53,7 +61,7 @@ def source(text: str) -> str:
 # SECTION: TESTS
 
 
-class TestAdvanced:
+class TestAdvanced(SubtestSuite):
     """Exercise controlled English translation and entailment."""
 
     def test_canonical(self: Self) -> None:
@@ -64,27 +72,29 @@ class TestAdvanced:
             'A square is a kind of rectangle.',
             'If something is a square, then it is a rectangle.',
         ]
-        assert len(set(map(source, statements))) == 1
-        assert source(' '.join(statements)) == source(statements[0])
+        expected = source(statements[0])
+        for text in [*statements[1:], ' '.join(statements)]:
+            assert source(text) == expected, text
 
     def test_goal_not_premise(self: Self) -> None:
         """Keep goals out of the premises."""
         s = source('Ada is a human. Prove that Ada is mortal.')
         assert 'UNKNOWN goal' in cli_output('prove', '-', source=s, expected=1)
-        assert 'Example.Mortal' not in [a[2] for a in parse(s)[1]]
+        assert all(atom[2] != 'Example.Mortal' for atom in parse(s)[1])
 
     def test_context(self: Self) -> None:
         """Preserve the scope of contextual statements."""
         report = compile_passage((ROOT / 'socrates.txt').read_text(encoding='utf8'))
-        assert [r['status'] for r in report['records']] == [
+        records = checked_field(report, 'records', list)
+        assert [r['status'] for r in records] == [
             'explicit',
             'contextual',
             'explicit',
             'tentative',
             'goal',
         ]
-        assert report['records'][1]['referent'] == 'Socrates'
-        assert report['derived'][0]['atom'][2] == 'Example.Mortal'
+        assert records[1]['referent'] == 'Socrates'
+        assert checked_field(report, 'derived', list)[0]['atom'][2] == 'Example.Mortal'
         cli_output('prove', '-', source=checked_field(report, 'model', str))
 
     def test_ambiguity(self: Self) -> None:
@@ -104,90 +114,86 @@ class TestAdvanced:
         with Database(':memory:') as db:
             db.load(source('Ada is human. She is probably a poet.'))
             assert db.query('SELECT ?x FROM Example WHERE ?x is_a Poet')['rows'] == []
-            assert db.export('Example', fmt='json')['ir']['uncertain']
+            exported = db.export('Example', fmt='json')
+            assert isinstance(exported, dict)
+            assert checked_field(exported, 'ir', dict)['uncertain']
 
-    def test_quantifiers(self: Self) -> None:
-        """Verify quantifier scope."""
-        for left, right in [
-            ('Every A is B.', 'Not every A is B.'),
-            ('No A is B.', 'Some B is A.'),
-            ('Ada is a student.', 'Ada is not a student.'),
-        ]:
-            assert equivalent(left, right)['result'] == 'CONTRADICTORY'
-        assert equivalent('Every A is B.', 'No A is B.')['result'] == 'INDEPENDENT'
-        assert equivalent('Every A is B.', 'Some A is B.')['result'] == 'INDEPENDENT'
+    @pytest.mark.parametrize(
+        ('left', 'right', 'verdict'),
+        [
+            ('Every A is B.', 'Not every A is B.', 'CONTRADICTORY'),
+            ('No A is B.', 'Some B is A.', 'CONTRADICTORY'),
+            ('Ada is a student.', 'Ada is not a student.', 'CONTRADICTORY'),
+            ('Every A is B.', 'No A is B.', 'INDEPENDENT'),
+            ('Every A is B.', 'Some A is B.', 'INDEPENDENT'),
+            ('A if B.', 'A only if B.', 'INDEPENDENT'),
+            ('A if and only if B.', 'A only if B. B only if A.', 'EQUIVALENT'),
+            ('Something is A if it is B.', 'Every B is A.', 'EQUIVALENT'),
+            ('x is an even integer.', 'x is divisible by 2.', 'EQUIVALENT'),
+            ('x belongs to A.', 'x is an element of A.', 'EQUIVALENT'),
+            ('x is greater than y.', 'y is less than x.', 'EQUIVALENT'),
+            ('3 divides x.', 'x is divisible by 3.', 'EQUIVALENT'),
+            ('x is divisible by 6.', 'x is divisible by 3.', 'IMPLIES'),
+        ],
+    )
+    def test_entailment(
+        self: Self,
+        left: str,
+        right: str,
+        verdict: str,
+    ) -> None:
+        """
+        Check quantifier scope, implication direction and mathematical claims.
+
+        Parameters
+        ----------
+        left, right, verdict : str
+            Ordered passages and their expected logical relationship.
+        """
+        assert equivalent(left, right)['result'] == verdict
 
     def test_implication_order(self: Self) -> None:
         """Preserve the direction of implications."""
         assert source('A if B.') == source('B only if A.')
-        assert equivalent('A if B.', 'A only if B.')['result'] == 'INDEPENDENT'
-        for left, right in [
-            ('A if and only if B.', 'A only if B. B only if A.'),
-            ('Something is A if it is B.', 'Every B is A.'),
-        ]:
-            assert equivalent(left, right)['result'] == 'EQUIVALENT'
 
     def test_xor(self: Self) -> None:
         """Check exclusive disjunction."""
         strong, weak = 'Either A or B, but not both.', 'Either A or B.'
         r = equivalent(strong, weak)
         assert r['result'] == 'IMPLIES'
-        assert r['checks']['left_without_right']['status'] == 'unsat'
-        assert 'True' in r['checks']['right_without_left']['witness']
+        checks = checked_field(r, 'checks', dict)
+        assert checks['left_without_right']['status'] == 'unsat'
+        assert 'True' in checks['right_without_left']['witness']
         assert equivalent(weak, strong)['result'] == 'IMPLIED_BY'
 
-    def test_math(self: Self) -> None:
-        """Translate mathematical statements."""
-        for a, b in [
-            ('x is an even integer.', 'x is divisible by 2.'),
-            ('x belongs to A.', 'x is an element of A.'),
-            ('x is greater than y.', 'y is less than x.'),
-            ('3 divides x.', 'x is divisible by 3.'),
-        ]:
-            assert equivalent(a, b)['result'] == 'EQUIVALENT'
-        assert (
-            equivalent('x is divisible by 6.', 'x is divisible by 3.')['result']
-            == 'IMPLIES'
-        )
-
     def test_unknown(self: Self) -> None:
-        """Preserve an inconclusive verdict."""
-        for a, b in [
-            ('x belongs to A.', 'A is greater than x.'),
-            ('It is red.', 'A.'),
-            ('Ada may be a poet.', 'Ada is a poet.'),
-            ('A. Not A.', 'B.'),
-            ('Prove that A.', 'A.'),
-            ('Unsupported syntax.', 'A.'),
+        """Preserve the reason for each inconclusive verdict."""
+        for left, right, reason in [
+            ('x belongs to A.', 'A is greater than x.', 'incompatible symbol types'),
+            ('Ada is a poet.', 'Every Ada is a poet.', 'incompatible symbol types'),
+            ('It is red.', 'A.', 'clarification required'),
+            ('Ada may be a poet.', 'Ada is a poet.', 'tentative statements'),
+            ('A. Not A.', 'B.', 'left is internally inconsistent'),
+            ('B.', 'A. Not A.', 'right is internally inconsistent'),
+            ('Prove that A.', 'A.', 'goals'),
+            ('Unsupported syntax.', 'A.', 'unsupported English statement'),
         ]:
-            result = equivalent(a, b)
-            assert result['result'] == 'UNKNOWN'
-            assert 'reason' in result
+            with self.subtests.test(left=left, right=right):
+                report = equivalent(left, right)
+                assert report['result'] == 'UNKNOWN'
+                assert reason in checked_field(report, 'reason', str)
 
-    @pytest.mark.parametrize(
-        'sample',
-        [
-            'No A is B. Some A is B.',
-            'x is greater than y. y is greater than x.',
-            'x belongs to A. A is a prime number.',
-            'x is divisible by 0.',
-            '9 is a prime number.',
-        ],
-    )
-    def test_inconsistent(
-        self: Self,
-        sample: str,
-    ) -> None:
-        """
-        Detect inconsistent statements.
-
-        Parameters
-        ----------
-        sample : str
-            Input for this case.
-        """
-        with pytest.raises(ValueError):
-            source(sample)
+    def test_universal_instantiation(self: Self) -> None:
+        """Infer a property of one mouse without asserting it as a fact."""
+        model = source(
+            'All mice are small. Jerry is a mouse. Prove that Jerry is small.',
+        )
+        assert ('isa', 'Example.Jerry', 'Example.Small') not in parse(model)[1]
+        assert 'PROVED goal Example.Jerry is a Example.Small' in cli_output(
+            'prove',
+            '-',
+            source=model,
+        )
 
     def test_roundtrip(self: Self) -> None:
         """Round-trip controlled statements through MODEL."""
@@ -199,18 +205,41 @@ class TestAdvanced:
             'All people are humans. Prove that every person is a human.',
             'Not A. Either A or B, but not both.',
         ]:
-            s = source(sample)
-            assert source(decode_passage(s)) == s
+            with self.subtests.test(sample=sample):
+                model = source(sample)
+                assert source(decode_passage(model)) == model
+
+    def test_lossy_decoding(self: Self) -> None:
+        """Reject sources that advanced English cannot reproduce faithfully."""
+        fact = source('Ada is a poet.')
+        query = '\nqueries:\n  q:\n    select: ?x\n    where: ?x is_a Poet'
+        attribute = compile_text('Q is a quadrilateral.\nQ has 4 sides.')
+        rules = (EXAMPLES / 'concepts/geometry.model').read_text(encoding='utf8')
+        timeline = (EXAMPLES / 'temporal/education.model').read_text(encoding='utf8')
+        for model, reason in [
+            ('ontology: Legacy', 'expected a typed ontology'),
+            (fact + '\naxioms:\n  test: Poet(Ada)', 'unsupported formula'),
+            (fact + query, 'unsupported proof request'),
+            (attribute, 'unsupported advanced predicate'),
+            (rules, 'unsupported advanced rule'),
+            (timeline, 'cannot preserve'),
+        ]:
+            with (
+                self.subtests.test(reason=reason),
+                pytest.raises(ValueError, match=reason),
+            ):
+                decode_passage(model)
 
     def test_examples(self: Self) -> None:
         """Compile the advanced English examples."""
         examples = sorted(ROOT.glob('*.model'))
         assert examples
-        for p in examples:
-            s = p.read_text(encoding='utf8')
-            assert source(p.with_suffix('.txt').read_text(encoding='utf8')) == s.strip()
-            for action in ('roundtrip', 'prove', 'lint'):
-                cli_output(action, p)
+        for path in examples:
+            with self.subtests.test(example=path.stem):
+                text = path.with_suffix('.txt').read_text(encoding='utf8')
+                assert source(text) == path.read_text(encoding='utf8').strip()
+                for action in ('roundtrip', 'prove', 'lint'):
+                    cli_output(action, path)
 
     def test_cli(self: Self) -> None:
         """Exercise passage commands through the CLI."""
@@ -220,12 +249,33 @@ class TestAdvanced:
         report = invoke_json(dict, 'understand', '-', '--report', source=s)
         encoded = cli_output('encode', '--advanced', '-', source=s)
         assert encoded.strip() == report['model']
+        with pytest.raises(SystemExit) as error:
+            invoke('equivalent', '-', '-')
+        assert error.value.code == 2
 
     def test_version_gate(self: Self) -> None:
         """Enforce the language requirements for advanced statements."""
         model = source('A only if B.')
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match='unknown section constraints'):
             parse(model.replace('version: 1', compatibility_header(17)))
+
+
+@pytest.mark.parametrize(
+    ('text', 'diagnostic'),
+    [
+        ('No A is B. Some A is B.', 'inconsistent premises'),
+        ('x is greater than y. y is greater than x.', 'inconsistent premises'),
+        ('x belongs to A. A is a prime number.', 'conflicting type for A'),
+        ('x is divisible by 0.', 'unsupported English statement'),
+        ('9 is a prime number.', 'inconsistent premises'),
+        ('Ada is human', 'end each statement with a period'),
+        ('Prove that Ada may be a poet.', 'tentative claims cannot be goals'),
+    ],
+)
+class TestInvalidPassages(InvalidInputSuite):
+    """Detect inconsistent statements and unsupported passage syntax."""
+
+    parse_input = staticmethod(compile_passage)
 
 
 # !SECTION
