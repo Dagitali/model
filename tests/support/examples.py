@@ -50,6 +50,12 @@ class InvalidDeclarationSuite:
         assert diagnostic in str(error.value)
 
 
+class InvalidParseSuite(InvalidDeclarationSuite):
+    """Reject invalid declarations during parsing, before proof validation."""
+
+    validate = staticmethod(parse)
+
+
 class ExampleSuite:
     """Check a suite's source and derive its proof once per test class."""
 
