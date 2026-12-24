@@ -31,10 +31,7 @@ INDUCTION_DIR = EXAMPLES / 'induction'
 TRIANGULAR = (INDUCTION_DIR / 'triangular.model').read_text(encoding='utf-8')
 SQUARES = (INDUCTION_DIR / 'squares.model').read_text(encoding='utf-8')
 TREES = (INDUCTION_DIR / 'trees.model').read_text(encoding='utf-8')
-LATE_FAILURE = TRIANGULAR.replace(
-    'previous + n + 1',
-    'previous + n + 1 + (n-1)*(n-2)*(n-3)*(n-4)*(n-5)*(n-6)',
-)
+LATE_FAILURE = (INDUCTION_DIR / 'divergent.model').read_text(encoding='utf-8')
 LIST_SOURCE = """ontology: Lists
 version: 1
 structures:
