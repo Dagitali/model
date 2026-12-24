@@ -8,31 +8,37 @@ Notes
 Check tied suggestions, pinned mappings and the generated transfer overlay.
 """
 
-import io
-from contextlib import redirect_stderr
+from collections.abc import Callable
 from pathlib import Path
 from typing import Self
 
 import pytest
 
+from modellang_core import analogy
 from modellang_core.analogy import (
-    command,
-    read_plan,
     suggest_analogies,
     transfer_analogy,
     verify_analogy,
 )
 from modellang_core.database import Database
 from tests import EXAMPLES
+from tests.support import checked_field
+from tests.support.cli import cli_error, cli_output, invoke_json
 from tests.support.headers import compatibility_header
-from tests.support.workspace import WorkspaceSuite
+from tests.support.subtests import SubtestSuite
+from tests.support.workspace import FileSuite
 
 # SECTION: CONSTANTS
 
 
-D = EXAMPLES / 'analogy'
-A, B, P = D / 'ecology.model', D / 'education.model', D / 'transfer.model'
-M = dict(
+read_plan: Callable[[Path], tuple[dict[str, object], Path]] = analogy.read_plan
+ANALOGY_DIR = EXAMPLES / 'analogy'
+ECOLOGY = ANALOGY_DIR / 'ecology.model'
+EDUCATION = ANALOGY_DIR / 'education.model'
+PLAN = ANALOGY_DIR / 'transfer.model'
+TARGET = EDUCATION.read_text(encoding='utf8')
+PLAN_TEXT = PLAN.read_text(encoding='utf8')
+MAPPING = dict(
     Habitat='School',
     Meadow='Academy',
     Oak='Ada',
@@ -49,32 +55,10 @@ M = dict(
 # SECTION: TESTS
 
 
-class TestAnalogy(WorkspaceSuite):
+class TestAnalogy(FileSuite, SubtestSuite):
     """Exercise structural mappings between theories."""
 
-    def write(
-        self: Self,
-        name: str,
-        text: str,
-    ) -> Path:
-        """
-        Write a theory to the temporary project.
-
-        Parameters
-        ----------
-        name : str
-            Identifier to look up or declare.
-        text : str
-            Source text to interpret.
-
-        Returns
-        -------
-        Path
-            Written file path.
-        """
-        path = self.root / (name + '.model')
-        path.write_text(text)
-        return path
+    filename = 'example.model'
 
     def pair(
         self: Self,
@@ -97,110 +81,131 @@ class TestAnalogy(WorkspaceSuite):
             Source and target paths in that order.
         """
         header = 'ontology: Shared\nversion: 1\nclasses:\n  A\n  B\n'
-        return self.write('left', header + src), self.write('right', header + dst)
+        left, right = self.root / 'left.model', self.root / 'right.model'
+        left.write_text(header + src, encoding='utf8')
+        right.write_text(header + dst, encoding='utf8')
+        return left, right
 
     def test_best(self: Self) -> None:
         """Rank structural matches."""
-        result = suggest_analogies(A, B)
+        result = suggest_analogies(ECOLOGY, EDUCATION)
         assert result['best_ties'] == 1
-        best = result['candidates'][0]
-        assert best['map'] == M
+        best = checked_field(result, 'candidates', list)[0]
+        assert best['map'] == MAPPING
         assert (best['matched'], best['features']) == (6, 6)
 
     def test_pin(self: Self) -> None:
         """Respect pinned symbol pairs."""
-        for item in suggest_analogies(A, B, pins={'Plant': 'Person'})['candidates']:
-            assert item['map']['Plant'] == 'Person'
+        args = ('analogy', 'suggest', ECOLOGY, EDUCATION, '--pin', 'Plant=Person')
+        result = suggest_analogies(ECOLOGY, EDUCATION, pins={'Plant': 'Person'})
+        assert invoke_json(dict, *args) == result
+        candidates = checked_field(result, 'candidates', list)
+        assert candidates and all(c['map']['Plant'] == 'Person' for c in candidates)
+        assert 'unique --pin' in cli_error(*args, '--pin', 'Plant=Student')
+        assert '--rank requires' in cli_error(*args, '--rank', '1')
 
     def test_bad_mapping(self: Self) -> None:
         """Reject incompatible mappings."""
-        for changes in (
-            {'Tree': 'School'},
-            {'Tree': 'Ada'},
-            {'Tree': 'Missing'},
-            {'X': 'School'},
-        ):
-            with pytest.raises(ValueError):
-                verify_analogy(A, B, M | changes)
-        with pytest.raises(ValueError):
-            verify_analogy(A, B, {})
+        for mapping, reason in [
+            (MAPPING | {'Tree': 'School'}, 'injective'),
+            (MAPPING | {'Tree': 'Ada'}, 'injective'),
+            (MAPPING | {'Tree': 'Ada', 'Oak': 'Graduate'}, 'incompatible symbol kinds'),
+            (MAPPING | {'Tree': 'Missing'}, 'unknown symbol Education.Missing'),
+            (MAPPING | {'X': 'School'}, 'unknown symbol Ecology.X'),
+            ({}, 'unmapped symbols'),
+        ]:
+            with self.subtests.test(mapping=mapping):
+                with pytest.raises(ValueError) as error:
+                    verify_analogy(ECOLOGY, EDUCATION, mapping)
+                assert reason in str(error.value)
 
     def test_same_file(self: Self) -> None:
         """Check mappings within one file."""
-        with pytest.raises(ValueError):
-            suggest_analogies(A, A)
+        with pytest.raises(ValueError, match='independent ontology files'):
+            suggest_analogies(ECOLOGY, ECOLOGY)
 
     def test_ties(self: Self) -> None:
         """Resolve equal scores deterministically."""
         a, b = self.pair()
         assert suggest_analogies(a, b, limit=1)['best_ties'] == 2
         out = self.root / 'plan.model'
-        args = ['suggest', str(a), str(b), '-o', str(out)]
-        with redirect_stderr(io.StringIO()):
-            assert command(args) == 2
-            assert not out.exists()
-            assert command(args + ['--rank', '2']) == 0
-            assert command(args + ['--rank', '1']) == 2
+        args = ('analogy', 'suggest', a, b, '-o', out)
+        assert 'multiple best candidates' in cli_error(*args)
+        assert 'rank outside' in cli_error(*args, '--rank', '0')
+        assert not out.exists()
+        assert cli_output(*args, '--rank', '2') == ''
+        saved = out.read_bytes()
+        cli_error(*args, '--rank', '1')
+        assert out.read_bytes() == saved
         assert read_plan(out)[0]['status'] == 'VERIFIED'
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match='no source theorems'):
             transfer_analogy(out)
 
     def test_verify(self: Self) -> None:
         """Verify a proposed mapping."""
-        r, _ = read_plan(P)
+        r, _ = read_plan(PLAN)
+        assert invoke_json(dict, 'analogy', 'verify', PLAN, '--json') == r
+        assert 'VERIFIED mapping' in cli_output('analogy', 'verify', PLAN)
         assert r['status'] == 'VERIFIED'
-        assert [t['status'] for t in r['transfers']] == ['TRANSFERRED'] * 2
+        transfers = checked_field(r, 'transfers', list)
+        assert [t['status'] for t in transfers] == ['TRANSFERRED'] * 2
 
     def test_subset(self: Self) -> None:
         """Check a selected subset of claims."""
-        r = verify_analogy(A, B, M, theorems=['rooted'])
-        assert [t['name'] for t in r['transfers']] == ['rooted']
+        r = verify_analogy(ECOLOGY, EDUCATION, MAPPING, theorems=['rooted'])
+        assert [t['name'] for t in checked_field(r, 'transfers', list)] == ['rooted']
 
     def test_bad_selection(self: Self) -> None:
         """Reject an invalid claim selection."""
         for names in [['missing'], ['rooted', 'rooted']]:
-            with pytest.raises(ValueError):
-                verify_analogy(A, B, M, theorems=names)
+            with pytest.raises(ValueError, match='unknown or duplicate source theorem'):
+                verify_analogy(ECOLOGY, EDUCATION, MAPPING, theorems=names)
 
     def test_overlay(self: Self) -> None:
         """Compare the transfer overlay with the example."""
-        assert transfer_analogy(P) == (D / 'translated.model').read_text()
+        assert (
+            cli_output('analogy', 'transfer', PLAN)
+            == transfer_analogy(PLAN)
+            == (ANALOGY_DIR / 'translated.model').read_text(encoding='utf8')
+        )
 
     def test_missing(self: Self) -> None:
         """Handle missing mapping entries."""
-        r, _ = read_plan(D / 'partial.model')
+        partial = ANALOGY_DIR / 'partial.model'
+        r, _ = read_plan(partial)
+        assert (
+            invoke_json(dict, 'analogy', 'verify', partial, '--json', expected=1) == r
+        )
         assert r['mapping_status'] == 'UNVERIFIED'
-        assert [t['target_check']['status'] for t in r['transfers']] == ['UNKNOWN'] * 2
-        with pytest.raises(ValueError):
-            transfer_analogy(D / 'partial.model')
+        assert [
+            t['target_check']['status'] for t in checked_field(r, 'transfers', list)
+        ] == ['UNKNOWN'] * 2
+        with pytest.raises(ValueError, match='transfer blocked'):
+            transfer_analogy(partial)
 
     def test_signature(self: Self) -> None:
         """Check signature compatibility."""
-        b = self.write(
-            'broader',
-            B.read_text().replace('domain: Student', 'domain: Person'),
-        )
-        r = verify_analogy(A, b, M, theorems=['living_tree'])
-        assert r['transfers'][0]['target_check']['status'] == 'PROVED'
+        broader = TARGET.replace('domain: Student', 'domain: Person')
+        self.path.write_text(broader, encoding='utf8')
+        r = verify_analogy(ECOLOGY, self.path, MAPPING, theorems=['living_tree'])
+        (transfer,) = checked_field(r, 'transfers', list)
+        assert transfer['target_check']['status'] == 'PROVED'
         assert r['status'] == 'BLOCKED'
 
     def test_indirect(self: Self) -> None:
         """Check indirect consequences of a mapping."""
-        b = self.write(
-            'chain',
-            B.read_text().replace(
-                '    Student:\n      Graduate',
-                '    Trainee:\n      Student:\n        Graduate',
-            ),
+        chain = TARGET.replace(
+            '    Student:\n      Graduate',
+            '    Trainee:\n      Student:\n        Graduate',
         )
-        assert verify_analogy(A, b, M)['status'] == 'VERIFIED'
+        assert chain != TARGET
+        self.path.write_text(chain, encoding='utf8')
+        assert verify_analogy(ECOLOGY, self.path, MAPPING)['status'] == 'VERIFIED'
 
     def test_direction(self: Self) -> None:
         """Preserve transfer direction."""
-        assert (
-            verify_analogy(A, B, M | dict(Oak='Academy', Meadow='Ada'))['status']
-            == 'BLOCKED'
-        )
+        swapped = MAPPING | dict(Oak='Academy', Meadow='Ada')
+        assert verify_analogy(ECOLOGY, EDUCATION, swapped)['status'] == 'BLOCKED'
 
     def test_no_leakage(self: Self) -> None:
         """Keep source premises out of the target proof."""
@@ -208,7 +213,10 @@ class TestAnalogy(WorkspaceSuite):
         ax = 'axioms:\n  inclusion: ∀ ?x. A(?x) ⇒ B(?x)\n'
         a, b = self.pair(ax + goal, goal)
         r = verify_analogy(a, b, dict(A='A', B='B'))
-        assert r['transfers'][0]['target_check']['status'] == 'UNKNOWN'
+        assert (
+            checked_field(r, 'transfers', list)[0]['target_check']['status']
+            == 'UNKNOWN'
+        )
         assert r['mapping_status'] == 'UNVERIFIED'
         a, b = self.pair(goal, ax)
         r = verify_analogy(a, b, dict(A='A', B='B'))
@@ -220,36 +228,38 @@ class TestAnalogy(WorkspaceSuite):
         ax = 'axioms:\n  empty: ∀ ?x. ¬A(?x)\n'
         a, b = self.pair(ax + 'theorems:\n  claim: ∀ ?x. A(?x) ⇒ B(?x)\n', ax)
         r = verify_analogy(a, b, dict(A='A', B='B'))
-        assert r['transfers'][0]['target_check']['antecedent'] == 'impossible'
+        assert (
+            checked_field(r, 'transfers', list)[0]['target_check']['antecedent']
+            == 'impossible'
+        )
         assert r['status'] == 'BLOCKED'
 
     def test_contradiction(self: Self) -> None:
         """Detect contradictory assumptions."""
-        b = self.write('bad', B.read_text() + 'axioms:\n  deny: ¬Student(Ada)\n')
-        with pytest.raises(ValueError):
-            verify_analogy(A, b, M)
+        source = TARGET + 'axioms:\n  deny: ¬Student(Ada)\n'
+        self.path.write_text(source, encoding='utf8')
+        with pytest.raises(ValueError, match='inconsistent premises'):
+            verify_analogy(ECOLOGY, self.path, MAPPING)
 
     def test_escape(self: Self) -> None:
         """Check path and identifier boundaries."""
-        (self.root / A.name).symlink_to(A)
-        with pytest.raises(ValueError):
-            read_plan(self.write('plan', P.read_text()))
+        (self.root / ECOLOGY.name).symlink_to(ECOLOGY)
+        self.path.write_text(PLAN_TEXT, encoding='utf8')
+        with pytest.raises(ValueError, match='inside the plan directory'):
+            read_plan(self.path)
 
     def test_gate(self: Self) -> None:
         """Enforce analogy prerequisites."""
-        with pytest.raises(ValueError):
-            read_plan(
-                self.write(
-                    'plan',
-                    P.read_text().replace('version: 1', compatibility_header(26)),
-                ),
-            )
+        legacy = PLAN_TEXT.replace('version: 1', compatibility_header(26))
+        self.path.write_text(legacy, encoding='utf8')
+        with pytest.raises(ValueError, match='unknown section analogy'):
+            read_plan(self.path)
 
     def test_history(self: Self) -> None:
         """Check mappings across stored revisions."""
         with Database(':memory:') as db:
-            for p in [D / 'partial.model', P]:
-                db.load(p.read_text(), p)
+            for p in [ANALOGY_DIR / 'partial.model', PLAN]:
+                db.load(p.read_text(encoding='utf8'), p)
             assert db.analogy('EcologyEducation', at=1)['status'] == 'BLOCKED'
             assert db.analogy('EcologyEducation')['status'] == 'VERIFIED'
 

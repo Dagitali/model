@@ -302,8 +302,7 @@ class TestTemporalExamples(SubtestSuite):
                 parse(s.replace('version: 1', compatibility_header(18)))
 
 
-@pytest.mark.parametrize(
-    ('original', 'replacement', 'diagnostic'),
+@InvalidParseSuite.cases(
     [
         ('extends: Geometry', 'extends: Missing', 'unknown parent context'),
         ('extends: Geometry', 'extends: Euclidean', 'cyclic context'),

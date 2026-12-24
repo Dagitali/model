@@ -15,6 +15,7 @@ import pytest
 
 from modellang_core import Database, close, discover, parse
 from tests import EXAMPLES
+from tests.support import InvalidInputSuite
 from tests.support.cli import cli_output, invoke, invoke_json
 from tests.support.headers import compatibility_header
 from tests.support.workspace import FileSuite
@@ -72,6 +73,35 @@ def find(
 
 
 # SECTION: TESTS
+
+
+@InvalidInputSuite.cases(
+    [
+        (
+            S.replace('version: 1', compatibility_header(21)),
+            'line 4: unknown section sequences',
+        ),
+        (S.replace('1, 3', 'x, 3'), 'line 5: expected named integer sequence'),
+        (S.replace('differences', 'random'), 'line 10: expected distinct choices'),
+        (
+            S.replace('triangular:', 'missing:', 1),
+            'line 9: unknown sequence triangular',
+        ),
+        (G.replace('automatic', 'assume'), 'automatic strategy'),
+        (
+            G.replace('scope: Quadrilateral', 'scope: Unknown'),
+            'unknown local discovery scope',
+        ),
+        (
+            G.replace('Square(?x)\n    strategy', 'Bogus(?x)\n    strategy'),
+            'Bogus: expected class',
+        ),
+    ],
+)
+class TestInvalidDiscovery(InvalidInputSuite):
+    """Reject malformed discovery inputs."""
+
+    parse_input = staticmethod(parse)
 
 
 class TestDiscovery:
@@ -185,33 +215,6 @@ class TestDiscovery:
     def test_no_interpolation_from_single_difference(self: Self) -> None:
         """Require enough differences to justify interpolation."""
         assert discover(S.replace('[1, 3, 6, 10, 15, 21, 28]', '[1,3,8]')) == []
-
-    @pytest.mark.parametrize(
-        'src',
-        (
-            S.replace('version: 1', compatibility_header(21)),
-            S.replace('1, 3', 'x, 3'),
-            S.replace('differences', 'random'),
-            S.replace('triangular:', 'missing:', 1),
-            G.replace('automatic', 'assume'),
-            G.replace('scope: Quadrilateral', 'scope: Unknown'),
-            G.replace('Square(?x)\n    strategy', 'Bogus(?x)\n    strategy'),
-        ),
-    )
-    def test_input_errors(
-        self: Self,
-        src: str,
-    ) -> None:
-        """
-        Reject malformed discovery inputs.
-
-        Parameters
-        ----------
-        src : str
-            Input for this case.
-        """
-        with pytest.raises(ValueError):
-            parse(src)
 
 
 class TestDiscoveryStorage(FileSuite):

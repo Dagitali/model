@@ -133,8 +133,7 @@ class TestAstronomy(ExampleSuite):
             assert phrase in out
 
 
-@pytest.mark.parametrize(
-    ('original', 'replacement', 'diagnostic'),
+@InvalidDeclarationSuite.cases(
     [
         ('1 au', '-1 au', 'must be positive'),
         ('1 au', '1 K', 'incompatible dimensions'),

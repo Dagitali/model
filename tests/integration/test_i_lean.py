@@ -325,8 +325,7 @@ class TestLeanKernel:
         assert len(report['verified']) == 3
 
 
-@pytest.mark.parametrize(
-    ('original', 'replacement', 'diagnostic'),
+@InvalidParseSuite.cases(
     [
         *[
             ('?n + ?n', expr, 'expected polynomial in a natural variable')

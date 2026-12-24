@@ -214,8 +214,7 @@ strategies:
         assert 'No assignment satisfies' in out
 
 
-@pytest.mark.parametrize(
-    ('text', 'diagnostic'),
+@InvalidInputSuite.cases(
     [
         ('expand(x/y)', 'nonzero constant'),
         ('solve(x+y=0,x)', 'univariate problem'),
@@ -233,8 +232,7 @@ class TestInvalidAlgebra(InvalidInputSuite):
     parse_input = staticmethod(parse)
 
 
-@pytest.mark.parametrize(
-    ('text', 'diagnostic'),
+@InvalidInputSuite.cases(
     [
         ('induction', 'induction needs a universal Natural claim'),
         ('contraposition', 'requires an implication'),

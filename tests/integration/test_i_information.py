@@ -151,8 +151,7 @@ evaluate:
         assert ':information entropy X' in out
 
 
-@pytest.mark.parametrize(
-    ('original', 'replacement', 'diagnostic'),
+@InvalidParseSuite.cases(
     [
         ('[4]', '[5]', 'expected distribution'),
         ('X,Y', 'X,X', 'distinct unused names'),

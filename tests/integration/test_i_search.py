@@ -16,9 +16,10 @@ from typing import Self
 import pytest
 
 from modellang_core import Database, parse, search_proofs
-from modellang_core.editor import Doc
 from tests import EXAMPLES, ROOT
-from tests.support.cli import execute, invoke
+from tests.support import checked_field
+from tests.support.cli import cli_error, cli_output, execute, invoke_json
+from tests.support.editor import proof_document
 from tests.support.headers import compatibility_header
 
 # SECTION: CONSTANTS
@@ -54,23 +55,29 @@ class TestSearch:
         row = search_proofs(GEOMETRY, goal='square_polygon')[0]
         assert row['status'] == 'PROVED'
         assert row['method'] == 'backward chaining'
-        assert [s['role'] for s in row['steps']] == ['local lemma'] * 3 + ['conclusion']
-        assert len(row['selected']) == 4
-        assert not any('Otter' in p or 'Tile' in p for p in row['selected'])
+        assert [s['role'] for s in checked_field(row, 'steps', list)] == [
+            'local lemma',
+        ] * 3 + ['conclusion']
+        selected = checked_field(row, 'selected', list)
+        assert len(selected) == 4
+        assert not any('Otter' in p or 'Tile' in p for p in selected)
         assert row['checks'] == 8
 
     def test_theorem_selection(self: Self) -> None:
         """Select a theorem by name."""
         r = search_proofs(GEOMETRY, goal='Geometry.tile_shape')[0]
-        assert 'theorem Geometry.square_polygon' in r['selected']
-        assert r['prerequisites'][0]['status'] == 'PROVED'
-        assert len(r['steps']) == 1
+        assert 'theorem Geometry.square_polygon' in checked_field(r, 'selected', list)
+        assert checked_field(r, 'prerequisites', list)[0]['status'] == 'PROVED'
+        assert len(checked_field(r, 'steps', list)) == 1
 
     def test_numerical_strategies(self: Self) -> None:
         """Search for numerical proof strategies."""
         rows = search_proofs(ARITHMETIC)
         assert [r['method'] for r in rows] == ['induction', 'cases', 'contradiction']
-        assert [s['role'] for s in rows[0]['steps']] == ['base', 'successor']
+        assert [s['role'] for s in checked_field(rows[0], 'steps', list)] == [
+            'base',
+            'successor',
+        ]
         assert all(r['status'] == 'PROVED' for r in rows)
 
     def test_logic_strategies(self: Self) -> None:
@@ -78,7 +85,7 @@ class TestSearch:
         rows = search_proofs(LOGIC)
         assert rows[1]['method'] == 'contraposition'
         assert rows[2]['method'] == 'conjunction'
-        assert len(rows[2]['steps']) == 2
+        assert len(checked_field(rows[2], 'steps', list)) == 2
 
     def test_equivalence(self: Self) -> None:
         """Prove equivalent statements."""
@@ -88,7 +95,7 @@ class TestSearch:
         )
         r = search_proofs(src)[0]
         assert r['method'] == 'equivalence'
-        assert len(r['steps']) == 2
+        assert len(checked_field(r, 'steps', list)) == 2
         assert (
             search_proofs(src.replace('  ba: ∀ ?x. B(?x) ⇒ A(?x)\n', ''))[0]['status']
             == 'UNKNOWN'
@@ -102,13 +109,13 @@ class TestSearch:
         )
         r = search_proofs(src)[0]
         assert r['method'] == 'backward chaining'
-        assert 'step 1' in r['steps'][-1]['using']
+        assert 'step 1' in checked_field(r, 'steps', list)[-1]['using']
 
     def test_refute(self: Self) -> None:
         """Return evidence against a false goal."""
         r = search_proofs(HEADER + 'theorems:\n  false_claim: ¬A(Item)\n')[0]
         assert r['status'] == 'REFUTED'
-        assert r['steps'][0]['role'] == 'refutation'
+        assert checked_field(r, 'steps', list)[0]['role'] == 'refutation'
 
     def test_wrong_natural_base(self: Self) -> None:
         """Reject an incorrect induction base."""
@@ -116,7 +123,7 @@ class TestSearch:
             0
         ]
         assert r['status'] == 'REFUTED'
-        assert r['attempts'][0] == 'induction'
+        assert checked_field(r, 'attempts', list)[0] == 'induction'
 
     def test_missing_premise(self: Self) -> None:
         """Handle a missing premise."""
@@ -157,27 +164,29 @@ class TestSearch:
         """Require replay even on a short budget."""
         for b in (1, 3, 7):
             row = search_proofs(GEOMETRY, goal='square_polygon', budget=b)[0]
-            assert (row['status'], row['checks'], row['steps']) == ('UNKNOWN', b, [])
-            assert 'budget' in row['reason']
+            assert (
+                row['status'],
+                row['checks'],
+                checked_field(row, 'steps', list),
+            ) == ('UNKNOWN', b, [])
+            assert 'budget' in checked_field(row, 'reason', str)
 
     def test_validation(self: Self) -> None:
         """Validate search arguments."""
         for b in (0, 513):
-            with pytest.raises(ValueError):
+            with pytest.raises(ValueError, match='budget must be from 1 through 512'):
                 search_proofs(GEOMETRY, budget=b)
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match='expected one goal matching absent'):
             search_proofs(GEOMETRY, goal='absent')
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match='unknown proof strategy'):
             parse(GEOMETRY.replace('version: 1', compatibility_header(23)))
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match='no first-order proof goals'):
             search_proofs(HEADER)
 
     def test_no_plan_required(self: Self) -> None:
         """Search without a supplied strategy."""
-        assert all(
-            r['status'] == 'PROVED'
-            for r in search_proofs(GEOMETRY.split('strategies:')[0])
-        )
+        rows = search_proofs(GEOMETRY.partition('strategies:')[0])
+        assert [r['status'] for r in rows] == ['PROVED', 'PROVED']
 
     def test_horn(self: Self) -> None:
         """Search for Horn derivations."""
@@ -196,39 +205,47 @@ class TestSearch:
         assert proved
         assert 'local lemma' in transcript
         assert not execute(OPEN_GOAL, prove_only=True)[0]
-        assert [
-            r['status'] for r in Doc(SEARCH_DIR / 'geometry.model', GEOMETRY).proofs()
-        ] == [
-            'PROVED',
-            'PROVED',
-        ]
+        doc = proof_document(SEARCH_DIR / 'geometry.model', GEOMETRY)
+        assert [r['status'] for r in doc.proofs()] == ['PROVED', 'PROVED']
 
     def test_database(self: Self) -> None:
         """Store search evidence in the database."""
         with Database(':memory:') as db:
             db.load(OPEN_GOAL)
             db.load(LOGIC)
-            assert db.search('Logic', at=1)['reports'][0]['status'] == 'UNKNOWN'
-            assert db.search('Logic')['reports'][0]['status'] == 'PROVED'
-            assert (
-                db.export('Logic', fmt='json')['searches']
-                == db.search('Logic')['reports']
-            )
+            original = checked_field(db.search('Logic', at=1), 'reports', list)
+            current = checked_field(db.search('Logic'), 'reports', list)
+            assert original[0]['status'] == 'UNKNOWN'
+            assert current[0]['status'] == 'PROVED'
+            exported = db.export('Logic', fmt='json')
+            assert isinstance(exported, dict)
+            assert exported['searches'] == current
             db.revert('Logic', 1)
-            assert db.search('Logic')['reports'] == db.search('Logic', at=1)['reports']
+            assert (
+                db.search('Logic')['reports']
+                == original
+                == db.search('Logic', at=1)['reports']
+            )
+
+    def test_cli_prerequisites(self: Self) -> None:
+        """Print prerequisite proofs before the requested theorem."""
+        args = ('search', SEARCH_DIR / 'geometry.model', '--goal', 'tile_shape')
+        output = cli_output(*args)
+        assert output.index('PROVED theorem Geometry.square_polygon') < output.index(
+            'PROVED theorem Geometry.tile_shape',
+        )
+        assert 'budget must be' in cli_error(*args, '--budget', '0')
 
     def test_cli(self: Self) -> None:
         """Run bounded search from the CLI."""
         for file, status, exitcode in [('logic', 'PROVED', 0), ('open', 'UNKNOWN', 1)]:
             path = SEARCH_DIR / f'{file}.model'
             args = ('search', path, '--goal', 'bird_animal', '--json')
-            code, output, error = invoke(*args)
-            assert (code, error) == (exitcode, '')
-            rows = json.loads(output)
+            rows = invoke_json(list, *args, expected=exitcode)
             assert rows[0]['status'] == status
             command = (sys.executable, ROOT / 'model.py', *args)
             proc = subprocess.run(command, capture_output=True, timeout=30)
-            assert (proc.returncode, proc.stderr) == (code, b'')
+            assert (proc.returncode, proc.stderr) == (exitcode, b'')
             assert json.loads(proc.stdout) == rows
 
 

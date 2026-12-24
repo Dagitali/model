@@ -24,6 +24,7 @@ from modellang_core.chemistry import (
     stoich,
 )
 from tests import EXAMPLES, ROOT
+from tests.support import InvalidInputSuite
 from tests.support.cli import cli_output, invoke
 from tests.support.repl import run_script
 from tools.build_chemistry import ontology
@@ -40,6 +41,50 @@ IRON = '4 Fe + 3 O2 -> 2 Fe2O3'
 
 
 # SECTION: TESTS
+
+
+@InvalidInputSuite.cases(
+    [
+        ('', '1 to 256 characters'),
+        ('Xx', 'invalid formula token'),
+        ('co', 'invalid formula token'),
+        ('2H2O', 'invalid formula token'),
+        ('H0', 'counts must be positive integers'),
+        ('H02', 'counts must be positive integers'),
+        ('H2 O', 'invalid formula token'),
+        ('()', 'empty or mismatched formula group'),
+        ('H(OH]', 'empty or mismatched formula group'),
+        ('(OH', 'unclosed group'),
+        ('Li+', 'invalid formula token'),
+        ('O·', 'empty formula component'),
+        ('H2O.2H2O', 'invalid formula token'),
+        ('H9999999', 'at most six digits'),
+        ('2', 'invalid formula token'),
+        ('H\nO', 'invalid formula token'),
+        ('C' + '()' * 170, '1 to 256 characters'),
+    ],
+)
+class TestInvalidFormulas(InvalidInputSuite):
+    """Reject malformed chemical formulas."""
+
+    parse_input = staticmethod(composition)
+
+
+@InvalidInputSuite.cases(
+    [
+        ('Fe + O2 -> FeO + Fe2O3', 'no unique coefficient ratio'),
+        ('Fe -> O2', 'no nonzero balance'),
+        ('2 Fe + O2 -> FeO', 'omit coefficients'),
+        ('Fe + O2 -> Fe + FeO', 'repeated species Fe'),
+        ('CaO -> CaCO3 + CO2', 'no strictly positive balance'),
+        ('C + -> CO2', 'expected a chemical formula'),
+        ('C -> O2 -> CO2', 'expected one reaction arrow'),
+    ],
+)
+class TestInvalidBalances(InvalidInputSuite):
+    """Handle reactions without a unique balance."""
+
+    parse_input = staticmethod(balance)
 
 
 class TestFormula:
@@ -65,43 +110,6 @@ class TestFormula:
         """Respect case in element symbols."""
         assert composition('Co') == {'Co': 1}
         assert composition('CO') == {'C': 1, 'O': 1}
-
-    @pytest.mark.parametrize(
-        'text',
-        (
-            '',
-            'Xx',
-            'co',
-            '2H2O',
-            'H0',
-            'H02',
-            'H2 O',
-            '()',
-            'H(OH]',
-            '(OH',
-            'Li+',
-            'O·',
-            'H2O.2H2O',
-            'H9999999',
-            '2',
-            'H\nO',
-            'C' + '()' * 170,
-        ),
-    )
-    def test_malformed(
-        self: Self,
-        text: str,
-    ) -> None:
-        """
-        Reject malformed chemical formulas.
-
-        Parameters
-        ----------
-        text : str
-            Input for this case.
-        """
-        with pytest.raises(ValueError):
-            composition(text)
 
     def test_mass(self: Self) -> None:
         """Compute a molar mass."""
@@ -131,33 +139,6 @@ class TestFormula:
         assert balance('Al + O2 -> Al2O3') == '4 Al + 3 O2 -> 2 Al2O3'
         assert balance('CaCO3 -> CaO + CO2') == ('CaCO3 -> CaO + CO2')
         assert balance('CuSO4·5H2O -> CuSO4 + H2O') == 'CuSO4·5H2O -> CuSO4 + 5 H2O'
-
-    @pytest.mark.parametrize(
-        'equation',
-        (
-            'Fe + O2 -> FeO + Fe2O3',
-            'Fe -> O2',
-            '2 Fe + O2 -> FeO',
-            'Fe + O2 -> Fe + FeO',
-            'CaO -> CaCO3 + CO2',
-            'C + -> CO2',
-            'C -> O2 -> CO2',
-        ),
-    )
-    def test_no_unique_balance(
-        self: Self,
-        equation: str,
-    ) -> None:
-        """
-        Handle reactions without a unique balance.
-
-        Parameters
-        ----------
-        equation : str
-            Input for this case.
-        """
-        with pytest.raises(ValueError):
-            balance(equation)
 
     def test_stoichiometry(self: Self) -> None:
         """Calculate product quantities."""

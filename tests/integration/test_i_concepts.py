@@ -206,8 +206,7 @@ prove:
         assert 'Geometry.sides 4' in reasons(source, self.path)
 
 
-@pytest.mark.parametrize(
-    ('original', 'replacement', 'diagnostic'),
+@InvalidParseSuite.cases(
     [
         ('version: 1', compatibility_header(16), 'expected class name'),
         ('is: Polygon', 'is: Missing', 'expected class, found undeclared name'),

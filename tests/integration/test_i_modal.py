@@ -248,8 +248,7 @@ class TestModal(FileSuite):
         assert result['status'] == 'PROVED'
 
 
-@pytest.mark.parametrize(
-    ('original', 'replacement', 'diagnostic'),
+@InvalidParseSuite.cases(
     [
         ('version: 1', compatibility_header(19), 'unknown section modal'),
         ('system: S4', 'system: S5', 'requires symmetry'),

@@ -17,6 +17,7 @@ from modellang_core.certificates import checked
 from modellang_core.physics import LAWS, SYMBOLS, check, evaluate
 from modellang_core.si import parse_unit
 from tests import EXAMPLES
+from tests.support import InvalidInputSuite
 from tests.support.cli import cli_output, invoke
 from tests.support.repl import ReplSuite, run_script
 
@@ -31,6 +32,35 @@ EXAMPLE = CART.read_text(encoding='utf8')
 
 
 # SECTION: TESTS
+
+
+@InvalidInputSuite.cases(
+    [
+        ('F=m*v', 'incompatible dimensions'),
+        ('v=v0+a', 'incompatible dimensions'),
+        ('v=v0+speed', 'scalar/vector mismatch'),
+        ('F=m*speed/t', 'scalar/vector mismatch'),
+        ('F=m*a*t', 'incompatible dimensions'),
+        ('K=m*v^2/2', 'powers require a scalar'),
+        ('W=F*r', 'choose dot or cross'),
+        ('P=dot(m,v)', 'require two vectors'),
+        ('W=cross(F,r)', 'scalar/vector mismatch'),
+        ('m=p/v', 'cannot divide by a vector'),
+        ('F=a^13', 'integer exponent from -12 through 12'),
+        ('F=q', 'unknown quantity q'),
+        ('F =', 'invalid equation syntax'),
+        ('F==m*a', 'expected one equation'),
+        ('x.y=F', 'unsupported physics expression'),
+        ('F=abs(a)', 'unsupported physics expression'),
+        ('p=v/0', 'zero denominator'),
+        ('F=[a]', 'expected one equation'),
+        ('F=m*a; v=0', 'expected one equation'),
+    ],
+)
+class TestInvalidQuantityExpressions(InvalidInputSuite):
+    """Reject invalid quantity expressions."""
+
+    parse_input = staticmethod(check)
 
 
 class TestMechanics:
@@ -67,45 +97,6 @@ class TestMechanics:
         assert check('tau=cross(r,F)').vector
         assert not check('W=dot(F,r)').vector
         assert not check('P=W*t^-1').vector
-
-    @pytest.mark.parametrize(
-        'eq',
-        [
-            'F=m*v',
-            'v=v0+a',
-            'v=v0+speed',
-            'F=m*speed/t',
-            'F=m*a*t',
-            'K=m*v^2/2',
-            'W=F*r',
-            'P=dot(m,v)',
-            'W=cross(F,r)',
-            'm=p/v',
-            'F=a^13',
-            'F=q',
-            'F =',
-            'F==m*a',
-            'x.y=F',
-            'F=abs(a)',
-            'p=v/0',
-            'F=[a]',
-            'F=m*a; v=0',
-        ],
-    )
-    def test_invalid(
-        self: Self,
-        eq: str,
-    ) -> None:
-        """
-        Reject invalid quantity expressions.
-
-        Parameters
-        ----------
-        eq : str
-            Input for this case.
-        """
-        with pytest.raises(ValueError):
-            check(eq)
 
     def test_limit_of_check(self: Self) -> None:
         """Check the scope of dimensional validation."""

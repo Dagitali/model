@@ -134,8 +134,7 @@ class TestSearch:
             assert phrase in out
 
 
-@pytest.mark.parametrize(
-    ('original', 'replacement', 'diagnostic'),
+@InvalidDeclarationSuite.cases(
     [
         ('[3, 5]', '[1, 5]', 'probe 1'),
         ('[3, 5]', '[3, 7]', 'probe 2'),

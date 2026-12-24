@@ -299,8 +299,7 @@ class TestLanguageFiles(WorkspaceSuite):
         assert result['status'] == 'review_required'
 
 
-@pytest.mark.parametrize(
-    ('text', 'diagnostic'),
+@InvalidInputSuite.cases(
     [
         ('  ', 'no sentences'),
         ('S has many sides.', 'expected an integer or Boolean'),

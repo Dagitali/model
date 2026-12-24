@@ -194,8 +194,7 @@ class TestCategory(ExampleSuite):
             assert phrase in out
 
 
-@pytest.mark.parametrize(
-    ('original', 'replacement', 'diagnostic'),
+@InvalidDeclarationSuite.cases(
     [
         ('      f then g: fg\n', '', 'missing composition f then g'),
         ('f then g: fg', 'g then f: fg', 'cannot compose'),

@@ -217,8 +217,7 @@ class TestFuzzyRefutation(FileSuite):
         assert '"left": "3/5"' in out
 
 
-@pytest.mark.parametrize(
-    ('original', 'replacement', 'diagnostic'),
+@InvalidParseSuite.cases(
     [
         ('version: 1', compatibility_header(26), 'unknown section fuzzy'),
         ('9/10', '1.1', 'membership degree must be in [0, 1]'),

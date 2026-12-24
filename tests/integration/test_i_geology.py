@@ -163,8 +163,7 @@ class TestGeology:
         cli_error('geology', 'time', '9 m')
 
 
-@pytest.mark.parametrize(
-    ('original', 'replacement', 'diagnostic'),
+@InvalidDeclarationSuite.cases(
     [
         ('std.geology', 'std.si', 'direct import of std.geology'),
         ('unknown', 'horizontal', 'expected orientation'),

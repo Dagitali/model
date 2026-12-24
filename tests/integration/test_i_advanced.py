@@ -260,8 +260,7 @@ class TestAdvanced(SubtestSuite):
             parse(model.replace('version: 1', compatibility_header(17)))
 
 
-@pytest.mark.parametrize(
-    ('text', 'diagnostic'),
+@InvalidInputSuite.cases(
     [
         ('No A is B. Some A is B.', 'inconsistent premises'),
         ('x is greater than y. y is greater than x.', 'inconsistent premises'),

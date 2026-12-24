@@ -21,6 +21,7 @@ from modellang_core import (
     serialize,
 )
 from tests import EXAMPLES, ROOT
+from tests.support import InvalidInputSuite
 from tests.support.cli import cli_error, cli_output, invoke_json
 from tests.support.examples import probability_engine
 from tests.support.headers import compatibility_header
@@ -57,6 +58,15 @@ INVALID_INPUTS = [
 
 
 # SECTION: TESTS
+
+
+@InvalidInputSuite.cases(
+    [pytest.param(src, reason, id=reason) for src, reason in INVALID_INPUTS],
+)
+class TestInvalidProbabilities(InvalidInputSuite):
+    """Reject malformed distributions, world weights and Bayesian inputs."""
+
+    parse_input = staticmethod(parse)
 
 
 class TestProbability(FileSuite):
@@ -97,26 +107,6 @@ class TestProbability(FileSuite):
         assert e.value('expectation(Die)') == F(7, 2)
         assert e.value('variance(Die)') == F(35, 12)
         assert e.value('standard_deviation(Die)') ** 2 == F(35, 12)
-
-    @pytest.mark.parametrize(
-        ('source', 'reason'),
-        [pytest.param(src, reason, id=reason) for src, reason in INVALID_INPUTS],
-    )
-    def test_rejections(
-        self: Self,
-        source: str,
-        reason: str,
-    ) -> None:
-        """
-        Reject malformed distributions, world weights and Bayesian inputs.
-
-        Parameters
-        ----------
-        source, reason : str
-            Modified example and expected validation diagnostic.
-        """
-        with pytest.raises(ValueError, match=reason):
-            parse(source)
 
     def test_probability_zero_possible(self: Self) -> None:
         """Distinguish zero probability from logical impossibility."""

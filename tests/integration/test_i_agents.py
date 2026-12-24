@@ -183,8 +183,7 @@ class TestAgent(SubtestSuite, FileSuite):
         assert '"status": "PROVED"' in out
 
 
-@pytest.mark.parametrize(
-    ('original', 'replacement', 'diagnostic'),
+@InvalidParseSuite.cases(
     [
         ('version: 1', compatibility_header(26), 'agents require a typed ontology'),
         ('Alice:', 'not:', 'reserved agent not'),
