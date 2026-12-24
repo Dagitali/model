@@ -1,5 +1,5 @@
 """
-:mod:`tests.test_revision` module.
+:mod:`tests.integration.test_i_revision` module.
 
 Test revisions to Horn theories.
 
@@ -12,12 +12,14 @@ from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest import TestCase
+from typing import Self
+
+import pytest
 
 from modellang_core import Repl
 from modellang_core.revision import without
-from tests.test_learning import BRIDGE, D
-from tests.test_release import invoke
+from tests.support.cli import invoke
+from tests.support.learning import BRIDGE, D
 
 # SECTION: CONSTANTS
 
@@ -40,14 +42,18 @@ proofs:
 # SECTION: TESTS
 
 
-class RevisionTests(TestCase):
+class TestRevision:
     """Exercise revisions to Horn theories."""
 
-    def setUp(self):
+    @pytest.fixture(autouse=True)
+    def prepare_workspace(self: Self) -> None:
         """Initialize a workspace for premise retractions."""
         self.shell = Repl()
 
-    def send(self, *lines):
+    def send(
+        self: Self,
+        *lines: str,
+    ) -> str:
         """
         Capture the transcript of a revision session.
 
@@ -66,90 +72,88 @@ class RevisionTests(TestCase):
                 self.shell.feed(line)
         return out.getvalue()
 
-    def test_overview(self):
+    def test_overview(self: Self) -> None:
         """Display the revision help overview."""
-        self.assertIn(':impact N', self.send(':help'))
-        self.assertIn('Why?', self.send(':help english'))
+        assert ':impact N' in self.send(':help')
+        assert 'Why?' in self.send(':help english')
 
-    def test_topic(self):
+    def test_topic(self: Self) -> None:
         """Look up a revision topic."""
-        self.assertEqual(self.send(':help retract'), self.send(':help :retract'))
-        self.assertIn(':retract 1', self.send(':help retract'))
+        assert self.send(':help retract') == self.send(':help :retract')
+        assert ':retract 1' in self.send(':help retract')
 
-    def test_bad_topic(self):
+    def test_bad_topic(self: Self) -> None:
         """Handle an unknown revision topic."""
-        with self.assertRaisesRegex(ValueError, ':help'):
+        with pytest.raises(ValueError, match=':help'):
             self.send(':help nope')
 
-    def test_block(self):
+    def test_block(self: Self) -> None:
         """Check revision commands within a block."""
         self.send(':begin', 'facts:', ':help end', '  - Tile is_a Square', ':end')
-        self.assertNotIn(':help', self.shell.source)
+        assert ':help' not in self.shell.source
 
-    def test_pending(self):
+    def test_pending(self: Self) -> None:
         """Handle a pending change."""
         self.send('Ada has mentor Eve.', 'She is a student.')
         pending = self.shell.pending
-        self.assertIsNotNone(pending)
+        assert pending is not None
         self.send(':help choose')
-        self.assertIs(self.shell.pending, pending)
+        assert self.shell.pending is pending
 
-    def test_proof(self):
+    def test_proof(self: Self) -> None:
         """Compare proof support across revisions."""
         self.shell = Repl(D / 'proofs/squares.model')
-        self.assertIn('apply RULE', self.send(':proof', ':help apply'))
-        self.assertIn('VERIFIED', self.send('next', ':help', 'next', ':back'))
+        assert 'apply RULE' in self.send(':proof', ':help apply')
+        assert 'VERIFIED' in self.send('next', ':help', 'next', ':back')
 
-    def test_cli(self):
+    def test_cli(self: Self) -> None:
         """Run revision commands."""
-        self.assertEqual(invoke('help', 'prove')[0], 2)
-        self.assertEqual(invoke('prove', '--help')[0], 0)
+        assert invoke('help', 'prove')[0] == 2
+        assert invoke('prove', '--help')[0] == 0
 
-    def test_preview(self):
+    def test_preview(self: Self) -> None:
         """Preview a retraction."""
         self.send(*DEMO[: DEMO.index(':impact 1')])
         state = self.shell.source, len(self.shell.history), self.shell.explanation
         preview = self.send(':impact 1')
-        self.assertEqual(
-            state,
-            (self.shell.source, len(self.shell.history), self.shell.explanation),
+        assert state == (
+            self.shell.source,
+            len(self.shell.history),
+            self.shell.explanation,
         )
-        self.assertEqual(
-            preview.splitlines()[1:],
-            self.send(':retract 1').splitlines()[1:],
-        )
+        assert preview.splitlines()[1:] == self.send(':retract 1').splitlines()[1:]
 
-    def test_alternative(self):
+    def test_alternative(self: Self) -> None:
         """Retain an alternative proof after retraction."""
         out = self.send(*DEMO)
-        self.assertIn('STILL PROVED · Tile is_a Rhombus · alternative', out)
-        self.assertIn('STILL PROVED · Tile is_a Kite', out)
-        self.assertIn('NO LONGER DERIVED · Block is_a Kite', out)
-        self.assertIn('UNKNOWN → PROVED · Question · Block is_a Kite', out)
+        assert 'STILL PROVED · Tile is_a Rhombus · alternative' in out
+        assert 'STILL PROVED · Tile is_a Kite' in out
+        assert 'NO LONGER DERIVED · Block is_a Kite' in out
+        assert 'UNKNOWN → PROVED · Question · Block is_a Kite' in out
 
-    def test_universal(self):
+    def test_universal(self: Self) -> None:
         """Check universal claims after an edit."""
         self.send(*BRIDGE, ':learn', ':help approve', ':approve 1')
-        self.assertIn('PROVED → UNKNOWN', self.send(':retract 1'))
-        self.assertIn('UNKNOWN → PROVED', self.send(':undo'))
+        assert 'PROVED → UNKNOWN' in self.send(':retract 1')
+        assert 'UNKNOWN → PROVED' in self.send(':undo')
 
-    def test_cycle(self):
+    def test_cycle(self: Self) -> None:
         """Handle cycles in affected consequences."""
         self.shell.commit(CYCLE, None)
-        self.assertIn('PROVED → UNKNOWN', self.send(':retract 1'))
-        self.assertFalse(self.shell.snapshot.ground)
-        self.assertNotIn('facts:', self.shell.source)
-        self.assertIn('NO LONGER DERIVED', self.send(':changes'))
+        assert 'PROVED → UNKNOWN' in self.send(':retract 1')
+        assert not self.shell.snapshot.ground
+        assert 'facts:' not in self.shell.source
+        assert 'NO LONGER DERIVED' in self.send(':changes')
 
-    def test_missing(self):
+    def test_missing(self: Self) -> None:
         """Handle an absent assumption number."""
-        with self.assertRaisesRegex(ValueError, ':assumptions'):
+        with pytest.raises(ValueError, match=':assumptions'):
             self.send(':retract 3')
-        self.assertFalse(self.shell.history)
+        assert not self.shell.history
 
-    def test_duplicate(self):
+    def test_duplicate(self: Self) -> None:
         """Check repeated assumptions."""
-        with self.assertRaisesRegex(ValueError, ':assumptions'):
+        with pytest.raises(ValueError, match=':assumptions'):
             without(
                 CYCLE.replace(
                     'rules:',
@@ -158,7 +162,7 @@ class RevisionTests(TestCase):
                 '1',
             )
 
-    def test_numbering(self):
+    def test_numbering(self: Self) -> None:
         """Preserve assumption numbering."""
         with TemporaryDirectory() as folder:
             dest = Path(folder) / 'copy.model'
@@ -173,17 +177,17 @@ class RevisionTests(TestCase):
                 ':learn',
                 ':approve 1',
             )
-            self.assertIn('ASSUMPTION 2', self.send(':assumptions'))
+            assert 'ASSUMPTION 2' in self.send(':assumptions')
 
-    def test_watch(self):
+    def test_watch(self: Self) -> None:
         """Track changes to watched claims."""
         self.send('Is Tile a square?')
-        self.assertIn('UNKNOWN → PROVED', self.send('Tile is a square.'))
-        self.assertIn('PROVED Question', self.send(':beliefs'))
+        assert 'UNKNOWN → PROVED' in self.send('Tile is a square.')
+        assert 'PROVED Question' in self.send(':beliefs')
         self.send(':new')
-        self.assertNotIn('Question', self.send(':beliefs'))
+        assert 'Question' not in self.send(':beliefs')
 
-    def test_conflict(self):
+    def test_conflict(self: Self) -> None:
         """Report a conflicting update."""
         src = (
             (D / 'concepts/geometry.model')
@@ -194,17 +198,17 @@ class RevisionTests(TestCase):
             )
         )
         self.shell.commit(src, None)
-        with self.assertRaisesRegex(ValueError, 'CONTRADICTION'):
+        with pytest.raises(ValueError, match='CONTRADICTION'):
             self.send('ABCD is a triangle.')
-        self.assertEqual(self.shell.source, src)
-        self.assertIn('Removing assumption 1', self.send(':conflicts'))
+        assert self.shell.source == src
+        assert 'Removing assumption 1' in self.send(':conflicts')
         self.send(':retract 1', 'ABCD is a triangle.')
-        self.assertIn('No rejected', self.send(':conflicts'))
+        assert 'No rejected' in self.send(':conflicts')
 
-    def test_open_world(self):
+    def test_open_world(self: Self) -> None:
         """Keep unsupported claims undecided."""
         self.send('Tile is a square.', 'Tile is a triangle.')
-        self.assertIn('No rejected', self.send(':conflicts'))
+        assert 'No rejected' in self.send(':conflicts')
 
 
 # !SECTION
