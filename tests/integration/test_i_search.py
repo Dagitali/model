@@ -1,0 +1,236 @@
+"""
+:mod:`tests.integration.test_i_search` module.
+
+Test bounded proof search.
+
+Notes
+-----
+Check theorem selection and compare generated strategies with local steps.
+"""
+
+import contextlib
+import io
+import json
+import subprocess
+import sys
+from pathlib import Path
+from typing import Self
+
+import pytest
+
+from modellang_core import Database, parse, run, search_proofs
+from modellang_core.editor import Doc
+from tests.support.headers import compatibility_header
+
+# SECTION: CONSTANTS
+
+
+ROOT = Path(__file__).resolve().parents[2]
+D = ROOT / 'examples' / 'search'
+G = (D / 'geometry.model').read_text()
+L = (D / 'logic.model').read_text()
+OPEN = (D / 'open.model').read_text()
+A = (D / 'arithmetic.model').read_text()
+HEADER = """ontology: Example
+version: 1
+classes:
+  - A
+  - B
+  - C
+instances:
+  Item: A
+"""
+
+
+# !SECTION
+
+
+# SECTION: TESTS
+
+
+class TestSearch:
+    """Exercise bounded proof search."""
+
+    def test_local_steps(self: Self) -> None:
+        """Replay locally generated steps."""
+        row = search_proofs(G, goal='square_polygon')[0]
+        assert row['status'] == 'PROVED'
+        assert row['method'] == 'backward chaining'
+        assert [s['role'] for s in row['steps']] == ['local lemma'] * 3 + ['conclusion']
+        assert len(row['selected']) == 4
+        assert not any('Otter' in p or 'Tile' in p for p in row['selected'])
+        assert row['checks'] == 8
+
+    def test_theorem_selection(self: Self) -> None:
+        """Select a theorem by name."""
+        r = search_proofs(G, goal='Geometry.tile_shape')[0]
+        assert 'theorem Geometry.square_polygon' in r['selected']
+        assert r['prerequisites'][0]['status'] == 'PROVED'
+        assert len(r['steps']) == 1
+
+    def test_numerical_strategies(self: Self) -> None:
+        """Search for numerical proof strategies."""
+        rows = search_proofs(A)
+        assert [r['method'] for r in rows] == ['induction', 'cases', 'contradiction']
+        assert [s['role'] for s in rows[0]['steps']] == ['base', 'successor']
+        assert all(r['status'] == 'PROVED' for r in rows)
+
+    def test_logic_strategies(self: Self) -> None:
+        """Search for logical proof strategies."""
+        rows = search_proofs(L)
+        assert rows[1]['method'] == 'contraposition'
+        assert rows[2]['method'] == 'conjunction'
+        assert len(rows[2]['steps']) == 2
+
+    def test_equivalence(self: Self) -> None:
+        """Prove equivalent statements."""
+        src = (
+            HEADER
+            + 'axioms:\n  ab: ∀ ?x. A(?x) ⇒ B(?x)\n  ba: ∀ ?x. B(?x) ⇒ A(?x)\ntheorems:\n  same: ∀ ?x. A(?x) ⇔ B(?x)\n'
+        )
+        r = search_proofs(src)[0]
+        assert r['method'] == 'equivalence'
+        assert len(r['steps']) == 2
+        assert (
+            search_proofs(src.replace('  ba: ∀ ?x. B(?x) ⇒ A(?x)\n', ''))[0]['status']
+            == 'UNKNOWN'
+        )
+
+    def test_multiple_inputs(self: Self) -> None:
+        """Check multiple input obligations."""
+        src = (
+            HEADER
+            + 'axioms:\n  ab: ∀ ?x. A(?x) ⇒ B(?x)\n  abc: ∀ ?x. A(?x) ∧ B(?x) ⇒ C(?x)\ntheorems:\n  item_c: C(Item)\n'
+        )
+        r = search_proofs(src)[0]
+        assert r['method'] == 'backward chaining'
+        assert 'step 1' in r['steps'][-1]['using']
+
+    def test_refute(self: Self) -> None:
+        """Return evidence against a false goal."""
+        r = search_proofs(HEADER + 'theorems:\n  false_claim: ¬A(Item)\n')[0]
+        assert r['status'] == 'REFUTED'
+        assert r['steps'][0]['role'] == 'refutation'
+
+    def test_wrong_natural_base(self: Self) -> None:
+        """Reject an incorrect induction base."""
+        r = search_proofs(HEADER + 'theorems:\n  false_claim: ∀ ?n: Natural. ?n > 0\n')[
+            0
+        ]
+        assert r['status'] == 'REFUTED'
+        assert r['attempts'][0] == 'induction'
+
+    def test_missing_premise(self: Self) -> None:
+        """Handle a missing premise."""
+        assert search_proofs(OPEN)[0]['status'] == 'UNKNOWN'
+
+    def test_circular_rules(self: Self) -> None:
+        """Avoid circular rule justifications."""
+        src = (
+            HEADER
+            + 'axioms:\n  bc: ∀ ?x. B(?x) ⇒ C(?x)\n  cb: ∀ ?x. C(?x) ⇒ B(?x)\ntheorems:\n  wish: C(Item)\n'
+        )
+        assert search_proofs(src)[0]['status'] == 'UNKNOWN'
+
+    def test_no_leak(self: Self) -> None:
+        """Prevent temporary assumptions from escaping."""
+        src = (
+            HEADER
+            + 'axioms:\n  bc: ∀ ?x. B(?x) ⇒ C(?x)\ntheorems:\n  ok: B(Item) ⇒ C(Item)\n  impossible: C(Item)\n'
+        )
+        assert [r['status'] for r in search_proofs(src)] == ['PROVED', 'UNKNOWN']
+
+    def test_unproved_helper_not_used(self: Self) -> None:
+        """Exclude unproved helpers from later proofs."""
+        src = HEADER + 'lemmas:\n  assume_b: B(Item)\ntheorems:\n  again: B(Item)\n'
+        rows = search_proofs(src)
+        assert [r['status'] for r in rows] == ['UNKNOWN', 'UNKNOWN']
+        assert not rows[-1]['selected']
+
+    def test_inconsistent_input(self: Self) -> None:
+        """Detect inconsistent search premises."""
+        with pytest.raises(ValueError, match='inconsistent'):
+            search_proofs(
+                HEADER
+                + 'axioms:\n  contradiction: ¬A(Item)\ntheorems:\n  arbitrary: C(Item)\n',
+            )
+
+    def test_short_budget_cannot_skip_replay(self: Self) -> None:
+        """Require replay even on a short budget."""
+        for b in (1, 3, 7):
+            row = search_proofs(G, goal='square_polygon', budget=b)[0]
+            assert (row['status'], row['checks'], row['steps']) == ('UNKNOWN', b, [])
+            assert 'budget' in row['reason']
+
+    def test_validation(self: Self) -> None:
+        """Validate search arguments."""
+        for b in (0, 513):
+            with pytest.raises(ValueError):
+                search_proofs(G, budget=b)
+        with pytest.raises(ValueError):
+            search_proofs(G, goal='absent')
+        with pytest.raises(ValueError):
+            parse(G.replace('version: 1', compatibility_header(23)))
+        with pytest.raises(ValueError):
+            search_proofs(HEADER)
+
+    def test_no_plan_required(self: Self) -> None:
+        """Search without a supplied strategy."""
+        assert all(
+            r['status'] == 'PROVED' for r in search_proofs(G.split('strategies:')[0])
+        )
+
+    def test_horn(self: Self) -> None:
+        """Search for Horn derivations."""
+        f = ROOT / 'examples' / 'proofs' / 'squares.model'
+        assert search_proofs(f.read_text(), f)[0]['method'] == 'backward chaining'
+        assert (
+            search_proofs(HEADER + 'prove:\n  - Item is_a A\n')[0]['status'] == 'PROVED'
+        )
+
+    def test_normal_prove_and_editor(self: Self) -> None:
+        """Compare proof results with editor output."""
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            assert run(G, prove_only=True)
+            assert not run(OPEN, prove_only=True)
+        assert 'local lemma' in buf.getvalue()
+        assert [r['status'] for r in Doc(D / 'geometry.model', G).proofs()] == [
+            'PROVED',
+            'PROVED',
+        ]
+
+    def test_database(self: Self) -> None:
+        """Store search evidence in the database."""
+        with Database(':memory:') as db:
+            db.load(OPEN)
+            db.load(L)
+            assert db.search('Logic', at=1)['reports'][0]['status'] == 'UNKNOWN'
+            assert db.search('Logic')['reports'][0]['status'] == 'PROVED'
+            assert (
+                db.export('Logic', fmt='json')['searches']
+                == db.search('Logic')['reports']
+            )
+            db.revert('Logic', 1)
+            assert db.search('Logic')['reports'] == db.search('Logic', at=1)['reports']
+
+    def test_cli(self: Self) -> None:
+        """Run bounded search from the CLI."""
+        for file, status, exitcode in [('logic', 'PROVED', 0), ('open', 'UNKNOWN', 1)]:
+            r = subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / 'model.py'),
+                    'search',
+                    str(D / (file + '.model')),
+                    '--goal',
+                    'bird_animal',
+                    '--json',
+                ],
+                capture_output=True,
+            )
+            assert r.returncode == exitcode, r.stderr
+            assert json.loads(r.stdout)[0]['status'] == status
+
+
+# !SECTION
