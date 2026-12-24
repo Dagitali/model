@@ -25,6 +25,7 @@ from modellang_core import (
     translate,
 )
 from tests.support.cli import cli_output, invoke, invoke_json
+from tests.support.subtests import SubtestSuite
 from tests.support.workspace import WorkspaceSuite
 from tools.local_chat_adapter import propose
 
@@ -43,7 +44,7 @@ CAMPUS = HERE / 'campus.model'
 # SECTION: TESTS
 
 
-class TestLanguage:
+class TestLanguage(SubtestSuite):
     """Exercise controlled language translation and rendering."""
 
     def test_same_program(self: Self) -> None:
@@ -167,18 +168,8 @@ class TestLanguage:
         data = parse(compile_text(text, vocab=CAMPUS))[1].schema
         assert data['vocabulary']['Example.Learner']['fr'] == ['étudiant']
 
-    def test_bad_vocabulary(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
-        """
-        Reject invalid vocabulary entries.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
-        """
+    def test_bad_vocabulary(self: Self) -> None:
+        """Reject invalid vocabulary entries."""
         src = CAMPUS.read_text(encoding='utf8')
         for a, b in [
             ('pupil', 'STUDENT'),
@@ -186,7 +177,7 @@ class TestLanguage:
             ('student | learner', 'student | '),
             ('en:', 'En:'),
         ]:
-            with subtests.test(b=b), pytest.raises(ValueError):
+            with self.subtests.test(b=b), pytest.raises(ValueError):
                 parse(src.replace(a, b))
 
     def test_no_loss(self: Self) -> None:
@@ -223,18 +214,8 @@ class TestLanguage:
         assert report['status'] == 'review_required'
         assert report['items'][0]['normalized'] == ['fact', 'S', 'isa', 'Square']
 
-    def test_invalid_proposals(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
-        """
-        Reject malformed adapter proposals.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
-        """
+    def test_invalid_proposals(self: Self) -> None:
+        """Reject malformed adapter proposals."""
         for original, proposal in [
             ('S is a square.', 'S is a rectangle.'),
             ('Is S square?', 'S is a square.'),
@@ -245,7 +226,7 @@ class TestLanguage:
             ('Example.', 'ontology: Bad'),
             ('Example.', None),
         ]:
-            with subtests.test(original=original), pytest.raises(ValueError):
+            with self.subtests.test(original=original), pytest.raises(ValueError):
                 suggest(
                     original,
                     'en',

@@ -155,7 +155,8 @@ class TestStepReplay:
     @pytest.fixture(autouse=True)
     def prepare_certificate(self: Self) -> None:
         """Generate a valid proof before each corruption attempt."""
-        self.document = certificate(checked(SRC, None))
+        # pylint: disable-next=attribute-defined-outside-init
+        self.document = certificate(checked(SRC, None))  # type: ignore[no-untyped-call]
 
     @pytest.mark.parametrize(
         ('field', 'value', 'diagnostic'),

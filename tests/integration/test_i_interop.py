@@ -31,8 +31,11 @@ SRC = Path(FILE).read_text()
 # SECTION: FIXTURES
 
 
-@pytest.fixture(params=sorted(FORMATS))
-def rdf_format(request: pytest.FixtureRequest) -> str:
+@pytest.fixture(
+    name='rdf_format',
+    params=sorted(FORMATS),
+)
+def rdf_format_fixture(request: pytest.FixtureRequest) -> str:
     """
     Select a supported RDF format for a round trip.
 

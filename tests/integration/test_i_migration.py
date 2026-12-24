@@ -8,6 +8,7 @@ Notes
 Verify history and proofs and protect existing destination files.
 """
 
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Self
 from unittest.mock import Mock
@@ -17,13 +18,49 @@ import pytest
 from modellang_core import Database
 from modellang_core.benchmark import chain
 from modellang_core.logic import Atom
+from tests.support import checked_field
 from tests.support.cli import invoke_json
 
 # SECTION: CONSTANTS
 
 
 OLD = Path('examples/database/routes.modeldb')
-Q = 'SELECT ?end FROM Routes WHERE A direct+ ?end'
+ROUTE_QUERY = 'SELECT ?end FROM Routes WHERE A direct+ ?end'
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
+def proof_steps(
+    db: Database,
+    version: int,
+) -> dict[Atom, tuple[str, list[Atom]]]:
+    """
+    Index stored proof steps by atom at a given revision.
+
+    Parameters
+    ----------
+    db : Database
+        Open database containing the requested revision.
+    version : int
+        Stored revision to inspect.
+
+    Returns
+    -------
+    dict
+        Reason and parent atoms indexed by conclusion.
+    """
+    result = {}
+    for step in db.why('Routes', 'A reachable C', version):
+        atom = checked_field(step, 'atom', tuple)
+        assert len(atom) == 3
+        reason = checked_field(step, 'reason', str)
+        parents = checked_field(step, 'parents', list)
+        result[atom] = (reason, parents)
+    return result
 
 
 # !SECTION
@@ -38,25 +75,27 @@ class TestMigration:
     @pytest.fixture(autouse=True)
     def prepare_workspace(
         self: Self,
-        request: pytest.FixtureRequest,
         tmp_path: Path,
-    ) -> None:
+    ) -> Iterator[None]:
         """
         Prepare isolated files for migration checks.
 
         Parameters
         ----------
-        request : pytest.FixtureRequest
-            Register database cleanup before loading examples.
         tmp_path : Path
             Isolated workspace for this test.
+
+        Yields
+        ------
+        None
+            Keep the connection open until the test finishes.
         """
         self.root = tmp_path
         self.out = self.root / 'upgrade test.modeldb'
         self.file = self.root / 'old.modeldb'
         self.file.write_bytes(OLD.read_bytes())
-        self.db = Database(self.file)
-        request.addfinalizer(self.db.close)
+        with Database(self.file) as self.db:
+            yield
 
     def test_history_and_proofs(self: Self) -> None:
         """Preserve revision history and proof evidence."""
@@ -65,51 +104,24 @@ class TestMigration:
         assert self.file.read_bytes() == OLD.read_bytes()
         with Database(self.out) as upgraded:
             assert self.db.history() == upgraded.history()
-            for r in self.db.history():
-                v = r['version']
-                assert isinstance(v, int)
-                assert self.db.query(Q, at=v) == upgraded.query(Q, at=r['created'])
-                assert self.db.proof(r['id']) == upgraded.proof(r['id'])
+            for row in self.db.history():
+                version = checked_field(row, 'version', int)
+                created = checked_field(row, 'created', str)
+                revision = checked_field(row, 'id', int)
+                assert self.db.query(ROUTE_QUERY, at=version) == upgraded.query(
+                    ROUTE_QUERY,
+                    at=created,
+                )
+                assert self.db.proof(revision) == upgraded.proof(revision)
                 for fmt in ('model', 'ir'):
-                    assert self.db.export('Routes', v, fmt) == upgraded.export(
-                        'Routes',
-                        v,
-                        fmt,
-                    )
-
-                def steps(
-                    db: Database,
-                    v: int = v,
-                ) -> dict[Atom, tuple[str, list[Atom]]]:
-                    """
-                    Index stored proof steps by atom at a given revision.
-
-                    Parameters
-                    ----------
-                    db : Database
-                        Open database containing the requested revision.
-                    v : int, optional
-                        Stored revision to inspect.
-
-                    Returns
-                    -------
-                    dict
-                        Reason and parent atoms indexed by conclusion.
-                    """
-                    result = {}
-                    for step in db.why('Routes', 'A reachable C', v):
-                        atom = step['atom']
-                        reason = step['reason']
-                        parents = step['parents']
-                        assert isinstance(atom, tuple) and len(atom) == 3
-                        assert isinstance(reason, str)
-                        assert isinstance(parents, list)
-                        result[atom] = (reason, parents)
-                    return result
-
-                assert steps(self.db) == steps(upgraded)
+                    original = self.db.export('Routes', version, fmt)
+                    assert original == upgraded.export('Routes', version, fmt)
+                assert proof_steps(self.db, version) == proof_steps(upgraded, version)
             upgraded.revert('Routes', 1)
-            assert upgraded.query(Q)['rows'] == self.db.query(Q, at=1)['rows']
+            assert (
+                upgraded.query(ROUTE_QUERY)['rows']
+                == self.db.query(ROUTE_QUERY, at=1)['rows']
+            )
 
     def test_exact_cli(self: Self) -> None:
         """Check migration output through the CLI."""

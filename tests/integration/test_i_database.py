@@ -11,15 +11,18 @@ Compare results across revisions, rollbacks and query plans.
 import json
 import random
 import sqlite3
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import Self, cast
+from typing import Self
 
 import pytest
 
 from modellang_core import Database, close, parse
 from modellang_core.inference import extend
+from modellang_core.logic import Atom, Proof, Rule
+from tests.support import checked_field
 from tests.support.cli import cli_error, cli_output, invoke, invoke_json
+from tests.support.subtests import SubtestSuite
 
 # SECTION: CONSTANTS
 
@@ -37,29 +40,31 @@ ROUTE_QUERY = 'SELECT ?end FROM Routes WHERE A direct+ ?end'
 # SECTION: TESTS
 
 
-class TestDatabase:
+class TestDatabase(SubtestSuite):
     """Exercise persistent snapshots and incremental inference."""
 
     @pytest.fixture(autouse=True)
     def prepare_workspace(
         self: Self,
-        request: pytest.FixtureRequest,
         tmp_path: Path,
-    ) -> None:
+    ) -> Iterator[None]:
         """
         Prepare a temporary store for snapshot operations.
 
         Parameters
         ----------
-        request : pytest.FixtureRequest
-            Register database cleanup before loading examples.
         tmp_path : Path
             Isolated workspace for this test.
+
+        Yields
+        ------
+        None
+            Keep the connection open until the test finishes.
         """
         self.file = tmp_path / 'knowledge base.modeldb'
-        self.db = Database(self.file, create=True)
-        request.addfinalizer(self.db.close)
-        self.first = self.db.load(ROUTES)
+        with Database(self.file, create=True) as self.db:
+            self.first = self.db.load(ROUTES)
+            yield
 
     def test_persistent(self: Self) -> None:
         """Reopen stored ontology snapshots."""
@@ -138,18 +143,14 @@ class TestDatabase:
             plan=True,
         )
         assert isinstance(report, dict)
-        patterns = report['patterns']
-        assert isinstance(patterns, list)
+        patterns = checked_field(report, 'patterns', list)
         assert isinstance(patterns[0], tuple)
         assert patterns[0][0] == 'Routes.direct'
-        plan = report['plan']
-        assert isinstance(plan, list)
+        plan = checked_field(report, 'plan', list)
         assert any('SEARCH' in row for row in plan)
-        sql = report['sql']
-        assert isinstance(sql, str)
+        sql = checked_field(report, 'sql', str)
         assert 'Routes.C' not in sql
-        parameters = report['parameters']
-        assert isinstance(parameters, dict)
+        parameters = checked_field(report, 'parameters', dict)
         assert 'Routes.C' in parameters.values()
 
     def test_queries(self: Self) -> None:
@@ -166,18 +167,8 @@ class TestDatabase:
             'rows'
         ] == [[3]]
 
-    def test_invalid(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
-        """
-        Reject invalid database operations.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
-        """
+    def test_invalid(self: Self) -> None:
+        """Reject invalid database operations."""
         for text in [
             'DELETE FROM edges',
             ROUTE_QUERY + '; DROP TABLE edges',
@@ -187,7 +178,7 @@ class TestDatabase:
             ROUTE_QUERY + ' ORDER BY ?missing',
             ROUTE_QUERY.replace('Routes', 'Bogus'),
         ]:
-            with subtests.test(text=text), pytest.raises(ValueError):
+            with self.subtests.test(text=text), pytest.raises(ValueError):
                 self.db.query(text)
         assert len(self.db.history()) == 1
 
@@ -218,9 +209,17 @@ class TestDatabase:
         ] == [['Gallery.S']]
         exported = self.db.export('Gallery', fmt='json')
         assert isinstance(exported, dict)
-        modules = exported['modules']
-        assert isinstance(modules, dict)
+        modules = checked_field(exported, 'modules', dict)
         assert 'Geo' in modules
+
+    def test_shared_premise(self: Self) -> None:
+        """List a shared premise once, before both steps that depend on it."""
+        rule = 'shared: ?x direct ?y ∧ ?x reachable ?y ⇒ ?y reachable ?x'
+        self.db.load(ROUTES.replace('rules:', f'rules:\n  {rule}'))
+        premise, intermediate, conclusion = self.db.why('Routes', 'B reachable A')
+        assert premise['atom'] == ('Routes.direct', 'Routes.A', 'Routes.B')
+        assert intermediate['parents'] == [premise['atom']]
+        assert conclusion['parents'] == [premise['atom'], intermediate['atom']]
 
     def test_explanation(self: Self) -> None:
         """Trace the support for a stored conclusion."""
@@ -228,7 +227,7 @@ class TestDatabase:
             Path('examples/interop/geometry.model').read_text(encoding='utf-8'),
         )
         proof = self.db.why('Geometry', 'S has_a sides 4')
-        assert proof[-1]['atom'][-1] == '4'
+        assert checked_field(proof[-1], 'atom', tuple)[-1] == '4'
         evidence = proof[0]['evidence']
         assert isinstance(evidence, dict)
         assert 'Geometry.drawing' in evidence
@@ -302,35 +301,24 @@ class TestDatabase:
         assert stats['derived'] == 45
         assert stats['incremental_processed'] < stats['rebuild_processed']
 
-    def test_differential(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
-        """
-        Compare incremental and full inference.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
-        """
+    def test_differential(self: Self) -> None:
+        """Compare incremental and full inference."""
+        infer: Callable[
+            [dict[Atom, str], list[Rule], Proof | None],
+            tuple[Proof, int],
+        ] = extend
         for p in Path('examples').rglob('*.model'):
-            with subtests.test(file=p):
+            with self.subtests.test(file=p):
                 _, facts, rules, _ = parse(p.read_text(encoding='utf-8'), p)
-                assert set(extend(facts, rules)[0]) == set(close(facts, rules)[0])
+                assert set(infer(facts, rules, None)[0]) == set(close(facts, rules)[0])
         rng = random.Random(14)
         _, _, rules, _ = parse(ROUTES)
         previous = None
         facts = {}
         for _ in range(30):
-            facts['Routes.direct', str(rng.randrange(7)), str(rng.randrange(7))] = (
-                'input'
-            )
-            previous, _ = cast(Callable[..., tuple[dict, object]], extend)(
-                facts,
-                rules,
-                previous,
-            )
+            start, end = rng.randrange(7), rng.randrange(7)
+            facts['Routes.direct', str(start), str(end)] = 'input'
+            previous, _ = infer(facts, rules, previous)
             assert set(previous) == set(close(facts, rules)[0])
 
     def test_shared_storage(self: Self) -> None:
@@ -364,7 +352,7 @@ class TestDatabase:
         with self.db.transaction(dry_run=True):
             self.db.load(EXTENDED)
         self.db.load(ROUTES)
-        assert len(self.db.query(ROUTE_QUERY)['rows']) == 2
+        assert len(checked_field(self.db.query(ROUTE_QUERY), 'rows', list)) == 2
         assert self.db.storage('Routes')['logical_edges'] == 9
 
     def test_other_writer(self: Self) -> None:
@@ -373,7 +361,7 @@ class TestDatabase:
             other.load(EXTENDED)
         self.db.load(EXTENDED)
         assert self.db.storage('Routes')['shared_edges'] == 13
-        assert len(self.db.query(ROUTE_QUERY)['rows']) == 3
+        assert len(checked_field(self.db.query(ROUTE_QUERY), 'rows', list)) == 3
 
     def test_invalidated_proof(self: Self) -> None:
         """Recheck proofs invalidated by edits."""
@@ -390,19 +378,12 @@ class TestDatabase:
         for n in range(2, 37):
             self.db.load(chain(n))
             stats = self.db.storage('Chain')
-            assert stats['segments'] <= 32
-            assert stats['logical_edges'] == len(
-                self.db.proof(self.db.revision('Chain')['id']),
-            )
+            assert checked_field(stats, 'segments', int) <= 32
+            revision = checked_field(self.db.revision('Chain'), 'id', int)
+            assert stats['logical_edges'] == len(self.db.proof(revision))
         for n in (2, 33, 34, 36):
-            assert (
-                len(
-                    self.db.query('SELECT ?v FROM Chain WHERE N0 path ?v', at=n - 1)[
-                        'rows'
-                    ],
-                )
-                == n - 1
-            )
+            result = self.db.query('SELECT ?v FROM Chain WHERE N0 path ?v', at=n - 1)
+            assert len(checked_field(result, 'rows', list)) == n - 1
 
     def test_old_format(self: Self) -> None:
         """Check compatibility with earlier storage layouts."""
@@ -414,7 +395,7 @@ class TestDatabase:
             assert old.schema == 1
             old.revert('Routes', 1)
             old.load(EXTENDED)
-            assert len(old.query(ROUTE_QUERY)['rows']) == 3
+            assert len(checked_field(old.query(ROUTE_QUERY), 'rows', list)) == 3
             assert old.storage('Routes')['written_edges'] == 13
 
 

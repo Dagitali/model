@@ -21,6 +21,7 @@ from tests import EXAMPLES
 from tests.support.cli import cli_error, cli_output, invoke
 from tests.support.headers import compatibility_header
 from tests.support.repl import run_script
+from tests.support.subtests import SubtestSuite
 
 # SECTION: CONSTANTS
 
@@ -61,7 +62,7 @@ def calculator(src: str = GRAPH) -> Engine:
 # SECTION: TESTS
 
 
-class TestCausal:
+class TestCausal(SubtestSuite):
     """Exercise conditioning and intervention in causal models."""
 
     def test_confounding(self: Self) -> None:
@@ -162,18 +163,8 @@ class TestCausal:
         assert e.value('effect(Shop, X on Y)') == F(3, 5)
         assert e.value('causal(Shop, Y given do(X), do(not M))') == F(1, 5)
 
-    def test_bad_graphs(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
-        """
-        Reject malformed causal graphs.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
-        """
+    def test_bad_graphs(self: Self) -> None:
+        """Reject malformed causal graphs."""
         for a, b in [
             ('Demand: 1/2', 'Demand given Sale:\n        0: 1/2\n        1: 1/2'),
             ('1/2', '2'),
@@ -186,23 +177,13 @@ class TestCausal:
             ('variables:', 'hidden: [Missing]\n    variables:'),
             ('version: 1', compatibility_header(26)),
         ]:
-            with subtests.test(b=b), pytest.raises(ValueError):
+            with self.subtests.test(b=b), pytest.raises(ValueError):
                 calculator(GRAPH.replace(a, b))
         with pytest.raises(ValueError, match='at most 12'):
             calculator(GRAPH + ''.join(f'      V{i}: 0\n' for i in range(10)))
 
-    def test_bad_queries(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
-        """
-        Reject invalid causal requests.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
-        """
+    def test_bad_queries(self: Self) -> None:
+        """Reject invalid causal requests."""
         e = calculator()
         for expr in (
             'causal(Shop, Bad)',
@@ -213,7 +194,7 @@ class TestCausal:
             'causal(Shop, Sale given )',
             'causal(Shop, Sale given do(X))',
         ):
-            with subtests.test(expr=expr), pytest.raises(ValueError):
+            with self.subtests.test(expr=expr), pytest.raises(ValueError):
                 e.value(expr)
 
     def test_refutation(self: Self) -> None:
