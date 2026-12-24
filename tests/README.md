@@ -68,6 +68,11 @@ separately.
 
 ## Suite Design
 
+Give every Python module under `modellang_core/` a matching `tests/unit/test_u_<stem>.py` suite.
+Mirror any subdirectories and collapse repeated underscores in suite names.  Omit the surrounding
+double underscores for Python's special modules.  For example, `__init__.py` maps to
+`test_u_init.py` and `__main__.py` maps to `test_u_main.py`.
+
 Use `pytest.mark.parametrize` for independent cases and fixture parameters for shared configurations
 such as RDF formats.  Use `subtests` for cases discovered during a test.  Prefer `tmp_path` for
 workspaces and register cleanup when opening a database.  Mock external boundaries with
