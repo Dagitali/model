@@ -5,11 +5,22 @@ Capture MODEL execution and isolate CLI calls with mocked process inputs.
 """
 
 import io
+import json
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from typing import Any, TypeVar
 from unittest.mock import patch
 
 from modellang_core.cli import main, run
+
+# SECTION: TYPE VARIABLES
+
+
+T = TypeVar('T', dict[str, Any], list[Any])
+
+
+# !SECTION
+
 
 # SECTION: FUNCTIONS
 
@@ -92,6 +103,35 @@ def invoke(
                 raise
             code = 0
     return code, out.getvalue(), err.getvalue()
+
+
+def invoke_json[T: (dict[str, Any], list[Any])](
+    container: type[T],
+    *args: str | Path,
+    source: str = '',
+) -> T:
+    """
+    Require a successful CLI call with a single JSON result.
+
+    Parameters
+    ----------
+    container : type
+        Expected JSON object or array type.
+    *args : str or Path
+        Command and operands.
+    source : str, optional
+        Standard input for the command.
+
+    Returns
+    -------
+    T
+        Decoded result after checking status, diagnostics and shape.
+    """
+    status, output, error = invoke(*args, source=source)
+    assert (status, error) == (0, ''), (args, error, output)
+    result = json.loads(output)
+    assert isinstance(result, container), result
+    return result
 
 
 # !SECTION
