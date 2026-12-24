@@ -4,34 +4,24 @@
 Test containment of project-local package paths.
 """
 
-from pathlib import Path
 from typing import Self
 
 import pytest
 
 from modellang_core.packages import safe
+from tests.support.workspace import WorkspaceSuite
 
 # SECTION: TESTS
 
 
-class TestPackagePaths:
+class TestPackagePaths(WorkspaceSuite):
     """Exercise package paths."""
 
-    def test_parent_traversal(
-        self: Self,
-        tmp_path: Path,
-    ) -> None:
-        """
-        Keep package members inside the installation root.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Directory isolated to this test.
-        """
+    def test_parent_traversal(self: Self) -> None:
+        """Keep package members inside the isolated installation root."""
         with pytest.raises(ValueError, match='unsafe path'):
-            safe(tmp_path, 'lib/../outside.model')
-        assert safe(tmp_path, 'lib/item.model') == tmp_path / 'lib/item.model'
+            safe(self.root, 'lib/../outside.model')
+        assert safe(self.root, 'lib/item.model') == self.root / 'lib/item.model'
 
 
 # !SECTION
