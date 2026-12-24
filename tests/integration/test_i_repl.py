@@ -14,8 +14,10 @@ from unittest.mock import patch
 import pytest
 
 from modellang_core.repl import Repl, command
+from modellang_core.syntax import parse, serialize
 from tests import EXAMPLES
 from tests.support.cli import cli_error, invoke
+from tests.support.learning import BRIDGE, FACT, SQUARES
 from tests.support.repl import ReplSuite
 from tests.support.workspace import FileSuite
 
@@ -56,13 +58,9 @@ class TestRepl(ReplSuite, FileSuite):
         """Keep rejected edits atomic."""
         self.send('Tile is_a Square')
         src = self.shell.source
-        with pytest.raises(ValueError, match='invalid atom'):
-            self.send('nonsense')
-        assert self.shell.source == src
+        self.assert_rejected('nonsense', 'invalid atom')
         self.send(':begin', 'facts:', '  - Ada is_a Person', '  - broken')
-        with pytest.raises(ValueError, match='invalid atom'):
-            self.send(':end')
-        assert self.shell.source == src
+        self.assert_rejected(':end', 'invalid atom')
         with pytest.raises(FileNotFoundError):
             self.send(f':load {self.path}')
         assert self.shell.source == src
@@ -106,6 +104,59 @@ class TestRepl(ReplSuite, FileSuite):
         self.send(':undo')
         assert 'B is_a' in self.shell.source
 
+    def test_save_conversation(self: Self) -> None:
+        """Save the conversation without persisting transient questions."""
+        question = 'Is Tile a quadrilateral?'
+        self.send(*SQUARES, question, f':save {self.path}')
+        assert 'proofs:' not in self.path.read_text(encoding='utf8')
+        self.shell = Repl(self.path)
+        assert 'PROVED' in self.send(question)
+
+    def test_negative_round_trip(self: Self) -> None:
+        """Round-trip negative statements through an isolated ontology."""
+        self.send(
+            'No square is a circle.',
+            'Tile is a square.',
+            'Tile does not have 3 sides.',
+        )
+        self.send(f':save {self.path}', ':new', f':load {self.path}')
+        assert 'DISPROVED' in self.send('Is Tile a circle?')
+        restored = serialize(parse(self.shell.source))
+        assert '¬?x is_a Circle' in restored
+        assert '¬Tile has_a sides 3' in restored
+
+    def test_assumption_numbering(self: Self) -> None:
+        """Preserve assumption numbering across retraction and reload."""
+        self.send(*BRIDGE, ':learn', ':approve 1', ':retract 1')
+        self.send(f':save {self.path}', f':load {self.path}')
+        self.send('Is every square a rhombus?', ':learn', ':approve 1')
+        assert 'ASSUMPTION 2' in self.send(':assumptions')
+
+    @pytest.mark.parametrize(
+        ('turns', 'context'),
+        [(BRIDGE, ('Tile is a square.',)), (FACT, ())],
+        ids=['bridge', 'fact'],
+    )
+    def test_reopen_assumptions(
+        self: Self,
+        turns: tuple[str, ...],
+        context: tuple[str, ...],
+    ) -> None:
+        """
+        Reopen a workspace containing approved assumptions.
+
+        Parameters
+        ----------
+        turns : tuple of str
+            Conversation leading to the proposed assumption.
+        context : tuple of str
+            Additional premises needed after reopening.
+        """
+        self.send(*turns, ':learn', ':approve 1', f':save {self.path}')
+        self.shell = Repl(self.path)
+        assert 'ASSUMPTION 1' in self.send(':assumptions')
+        assert '[ASSUMPTION 1]' in self.send(*context, 'Is Tile a rhombus?')
+
     def test_graph(self: Self) -> None:
         """Display the current graph."""
         out = self.path.with_suffix('.html')
@@ -120,6 +171,14 @@ class TestRepl(ReplSuite, FileSuite):
         assert 'VERIFIED' in self.send(':proof', 'next', 'next', ':back')
         assert self.shell.proof is None
         assert 'PROVED' in self.send(':prove')
+
+    def test_missing_workspace(self: Self) -> None:
+        """Report a missing startup file before processing commands."""
+        assert self.path.name in cli_error('repl', self.path)
+
+
+class TestReplCommand:
+    """Exercise scripted and interactive input without a second REPL."""
 
     @pytest.mark.parametrize(
         ('source', 'status', 'message'),
@@ -168,26 +227,17 @@ class TestRepl(ReplSuite, FileSuite):
         capsys : pytest.CaptureFixture[str]
             Capture the welcome message and any unexpected errors.
         """
+        inputs = [':begin', KeyboardInterrupt, ':quit']
         with (
             patch('sys.stdin.isatty', return_value=True),
-            patch(
-                'builtins.input',
-                side_effect=[':begin', KeyboardInterrupt, ':quit'],
-            ) as read,
+            patch('builtins.input', side_effect=inputs) as read,
         ):
             assert command([]) == 0
-        assert [call.args[0] for call in read.call_args_list] == [
-            'model> ',
-            '... ',
-            'model> ',
-        ]
+        prompts = [call.args[0] for call in read.call_args_list]
+        assert prompts == ['model> ', '... ', 'model> ']
         output, error = capsys.readouterr()
         assert ':quit' in output
         assert not error
-
-    def test_missing_workspace(self: Self) -> None:
-        """Report a missing startup file before processing commands."""
-        assert self.path.name in cli_error('repl', self.path)
 
 
 # !SECTION

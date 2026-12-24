@@ -8,30 +8,15 @@ Notes
 Check the direction of implications and the effect of undoing a turn.
 """
 
-from pathlib import Path
 from typing import Self
 from unittest.mock import patch
-
-import pytest
 
 from modellang_core import Repl
 from modellang_core.kernel import replay
 from tests import EXAMPLES
-from tests.support.cli import cli_error, cli_output
+from tests.support.cli import cli_output, invoke
+from tests.support.learning import SQUARES
 from tests.support.repl import ReplSuite
-
-# SECTION: CONSTANTS
-
-
-SQUARES = [
-    'Every square is a rectangle.',
-    'Every rectangle is a quadrilateral.',
-    'Tile is a square.',
-]
-
-
-# !SECTION
-
 
 # SECTION: TESTS
 
@@ -88,24 +73,20 @@ class TestConversation(ReplSuite):
     def test_undo(self: Self) -> None:
         """Undo a conversation turn."""
         self.send(*SQUARES, 'Is Tile a quadrilateral?', ':undo')
-        with pytest.raises(ValueError):
-            self.send('Why?')
+        self.assert_rejected('Why?', 'yes/no question')
         assert 'UNKNOWN' in self.send('Is Tile a quadrilateral?')
 
     def test_invalid(self: Self) -> None:
         """Reject unsupported conversational input."""
         self.send(*SQUARES)
-        before = self.shell.source
-        for bad in [
-            'Tile is not a rectangle.',
-            'Every square is a rectangle. Bob is a cat.',
-            'Tile has a side.',
-            'Some squares are circles.',
-            'Can you guess?',
+        for bad, reason in [
+            ('Tile is not a rectangle.', 'CONTRADICTION'),
+            ('Every square is a rectangle. Bob is a cat.', 'Unsupported sentence'),
+            ('Tile has a side.', 'explicit property'),
+            ('Some squares are circles.', 'Unsupported sentence'),
+            ('Can you guess?', 'Unsupported sentence'),
         ]:
-            with pytest.raises(ValueError):
-                self.send(bad)
-            assert before == self.shell.source
+            self.assert_rejected(bad, reason)
 
     def test_mix(self: Self) -> None:
         """Mix commands and controlled sentences."""
@@ -117,34 +98,13 @@ class TestConversation(ReplSuite):
     def test_invalidate(self: Self) -> None:
         """Invalidate stale answers after edits."""
         self.send(*SQUARES, 'Is Tile a rectangle?', ':new')
-        with pytest.raises(ValueError):
-            self.send('Why?')
+        self.assert_rejected('Why?', 'yes/no question')
         self.send(
             'Tile is a square.',
             'Is Tile a square?',
             'Which objects are squares?',
         )
-        with pytest.raises(ValueError):
-            self.send('Why?')
-
-    def test_save(
-        self: Self,
-        tmp_path: Path,
-    ) -> None:
-        """
-        Save the conversation's ontology.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Isolated directory for the test ontology.
-        """
-        path = tmp_path / 'shapes.model'
-        question = 'Is Tile a quadrilateral?'
-        self.send(*SQUARES, question, f':save {path}')
-        assert 'proofs:' not in path.read_text(encoding='utf8')
-        self.shell = Repl(path)
-        assert 'PROVED' in self.send(question)
+        self.assert_rejected('Why?', 'yes/no question')
 
     def test_typed(self: Self) -> None:
         """Use typed declarations in conversation."""
@@ -189,17 +149,22 @@ class TestLaunch:
     def test_help(self: Self) -> None:
         """Show conversational help."""
         out = cli_output('--help')
+        assert 'model help' not in out
         for topic in ('model COMMAND --help', 'model repl', 'conversational REPL'):
             assert topic in out
-
-    def test_unknown(self: Self) -> None:
-        """Handle an unknown help request."""
-        cli_error('help', 'no_such_topic')
 
     def test_inside(self: Self) -> None:
         """Check help inside an interactive session."""
         out = cli_output(source='help\n:quit\n')
         assert 'Why?' in out
+
+    def test_removed_help_command(self: Self) -> None:
+        """Reject obsolete help commands while preserving command help."""
+        for topic in ('', 'prove', 'repl', 'db query', 'no_such_topic'):
+            code, out, err = invoke('help', *topic.split())
+            assert (code, out) == (2, '')
+            assert '--help' in err
+        cli_output('prove', '--help')
 
 
 # !SECTION

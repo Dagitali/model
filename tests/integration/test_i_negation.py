@@ -8,7 +8,6 @@ Notes
 Check contradictions separately from facts with missing evidence.
 """
 
-from pathlib import Path
 from typing import Self
 
 import pytest
@@ -18,7 +17,7 @@ from modellang_core.certificates import certificate, checked
 from modellang_core.exchange import build
 from modellang_core.kernel import replay
 from modellang_core.presentation import lean
-from modellang_core.syntax import atom, parse, serialize
+from modellang_core.syntax import atom
 from tests import EXAMPLES
 from tests.support.cli import cli_output
 from tests.support.repl import ReplSuite, run_script
@@ -68,10 +67,7 @@ class TestNegation(ReplSuite):
     def test_rule_contradiction(self: Self) -> None:
         """Detect a rule-derived contradiction."""
         self.send('No square is a circle.', 'Tile is a circle.')
-        old = self.shell.source
-        with pytest.raises(ValueError, match='CONTRADICTION'):
-            self.send('Tile is a square.')
-        assert old == self.shell.source
+        self.assert_rejected('Tile is a square.', 'CONTRADICTION')
         assert 'CONTRADICTION' in self.send(':conflicts')
 
     def test_missing_is_not_negative(self: Self) -> None:
@@ -109,30 +105,6 @@ class TestNegation(ReplSuite):
         assert 'DISPROVED → UNKNOWN' in self.send(':impact 1')
         assert 'DISPROVED → UNKNOWN' in self.send(':retract 1')
         assert 'UNKNOWN → DISPROVED' in self.send(':undo')
-
-    def test_roundtrip(
-        self: Self,
-        tmp_path: Path,
-    ) -> None:
-        """
-        Round-trip negative statements.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Isolated directory for the test ontology.
-        """
-        path = tmp_path / 'copy.model'
-        self.send(
-            'No square is a circle.',
-            'Tile is a square.',
-            'Tile does not have 3 sides.',
-        )
-        self.send(f':save {path}', ':new', f':load {path}')
-        assert 'DISPROVED' in self.send('Is Tile a circle?')
-        restored = serialize(parse(self.shell.source))
-        assert '¬?x is_a Circle' in restored
-        assert '¬Tile has_a sides 3' in restored
 
     def test_certificate(self: Self) -> None:
         """Replay a proof with negative literals."""

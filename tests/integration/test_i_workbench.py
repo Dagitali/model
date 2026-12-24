@@ -79,8 +79,7 @@ class TestWorkbench(EditorSuite):
 
     def test_full_proof(self: Self) -> None:
         """Complete a proof through editor requests."""
-        state = self.action()
-        state = self.action('hint', state)
+        state = self.action('hint', self.action())
         assert state['hint']['remaining'] == 3
         state = self.action('apply', state, 2)
         assert 'Rhombus' in state['context'][-1]['statement']
@@ -95,6 +94,17 @@ class TestWorkbench(EditorSuite):
             assert state['goals'][goal - 1]['done']
         assert state['complete']
         assert len(replay(self.action('export', state))['claims']) == 2
+
+    def test_reset(self: Self) -> None:
+        """Keep a rejected action recoverable and reset all proof progress."""
+        initial = self.action()
+        updated = self.action('apply', initial, 1)
+        assert updated['context'] != initial['context']
+        with pytest.raises(ValueError, match='unknown proof action'):
+            self.action('invalid', updated)
+        reset = self.action('reset', updated)
+        assert reset['revision'] > updated['revision']
+        assert reset == initial | {'revision': reset['revision']}
 
     def test_stale(self: Self) -> None:
         """Reject stale session requests."""

@@ -10,8 +10,6 @@ Cover ambiguous subjects, missing context and conflicting aliases.
 
 from typing import Self
 
-import pytest
-
 from modellang_core import Repl
 from tests import EXAMPLES
 from tests.support.cli import invoke
@@ -49,8 +47,7 @@ class TestDiscourse(ReplSuite):
     def test_no_subject(self: Self) -> None:
         """Handle a missing subject."""
         for sentence in ['Is it a circle?', 'She has two cats.', 'They are a team.']:
-            with pytest.raises(ValueError, match='refer to'):
-                self.send(sentence)
+            self.assert_rejected(sentence, 'refer to')
 
     def test_ambiguous(self: Self) -> None:
         """Request clarification for ambiguous references."""
@@ -58,9 +55,7 @@ class TestDiscourse(ReplSuite):
         old = self.shell.source
         assert ':choose' in self.send('It has four sides.')
         assert old == self.shell.source
-        with pytest.raises(ValueError):
-            self.send(':choose 3')
-        assert old == self.shell.source
+        self.assert_rejected(':choose 3', 'Choose a listed number')
         self.send(':choose 2')
         assert 'Tile has_a sides 4' in self.shell.source
         assert 'Block has_a' not in self.shell.source
@@ -106,8 +101,7 @@ class TestDiscourse(ReplSuite):
         """Reset discourse state for a fresh workspace."""
         self.send(':alias pupil = Student', 'Ada is a pupil.', ':new')
         assert not self.shell.context.aliases
-        with pytest.raises(ValueError):
-            self.send('Is she a pupil?')
+        self.assert_rejected('Is she a pupil?', 'refer to')
         self.send(':undo')
         assert 'PROVED' in self.send('Is she a pupil?')
 

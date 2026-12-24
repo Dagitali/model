@@ -8,7 +8,6 @@ Notes
 Compare proofs before and after removing assumptions, including cycles.
 """
 
-from pathlib import Path
 from typing import Self
 
 import pytest
@@ -16,7 +15,6 @@ import pytest
 from modellang_core import Repl
 from modellang_core.revision import without
 from tests import EXAMPLES
-from tests.support.cli import cli_error, cli_output
 from tests.support.learning import BRIDGE
 from tests.support.repl import ReplSuite
 
@@ -51,13 +49,13 @@ class TestRevision(ReplSuite):
 
     def test_topic(self: Self) -> None:
         """Look up a revision topic."""
-        assert self.send(':help retract') == self.send(':help :retract')
-        assert ':retract 1' in self.send(':help retract')
+        help_text = self.send(':help retract')
+        assert help_text == self.send(':help :retract')
+        assert ':retract 1' in help_text
 
     def test_bad_topic(self: Self) -> None:
         """Handle an unknown revision topic."""
-        with pytest.raises(ValueError, match=':help'):
-            self.send(':help nope')
+        self.assert_rejected(':help nope', ':help')
 
     def test_block(self: Self) -> None:
         """Check revision commands within a block."""
@@ -77,11 +75,6 @@ class TestRevision(ReplSuite):
         self.shell = Repl(EXAMPLES / 'proofs/squares.model')
         assert 'apply RULE' in self.send(':proof', ':help apply')
         assert 'VERIFIED' in self.send('next', ':help', 'next', ':back')
-
-    def test_cli(self: Self) -> None:
-        """Run revision commands."""
-        cli_error('help', 'prove')
-        cli_output('prove', '--help')
 
     def test_preview(self: Self) -> None:
         """Preview a retraction."""
@@ -118,8 +111,7 @@ class TestRevision(ReplSuite):
 
     def test_missing(self: Self) -> None:
         """Handle an absent assumption number."""
-        with pytest.raises(ValueError, match=':assumptions'):
-            self.send(':retract 3')
+        self.assert_rejected(':retract 3', ':assumptions')
         assert not self.shell.history
 
     def test_duplicate(self: Self) -> None:
@@ -127,24 +119,6 @@ class TestRevision(ReplSuite):
         duplicate = '  - Bob is_a Person  # MODEL assumption 1'
         with pytest.raises(ValueError, match=':assumptions'):
             without(CYCLE.replace('rules:', f'{duplicate}\nrules:'), '1')
-
-    def test_numbering(
-        self: Self,
-        tmp_path: Path,
-    ) -> None:
-        """
-        Preserve assumption numbering.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Isolated directory for the test ontology.
-        """
-        path = tmp_path / 'copy.model'
-        self.send(*BRIDGE, ':learn', ':approve 1', ':retract 1')
-        self.send(f':save {path}', f':load {path}')
-        self.send('Is every square a rhombus?', ':learn', ':approve 1')
-        assert 'ASSUMPTION 2' in self.send(':assumptions')
 
     def test_watch(self: Self) -> None:
         """Track changes to watched claims."""
@@ -162,8 +136,7 @@ class TestRevision(ReplSuite):
         )
         src = geometry.replace('instances:\n  ABCD: Square', assumption)
         self.shell.commit(src, None)
-        with pytest.raises(ValueError, match='CONTRADICTION'):
-            self.send('ABCD is a triangle.')
+        self.assert_rejected('ABCD is a triangle.', 'CONTRADICTION')
         assert self.shell.source == src
         assert 'Removing assumption 1' in self.send(':conflicts')
         self.send(':retract 1', 'ABCD is a triangle.')

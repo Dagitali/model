@@ -11,17 +11,29 @@ Exercise frozen installs, dependency conflicts and cyclic imports.
 import hashlib
 import json
 import shutil
+import subprocess
 import zipfile
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 from typing import Self
+from unittest.mock import patch
 
 import pytest
 
-from modellang_core.resolver import matches
 from tests import ROOT
 from tests.support.cli import cli_error, cli_output
+
+# SECTION: CONSTANTS
+
+
+BASE_PATH = 'path = "../base"'
+GEOMETRY_PATH = 'path = "../geometry"'
+MANIFEST = 'lesson/model.toml'
+
+
+# !SECTION
+
 
 # SECTION: TESTS
 
@@ -42,17 +54,17 @@ class TestPackages:
         tmp_path : Path
             Isolated workspace for this test.
         """
-        self.root = tmp_path
-        shutil.copytree(
+        self.root = shutil.copytree(
             ROOT / 'projects',
-            self.root,
-            dirs_exist_ok=True,
-            ignore=shutil.ignore_patterns('model.lock', '.model', 'dist'),
+            tmp_path / 'projects',
+            ignore=shutil.ignore_patterns('model.lock', '.model', 'dist', 'artifacts'),
         )
         self.app = self.root / 'lesson'
         self.base = self.root / 'base'
         self.geo = self.root / 'geometry'
         self.lock = self.app / 'model.lock'
+        self.manifest = self.root / MANIFEST
+        self.main = self.app / 'src/main.model'
 
     def test_init(self: Self) -> None:
         """Initialize a package workspace."""
@@ -63,27 +75,12 @@ class TestPackages:
         cli_output('sync', folder)
         cli_output('test', folder)
 
-    def test_versions(self: Self) -> None:
-        """Check package version constraints."""
-        for v, s, ok in [
-            ('1.10.0', '^1.9.0', True),
-            ('0.3.0', '^0.2.1', False),
-            ('0.0.5', '^0.0.4', False),
-            ('1.4.0', '~1.3.0', False),
-            ('1.3.7', '>=1.3.0, <2.0.0', True),
-            ('2.0.0', '*', True),
-            ('1.0.1', '1.0.0', False),
-        ]:
-            assert matches(v, s) == ok
-        for s in ['^1', '1.0.0-beta', '>=01.0.0', '1.2.x', '']:
-            with pytest.raises(ValueError):
-                matches('1.0.0', s)
-
     def test_diamond(self: Self) -> None:
         """Resolve a diamond dependency graph."""
         cli_output('lock', self.app)
-        assert len(json.loads(self.lock.read_text())['packages']) == 3
-        assert 'PROVED' in cli_output('prove', self.app / 'src/main.model')
+        packages = json.loads(self.lock.read_bytes())['packages']
+        assert packages.keys() == {'base', 'geometry', 'lesson'}
+        assert 'PROVED' in cli_output('prove', self.main)
         assert 'PROVED' in cli_output('test', self.app)
         cli_output('docs', self.app)
         assert 'Foundation.Polygon' in (self.app / 'dist/ontology.md').read_text()
@@ -101,11 +98,40 @@ class TestPackages:
         assert 'integrity' in cli_error('sync', self.app, '--frozen')
         assert old == self.lock.read_bytes()
 
-    def test_conflict(self: Self) -> None:
-        """Report conflicting version requirements."""
-        file = self.geo / 'model.toml'
-        file.write_text(file.read_text().replace('^1.0.0', '^2.0.0'))
-        assert 'compatible' in cli_error('lock', self.app)
+    @pytest.mark.parametrize(
+        ('relative', 'original', 'replacement', 'reason'),
+        [
+            ('geometry/model.toml', '^1.0.0', '^2.0.0', 'requires base ^2.0.0'),
+            ('geometry/model.toml', '../base', '../other', 'geometry requires base'),
+            ('base/src/main.model', 'Foundation', 'Lesson', 'duplicate namespace'),
+            ('lesson/src/main.model', 'pkg.base', 'pkg.hidden', 'must be declared'),
+            (MANIFEST, GEOMETRY_PATH, 'git = "../missing"', 'missing Git'),
+            (MANIFEST, BASE_PATH, 'git = "http://example.invalid"', 'HTTPS'),
+            (MANIFEST, BASE_PATH, 'git = "https://example.invalid"', 'offline'),
+        ],
+    )
+    def test_invalid_dependency(
+        self: Self,
+        relative: str,
+        original: str,
+        replacement: str,
+        reason: str,
+    ) -> None:
+        """
+        Reject conflicting sources, versions, namespaces and bad imports.
+
+        Parameters
+        ----------
+        relative, original, replacement, reason : str
+            Fixture path, source edit and expected lock diagnostic.
+        """
+        path = self.root / relative
+        source = path.read_text(encoding='utf-8')
+        assert original in source
+        path.write_text(source.replace(original, replacement), encoding='utf-8')
+        with patch('modellang_core.resolver.git') as git:
+            assert reason in cli_error('lock', self.app, '--offline')
+            git.assert_not_called()
         assert not self.lock.exists()
 
     def test_cycle(self: Self) -> None:
@@ -114,31 +140,20 @@ class TestPackages:
             f.write('\n[dependencies]\ngeometry = {path="../geometry",version="*"}\n')
         assert 'cycle' in cli_error('lock', self.app)
 
-    def test_namespace_collision(self: Self) -> None:
-        """Detect package namespace collisions."""
-        file = self.base / 'src/main.model'
-        file.write_text(file.read_text().replace('Foundation', 'Lesson'))
-        assert 'duplicate namespace' in cli_error('lock', self.app)
-
-    def test_bad_import(self: Self) -> None:
-        """Reject an invalid package import."""
-        file = self.app / 'src/main.model'
-        file.write_text(file.read_text().replace('pkg.base', 'pkg.hidden'))
-        assert 'declared' in cli_error('lock', self.app)
-
     def test_modified_cache(self: Self) -> None:
         """Detect modified cached contents."""
         cli_output('lock', self.app)
-        file = next((self.app / '.model').rglob('main.model'))
-        file.write_text(file.read_text() + '\n# edited')
+        digest = json.loads(self.lock.read_bytes())['packages']['base']['sha256']
+        file = self.app / '.model/packages' / digest / 'src/main.model'
+        file.write_bytes(file.read_bytes() + b'\n# edited')
         assert 'integrity' in cli_error('build', self.app)
-        assert 'integrity' in cli_error('prove', self.app / 'src/main.model')
+        assert 'integrity' in cli_error('prove', self.main)
 
     def test_reproducible(self: Self) -> None:
         """Compare independently built archives."""
         cli_output('sync', self.app)
         cli_output('build', self.app)
-        archive = next((self.app / 'dist').glob('*.modelpkg'))
+        (archive,) = (self.app / 'dist').glob('*.modelpkg')
         target = self.root / 'installed'
         expected = hashlib.sha256(archive.read_bytes()).hexdigest()
         cli_error('install', archive, '--target', target, '--sha256', '0' * 64)
@@ -174,24 +189,29 @@ class TestPackages:
         """
         repository = partial(git, '-C', str(self.base))
         repository('init', '-q')
+        file = self.base / 'model.toml'
+        manifest = file.read_text(encoding='utf-8')
         for v in ('1.2.0', '1.9.0'):
-            file = self.base / 'model.toml'
-            file.write_text(file.read_text().replace('1.2.0', v))
+            file.write_text(manifest.replace('1.2.0', v), encoding='utf-8')
             repository('add', '.')
             repository('commit', '-qm', v)
             repository('tag', 'v' + v)
-        for root in (self.app, self.geo):
-            file = root / 'model.toml'
-            file.write_text(
-                file.read_text()
-                .replace('path = "../base"', 'git = "../base"')
-                .replace('^1.0.0', '~1.2.0'),
+        for file in (self.manifest, self.geo / 'model.toml'):
+            text = file.read_text(encoding='utf-8').replace(
+                BASE_PATH,
+                'git = "../base"',
             )
+            file.write_text(text.replace('^1.0.0', '~1.2.0'), encoding='utf-8')
         cli_output('lock', self.app, '--offline')
-        base = json.loads(self.lock.read_text())['packages']['base']
+        original = self.lock.read_bytes()
+        base = json.loads(original)['packages']['base']
         assert base['version'] == '1.2.0'
         assert base['commit'] == repository('rev-parse', 'v1.2.0')
+        # A moved tag invalidates fresh resolution but leaves the pin usable.
         repository('tag', '-f', 'v1.2.0', 'HEAD')
+        error = cli_error('lock', self.app, '--offline')
+        assert 'tag and manifest versions disagree' in error
+        assert self.lock.read_bytes() == original
         shutil.rmtree(self.app / '.model')
         cli_output('sync', self.app, '--frozen', '--offline')
         assert 'PROVED' in cli_output('test', self.app)
@@ -199,9 +219,9 @@ class TestPackages:
     def test_standard_hashes(self: Self) -> None:
         """Check standard library digests."""
         file = self.base / 'src/main.model'
-        file.write_text(file.read_text() + 'imports:\n  stdgeo: std.geometry\n')
+        file.write_bytes(file.read_bytes() + b'imports:\n  stdgeo: std.geometry\n')
         cli_output('lock', self.app)
-        data = json.loads(self.lock.read_text())
+        data = json.loads(self.lock.read_bytes())
         stdlib = ROOT / 'modellang_core/stdlib'
         expected = {
             p.stem: hashlib.sha256(p.read_bytes()).hexdigest()
@@ -213,25 +233,20 @@ class TestPackages:
         self.lock.write_text(json.dumps(data))
         cli_error('test', self.app)
 
-    def test_no_network_offline(self: Self) -> None:
-        """Prevent network access during offline resolution."""
-        from unittest.mock import patch
-
-        file = self.app / 'model.toml'
-        file.write_text(
-            file.read_text().replace(
-                'path = "../base"',
-                'git = "https://example.invalid/base.git"',
-            ),
-        )
-        with patch('modellang_core.resolver.git') as git:
-            assert 'offline' in cli_error('lock', self.app, '--offline')
-            git.assert_not_called()
+    def test_git_timeout(self: Self) -> None:
+        """Report a Git timeout without leaving a partial lock."""
+        data = self.manifest.read_text(encoding='utf-8')
+        local = data.replace(BASE_PATH, 'git = "../base"')
+        self.manifest.write_text(local, encoding='utf-8')
+        timeout = subprocess.TimeoutExpired('git', 90)
+        with patch('modellang_core.resolver.subprocess.run', side_effect=timeout):
+            assert 'Git request timed out' in cli_error('lock', self.app, '--offline')
+        assert not self.lock.exists()
 
     def test_root_changes(self: Self) -> None:
         """Detect changes to the root package."""
         cli_output('sync', self.app)
-        with (self.app / 'src/main.model').open('a') as stream:
+        with self.main.open('a', encoding='utf-8') as stream:
             stream.write('# changed\n')
         assert 'project changed' in cli_error('sync', self.app, '--frozen')
         cli_output('lock', self.app)

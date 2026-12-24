@@ -8,7 +8,6 @@ Notes
 Exercise approval, rejection, undo and stale proposals.
 """
 
-from pathlib import Path
 from typing import Self
 from unittest.mock import patch
 
@@ -17,22 +16,8 @@ import pytest
 from modellang_core import Repl
 from modellang_core.kernel import replay
 from tests import EXAMPLES
-from tests.support.cli import cli_output, invoke
-from tests.support.learning import BRIDGE
+from tests.support.learning import BRIDGE, FACT, RHOMBUS_RULE, SQUARES
 from tests.support.repl import ReplSuite, run_script
-
-# SECTION: CONSTANTS
-
-
-FACT = [
-    ':rule recognize: ?x is_a Rectangle ∧ ?x has_a equal_side_count 4 ⇒ ?x is_a Rhombus',
-    'Tile is a rectangle.',
-    'Is it a rhombus?',
-]
-
-
-# !SECTION
-
 
 # SECTION: TESTS
 
@@ -47,10 +32,7 @@ class TestLearning(ReplSuite):
         with patch('modellang_core.certificates.replay', wraps=replay) as verifier:
             report = self.send(':learn')
             verifier.assert_called_once()
-        assert (
-            '?x is_a Rectangle ∧ ?x has_a equal_side_count 4 ⇒ ?x is_a Rhombus'
-            in report
-        )
+        assert RHOMBUS_RULE in report
         assert original == self.shell.source
         assert 'do not establish' in self.send('Why?')
         assert 'UNKNOWN' in self.send('Is it a rhombus?')
@@ -64,8 +46,7 @@ class TestLearning(ReplSuite):
         assert 'PROVED' in report
         assert '[ASSUMPTION 1]' in self.send('Tile is a square.', 'Is it a rhombus?')
         assert 'ASSUMPTION' not in self.send('Is it a rectangle?', 'Why?')
-        with pytest.raises(ValueError):
-            self.send(':approve 1')
+        self.assert_rejected(':approve 1', 'select a listed number')
 
     def test_ground(self: Self) -> None:
         """Suggest a ground premise."""
@@ -91,42 +72,51 @@ class TestLearning(ReplSuite):
         before = self.shell.source
         self.send(':reject')
         assert before == self.shell.source
-        with pytest.raises(ValueError):
-            self.send(':approve 1')
+        self.assert_rejected(':approve 1', 'select a listed number')
 
-    def test_stale(self: Self) -> None:
-        """Detect stale proposals."""
-        for change in [
+    @pytest.mark.parametrize(
+        'change',
+        [
             ':undo',
             ':new',
             'Tile is a square.',
             'Is every square a rectangle?',
             ':alias pupil = Student',
-        ]:
-            self.shell = Repl()
-            self.send(*BRIDGE, ':learn', change)
-            with pytest.raises(ValueError):
-                self.send(':approve 1')
+        ],
+    )
+    def test_stale(
+        self: Self,
+        change: str,
+    ) -> None:
+        """
+        Reject proposals invalidated by a later command.
+
+        Parameters
+        ----------
+        change : str
+            Turn that invalidates the proposed assumption.
+        """
+        self.send(*BRIDGE, ':learn', change)
+        self.assert_rejected(':approve 1', 'select a listed number')
 
     def test_invalid_number(self: Self) -> None:
         """Reject an invalid proposal number."""
         self.send(*BRIDGE, ':learn')
         for n in ['0', '2', 'yes', '-1']:
-            with pytest.raises(ValueError):
-                self.send(':approve ' + n)
+            self.assert_rejected(':approve ' + n, 'select a listed number')
         assert '# MODEL assumption' not in self.shell.source
 
     def test_custom(self: Self) -> None:
         """Evaluate a custom proposal."""
         self.send('Every square is a rectangle.', 'Is every square a polygon?')
         before = self.shell.source
-        for premise in [
-            '?z is_a Square ⇒ ?z is_a Polygon',
-            'Tile is_a Person',
-            '?x is_a Rectangle ⇒ ?z is_a Polygon',
+        for premise, reason in [
+            ('?z is_a Square ⇒ ?z is_a Polygon', 'requested implication'),
+            ('Tile is_a Person', 'no longer proves'),
+            ('?x is_a Rectangle ⇒ ?z is_a Polygon', 'Unbound variable'),
+            ('A is_a B ⇒ A is_a C ⇒ A is_a D', 'one Horn rule'),
         ]:
-            with pytest.raises(ValueError):
-                self.send(':propose ' + premise)
+            self.assert_rejected(':propose ' + premise, reason)
         self.send(':propose ?z is_a Rectangle ⇒ ?z is_a Polygon')
         assert before == self.shell.source
         assert 'PROVED' in self.send(':approve 1')
@@ -140,10 +130,8 @@ class TestLearning(ReplSuite):
             'Is Tile a A?',
             ':learn',
         )
-        assert [p.statement for p in self.shell.proposals] == [
-            'Tile is_a B',
-            'Tile is_a C',
-        ]
+        statements = [p.statement for p in self.shell.proposals]
+        assert statements == ['Tile is_a B', 'Tile is_a C']
         self.send(':approve 2')
         assert 'ASSUMPTION 1 · Tile is_a C' in self.send('Why?')
 
@@ -159,10 +147,23 @@ class TestLearning(ReplSuite):
         """Handle absent supporting evidence."""
         self.send('Is Tile a circle?', ':learn')
         assert not self.shell.proposals
-        with pytest.raises(ValueError):
-            self.send(':propose Tile is_a Circle')
-        with pytest.raises(ValueError):
-            self.send(':approve 1')
+        self.assert_rejected(
+            ':propose Tile is_a Circle',
+            'other than the requested fact',
+        )
+        self.assert_rejected(':approve 1', 'select a listed number')
+
+    def test_minimal_bridge(self: Self) -> None:
+        """Omit redundant consequences from a proposed rule."""
+        self.send(*SQUARES, 'Is Tile a circle?', ':learn')
+        (proposal,) = self.shell.proposals
+        assert proposal.statement == '?x is_a Square ⇒ ?x is_a Circle'
+
+    def test_unbound_premise(self: Self) -> None:
+        """Do not invent a witness for an unresolved relation."""
+        self.send(':rule chain: ?x parent ?y ⇒ ?x is_a Adult', 'Is Ada an Adult?')
+        assert 'unresolved conditions' in self.send(':learn')
+        assert not self.shell.proposals
 
     def test_multivariable(self: Self) -> None:
         """Check rules with several variables."""
@@ -175,59 +176,16 @@ class TestLearning(ReplSuite):
         assert self.shell.proposals[0].statement == 'Betty has_a parent Carl'
         assert 'PROVED' in self.send(':approve 1')
 
-    @pytest.mark.parametrize(
-        ('turns', 'context'),
-        [(BRIDGE, ('Tile is a square.',)), (FACT, ())],
-        ids=['bridge', 'fact'],
-    )
-    def test_reopen(
-        self: Self,
-        tmp_path: Path,
-        turns: list[str],
-        context: tuple[str, ...],
-    ) -> None:
-        """
-        Reopen a workspace containing approved assumptions.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Isolated directory for the saved workspace.
-        turns : list of str
-            Conversation leading to the proposed assumption.
-        context : tuple of str
-            Additional premises needed after reopening.
-        """
-        dest = tmp_path / 'approved.model'
-        self.send(*turns, ':learn', ':approve 1', f':save {dest}')
-        self.shell = Repl(dest)
-        assert 'ASSUMPTION 1' in self.send(':assumptions')
-        assert '[ASSUMPTION 1]' in self.send(*context, 'Is Tile a rhombus?')
-
     def test_unsupported(self: Self) -> None:
         """Handle unsupported theories."""
         self.shell = Repl(EXAMPLES / 'analogy/ecology.model')
         self.send('Is every organism a tree?')
-        with pytest.raises(ValueError, match='positive Horn'):
-            self.send(':learn')
+        self.assert_rejected(':learn', 'positive Horn')
 
     def test_script(self: Self) -> None:
         """Replay a learning script."""
         out = run_script('learning')
         assert 'PROVED Tile is_a Rhombus [ASSUMPTION 1]' in out
-
-    def test_removed_cli_help(self: Self) -> None:
-        """Check help after command removal."""
-        for args in [
-            ('help',),
-            ('help', 'prove'),
-            ('help', 'repl'),
-            ('help', 'db', 'query'),
-        ]:
-            code, out, err = invoke(*args)
-            assert (code, out) == (2, '')
-            assert '--help' in err
-        assert 'model help' not in cli_output('--help')
 
 
 # !SECTION
