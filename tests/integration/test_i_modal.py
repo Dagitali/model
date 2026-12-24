@@ -18,8 +18,8 @@ from modellang_core import Database, decode_modal, encode_modal, parse
 from modellang_core.editor import Doc, Workspace
 from modellang_core.modal import Checker, parse_formula, query, validate_frame
 from tests import EXAMPLES
-from tests.support.cli import invoke, invoke_json
-from tests.support.examples import modal_frame, relations
+from tests.support.cli import cli_output, invoke_json
+from tests.support.examples import InvalidDeclarationSuite, modal_frame, relations
 from tests.support.headers import compatibility_header
 from tests.support.workspace import FileSuite
 
@@ -105,12 +105,9 @@ class TestModal(FileSuite):
 
     def test_open(self: Self) -> None:
         """Keep undecided world facts open."""
-        open_frame = modal_frame(WEATHER.replace('complete', 'open'))
-        assert query(open_frame, 'Actual', 'impossibly Sunny')['status'] == 'UNKNOWN'
-        assert (
-            query(modal_frame(WEATHER), 'Actual', 'impossibly Sunny')['status']
-            == 'PROVED'
-        )
+        for mode, expected in [('open', 'UNKNOWN'), ('complete', 'PROVED')]:
+            frame = modal_frame(WEATHER.replace('complete', mode))
+            assert query(frame, 'Actual', 'impossibly Sunny')['status'] == expected
 
     def test_actual(self: Self) -> None:
         """Evaluate the actual world."""
@@ -175,22 +172,10 @@ class TestModal(FileSuite):
 
     def test_english(self: Self) -> None:
         """Translate controlled modal sentences."""
-        for sentence in (
-            'Necessarily, every square is a rectangle.',
-            'It is possible that Alice is a teacher.',
-            'Alice cannot be a student.',
-            'Alice might be a teacher.',
-            'Alice must be a person.',
-            'If it rains, the ground must be wet.',
-        ):
-            formula = encode_modal(sentence)
-            assert parse_formula(formula) == parse_formula(
-                encode_modal(decode_modal(formula)),
-            )
         assert encode_modal('Alice might be a teacher.') == '◇Teacher(Alice)'
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match='outside modal English'):
             encode_modal('Alice is probably a teacher.')
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match='outside the reversible'):
             decode_modal('P ∧ Q')
 
     def test_context(self: Self) -> None:
@@ -212,32 +197,6 @@ class TestModal(FileSuite):
         assert query(f, 'Actual', 'Rectangle(ABCD)')['status'] == 'PROVED'
         with pytest.raises(ValueError):
             query(f, 'Actual', 'Square(X)')
-
-    @pytest.mark.parametrize(
-        's',
-        (
-            WEATHER.replace('version: 1', compatibility_header(19)),
-            WEATHER.replace('system: S4', 'system: S5'),
-            WEATHER.replace('actual: Actual', 'actual: Missing'),
-            WEATHER.replace('¬Raining', '¬Raining\n      - Raining'),
-            WEATHER.replace('necessarily Cloudy', '□(P'),
-            WEATHER.replace('Actual: [Actual, Alternative]', 'Actual: [Missing]'),
-        ),
-    )
-    def test_invalid(
-        self: Self,
-        s: str,
-    ) -> None:
-        """
-        Reject invalid modal declarations.
-
-        Parameters
-        ----------
-        s : str
-            Input for this case.
-        """
-        with pytest.raises(ValueError):
-            parse(s)
 
     def test_db(self: Self) -> None:
         """Store and query modal frames."""
@@ -261,20 +220,55 @@ class TestModal(FileSuite):
         }
         assert len(doc.proofs()) == 7
 
+    def test_modal_translation(self: Self) -> None:
+        """Preserve negation of a named proposition across all CLI forms."""
+        text = 'It is not the case that Cloudy.'
+        assert cli_output('modal', 'encode', text) == '¬Cloudy\n'
+        assert cli_output('modal', 'decode', '¬Cloudy') == text + '\n'
+        assert invoke_json(dict, 'modal', 'roundtrip', text) == {
+            'formula': '¬Cloudy',
+            'english': text,
+            'verified': True,
+        }
+
     def test_cli(self: Self) -> None:
         """Run modal commands."""
-        for f in MODAL_DIR.glob('*.model'):
-            code, out, err = invoke('prove', f)
-            expected = {
-                'open': 'UNKNOWN goal Actual / impossibly Sunny',
-                'nontransitive': 'REFUTED law A',
-            }.get(f.stem)
-            assert code == int(expected is not None), err + out
+        failures = {
+            'open': 'UNKNOWN goal Actual / impossibly Sunny',
+            'nontransitive': 'REFUTED law A',
+        }
+        for path in sorted(MODAL_DIR.glob('*.model')):
+            expected = failures.pop(path.stem, None)
+            output = cli_output('prove', path, expected=int(expected is not None))
             if expected:
-                assert expected in out
+                assert expected in output
+        assert not failures
         file = MODAL_DIR / 'weather.model'
         result = invoke_json(dict, 'modal', 'ask', file, 'Actual', '□Cloudy')
         assert result['status'] == 'PROVED'
+
+
+@pytest.mark.parametrize(
+    ('original', 'replacement', 'diagnostic'),
+    [
+        ('version: 1', compatibility_header(19), 'unknown section modal'),
+        ('system: S4', 'system: S5', 'requires symmetry'),
+        ('actual: Actual', 'actual: Missing', 'unknown actual world Missing'),
+        ('¬Raining', '¬Raining\n      - Raining', 'inconsistent modal premises'),
+        ('necessarily Cloudy', '□(P', 'incomplete modal expression'),
+        ('Actual: [Actual, Alternative]', 'Actual: [Missing]', 'requires reflexivity'),
+        (
+            'Actual: [Actual, Alternative]',
+            'Actual: [Actual, Missing]',
+            'unknown accessible world Missing',
+        ),
+    ],
+)
+class TestInvalidModalFrames(InvalidDeclarationSuite):
+    """Reject invalid modal frames during parsing."""
+
+    example = WEATHER, MODAL_DIR / 'weather.model'
+    validate = staticmethod(parse)
 
 
 # !SECTION

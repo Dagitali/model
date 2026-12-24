@@ -18,6 +18,7 @@ from modellang_core.computer_science import integers, search
 from modellang_core.logic import close
 from tests import EXAMPLES
 from tests.support.cli import cli_error, cli_output
+from tests.support.examples import InvalidDeclarationSuite
 from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
@@ -78,44 +79,6 @@ class TestSearch:
         assert ('StdComputerScience.probes', 'SearchLab.Scan', '0') in proof
         assert ('isa', 'SearchLab.Scan', 'StdComputerScience.VerifiedRun') in proof
 
-    @pytest.mark.parametrize(
-        'trace, why',
-        [
-            ('[1, 5]', 'probe 1'),
-            ('[3, 7]', 'probe 2'),
-            ('[3]', 'ends before'),
-            ('[3, 5, 6]', 'after termination'),
-            ('[]', 'ends before'),
-            ('[-1]', 'probe 1'),
-        ],
-    )
-    def test_trace(
-        self: Self,
-        trace: str,
-        why: str,
-    ) -> None:
-        """
-        Verify recorded search steps.
-
-        Parameters
-        ----------
-        trace, why : str
-            Trace and expected diagnostic.
-        """
-        with pytest.raises(ValueError, match=why):
-            checked(SRC.replace('[3, 5]', trace), FILE)
-
-    def test_expected(self: Self) -> None:
-        """Compare actual and expected outcomes."""
-        for old, new in [
-            ('index 5', 'index 1'),
-            ('index 5', 'absent'),
-            ('absent', 'index 0'),
-            ('index 2', 'index -1'),
-        ]:
-            with pytest.raises(ValueError, match='expected'):
-                checked(SRC.replace(old, new), FILE)
-
     def test_arrays(self: Self) -> None:
         """Validate named arrays."""
         arrays = SRC.partition('  searches:')[0]
@@ -124,34 +87,6 @@ class TestSearch:
         for values in ['1, 2', '[1,]', '[3.5]', '[x]', '[[]]']:
             with pytest.raises(ValueError):
                 integers(values)
-
-    @pytest.mark.parametrize(
-        'old, new',
-        [
-            ('cs: std.computer_science', 'cs: std.si'),
-            ('Lookup:', 'Primes:'),
-            ('trace:', 'path:'),
-            ('in Primes', 'in Unknown'),
-            ('using BinarySearch', 'using MergeSort'),
-            ('LinearSearch', 'BinarySearch'),
-            ('arrays:', 'lists:'),
-        ],
-    )
-    def test_bad_blocks(
-        self: Self,
-        old: str,
-        new: str,
-    ) -> None:
-        """
-        Reject invalid search declarations.
-
-        Parameters
-        ----------
-        old, new : str
-            Original text and its replacement.
-        """
-        with pytest.raises(ValueError):
-            checked(SRC.replace(old, new), FILE)
 
     def test_reordered_sections(self: Self) -> None:
         """Allow independent sections in different orders."""
@@ -166,7 +101,7 @@ class TestSearch:
         for name in ['Lookup', 'Missing', 'Scan']:
             assert (
                 'isa',
-                'SearchLab.' + name,
+                f'SearchLab.{name}',
                 'StdComputerScience.VerifiedRun',
             ) in proof
         assert ('StdComputerScience.result_index', 'SearchLab.Lookup', '5') in proof
@@ -197,6 +132,38 @@ class TestSearch:
             'Lookup satisfies Precondition',
         ]:
             assert phrase in out
+
+
+@pytest.mark.parametrize(
+    ('original', 'replacement', 'diagnostic'),
+    [
+        ('[3, 5]', '[1, 5]', 'probe 1'),
+        ('[3, 5]', '[3, 7]', 'probe 2'),
+        ('[3, 5]', '[3]', 'ends before'),
+        ('[3, 5]', '[3, 5, 6]', 'after termination'),
+        ('[3, 5]', '[]', 'ends before'),
+        ('[3, 5]', '[-1]', 'probe 1'),
+        ('index 5', 'index 1', 'expected index 1, got index 5'),
+        ('index 5', 'absent', 'expected absent, got index 5'),
+        ('absent', 'index 0', 'expected index 0, got absent'),
+        ('index 2', 'index -1', 'expected absent or index N'),
+        (
+            'cs: std.computer_science',
+            'cs: std.si',
+            'requires a direct import',
+        ),
+        ('Lookup:', 'Primes:', 'distinct search name'),
+        ('trace:', 'path:', 'expected find'),
+        ('in Primes', 'in Unknown', 'unknown array Unknown'),
+        ('using BinarySearch', 'using MergeSort', 'expected INTEGER in ARRAY'),
+        ('LinearSearch', 'BinarySearch', 'nondecreasing input'),
+        ('arrays:', 'lists:', 'expected arrays'),
+    ],
+)
+class TestInvalidSearchDeclarations(InvalidDeclarationSuite):
+    """Reject invalid search declarations, traces and expected outcomes."""
+
+    example = SRC, FILE
 
 
 # !SECTION

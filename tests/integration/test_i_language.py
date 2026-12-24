@@ -10,7 +10,6 @@ Check round trips, Unicode names and ambiguous input.
 
 import json
 import unicodedata
-from collections.abc import Mapping
 from typing import Self
 from unittest.mock import Mock, patch
 
@@ -80,8 +79,9 @@ class TestLanguage(SubtestSuite):
         ):
             source = compile_text(text, lang)
             for to in ('en', 'es'):
-                assert compile_text(render_text(source, to), to) == source
-                assert compile_text(translate(text, lang, to), to) == source
+                with self.subtests.test(source=text.splitlines()[0], target=to):
+                    assert compile_text(render_text(source, to), to) == source
+                    assert compile_text(translate(text, lang, to), to) == source
 
     def test_ambiguity(self: Self) -> None:
         """Detect ambiguous translations."""
@@ -93,24 +93,28 @@ class TestLanguage(SubtestSuite):
             compile_text('S is a diamond [Square].')
 
     @pytest.mark.parametrize(
-        'text',
-        (
-            'It is a square.',
-            'S might be a rectangle.',
-            'S is a cube.',
-            'S is a square. X is a circle.',
-            'Every square is not a circle.',
-            'S is a square',
-            'Ada mentors Bea.',
-            'No square has 4 sides.',
-            'Q is a quadrilateral.\nQ has 0 sides.',
-            'Q is a quadrilateral.\nQ has 3 sides.\nQ has 4 sides.',
-            'Q is a person.\nQ has 4 sides.',
-        ),
+        ('text', 'diagnostic'),
+        [
+            ('It is a square.', 'unknown en individual'),
+            ('S might be a rectangle.', 'unknown en relation'),
+            ('S is a cube.', 'unknown en class'),
+            ('S is a square. X is a circle.', 'one statement'),
+            ('Every square is not a circle.', 'negative universal'),
+            ('S is a square', 'one statement'),
+            ('Ada mentors Bea.', 'lacks domain Example.Teacher'),
+            ('No square has 4 sides.', 'class membership'),
+            ('Q is a quadrilateral.\nQ has 0 sides.', 'expected PositiveInteger'),
+            (
+                'Q is a quadrilateral.\nQ has 3 sides.\nQ has 4 sides.',
+                'incompatible values',
+            ),
+            ('Q is a person.\nQ has 4 sides.', 'lacks domain Example.Quadrilateral'),
+        ],
     )
     def test_rejection(
         self: Self,
         text: str,
+        diagnostic: str,
     ) -> None:
         """
         Reject unsupported sentences and violations of schema constraints.
@@ -119,9 +123,12 @@ class TestLanguage(SubtestSuite):
         ----------
         text : str
             Input for this case.
+        diagnostic : str
+            Expected parser or schema error.
         """
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError) as error:
             compile_text(text)
+        assert diagnostic in str(error.value)
 
     def test_negative_unknown_and_contradiction(self: Self) -> None:
         """Separate negative claims, uncertainty and contradiction."""
@@ -143,20 +150,21 @@ class TestLanguage(SubtestSuite):
         assert 'José no es un empleado.' in output
         source = compile_text(text, vocab=CAMPUS)
         assert source == compile_text(output, 'es', vocab=CAMPUS)
-        data = parse(source)[1].schema
-        assert data['vocabulary']['Example.Learner']['fr'] == ['étudiant']
+        facts = parse(source)[1]
+        assert hasattr(facts, 'schema')
+        assert facts.schema['vocabulary']['Example.Learner']['fr'] == ['étudiant']
 
     def test_bad_vocabulary(self: Self) -> None:
         """Reject invalid vocabulary entries."""
         src = CAMPUS.read_text(encoding='utf8')
-        for a, b in [
-            ('pupil', 'STUDENT'),
-            ('Learner:', 'Missing:'),
-            ('student | learner', 'student | '),
-            ('en:', 'En:'),
+        for old, new, reason in [
+            ('pupil', 'STUDENT', 'duplicate synonym'),
+            ('Learner:', 'Missing:', 'undeclared vocabulary symbol'),
+            ('student | learner', 'student | ', 'empty label'),
+            ('en:', 'En:', 'lowercase language code'),
         ]:
-            with self.subtests.test(b=b), pytest.raises(ValueError):
-                parse(src.replace(a, b))
+            with self.subtests.test(label=new), pytest.raises(ValueError, match=reason):
+                parse(src.replace(old, new))
 
     def test_no_loss(self: Self) -> None:
         """Guard against lost statements during rendering."""
@@ -182,43 +190,53 @@ class TestLanguage(SubtestSuite):
 
     def test_suggestion_is_review_only(self: Self) -> None:
         """Require review of proposed translations."""
-        report = suggest(
-            PROPOSAL,
-            'en',
-            lambda r: {'sentences': ['S is a square.']},
-        )
+        provider = Mock(return_value={'sentences': ['S is a square.']})
+        report = suggest(PROPOSAL, 'en', provider)
+        provider.assert_called_once()
+        assert provider.call_args.args[0]['sentences'] == [PROPOSAL]
         assert report['status'] == 'review_required'
-        assert report['items'][0]['normalized'] == ['fact', 'S', 'isa', 'Square']
+        items = report['items']
+        assert isinstance(items, list) and len(items) == 1
+        assert items[0]['normalized'] == ['fact', 'S', 'isa', 'Square']
 
     def test_invalid_proposals(self: Self) -> None:
-        """Reject malformed adapter proposals."""
-        for original, proposal in [
-            ('S is a square.', 'S is a rectangle.'),
-            ('Is S square?', 'S is a square.'),
-            ('S is a diamond.', 'S is a rhombus.'),
-            ('S is definitely not a square.', 'S is a square.'),
-            ('S belongs to class 4.', 'S is a square.'),
-            ('Example.', 'S is a square.\nS is a rectangle.'),
-            ('Example.', 'ontology: Bad'),
-            ('Example.', None),
+        """Reject altered meanings and malformed adapter proposals."""
+        square = 'S is a square.'
+        for original, proposal, reason in [
+            (square, 'S is a rectangle.', 'already understood'),
+            ('Is S square?', square, 'already understood'),
+            ('S is a diamond.', 'S is a rhombus.', 'ambiguous class'),
+            ('S is definitely not a square.', square, 'lost explicit negation'),
+            ('Could S be square?', square, 'lost explicit uncertainty'),
+            ('Everyone except S.', square, 'lost explicit exception'),
+            ('Is this square?', square, 'changed question status'),
+            ('S belongs to class 4.', square, 'numeric literals'),
+            ('Example.', square + '\nS is a rectangle.', 'multiline proposal'),
+            ('Example.', 'ontology: Bad', 'one statement'),
+            ('Example.', None, 'missing or multiline'),
         ]:
             adapter = Mock(return_value={'sentences': [proposal]})
-            with self.subtests.test(proposal=proposal), pytest.raises(ValueError):
-                suggest(original, 'en', adapter)
-        with pytest.raises(ValueError):
-            suggest(
-                'A.\nB.',
-                'en',
-                lambda r: {'sentences': ['S is a square.', 'S is not a square.']},
-            )
-        payload: Mapping[str, object]
-        for payload in (
-            {},
-            {'sentences': []},
-            {'sentences': ['S is a square.'], 'imports': {}},
-        ):
-            with pytest.raises(ValueError):
+            with self.subtests.test(original=original, proposal=proposal):
+                with pytest.raises(ValueError, match=f'line 1: .*{reason}'):
+                    suggest(original, 'en', adapter)
+
+    def test_adapter_contract(self: Self) -> None:
+        """Require one consistent proposal per nonempty input line."""
+        provider = Mock()
+        with pytest.raises(ValueError, match='no sentences'):
+            suggest('  \n', 'en', provider)
+        provider.assert_not_called()
+        payload: object
+        extra = {'sentences': ['S is a square.'], 'imports': {}}
+        for payload in ({}, {'sentences': []}, extra):
+            with (
+                self.subtests.test(payload=payload),
+                pytest.raises(ValueError, match='exactly one'),
+            ):
                 suggest('Example.', 'en', Mock(return_value=payload))
+        provider.return_value = {'sentences': ['S is a square.', 'S is not a square.']}
+        with pytest.raises(ValueError, match='inconsistent premises'):
+            suggest('A.\nB.', 'en', provider)
 
     def test_local_protocol(self: Self) -> None:
         """Check the local adapter protocol."""

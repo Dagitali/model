@@ -19,7 +19,7 @@ from modellang_core.certificates import checked
 from modellang_core.logic import close
 from tests import EXAMPLES
 from tests.support.cli import cli_error, cli_output
-from tests.support.examples import ExampleSuite
+from tests.support.examples import ExampleSuite, InvalidDeclarationSuite
 from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
@@ -159,50 +159,6 @@ class TestCategory(ExampleSuite):
                 checked(SRC + f'      {pair}: keep\n', FILE)
         checked(SRC + '      flip then keep: flip\n', FILE)
 
-    def test_missing(self: Self) -> None:
-        """Detect missing composition entries."""
-        with pytest.raises(ValueError, match='missing composition f then g'):
-            checked(SRC.replace('      f then g: fg\n', ''), FILE)
-
-    def test_invalid_types(self: Self) -> None:
-        """Reject arrows with incompatible endpoints."""
-        for old, new, why in [
-            ('f then g: fg', 'g then f: fg', 'cannot compose'),
-            ('f then g: fg', 'f then g: gh', 'must have type'),
-            ('f then g: fg', 'f then g: bad', 'unknown morphism'),
-            ('A -> B', 'X -> B', 'undeclared endpoint'),
-        ]:
-            with pytest.raises(ValueError, match=why):
-                checked(SRC.replace(old, new), FILE)
-
-    @pytest.mark.parametrize(
-        'old, new',
-        [
-            ('std.category', 'std.si'),
-            ('B: idB', 'B: idA'),
-            ('Bit: keep', 'A: keep'),
-            ('fgh: A', 'f_then_g: A'),
-            ('objects:', 'points:'),
-            ('g then h', 'g after h'),
-            ('f then gh: fgh', 'f then g: fg'),
-        ],
-    )
-    def test_bad_declarations(
-        self: Self,
-        old: str,
-        new: str,
-    ) -> None:
-        """
-        Reject malformed categories.
-
-        Parameters
-        ----------
-        old, new : str
-            Original text and its replacement.
-        """
-        with pytest.raises(ValueError):
-            checked(SRC.replace(old, new), FILE)
-
     def test_cli(self: Self) -> None:
         """Run category commands."""
         assert (
@@ -236,6 +192,29 @@ class TestCategory(ExampleSuite):
             'flip is inverse to flip',
         ]:
             assert phrase in out
+
+
+@pytest.mark.parametrize(
+    ('original', 'replacement', 'diagnostic'),
+    [
+        ('      f then g: fg\n', '', 'missing composition f then g'),
+        ('f then g: fg', 'g then f: fg', 'cannot compose'),
+        ('f then g: fg', 'f then g: gh', 'must have type'),
+        ('f then g: fg', 'f then g: bad', 'unknown morphism'),
+        ('A -> B', 'X -> B', 'undeclared endpoint'),
+        ('std.category', 'std.si', 'direct import of std.category'),
+        ('B: idB', 'B: idA', 'duplicate category identifier idA'),
+        ('Bit: keep', 'A: keep', 'duplicate category identifier A'),
+        ('fgh: A', 'f_then_g: A', 'unknown morphism fgh'),
+        ('objects:', 'points:', 'expected objects'),
+        ('g then h', 'g after h', 'expected FIRST then SECOND'),
+        ('f then gh: fgh', 'f then g: fg', 'duplicate key f then g'),
+    ],
+)
+class TestInvalidCategoryDeclarations(InvalidDeclarationSuite):
+    """Reject malformed categories and incompatible arrow endpoints."""
+
+    example = SRC, FILE
 
 
 # !SECTION

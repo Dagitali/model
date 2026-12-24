@@ -17,7 +17,7 @@ from modellang_core.certificates import checked
 from modellang_core.logic import close
 from tests import EXAMPLES
 from tests.support.cli import cli_error, cli_output
-from tests.support.examples import ExampleSuite
+from tests.support.examples import ExampleSuite, InvalidDeclarationSuite
 from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
@@ -82,38 +82,6 @@ class TestAstronomy(ExampleSuite):
         with pytest.raises(ValueError):
             evaluate(['orbit', 'Moon_mean_distance'], self.program)
 
-    @pytest.mark.parametrize(
-        'old, new',
-        [
-            ('1 au', '-1 au'),
-            ('1 au', '1 K'),
-            ('687 d', '0 s'),
-            ('687 d', '1 km'),
-            ('Earth: 1 au', 'Sun: 1 au'),
-            ('687 d', '1/0 h'),
-            ('Star', 'Star orbiting Moon'),
-            ('orbiting Earth', 'orbiting Moon'),
-            ('orbiting Earth', 'orbiting Missing'),
-            ('NaturalSatellite', 'UnknownClass'),
-            ('astro: std.astronomy', 'astro: std.si'),
-        ],
-    )
-    def test_invalid_declarations(
-        self: Self,
-        old: str,
-        new: str,
-    ) -> None:
-        """
-        Reject invalid orbits and recorded measurements.
-
-        Parameters
-        ----------
-        old, new : str
-            Original text and its replacement.
-        """
-        with pytest.raises(ValueError):
-            checked(SRC.replace(old, new), FILE)
-
     def test_multiple_primaries(self: Self) -> None:
         """Check bodies with multiple primaries."""
         with pytest.raises(ValueError):
@@ -163,6 +131,28 @@ class TestAstronomy(ExampleSuite):
             'Therefore Moon belongs to the system of Sun.',
         ):
             assert phrase in out
+
+
+@pytest.mark.parametrize(
+    ('original', 'replacement', 'diagnostic'),
+    [
+        ('1 au', '-1 au', 'must be positive'),
+        ('1 au', '1 K', 'incompatible dimensions'),
+        ('687 d', '0 s', 'must be positive'),
+        ('687 d', '1 km', 'expected s, min'),
+        ('Earth: 1 au', 'Sun: 1 au', 'requires an orbiting body'),
+        ('687 d', '1/0 h', 'zero denominator'),
+        ('Star', 'Star orbiting Moon', 'CONTRADICTION'),
+        ('orbiting Earth', 'orbiting Moon', 'distinct declared primary'),
+        ('orbiting Earth', 'orbiting Missing', 'distinct declared primary'),
+        ('NaturalSatellite', 'UnknownClass', 'expected NAME: TYPE'),
+        ('astro: std.astronomy', 'astro: std.si', 'direct import of std.astronomy'),
+    ],
+)
+class TestInvalidOrbitDeclarations(InvalidDeclarationSuite):
+    """Reject invalid orbits and recorded measurements."""
+
+    example = SRC, FILE
 
 
 # !SECTION

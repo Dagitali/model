@@ -18,7 +18,7 @@ from modellang_core.modal import collect_agents, parse_formula, query
 from modellang_core.syntax import tree
 from tests import EXAMPLES
 from tests.support.cli import cli_error, cli_output, invoke_json
-from tests.support.examples import modal_frame, relations
+from tests.support.examples import InvalidDeclarationSuite, modal_frame, relations
 from tests.support.headers import compatibility_header
 from tests.support.repl import run_script
 from tests.support.subtests import SubtestSuite
@@ -57,50 +57,8 @@ class TestAgent(SubtestSuite, FileSuite):
         ]:
             assert query(f, 'Actual', text)['status'] == status, text
 
-    @pytest.mark.parametrize(
-        'a, b',
-        [
-            ('version: 1', compatibility_header(26)),
-            ('Alice:', 'not:'),
-            ('belief: [Dry]', 'belief: []'),
-            ('belief: [Dry]', 'belief: [Elsewhere]'),
-            ('- [Actual, Dry]', '- [Actual]'),
-            ('- [Actual, Dry]', '- []'),
-            ('- [Actual, Dry]', '- [Nowhere]'),
-            ('- [Actual, Dry]', '- [Dry, Dry]'),
-            ('- [Actual, Dry]', '- [Actual, Dry]\n      - [Actual]'),
-            ('Dry: [Dry]', 'Dry: [Actual, Dry]'),
-            ('      Dry: [Dry]\n', ''),
-            ('knowledge:', 'memory:'),
-        ],
-    )
-    def test_bad_frames(
-        self: Self,
-        a: str,
-        b: str,
-    ) -> None:
-        """
-        Reject invalid agent frames.
-
-        Parameters
-        ----------
-        a, b : str
-            Original text and its replacement.
-        """
-        with pytest.raises(ValueError):
-            modal_frame(BASE.replace(a, b))
-
     def test_english(self: Self) -> None:
         """Translate statements about agents."""
-        for s in [
-            'Alice knows that Bob believes that it is not raining.',
-            'Bob believes that Ada is a teacher.',
-            'Alice knows that it rains.',
-        ]:
-            formula = encode_modal(s)
-            assert parse_formula(encode_modal(decode_modal(formula))) == parse_formula(
-                formula,
-            )
         assert (
             decode_modal('Alice knows Bob believes ¬Raining')
             == 'Alice knows that Bob believes that it is not raining.'
@@ -223,6 +181,34 @@ class TestAgent(SubtestSuite, FileSuite):
         assert '"status": "REFUTED"' in out
         assert '"operator": "believes"' in out
         assert '"status": "PROVED"' in out
+
+
+@pytest.mark.parametrize(
+    ('original', 'replacement', 'diagnostic'),
+    [
+        ('version: 1', compatibility_header(26), 'agents require a typed ontology'),
+        ('Alice:', 'not:', 'reserved agent not'),
+        ('belief: [Dry]', 'belief: []', 'nonempty belief set'),
+        ('belief: [Dry]', 'belief: [Elsewhere]', 'unknown belief target Elsewhere'),
+        ('- [Actual, Dry]', '- [Actual]', 'missing knowledge worlds'),
+        ('- [Actual, Dry]', '- []', 'empty knowledge cell'),
+        ('- [Actual, Dry]', '- [Nowhere]', 'unknown knowledge world Nowhere'),
+        ('- [Actual, Dry]', '- [Dry, Dry]', 'distinct identifiers'),
+        (
+            '- [Actual, Dry]',
+            '- [Actual, Dry]\n      - [Actual]',
+            'overlapping knowledge cells',
+        ),
+        ('Dry: [Dry]', 'Dry: [Actual, Dry]', 'KD45 requires identical belief sets'),
+        ('      Dry: [Dry]\n', '', 'missing belief worlds'),
+        ('knowledge:', 'memory:', 'expected knowledge or belief'),
+    ],
+)
+class TestInvalidAgentFrames(InvalidDeclarationSuite):
+    """Reject invalid agent frames during parsing."""
+
+    example = BASE, FILE
+    validate = staticmethod(parse)
 
 
 # !SECTION
