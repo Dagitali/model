@@ -22,9 +22,9 @@ from modellang_core.probability import Engine, engine
 class InvalidDeclarationSuite:
     """Check targeted edits to a valid example against expected diagnostics."""
 
-    example: ClassVar[tuple[str, Path]]
+    example: ClassVar[tuple[str, Path | None]]
 
-    validate: Callable[[str, Path], Program] = staticmethod(checked)
+    validate: Callable[[str, Path | None], Program] = staticmethod(checked)
 
     def test_invalid_declaration(
         self: Self,
@@ -44,7 +44,9 @@ class InvalidDeclarationSuite:
         """
         source, path = self.example
         edited = source.replace(original, replacement)
-        assert edited != source, f'No change to {path.name} for {original!r}'
+        assert edited != source, (
+            f'No change for {original!r} in {path or 'inline source'}'
+        )
         with pytest.raises(ValueError) as error:
             self.validate(edited, path)
         assert diagnostic in str(error.value)

@@ -4,7 +4,10 @@
 Shared helpers for MODEL tests.
 """
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from typing import Self
+
+import pytest
 
 # SECTION: FUNCTIONS
 
@@ -34,6 +37,38 @@ def checked_field[T](
     value = record[key]
     assert isinstance(value, expected), (key, expected, value)
     return value
+
+
+# !SECTION
+
+
+# SECTION: CLASSES
+
+
+class InvalidInputSuite:
+    """Check parser diagnostics against a suite's invalid source examples."""
+
+    prefix = ''
+    parse_input: Callable[[str], object]
+
+    def test_invalid_input(
+        self: Self,
+        text: str,
+        diagnostic: str,
+    ) -> None:
+        """
+        Reject the input for the expected reason.
+
+        Parameters
+        ----------
+        text : str
+            Invalid source for this parser.
+        diagnostic : str
+            Literal error fragment, including the line number when relevant.
+        """
+        with pytest.raises(ValueError) as error:
+            self.parse_input(self.prefix + text)
+        assert diagnostic in str(error.value)
 
 
 # !SECTION
