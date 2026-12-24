@@ -51,4 +51,10 @@ class FileSuite(WorkspaceSuite):
         return self.root / self.filename
 
 
+class ModuleSuite(FileSuite):
+    """Resolve sibling imports relative to an isolated root module."""
+
+    filename = 'main.model'
+
+
 # !SECTION

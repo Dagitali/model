@@ -83,6 +83,30 @@ class EditorSuite:
         self.server.handle('initialize', {'rootUri': self.root.as_uri()})
         self.doc = self.open(self.source)
 
+    def change(
+        self: Self,
+        text: str,
+        version: int | None = None,
+    ) -> None:
+        """
+        Replace the active buffer and publish its document version.
+
+        Parameters
+        ----------
+        text : str
+            Source text to interpret.
+        version : int, optional
+            Explicit revision for stale edits, otherwise the next revision.
+        """
+        revision = self.doc['version'] + 1 if version is None else version
+        document = DocumentRef(uri=self.doc['uri'], version=revision)
+        self.server.handle(
+            'textDocument/didChange',
+            dict(textDocument=document, contentChanges=[dict(text=text)]),
+        )
+        if revision > self.doc['version']:
+            self.doc.update(document)
+
     def open(
         self: Self,
         text: str,
@@ -110,29 +134,40 @@ class EditorSuite:
         )
         return doc
 
-    def change(
+    def request(
         self: Self,
-        text: str,
-        version: int | None = None,
-    ) -> None:
+        method: str,
+        line: int = 0,
+        col: int = 0,
+        document: DocumentRef | None = None,
+        **extras: object,
+    ) -> Any:
         """
-        Replace the active buffer and publish its document version.
+        Dispatch a document request at the specified position.
 
         Parameters
         ----------
-        text : str
-            Source text to interpret.
-        version : int, optional
-            Explicit revision for stale edits, otherwise the next revision.
+        method : str
+            Document operation or fully qualified MODEL method.
+        line : int, optional
+            Zero-based cursor line.
+        col : int, optional
+            Cursor column in the test document.
+        document : DocumentRef, optional
+            Open buffer and revision, defaulting to the active document.
+        **extras : object
+            Additional protocol request fields.
+
+        Returns
+        -------
+        object
+            Method-specific result, such as a location, list or null.
         """
-        revision = self.doc['version'] + 1 if version is None else version
-        document = DocumentRef(uri=self.doc['uri'], version=revision)
-        self.server.handle(
-            'textDocument/didChange',
-            dict(textDocument=document, contentChanges=[dict(text=text)]),
-        )
-        if revision > self.doc['version']:
-            self.doc.update(document)
+        params = dict(textDocument=document or self.doc, **extras)
+        if '/' not in method:
+            method = 'textDocument/' + method
+            params['position'] = dict(line=line, character=col)
+        return self.server.handle(method, params)
 
 
 # !SECTION
