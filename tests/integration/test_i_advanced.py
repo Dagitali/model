@@ -1,5 +1,5 @@
 """
-:mod:`tests.test_advanced` module.
+:mod:`tests.integration.test_i_advanced` module.
 
 Test controlled English translation and entailment.
 
@@ -10,11 +10,13 @@ Keep goals separate from premises when checking scope and ambiguity.
 
 import json
 from pathlib import Path
-from unittest import TestCase
+from typing import Self
+
+import pytest
 
 from modellang_core import Database, compile_passage, decode_passage, equivalent, parse
+from tests.support.cli import invoke
 from tests.support.headers import compatibility_header
-from tests.test_release import invoke
 
 # SECTION: CONSTANTS
 
@@ -28,7 +30,7 @@ ROOT = Path('examples/advanced')
 # SECTION: FIXTURES
 
 
-def source(text):
+def source(text: str) -> str:
     """
     Compile a controlled passage to native MODEL source.
 
@@ -42,7 +44,9 @@ def source(text):
     str
         Generated MODEL source.
     """
-    return compile_passage(text)['model']
+    model = compile_passage(text)['model']
+    assert isinstance(model, str)
+    return model
 
 
 # !SECTION
@@ -51,10 +55,10 @@ def source(text):
 # SECTION: TESTS
 
 
-class AdvancedTests(TestCase):
+class TestAdvanced:
     """Exercise controlled English translation and entailment."""
 
-    def test_canonical(self):
+    def test_canonical(self: Self) -> None:
         """Check canonical rendering of English claims."""
         statements = [
             'Every square is a rectangle.',
@@ -62,27 +66,30 @@ class AdvancedTests(TestCase):
             'A square is a kind of rectangle.',
             'If something is a square, then it is a rectangle.',
         ]
-        self.assertEqual(len(set(map(source, statements))), 1)
-        self.assertEqual(source(' '.join(statements)), source(statements[0]))
+        assert len(set(map(source, statements))) == 1
+        assert source(' '.join(statements)) == source(statements[0])
 
-    def test_goal_not_premise(self):
+    def test_goal_not_premise(self: Self) -> None:
         """Keep goals out of the premises."""
         s = source('Ada is a human. Prove that Ada is mortal.')
-        self.assertEqual(invoke('prove', '-', source=s)[0], 1)
-        self.assertNotIn('Example.Mortal', [a[2] for a in parse(s)[1]])
+        assert invoke('prove', '-', source=s)[0] == 1
+        assert 'Example.Mortal' not in [a[2] for a in parse(s)[1]]
 
-    def test_context(self):
+    def test_context(self: Self) -> None:
         """Preserve the scope of contextual statements."""
         report = compile_passage((ROOT / 'socrates.txt').read_text())
-        self.assertEqual(
-            [r['status'] for r in report['records']],
-            ['explicit', 'contextual', 'explicit', 'tentative', 'goal'],
-        )
-        self.assertEqual(report['records'][1]['referent'], 'Socrates')
-        self.assertEqual(report['derived'][0]['atom'][2], 'Example.Mortal')
-        self.assertEqual(invoke('prove', '-', source=report['model'])[0], 0)
+        assert [r['status'] for r in report['records']] == [
+            'explicit',
+            'contextual',
+            'explicit',
+            'tentative',
+            'goal',
+        ]
+        assert report['records'][1]['referent'] == 'Socrates'
+        assert report['derived'][0]['atom'][2] == 'Example.Mortal'
+        assert invoke('prove', '-', source=report['model'])[0] == 0
 
-    def test_ambiguity(self):
+    def test_ambiguity(self: Self) -> None:
         """Check how ambiguous sentences are handled."""
         for s in (
             'He is mortal.',
@@ -91,59 +98,50 @@ class AdvancedTests(TestCase):
             'Someone is mortal.',
         ):
             code, out, err = invoke('understand', '-', source=s)
-            self.assertEqual((code, out), (2, ''))
-            self.assertIn('clarification required', err)
+            assert (code, out) == (2, '')
+            assert 'clarification required' in err
 
-    def test_tentative(self):
+    def test_tentative(self: Self) -> None:
         """Preserve tentative claims."""
         with Database(':memory:') as db:
             db.load(source('Ada is human. She is probably a poet.'))
-            self.assertEqual(
-                db.query('SELECT ?x FROM Example WHERE ?x is_a Poet')['rows'],
-                [],
-            )
-            self.assertTrue(db.export('Example', fmt='json')['ir']['uncertain'])
+            assert db.query('SELECT ?x FROM Example WHERE ?x is_a Poet')['rows'] == []
+            assert db.export('Example', fmt='json')['ir']['uncertain']
 
-    def test_quantifiers(self):
+    def test_quantifiers(self: Self) -> None:
         """Verify quantifier scope."""
         for left, right in [
             ('Every A is B.', 'Not every A is B.'),
             ('No A is B.', 'Some B is A.'),
             ('Ada is a student.', 'Ada is not a student.'),
         ]:
-            self.assertEqual(equivalent(left, right)['result'], 'CONTRADICTORY')
-        self.assertEqual(
-            equivalent('Every A is B.', 'No A is B.')['result'],
-            'INDEPENDENT',
-        )
-        self.assertEqual(
-            equivalent('Every A is B.', 'Some A is B.')['result'],
-            'INDEPENDENT',
-        )
+            assert equivalent(left, right)['result'] == 'CONTRADICTORY'
+        assert equivalent('Every A is B.', 'No A is B.')['result'] == 'INDEPENDENT'
+        assert equivalent('Every A is B.', 'Some A is B.')['result'] == 'INDEPENDENT'
 
-    def test_implication_order(self):
+    def test_implication_order(self: Self) -> None:
         """Preserve the direction of implications."""
-        self.assertEqual(source('A if B.'), source('B only if A.'))
-        self.assertEqual(equivalent('A if B.', 'A only if B.')['result'], 'INDEPENDENT')
-        self.assertEqual(
-            equivalent('A if and only if B.', 'A only if B. B only if A.')['result'],
-            'EQUIVALENT',
+        assert source('A if B.') == source('B only if A.')
+        assert equivalent('A if B.', 'A only if B.')['result'] == 'INDEPENDENT'
+        assert (
+            equivalent('A if and only if B.', 'A only if B. B only if A.')['result']
+            == 'EQUIVALENT'
         )
-        self.assertEqual(
-            equivalent('Something is A if it is B.', 'Every B is A.')['result'],
-            'EQUIVALENT',
+        assert (
+            equivalent('Something is A if it is B.', 'Every B is A.')['result']
+            == 'EQUIVALENT'
         )
 
-    def test_xor(self):
+    def test_xor(self: Self) -> None:
         """Check exclusive disjunction."""
         strong, weak = 'Either A or B, but not both.', 'Either A or B.'
         r = equivalent(strong, weak)
-        self.assertEqual(r['result'], 'IMPLIES')
-        self.assertEqual(r['checks']['left_without_right']['status'], 'unsat')
-        self.assertIn('True', r['checks']['right_without_left']['witness'])
-        self.assertEqual(equivalent(weak, strong)['result'], 'IMPLIED_BY')
+        assert r['result'] == 'IMPLIES'
+        assert r['checks']['left_without_right']['status'] == 'unsat'
+        assert 'True' in r['checks']['right_without_left']['witness']
+        assert equivalent(weak, strong)['result'] == 'IMPLIED_BY'
 
-    def test_math(self):
+    def test_math(self: Self) -> None:
         """Translate mathematical statements."""
         for a, b in [
             ('x is an even integer.', 'x is divisible by 2.'),
@@ -151,13 +149,13 @@ class AdvancedTests(TestCase):
             ('x is greater than y.', 'y is less than x.'),
             ('3 divides x.', 'x is divisible by 3.'),
         ]:
-            self.assertEqual(equivalent(a, b)['result'], 'EQUIVALENT')
-        self.assertEqual(
-            equivalent('x is divisible by 6.', 'x is divisible by 3.')['result'],
-            'IMPLIES',
+            assert equivalent(a, b)['result'] == 'EQUIVALENT'
+        assert (
+            equivalent('x is divisible by 6.', 'x is divisible by 3.')['result']
+            == 'IMPLIES'
         )
 
-    def test_unknown(self):
+    def test_unknown(self: Self) -> None:
         """Preserve an inconclusive verdict."""
         for a, b in [
             ('x belongs to A.', 'A is greater than x.'),
@@ -168,22 +166,35 @@ class AdvancedTests(TestCase):
             ('Unsupported syntax.', 'A.'),
         ]:
             result = equivalent(a, b)
-            self.assertEqual(result['result'], 'UNKNOWN')
-            self.assertIn('reason', result)
+            assert result['result'] == 'UNKNOWN'
+            assert 'reason' in result
 
-    def test_inconsistent(self):
-        """Detect inconsistent statements."""
-        for sample in [
+    @pytest.mark.parametrize(
+        'sample',
+        [
             'No A is B. Some A is B.',
             'x is greater than y. y is greater than x.',
             'x belongs to A. A is a prime number.',
             'x is divisible by 0.',
             '9 is a prime number.',
-        ]:
-            with self.subTest(sample=sample), self.assertRaises(ValueError):
-                source(sample)
+        ],
+    )
+    def test_inconsistent(
+        self: Self,
+        sample: str,
+    ) -> None:
+        """
+        Detect inconsistent statements.
 
-    def test_roundtrip(self):
+        Parameters
+        ----------
+        sample : str
+            Input for this case.
+        """
+        with pytest.raises(ValueError):
+            source(sample)
+
+    def test_roundtrip(self: Self) -> None:
         """Round-trip controlled statements through MODEL."""
         for sample in [
             'Something is a human if and only if it is a person.',
@@ -194,35 +205,34 @@ class AdvancedTests(TestCase):
             'Not A. Either A or B, but not both.',
         ]:
             s = source(sample)
-            self.assertEqual(source(decode_passage(s)), s)
+            assert source(decode_passage(s)) == (s)
 
-    def test_examples(self):
+    def test_examples(self: Self) -> None:
         """Compile the advanced English examples."""
         for p in ROOT.glob('*.model'):
             s = p.read_text()
-            self.assertEqual(source(p.with_suffix('.txt').read_text()), s.strip())
+            assert source(p.with_suffix('.txt').read_text()) == s.strip()
             for action in ('roundtrip', 'prove', 'lint'):
                 code, _, err = invoke(action, str(p))
-                self.assertEqual(code, 0, err)
+                assert code == 0, err
 
-    def test_cli(self):
+    def test_cli(self: Self) -> None:
         """Exercise passage commands through the CLI."""
         code, out, _ = invoke(
             'equivalent',
             str(ROOT / 'weak.txt'),
             str(ROOT / 'strong.txt'),
         )
-        self.assertEqual((code, json.loads(out)['result']), (0, 'IMPLIED_BY'))
+        assert (code, json.loads(out)['result']) == (0, 'IMPLIED_BY')
         s = 'Every square is a rectangle.'
         report = json.loads(invoke('understand', '-', '--report', source=s)[1])
-        self.assertEqual(
-            invoke('encode', '--advanced', '-', source=s)[1].strip(),
-            report['model'],
+        assert (
+            invoke('encode', '--advanced', '-', source=s)[1].strip() == report['model']
         )
 
-    def test_version_gate(self):
+    def test_version_gate(self: Self) -> None:
         """Enforce the language requirements for advanced statements."""
-        with self.assertRaises(ValueError):
+        with pytest.raises(ValueError):
             parse(
                 source('A only if B.').replace('version: 1', compatibility_header(17)),
             )
