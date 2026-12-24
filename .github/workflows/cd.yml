@@ -183,7 +183,7 @@ jobs:
 
       - name: Set up Node.js for stable client packages
         if: needs.select-release.outputs.mode == 'release'
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38  # Pinned v6
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # Pinned v7.2.0
         with:
           node-version: '22'
           package-manager-cache: false
@@ -362,7 +362,7 @@ jobs:
           cp -- "dist/modellang_core-$VERSION-py3-none-any.whl" "dist/modellang_core-$VERSION.tar.gz" packages/
 
       - name: Publish development build to TestPyPI
-        uses: pypa/gh-action-pypi-publish@cef221092ed1bacb1cc03d23a2d87d1d172e277b  # Pinned v1.14.0
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # Pinned v1.14.3
         with:
           packages-dir: packages/
           repository-url: https://test.pypi.org/legacy/
@@ -412,7 +412,7 @@ jobs:
           fi
 
       - name: Publish to PyPI
-        uses: pypa/gh-action-pypi-publish@cef221092ed1bacb1cc03d23a2d87d1d172e277b  # Pinned v1.14.0
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # Pinned v1.14.3
         with:
           packages-dir: packages/
           repository-url: https://upload.pypi.org/legacy/
@@ -459,7 +459,7 @@ jobs:
               raise SystemExit("Index files did not match the validated artifacts")
 
       - name: Set up verification Python
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # Pinned v6
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # Pinned v7.1.0
         with:
           python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
 
