@@ -16,7 +16,7 @@ from rdflib.compare import isomorphic
 
 from modellang_core.exchange import FORMATS, build, encode, read_graph, restore
 from modellang_core.graphview import diff, html
-from tests.support.cli import invoke, invoke_json
+from tests.support.cli import cli_output, invoke_json
 
 # SECTION: CONSTANTS
 
@@ -78,15 +78,13 @@ class TestExchange:
 
     def test_commands(self: Self) -> None:
         """Run graph exchange commands."""
-        code, out, err = invoke('prove', FILE)
-        assert code == 0, err
+        out = cli_output('prove', FILE)
         assert out.count('PROVED') == 2
         assert 'equivalent(' in out
-        code, out, err = invoke('export', FILE, '--format', 'owl')
-        assert code == 0, err
-        assert 'provenance:' in invoke('import', '-', '--format', 'owl', source=out)[1]
+        out = cli_output('export', FILE, '--format', 'owl')
+        assert 'provenance:' in cli_output('import', '-', '--format', 'owl', source=out)
         assert invoke_json(dict, 'diff', FILE, FILE)['equivalent']
-        assert 'Geometry worksheet' in invoke('graph', FILE)[1]
+        assert 'Geometry worksheet' in cli_output('graph', FILE)
 
     def test_redundant(self: Self) -> None:
         """Handle redundant graph statements."""
@@ -142,7 +140,7 @@ class TestExchange:
             'ttl',
         )
         src = restore(g)
-        assert invoke('prove', '-', source=src + '\nproofs:\n  - x is_a B')[0] == 0
+        cli_output('prove', '-', source=src + '\nproofs:\n  - x is_a B')
 
     def test_property(self: Self) -> None:
         """Preserve property statements."""
@@ -167,8 +165,7 @@ facts:
 proofs:
   - Ada recognizes Bob
 """
-        code, out, err = invoke('prove', '-', source=src)
-        assert code == 0, err
+        cli_output('prove', '-', source=src)
         g, _ = build(src)
         assert isomorphic(g, build(restore(g))[0])
 

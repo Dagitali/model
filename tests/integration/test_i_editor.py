@@ -20,7 +20,7 @@ import pytest
 
 from modellang_core.editor import point
 from modellang_core.server import receive
-from tests.support.cli import invoke
+from tests.support.cli import cli_output
 from tests.support.editor import EditorSuite
 
 # SECTION: CONSTANTS
@@ -219,8 +219,7 @@ class TestEditor(EditorSuite):
             ignore=shutil.ignore_patterns('.model', 'dist'),
         )
         project = self.root / 'projects/lesson'
-        code, _, err = invoke('sync', str(project), '--offline', '--frozen')
-        assert code == 0, err
+        cli_output('sync', project, '--offline', '--frozen')
         file = project / 'src/main.model'
         source = file.read_text(encoding='utf8')
         self.open(source, file)

@@ -9,22 +9,21 @@ Compare outcomes across engines, command interfaces and SDK v1.
 """
 
 import json
-from pathlib import Path
 from typing import Self
 
 import pytest
 
 from modellang_core import v1
 from modellang_core.protocol import dispatch
-from tests.support.cli import invoke, invoke_json
+from tests import EXAMPLES
+from tests.support.cli import cli_output, invoke, invoke_json
 from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
 
 
-ROOT = Path(__file__).resolve().parents[2]
-FILE = ROOT / 'examples/reasoning.model'
-LOGIC = ROOT / 'examples/negation.model'
+FILE = EXAMPLES / 'reasoning.model'
+LOGIC = EXAMPLES / 'negation.model'
 SRC = FILE.read_text(encoding='utf-8')
 MIX = 'entropy(Sunny) = 2 * probability(Sunny)'
 
@@ -108,7 +107,7 @@ class TestReasoning:
         r = v1.infer(
             'prove',
             'flip is_a cat.Isomorphism',
-            file=ROOT / 'examples/math/category.model',
+            file=EXAMPLES / 'math/category.model',
         )
         assert r['status'] == 'PROVED'
 
@@ -123,7 +122,7 @@ class TestReasoning:
         r = v1.infer(
             'prove',
             'Bob knows Raining',
-            file=ROOT / 'examples/modal/agents.model',
+            file=EXAMPLES / 'modal/agents.model',
         )
         assert r['evidence'][0]['alternatives'][0]['worlds'] == ['Actual', 'Dry']
 
@@ -133,7 +132,7 @@ class TestReasoning:
             'evaluate',
             'effect(Shop, Promotion on Sale)',
             engine='causal',
-            file=ROOT / 'examples/probability/causal.model',
+            file=EXAMPLES / 'probability/causal.model',
         )
         assert r['value'] == '1/5'
         assert 'treated' in r['evidence'][0]
@@ -214,7 +213,7 @@ class TestReasoning:
     def test_help(self: Self) -> None:
         """Display inference help."""
         for op in ['prove', 'evaluate', 'select']:
-            assert '--engine' in invoke('infer', op, '--help')[1]
+            assert '--engine' in cli_output('infer', op, '--help')
         out = run_script('reasoning', FILE)
         assert 'PROVED [information, probability]' in out
         assert ':infer select' in out

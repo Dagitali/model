@@ -20,14 +20,14 @@ from modellang_core.exchange import build
 from modellang_core.kernel import replay
 from modellang_core.presentation import lean
 from modellang_core.syntax import atom, parse, serialize
-from tests.support.cli import invoke
+from tests import EXAMPLES
+from tests.support.cli import cli_output, invoke
 from tests.support.repl import ReplSuite, run_script
 
 # SECTION: CONSTANTS
 
 
-D = Path(__file__).resolve().parents[2] / 'examples'
-SOURCE = (D / 'negation.model').read_text()
+SOURCE = (EXAMPLES / 'negation.model').read_text()
 
 
 # !SECTION
@@ -93,7 +93,7 @@ class TestNegation(ReplSuite):
 
     def test_typed(self: Self) -> None:
         """Check signed claims against the schema."""
-        self.shell = Repl(D / 'concepts/geometry.model')
+        self.shell = Repl(EXAMPLES / 'concepts/geometry.model')
         assert 'DISPROVED' in self.send('Is ABCD a triangle?')
         assert self.send('Is ABCD not a triangle?').startswith('PROVED')
         assert 'DISPROVED' in self.send('Does ABCD not have four sides?')
@@ -134,8 +134,7 @@ class TestNegation(ReplSuite):
 
     def test_cli(self: Self) -> None:
         """Run signed queries through the CLI."""
-        code, out, err = invoke('run', '-', source=SOURCE)
-        assert (code, err) == (0, '')
+        out = cli_output('run', '-', source=SOURCE)
         assert 'Tile\n(1 rows)' in out
         code, out, err = invoke(
             'prove',
@@ -147,7 +146,7 @@ class TestNegation(ReplSuite):
 
     def test_typed_property(self: Self) -> None:
         """Type-check a negative property claim."""
-        self.shell = Repl(D / 'concepts/geometry.model')
+        self.shell = Repl(EXAMPLES / 'concepts/geometry.model')
         self.send('ABCD does not have 3 sides.')
         assert 'ABCD' in self.send(':select ?x where ¬?x has_a sides 3')
         with pytest.raises(ValueError, match='RDF'):
@@ -178,8 +177,7 @@ class TestNegation(ReplSuite):
         area : str
             Science example to prove independently.
         """
-        code, out, err = invoke('prove', str(D / 'sciences' / f'{area}.model'))
-        assert (code, err) == (0, ''), out
+        out = cli_output('prove', EXAMPLES / 'sciences' / f'{area}.model')
         assert 'PROVED goal' in out
 
 

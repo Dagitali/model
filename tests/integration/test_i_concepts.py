@@ -20,7 +20,7 @@ from modellang_core.concept_language import decode, encode, reasons
 from modellang_core.editor import Doc, Workspace
 from modellang_core.language import validate_program
 from modellang_core.logic import Proof
-from tests.support.cli import invoke
+from tests.support.cli import cli_output, invoke
 from tests.support.headers import compatibility_header
 
 # SECTION: CONSTANTS
@@ -69,8 +69,7 @@ class TestConcepts:
     def test_proofs(self: Self) -> None:
         """Check proofs from class descriptions."""
         for s, count in [(G, 3), (C, 4), (P, 1)]:
-            code, out, err = invoke('prove', '-', source=s)
-            assert code == 0, err
+            out = cli_output('prove', '-', source=s)
             assert out.count('PROVED goal') == count
 
     def test_necessary(self: Self) -> None:
@@ -148,7 +147,7 @@ class TestConcepts:
         s = encode((ROOT / 'classes.txt').read_text(), 'Shapes')
         assert 'Shapes.ABCD is a Shapes.Quadrilateral because' in reasons(s)
         assert 'Every Square is a Rectangle.' in decode(s)
-        assert invoke('roundtrip', '-', source=s)[0] == 0
+        cli_output('roundtrip', '-', source=s)
 
     def test_roundtrip(self: Self) -> None:
         """Preserve meaning through a translation round trip."""

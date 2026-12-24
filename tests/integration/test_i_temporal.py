@@ -15,7 +15,7 @@ from typing import Self
 import pytest
 
 from modellang_core import Database, compile_time, decode_time, parse
-from tests.support.cli import invoke
+from tests.support.cli import cli_output, invoke
 from tests.support.headers import compatibility_header
 
 # SECTION: CONSTANTS
@@ -62,8 +62,7 @@ class TestTemporal:
             ('spatial', 6),
             ('intervals', 7),
         ):
-            code, out, err = invoke('prove', str(ROOT / (name + '.model')))
-            assert code == 0, err + out
+            out = cli_output('prove', str(ROOT / (name + '.model')))
             assert out.count('PROVED goal') == n
 
     def test_dates(self: Self) -> None:
@@ -245,15 +244,9 @@ class TestTemporal:
 
     def test_cli(self: Self) -> None:
         """Run temporal commands."""
-        code, out, err = invoke(
-            'understand',
-            str(ROOT / 'alice.txt'),
-            '--name',
-            'AliceHistory',
-        )
-        assert code == 0, err
+        out = cli_output('understand', ROOT / 'alice.txt', '--name', 'AliceHistory')
         assert out == (ROOT / 'alice.model').read_text()
-        assert invoke('roundtrip', '-', source=out)[0] == 0
+        cli_output('roundtrip', '-', source=out)
         with pytest.raises(ValueError):
             compile_time(
                 'Alice was a teacher in 2020. Bob was a teacher in 2020. He was a teacher in 2021.',
@@ -274,12 +267,11 @@ class TestTemporal:
         s = compile_time(
             'Alice was a student before becoming a teacher. Alice was a teacher before becoming a principal.',
         )['model']
-        code, out, err = invoke(
+        out = cli_output(
             'prove',
             '-',
             source=s + '\ntemporal:\n  - Alice.Student before Alice.Principal\n',
         )
-        assert code == 0, err
         assert 'Alice.Teacher before Alice.Principal' in out
         assert 'Alice.Student before Alice.Teacher' in out
         with pytest.raises(ValueError):

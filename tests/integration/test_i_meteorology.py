@@ -8,7 +8,6 @@ Notes
 Check station, time, duration and unit compatibility.
 """
 
-from pathlib import Path
 from typing import Protocol, Self, runtime_checkable
 
 import pytest
@@ -16,15 +15,15 @@ import pytest
 from modellang_core.certificates import checked
 from modellang_core.logic import Program, close
 from modellang_core.meteorology import Reading, compare, parse_reading, timestamp
-from tests.support.cli import invoke
+from tests import EXAMPLES
+from tests.support.cli import cli_error, cli_output
 from tests.support.examples import ExampleSuite
 from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
 
 
-ROOT = Path(__file__).resolve().parents[2]
-FILE = ROOT / 'examples/sciences/meteorology.model'
+FILE = EXAMPLES / 'sciences/meteorology.model'
 SRC = FILE.read_text(encoding='utf-8')
 
 
@@ -264,15 +263,7 @@ class TestWeather(ExampleSuite):
 
     def test_cli(self: Self) -> None:
         """Run weather commands."""
-        code, out, err = invoke(
-            'meteorology',
-            'compare',
-            FILE,
-            'Local',
-            'with',
-            'Reference',
-        )
-        assert (code, err) == (0, '')
+        out = cli_output('meteorology', 'compare', FILE, 'Local', 'with', 'Reference')
         assert out.startswith('MATCH\n')
         assert '1013.25 hPa = 101325 Pa' in out
         assert 'from Archive' in out
@@ -281,7 +272,7 @@ class TestWeather(ExampleSuite):
             ('Local', 'with', 'Missing'),
             ('Local', 'with', 'Local'),
         ]:
-            assert invoke('meteorology', 'compare', FILE, *args)[0] == 2
+            cli_error('meteorology', 'compare', FILE, *args)
 
     def test_repl(self: Self) -> None:
         """Inspect observations interactively."""

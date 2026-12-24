@@ -27,12 +27,14 @@ from modellang_core import (
     trace_document,
 )
 from modellang_core.document import command
+from tests import EXAMPLES
 from tests.support.headers import compatibility_header
+from tests.support.workspace import WorkspaceSuite
 
 # SECTION: CONSTANTS
 
 
-D = Path(__file__).resolve().parents[2] / 'examples' / 'documents'
+D = EXAMPLES / 'documents'
 G = D / 'geometry.md'
 S = D / 'school.txt'
 
@@ -43,23 +45,8 @@ S = D / 'school.txt'
 # SECTION: TESTS
 
 
-class TestDocuments:
+class TestDocuments(WorkspaceSuite):
     """Exercise document extraction, review and source tracing."""
-
-    @pytest.fixture(autouse=True)
-    def prepare_workspace(
-        self: Self,
-        tmp_path: Path,
-    ) -> None:
-        """
-        Create an isolated document workspace.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Isolated workspace for this test.
-        """
-        self.root = tmp_path
 
     def source(
         self: Self,

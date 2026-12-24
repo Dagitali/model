@@ -8,27 +8,27 @@ Notes
 Replay witnesses independently and reject corrupted steps.
 """
 
-import copy
 import json
-import shutil
 import subprocess
 import sys
-from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Self
 
 import pytest
 
 from modellang_core.certificates import certificate, checked
 from modellang_core.kernel import digest, replay
-from tests.support.cli import invoke
+from tests import EXAMPLES
+from tests.support.cli import cli_error, cli_output, invoke
 from tests.support.headers import compatibility_header
+from tests.support.workspace import WorkspaceSuite
 
 # SECTION: CONSTANTS
 
 
-FILE = 'examples/proofs/squares.model'
-SRC = Path(FILE).read_text()
+PROOFS = EXAMPLES / 'proofs'
+FILE = PROOFS / 'squares.model'
+SRC = FILE.read_text(encoding='utf-8')
+STRATEGIES = PROOFS / 'strategies.model'
 
 
 # !SECTION
@@ -42,54 +42,42 @@ class TestProof:
 
     def test_script(self: Self) -> None:
         """Replay an explicit proof script."""
-        assert invoke('prove', FILE)[0] == 0
-        for s in [
-            SRC.replace('      - qed', ''),
-            SRC.replace(
+        cli_output('prove', FILE)
+
+    @pytest.mark.parametrize(
+        ('original', 'replacement', 'diagnostic'),
+        [
+            ('      - qed', '', 'expected apply steps followed by qed'),
+            (
                 'apply: square_is_rectangle',
                 'apply: rectangle_is_quadrilateral',
+                'requires one new conclusion',
             ),
-            SRC.replace('      - apply: rectangle_is_quadrilateral', ''),
-            SRC.replace('apply: square_is_rectangle', 'apply: absent'),
-            SRC.replace('version: 1', compatibility_header(9)),
-        ]:
-            assert invoke('prove', '-', source=s)[0] == 2
+            ('      - apply: rectangle_is_quadrilateral', '', 'qed does not establish'),
+            ('apply: square_is_rectangle', 'apply: absent', 'unknown proof rule'),
+            ('version: 1', compatibility_header(9), 'expected given and prove'),
+        ],
+        ids=['missing-qed', 'wrong-order', 'missing-step', 'unknown-rule', 'header'],
+    )
+    def test_invalid_script(
+        self: Self,
+        original: str,
+        replacement: str,
+        diagnostic: str,
+    ) -> None:
+        """
+        Reject an invalid proof script for the expected reason.
 
-    def test_standalone(self: Self) -> None:
-        """Verify a proof with the standalone kernel."""
-        with TemporaryDirectory() as tmp:
-            path = Path(tmp) / 'sample.model'
-            path.write_text(SRC)
-            assert invoke('prove', str(path), '--certificate')[0] == 0
-            proof = str(path.with_suffix('.modelproof'))
-            assert b'\r\n' not in Path(proof).read_bytes()
-            command = [sys.executable, '-IS', 'modellang_core/kernel.py', proof]
-            assert 'VERIFIED' in subprocess.check_output(command, text=True)
-            assert invoke('verify', proof, '--against', str(path))[0] == 0
-            path.write_text(SRC + '# changed\n')
-            assert invoke('verify', proof, '--against', str(path))[0] == 2
-
-    def test_negative_replay(self: Self) -> None:
-        """Reject a corrupted replay."""
-        good = certificate(checked(SRC, None))
-        for key, val in [
-            (0, 'missing'),
-            (1, [1]),
-            (1, [-1]),
-            (1, [False]),
-            (2, ['isa', '?x', 'Shapes.Quadrilateral']),
-        ]:
-            doc = copy.deepcopy(good)
-            doc['payload']['claims'][0]['steps'][0][key] = val
-            doc['sha256'] = digest(doc['payload'])
-            with pytest.raises(ValueError):
-                replay(doc)
-        good['payload']['claims'][0]['steps'].pop()
-        with pytest.raises(ValueError, match='checksum'):
-            replay(good)
-        good['sha256'] = digest(good['payload'])
-        with pytest.raises(ValueError, match='goal'):
-            replay(good)
+        Parameters
+        ----------
+        original, replacement : str
+            Script fragment and its invalid substitute.
+        diagnostic : str
+            Expected rejection message.
+        """
+        assert original in SRC
+        error = cli_error('prove', '-', source=SRC.replace(original, replacement))
+        assert diagnostic in error
 
     def test_shared_variable(self: Self) -> None:
         """Preserve shared variable bindings."""
@@ -108,77 +96,30 @@ proofs:
         with pytest.raises(ValueError, match='inconsistent'):
             replay(doc)
 
-    def test_lock(self: Self) -> None:
-        """Check the source lock against the proof."""
-        with TemporaryDirectory() as tmp:
-            dep = Path(tmp) / 'lib.model'
-            dep.write_text('ontology: Lib\nversion: 1\nclasses:\n  - Square')
-            path = Path(tmp) / 'app.model'
-            path.write_text(
-                'ontology: X\nversion: 1\nimports:\n  g: lib.model\ninstances:\n  S: g.Square',
-            )
-            assert invoke('compile', str(path))[0] == 0
-            assert (
-                json.loads(path.with_suffix('.modelir').read_text())['version'] == '1'
-            )
-            args = (
-                'verify',
-                str(path.with_suffix('.modellock')),
-                '--against',
-                str(path),
-            )
-            assert invoke(*args)[0] == 0
-            dep.write_text(dep.read_text() + '\n# changed')
-            assert invoke(*args)[0] == 2
-
-    def test_lean(self: Self) -> None:
-        """Inspect generated Lean evidence."""
-        for f in (FILE, 'examples/interop/geometry.model', 'examples/geometry.model'):
-            code, out, err = invoke('export', f, '--format', 'lean')
-            assert code == 0, err
-            assert 'exact h' in out
-            assert 'sorry' not in out
-
-    @pytest.mark.skipif(not shutil.which('lean'), reason='optional Lean toolchain')
-    def test_compile_lean(self: Self) -> None:
-        """Compile the generated Lean proof."""
-        with TemporaryDirectory() as tmp:
-            path = Path(tmp) / 'Proof.lean'
-            for f in (
-                FILE,
-                'examples/interop/geometry.model',
-                'examples/geometry.model',
-            ):
-                path.write_text(invoke('export', f, '--format', 'lean')[1])
-                subprocess.run(
-                    ['lean', str(path)],
-                    check=True,
-                    capture_output=True,
-                    timeout=45,
-                )
-
     def test_explain(self: Self) -> None:
         """Render a readable proof explanation."""
-        assert 'Every square is a rectangle' in invoke('explain', FILE)[1]
-        assert 'Shapes.Rectangle(?x)' in invoke('explain', FILE, '--level', 'formal')[1]
-        assert r'\end{document}' in invoke('explain', FILE, '--format', 'latex')[1]
-
-    def test_limits(self: Self) -> None:
-        """Enforce proof size and language limits."""
-        assert (
-            invoke(
-                'export',
-                '-',
-                '--format',
-                'lean',
-                source=Path('examples/proofs/strategies.model')
-                .read_text()
-                .replace('version: 1', compatibility_header(10)),
-            )[0]
-            == 2
+        assert 'Every square is a rectangle' in cli_output('explain', FILE)
+        assert 'Shapes.Rectangle(?x)' in cli_output(
+            'explain',
+            FILE,
+            '--level',
+            'formal',
         )
+        assert r'\end{document}' in cli_output('explain', FILE, '--format', 'latex')
+
+    def test_export_limit(self: Self) -> None:
+        """Restrict portable proofs to positive Horn goals."""
+        source = STRATEGIES.read_text(encoding='utf-8').replace(
+            'version: 1',
+            compatibility_header(10),
+        )
+        error = cli_error('export', '-', '--format', 'lean', source=source)
+        assert 'positive Horn goals only' in error
+
+    def test_invalid_envelopes(self: Self) -> None:
+        """Reject empty, malformed and incomplete certificates."""
         for invalid in ('', 'null', '[]', '{"format":"MODEL-Horn/1"}'):
-            assert invoke('verify', '-', source=invalid)[0] == 2
+            cli_error('verify', '-', source=invalid)
 
     def test_equivalent_tokens(self: Self) -> None:
         """Compare equivalent token spellings."""
@@ -196,9 +137,7 @@ proofs:
 
     def test_methods(self: Self) -> None:
         """Check evidence for the supported methods."""
-        path = 'examples/proofs/strategies.model'
-        code, out, err = invoke('prove', path)
-        assert code == 0, err
+        out = cli_output('prove', STRATEGIES)
         assert out.count('PROVED theorem') == 7
         for method in ('cases', 'structural_induction'):
             src = f'ontology: Bad\nversion: 1\ntheorems:\n  bad: ∀ ?x: Natural. ?x = 0\nstrategies:\n  bad: {method}'
@@ -206,21 +145,98 @@ proofs:
 
     def test_foundations(self: Self) -> None:
         """Check the foundational proof cases."""
-        code, out, err = invoke('prove', 'examples/proofs/foundations.model')
-        assert code == 0, err
+        out = cli_output('prove', PROOFS / 'foundations.model')
         assert out.count('PROVED theorem') == 15
 
-    def test_bad_distributions(self: Self) -> None:
-        """Reject invalid distributions."""
-        src = (
-            Path('modellang_core/stdlib/probability.model')
-            .read_text()
-            .replace('1/6', '1/5')
+
+class TestStepReplay:
+    """Check mutations independently against a fresh valid certificate."""
+
+    @pytest.fixture(autouse=True)
+    def prepare_certificate(self: Self) -> None:
+        """Generate a valid proof before each corruption attempt."""
+        self.document = certificate(checked(SRC, None))
+
+    @pytest.mark.parametrize(
+        ('field', 'value', 'diagnostic'),
+        [
+            (0, 'missing', 'unknown rule'),
+            (1, [], 'wrong premise count'),
+            (1, [1], 'forward or invalid reference'),
+            (1, [-1], 'forward or invalid reference'),
+            (1, [False], 'forward or invalid reference'),
+            (2, ['isa', '?x', 'Shapes.Quadrilateral'], 'invalid conclusion'),
+        ],
+        ids=['rule', 'arity', 'forward', 'negative', 'boolean', 'conclusion'],
+    )
+    def test_invalid_step(
+        self: Self,
+        field: int,
+        value: object,
+        diagnostic: str,
+    ) -> None:
+        """
+        Reject a corrupted proof step even with a matching checksum.
+
+        Parameters
+        ----------
+        field, value : int, object
+            Step position and replacement value.
+        diagnostic : str
+            Expected replay failure.
+        """
+        doc = self.document
+        payload = doc['payload']
+        payload['claims'][0]['steps'][0][field] = value
+        doc['sha256'] = digest(payload)
+        with pytest.raises(ValueError, match=diagnostic):
+            replay(doc)
+
+    def test_truncated_proof(self: Self) -> None:
+        """Check integrity before checking whether the goal was derived."""
+        doc = self.document
+        doc['payload']['claims'][0]['steps'].pop()
+        with pytest.raises(ValueError, match='checksum'):
+            replay(doc)
+        doc['sha256'] = digest(doc['payload'])
+        with pytest.raises(ValueError, match='goal was not derived'):
+            replay(doc)
+
+
+class TestProofFiles(WorkspaceSuite):
+    """Verify generated evidence and detect stale source files."""
+
+    def test_standalone(self: Self) -> None:
+        """Verify a proof with the standalone kernel."""
+        path = self.root / 'sample.model'
+        path.write_text(SRC, encoding='utf-8')
+        cli_output('prove', path, '--certificate')
+        proof = path.with_suffix('.modelproof')
+        assert b'\r\n' not in proof.read_bytes()
+        command = [sys.executable, '-IS', 'modellang_core/kernel.py', str(proof)]
+        assert subprocess.check_output(command, text=True).startswith(
+            'VERIFIED 1 claim',
         )
-        assert (
-            invoke('run', '-', source=src + 'evaluate:\n  p: probability(die,Even)')[0]
-            == 2
+        args = ('verify', proof, '--against', path)
+        cli_output(*args)
+        path.write_text(SRC + '# changed\n', encoding='utf-8')
+        cli_error(*args)
+
+    def test_lock(self: Self) -> None:
+        """Check the source lock against the proof."""
+        dep = self.root / 'lib.model'
+        library = 'ontology: Lib\nversion: 1\nclasses:\n  - Square'
+        dep.write_text(library)
+        path = self.root / 'app.model'
+        path.write_text(
+            'ontology: X\nversion: 1\nimports:\n  g: lib.model\ninstances:\n  S: g.Square',
         )
+        cli_output('compile', path)
+        assert json.loads(path.with_suffix('.modelir').read_bytes())['version'] == '1'
+        args = ('verify', path.with_suffix('.modellock'), '--against', path)
+        cli_output(*args)
+        dep.write_text(library + '\n# changed')
+        cli_error(*args)
 
 
 # !SECTION

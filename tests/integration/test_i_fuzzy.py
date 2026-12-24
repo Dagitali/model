@@ -18,15 +18,15 @@ import pytest
 
 from modellang_core import parse, v1
 from modellang_core.fuzzy import cut, degree, membership, result
-from tests.support.cli import invoke
+from tests import EXAMPLES
+from tests.support.cli import cli_error, cli_output, invoke
 from tests.support.headers import compatibility_header
 from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
 
 
-ROOT = Path(__file__).resolve().parents[2]
-FILE = ROOT / 'examples/math/fuzzy.model'
+FILE = EXAMPLES / 'math/fuzzy.model'
 SRC = FILE.read_text(encoding='utf8')
 BASE = SRC.split('modal:')[0]
 
@@ -232,11 +232,11 @@ class TestFuzzy:
             ('degree', ['Warm and Hot', 'at', '24'], '2/5'),
             ('cut', ['Warm', 'at', '0.5'], '[15, 25]'),
         ]:
-            assert invoke('fuzzy', op, FILE, *args) == (0, expected + '\n', '')
-        assert 'triangle' in invoke('fuzzy', 'report', FILE)[1]
+            assert cli_output('fuzzy', op, FILE, *args) == expected + '\n'
+        assert 'triangle' in cli_output('fuzzy', 'report', FILE)
         for bad in ['-0.1', '1.01', '3/0']:
-            assert invoke('fuzzy', 'cut', FILE, 'Warm', 'at', bad)[0] == 2
-        assert invoke('prove', FILE)[1].count('PROVED goal') == 10
+            cli_error('fuzzy', 'cut', FILE, 'Warm', 'at', bad)
+        assert cli_output('prove', FILE).count('PROVED goal') == 10
 
     def test_repl(self: Self) -> None:
         """Inspect membership interactively."""

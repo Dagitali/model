@@ -10,7 +10,6 @@ Check identities, inverses and witnesses to failures of associativity.
 
 from collections.abc import Mapping
 from itertools import product
-from pathlib import Path
 from typing import Self
 
 import pytest
@@ -18,15 +17,15 @@ import pytest
 from modellang_core.category import check_table, evaluate
 from modellang_core.certificates import checked
 from modellang_core.logic import close
-from tests.support.cli import invoke
+from tests import EXAMPLES
+from tests.support.cli import cli_error, cli_output
 from tests.support.examples import ExampleSuite
 from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
 
 
-ROOT = Path(__file__).resolve().parents[2]
-FILE = ROOT / 'examples/math/category.model'
+FILE = EXAMPLES / 'math/category.model'
 SRC = FILE.read_text(encoding='utf-8').split('prove:')[0]
 HEADER = SRC.split('  Chain:')[0]
 
@@ -206,13 +205,17 @@ class TestCategory(ExampleSuite):
 
     def test_cli(self: Self) -> None:
         """Run category commands."""
-        assert invoke('category', 'compose', FILE, 'f', 'then', 'g') == (
-            0,
-            'f then g = fg\n',
-            '',
+        assert (
+            cli_output('category', 'compose', FILE, 'f', 'then', 'g')
+            == 'f then g = fg\n'
         )
-        assert '35 composable triples' in invoke('category', 'report', FILE)[1]
-        assert 'flip then flip = keep' in invoke('category', 'table', FILE, 'Toggle')[1]
+        assert '35 composable triples' in cli_output('category', 'report', FILE)
+        assert 'flip then flip = keep' in cli_output(
+            'category',
+            'table',
+            FILE,
+            'Toggle',
+        )
         with pytest.raises(ValueError, match='expected report'):
             evaluate(['compose', 'f'], self.program)
         for args in [
@@ -221,7 +224,7 @@ class TestCategory(ExampleSuite):
             ('f', 'and', 'g'),
             ('bad', 'then', 'f'),
         ]:
-            assert invoke('category', 'compose', FILE, *args)[0] == 2
+            cli_error('category', 'compose', FILE, *args)
 
     def test_repl(self: Self) -> None:
         """Inspect a category interactively."""

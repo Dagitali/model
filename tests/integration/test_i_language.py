@@ -11,7 +11,6 @@ Check round trips, Unicode names and ambiguous input.
 import json
 from collections.abc import Mapping
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Self
 from unittest.mock import patch
 
@@ -25,7 +24,8 @@ from modellang_core import (
     suggest,
     translate,
 )
-from tests.support.cli import invoke, invoke_json
+from tests.support.cli import cli_output, invoke, invoke_json
+from tests.support.workspace import WorkspaceSuite
 from tools.local_chat_adapter import propose
 
 # SECTION: CONSTANTS
@@ -189,17 +189,6 @@ class TestLanguage:
             with subtests.test(b=b), pytest.raises(ValueError):
                 parse(src.replace(a, b))
 
-    def test_dictionary_cannot_add_premises(self: Self) -> None:
-        """Prevent dictionaries from supplying premises."""
-        with TemporaryDirectory() as d:
-            p = Path(d) / 'v.model'
-            p.write_text(
-                CAMPUS.read_text(encoding='utf8') + '\ninstances:\n  Jose: Employee',
-                encoding='utf8',
-            )
-            with pytest.raises(ValueError, match='declarations'):
-                compile_text('Joseph is a learner.', vocab=p)
-
     def test_no_loss(self: Self) -> None:
         """Guard against lost statements during rendering."""
         with pytest.raises(ValueError, match='exceeds'):
@@ -217,20 +206,10 @@ class TestLanguage:
 
     def test_cli(self: Self) -> None:
         """Run translation commands."""
-        code, out, err = invoke(
-            'translate',
-            '-',
-            '--lang',
-            'es',
-            '--to',
-            'en',
-            source=ES,
-        )
-        assert (code, err) == (0, '')
+        out = cli_output('translate', '-', '--lang', 'es', '--to', 'en', source=ES)
         assert 'Every square is a rectangle.' in out
-        assert invoke('decode', '-', source=compile_text(ES, 'es'))[1] == out
-        code, basic, err = invoke('encode', '-', source='S is a Square.')
-        assert (code, err) == (0, '')
+        assert cli_output('decode', '-', source=compile_text(ES, 'es')) == out
+        basic = cli_output('encode', '-', source='S is a Square.')
         assert 'version: 1' in basic
         assert ('isa', 'S', 'Square') in parse(basic)[1]
 
@@ -286,23 +265,6 @@ class TestLanguage:
         ):
             with pytest.raises(ValueError):
                 suggest('Example.', 'en', lambda r, payload=payload: payload)
-
-    def test_cli_adapter(self: Self) -> None:
-        """Exercise an adapter through the CLI."""
-        with TemporaryDirectory() as d:
-            path = Path(d) / 'fixture.py'
-            path.write_text(
-                'import sys,json\nrequest=json.load(sys.stdin)\nassert "Square" in request["vocabulary"]\nprint(json.dumps({"sentences":["S is a square."]}))',
-            )
-            result = invoke_json(
-                dict,
-                'suggest',
-                '-',
-                '--adapter',
-                path,
-                source='S belongs to the set of squares.',
-            )
-            assert result['status'] == 'review_required'
 
     def test_local_protocol(self: Self) -> None:
         """Check the local adapter protocol."""
@@ -363,6 +325,36 @@ class TestLanguage:
         source = compile_text('S is not a square.').replace('axioms:', 'theorems:')
         with pytest.raises(ValueError, match='unsupported formula'):
             render_text(source)
+
+
+class TestLanguageFiles(WorkspaceSuite):
+    """Exercise dictionaries and adapters in isolated workspaces."""
+
+    def test_dictionary_cannot_add_premises(self: Self) -> None:
+        """Prevent dictionaries from supplying premises."""
+        p = self.root / 'v.model'
+        p.write_text(
+            CAMPUS.read_text(encoding='utf8') + '\ninstances:\n  Jose: Employee',
+            encoding='utf8',
+        )
+        with pytest.raises(ValueError, match='declarations'):
+            compile_text('Joseph is a learner.', vocab=p)
+
+    def test_cli_adapter(self: Self) -> None:
+        """Exercise an adapter through the CLI."""
+        path = self.root / 'fixture.py'
+        path.write_text(
+            'import sys,json\nrequest=json.load(sys.stdin)\nassert "Square" in request["vocabulary"]\nprint(json.dumps({"sentences":["S is a square."]}))',
+        )
+        result = invoke_json(
+            dict,
+            'suggest',
+            '-',
+            '--adapter',
+            path,
+            source='S belongs to the set of squares.',
+        )
+        assert result['status'] == 'review_required'
 
 
 # !SECTION

@@ -16,8 +16,9 @@ import pytest
 
 from modellang_core import Repl
 from modellang_core.kernel import replay
-from tests.support.cli import invoke
-from tests.support.learning import BRIDGE, D
+from tests import EXAMPLES
+from tests.support.cli import cli_output, invoke
+from tests.support.learning import BRIDGE
 from tests.support.repl import ReplSuite, run_script
 
 # SECTION: CONSTANTS
@@ -205,7 +206,7 @@ class TestLearning(ReplSuite):
 
     def test_unsupported(self: Self) -> None:
         """Handle unsupported theories."""
-        self.shell = Repl(D / 'analogy/ecology.model')
+        self.shell = Repl(EXAMPLES / 'analogy/ecology.model')
         self.send('Is every organism a tree?')
         with pytest.raises(ValueError, match='positive Horn'):
             self.send(':learn')
@@ -226,7 +227,7 @@ class TestLearning(ReplSuite):
             code, out, err = invoke(*args)
             assert (code, out) == (2, '')
             assert '--help' in err
-        assert 'model help' not in invoke('--help')[1]
+        assert 'model help' not in cli_output('--help')
 
 
 # !SECTION

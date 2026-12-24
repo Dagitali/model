@@ -10,7 +10,6 @@ Check forces, unit products and the limits of dimensional analysis.
 
 from contextlib import redirect_stdout
 from io import StringIO
-from pathlib import Path
 from typing import Self
 
 import pytest
@@ -19,14 +18,14 @@ from modellang_core import Repl
 from modellang_core.certificates import checked
 from modellang_core.physics import LAWS, SYMBOLS, check, evaluate
 from modellang_core.si import parse_unit
-from tests.support.cli import invoke
+from tests import EXAMPLES
+from tests.support.cli import cli_output, invoke
 from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
 
 
-ROOT = Path(__file__).resolve().parents[2]
-CART = ROOT / 'examples/sciences/physics.model'
+CART = EXAMPLES / 'sciences/physics.model'
 EXAMPLE = CART.read_text(encoding='utf8')
 
 
@@ -123,8 +122,7 @@ class TestMechanics:
 
     def test_example(self: Self) -> None:
         """Run the mechanics example."""
-        status, out, err = invoke('run', str(CART))
-        assert (status, err) == (0, '')
+        out = cli_output('run', CART)
         assert out.count('MATCH ') == 3
         assert (
             'PROVED goal Cart.CartOne has StdPhysics.secondLawAppliesIn Cart.Lab' in out
@@ -183,12 +181,12 @@ physics:
 
     def test_cli(self: Self) -> None:
         """Run mechanics commands."""
-        assert invoke('physics', 'check', 'F = m*a')[0] == 0
+        cli_output('physics', 'check', 'F = m*a')
         code, out, err = invoke('physics', 'check', 'F = m*v')
         assert (code, out) == (1, '')
         assert 'incompatible dimensions' in err
-        assert 'constant mass' in invoke('physics', 'laws')[1]
-        assert 'NetForce' in invoke('physics', 'symbols')[1]
+        assert 'constant mass' in cli_output('physics', 'laws')
+        assert 'NetForce' in cli_output('physics', 'symbols')
 
     def test_repl(self: Self) -> None:
         """Inspect quantities interactively."""

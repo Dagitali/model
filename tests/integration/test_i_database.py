@@ -19,7 +19,7 @@ import pytest
 
 from modellang_core import Database, close, parse
 from modellang_core.inference import extend
-from tests.support.cli import invoke
+from tests.support.cli import cli_error, cli_output, invoke, invoke_json
 
 # SECTION: CONSTANTS
 
@@ -251,28 +251,19 @@ class TestDatabase:
         """Run database commands."""
         path = self.file
         args = ('db', 'import', path, EXTENDED_PATH)
-        code, output, error = invoke(*args, '--dry-run')
-        assert code == 0, error
-        assert not json.loads(output)['committed']
-        assert invoke(*args, path.with_suffix('.missing'))[0] == 2
-        code, history, error = invoke('db', 'history', path)
-        assert code == 0, error
+        assert not invoke_json(dict, *args, '--dry-run')['committed']
+        cli_error(*args, path.with_suffix('.missing'))
         revisions = self.db.history()
-        assert json.loads(history) == revisions
+        assert invoke_json(list, 'db', 'history', path) == revisions
         assert len(revisions) == 1
-        code, storage, error = invoke('db', 'storage', path, 'Routes')
-        assert code == 0, error
-        assert json.loads(storage) == self.db.storage('Routes')
-        assert invoke('db', 'export', path, 'Routes') == (
-            0,
-            ROUTES,
-            '',
-        )
-        assert invoke(*args)[0] == 0
-        assert invoke('db', 'query', path, ROUTE_QUERY)[0] == 0
-        assert invoke('db', 'why', path, 'Routes', 'A reachable D')[0] == 0
-        assert invoke('db', 'plan', path, ROUTE_QUERY)[0] == 0
-        assert invoke('db', 'revert', path, 'Routes', '--at', '1')[0] == 0
+        storage = invoke_json(dict, 'db', 'storage', path, 'Routes')
+        assert storage == self.db.storage('Routes')
+        assert cli_output('db', 'export', path, 'Routes') == ROUTES
+        cli_output(*args)
+        cli_output('db', 'query', path, ROUTE_QUERY)
+        cli_output('db', 'why', path, 'Routes', 'A reachable D')
+        cli_output('db', 'plan', path, ROUTE_QUERY)
+        cli_output('db', 'revert', path, 'Routes', '--at', '1')
 
     @pytest.mark.parametrize('report', ['search', 'analogy', 'citations', 'induction'])
     def test_missing_report(
@@ -295,31 +286,19 @@ class TestDatabase:
     def test_cli_snapshots(self: Self) -> None:
         """Preserve query results through CLI backup, restore and migration."""
         source = self.file.with_suffix('.new.modeldb')
-        code, output, error = invoke('db', 'init', str(source))
-        assert code == 0, error
-        assert json.loads(output) == {'created': str(source)}
-        assert invoke('db', 'import', source, ROUTES_PATH)[0] == 0
+        assert invoke_json(dict, 'db', 'init', source) == {'created': str(source)}
+        cli_output('db', 'import', source, ROUTES_PATH)
         expected = self.db.query(ROUTE_QUERY)['rows']
         for operation in ('backup', 'restore', 'migrate'):
             destination = self.file.with_suffix(f'.{operation}.modeldb')
-            code, _, error = invoke('db', operation, source, destination)
-            assert code == 0, error
+            cli_output('db', operation, source, destination)
             with Database(destination) as snapshot:
                 assert snapshot.query(ROUTE_QUERY)['rows'] == expected
             source = destination
 
     def test_benchmark(self: Self) -> None:
         """Cross-check the database benchmark."""
-        code, output, error = invoke(
-            'db',
-            'benchmark',
-            '--nodes',
-            '10',
-            '--repeat',
-            '2',
-        )
-        assert code == 0, error
-        stats = json.loads(output)
+        stats = invoke_json(dict, 'db', 'benchmark', '--nodes', '10', '--repeat', '2')
         assert stats['derived'] == 45
         assert stats['incremental_processed'] < stats['rebuild_processed']
 

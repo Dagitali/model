@@ -8,23 +8,14 @@ Notes
 Cover ambiguous subjects, missing context and conflicting aliases.
 """
 
-from pathlib import Path
 from typing import Self
 
 import pytest
 
 from modellang_core import Repl
+from tests import EXAMPLES
 from tests.support.cli import invoke
 from tests.support.repl import ReplSuite, run_script
-
-# SECTION: CONSTANTS
-
-
-D = Path(__file__).resolve().parents[2] / 'examples'
-
-
-# !SECTION
-
 
 # SECTION: TESTS
 
@@ -105,7 +96,7 @@ class TestDiscourse(ReplSuite):
 
     def test_loaded_labels(self: Self) -> None:
         """Use vocabulary from the loaded ontology."""
-        self.shell = Repl(D / 'language/campus.model')
+        self.shell = Repl(EXAMPLES / 'language/campus.model')
         self.send('Joseph is a pupil.')
         assert 'Jose is_a Learner' in self.shell.source
         assert 'PROVED' in self.send('Is he a student?')

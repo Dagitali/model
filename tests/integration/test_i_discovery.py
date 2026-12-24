@@ -19,13 +19,13 @@ from typing import Any, ClassVar, Self
 import pytest
 
 from modellang_core import Database, close, discover, parse
+from tests import EXAMPLES, ROOT
 from tests.support.headers import compatibility_header
 
 # SECTION: CONSTANTS
 
 
-ROOT = Path(__file__).resolve().parents[2]
-D = ROOT / 'examples/discovery'
+D = EXAMPLES / 'discovery'
 G = (D / 'geometry.model').read_text()
 S = (D / 'sequences.model').read_text()
 R = (D / 'relations.model').read_text()

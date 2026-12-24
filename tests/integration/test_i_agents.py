@@ -18,7 +18,8 @@ import pytest
 from modellang_core import Database, decode_modal, encode_modal, parse
 from modellang_core.modal import collect_agents, parse_formula, query
 from modellang_core.syntax import tree
-from tests.support.cli import invoke, invoke_json
+from tests import EXAMPLES
+from tests.support.cli import cli_error, cli_output, invoke_json
 from tests.support.examples import modal_frame
 from tests.support.headers import compatibility_header
 from tests.support.repl import run_script
@@ -26,8 +27,7 @@ from tests.support.repl import run_script
 # SECTION: CONSTANTS
 
 
-ROOT = Path(__file__).resolve().parents[2]
-FILE = ROOT / 'examples/modal/agents.model'
+FILE = EXAMPLES / 'modal/agents.model'
 SRC = FILE.read_text(encoding='utf8')
 BASE = SRC.split('prove:')[0]
 
@@ -247,8 +247,8 @@ class TestAgent:
             'Alice knows (Bob believes not Raining)',
         )
         assert result['status'] == 'PROVED'
-        assert invoke('modal', 'agents', '--help')[0] == 0
-        assert invoke('modal', 'ask', FILE, 'Actual', 'Eve knows P')[0] == 2
+        cli_output('modal', 'agents', '--help')
+        cli_error('modal', 'ask', FILE, 'Actual', 'Eve knows P')
 
     def test_repl(self: Self) -> None:
         """Query beliefs in an interactive session."""

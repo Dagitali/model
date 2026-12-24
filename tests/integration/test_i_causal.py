@@ -10,7 +10,6 @@ Cover confounding, hidden variables and evidence with zero support.
 
 from fractions import Fraction as F
 from itertools import product
-from pathlib import Path
 from typing import Self
 
 import pytest
@@ -18,15 +17,15 @@ import pytest
 from modellang_core import parse
 from modellang_core.causal import describe, worlds
 from modellang_core.probability import Engine, engine
-from tests.support.cli import invoke
+from tests import EXAMPLES
+from tests.support.cli import cli_error, cli_output, invoke
 from tests.support.headers import compatibility_header
 from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
 
 
-ROOT = Path(__file__).resolve().parents[2]
-FILE = ROOT / 'examples/probability/causal.model'
+FILE = EXAMPLES / 'probability/causal.model'
 SRC = FILE.read_text(encoding='utf8')
 GRAPH = SRC.split('evaluate:')[0]
 
@@ -232,7 +231,7 @@ class TestCausal:
 
     def test_cli(self: Self) -> None:
         """Run causal queries through the CLI."""
-        assert 'Demand → Promotion' in invoke('causal', 'report', FILE)[1]
+        assert 'Demand → Promotion' in cli_output('causal', 'report', FILE)
         for op, expr, result in [
             ('query', 'Sale given Promotion', '3/4'),
             ('query', 'Sale given do(Promotion)', '3/5'),
@@ -241,8 +240,8 @@ class TestCausal:
         ]:
             code, out, err = invoke('causal', op, FILE, 'Shop', *expr.split())
             assert (code, err, out.splitlines()[0]) == (0, '', result)
-        assert invoke('causal', 'query', FILE, 'Shop', 'Missing')[0] == 2
-        assert invoke('prove', FILE)[1].count('PROVED goal') == 7
+        cli_error('causal', 'query', FILE, 'Shop', 'Missing')
+        assert cli_output('prove', FILE).count('PROVED goal') == 7
 
     def test_repl(self: Self) -> None:
         """Inspect causal results interactively."""

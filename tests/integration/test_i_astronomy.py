@@ -8,7 +8,6 @@ Notes
 Cover unit conversions, equal distances and conflicting primary bodies.
 """
 
-from pathlib import Path
 from typing import Self
 
 import pytest
@@ -16,15 +15,15 @@ import pytest
 from modellang_core.astronomy import BODIES, STANDARD, evaluate
 from modellang_core.certificates import checked
 from modellang_core.logic import close
-from tests.support.cli import invoke
+from tests import EXAMPLES
+from tests.support.cli import cli_error, cli_output
 from tests.support.examples import ExampleSuite
 from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
 
 
-ROOT = Path(__file__).resolve().parents[2]
-FILE = ROOT / 'examples/sciences/astronomy.model'
+FILE = EXAMPLES / 'sciences/astronomy.model'
 SRC = FILE.read_text(encoding='utf-8').split('prove:')[0]
 
 
@@ -146,15 +145,14 @@ class TestAstronomy(ExampleSuite):
 
     def test_cli(self: Self) -> None:
         """Run astronomy commands."""
-        assert invoke('astronomy', 'convert', '1', 'au', 'to', 'm') == (
-            0,
-            '149597870700 m\n',
-            '',
+        assert (
+            cli_output('astronomy', 'convert', '1', 'au', 'to', 'm')
+            == '149597870700 m\n'
         )
-        assert '384400000 m' in invoke('astronomy', 'report', FILE)[1]
-        assert 'Moon orbits Earth' in invoke('astronomy', 'orbit', FILE, 'Moon')[1]
+        assert '384400000 m' in cli_output('astronomy', 'report', FILE)
+        assert 'Moon orbits Earth' in cli_output('astronomy', 'orbit', FILE, 'Moon')
         for args in ('light-time -1 au', 'convert 1 kg to km', 'convert 1 km in m'):
-            assert invoke('astronomy', *args.split())[0] == 2
+            cli_error('astronomy', *args.split())
 
     def test_repl(self: Self) -> None:
         """Query astronomical facts interactively."""

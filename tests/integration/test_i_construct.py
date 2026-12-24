@@ -18,14 +18,15 @@ import pytest
 from modellang_core import ProofSession
 from modellang_core.certificates import certificate, checked
 from modellang_core.kernel import digest, replay
-from tests.support.cli import invoke
+from tests import EXAMPLES
+from tests.support.cli import cli_error, cli_output, invoke
+from tests.support.workspace import FileSuite
 
 # SECTION: CONSTANTS
 
 
-D = Path(__file__).resolve().parents[2] / 'examples'
-G = D / 'construct/geometry.model'
-S = D / 'proofs/squares.model'
+GEOMETRY = EXAMPLES / 'construct/geometry.model'
+SQUARES = EXAMPLES / 'proofs/squares.model'
 
 
 # !SECTION
@@ -34,27 +35,14 @@ S = D / 'proofs/squares.model'
 # SECTION: TESTS
 
 
-class TestConstruction:
+class TestConstruction(FileSuite):
     """Exercise interactive Horn proof construction."""
 
-    @pytest.fixture(autouse=True)
-    def prepare_workspace(
-        self: Self,
-        tmp_path: Path,
-    ) -> None:
-        """
-        Create a temporary workspace for proof sessions.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Isolated workspace for this test.
-        """
-        self.out = tmp_path / 'progress.modelsession'
+    filename = 'progress.modelsession'
 
     def test_hint_pure(self: Self) -> None:
         """Keep hints from changing the proof."""
-        s = ProofSession(G)
+        s = ProofSession(GEOMETRY)
         before = s.context()
         h = s.hint()
         assert h is not None
@@ -68,26 +56,26 @@ class TestConstruction:
 
     def test_hint_replayed(self: Self) -> None:
         """Verify the steps offered as hints."""
-        s = ProofSession(G)
+        s = ProofSession(GEOMETRY)
         with patch('modellang_core.certificates.replay', wraps=replay) as checker:
             s.hint()
             assert len(checker.call_args.args[0]['payload']['claims'][0]['steps']) == 3
 
     def test_manual(self: Self) -> None:
         """Apply proof steps manually."""
-        s = ProofSession(S)
+        s = ProofSession(SQUARES)
         s.apply('square_is_rectangle')
         s.apply('Shapes.rectangle_is_quadrilateral')
         assert s.complete
         assert s.certificate() == certificate(
-            checked(S.read_text(), S),
+            checked(SQUARES.read_text(), SQUARES),
         )  # type: ignore[no-untyped-call]
         assert s.choices() == []
         assert s.hint() is None
 
     def test_isolation(self: Self) -> None:
         """Isolate the contexts of separate goals."""
-        s = ProofSession(G)
+        s = ProofSession(GEOMETRY)
         s.apply(1)
         s.focus('both_imply_square')
         assert [r['source'] for r in s.context()] == ['given', 'given']
@@ -101,7 +89,7 @@ class TestConstruction:
 
     def test_ambiguous(self: Self) -> None:
         """Require a unique step selection."""
-        s = ProofSession(D / 'sets.model')
+        s = ProofSession(EXAMPLES / 'sets.model')
         with pytest.raises(ValueError, match='use its number'):
             s.apply('membership')
         assert len(s.context()) == 6
@@ -115,7 +103,7 @@ class TestConstruction:
 
     def test_invalid(self: Self) -> None:
         """Reject invalid proof steps."""
-        s = ProofSession(G)
+        s = ProofSession(GEOMETRY)
         for key in (0, 999, 'unknown', 'four_sides'):
             with pytest.raises(ValueError):
                 s.apply(key)
@@ -125,7 +113,7 @@ class TestConstruction:
 
     def test_undo(self: Self) -> None:
         """Undo an applied step."""
-        s = ProofSession(S)
+        s = ProofSession(SQUARES)
         s.apply(1)
         s.apply(1)
         s.undo()
@@ -138,7 +126,7 @@ class TestConstruction:
 
     def test_unreachable(self: Self) -> None:
         """Handle unreachable conclusions."""
-        p = self.out.with_suffix('.model')
+        p = self.path.with_suffix('.model')
         p.write_text(
             'ontology: Open\ninstances:\n  Tile: Square\nproofs:\n  - Tile is_a Square\n  - Tile is_a Circle\n',
         )
@@ -150,60 +138,59 @@ class TestConstruction:
     def test_only_horn(self: Self) -> None:
         """Restrict construction to Horn goals."""
         with pytest.raises(ValueError, match='Horn'):
-            ProofSession(D / 'search/logic.model')
+            ProofSession(EXAMPLES / 'search/logic.model')
 
     def test_resume(self: Self) -> None:
         """Resume a saved session."""
-        s = ProofSession(G)
+        s = ProofSession(GEOMETRY)
         s.apply('as_rhombus')
         s.focus(2)
         s.apply('recognize_square')
-        s.save(self.out)
-        r = ProofSession.resume(G, self.out)
+        s.save(self.path)
+        r = ProofSession.resume(GEOMETRY, self.path)
         assert s.goals() == r.goals()
         assert s.current == r.current
         assert s.context() == r.context()
         with pytest.raises(FileExistsError):
-            s.save(self.out)
+            s.save(self.path)
 
     def test_tampered(self: Self) -> None:
         """Reject a modified session."""
-        doc = json.loads(G.with_suffix('.modelsession').read_text())
+        doc = json.loads(GEOMETRY.with_suffix('.modelsession').read_text())
         doc['steps'][0][0][2][-1] = 'Geometry.Quadrilateral'
-        self.out.write_text(json.dumps(doc))
+        self.path.write_text(json.dumps(doc))
         with pytest.raises(ValueError, match='invalid saved'):
-            ProofSession.resume(G, self.out)
+            ProofSession.resume(GEOMETRY, self.path)
 
     def test_source_changed(self: Self) -> None:
         """Detect changes to the original source."""
-        p = self.out.with_suffix('.model')
-        p.write_text(G.read_text() + '\n# changed\n')
+        p = self.path.with_suffix('.model')
+        p.write_text(GEOMETRY.read_text() + '\n# changed\n')
         with pytest.raises(ValueError, match='mismatch'):
-            ProofSession.resume(p, G.with_suffix('.modelsession'))
+            ProofSession.resume(p, GEOMETRY.with_suffix('.modelsession'))
 
     def test_alternative_proof(self: Self) -> None:
         """Accept an alternative valid derivation."""
-        doc = json.loads(G.with_suffix('.modelproof').read_text())
-        # type: ignore[no-untyped-call]
-        assert doc != certificate(checked(G.read_text(), G))
-        ProofSession(G).verify(doc)
+        doc = json.loads(GEOMETRY.with_suffix('.modelproof').read_text())
+        assert doc != certificate(checked(GEOMETRY.read_text(), GEOMETRY))
+        ProofSession(GEOMETRY).verify(doc)
 
     def test_missing_goal(self: Self) -> None:
         """Handle a missing proof obligation."""
-        doc = json.loads(G.with_suffix('.modelproof').read_text())
+        doc = json.loads(GEOMETRY.with_suffix('.modelproof').read_text())
         doc['payload']['claims'].pop()
         doc['sha256'] = digest(doc['payload'])
         replay(doc)
         with pytest.raises(ValueError, match='source obligations'):
-            ProofSession(G).verify(doc)
+            ProofSession(GEOMETRY).verify(doc)
 
     def test_forged_proof(self: Self) -> None:
         """Reject forged proof evidence."""
-        doc = json.loads(G.with_suffix('.modelproof').read_text())
+        doc = json.loads(GEOMETRY.with_suffix('.modelproof').read_text())
         doc['payload']['claims'][0]['steps'][0][1] = [1]
         doc['sha256'] = digest(doc['payload'])
         with pytest.raises(ValueError, match='reference'):
-            ProofSession(G).verify(doc)
+            ProofSession(GEOMETRY).verify(doc)
 
     def test_repl(self: Self) -> None:
         """Construct a proof in the REPL."""
@@ -219,37 +206,32 @@ class TestConstruction:
                 'quit',
             ],
         ):
-            code, out, err = invoke('construct', S)
+            code, out, err = invoke('construct', SQUARES)
         assert code == 0
         assert 'VERIFIED' in out
         assert 'invalid application' in err
 
     def test_batch(self: Self) -> None:
         """Compare batch export with the example certificate."""
-        args: list[str | Path] = [
-            G,
+        actions = ('next', 'next', 'focus 2', 'next', f'export {self.path}')
+        options = [arg for action in actions for arg in ('--do', action)]
+        args: tuple[str | Path, ...] = (
+            GEOMETRY,
             '--resume',
-            G.with_suffix('.modelsession'),
-            '--do',
-            'next',
-            '--do',
-            'next',
-            '--do',
-            'focus 2',
-            '--do',
-            'next',
-            '--do',
-            f'export {self.out}',
-        ]
-        assert invoke('construct', *args)[0] == 0
-        assert self.out.read_bytes() == G.with_suffix('.modelproof').read_bytes()
-        assert invoke('construct', G, '--check', self.out)[0] == 0
-        assert invoke('construct', *args)[0] == 2
+            GEOMETRY.with_suffix('.modelsession'),
+            *options,
+        )
+        cli_output('construct', *args)
+        assert (
+            self.path.read_bytes() == GEOMETRY.with_suffix('.modelproof').read_bytes()
+        )
+        cli_output('construct', GEOMETRY, '--check', self.path)
+        cli_error('construct', *args)
 
     def test_no_partial_certificate(self: Self) -> None:
         """Prevent export of incomplete proofs."""
-        assert invoke('construct', G, '--do', f'export {self.out}')[0] == 2
-        assert not self.out.exists()
+        cli_error('construct', GEOMETRY, '--do', f'export {self.path}')
+        assert not self.path.exists()
 
 
 # !SECTION

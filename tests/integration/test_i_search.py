@@ -11,21 +11,20 @@ Check theorem selection and compare generated strategies with local steps.
 import json
 import subprocess
 import sys
-from pathlib import Path
 from typing import Self
 
 import pytest
 
 from modellang_core import Database, parse, search_proofs
 from modellang_core.editor import Doc
+from tests import EXAMPLES, ROOT
 from tests.support.cli import execute
 from tests.support.headers import compatibility_header
 
 # SECTION: CONSTANTS
 
 
-ROOT = Path(__file__).resolve().parents[2]
-SEARCH_DIR = ROOT / 'examples' / 'search'
+SEARCH_DIR = EXAMPLES / 'search'
 GEOMETRY = (SEARCH_DIR / 'geometry.model').read_text(encoding='utf-8')
 LOGIC = (SEARCH_DIR / 'logic.model').read_text(encoding='utf-8')
 OPEN_GOAL = (SEARCH_DIR / 'open.model').read_text(encoding='utf-8')
@@ -182,7 +181,7 @@ class TestSearch:
 
     def test_horn(self: Self) -> None:
         """Search for Horn derivations."""
-        f = ROOT / 'examples' / 'proofs' / 'squares.model'
+        f = EXAMPLES / 'proofs' / 'squares.model'
         assert (
             search_proofs(f.read_text(encoding='utf-8'), f)[0]['method']
             == 'backward chaining'

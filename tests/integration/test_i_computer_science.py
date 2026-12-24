@@ -9,7 +9,6 @@ Check duplicate handling, preconditions and invalid execution traces.
 """
 
 from itertools import combinations_with_replacement
-from pathlib import Path
 from typing import Self
 
 import pytest
@@ -17,14 +16,14 @@ import pytest
 from modellang_core.certificates import checked
 from modellang_core.computer_science import integers, search
 from modellang_core.logic import close
-from tests.support.cli import invoke
+from tests import EXAMPLES
+from tests.support.cli import cli_error, cli_output
 from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
 
 
-ROOT = Path(__file__).resolve().parents[2]
-FILE = ROOT / 'examples/sciences/computer_science.model'
+FILE = EXAMPLES / 'sciences/computer_science.model'
 SRC = FILE.read_text(encoding='utf-8').split('prove:')[0]
 
 
@@ -183,11 +182,10 @@ class TestSearch:
 
     def test_cli(self: Self) -> None:
         """Run search examples through the CLI."""
-        code, out, err = invoke('computer-science', 'trace', FILE, 'Lookup')
-        assert (code, err) == (0, '')
+        out = cli_output('computer-science', 'trace', FILE, 'Lookup')
         assert '[4, 7) · Primes[5]' in out
-        assert 'generated trace' in invoke('computer-science', 'report', FILE)[1]
-        assert invoke('computer-science', 'trace', FILE, 'Bad')[0] == 2
+        assert 'generated trace' in cli_output('computer-science', 'report', FILE)
+        cli_error('computer-science', 'trace', FILE, 'Bad')
 
     def test_repl(self: Self) -> None:
         """Inspect search steps interactively."""

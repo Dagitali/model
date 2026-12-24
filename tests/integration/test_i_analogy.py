@@ -23,12 +23,14 @@ from modellang_core.analogy import (
     verify_analogy,
 )
 from modellang_core.database import Database
+from tests import EXAMPLES
 from tests.support.headers import compatibility_header
+from tests.support.workspace import WorkspaceSuite
 
 # SECTION: CONSTANTS
 
 
-D = Path(__file__).resolve().parents[2] / 'examples/analogy'
+D = EXAMPLES / 'analogy'
 A, B, P = D / 'ecology.model', D / 'education.model', D / 'transfer.model'
 M = dict(
     Habitat='School',
@@ -47,23 +49,8 @@ M = dict(
 # SECTION: TESTS
 
 
-class TestAnalogy:
+class TestAnalogy(WorkspaceSuite):
     """Exercise structural mappings between theories."""
-
-    @pytest.fixture(autouse=True)
-    def prepare_workspace(
-        self: Self,
-        tmp_path: Path,
-    ) -> None:
-        """
-        Prepare an isolated directory for the two theories.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Isolated workspace for this test.
-        """
-        self.root = tmp_path
 
     def write(
         self: Self,

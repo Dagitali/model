@@ -10,7 +10,6 @@ Exercise nested parts, skipped ranks and imported names.
 
 from contextlib import redirect_stdout
 from io import StringIO
-from pathlib import Path
 from typing import Self
 
 import pytest
@@ -18,15 +17,15 @@ import pytest
 from modellang_core import Repl
 from modellang_core.biology import RANKS, describe
 from modellang_core.certificates import checked
-from tests.support.cli import invoke
+from tests import EXAMPLES
+from tests.support.cli import cli_error, cli_output
 from tests.support.examples import ExampleSuite
 from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
 
 
-ROOT = Path(__file__).resolve().parents[2]
-FILE = ROOT / 'examples/sciences/biology.model'
+FILE = EXAMPLES / 'sciences/biology.model'
 SRC = FILE.read_text(encoding='utf8')
 HEADER = """ontology: Sample
 version: 1
@@ -109,8 +108,7 @@ class TestBiology(ExampleSuite):
 
     def test_unknown_relation_is_open(self: Self) -> None:
         """Leave an unrecorded relationship undecided."""
-        status, out, err = invoke('prove', FILE)
-        assert (status, err) == (0, '')
+        out = cli_output('prove', FILE)
         assert out.count('PROVED goal') == 10
         source = SMALL + 'prove:\n  - Wall b.direct_part_of Kit\n  - Kit is_a b.Heart\n'
         from modellang_core.conversation import answer
@@ -239,11 +237,10 @@ class TestBiology(ExampleSuite):
 
     def test_cli(self: Self) -> None:
         """Run the biology commands."""
-        code, out, err = invoke('biology', 'lineage', FILE, 'Luna')
-        assert (code, err) == (0, '')
+        out = cli_output('biology', 'lineage', FILE, 'Luna')
         assert 'Domain · Eukaryota' in out
-        assert invoke('biology', 'parts', FILE, 'Mammalia')[0] == 2
-        assert invoke('biology', 'lineage', FILE, 'LunaHeart')[0] == 2
+        cli_error('biology', 'parts', FILE, 'Mammalia')
+        cli_error('biology', 'lineage', FILE, 'LunaHeart')
 
 
 # !SECTION

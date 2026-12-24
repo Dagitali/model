@@ -23,7 +23,7 @@ from modellang_core import (
     serialize,
 )
 from modellang_core.probability import Engine, engine
-from tests.support.cli import invoke, invoke_json
+from tests.support.cli import cli_error, cli_output, invoke_json
 from tests.support.headers import compatibility_header
 
 # SECTION: CONSTANTS
@@ -86,6 +86,23 @@ class TestProbability:
         assert e.value('probability(Warm or Overcast)') == 1
         assert e.value('probability(not Raining)') == F(4, 5)
         assert not e.assertion('independent(Warm, Raining)')
+
+    def test_die_normalization(self: Self) -> None:
+        """Prove the fair case before rejecting excess probability mass."""
+        die = Path('modellang_core/stdlib/probability.model').read_text(
+            encoding='utf-8',
+        )
+        source = die + 'theorems:\n  even: probability(die,Even) = 1/2\n'
+        output = cli_output('run', '-', source=source)
+        assert 'PROVED theorem StdProbability.even' in output
+        error = cli_error('run', '-', source=source.replace('1/6', '1/5'))
+        assert 'probabilities must be nonnegative and sum to one' in error
+
+    def test_invalid_modal_expression(self: Self) -> None:
+        """Reject a two-argument probability call in modal evaluation."""
+        source = 'ontology: Example\nversion: 1\nevaluate:\n  p: probability(die,Even)'
+        error = cli_error('run', '-', source=source)
+        assert 'invalid modal expression' in error
 
     def test_distribution(self: Self) -> None:
         """Validate a finite probability distribution."""
@@ -366,8 +383,7 @@ prove:
     def test_examples(self: Self) -> None:
         """Run the probability examples."""
         for s in (W, B, D, IDENTITIES):
-            code, out, err = invoke('prove', '-', source=serialize(parse(s)))
-            assert code == 0, err + out
+            cli_output('prove', '-', source=serialize(parse(s)))
             with pytest.raises(ValueError):
                 parse(s.replace('version: 1', compatibility_header(20)))
 
@@ -377,8 +393,7 @@ prove:
             'evaluate:',
             'classes:\n  - Person\ninstances:\n  Ada: Person\nevaluate:\n  sumExample: 2 + 3',
         ).replace('prove:', 'prove:\n  - Ada is_a Person')
-        code, out, err = invoke('run', '-', source=s)
-        assert code == 0, err + out
+        out = cli_output('run', '-', source=s)
         assert 'sumExample = 5' in out
         assert out.count('PROVED') == 3
 

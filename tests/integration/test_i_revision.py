@@ -16,14 +16,15 @@ import pytest
 
 from modellang_core import Repl
 from modellang_core.revision import without
-from tests.support.cli import invoke
-from tests.support.learning import BRIDGE, D
+from tests import EXAMPLES
+from tests.support.cli import cli_error, cli_output
+from tests.support.learning import BRIDGE
 from tests.support.repl import ReplSuite
 
 # SECTION: CONSTANTS
 
 
-DEMO = (D / 'repl/revision.repl').read_text().splitlines()
+DEMO = (EXAMPLES / 'repl/revision.repl').read_text().splitlines()
 CYCLE = """ontology: Example
 facts:
   - Ada is_a Student  # MODEL assumption 1
@@ -74,14 +75,14 @@ class TestRevision(ReplSuite):
 
     def test_proof(self: Self) -> None:
         """Compare proof support across revisions."""
-        self.shell = Repl(D / 'proofs/squares.model')
+        self.shell = Repl(EXAMPLES / 'proofs/squares.model')
         assert 'apply RULE' in self.send(':proof', ':help apply')
         assert 'VERIFIED' in self.send('next', ':help', 'next', ':back')
 
     def test_cli(self: Self) -> None:
         """Run revision commands."""
-        assert invoke('help', 'prove')[0] == 2
-        assert invoke('prove', '--help')[0] == 0
+        cli_error('help', 'prove')
+        cli_output('prove', '--help')
 
     def test_preview(self: Self) -> None:
         """Preview a retraction."""
@@ -162,7 +163,7 @@ class TestRevision(ReplSuite):
     def test_conflict(self: Self) -> None:
         """Report a conflicting update."""
         src = (
-            (D / 'concepts/geometry.model')
+            (EXAMPLES / 'concepts/geometry.model')
             .read_text()
             .replace(
                 'instances:\n  ABCD: Square',

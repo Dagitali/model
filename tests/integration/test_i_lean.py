@@ -8,13 +8,10 @@ Notes
 Check imported declarations and reject unsupported syntax.
 """
 
-import contextlib
-import io
 import shutil
 import subprocess
 from pathlib import Path
-from tempfile import TemporaryDirectory
-from typing import Self
+from typing import ClassVar, Self
 from unittest.mock import patch
 
 import pytest
@@ -27,15 +24,20 @@ from modellang_core import (
     parse,
     verify_lean,
 )
-from modellang_core.lean import command
 from modellang_core.logic import close
-from tests.support.cli import execute, invoke
+from tests import EXAMPLES
+from tests.support.cli import cli_output, execute, invoke
 from tests.support.headers import compatibility_header
+from tests.support.workspace import WorkspaceSuite
 
 # SECTION: CONSTANTS
 
 
-LEAN_EXAMPLES = Path(__file__).resolve().parents[2] / 'examples' / 'lean'
+requires_lean = pytest.mark.skipif(
+    not shutil.which('lean'),
+    reason='Lean 4 executable required',
+)
+LEAN_EXAMPLES = EXAMPLES / 'lean'
 ARITHMETIC = (LEAN_EXAMPLES / 'arithmetic.model').read_text(encoding='utf-8')
 SHAPES = (LEAN_EXAMPLES / 'shapes.model').read_text(encoding='utf-8')
 COUNTING = (LEAN_EXAMPLES / 'counting.lean').read_text(encoding='utf-8')
@@ -57,16 +59,8 @@ class TestInterchange:
         assert 'def twice (n : Nat) : Nat' in out
         assert 'axiom' not in '\n'.join(out.splitlines()[1:])
         assert export_lean(import_lean(out)) == out
-        assert invoke(
-            'export',
-            str(LEAN_EXAMPLES / 'arithmetic.model'),
-            '--format',
-            'lean',
-        ) == (
-            0,
-            out,
-            '',
-        )
+        path = LEAN_EXAMPLES / 'arithmetic.model'
+        assert cli_output('export', path, '--format', 'lean') == out
         assert 'sorry' not in out
 
     def test_shapes(self: Self) -> None:
@@ -237,18 +231,73 @@ class TestInterchange:
             ):
                 verify_lean(FALSE_CLAIM)
 
-    def test_output_protection(self: Self) -> None:
-        """Protect existing output files."""
-        with TemporaryDirectory() as dest:
-            file = Path(dest) / 'out.lean'
-            args = ['export', str(LEAN_EXAMPLES / 'shapes.model'), '-o', str(file)]
-            assert command(args) == 0
-            with contextlib.redirect_stderr(io.StringIO()):
-                assert command(args) == 1
-            assert file.read_text(encoding='utf-8') == export_lean(SHAPES)
+    def test_output_protection(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Protect existing output files.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated export directory.
+        """
+        output = tmp_path / 'out.lean'
+        args = ('lean', 'export', LEAN_EXAMPLES / 'shapes.model', '-o', output)
+        assert cli_output(*args) == ''
+        assert output.read_text(encoding='utf-8') == export_lean(SHAPES)
+        output.write_text('existing work', encoding='utf-8')
+        code, _, error = invoke(*args)
+        assert code == 1
+        assert output.name in error
+        assert output.read_text(encoding='utf-8') == 'existing work'
 
 
-@pytest.mark.skipif(not shutil.which('lean'), reason='Lean 4 executable required')
+class TestPortableProofs(WorkspaceSuite):
+    """Inspect and compile the same generated proof for each example."""
+
+    evidence: ClassVar[str]
+
+    @pytest.fixture(
+        scope='class',
+        autouse=True,
+        params=['proofs/squares.model', 'interop/geometry.model', 'geometry.model'],
+    )
+    @classmethod
+    def export_proof(
+        cls: type[Self],
+        request: pytest.FixtureRequest,
+    ) -> None:
+        """
+        Export each portable proof once for inspection and compilation.
+
+        Parameters
+        ----------
+        request : pytest.FixtureRequest
+            Source example selected by pytest.
+        """
+        cls.evidence = cli_output(
+            'export',
+            EXAMPLES / request.param,
+            '--format',
+            'lean',
+        )
+
+    def test_evidence(self: Self) -> None:
+        """Inspect generated Lean evidence for unfinished proofs."""
+        assert 'exact h' in self.evidence
+        assert 'sorry' not in self.evidence
+
+    @requires_lean
+    def test_compile_lean(self: Self) -> None:
+        """Compile the generated Lean proof in an isolated directory."""
+        path = self.root / 'Proof.lean'
+        path.write_text(self.evidence, encoding='utf-8')
+        subprocess.run(['lean', path], check=True, capture_output=True, timeout=45)
+
+
+@requires_lean
 class TestLeanKernel:
     """Check generated proofs with an installed Lean executable."""
 
@@ -292,16 +341,9 @@ class TestLeanKernel:
 
     def test_search_compatibility(self: Self) -> None:
         """Use proof search on translated input."""
-        assert (
-            len(
-                lean_roundtrip(
-                    (LEAN_EXAMPLES.parent / 'search' / 'logic.model').read_text(
-                        encoding='utf-8',
-                    ),
-                )['verified'],
-            )
-            == 3
-        )
+        path = EXAMPLES / 'search/logic.model'
+        report = lean_roundtrip(path.read_text(encoding='utf-8'))
+        assert len(report['verified']) == 3
 
 
 # !SECTION

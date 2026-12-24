@@ -8,7 +8,6 @@ Notes
 Cover uncertain boundaries, unit conversions and relative ages.
 """
 
-from pathlib import Path
 from typing import Self
 
 import pytest
@@ -25,14 +24,14 @@ from modellang_core.geology import (
     scale,
 )
 from modellang_core.logic import close
-from tests.support.cli import invoke
+from tests import EXAMPLES
+from tests.support.cli import cli_error, cli_output
 from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
 
 
-ROOT = Path(__file__).resolve().parents[2]
-FILE = ROOT / 'examples/sciences/geology.model'
+FILE = EXAMPLES / 'sciences/geology.model'
 SMALL = """ontology: Site
 version: 1
 imports:
@@ -171,13 +170,9 @@ class TestGeology:
 
     def test_cli(self: Self) -> None:
         """Run geology commands."""
-        assert '[2.45, 2.55] m' in invoke('geology', 'report', FILE)[1]
-        assert invoke('geology', 'compare', '1 Ga', 'with', '300 Ma') == (
-            0,
-            'OLDER\n',
-            '',
-        )
-        assert invoke('geology', 'time', '9 m')[0] == 2
+        assert '[2.45, 2.55] m' in cli_output('geology', 'report', FILE)
+        assert cli_output('geology', 'compare', '1 Ga', 'with', '300 Ma') == 'OLDER\n'
+        cli_error('geology', 'time', '9 m')
 
 
 # !SECTION

@@ -10,7 +10,6 @@ Run shared cases and check framing, error envelopes and request isolation.
 
 import io
 import json
-from pathlib import Path
 from typing import Self
 
 import pytest
@@ -18,12 +17,12 @@ import pytest
 import modellang_core
 from modellang_core import v1
 from modellang_core.protocol import dispatch, serve
-from tests.support.cli import invoke
+from tests import EXAMPLES, ROOT
+from tests.support.cli import cli_error, cli_output
 
 # SECTION: CONSTANTS
 
 
-ROOT = Path(__file__).resolve().parents[2]
 CASES = json.loads((ROOT / 'spec/sdk-v1-cases.json').read_text(encoding='utf8'))
 
 
@@ -123,11 +122,10 @@ class TestSDK:
 
     def test_cli(self: Self) -> None:
         """Invoke the SDK through the CLI."""
-        code, out, err = invoke('sdk', source=json.dumps(request()) + '\n')
-        assert (code, err) == (0, '')
+        out = cli_output('sdk', source=json.dumps(request()) + '\n')
         assert json.loads(out) == dispatch(request())
-        assert 'usage: model sdk' in invoke('sdk', '--help')[1]
-        assert invoke('help', 'sdk')[0] == 2
+        assert 'usage: model sdk' in cli_output('sdk', '--help')
+        cli_error('help', 'sdk')
 
     def test_input_guard(self: Self) -> None:
         """Reject invalid input combinations."""
@@ -151,9 +149,9 @@ class TestSDK:
 
     def test_file_import(self: Self) -> None:
         """Resolve imported files for SDK requests."""
-        assert v1.check(file=ROOT / 'examples/math/category.model')['valid']
+        assert v1.check(file=EXAMPLES / 'math/category.model')['valid']
         with pytest.raises(v1.SDKError):
-            v1.check((ROOT / 'examples/math/category.model').read_text(encoding='utf8'))
+            v1.check((EXAMPLES / 'math/category.model').read_text(encoding='utf8'))
 
 
 # !SECTION

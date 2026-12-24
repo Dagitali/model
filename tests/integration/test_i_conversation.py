@@ -17,13 +17,13 @@ import pytest
 
 from modellang_core import Repl
 from modellang_core.kernel import replay
-from tests.support.cli import invoke
+from tests import EXAMPLES
+from tests.support.cli import cli_error, cli_output, invoke
 from tests.support.repl import ReplSuite
 
 # SECTION: CONSTANTS
 
 
-D = Path(__file__).resolve().parents[2] / 'examples'
 SQUARES = [
     'Every square is a rectangle.',
     'Every rectangle is a quadrilateral.',
@@ -139,7 +139,7 @@ class TestConversation(ReplSuite):
 
     def test_typed(self: Self) -> None:
         """Use typed declarations in conversation."""
-        self.shell = Repl(D / 'analogy/ecology.model')
+        self.shell = Repl(EXAMPLES / 'analogy/ecology.model')
         assert 'PROVED' in self.send('Is every tree an organism?')
         assert 'Solver evidence' in self.send('Why?')
         assert 'UNKNOWN' in self.send('Is every organism a tree?')
@@ -167,7 +167,7 @@ class TestLaunch:
 
     def test_bare(self: Self) -> None:
         """Check a bare input line."""
-        source = (D / 'repl/conversation.repl').read_text()
+        source = (EXAMPLES / 'repl/conversation.repl').read_text()
         result = invoke(source=source)
         assert result == invoke('repl', source=source)
         assert result[0] == 0
@@ -175,19 +175,17 @@ class TestLaunch:
 
     def test_help(self: Self) -> None:
         """Show conversational help."""
-        code, out, err = invoke('--help')
-        assert (code, err) == (0, '')
+        out = cli_output('--help')
         for topic in ('model COMMAND --help', 'model repl', 'conversational REPL'):
             assert topic in out
 
     def test_unknown(self: Self) -> None:
         """Handle an unknown help request."""
-        assert invoke('help', 'no_such_topic')[0] == 2
+        cli_error('help', 'no_such_topic')
 
     def test_inside(self: Self) -> None:
         """Check help inside an interactive session."""
-        code, out, err = invoke(source='help\n:quit\n')
-        assert (code, err) == (0, '')
+        out = cli_output(source='help\n:quit\n')
         assert 'Why?' in out
 
 

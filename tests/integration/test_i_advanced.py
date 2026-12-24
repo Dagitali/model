@@ -14,7 +14,7 @@ from typing import Self
 import pytest
 
 from modellang_core import Database, compile_passage, decode_passage, equivalent, parse
-from tests.support.cli import invoke, invoke_json
+from tests.support.cli import cli_output, invoke, invoke_json
 from tests.support.headers import compatibility_header
 
 # SECTION: CONSTANTS
@@ -86,7 +86,9 @@ class TestAdvanced:
         ]
         assert report['records'][1]['referent'] == 'Socrates'
         assert report['derived'][0]['atom'][2] == 'Example.Mortal'
-        assert invoke('prove', '-', source=report['model'])[0] == 0
+        model = report['model']
+        assert isinstance(model, str)
+        cli_output('prove', '-', source=model)
 
     def test_ambiguity(self: Self) -> None:
         """Check how ambiguous sentences are handled."""
@@ -212,8 +214,7 @@ class TestAdvanced:
             s = p.read_text()
             assert source(p.with_suffix('.txt').read_text()) == s.strip()
             for action in ('roundtrip', 'prove', 'lint'):
-                code, _, err = invoke(action, str(p))
-                assert code == 0, err
+                cli_output(action, p)
 
     def test_cli(self: Self) -> None:
         """Exercise passage commands through the CLI."""
@@ -222,7 +223,7 @@ class TestAdvanced:
         s = 'Every square is a rectangle.'
         report = invoke_json(dict, 'understand', '-', '--report', source=s)
         assert (
-            invoke('encode', '--advanced', '-', source=s)[1].strip() == report['model']
+            cli_output('encode', '--advanced', '-', source=s).strip() == report['model']
         )
 
     def test_version_gate(self: Self) -> None:

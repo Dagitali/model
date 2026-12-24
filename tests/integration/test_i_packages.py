@@ -19,7 +19,8 @@ from typing import Self
 import pytest
 
 from modellang_core.resolver import matches
-from tests.support.cli import invoke
+from tests import ROOT
+from tests.support.cli import cli_error, cli_output
 
 # SECTION: TESTS
 
@@ -52,56 +53,14 @@ class TestPackages:
         self.geo = self.root / 'geometry'
         self.lock = self.app / 'model.lock'
 
-    def ok(
-        self: Self,
-        *args: str | Path,
-    ) -> str:
-        """
-        Require a successful package command and collect its output.
-
-        Parameters
-        ----------
-        *args : str or Path
-            Operands in the order supplied by the caller.
-
-        Returns
-        -------
-        str
-            Standard output of the successful command.
-        """
-        code, out, err = invoke(*map(str, args))
-        assert code == 0, err
-        return out
-
-    def bad(
-        self: Self,
-        *args: str | Path,
-    ) -> str:
-        """
-        Require a failed package command and collect its diagnostic.
-
-        Parameters
-        ----------
-        *args : str or Path
-            Operands in the order supplied by the caller.
-
-        Returns
-        -------
-        str
-            Diagnostic from the rejected command.
-        """
-        code, out, err = invoke(*map(str, args))
-        assert code == 2, out + err
-        return err
-
     def test_init(self: Self) -> None:
         """Initialize a package workspace."""
         folder = self.root / 'new-project'
-        self.ok('init', folder)
-        self.bad('init', folder)
-        self.bad('sync', folder, '--frozen')
-        self.ok('sync', folder)
-        self.ok('test', folder)
+        cli_output('init', folder)
+        cli_error('init', folder)
+        cli_error('sync', folder, '--frozen')
+        cli_output('sync', folder)
+        cli_output('test', folder)
 
     def test_versions(self: Self) -> None:
         """Check package version constraints."""
@@ -121,74 +80,74 @@ class TestPackages:
 
     def test_diamond(self: Self) -> None:
         """Resolve a diamond dependency graph."""
-        self.ok('lock', self.app)
+        cli_output('lock', self.app)
         assert len(json.loads(self.lock.read_text())['packages']) == 3
-        assert 'PROVED' in self.ok('prove', self.app / 'src/main.model')
-        assert 'PROVED' in self.ok('test', self.app)
-        self.ok('docs', self.app)
+        assert 'PROVED' in cli_output('prove', self.app / 'src/main.model')
+        assert 'PROVED' in cli_output('test', self.app)
+        cli_output('docs', self.app)
         assert 'Foundation.Polygon' in (self.app / 'dist/ontology.md').read_text()
-        assert 'base 1.2.0' in self.ok('tree', self.app)
+        assert 'base 1.2.0' in cli_output('tree', self.app)
 
     def test_frozen_recovery(self: Self) -> None:
         """Recover dependencies from a frozen lock."""
-        self.ok('lock', self.app)
+        cli_output('lock', self.app)
         old = self.lock.read_bytes()
         shutil.rmtree(self.app / '.model')
-        self.ok('sync', self.app, '--offline', '--frozen')
+        cli_output('sync', self.app, '--offline', '--frozen')
         assert old == self.lock.read_bytes()
         shutil.rmtree(self.app / '.model')
         (self.base / 'src/main.model').write_text('ontology: Other\nversion: 1')
-        assert 'integrity' in self.bad('sync', self.app, '--frozen')
+        assert 'integrity' in cli_error('sync', self.app, '--frozen')
         assert old == self.lock.read_bytes()
 
     def test_conflict(self: Self) -> None:
         """Report conflicting version requirements."""
         file = self.geo / 'model.toml'
         file.write_text(file.read_text().replace('^1.0.0', '^2.0.0'))
-        assert 'compatible' in self.bad('lock', self.app)
+        assert 'compatible' in cli_error('lock', self.app)
         assert not self.lock.exists()
 
     def test_cycle(self: Self) -> None:
         """Reject dependency cycles."""
         with (self.base / 'model.toml').open('a') as f:
             f.write('\n[dependencies]\ngeometry = {path="../geometry",version="*"}\n')
-        assert 'cycle' in self.bad('lock', self.app)
+        assert 'cycle' in cli_error('lock', self.app)
 
     def test_namespace_collision(self: Self) -> None:
         """Detect package namespace collisions."""
         file = self.base / 'src/main.model'
         file.write_text(file.read_text().replace('Foundation', 'Lesson'))
-        assert 'duplicate namespace' in self.bad('lock', self.app)
+        assert 'duplicate namespace' in cli_error('lock', self.app)
 
     def test_bad_import(self: Self) -> None:
         """Reject an invalid package import."""
         file = self.app / 'src/main.model'
         file.write_text(file.read_text().replace('pkg.base', 'pkg.hidden'))
-        assert 'declared' in self.bad('lock', self.app)
+        assert 'declared' in cli_error('lock', self.app)
 
     def test_modified_cache(self: Self) -> None:
         """Detect modified cached contents."""
-        self.ok('lock', self.app)
+        cli_output('lock', self.app)
         file = next((self.app / '.model').rglob('main.model'))
         file.write_text(file.read_text() + '\n# edited')
-        assert 'integrity' in self.bad('build', self.app)
-        assert 'integrity' in self.bad('prove', self.app / 'src/main.model')
+        assert 'integrity' in cli_error('build', self.app)
+        assert 'integrity' in cli_error('prove', self.app / 'src/main.model')
 
     def test_reproducible(self: Self) -> None:
         """Compare independently built archives."""
-        self.ok('sync', self.app)
-        self.ok('build', self.app)
+        cli_output('sync', self.app)
+        cli_output('build', self.app)
         archive = next((self.app / 'dist').glob('*.modelpkg'))
         target = self.root / 'installed'
         expected = hashlib.sha256(archive.read_bytes()).hexdigest()
-        self.bad('install', archive, '--target', target, '--sha256', '0' * 64)
+        cli_error('install', archive, '--target', target, '--sha256', '0' * 64)
         assert not target.exists()
-        self.ok('install', archive, '--target', target, '--sha256', expected)
-        self.bad('install', archive, '--target', target)
+        cli_output('install', archive, '--target', target, '--sha256', expected)
+        cli_error('install', archive, '--target', target)
         shutil.rmtree(self.geo)
         shutil.rmtree(self.base)
-        self.ok('sync', target, '--offline', '--frozen')
-        self.ok('build', target)
+        cli_output('sync', target, '--offline', '--frozen')
+        cli_output('build', target)
         assert archive.read_bytes() == (target / 'dist' / archive.name).read_bytes()
 
     def test_unsafe_entry(self: Self) -> None:
@@ -196,7 +155,7 @@ class TestPackages:
         archive = self.root / 'bad.modelpkg'
         with zipfile.ZipFile(archive, 'w') as z:
             z.writestr('../bad', 'no')
-        self.bad('install', archive, '--target', self.root / 'target')
+        cli_error('install', archive, '--target', self.root / 'target')
         assert not (self.root / 'bad').exists()
 
     @pytest.mark.skipif(not shutil.which('git'), reason='needs Git')
@@ -249,22 +208,22 @@ class TestPackages:
                 .replace('path = "../base"', 'git = "../base"')
                 .replace('^1.0.0', '~1.2.0'),
             )
-        self.ok('lock', self.app, '--offline')
+        cli_output('lock', self.app, '--offline')
         base = json.loads(self.lock.read_text())['packages']['base']
         assert base['version'] == '1.2.0'
         assert base['commit'] == git('rev-parse', 'v1.2.0')
         git('tag', '-f', 'v1.2.0', 'HEAD')
         shutil.rmtree(self.app / '.model')
-        self.ok('sync', self.app, '--frozen', '--offline')
-        assert 'PROVED' in self.ok('test', self.app)
+        cli_output('sync', self.app, '--frozen', '--offline')
+        assert 'PROVED' in cli_output('test', self.app)
 
     def test_standard_hashes(self: Self) -> None:
         """Check standard library digests."""
         file = self.base / 'src/main.model'
         file.write_text(file.read_text() + 'imports:\n  stdgeo: std.geometry\n')
-        self.ok('lock', self.app)
+        cli_output('lock', self.app)
         data = json.loads(self.lock.read_text())
-        stdlib = Path(__file__).resolve().parents[2] / 'modellang_core/stdlib'
+        stdlib = ROOT / 'modellang_core/stdlib'
         expected = {
             p.stem: hashlib.sha256(p.read_bytes()).hexdigest()
             for p in stdlib.glob('*.model')
@@ -273,7 +232,7 @@ class TestPackages:
         assert data['standard'] == expected
         data['standard']['geometry'] = '0' * 64
         self.lock.write_text(json.dumps(data))
-        self.bad('test', self.app)
+        cli_error('test', self.app)
 
     def test_no_network_offline(self: Self) -> None:
         """Prevent network access during offline resolution."""
@@ -287,17 +246,17 @@ class TestPackages:
             ),
         )
         with patch('modellang_core.resolver.git') as git:
-            assert 'offline' in self.bad('lock', self.app, '--offline')
+            assert 'offline' in cli_error('lock', self.app, '--offline')
             git.assert_not_called()
 
     def test_root_changes(self: Self) -> None:
         """Detect changes to the root package."""
-        self.ok('sync', self.app)
+        cli_output('sync', self.app)
         with (self.app / 'src/main.model').open('a') as stream:
             stream.write('# changed\n')
-        assert 'project changed' in self.bad('sync', self.app, '--frozen')
-        self.ok('lock', self.app)
-        self.ok('test', self.app)
+        assert 'project changed' in cli_error('sync', self.app, '--frozen')
+        cli_output('lock', self.app)
+        cli_output('test', self.app)
 
 
 # !SECTION

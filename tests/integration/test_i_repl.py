@@ -8,45 +8,24 @@ Notes
 Verify cancellation, atomic updates and save and reload behavior.
 """
 
-from pathlib import Path
 from typing import Self
 from unittest.mock import patch
 
 import pytest
 
 from modellang_core.repl import Repl, command
+from tests import EXAMPLES
 from tests.support.cli import invoke
 from tests.support.repl import ReplSuite
-
-# SECTION: CONSTANTS
-
-
-D = Path(__file__).resolve().parents[2] / 'examples'
-
-
-# !SECTION
-
+from tests.support.workspace import FileSuite
 
 # SECTION: TESTS
 
 
-class TestRepl(ReplSuite):
+class TestRepl(ReplSuite, FileSuite):
     """Exercise interactive commands and workspace edits."""
 
-    @pytest.fixture(autouse=True)
-    def prepare_workspace(
-        self: Self,
-        tmp_path: Path,
-    ) -> None:
-        """
-        Choose a workspace path containing a space.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Isolated workspace for this test.
-        """
-        self.path = tmp_path / 'my example.model'
+    filename = 'my example.model'
 
     def test_question(self: Self) -> None:
         """Answer a question in the current workspace."""
@@ -59,7 +38,7 @@ class TestRepl(ReplSuite):
 
     def test_existing_commands(self: Self) -> None:
         """Preserve existing command behavior."""
-        self.shell = Repl(D / 'shapes.model')
+        self.shell = Repl(EXAMPLES / 'shapes.model')
         answer = self.send(':select ?x where ?x is_a Square')
         assert 'rectangles' not in answer
         assert '(1 rows)' in answer
@@ -69,7 +48,7 @@ class TestRepl(ReplSuite):
 
     def test_typed(self: Self) -> None:
         """Edit a typed ontology."""
-        self.shell = Repl(D / 'analogy/ecology.model')
+        self.shell = Repl(EXAMPLES / 'analogy/ecology.model')
         assert 'PROVED' in self.send(':ask Oak is_a Organism')
         assert 'Ecology.Oak' in self.send(':select ?x where ?x is_a Tree')
 
@@ -145,7 +124,7 @@ class TestRepl(ReplSuite):
 
     def test_proof(self: Self) -> None:
         """Inspect proof evidence."""
-        self.shell = Repl(D / 'proofs/squares.model')
+        self.shell = Repl(EXAMPLES / 'proofs/squares.model')
         assert 'VERIFIED' in self.send(':proof', 'next', 'next', ':back')
         assert self.shell.proof is None
         assert 'PROVED' in self.send(':prove')
@@ -153,7 +132,11 @@ class TestRepl(ReplSuite):
     @pytest.mark.parametrize(
         ('source', 'status', 'message'),
         [
-            ((D / 'repl/geometry.repl').read_text(encoding='utf-8'), 0, 'VERIFIED all'),
+            (
+                (EXAMPLES / 'repl/geometry.repl').read_text(encoding='utf-8'),
+                0,
+                'VERIFIED all',
+            ),
             (':begin\nfacts:\n', 2, 'Unfinished block discarded'),
             ('bad\n:show\n', 2, 'Error:'),
         ],
@@ -212,7 +195,7 @@ class TestRepl(ReplSuite):
 
     def test_missing_workspace(self: Self) -> None:
         """Report a missing startup file before processing commands."""
-        code, _, error = invoke('repl', str(self.path))
+        code, _, error = invoke('repl', self.path)
         assert code == 2
         assert self.path.name in error
 

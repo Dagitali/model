@@ -9,19 +9,18 @@ Exercise stale requests, unsaved buffers and export of incomplete proofs.
 """
 
 from collections.abc import Mapping
-from pathlib import Path
 from typing import Any, Self
 
 import pytest
 
 from modellang_core.kernel import replay
+from tests import EXAMPLES
 from tests.support.editor import EditorSuite
 
 # SECTION: CONSTANTS
 
 
-D = Path(__file__).resolve().parents[2] / 'examples'
-SOURCE = (D / 'construct/geometry.model').read_text()
+SOURCE = (EXAMPLES / 'construct/geometry.model').read_text()
 
 
 # !SECTION
@@ -136,12 +135,12 @@ class TestWorkbench(EditorSuite):
     def test_overlay_analogy(self: Self) -> None:
         """Use buffer overlays in analogy requests."""
         for name in ('ecology.model', 'education.model'):
-            (self.root / name).write_text((D / 'analogy' / name).read_text())
+            (self.root / name).write_text((EXAMPLES / 'analogy' / name).read_text())
         self.open(
-            (D / 'analogy/incomplete.model').read_text(encoding='utf-8'),
+            (EXAMPLES / 'analogy/incomplete.model').read_text(encoding='utf-8'),
             self.root / 'education.model',
         )
-        self.change((D / 'analogy/transfer.model').read_text())
+        self.change((EXAMPLES / 'analogy/transfer.model').read_text())
         html = self.server.handle('model/graph', dict(textDocument=self.doc))
         assert '"status": "BLOCKED"' in html
         assert any(

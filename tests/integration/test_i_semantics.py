@@ -24,7 +24,7 @@ from modellang_core import (
     translate,
 )
 from modellang_core.semantics import compare, review
-from tests.support.cli import invoke, invoke_json
+from tests.support.cli import cli_error, cli_output, invoke, invoke_json
 
 # SECTION: CONSTANTS
 
@@ -135,8 +135,7 @@ class TestSemantic:
 
     def test_time(self: Self) -> None:
         """Check temporal expressions."""
-        code, out, err = invoke('prove', str(HERE / 'scene.model'))
-        assert code == 0, err
+        out = cli_output('prove', HERE / 'scene.model')
         assert 'temporal_order' in out
         with pytest.raises(ValueError, match='inconsistent'):
             encode('A precedes B.\nB precedes A.')
@@ -182,9 +181,11 @@ class TestSemantic:
             src = encode(f'Ada {q} a teacher.\nIs Ada a teacher?')
             assert 'UNKNOWN' in invoke('prove', '-', source=src)[1]
             assert 'instances:' not in src
-            assert encode(render_text(serialize(parse(src), True))) == (src)
-            assert invoke('export', '-', source=src)[0] == 2
-            assert invoke('export', '-', '--project', source=src)[0] == 0
+            assert encode(render_text(serialize(parse(src), True))) == src
+            cli_error('export', '-', source=src)
+            code, _, warning = invoke('export', '-', '--project', source=src)
+            assert code == 0
+            assert 'Omitted premises: Example.claim_1' in warning
         assert not compare('Ada is a teacher.', 'Ada might be a teacher.')['equivalent']
 
     def test_review(self: Self) -> None:
@@ -238,7 +239,7 @@ class TestSemantic:
             'es',
         )
         assert result['equivalent']
-        assert invoke('review', '-', '--accept', '1', source='{}')[0] == 2
+        cli_error('review', '-', '--accept', '1', source='{}')
 
 
 # !SECTION

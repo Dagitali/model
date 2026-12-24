@@ -11,7 +11,6 @@ Check the advertised version and diagnostic locations for invalid input.
 import json
 import re
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Self
 
 import pytest
@@ -19,7 +18,9 @@ import pytest
 from modellang_core.cli import ACTIONS, SUBCOMMANDS, main
 from modellang_core.packages import COMMANDS
 from modellang_core.syntax import dump_ir, parse, serialize
-from tests.support.cli import invoke
+from tests import ROOT
+from tests.support.cli import cli_error, cli_output, invoke
+from tests.support.workspace import WorkspaceSuite
 from tools.release_policy import read_version
 
 # SECTION: CONSTANTS
@@ -82,17 +83,16 @@ class TestHelp:
             Command path, or an empty string for top-level help.
         """
         args = topic.split()
-        status, output, error = invoke(*args, '--help')
-        assert (status, error) == (0, '')
+        output = cli_output(*args, '--help')
         assert f'usage: model {topic}'.rstrip() in output
-        assert invoke(*args, '-h') == (0, output, '')
+        assert cli_output(*args, '-h') == output
 
     def test_specific(self: Self) -> None:
         """Display help for a specific topic."""
-        out = invoke('prove', '--help')[1]
+        out = cli_output('prove', '--help')
         assert '--certificate' in out
         assert '--adapter' not in out
-        assert ':alias' in invoke('repl', '-h')[1]
+        assert ':alias' in cli_output('repl', '-h')
 
 
 class TestRelease:
@@ -110,7 +110,7 @@ class TestRelease:
         capsys : pytest.CaptureFixture[str]
             Capture the CLI output and diagnostics.
         """
-        version = read_version(Path(__file__).resolve().parents[2])
+        version = read_version(ROOT)
         with pytest.raises(SystemExit) as exit_:
             main(['--version'])
         assert exit_.value.code == 0
@@ -169,12 +169,11 @@ class TestRelease:
     def test_standard(self: Self) -> None:
         """Load the bundled vocabulary."""
         path = Path('examples/standard.model')
-        assert invoke('lint', path, '--json') == (0, '[]\n', '')
-        code, out, err = invoke('prove', path)
-        assert (code, err) == (0, '')
+        assert cli_output('lint', path, '--json') == '[]\n'
+        out = cli_output('prove', path)
         assert out.count('PROVED theorem') == 5
         assert 'squares =' not in out
-        assert 'squares =' in invoke('run', path)[1]
+        assert 'squares =' in cli_output('run', path)
 
     def test_ir(self: Self) -> None:
         """Inspect the intermediate representation."""
@@ -271,33 +270,35 @@ class TestRelease:
         assert invalid in diagnostic['source']
         assert diagnostic['source'] == modified.splitlines()[diagnostic['line'] - 1]
 
-    def test_import_diagnostic(self: Self) -> None:
-        """Locate errors in imported sources."""
-        with TemporaryDirectory() as folder:
-            path = Path(folder) / 'a.model'
-            path.write_text('ontology: X\nversion: 1\nimports:\n  b: b.model')
-            (path.parent / 'b.model').write_text(
-                'ontology: Y\nversion: 1\nclasses:\n   - C',
-            )
-            code, out, _ = invoke('lint', path, '--json')
-            assert code == 2
-            assert json.loads(out)[0]['path'].endswith('b.model')
-
-    def test_unused_import(self: Self) -> None:
-        """Identify unused imports."""
-        with TemporaryDirectory() as folder:
-            path = Path(folder) / 'a.model'
-            path.write_text('ontology: X\nversion: 1\nimports:\n  g: std.geometry')
-            assert 'W002' in invoke('lint', path)[1]
-            path.write_text(path.read_text().replace('std.geometry', 'std.unknown'))
-            assert invoke('lint', path)[0] == 2
-
     def test_problem_matcher(self: Self) -> None:
         """Check diagnostics against the workflow problem matcher."""
         config = json.loads(Path('editors/vscode/package.json').read_text())
         rx = config['contributes']['problemMatchers'][0]['pattern']['regexp']
         match = re.match(rx, 'C:/work/model.model:3:7: E001 unknown section')
         assert match.groups()[1:4] == ('3', '7', 'E001')
+
+
+class TestImportDiagnostics(WorkspaceSuite):
+    """Check lint diagnostics for local and standard imports."""
+
+    def test_import_diagnostic(self: Self) -> None:
+        """Locate errors in imported sources."""
+        path = self.root / 'a.model'
+        path.write_text('ontology: X\nversion: 1\nimports:\n  b: b.model')
+        (path.parent / 'b.model').write_text(
+            'ontology: Y\nversion: 1\nclasses:\n   - C',
+        )
+        code, out, _ = invoke('lint', path, '--json')
+        assert code == 2
+        assert json.loads(out)[0]['path'].endswith('b.model')
+
+    def test_unused_import(self: Self) -> None:
+        """Identify unused imports."""
+        path = self.root / 'a.model'
+        path.write_text('ontology: X\nversion: 1\nimports:\n  g: std.geometry')
+        assert 'W002' in invoke('lint', path)[1]
+        path.write_text(path.read_text().replace('std.geometry', 'std.unknown'))
+        cli_error('lint', path)
 
 
 # !SECTION

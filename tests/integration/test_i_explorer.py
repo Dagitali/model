@@ -18,12 +18,12 @@ from typing import Any, Self
 
 from modellang_core import explore, explorer_html
 from modellang_core.explorer import command
+from tests import EXAMPLES
 
 # SECTION: CONSTANTS
 
 
-D = Path(__file__).resolve().parents[2] / 'examples'
-PLAN = D / 'analogy/transfer.model'
+PLAN = EXAMPLES / 'analogy/transfer.model'
 
 
 # !SECTION
@@ -51,7 +51,7 @@ def view(
     dict
         Graph with the requested title.
     """
-    views = explore(D / (example + '.model'))['views']
+    views = explore(EXAMPLES / (example + '.model'))['views']
     assert isinstance(views, list)
     graph = next(g for g in views if g['title'] == title)
     assert isinstance(graph, dict)
@@ -154,7 +154,7 @@ class TestExplorer:
             'analogy/partial.model',
             'search/logic.model',
         ]:
-            for g in explore(D / source)['views']:
+            for g in explore(EXAMPLES / source)['views']:
                 assert [n['id'] for n in g['nodes']] == list(range(len(g['nodes'])))
                 for e in g['edges']:
                     for k in ('source', 'target'):
@@ -189,7 +189,7 @@ class TestExplorer:
     def test_error(self: Self) -> None:
         """Report explorer input errors."""
         with redirect_stderr(io.StringIO()):
-            assert command([str(D / 'missing.model')]) == 2
+            assert command([str(EXAMPLES / 'missing.model')]) == 2
 
 
 # !SECTION

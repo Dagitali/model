@@ -9,7 +9,6 @@ Check the generated element table, grouped formulas and ambiguous balances.
 """
 
 from fractions import Fraction as F
-from pathlib import Path
 from typing import Self
 
 import pytest
@@ -24,15 +23,15 @@ from modellang_core.chemistry import (
     molar_mass,
     stoich,
 )
-from tests.support.cli import invoke
+from tests import EXAMPLES, ROOT
+from tests.support.cli import cli_output, invoke
 from tests.support.repl import run_script
 from tools.build_chemistry import ontology
 
 # SECTION: CONSTANTS
 
 
-ROOT = Path(__file__).resolve().parents[2]
-EXAMPLE = ROOT / 'examples/sciences/chemistry.model'
+EXAMPLE = EXAMPLES / 'sciences/chemistry.model'
 SOURCE = EXAMPLE.read_text(encoding='utf8')
 IRON = '4 Fe + 3 O2 -> 2 Fe2O3'
 
@@ -176,8 +175,7 @@ class TestIntegration:
 
     def test_example(self: Self) -> None:
         """Run the chemistry example."""
-        code, out, err = invoke('run', str(EXAMPLE))
-        assert (code, err) == (0, '')
+        out = cli_output('run', EXAMPLE)
         assert out.count('PROVED goal') == 7
         assert 'oxide_amount · 2 mol of Fe2O3' in out
         assert 'StdChemistry.Hydrogen\nStdChemistry.Oxygen\n(2 rows)' in out
@@ -187,7 +185,7 @@ class TestIntegration:
         source = (
             'ontology: Batch\nversion: 1\nchemistry:\n  formulas:\n    Calcite: CaCO3\n'
         )
-        assert 'Ca=1, C=1, O=3' in invoke('check', '-', source=source)[1]
+        assert 'Ca=1, C=1, O=3' in cli_output('check', '-', source=source)
 
     def test_rejected_edit(self: Self) -> None:
         """Preserve the workspace after an invalid edit."""
@@ -224,14 +222,14 @@ class TestIntegration:
     def test_cli(self: Self) -> None:
         """Run chemistry commands."""
         reaction = 'Fe + O2 -> Fe2O3'
-        assert invoke('chemistry', 'balance', reaction) == (0, IRON + '\n', '')
+        assert cli_output('chemistry', 'balance', reaction) == IRON + '\n'
         code, out, err = invoke('chemistry', 'check', reaction)
         assert (code, out) == (1, '')
         assert 'O 2 → 3' in err
-        help_text = invoke('chemistry', 'convert', '--help')[1]
+        help_text = cli_output('chemistry', 'convert', '--help')
         assert 'VALUE UNIT of FORMULA to UNIT' in help_text
         args = ('36.03', 'g', 'of', 'H2O', 'to', 'mol')
-        assert invoke('chemistry', 'convert', *args) == (0, '≈ 2 mol\n', '')
+        assert cli_output('chemistry', 'convert', *args) == '≈ 2 mol\n'
 
     def test_single_valued_attributes(self: Self) -> None:
         """Enforce single-valued attributes."""

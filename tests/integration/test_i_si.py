@@ -9,24 +9,15 @@ Check base dimensions, prefixes, exact conversions and temperature offsets.
 """
 
 from fractions import Fraction as F
-from pathlib import Path
 from typing import Self
 
 import pytest
 
 from modellang_core.si import BASE, CATALOG, PREFIX, add, convert, dimension, parse_unit
-from tests.support.cli import invoke
+from tests import EXAMPLES, ROOT
+from tests.support.cli import cli_output, invoke
 from tests.support.repl import run_script
 from tools.build_si import ontology
-
-# SECTION: CONSTANTS
-
-
-ROOT = Path(__file__).resolve().parents[2]
-
-
-# !SECTION
-
 
 # SECTION: TESTS
 
@@ -43,8 +34,7 @@ class TestMeasurement:
 
     def test_import(self: Self) -> None:
         """Prove classifications through the standard SI import."""
-        code, out, err = invoke('run', str(ROOT / 'examples/sciences/si.model'))
-        assert (code, err) == (0, '')
+        out = cli_output('run', EXAMPLES / 'sciences/si.model')
         assert '(7 rows)' in out
         assert 'StdSI.Meter' in out
         assert 'PROVED goal ¬StdSI.Newton' in out
@@ -133,7 +123,7 @@ class TestMeasurement:
         """Compare dimension signatures."""
         with pytest.raises(ValueError, match='dimensions'):
             add(1, 'm', 2, 's')
-        assert invoke('si', 'check', 'N', 'against', 'kg*m/s^2')[0] == 0
+        cli_output('si', 'check', 'N', 'against', 'kg*m/s^2')
         assert invoke('si', 'check', 'J', 'against', 'W')[0] == 1
 
     def test_distinct_kinds(self: Self) -> None:
@@ -176,21 +166,18 @@ class TestMeasurement:
 
     def test_signed_cli(self: Self) -> None:
         """Parse signed quantities on the command line."""
-        assert invoke('si', 'convert', '-1e-3', 'm', 'to', 'mm') == (0, '-1 mm\n', '')
-        assert invoke('si', 'add', '-1/2', '°C', 'to', '1', 'K', '--interval') == (
-            0,
-            '0.5 K\n',
-            '',
+        assert cli_output('si', 'convert', '-1e-3', 'm', 'to', 'mm') == '-1 mm\n'
+        assert (
+            cli_output('si', 'add', '-1/2', '°C', 'to', '1', 'K', '--interval')
+            == '0.5 K\n'
         )
 
     def test_cli(self: Self) -> None:
         """Run SI commands."""
-        assert invoke('si', 'convert', '0', '°C', 'to', 'K') == (0, '273.15 K\n', '')
-        assert invoke('si', 'convert', '1/3', 'm', 'to', 'cm') == (0, '100/3 cm\n', '')
-        assert invoke('si', 'convert', '1', '°C', 'to', 'K', '--interval') == (
-            0,
-            '1 K\n',
-            '',
+        assert cli_output('si', 'convert', '0', '°C', 'to', 'K') == '273.15 K\n'
+        assert cli_output('si', 'convert', '1/3', 'm', 'to', 'cm') == '100/3 cm\n'
+        assert (
+            cli_output('si', 'convert', '1', '°C', 'to', 'K', '--interval') == '1 K\n'
         )
         status, out, err = invoke('si', 'convert', '1', 'kg', 'to', 's')
         assert (status, out) == (1, '')

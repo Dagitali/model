@@ -10,7 +10,6 @@ Compare independent and identical events and reject invalid tables.
 
 from fractions import Fraction as F
 from math import log2
-from pathlib import Path
 from typing import Self
 
 import pytest
@@ -18,14 +17,14 @@ import pytest
 from modellang_core import parse, v1
 from modellang_core.information import entropy
 from modellang_core.probability import Engine, engine
-from tests.support.cli import invoke
+from tests import EXAMPLES
+from tests.support.cli import cli_output, invoke
 from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
 
 
-ROOT = Path(__file__).resolve().parents[2]
-FILE = ROOT / 'examples/probability/information.model'
+FILE = EXAMPLES / 'probability/information.model'
 SRC = FILE.read_text(encoding='utf-8')
 BASE = SRC.split('evaluate:')[0]
 
@@ -203,15 +202,11 @@ evaluate:
             ('mutual-information', 'X and Y', '1/2 bits'),
             ('information-gain', 'X from Y', '1/2 bits'),
         ]:
-            assert invoke('information', op, FILE, *args.split()) == (
-                0,
-                result + '\n',
-                '',
-            )
+            assert cli_output('information', op, FILE, *args.split()) == result + '\n'
         assert (
             invoke('information', 'information-gain', FILE, 'X', 'given', 'Y')[0] == 2
         )
-        assert invoke('prove', FILE)[1].count('PROVED goal') == 10
+        assert cli_output('prove', FILE).count('PROVED goal') == 10
 
     def test_repl(self: Self) -> None:
         """Inspect information measures interactively."""
