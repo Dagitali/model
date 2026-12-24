@@ -1,5 +1,5 @@
 """
-:mod:`tests.test_analogy` module.
+:mod:`tests.integration.test_i_analogy` module.
 
 Test structural mappings between theories.
 
@@ -9,10 +9,11 @@ Check tied suggestions, pinned mappings and the generated transfer overlay.
 """
 
 import io
-import unittest
 from contextlib import redirect_stderr
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from typing import Self
+
+import pytest
 
 from modellang_core.analogy import (
     command,
@@ -27,7 +28,7 @@ from tests.support.headers import compatibility_header
 # SECTION: CONSTANTS
 
 
-D = Path(__file__).resolve().parents[1] / 'examples/analogy'
+D = Path(__file__).resolve().parents[2] / 'examples/analogy'
 A, B, P = D / 'ecology.model', D / 'education.model', D / 'transfer.model'
 M = dict(
     Habitat='School',
@@ -46,16 +47,29 @@ M = dict(
 # SECTION: TESTS
 
 
-class AnalogyTests(unittest.TestCase):
+class TestAnalogy:
     """Exercise structural mappings between theories."""
 
-    def setUp(self):
-        """Prepare an isolated directory for the two theories."""
-        tmp = TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
+    @pytest.fixture(autouse=True)
+    def prepare_workspace(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Prepare an isolated directory for the two theories.
 
-    def write(self, name, text):
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated workspace for this test.
+        """
+        self.root = tmp_path
+
+    def write(
+        self: Self,
+        name: str,
+        text: str,
+    ) -> Path:
         """
         Write a theory to the temporary project.
 
@@ -75,7 +89,11 @@ class AnalogyTests(unittest.TestCase):
         path.write_text(text)
         return path
 
-    def pair(self, src='', dst=''):
+    def pair(
+        self: Self,
+        src: str = '',
+        dst: str = '',
+    ) -> tuple[Path, Path]:
         """
         Create source and target files with the same language header.
 
@@ -94,20 +112,20 @@ class AnalogyTests(unittest.TestCase):
         header = 'ontology: Shared\nversion: 1\nclasses:\n  A\n  B\n'
         return self.write('left', header + src), self.write('right', header + dst)
 
-    def test_best(self):
+    def test_best(self: Self) -> None:
         """Rank structural matches."""
         result = suggest_analogies(A, B)
-        self.assertEqual(result['best_ties'], 1)
+        assert result['best_ties'] == 1
         best = result['candidates'][0]
-        self.assertEqual(best['map'], M)
-        self.assertEqual((best['matched'], best['features']), (6, 6))
+        assert best['map'] == M
+        assert (best['matched'], best['features']) == (6, 6)
 
-    def test_pin(self):
+    def test_pin(self: Self) -> None:
         """Respect pinned symbol pairs."""
         for item in suggest_analogies(A, B, pins={'Plant': 'Person'})['candidates']:
-            self.assertEqual(item['map']['Plant'], 'Person')
+            assert item['map']['Plant'] == 'Person'
 
-    def test_bad_mapping(self):
+    def test_bad_mapping(self: Self) -> None:
         """Reject incompatible mappings."""
         for changes in (
             {'Tree': 'School'},
@@ -115,74 +133,71 @@ class AnalogyTests(unittest.TestCase):
             {'Tree': 'Missing'},
             {'X': 'School'},
         ):
-            with self.assertRaises(ValueError):
+            with pytest.raises(ValueError):
                 verify_analogy(A, B, M | changes)
-        with self.assertRaises(ValueError):
+        with pytest.raises(ValueError):
             verify_analogy(A, B, {})
 
-    def test_same_file(self):
+    def test_same_file(self: Self) -> None:
         """Check mappings within one file."""
-        with self.assertRaises(ValueError):
+        with pytest.raises(ValueError):
             suggest_analogies(A, A)
 
-    def test_ties(self):
+    def test_ties(self: Self) -> None:
         """Resolve equal scores deterministically."""
         a, b = self.pair()
-        self.assertEqual(suggest_analogies(a, b, limit=1)['best_ties'], 2)
+        assert suggest_analogies(a, b, limit=1)['best_ties'] == 2
         out = self.root / 'plan.model'
         args = ['suggest', str(a), str(b), '-o', str(out)]
         with redirect_stderr(io.StringIO()):
-            self.assertEqual(command(args), 2)
-            self.assertFalse(out.exists())
-            self.assertEqual(command(args + ['--rank', '2']), 0)
-            self.assertEqual(command(args + ['--rank', '1']), 2)
-        self.assertEqual(read_plan(out)[0]['status'], 'VERIFIED')
-        with self.assertRaises(ValueError):
+            assert command(args) == 2
+            assert not out.exists()
+            assert command(args + ['--rank', '2']) == 0
+            assert command(args + ['--rank', '1']) == 2
+        assert read_plan(out)[0]['status'] == 'VERIFIED'
+        with pytest.raises(ValueError):
             transfer_analogy(out)
 
-    def test_verify(self):
+    def test_verify(self: Self) -> None:
         """Verify a proposed mapping."""
         r, _ = read_plan(P)
-        self.assertEqual(r['status'], 'VERIFIED')
-        self.assertEqual([t['status'] for t in r['transfers']], ['TRANSFERRED'] * 2)
+        assert r['status'] == 'VERIFIED'
+        assert [t['status'] for t in r['transfers']] == ['TRANSFERRED'] * 2
 
-    def test_subset(self):
+    def test_subset(self: Self) -> None:
         """Check a selected subset of claims."""
         r = verify_analogy(A, B, M, theorems=['rooted'])
-        self.assertEqual([t['name'] for t in r['transfers']], ['rooted'])
+        assert [t['name'] for t in r['transfers']] == ['rooted']
 
-    def test_bad_selection(self):
+    def test_bad_selection(self: Self) -> None:
         """Reject an invalid claim selection."""
         for names in [['missing'], ['rooted', 'rooted']]:
-            with self.assertRaises(ValueError):
+            with pytest.raises(ValueError):
                 verify_analogy(A, B, M, theorems=names)
 
-    def test_overlay(self):
+    def test_overlay(self: Self) -> None:
         """Compare the transfer overlay with the example."""
-        self.assertEqual(transfer_analogy(P), (D / 'translated.model').read_text())
+        assert transfer_analogy(P) == (D / 'translated.model').read_text()
 
-    def test_missing(self):
+    def test_missing(self: Self) -> None:
         """Handle missing mapping entries."""
         r, _ = read_plan(D / 'partial.model')
-        self.assertEqual(r['mapping_status'], 'UNVERIFIED')
-        self.assertEqual(
-            [t['target_check']['status'] for t in r['transfers']],
-            ['UNKNOWN'] * 2,
-        )
-        with self.assertRaises(ValueError):
+        assert r['mapping_status'] == 'UNVERIFIED'
+        assert [t['target_check']['status'] for t in r['transfers']] == ['UNKNOWN'] * 2
+        with pytest.raises(ValueError):
             transfer_analogy(D / 'partial.model')
 
-    def test_signature(self):
+    def test_signature(self: Self) -> None:
         """Check signature compatibility."""
         b = self.write(
             'broader',
             B.read_text().replace('domain: Student', 'domain: Person'),
         )
         r = verify_analogy(A, b, M, theorems=['living_tree'])
-        self.assertEqual(r['transfers'][0]['target_check']['status'], 'PROVED')
-        self.assertEqual(r['status'], 'BLOCKED')
+        assert r['transfers'][0]['target_check']['status'] == 'PROVED'
+        assert r['status'] == 'BLOCKED'
 
-    def test_indirect(self):
+    def test_indirect(self: Self) -> None:
         """Check indirect consequences of a mapping."""
         b = self.write(
             'chain',
@@ -191,51 +206,51 @@ class AnalogyTests(unittest.TestCase):
                 '    Trainee:\n      Student:\n        Graduate',
             ),
         )
-        self.assertEqual(verify_analogy(A, b, M)['status'], 'VERIFIED')
+        assert verify_analogy(A, b, M)['status'] == 'VERIFIED'
 
-    def test_direction(self):
+    def test_direction(self: Self) -> None:
         """Preserve transfer direction."""
-        self.assertEqual(
-            verify_analogy(A, B, M | dict(Oak='Academy', Meadow='Ada'))['status'],
-            'BLOCKED',
+        assert (
+            verify_analogy(A, B, M | dict(Oak='Academy', Meadow='Ada'))['status']
+            == 'BLOCKED'
         )
 
-    def test_no_leakage(self):
+    def test_no_leakage(self: Self) -> None:
         """Keep source premises out of the target proof."""
         goal = 'theorems:\n  claim: ∀ ?x. A(?x) ⇒ B(?x)\n'
         ax = 'axioms:\n  inclusion: ∀ ?x. A(?x) ⇒ B(?x)\n'
         a, b = self.pair(ax + goal, goal)
         r = verify_analogy(a, b, dict(A='A', B='B'))
-        self.assertEqual(r['transfers'][0]['target_check']['status'], 'UNKNOWN')
-        self.assertEqual(r['mapping_status'], 'UNVERIFIED')
+        assert r['transfers'][0]['target_check']['status'] == 'UNKNOWN'
+        assert r['mapping_status'] == 'UNVERIFIED'
         a, b = self.pair(goal, ax)
         r = verify_analogy(a, b, dict(A='A', B='B'))
-        self.assertEqual(r['mapping_status'], 'VERIFIED')
-        self.assertEqual(r['status'], 'BLOCKED')
+        assert r['mapping_status'] == 'VERIFIED'
+        assert r['status'] == 'BLOCKED'
 
-    def test_vacuity(self):
+    def test_vacuity(self: Self) -> None:
         """Identify vacuous implications."""
         ax = 'axioms:\n  empty: ∀ ?x. ¬A(?x)\n'
         a, b = self.pair(ax + 'theorems:\n  claim: ∀ ?x. A(?x) ⇒ B(?x)\n', ax)
         r = verify_analogy(a, b, dict(A='A', B='B'))
-        self.assertEqual(r['transfers'][0]['target_check']['antecedent'], 'impossible')
-        self.assertEqual(r['status'], 'BLOCKED')
+        assert r['transfers'][0]['target_check']['antecedent'] == 'impossible'
+        assert r['status'] == 'BLOCKED'
 
-    def test_contradiction(self):
+    def test_contradiction(self: Self) -> None:
         """Detect contradictory assumptions."""
         b = self.write('bad', B.read_text() + 'axioms:\n  deny: ¬Student(Ada)\n')
-        with self.assertRaises(ValueError):
+        with pytest.raises(ValueError):
             verify_analogy(A, b, M)
 
-    def test_escape(self):
+    def test_escape(self: Self) -> None:
         """Check path and identifier boundaries."""
         (self.root / A.name).symlink_to(A)
-        with self.assertRaises(ValueError):
+        with pytest.raises(ValueError):
             read_plan(self.write('plan', P.read_text()))
 
-    def test_gate(self):
+    def test_gate(self: Self) -> None:
         """Enforce analogy prerequisites."""
-        with self.assertRaises(ValueError):
+        with pytest.raises(ValueError):
             read_plan(
                 self.write(
                     'plan',
@@ -243,36 +258,35 @@ class AnalogyTests(unittest.TestCase):
                 ),
             )
 
-    def test_history(self):
+    def test_history(self: Self) -> None:
         """Check mappings across stored revisions."""
         with Database(':memory:') as db:
             for p in [D / 'partial.model', P]:
                 db.load(p.read_text(), p)
-            self.assertEqual(db.analogy('EcologyEducation', at=1)['status'], 'BLOCKED')
-            self.assertEqual(db.analogy('EcologyEducation')['status'], 'VERIFIED')
+            assert db.analogy('EcologyEducation', at=1)['status'] == 'BLOCKED'
+            assert db.analogy('EcologyEducation')['status'] == 'VERIFIED'
 
-    def test_attribute(self):
+    def test_attribute(self: Self) -> None:
         """Map attributes between theories."""
         sig = 'attributes:\n  size:\n    domain: A\n    range: PositiveInteger\n'
         a, b = self.pair(sig, sig.replace('PositiveInteger', 'Boolean'))
-        with self.assertRaisesRegex(ValueError, 'incompatible attribute types'):
+        with pytest.raises(ValueError, match='incompatible attribute types'):
             verify_analogy(a, b, dict(A='A', B='B', size='size'))
 
-    def test_rule(self):
+    def test_rule(self: Self) -> None:
         """Translate a rule through the mapping."""
         rule = 'rules:\n  inclusion: ?x is_a A ⇒ ?x is_a B\n'
         a, b = self.pair(rule, rule.replace('?x', '?y'))
-        self.assertEqual(verify_analogy(a, b, dict(A='A', B='B'))['status'], 'VERIFIED')
+        assert verify_analogy(a, b, dict(A='A', B='B'))['status'] == 'VERIFIED'
         a, b = self.pair(rule)
-        self.assertEqual(verify_analogy(a, b, dict(A='A', B='B'))['status'], 'BLOCKED')
+        assert verify_analogy(a, b, dict(A='A', B='B'))['status'] == 'BLOCKED'
 
-    def test_definition(self):
+    def test_definition(self: Self) -> None:
         """Check mapped definitions."""
         definition = 'definitions:\n  Both(?x): A(?x) ∧ B(?x)\n'
         a, b = self.pair(definition, definition.replace('∧', '∨'))
-        self.assertEqual(
-            verify_analogy(a, b, dict(A='A', B='B', Both='Both'))['status'],
-            'BLOCKED',
+        assert (
+            verify_analogy(a, b, dict(A='A', B='B', Both='Both'))['status'] == 'BLOCKED'
         )
 
 
