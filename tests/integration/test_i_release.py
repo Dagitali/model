@@ -16,12 +16,83 @@ from typing import Self
 
 import pytest
 
-from modellang_core.cli import main
+from modellang_core.cli import ACTIONS, SUBCOMMANDS, main
+from modellang_core.packages import COMMANDS
 from modellang_core.syntax import dump_ir, parse, serialize
 from tests.support.cli import invoke
 from tools.release_policy import read_version
 
+# SECTION: CONSTANTS
+
+
+HELP_COMMANDS = {
+    'astronomy': 'report orbit light-time convert',
+    'biology': 'lineage parts containers',
+    'category': 'report table compose',
+    'causal': 'report query adjusted effect',
+    'computer-science': 'report trace',
+    'fuzzy': 'report degree cut',
+    'geology': 'scale time compare date report',
+    'information': 'entropy joint-entropy conditional-entropy mutual-information information-gain',
+    'meteorology': 'report compare',
+    'physics': 'check symbols laws',
+    'si': 'convert check add subtract dimension list',
+}
+
+
+# !SECTION
+
+
 # SECTION: TESTS
+
+
+class TestHelp:
+    """Verify the interactive and command-line help topics."""
+
+    @pytest.mark.parametrize(
+        'topic',
+        [
+            '',
+            *ACTIONS,
+            *SUBCOMMANDS,
+            *COMMANDS,
+            'lsp',
+            'db query',
+            'analogy verify',
+            'document build',
+            'modal encode',
+            'probability encode',
+            *[
+                f'{group} {op}'
+                for group, commands in HELP_COMMANDS.items()
+                for op in commands.split()
+            ],
+        ],
+    )
+    def test_help_options(
+        self: Self,
+        topic: str,
+    ) -> None:
+        """
+        Check both help options for every command and selected subcommands.
+
+        Parameters
+        ----------
+        topic : str
+            Command path, or an empty string for top-level help.
+        """
+        args = topic.split()
+        status, output, error = invoke(*args, '--help')
+        assert (status, error) == (0, '')
+        assert f'usage: model {topic}'.rstrip() in output
+        assert invoke(*args, '-h') == (0, output, '')
+
+    def test_specific(self: Self) -> None:
+        """Display help for a specific topic."""
+        out = invoke('prove', '--help')[1]
+        assert '--certificate' in out
+        assert '--adapter' not in out
+        assert ':alias' in invoke('repl', '-h')[1]
 
 
 class TestRelease:
@@ -98,19 +169,20 @@ class TestRelease:
     def test_standard(self: Self) -> None:
         """Load the bundled vocabulary."""
         path = Path('examples/standard.model')
-        assert invoke('lint', str(path), '--json') == (0, '[]\n', '')
-        code, out, err = invoke('prove', str(path))
+        assert invoke('lint', path, '--json') == (0, '[]\n', '')
+        code, out, err = invoke('prove', path)
         assert (code, err) == (0, '')
         assert out.count('PROVED theorem') == 5
         assert 'squares =' not in out
-        assert 'squares =' in invoke('run', str(path))[1]
+        assert 'squares =' in invoke('run', path)[1]
 
     def test_ir(self: Self) -> None:
         """Inspect the intermediate representation."""
         path = Path('examples/standard.model')
-        p = parse(path.read_text(), path)
-        assert dump_ir(p) == dump_ir(parse(serialize(p, True), path))
-        assert len(json.loads(dump_ir(p))['namespaces']) == 6
+        program = parse(path.read_text(encoding='utf-8'), path)
+        original = dump_ir(program)
+        assert original == dump_ir(parse(serialize(program, True), path))
+        assert len(json.loads(original)['namespaces']) == 6
 
     def test_no_proof(self: Self) -> None:
         """Check behavior without a proof."""
@@ -153,6 +225,52 @@ class TestRelease:
         assert code == 2
         assert '<stdin>:4:6:' in err
 
+    @pytest.mark.parametrize(
+        ('area', 'original', 'invalid', 'message'),
+        [
+            ('computer_science', '[2, 3,', '[a, 3,', 'comma-separated integers'),
+            ('computer_science', '[3, 5]', '[x]', 'comma-separated integers'),
+            ('meteorology', '2026-12-21', '2026-13-21', 'invalid observation time'),
+            ('meteorology', 'humidity 85', 'humidity 105', 'relative humidity'),
+            ('physics', 'vector N', 'vector invalid', 'unknown SI symbol'),
+            ('geology', '155 ± 3 Ma', '155 kg', 'expected a, ka, Ma or Ga'),
+        ],
+    )
+    def test_science_diagnostic(
+        self: Self,
+        tmp_path: Path,
+        area: str,
+        original: str,
+        invalid: str,
+        message: str,
+    ) -> None:
+        """
+        Locate malformed science declarations in structured CLI diagnostics.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Directory for the modified example.
+        area : str
+            Science example to check.
+        original, invalid : str
+            Source fragment and its invalid replacement.
+        message : str
+            Expected explanation for the rejected value.
+        """
+        path = tmp_path / f'{area}.model'
+        source = (Path('examples/sciences') / path.name).read_text(encoding='utf-8')
+        assert original in source
+        modified = source.replace(original, invalid, 1)
+        path.write_text(modified, encoding='utf-8')
+        code, output, error = invoke('lint', path, '--json')
+        assert (code, error) == (2, '')
+        (diagnostic,) = json.loads(output)
+        assert diagnostic['code'] == 'E001'
+        assert message in diagnostic['message']
+        assert invalid in diagnostic['source']
+        assert diagnostic['source'] == modified.splitlines()[diagnostic['line'] - 1]
+
     def test_import_diagnostic(self: Self) -> None:
         """Locate errors in imported sources."""
         with TemporaryDirectory() as folder:
@@ -161,7 +279,7 @@ class TestRelease:
             (path.parent / 'b.model').write_text(
                 'ontology: Y\nversion: 1\nclasses:\n   - C',
             )
-            code, out, _ = invoke('lint', str(path), '--json')
+            code, out, _ = invoke('lint', path, '--json')
             assert code == 2
             assert json.loads(out)[0]['path'].endswith('b.model')
 
@@ -170,9 +288,9 @@ class TestRelease:
         with TemporaryDirectory() as folder:
             path = Path(folder) / 'a.model'
             path.write_text('ontology: X\nversion: 1\nimports:\n  g: std.geometry')
-            assert 'W002' in invoke('lint', str(path))[1]
+            assert 'W002' in invoke('lint', path)[1]
             path.write_text(path.read_text().replace('std.geometry', 'std.unknown'))
-            assert invoke('lint', str(path))[0] == 2
+            assert invoke('lint', path)[0] == 2
 
     def test_problem_matcher(self: Self) -> None:
         """Check diagnostics against the workflow problem matcher."""

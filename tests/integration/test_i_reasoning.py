@@ -17,6 +17,7 @@ import pytest
 from modellang_core import v1
 from modellang_core.protocol import dispatch
 from tests.support.cli import invoke
+from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
 
@@ -24,7 +25,7 @@ from tests.support.cli import invoke
 ROOT = Path(__file__).resolve().parents[2]
 FILE = ROOT / 'examples/reasoning.model'
 LOGIC = ROOT / 'examples/negation.model'
-SRC = FILE.read_text()
+SRC = FILE.read_text(encoding='utf-8')
 MIX = 'entropy(Sunny) = 2 * probability(Sunny)'
 
 
@@ -53,12 +54,12 @@ class TestReasoning:
     def test_interfaces(self: Self) -> None:
         """Compare results across client interfaces."""
         expected = v1.infer('prove', MIX, file=FILE)
-        code, out, err = invoke('infer', 'prove', str(FILE), MIX, '--json')
+        code, out, err = invoke('infer', 'prove', FILE, MIX, '--json')
         assert (code, err) == (0, '')
         assert json.loads(out) == expected
         code, out, err = invoke(
             'repl',
-            str(FILE),
+            FILE,
             source=f':infer prove {MIX} --json\n:quit\n',
         )
         assert (code, err) == (0, '')
@@ -197,7 +198,7 @@ class TestReasoning:
         code, out, err = invoke(
             'infer',
             'evaluate',
-            str(FILE),
+            FILE,
             'entropy(Sunny)',
             '--engine',
             'logic',
@@ -215,12 +216,7 @@ class TestReasoning:
         """Display inference help."""
         for op in ['prove', 'evaluate', 'select']:
             assert '--engine' in invoke('infer', op, '--help')[1]
-        code, out, err = invoke(
-            'repl',
-            str(FILE),
-            source=(ROOT / 'examples/repl/reasoning.repl').read_text(),
-        )
-        assert (code, err) == (0, '')
+        out = run_script('reasoning', FILE)
         assert 'PROVED [information, probability]' in out
         assert ':infer select' in out
 
@@ -234,7 +230,7 @@ class TestReasoning:
         """Recover the REPL after a failed request."""
         code, out, err = invoke(
             'repl',
-            str(FILE),
+            FILE,
             source=':infer evaluate entropy(Sunny) --engine fuzzy --json\n:infer evaluate degree(Warm, 24) --json\n:quit\n',
         )
         assert code == 0

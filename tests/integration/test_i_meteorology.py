@@ -17,13 +17,14 @@ from modellang_core.certificates import checked
 from modellang_core.logic import Proof, close
 from modellang_core.meteorology import Reading, compare, parse_reading, timestamp
 from tests.support.cli import invoke
+from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
 
 
 ROOT = Path(__file__).resolve().parents[2]
 FILE = ROOT / 'examples/sciences/meteorology.model'
-SRC = FILE.read_text()
+SRC = FILE.read_text(encoding='utf-8')
 
 
 # !SECTION
@@ -213,7 +214,7 @@ class TestWeather:
         code, out, err = invoke(
             'meteorology',
             'compare',
-            str(FILE),
+            FILE,
             'Local',
             'with',
             'Reference',
@@ -227,24 +228,11 @@ class TestWeather:
             ('Local', 'with', 'Missing'),
             ('Local', 'with', 'Local'),
         ]:
-            assert invoke('meteorology', 'compare', str(FILE), *args)[0] == 2
-
-    def test_help(self: Self) -> None:
-        """Show weather command help."""
-        for cmd in ['report', 'compare']:
-            assert (
-                'usage: model meteorology ' + cmd
-                in invoke('meteorology', cmd, '--help')[1]
-            )
+            assert invoke('meteorology', 'compare', FILE, *args)[0] == 2
 
     def test_repl(self: Self) -> None:
         """Inspect observations interactively."""
-        code, out, err = invoke(
-            'repl',
-            str(FILE),
-            source=(ROOT / 'examples/repl/meteorology.repl').read_text(),
-        )
-        assert (code, err) == (0, '')
+        out = run_script('meteorology', FILE)
         for phrase in [
             'MATCH\n',
             'DIFFERENT\n',

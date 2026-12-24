@@ -14,10 +14,8 @@ from typing import Self
 import pytest
 
 from modellang_core import Repl
-from modellang_core.cli import ACTIONS, SUBCOMMANDS
-from modellang_core.packages import COMMANDS
 from tests.support.cli import invoke
-from tests.support.repl import ReplSuite
+from tests.support.repl import ReplSuite, run_script
 
 # SECTION: CONSTANTS
 
@@ -44,11 +42,10 @@ class TestDiscourse(ReplSuite):
 
     def test_missing_bridge(self: Self) -> None:
         """Handle an absent link between statements."""
-        result = invoke(source=(D / 'repl/context.repl').read_text())
-        assert result[0] == 0, result[2]
-        assert 'UNKNOWN ?x is_a Square ⇒ ?x is_a Rhombus' in result[1]
-        assert 'PROVED ?x is_a Square ⇒ ?x is_a Rhombus' in result[1]
-        assert 'Therefore Tile is a rhombus.' in result[1]
+        transcript = run_script('context')
+        assert 'UNKNOWN ?x is_a Square ⇒ ?x is_a Rhombus' in transcript
+        assert 'PROVED ?x is_a Square ⇒ ?x is_a Rhombus' in transcript
+        assert 'Therefore Tile is a rhombus.' in transcript
 
     def test_individual(self: Self) -> None:
         """Resolve a reference to an individual."""
@@ -128,50 +125,6 @@ class TestDiscourse(ReplSuite):
         code, _, err = invoke(source='Ada has mentor Eve.\nIs she a student?\n')
         assert code == 2
         assert 'Unresolved' in err
-
-
-class TestHelp:
-    """Verify the interactive and command-line help topics."""
-
-    @pytest.mark.parametrize(
-        'topic',
-        [
-            '',
-            *ACTIONS,
-            *SUBCOMMANDS,
-            *COMMANDS,
-            'lsp',
-            'db query',
-            'analogy verify',
-            'document build',
-            'modal encode',
-            'probability encode',
-        ],
-    )
-    def test_help_options(
-        self: Self,
-        topic: str,
-    ) -> None:
-        """
-        Check both help options for every command and selected subcommands.
-
-        Parameters
-        ----------
-        topic : str
-            Command path, or an empty string for top-level help.
-        """
-        args = topic.split()
-        status, output, error = invoke(*args, '--help')
-        assert (status, error) == (0, '')
-        assert 'usage: model' in output
-        assert invoke(*args, '-h') == (0, output, '')
-
-    def test_specific(self: Self) -> None:
-        """Display help for a specific topic."""
-        out = invoke('prove', '--help')[1]
-        assert '--certificate' in out
-        assert '--adapter' not in out
-        assert ':alias' in invoke('repl', '-h')[1]
 
 
 # !SECTION

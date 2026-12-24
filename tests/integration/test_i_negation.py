@@ -21,7 +21,7 @@ from modellang_core.kernel import replay
 from modellang_core.presentation import lean
 from modellang_core.syntax import atom, parse, serialize
 from tests.support.cli import invoke
-from tests.support.repl import ReplSuite
+from tests.support.repl import ReplSuite, run_script
 
 # SECTION: CONSTANTS
 
@@ -159,8 +159,7 @@ class TestNegation(ReplSuite):
 
     def test_script(self: Self) -> None:
         """Replay the signed reasoning script."""
-        code, out, err = invoke(source=(D / 'repl/negation.repl').read_text())
-        assert (code, err) == (0, '')
+        out = run_script('negation')
         assert 'UNKNOWN → DISPROVED' in out
 
     @pytest.mark.parametrize(

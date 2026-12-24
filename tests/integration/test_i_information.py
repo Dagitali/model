@@ -19,13 +19,14 @@ from modellang_core import parse, v1
 from modellang_core.information import entropy
 from modellang_core.probability import Engine, engine
 from tests.support.cli import invoke
+from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
 
 
 ROOT = Path(__file__).resolve().parents[2]
 FILE = ROOT / 'examples/probability/information.model'
-SRC = FILE.read_text()
+SRC = FILE.read_text(encoding='utf-8')
 BASE = SRC.split('evaluate:')[0]
 
 
@@ -134,7 +135,7 @@ worlds:
 
     def test_irrational(self: Self) -> None:
         """Preserve symbolic logarithms."""
-        e = load((FILE.parent / 'dice.model').read_text(), 'Dice')
+        e = load((FILE.parent / 'dice.model').read_text(encoding='utf-8'), 'Dice')
         assert 'log' in str(e.value('entropy(Die)'))
         assert e.result('entropy(Die) > 5/2', True)['status'] == 'PROVED'
         assert e.result('entropy(Die) = 2.585', True)['status'] == 'REFUTED'
@@ -202,26 +203,19 @@ evaluate:
             ('mutual-information', 'X and Y', '1/2 bits'),
             ('information-gain', 'X from Y', '1/2 bits'),
         ]:
-            assert invoke('information', op, str(FILE), *args.split()) == (
+            assert invoke('information', op, FILE, *args.split()) == (
                 0,
                 result + '\n',
                 '',
             )
-            assert 'usage:' in invoke('information', op, '--help')[1]
         assert (
-            invoke('information', 'information-gain', str(FILE), 'X', 'given', 'Y')[0]
-            == 2
+            invoke('information', 'information-gain', FILE, 'X', 'given', 'Y')[0] == 2
         )
-        assert invoke('prove', str(FILE))[1].count('PROVED goal') == 10
+        assert invoke('prove', FILE)[1].count('PROVED goal') == 10
 
     def test_repl(self: Self) -> None:
         """Inspect information measures interactively."""
-        code, out, err = invoke(
-            'repl',
-            str(FILE),
-            source=(ROOT / 'examples/repl/information.repl').read_text(),
-        )
-        assert (code, err) == (0, '')
+        out = run_script('information', FILE)
         assert 'gain = 1/2 bits' in out
         assert ':information entropy X' in out
 

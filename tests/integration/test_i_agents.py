@@ -21,6 +21,7 @@ from modellang_core.modal import collect_agents, parse_formula, query
 from modellang_core.syntax import tree
 from tests.support.cli import invoke
 from tests.support.headers import compatibility_header
+from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
 
@@ -262,28 +263,23 @@ class TestAgent:
 
     def test_cli(self: Self) -> None:
         """Run agent queries through the CLI."""
-        code, out, err = invoke('modal', 'agents', str(FILE))
+        code, out, err = invoke('modal', 'agents', FILE)
         assert (code, err) == (0, '')
         assert json.loads(out)['Bob']['knowledge']['Dry'] == ['Actual', 'Dry']
         code, out, err = invoke(
             'modal',
             'ask',
-            str(FILE),
+            FILE,
             'Actual',
             'Alice knows (Bob believes not Raining)',
         )
         assert json.loads(out)['status'] == 'PROVED'
         assert invoke('modal', 'agents', '--help')[0] == 0
-        assert invoke('modal', 'ask', str(FILE), 'Actual', 'Eve knows P')[0] == 2
+        assert invoke('modal', 'ask', FILE, 'Actual', 'Eve knows P')[0] == 2
 
     def test_repl(self: Self) -> None:
         """Query beliefs in an interactive session."""
-        code, out, err = invoke(
-            'repl',
-            str(FILE),
-            source=(ROOT / 'examples/repl/agents.repl').read_text(),
-        )
-        assert (code, err) == (0, '')
+        out = run_script('agents', FILE)
         assert '"status": "REFUTED"' in out
         assert '"operator": "believes"' in out
         assert '"status": "PROVED"' in out

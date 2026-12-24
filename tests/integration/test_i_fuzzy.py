@@ -20,6 +20,7 @@ from modellang_core import parse, v1
 from modellang_core.fuzzy import cut, degree, membership, result
 from tests.support.cli import invoke
 from tests.support.headers import compatibility_header
+from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
 
@@ -231,25 +232,15 @@ class TestFuzzy:
             ('degree', ['Warm and Hot', 'at', '24'], '2/5'),
             ('cut', ['Warm', 'at', '0.5'], '[15, 25]'),
         ]:
-            assert invoke('fuzzy', op, str(FILE), *args) == (0, expected + '\n', '')
-        assert 'triangle' in invoke('fuzzy', 'report', str(FILE))[1]
+            assert invoke('fuzzy', op, FILE, *args) == (0, expected + '\n', '')
+        assert 'triangle' in invoke('fuzzy', 'report', FILE)[1]
         for bad in ['-0.1', '1.01', '3/0']:
-            assert invoke('fuzzy', 'cut', str(FILE), 'Warm', 'at', bad)[0] == 2
-        assert invoke('prove', str(FILE))[1].count('PROVED goal') == 10
-
-    def test_help(self: Self) -> None:
-        """Show fuzzy set help."""
-        for op in ['report', 'degree', 'cut']:
-            assert 'usage: model fuzzy ' + op in invoke('fuzzy', op, '--help')[1]
+            assert invoke('fuzzy', 'cut', FILE, 'Warm', 'at', bad)[0] == 2
+        assert invoke('prove', FILE)[1].count('PROVED goal') == 10
 
     def test_repl(self: Self) -> None:
         """Inspect membership interactively."""
-        code, out, err = invoke(
-            'repl',
-            str(FILE),
-            source=(ROOT / 'examples/repl/fuzzy.repl').read_text(),
-        )
-        assert (code, err) == (0, '')
+        out = run_script('fuzzy', FILE)
         assert '3/5\n2/5\n3/5\n[15, 25]\n[Cafe, Library]' in out
 
 

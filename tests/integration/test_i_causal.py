@@ -16,10 +16,11 @@ from typing import Self
 import pytest
 
 from modellang_core import parse
-from modellang_core.causal import worlds
+from modellang_core.causal import describe, worlds
 from modellang_core.probability import Engine, engine
 from tests.support.cli import invoke
 from tests.support.headers import compatibility_header
+from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
 
@@ -116,9 +117,9 @@ class TestCausal:
 
     def test_hidden(self: Self) -> None:
         """Check the effect of hidden variables."""
-        e = calculator(
-            GRAPH.replace('    variables:', '    hidden: [Demand]\n    variables:'),
-        )
+        source = GRAPH.replace('    variables:', '    hidden: [Demand]\n    variables:')
+        assert 'hidden Demand' in describe(parse(source), ['report'])
+        e = calculator(source)
         assert e.value('causal(Shop, Sale given do(Promotion))') == F(3, 5)
         for expr in (
             'effect(Shop, Promotion on Sale)',
@@ -231,27 +232,21 @@ class TestCausal:
 
     def test_cli(self: Self) -> None:
         """Run causal queries through the CLI."""
-        assert 'Demand → Promotion' in invoke('causal', 'report', str(FILE))[1]
+        assert 'Demand → Promotion' in invoke('causal', 'report', FILE)[1]
         for op, expr, result in [
             ('query', 'Sale given Promotion', '3/4'),
             ('query', 'Sale given do(Promotion)', '3/5'),
             ('adjusted', 'Sale given Promotion', '3/5'),
             ('effect', 'Promotion on Sale', '1/5'),
         ]:
-            code, out, err = invoke('causal', op, str(FILE), 'Shop', *expr.split())
+            code, out, err = invoke('causal', op, FILE, 'Shop', *expr.split())
             assert (code, err, out.splitlines()[0]) == (0, '', result)
-            assert 'usage: model causal ' + op in invoke('causal', op, '--help')[1]
-        assert invoke('causal', 'query', str(FILE), 'Shop', 'Missing')[0] == 2
-        assert invoke('prove', str(FILE))[1].count('PROVED goal') == 7
+        assert invoke('causal', 'query', FILE, 'Shop', 'Missing')[0] == 2
+        assert invoke('prove', FILE)[1].count('PROVED goal') == 7
 
     def test_repl(self: Self) -> None:
         """Inspect causal results interactively."""
-        code, out, err = invoke(
-            'repl',
-            str(FILE),
-            source=(ROOT / 'examples/repl/causal.repl').read_text(),
-        )
-        assert (code, err) == (0, '')
+        out = run_script('causal', FILE)
         for phrase in [
             'observed = 3/4',
             'promoted = 3/5',

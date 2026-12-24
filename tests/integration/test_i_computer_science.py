@@ -18,13 +18,14 @@ from modellang_core.certificates import checked
 from modellang_core.computer_science import integers, search
 from modellang_core.logic import close
 from tests.support.cli import invoke
+from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
 
 
 ROOT = Path(__file__).resolve().parents[2]
 FILE = ROOT / 'examples/sciences/computer_science.model'
-SRC = FILE.read_text().split('prove:')[0]
+SRC = FILE.read_text(encoding='utf-8').split('prove:')[0]
 
 
 # !SECTION
@@ -118,6 +119,8 @@ class TestSearch:
 
     def test_arrays(self: Self) -> None:
         """Validate named arrays."""
+        arrays = SRC.partition('  searches:')[0]
+        assert checked(arrays, FILE)[1].search_runs == {}
         assert integers('[-1, 0, +2]') == (-1, 0, 2)
         for values in ['1, 2', '[1,]', '[3.5]', '[x]', '[[]]']:
             with pytest.raises(ValueError):
@@ -180,28 +183,15 @@ class TestSearch:
 
     def test_cli(self: Self) -> None:
         """Run search examples through the CLI."""
-        code, out, err = invoke('computer-science', 'trace', str(FILE), 'Lookup')
+        code, out, err = invoke('computer-science', 'trace', FILE, 'Lookup')
         assert (code, err) == (0, '')
         assert '[4, 7) · Primes[5]' in out
-        assert 'generated trace' in invoke('computer-science', 'report', str(FILE))[1]
-        assert invoke('computer-science', 'trace', str(FILE), 'Bad')[0] == 2
-
-    def test_help(self: Self) -> None:
-        """Check the algorithm help text."""
-        for op in ['report', 'trace']:
-            assert (
-                'usage: model computer-science ' + op
-                in invoke('computer-science', op, '--help')[1]
-            )
+        assert 'generated trace' in invoke('computer-science', 'report', FILE)[1]
+        assert invoke('computer-science', 'trace', FILE, 'Bad')[0] == 2
 
     def test_repl(self: Self) -> None:
         """Inspect search steps interactively."""
-        code, out, err = invoke(
-            'repl',
-            str(FILE),
-            source=(ROOT / 'examples/repl/computer_science.repl').read_text(),
-        )
-        assert (code, err) == (0, '')
+        out = run_script('computer_science', FILE)
         for phrase in [
             '2/3 probes',
             '3/3 probes',

@@ -19,13 +19,14 @@ from modellang_core.category import check_table, evaluate
 from modellang_core.certificates import checked
 from modellang_core.logic import Program, Proof, close
 from tests.support.cli import invoke
+from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
 
 
 ROOT = Path(__file__).resolve().parents[2]
 FILE = ROOT / 'examples/math/category.model'
-SRC = FILE.read_text().split('prove:')[0]
+SRC = FILE.read_text(encoding='utf-8').split('prove:')[0]
 HEADER = SRC.split('  Chain:')[0]
 
 
@@ -217,42 +218,26 @@ class TestCategory:
 
     def test_cli(self: Self) -> None:
         """Run category commands."""
-        assert invoke('category', 'compose', str(FILE), 'f', 'then', 'g') == (
+        assert invoke('category', 'compose', FILE, 'f', 'then', 'g') == (
             0,
             'f then g = fg\n',
             '',
         )
-        assert '35 composable triples' in invoke('category', 'report', str(FILE))[1]
-        assert (
-            'flip then flip = keep'
-            in invoke(
-                'category',
-                'table',
-                str(FILE),
-                'Toggle',
-            )[1]
-        )
+        assert '35 composable triples' in invoke('category', 'report', FILE)[1]
+        assert 'flip then flip = keep' in invoke('category', 'table', FILE, 'Toggle')[1]
+        with pytest.raises(ValueError, match='expected report'):
+            evaluate(['compose', 'f'], self.program)
         for args in [
             ('g', 'then', 'f'),
             ('f', 'then', 'flip'),
             ('f', 'and', 'g'),
             ('bad', 'then', 'f'),
         ]:
-            assert invoke('category', 'compose', str(FILE), *args)[0] == 2
-
-    def test_help(self: Self) -> None:
-        """Check the category help text."""
-        for op in ['report', 'table', 'compose']:
-            assert 'usage: model category ' + op in invoke('category', op, '--help')[1]
+            assert invoke('category', 'compose', FILE, *args)[0] == 2
 
     def test_repl(self: Self) -> None:
         """Inspect a category interactively."""
-        code, out, err = invoke(
-            'repl',
-            str(FILE),
-            source=(ROOT / 'examples/repl/category.repl').read_text(),
-        )
-        assert (code, err) == (0, '')
+        out = run_script('category', FILE)
         for phrase in [
             'f then g = fg',
             'flip then flip = keep',

@@ -16,6 +16,7 @@ import pytest
 
 from modellang_core.si import BASE, CATALOG, PREFIX, add, convert, dimension, parse_unit
 from tests.support.cli import invoke
+from tests.support.repl import run_script
 from tools.build_si import ontology
 
 # SECTION: CONSTANTS
@@ -35,7 +36,9 @@ class TestMeasurement:
 
     def test_generated(self: Self) -> None:
         """Compare the generated SI ontology with its source catalog."""
-        assert (ROOT / 'modellang_core/stdlib/si.model').read_text() == ontology()
+        assert (ROOT / 'modellang_core/stdlib/si.model').read_text(
+            encoding='utf-8',
+        ) == ontology()
         assert len({s for s, *_ in CATALOG}) == 29
 
     def test_import(self: Self) -> None:
@@ -51,32 +54,35 @@ class TestMeasurement:
         for i, s in enumerate(BASE):
             assert parse_unit(s).dimensions == tuple(int(j == i) for j in range(7))
 
+    @pytest.mark.parametrize(
+        ('unit', 'base'),
+        [
+            ('N', 'kg*m/s^2'),
+            ('Pa', 'kg/(m*s^2)'),
+            ('W', 'kg*m^2/s^3'),
+            ('V', 'kg*m^2/(s^3*A)'),
+            ('Ω', 'kg*m^2/(s^3*A^2)'),
+            ('kat', 'mol/s'),
+            ('lm', 'cd*sr'),
+            ('lx', 'cd/m^2'),
+            ('Sv', 'J/kg'),
+            ('F', 's^4*A^2/(kg*m^2)'),
+        ],
+    )
     def test_derived(
         self: Self,
-        subtests: pytest.Subtests,
+        unit: str,
+        base: str,
     ) -> None:
         """
         Compare derived units with base expressions.
 
         Parameters
         ----------
-        subtests : pytest.Subtests
-            Report each case independently.
+        unit, base : str
+            Derived symbol and equivalent base expression.
         """
-        for s, base in {
-            'N': 'kg*m/s^2',
-            'Pa': 'kg/(m*s^2)',
-            'W': 'kg*m^2/s^3',
-            'V': 'kg*m^2/(s^3*A)',
-            'Ω': 'kg*m^2/(s^3*A^2)',
-            'kat': 'mol/s',
-            'lm': 'cd*sr',
-            'lx': 'cd/m^2',
-            'Sv': 'J/kg',
-            'F': 's^4*A^2/(kg*m^2)',
-        }.items():
-            with subtests.test(s=s):
-                assert convert('1', s, base) == 1
+        assert convert('1', unit, base) == 1
 
     def test_prefixes(self: Self) -> None:
         """Apply SI prefixes."""
@@ -192,15 +198,69 @@ class TestMeasurement:
 
     def test_repl(self: Self) -> None:
         """Calculate quantities interactively."""
-        status, out, err = invoke(source=(ROOT / 'examples/repl/si.repl').read_text())
-        assert (status, err) == (0, '')
+        out = run_script('si')
         for result in ('1.25 m', '273.15 K', '5 K', '1000 m', 'MATCH'):
             assert result in out
 
-    def test_help(self: Self) -> None:
-        """Show SI command help."""
-        for cmd in ('convert', 'check', 'add', 'subtract', 'dimension', 'list'):
-            assert 'usage: model si ' + cmd in invoke('si', cmd, '--help')[1]
+
+class TestGrammar:
+    """Verify measurement phrases and their accepted prepositions."""
+
+    @pytest.mark.parametrize(
+        ('phrase', 'answer'),
+        [
+            ('convert 1 km to m', '1000 m'),
+            ('convert 1 from km to m', '1000 m'),
+            ('add 25 cm to 1 m', '1.25 m'),
+            ('add 1 m to 25 cm', '125 cm'),
+            ('subtract 25 cm from 1 m', '0.75 m'),
+            ('subtract 1 m from 25 cm', '-75 cm'),
+            ('subtract -5 °C from 1 K --interval', '6 K'),
+            ('check N against kg*m/s^2', 'MATCH m*kg*s^-2'),
+        ],
+    )
+    def test_prepositions(
+        self: Self,
+        phrase: str,
+        answer: str,
+    ) -> None:
+        """
+        Check measurement prepositions in both the CLI and REPL.
+
+        Parameters
+        ----------
+        phrase, answer : str
+            Measurement command and expected result in both interfaces.
+        """
+        expected = (0, answer + '\n', '')
+        assert invoke('si', *phrase.split()) == expected
+        assert invoke(source=f':si {phrase}\n:quit\n') == expected
+
+    @pytest.mark.parametrize(
+        'phrase',
+        [
+            'convert 1 km m',
+            'add 2 m from 1 m',
+            'subtract 3 m to 5 m',
+            'convert 1 to km from m',
+            'check kg s',
+        ],
+    )
+    def test_wrong_grammar(
+        self: Self,
+        phrase: str,
+    ) -> None:
+        """
+        Reject invalid measurement grammar.
+
+        Parameters
+        ----------
+        phrase : str
+            Command with a missing or misplaced preposition.
+        """
+        status, out, err = invoke('si', *phrase.split())
+        assert (status, out) == (2, '')
+        assert 'expected' in err
 
 
 # !SECTION

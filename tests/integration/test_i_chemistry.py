@@ -25,6 +25,7 @@ from modellang_core.chemistry import (
     stoich,
 )
 from tests.support.cli import invoke
+from tests.support.repl import run_script
 from tools.build_chemistry import ontology
 
 # SECTION: CONSTANTS
@@ -50,9 +51,9 @@ class TestFormula:
         assert [item[0] for item in ELEMENTS.values()] == list(range(1, 119))
         assert len({item[1] for item in ELEMENTS.values()}) == 118
         assert sum(data[2] is not None for data in ELEMENTS.values()) == 84
-        assert (
-            ROOT / 'modellang_core/stdlib/chemistry.model'
-        ).read_text() == ontology()
+        assert (ROOT / 'modellang_core/stdlib/chemistry.model').read_text(
+            encoding='utf-8',
+        ) == ontology()
 
     def test_groups(self: Self) -> None:
         """Count atoms in nested groups."""
@@ -210,10 +211,7 @@ class TestIntegration:
 
     def test_repl(self: Self) -> None:
         """Exercise chemistry in the REPL."""
-        code, out, err = invoke(
-            source=(ROOT / 'examples/repl/chemistry.repl').read_text(encoding='utf8'),
-        )
-        assert (code, err) == (0, '')
+        out = run_script('chemistry')
         for snippet in (
             'Ca=1, O=2, H=2',
             '18.015 g/mol',
@@ -225,32 +223,15 @@ class TestIntegration:
 
     def test_cli(self: Self) -> None:
         """Run chemistry commands."""
-        assert invoke('chemistry', 'balance', 'Fe + O2 -> Fe2O3') == (
-            0,
-            IRON + '\n',
-            '',
-        )
-        code, out, err = invoke('chemistry', 'check', 'Fe + O2 -> Fe2O3')
+        reaction = 'Fe + O2 -> Fe2O3'
+        assert invoke('chemistry', 'balance', reaction) == (0, IRON + '\n', '')
+        code, out, err = invoke('chemistry', 'check', reaction)
         assert (code, out) == (1, '')
         assert 'O 2 → 3' in err
-        assert (
-            'VALUE UNIT of FORMULA to UNIT'
-            in invoke(
-                'chemistry',
-                'convert',
-                '--help',
-            )[1]
-        )
-        assert invoke(
-            'chemistry',
-            'convert',
-            '36.03',
-            'g',
-            'of',
-            'H2O',
-            'to',
-            'mol',
-        ) == (0, '≈ 2 mol\n', '')
+        help_text = invoke('chemistry', 'convert', '--help')[1]
+        assert 'VALUE UNIT of FORMULA to UNIT' in help_text
+        args = ('36.03', 'g', 'of', 'H2O', 'to', 'mol')
+        assert invoke('chemistry', 'convert', *args) == (0, '≈ 2 mol\n', '')
 
     def test_single_valued_attributes(self: Self) -> None:
         """Enforce single-valued attributes."""

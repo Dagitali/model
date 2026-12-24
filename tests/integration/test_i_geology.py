@@ -26,6 +26,7 @@ from modellang_core.geology import (
 )
 from modellang_core.logic import close
 from tests.support.cli import invoke
+from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
 
@@ -84,8 +85,10 @@ class TestGeology:
 
     def test_scale(self: Self) -> None:
         """Read the geological time scale."""
-        src = STANDARD.read_text()
+        src = STANDARD.read_text(encoding='utf-8')
+        rendered = evaluate(['scale'])
         for rank, name, *_ in scale():
+            assert f'{rank} {name} to ' in rendered
             assert f'- {name} is_a {rank}\n' in src
         for name in KINDS:
             assert f'  - {name}\n' in src
@@ -122,6 +125,9 @@ class TestGeology:
         """Infer crosscutting relationships."""
         program = checked(SMALL + 'facts:\n  - C g.cuts A\n', FILE)
         assert evaluate('compare A with C'.split(), program) == 'OLDER'
+        assert evaluate('compare A with A'.split(), program) == 'EQUAL'
+        with pytest.raises(ValueError, match='expected time'):
+            evaluate(['compare', 'A'], program)
 
     def test_age_proofs(self: Self) -> None:
         """Prove relative ages."""
@@ -159,26 +165,19 @@ class TestGeology:
 
     def test_repl(self: Self) -> None:
         """Inspect ages interactively."""
-        code, out, err = invoke(
-            'repl',
-            str(FILE),
-            source=(ROOT / 'examples/repl/geology.repl').read_text(),
-        )
-        assert (code, err) == (0, '')
+        out = run_script('geology', FILE)
         assert 'UNKNOWN\nOLDER' in out
         assert 'Therefore Base contains the element Silicon.' in out
 
     def test_cli(self: Self) -> None:
         """Run geology commands."""
-        assert '[2.45, 2.55] m' in invoke('geology', 'report', str(FILE))[1]
+        assert '[2.45, 2.55] m' in invoke('geology', 'report', FILE)[1]
         assert invoke('geology', 'compare', '1 Ga', 'with', '300 Ma') == (
             0,
             'OLDER\n',
             '',
         )
         assert invoke('geology', 'time', '9 m')[0] == 2
-        for cmd in ('scale', 'time', 'compare', 'date', 'report'):
-            assert 'usage: model geology ' + cmd in invoke('geology', cmd, '--help')[1]
 
 
 # !SECTION

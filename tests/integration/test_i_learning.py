@@ -18,7 +18,7 @@ from modellang_core import Repl
 from modellang_core.kernel import replay
 from tests.support.cli import invoke
 from tests.support.learning import BRIDGE, D
-from tests.support.repl import ReplSuite
+from tests.support.repl import ReplSuite, run_script
 
 # SECTION: CONSTANTS
 
@@ -212,8 +212,7 @@ class TestLearning(ReplSuite):
 
     def test_script(self: Self) -> None:
         """Replay a learning script."""
-        code, out, err = invoke(source=(D / 'repl/learning.repl').read_text())
-        assert (code, err) == (0, '')
+        out = run_script('learning')
         assert 'PROVED Tile is_a Rhombus [ASSUMPTION 1]' in out
 
     def test_removed_cli_help(self: Self) -> None:

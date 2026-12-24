@@ -17,10 +17,10 @@ import pytest
 
 from modellang_core import Repl
 from modellang_core.certificates import checked
-from modellang_core.physics import LAWS, SYMBOLS, check
+from modellang_core.physics import LAWS, SYMBOLS, check, evaluate
 from modellang_core.si import parse_unit
 from tests.support.cli import invoke
-from tools.check_roadmap import validate
+from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
 
@@ -39,29 +39,28 @@ EXAMPLE = CART.read_text(encoding='utf8')
 class TestMechanics:
     """Check dimensional reasoning and equations of motion."""
 
+    @pytest.mark.parametrize('law', sorted(LAWS))
     def test_laws(
         self: Self,
-        subtests: pytest.Subtests,
+        law: str,
     ) -> None:
         """
         Check the bundled mechanics laws.
 
         Parameters
         ----------
-        subtests : pytest.Subtests
-            Report each case independently.
+        law : str
+            Name of the bundled law to check.
         """
-        for name, (formula, conditions) in LAWS.items():
-            with subtests.test(law=name):
-                assert conditions
-                assert (
-                    check(formula).dims
-                    == parse_unit(SYMBOLS[formula.split()[0]][1]).dimensions
-                )
+        formula, conditions = LAWS[law]
+        assert conditions
+        target = SYMBOLS[formula.split()[0]][1]
+        assert check(formula).dims == parse_unit(target).dimensions
 
     def test_force(self: Self) -> None:
         """Validate force dimensions."""
         assert check('F=m*a').dims == parse_unit('kg*m/s^2').dimensions
+        assert check('F=-m*a') == check('F=m*a')
         assert check('F=a*m').vector
         assert check('p=F*t').vector
         assert not check('K=m*speed^2/2').vector
@@ -165,9 +164,11 @@ physics:
         session = Repl()
         with redirect_stdout(StringIO()) as out:
             session.commit(source, None)
+            session.feed(':physics symbols')
             session.feed(':physics check length = rate*duration')
             with pytest.raises(ValueError, match='unknown quantity'):
                 session.feed(':physics check F=m*a')
+        assert 'length  scalar m' in out.getvalue()
         assert 'MATCH scalar m' in out.getvalue()
 
     def test_diagnostic(self: Self) -> None:
@@ -177,6 +178,8 @@ physics:
         assert code == 2
         assert 'bad' in err
         assert 'VALID' not in out
+        with pytest.raises(ValueError, match='use check EQUATION'):
+            evaluate('unsupported')
 
     def test_cli(self: Self) -> None:
         """Run mechanics commands."""
@@ -189,9 +192,7 @@ physics:
 
     def test_repl(self: Self) -> None:
         """Inspect quantities interactively."""
-        script = (ROOT / 'examples/repl/physics.repl').read_text()
-        status, out, err = invoke(source=script)
-        assert (status, err) == (0, '')
+        out = run_script('physics')
         assert 'MATCH scalar' in out
         assert 'MATCH vector' in out
 
@@ -206,85 +207,6 @@ physics:
             ]:
                 session.feed(line)
         assert session.source == EXAMPLE
-
-
-class TestGrammar:
-    """Verify measurement phrases and their accepted prepositions."""
-
-    def test_prepositions(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
-        """
-        Check prepositions in measurement phrases.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
-        """
-        for args, answer in [
-            ('convert 1 km to m', '1000 m'),
-            ('convert 1 from km to m', '1000 m'),
-            ('add 25 cm to 1 m', '1.25 m'),
-            ('add 1 m to 25 cm', '125 cm'),
-            ('subtract 25 cm from 1 m', '0.75 m'),
-            ('subtract 1 m from 25 cm', '-75 cm'),
-            ('subtract -5 °C from 1 K --interval', '6 K'),
-            ('check N against kg*m/s^2', 'MATCH m*kg*s^-2'),
-        ]:
-            with subtests.test(args=args):
-                for result in [
-                    invoke('si', *args.split()),
-                    invoke(source=f':si {args}\n:quit\n'),
-                ]:
-                    assert result == (0, answer + '\n', '')
-
-    def test_wrong_grammar(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
-        """
-        Reject invalid measurement grammar.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
-        """
-        for args in (
-            'convert 1 km m',
-            'add 2 m from 1 m',
-            'subtract 3 m to 5 m',
-            'convert 1 to km from m',
-            'check kg s',
-        ):
-            with subtests.test(args=args):
-                status, out, err = invoke('si', *args.split())
-                assert (status, out) == (2, '')
-                assert 'expected' in err
-
-    def test_roadmap(self: Self) -> None:
-        """Check the documented mechanics milestone."""
-        import re
-
-        text = (ROOT / 'ROADMAP.md').read_text(encoding='utf8')
-        version = re.search(
-            r'^version = "([^"]+)"',
-            (ROOT / 'pyproject.toml').read_text(),
-            re.M,
-        )[1]
-        validate(text, version)
-        with pytest.raises(ValueError):
-            validate(text, '0.0.0')
-        with pytest.raises(ValueError):
-            validate(
-                text.replace(
-                    '## Planned Releases',
-                    f'## Planned Releases\n| {version} | duplicate | item |',
-                ),
-                version,
-            )
 
 
 # !SECTION

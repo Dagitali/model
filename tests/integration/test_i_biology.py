@@ -20,6 +20,7 @@ from modellang_core.biology import RANKS, describe
 from modellang_core.certificates import checked
 from modellang_core.logic import Program, Proof
 from tests.support.cli import invoke
+from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
 
@@ -135,7 +136,7 @@ class TestBiology:
 
     def test_unknown_relation_is_open(self: Self) -> None:
         """Leave an unrecorded relationship undecided."""
-        status, out, err = invoke('prove', str(FILE))
+        status, out, err = invoke('prove', FILE)
         assert (status, err) == (0, '')
         assert out.count('PROVED goal') == 10
         source = SMALL + 'prove:\n  - Wall b.direct_part_of Kit\n  - Kit is_a b.Heart\n'
@@ -226,18 +227,22 @@ class TestBiology:
         )
         assert 'DIRECT · AnimalOne' in describe(program, 'containers', 'HeartOne')
 
+    def test_unspecified_part_path(self: Self) -> None:
+        """Avoid inventing a direct link for a general part assertion."""
+        source = SMALL.replace('Wall: Tissue part_of Pump', 'Wall: Tissue')
+        program = checked(source + 'facts:\n  - Kit b.has_part Wall\n', FILE)
+        assert describe(program, 'parts', 'Kit').splitlines() == [
+            'DIRECT · Pump',
+            'has_part · Wall',
+        ]
+
     def test_unicellular(self: Self) -> None:
         """Check the unicellular example."""
         checked(HEADER + 'facts:\n  - One is_a b.Cell\n  - One is_a b.Organism\n', FILE)
 
     def test_repl_script(self: Self) -> None:
         """Replay the biology session script."""
-        status, out, err = invoke(
-            'repl',
-            str(FILE),
-            source=(ROOT / 'examples/repl/biology.repl').read_text(encoding='utf8'),
-        )
-        assert (status, err) == (0, '')
+        out = run_script('biology', FILE)
         assert 'PROVED Luna bio.in_taxon Felidae' in out
         assert 'PROVED Luna has_a bio.has_part MuscleCell' in out
         assert 'Therefore MuscleCell is part of LunaHeart.' in out
@@ -261,13 +266,11 @@ class TestBiology:
 
     def test_cli(self: Self) -> None:
         """Run the biology commands."""
-        code, out, err = invoke('biology', 'lineage', str(FILE), 'Luna')
+        code, out, err = invoke('biology', 'lineage', FILE, 'Luna')
         assert (code, err) == (0, '')
         assert 'Domain · Eukaryota' in out
-        assert invoke('biology', 'parts', str(FILE), 'Mammalia')[0] == 2
-        assert invoke('biology', 'lineage', str(FILE), 'LunaHeart')[0] == 2
-        for cmd in ('lineage', 'parts', 'containers'):
-            assert 'usage: model biology ' + cmd in invoke('biology', cmd, '--help')[1]
+        assert invoke('biology', 'parts', FILE, 'Mammalia')[0] == 2
+        assert invoke('biology', 'lineage', FILE, 'LunaHeart')[0] == 2
 
 
 # !SECTION
