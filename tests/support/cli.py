@@ -1,16 +1,51 @@
 """
 :mod:`tests.support.cli` module.
 
-Run isolated CLI calls with mocked process inputs.
+Capture MODEL execution and isolate CLI calls with mocked process inputs.
 """
 
 import io
 from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
 from unittest.mock import patch
 
-from modellang_core.cli import main
+from modellang_core.cli import main, run
 
 # SECTION: FUNCTIONS
+
+
+def execute(
+    source: str,
+    path: Path | None = None,
+    *,
+    header: str = '',
+    check: bool = False,
+    prove_only: bool = False,
+) -> tuple[bool, str]:
+    """
+    Run or validate native or period-terminated MODEL source.
+
+    Parameters
+    ----------
+    source : str
+        Complete ontology or declarations to append to a shared header.
+    path : Path, optional
+        Source location for resolving relative imports.
+    header : str, optional
+        Ontology prefix for algebra, math or line-oriented examples.
+    check : bool, optional
+        Validate without executing commands.
+    prove_only : bool, optional
+        Restrict execution to proof commands.
+
+    Returns
+    -------
+    tuple
+        Success flag and output printed by this call alone.
+    """
+    with redirect_stdout(io.StringIO()) as output:
+        success = run(header + source, path, check_only=check, prove_only=prove_only)
+    return success, output.getvalue()
 
 
 def invoke(
