@@ -27,12 +27,12 @@ baseline.  The [Python testing guide] covers test scope and deterministic fixtur
 
 | Changed surface | Evidence to inspect | Focused validation | Documentation to review |
 | --- | --- | --- | --- |
-| CLI commands and flags | `modellang_core/cli.py`, `tests/test_release.py` | `python -m unittest tests.test_release` | [Command reference] and [CLI quickstart] |
-| Parsing and diagnostics | `modellang_core/syntax.py`, `modellang_core/diagnostics.py` | `python -m unittest tests.test_release tests.test_native` | [Specification] and grammar fixtures |
+| CLI commands and flags | `modellang_core/cli.py`, `tests/integration/test_i_release.py` | `python -m pytest tests/integration/test_i_release.py` | [Command reference] and [CLI quickstart] |
+| Parsing and diagnostics | `modellang_core/syntax.py`, `modellang_core/diagnostics.py` | `python -m pytest tests/integration/test_i_release.py tests/unit/test_u_native.py` | [Specification] and grammar fixtures |
 | Proofs and verdicts | `modellang_core/logic.py`, `modellang_core/prover.py`, `modellang_core/kernel.py` | `model prove examples/standard.model` and the standalone kernel command in [design] | [Proofs] and regression cases |
-| Import and package resolution | `modellang_core/modules.py`, `modellang_core/packages.py` | `python -m unittest tests.test_packages` and `model sync projects/lesson --frozen --offline` | [Packages] and lesson locks |
+| Import and package resolution | `modellang_core/modules.py`, `modellang_core/packages.py` | `python -m pytest tests/integration/test_i_packages.py` and `model sync projects/lesson --frozen --offline` | [Packages] and lesson locks |
 | SDK v1 | `modellang_core/v1.py`, `modellang_core/protocol.py`, `modellang_core/contracts.py` | `python tools/conformance.py` and `node sdk/node/test.mjs` | [SDK] and compatibility cases |
-| Editor and language server | `modellang_core/server.py`, `modellang_core/editor.py`, `editors/vscode/client.js` | `python -m unittest tests.test_editor` and the [client checks] | [Editor] and generated bundle |
+| Editor and language server | `modellang_core/server.py`, `modellang_core/editor.py`, `editors/vscode/client.js` | `python -m pytest tests/integration/test_i_editor.py` and the [client checks] | [Editor] and generated bundle |
 | Python exports and type hints | `modellang_core/__init__.py`, `modellang_core/py.typed`, `tests/e2e/test_e_typed_client.py` | `make typecheck test-meta` and `make check-release` | [API guide] and [Python style] |
 | Runtime dependencies | `pyproject.toml`, `requirements.txt`, `uv.lock` | `make setup check` after refreshing the lock | [Dependency playbook] and [configuration reference] |
 | Packaging and versioning | `tools/release_policy.py`, `tools/verify_release.py`, `tools/test_dist.py` | `make check-release` including the isolated typed client | [Release records] and [publishing] |
