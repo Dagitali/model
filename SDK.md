@@ -182,15 +182,14 @@ sequenceDiagram
 Run these commands from the project directory with the installed command on PATH.
 
 ```sh
-python -m unittest tests.test_sdk
+python -m pytest tests/integration/test_i_sdk.py
 node sdk/node/test.mjs
 ```
 
-Both clients use [the same cases].  The suite includes explicit negation,
-unknown claims, empty results, qualified imports, invalid files and inconsistent premises.  The
-Python tests also check malformed lines, request isolation and version rejection.  The Node.js tests
-check process failures and batch framing.  See [graph exchange] for RDF
-workflows.
+Both clients use [the same cases].  The suite includes explicit negation, unknown claims, empty
+results, qualified imports, invalid files and inconsistent premises.  The Python tests also check
+malformed lines, request isolation and version rejection.  The Node.js tests check process failures
+and batch framing.  See [graph exchange] for RDF workflows.
 
 [build the distributions]: DEVELOPMENT.md#build-the-distributions
 [graph exchange]: INTEROPERABILITY.md
