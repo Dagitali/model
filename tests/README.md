@@ -7,7 +7,7 @@ Copyright © 2026 Dagitali LLC.  All rights reserved.
 Test layout, selection, and artifact-validation boundaries.
 
 Maintainer Notes
-- Keep test paths and filename patterns synchronized with unittest, pytest, Make, and CI.
+- Keep test paths and filename patterns synchronized with pytest, Make, and CI.
 - Keep installation checks separate from the default suite.
 - Keep default tests independent of package-index access and cloud credentials.
 -->
@@ -28,60 +28,50 @@ run `make check` before review.  See the [testing guide] for suite selection and
 
 | Path | Scope | Example |
 | --- | --- | --- |
-| `tests/unit/test_u_*.py` | Isolated language operations | [Horn proof replay] |
-| `tests/integration/test_i_*.py` | Behavior across interfaces | [SDK transport] |
-| `tests/meta/repository/test_m_*.py` | Repository policies and public contracts | [Documentation checks] and [API checks] |
-| `tests/test_*.py` | Existing language, client and delivery regressions | [CLI tests] and [delivery tests] |
-| `tests/e2e/test_e_*.py` | Client executed against installed packages | [Typed client] |
+| `tests/unit/test_u_*.py` | Language operations and proof rules | [Horn proof replay] |
+| `tests/integration/test_i_*.py` | Interfaces and domain examples | [SDK transport] and [CLI tests] |
+| `tests/meta/repository/test_m_*.py` | Policies, conformance and delivery | [Documentation checks], [API checks] and [delivery tests] |
+| `tests/e2e/test_e_*.py` | Isolated installation checks | [Installation test] and [typed client] |
 
 ## Discovery and Selection
 
-`make test` runs `python -m unittest discover`.  Discovery includes the top-level regression modules
-and importable test packages.  Use the filename prefixes in [Current Layout](#current-layout) for
-new modules and `test_` for test methods.  Keep unit, integration and meta-test packages importable
-on Python 3.13.
-
-The focused [Makefile] targets also select individual top-level modules.  Running only those targets
-misses some regressions in the full suite.  The [typed client] under `tests/e2e/` runs separately
-through `make test-e2e` because it needs an installed distribution and an expected version argument.
-
-To reproduce a single failure, activate the development environment and pass the dotted test name to
-unittest.  For example, this case checks that an empty SDK projection survives JSON serialization.
-
-```sh
-python -m unittest tests.integration.test_i_sdk_transport.SDKTransportTests.test_empty_projection
-```
-
-After `make setup`, run `make test-host` to exercise the source suite with pytest.  To focus on one
-suite, use `make test-host HOST_TEST_PATHS=tests/unit HOST_TEST_ARGS=-q`.  For direct pytest
-commands, activate the locked environment and run from the repository root.
+Run `make setup` and activate the development environment.  The default `make test` runs pytest over
+unit, integration and meta tests.  The collection hook in [conftest] marks each item by directory,
+so path selection and marker selection cover the same suites.
 
 ```sh
 pytest --collect-only -q
-pytest -q
-pytest tests/integration/test_i_sdk_transport.py::SDKTransportTests::test_empty_projection
+pytest -m unit
+pytest tests/integration/test_i_sdk_transport.py::TestSDKTransport::test_empty_projection
+make test TEST_ARGS="-x -q"
+make test-host HOST_TEST_PATHS=tests/unit HOST_TEST_ARGS=-q
 ```
 
-Pytest collects existing unittest cases under `tests/` and skips the standalone typed client during
-discovery.  Select suites by path until tests have markers.  The registered `unit`, `integration`,
-`meta` and `e2e` markers do not label tests automatically.  Keep new tests discoverable by unittest
-while `make test` and CI use it.
+Use `make test-e2e` to build fresh artifacts and exercise the installed clients.  With matching
+artifacts already built, run `pytest tests/e2e -m e2e`.  The harness reads `PYTHON_DIST_DIR`
+(default `dist`).  The typed client runs as a separate script without pytest in its environment.
 
 ## Dependency Prerequisites
 
-Run `make setup` with Python 3.13 or 3.14 for the locked quality tools.  Runtime-only environments
-can skip checks that require Popo or PyYAML.  Tests that invoke Lean require a working `lean`
-executable on PATH.  See [development setup] for the editor and distribution toolchains.
+Run `make setup` with Python 3.13 or 3.14 for the locked quality tools.  For source tests alone,
+`uv run --group test pytest` skips checks that need optional tools such as Popo or PyYAML.  Tests
+that invoke Lean require a working `lean` executable on PATH.  See [development setup] for the
+editor and distribution toolchains.
 
 ## Shared Fixtures
 
 The [language cases] and [SDK cases] specify requests and expected results for `make conformance`.
 The [compatibility baseline] records expected outcomes.  Preserve the original source header
 when reducing a failing example.  The [example index] lists commands and expected results.  The
-`invoke` helper in [CLI tests] captures the exit code, standard output and standard error
+`invoke` helper in [CLI support] captures the exit code, standard output and standard error
 separately.
 
 ## Suite Design
+
+Use `pytest.mark.parametrize` for independent cases and fixture parameters for shared configurations
+such as RDF formats.  Use `subtests` for cases discovered during a test.  Prefer `tmp_path` for
+workspaces and register cleanup when opening a database.  Mock external boundaries with
+`monkeypatch` or `unittest.mock` and keep the behavior under test real.
 
 For reasoning changes, check what happens when a claim is false or the evidence is incomplete.  An
 unknown result and a refutation have different meanings.  For transport changes, compare the Python
@@ -96,14 +86,14 @@ import can hide.
 
 | Command | What it checks |
 | --- | --- |
-| `make test` | All tests collected by unittest discovery |
-| `make test-host` | Source tests collected by pytest during the migration |
+| `make test` | Unit, integration and meta suites |
+| `make test-host` | Source tests with optional path and argument overrides |
 | `pytest --cov=modellang_core --cov-branch` | Run the source suite with pytest and report branch coverage |
-| `make test-unit` | Unit tests plus model, native syntax and formula regressions |
-| `make test-integration` | Integration tests plus SDK, editor, database and package regressions |
+| `make test-unit` | Language, syntax, formula and proof tests |
+| `make test-integration` | Interface, domain, database and package tests |
 | `make test-meta` / `make test-repository` | Repository policy, public interfaces and delivery rules |
 | `make docs` | Markdown links, headers, Title Case and contents labels |
-| `make coverage` | Full unittest discovery with [branch coverage] |
+| `make coverage` | Source suites with [branch coverage] |
 | `make test-distribution` | Contents and metadata of the built artifacts |
 | `make test-e2e` / `make test-installation` | Built distributions and the installed client, including type checking |
 | `make test-full` | Default suite plus distribution and installation checks |
@@ -119,10 +109,13 @@ import can hide.
 [language cases]: ../spec/conformance.json
 [SDK cases]: ../spec/sdk-v1-cases.json
 [distribution harness]: ../tools/test_dist.py
+[conftest]: conftest.py
+[Installation test]: e2e/test_e_installation.py
 [Typed client]: e2e/test_e_typed_client.py
+[CLI tests]: integration/test_i_release.py
 [SDK transport]: integration/test_i_sdk_transport.py
+[delivery tests]: meta/repository/test_m_delivery.py
 [Documentation checks]: meta/repository/test_m_documentation.py
 [API checks]: meta/repository/test_m_public_api.py
-[delivery tests]: test_delivery.py
-[CLI tests]: test_release.py
+[CLI support]: support/cli.py
 [Horn proof replay]: unit/test_u_logic.py
