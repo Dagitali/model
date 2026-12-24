@@ -1,5 +1,5 @@
 """
-:mod:`tests.test_math` module.
+:mod:`tests.unit.test_u_math` module.
 
 Test exact calculations and finite structures.
 
@@ -9,10 +9,12 @@ Check operator precedence, domain constraints and invalid functions.
 """
 
 import io
-import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Self
+
+import pytest
 
 from modellang_core import run
 from modellang_core.syntax import parse
@@ -29,7 +31,10 @@ BASE = 'ontology: T\nversion: 1\n'
 # SECTION: FUNCTIONS
 
 
-def execute(body, path=None):
+def execute(
+    body: str,
+    path: Path | None = None,
+) -> tuple[bool, str]:
     """
     Run declarations under the common header and capture the output.
 
@@ -57,10 +62,10 @@ def execute(body, path=None):
 # SECTION: TESTS
 
 
-class MathTests(unittest.TestCase):
+class TestMath:
     """Exercise exact calculations and finite structures."""
 
-    def test_precedence(self):
+    def test_precedence(self: Self) -> None:
         """Check precedence and associativity."""
         ok, _ = execute("""theorems:
   precedence: 2 + 3 * 4^2 = 50
@@ -69,9 +74,9 @@ class MathTests(unittest.TestCase):
   fractions: 1/3 + 1/6 = 0.5
   decimal: 0.1 + 0.2 = 0.3
   negative: 3 / (-2) = -1.5""")
-        self.assertTrue(ok)
+        assert ok
 
-    def test_domains(self):
+    def test_domains(self: Self) -> None:
         """Check membership in numeric domains."""
         ok, _ = execute("""theorems:
   natural: 0 ∈ ℕ ∧ -1 ∉ ℕ
@@ -80,25 +85,23 @@ class MathTests(unittest.TestCase):
   hierarchy: ℕ ⊂ ℤ ∧ ℤ ⊂ ℚ ∧ ℚ ⊂ ℝ
   arithmetic: ∀ ?n: Integer. ?n + 1 > ?n
   root: ∃ ?r: Real. ?r^2 = 2""")
-        self.assertTrue(ok)
+        assert ok
 
-    def test_integer_refutation(self):
+    def test_integer_refutation(self: Self) -> None:
         """Refute an impossible integer equation."""
         ok, out = execute('theorems:\n  false_claim: ∃ ?x ∈ ℤ. ?x^2 = 2')
-        self.assertFalse(ok)
-        self.assertIn('REFUTED', out)
+        assert not ok
+        assert 'REFUTED' in out
 
-    def test_empty(self):
+    def test_empty(self: Self) -> None:
         """Handle empty sets and vacuous quantification."""
-        self.assertTrue(
-            execute("""theorems:
+        assert execute("""theorems:
   empty: {} = ∅
   vacuous: ∀ ?x ∈ ∅. ?x ≠ ?x
   none: ¬(∃ ?x ∈ ∅. ?x = ?x)
-  product_empty: {1,2} × ∅ = ∅""")[0],
-        )
+  product_empty: {1,2} × ∅ = ∅""")[0]
 
-    def test_sets(self):
+    def test_sets(self: Self) -> None:
         """Evaluate finite set operations."""
         ok, out = execute("""sets:
   A: {3, 1, 2, 2}
@@ -111,24 +114,21 @@ theorems:
   equal: A ⊆ A ∧ ¬(A ⊂ A)
   nested: {1, 2} ∈ {{1, 2}, {2, 3}}
   complement_identity: complement(B,A) ∪ B = A""")
-        self.assertTrue(ok)
-        self.assertIn('sorted_values = {1, 2, 3}', out)
+        assert ok
+        assert 'sorted_values = {1, 2, 3}' in out
 
-    def test_tuples(self):
+    def test_tuples(self: Self) -> None:
         """Preserve tuple order."""
-        self.assertTrue(
-            execute("""tuples:
+        assert execute("""tuples:
   t: (1,2,3)
 theorems:
   order: (1,2) ≠ (2,1)
   grouping: t ≠ ((1,2),3)
-  product_order: {1,2} × {3} = {(1,3),(2,3)}""")[0],
-        )
+  product_order: {1,2} × {3} = {(1,3),(2,3)}""")[0]
 
-    def test_graph(self):
+    def test_graph(self: Self) -> None:
         """Inspect a function graph."""
-        self.assertTrue(
-            execute("""functions:
+        assert execute("""functions:
   f:
     domain: {1,2}
     codomain: {2,3}
@@ -137,29 +137,40 @@ theorems:
   value: f(2) = 2
   range_check: range(f) = {2}
   codomain_check: range(f) ⊂ codomain(f)
-  subset_image: image(f,{1}) = {2}""")[0],
-        )
+  subset_image: image(f,{1}) = {2}""")[0]
 
-    def test_invalid_function(self):
-        """Reject invalid function definitions."""
-        for graph in [
+    @pytest.mark.parametrize(
+        'graph',
+        [
             '{(1,1)}',
             '{(1,1),(1,2),(2,1)}',
             '{(1,1),(2,9)}',
             '{(1,1),(2,1),(3,1)}',
             '{1,2}',
-        ]:
-            with self.subTest(graph=graph), self.assertRaises(ValueError):
-                parse(
-                    BASE
-                    + 'functions:\n  f:\n    domain: {1,2}\n    codomain: {1,2}\n    graph: '
-                    + graph,
-                )
+        ],
+    )
+    def test_invalid_function(
+        self: Self,
+        graph: str,
+    ) -> None:
+        """
+        Reject invalid function definitions.
 
-    def test_relations(self):
+        Parameters
+        ----------
+        graph : str
+            Input for this case.
+        """
+        with pytest.raises(ValueError):
+            parse(
+                BASE
+                + 'functions:\n  f:\n    domain: {1,2}\n    codomain: {1,2}\n    graph: '
+                + graph,
+            )
+
+    def test_relations(self: Self) -> None:
         """Check finite relation properties."""
-        self.assertTrue(
-            execute("""binary_relations:
+        assert execute("""binary_relations:
   diagonal:
     on: {1,2}
     rule: (?a, ?b) ↦ ?a = ?b
@@ -169,12 +180,11 @@ theorems:
 theorems:
   both: symmetric(diagonal) ∧ antisymmetric(diagonal)
   missing: ¬transitive(chain) ∧ ¬reflexive(chain)
-  direction: chain(1,2) ∧ ¬chain(2,1)""")[0],
-        )
+  direction: chain(1,2) ∧ ¬chain(2,1)""")[0]
 
-    def test_invalid_expressions(self):
-        """Reject malformed mathematical expressions."""
-        for bad in [
+    @pytest.mark.parametrize(
+        'bad',
+        [
             '3/0',
             '3^(-1)',
             'complement({2},{1})',
@@ -186,11 +196,24 @@ theorems:
             '3 + (4',
             'unknown(2)',
             '1 + 2 extra',
-        ]:
-            with self.subTest(bad=bad), self.assertRaises(ValueError):
-                parse(BASE + 'evaluate:\n  result: ' + bad)
+        ],
+    )
+    def test_invalid_expressions(
+        self: Self,
+        bad: str,
+    ) -> None:
+        """
+        Reject malformed mathematical expressions.
 
-    def test_import(self):
+        Parameters
+        ----------
+        bad : str
+            Input for this case.
+        """
+        with pytest.raises(ValueError):
+            parse(BASE + 'evaluate:\n  result: ' + bad)
+
+    def test_import(self: Self) -> None:
         """Resolve imported mathematical declarations."""
         with TemporaryDirectory() as d:
             path = Path(d) / 'entry.model'
@@ -201,25 +224,23 @@ theorems:
                 'imports:\n  lib: a.model\nevaluate:\n  size: card(lib.A)\ntheorems:\n  membership: 1 ∈ lib.A',
                 path,
             )
-            self.assertTrue(ok)
-            self.assertIn('size = 2', out)
+            assert ok
+            assert 'size = 2' in out
 
-    def test_reject_false_premise(self):
+    def test_reject_false_premise(self: Self) -> None:
         """Reject a false mathematical premise."""
-        with self.assertRaisesRegex(ValueError, 'inconsistent'):
+        with pytest.raises(ValueError, match='inconsistent'):
             execute('axioms:\n  bad: 1 + 1 = 3')
 
-    def test_mixed_file(self):
+    def test_mixed_file(self: Self) -> None:
         """Evaluate mixed logical and mathematical declarations."""
-        self.assertTrue(
-            execute("""classes:
+        assert execute("""classes:
   - Person
 instances:
   Ada: Person
 theorems:
   horn: Person(Ada)
-  numeric: 2 * 3 = 6""")[0],
-        )
+  numeric: 2 * 3 = 6""")[0]
 
 
 # !SECTION
