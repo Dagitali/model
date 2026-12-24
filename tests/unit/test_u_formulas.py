@@ -218,8 +218,7 @@ theorems:
         assert 'UNKNOWN theorem Root.unsupported' in out
 
 
-@pytest.mark.parametrize(
-    ('text', 'diagnostic'),
+@InvalidInputSuite.cases(
     [
         ('A(?x)', 'line 10: free variable'),
         ('A(z)', 'line 10: z: expected math'),

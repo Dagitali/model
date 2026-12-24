@@ -156,8 +156,7 @@ class TestMathImports(ModuleSuite):
         assert 'size = 2' in out
 
 
-@pytest.mark.parametrize(
-    ('text', 'diagnostic'),
+@InvalidInputSuite.cases(
     [
         ('{(1,1)}', 'missing function output'),
         ('{(1,1),(1,2),(2,1)}', 'multiple outputs'),
@@ -175,8 +174,7 @@ class TestInvalidFunctionGraphs(InvalidInputSuite):
     parse_input = staticmethod(parse)
 
 
-@pytest.mark.parametrize(
-    ('text', 'diagnostic'),
+@InvalidInputSuite.cases(
     [
         ('mod(1,0)', 'positive integer constant'),
         ('mod(3,-2)', 'positive integer constant'),

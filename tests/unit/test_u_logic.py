@@ -51,8 +51,7 @@ class TestProofReplay:
             verify(proof, facts, rules)
 
 
-@pytest.mark.parametrize(
-    ('text', 'diagnostic'),
+@InvalidInputSuite.cases(
     [
         ('', 'empty ontology'),
         ('not an ontology.', 'line 1: expected ontology'),

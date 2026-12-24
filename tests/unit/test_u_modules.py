@@ -114,8 +114,7 @@ class TestModule:
             parse(VALID.replace('Boolean', 'PositiveInteger').replace('true', '0'))
 
 
-@pytest.mark.parametrize(
-    ('original', 'replacement', 'diagnostic'),
+@InvalidParseSuite.cases(
     [
         ('0..1', '3..1', 'reversed cardinality'),
         ('0..1', '-1', 'invalid cardinality'),
@@ -199,8 +198,7 @@ class TestModuleImports(ModuleSuite):
         assert 'Other.Alice' in out
 
 
-@pytest.mark.parametrize(
-    ('text', 'diagnostic'),
+@InvalidInputSuite.cases(
     [
         ('?x active ?v ⇒ ?v is_a Person', 'incompatible types for ?v'),
         ('?x is_a Book ⇒ ?x reads B', 'does not establish Test.Person'),
@@ -214,8 +212,7 @@ class TestInvalidRuleTypes(InvalidInputSuite):
     parse_input = staticmethod(parse)
 
 
-@pytest.mark.parametrize(
-    ('text', 'diagnostic'),
+@InvalidInputSuite.cases(
     [
         ('B reads C', 'domain'),
         ('Alice reads Alice', 'range'),

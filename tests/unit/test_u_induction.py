@@ -8,20 +8,25 @@ Notes
 Include claims that match the samples but fail beyond them.
 """
 
+from collections.abc import Callable
 from typing import Any, Self
 
 import pytest
 
 from modellang_core import Database, discover, parse
 from modellang_core.certificates import certificate
-from modellang_core.editor import Doc
+from modellang_core.logic import Program
 from tests import EXAMPLES
+from tests.support import InvalidInputSuite, checked_field
 from tests.support.cli import execute
+from tests.support.editor import proof_document
+from tests.support.examples import InvalidParseSuite
 from tests.support.headers import compatibility_header
 
 # SECTION: CONSTANTS
 
 
+export_certificate: Callable[[Program], object] = certificate
 INDUCTION_DIR = EXAMPLES / 'induction'
 TRIANGULAR = (INDUCTION_DIR / 'triangular.model').read_text(encoding='utf-8')
 SQUARES = (INDUCTION_DIR / 'squares.model').read_text(encoding='utf-8')
@@ -111,11 +116,6 @@ class TestInduction:
         )
         assert discover(LATE_FAILURE, prove=True)[-1]['status'] == 'REFUTED'
 
-    def test_conflict(self: Self) -> None:
-        """Identify conflicting sequence claims."""
-        with pytest.raises(ValueError, match='conflicts'):
-            parse(TRIANGULAR.replace('previous + n + 1', 'previous + n'))
-
     def test_base(self: Self) -> None:
         """Verify the base case."""
         record = proof(SQUARES.replace('base: 0', 'base: 1'))
@@ -163,81 +163,10 @@ class TestInduction:
         )
         assert proof(incomplete)['status'] == 'UNKNOWN'
 
-    @pytest.mark.parametrize(
-        ('source', 'original', 'replacement'),
-        [
-            (TREES, '        Leaf: 1\n', ''),
-            (TREES, '      Leaf: []\n', ''),
-            (TREES, 'right.leaves', 'other.leaves'),
-            (TREES, '[left, right]', '[left, left]'),
-            (TREES, 'structure: Tree', 'structure: Bad'),
-            (TREES, 'left.leaves', 'leaves'),
-            (TREES, '        Leaf: 1', '        Leaf: right.leaves'),
-            (TRIANGULAR, 'version: 1', compatibility_header(22)),
-            (TRIANGULAR, 'start: 1', 'start: 0'),
-            (TRIANGULAR, 'sequence: triangular', 'sequence: missing'),
-            (SQUARES, '    base: 0\n', ''),
-            (SQUARES, 'previous', 'previous^2'),
-            (SQUARES, 'start: 0', 'start: -1'),
-        ],
-        ids=lambda value: (
-            value.splitlines()[0] if value.startswith('ontology:') else value
-        ),
-    )
-    def test_invalid_induction(
-        self: Self,
-        source: str,
-        original: str,
-        replacement: str,
-    ) -> None:
-        """
-        Reject malformed inductive structures and invalid recurrence inputs.
-
-        Parameters
-        ----------
-        source : str
-            Valid tree or recurrence example.
-        original, replacement : str
-            Declaration fragment and its invalid replacement.
-        """
-        assert original in source
-        with pytest.raises(ValueError):
-            parse(source.replace(original, replacement))
-
-    @pytest.mark.parametrize(
-        'formula',
-        (
-            'n/(n-1)',
-            '0/0',
-            'n**-1',
-            'n^13',
-            'n()',
-            'n.__class__',
-            '1.5',
-            'previous',
-            'unknown',
-            '1 // 2',
-        ),
-    )
-    def test_no_unchecked_expressions(
-        self: Self,
-        formula: str,
-    ) -> None:
-        """
-        Require validation of all expressions.
-
-        Parameters
-        ----------
-        formula : str
-            Input for this case.
-        """
-        with pytest.raises(ValueError):
-            parse(SQUARES.partition('formula:')[0] + 'formula: ' + formula + '\n')
-
     def test_no_horn_certificate(self: Self) -> None:
         """Prevent Horn export for induction evidence."""
-        with pytest.raises(ValueError):
-            certificate(parse(TRIANGULAR))
+        with pytest.raises(ValueError, match='positive Horn goals only'):
+            export_certificate(parse(TRIANGULAR))
 
     def test_prove_exit(self: Self) -> None:
         """Check the proof command exit status."""
@@ -248,20 +177,89 @@ class TestInduction:
 
     def test_editor(self: Self) -> None:
         """Expose induction results in the editor."""
-        assert (
-            Doc(INDUCTION_DIR / 'trees.model', TREES).proofs()[0]['status'] == 'PROVED'
-        )
+        doc = proof_document(INDUCTION_DIR / 'trees.model', TREES)
+        assert doc.proofs()[0]['status'] == 'PROVED'
 
     def test_history(self: Self) -> None:
         """Preserve induction results across revisions."""
         with Database(':memory:') as db:
             db.load(LATE_FAILURE)
             db.load(TRIANGULAR)
-            assert db.induction('Triangular', at=1)['proofs'][0]['status'] == 'REFUTED'
-            assert db.induction('Triangular')['proofs'][0]['status'] == 'PROVED'
-            assert db.query('DISCOVER ALL FROM Triangular')['rows'][-1][
-                'proof'
-            ] == proof(TRIANGULAR)
+            first = db.induction('Triangular', at=1)
+            latest = db.induction('Triangular')
+            assert checked_field(first, 'proofs', list)[0]['status'] == 'REFUTED'
+            assert checked_field(latest, 'proofs', list)[0]['status'] == 'PROVED'
+            rows = checked_field(db.query('DISCOVER ALL FROM Triangular'), 'rows', list)
+            assert rows[-1]['proof'] == proof(TRIANGULAR)
+
+
+@InvalidParseSuite.cases(
+    [
+        ('        Leaf: 1\n', '', 'one equation per constructor'),
+        ('      Leaf: []\n', '', 'needs a base constructor'),
+        ('right.leaves', 'other.leaves', 'unknown induction variable other.leaves'),
+        ('[left, right]', '[left, left]', 'invalid or repeated child'),
+        ('structure: Tree', 'structure: Bad', 'expected a known structure'),
+        ('left.leaves', 'leaves', 'unknown induction variable leaves'),
+        ('Leaf: 1', 'Leaf: right.leaves', 'unknown induction variable right.leaves'),
+    ],
+)
+class TestInvalidTrees(InvalidParseSuite):
+    """Reject malformed inductive structures in the tree example."""
+
+    example = TREES, None
+
+
+@InvalidParseSuite.cases(
+    [
+        ('previous + n + 1', 'previous + n', 'conflicts'),
+        ('version: 1', compatibility_header(22), 'line 7: unknown section induction'),
+        ('start: 1', 'start: 0', 'selected sequence starting at 1'),
+        (
+            'sequence: triangular',
+            'sequence: missing',
+            'selected sequence starting at 1',
+        ),
+    ],
+)
+class TestInvalidSequences(InvalidParseSuite):
+    """Reject missing or conflicting sequence claims."""
+
+    example = TRIANGULAR, None
+
+
+@InvalidParseSuite.cases(
+    [
+        ('    base: 0\n', '', 'expected start, base, step'),
+        ('previous', 'previous^2', 'step must be affine in previous'),
+        ('start: 0', 'start: -1', 'start must be a natural number'),
+    ],
+)
+class TestInvalidRecurrences(InvalidParseSuite):
+    """Reject invalid recurrence inputs in the sum of squares."""
+
+    example = SQUARES, None
+
+
+@InvalidInputSuite.cases(
+    [
+        ('n/(n-1)', 'division requires a nonzero constant'),
+        ('0/0', 'division requires a nonzero constant'),
+        ('n**-1', 'expected integer exponent from 0 to 12'),
+        ('n^13', 'expected integer exponent from 0 to 12'),
+        ('n()', 'expected polynomial arithmetic'),
+        ('n.__class__', 'unknown induction variable n.__class__'),
+        ('1.5', 'expected polynomial arithmetic'),
+        ('previous', 'unknown induction variable previous'),
+        ('unknown', 'unknown induction variable unknown'),
+        ('1 // 2', 'unsupported polynomial operator'),
+    ],
+)
+class TestInvalidExpressions(InvalidInputSuite):
+    """Require validation of all expressions in the closed form."""
+
+    prefix = SQUARES.partition('formula:')[0] + 'formula: '
+    parse_input = staticmethod(parse)
 
 
 # !SECTION

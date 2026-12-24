@@ -121,8 +121,7 @@ class TestPackageAPI:
         assert not evaluate('a has part b.\nprove b has part a.')[0]
 
 
-@pytest.mark.parametrize(
-    ('text', 'diagnostic'),
+@InvalidInputSuite.cases(
     [
         ('?x is a X.', 'line 2: facts and prove goals'),
         ('a has isa B.', 'line 2: invalid atom'),

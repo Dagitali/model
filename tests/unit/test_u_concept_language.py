@@ -28,8 +28,7 @@ class TestConceptEncoding:
             encode('Every square is a rectangle.', name='two words')
 
 
-@pytest.mark.parametrize(
-    ('text', 'diagnostic'),
+@InvalidInputSuite.cases(
     [
         ('Every square is a rectangle', 'ending with a period'),
         ('Maybe every square is a rectangle.', 'unsupported concept sentence'),

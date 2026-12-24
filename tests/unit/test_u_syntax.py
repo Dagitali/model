@@ -153,8 +153,7 @@ proofs:
         assert execute(src)[1].count('UNKNOWN') == 2
 
 
-@pytest.mark.parametrize(
-    ('text', 'diagnostic'),
+@InvalidInputSuite.cases(
     [
         ('version: 1.0', 'line 2: unsupported language version'),
         ('ontology: Other', 'line 2: duplicate key ontology'),

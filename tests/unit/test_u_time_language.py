@@ -42,8 +42,7 @@ class TestTimeBoundaries:
         assert last['referent'] == 'Alice'
 
 
-@pytest.mark.parametrize(
-    ('text', 'diagnostic'),
+@InvalidInputSuite.cases(
     [
         ('Alice was a teacher in 2020', 'expected a period'),
         ('Alice.', 'sentence 1: expected a named individual'),
