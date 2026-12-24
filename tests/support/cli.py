@@ -44,12 +44,17 @@ def execute(
         Success flag and output printed by this call alone.
     """
     with redirect_stdout(io.StringIO()) as output:
-        success = run(header + source, path, check_only=check, prove_only=prove_only)
+        success = run(
+            header + source,
+            path,
+            check_only=check,
+            prove_only=prove_only,
+        )
     return success, output.getvalue()
 
 
 def invoke(
-    *args: str,
+    *args: str | Path,
     source: str = '',
 ) -> tuple[int, str, str]:
     """
@@ -57,24 +62,35 @@ def invoke(
 
     Parameters
     ----------
-    *args : str
-        Operands in the order supplied by the caller.
+    *args : str or Path
+        Ordered command operands, including proof and workspace paths.
     source : str, optional
         Text supplied on standard input.
 
     Returns
     -------
     tuple
-        Exit status, standard output and diagnostics.
+        Exit status, standard output and diagnostics, including help
+        printed by commands that exit through the argument parser.
+
+    Raises
+    ------
+    SystemExit
+        If the argument parser exits with an error.
     """
     out, err = io.StringIO(), io.StringIO()
     with (
-        patch('sys.argv', ['model', *args]),
+        patch('sys.argv', ['model', *map(str, args)]),
         patch('sys.stdin', io.StringIO(source)),
         redirect_stdout(out),
         redirect_stderr(err),
     ):
-        code = main()
+        try:
+            code = main()
+        except SystemExit as exit_status:
+            if exit_status.code != 0:
+                raise
+            code = 0
     return code, out.getvalue(), err.getvalue()
 
 
