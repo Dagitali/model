@@ -12,8 +12,8 @@ import os
 import shutil
 import subprocess
 import sys
-import tempfile
 import venv
+from functools import partial
 from pathlib import Path
 from typing import Self
 
@@ -22,6 +22,15 @@ import pytest
 from tools.release_policy import read_version
 
 from . import ROOT
+
+# SECTION: FUNCTIONS
+
+
+run_command = partial(subprocess.run, cwd=ROOT, capture_output=True, text=True)
+
+
+# !SECTION
+
 
 # SECTION: TESTS
 
@@ -57,26 +66,15 @@ class TestMakeEnvironment:
         for system, directory, expected, separator in cases:
             with subtests.test(system=system, directory=directory):
                 path = f'first{separator}second'
-                result = subprocess.run(
-                    [
-                        'make',
-                        '-s',
-                        '-f',
-                        '-',
-                        'probe',
-                        'PYTHON=python',
-                        f'OS={system}',
-                        f'VENV_DIR={directory}',
-                    ],
-                    cwd=ROOT,
+                probe = ['make', '-s', '-f', '-', 'probe', 'PYTHON=python']
+                result = run_command(
+                    [*probe, f'OS={system}', f'VENV_DIR={directory}'],
                     input=(
                         f'PATH := {path}\n'
                         'include .make/python.mk\n'
                         '$(info $(CURDIR)|$(VENV_PYTHON)|$(PATH))\n'
                         'probe: ;\n'
                     ),
-                    capture_output=True,
-                    text=True,
                     check=True,
                 )
                 root, python, search = result.stdout.strip().split('|')
@@ -106,11 +104,8 @@ class TestMakeEnvironment:
             ('0.0.0-rc.999999', 'Missing dated section'),
         ):
             with subtests.test(version=requested):
-                result = subprocess.run(
+                result = run_command(
                     ['make', 'release-changelog', f'RELEASE_VERSION={requested}'],
-                    cwd=ROOT,
-                    capture_output=True,
-                    text=True,
                 )
                 if error is None:
                     assert result.returncode == 0, result.stderr
@@ -120,11 +115,8 @@ class TestMakeEnvironment:
 
     def test_install_and_distribution_targets(self: Self) -> None:
         """Keep runtime installs additive and verify a single release build."""
-        plan = subprocess.run(
+        plan = run_command(
             ['make', '-n', 'install', 'test-full', 'PYTHON_DIST_DIR=release output'],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
             check=True,
         ).stdout
         (sync,) = (line for line in plan.splitlines() if ' sync --locked' in line)
@@ -151,12 +143,9 @@ class TestMakeEnvironment:
         subtests : pytest.Subtests
             Report each case independently.
         """
-        plan = subprocess.run(
+        plan = run_command(
             ['make', '-n', 'install', 'dev', 'build', 'OS=Windows_NT', 'PY=3.13'],
-            cwd=ROOT,
             env=dict(os.environ, UV=r'C:\Program Files\uv\uv.exe'),
-            capture_output=True,
-            text=True,
             check=True,
         ).stdout
         for command in ('python find', 'run', 'venv', 'sync', 'pip check', 'build'):
@@ -167,50 +156,46 @@ class TestMakeEnvironment:
         not shutil.which('uv'),
         reason='uv required for fresh environments',
     )
-    def test_venv_bootstrap(self: Self) -> None:
-        """Check the version before creation and use the new interpreter."""
-        with tempfile.TemporaryDirectory() as tmp:
-            directory = Path(tmp) / 'new environment'
-            env = dict(
-                os.environ,
-                UV_CACHE_DIR=str(Path(tmp) / 'cache'),
-                UV_OFFLINE='1',
-                VIRTUAL_ENV=sys.prefix,
-            )
-            env.pop('PYTHON', None)
-            command = [
-                'make',
-                '--print-directory',
-                'venv',
-                'show-venv',
-                f'VENV_DIR={directory.as_posix()}',
-                f'PY={Path(sys.executable).as_posix()}',
-            ]
-            rejected = subprocess.run(
-                [*command, 'MINIMUM_PYTHON_VERSION=4.0'],
-                cwd=ROOT,
-                env=env,
-                capture_output=True,
-                text=True,
-            )
-            assert rejected.returncode != 0
-            assert 'Python >=4.0' in rejected.stderr
-            assert not directory.exists()
+    def test_venv_bootstrap(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Check the version before creation and use the new interpreter.
 
-            created = subprocess.run(
-                command,
-                cwd=ROOT,
-                env=env,
-                capture_output=True,
-                text=True,
-                check=True,
-            )
-            # Nested Make can print a directory message after sys.executable.
-            paths = [Path(line) for line in created.stdout.splitlines()]
-            interpreters = [path for path in paths if path.is_absolute()]
-            assert len(interpreters) == 1, created.stdout
-            interpreter = interpreters[0]
-            assert interpreter.parent.parent.samefile(directory)
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated directory for the test environment.
+        """
+        directory = tmp_path / 'new environment'
+        env = dict(
+            os.environ,
+            UV_CACHE_DIR=str(tmp_path / 'cache'),
+            UV_OFFLINE='1',
+            VIRTUAL_ENV=sys.prefix,
+        )
+        env.pop('PYTHON', None)
+        command = [
+            'make',
+            '--print-directory',
+            'venv',
+            'show-venv',
+            f'VENV_DIR={directory.as_posix()}',
+            f'PY={Path(sys.executable).as_posix()}',
+        ]
+        rejected = run_command([*command, 'MINIMUM_PYTHON_VERSION=4.0'], env=env)
+        assert rejected.returncode != 0
+        assert 'Python >=4.0' in rejected.stderr
+        assert not directory.exists()
+
+        created = run_command(command, env=env, check=True)
+        # Nested Make can print a directory message after sys.executable.
+        paths = map(Path, created.stdout.splitlines())
+        interpreters = [path for path in paths if path.is_absolute()]
+        assert len(interpreters) == 1, created.stdout
+        interpreter = interpreters[0]
+        assert interpreter.parent.parent.samefile(directory)
 
     @pytest.mark.parametrize('directory', ('', '.', 'tests/..', ROOT.anchor))
     def test_venv_requires_dedicated_directory(
@@ -225,56 +210,52 @@ class TestMakeEnvironment:
         directory : str
             Input for this case.
         """
-        result = subprocess.run(
-            ['make', 'venv', f'VENV_DIR={directory}', 'UV=false'],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-        )
+        result = run_command(['make', 'venv', f'VENV_DIR={directory}', 'UV=false'])
         assert result.returncode != 0
         assert 'dedicated environment directory' in result.stderr
 
-    def test_venv_reuse(self: Self) -> None:
-        """Reject unrelated directories and reuse an environment offline."""
-        with tempfile.TemporaryDirectory() as tmp:
-            directory = Path(tmp) / "O'Brien's quality tools"
-            directory.mkdir()
-            marker = directory / 'keep.txt'
-            marker.write_text('keep', encoding='utf8')
-            command = [
-                'make',
-                'venv',
-                f'VENV_DIR={directory.as_posix()}',
-                'UV=false',
-            ]
-            invalid = subprocess.run(
-                command,
-                cwd=ROOT,
-                capture_output=True,
-                text=True,
-            )
-            assert invalid.returncode != 0
-            assert 'not a usable virtual environment' in invalid.stderr
-            assert marker.read_text(encoding='utf8') == 'keep'
+    def test_venv_reuse(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Reject unrelated directories and reuse an environment offline.
 
-            venv.EnvBuilder(with_pip=False).create(directory)
-            # Reuse and version checks need only the supplied Python executable.
-            executable = 'Scripts/python.exe' if os.name == 'nt' else 'bin/python'
-            reused = subprocess.run(
-                [
-                    *command,
-                    'check-python-runtime',
-                    'show-venv',
-                    f'PY={(directory / executable).as_posix()}',
-                ],
-                cwd=ROOT,
-                capture_output=True,
-                text=True,
-                check=True,
-            )
-            assert 'Using existing environment' in reused.stdout
-            assert f'VENV_DIR = {directory.as_posix()}' in reused.stdout
-            assert marker.read_text(encoding='utf8') == 'keep'
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated directory for the test environment.
+        """
+        directory = tmp_path / "O'Brien's quality tools"
+        directory.mkdir()
+        marker = directory / 'keep.txt'
+        marker.write_text('keep', encoding='utf8')
+        command = [
+            'make',
+            'venv',
+            f'VENV_DIR={directory.as_posix()}',
+            'UV=false',
+        ]
+        invalid = run_command(command)
+        assert invalid.returncode != 0
+        assert 'not a usable virtual environment' in invalid.stderr
+        assert marker.read_text(encoding='utf8') == 'keep'
+
+        venv.EnvBuilder(with_pip=False).create(directory)
+        # Reuse and version checks need only the supplied Python executable.
+        executable = 'Scripts/python.exe' if os.name == 'nt' else 'bin/python'
+        reused = run_command(
+            [
+                *command,
+                'check-python-runtime',
+                'show-venv',
+                f'PY={(directory / executable).as_posix()}',
+            ],
+            check=True,
+        )
+        assert 'Using existing environment' in reused.stdout
+        assert f'VENV_DIR = {directory.as_posix()}' in reused.stdout
+        assert marker.read_text(encoding='utf8') == 'keep'
 
 
 # !SECTION
