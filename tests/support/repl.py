@@ -60,6 +60,24 @@ class ReplSuite:
         """Start each conversation with fresh facts and revision history."""
         self.shell = Repl()
 
+    def assert_rejected(
+        self: Self,
+        line: str,
+        reason: str,
+    ) -> None:
+        """
+        Require a diagnostic and verify that the ontology stays intact.
+
+        Parameters
+        ----------
+        line, reason : str
+            Rejected input and expected diagnostic pattern.
+        """
+        before = self.shell.source
+        with pytest.raises(ValueError, match=reason):
+            self.send(line)
+        assert self.shell.source == before
+
     def send(
         self: Self,
         *lines: str,
