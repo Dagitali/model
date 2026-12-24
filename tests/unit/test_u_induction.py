@@ -8,7 +8,6 @@ Notes
 Include claims that match the samples but fail beyond them.
 """
 
-from pathlib import Path
 from typing import Any, Self
 
 import pytest
@@ -16,13 +15,14 @@ import pytest
 from modellang_core import Database, discover, parse
 from modellang_core.certificates import certificate
 from modellang_core.editor import Doc
+from tests import EXAMPLES
 from tests.support.cli import execute
 from tests.support.headers import compatibility_header
 
 # SECTION: CONSTANTS
 
 
-INDUCTION_DIR = Path(__file__).resolve().parents[2] / 'examples' / 'induction'
+INDUCTION_DIR = EXAMPLES / 'induction'
 TRIANGULAR = (INDUCTION_DIR / 'triangular.model').read_text(encoding='utf-8')
 SQUARES = (INDUCTION_DIR / 'squares.model').read_text(encoding='utf-8')
 TREES = (INDUCTION_DIR / 'trees.model').read_text(encoding='utf-8')

@@ -5,12 +5,14 @@ Test structured failure reports from installation checks.
 """
 
 import json
+from types import SimpleNamespace
 from typing import Self
 from unittest.mock import patch
 
 import pytest
 
 from modellang_core.selftest import command
+from modellang_core.si import Unit
 
 # SECTION: TESTS
 
@@ -18,26 +20,54 @@ from modellang_core.selftest import command
 class TestInstallationChecks:
     """Exercise installation checks."""
 
-    def test_failed_dependency(
+    @pytest.mark.parametrize(
+        ('target', 'responses', 'message'),
+        [
+            (
+                'selftest.check',
+                [ImportError('missing dependency')],
+                'missing dependency',
+            ),
+            (
+                'reasoning.execute',
+                [SimpleNamespace(status='UNKNOWN')],
+                'geometry import did not prove class inclusion',
+            ),
+            (
+                'si.parse_unit',
+                [Unit((1,)), Unit((0,))],
+                'inconsistent installed SI definitions',
+            ),
+            ('v1.infer', [{'status': 'REFUTED'}], 'symbolic probability check failed'),
+        ],
+        ids=['dependency', 'geometry', 'dimensions', 'probability'],
+    )
+    def test_failed_check(
         self: Self,
+        target: str,
+        responses: list[object],
+        message: str,
         capsys: pytest.CaptureFixture[str],
     ) -> None:
         """
-        Report a failed dependency as a structured error on stderr.
+        Report missing dependencies and failed checks as JSON on stderr.
 
         Parameters
         ----------
+        target : str
+            Component operation to replace.
+        responses : list
+            Results or exceptions in call order.
+        message : str
+            Diagnostic identifying the failed check.
         capsys : pytest.CaptureFixture[str]
             Captured command output and diagnostics.
         """
-        with patch(
-            'modellang_core.selftest.check',
-            side_effect=ImportError('missing dependency'),
-        ):
+        with patch(f'modellang_core.{target}', side_effect=responses):
             assert command(['--json']) == 1
         output, error = capsys.readouterr()
         assert output == ''
-        assert json.loads(error) == {'ok': False, 'error': 'missing dependency'}
+        assert json.loads(error) == {'ok': False, 'error': message}
 
 
 # !SECTION
