@@ -14,12 +14,14 @@ from typing import Self
 
 import pytest
 
+from tests.support.subtests import SubtestSuite
+
 from . import ROOT
 
 # SECTION: TESTS
 
 
-class TestAutomation:
+class TestAutomation(SubtestSuite):
     """Check local hooks and hosted quality gates."""
 
     def test_pre_commit(self: Self) -> None:
@@ -52,18 +54,8 @@ class TestAutomation:
         not find_spec('yaml'),
         reason='Issue templates require the quality group',
     )
-    def test_security_reporting(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
-        """
-        Route sensitive reports to the security policy from each form.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
-        """
+    def test_security_reporting(self: Self) -> None:
+        """Route sensitive reports to the security policy from each form."""
         import yaml
 
         forms = ROOT / '.github/ISSUE_TEMPLATE'
@@ -71,7 +63,7 @@ class TestAutomation:
         policy = 'https://github.com/Dagitali/model/security/policy'
         assert policy in [link['url'] for link in config['contact_links']]
         for name in ('bug.yml', 'feature.yml'):
-            with subtests.test(form=name):
+            with self.subtests.test(form=name):
                 form = yaml.safe_load((forms / name).read_text(encoding='utf8'))
                 assert policy in form['body'][0]['attributes']['value']
 

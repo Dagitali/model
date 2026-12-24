@@ -13,6 +13,7 @@ import re
 import subprocess
 import tarfile
 import tempfile
+from collections.abc import Callable
 from contextlib import redirect_stdout
 from io import BytesIO, StringIO
 from pathlib import Path
@@ -22,22 +23,16 @@ from zipfile import ZipFile
 
 import pytest
 
+from tests.support.subtests import SubtestSuite
 from tools.release_policy import development_version, main, records, select
 from tools.test_dist import verify_metadata
 
-# SECTION: CONSTANTS
-
-
-ROOT = Path(__file__).resolve().parents[3]
-
-
-# !SECTION
-
+from . import ROOT
 
 # SECTION: TESTS
 
 
-class TestDelivery:
+class TestDelivery(SubtestSuite):
     """Exercise GitFlow delivery and distribution metadata."""
 
     @pytest.mark.parametrize(
@@ -175,20 +170,10 @@ class TestDelivery:
             if job != 'release':
                 assert 'VERSION: ${{ needs.build.outputs.version }}' in section
 
-    def test_development_version(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
-        """
-        Keep the declared release target across builds and retries.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
-        """
+    def test_development_version(self: Self) -> None:
+        """Keep the declared release target across builds and retries."""
         for target in ('0.1.0', '0.1.0-rc.2'):
-            with subtests.test(target=target):
+            with self.subtests.test(target=target):
                 assert development_version(target, '123', '1') == '0.1.0.dev1230001'
                 assert development_version(target, '123', '2') == '0.1.0.dev1230002'
         assert development_version('0.0.0', '123', '2') == '0.0.0.dev1230002'
@@ -275,58 +260,39 @@ class TestDelivery:
         with pytest.raises(ValueError):
             select('refs/heads/develop', 'abc', 'v0.1.0')
 
-    def test_release_tag(self: Self) -> None:
-        """Check the release tag against package metadata."""
-        with tempfile.TemporaryDirectory() as tmp:
+    def test_release_tag(
+        self: Self,
+        git: Callable[..., str],
+    ) -> None:
+        """
+        Check the release tag against package metadata.
 
-            def git(*args: str) -> str:
-                """
-                Run Git in the temporary delivery repository.
-
-                Parameters
-                ----------
-                *args : str
-                    Operands in the order supplied by the caller.
-
-                Returns
-                -------
-                str
-                    Captured Git output.
-                """
-                return subprocess.check_output(
-                    ['git', '-C', tmp, *args],
-                    text=True,
-                ).strip()
-
-            git('init', '-q', '-b', 'main')
-            git('config', 'user.name', 'MODEL Test')
-            git('config', 'user.email', 'model@example.invalid')
-            git('config', 'commit.gpgsign', 'false')
-            git('config', 'tag.gpgsign', 'false')
-            git('commit', '--allow-empty', '-qm', 'sample')
-            sha = git('rev-parse', 'HEAD')
-            git('update-ref', 'refs/remotes/origin/main', sha)
-            with patch.dict(
-                os.environ,
-                {'GIT_DIR': str(Path(tmp) / '.git'), 'GIT_WORK_TREE': tmp},
-            ):
-                assert select('refs/heads/main', sha) == ('skip', '')
-                git('tag', 'v0.0.0')
-                with pytest.raises(ValueError):
-                    select('refs/tags/v0.0.0', sha)
-                git('tag', '-a', 'v0.1.0', '-m', 'release')
-                assert select('refs/heads/main', sha) == ('release', 'v0.1.0')
-                assert select('refs/tags/v0.1.0', sha) == ('release', 'v0.1.0')
-                assert select(
-                    'refs/heads/main',
-                    sha,
-                    'v0.1.0',
-                    event='workflow_dispatch',
-                ) == ('release', 'v0.1.0')
-                git('commit', '--allow-empty', '-qm', 'off main')
-                git('tag', '-a', 'v0.0.1', '-m', 'not released')
-                with pytest.raises(subprocess.CalledProcessError):
-                    select('refs/tags/v0.0.1', git('rev-parse', 'HEAD'))
+        Parameters
+        ----------
+        git : Callable
+            Isolated command runner for the temporary delivery repository.
+        """
+        git('init', '-q', '-b', 'main')
+        git('commit', '--allow-empty', '-qm', 'sample')
+        sha = git('rev-parse', 'HEAD')
+        git('update-ref', 'refs/remotes/origin/main', sha)
+        assert select('refs/heads/main', sha) == ('skip', '')
+        git('tag', 'v0.0.0')
+        with pytest.raises(ValueError):
+            select('refs/tags/v0.0.0', sha)
+        git('tag', '-a', 'v0.1.0', '-m', 'release')
+        assert select('refs/heads/main', sha) == ('release', 'v0.1.0')
+        assert select('refs/tags/v0.1.0', sha) == ('release', 'v0.1.0')
+        assert select(
+            'refs/heads/main',
+            sha,
+            'v0.1.0',
+            event='workflow_dispatch',
+        ) == ('release', 'v0.1.0')
+        git('commit', '--allow-empty', '-qm', 'off main')
+        git('tag', '-a', 'v0.0.1', '-m', 'not released')
+        with pytest.raises(subprocess.CalledProcessError):
+            select('refs/tags/v0.0.1', git('rev-parse', 'HEAD'))
 
     def test_publisher_isolation(self: Self) -> None:
         """

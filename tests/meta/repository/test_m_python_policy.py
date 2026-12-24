@@ -17,6 +17,8 @@ from typing import Self
 
 import pytest
 
+from tests.support.subtests import SubtestSuite
+
 from . import ROOT
 
 # SECTION: CONSTANTS
@@ -75,7 +77,7 @@ def required_sections(
         positional = positional[1:]
     if positional or args.kwonlyargs or args.vararg or args.kwarg:
         sections.add('Parameters')
-    pending = list(function.body)
+    pending: list[ast.AST] = list(function.body)
     while pending:
         node = pending.pop()
         if isinstance(node, (*FUNCTIONS, ast.ClassDef, ast.Lambda)):
@@ -127,7 +129,7 @@ def python_source_fixture(request: pytest.FixtureRequest) -> PythonSource:
 # SECTION: TESTS
 
 
-class TestPythonPolicy:
+class TestPythonPolicy(SubtestSuite):
     """Check Python documentation and repository tooling."""
 
     def test_formatter_line_length(self: Self) -> None:
@@ -181,7 +183,6 @@ class TestPythonPolicy:
     def test_source_layout(
         self: Self,
         python_source: PythonSource,
-        subtests: pytest.Subtests,
     ) -> None:
         """
         Check declaration docs, NumPy sections and source layout.
@@ -190,8 +191,6 @@ class TestPythonPolicy:
         ----------
         python_source : tuple
             Module path, source lines and syntax tree for this case.
-        subtests : pytest.Subtests
-            Report each case independently.
         """
         path, lines, tree = python_source
         for node in ast.walk(tree):
@@ -202,6 +201,7 @@ class TestPythonPolicy:
             doc = ast.get_docstring(node)
             assert doc, location
             literal = node.body[0]
+            assert literal.end_lineno is not None, location
             for line in range(literal.lineno, literal.end_lineno + 1):
                 assert len(lines[line - 1]) <= 79, f'{path}:{line}'
             if not isinstance(node, FUNCTIONS):
@@ -237,7 +237,7 @@ class TestPythonPolicy:
                 continue
             if not params or (len(params) == 1 and params[0].arg == 'self'):
                 continue
-            with subtests.test(module=path.name, function=node.name):
+            with self.subtests.test(module=path.name, function=node.name):
                 parameter_lines = {param.lineno for param in params}
                 assert node.lineno not in parameter_lines
                 assert len(parameter_lines) == len(params)
