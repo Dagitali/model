@@ -1,5 +1,5 @@
 """
-:mod:`tests.test_formulas` module.
+:mod:`tests.unit.test_u_formulas` module.
 
 Test first-order entailment and counterexamples.
 
@@ -9,10 +9,12 @@ Include unnamed witnesses and cases where a lemma fails.
 """
 
 import io
-import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Self
+
+import pytest
 
 from modellang_core import run
 from modellang_core.syntax import dump_ir, parse, serialize
@@ -37,7 +39,11 @@ individuals:
 # SECTION: FUNCTIONS
 
 
-def execute(src, path=None, check=False):
+def execute(
+    src: str,
+    path: Path | None = None,
+    check: bool = False,
+) -> tuple[bool, str]:
     """
     Run a formula example and capture its status and output.
 
@@ -67,27 +73,27 @@ def execute(src, path=None, check=False):
 # SECTION: TESTS
 
 
-class FormalTests(unittest.TestCase):
+class TestFormal:
     """Exercise first-order entailment and counterexamples."""
 
-    def test_unnamed_witness(self):
+    def test_unnamed_witness(self: Self) -> None:
         """Allow an unnamed existential witness."""
         path = Path('examples/logic/mentors.model')
         ok, out = execute(path.read_text())
-        self.assertTrue(ok)
-        self.assertIn('PROVED theorem Mentors.two_people', out)
-        self.assertIn('?s\nMentors.Ada', out)
+        assert ok
+        assert 'PROVED theorem Mentors.two_people' in out
+        assert '?s\nMentors.Ada' in out
 
-    def test_no_domain_closure(self):
+    def test_no_domain_closure(self: Self) -> None:
         """Avoid closing the domain over named individuals."""
         ok, out = execute(
             BASE
             + 'axioms:\n  all_named: A(a) ∧ A(b)\ntheorems:\n  everyone: ∀ ?x. A(?x)',
         )
-        self.assertFalse(ok)
-        self.assertIn('UNKNOWN theorem', out)
+        assert not ok
+        assert 'UNKNOWN theorem' in out
 
-    def test_outcomes_and_failed_lemma(self):
+    def test_outcomes_and_failed_lemma(self: Self) -> None:
         """Preserve verdicts when a lemma fails."""
         ok, out = execute(
             BASE
@@ -101,27 +107,27 @@ theorems:
   good: ¬A(a)
 """,
         )
-        self.assertFalse(ok)
-        self.assertIn('UNKNOWN theorem Logic.no_leak', out)
-        self.assertIn('REFUTED theorem Logic.bad', out)
-        self.assertIn('PROVED theorem Logic.good', out)
+        assert not ok
+        assert 'UNKNOWN theorem Logic.no_leak' in out
+        assert 'REFUTED theorem Logic.bad' in out
+        assert 'PROVED theorem Logic.good' in out
 
-    def test_contradiction(self):
+    def test_contradiction(self: Self) -> None:
         """Reject contradictory premises."""
         for check in (True, False):
-            with self.assertRaisesRegex(ValueError, 'inconsistent premises'):
+            with pytest.raises(ValueError, match='inconsistent premises'):
                 execute(BASE + 'axioms:\n  pos: A(a)\n  neg: not A(a)', check=check)
 
-    def test_equality_substitution(self):
+    def test_equality_substitution(self: Self) -> None:
         """Substitute equals in formulas."""
         ok, _ = execute(
             BASE + 'axioms:\n  same: a = b\n  info: A(a)\ntheorems:\n  replace: A(b)',
         )
-        self.assertTrue(ok)
+        assert ok
         _, out = execute(BASE + 'theorems:\n  distinct: a != b')
-        self.assertIn('UNKNOWN', out)
+        assert 'UNKNOWN' in out
 
-    def test_precedence_and_aliases(self):
+    def test_precedence_and_aliases(self: Self) -> None:
         """Check operator precedence and aliases."""
         ok, _ = execute(
             BASE
@@ -133,11 +139,11 @@ theorems:
   neq: (a ≠ b) ⇔ ¬(a = b)
 """,
         )
-        self.assertTrue(ok)
+        assert ok
 
-    def test_malformed(self):
-        """Reject incomplete formulas."""
-        for expr in [
+    @pytest.mark.parametrize(
+        'expr',
+        [
             'A(?x)',
             'A(z)',
             '∀ ?x. ∃ ?x. A(?x)',
@@ -147,17 +153,30 @@ theorems:
             'A(a) $ B(a)',
             'exists x. A(x)',
             'A(a,b)',
-        ]:
-            with self.subTest(expr=expr), self.assertRaisesRegex(ValueError, 'line'):
-                parse(BASE + 'theorems:\n  bad: ' + expr)
+        ],
+    )
+    def test_malformed(
+        self: Self,
+        expr: str,
+    ) -> None:
+        """
+        Reject incomplete formulas.
 
-    def test_fresh_definitions(self):
+        Parameters
+        ----------
+        expr : str
+            Input for this case.
+        """
+        with pytest.raises(ValueError, match='line'):
+            parse(BASE + 'theorems:\n  bad: ' + expr)
+
+    def test_fresh_definitions(self: Self) -> None:
         """Check fresh definition names."""
         for expr in ['A(?x): B(?x)', 'D(?x): D(?x)', 'D(?x): A(?y)']:
-            with self.assertRaises(ValueError):
+            with pytest.raises(ValueError):
                 parse(BASE + 'definitions:\n  ' + expr)
 
-    def test_defined_query(self):
+    def test_defined_query(self: Self) -> None:
         """Query a defined predicate."""
         ok, out = execute(
             BASE
@@ -172,10 +191,10 @@ queries:
     where: ?x is_a E
 """,
         )
-        self.assertTrue(ok)
-        self.assertIn('Logic.a\n(1 rows)', out)
+        assert ok
+        assert 'Logic.a\n(1 rows)' in out
 
-    def test_imports(self):
+    def test_imports(self: Self) -> None:
         """Resolve imported formula symbols."""
         with TemporaryDirectory() as d:
             f = Path(d) / 'root.model'
@@ -200,11 +219,11 @@ theorems:
 """,
                 f,
             )
-            self.assertFalse(ok)
-            self.assertIn('PROVED theorem Root.imported', out)
-            self.assertIn('UNKNOWN theorem Root.unsupported', out)
+            assert not ok
+            assert 'PROVED theorem Root.imported' in out
+            assert 'UNKNOWN theorem Root.unsupported' in out
 
-    def test_old_style(self):
+    def test_old_style(self: Self) -> None:
         """Read earlier formula syntax."""
         src = (
             BASE
@@ -218,16 +237,16 @@ theorems:
         )
         for table in (True, False):
             formatted = serialize(parse(src), table)
-            self.assertEqual(dump_ir(parse(src)), dump_ir(parse(formatted)))
-            self.assertTrue(execute(formatted)[0])
+            assert dump_ir(parse(src)) == dump_ir(parse(formatted))
+            assert execute(formatted)[0]
 
-    def test_validation_mode(self):
+    def test_validation_mode(self: Self) -> None:
         """Separate validation from proving."""
         ok, out = execute(BASE + 'theorems:\n  missing: A(a)', check=True)
-        self.assertTrue(ok)
-        self.assertNotIn('PROVED', out)
+        assert ok
+        assert 'PROVED' not in out
 
-    def test_ground_proof_and_attributes(self):
+    def test_ground_proof_and_attributes(self: Self) -> None:
         """Check ground proofs with attributes."""
         ok, out = execute(
             BASE
@@ -242,8 +261,8 @@ proofs:
   - a has_a size 7
 """,
         )
-        self.assertTrue(ok)
-        self.assertEqual(out.count('PROVED'), 2)
+        assert ok
+        assert out.count('PROVED') == 2
 
 
 # !SECTION
