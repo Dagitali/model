@@ -8,19 +8,10 @@ import io
 import json
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
-from typing import Any, TypeVar
+from typing import Any
 from unittest.mock import patch
 
 from modellang_core.cli import main, run
-
-# SECTION: TYPE VARIABLES
-
-
-T = TypeVar('T', dict[str, Any], list[Any])
-
-
-# !SECTION
-
 
 # SECTION: FUNCTIONS
 
@@ -132,9 +123,10 @@ def cli_error(
 def cli_output(
     *args: str | Path,
     source: str = '',
+    expected: int = 0,
 ) -> str:
     """
-    Require a successful command without diagnostics.
+    Check the exit status and require an empty diagnostic stream.
 
     Parameters
     ----------
@@ -142,14 +134,16 @@ def cli_output(
         Operands in the order supplied by the caller.
     source : str, optional
         Standard input for the command.
+    expected : int, optional
+        Expected exit status, including nonzero proof or lint outcomes.
 
     Returns
     -------
     str
-        Standard output of the successful command.
+        Standard output of the command.
     """
     status, output, error = invoke(*args, source=source)
-    assert (status, error) == (0, ''), (args, error, output)
+    assert (status, error) == (expected, ''), (args, status, error, output)
     return output
 
 
@@ -157,9 +151,10 @@ def invoke_json[T: (dict[str, Any], list[Any])](
     container: type[T],
     *args: str | Path,
     source: str = '',
+    expected: int = 0,
 ) -> T:
     """
-    Require a successful CLI call with a single JSON result.
+    Check the CLI status and decode a single JSON result.
 
     Parameters
     ----------
@@ -169,13 +164,15 @@ def invoke_json[T: (dict[str, Any], list[Any])](
         Command and operands.
     source : str, optional
         Standard input for the command.
+    expected : int, optional
+        Expected exit status, including nonzero proof or lint outcomes.
 
     Returns
     -------
     T
         Decoded result after checking status, diagnostics and shape.
     """
-    result = json.loads(cli_output(*args, source=source))
+    result = json.loads(cli_output(*args, source=source, expected=expected))
     assert isinstance(result, container), result
     return result
 
