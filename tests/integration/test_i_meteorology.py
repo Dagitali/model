@@ -1,5 +1,5 @@
 """
-:mod:`tests.test_meteorology` module.
+:mod:`tests.integration.test_i_meteorology` module.
 
 Test comparisons of weather observations.
 
@@ -9,17 +9,19 @@ Check station, time, duration and unit compatibility.
 """
 
 from pathlib import Path
-from unittest import TestCase
+from typing import ClassVar, Self
+
+import pytest
 
 from modellang_core.certificates import checked
-from modellang_core.logic import close
-from modellang_core.meteorology import compare, parse_reading, timestamp
-from tests.test_release import invoke
+from modellang_core.logic import Proof, close
+from modellang_core.meteorology import Reading, compare, parse_reading, timestamp
+from tests.support.cli import invoke
 
 # SECTION: CONSTANTS
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 FILE = ROOT / 'examples/sciences/meteorology.model'
 SRC = FILE.read_text()
 
@@ -30,7 +32,7 @@ SRC = FILE.read_text()
 # SECTION: FIXTURES
 
 
-def read(text):
+def read(text: str) -> Reading:
     """
     Parse a measurement with a fixed station and time.
 
@@ -44,7 +46,9 @@ def read(text):
     Reading
         Observation with a fixed source context.
     """
-    return parse_reading(text, 'Ridge', '2026-12-21T14:00:00Z', 'Field')
+    reading = parse_reading(text, 'Ridge', '2026-12-21T14:00:00Z', 'Field')
+    assert isinstance(reading, Reading)
+    return reading
 
 
 # !SECTION
@@ -53,63 +57,66 @@ def read(text):
 # SECTION: TESTS
 
 
-class WeatherTests(TestCase):
+class TestWeather:
     """Exercise comparisons of weather observations."""
 
+    records: ClassVar[dict[str, Reading]]
+    proof: ClassVar[Proof]
+
+    @pytest.fixture(scope='class', autouse=True)
     @classmethod
-    def setUpClass(cls):
-        """Load weather records for the class."""
+    def prepare_examples(cls: type[Self]) -> None:
+        """
+        Load weather records for the class.
+        """
         program = checked(SRC, FILE)
         cls.records = program[1].weather
         cls.proof = close(*program[1:3])[0]
 
-    def test_pressure(self):
+    def test_pressure(self: Self) -> None:
         """Compare pressure measurements."""
-        self.assertEqual(self.records['Local'].value, 101325)
-        self.assertEqual(
-            compare(self.records['Local'], self.records['Reference']),
-            'MATCH',
-        )
-        self.assertIn(
-            ('StdMeteorology.agrees_with', 'Weather.Reference', 'Weather.Local'),
-            self.proof,
-        )
-        self.assertIn(
-            ('StdMeteorology.differs_from', 'Weather.Check', 'Weather.Local'),
-            self.proof,
-        )
+        assert self.records['Local'].value == 101325
+        assert compare(self.records['Local'], self.records['Reference']) == 'MATCH'
+        assert (
+            'StdMeteorology.agrees_with',
+            'Weather.Reference',
+            'Weather.Local',
+        ) in self.proof
+        assert (
+            'StdMeteorology.differs_from',
+            'Weather.Check',
+            'Weather.Local',
+        ) in self.proof
 
-    def test_exact(self):
+    def test_exact(self: Self) -> None:
         """Preserve exact weather measurements."""
-        self.assertEqual(
+        assert (
             compare(
                 read('pressure 101.325 kPa'),
                 read('pressure 101325.0000000000001 Pa'),
-            ),
-            'DIFFERENT',
+            )
+            == 'DIFFERENT'
         )
 
-    def test_provenance(self):
+    def test_provenance(self: Self) -> None:
         """Retain the source of each observation."""
         for name, src in [('Local', 'Sensor'), ('Reference', 'Archive')]:
-            self.assertIn(
-                ('StdMeteorology.provided_by', 'Weather.' + name, 'Weather.' + src),
-                self.proof,
-            )
-            self.assertIn(
-                (
-                    'StdMeteorology.observed_on',
-                    'Weather.' + name,
-                    'Weather.UTC_20261221140000',
-                ),
-                self.proof,
-            )
+            assert (
+                'StdMeteorology.provided_by',
+                'Weather.' + name,
+                'Weather.' + src,
+            ) in self.proof
+            assert (
+                'StdMeteorology.observed_on',
+                'Weather.' + name,
+                'Weather.UTC_20261221140000',
+            ) in self.proof
 
-    def test_offset(self):
+    def test_offset(self: Self) -> None:
         """Normalize time zone offsets."""
-        self.assertEqual(timestamp('2026-01-01T00:15+01:00'), '2025-12-31T23:15:00Z')
+        assert timestamp('2026-01-01T00:15+01:00') == '2025-12-31T23:15:00Z'
 
-    def test_bad_dates(self):
+    def test_bad_dates(self: Self) -> None:
         """Reject invalid observation dates."""
         for value in [
             '2026-01-01T11:00',
@@ -117,26 +124,26 @@ class WeatherTests(TestCase):
             '2026-01-01T12:00+00:65',
             '0001-01-01T00:00+01:00',
         ]:
-            with self.assertRaises(ValueError):
+            with pytest.raises(ValueError):
                 timestamp(value)
 
-    def test_context(self):
+    def test_context(self: Self) -> None:
         """Require compatible observation contexts."""
         for x, y, field in [
             ('Local', 'SeaLevel', 'kind'),
             ('Speed', 'HourlySpeed', 'duration'),
         ]:
-            self.assertEqual(
-                compare(self.records[x], self.records[y]),
-                'INCOMPARABLE — ' + field,
+            assert (
+                compare(self.records[x], self.records[y]) == 'INCOMPARABLE — ' + field
             )
             for rel in ('agrees_with', 'differs_from'):
-                self.assertNotIn(
-                    ('StdMeteorology.' + rel, 'Weather.' + x, 'Weather.' + y),
-                    self.proof,
-                )
+                assert (
+                    'StdMeteorology.' + rel,
+                    'Weather.' + x,
+                    'Weather.' + y,
+                ) not in self.proof
 
-    def test_place_and_time(self):
+    def test_place_and_time(self: Self) -> None:
         """Compare station locations and timestamps."""
         for old, new, why in [
             ('Ridge', 'Hill', 'station'),
@@ -144,13 +151,14 @@ class WeatherTests(TestCase):
         ]:
             program = checked(SRC.replace(old, new, 1).split('prove:')[0], FILE)
             readings = program[1].weather
-            self.assertIn(why, compare(readings['Local'], readings['Reference']))
-            self.assertNotIn(
-                ('StdMeteorology.agrees_with', 'Weather.Local', 'Weather.Reference'),
-                close(*program[1:3])[0],
-            )
+            assert why in compare(readings['Local'], readings['Reference'])
+            assert (
+                'StdMeteorology.agrees_with',
+                'Weather.Local',
+                'Weather.Reference',
+            ) not in close(*program[1:3])[0]
 
-    def test_conversions(self):
+    def test_conversions(self: Self) -> None:
         """Convert recorded quantities."""
         for a, b in [
             ('temperature -2 °C', 'temperature 271.15 K'),
@@ -158,9 +166,9 @@ class WeatherTests(TestCase):
             ('wind_direction 360 °', 'wind_direction 0 °'),
             ('precipitation 3 mm over 1 h', 'precipitation 0.003 m over 3600 s'),
         ]:
-            self.assertEqual(compare(read(a), read(b)), 'MATCH')
+            assert compare(read(a), read(b)) == 'MATCH'
 
-    def test_limits(self):
+    def test_limits(self: Self) -> None:
         """Check measurement limits."""
         for s in (
             'humidity 0 %',
@@ -184,10 +192,10 @@ class WeatherTests(TestCase):
             'temperature 1/0 K',
             'rain 1 mm',
         ):
-            with self.assertRaises(ValueError):
+            with pytest.raises(ValueError):
                 read(s)
 
-    def test_bad_fields(self):
+    def test_bad_fields(self: Self) -> None:
         """Reject invalid observation fields."""
         for a, b in [
             ('from: Sensor', 'by: Sensor'),
@@ -197,10 +205,10 @@ class WeatherTests(TestCase):
             ('Local:', 'Reference:'),
             ('time:', 'times:'),
         ]:
-            with self.assertRaises(ValueError):
+            with pytest.raises(ValueError):
                 checked(SRC.replace(a, b, 1), FILE)
 
-    def test_cli(self):
+    def test_cli(self: Self) -> None:
         """Run weather commands."""
         code, out, err = invoke(
             'meteorology',
@@ -210,33 +218,33 @@ class WeatherTests(TestCase):
             'with',
             'Reference',
         )
-        self.assertEqual((code, err), (0, ''))
-        self.assertTrue(out.startswith('MATCH\n'))
-        self.assertIn('1013.25 hPa = 101325 Pa', out)
-        self.assertIn('from Archive', out)
+        assert (code, err) == (0, '')
+        assert out.startswith('MATCH\n')
+        assert '1013.25 hPa = 101325 Pa' in out
+        assert 'from Archive' in out
         for args in [
             ('Local', 'Reference'),
             ('Local', 'with', 'Missing'),
             ('Local', 'with', 'Local'),
         ]:
-            self.assertEqual(invoke('meteorology', 'compare', str(FILE), *args)[0], 2)
+            assert invoke('meteorology', 'compare', str(FILE), *args)[0] == 2
 
-    def test_help(self):
+    def test_help(self: Self) -> None:
         """Show weather command help."""
         for cmd in ['report', 'compare']:
-            self.assertIn(
-                'usage: model meteorology ' + cmd,
-                invoke('meteorology', cmd, '--help')[1],
+            assert (
+                'usage: model meteorology ' + cmd
+                in invoke('meteorology', cmd, '--help')[1]
             )
 
-    def test_repl(self):
+    def test_repl(self: Self) -> None:
         """Inspect observations interactively."""
         code, out, err = invoke(
             'repl',
             str(FILE),
             source=(ROOT / 'examples/repl/meteorology.repl').read_text(),
         )
-        self.assertEqual((code, err), (0, ''))
+        assert (code, err) == (0, '')
         for phrase in [
             'MATCH\n',
             'DIFFERENT\n',
@@ -244,7 +252,7 @@ class WeatherTests(TestCase):
             'Therefore Local agrees with Reference.',
             'Therefore Reference was provided by Archive.',
         ]:
-            self.assertIn(phrase, out)
+            assert phrase in out
 
 
 # !SECTION
