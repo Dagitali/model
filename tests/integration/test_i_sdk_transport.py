@@ -10,7 +10,7 @@ An empty projection must survive the JSON round trip as an empty list.
 
 import io
 import json
-from unittest import TestCase
+from typing import Self
 
 from modellang_core import v1
 from modellang_core.protocol import serve
@@ -18,10 +18,10 @@ from modellang_core.protocol import serve
 # SECTION: TESTS
 
 
-class SDKTransportTests(TestCase):
+class TestSDKTransport:
     """Exercise inference results across the SDK transport."""
 
-    def test_empty_projection(self) -> None:
+    def test_empty_projection(self: Self) -> None:
         """Preserve empty projections through the SDK transport."""
         params = {
             'operation': 'select',
@@ -32,9 +32,9 @@ class SDKTransportTests(TestCase):
         stream = io.StringIO()
         serve([json.dumps(request).encode()], stream)
         result = json.loads(stream.getvalue())['result']
-        self.assertEqual(result, v1.infer(**params))
-        self.assertEqual(result['rows'], [])
-        self.assertNotIn('value', result)
+        assert result == v1.infer(**params)
+        assert result['rows'] == []
+        assert 'value' not in result
 
 
 # !SECTION
