@@ -10,6 +10,7 @@ Run the shared cases and check format headers and grammar productions.
 
 import json
 import subprocess
+import tomllib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Self
@@ -131,6 +132,23 @@ class TestConformance:
         ]:
             with pytest.raises(ValueError):
                 grammar(broken)
+
+    def test_roadmap(self: Self) -> None:
+        """Check the documented mechanics milestone."""
+        text = (ROOT / 'ROADMAP.md').read_text(encoding='utf-8')
+        with (ROOT / 'pyproject.toml').open('rb') as project:
+            version = tomllib.load(project)['project']['version']
+        validate(text, version)
+        with pytest.raises(ValueError):
+            validate(text, '0.0.0')
+        with pytest.raises(ValueError):
+            validate(
+                text.replace(
+                    '## Planned Releases',
+                    f'## Planned Releases\n| {version} | duplicate | item |',
+                ),
+                version,
+            )
 
     def test_unscheduled_milestone(
         self: Self,
