@@ -5,14 +5,34 @@ Exercise document notifications against an in-memory language server.
 """
 
 import json
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Self, TypedDict
+from typing import Any, Protocol, Self, TypedDict
 
 import pytest
 
+from modellang_core.editor import Doc
 from modellang_core.server import Server
 
 # SECTION: TYPES
+
+
+class ProofDocument(Protocol):
+    """Expose the editor's ordered proof summaries to reasoning tests."""
+
+    def proofs(self: Self) -> list[dict[str, object]]:
+        """
+        Collect the proof results.
+
+        Returns
+        -------
+        list
+            Proof summaries ordered by source location.
+        """
+        ...
+
+
+proof_document: Callable[[Path, str], ProofDocument] = Doc
 
 
 class DocumentRef(TypedDict):

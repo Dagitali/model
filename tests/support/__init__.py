@@ -5,6 +5,7 @@ Shared helpers for MODEL tests.
 """
 
 from collections.abc import Callable, Mapping
+from functools import partial
 from typing import Self
 
 import pytest
@@ -48,6 +49,7 @@ def checked_field[T](
 class InvalidInputSuite:
     """Check parser diagnostics against a suite's invalid source examples."""
 
+    cases = partial(pytest.mark.parametrize, ('text', 'diagnostic'))
     prefix = ''
     parse_input: Callable[[str], object]
 

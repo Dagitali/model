@@ -5,6 +5,7 @@ Share checked examples and derived facts across integration tests.
 """
 
 from collections.abc import Callable, Hashable, Iterator, Sequence
+from functools import partial
 from itertools import combinations, product
 from pathlib import Path
 from typing import Any, ClassVar, Self
@@ -22,6 +23,7 @@ from modellang_core.probability import Engine, engine
 class InvalidDeclarationSuite:
     """Check targeted edits to a valid example against expected diagnostics."""
 
+    cases = partial(pytest.mark.parametrize, ('original', 'replacement', 'diagnostic'))
     example: ClassVar[tuple[str, Path | None]]
 
     validate: Callable[[str, Path | None], Program] = staticmethod(checked)
