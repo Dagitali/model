@@ -10,25 +10,12 @@ Exercise stale requests, unsaved buffers and export of incomplete proofs.
 
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Self, TypedDict
+from typing import Any, Self
 
 import pytest
 
 from modellang_core.kernel import replay
-from modellang_core.server import Server
-
-# SECTION: TYPES
-
-
-class DocumentRef(TypedDict):
-    """Identify an open document and its current revision."""
-
-    uri: str
-    version: int
-
-
-# !SECTION
-
+from tests.support.editor import EditorSuite
 
 # SECTION: CONSTANTS
 
@@ -43,72 +30,11 @@ SOURCE = (D / 'construct/geometry.model').read_text()
 # SECTION: TESTS
 
 
-class TestWorkbench:
+class TestWorkbench(EditorSuite):
     """Exercise editor sessions for interactive proofs."""
 
-    @pytest.fixture(autouse=True)
-    def prepare_workspace(
-        self: Self,
-        tmp_path: Path,
-    ) -> None:
-        """
-        Create a language server for proof session requests.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Isolated workspace for this test.
-        """
-        self.root = tmp_path.resolve()
-        self.notes: list[dict[str, Any]] = []
-        self.server = Server(self.notes.append)
-        self.server.handle('initialize', {'rootUri': self.root.as_uri()})
-        self.doc = self.open('main.model', SOURCE)
-
-    def open(
-        self: Self,
-        name: str,
-        text: str,
-    ) -> DocumentRef:
-        """
-        Open a source buffer and obtain its document reference.
-
-        Parameters
-        ----------
-        name : str
-            Identifier to look up or declare.
-        text : str
-            Source text to interpret.
-
-        Returns
-        -------
-        DocumentRef
-            Document reference for subsequent requests.
-        """
-        doc: DocumentRef = dict(uri=(self.root / name).as_uri(), version=1)
-        self.server.handle(
-            'textDocument/didOpen',
-            dict(textDocument=dict(doc, text=text)),
-        )
-        return doc
-
-    def change(
-        self: Self,
-        text: str,
-    ) -> None:
-        """
-        Replace the active document buffer.
-
-        Parameters
-        ----------
-        text : str
-            Source text to interpret.
-        """
-        self.doc['version'] += 1
-        self.server.handle(
-            'textDocument/didChange',
-            dict(textDocument=self.doc, contentChanges=[dict(text=text)]),
-        )
+    filename = 'main.model'
+    source = SOURCE
 
     def action(
         self: Self,
@@ -211,7 +137,10 @@ class TestWorkbench:
         """Use buffer overlays in analogy requests."""
         for name in ('ecology.model', 'education.model'):
             (self.root / name).write_text((D / 'analogy' / name).read_text())
-        self.open('education.model', (D / 'analogy/incomplete.model').read_text())
+        self.open(
+            (D / 'analogy/incomplete.model').read_text(encoding='utf-8'),
+            self.root / 'education.model',
+        )
         self.change((D / 'analogy/transfer.model').read_text())
         html = self.server.handle('model/graph', dict(textDocument=self.doc))
         assert '"status": "BLOCKED"' in html

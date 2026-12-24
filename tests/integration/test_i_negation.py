@@ -8,8 +8,6 @@ Notes
 Check contradictions separately from facts with missing evidence.
 """
 
-from contextlib import redirect_stdout
-from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Self
@@ -23,6 +21,7 @@ from modellang_core.kernel import replay
 from modellang_core.presentation import lean
 from modellang_core.syntax import atom, parse, serialize
 from tests.support.cli import invoke
+from tests.support.repl import ReplSuite
 
 # SECTION: CONSTANTS
 
@@ -37,35 +36,8 @@ SOURCE = (D / 'negation.model').read_text()
 # SECTION: TESTS
 
 
-class TestNegation:
+class TestNegation(ReplSuite):
     """Exercise explicit negation under open-world reasoning."""
-
-    @pytest.fixture(autouse=True)
-    def prepare_workspace(self: Self) -> None:
-        """Create a fresh interactive session for signed facts."""
-        self.shell = Repl()
-
-    def send(
-        self: Self,
-        *lines: str,
-    ) -> str:
-        """
-        Collect responses to the supplied statements and queries.
-
-        Parameters
-        ----------
-        *lines : str
-            Lines in their original order.
-
-        Returns
-        -------
-        str
-            Captured interactive responses.
-        """
-        with redirect_stdout(StringIO()) as out:
-            for line in lines:
-                self.shell.feed(line)
-        return out.getvalue()
 
     def test_open_world(self: Self) -> None:
         """Distinguish absence from explicit negation."""
@@ -150,8 +122,9 @@ class TestNegation:
             path = Path(d) / 'copy.model'
             self.send(f':save {path}', ':new', f':load {path}')
             assert 'DISPROVED' in self.send('Is Tile a circle?')
-        assert '¬?x is_a Circle' in serialize(parse(self.shell.source))
-        assert '¬Tile has_a sides 3' in serialize(parse(self.shell.source))
+        restored = serialize(parse(self.shell.source))
+        assert '¬?x is_a Circle' in restored
+        assert '¬Tile has_a sides 3' in restored
 
     def test_certificate(self: Self) -> None:
         """Replay a proof with negative literals."""
@@ -190,26 +163,25 @@ class TestNegation:
         assert (code, err) == (0, '')
         assert 'UNKNOWN → DISPROVED' in out
 
+    @pytest.mark.parametrize(
+        'area',
+        'si physics chemistry biology geology meteorology astronomy computer_science'.split(),
+    )
     def test_sciences(
         self: Self,
-        subtests: pytest.Subtests,
+        area: str,
     ) -> None:
         """
         Check negative facts in science examples.
 
         Parameters
         ----------
-        subtests : pytest.Subtests
-            Report each case independently.
+        area : str
+            Science example to prove independently.
         """
-        for area in 'si physics chemistry biology geology meteorology astronomy computer_science'.split():
-            with subtests.test(area=area):
-                code, out, err = invoke(
-                    'prove',
-                    str(D / 'sciences' / (area + '.model')),
-                )
-                assert (code, err) == (0, ''), out
-                assert 'PROVED goal' in out
+        code, out, err = invoke('prove', str(D / 'sciences' / f'{area}.model'))
+        assert (code, err) == (0, ''), out
+        assert 'PROVED goal' in out
 
 
 # !SECTION

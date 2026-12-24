@@ -8,8 +8,6 @@ Notes
 Check theorem selection and compare generated strategies with local steps.
 """
 
-import contextlib
-import io
 import json
 import subprocess
 import sys
@@ -18,19 +16,20 @@ from typing import Self
 
 import pytest
 
-from modellang_core import Database, parse, run, search_proofs
+from modellang_core import Database, parse, search_proofs
 from modellang_core.editor import Doc
+from tests.support.cli import execute
 from tests.support.headers import compatibility_header
 
 # SECTION: CONSTANTS
 
 
 ROOT = Path(__file__).resolve().parents[2]
-D = ROOT / 'examples' / 'search'
-G = (D / 'geometry.model').read_text()
-L = (D / 'logic.model').read_text()
-OPEN = (D / 'open.model').read_text()
-A = (D / 'arithmetic.model').read_text()
+SEARCH_DIR = ROOT / 'examples' / 'search'
+GEOMETRY = (SEARCH_DIR / 'geometry.model').read_text(encoding='utf-8')
+LOGIC = (SEARCH_DIR / 'logic.model').read_text(encoding='utf-8')
+OPEN_GOAL = (SEARCH_DIR / 'open.model').read_text(encoding='utf-8')
+ARITHMETIC = (SEARCH_DIR / 'arithmetic.model').read_text(encoding='utf-8')
 HEADER = """ontology: Example
 version: 1
 classes:
@@ -53,7 +52,7 @@ class TestSearch:
 
     def test_local_steps(self: Self) -> None:
         """Replay locally generated steps."""
-        row = search_proofs(G, goal='square_polygon')[0]
+        row = search_proofs(GEOMETRY, goal='square_polygon')[0]
         assert row['status'] == 'PROVED'
         assert row['method'] == 'backward chaining'
         assert [s['role'] for s in row['steps']] == ['local lemma'] * 3 + ['conclusion']
@@ -63,21 +62,21 @@ class TestSearch:
 
     def test_theorem_selection(self: Self) -> None:
         """Select a theorem by name."""
-        r = search_proofs(G, goal='Geometry.tile_shape')[0]
+        r = search_proofs(GEOMETRY, goal='Geometry.tile_shape')[0]
         assert 'theorem Geometry.square_polygon' in r['selected']
         assert r['prerequisites'][0]['status'] == 'PROVED'
         assert len(r['steps']) == 1
 
     def test_numerical_strategies(self: Self) -> None:
         """Search for numerical proof strategies."""
-        rows = search_proofs(A)
+        rows = search_proofs(ARITHMETIC)
         assert [r['method'] for r in rows] == ['induction', 'cases', 'contradiction']
         assert [s['role'] for s in rows[0]['steps']] == ['base', 'successor']
         assert all(r['status'] == 'PROVED' for r in rows)
 
     def test_logic_strategies(self: Self) -> None:
         """Search for logical proof strategies."""
-        rows = search_proofs(L)
+        rows = search_proofs(LOGIC)
         assert rows[1]['method'] == 'contraposition'
         assert rows[2]['method'] == 'conjunction'
         assert len(rows[2]['steps']) == 2
@@ -122,7 +121,7 @@ class TestSearch:
 
     def test_missing_premise(self: Self) -> None:
         """Handle a missing premise."""
-        assert search_proofs(OPEN)[0]['status'] == 'UNKNOWN'
+        assert search_proofs(OPEN_GOAL)[0]['status'] == 'UNKNOWN'
 
     def test_circular_rules(self: Self) -> None:
         """Avoid circular rule justifications."""
@@ -158,7 +157,7 @@ class TestSearch:
     def test_short_budget_cannot_skip_replay(self: Self) -> None:
         """Require replay even on a short budget."""
         for b in (1, 3, 7):
-            row = search_proofs(G, goal='square_polygon', budget=b)[0]
+            row = search_proofs(GEOMETRY, goal='square_polygon', budget=b)[0]
             assert (row['status'], row['checks'], row['steps']) == ('UNKNOWN', b, [])
             assert 'budget' in row['reason']
 
@@ -166,36 +165,41 @@ class TestSearch:
         """Validate search arguments."""
         for b in (0, 513):
             with pytest.raises(ValueError):
-                search_proofs(G, budget=b)
+                search_proofs(GEOMETRY, budget=b)
         with pytest.raises(ValueError):
-            search_proofs(G, goal='absent')
+            search_proofs(GEOMETRY, goal='absent')
         with pytest.raises(ValueError):
-            parse(G.replace('version: 1', compatibility_header(23)))
+            parse(GEOMETRY.replace('version: 1', compatibility_header(23)))
         with pytest.raises(ValueError):
             search_proofs(HEADER)
 
     def test_no_plan_required(self: Self) -> None:
         """Search without a supplied strategy."""
         assert all(
-            r['status'] == 'PROVED' for r in search_proofs(G.split('strategies:')[0])
+            r['status'] == 'PROVED'
+            for r in search_proofs(GEOMETRY.split('strategies:')[0])
         )
 
     def test_horn(self: Self) -> None:
         """Search for Horn derivations."""
         f = ROOT / 'examples' / 'proofs' / 'squares.model'
-        assert search_proofs(f.read_text(), f)[0]['method'] == 'backward chaining'
+        assert (
+            search_proofs(f.read_text(encoding='utf-8'), f)[0]['method']
+            == 'backward chaining'
+        )
         assert (
             search_proofs(HEADER + 'prove:\n  - Item is_a A\n')[0]['status'] == 'PROVED'
         )
 
     def test_normal_prove_and_editor(self: Self) -> None:
         """Compare proof results with editor output."""
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            assert run(G, prove_only=True)
-            assert not run(OPEN, prove_only=True)
-        assert 'local lemma' in buf.getvalue()
-        assert [r['status'] for r in Doc(D / 'geometry.model', G).proofs()] == [
+        proved, transcript = execute(GEOMETRY, prove_only=True)
+        assert proved
+        assert 'local lemma' in transcript
+        assert not execute(OPEN_GOAL, prove_only=True)[0]
+        assert [
+            r['status'] for r in Doc(SEARCH_DIR / 'geometry.model', GEOMETRY).proofs()
+        ] == [
             'PROVED',
             'PROVED',
         ]
@@ -203,8 +207,8 @@ class TestSearch:
     def test_database(self: Self) -> None:
         """Store search evidence in the database."""
         with Database(':memory:') as db:
-            db.load(OPEN)
-            db.load(L)
+            db.load(OPEN_GOAL)
+            db.load(LOGIC)
             assert db.search('Logic', at=1)['reports'][0]['status'] == 'UNKNOWN'
             assert db.search('Logic')['reports'][0]['status'] == 'PROVED'
             assert (
@@ -222,7 +226,7 @@ class TestSearch:
                     sys.executable,
                     str(ROOT / 'model.py'),
                     'search',
-                    str(D / (file + '.model')),
+                    str(SEARCH_DIR / (file + '.model')),
                     '--goal',
                     'bird_animal',
                     '--json',

@@ -8,8 +8,6 @@ Notes
 Verify cancellation, atomic updates and save and reload behavior.
 """
 
-import io
-from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from typing import Self
 from unittest.mock import patch
@@ -17,6 +15,8 @@ from unittest.mock import patch
 import pytest
 
 from modellang_core.repl import Repl, command
+from tests.support.cli import invoke
+from tests.support.repl import ReplSuite
 
 # SECTION: CONSTANTS
 
@@ -30,7 +30,7 @@ D = Path(__file__).resolve().parents[2] / 'examples'
 # SECTION: TESTS
 
 
-class TestRepl:
+class TestRepl(ReplSuite):
     """Exercise interactive commands and workspace edits."""
 
     @pytest.fixture(autouse=True)
@@ -39,7 +39,7 @@ class TestRepl:
         tmp_path: Path,
     ) -> None:
         """
-        Prepare a fresh interactive workspace.
+        Choose a workspace path containing a space.
 
         Parameters
         ----------
@@ -47,29 +47,6 @@ class TestRepl:
             Isolated workspace for this test.
         """
         self.path = tmp_path / 'my example.model'
-        self.shell = Repl()
-
-    def send(
-        self: Self,
-        *lines: str,
-    ) -> str:
-        """
-        Collect the transcript for the requested commands.
-
-        Parameters
-        ----------
-        *lines : str
-            Lines in their original order.
-
-        Returns
-        -------
-        str
-            Captured interactive responses.
-        """
-        with redirect_stdout(io.StringIO()) as out:
-            for line in lines:
-                self.shell.feed(line)
-        return out.getvalue()
 
     def test_question(self: Self) -> None:
         """Answer a question in the current workspace."""
@@ -173,21 +150,71 @@ class TestRepl:
         assert self.shell.proof is None
         assert 'PROVED' in self.send(':prove')
 
-    def test_script(self: Self) -> None:
-        """Replay an interactive script."""
-        for source, expected in [
-            ((D / 'repl/geometry.repl').read_text(), 0),
-            (':begin\nfacts:\n', 2),
-            ('bad\n:show\n', 2),
-        ]:
-            with (
-                patch('sys.stdin', io.StringIO(source)),
-                redirect_stdout(io.StringIO()) as out,
-                redirect_stderr(io.StringIO()),
-            ):
-                assert command([]) == expected
-                if expected == 0:
-                    assert 'VERIFIED all' in out.getvalue()
+    @pytest.mark.parametrize(
+        ('source', 'status', 'message'),
+        [
+            ((D / 'repl/geometry.repl').read_text(encoding='utf-8'), 0, 'VERIFIED all'),
+            (':begin\nfacts:\n', 2, 'Unfinished block discarded'),
+            ('bad\n:show\n', 2, 'Error:'),
+        ],
+        ids=['geometry', 'unfinished-block', 'invalid-input'],
+    )
+    def test_script(
+        self: Self,
+        source: str,
+        status: int,
+        message: str,
+    ) -> None:
+        """
+        Replay an interactive script and check the appropriate stream.
+
+        Parameters
+        ----------
+        source : str
+            Script supplied on standard input.
+        status : int
+            Expected exit code.
+        message : str
+            Expected result or diagnostic.
+        """
+        code, output, error = invoke('repl', source=source)
+        assert code == status
+        assert message in (error if status else output)
+
+    def test_interrupted_block(
+        self: Self,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """
+        Resume the interactive prompt after cancelling an unfinished block.
+
+        Parameters
+        ----------
+        capsys : pytest.CaptureFixture[str]
+            Capture the welcome message and any unexpected errors.
+        """
+        with (
+            patch('sys.stdin.isatty', return_value=True),
+            patch(
+                'builtins.input',
+                side_effect=[':begin', KeyboardInterrupt, ':quit'],
+            ) as read,
+        ):
+            assert command([]) == 0
+        assert [call.args[0] for call in read.call_args_list] == [
+            'model> ',
+            '... ',
+            'model> ',
+        ]
+        output, error = capsys.readouterr()
+        assert ':quit' in output
+        assert not error
+
+    def test_missing_workspace(self: Self) -> None:
+        """Report a missing startup file before processing commands."""
+        code, _, error = invoke('repl', str(self.path))
+        assert code == 2
+        assert self.path.name in error
 
 
 # !SECTION

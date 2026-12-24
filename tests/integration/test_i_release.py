@@ -45,6 +45,56 @@ class TestRelease:
         assert exit_.value.code == 0
         assert capsys.readouterr() == (f'MODEL {version}\n', '')
 
+    @pytest.mark.parametrize(
+        ('arguments', 'message'),
+        [
+            ('run - --advanced', '--advanced requires'),
+            ('run - --concepts', '--concepts requires'),
+            ('run - --semantic', '--semantic requires'),
+            ('review -', 'review requires --accept'),
+            ('run - --certificate', '--certificate requires prove'),
+            ('run - --against other', '--against requires verify'),
+            ('run - --level formal', '--level requires explain'),
+            ('explain - --format lean', 'explain supports text or latex'),
+            ('export - --format lean --project', 'Lean requires export'),
+            ('diff -', 'require a second file'),
+            ('run - --format text', '--format requires'),
+            ('run - --project', '--project requires'),
+            ('run - --lang es', '--lang requires'),
+            ('run - --vocab dict', '--vocab requires'),
+            ('translate -', 'translate requires --to'),
+            ('suggest -', 'suggest requires --adapter'),
+            ('encode - --legacy --lang en', '--legacy cannot be used'),
+            ('run - --json', '--json requires lint'),
+            ('encode - --legacy --table', '--legacy requires encode'),
+            ('run - --table', '--table requires'),
+        ],
+    )
+    def test_invalid_options(
+        self: Self,
+        arguments: str,
+        message: str,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """
+        Reject incompatible command options before reading standard input.
+
+        Parameters
+        ----------
+        arguments : str
+            Command and operands separated by spaces.
+        message : str
+            Diagnostic specific to the rejected combination.
+        capsys : pytest.CaptureFixture[str]
+            Capture usage errors separately from normal output.
+        """
+        with pytest.raises(SystemExit) as failure:
+            main(arguments.split())
+        assert failure.value.code == 2
+        output, error = capsys.readouterr()
+        assert not output
+        assert message in error
+
     def test_standard(self: Self) -> None:
         """Load the bundled vocabulary."""
         path = Path('examples/standard.model')

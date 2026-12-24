@@ -8,8 +8,6 @@ Notes
 Compare proofs before and after removing assumptions, including cycles.
 """
 
-from contextlib import redirect_stdout
-from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Self
@@ -20,6 +18,7 @@ from modellang_core import Repl
 from modellang_core.revision import without
 from tests.support.cli import invoke
 from tests.support.learning import BRIDGE, D
+from tests.support.repl import ReplSuite
 
 # SECTION: CONSTANTS
 
@@ -42,35 +41,8 @@ proofs:
 # SECTION: TESTS
 
 
-class TestRevision:
+class TestRevision(ReplSuite):
     """Exercise revisions to Horn theories."""
-
-    @pytest.fixture(autouse=True)
-    def prepare_workspace(self: Self) -> None:
-        """Initialize a workspace for premise retractions."""
-        self.shell = Repl()
-
-    def send(
-        self: Self,
-        *lines: str,
-    ) -> str:
-        """
-        Capture the transcript of a revision session.
-
-        Parameters
-        ----------
-        *lines : str
-            Lines in their original order.
-
-        Returns
-        -------
-        str
-            Captured revision transcript.
-        """
-        with redirect_stdout(StringIO()) as out:
-            for line in lines:
-                self.shell.feed(line)
-        return out.getvalue()
 
     def test_overview(self: Self) -> None:
         """Display the revision help overview."""

@@ -8,10 +8,7 @@ Notes
 Exercise approval, rejection, undo and stale proposals.
 """
 
-from contextlib import redirect_stdout
-from io import StringIO
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Self
 from unittest.mock import patch
 
@@ -21,6 +18,7 @@ from modellang_core import Repl
 from modellang_core.kernel import replay
 from tests.support.cli import invoke
 from tests.support.learning import BRIDGE, D
+from tests.support.repl import ReplSuite
 
 # SECTION: CONSTANTS
 
@@ -38,35 +36,8 @@ FACT = [
 # SECTION: TESTS
 
 
-class TestLearning:
+class TestLearning(ReplSuite):
     """Exercise proposed changes to Horn theories."""
-
-    @pytest.fixture(autouse=True)
-    def prepare_workspace(self: Self) -> None:
-        """Prepare a fresh interactive learning session."""
-        self.shell = Repl()
-
-    def send(
-        self: Self,
-        *lines: str,
-    ) -> str:
-        """
-        Collect the transcript for the supplied learning commands.
-
-        Parameters
-        ----------
-        *lines : str
-            Lines in their original order.
-
-        Returns
-        -------
-        str
-            Captured responses in turn order.
-        """
-        with redirect_stdout(StringIO()) as out:
-            for line in lines:
-                self.shell.feed(line)
-        return out.getvalue()
 
     def test_hypothetical(self: Self) -> None:
         """Preview a hypothetical premise."""
@@ -203,17 +174,34 @@ class TestLearning:
         assert self.shell.proposals[0].statement == 'Betty has_a parent Carl'
         assert 'PROVED' in self.send(':approve 1')
 
-    def test_reopen(self: Self) -> None:
-        """Reopen a workspace containing approved assumptions."""
-        with TemporaryDirectory() as directory:
-            for n, case in enumerate([BRIDGE, FACT]):
-                dest = Path(directory) / f'{n}.model'
-                self.shell = Repl()
-                self.send(*case, ':learn', ':approve 1', ':save ' + str(dest))
-                self.shell = Repl(dest)
-                assert 'ASSUMPTION 1' in self.send(':assumptions')
-                query = ['Tile is a square.'] if n == 0 else []
-                assert '[ASSUMPTION 1]' in self.send(*query, 'Is Tile a rhombus?')
+    @pytest.mark.parametrize(
+        ('turns', 'context'),
+        [(BRIDGE, ('Tile is a square.',)), (FACT, ())],
+        ids=['bridge', 'fact'],
+    )
+    def test_reopen(
+        self: Self,
+        tmp_path: Path,
+        turns: list[str],
+        context: tuple[str, ...],
+    ) -> None:
+        """
+        Reopen a workspace containing approved assumptions.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated directory for the saved workspace.
+        turns : list of str
+            Conversation leading to the proposed assumption.
+        context : tuple of str
+            Additional premises needed after reopening.
+        """
+        dest = tmp_path / 'approved.model'
+        self.send(*turns, ':learn', ':approve 1', f':save {dest}')
+        self.shell = Repl(dest)
+        assert 'ASSUMPTION 1' in self.send(':assumptions')
+        assert '[ASSUMPTION 1]' in self.send(*context, 'Is Tile a rhombus?')
 
     def test_unsupported(self: Self) -> None:
         """Handle unsupported theories."""

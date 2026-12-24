@@ -9,8 +9,6 @@ Check that hints can be replayed and that undo restores the proof state.
 """
 
 import json
-from contextlib import redirect_stderr, redirect_stdout
-from io import StringIO
 from pathlib import Path
 from typing import Self
 from unittest.mock import patch
@@ -19,8 +17,8 @@ import pytest
 
 from modellang_core import ProofSession
 from modellang_core.certificates import certificate, checked
-from modellang_core.construct import command
 from modellang_core.kernel import digest, replay
+from tests.support.cli import invoke
 
 # SECTION: CONSTANTS
 
@@ -54,36 +52,19 @@ class TestConstruction:
         """
         self.out = tmp_path / 'progress.modelsession'
 
-    def run_cli(
-        self: Self,
-        *args: str | Path,
-    ) -> tuple[int, str, str]:
-        """
-        Run the construction CLI and capture status and both streams.
-
-        Parameters
-        ----------
-        *args : str or Path
-            Operands in the order supplied by the caller.
-
-        Returns
-        -------
-        tuple
-            Exit status, standard output and diagnostics.
-        """
-        with redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()) as err:
-            code = command(list(map(str, args)))
-        return code, out.getvalue(), err.getvalue()
-
     def test_hint_pure(self: Self) -> None:
         """Keep hints from changing the proof."""
         s = ProofSession(G)
         before = s.context()
         h = s.hint()
+        assert h is not None
         assert h['remaining'] == 3
         assert before == s.context()
+        assert isinstance(h['number'], (int, str))
         s.apply(h['number'])
-        assert s.hint()['remaining'] == 2
+        h = s.hint()
+        assert h is not None
+        assert h['remaining'] == 2
 
     def test_hint_replayed(self: Self) -> None:
         """Verify the steps offered as hints."""
@@ -98,7 +79,9 @@ class TestConstruction:
         s.apply('square_is_rectangle')
         s.apply('Shapes.rectangle_is_quadrilateral')
         assert s.complete
-        assert s.certificate() == certificate(checked(S.read_text(), S))
+        assert s.certificate() == certificate(
+            checked(S.read_text(), S),
+        )  # type: ignore[no-untyped-call]
         assert s.choices() == []
         assert s.hint() is None
 
@@ -124,8 +107,10 @@ class TestConstruction:
         assert len(s.context()) == 6
         for i in range(1, 4):
             s.focus(i)
-            while s.hint():
-                s.apply(s.hint()['number'])
+            while hint := s.hint():
+                number = hint['number']
+                assert isinstance(number, (int, str))
+                s.apply(number)
         assert len(replay(s.certificate())['claims']) == 3
 
     def test_invalid(self: Self) -> None:
@@ -160,7 +145,7 @@ class TestConstruction:
         s = ProofSession(p)
         assert s.current == 2
         assert s.hint() is None
-        assert self.run_cli(p, '--do', 'hint')[0] == 1
+        assert invoke('construct', p, '--do', 'hint')[0] == 1
 
     def test_only_horn(self: Self) -> None:
         """Restrict construction to Horn goals."""
@@ -199,6 +184,7 @@ class TestConstruction:
     def test_alternative_proof(self: Self) -> None:
         """Accept an alternative valid derivation."""
         doc = json.loads(G.with_suffix('.modelproof').read_text())
+        # type: ignore[no-untyped-call]
         assert doc != certificate(checked(G.read_text(), G))
         ProofSession(G).verify(doc)
 
@@ -233,7 +219,7 @@ class TestConstruction:
                 'quit',
             ],
         ):
-            code, out, err = self.run_cli(S)
+            code, out, err = invoke('construct', S)
         assert code == 0
         assert 'VERIFIED' in out
         assert 'invalid application' in err
@@ -255,14 +241,14 @@ class TestConstruction:
             '--do',
             f'export {self.out}',
         ]
-        assert self.run_cli(*args)[0] == 0
+        assert invoke('construct', *args)[0] == 0
         assert self.out.read_bytes() == G.with_suffix('.modelproof').read_bytes()
-        assert self.run_cli(G, '--check', self.out)[0] == 0
-        assert self.run_cli(*args)[0] == 2
+        assert invoke('construct', G, '--check', self.out)[0] == 0
+        assert invoke('construct', *args)[0] == 2
 
     def test_no_partial_certificate(self: Self) -> None:
         """Prevent export of incomplete proofs."""
-        assert self.run_cli(G, '--do', f'export {self.out}')[0] == 2
+        assert invoke('construct', G, '--do', f'export {self.out}')[0] == 2
         assert not self.out.exists()
 
 

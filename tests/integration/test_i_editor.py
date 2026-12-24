@@ -19,8 +19,9 @@ from typing import Any, Self
 import pytest
 
 from modellang_core.editor import point
-from modellang_core.server import Server, receive
+from modellang_core.server import receive
 from tests.support.cli import invoke
+from tests.support.editor import EditorSuite
 
 # SECTION: CONSTANTS
 
@@ -37,54 +38,11 @@ SQUARE_LINE = SOURCE.splitlines().index('      - ?x is_a Square')
 # SECTION: TESTS
 
 
-class TestEditor:
+class TestEditor(EditorSuite):
     """Exercise editor requests and language server framing."""
 
-    @pytest.fixture(autouse=True)
-    def prepare_workspace(
-        self: Self,
-        tmp_path: Path,
-    ) -> None:
-        """
-        Open a temporary workspace with an in-memory language server.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Isolated workspace for this test.
-        """
-        self.root = tmp_path.resolve()
-        self.path = self.root / 'proof 🚀.model'
-        self.notes: list[dict[str, Any]] = []
-        self.server = Server(self.notes.append)
-        self.server.handle('initialize', {'rootUri': self.root.as_uri()})
-        self.open(SOURCE)
-
-    def open(
-        self: Self,
-        text: str,
-        path: Path | None = None,
-    ) -> None:
-        """
-        Notify the server that a document has opened.
-
-        Parameters
-        ----------
-        text : str
-            Source text to interpret.
-        path : Path, optional
-            Location of the source or artifact.
-        """
-        self.server.handle(
-            'textDocument/didOpen',
-            dict(
-                textDocument=dict(
-                    uri=(path or self.path).as_uri(),
-                    text=text,
-                    version=1,
-                ),
-            ),
-        )
+    filename = 'proof 🚀.model'
+    source = SOURCE
 
     def request(
         self: Self,
@@ -121,29 +79,6 @@ class TestEditor:
                 textDocument=dict(uri=(path or self.path).as_uri()),
                 position=dict(line=line, character=col),
                 **extras,
-            ),
-        )
-
-    def change(
-        self: Self,
-        text: str,
-        version: int = 2,
-    ) -> None:
-        """
-        Replace the buffer and publish its document version.
-
-        Parameters
-        ----------
-        text : str
-            Source text to interpret.
-        version : int, optional
-            New document revision number.
-        """
-        self.server.handle(
-            'textDocument/didChange',
-            dict(
-                textDocument=dict(uri=self.path.as_uri(), version=version),
-                contentChanges=[dict(text=text)],
             ),
         )
 

@@ -8,17 +8,16 @@ Notes
 Cover ambiguous subjects, missing context and conflicting aliases.
 """
 
-import io
-from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from typing import Self
 
 import pytest
 
 from modellang_core import Repl
-from modellang_core.cli import ACTIONS, SUBCOMMANDS, main
+from modellang_core.cli import ACTIONS, SUBCOMMANDS
 from modellang_core.packages import COMMANDS
 from tests.support.cli import invoke
+from tests.support.repl import ReplSuite
 
 # SECTION: CONSTANTS
 
@@ -32,35 +31,8 @@ D = Path(__file__).resolve().parents[2] / 'examples'
 # SECTION: TESTS
 
 
-class TestDiscourse:
+class TestDiscourse(ReplSuite):
     """Exercise reference resolution across REPL turns."""
-
-    @pytest.fixture(autouse=True)
-    def prepare_workspace(self: Self) -> None:
-        """Create a fresh conversation context."""
-        self.shell = Repl()
-
-    def send(
-        self: Self,
-        *lines: str,
-    ) -> str:
-        """
-        Capture the responses to consecutive turns.
-
-        Parameters
-        ----------
-        *lines : str
-            Lines in their original order.
-
-        Returns
-        -------
-        str
-            Conversation transcript.
-        """
-        with redirect_stdout(io.StringIO()) as output:
-            for line in lines:
-                self.shell.feed(line)
-        return output.getvalue()
 
     def test_class(self: Self) -> None:
         """Resolve a reference to a class."""
@@ -161,48 +133,9 @@ class TestDiscourse:
 class TestHelp:
     """Verify the interactive and command-line help topics."""
 
-    def output(
-        self: Self,
-        *args: str,
-    ) -> str:
-        """
-        Capture command output for a help request.
-
-        Parameters
-        ----------
-        *args : str
-            Operands in the order supplied by the caller.
-
-        Returns
-        -------
-        str
-            Printed help text.
-        """
-        with (
-            redirect_stdout(io.StringIO()) as out,
-            redirect_stderr(io.StringIO()) as err,
-        ):
-            try:
-                status = main(list(args))
-            except SystemExit as exc:
-                status = exc.code
-        assert status == 0, args
-        assert err.getvalue() == ''
-        return out.getvalue()
-
-    def test_help_options(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
-        """
-        Check command help options.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
-        """
-        for topic in [
+    @pytest.mark.parametrize(
+        'topic',
+        [
             '',
             *ACTIONS,
             *SUBCOMMANDS,
@@ -213,19 +146,32 @@ class TestHelp:
             'document build',
             'modal encode',
             'probability encode',
-        ]:
-            with subtests.test(topic=topic):
-                args = topic.split()
-                output = self.output(*args, '--help')
-                assert 'usage: model' in output
-                assert output == self.output(*args, '-h')
+        ],
+    )
+    def test_help_options(
+        self: Self,
+        topic: str,
+    ) -> None:
+        """
+        Check both help options for every command and selected subcommands.
+
+        Parameters
+        ----------
+        topic : str
+            Command path, or an empty string for top-level help.
+        """
+        args = topic.split()
+        status, output, error = invoke(*args, '--help')
+        assert (status, error) == (0, '')
+        assert 'usage: model' in output
+        assert invoke(*args, '-h') == (0, output, '')
 
     def test_specific(self: Self) -> None:
         """Display help for a specific topic."""
-        out = self.output('prove', '--help')
+        out = invoke('prove', '--help')[1]
         assert '--certificate' in out
         assert '--adapter' not in out
-        assert ':alias' in self.output('repl', '-h')
+        assert ':alias' in invoke('repl', '-h')[1]
 
 
 # !SECTION
