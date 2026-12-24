@@ -1,5 +1,5 @@
 """
-:mod:`tests.test_model` module.
+:mod:`tests.unit.test_u_model` module.
 
 Test MODEL execution and line-oriented syntax.
 
@@ -9,16 +9,18 @@ Cover rule scope, cyclic inference and forged proof steps.
 """
 
 import io
-import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from typing import Self
+
+import pytest
 
 import modellang_core as model
 
 # SECTION: FUNCTIONS
 
 
-def evaluate(s):
+def evaluate(s: str) -> tuple[bool, str]:
     """
     Run period-terminated statements and capture the result.
 
@@ -44,95 +46,114 @@ def evaluate(s):
 # SECTION: TESTS
 
 
-class ModelTests(unittest.TestCase):
+class TestModel:
     """Exercise MODEL execution and line-oriented syntax."""
 
-    def test_examples(self):
-        """Run period-terminated examples."""
-        for path in Path('examples/legacy').glob('*.model'):
-            with self.subTest(path=path), redirect_stdout(io.StringIO()):
-                self.assertEqual(model.run(path.read_text()), path.stem != 'unknown')
+    def test_examples(
+        self: Self,
+        subtests: pytest.Subtests,
+    ) -> None:
+        """
+        Run period-terminated examples.
 
-    def test_roundtrip(self):
+        Parameters
+        ----------
+        subtests : pytest.Subtests
+            Report each case independently.
+        """
+        for path in Path('examples/legacy').glob('*.model'):
+            with subtests.test(path=path), redirect_stdout(io.StringIO()):
+                assert model.run(path.read_text()) == (path.stem != 'unknown')
+
+    def test_roundtrip(self: Self) -> None:
         """Preserve facts and rules through an English round trip."""
         src = Path('examples/geometry.txt').read_text()
         a = model.encode(src, 'Geometry')
-        self.assertEqual(a, Path('examples/legacy/geometry.model').read_text().strip())
+        assert a == Path('examples/legacy/geometry.model').read_text().strip()
         b = model.encode(model.decode(a), 'Geometry')
-        self.assertEqual(model.parse(a)[1].keys(), model.parse(b)[1].keys())
-        self.assertEqual(
-            [r.body for r in model.parse(a)[2]],
-            [r.body for r in model.parse(b)[2]],
-        )
-        self.assertEqual(
-            [r.head for r in model.parse(a)[2]],
-            [r.head for r in model.parse(b)[2]],
-        )
-        self.assertEqual(model.parse(a)[3], model.parse(b)[3])
+        assert model.parse(a)[1].keys() == model.parse(b)[1].keys()
+        assert [r.body for r in model.parse(a)[2]] == [
+            r.body for r in model.parse(b)[2]
+        ]
+        assert [r.head for r in model.parse(a)[2]] == [
+            r.head for r in model.parse(b)[2]
+        ]
+        assert model.parse(a)[3] == model.parse(b)[3]
 
-    def test_fresh(self):
+    def test_fresh(self: Self) -> None:
         """Keep separate inference runs independent."""
-        self.assertFalse(
-            evaluate(
-                'S is a Square.\nS is a Blue.\ntheorem t: if ?x is a Square then ?x is a Blue.',
-            )[0],
-        )
+        assert not evaluate(
+            'S is a Square.\nS is a Blue.\ntheorem t: if ?x is a Square then ?x is a Blue.',
+        )[0]
 
-    def test_scope(self):
+    def test_scope(self: Self) -> None:
         """Check variable scope in rules."""
         ok, out = evaluate(
             'theorem t: if ?x is a A then ?x is a A.\nselect ?x where ?x is a A.',
         )
-        self.assertTrue(ok)
-        self.assertIn('(0 rows)', out)
+        assert ok
+        assert '(0 rows)' in out
 
-    def test_cycle(self):
+    def test_cycle(self: Self) -> None:
         """Terminate inference over cycles."""
         ok, out = evaluate(
             'x is a A.\nrule a: if ?x is a A then ?x is a B.\nrule b: if ?x is a B then ?x is a A.\nprove x is a B.',
         )
-        self.assertTrue(ok)
-        self.assertIn('1 inferred', out)
+        assert ok
+        assert '1 inferred' in out
 
-    def test_join(self):
+    def test_join(self: Self) -> None:
         """Join premises with shared bindings."""
         _, out = evaluate(
             'a has edge b.\nb has edge c.\na has edge a.\nselect ?x where ?x has edge ?x.',
         )
-        self.assertIn('?x\na\n(1 rows)', out)
+        assert '?x\na\n(1 rows)' in out
 
-    def test_bad_source(self):
-        """Reject malformed statements."""
-        for line in [
+    @pytest.mark.parametrize(
+        'line',
+        [
             '?x is a X.',
             'a has isa B.',
             'select ?y where ?x is a A.',
             'rule r: if ?x is a A then ?y is a B.',
             'a is a A',
             'rule t: if a is a A then a is a B.\ntheorem t: if a is a A then a is a B.',
-        ]:
-            with self.subTest(line=line), self.assertRaisesRegex(ValueError, 'line '):
-                evaluate(line)
+        ],
+    )
+    def test_bad_source(
+        self: Self,
+        line: str,
+    ) -> None:
+        """
+        Reject malformed statements.
 
-    def test_reject_english(self):
+        Parameters
+        ----------
+        line : str
+            Input for this case.
+        """
+        with pytest.raises(ValueError, match='line '):
+            evaluate(line)
+
+    def test_reject_english(self: Self) -> None:
         """Reject unsupported English input."""
         for s in ['It might be blue.', 'Every Dog has owner ?x.']:
-            with self.assertRaises(ValueError):
+            with pytest.raises(ValueError):
                 model.encode(s, 'Demo')
 
-    def test_forged_step(self):
+    def test_forged_step(self: Self) -> None:
         """Reject a forged proof step."""
         _, facts, rules, _ = model.parse(
             'ontology T.\na is a A.\nrule r: if ?x is a A then ?x is a B.',
         )
         proof, _ = model.close(facts, rules)
         proof['isa', 'b', 'B'] = ('r', (('isa', 'a', 'A'),))
-        with self.assertRaises(ValueError):
+        with pytest.raises(ValueError):
             model.verify(proof, facts, rules)
 
-    def test_open_world(self):
+    def test_open_world(self: Self) -> None:
         """Preserve uncertainty for unrecorded facts."""
-        self.assertFalse(evaluate('a has part b.\nprove b has part a.')[0])
+        assert not evaluate('a has part b.\nprove b has part a.')[0]
 
 
 # !SECTION
