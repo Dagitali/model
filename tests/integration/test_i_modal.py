@@ -19,7 +19,7 @@ from modellang_core.editor import Doc, Workspace
 from modellang_core.modal import Checker, parse_formula, query, validate_frame
 from tests import EXAMPLES
 from tests.support.cli import cli_output, invoke_json
-from tests.support.examples import InvalidDeclarationSuite, modal_frame, relations
+from tests.support.examples import InvalidParseSuite, modal_frame, relations
 from tests.support.headers import compatibility_header
 from tests.support.workspace import FileSuite
 
@@ -264,11 +264,10 @@ class TestModal(FileSuite):
         ),
     ],
 )
-class TestInvalidModalFrames(InvalidDeclarationSuite):
+class TestInvalidModalFrames(InvalidParseSuite):
     """Reject invalid modal frames during parsing."""
 
     example = WEATHER, MODAL_DIR / 'weather.model'
-    validate = staticmethod(parse)
 
 
 # !SECTION

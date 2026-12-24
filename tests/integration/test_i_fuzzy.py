@@ -10,7 +10,6 @@ Check threshold boundaries, operator precedence and separate domains.
 
 from fractions import Fraction as F
 from itertools import product
-from pathlib import Path
 from typing import Any, ClassVar, Self
 
 import pytest
@@ -19,8 +18,10 @@ from modellang_core import parse, v1
 from modellang_core.fuzzy import cut, degree, membership, result
 from tests import EXAMPLES
 from tests.support.cli import cli_error, cli_output
+from tests.support.examples import InvalidParseSuite
 from tests.support.headers import compatibility_header
 from tests.support.repl import run_script
+from tests.support.workspace import FileSuite
 
 # SECTION: CONSTANTS
 
@@ -47,7 +48,9 @@ class TestFuzzy:
     @classmethod
     def prepare_examples(cls: type[Self]) -> None:
         """Load the shared fuzzy membership example."""
-        cls.schema = parse(SRC)[1].schema
+        facts = parse(SRC)[1]
+        assert hasattr(facts, 'schema')
+        cls.schema = facts.schema
         cls.data = cls.schema['fuzzy']['Comfort']
         cls.sets = cls.data['sets']
 
@@ -75,7 +78,9 @@ class TestFuzzy:
     def test_fractional(self: Self) -> None:
         """Preserve fractional grades."""
         source = BASE.replace('10, 20, 30', '-1/2, 0, 1.5')
-        spec = parse(source)[1].schema['fuzzy']['Comfort']['sets']['Warm']
+        facts = parse(source)[1]
+        assert hasattr(facts, 'schema')
+        spec = facts.schema['fuzzy']['Comfort']['sets']['Warm']
         assert membership(spec, '-1/4') == F(1, 2)
         assert membership(spec, '1/2') == F(2, 3)
 
@@ -141,86 +146,39 @@ class TestFuzzy:
             parse(SRC.replace(forecast, forecast + ' + degree(Warm, 24)'))
 
     @pytest.mark.parametrize(
-        'old, new',
+        ('text', 'reason'),
         [
-            ('version: 1', compatibility_header(26)),
-            ('9/10', '1.1'),
-            ('9/10', '-1/10'),
-            ('9/10', '1/0'),
-            ('triangle', 'bell'),
-            ('10, 20, 30', '10, 10, 20'),
-            ('10, 20, 30', '10, 30'),
-            ('20, 30', '20, 10'),
-            ('Quiet:', 'and:'),
-            ('Cafe:', 'Library:'),
-        ],
-    )
-    def test_invalid_declarations(
-        self: Self,
-        old: str,
-        new: str,
-    ) -> None:
-        """
-        Reject malformed set declarations.
-
-        Parameters
-        ----------
-        old, new : str
-            Original text and its replacement.
-        """
-        with pytest.raises(ValueError):
-            parse(BASE.replace(old, new))
-
-    @pytest.mark.parametrize(
-        'text',
-        [
-            'degree(Unknown, 20)',
-            'degree(Warm and, 21)',
-            'degree((Warm, 10)',
-            'degree(Warm or Quiet, 19)',
-            'degree(Warm Hot, 20)',
-            'degree(Hot, xyz)',
-            'degree(Hot, 1/0)',
+            ('degree(Unknown, 20)', 'unknown fuzzy set'),
+            ('degree(Warm and, 21)', 'incomplete fuzzy expression'),
+            ('degree((Warm, 10)', 'unclosed fuzzy expression'),
+            ('degree(Warm or Quiet, 19)', 'unlisted fuzzy member'),
+            ('degree(Warm Hot, 20)', 'unexpected token'),
+            ('degree(Hot, xyz)', 'exact rational number'),
+            ('degree(Hot, 1/0)', 'zero denominator'),
         ],
     )
     def test_invalid_expressions(
         self: Self,
         text: str,
+        reason: str,
     ) -> None:
         """
         Reject invalid membership expressions.
 
         Parameters
         ----------
-        text : str
-            Input for this case.
+        text, reason : str
+            Input expression and expected diagnostic.
         """
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=reason):
             result(self.sets, text)
-
-    def test_refutation(
-        self: Self,
-        tmp_path: Path,
-    ) -> None:
-        """
-        Refute a false membership assertion.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Isolated directory for the test ontology.
-        """
-        path = tmp_path / 'refuted.model'
-        source = BASE + 'prove:\n  - degree(Warm, 24) = 1\n'
-        path.write_text(source, encoding='utf8')
-        out = cli_output('prove', path, expected=1)
-        assert 'REFUTED goal' in out
-        assert '"left": "3/5"' in out
 
     def test_standalone(self: Self) -> None:
         """Check standalone membership operations."""
         src = BASE + 'prove:\n  - 3/5 =\n      degree(Warm, 24)\n'
-        schema = parse(src)[1].schema
+        facts = parse(src)[1]
+        assert hasattr(facts, 'schema')
+        schema = facts.schema
         assert schema['fuzzy']['Comfort']['proofs'][0]['status'] == 'PROVED'
         assert 'probability' not in schema
         assert v1.check(source=src)['valid']
@@ -243,6 +201,41 @@ class TestFuzzy:
         """Inspect membership interactively."""
         out = run_script('fuzzy', FILE)
         assert '3/5\n2/5\n3/5\n[15, 25]\n[Cafe, Library]' in out
+
+
+class TestFuzzyRefutation(FileSuite):
+    """Check CLI diagnostics for an isolated fuzzy ontology."""
+
+    filename = 'refuted.model'
+
+    def test_refutation(self: Self) -> None:
+        """Refute a false membership assertion."""
+        source = BASE + 'prove:\n  - degree(Warm, 24) = 1\n'
+        self.path.write_text(source, encoding='utf8')
+        out = cli_output('prove', self.path, expected=1)
+        assert 'REFUTED goal' in out
+        assert '"left": "3/5"' in out
+
+
+@pytest.mark.parametrize(
+    ('original', 'replacement', 'diagnostic'),
+    [
+        ('version: 1', compatibility_header(26), 'unknown section fuzzy'),
+        ('9/10', '1.1', 'membership degree must be in [0, 1]'),
+        ('9/10', '-1/10', 'membership degree must be in [0, 1]'),
+        ('9/10', '1/0', 'zero denominator'),
+        ('triangle', 'bell', 'expected triangle'),
+        ('10, 20, 30', '10, 10, 20', 'increasing breakpoints'),
+        ('10, 20, 30', '10, 30', 'increasing breakpoints'),
+        ('20, 30', '20, 10', 'increasing breakpoints'),
+        ('Quiet:', 'and:', 'invalid fuzzy set name'),
+        ('Cafe:', 'Library:', 'duplicate key Library'),
+    ],
+)
+class TestInvalidFuzzySets(InvalidParseSuite):
+    """Reject malformed set declarations."""
+
+    example = BASE, FILE
 
 
 # !SECTION

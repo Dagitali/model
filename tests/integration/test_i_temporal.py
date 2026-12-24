@@ -18,6 +18,7 @@ from modellang_core import Database, compile_time, decode_time, parse
 from tests import EXAMPLES
 from tests.support import checked_field
 from tests.support.cli import cli_output
+from tests.support.examples import InvalidParseSuite
 from tests.support.headers import compatibility_header
 from tests.support.subtests import SubtestSuite
 
@@ -221,29 +222,6 @@ class TestTemporalExamples(SubtestSuite):
             expected=1,
         )
 
-    def test_context_errors(self: Self) -> None:
-        """Reject invalid context declarations."""
-        for original, replacement, message in (
-            ('extends: Geometry', 'extends: Missing', 'unknown parent context'),
-            ('extends: Geometry', 'extends: Euclidean', 'cyclic context'),
-            (
-                'ParallelPostulate\n  Spherical:',
-                'ParallelPostulate\n      - ¬MetricSpace\n  Spherical:',
-                'inconsistent or inconclusive assumptions',
-            ),
-            ('prove:', '      - PositiveCurvature = 1\nprove:', 'incompatible type'),
-            (
-                'prove:',
-                '      - PositiveCurvature + 1\nprove:',
-                'invalid contextual expression',
-            ),
-        ):
-            with (
-                self.subtests.test(reason=message),
-                pytest.raises(ValueError, match=message),
-            ):
-                parse(GEOMETRY.replace(original, replacement))
-
     def test_roundtrip(self: Self) -> None:
         """Round-trip dated roles through controlled English."""
         for text in (
@@ -280,14 +258,8 @@ class TestTemporalExamples(SubtestSuite):
         goal = source + '\ntemporal:\n  - Alice.Student '
         for text, message in (
             (source.replace('before', 'after'), 'ordering expects'),
-            (
-                goal + 'follows Alice.Teacher',
-                'invalid temporal goal',
-            ),
-            (
-                goal + 'before Missing',
-                'unknown interval',
-            ),
+            (goal + 'follows Alice.Teacher', 'invalid temporal goal'),
+            (goal + 'before Missing', 'unknown interval'),
         ):
             with (
                 self.subtests.test(reason=message),
@@ -328,6 +300,30 @@ class TestTemporalExamples(SubtestSuite):
         for s in (EDUCATION, GEOMETRY, SPATIAL):
             with pytest.raises(ValueError):
                 parse(s.replace('version: 1', compatibility_header(18)))
+
+
+@pytest.mark.parametrize(
+    ('original', 'replacement', 'diagnostic'),
+    [
+        ('extends: Geometry', 'extends: Missing', 'unknown parent context'),
+        ('extends: Geometry', 'extends: Euclidean', 'cyclic context'),
+        (
+            'ParallelPostulate\n  Spherical:',
+            'ParallelPostulate\n      - ¬MetricSpace\n  Spherical:',
+            'inconsistent or inconclusive assumptions',
+        ),
+        ('prove:', '      - PositiveCurvature = 1\nprove:', 'incompatible type'),
+        (
+            'prove:',
+            '      - PositiveCurvature + 1\nprove:',
+            'invalid contextual expression',
+        ),
+    ],
+)
+class TestInvalidContexts(InvalidParseSuite):
+    """Reject invalid context declarations."""
+
+    example = GEOMETRY, ROOT / 'geometry.model'
 
 
 # !SECTION

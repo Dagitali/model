@@ -14,11 +14,11 @@ from typing import Self
 
 import pytest
 
-from modellang_core import parse, v1
+from modellang_core import v1
 from modellang_core.information import entropy
 from tests import EXAMPLES
 from tests.support.cli import cli_error, cli_output
-from tests.support.examples import probability_engine
+from tests.support.examples import InvalidParseSuite, probability_engine
 from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
@@ -103,34 +103,6 @@ worlds:
         assert e.result('entropy(Die) > 5/2', True)['status'] == 'PROVED'
         assert e.result('entropy(Die) = 2.585', True)['status'] == 'REFUTED'
 
-    @pytest.mark.parametrize(
-        ('original', 'replacement', 'reason'),
-        [
-            ('[4]', '[5]', 'expected distribution'),
-            ('X,Y', 'X,X', 'distinct unused names'),
-            ('1, 1,', '0, 0,', 'duplicate joint outcome'),
-            ('1/4', '1/3', 'joint probabilities must sum'),
-            ('1/4', '-1/4', 'probability outside'),
-            ('0, 2,', '2,', 'expected two numeric outcomes'),
-        ],
-    )
-    def test_invalid_tables(
-        self: Self,
-        original: str,
-        replacement: str,
-        reason: str,
-    ) -> None:
-        """
-        Reject invalid probability tables.
-
-        Parameters
-        ----------
-        original, replacement, reason : str
-            Original text, its replacement and the expected diagnostic.
-        """
-        with pytest.raises(ValueError, match=reason):
-            parse(BASE.replace(original, replacement))
-
     def test_unrelated(self: Self) -> None:
         """Keep unrelated distributions separate."""
         with pytest.raises(ValueError, match='shared joint'):
@@ -177,6 +149,23 @@ evaluate:
         out = run_script('information', FILE)
         assert 'gain = 1/2 bits' in out
         assert ':information entropy X' in out
+
+
+@pytest.mark.parametrize(
+    ('original', 'replacement', 'diagnostic'),
+    [
+        ('[4]', '[5]', 'expected distribution'),
+        ('X,Y', 'X,X', 'distinct unused names'),
+        ('1, 1,', '0, 0,', 'duplicate joint outcome'),
+        ('1/4', '1/3', 'joint probabilities must sum'),
+        ('1/4', '-1/4', 'probability outside'),
+        ('0, 2,', '2,', 'expected two numeric outcomes'),
+    ],
+)
+class TestInvalidProbabilityTables(InvalidParseSuite):
+    """Reject invalid probability tables."""
+
+    example = BASE, FILE
 
 
 # !SECTION

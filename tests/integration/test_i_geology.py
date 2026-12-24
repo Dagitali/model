@@ -26,6 +26,7 @@ from modellang_core.geology import (
 from modellang_core.logic import close
 from tests import EXAMPLES
 from tests.support.cli import cli_error, cli_output
+from tests.support.examples import InvalidDeclarationSuite
 from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
@@ -149,19 +150,6 @@ class TestGeology:
                     FILE,
                 )
 
-    def test_bad_declarations(self: Self) -> None:
-        """Reject invalid field observations."""
-        for old, new in [
-            ('std.geology', 'std.si'),
-            ('unknown', 'horizontal'),
-            ('B, C', 'B, A'),
-            ('A, B', 'Z, B'),
-            ('Shale', 'Shale containing Banana'),
-            ('Shale', 'Water'),
-        ]:
-            with pytest.raises(ValueError):
-                checked(SMALL.replace(old, new), FILE)
-
     def test_repl(self: Self) -> None:
         """Inspect ages interactively."""
         out = run_script('geology', FILE)
@@ -173,6 +161,27 @@ class TestGeology:
         assert '[2.45, 2.55] m' in cli_output('geology', 'report', FILE)
         assert cli_output('geology', 'compare', '1 Ga', 'with', '300 Ma') == 'OLDER\n'
         cli_error('geology', 'time', '9 m')
+
+
+@pytest.mark.parametrize(
+    ('original', 'replacement', 'diagnostic'),
+    [
+        ('std.geology', 'std.si', 'direct import of std.geology'),
+        ('unknown', 'horizontal', 'expected orientation'),
+        ('B, C', 'B, A', 'distinct declared layers'),
+        ('A, B', 'Z, B', 'distinct declared layers'),
+        (
+            'Shale',
+            'Shale containing Banana',
+            'expected individual, found undeclared name',
+        ),
+        ('Shale', 'Water', 'unknown rock type Water'),
+    ],
+)
+class TestInvalidFieldObservations(InvalidDeclarationSuite):
+    """Reject invalid field observations."""
+
+    example = SMALL, FILE
 
 
 # !SECTION

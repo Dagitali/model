@@ -10,7 +10,7 @@ Check imported declarations and reject unsupported syntax.
 
 import shutil
 import subprocess
-from pathlib import Path
+from collections.abc import Callable
 from typing import ClassVar, Self
 from unittest.mock import patch
 
@@ -26,7 +26,8 @@ from modellang_core import (
 )
 from modellang_core.logic import close
 from tests import EXAMPLES
-from tests.support.cli import cli_output, execute, invoke
+from tests.support.cli import cli_output, execute, invoke, invoke_json
+from tests.support.examples import InvalidParseSuite
 from tests.support.headers import compatibility_header
 from tests.support.workspace import WorkspaceSuite
 
@@ -40,7 +41,8 @@ requires_lean = pytest.mark.skipif(
 LEAN_EXAMPLES = EXAMPLES / 'lean'
 ARITHMETIC = (LEAN_EXAMPLES / 'arithmetic.model').read_text(encoding='utf-8')
 SHAPES = (LEAN_EXAMPLES / 'shapes.model').read_text(encoding='utf-8')
-COUNTING = (LEAN_EXAMPLES / 'counting.lean').read_text(encoding='utf-8')
+COUNTING_PATH = LEAN_EXAMPLES / 'counting.lean'
+COUNTING = COUNTING_PATH.read_text(encoding='utf-8')
 FALSE_CLAIM = (LEAN_EXAMPLES / 'false.model').read_text(encoding='utf-8')
 
 
@@ -71,11 +73,13 @@ class TestInterchange:
         assert export_lean(back) == out
         _, f, r, _ = parse(back)
         assert ('isa', 'Shapes.Tile', 'Shapes.Rectangle') in close(f, r)[0]
+        assert hasattr(f, 'schema')
         assert {k for k, _, _ in f.schema['formulas']} == {'definition', 'theorem'}
 
     def test_handwritten(self: Self) -> None:
         """Import handwritten declarations."""
         src = import_lean(COUNTING)
+        assert cli_output('lean', 'import', COUNTING_PATH) == src
         assert src == (LEAN_EXAMPLES / 'counting.model').read_text(encoding='utf-8')
         assert execute(src, prove_only=True)[0]
 
@@ -96,95 +100,59 @@ class TestInterchange:
         assert not execute(source, prove_only=True)[0]
 
     @pytest.mark.parametrize(
-        's',
-        (
-            'theorem test : 1 = 2 := by sorry',
-            'theorem test : 1 = 2 := by admit',
-            'theorem test : 1 = 2 := by',
-            'def bad (n : Nat) : Nat := n - 1',
-            'def bad (n : Real) : Real := n',
-            'namespace Foo\n' + COUNTING,
-            '#eval 3+4',
-            'axiom X : Entity → Prop',
-            'import Mathlib\n' + COUNTING,
-            'def a (n : Nat) : Nat := m',
-        ),
-    )
-    def test_unsupported_lean(
-        self: Self,
-        s: str,
-    ) -> None:
-        """
-        Reject unsupported Lean syntax.
-
-        Parameters
-        ----------
-        s : str
-            Input for this case.
-        """
-        with pytest.raises(ValueError):
-            import_lean(s)
-
-    @pytest.mark.parametrize(
-        's',
-        (
-            ARITHMETIC + 'evaluate:\n  value: twice(2)\n',
-            FALSE_CLAIM.replace('Natural', 'Real'),
-            FALSE_CLAIM.replace('?n + 1', '?n - 1'),
-            ARITHMETIC.replace('version: 1', compatibility_header(24)),
-            SHAPES.replace('Tile', 'x'),
-            SHAPES.replace('Square', 'sorry'),
-        ),
-    )
-    def test_unsupported_model(
-        self: Self,
-        s: str,
-    ) -> None:
-        """
-        Reject unsupported MODEL constructs.
-
-        Parameters
-        ----------
-        s : str
-            Input for this case.
-        """
-        with pytest.raises(ValueError):
-            export_lean(s)
-
-    @pytest.mark.parametrize(
-        ('original', 'invalid'),
+        ('convert', 'source', 'diagnostic'),
         [
-            *[
-                ('?n + ?n', expr)
-                for expr in ('?n - 1', '?n / 2', '2.5', '?x', '?n ^ ?n', 'twice(?n)')
-            ],
-            *[
-                ('twice(?n) =', f'{call} =')
-                for call in ('twice(-1)', 'twice(1,2)', 'twice(?n - 1)', 'twice(0.1)')
-            ],
+            (import_lean, 'theorem test : 1 = 2 := by sorry', 'proof placeholder'),
+            (import_lean, 'theorem test : 1 = 2 := by admit', 'proof placeholder'),
+            (import_lean, 'theorem test : 1 = 2 := by', 'missing proof body'),
+            (import_lean, 'def bad (n : Nat) : Nat := n - 1', 'Lean syntax'),
+            (import_lean, 'def bad (n : Real) : Real := n', 'typed binder'),
+            (import_lean, 'namespace Foo\n' + COUNTING, 'one namespace'),
+            (import_lean, '#eval 3+4', 'expected an axiom'),
+            (import_lean, 'axiom X : Entity → Prop', 'declare Entity first'),
+            (import_lean, 'import Mathlib\n' + COUNTING, 'expected an axiom'),
+            (import_lean, 'def a (n : Nat) : Nat := m', 'unsupported Lean expression'),
+            (
+                export_lean,
+                ARITHMETIC + 'evaluate:\n  value: twice(2)\n',
+                'section evaluate',
+            ),
+            (export_lean, FALSE_CLAIM.replace('Natural', 'Real'), 'Natural or Integer'),
+            (export_lean, FALSE_CLAIM.replace('?n + 1', '?n - 1'), 'Lean operator'),
+            (
+                export_lean,
+                ARITHMETIC.replace('version: 1', compatibility_header(24)),
+                'unknown section',
+            ),
+            (export_lean, SHAPES.replace('Tile', 'x'), 'binder shadows'),
+            (export_lean, SHAPES.replace('Square', 'sorry'), 'reserved Lean name'),
         ],
     )
-    def test_reject_function_errors(
+    def test_unsupported_translation(
         self: Self,
-        original: str,
-        invalid: str,
+        convert: Callable[[str], str],
+        source: str,
+        diagnostic: str,
     ) -> None:
         """
-        Reject malformed function declarations and calls.
+        Reject unsupported Lean syntax and MODEL constructs.
 
         Parameters
         ----------
-        original, invalid : str
-            Arithmetic source fragment and its invalid replacement.
+        convert : Callable
+            Import Lean or export MODEL declarations.
+        source, diagnostic : str
+            Invalid input and the expected reason for rejection.
         """
-        assert original in ARITHMETIC
-        with pytest.raises(ValueError):
-            parse(ARITHMETIC.replace(original, invalid))
+        with pytest.raises(ValueError, match=diagnostic):
+            convert(source)
 
     def test_evaluate(self: Self) -> None:
         """Evaluate imported expressions."""
         src = ARITHMETIC + 'evaluate:\n  eight: twice(successor(3))\n'
-        assert ('eight', '8') in parse(src)[1].schema['evaluate']
+        facts = parse(src)[1]
+        assert hasattr(facts, 'schema')
+        assert ('eight', '8') in facts.schema['evaluate']
 
     def test_db(self: Self) -> None:
         """Retain translated declarations in storage."""
@@ -205,45 +173,60 @@ class TestInterchange:
 
     def test_reject_unavailable_lean(self: Self) -> None:
         """Report a missing Lean installation."""
-        with patch('modellang_core.lean.subprocess.run', side_effect=FileNotFoundError):
+        with patch('modellang_core.lean.subprocess.run') as run:
+            run.side_effect = FileNotFoundError
             with pytest.raises(ValueError, match='not found'):
                 verify_lean(ARITHMETIC)
-        with patch(
-            'modellang_core.lean.subprocess.run',
-            side_effect=subprocess.TimeoutExpired('lean', 30),
-        ):
+            run.side_effect = subprocess.TimeoutExpired('lean', 30)
             with pytest.raises(ValueError, match='timed out'):
                 verify_lean(ARITHMETIC)
 
     def test_reject_missing_audit(self: Self) -> None:
         """Require the expected verification audit."""
-        for text in (
-            '',
-            "warning: uses 'sorry'",
-            "'Negative.false_successor' depends on axioms: [sorryAx]",
-        ):
-            with (
-                patch(
-                    'modellang_core.lean.subprocess.run',
-                    return_value=subprocess.CompletedProcess([], 0, text, ''),
+        with patch('modellang_core.lean.subprocess.run') as run:
+            for text, reason in [
+                ('', 'missing Lean axiom audit'),
+                ("warning: uses 'sorry'", 'verification failed'),
+                (
+                    "'Negative.false_successor' depends on axioms: [sorryAx]",
+                    'verification failed',
                 ),
-                pytest.raises(ValueError),
-            ):
-                verify_lean(FALSE_CLAIM)
+            ]:
+                run.return_value = subprocess.CompletedProcess([], 0, text, '')
+                with pytest.raises(ValueError, match=reason):
+                    verify_lean(FALSE_CLAIM)
 
-    def test_output_protection(
-        self: Self,
-        tmp_path: Path,
-    ) -> None:
-        """
-        Protect existing output files.
+    def test_cli_audit(self: Self) -> None:
+        """Decode simulated Lean audit output after a CLI round trip."""
+        log = (
+            "'Counting.triple_value' does not depend on any axioms\n"
+            "'Counting.larger' depends on axioms: [A, B]"
+        )
+        with patch('modellang_core.lean.subprocess.run') as run:
+            run.return_value = subprocess.CompletedProcess([], 0, log, '')
+            report = invoke_json(dict, 'lean', 'roundtrip', COUNTING_PATH)
+            run.assert_called_once()
+        assert report['roundtrip'] is True
+        assert report['verified'] == ['triple_value', 'larger']
+        assert report['dependencies'] == {
+            'Counting.triple_value': [],
+            'Counting.larger': ['A', 'B'],
+        }
 
-        Parameters
-        ----------
-        tmp_path : Path
-            Isolated export directory.
-        """
-        output = tmp_path / 'out.lean'
+    def test_reject_lean_input(self: Self) -> None:
+        """Require MODEL input for direct export and verification."""
+        for action in ('export', 'verify'):
+            status, out, error = invoke('lean', action, COUNTING_PATH)
+            assert (status, out) == (1, '')
+            assert 'expected MODEL source' in error
+
+
+class TestLeanExport(WorkspaceSuite):
+    """Isolate Lean files created by the export command."""
+
+    def test_output_protection(self: Self) -> None:
+        """Protect existing output files in an isolated export directory."""
+        output = self.root / 'out.lean'
         args = ('lean', 'export', LEAN_EXAMPLES / 'shapes.model', '-o', output)
         assert cli_output(*args) == ''
         assert output.read_text(encoding='utf-8') == export_lean(SHAPES)
@@ -277,12 +260,8 @@ class TestPortableProofs(WorkspaceSuite):
         request : pytest.FixtureRequest
             Source example selected by pytest.
         """
-        cls.evidence = cli_output(
-            'export',
-            EXAMPLES / request.param,
-            '--format',
-            'lean',
-        )
+        path = EXAMPLES / request.param
+        cls.evidence = cli_output('export', path, '--format', 'lean')
 
     def test_evidence(self: Self) -> None:
         """Inspect generated Lean evidence for unfinished proofs."""
@@ -324,12 +303,12 @@ class TestLeanKernel:
 
     def test_reverse_roundtrip(self: Self) -> None:
         """Round-trip from Lean through MODEL."""
-        assert lean_roundtrip(COUNTING, LEAN_EXAMPLES / 'counting.lean')['roundtrip']
+        assert lean_roundtrip(COUNTING, COUNTING_PATH)['roundtrip']
 
     def test_original_and_regenerated(self: Self) -> None:
         """Compare original and regenerated proofs."""
         subprocess.run(
-            ['lean', str(LEAN_EXAMPLES / 'counting.lean')],
+            ['lean', str(COUNTING_PATH)],
             check=True,
             capture_output=True,
             timeout=30,
@@ -344,6 +323,27 @@ class TestLeanKernel:
         path = EXAMPLES / 'search/logic.model'
         report = lean_roundtrip(path.read_text(encoding='utf-8'))
         assert len(report['verified']) == 3
+
+
+@pytest.mark.parametrize(
+    ('original', 'replacement', 'diagnostic'),
+    [
+        *[
+            ('?n + ?n', expr, 'expected polynomial in a natural variable')
+            for expr in ('?n - 1', '?n / 2', '2.5', '?n ^ ?n')
+        ],
+        ('?n + ?n', '?x', 'free variable ?x'),
+        ('?n + ?n', 'twice(?n)', 'expected math, found undeclared name'),
+        *[
+            ('twice(?n) =', f'{call} =', 'expected one natural number expression')
+            for call in ('twice(-1)', 'twice(1,2)', 'twice(?n - 1)', 'twice(0.1)')
+        ],
+    ],
+)
+class TestInvalidArithmetic(InvalidParseSuite):
+    """Reject malformed function declarations and calls."""
+
+    example = ARITHMETIC, LEAN_EXAMPLES / 'arithmetic.model'
 
 
 # !SECTION

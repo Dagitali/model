@@ -18,7 +18,7 @@ from modellang_core.modal import collect_agents, parse_formula, query
 from modellang_core.syntax import tree
 from tests import EXAMPLES
 from tests.support.cli import cli_error, cli_output, invoke_json
-from tests.support.examples import InvalidDeclarationSuite, modal_frame, relations
+from tests.support.examples import InvalidParseSuite, modal_frame, relations
 from tests.support.headers import compatibility_header
 from tests.support.repl import run_script
 from tests.support.subtests import SubtestSuite
@@ -204,11 +204,10 @@ class TestAgent(SubtestSuite, FileSuite):
         ('knowledge:', 'memory:', 'expected knowledge or belief'),
     ],
 )
-class TestInvalidAgentFrames(InvalidDeclarationSuite):
+class TestInvalidAgentFrames(InvalidParseSuite):
     """Reject invalid agent frames during parsing."""
 
     example = BASE, FILE
-    validate = staticmethod(parse)
 
 
 # !SECTION
