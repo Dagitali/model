@@ -9,15 +9,16 @@ Check that hints can be replayed and that undo restores the proof state.
 """
 
 import json
-from pathlib import Path
+from collections.abc import Callable
 from typing import Self
 from unittest.mock import patch
 
 import pytest
 
-from modellang_core import ProofSession
-from modellang_core.certificates import certificate, checked
+from modellang_core import ProofSession, certificates
+from modellang_core.certificates import checked
 from modellang_core.kernel import digest, replay
+from modellang_core.logic import Program
 from tests import EXAMPLES
 from tests.support.cli import cli_error, cli_output, invoke
 from tests.support.workspace import FileSuite
@@ -27,6 +28,9 @@ from tests.support.workspace import FileSuite
 
 GEOMETRY = EXAMPLES / 'construct/geometry.model'
 SQUARES = EXAMPLES / 'proofs/squares.model'
+SESSION = GEOMETRY.with_suffix('.modelsession')
+PROOF = GEOMETRY.with_suffix('.modelproof')
+AUTOMATIC_CERTIFICATE: Callable[[Program], dict[str, object]] = certificates.certificate
 
 
 # !SECTION
@@ -67,9 +71,8 @@ class TestConstruction(FileSuite):
         s.apply('square_is_rectangle')
         s.apply('Shapes.rectangle_is_quadrilateral')
         assert s.complete
-        assert s.certificate() == certificate(
-            checked(SQUARES.read_text(), SQUARES),
-        )  # type: ignore[no-untyped-call]
+        program = checked(SQUARES.read_text(encoding='utf8'), SQUARES)
+        assert s.certificate() == AUTOMATIC_CERTIFICATE(program)
         assert s.choices() == []
         assert s.hint() is None
 
@@ -79,12 +82,13 @@ class TestConstruction(FileSuite):
         s.apply(1)
         s.focus('both_imply_square')
         assert [r['source'] for r in s.context()] == ['given', 'given']
-        assert s.hint()['rows'] == [1, 2]
+        hint = s.hint()
+        assert hint is not None and hint['rows'] == [1, 2]
         s.apply('recognize_square')
         assert not s.complete
         s.focus(1)
         assert len(s.context()) == 2
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match='unfinished proof'):
             s.certificate()
 
     def test_ambiguous(self: Self) -> None:
@@ -93,21 +97,29 @@ class TestConstruction(FileSuite):
         with pytest.raises(ValueError, match='use its number'):
             s.apply('membership')
         assert len(s.context()) == 6
-        for i in range(1, 4):
-            s.focus(i)
-            while hint := s.hint():
+        for goal, steps in enumerate((2, 2, 1), start=1):
+            s.focus(goal)
+            for remaining in range(steps, 0, -1):
+                hint = s.hint()
+                assert hint is not None and hint['remaining'] == remaining
                 number = hint['number']
                 assert isinstance(number, (int, str))
                 s.apply(number)
+            assert s.hint() is None
         assert len(replay(s.certificate())['claims']) == 3
 
     def test_invalid(self: Self) -> None:
         """Reject invalid proof steps."""
         s = ProofSession(GEOMETRY)
         for key in (0, 999, 'unknown', 'four_sides'):
-            with pytest.raises(ValueError):
+            reason = (
+                'invalid application number'
+                if isinstance(key, int)
+                else 'use its number'
+            )
+            with pytest.raises(ValueError, match=reason):
                 s.apply(key)
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match='invalid goal number'):
             s.focus(0)
         assert len(s.context()) == 1
 
@@ -118,10 +130,11 @@ class TestConstruction(FileSuite):
         s.apply(1)
         s.undo()
         assert not s.complete
-        assert s.hint()['remaining'] == 1
+        hint = s.hint()
+        assert hint is not None and hint['remaining'] == 1
         s.reset()
         assert len(s.context()) == 1
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match='no step to undo'):
             s.undo()
 
     def test_unreachable(self: Self) -> None:
@@ -133,7 +146,8 @@ class TestConstruction(FileSuite):
         s = ProofSession(p)
         assert s.current == 2
         assert s.hint() is None
-        assert invoke('construct', p, '--do', 'hint')[0] == 1
+        output = cli_output('construct', p, '--do', 'hint', expected=1)
+        assert 'No proof in positive Horn closure' in output
 
     def test_only_horn(self: Self) -> None:
         """Restrict construction to Horn goals."""
@@ -156,7 +170,7 @@ class TestConstruction(FileSuite):
 
     def test_tampered(self: Self) -> None:
         """Reject a modified session."""
-        doc = json.loads(GEOMETRY.with_suffix('.modelsession').read_text())
+        doc = json.loads(SESSION.read_text(encoding='utf8'))
         doc['steps'][0][0][2][-1] = 'Geometry.Quadrilateral'
         self.path.write_text(json.dumps(doc))
         with pytest.raises(ValueError, match='invalid saved'):
@@ -165,19 +179,20 @@ class TestConstruction(FileSuite):
     def test_source_changed(self: Self) -> None:
         """Detect changes to the original source."""
         p = self.path.with_suffix('.model')
-        p.write_text(GEOMETRY.read_text() + '\n# changed\n')
+        p.write_text(GEOMETRY.read_text(encoding='utf8') + '\n# changed\n')
         with pytest.raises(ValueError, match='mismatch'):
-            ProofSession.resume(p, GEOMETRY.with_suffix('.modelsession'))
+            ProofSession.resume(p, SESSION)
 
     def test_alternative_proof(self: Self) -> None:
         """Accept an alternative valid derivation."""
-        doc = json.loads(GEOMETRY.with_suffix('.modelproof').read_text())
-        assert doc != certificate(checked(GEOMETRY.read_text(), GEOMETRY))
+        doc = json.loads(PROOF.read_text(encoding='utf8'))
+        program = checked(GEOMETRY.read_text(encoding='utf8'), GEOMETRY)
+        assert doc != AUTOMATIC_CERTIFICATE(program)
         ProofSession(GEOMETRY).verify(doc)
 
     def test_missing_goal(self: Self) -> None:
         """Handle a missing proof obligation."""
-        doc = json.loads(GEOMETRY.with_suffix('.modelproof').read_text())
+        doc = json.loads(PROOF.read_text(encoding='utf8'))
         doc['payload']['claims'].pop()
         doc['sha256'] = digest(doc['payload'])
         replay(doc)
@@ -186,7 +201,7 @@ class TestConstruction(FileSuite):
 
     def test_forged_proof(self: Self) -> None:
         """Reject forged proof evidence."""
-        doc = json.loads(GEOMETRY.with_suffix('.modelproof').read_text())
+        doc = json.loads(PROOF.read_text(encoding='utf8'))
         doc['payload']['claims'][0]['steps'][0][1] = [1]
         doc['sha256'] = digest(doc['payload'])
         with pytest.raises(ValueError, match='reference'):
@@ -194,18 +209,8 @@ class TestConstruction(FileSuite):
 
     def test_repl(self: Self) -> None:
         """Construct a proof in the REPL."""
-        with patch(
-            'builtins.input',
-            side_effect=[
-                'help',
-                'context',
-                'choices',
-                'apply 0',
-                'next',
-                'next',
-                'quit',
-            ],
-        ):
+        commands = ['help', 'context', 'choices', 'apply 0', 'next', 'next', 'quit']
+        with patch('builtins.input', side_effect=commands):
             code, out, err = invoke('construct', SQUARES)
         assert code == 0
         assert 'VERIFIED' in out
@@ -215,18 +220,11 @@ class TestConstruction(FileSuite):
         """Compare batch export with the example certificate."""
         actions = ('next', 'next', 'focus 2', 'next', f'export {self.path}')
         options = [arg for action in actions for arg in ('--do', action)]
-        args: tuple[str | Path, ...] = (
-            GEOMETRY,
-            '--resume',
-            GEOMETRY.with_suffix('.modelsession'),
-            *options,
-        )
-        cli_output('construct', *args)
-        assert (
-            self.path.read_bytes() == GEOMETRY.with_suffix('.modelproof').read_bytes()
-        )
+        args = ('construct', str(GEOMETRY), '--resume', str(SESSION), *options)
+        cli_output(*args)
+        assert self.path.read_bytes() == PROOF.read_bytes()
         cli_output('construct', GEOMETRY, '--check', self.path)
-        cli_error('construct', *args)
+        cli_error(*args)
 
     def test_no_partial_certificate(self: Self) -> None:
         """Prevent export of incomplete proofs."""

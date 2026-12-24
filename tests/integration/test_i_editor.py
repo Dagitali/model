@@ -12,12 +12,10 @@ import io
 import shutil
 import subprocess
 import sys
-from pathlib import Path
-from typing import Any, Self
+from typing import Self
 
 import pytest
 
-from modellang_core.editor import point
 from modellang_core.server import receive
 from tests import EXAMPLES, ROOT
 from tests.support.cli import cli_output
@@ -44,44 +42,6 @@ class TestEditor(EditorSuite):
     filename = 'proof 🚀.model'
     source = SOURCE
 
-    def request(
-        self: Self,
-        method: str,
-        line: int = 0,
-        col: int = 0,
-        path: Path | None = None,
-        **extras: object,
-    ) -> Any:
-        """
-        Dispatch a document request at the specified position.
-
-        Parameters
-        ----------
-        method : str
-            Operation selected by the caller.
-        line : int, optional
-            Zero-based cursor line.
-        col : int, optional
-            Cursor column in the test document.
-        path : Path, optional
-            Location of the source or artifact.
-        **extras : object
-            Additional protocol request fields.
-
-        Returns
-        -------
-        object
-            Method-specific result, such as a location, list or null.
-        """
-        return self.server.handle(
-            'textDocument/' + method,
-            dict(
-                textDocument=dict(uri=(path or self.path).as_uri()),
-                position=dict(line=line, character=col),
-                **extras,
-            ),
-        )
-
     def test_navigation(self: Self) -> None:
         """Resolve definitions and references at the cursor."""
         assert self.notes[-1]['params']['diagnostics'] == []
@@ -102,6 +62,7 @@ class TestEditor(EditorSuite):
         """Refresh diagnostics after buffer changes."""
         self.change(SOURCE.replace('is_a Square', 'is_a Hexagon'))
         assert self.notes[-1]['params']['diagnostics'][0]['severity'] == 1
+        self.notes.clear()
         self.server.handle('workspace/didChangeWatchedFiles', {'changes': []})
         assert self.notes[-1]['params']['diagnostics'][0]['severity'] == 1
         self.change(SOURCE, 1)
@@ -121,10 +82,7 @@ class TestEditor(EditorSuite):
         )
         assert lens['command']['command'] == 'model.explore'
         assert 'PROVED' in lens['command']['title']
-        proofs = self.server.handle(
-            'model/proofs',
-            dict(textDocument=dict(uri=self.path.as_uri())),
-        )
+        proofs = self.request('model/proofs')
         assert 'Every square is a rectangle' in proofs[0]['detail']
         self.change((EXAMPLES / 'semantics/campus.model').read_text(encoding='utf8'))
         assert [x['command']['title'].split()[0] for x in self.request('codeLens')] == [
@@ -136,10 +94,7 @@ class TestEditor(EditorSuite):
         """Expose proof strategies in the editor."""
         self.change((EXAMPLES / 'proofs/strategies.model').read_text(encoding='utf8'))
         assert len(self.request('codeLens')) == 7
-        rows = self.server.handle(
-            'model/proofs',
-            dict(textDocument=dict(uri=self.path.as_uri())),
-        )
+        rows = self.request('model/proofs')
         assert 'Base case' in rows[1]['detail']
 
     def test_completion(self: Self) -> None:
@@ -149,9 +104,62 @@ class TestEditor(EditorSuite):
         assert 'square_is_rectangle' not in names
         line = '  demo: 🚀 \\for'
         self.change('theorems:\n' + line)
-        option = self.request('completion', 1, point(1, line)['character'])[0]
+        option = self.request('completion', 1, len(line.encode('utf-16-le')) // 2)[0]
         assert option['textEdit']['newText'] == '∀'
         assert option['textEdit']['range']['start']['character'] == 11
+
+    @pytest.mark.parametrize(
+        ('suffix', 'included', 'excluded'),
+        [
+            ('', 'ontology', 'Square'),
+            ('strategies:\n  demo: ', 'automatic', 'degree'),
+            ('fuzzy:\nproofs:\n  - ', 'degree', 'automatic'),
+            ('facts:\n  - S has_a ', 'sides', 'Square'),
+            ('proofs:\n  apply: ', 'square_is_rectangle', 'Square'),
+        ],
+    )
+    def test_filtered_completions(
+        self: Self,
+        suffix: str,
+        included: str,
+        excluded: str,
+    ) -> None:
+        """
+        Filter suggestions by the declaration or proof step under edit.
+
+        Parameters
+        ----------
+        suffix : str
+            Partial declaration or proof step ending at the cursor.
+        included : str
+            Expected completion label.
+        excluded : str
+            Label that belongs to another context.
+        """
+        attributes = 'attributes:\n  sides:\n    domain: Square\n    range: Natural\n'
+        text = SOURCE + attributes + suffix
+        self.change(text)
+        cursor = text.count('\n'), len(text.rpartition('\n')[2])
+        labels = {row['label'] for row in self.request('completion', *cursor)}
+        assert included in labels
+        assert excluded not in labels
+
+    def test_import_completion(self: Self) -> None:
+        """Offer local and standard imports even without a package lock."""
+        src = self.root / 'src'
+        (src / 'lib').mkdir(parents=True)
+        for name in ('local.model', 'lib/nested.model', 'main.model'):
+            (src / name).touch()
+        text = 'ontology: App\nversion: 1\nimports:\n  g: pkg.missing\ninstances:\n  S: g.Box'
+        doc = self.open(text, src / 'main.model')
+        options = self.request('completion', 3, 5, document=doc)
+        labels = {o['label'] for o in options}
+        assert {'local.model', 'lib/nested.model', 'std.geometry'} <= labels
+        assert 'main.model' not in labels
+        assert self.request('completion', 5, 7, document=doc) == []
+        alias = self.request('definition', 5, 5, document=doc)
+        assert alias['range']['start'] == dict(line=3, character=2)
+        assert self.request('definition', 5, 8, document=doc) is None
 
     def test_format(self: Self) -> None:
         """Format source without moving comments."""
@@ -164,11 +172,15 @@ class TestEditor(EditorSuite):
     def test_rename(self: Self) -> None:
         """Restrict rename edits to relevant identifiers."""
         self.change(SOURCE + '# Square\nvocabulary:\n  Square:\n    en: Square\n')
+        label = len(SOURCE.splitlines()) + 3
+        assert self.request('prepareRename', label, 9) is None
+        assert self.request('definition', SQUARE_LINE, 9) is None
+        assert self.request('hover', SQUARE_LINE, 0) is None
         result = self.request('rename', SQUARE_LINE, 17, newName='Tile')['changes']
         assert len(result[self.path.as_uri()]) == 4
         assert self.request('prepareRename', SQUARE_LINE, 17) is not None
         for x in ('Rectangle', 'Bad name', 'is_a'):
-            with pytest.raises(ValueError):
+            with pytest.raises(ValueError, match='Invalid or conflicting name'):
                 self.request('rename', SQUARE_LINE, 17, newName=x)
 
     def test_import_buffers(self: Self) -> None:
@@ -178,8 +190,13 @@ class TestEditor(EditorSuite):
         src = 'ontology: App\nversion: 1\nimports:\n  g: lib.model\ninstances:\n  S: g.Tile'
         self.change(src)
         assert self.notes[-1]['params']['diagnostics']
-        self.open(dep.read_text().replace('Box', 'Tile'), dep)
-        assert not self.notes[-2]['params']['diagnostics']
+        self.notes.clear()
+        self.open(dep.read_text(encoding='utf8').replace('Box', 'Tile'), dep)
+        reports = {
+            event['params']['uri']: event['params']['diagnostics']
+            for event in self.notes
+        }
+        assert reports[self.doc['uri']] == []
         assert self.request('definition', 3, 7)['uri'] == dep.as_uri()
         assert self.request('definition', 5, 9)['uri'] == dep.as_uri()
         assert 'Tile' in [c['label'] for c in self.request('completion', 5, 7)]
@@ -187,16 +204,25 @@ class TestEditor(EditorSuite):
         assert set(edits) == {self.path.as_uri(), dep.as_uri()}
         assert 'Box' in dep.read_text()
 
+    def test_import_diagnostic(self: Self) -> None:
+        """Point an imported syntax error at its alias in the parent."""
+        dep = self.root / 'lib.model'
+        dep.write_text('ontology: Geo\nversion: 1\nclasses:\n   - Box', encoding='utf8')
+        self.change('ontology: App\nversion: 1\nimports:\n  g: lib.model')
+        (error,) = self.notes[-1]['params']['diagnostics']
+        assert error['range']['start'] == dict(line=3, character=0)
+        assert 'lib.model:4:' in error['message']
+
     def test_std(self: Self) -> None:
         """Protect standard library definitions."""
         self.change(
             'ontology: App\nversion: 1\nimports:\n  g: std.geometry\ninstances:\n  S: g.Square',
         )
-        assert self.request('definition', 5, 8)['uri'].endswith(
-            '/stdlib/geometry.model',
-        )
+        uri = self.request('definition', 5, 8)['uri']
+        assert uri.endswith('/stdlib/geometry.model')
+        assert 'geometry' in {o['label'] for o in self.request('completion', 3, 9)}
         assert self.request('prepareRename', 5, 8) is None
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match='editable class'):
             self.request('rename', 5, 8, newName='Box')
 
     def test_package(self: Self) -> None:
@@ -210,24 +236,16 @@ class TestEditor(EditorSuite):
         cli_output('sync', project, '--offline', '--frozen')
         file = project / 'src/main.model'
         source = file.read_text(encoding='utf8')
-        self.open(source, file)
+        document = self.open(source, file)
         lines = source.splitlines()
         instance = lines.index('  S: g.Square')
         dependency = lines.index('  g: pkg.geometry')
-        definition = self.request(
-            'definition',
-            instance,
-            lines[instance].index('Square'),
-            path=file,
-        )
+        pos = (instance, lines[instance].index('Square'))
+        definition = self.request('definition', *pos, document=document)
         assert definition is not None
         assert '/.model/packages/' in definition['uri']
-        completions = self.request(
-            'completion',
-            dependency,
-            lines[dependency].index('geometry'),
-            path=file,
-        )
+        pos = (dependency, lines[dependency].index('geometry'))
+        completions = self.request('completion', *pos, document=document)
         assert 'geometry' in [item['label'] for item in completions]
 
     def test_stdio(self: Self) -> None:
@@ -251,10 +269,12 @@ class TestEditor(EditorSuite):
             check=True,
         )
         stream = io.BytesIO(proc.stdout)
-        assert 'capabilities' in receive(stream)['result']
-        assert receive(stream)['params']['diagnostics'] == []
-        assert 'PROVED' in receive(stream)['result'][0]['command']['title']
-        assert receive(stream)['result'] is None
+        init, report, lenses, shutdown = (receive(stream) for _ in frames[:-1])
+        assert isinstance(init, dict) and 'capabilities' in init['result']
+        assert isinstance(report, dict) and report['params']['diagnostics'] == []
+        assert isinstance(lenses, dict)
+        assert 'PROVED' in lenses['result'][0]['command']['title']
+        assert shutdown == dict(jsonrpc='2.0', id=3, result=None)
         assert not stream.read()
 
 

@@ -20,7 +20,7 @@ from tests.support.editor import EditorSuite
 # SECTION: CONSTANTS
 
 
-SOURCE = (EXAMPLES / 'construct/geometry.model').read_text()
+SOURCE = (EXAMPLES / 'construct/geometry.model').read_text(encoding='utf8')
 
 
 # !SECTION
@@ -58,29 +58,24 @@ class TestWorkbench(EditorSuite):
         dict
             Language server response to the proof action.
         """
-        response = self.server.handle(
+        revision = state['revision'] if state is not None else None
+        response = self.request(
             'model/construct',
-            dict(
-                textDocument=self.doc,
-                action=op,
-                revision=state and state['revision'],
-                number=number,
-            ),
+            action=op,
+            revision=revision,
+            number=number,
         )
-
         assert isinstance(response, dict)
         return response
 
     def test_graph_buffers(self: Self) -> None:
         """Use unsaved buffers in graph views."""
+        stale = self.doc.copy()
         self.change(SOURCE.replace('Square', 'TileShape'))
-        html = self.server.handle('model/graph', dict(textDocument=self.doc))
+        html = self.request('model/graph')
         assert 'TileShape' in html
-        with pytest.raises(ValueError):
-            self.server.handle(
-                'model/graph',
-                dict(textDocument=dict(self.doc, version=1)),
-            )
+        with pytest.raises(ValueError, match='document changed'):
+            self.request('model/graph', document=stale)
 
     def test_full_proof(self: Self) -> None:
         """Complete a proof through editor requests."""
@@ -91,29 +86,32 @@ class TestWorkbench(EditorSuite):
         assert 'Rhombus' in state['context'][-1]['statement']
         state = self.action('undo', state)
         assert len(state['context']) == 1
-        for i in [1, 2]:
-            state = self.action('focus', state, i)
-            while not state['goals'][i - 1]['done']:
+        for goal, steps in enumerate((3, 1), start=1):
+            state = self.action('focus', state, goal)
+            for remaining in range(steps, 0, -1):
                 state = self.action('hint', state)
+                assert state['hint']['remaining'] == remaining
                 state = self.action('apply', state, state['hint']['number'])
+            assert state['goals'][goal - 1]['done']
         assert state['complete']
         assert len(replay(self.action('export', state))['claims']) == 2
 
     def test_stale(self: Self) -> None:
         """Reject stale session requests."""
-        s = self.action()
-        s2 = self.action('apply', s, 1)
-        with pytest.raises(ValueError):
-            self.action('apply', s, 1)
+        initial = self.action()
+        updated = self.action('apply', initial, 1)
+        with pytest.raises(ValueError, match='Proof context changed'):
+            self.action('apply', initial, 1)
         self.change(SOURCE + '\n# updated')
-        with pytest.raises(ValueError):
-            self.action('apply', s2, 1)
+        with pytest.raises(ValueError, match='Proof context changed'):
+            self.action('apply', updated, 1)
         assert len(self.action()['context']) == 1
 
     def test_close(self: Self) -> None:
         """Close an editor proof session."""
         self.action()
-        self.server.handle('textDocument/didClose', dict(textDocument=self.doc))
+        assert self.server.workbench.sessions
+        self.request('didClose')
         assert not self.server.workbench.sessions
 
     def test_unknown_clears(self: Self) -> None:
@@ -126,22 +124,19 @@ class TestWorkbench(EditorSuite):
             d.get('code') == 'proof-unknown' and d['severity'] == 2 for d in warnings
         )
         self.change(SOURCE)
-        assert not [
-            d
-            for d in self.notes[-1]['params']['diagnostics']
-            if d.get('code', '').startswith('proof-')
-        ]
+        assert self.notes[-1]['params']['diagnostics'] == []
 
     def test_overlay_analogy(self: Self) -> None:
         """Use buffer overlays in analogy requests."""
+        directory = EXAMPLES / 'analogy'
         for name in ('ecology.model', 'education.model'):
-            (self.root / name).write_text((EXAMPLES / 'analogy' / name).read_text())
+            (self.root / name).write_bytes((directory / name).read_bytes())
         self.open(
-            (EXAMPLES / 'analogy/incomplete.model').read_text(encoding='utf-8'),
+            (directory / 'incomplete.model').read_text(encoding='utf-8'),
             self.root / 'education.model',
         )
-        self.change((EXAMPLES / 'analogy/transfer.model').read_text())
-        html = self.server.handle('model/graph', dict(textDocument=self.doc))
+        self.change((directory / 'transfer.model').read_text(encoding='utf8'))
+        html = self.request('model/graph')
         assert '"status": "BLOCKED"' in html
         assert any(
             d.get('code') == 'proof-blocked'
@@ -151,8 +146,9 @@ class TestWorkbench(EditorSuite):
 
     def test_cannot_export_early(self: Self) -> None:
         """Prevent export before the proof is complete."""
-        with pytest.raises(ValueError):
-            self.action('export', self.action())
+        state = self.action()
+        with pytest.raises(ValueError, match='unfinished proof'):
+            self.action('export', state)
 
 
 # !SECTION
