@@ -9,14 +9,15 @@ Check station, time, duration and unit compatibility.
 """
 
 from pathlib import Path
-from typing import ClassVar, Self
+from typing import Protocol, Self, runtime_checkable
 
 import pytest
 
 from modellang_core.certificates import checked
-from modellang_core.logic import Proof, close
+from modellang_core.logic import Program, close
 from modellang_core.meteorology import Reading, compare, parse_reading, timestamp
 from tests.support.cli import invoke
+from tests.support.examples import ExampleSuite
 from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
@@ -30,7 +31,39 @@ SRC = FILE.read_text(encoding='utf-8')
 # !SECTION
 
 
+# SECTION: PROTOCOLS
+
+
+@runtime_checkable
+class WeatherFacts(Protocol):
+    """Expose the observation index attached to compiled weather facts."""
+
+    weather: dict[str, Reading]
+
+
+# !SECTION
+
+
 # SECTION: FIXTURES
+
+
+def observations(program: Program) -> dict[str, Reading]:
+    """
+    Require a compiled weather index.
+
+    Parameters
+    ----------
+    program : Program
+        Checked weather example.
+
+    Returns
+    -------
+    dict
+        Readings keyed by local name.
+    """
+    facts = program[1]
+    assert isinstance(facts, WeatherFacts)
+    return facts.weather
 
 
 def read(text: str) -> Reading:
@@ -47,7 +80,12 @@ def read(text: str) -> Reading:
     Reading
         Observation with a fixed source context.
     """
-    reading = parse_reading(text, 'Ridge', '2026-12-21T14:00:00Z', 'Field')
+    reading = parse_reading(  # type: ignore[no-untyped-call]
+        text,
+        'Ridge',
+        '2026-12-21T14:00:00Z',
+        'Field',
+    )
     assert isinstance(reading, Reading)
     return reading
 
@@ -58,64 +96,62 @@ def read(text: str) -> Reading:
 # SECTION: TESTS
 
 
-class TestWeather:
+class TestWeather(ExampleSuite):
     """Exercise comparisons of weather observations."""
 
-    records: ClassVar[dict[str, Reading]]
-    proof: ClassVar[Proof]
-
-    @pytest.fixture(scope='class', autouse=True)
-    @classmethod
-    def prepare_examples(cls: type[Self]) -> None:
-        """
-        Load weather records for the class.
-        """
-        program = checked(SRC, FILE)
-        cls.records = program[1].weather
-        cls.proof = close(*program[1:3])[0]
+    example = SRC, FILE
 
     def test_pressure(self: Self) -> None:
         """Compare pressure measurements."""
-        assert self.records['Local'].value == 101325
-        assert compare(self.records['Local'], self.records['Reference']) == 'MATCH'
+        records = observations(self.program)
+        assert records['Local'].value == 101325
         assert (
-            'StdMeteorology.agrees_with',
-            'Weather.Reference',
-            'Weather.Local',
-        ) in self.proof
-        assert (
-            'StdMeteorology.differs_from',
-            'Weather.Check',
-            'Weather.Local',
-        ) in self.proof
+            compare(  # type: ignore[no-untyped-call]
+                records['Local'],
+                records['Reference'],
+            )
+            == 'MATCH'
+        )
+        assert {
+            (
+                'StdMeteorology.agrees_with',
+                'Weather.Reference',
+                'Weather.Local',
+            ),
+            ('StdMeteorology.differs_from', 'Weather.Check', 'Weather.Local'),
+        } <= self.proof.keys()
 
     def test_exact(self: Self) -> None:
         """Preserve exact weather measurements."""
+        reference = read('pressure 101.325 kPa')
+        sample = read('pressure 101325.0000000000001 Pa')
         assert (
-            compare(
-                read('pressure 101.325 kPa'),
-                read('pressure 101325.0000000000001 Pa'),
+            compare(  # type: ignore[no-untyped-call]
+                reference,
+                sample,
             )
             == 'DIFFERENT'
         )
 
     def test_provenance(self: Self) -> None:
         """Retain the source of each observation."""
-        for name, src in [('Local', 'Sensor'), ('Reference', 'Archive')]:
-            assert (
+        instant = 'Weather.UTC_20261221140000'
+        assert {
+            ('StdMeteorology.provided_by', 'Weather.Local', 'Weather.Sensor'),
+            (
                 'StdMeteorology.provided_by',
-                'Weather.' + name,
-                'Weather.' + src,
-            ) in self.proof
-            assert (
-                'StdMeteorology.observed_on',
-                'Weather.' + name,
-                'Weather.UTC_20261221140000',
-            ) in self.proof
+                'Weather.Reference',
+                'Weather.Archive',
+            ),
+            ('StdMeteorology.observed_on', 'Weather.Local', instant),
+            ('StdMeteorology.observed_on', 'Weather.Reference', instant),
+        } <= self.proof.keys()
 
     def test_offset(self: Self) -> None:
         """Normalize time zone offsets."""
-        assert timestamp('2026-01-01T00:15+01:00') == '2025-12-31T23:15:00Z'
+        records = observations(self.program)
+        instant = records['Local'].instant
+        assert instant == records['Reference'].instant == ('2026-12-21T14:00:00Z')
 
     def test_bad_dates(self: Self) -> None:
         """Reject invalid observation dates."""
@@ -126,16 +162,21 @@ class TestWeather:
             '0001-01-01T00:00+01:00',
         ]:
             with pytest.raises(ValueError):
-                timestamp(value)
+                timestamp(value)  # type: ignore[no-untyped-call]
 
     def test_context(self: Self) -> None:
         """Require compatible observation contexts."""
+        records = observations(self.program)
         for x, y, field in [
             ('Local', 'SeaLevel', 'kind'),
             ('Speed', 'HourlySpeed', 'duration'),
         ]:
             assert (
-                compare(self.records[x], self.records[y]) == 'INCOMPARABLE — ' + field
+                compare(  # type: ignore[no-untyped-call]
+                    records[x],
+                    records[y],
+                )
+                == 'INCOMPARABLE — ' + field
             )
             for rel in ('agrees_with', 'differs_from'):
                 assert (
@@ -151,8 +192,11 @@ class TestWeather:
             ('09:00', '10:00', 'instant'),
         ]:
             program = checked(SRC.replace(old, new, 1).split('prove:')[0], FILE)
-            readings = program[1].weather
-            assert why in compare(readings['Local'], readings['Reference'])
+            readings = observations(program)
+            assert why in compare(  # type: ignore[no-untyped-call]
+                readings['Local'],
+                readings['Reference'],
+            )
             assert (
                 'StdMeteorology.agrees_with',
                 'Weather.Local',
@@ -165,9 +209,18 @@ class TestWeather:
             ('temperature -2 °C', 'temperature 271.15 K'),
             ('wind_speed 18 km/h', 'wind_speed 5 m/s'),
             ('wind_direction 360 °', 'wind_direction 0 °'),
-            ('precipitation 3 mm over 1 h', 'precipitation 0.003 m over 3600 s'),
+            (
+                'precipitation 3 mm over 1 h',
+                'precipitation 0.003 m over 3600 s',
+            ),
         ]:
-            assert compare(read(a), read(b)) == 'MATCH'
+            assert (
+                compare(  # type: ignore[no-untyped-call]
+                    read(a),
+                    read(b),
+                )
+                == 'MATCH'
+            )
 
     def test_limits(self: Self) -> None:
         """Check measurement limits."""

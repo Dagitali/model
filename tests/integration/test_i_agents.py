@@ -8,18 +8,18 @@ Notes
 Exercise nested queries, missing relations and invalid frames.
 """
 
-import json
 from itertools import product
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Any, Self
+from typing import Self
 
 import pytest
 
 from modellang_core import Database, decode_modal, encode_modal, parse
 from modellang_core.modal import collect_agents, parse_formula, query
 from modellang_core.syntax import tree
-from tests.support.cli import invoke
+from tests.support.cli import invoke, invoke_json
+from tests.support.examples import modal_frame
 from tests.support.headers import compatibility_header
 from tests.support.repl import run_script
 
@@ -35,33 +35,6 @@ BASE = SRC.split('prove:')[0]
 # !SECTION
 
 
-# SECTION: FIXTURES
-
-
-def frame(src: str = BASE) -> dict[str, Any]:
-    """
-    Extract the named modal frame from a linked ontology.
-
-    Parameters
-    ----------
-    src : str, optional
-        Source text to interpret.
-
-    Returns
-    -------
-    dict
-        World and agent declarations for the example.
-    """
-    name, facts, _, _ = parse(src)
-    assert hasattr(facts, 'schema')
-    result = facts.schema['modal'][name]
-    assert isinstance(result, dict)
-    return result
-
-
-# !SECTION
-
-
 # SECTION: TESTS
 
 
@@ -70,7 +43,7 @@ class TestAgent:
 
     def test_actual(self: Self) -> None:
         """Check the actual world's knowledge claims."""
-        f = frame()
+        f = modal_frame(BASE)
         for text, status in [
             ('Raining', 'PROVED'),
             ('Alice knows Raining', 'PROVED'),
@@ -84,7 +57,7 @@ class TestAgent:
 
     def test_nested(self: Self) -> None:
         """Evaluate nested beliefs."""
-        f = frame()
+        f = modal_frame(BASE)
         result = query(f, 'Actual', 'Bob believes (Alice knows not Raining)')
         assert result['status'] == 'PROVED'
         assert result['alternatives'] == [
@@ -97,7 +70,7 @@ class TestAgent:
 
     def test_open(self: Self) -> None:
         """Preserve uncertainty in an open frame."""
-        f = frame(BASE.replace('complete', 'open'))
+        f = modal_frame(BASE.replace('complete', 'open'))
         assert query(f, 'Actual', 'Bob knows Raining')['status'] == 'UNKNOWN'
         assert query(f, 'Actual', 'Bob believes not Raining')['status'] == 'UNKNOWN'
         assert query(f, 'Actual', 'Alice knows Raining')['status'] == 'PROVED'
@@ -172,7 +145,7 @@ class TestAgent:
             Original text and its replacement.
         """
         with pytest.raises(ValueError):
-            frame(BASE.replace(a, b))
+            modal_frame(BASE.replace(a, b))
 
     def test_missing_relation(
         self: Self,
@@ -186,7 +159,7 @@ class TestAgent:
         subtests : pytest.Subtests
             Report each case independently.
         """
-        f = frame(BASE.replace('    belief: [Dry]\n', ''))
+        f = modal_frame(BASE.replace('    belief: [Dry]\n', ''))
         for expr in [
             'Bob believes P',
             'Unknown knows P',
@@ -213,13 +186,13 @@ class TestAgent:
             'facts: [Raining, Cloudy]',
             'facts:\n      - Bob knows Raining',
         )
-        assert query(frame(src), 'Dry', 'Raining')['status'] == 'PROVED'
+        assert query(modal_frame(src), 'Dry', 'Raining')['status'] == 'PROVED'
         with pytest.raises(ValueError, match='inconsistent'):
-            frame(src.replace('facts: [Cloudy]', 'facts:\n      - not Raining'))
+            modal_frame(src.replace('facts: [Cloudy]', 'facts:\n      - not Raining'))
 
     def test_generic_edges(self: Self) -> None:
         """Check generic accessibility edges."""
-        f = frame(BASE + 'accessibility:\n  Actual: [Dry]\n')
+        f = modal_frame(BASE + 'accessibility:\n  Actual: [Dry]\n')
         assert query(f, 'Actual', 'necessarily Raining')['status'] == 'REFUTED'
         assert query(f, 'Actual', 'Alice knows Raining')['status'] == 'PROVED'
         assert (
@@ -263,17 +236,17 @@ class TestAgent:
 
     def test_cli(self: Self) -> None:
         """Run agent queries through the CLI."""
-        code, out, err = invoke('modal', 'agents', FILE)
-        assert (code, err) == (0, '')
-        assert json.loads(out)['Bob']['knowledge']['Dry'] == ['Actual', 'Dry']
-        code, out, err = invoke(
+        result = invoke_json(dict, 'modal', 'agents', FILE)
+        assert result['Bob']['knowledge']['Dry'] == ['Actual', 'Dry']
+        result = invoke_json(
+            dict,
             'modal',
             'ask',
             FILE,
             'Actual',
             'Alice knows (Bob believes not Raining)',
         )
-        assert json.loads(out)['status'] == 'PROVED'
+        assert result['status'] == 'PROVED'
         assert invoke('modal', 'agents', '--help')[0] == 0
         assert invoke('modal', 'ask', FILE, 'Actual', 'Eve knows P')[0] == 2
 

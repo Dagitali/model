@@ -16,7 +16,7 @@ import pytest
 
 from modellang_core import v1
 from modellang_core.protocol import dispatch
-from tests.support.cli import invoke
+from tests.support.cli import invoke, invoke_json
 from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
@@ -54,16 +54,15 @@ class TestReasoning:
     def test_interfaces(self: Self) -> None:
         """Compare results across client interfaces."""
         expected = v1.infer('prove', MIX, file=FILE)
-        code, out, err = invoke('infer', 'prove', FILE, MIX, '--json')
-        assert (code, err) == (0, '')
-        assert json.loads(out) == expected
-        code, out, err = invoke(
+        result = invoke_json(dict, 'infer', 'prove', FILE, MIX, '--json')
+        assert result == expected
+        result = invoke_json(
+            dict,
             'repl',
             FILE,
             source=f':infer prove {MIX} --json\n:quit\n',
         )
-        assert (code, err) == (0, '')
-        assert json.loads(out) == expected
+        assert result == expected
         assert (
             dispatch(
                 dict(

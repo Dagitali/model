@@ -8,14 +8,13 @@ Notes
 Keep goals separate from premises when checking scope and ambiguity.
 """
 
-import json
 from pathlib import Path
 from typing import Self
 
 import pytest
 
 from modellang_core import Database, compile_passage, decode_passage, equivalent, parse
-from tests.support.cli import invoke
+from tests.support.cli import invoke, invoke_json
 from tests.support.headers import compatibility_header
 
 # SECTION: CONSTANTS
@@ -218,14 +217,10 @@ class TestAdvanced:
 
     def test_cli(self: Self) -> None:
         """Exercise passage commands through the CLI."""
-        code, out, _ = invoke(
-            'equivalent',
-            str(ROOT / 'weak.txt'),
-            str(ROOT / 'strong.txt'),
-        )
-        assert (code, json.loads(out)['result']) == (0, 'IMPLIED_BY')
+        result = invoke_json(dict, 'equivalent', ROOT / 'weak.txt', ROOT / 'strong.txt')
+        assert result['result'] == 'IMPLIED_BY'
         s = 'Every square is a rectangle.'
-        report = json.loads(invoke('understand', '-', '--report', source=s)[1])
+        report = invoke_json(dict, 'understand', '-', '--report', source=s)
         assert (
             invoke('encode', '--advanced', '-', source=s)[1].strip() == report['model']
         )

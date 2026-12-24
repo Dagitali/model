@@ -9,14 +9,15 @@ Cover unit conversions, equal distances and conflicting primary bodies.
 """
 
 from pathlib import Path
-from typing import ClassVar, Self
+from typing import Self
 
 import pytest
 
 from modellang_core.astronomy import BODIES, STANDARD, evaluate
 from modellang_core.certificates import checked
-from modellang_core.logic import Program, Proof, close
+from modellang_core.logic import close
 from tests.support.cli import invoke
+from tests.support.examples import ExampleSuite
 from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
@@ -33,20 +34,10 @@ SRC = FILE.read_text(encoding='utf-8').split('prove:')[0]
 # SECTION: TESTS
 
 
-class TestAstronomy:
+class TestAstronomy(ExampleSuite):
     """Exercise astronomical distances and orbital relationships."""
 
-    program: ClassVar[Program]
-    proof: ClassVar[Proof]
-
-    @pytest.fixture(scope='class', autouse=True)
-    @classmethod
-    def prepare_examples(cls: type[Self]) -> None:
-        """
-        Load the shared astronomy example for the class.
-        """
-        cls.program = checked(SRC, FILE)
-        cls.proof = close(*cls.program[1:3])[0]
+    example = SRC, FILE
 
     def test_scope(self: Self) -> None:
         """Restrict comparisons to the applicable scope."""
@@ -68,26 +59,19 @@ class TestAstronomy:
         src = SRC.replace('228000000 km', '149597870.7 km').replace('687 d', '1 a')
         program = checked(src, FILE)
         proof = close(*program[1:3])[0]
-        assert not any(
-            p
-            in (
-                'StdAstronomy.shorter_period_than',
-                'StdAstronomy.closer_on_average_than',
-            )
-            for p, _, _ in proof
-        )
+        comparisons = {
+            'StdAstronomy.shorter_period_than',
+            'StdAstronomy.closer_on_average_than',
+        }
+        assert comparisons.isdisjoint(predicate for predicate, _, _ in proof)
 
     def test_si(self: Self) -> None:
         """Check SI unit conversions."""
-        for x, y in [
-            ('Earth_orbital_period', 'Second'),
-            ('Moon_mean_distance', 'Meter'),
-        ]:
-            assert (
-                'StdPhysics.measuredIn',
-                'SolarSystem.' + x,
-                'StdSI.' + y,
-            ) in self.proof
+        measured_in = 'StdPhysics.measuredIn'
+        assert {
+            (measured_in, 'SolarSystem.Earth_orbital_period', 'StdSI.Second'),
+            (measured_in, 'SolarSystem.Moon_mean_distance', 'StdSI.Meter'),
+        } <= self.proof.keys()
 
     def test_orbit(self: Self) -> None:
         """Trace an orbital hierarchy."""

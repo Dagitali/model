@@ -24,7 +24,7 @@ from modellang_core import (
     translate,
 )
 from modellang_core.semantics import compare, review
-from tests.support.cli import invoke
+from tests.support.cli import invoke, invoke_json
 
 # SECTION: CONSTANTS
 
@@ -226,18 +226,18 @@ class TestSemantic:
 
     def test_commands(self: Self) -> None:
         """Run semantic translation commands."""
-        assert json.loads(invoke('normalize', '-', source='Ada is a pupil.')[1]) == [
+        assert invoke_json(list, 'normalize', '-', source='Ada is a pupil.') == [
             ['fact', 'Ada', 'isa', 'Student'],
         ]
-        code, out, err = invoke(
+        result = invoke_json(
+            dict,
             'compare',
-            str(HERE / 'scene.en.txt'),
-            str(HERE / 'scene.es.txt'),
+            HERE / 'scene.en.txt',
+            HERE / 'scene.es.txt',
             '--to',
             'es',
         )
-        assert code == 0, err
-        assert json.loads(out)['equivalent']
+        assert result['equivalent']
         assert invoke('review', '-', '--accept', '1', source='{}')[0] == 2
 
 

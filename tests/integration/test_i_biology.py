@@ -11,15 +11,15 @@ Exercise nested parts, skipped ranks and imported names.
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
-from typing import ClassVar, Self
+from typing import Self
 
 import pytest
 
-from modellang_core import Repl, close
+from modellang_core import Repl
 from modellang_core.biology import RANKS, describe
 from modellang_core.certificates import checked
-from modellang_core.logic import Program, Proof
 from tests.support.cli import invoke
+from tests.support.examples import ExampleSuite
 from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
@@ -54,20 +54,10 @@ SMALL = (
 # SECTION: TESTS
 
 
-class TestBiology:
+class TestBiology(ExampleSuite):
     """Exercise taxonomic membership and anatomical composition."""
 
-    program: ClassVar[Program]
-    proof: ClassVar[Proof]
-
-    @pytest.fixture(scope='class', autouse=True)
-    @classmethod
-    def prepare_examples(cls: type[Self]) -> None:
-        """
-        Load the shared biology example for the class.
-        """
-        cls.program = checked(SRC, FILE)
-        cls.proof = close(*cls.program[1:3])[0]
+    example = SRC, FILE
 
     def test_lineage(self: Self) -> None:
         """Trace the ranks in a lineage."""
@@ -78,43 +68,26 @@ class TestBiology:
 
     def test_membership(self: Self) -> None:
         """Infer taxonomic membership."""
-        assert (
-            'StdBiology.in_taxon',
-            'CatAnatomy.Luna',
-            'CatAnatomy.Animalia',
-        ) in self.proof
-        assert (
-            'StdBiology.classified_as',
-            'CatAnatomy.Luna',
-            'CatAnatomy.Animalia',
-        ) not in self.proof
-        assert ('isa', 'CatAnatomy.Luna', 'StdBiology.Mammal') in self.proof
-        assert ('isa', 'CatAnatomy.Luna', 'StdBiology.Species') not in self.proof
+        luna = 'CatAnatomy.Luna'
+        kingdom = 'CatAnatomy.Animalia'
+        assert ('StdBiology.in_taxon', luna, kingdom) in self.proof
+        assert ('StdBiology.classified_as', luna, kingdom) not in self.proof
+        assert ('isa', luna, 'StdBiology.Mammal') in self.proof
+        assert ('isa', luna, 'StdBiology.Species') not in self.proof
 
     def test_nested_parts(self: Self) -> None:
         """Follow nested anatomical parts."""
-        for p, x, y in (
-            ('has_part', 'Luna', 'MuscleCell'),
-            ('part_of', 'MuscleCell', 'Luna'),
-            ('has_component', 'Luna', 'Circulation'),
-            ('direct_part_of', 'MuscleCell', 'Myocardium'),
-        ):
-            assert (
-                'StdBiology.' + p,
-                'CatAnatomy.' + x,
-                'CatAnatomy.' + y,
-            ) in self.proof
-        assert (
-            'StdBiology.direct_part_of',
-            'CatAnatomy.MuscleCell',
-            'CatAnatomy.Luna',
-        ) not in self.proof
-        assert ('isa', 'CatAnatomy.MuscleCell', 'StdBiology.Organ') not in self.proof
-        assert (
-            'StdBiology.in_taxon',
-            'CatAnatomy.MuscleCell',
-            'CatAnatomy.Felidae',
-        ) not in self.proof
+        cell = 'CatAnatomy.MuscleCell'
+        luna = 'CatAnatomy.Luna'
+        assert {
+            ('StdBiology.has_part', luna, cell),
+            ('StdBiology.part_of', cell, luna),
+            ('StdBiology.has_component', luna, 'CatAnatomy.Circulation'),
+            ('StdBiology.direct_part_of', cell, 'CatAnatomy.Myocardium'),
+        } <= self.proof.keys()
+        assert ('StdBiology.direct_part_of', cell, luna) not in self.proof
+        assert ('isa', cell, 'StdBiology.Organ') not in self.proof
+        assert ('StdBiology.in_taxon', cell, 'CatAnatomy.Felidae') not in self.proof
 
     def test_paths(self: Self) -> None:
         """Check biological relationship paths."""

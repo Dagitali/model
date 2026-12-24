@@ -11,14 +11,15 @@ Check identities, inverses and witnesses to failures of associativity.
 from collections.abc import Mapping
 from itertools import product
 from pathlib import Path
-from typing import ClassVar, Self
+from typing import Self
 
 import pytest
 
 from modellang_core.category import check_table, evaluate
 from modellang_core.certificates import checked
-from modellang_core.logic import Program, Proof, close
+from modellang_core.logic import close
 from tests.support.cli import invoke
+from tests.support.examples import ExampleSuite
 from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
@@ -36,20 +37,10 @@ HEADER = SRC.split('  Chain:')[0]
 # SECTION: TESTS
 
 
-class TestCategory:
+class TestCategory(ExampleSuite):
     """Exercise finite categories and the facts derived from them."""
 
-    program: ClassVar[Program]
-    proof: ClassVar[Proof]
-
-    @pytest.fixture(scope='class', autouse=True)
-    @classmethod
-    def prepare_examples(cls: type[Self]) -> None:
-        """
-        Load the shared category example for the class.
-        """
-        cls.program = checked(SRC, FILE)
-        cls.proof = close(*cls.program[1:3])[0]
+    example = SRC, FILE
 
     def test_chain(self: Self) -> None:
         """Compose arrows in a chain."""
@@ -66,19 +57,16 @@ class TestCategory:
 
     def test_proofs(self: Self) -> None:
         """Check proofs about derived category facts."""
-        for p, x, y in [
-            ('isa', 'Chain', 'VerifiedCategory'),
-            ('isa', 'flip', 'Isomorphism'),
-            ('isa', 'idA', 'Identity'),
-        ]:
-            assert (p, 'Diagrams.' + x, 'StdCategory.' + y) in self.proof
+        composition = 'Diagrams.f_then_g'
+        assert {
+            ('isa', 'Diagrams.Chain', 'StdCategory.VerifiedCategory'),
+            ('isa', 'Diagrams.flip', 'StdCategory.Isomorphism'),
+            ('isa', 'Diagrams.idA', 'StdCategory.Identity'),
+            ('StdCategory.first', composition, 'Diagrams.f'),
+            ('StdCategory.second', composition, 'Diagrams.g'),
+            ('StdCategory.result', composition, 'Diagrams.fg'),
+        } <= self.proof.keys()
         assert ('isa', 'Diagrams.f', 'StdCategory.Isomorphism') not in self.proof
-        for rel, result in [('first', 'f'), ('second', 'g'), ('result', 'fg')]:
-            assert (
-                'StdCategory.' + rel,
-                'Diagrams.f_then_g',
-                'Diagrams.' + result,
-            ) in self.proof
 
     def test_empty_and_discrete(self: Self) -> None:
         """Handle empty and discrete categories."""

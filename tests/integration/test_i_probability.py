@@ -8,7 +8,6 @@ Notes
 Distinguish zero probability from impossibility.
 """
 
-import json
 from fractions import Fraction as F
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -24,7 +23,7 @@ from modellang_core import (
     serialize,
 )
 from modellang_core.probability import Engine, engine
-from tests.support.cli import invoke
+from tests.support.cli import invoke, invoke_json
 from tests.support.headers import compatibility_header
 
 # SECTION: CONSTANTS
@@ -338,31 +337,31 @@ prove:
             path = Path(tmp) / 'inspection.modeldb'
             with Database(path, create=True) as db:
                 db.load(B)
-            code, out, err = invoke(
+            result = invoke_json(
+                dict,
                 'db',
                 'probability',
-                str(path),
+                path,
                 'Quality',
                 'posterior(Manufacturing)',
                 '--at',
                 '1',
             )
-            assert code == 0, err
-            assert json.loads(out)['value'] == '19/68'
+            assert result['value'] == '19/68'
 
     def test_approximation(self: Self) -> None:
         """Check approximate numeric output."""
-        code, out, err = invoke(
+        result = invoke_json(
+            dict,
             'probability',
             'explain',
-            str(ROOT / 'manufacturing.model'),
+            ROOT / 'manufacturing.model',
             'posterior(Manufacturing)',
             '--digits',
             '6',
         )
-        assert code == 0, err
-        assert json.loads(out)['approximation']['value'] == '0.279412'
-        assert json.loads(out)['value'] == '19/68'
+        assert result['approximation']['value'] == '0.279412'
+        assert result['value'] == '19/68'
 
     def test_examples(self: Self) -> None:
         """Run the probability examples."""

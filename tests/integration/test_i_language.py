@@ -25,7 +25,7 @@ from modellang_core import (
     suggest,
     translate,
 )
-from tests.support.cli import invoke
+from tests.support.cli import invoke, invoke_json
 from tools.local_chat_adapter import propose
 
 # SECTION: CONSTANTS
@@ -294,15 +294,15 @@ class TestLanguage:
             path.write_text(
                 'import sys,json\nrequest=json.load(sys.stdin)\nassert "Square" in request["vocabulary"]\nprint(json.dumps({"sentences":["S is a square."]}))',
             )
-            c, out, err = invoke(
+            result = invoke_json(
+                dict,
                 'suggest',
                 '-',
                 '--adapter',
-                str(path),
+                path,
                 source='S belongs to the set of squares.',
             )
-            assert (c, err) == (0, '')
-            assert json.loads(out)['status'] == 'review_required'
+            assert result['status'] == 'review_required'
 
     def test_local_protocol(self: Self) -> None:
         """Check the local adapter protocol."""

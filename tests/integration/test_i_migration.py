@@ -8,7 +8,6 @@ Notes
 Verify history and proofs and protect existing destination files.
 """
 
-import json
 from pathlib import Path
 from typing import Self
 from unittest.mock import Mock
@@ -18,7 +17,7 @@ import pytest
 from modellang_core import Database
 from modellang_core.benchmark import chain
 from modellang_core.logic import Atom
-from tests.support.cli import invoke
+from tests.support.cli import invoke_json
 
 # SECTION: CONSTANTS
 
@@ -114,15 +113,8 @@ class TestMigration:
 
     def test_exact_cli(self: Self) -> None:
         """Check migration output through the CLI."""
-        code, out, *_ = invoke(
-            'db',
-            'migrate',
-            str(self.file),
-            str(self.out),
-            '--keep-order',
-        )
-        assert code == 0
-        assert json.loads(out)['reordered_revisions'] == 0
+        result = invoke_json(dict, 'db', 'migrate', self.file, self.out, '--keep-order')
+        assert result['reordered_revisions'] == 0
         with Database(self.out) as db:
             for v in (1, 2):
                 assert db.export('Routes', v, 'json') == self.db.export(

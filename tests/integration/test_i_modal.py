@@ -8,18 +8,18 @@ Notes
 Exercise frame conditions, countermodels and worlds without successors.
 """
 
-import json
 from itertools import product
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Any, Self
+from typing import Self
 
 import pytest
 
 from modellang_core import Database, decode_modal, encode_modal, parse
 from modellang_core.editor import Doc, Workspace
 from modellang_core.modal import Checker, parse_formula, query, validate_frame
-from tests.support.cli import invoke
+from tests.support.cli import invoke, invoke_json
+from tests.support.examples import modal_frame
 from tests.support.headers import compatibility_header
 
 # SECTION: CONSTANTS
@@ -29,33 +29,6 @@ ROOT = Path('examples/modal')
 WEATHER = (ROOT / 'weather.model').read_text()
 T = (ROOT / 'nontransitive.model').read_text()
 SELECT = (ROOT / 'selection.model').read_text()
-
-
-# !SECTION
-
-
-# SECTION: FIXTURES
-
-
-def frame(src: str) -> dict[str, Any]:
-    """
-    Extract the compiled frame from a modal example.
-
-    Parameters
-    ----------
-    src : str
-        Source text to interpret.
-
-    Returns
-    -------
-    dict
-        Worlds and relations for the active namespace.
-    """
-    name, facts, _, _ = parse(src)
-    assert hasattr(facts, 'schema')
-    result = facts.schema['modal'][name]
-    assert isinstance(result, dict)
-    return result
 
 
 # !SECTION
@@ -134,7 +107,7 @@ class TestModal:
 
     def test_dead_end(self: Self) -> None:
         """Evaluate a world with no successors."""
-        f = frame(SELECT)
+        f = modal_frame(SELECT)
         for term, status in [
             ('□P', 'PROVED'),
             ('◇P', 'REFUTED'),
@@ -146,13 +119,16 @@ class TestModal:
 
     def test_open(self: Self) -> None:
         """Keep undecided world facts open."""
-        open_frame = frame(WEATHER.replace('complete', 'open'))
+        open_frame = modal_frame(WEATHER.replace('complete', 'open'))
         assert query(open_frame, 'Actual', 'impossibly Sunny')['status'] == 'UNKNOWN'
-        assert query(frame(WEATHER), 'Actual', 'impossibly Sunny')['status'] == 'PROVED'
+        assert (
+            query(modal_frame(WEATHER), 'Actual', 'impossibly Sunny')['status']
+            == 'PROVED'
+        )
 
     def test_actual(self: Self) -> None:
         """Evaluate the actual world."""
-        f = frame(WEATHER)
+        f = modal_frame(WEATHER)
         for text, status in [
             ('@Raining', 'PROVED'),
             ('Raining', 'REFUTED'),
@@ -200,7 +176,7 @@ class TestModal:
         """Isolate hypothetical changes to a frame."""
         answer = parse(WEATHER)[1].modal_results[-1]
         assert answer['status'] == 'PROVED'
-        assert query(frame(WEATHER), 'Actual', 'GroundWet')['status'] == 'REFUTED'
+        assert query(modal_frame(WEATHER), 'Actual', 'GroundWet')['status'] == 'REFUTED'
         changed = WEATHER.replace('Raining ⇒ GroundWet', 'Raining ⇒ Windy')
         assert parse(changed)[1].modal_results[-1]['status'] == 'UNKNOWN'
 
@@ -234,20 +210,20 @@ class TestModal:
 
     def test_context(self: Self) -> None:
         """Keep modal reasoning local to its context."""
-        f = frame((ROOT / 'structures.model').read_text())
+        f = modal_frame((ROOT / 'structures.model').read_text())
         assert query(f, 'Spherical', 'ParallelPostulate')['status'] == 'UNKNOWN'
         assert query(f, 'Spherical', 'actually ParallelPostulate')['status'] == 'PROVED'
         assert query(f, 'Spherical', 'AngleSum = 180')['status'] == 'REFUTED'
 
     def test_time(self: Self) -> None:
         """Combine temporal and modal conditions."""
-        f = frame((ROOT / 'history.model').read_text())
+        f = modal_frame((ROOT / 'history.model').read_text())
         assert query(f, 'Now', 'Teacher(Alice)')['status'] == 'PROVED'
         assert query(f, 'Then', 'Teacher(Alice)')['status'] == 'REFUTED'
 
     def test_class_domain(self: Self) -> None:
         """Check the domain of class predicates."""
-        f = frame((ROOT / 'shapes.model').read_text())
+        f = modal_frame((ROOT / 'shapes.model').read_text())
         assert query(f, 'Actual', 'Rectangle(ABCD)')['status'] == 'PROVED'
         with pytest.raises(ValueError):
             query(f, 'Actual', 'Square(X)')
@@ -288,18 +264,18 @@ class TestModal:
                 assert db.modal('Weather', 'Actual', '◇Sunny')['status'] == 'UNKNOWN'
                 assert db.modal('Weather', 'Actual', '◇Sunny', 1)['status'] == 'REFUTED'
                 assert len(db.proof(1)) == 0
-            code, out, err = invoke(
+            result = invoke_json(
+                dict,
                 'db',
                 'modal',
-                str(path),
+                path,
                 'Weather',
                 'Actual',
                 '◇Sunny',
                 '--at',
                 '1',
             )
-            assert code == 0, err
-            assert json.loads(out)['status'] == 'REFUTED'
+            assert result['status'] == 'REFUTED'
 
     def test_editor(self: Self) -> None:
         """Display modal results in the editor."""
@@ -314,7 +290,7 @@ class TestModal:
     def test_cli(self: Self) -> None:
         """Run modal commands."""
         for f in ROOT.glob('*.model'):
-            code, out, err = invoke('prove', str(f))
+            code, out, err = invoke('prove', f)
             expected = {
                 'open': 'UNKNOWN goal Actual / impossibly Sunny',
                 'nontransitive': 'REFUTED law A',
@@ -322,15 +298,15 @@ class TestModal:
             assert code == int(expected is not None), err + out
             if expected:
                 assert expected in out
-        code, out, err = invoke(
+        result = invoke_json(
+            dict,
             'modal',
             'ask',
-            str(ROOT / 'weather.model'),
+            ROOT / 'weather.model',
             'Actual',
             '□Cloudy',
         )
-        assert code == 0, err
-        assert json.loads(out)['status'] == 'PROVED'
+        assert result['status'] == 'PROVED'
 
 
 # !SECTION

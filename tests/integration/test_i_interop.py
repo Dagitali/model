@@ -8,7 +8,6 @@ Notes
 Check graph isomorphism after serialization and detect changes in meaning.
 """
 
-import json
 from pathlib import Path
 from typing import Self
 
@@ -17,7 +16,7 @@ from rdflib.compare import isomorphic
 
 from modellang_core.exchange import FORMATS, build, encode, read_graph, restore
 from modellang_core.graphview import diff, html
-from tests.support.cli import invoke
+from tests.support.cli import invoke, invoke_json
 
 # SECTION: CONSTANTS
 
@@ -86,7 +85,7 @@ class TestExchange:
         code, out, err = invoke('export', FILE, '--format', 'owl')
         assert code == 0, err
         assert 'provenance:' in invoke('import', '-', '--format', 'owl', source=out)[1]
-        assert json.loads(invoke('diff', FILE, FILE)[1])['equivalent']
+        assert invoke_json(dict, 'diff', FILE, FILE)['equivalent']
         assert 'Geometry worksheet' in invoke('graph', FILE)[1]
 
     def test_redundant(self: Self) -> None:
