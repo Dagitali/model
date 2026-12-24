@@ -16,6 +16,8 @@ from typing import Any, Self
 
 import pytest
 
+from tests.support.subtests import SubtestSuite
+
 from . import ROOT
 
 # SECTION: FUNCTIONS
@@ -55,30 +57,20 @@ def workflow(
     not find_spec('yaml'),
     reason='Workflow checks require the quality group',
 )
-class TestWorkflow:
+class TestWorkflow(SubtestSuite):
     """Check GitHub Actions workflow boundaries."""
 
-    def test_contributor_permissions(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
-        """
-        Keep contributor jobs read-only and free of deployment access.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
-        """
+    def test_contributor_permissions(self: Self) -> None:
+        """Keep contributor jobs read-only and free of deployment access."""
         for path in (ROOT / '.github/workflows').glob('*.yml'):
             document = workflow(path.stem)
             if not {'pull_request', 'merge_group'}.intersection(document['on']):
                 continue
-            with subtests.test(workflow=path.name):
+            with self.subtests.test(workflow=path.name):
                 assert document['permissions'] == {}
                 assert not re.search(r'(?i)\bsecrets\s*[.\[]', str(document))
             for name, job in document['jobs'].items():
-                with subtests.test(workflow=path.name, job=name):
+                with self.subtests.test(workflow=path.name, job=name):
                     assert job.get('permissions', {}) in ({}, {'contents': 'read'})
                     assert 'environment' not in job
                     assert 'secrets' not in job
@@ -86,17 +78,9 @@ class TestWorkflow:
                         if step.get('uses', '').startswith('actions/checkout@'):
                             assert step['with']['persist-credentials'] == 'false'
 
-    def test_delivery_permissions(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
+    def test_delivery_permissions(self: Self) -> None:
         """
         Reserve release creation and index uploads for separate environments.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
         """
         document = workflow('cd')
         assert document['permissions'] == {}
@@ -112,7 +96,7 @@ class TestWorkflow:
             'pypi': {'contents': 'read', 'id-token': 'write'},
         }
         for name, permissions in expected.items():
-            with subtests.test(job=name):
+            with self.subtests.test(job=name):
                 job = jobs[name]
                 assert job['permissions'] == permissions
                 environment = job['environment']
@@ -166,18 +150,8 @@ class TestWorkflow:
         for job in ('release-records', 'check'):
             assert gates['jobs'][job]['permissions'] == {'contents': 'read'}
 
-    def test_hosted_policy(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
-        """
-        Keep the opt-in GitHub audit aligned with the PR gate matrix.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
-        """
+    def test_hosted_policy(self: Self) -> None:
+        """Keep the opt-in GitHub audit aligned with the PR gate matrix."""
         config = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf8'))
         (policy,) = config['tool']['popo']['hosted']['repositories']
         assert policy['name'] == 'Dagitali/model'
@@ -196,24 +170,14 @@ class TestWorkflow:
             )
         assert set(policy['branches']) == {'main', 'develop'}
         for branch, required in policy['branches'].items():
-            with subtests.test(branch=branch):
+            with self.subtests.test(branch=branch):
                 assert Counter(required) == Counter(contexts)
 
-    def test_publication_inputs(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
-        """
-        Validate the complete bundle before publication and index checks.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
-        """
+    def test_publication_inputs(self: Self) -> None:
+        """Validate the complete bundle before publication and index checks."""
         jobs = workflow('cd')['jobs']
         for name in ('release', 'testpypi', 'pypi', 'verify-index'):
-            with subtests.test(job=name):
+            with self.subtests.test(job=name):
                 download, verify, *remaining = jobs[name]['steps']
                 assert download['uses'].startswith('actions/download-artifact@')
                 assert verify['working-directory'] == download['with']['path']
@@ -240,17 +204,9 @@ class TestWorkflow:
                     ]
                     assert remaining[-1]['with']['packages-dir'] == 'packages/'
 
-    def test_publication_routes(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
+    def test_publication_routes(self: Self) -> None:
         """
         Keep development pushes and production uploads on separate indexes.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
         """
         jobs = workflow('cd')['jobs']
         development = jobs['testpypi']
@@ -261,7 +217,7 @@ class TestWorkflow:
         )
         assert "needs.select-release.outputs.mode == 'release'" in jobs['pypi']['if']
         for job, host in (('testpypi', 'test.pypi.org'), ('pypi', 'upload.pypi.org')):
-            with subtests.test(job=job):
+            with self.subtests.test(job=job):
                 upload = jobs[job]['steps'][-1]
                 assert upload['with']['repository-url'] == f'https://{host}/legacy/'
 

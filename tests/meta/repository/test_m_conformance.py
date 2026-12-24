@@ -19,61 +19,34 @@ import pytest
 
 from modellang_core import v1
 from modellang_core.syntax import parse
-from tests.support.cli import invoke
+from tests.support.cli import cli_error, cli_output, invoke, invoke_json
 from tests.support.headers import compatibility_header
+from tests.support.subtests import SubtestSuite
 from tools.check_roadmap import validate
 from tools.conformance import grammar, run_case
 
-# SECTION: CONSTANTS
-
-
-ROOT = Path(__file__).resolve().parents[3]
-
-
-# !SECTION
-
+from . import ROOT
 
 # SECTION: TESTS
 
 
-class TestConformance:
+class TestConformance(SubtestSuite):
     """Exercise language, compatibility and release contracts."""
 
-    def test_contract(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
-        """
-        Run the shared language contract cases.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
-        """
+    def test_contract(self: Self) -> None:
+        """Run the shared language contract cases."""
         cases = json.loads((ROOT / 'spec/conformance.json').read_text(encoding='utf8'))
         assert len(cases) == len({case['name'] for case in cases})
         for case in cases:
-            with subtests.test(case=case['name']):
+            with self.subtests.test(case=case['name']):
                 run_case(case)
 
-    def test_compatibility_headers(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
-        """
-        Accept both existing header spellings without advertising them as
-        releases.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
-        """
+    def test_compatibility_headers(self: Self) -> None:
+        """Accept both header spellings without listing them as releases."""
         for level in range(2, 28):
             for suffix in ('', '.0'):
                 header = compatibility_header(level) + suffix
-                with subtests.test(header=header):
+                with self.subtests.test(header=header):
                     result = v1.check(source=f'ontology: Test\n{header}\n')
                     assert result['valid']
                     assert result['ontology'] == 'Test'
@@ -150,18 +123,8 @@ class TestConformance:
                 version,
             )
 
-    def test_unscheduled_milestone(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
-        """
-        Require a focus and an acceptance example for an unnumbered plan.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
-        """
+    def test_unscheduled_milestone(self: Self) -> None:
+        """Require a focus and an acceptance example for an unnumbered plan."""
         history = (
             '## Delivered Milestones\n| 0.1.0 | Release | Guide |\n'
             '## Planned Releases\n'
@@ -175,7 +138,7 @@ class TestConformance:
             '## Other Work\n' + row,
             row + '\n| 0.1.0 | Duplicate | Guide |',
         ):
-            with subtests.test(invalid=invalid), pytest.raises(ValueError):
+            with self.subtests.test(invalid=invalid), pytest.raises(ValueError):
                 validate(history + invalid, '0.1.0')
 
     def test_rc_order(self: Self) -> None:
@@ -215,11 +178,9 @@ class TestConformance:
 
     def test_cli(self: Self) -> None:
         """Run the conformance interface."""
-        code, out, err = invoke('self-test', '--json')
-        assert (code, err) == (0, '')
-        assert json.loads(out)['ok']
-        assert 'usage:' in invoke('self-test', '--help')[1]
-        assert invoke('help', 'self-test')[0] == 2
+        assert invoke_json(dict, 'self-test', '--json')['ok']
+        assert 'usage:' in cli_output('self-test', '--help')
+        cli_error('help', 'self-test')
 
 
 # !SECTION

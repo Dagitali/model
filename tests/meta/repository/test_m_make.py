@@ -19,6 +19,7 @@ from typing import Self
 
 import pytest
 
+from tests.support.subtests import SubtestSuite
 from tools.release_policy import read_version
 
 from . import ROOT
@@ -39,23 +40,13 @@ run_command = partial(subprocess.run, cwd=ROOT, capture_output=True, text=True)
     not (shutil.which('make') and shutil.which('sh')),
     reason='GNU Make and sh required',
 )
-class TestMakeEnvironment:
+class TestMakeEnvironment(SubtestSuite):
     """
     Exercise both environment layouts using Make's own variable expansion.
     """
 
-    def test_environment_paths(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
-        """
-        Keep drive letters, network shares and spaces intact in PATH.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
-        """
+    def test_environment_paths(self: Self) -> None:
+        """Keep drive letters, network shares and spaces intact in PATH."""
         cases = (
             ('Windows_NT', r'C:\Dev Tools\env', 'C:/Dev Tools/env/Scripts', ';'),
             ('Windows_NT', r'\\host\dev\env', '//host/dev/env/Scripts', ';'),
@@ -64,7 +55,7 @@ class TestMakeEnvironment:
             ('Linux', 'local env', 'local env/bin', ':'),
         )
         for system, directory, expected, separator in cases:
-            with subtests.test(system=system, directory=directory):
+            with self.subtests.test(system=system, directory=directory):
                 path = f'first{separator}second'
                 probe = ['make', '-s', '-f', '-', 'probe', 'PYTHON=python']
                 result = run_command(
@@ -84,18 +75,8 @@ class TestMakeEnvironment:
                 assert python == f'{expected}/{executable}'
                 assert search == f'{expected}{separator}{path}'
 
-    def test_release_changelog(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
-        """
-        Require a specific dated entry with or without a tag prefix.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
-        """
+    def test_release_changelog(self: Self) -> None:
+        """Require a specific dated entry with or without a tag prefix."""
         version = read_version(ROOT)
         for requested, error in (
             (version, None),
@@ -103,7 +84,7 @@ class TestMakeEnvironment:
             ('', 'RELEASE_VERSION is required'),
             ('0.0.0-rc.999999', 'Missing dated section'),
         ):
-            with subtests.test(version=requested):
+            with self.subtests.test(version=requested):
                 result = run_command(
                     ['make', 'release-changelog', f'RELEASE_VERSION={requested}'],
                 )
@@ -131,17 +112,9 @@ class TestMakeEnvironment:
             '-m pytest "tests/e2e"',
         )
 
-    def test_windows_uv_path(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
+    def test_windows_uv_path(self: Self) -> None:
         """
         Keep the executable inherited from uv run intact in shell recipes.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
         """
         plan = run_command(
             ['make', '-n', 'install', 'dev', 'build', 'OS=Windows_NT', 'PY=3.13'],
@@ -149,7 +122,7 @@ class TestMakeEnvironment:
             check=True,
         ).stdout
         for command in ('python find', 'run', 'venv', 'sync', 'pip check', 'build'):
-            with subtests.test(command=command):
+            with self.subtests.test(command=command):
                 assert f'"C:/Program Files/uv/uv.exe" {command} ' in plan
 
     @pytest.mark.skipif(

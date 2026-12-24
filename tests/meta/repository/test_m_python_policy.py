@@ -97,11 +97,12 @@ def required_sections(
 
 
 @pytest.fixture(
+    name='python_source',
     scope='module',
     params=sorted(python_sources()),
     ids=lambda path: path.relative_to(ROOT).as_posix(),
 )
-def python_source(request: pytest.FixtureRequest) -> PythonSource:
+def python_source_fixture(request: pytest.FixtureRequest) -> PythonSource:
     """
     Read and parse each maintained Python module once without importing it.
 

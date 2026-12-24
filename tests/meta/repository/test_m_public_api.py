@@ -12,29 +12,18 @@ import inspect
 import re
 from typing import Self, get_type_hints
 
-import pytest
-
 import modellang_core
 from modellang_core import v1
+from tests.support.subtests import SubtestSuite
 
 # SECTION: TESTS
 
 
-class TestPublicAPI:
+class TestPublicAPI(SubtestSuite):
     """Check the documented Python API and wire types."""
 
-    def test_exported_contracts(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
-        """
-        Verify exported types, signatures and documentation.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
-        """
+    def test_exported_contracts(self: Self) -> None:
+        """Verify exported types, signatures and documentation."""
         for module in (modellang_core, v1):
             assert len(module.__all__) == len(set(module.__all__))
             for name in module.__all__:
@@ -44,7 +33,7 @@ class TestPublicAPI:
                     item = item.__init__
                 if not inspect.isfunction(item):
                     continue
-                with subtests.test(module=module.__name__, name=name):
+                with self.subtests.test(module=module.__name__, name=name):
                     hints = get_type_hints(item)
                     params = set(inspect.signature(item).parameters) - {'self'}
                     assert set(hints) - {'self'} == params | {'return'}
@@ -56,18 +45,8 @@ class TestPublicAPI:
                     if hints['return'] is not type(None):
                         assert 'Returns\n-------' in doc
 
-    def test_wire_results_match_annotations(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
-        """
-        Compare wire results with their annotated fields.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
-        """
+    def test_wire_results_match_annotations(self: Self) -> None:
+        """Compare wire results with their annotated fields."""
         source = 'ontology: Sample\nclasses:\n  - Shape\ninstances:\n  A: Shape\n'
         for method, args in (
             (v1.check, ()),
@@ -75,7 +54,7 @@ class TestPublicAPI:
             (v1.select, ('?x where ?x is_a Shape',)),
             (v1.infer, ('prove', 'A is_a Shape')),
         ):
-            with subtests.test(method=method.__name__):
+            with self.subtests.test(method=method.__name__):
                 result = method(*args, source=source)
                 schema = get_type_hints(method)['return']
                 assert schema.__required_keys__ <= result.keys()

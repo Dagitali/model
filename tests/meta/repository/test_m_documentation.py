@@ -19,6 +19,8 @@ from urllib.parse import unquote
 
 import pytest
 
+from tests.support.subtests import SubtestSuite
+
 from . import ROOT
 
 # SECTION: FUNCTIONS
@@ -79,20 +81,12 @@ def tracked_markdown() -> list[Path]:
     not ((ROOT / '.git').exists()),
     reason='Tracked documents require a Git checkout',
 )
-class TestMarkdownHeader:
+class TestMarkdownHeader(SubtestSuite):
     """Check the required metadata at the start of Markdown files."""
 
-    def test_headers(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
+    def test_headers(self: Self) -> None:
         """
         Check maintained guides while preserving the file policy exceptions.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
         """
         exceptions = {
             '.github/PULL_REQUEST_TEMPLATE.md',
@@ -103,7 +97,7 @@ class TestMarkdownHeader:
         for path in tracked_markdown():
             if path.as_posix() in exceptions:
                 continue
-            with subtests.test(file=path):
+            with self.subtests.test(file=path):
                 text = (ROOT / path).read_text(encoding='utf8')
                 if text.startswith('---\n'):
                     text = text.partition('\n---\n')[2].lstrip('\n')
@@ -123,25 +117,15 @@ class TestMarkdownHeader:
     not find_spec('popo'),
     reason='Heading checks require the quality group',
 )
-class TestDocumentation:
+class TestDocumentation(SubtestSuite):
     """Check heading anchors, link targets and contents entries."""
 
     @pytest.mark.skipif(
         not ((ROOT / '.git').exists()),
         reason='Tracked documents require a Git checkout',
     )
-    def test_contents_labels(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
-        """
-        Compare opening contents links with the rendered section titles.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
-        """
+    def test_contents_labels(self: Self) -> None:
+        """Compare opening contents links with the rendered section titles."""
         from markdown_it import MarkdownIt
         from markdown_it.token import Token
 
@@ -198,7 +182,7 @@ class TestDocumentation:
                 target = children[0].attrGet('href')
                 if isinstance(target, str) and target.startswith('#'):
                     anchor = unquote(target[1:]).lower()
-                    with subtests.test(file=name, target=target):
+                    with self.subtests.test(file=name, target=target):
                         assert anchor in headings
                         assert visible(token) == headings[anchor]
 
@@ -211,17 +195,9 @@ class TestDocumentation:
             'build--test': 'Build & Test',
         }
 
-    def test_generated_github_headings(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
+    def test_generated_github_headings(self: Self) -> None:
         """
         Apply the Markdown title policy to headings GitHub builds from YAML.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
         """
         import tomllib
 
@@ -235,7 +211,7 @@ class TestDocumentation:
         notes = yaml.load(release.read_text(encoding='utf8'), Loader=yaml.BaseLoader)
         for category in notes['changelog']['categories']:
             title = category['title']
-            with subtests.test(file=release.name, title=title):
+            with self.subtests.test(file=release.name, title=title):
                 assert heading_errors(f'## {title}', brands=brands) == []
 
         for path in (github / 'ISSUE_TEMPLATE').glob('*.yml'):
@@ -248,24 +224,14 @@ class TestDocumentation:
                     markdown = attributes['value']
                 else:
                     markdown = f'### {attributes['label']}'
-                with subtests.test(
+                with self.subtests.test(
                     file=path.name,
                     field=field.get('id', field['type']),
                 ):
                     assert heading_errors(markdown, brands=brands) == []
 
-    def test_pypi_links(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
-        """
-        Resolve package links against files on the intended main branch.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
-        """
+    def test_pypi_links(self: Self) -> None:
+        """Resolve package links against files on the intended main branch."""
         from markdown_it import MarkdownIt
 
         text = (ROOT / 'docs/PYPI.md').read_text(encoding='utf8')
@@ -278,7 +244,7 @@ class TestDocumentation:
         prefix = 'https://github.com/Dagitali/model/blob/main/'
         assert prefix + 'MANUAL.md' in targets
         for target in targets:
-            with subtests.test(target=target):
+            with self.subtests.test(target=target):
                 assert target.startswith(prefix)
                 path = unquote(target.removeprefix(prefix).partition('#')[0])
                 assert (ROOT / path).is_file(), path
