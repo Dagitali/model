@@ -23,6 +23,7 @@ from tests.support.cli import cli_error, cli_output, invoke_json
 from tests.support.examples import modal_frame
 from tests.support.headers import compatibility_header
 from tests.support.repl import run_script
+from tests.support.subtests import SubtestSuite
 
 # SECTION: CONSTANTS
 
@@ -38,7 +39,7 @@ BASE = SRC.split('prove:')[0]
 # SECTION: TESTS
 
 
-class TestAgent:
+class TestAgent(SubtestSuite):
     """Exercise knowledge and belief in finite models."""
 
     def test_actual(self: Self) -> None:
@@ -147,18 +148,8 @@ class TestAgent:
         with pytest.raises(ValueError):
             modal_frame(BASE.replace(a, b))
 
-    def test_missing_relation(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
-        """
-        Handle an absent accessibility relation.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
-        """
+    def test_missing_relation(self: Self) -> None:
+        """Handle an absent accessibility relation."""
         f = modal_frame(BASE.replace('    belief: [Dry]\n', ''))
         for expr in [
             'Bob believes P',
@@ -167,7 +158,7 @@ class TestAgent:
             'Alice knows (Bob believes P)',
             'Bob knows',
         ]:
-            with subtests.test(expr=expr), pytest.raises(ValueError):
+            with self.subtests.test(expr=expr), pytest.raises(ValueError):
                 query(f, 'Actual', expr)
 
     def test_negation_scope(self: Self) -> None:

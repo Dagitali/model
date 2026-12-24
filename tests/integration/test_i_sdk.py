@@ -10,7 +10,7 @@ Run shared cases and check framing, error envelopes and request isolation.
 
 import io
 import json
-from typing import Self
+from typing import Any, Self
 
 import pytest
 
@@ -18,30 +18,15 @@ import modellang_core
 from modellang_core import v1
 from modellang_core.protocol import dispatch, serve
 from tests import EXAMPLES, ROOT
-from tests.support.cli import cli_error, cli_output
+from tests.support import checked_field
+from tests.support.cli import cli_error, cli_output, invoke_json
 
 # SECTION: CONSTANTS
 
 
 CASES = json.loads((ROOT / 'spec/sdk-v1-cases.json').read_text(encoding='utf8'))
-
-
-# !SECTION
-
-
-# SECTION: FIXTURES
-
-
-def request() -> dict[str, object]:
-    """
-    Construct a versioned check request with a Unicode identifier.
-
-    Returns
-    -------
-    dict
-        Request ready for JSON serialization.
-    """
-    return {'version': 1, 'id': 'α', 'method': 'check', 'params': CASES[0]['params']}
+TINY = 'ontology: Tiny\nversion: 1\ndeclarations: implicit\nfacts:\n  - A is_a Point\n'
+CHECK = dict(version=1, id='α', method='check', params={'source': TINY})
 
 
 # !SECTION
@@ -59,43 +44,49 @@ class TestSDK:
         for key in ('parse', 'close', 'verify', 'dump_ir', 'serialize'):
             assert getattr(v1, key) is getattr(modellang_core, key)
 
+    @pytest.mark.parametrize(
+        'case',
+        [
+            pytest.param(case, id=f'{case['method']}-{i}')
+            for i, case in enumerate(CASES)
+        ],
+    )
     def test_shared_cases(
         self: Self,
-        subtests: pytest.Subtests,
+        case: dict[str, Any],
     ) -> None:
         """
-        Run the shared SDK examples.
+        Check each shared example against both Python and the wire protocol.
 
         Parameters
         ----------
-        subtests : pytest.Subtests
-            Report each case independently.
+        case : dict
+            Method, parameters and expected result or diagnostic.
         """
-        for i, case in enumerate(CASES):
-            with subtests.test(i=i):
-                params = case['params'].copy()
-                if 'file' in params:
-                    params['file'] = str(ROOT / params['file'])
-                op = getattr(v1, case['method'])
-                response = dispatch(
-                    dict(request(), method=case['method'], params=params),
-                )
-                assert response['id'] == 'α'
-                if 'error' in case:
-                    with pytest.raises(v1.SDKError) as exc:
-                        op(**params)
-                    assert exc.value.code == case['error']
-                    assert response['error'] == exc.value.as_dict()
-                else:
-                    result = op(**params)
-                    assert result == response['result']
-                    if case['method'] == 'ask':
-                        assert result.pop('explanation')
-                    assert result == case['expected']
+        params = case['params'].copy()
+        if 'file' in params:
+            params['file'] = str(ROOT / params['file'])
+        method = case['method']
+        operation = getattr(v1, method)
+        response = dispatch(dict(version=1, id='α', method=method, params=params))
+        assert response['id'] == 'α'
+        if 'error' in case:
+            with pytest.raises(v1.SDKError) as failure:
+                operation(**params)
+            assert failure.value.code == case['error']
+            assert response['error'] == failure.value.as_dict()
+            return
+
+        result = operation(**params)
+        expected = case['expected']
+        if method == 'ask':
+            assert result['explanation']
+            expected = expected | {'explanation': result['explanation']}
+        assert result == response['result'] == expected
 
     def test_framing(self: Self) -> None:
         """Check JSON Lines message boundaries."""
-        valid = json.dumps(request()).encode()
+        valid = json.dumps(CHECK).encode()
         data = b'\xff\n{"x":1,"x":2}\nNaN\n[]\n' + valid + b'\r\n' + valid
         out = io.StringIO()
         serve(io.BytesIO(data), out)
@@ -109,7 +100,7 @@ class TestSDK:
 
     def test_envelope(self: Self) -> None:
         """Validate the request and response envelopes."""
-        for override, code in [
+        cases: list[tuple[dict[str, object], str]] = [
             ({'version': True}, 'UNSUPPORTED_VERSION'),
             ({'version': 2}, 'UNSUPPORTED_VERSION'),
             ({'method': 'delete'}, 'UNKNOWN_METHOD'),
@@ -117,13 +108,15 @@ class TestSDK:
             ({'extra': 1}, 'INVALID_REQUEST'),
             ({'params': {}}, 'INVALID_PARAMS'),
             ({'params': {'source': None}}, 'INVALID_PARAMS'),
-        ]:
-            assert dispatch(dict(request(), **override))['error']['code'] == code
+        ]
+        for override, code in cases:
+            error = checked_field(dispatch(CHECK | override), 'error', dict)
+            assert error['code'] == code
 
     def test_cli(self: Self) -> None:
         """Invoke the SDK through the CLI."""
-        out = cli_output('sdk', source=json.dumps(request()) + '\n')
-        assert json.loads(out) == dispatch(request())
+        result = invoke_json(dict, 'sdk', source=json.dumps(CHECK) + '\n')
+        assert result == dispatch(CHECK)
         assert 'usage: model sdk' in cli_output('sdk', '--help')
         cli_error('help', 'sdk')
 
@@ -135,17 +128,15 @@ class TestSDK:
             'x # comment',
             'A is_a Point\n  - B is_a Point',
         ):
-            with pytest.raises(v1.SDKError):
-                v1.ask(goal, **CASES[0]['params'])
+            with pytest.raises(v1.SDKError) as failure:
+                v1.ask(goal, source=TINY)
+            assert failure.value.code == 'INVALID_PARAMS'
 
     def test_isolation(self: Self) -> None:
         """Keep independent requests isolated."""
-        source = CASES[0]['params']['source']
-        assert v1.ask('A is_a Point', source=source)['status'] == 'PROVED'
-        assert (
-            v1.ask('A is_a Point', source=source.replace('Point', 'Line'))['status']
-            == 'UNKNOWN'
-        )
+        changed = TINY.replace('Point', 'Line')
+        assert v1.ask('A is_a Point', source=TINY)['status'] == 'PROVED'
+        assert v1.ask('A is_a Point', source=changed)['status'] == 'UNKNOWN'
 
     def test_file_import(self: Self) -> None:
         """Resolve imported files for SDK requests."""

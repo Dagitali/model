@@ -17,12 +17,13 @@ from modellang_core.si import BASE, CATALOG, PREFIX, add, convert, dimension, pa
 from tests import EXAMPLES, ROOT
 from tests.support.cli import cli_output, invoke
 from tests.support.repl import run_script
+from tests.support.subtests import SubtestSuite
 from tools.build_si import ontology
 
 # SECTION: TESTS
 
 
-class TestMeasurement:
+class TestMeasurement(SubtestSuite):
     """Exercise SI calculations and the generated unit ontology."""
 
     def test_generated(self: Self) -> None:
@@ -133,18 +134,8 @@ class TestMeasurement:
             with pytest.raises(ValueError, match='quantity kinds'):
                 convert(1, a, b)
 
-    def test_invalid(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
-        """
-        Reject malformed unit expressions.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
-        """
+    def test_invalid(self: Self) -> None:
+        """Reject malformed unit expressions."""
         for s in (
             '',
             'kmm',
@@ -158,10 +149,10 @@ class TestMeasurement:
             '(((Qm^12)^12)^12)',
             'x()',
         ):
-            with subtests.test(s=s), pytest.raises(ValueError):
+            with self.subtests.test(s=s), pytest.raises(ValueError):
                 parse_unit(s)
         for value in ('1/0', 'inf', 'NaN', '1e99999'):
-            with pytest.raises(ValueError):
+            with self.subtests.test(value=value), pytest.raises(ValueError):
                 convert(value, 'm', 'm')
 
     def test_signed_cli(self: Self) -> None:

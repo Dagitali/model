@@ -11,8 +11,9 @@ Exercise frozen installs, dependency conflicts and cyclic imports.
 import hashlib
 import json
 import shutil
-import subprocess
 import zipfile
+from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from typing import Self
 
@@ -43,7 +44,7 @@ class TestPackages:
         """
         self.root = tmp_path
         shutil.copytree(
-            'projects',
+            ROOT / 'projects',
             self.root,
             dirs_exist_ok=True,
             ignore=shutil.ignore_patterns('model.lock', '.model', 'dist'),
@@ -159,48 +160,26 @@ class TestPackages:
         assert not (self.root / 'bad').exists()
 
     @pytest.mark.skipif(not shutil.which('git'), reason='needs Git')
-    def test_git_backtracking(self: Self) -> None:
-        """Backtrack across Git dependency candidates."""
+    def test_git_backtracking(
+        self: Self,
+        git: Callable[..., str],
+    ) -> None:
+        """
+        Backtrack across Git dependency candidates.
 
-        def git(*args: str | Path) -> str:
-            """
-            Invoke Git in the package fixture.
-
-            Parameters
-            ----------
-            *args : str or Path
-                Operands in the order supplied by the caller.
-
-            Returns
-            -------
-            str
-                Captured Git output.
-            """
-            return subprocess.check_output(
-                [
-                    'git',
-                    '-C',
-                    str(self.base),
-                    '-c',
-                    'user.name=MODEL Test',
-                    '-c',
-                    'user.email=test@example.invalid',
-                    '-c',
-                    'commit.gpgSign=false',
-                    '-c',
-                    'tag.gpgSign=false',
-                    *args,
-                ],
-                text=True,
-            ).strip()
-
-        git('init', '-q')
+        Parameters
+        ----------
+        git : Callable
+            Isolated command runner for the package fixture.
+        """
+        repository = partial(git, '-C', str(self.base))
+        repository('init', '-q')
         for v in ('1.2.0', '1.9.0'):
             file = self.base / 'model.toml'
             file.write_text(file.read_text().replace('1.2.0', v))
-            git('add', '.')
-            git('commit', '-qm', v)
-            git('tag', 'v' + v)
+            repository('add', '.')
+            repository('commit', '-qm', v)
+            repository('tag', 'v' + v)
         for root in (self.app, self.geo):
             file = root / 'model.toml'
             file.write_text(
@@ -211,8 +190,8 @@ class TestPackages:
         cli_output('lock', self.app, '--offline')
         base = json.loads(self.lock.read_text())['packages']['base']
         assert base['version'] == '1.2.0'
-        assert base['commit'] == git('rev-parse', 'v1.2.0')
-        git('tag', '-f', 'v1.2.0', 'HEAD')
+        assert base['commit'] == repository('rev-parse', 'v1.2.0')
+        repository('tag', '-f', 'v1.2.0', 'HEAD')
         shutil.rmtree(self.app / '.model')
         cli_output('sync', self.app, '--frozen', '--offline')
         assert 'PROVED' in cli_output('test', self.app)
