@@ -15,6 +15,7 @@ import pytest
 
 import modellang_core as model
 from modellang_core.syntax import dump_ir, parse, serialize
+from tests.support import InvalidInputSuite
 from tests.support.cli import execute
 from tests.support.subtests import SubtestSuite
 
@@ -58,11 +59,7 @@ class TestNativeSyntax(SubtestSuite):
             assert 'is_a(Square,Rhombus)' in out
             assert 'is_a(Square,Rectangle)' in out
 
-    @pytest.mark.parametrize(
-        'path',
-        sorted(Path('examples').rglob('*.model')),
-        ids=str,
-    )
+    @pytest.mark.parametrize('path', sorted(Path('examples').rglob('*.model')), ids=str)
     def test_formats(
         self: Self,
         path: Path,
@@ -155,42 +152,37 @@ proofs:
   - a is_a B"""
         assert execute(src)[1].count('UNKNOWN') == 2
 
-    @pytest.mark.parametrize(
-        'bad',
-        [
-            'version: 1.0',
-            'ontology: Other',
-            'unrecognized: text',
-            'rules:',
-            'is_a:\n    T: X',
-            'is_a:\n T: X',
-            'is_a:\n\tT: X',
-            'is_a:\n  T: [X,]',
-            'instances:\n  a: A\n  a: B',
-            'facts:\n  - ?x is_a A',
-            'rules:\n  test: ?x is_a A ⇒ ?y is_a B',
-            'instances[2]{entity,class}:\n  a,A',
-            'instances{entity,class}:\n  a,A,B',
-            'properties{a,b,b}:\n  a,b,c',
-            'queries:\n  q:\n    select: ?y\n    where: ?x is_a A',
-            'has_a:\n  T:\n    count: ?x',
-            'proofs:\n  - ?x is_a A',
-        ],
-    )
-    def test_malformed(
-        self: Self,
-        bad: str,
-    ) -> None:
-        """
-        Reject malformed native input.
 
-        Parameters
-        ----------
-        bad : str
-            Input for this case.
-        """
-        with pytest.raises(ValueError, match='line '):
-            parse('ontology: Test\n' + bad)
+@pytest.mark.parametrize(
+    ('text', 'diagnostic'),
+    [
+        ('version: 1.0', 'line 2: unsupported language version'),
+        ('ontology: Other', 'line 2: duplicate key ontology'),
+        ('unrecognized: text', 'line 2: expected indented block'),
+        ('rules:', 'line 2: expected key'),
+        ('is_a:\n    T: X', 'line 3: use two spaces'),
+        ('is_a:\n T: X', 'line 3: use two spaces'),
+        ('is_a:\n\tT: X', 'line 3: use two spaces'),
+        ('is_a:\n  T: [X,]', 'line 2: invalid class'),
+        ('instances:\n  a: A\n  a: B', 'line 4: duplicate key'),
+        ('facts:\n  - ?x is_a A', 'line 3: ground atom required'),
+        ('rules:\n  test: ?x is_a A ⇒ ?y is_a B', 'line 3: unbound conclusion'),
+        ('instances[2]{entity,class}:\n  a,A', 'line 2: incorrect row count'),
+        ('instances{entity,class}:\n  a,A,B', 'line 3: invalid table row'),
+        ('properties{a,b,b}:\n  a,b,c', 'line 2: invalid property columns'),
+        (
+            'queries:\n  q:\n    select: ?y\n    where: ?x is_a A',
+            'line 3: expected distinct bound variables',
+        ),
+        ('has_a:\n  T:\n    count: ?x', 'line 2: expected class and fixed value'),
+        ('proofs:\n  - ?x is_a A', 'line 3: ground atom required'),
+    ],
+)
+class TestInvalidNativeSyntax(InvalidInputSuite):
+    """Reject malformed native input."""
+
+    prefix = 'ontology: Test\n'
+    parse_input = staticmethod(parse)
 
 
 # !SECTION

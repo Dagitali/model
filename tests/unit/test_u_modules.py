@@ -14,7 +14,9 @@ import pytest
 
 from modellang_core.syntax import parse
 from tests import EXAMPLES
+from tests.support import InvalidInputSuite
 from tests.support.cli import execute
+from tests.support.examples import InvalidParseSuite
 from tests.support.headers import compatibility_header
 from tests.support.workspace import ModuleSuite
 
@@ -89,60 +91,9 @@ class TestModule:
         """Check lower bounds after inference."""
         assert execute(BASE + 'has_a:\n  Person:\n    active: false')[0]
 
-    @pytest.mark.parametrize(
-        'fact, word',
-        [('B reads C', 'domain'), ('Alice reads Alice', 'range')],
-    )
-    def test_domain_and_range(
-        self: Self,
-        fact: str,
-        word: str,
-    ) -> None:
-        """
-        Enforce predicate domain and range.
-
-        Parameters
-        ----------
-        fact, word : str
-            Invalid assertion and expected diagnostic.
-        """
-        with pytest.raises(ValueError, match=word):
-            execute(VALID.replace('    reads: B', '') + 'facts:\n  - ' + fact)
-
     def test_duplicates(self: Self) -> None:
         """Handle duplicate declarations."""
         assert execute(VALID + 'facts:\n  - Alice reads B')[0]
-
-    @pytest.mark.parametrize(
-        ('original', 'replacement', 'diagnostic'),
-        [
-            ('0..1', '3..1', 'reversed cardinality'),
-            ('0..1', '-1', 'invalid cardinality'),
-            ('Boolean', 'Book', 'unknown scalar type'),
-            ('range: Book', 'range: Boolean', 'expected class'),
-            ('Alice: Student', 'Student: Student', 'already denotes a class'),
-            ('reads: B', 'missing: B', 'expected predicate'),
-            ('reads: B', 'reads: Book', 'expected individual'),
-            ('active: true', 'active: 1', 'expected Boolean'),
-            ('reads: B', 'reads: other.B', 'unknown import alias'),
-        ],
-    )
-    def test_invalid_declarations(
-        self: Self,
-        original: str,
-        replacement: str,
-        diagnostic: str,
-    ) -> None:
-        """
-        Reject invalid declarations.
-
-        Parameters
-        ----------
-        original, replacement, diagnostic : str
-            Original text, its replacement and the expected rejection reason.
-        """
-        with pytest.raises(ValueError, match=diagnostic):
-            parse(VALID.replace(original, replacement))
 
     def test_check_is_distinct_from_proof(self: Self) -> None:
         """Keep validation separate from proof execution."""
@@ -162,28 +113,25 @@ class TestModule:
         with pytest.raises(ValueError, match='PositiveInteger'):
             parse(VALID.replace('Boolean', 'PositiveInteger').replace('true', '0'))
 
-    @pytest.mark.parametrize(
-        'rule',
-        [
-            '?x active ?v ⇒ ?v is_a Person',
-            '?x is_a Book ⇒ ?x reads B',
-            '?x is_a Student ⇒ Alice reads ?x',
-        ],
-    )
-    def test_rule_types(
-        self: Self,
-        rule: str,
-    ) -> None:
-        """
-        Check rule variable types.
 
-        Parameters
-        ----------
-        rule : str
-            Input for this case.
-        """
-        with pytest.raises(ValueError):
-            parse(VALID + 'rules:\n  r: ' + rule)
+@pytest.mark.parametrize(
+    ('original', 'replacement', 'diagnostic'),
+    [
+        ('0..1', '3..1', 'reversed cardinality'),
+        ('0..1', '-1', 'invalid cardinality'),
+        ('Boolean', 'Book', 'unknown scalar type'),
+        ('range: Book', 'range: Boolean', 'expected class'),
+        ('Alice: Student', 'Student: Student', 'already denotes a class'),
+        ('reads: B', 'missing: B', 'expected predicate'),
+        ('reads: B', 'reads: Book', 'expected individual'),
+        ('active: true', 'active: 1', 'expected Boolean'),
+        ('reads: B', 'reads: other.B', 'unknown import alias'),
+    ],
+)
+class TestInvalidDeclarations(InvalidParseSuite):
+    """Reject invalid declarations with the expected diagnostic."""
+
+    example = VALID, None
 
 
 class TestModuleImports(ModuleSuite):
@@ -249,6 +197,35 @@ class TestModuleImports(ModuleSuite):
         assert ok
         assert 'UNKNOWN' not in out
         assert 'Other.Alice' in out
+
+
+@pytest.mark.parametrize(
+    ('text', 'diagnostic'),
+    [
+        ('?x active ?v ⇒ ?v is_a Person', 'incompatible types for ?v'),
+        ('?x is_a Book ⇒ ?x reads B', 'does not establish Test.Person'),
+        ('?x is_a Student ⇒ Alice reads ?x', 'does not establish Test.Book'),
+    ],
+)
+class TestInvalidRuleTypes(InvalidInputSuite):
+    """Check rule variable types."""
+
+    prefix = VALID + 'rules:\n  r: '
+    parse_input = staticmethod(parse)
+
+
+@pytest.mark.parametrize(
+    ('text', 'diagnostic'),
+    [
+        ('B reads C', 'domain'),
+        ('Alice reads Alice', 'range'),
+    ],
+)
+class TestInvalidPredicateArguments(InvalidInputSuite):
+    """Enforce predicate domain and range."""
+
+    prefix = VALID.replace('    reads: B', '') + 'facts:\n  - '
+    parse_input = staticmethod(execute)
 
 
 # !SECTION

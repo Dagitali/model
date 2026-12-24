@@ -16,6 +16,7 @@ import pytest
 import sympy  # type: ignore[import-untyped]
 
 from modellang_core.syntax import parse
+from tests.support import InvalidInputSuite
 from tests.support.cli import execute
 
 # SECTION: CONSTANTS
@@ -93,34 +94,6 @@ class TestAlgebra:
             'never = EmptySet',
         ):
             assert result in out
-
-    @pytest.mark.parametrize(
-        ('expression', 'diagnostic'),
-        [
-            ('expand(x/y)', 'nonzero constant'),
-            ('solve(x+y=0,x)', 'univariate problem'),
-            ('factor(x^-2)', 'exponent must be an integer'),
-            ('solve(x,x)', 'use solve'),
-            ('simplify(3/0)', 'nonzero constant'),
-            ('expand(z)', 'undeclared name'),
-            ('factor(1,x)', 'wrong argument count'),
-        ],
-    )
-    def test_invalid_algebra(
-        self: Self,
-        expression: str,
-        diagnostic: str,
-    ) -> None:
-        """
-        Reject invalid algebraic expressions.
-
-        Parameters
-        ----------
-        expression, diagnostic : str
-            Invalid operation and expected reason for rejecting it.
-        """
-        with pytest.raises(ValueError, match=diagnostic):
-            parse(f'{HEADER}{ALGEBRA}  result: {expression}')
 
     def test_unresolved_solution(self: Self) -> None:
         """Keep unresolved solver conditions out of exact results."""
@@ -201,25 +174,6 @@ theorems:
         assert 'UNPROVED lemma Test.valid' in out
         assert 'REFUTED theorem Test.independent' in out
 
-    @pytest.mark.parametrize('method', ('induction', 'contraposition', 'guess'))
-    def test_strategy_restrictions(
-        self: Self,
-        method: str,
-    ) -> None:
-        """
-        Enforce strategy restrictions.
-
-        Parameters
-        ----------
-        method : str
-            Input for this case.
-        """
-        with pytest.raises(ValueError):
-            run_algebra(
-                'theorems:\n  identity: ∀ ?n: Integer. ?n = ?n\nstrategies:\n  identity: '
-                + method,
-            )
-
     def test_no_assumption_leak(self: Self) -> None:
         """Keep local assumptions from leaking into later goals."""
         ok, out = run_algebra("""classes:
@@ -258,6 +212,40 @@ strategies:
   odd: contradiction""")
         assert ok
         assert 'No assignment satisfies' in out
+
+
+@pytest.mark.parametrize(
+    ('text', 'diagnostic'),
+    [
+        ('expand(x/y)', 'nonzero constant'),
+        ('solve(x+y=0,x)', 'univariate problem'),
+        ('factor(x^-2)', 'exponent must be an integer'),
+        ('solve(x,x)', 'use solve'),
+        ('simplify(3/0)', 'nonzero constant'),
+        ('expand(z)', 'undeclared name'),
+        ('factor(1,x)', 'wrong argument count'),
+    ],
+)
+class TestInvalidAlgebra(InvalidInputSuite):
+    """Reject invalid algebraic expressions."""
+
+    prefix = HEADER + ALGEBRA + '  result: '
+    parse_input = staticmethod(parse)
+
+
+@pytest.mark.parametrize(
+    ('text', 'diagnostic'),
+    [
+        ('induction', 'induction needs a universal Natural claim'),
+        ('contraposition', 'requires an implication'),
+        ('guess', 'unknown proof strategy'),
+    ],
+)
+class TestInvalidStrategies(InvalidInputSuite):
+    """Enforce strategy restrictions."""
+
+    prefix = 'theorems:\n  identity: ∀ ?n: Integer. ?n = ?n\nstrategies:\n  identity: '
+    parse_input = staticmethod(run_algebra)
 
 
 # !SECTION

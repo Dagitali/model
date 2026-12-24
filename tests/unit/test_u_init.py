@@ -15,6 +15,7 @@ from typing import Self
 import pytest
 
 import modellang_core as model
+from tests.support import InvalidInputSuite
 from tests.support.cli import execute
 
 # SECTION: CONSTANTS
@@ -28,32 +29,6 @@ evaluate = partial(execute, header='ontology Test.\n')
 
 class TestPackageAPI:
     """Exercise MODEL execution and line-oriented syntax."""
-
-    @pytest.mark.parametrize(
-        'line',
-        [
-            '?x is a X.',
-            'a has isa B.',
-            'select ?y where ?x is a A.',
-            'rule r: if ?x is a A then ?y is a B.',
-            'a is a A',
-            'rule t: if a is a A then a is a B.\ntheorem t: if a is a A then a is a B.',
-        ],
-    )
-    def test_bad_source(
-        self: Self,
-        line: str,
-    ) -> None:
-        """
-        Reject malformed statements.
-
-        Parameters
-        ----------
-        line : str
-            Input for this case.
-        """
-        with pytest.raises(ValueError, match='line '):
-            evaluate(line)
 
     def test_cycle(self: Self) -> None:
         """Terminate inference over cycles."""
@@ -144,6 +119,26 @@ class TestPackageAPI:
     def test_open_world(self: Self) -> None:
         """Preserve uncertainty for unrecorded facts."""
         assert not evaluate('a has part b.\nprove b has part a.')[0]
+
+
+@pytest.mark.parametrize(
+    ('text', 'diagnostic'),
+    [
+        ('?x is a X.', 'line 2: facts and prove goals'),
+        ('a has isa B.', 'line 2: invalid atom'),
+        ('select ?y where ?x is a A.', 'line 2: expected distinct bound variables'),
+        ('rule r: if ?x is a A then ?y is a B.', 'line 2: unbound conclusion variable'),
+        ('a is a A', 'line 2: missing final period'),
+        (
+            'rule t: if a is a A then a is a B.\ntheorem t: if a is a A then a is a B.',
+            'line 3: duplicate label',
+        ),
+    ],
+)
+class TestInvalidStatements(InvalidInputSuite):
+    """Reject malformed statements."""
+
+    parse_input = staticmethod(evaluate)
 
 
 # !SECTION

@@ -13,38 +13,13 @@ from typing import Self
 import pytest
 
 from modellang_core.logic import Rule, close, legacy, opposite, render, verify
+from tests.support import InvalidInputSuite
 
 # SECTION: TESTS
 
 
 class TestLogicSyntax:
     """Exercise statement parsing and rendering."""
-
-    @pytest.mark.parametrize(
-        ('source', 'message'),
-        [
-            ('', 'empty ontology'),
-            ('not an ontology.', 'line 1: expected ontology'),
-            ('ontology Test.\nrule broken.', 'line 2: expected NAME'),
-        ],
-    )
-    def test_invalid_ontology(
-        self: Self,
-        source: str,
-        message: str,
-    ) -> None:
-        """
-        Diagnose missing headers and malformed rules at their source.
-
-        Parameters
-        ----------
-        source : str
-            Invalid period-terminated input.
-        message : str
-            Expected diagnostic and line number when available.
-        """
-        with pytest.raises(ValueError, match=message):
-            legacy(source)
 
     def test_unlisted_predicate(self: Self) -> None:
         """Render an unknown biology predicate as an ordinary relation."""
@@ -74,6 +49,20 @@ class TestProofReplay:
         proof[opposite(result)] = proof[result]
         with pytest.raises(ValueError, match='invalid rule instance'):
             verify(proof, facts, rules)
+
+
+@pytest.mark.parametrize(
+    ('text', 'diagnostic'),
+    [
+        ('', 'empty ontology'),
+        ('not an ontology.', 'line 1: expected ontology'),
+        ('ontology Test.\nrule broken.', 'line 2: expected NAME'),
+    ],
+)
+class TestInvalidOntologies(InvalidInputSuite):
+    """Diagnose missing headers and malformed rules at their source."""
+
+    parse_input = staticmethod(legacy)
 
 
 # !SECTION

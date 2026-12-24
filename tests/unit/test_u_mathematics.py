@@ -14,6 +14,7 @@ from typing import Self
 import pytest
 
 from modellang_core.syntax import parse
+from tests.support import InvalidInputSuite
 from tests.support.cli import execute
 from tests.support.workspace import ModuleSuite
 
@@ -108,35 +109,6 @@ theorems:
   codomain_check: range(f) ⊂ codomain(f)
   subset_image: image(f,{1}) = {2}""")[0]
 
-    @pytest.mark.parametrize(
-        'graph',
-        [
-            '{(1,1)}',
-            '{(1,1),(1,2),(2,1)}',
-            '{(1,1),(2,9)}',
-            '{(1,1),(2,1),(3,1)}',
-            '{1,2}',
-        ],
-    )
-    def test_invalid_function(
-        self: Self,
-        graph: str,
-    ) -> None:
-        """
-        Reject invalid function definitions.
-
-        Parameters
-        ----------
-        graph : str
-            Input for this case.
-        """
-        with pytest.raises(ValueError):
-            parse(
-                BASE
-                + 'functions:\n  f:\n    domain: {1,2}\n    codomain: {1,2}\n    graph: '
-                + graph,
-            )
-
     def test_relations(self: Self) -> None:
         """Check finite relation properties."""
         assert run_math("""binary_relations:
@@ -150,42 +122,6 @@ theorems:
   both: symmetric(diagonal) ∧ antisymmetric(diagonal)
   missing: ¬transitive(chain) ∧ ¬reflexive(chain)
   direction: chain(1,2) ∧ ¬chain(2,1)""")[0]
-
-    @pytest.mark.parametrize(
-        'bad',
-        [
-            'mod(1,0)',
-            'mod(3,-2)',
-            'gcf(1/2,3)',
-            'divides(2)',
-            'congruent(2,3,0)',
-            '3/0',
-            '3^(-1)',
-            'complement({2},{1})',
-            '3 ∪ 4',
-            'abs({1})',
-            '2 + true',
-            '3 + ?x',
-            '3 ^ 1001',
-            '3 + (4',
-            'unknown(2)',
-            '1 + 2 extra',
-        ],
-    )
-    def test_invalid_expressions(
-        self: Self,
-        bad: str,
-    ) -> None:
-        """
-        Reject invalid integer operands and malformed math expressions.
-
-        Parameters
-        ----------
-        bad : str
-            Input for this case.
-        """
-        with pytest.raises(ValueError):
-            parse(BASE + 'evaluate:\n  result: ' + bad)
 
     def test_reject_false_premise(self: Self) -> None:
         """Reject a false mathematical premise."""
@@ -218,6 +154,53 @@ class TestMathImports(ModuleSuite):
         )
         assert ok
         assert 'size = 2' in out
+
+
+@pytest.mark.parametrize(
+    ('text', 'diagnostic'),
+    [
+        ('{(1,1)}', 'missing function output'),
+        ('{(1,1),(1,2),(2,1)}', 'multiple outputs'),
+        ('{(1,1),(2,9)}', 'outside domain × codomain'),
+        ('{(1,1),(2,1),(3,1)}', 'outside domain × codomain'),
+        ('{1,2}', 'expected ordered pairs'),
+    ],
+)
+class TestInvalidFunctionGraphs(InvalidInputSuite):
+    """Reject invalid function definitions."""
+
+    prefix = (
+        BASE + 'functions:\n  f:\n    domain: {1,2}\n    codomain: {1,2}\n    graph: '
+    )
+    parse_input = staticmethod(parse)
+
+
+@pytest.mark.parametrize(
+    ('text', 'diagnostic'),
+    [
+        ('mod(1,0)', 'positive integer constant'),
+        ('mod(3,-2)', 'positive integer constant'),
+        ('gcf(1/2,3)', 'gcf requires integers'),
+        ('divides(2)', 'wrong argument count for divides'),
+        ('congruent(2,3,0)', 'positive integer constant'),
+        ('3/0', 'nonzero constant'),
+        ('3^(-1)', 'integer exponent'),
+        ('complement({2},{1})', 'outside complement universe'),
+        ('3 ∪ 4', 'expected a finite set'),
+        ('abs({1})', 'abs expects a constant'),
+        ('2 + true', 'expected numbers'),
+        ('3 + ?x', 'free variable ?x'),
+        ('3 ^ 1001', 'integer exponent'),
+        ('3 + (4', 'expected ), found end'),
+        ('unknown(2)', 'undeclared name'),
+        ('1 + 2 extra', 'unexpected token extra'),
+    ],
+)
+class TestInvalidMathExpressions(InvalidInputSuite):
+    """Reject invalid integer operands and malformed math expressions."""
+
+    prefix = BASE + 'evaluate:\n  result: '
+    parse_input = staticmethod(parse)
 
 
 # !SECTION
