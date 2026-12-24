@@ -129,6 +129,11 @@ def python_source(request: pytest.FixtureRequest) -> PythonSource:
 class TestPythonPolicy:
     """Check Python documentation and repository tooling."""
 
+    def test_formatter_line_length(self: Self) -> None:
+        """Keep autopep8 from splitting lines that Ruff would join again."""
+        tools = PROJECT['tool']
+        assert tools['autopep8']['max_line_length'] == tools['ruff']['line-length']
+
     def test_headers(
         self: Self,
         python_source: PythonSource,
@@ -153,6 +158,24 @@ class TestPythonPolicy:
         assert overview.strip()
         for line in doc.splitlines():
             assert len(line) <= 79, line
+
+    def test_runtime_and_tool_dependencies_are_separate(self: Self) -> None:
+        """Keep development tools out of runtime dependencies."""
+        runtime = PROJECT['project']['dependencies']
+        groups = PROJECT['dependency-groups']
+        assert {'include-group': 'test'} in groups['quality']
+        names = {
+            re.split(r'[^\w.-]', dep, maxsplit=1)[0].lower()
+            for dep in [*groups['quality'], *groups['test']]
+            if isinstance(dep, str)
+        }
+        assert {'popo', 'pytest', 'pytest-cov'} <= names
+        assert any(dep.startswith('pytest>=') for dep in groups['test'])
+        for dep in runtime:
+            assert not re.search(
+                r'^(popo|pytest|ruff|mypy|coverage|pre-commit)\b',
+                dep.lower(),
+            )
 
     def test_source_layout(
         self: Self,
@@ -218,11 +241,6 @@ class TestPythonPolicy:
                 assert node.lineno not in parameter_lines
                 assert len(parameter_lines) == len(params)
 
-    def test_formatter_line_length(self: Self) -> None:
-        """Keep autopep8 from splitting lines that Ruff would join again."""
-        tools = PROJECT['tool']
-        assert tools['autopep8']['max_line_length'] == tools['ruff']['line-length']
-
     def test_strict_scope(self: Self) -> None:
         """Keep Popo and mypy focused on the same Python sources."""
         tools = PROJECT['tool']
@@ -241,23 +259,22 @@ class TestPythonPolicy:
             ):
                 assert len(text) <= width, f'{path}:{line}'
 
-    def test_runtime_and_tool_dependencies_are_separate(self: Self) -> None:
-        """Keep development tools out of runtime dependencies."""
-        runtime = PROJECT['project']['dependencies']
-        groups = PROJECT['dependency-groups']
-        assert {'include-group': 'test'} in groups['quality']
-        names = {
-            re.split(r'[^\w.-]', dep, maxsplit=1)[0].lower()
-            for dep in [*groups['quality'], *groups['test']]
-            if isinstance(dep, str)
-        }
-        assert {'popo', 'pytest', 'pytest-cov'} <= names
-        assert any(dep.startswith('pytest>=') for dep in groups['test'])
-        for dep in runtime:
-            assert not re.search(
-                r'^(popo|pytest|ruff|mypy|coverage|pre-commit)\b',
-                dep.lower(),
+    def test_unit_suite_inventory(self: Self) -> None:
+        """Require a matching unit test suite for every core module."""
+        core = ROOT / 'modellang_core'
+        unit = ROOT / 'tests/unit'
+        suites: dict[Path, Path] = {}
+        for source in sorted(core.rglob('*.py')):
+            relative = source.relative_to(core)
+            stem = source.stem.removeprefix('__').removesuffix('__')
+            filename = re.sub(r'_{2,}', '_', f'test_u_{stem}.py')
+            suite = unit / relative.with_name(filename)
+            assert suite not in suites, (
+                f'{relative} shares {suite} with {suites[suite]}'
             )
+            suites[suite] = relative
+        missing = [p.relative_to(ROOT).as_posix() for p in suites if not p.is_file()]
+        assert not missing, f'Missing unit suites: {missing}'
 
 
 # !SECTION
