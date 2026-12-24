@@ -1,5 +1,5 @@
 """
-:mod:`tests.test_delivery` module.
+:mod:`tests.meta.repository.test_m_delivery` module.
 
 Test GitFlow delivery and distribution metadata.
 
@@ -16,9 +16,11 @@ import tempfile
 from contextlib import redirect_stdout
 from io import BytesIO, StringIO
 from pathlib import Path
-from unittest import TestCase
+from typing import Self
 from unittest.mock import patch
 from zipfile import ZipFile
+
+import pytest
 
 from tools.release_policy import development_version, main, records, select
 from tools.test_dist import verify_metadata
@@ -26,7 +28,7 @@ from tools.test_dist import verify_metadata
 # SECTION: CONSTANTS
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3]
 
 
 # !SECTION
@@ -35,11 +37,21 @@ ROOT = Path(__file__).resolve().parents[1]
 # SECTION: TESTS
 
 
-class DeliveryTests(TestCase):
+class TestDelivery:
     """Exercise GitFlow delivery and distribution metadata."""
 
-    def test_archive_license(self) -> None:
-        """Reject missing or changed license notices in either archive."""
+    def test_archive_license(
+        self: Self,
+        subtests: pytest.Subtests,
+    ) -> None:
+        """
+        Reject missing or changed license notices in either archive.
+
+        Parameters
+        ----------
+        subtests : pytest.Subtests
+            Report each case independently.
+        """
         version = '0.1.0'
         prefix = f'modellang_core-{version}'
         original = (ROOT / 'LICENSE').read_bytes()
@@ -53,7 +65,7 @@ class DeliveryTests(TestCase):
                 (original, None),
                 (original, b'MIT License'),
             ):
-                with self.subTest(wheel=wheel_license, source=source_license):
+                with subtests.test(wheel=wheel_license, source=source_license):
                     with ZipFile(wheel, 'w') as package:
                         package.writestr(f'{prefix}.dist-info/METADATA', b'')
                         if wheel_license is not None:
@@ -67,12 +79,20 @@ class DeliveryTests(TestCase):
                             info = tarfile.TarInfo(f'{prefix}/LICENSE')
                             info.size = len(source_license)
                             archive.addfile(info, BytesIO(source_license))
-                    with self.assertRaisesRegex(ValueError, 'LICENSE'):
+                    with pytest.raises(ValueError, match='LICENSE'):
                         verify_metadata(wheel, source, version)
 
-    def test_archive_metadata(self) -> None:
+    def test_archive_metadata(
+        self: Self,
+        subtests: pytest.Subtests,
+    ) -> None:
         """
         Reject inconsistent or ambiguous identity even with correct filenames.
+
+        Parameters
+        ----------
+        subtests : pytest.Subtests
+            Report each case independently.
         """
         version = '0.1.0.dev1230002'
         prefix = f'modellang_core-{version}'
@@ -96,7 +116,7 @@ class DeliveryTests(TestCase):
                 (valid, valid.replace(b'License-File: LICENSE\n', b''), 'License-File'),
                 (valid, None, 'PKG-INFO'),
             ):
-                with self.subTest(wheel=wheel_data, source=source_data):
+                with subtests.test(wheel=wheel_data, source=source_data):
                     with ZipFile(wheel, 'w') as package:
                         package.writestr(f'{prefix}.dist-info/METADATA', wheel_data)
                         package.write(
@@ -112,61 +132,77 @@ class DeliveryTests(TestCase):
                     if error is None:
                         verify_metadata(wheel, source, version)
                     else:
-                        with self.assertRaisesRegex(ValueError, error):
+                        with pytest.raises(ValueError, match=error):
                             verify_metadata(wheel, source, version)
 
-    def test_delivery_event(self) -> None:
-        """Prevent manual runs from falling back to automatic tag discovery."""
-        for event, ref, tag in (
+    @pytest.mark.parametrize(
+        'event, ref, tag',
+        (
             ('workflow_dispatch', 'refs/heads/main', ''),
             ('workflow_dispatch', 'refs/tags/v0.1.0', 'v0.1.0'),
             ('workflow_dispatch', 'refs/heads/develop', 'v0.1.0'),
             ('push', 'refs/heads/main', 'v0.1.0'),
             ('pull_request', 'refs/heads/main', ''),
-        ):
-            with (
-                self.subTest(event=event, ref=ref, tag=tag),
-                self.assertRaises(ValueError),
-            ):
-                select(ref, 'abc', tag, event=event)
+        ),
+    )
+    def test_delivery_event(
+        self: Self,
+        event: str,
+        ref: str,
+        tag: str,
+    ) -> None:
+        """
+        Prevent manual runs from falling back to automatic tag discovery.
 
-    def test_delivery_retries_use_build_outputs(self) -> None:
+        Parameters
+        ----------
+        event, ref, tag : str
+            Event, Git reference, and requested release tag.
+        """
+        with pytest.raises(ValueError):
+            select(ref, 'abc', tag, event=event)
+
+    def test_delivery_retries_use_build_outputs(self: Self) -> None:
         """Keep partial reruns tied to the bundle that passed validation."""
         text = (ROOT / '.github/workflows/cd.yml').read_text(encoding='utf8')
         build, downstream = text.split('\n  release:\n', 1)
-        self.assertIn(
-            'steps.development.outputs.version || needs.select-release.outputs.version',
-            build,
+        assert (
+            'steps.development.outputs.version || needs.select-release.outputs.version'
+            in build
         )
-        self.assertIn('version: ${{ steps.distributions.outputs.version }}', build)
-        self.assertIn('artifact_name: ${{ steps.bundle.outputs.artifact_name }}', build)
-        self.assertIn('  name: ${{ steps.bundle.outputs.artifact_name }}', build)
-        self.assertNotIn('github.run_attempt', downstream)
-        self.assertNotIn('needs.select-release.outputs.version', downstream)
+        assert 'version: ${{ steps.distributions.outputs.version }}' in build
+        assert 'artifact_name: ${{ steps.bundle.outputs.artifact_name }}' in build
+        assert '  name: ${{ steps.bundle.outputs.artifact_name }}' in build
+        assert 'github.run_attempt' not in downstream
+        assert 'needs.select-release.outputs.version' not in downstream
         for job in ('release', 'testpypi', 'pypi', 'verify-index'):
             section = text.split(f'\n  {job}:\n', 1)[1]
             section = re.split(r'\n  \S', section, maxsplit=1)[0]
-            self.assertIn('name: ${{ needs.build.outputs.artifact_name }}', section)
+            assert 'name: ${{ needs.build.outputs.artifact_name }}' in section
             if job != 'release':
-                self.assertIn('VERSION: ${{ needs.build.outputs.version }}', section)
+                assert 'VERSION: ${{ needs.build.outputs.version }}' in section
 
-    def test_development_version(self) -> None:
-        """Keep the declared release target across builds and retries."""
+    def test_development_version(
+        self: Self,
+        subtests: pytest.Subtests,
+    ) -> None:
+        """
+        Keep the declared release target across builds and retries.
+
+        Parameters
+        ----------
+        subtests : pytest.Subtests
+            Report each case independently.
+        """
         for target in ('0.1.0', '0.1.0-rc.2'):
-            with self.subTest(target=target):
-                self.assertEqual(
-                    development_version(target, '123', '1'),
-                    '0.1.0.dev1230001',
-                )
-                self.assertEqual(
-                    development_version(target, '123', '2'),
-                    '0.1.0.dev1230002',
-                )
-        self.assertEqual(development_version('0.0.0', '123', '2'), '0.0.0.dev1230002')
-        with self.assertRaises(ValueError):
+            with subtests.test(target=target):
+                assert development_version(target, '123', '1') == '0.1.0.dev1230001'
+                assert development_version(target, '123', '2') == '0.1.0.dev1230002'
+        assert development_version('0.0.0', '123', '2') == '0.0.0.dev1230002'
+        with pytest.raises(ValueError):
             development_version('0.1.0', 'bad', '1')
 
-    def test_prepare_development_build(self) -> None:
+    def test_prepare_development_build(self: Self) -> None:
         """Check the workflow output and all three package version literals."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -194,12 +230,12 @@ class DeliveryTests(TestCase):
                 patch('tools.release_policy.records', return_value=version),
             ):
                 main()
-            self.assertEqual(log.getvalue().strip(), f'Development build {expected}')
-            self.assertEqual(output.read_text(), f'version={expected}\n')
+            assert log.getvalue().strip() == f'Development build {expected}'
+            assert output.read_text() == f'version={expected}\n'
             for name in files:
-                self.assertIn(expected, (root / name).read_text())
+                assert expected in (root / name).read_text()
 
-    def test_records_and_branch(self):
+    def test_records_and_branch(self: Self) -> None:
         """Check release records against branch selection."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -216,8 +252,8 @@ class DeliveryTests(TestCase):
             valid = '## [0.1.0] - 2026-12-22\n'
             changelog.write_text(valid)
             for branch in ['release/0.1.0', 'hotfix/0.1.0', 'feature/test']:
-                self.assertEqual(records(root, branch), '0.1.0')
-            with self.assertRaises(ValueError):
+                assert records(root, branch) == '0.1.0'
+            with pytest.raises(ValueError):
                 records(root, 'release/0.0.0')
             for bad in [
                 valid * 2,
@@ -225,32 +261,32 @@ class DeliveryTests(TestCase):
                 '## [Unreleased]\n',
             ]:
                 changelog.write_text(bad)
-                with self.assertRaises(ValueError):
+                with pytest.raises(ValueError):
                     records(root)
             changelog.write_text(valid)
             record.unlink()
-            with self.assertRaises(ValueError):
+            with pytest.raises(ValueError):
                 records(root)
 
-    def test_routing(self):
+    def test_routing(self: Self) -> None:
         """Validate branch routing."""
-        self.assertEqual(select('refs/heads/develop', 'abc'), ('develop', ''))
+        assert select('refs/heads/develop', 'abc') == ('develop', '')
         for ref in [
             'refs/heads/feature/test',
             'refs/pull/1/merge',
             'refs/tags/v0.1.0-rc.2',
             'refs/tags/v0.1.0oops',
         ]:
-            with self.assertRaises(ValueError):
+            with pytest.raises(ValueError):
                 select(ref, 'abc')
-        with self.assertRaises(ValueError):
+        with pytest.raises(ValueError):
             select('refs/heads/develop', 'abc', 'v0.1.0')
 
-    def test_release_tag(self):
+    def test_release_tag(self: Self) -> None:
         """Check the release tag against package metadata."""
         with tempfile.TemporaryDirectory() as tmp:
 
-            def git(*args):
+            def git(*args: str) -> str:
                 """
                 Run Git in the temporary delivery repository.
 
@@ -281,23 +317,25 @@ class DeliveryTests(TestCase):
                 os.environ,
                 {'GIT_DIR': str(Path(tmp) / '.git'), 'GIT_WORK_TREE': tmp},
             ):
-                self.assertEqual(select('refs/heads/main', sha), ('skip', ''))
+                assert select('refs/heads/main', sha) == ('skip', '')
                 git('tag', 'v0.0.0')
-                with self.assertRaises(ValueError):
+                with pytest.raises(ValueError):
                     select('refs/tags/v0.0.0', sha)
                 git('tag', '-a', 'v0.1.0', '-m', 'release')
-                self.assertEqual(select('refs/heads/main', sha), ('release', 'v0.1.0'))
-                self.assertEqual(select('refs/tags/v0.1.0', sha), ('release', 'v0.1.0'))
-                self.assertEqual(
-                    select('refs/heads/main', sha, 'v0.1.0', event='workflow_dispatch'),
-                    ('release', 'v0.1.0'),
-                )
+                assert select('refs/heads/main', sha) == ('release', 'v0.1.0')
+                assert select('refs/tags/v0.1.0', sha) == ('release', 'v0.1.0')
+                assert select(
+                    'refs/heads/main',
+                    sha,
+                    'v0.1.0',
+                    event='workflow_dispatch',
+                ) == ('release', 'v0.1.0')
                 git('commit', '--allow-empty', '-qm', 'off main')
                 git('tag', '-a', 'v0.0.1', '-m', 'not released')
-                with self.assertRaises(subprocess.CalledProcessError):
+                with pytest.raises(subprocess.CalledProcessError):
                     select('refs/tags/v0.0.1', git('rev-parse', 'HEAD'))
 
-    def test_publisher_isolation(self) -> None:
+    def test_publisher_isolation(self: Self) -> None:
         """
         Keep both index uploads isolated from the checkout and each other.
         """
@@ -305,152 +343,131 @@ class DeliveryTests(TestCase):
         for path in workflows.glob('*.yml'):
             text = path.read_text(encoding='utf8')
             if path.name != 'cd.yml':
-                self.assertNotIn('id-token: write', text)
-                self.assertNotIn('pypa/gh-action-pypi-publish', text)
+                assert 'id-token: write' not in text
+                assert 'pypa/gh-action-pypi-publish' not in text
                 continue
-            self.assertEqual(text.count('id-token: write'), 2)
+            assert text.count('id-token: write') == 2
             for name in ('testpypi', 'pypi'):
                 section = text.split(f'\n  {name}:\n', 1)[1]
                 job = re.split(r'\n  \S', section, maxsplit=1)[0]
-                self.assertIn('id-token: write', job)
-                self.assertIn('environment:\n      name: ' + name, job)
-                self.assertNotIn('actions/checkout', job)
-                self.assertNotIn('contents: write', job)
-                self.assertNotIn('skip-existing:', job)
-                self.assertNotIn('password:', job)
-                self.assertEqual(job.count('pypa/gh-action-pypi-publish@'), 1)
+                assert 'id-token: write' in job
+                assert 'environment:\n      name: ' + name in job
+                assert 'actions/checkout' not in job
+                assert 'contents: write' not in job
+                assert 'skip-existing:' not in job
+                assert 'password:' not in job
+                assert job.count('pypa/gh-action-pypi-publish@') == 1
                 if name == 'testpypi':
-                    self.assertNotIn('contents: read', job)
-                    self.assertNotIn('GH_TOKEN:', job)
-                    self.assertIn('repository-url: https://test.pypi.org/legacy/', job)
+                    assert 'contents: read' not in job
+                    assert 'GH_TOKEN:' not in job
+                    assert 'repository-url: https://test.pypi.org/legacy/' in job
                 else:
-                    self.assertIn('contents: read', job)
-                    self.assertIn(
-                        'repository-url: https://upload.pypi.org/legacy/',
-                        job,
-                    )
+                    assert 'contents: read' in job
+                    assert 'repository-url: https://upload.pypi.org/legacy/' in job
 
-    def test_pypi_rechecks_release_tag(self) -> None:
+    def test_pypi_rechecks_release_tag(self: Self) -> None:
         """Recheck the selected tag after approval and on publisher retries."""
         text = (ROOT / '.github/workflows/cd.yml').read_text(encoding='utf8')
         job = text.split('\n  pypi:\n', 1)[1].split('\n  verify-index:', 1)[0]
-        self.assertIn("needs.release.result == 'success'", job)
+        assert "needs.release.result == 'success'" in job
         before_upload = job.split('pypa/gh-action-pypi-publish@', 1)[0]
-        self.assertIn('TAG: ${{ needs.select-release.outputs.tag }}', before_upload)
-        self.assertIn('needs.select-release.outputs.tag_object', before_upload)
-        self.assertIn('git/ref/tags/$TAG', before_upload)
-        self.assertIn('"$current_tag" != "$EXPECTED_TAG_OBJECT"', before_upload)
-        self.assertIn('*verify-distributions', before_upload)
+        assert 'TAG: ${{ needs.select-release.outputs.tag }}' in before_upload
+        assert 'needs.select-release.outputs.tag_object' in before_upload
+        assert 'git/ref/tags/$TAG' in before_upload
+        assert '"$current_tag" != "$EXPECTED_TAG_OBJECT"' in before_upload
+        assert '*verify-distributions' in before_upload
 
-    def test_release_identity(self) -> None:
+    def test_release_identity(self: Self) -> None:
         """
         Preserve duplicate detection and tag checks before GitHub release
         creation.
         """
         text = (ROOT / '.github/workflows/cd.yml').read_text(encoding='utf8')
         selection = text.split('\n  select-release:\n', 1)[1].split('\n  build:', 1)[0]
-        self.assertIn(
-            'steps.production.outputs.mode || steps.policy.outputs.mode',
-            selection,
-        )
-        self.assertIn('git rev-parse --verify "refs/tags/$TAG^{tag}"', selection)
-        self.assertIn(
-            'tag_object: ${{ steps.production.outputs.tag_object }}',
-            selection,
-        )
-        self.assertIn('if [[ "$GITHUB_EVENT_NAME" == push ]]', selection)
-        self.assertIn('releases/tags/$TAG', selection)
-        self.assertIn('mode=skip', selection)
+        assert 'steps.production.outputs.mode || steps.policy.outputs.mode' in selection
+        assert 'git rev-parse --verify "refs/tags/$TAG^{tag}"' in selection
+        assert 'tag_object: ${{ steps.production.outputs.tag_object }}' in selection
+        assert 'if [[ "$GITHUB_EVENT_NAME" == push ]]' in selection
+        assert 'releases/tags/$TAG' in selection
+        assert 'mode=skip' in selection
         build = text.split('\n  build:\n', 1)[1].split('\n  release:', 1)[0]
         before_build = build.split('uv build', 1)[0]
-        self.assertIn('fetch-depth: 0', before_build)
-        self.assertIn('needs.select-release.outputs.tag_object', before_build)
-        self.assertIn(
-            'test "$(git rev-parse "$ref")" = "$EXPECTED_TAG_OBJECT"',
-            before_build,
-        )
-        self.assertIn('git merge-base --is-ancestor', before_build)
-        self.assertIn('make check', before_build)
+        assert 'fetch-depth: 0' in before_build
+        assert 'needs.select-release.outputs.tag_object' in before_build
+        assert 'test "$(git rev-parse "$ref")" = "$EXPECTED_TAG_OBJECT"' in before_build
+        assert 'git merge-base --is-ancestor' in before_build
+        assert 'make check' in before_build
         release = text.split('\n  release:\n', 1)[1].split('\n  testpypi:', 1)[0]
-        self.assertIn(
-            "github.event_name == 'workflow_dispatch' && inputs.publish",
-            release,
-        )
-        self.assertIn('environment: release', release)
-        self.assertNotIn('actions/checkout', release)
-        self.assertNotIn('id-token: write', release)
-        self.assertIn('needs.select-release.outputs.tag_object', release)
+        assert "github.event_name == 'workflow_dispatch' && inputs.publish" in release
+        assert 'environment: release' in release
+        assert 'actions/checkout' not in release
+        assert 'id-token: write' not in release
+        assert 'needs.select-release.outputs.tag_object' in release
         publish = release.index('gh release create "$TAG" --verify-tag')
-        self.assertIn('commits/$TAG', release[:publish])
-        self.assertIn('git/ref/tags/$TAG', release[:publish])
-        self.assertIn('test "$current_tag" = "$EXPECTED_TAG_OBJECT"', release[:publish])
-        self.assertIn('git/ref/heads/main', release[:publish])
-        self.assertIn('--latest=false', release[:publish])
-        self.assertIn('"${latest_args[@]}"', release[publish:])
+        assert 'commits/$TAG' in release[:publish]
+        assert 'git/ref/tags/$TAG' in release[:publish]
+        assert 'test "$current_tag" = "$EXPECTED_TAG_OBJECT"' in release[:publish]
+        assert 'git/ref/heads/main' in release[:publish]
+        assert '--latest=false' in release[:publish]
+        assert '"${latest_args[@]}"' in release[publish:]
 
-    def test_published_wheel_verification(self) -> None:
+    def test_published_wheel_verification(self: Self) -> None:
         """
         Keep the published wheel check isolated from checkout and publication.
         """
         text = (ROOT / '.github/workflows/cd.yml').read_text(encoding='utf8')
         job = text.split('\n  verify-index:\n', 1)[1]
-        self.assertIn('permissions: {}', job)
+        assert 'permissions: {}' in job
         for forbidden in (
             'actions/checkout',
             'id-token:',
             'environment:',
             '--extra-index-url',
         ):
-            self.assertNotIn(forbidden, job)
-        self.assertLess(
-            job.index('*verify-distributions'),
-            job.index('Verify published digests'),
+            assert forbidden not in job
+        assert job.index('*verify-distributions') < job.index(
+            'Verify published digests',
         )
-        self.assertIn('expected="$PWD/dist/$wheel"', job)
-        self.assertIn(
-            "needs.testpypi.result == 'success' && 'test.pypi.org' || 'pypi.org'",
-            job,
+        assert 'expected="$PWD/dist/$wheel"' in job
+        assert (
+            "needs.testpypi.result == 'success' && 'test.pypi.org' || 'pypi.org'" in job
         )
-        self.assertIn("needs.pypi.result == 'success'", job)
-        self.assertIn('https://{INDEX_HOST}/pypi/', job)
-        self.assertNotIn(
-            'if:',
-            job.split('Set up verification Python')[1].split('shell: bash')[0],
+        assert "needs.pypi.result == 'success'" in job
+        assert 'https://{INDEX_HOST}/pypi/' in job
+        assert (
+            'if:'
+            not in job.split('Set up verification Python')[1].split('shell: bash')[0]
         )
-        self.assertIn('--no-deps --only-binary=:all:', job)
+        assert '--no-deps --only-binary=:all:' in job
         download = job.index('--index-url "https://$INDEX_HOST/simple/"')
-        self.assertIn('timeout 45s "${pip_cmd[@]}" download', job)
-        self.assertIn('downloads="downloads-$attempt"', job)
-        self.assertIn('--dest "$downloads"', job)
+        assert 'timeout 45s "${pip_cmd[@]}" download' in job
+        assert 'downloads="downloads-$attempt"' in job
+        assert '--dest "$downloads"' in job
         count = job.index('${#published[@]} -ne 1')
         compare = job.index('cmp "$expected" "${published[0]}"')
         install = job.index('install --index-url https://pypi.org/simple/')
-        self.assertLess(
-            job.index('unset PYTHONPATH PYTHONHOME VIRTUAL_ENV'),
-            job.index('python -m venv env'),
+        assert job.index('unset PYTHONPATH PYTHONHOME VIRTUAL_ENV') < job.index(
+            'python -m venv env',
         )
-        self.assertLess(download, count)
-        self.assertLess(count, compare)
-        self.assertLess(compare, install)
-        self.assertIn('--only-binary=:all: "${published[0]}"', job[install:])
-        self.assertIn('reported=$(timeout 30s "$@" --version)', job[install:])
-        self.assertIn('test "$reported" = "MODEL $VERSION"', job[install:])
-        self.assertIn('timeout 30s "$@" --help', job[install:])
+        assert download < count
+        assert count < compare
+        assert compare < install
+        assert '--only-binary=:all: "${published[0]}"' in job[install:]
+        assert 'reported=$(timeout 30s "$@" --version)' in job[install:]
+        assert 'test "$reported" = "MODEL $VERSION"' in job[install:]
+        assert 'timeout 30s "$@" --help' in job[install:]
         for command in ('env/bin/model', 'env/bin/python -I -m modellang_core'):
-            self.assertIn(f'verify_cli {command}', job[install:])
-        self.assertIn(
-            "env/bin/python -I -c 'from modellang_core import v1'",
-            job[install:],
-        )
-        self.assertLess(install, job.index('model self-test --json'))
+            assert f'verify_cli {command}' in job[install:]
+        assert "env/bin/python -I -c 'from modellang_core import v1'" in job[install:]
+        assert install < job.index('model self-test --json')
         summary = job.split('- name: Summarize published package verification', 1)[1]
-        self.assertIn('if: always()\n', summary)
-        self.assertIn('https://{host}/project/modellang-core/', summary)
-        self.assertIn('VERIFICATION_OUTCOME: ${{ job.status }}', summary)
-        self.assertIn('INSTALLATION_OUTCOME: ${{ steps.verify.outcome }}', summary)
-        self.assertIn('## {index} Package Verification', summary)
-        self.assertIn('| Package Version |', summary)
-        self.assertIn('| Verification Result |', summary)
+        assert 'if: always()\n' in summary
+        assert 'https://{host}/project/modellang-core/' in summary
+        assert 'VERIFICATION_OUTCOME: ${{ job.status }}' in summary
+        assert 'INSTALLATION_OUTCOME: ${{ steps.verify.outcome }}' in summary
+        assert '## {index} Package Verification' in summary
+        assert '| Package Version |' in summary
+        assert '| Verification Result |' in summary
 
 
 # !SECTION
