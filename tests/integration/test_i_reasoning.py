@@ -1,5 +1,5 @@
 """
-:mod:`tests.test_reasoning` module.
+:mod:`tests.integration.test_i_reasoning` module.
 
 Test the shared reasoning request contract.
 
@@ -10,16 +10,18 @@ Compare outcomes across engines, command interfaces and SDK v1.
 
 import json
 from pathlib import Path
-from unittest import TestCase
+from typing import Self
+
+import pytest
 
 from modellang_core import v1
 from modellang_core.protocol import dispatch
-from tests.test_release import invoke
+from tests.support.cli import invoke
 
 # SECTION: CONSTANTS
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 FILE = ROOT / 'examples/reasoning.model'
 LOGIC = ROOT / 'examples/negation.model'
 SRC = FILE.read_text()
@@ -32,36 +34,36 @@ MIX = 'entropy(Sunny) = 2 * probability(Sunny)'
 # SECTION: TESTS
 
 
-class ReasoningTests(TestCase):
+class TestReasoning:
     """Exercise the shared reasoning request contract."""
 
-    def test_combined(self):
+    def test_combined(self: Self) -> None:
         """Combine reasoning requests in one model."""
         r = v1.infer('prove', MIX, source=SRC)
-        self.assertEqual(r['engines'], ['information', 'probability'])
-        self.assertEqual(r['status'], 'PROVED')
-        self.assertEqual(r['evidence'][0]['unit'], 'bits')
-        self.assertEqual(r['evidence'][1]['worlds'], {'Clear': '1/2'})
-        self.assertEqual(r['evidence'][-1], dict(left='1', operator='=', right='1'))
-        self.assertEqual(
-            v1.infer('prove', MIX.replace('2 *', '3 *'), source=SRC)['status'],
-            'REFUTED',
+        assert r['engines'] == ['information', 'probability']
+        assert r['status'] == 'PROVED'
+        assert r['evidence'][0]['unit'] == 'bits'
+        assert r['evidence'][1]['worlds'] == {'Clear': '1/2'}
+        assert r['evidence'][-1] == dict(left='1', operator='=', right='1')
+        assert (
+            v1.infer('prove', MIX.replace('2 *', '3 *'), source=SRC)['status']
+            == 'REFUTED'
         )
 
-    def test_interfaces(self):
+    def test_interfaces(self: Self) -> None:
         """Compare results across client interfaces."""
         expected = v1.infer('prove', MIX, file=FILE)
         code, out, err = invoke('infer', 'prove', str(FILE), MIX, '--json')
-        self.assertEqual((code, err), (0, ''))
-        self.assertEqual(json.loads(out), expected)
+        assert (code, err) == (0, '')
+        assert json.loads(out) == expected
         code, out, err = invoke(
             'repl',
             str(FILE),
             source=f':infer prove {MIX} --json\n:quit\n',
         )
-        self.assertEqual((code, err), (0, ''))
-        self.assertEqual(json.loads(out), expected)
-        self.assertEqual(
+        assert (code, err) == (0, '')
+        assert json.loads(out) == expected
+        assert (
             dispatch(
                 dict(
                     version=1,
@@ -69,11 +71,11 @@ class ReasoningTests(TestCase):
                     method='infer',
                     params=dict(operation='prove', expression=MIX, source=SRC),
                 ),
-            )['result'],
-            expected,
+            )['result']
+            == expected
         )
 
-    def test_entailment(self):
+    def test_entailment(self: Self) -> None:
         """Check logical entailment."""
         for goal, status in [
             ('Tile is_a Square', 'PROVED'),
@@ -81,56 +83,51 @@ class ReasoningTests(TestCase):
             ('Tile is_a Blue', 'UNKNOWN'),
         ]:
             r = v1.infer('prove', goal, file=LOGIC)
-            self.assertEqual(r['status'], status)
-            self.assertEqual(
-                r['evidence'][0]['explanation'],
-                v1.ask(
+            assert r['status'] == status
+            assert (
+                r['evidence'][0]['explanation']
+                == v1.ask(
                     goal,
                     file=LOGIC,
-                )['explanation'],
+                )['explanation']
             )
-            self.assertEqual(
-                invoke('infer', 'prove', str(LOGIC), goal)[0],
-                int(status != 'PROVED'),
+            assert invoke('infer', 'prove', str(LOGIC), goal)[0] == int(
+                status != 'PROVED',
             )
 
-    def test_query(self):
+    def test_query(self: Self) -> None:
         """Project query bindings."""
         for query in ['?x where ?x is_a Square', '?x where ?x is_a Circle']:
             r = v1.infer('select', query, file=LOGIC)
-            self.assertEqual(r['rows'], v1.select(query, file=LOGIC)['rows'])
-            self.assertEqual(r['columns'], ['?x'])
-            self.assertEqual(r['status'], 'ANSWERED')
+            assert r['rows'] == v1.select(query, file=LOGIC)['rows']
+            assert r['columns'] == ['?x']
+            assert r['status'] == 'ANSWERED'
 
-    def test_category(self):
+    def test_category(self: Self) -> None:
         """Evaluate a category request."""
         r = v1.infer(
             'prove',
             'flip is_a cat.Isomorphism',
             file=ROOT / 'examples/math/category.model',
         )
-        self.assertEqual(r['status'], 'PROVED')
+        assert r['status'] == 'PROVED'
 
-    def test_modal(self):
+    def test_modal(self: Self) -> None:
         """Evaluate a modal request."""
-        self.assertEqual(
-            v1.infer('prove', 'Sunny', engine='modal', source=SRC)['status'],
-            'PROVED',
+        assert (
+            v1.infer('prove', 'Sunny', engine='modal', source=SRC)['status'] == 'PROVED'
         )
         r = v1.infer('prove', 'Sunny', world='Overcast', source=SRC)
-        self.assertEqual(r['status'], 'REFUTED')
-        self.assertIn('countermodel', r['evidence'][0])
+        assert r['status'] == 'REFUTED'
+        assert 'countermodel' in r['evidence'][0]
         r = v1.infer(
             'prove',
             'Bob knows Raining',
             file=ROOT / 'examples/modal/agents.model',
         )
-        self.assertEqual(
-            r['evidence'][0]['alternatives'][0]['worlds'],
-            ['Actual', 'Dry'],
-        )
+        assert r['evidence'][0]['alternatives'][0]['worlds'] == ['Actual', 'Dry']
 
-    def test_causal(self):
+    def test_causal(self: Self) -> None:
         """Evaluate an intervention request."""
         r = v1.infer(
             'evaluate',
@@ -138,20 +135,20 @@ class ReasoningTests(TestCase):
             engine='causal',
             file=ROOT / 'examples/probability/causal.model',
         )
-        self.assertEqual(r['value'], '1/5')
-        self.assertIn('treated', r['evidence'][0])
+        assert r['value'] == '1/5'
+        assert 'treated' in r['evidence'][0]
 
-    def test_symbolic(self):
+    def test_symbolic(self: Self) -> None:
         """Check a symbolic request."""
         r = v1.infer(
             'prove',
             'probability(A) >= 0',
             source='ontology: Events\nversion: 1\n',
         )
-        self.assertEqual(r['status'], 'PROVED')
-        self.assertEqual(r['method'], 'symbolic event masses')
+        assert r['status'] == 'PROVED'
+        assert r['method'] == 'symbolic event masses'
 
-    def test_explicit(self):
+    def test_explicit(self: Self) -> None:
         """Honor explicit engine selection."""
         for engine, expr, value in [
             ('fuzzy', 'degree(Warm, 24)', '3/5'),
@@ -159,12 +156,22 @@ class ReasoningTests(TestCase):
             ('information', 'entropy(Sunny)', '1'),
         ]:
             r = v1.infer('evaluate', expr, source=SRC, engine=engine)
-            self.assertEqual(r, v1.infer('evaluate', expr, source=SRC))
-            self.assertEqual(r['value'], value)
-            self.assertEqual(r['status'], 'EVALUATED')
+            assert r == v1.infer('evaluate', expr, source=SRC)
+            assert r['value'] == value
+            assert r['status'] == 'EVALUATED'
 
-    def test_rejected(self):
-        """Reject unsupported reasoning requests."""
+    def test_rejected(
+        self: Self,
+        subtests: pytest.Subtests,
+    ) -> None:
+        """
+        Reject unsupported reasoning requests.
+
+        Parameters
+        ----------
+        subtests : pytest.Subtests
+            Report each case independently.
+        """
         for op, expr, kw, code in [
             ('prove', MIX, dict(engine='information'), 'ENGINE_MISMATCH'),
             ('prove', 'degree(Warm, 24) = probability(Sunny)', {}, 'ENGINE_MISMATCH'),
@@ -181,11 +188,11 @@ class ReasoningTests(TestCase):
             ('bad', 'Sunny', {}, 'INVALID_PARAMS'),
             ('evaluate', 'entropy(', {}, 'MODEL_ERROR'),
         ]:
-            with self.subTest(expr=expr), self.assertRaises(v1.SDKError) as cm:
+            with subtests.test(expr=expr), pytest.raises(v1.SDKError) as cm:
                 v1.infer(op, expr, source=SRC, **kw)
-            self.assertEqual(cm.exception.code, code)
+            assert cm.value.code == code
 
-    def test_diagnostics(self):
+    def test_diagnostics(self: Self) -> None:
         """Preserve reasoning diagnostics."""
         code, out, err = invoke(
             'infer',
@@ -196,43 +203,43 @@ class ReasoningTests(TestCase):
             'logic',
             '--json',
         )
-        self.assertEqual((code, out), (2, ''))
-        self.assertEqual(json.loads(err)['error']['code'], 'ENGINE_MISMATCH')
+        assert (code, out) == (2, '')
+        assert json.loads(err)['error']['code'] == 'ENGINE_MISMATCH'
         for key in ('other', 'query'):
             params = dict(operation='prove', expression=MIX, source=SRC)
             params[key] = 'bad'
             r = dispatch(dict(version=1, id='1', method='infer', params=params))
-            self.assertEqual(r['error']['code'], 'INVALID_PARAMS')
+            assert r['error']['code'] == 'INVALID_PARAMS'
 
-    def test_help(self):
+    def test_help(self: Self) -> None:
         """Display inference help."""
         for op in ['prove', 'evaluate', 'select']:
-            self.assertIn('--engine', invoke('infer', op, '--help')[1])
+            assert '--engine' in invoke('infer', op, '--help')[1]
         code, out, err = invoke(
             'repl',
             str(FILE),
             source=(ROOT / 'examples/repl/reasoning.repl').read_text(),
         )
-        self.assertEqual((code, err), (0, ''))
-        self.assertIn('PROVED [information, probability]', out)
-        self.assertIn(':infer select', out)
+        assert (code, err) == (0, '')
+        assert 'PROVED [information, probability]' in out
+        assert ':infer select' in out
 
-    def test_json_usage_error(self):
+    def test_json_usage_error(self: Self) -> None:
         """Return structured errors for invalid JSON requests."""
         code, out, err = invoke('infer', 'prove', '--json')
-        self.assertEqual((code, out), (2, ''))
-        self.assertEqual(json.loads(err)['error']['code'], 'INVALID_PARAMS')
+        assert (code, out) == (2, '')
+        assert json.loads(err)['error']['code'] == 'INVALID_PARAMS'
 
-    def test_repl_recovery(self):
+    def test_repl_recovery(self: Self) -> None:
         """Recover the REPL after a failed request."""
         code, out, err = invoke(
             'repl',
             str(FILE),
             source=':infer evaluate entropy(Sunny) --engine fuzzy --json\n:infer evaluate degree(Warm, 24) --json\n:quit\n',
         )
-        self.assertEqual(code, 0)
-        self.assertEqual(json.loads(err)['error']['code'], 'ENGINE_MISMATCH')
-        self.assertEqual(json.loads(out)['value'], '3/5')
+        assert code == 0
+        assert json.loads(err)['error']['code'] == 'ENGINE_MISMATCH'
+        assert json.loads(out)['value'] == '3/5'
 
 
 # !SECTION
