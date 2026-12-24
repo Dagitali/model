@@ -1,5 +1,5 @@
 """
-:mod:`tests.test_discourse` module.
+:mod:`tests.integration.test_i_discourse` module.
 
 Test reference resolution across REPL turns.
 
@@ -11,17 +11,19 @@ Cover ambiguous subjects, missing context and conflicting aliases.
 import io
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
-from unittest import TestCase
+from typing import Self
+
+import pytest
 
 from modellang_core import Repl
 from modellang_core.cli import ACTIONS, SUBCOMMANDS, main
 from modellang_core.packages import COMMANDS
-from tests.test_release import invoke
+from tests.support.cli import invoke
 
 # SECTION: CONSTANTS
 
 
-D = Path(__file__).resolve().parents[1] / 'examples'
+D = Path(__file__).resolve().parents[2] / 'examples'
 
 
 # !SECTION
@@ -30,14 +32,18 @@ D = Path(__file__).resolve().parents[1] / 'examples'
 # SECTION: TESTS
 
 
-class DiscourseTests(TestCase):
+class TestDiscourse:
     """Exercise reference resolution across REPL turns."""
 
-    def setUp(self):
+    @pytest.fixture(autouse=True)
+    def prepare_workspace(self: Self) -> None:
         """Create a fresh conversation context."""
         self.shell = Repl()
 
-    def send(self, *lines):
+    def send(
+        self: Self,
+        *lines: str,
+    ) -> str:
         """
         Capture the responses to consecutive turns.
 
@@ -56,106 +62,109 @@ class DiscourseTests(TestCase):
                 self.shell.feed(line)
         return output.getvalue()
 
-    def test_class(self):
+    def test_class(self: Self) -> None:
         """Resolve a reference to a class."""
         self.send('A square is a rectangle.', 'It has four equal sides.')
-        self.assertIn('?x is_a Square ⇒ ?x has_a equal_side_count 4', self.shell.source)
-        self.assertIn('UNKNOWN', self.send('Is it also a rhombus?'))
-        self.assertIn('PROVED', self.send('Does it have four equal sides?'))
-        self.assertNotIn('It is_a', self.shell.source)
+        assert '?x is_a Square ⇒ ?x has_a equal_side_count 4' in self.shell.source
+        assert 'UNKNOWN' in self.send('Is it also a rhombus?')
+        assert 'PROVED' in self.send('Does it have four equal sides?')
+        assert 'It is_a' not in self.shell.source
 
-    def test_missing_bridge(self):
+    def test_missing_bridge(self: Self) -> None:
         """Handle an absent link between statements."""
         result = invoke(source=(D / 'repl/context.repl').read_text())
-        self.assertEqual(result[0], 0, result[2])
-        self.assertIn('UNKNOWN ?x is_a Square ⇒ ?x is_a Rhombus', result[1])
-        self.assertIn('PROVED ?x is_a Square ⇒ ?x is_a Rhombus', result[1])
-        self.assertIn('Therefore Tile is a rhombus.', result[1])
+        assert result[0] == 0, result[2]
+        assert 'UNKNOWN ?x is_a Square ⇒ ?x is_a Rhombus' in result[1]
+        assert 'PROVED ?x is_a Square ⇒ ?x is_a Rhombus' in result[1]
+        assert 'Therefore Tile is a rhombus.' in result[1]
 
-    def test_individual(self):
+    def test_individual(self: Self) -> None:
         """Resolve a reference to an individual."""
         self.send('Tile is a square.', 'It has four sides.')
-        self.assertIn('Tile has_a sides 4', self.shell.source)
-        self.assertIn('\n4\n', self.send('How many sides does it have?'))
-        self.assertIn('UNKNOWN', self.send('Is it a circle?'))
-        self.assertIn('PROVED', self.send('Is it a square?'))
+        assert 'Tile has_a sides 4' in self.shell.source
+        assert '\n4\n' in self.send('How many sides does it have?')
+        assert 'UNKNOWN' in self.send('Is it a circle?')
+        assert 'PROVED' in self.send('Is it a square?')
 
-    def test_no_subject(self):
+    def test_no_subject(self: Self) -> None:
         """Handle a missing subject."""
         for sentence in ['Is it a circle?', 'She has two cats.', 'They are a team.']:
-            with self.assertRaisesRegex(ValueError, 'refer to'):
+            with pytest.raises(ValueError, match='refer to'):
                 self.send(sentence)
 
-    def test_ambiguous(self):
+    def test_ambiguous(self: Self) -> None:
         """Request clarification for ambiguous references."""
         self.send('Tile and Block are squares.')
         old = self.shell.source
-        self.assertIn(':choose', self.send('It has four sides.'))
-        self.assertEqual(old, self.shell.source)
-        with self.assertRaises(ValueError):
+        assert ':choose' in self.send('It has four sides.')
+        assert old == self.shell.source
+        with pytest.raises(ValueError):
             self.send(':choose 3')
-        self.assertEqual(old, self.shell.source)
+        assert old == self.shell.source
         self.send(':choose 2')
-        self.assertIn('Tile has_a sides 4', self.shell.source)
-        self.assertNotIn('Block has_a', self.shell.source)
+        assert 'Tile has_a sides 4' in self.shell.source
+        assert 'Block has_a' not in self.shell.source
         self.send(':undo')
-        self.assertEqual(old, self.shell.source)
-        self.assertIn(':choose', self.send('Is it a square?'))
+        assert old == self.shell.source
+        assert ':choose' in self.send('Is it a square?')
 
-    def test_cancel(self):
+    def test_cancel(self: Self) -> None:
         """Cancel an outstanding clarification."""
         self.send('Ada has mentor Eve.')
         old = self.shell.source
-        self.assertIn('individual Eve', self.send('She is a student.'))
+        assert 'individual Eve' in self.send('She is a student.')
         self.send(':cancel')
-        self.assertEqual(old, self.shell.source)
-        self.assertIsNone(self.shell.pending)
+        assert old == self.shell.source
+        assert self.shell.pending is None
 
-    def test_alias(self):
+    def test_alias(self: Self) -> None:
         """Use a locally defined alias."""
         self.send(
             ':alias four sided figure = Quadrilateral',
             'Tile is a four sided figure.',
         )
-        self.assertIn('Tile is_a Quadrilateral', self.shell.source)
-        self.assertIn('PROVED', self.send('Is it a four sided figure?'))
-        self.assertNotIn('four sided', self.shell.source)
+        assert 'Tile is_a Quadrilateral' in self.shell.source
+        assert 'PROVED' in self.send('Is it a four sided figure?')
+        assert 'four sided' not in self.shell.source
 
-    def test_alias_collision(self):
+    def test_alias_collision(self: Self) -> None:
         """Reject conflicting aliases."""
         self.send(':alias figure = Square', ':alias figure = Rectangle')
-        self.assertIn('class Rectangle', self.send('Tile is a figure.'))
+        assert 'class Rectangle' in self.send('Tile is a figure.')
         self.send('2')
-        self.assertIn('Tile is_a Square', self.shell.source)
+        assert 'Tile is_a Square' in self.shell.source
 
-    def test_loaded_labels(self):
+    def test_loaded_labels(self: Self) -> None:
         """Use vocabulary from the loaded ontology."""
         self.shell = Repl(D / 'language/campus.model')
         self.send('Joseph is a pupil.')
-        self.assertIn('Jose is_a Learner', self.shell.source)
-        self.assertIn('PROVED', self.send('Is he a student?'))
-        self.assertIn('UNKNOWN Jose is_a Employee', self.send('Is he a staff member?'))
+        assert 'Jose is_a Learner' in self.shell.source
+        assert 'PROVED' in self.send('Is he a student?')
+        assert 'UNKNOWN Jose is_a Employee' in self.send('Is he a staff member?')
 
-    def test_fresh(self):
+    def test_fresh(self: Self) -> None:
         """Reset discourse state for a fresh workspace."""
         self.send(':alias pupil = Student', 'Ada is a pupil.', ':new')
-        self.assertFalse(self.shell.context.aliases)
-        with self.assertRaises(ValueError):
+        assert not self.shell.context.aliases
+        with pytest.raises(ValueError):
             self.send('Is she a pupil?')
         self.send(':undo')
-        self.assertIn('PROVED', self.send('Is she a pupil?'))
+        assert 'PROVED' in self.send('Is she a pupil?')
 
-    def test_eof(self):
+    def test_eof(self: Self) -> None:
         """Handle end of input while resolving a reference."""
         code, _, err = invoke(source='Ada has mentor Eve.\nIs she a student?\n')
-        self.assertEqual(code, 2)
-        self.assertIn('Unresolved', err)
+        assert code == 2
+        assert 'Unresolved' in err
 
 
-class HelpTests(TestCase):
+class TestHelp:
     """Verify the interactive and command-line help topics."""
 
-    def output(self, *args):
+    def output(
+        self: Self,
+        *args: str,
+    ) -> str:
         """
         Capture command output for a help request.
 
@@ -177,12 +186,22 @@ class HelpTests(TestCase):
                 status = main(list(args))
             except SystemExit as exc:
                 status = exc.code
-        self.assertEqual(status, 0, args)
-        self.assertEqual(err.getvalue(), '')
+        assert status == 0, args
+        assert err.getvalue() == ''
         return out.getvalue()
 
-    def test_help_options(self):
-        """Check command help options."""
+    def test_help_options(
+        self: Self,
+        subtests: pytest.Subtests,
+    ) -> None:
+        """
+        Check command help options.
+
+        Parameters
+        ----------
+        subtests : pytest.Subtests
+            Report each case independently.
+        """
         for topic in [
             '',
             *ACTIONS,
@@ -195,18 +214,18 @@ class HelpTests(TestCase):
             'modal encode',
             'probability encode',
         ]:
-            with self.subTest(topic=topic):
+            with subtests.test(topic=topic):
                 args = topic.split()
                 output = self.output(*args, '--help')
-                self.assertIn('usage: model', output)
-                self.assertEqual(output, self.output(*args, '-h'))
+                assert 'usage: model' in output
+                assert output == self.output(*args, '-h')
 
-    def test_specific(self):
+    def test_specific(self: Self) -> None:
         """Display help for a specific topic."""
         out = self.output('prove', '--help')
-        self.assertIn('--certificate', out)
-        self.assertNotIn('--adapter', out)
-        self.assertIn(':alias', self.output('repl', '-h'))
+        assert '--certificate' in out
+        assert '--adapter' not in out
+        assert ':alias' in self.output('repl', '-h')
 
 
 # !SECTION
