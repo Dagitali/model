@@ -8,28 +8,16 @@ Notes
 Verify history and proofs and protect existing destination files.
 """
 
-from collections.abc import Iterator
-from pathlib import Path
 from typing import Self
-from unittest.mock import Mock
+from unittest.mock import patch
 
 import pytest
 
 from modellang_core import Database
-from modellang_core.benchmark import chain
 from modellang_core.logic import Atom
-from tests.support import checked_field
+from tests import EXAMPLES
+from tests.support import checked_field, routes
 from tests.support.cli import invoke_json
-
-# SECTION: CONSTANTS
-
-
-OLD = Path('examples/database/routes.modeldb')
-ROUTE_QUERY = 'SELECT ?end FROM Routes WHERE A direct+ ?end'
-
-
-# !SECTION
-
 
 # SECTION: FUNCTIONS
 
@@ -69,47 +57,32 @@ def proof_steps(
 # SECTION: TESTS
 
 
-class TestMigration:
+class TestMigration(routes.RouteStoreSuite):
     """Exercise database migration and failure recovery."""
 
-    @pytest.fixture(autouse=True)
-    def prepare_workspace(
-        self: Self,
-        tmp_path: Path,
-    ) -> Iterator[None]:
-        """
-        Prepare isolated files for migration checks.
+    snapshot = routes.ROUTES_PATH.with_suffix('.modeldb')
 
-        Parameters
-        ----------
-        tmp_path : Path
-            Isolated workspace for this test.
-
-        Yields
-        ------
-        None
-            Keep the connection open until the test finishes.
-        """
-        self.root = tmp_path
-        self.out = self.root / 'upgrade test.modeldb'
-        self.file = self.root / 'old.modeldb'
-        self.file.write_bytes(OLD.read_bytes())
-        with Database(self.file) as self.db:
-            yield
+    def test_old_format(self: Self) -> None:
+        """Check compatibility with earlier storage layouts."""
+        assert self.db.schema == 1
+        self.db.revert('Routes', 1)
+        self.db.load(routes.EXTENDED)
+        assert len(checked_field(self.db.query(routes.ROUTE_QUERY), 'rows', list)) == 3
+        assert self.db.storage('Routes')['written_edges'] == 13
 
     def test_history_and_proofs(self: Self) -> None:
         """Preserve revision history and proof evidence."""
         report = self.db.migrate(self.out)
         assert (report['source_rows'], report['destination_rows']) == (22, 13)
-        assert self.file.read_bytes() == OLD.read_bytes()
+        assert self.file.read_bytes() == self.snapshot.read_bytes()
         with Database(self.out) as upgraded:
             assert self.db.history() == upgraded.history()
             for row in self.db.history():
                 version = checked_field(row, 'version', int)
                 created = checked_field(row, 'created', str)
                 revision = checked_field(row, 'id', int)
-                assert self.db.query(ROUTE_QUERY, at=version) == upgraded.query(
-                    ROUTE_QUERY,
+                assert self.db.query(routes.ROUTE_QUERY, at=version) == upgraded.query(
+                    routes.ROUTE_QUERY,
                     at=created,
                 )
                 assert self.db.proof(revision) == upgraded.proof(revision)
@@ -119,8 +92,8 @@ class TestMigration:
                 assert proof_steps(self.db, version) == proof_steps(upgraded, version)
             upgraded.revert('Routes', 1)
             assert (
-                upgraded.query(ROUTE_QUERY)['rows']
-                == self.db.query(ROUTE_QUERY, at=1)['rows']
+                upgraded.query(routes.ROUTE_QUERY)['rows']
+                == self.db.query(routes.ROUTE_QUERY, at=1)['rows']
             )
 
     def test_exact_cli(self: Self) -> None:
@@ -137,11 +110,11 @@ class TestMigration:
 
     def test_multiple_scopes(self: Self) -> None:
         """Preserve multiple reasoning scopes."""
-        p = Path('examples/interop/geometry.model')
-        self.db.load(p.read_text(), p)
+        p = EXAMPLES / 'interop/geometry.model'
+        self.db.load(p.read_text(encoding='utf8'), p)
         self.db.revert('Routes', 1)
-        self.db.load(chain(5))
-        self.db.load(chain(6))
+        for size in (5, 6):
+            self.db.load(routes.chain(size))
         self.db.migrate(self.out)
         with Database(self.out) as upgraded:
             assert upgraded.history() == self.db.history()
@@ -162,21 +135,15 @@ class TestMigration:
                 self.db.migrate(path)
         assert self.out.read_text() == 'existing'
 
-    def test_publish_failure(
-        self: Self,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        """
-        Isolate failures during final publication.
-
-        Parameters
-        ----------
-        monkeypatch : pytest.MonkeyPatch
-            Restore the file operation after simulating a failure.
-        """
-        link = Mock(side_effect=OSError('failed'))
-        monkeypatch.setattr('modellang_core.migration.os.link', link)
-        with pytest.raises(OSError, match='failed'):
+    def test_publish_failure(self: Self) -> None:
+        """Isolate failures during final publication."""
+        with (
+            patch(
+                'modellang_core.migration.os.link',
+                side_effect=OSError('failed'),
+            ) as link,
+            pytest.raises(OSError, match='failed'),
+        ):
             self.db.migrate(self.out)
         link.assert_called_once()
         assert list(self.root.iterdir()) == [self.file]
@@ -195,14 +162,18 @@ class TestMigration:
     def test_missing_step(self: Self) -> None:
         """Detect a missing derivation step."""
         self.db.conn.execute('DELETE FROM edges WHERE revision=2 AND ordinal=12')
-        with pytest.raises(ValueError):
+        with pytest.raises(
+            ValueError,
+            match='Routes version 2: invalid revision counts',
+        ):
             self.db.migrate(self.out)
         assert not self.out.exists()
+        assert not self.db.conn.in_transaction
 
     def test_active_transaction(self: Self) -> None:
         """Guard against active transactions."""
         with self.db.transaction():
-            with pytest.raises(ValueError):
+            with pytest.raises(ValueError, match='finish transaction before migration'):
                 self.db.migrate(self.out)
             assert self.db.conn.in_transaction
 

@@ -11,8 +11,7 @@ Compare results across revisions, rollbacks and query plans.
 import json
 import random
 import sqlite3
-from collections.abc import Callable, Iterator
-from pathlib import Path
+from collections.abc import Callable
 from typing import Self
 
 import pytest
@@ -20,51 +19,17 @@ import pytest
 from modellang_core import Database, close, parse
 from modellang_core.inference import extend
 from modellang_core.logic import Atom, Proof, Rule
-from tests.support import checked_field
+from tests import EXAMPLES
+from tests.support import checked_field, routes
 from tests.support.cli import cli_error, cli_output, invoke, invoke_json
+from tests.support.routes import EXTENDED, ROUTE_QUERY, ROUTES
 from tests.support.subtests import SubtestSuite
-
-# SECTION: CONSTANTS
-
-
-ROUTES_PATH = Path('examples/database/routes.model')
-EXTENDED_PATH = ROUTES_PATH.with_name('extended.model')
-ROUTES = ROUTES_PATH.read_text(encoding='utf-8')
-EXTENDED = EXTENDED_PATH.read_text(encoding='utf-8')
-ROUTE_QUERY = 'SELECT ?end FROM Routes WHERE A direct+ ?end'
-
-
-# !SECTION
-
 
 # SECTION: TESTS
 
 
-class TestDatabase(SubtestSuite):
+class TestDatabase(routes.RouteStoreSuite, SubtestSuite):
     """Exercise persistent snapshots and incremental inference."""
-
-    @pytest.fixture(autouse=True)
-    def prepare_workspace(
-        self: Self,
-        tmp_path: Path,
-    ) -> Iterator[None]:
-        """
-        Prepare a temporary store for snapshot operations.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Isolated workspace for this test.
-
-        Yields
-        ------
-        None
-            Keep the connection open until the test finishes.
-        """
-        self.file = tmp_path / 'knowledge base.modeldb'
-        with Database(self.file, create=True) as self.db:
-            self.first = self.db.load(ROUTES)
-            yield
 
     def test_persistent(self: Self) -> None:
         """Reopen stored ontology snapshots."""
@@ -111,15 +76,17 @@ class TestDatabase(SubtestSuite):
         assert isinstance(previous_rows, list)
         assert len(previous_rows) == 3
         assert len(self.db.history('Routes')) == 3
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match='unknown ontology or revision: Routes 99'):
             self.db.revert('Routes', 99)
 
     def test_rollback(self: Self) -> None:
         """Restore state after a failed transaction."""
-        with pytest.raises(ValueError):
-            with self.db.transaction():
-                self.db.load(EXTENDED)
-                self.db.load('invalid')
+        with (
+            pytest.raises(ValueError, match='line 1: expected key'),
+            self.db.transaction(),
+        ):
+            self.db.load(EXTENDED)
+            self.db.load('invalid')
         with self.db.transaction(dry_run=True):
             self.db.load(EXTENDED)
         assert len(self.db.history()) == 1
@@ -169,16 +136,18 @@ class TestDatabase(SubtestSuite):
 
     def test_invalid(self: Self) -> None:
         """Reject invalid database operations."""
-        for text in [
-            'DELETE FROM edges',
-            ROUTE_QUERY + '; DROP TABLE edges',
-            ROUTE_QUERY.replace('?end FROM', '?z FROM'),
-            ROUTE_QUERY + ' LIMIT 0',
-            ROUTE_QUERY.replace('direct+', 'unknown+'),
-            ROUTE_QUERY + ' ORDER BY ?missing',
-            ROUTE_QUERY.replace('Routes', 'Bogus'),
+        for text, reason in [
+            ('DELETE FROM edges', 'expected SELECT'),
+            (ROUTE_QUERY + '; DROP TABLE edges', 'expected <subject>'),
+            (ROUTE_QUERY.replace('?end FROM', '?z FROM'), 'distinct bound variables'),
+            (ROUTE_QUERY + ' LIMIT 0', 'LIMIT must be'),
+            (ROUTE_QUERY.replace('direct+', 'unknown+'), 'requires a relation'),
+            (ROUTE_QUERY + ' ORDER BY ?missing', 'needs a projected variable'),
+            (ROUTE_QUERY.replace('Routes', 'Bogus'), 'unknown ontology or revision'),
+            ('DISCOVER BAD FROM Routes', 'invalid DISCOVER query'),
+            ('DISCOVER ALL FROM Routes', 'no discoveries stored'),
         ]:
-            with self.subtests.test(text=text), pytest.raises(ValueError):
+            with self.subtests.test(text=text), pytest.raises(ValueError, match=reason):
                 self.db.query(text)
         assert len(self.db.history()) == 1
 
@@ -202,7 +171,7 @@ class TestDatabase(SubtestSuite):
 
     def test_alias_and_sources(self: Self) -> None:
         """Preserve import aliases and source text."""
-        file = Path('examples/modules/gallery.model')
+        file = EXAMPLES / 'modules/gallery.model'
         self.db.load(file.read_text(encoding='utf-8'), file)
         assert self.db.query('SELECT ?x FROM Gallery WHERE ?x is_a geo.Rhombus')[
             'rows'
@@ -224,7 +193,7 @@ class TestDatabase(SubtestSuite):
     def test_explanation(self: Self) -> None:
         """Trace the support for a stored conclusion."""
         self.db.load(
-            Path('examples/interop/geometry.model').read_text(encoding='utf-8'),
+            (EXAMPLES / 'interop/geometry.model').read_text(encoding='utf-8'),
         )
         proof = self.db.why('Geometry', 'S has_a sides 4')
         assert checked_field(proof[-1], 'atom', tuple)[-1] == '4'
@@ -237,7 +206,7 @@ class TestDatabase(SubtestSuite):
     def test_uncertainty(self: Self) -> None:
         """Retain uncertainty in stored results."""
         self.db.load(
-            Path('examples/semantics/campus.model').read_text(encoding='utf-8'),
+            (EXAMPLES / 'semantics/campus.model').read_text(encoding='utf-8'),
         )
         assert self.db.query('SELECT ?x FROM Example WHERE ?x is_a Teacher')[
             'rows'
@@ -249,7 +218,7 @@ class TestDatabase(SubtestSuite):
     def test_cli(self: Self) -> None:
         """Run database commands."""
         path = self.file
-        args = ('db', 'import', path, EXTENDED_PATH)
+        args = ('db', 'import', path, routes.EXTENDED_PATH)
         assert not invoke_json(dict, *args, '--dry-run')['committed']
         cli_error(*args, path.with_suffix('.missing'))
         revisions = self.db.history()
@@ -286,7 +255,7 @@ class TestDatabase(SubtestSuite):
         """Preserve query results through CLI backup, restore and migration."""
         source = self.file.with_suffix('.new.modeldb')
         assert invoke_json(dict, 'db', 'init', source) == {'created': str(source)}
-        cli_output('db', 'import', source, ROUTES_PATH)
+        cli_output('db', 'import', source, routes.ROUTES_PATH)
         expected = self.db.query(ROUTE_QUERY)['rows']
         for operation in ('backup', 'restore', 'migrate'):
             destination = self.file.with_suffix(f'.{operation}.modeldb')
@@ -307,7 +276,9 @@ class TestDatabase(SubtestSuite):
             [dict[Atom, str], list[Rule], Proof | None],
             tuple[Proof, int],
         ] = extend
-        for p in Path('examples').rglob('*.model'):
+        examples = sorted(EXAMPLES.rglob('*.model'))
+        assert examples
+        for p in examples:
             with self.subtests.test(file=p):
                 _, facts, rules, _ = parse(p.read_text(encoding='utf-8'), p)
                 assert set(infer(facts, rules, None)[0]) == set(close(facts, rules)[0])
@@ -373,30 +344,19 @@ class TestDatabase(SubtestSuite):
 
     def test_checkpoint(self: Self) -> None:
         """Check persistence across checkpoints."""
-        from modellang_core.benchmark import chain
-
         for n in range(2, 37):
-            self.db.load(chain(n))
+            self.db.load(routes.chain(n))
             stats = self.db.storage('Chain')
             assert checked_field(stats, 'segments', int) <= 32
             revision = checked_field(self.db.revision('Chain'), 'id', int)
             assert stats['logical_edges'] == len(self.db.proof(revision))
-        for n in (2, 33, 34, 36):
-            result = self.db.query('SELECT ?v FROM Chain WHERE N0 path ?v', at=n - 1)
-            assert len(checked_field(result, 'rows', list)) == n - 1
-
-    def test_old_format(self: Self) -> None:
-        """Check compatibility with earlier storage layouts."""
-        import shutil
-
-        legacy = self.file.with_name('legacy.modeldb')
-        shutil.copyfile(ROUTES_PATH.with_suffix('.modeldb'), legacy)
-        with Database(legacy) as old:
-            assert old.schema == 1
-            old.revert('Routes', 1)
-            old.load(EXTENDED)
-            assert len(checked_field(old.query(ROUTE_QUERY), 'rows', list)) == 3
-            assert old.storage('Routes')['written_edges'] == 13
+        self.db.migrate(self.out)
+        query = 'SELECT ?v FROM Chain WHERE N0 path ?v'
+        with Database(self.out) as migrated:
+            for n in (2, 33, 34, 36):
+                result = self.db.query(query, at=n - 1)
+                assert len(checked_field(result, 'rows', list)) == n - 1
+                assert migrated.query(query, at=n - 1) == result
 
 
 # !SECTION

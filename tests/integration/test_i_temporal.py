@@ -70,10 +70,15 @@ class TestTemporal:
 
     def test_invalid(self: Self) -> None:
         """Reject invalid interval input."""
-        for v in ('2020-02-30', '2020-1-1', '2022-06-01', '2024-01-01'):
-            with pytest.raises(ValueError):
-                self.db.load(EDUCATION.replace('2018-09-01', v))
-        assert self.db.history() == []
+        for date, reason in [
+            ('2020-02-30', 'day is out of range'),
+            ('2020-1-1', 'expected YYYY-MM-DD'),
+            ('2022-06-01', 'empty or reversed interval'),
+            ('2024-01-01', 'empty or reversed interval'),
+        ]:
+            with pytest.raises(ValueError, match=reason):
+                self.db.load(EDUCATION.replace('2018-09-01', date))
+            assert self.db.history() == []
 
     def test_join(self: Self) -> None:
         """Join dated facts within their common interval."""
@@ -83,7 +88,7 @@ class TestTemporal:
         assert self.db.query(STUDENTS + ' AND ?x is_a Person' + window)['rows'] == ALICE
         teachers = STUDENTS.replace('Student', 'Teacher')
         assert self.db.query(teachers + window)['rows'] == ALICE
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match='empty or reversed query window'):
             self.db.query(STUDENTS + ' DURING 2020-03-01 TO 2020-01-01')
 
     def test_count(self: Self) -> None:
@@ -112,7 +117,7 @@ class TestTemporal:
         assert 'timeline' in checked_field(steps[0], 'reason', str)
         assert 'Student,Person' in checked_field(steps[1], 'reason', str)
         assert steps[0]['valid_until'] == '2022-06-01'
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match='fact is not valid on this day'):
             self.db.why('Education', 'Alice is_a Teacher AT 2020-05-17')
 
     def test_interval_overlap_conflict(self: Self) -> None:
@@ -297,8 +302,12 @@ class TestTemporalExamples(SubtestSuite):
 
     def test_gate(self: Self) -> None:
         """Enforce temporal language requirements."""
-        for s in (EDUCATION, GEOMETRY, SPATIAL):
-            with pytest.raises(ValueError):
+        for s, section in [
+            (EDUCATION, 'timeline'),
+            (GEOMETRY, 'contexts'),
+            (SPATIAL, 'spatial'),
+        ]:
+            with pytest.raises(ValueError, match=f'unknown section {section}'):
                 parse(s.replace('version: 1', compatibility_header(18)))
 
 
