@@ -372,6 +372,12 @@ pythonpath = ["."]
 # Clean-install tests are opt-in. Reserve support directories for fixtures.
 norecursedirs = ["e2e", "support"]
 
+# RDFLib 7.6.0 uses ConjunctiveGraph internally when parsing JSON-LD.
+# Remove this filter once the locked parser stops using that deprecated API.
+filterwarnings = [
+  'ignore:^ConjunctiveGraph is deprecated, use Dataset instead\.$:DeprecationWarning:rdflib\.plugins\.parsers\.jsonld$',
+]
+
 # Suite markers
 markers = [
   "unit: isolated language and implementation contracts",
