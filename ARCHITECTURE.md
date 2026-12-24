@@ -147,4 +147,4 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [Node SDK]: sdk/node/README.md
 [specification]: spec/SPEC.md
 [test layout]: tests/README.md
-[the release tests]: tests/test_release.py
+[the release tests]: tests/integration/test_i_release.py
