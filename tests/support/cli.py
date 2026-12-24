@@ -105,6 +105,54 @@ def invoke(
     return code, out.getvalue(), err.getvalue()
 
 
+def cli_error(
+    *args: str | Path,
+    source: str = '',
+) -> str:
+    """
+    Require a command to reject its input with exit status two.
+
+    Parameters
+    ----------
+    *args : str or Path
+        Operands in the order supplied by the caller.
+    source : str, optional
+        Standard input for the command.
+
+    Returns
+    -------
+    str
+        Diagnostic from the rejected command.
+    """
+    status, output, error = invoke(*args, source=source)
+    assert status == 2 and error, (args, status, output, error)
+    return error
+
+
+def cli_output(
+    *args: str | Path,
+    source: str = '',
+) -> str:
+    """
+    Require a successful command without diagnostics.
+
+    Parameters
+    ----------
+    *args : str or Path
+        Operands in the order supplied by the caller.
+    source : str, optional
+        Standard input for the command.
+
+    Returns
+    -------
+    str
+        Standard output of the successful command.
+    """
+    status, output, error = invoke(*args, source=source)
+    assert (status, error) == (0, ''), (args, error, output)
+    return output
+
+
 def invoke_json[T: (dict[str, Any], list[Any])](
     container: type[T],
     *args: str | Path,
@@ -127,9 +175,7 @@ def invoke_json[T: (dict[str, Any], list[Any])](
     T
         Decoded result after checking status, diagnostics and shape.
     """
-    status, output, error = invoke(*args, source=source)
-    assert (status, error) == (0, ''), (args, error, output)
-    result = json.loads(output)
+    result = json.loads(cli_output(*args, source=source))
     assert isinstance(result, container), result
     return result
 

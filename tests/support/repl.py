@@ -12,6 +12,7 @@ from typing import Self
 import pytest
 
 from modellang_core import Repl
+from tests import EXAMPLES
 from tests.support.cli import invoke
 
 # SECTION: FUNCTIONS
@@ -36,7 +37,7 @@ def run_script(
     str
         Complete transcript for domain-specific assertions.
     """
-    script = Path(__file__).resolve().parents[2] / 'examples/repl' / f'{name}.repl'
+    script = EXAMPLES / 'repl' / f'{name}.repl'
     args = ('repl', ontology) if ontology is not None else ()
     status, output, error = invoke(*args, source=script.read_text(encoding='utf-8'))
     assert (status, error) == (0, ''), (script, error)
