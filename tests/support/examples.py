@@ -4,7 +4,7 @@
 Share checked examples and derived facts across integration tests.
 """
 
-from collections.abc import Hashable, Iterator, Sequence
+from collections.abc import Callable, Hashable, Iterator, Sequence
 from itertools import combinations, product
 from pathlib import Path
 from typing import Any, ClassVar, Self
@@ -17,6 +17,37 @@ from modellang_core.logic import Program, Proof, close
 from modellang_core.probability import Engine, engine
 
 # SECTION: CLASSES
+
+
+class InvalidDeclarationSuite:
+    """Check targeted edits to a valid example against expected diagnostics."""
+
+    example: ClassVar[tuple[str, Path]]
+
+    validate: Callable[[str, Path], Program] = staticmethod(checked)
+
+    def test_invalid_declaration(
+        self: Self,
+        original: str,
+        replacement: str,
+        diagnostic: str,
+    ) -> None:
+        """
+        Reject the edited declaration for the intended reason.
+
+        Parameters
+        ----------
+        original, replacement : str
+            Source fragment and its invalid replacement.
+        diagnostic : str
+            Expected text in the validation error.
+        """
+        source, path = self.example
+        edited = source.replace(original, replacement)
+        assert edited != source, f'No change to {path.name} for {original!r}'
+        with pytest.raises(ValueError) as error:
+            self.validate(edited, path)
+        assert diagnostic in str(error.value)
 
 
 class ExampleSuite:
