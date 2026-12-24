@@ -1,5 +1,5 @@
 """
-:mod:`tests.test_modules` module.
+:mod:`tests.unit.test_u_modules` module.
 
 Test module linking and declaration validation.
 
@@ -9,10 +9,12 @@ Check duplicate names and derived constraints in linked snapshots.
 """
 
 import io
-import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Self
+
+import pytest
 
 from modellang_core import run
 from modellang_core.syntax import parse
@@ -62,7 +64,11 @@ VALID = (
 # SECTION: FUNCTIONS
 
 
-def execute(src, path=None, check=False):
+def execute(
+    src: str,
+    path: Path | None = None,
+    check: bool = False,
+) -> tuple[bool, str]:
     """
     Run or check a module and capture the result.
 
@@ -92,45 +98,45 @@ def execute(src, path=None, check=False):
 # SECTION: TESTS
 
 
-class ModuleTests(unittest.TestCase):
+class TestModule:
     """Exercise module linking and declaration validation."""
 
-    def test_gallery(self):
+    def test_gallery(self: Self) -> None:
         """Run the module examples."""
         path = Path('examples/modules/gallery.model')
         src = path.read_text()
         _, facts, _, _ = parse(src, path)
-        self.assertEqual(facts.schema['namespaces'], ['Catalog', 'Gallery', 'Geo'])
+        assert facts.schema['namespaces'] == ['Catalog', 'Gallery', 'Geo']
         ok, output = execute(src, path)
-        self.assertTrue(ok)
-        self.assertIn('Gallery.S | 4', output)
-        self.assertIn('PROVED theorem Gallery.four_sides', output)
+        assert ok
+        assert 'Gallery.S | 4' in output
+        assert 'PROVED theorem Gallery.four_sides' in output
 
-    def test_closed_snapshot(self):
+    def test_closed_snapshot(self: Self) -> None:
         """Validate the completed inference snapshot."""
-        with self.assertRaisesRegex(ValueError, 'found 0'):
+        with pytest.raises(ValueError, match='found 0'):
             execute(BASE)
-        self.assertTrue(execute(VALID)[0])
+        assert execute(VALID)[0]
 
-    def test_duplicates(self):
+    def test_duplicates(self: Self) -> None:
         """Handle duplicate declarations."""
-        self.assertTrue(execute(VALID + 'facts:\n  - Alice reads B')[0])
+        assert execute(VALID + 'facts:\n  - Alice reads B')[0]
 
-    def test_derived_maximum(self):
+    def test_derived_maximum(self: Self) -> None:
         """Check upper bounds after inference."""
         source = VALID + 'rules:\n  second: ?x reads B ⇒ ?x reads C'
-        with self.assertRaisesRegex(ValueError, 'incompatible values of Test.reads'):
+        with pytest.raises(ValueError, match='incompatible values of Test.reads'):
             execute(source)
-        with self.assertRaisesRegex(ValueError, 'found 2'):
+        with pytest.raises(ValueError, match='found 2'):
             execute(source.replace('version: 1', compatibility_header(3)))
 
-    def test_derived_minimum(self):
+    def test_derived_minimum(self: Self) -> None:
         """Check lower bounds after inference."""
-        self.assertTrue(execute(BASE + 'has_a:\n  Person:\n    active: false')[0])
+        assert execute(BASE + 'has_a:\n  Person:\n    active: false')[0]
 
-    def test_invalid_declarations(self):
-        """Reject invalid declarations."""
-        for a, b in [
+    @pytest.mark.parametrize(
+        'a, b',
+        [
             ('0..1', '3..1'),
             ('0..1', '-1'),
             ('Boolean', 'Book'),
@@ -140,39 +146,90 @@ class ModuleTests(unittest.TestCase):
             ('reads: B', 'reads: Book'),
             ('active: true', 'active: 1'),
             ('reads: B', 'reads: other.B'),
-        ]:
-            with self.subTest(b=b), self.assertRaises(ValueError):
-                parse(VALID.replace(a, b))
+        ],
+    )
+    def test_invalid_declarations(
+        self: Self,
+        a: str,
+        b: str,
+    ) -> None:
+        """
+        Reject invalid declarations.
 
-    def test_domain_and_range(self):
-        """Enforce predicate domain and range."""
-        for fact, word in [('B reads C', 'domain'), ('Alice reads Alice', 'range')]:
-            with self.subTest(fact=fact), self.assertRaisesRegex(ValueError, word):
-                execute(VALID.replace('    reads: B', '') + 'facts:\n  - ' + fact)
+        Parameters
+        ----------
+        a, b : str
+            Original text and its replacement.
+        """
+        with pytest.raises(ValueError):
+            parse(VALID.replace(a, b))
 
-    def test_rule_types(self):
-        """Check rule variable types."""
-        for rule in [
+    @pytest.mark.parametrize(
+        'fact, word',
+        [('B reads C', 'domain'), ('Alice reads Alice', 'range')],
+    )
+    def test_domain_and_range(
+        self: Self,
+        fact: str,
+        word: str,
+    ) -> None:
+        """
+        Enforce predicate domain and range.
+
+        Parameters
+        ----------
+        fact, word : str
+            Invalid assertion and expected diagnostic.
+        """
+        with pytest.raises(ValueError, match=word):
+            execute(VALID.replace('    reads: B', '') + 'facts:\n  - ' + fact)
+
+    @pytest.mark.parametrize(
+        'rule',
+        [
             '?x active ?v ⇒ ?v is_a Person',
             '?x is_a Book ⇒ ?x reads B',
             '?x is_a Student ⇒ Alice reads ?x',
-        ]:
-            with self.subTest(rule=rule), self.assertRaises(ValueError):
-                parse(VALID + 'rules:\n  r: ' + rule)
+        ],
+    )
+    def test_rule_types(
+        self: Self,
+        rule: str,
+    ) -> None:
+        """
+        Check rule variable types.
 
-    def test_check_is_distinct_from_proof(self):
+        Parameters
+        ----------
+        rule : str
+            Input for this case.
+        """
+        with pytest.raises(ValueError):
+            parse(VALID + 'rules:\n  r: ' + rule)
+
+    def test_check_is_distinct_from_proof(self: Self) -> None:
         """Keep validation separate from proof execution."""
         src = VALID + 'proofs:\n  - Alice reads C'
-        self.assertFalse(execute(src)[0])
-        self.assertIn('VALID', execute(src, check=True)[1])
+        assert not execute(src)[0]
+        assert 'VALID' in execute(src, check=True)[1]
 
-    def test_positive_integer(self):
+    def test_positive_integer(self: Self) -> None:
         """Enforce the positive integer type."""
-        with self.assertRaisesRegex(ValueError, 'PositiveInteger'):
+        with pytest.raises(ValueError, match='PositiveInteger'):
             parse(VALID.replace('Boolean', 'PositiveInteger').replace('true', '0'))
 
-    def test_import_errors(self):
-        """Report invalid module imports."""
+    def test_import_errors(
+        self: Self,
+        subtests: pytest.Subtests,
+    ) -> None:
+        """
+        Report invalid module imports.
+
+        Parameters
+        ----------
+        subtests : pytest.Subtests
+            Report each case independently.
+        """
         with TemporaryDirectory() as d:
             path = Path(d) / 'main.model'
             for rel, err in [
@@ -182,20 +239,20 @@ class ModuleTests(unittest.TestCase):
             ]:
                 src = HEADER + 'imports:\n  a: ' + rel
                 path.write_text(src)
-                with self.subTest(rel=rel), self.assertRaisesRegex(ValueError, err):
+                with subtests.test(rel=rel), pytest.raises(ValueError, match=err):
                     parse(src, path)
-            with self.assertRaisesRegex(ValueError, 'file path'):
+            with pytest.raises(ValueError, match='file path'):
                 parse(src)
 
-    def test_namespace_collision(self):
+    def test_namespace_collision(self: Self) -> None:
         """Detect namespace collisions."""
         with TemporaryDirectory() as d:
             path = Path(d) / 'main.model'
             (path.parent / 'other.model').write_text(HEADER)
-            with self.assertRaisesRegex(ValueError, 'duplicate namespace'):
+            with pytest.raises(ValueError, match='duplicate namespace'):
                 parse(HEADER + 'imports:\n  a: other.model', path)
 
-    def test_private_commands_and_same_spelling(self):
+    def test_private_commands_and_same_spelling(self: Self) -> None:
         """Keep commands and same-spelled names local to their modules."""
         with TemporaryDirectory() as d:
             path = Path(d) / 'main.model'
@@ -207,9 +264,9 @@ class ModuleTests(unittest.TestCase):
                 VALID + 'imports:\n  a: other.model\nproofs:\n  - a.Alice a.reads a.B',
                 path,
             )
-            self.assertTrue(ok)
-            self.assertNotIn('UNKNOWN', out)
-            self.assertIn('Other.Alice', out)
+            assert ok
+            assert 'UNKNOWN' not in out
+            assert 'Other.Alice' in out
 
 
 # !SECTION
