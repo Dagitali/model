@@ -15,7 +15,9 @@ import sys
 import tempfile
 import venv
 from pathlib import Path
-from unittest import TestCase, skipUnless
+from typing import Self
+
+import pytest
 
 from tools.release_policy import read_version
 
@@ -24,14 +26,27 @@ from . import ROOT
 # SECTION: TESTS
 
 
-@skipUnless(shutil.which('make') and shutil.which('sh'), 'GNU Make and sh required')
-class MakeEnvironmentTests(TestCase):
+@pytest.mark.skipif(
+    not (shutil.which('make') and shutil.which('sh')),
+    reason='GNU Make and sh required',
+)
+class TestMakeEnvironment:
     """
     Exercise both environment layouts using Make's own variable expansion.
     """
 
-    def test_environment_paths(self) -> None:
-        """Keep drive letters, network shares and spaces intact in PATH."""
+    def test_environment_paths(
+        self: Self,
+        subtests: pytest.Subtests,
+    ) -> None:
+        """
+        Keep drive letters, network shares and spaces intact in PATH.
+
+        Parameters
+        ----------
+        subtests : pytest.Subtests
+            Report each case independently.
+        """
         cases = (
             ('Windows_NT', r'C:\Dev Tools\env', 'C:/Dev Tools/env/Scripts', ';'),
             ('Windows_NT', r'\\host\dev\env', '//host/dev/env/Scripts', ';'),
@@ -40,7 +55,7 @@ class MakeEnvironmentTests(TestCase):
             ('Linux', 'local env', 'local env/bin', ':'),
         )
         for system, directory, expected, separator in cases:
-            with self.subTest(system=system, directory=directory):
+            with subtests.test(system=system, directory=directory):
                 path = f'first{separator}second'
                 result = subprocess.run(
                     [
@@ -68,11 +83,21 @@ class MakeEnvironmentTests(TestCase):
                 if directory == 'local env':
                     expected = f'{root}/{expected}'
                 executable = 'python.exe' if system == 'Windows_NT' else 'python'
-                self.assertEqual(python, f'{expected}/{executable}')
-                self.assertEqual(search, f'{expected}{separator}{path}')
+                assert python == f'{expected}/{executable}'
+                assert search == f'{expected}{separator}{path}'
 
-    def test_release_changelog(self) -> None:
-        """Require a specific dated entry with or without a tag prefix."""
+    def test_release_changelog(
+        self: Self,
+        subtests: pytest.Subtests,
+    ) -> None:
+        """
+        Require a specific dated entry with or without a tag prefix.
+
+        Parameters
+        ----------
+        subtests : pytest.Subtests
+            Report each case independently.
+        """
         version = read_version(ROOT)
         for requested, error in (
             (version, None),
@@ -80,7 +105,7 @@ class MakeEnvironmentTests(TestCase):
             ('', 'RELEASE_VERSION is required'),
             ('0.0.0-rc.999999', 'Missing dated section'),
         ):
-            with self.subTest(version=requested):
+            with subtests.test(version=requested):
                 result = subprocess.run(
                     ['make', 'release-changelog', f'RELEASE_VERSION={requested}'],
                     cwd=ROOT,
@@ -88,12 +113,12 @@ class MakeEnvironmentTests(TestCase):
                     text=True,
                 )
                 if error is None:
-                    self.assertEqual(result.returncode, 0, result.stderr)
+                    assert result.returncode == 0, result.stderr
                 else:
-                    self.assertNotEqual(result.returncode, 0)
-                    self.assertIn(error, result.stderr)
+                    assert result.returncode != 0
+                    assert error in result.stderr
 
-    def test_install_and_distribution_targets(self) -> None:
+    def test_install_and_distribution_targets(self: Self) -> None:
         """Keep runtime installs additive and verify a single release build."""
         plan = subprocess.run(
             ['make', '-n', 'install', 'test-full', 'PYTHON_DIST_DIR=release output'],
@@ -103,24 +128,28 @@ class MakeEnvironmentTests(TestCase):
             check=True,
         ).stdout
         (sync,) = (line for line in plan.splitlines() if ' sync --locked' in line)
-        self.assertIn('--no-default-groups', sync)
-        self.assertIn('--inexact', sync)
-        self.assertNotIn('--group quality', sync)
-        self.assertEqual(plan.count('tools/verify_release.py'), 1)
-        self.assertIn('--out-dir "release output"', plan)
-        self.assertIn('--pack-destination "release output"', plan)
-        self.assertEqual(
-            plan.count('tools/test_dist.py "release output" --check-types'),
-            1,
-        )
-        self.assertLess(
-            plan.index('tools/verify_release.py'),
-            plan.index('tools/test_dist.py'),
+        assert '--no-default-groups' in sync
+        assert '--inexact' in sync
+        assert '--group quality' not in sync
+        assert plan.count('tools/verify_release.py') == 1
+        assert '--out-dir "release output"' in plan
+        assert '--pack-destination "release output"' in plan
+        assert plan.count('-m pytest "tests/e2e"') == 1
+        assert plan.index('tools/verify_release.py') < plan.index(
+            '-m pytest "tests/e2e"',
         )
 
-    def test_windows_uv_path(self) -> None:
+    def test_windows_uv_path(
+        self: Self,
+        subtests: pytest.Subtests,
+    ) -> None:
         """
         Keep the executable inherited from uv run intact in shell recipes.
+
+        Parameters
+        ----------
+        subtests : pytest.Subtests
+            Report each case independently.
         """
         plan = subprocess.run(
             ['make', '-n', 'install', 'dev', 'build', 'OS=Windows_NT', 'PY=3.13'],
@@ -131,11 +160,14 @@ class MakeEnvironmentTests(TestCase):
             check=True,
         ).stdout
         for command in ('python find', 'run', 'venv', 'sync', 'pip check', 'build'):
-            with self.subTest(command=command):
-                self.assertIn(f'"C:/Program Files/uv/uv.exe" {command} ', plan)
+            with subtests.test(command=command):
+                assert f'"C:/Program Files/uv/uv.exe" {command} ' in plan
 
-    @skipUnless(shutil.which('uv'), 'uv required for fresh environments')
-    def test_venv_bootstrap(self) -> None:
+    @pytest.mark.skipif(
+        not shutil.which('uv'),
+        reason='uv required for fresh environments',
+    )
+    def test_venv_bootstrap(self: Self) -> None:
         """Check the version before creation and use the new interpreter."""
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp) / 'new environment'
@@ -161,9 +193,9 @@ class MakeEnvironmentTests(TestCase):
                 capture_output=True,
                 text=True,
             )
-            self.assertNotEqual(rejected.returncode, 0)
-            self.assertIn('Python >=4.0', rejected.stderr)
-            self.assertFalse(directory.exists())
+            assert rejected.returncode != 0
+            assert 'Python >=4.0' in rejected.stderr
+            assert not directory.exists()
 
             created = subprocess.run(
                 command,
@@ -176,24 +208,33 @@ class MakeEnvironmentTests(TestCase):
             # Nested Make can print a directory message after sys.executable.
             paths = [Path(line) for line in created.stdout.splitlines()]
             interpreters = [path for path in paths if path.is_absolute()]
-            self.assertEqual(len(interpreters), 1, created.stdout)
+            assert len(interpreters) == 1, created.stdout
             interpreter = interpreters[0]
-            self.assertTrue(interpreter.parent.parent.samefile(directory))
+            assert interpreter.parent.parent.samefile(directory)
 
-    def test_venv_requires_dedicated_directory(self) -> None:
-        """Reject empty paths, the checkout and filesystem roots before uv."""
-        for directory in ('', '.', 'tests/..', ROOT.anchor):
-            with self.subTest(directory=directory):
-                result = subprocess.run(
-                    ['make', 'venv', f'VENV_DIR={directory}', 'UV=false'],
-                    cwd=ROOT,
-                    capture_output=True,
-                    text=True,
-                )
-                self.assertNotEqual(result.returncode, 0)
-                self.assertIn('dedicated environment directory', result.stderr)
+    @pytest.mark.parametrize('directory', ('', '.', 'tests/..', ROOT.anchor))
+    def test_venv_requires_dedicated_directory(
+        self: Self,
+        directory: str,
+    ) -> None:
+        """
+        Reject empty paths, the checkout and filesystem roots before uv.
 
-    def test_venv_reuse(self) -> None:
+        Parameters
+        ----------
+        directory : str
+            Input for this case.
+        """
+        result = subprocess.run(
+            ['make', 'venv', f'VENV_DIR={directory}', 'UV=false'],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode != 0
+        assert 'dedicated environment directory' in result.stderr
+
+    def test_venv_reuse(self: Self) -> None:
         """Reject unrelated directories and reuse an environment offline."""
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp) / "O'Brien's quality tools"
@@ -212,9 +253,9 @@ class MakeEnvironmentTests(TestCase):
                 capture_output=True,
                 text=True,
             )
-            self.assertNotEqual(invalid.returncode, 0)
-            self.assertIn('not a usable virtual environment', invalid.stderr)
-            self.assertEqual(marker.read_text(encoding='utf8'), 'keep')
+            assert invalid.returncode != 0
+            assert 'not a usable virtual environment' in invalid.stderr
+            assert marker.read_text(encoding='utf8') == 'keep'
 
             venv.EnvBuilder(with_pip=False).create(directory)
             # Reuse and version checks need only the supplied Python executable.
@@ -231,9 +272,9 @@ class MakeEnvironmentTests(TestCase):
                 text=True,
                 check=True,
             )
-            self.assertIn('Using existing environment', reused.stdout)
-            self.assertIn(f'VENV_DIR = {directory.as_posix()}', reused.stdout)
-            self.assertEqual(marker.read_text(encoding='utf8'), 'keep')
+            assert 'Using existing environment' in reused.stdout
+            assert f'VENV_DIR = {directory.as_posix()}' in reused.stdout
+            assert marker.read_text(encoding='utf8') == 'keep'
 
 
 # !SECTION
