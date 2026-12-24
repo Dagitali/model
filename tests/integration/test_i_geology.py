@@ -1,5 +1,5 @@
 """
-:mod:`tests.test_geology` module.
+:mod:`tests.integration.test_i_geology` module.
 
 Test geological observations and time intervals.
 
@@ -9,7 +9,9 @@ Cover uncertain boundaries, unit conversions and relative ages.
 """
 
 from pathlib import Path
-from unittest import TestCase
+from typing import Self
+
+import pytest
 
 from modellang_core.certificates import checked
 from modellang_core.geology import (
@@ -23,12 +25,12 @@ from modellang_core.geology import (
     scale,
 )
 from modellang_core.logic import close
-from tests.test_release import invoke
+from tests.support.cli import invoke
 
 # SECTION: CONSTANTS
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 FILE = ROOT / 'examples/sciences/geology.model'
 SMALL = """ontology: Site
 version: 1
@@ -50,16 +52,16 @@ geology:
 # SECTION: TESTS
 
 
-class GeologyTests(TestCase):
+class TestGeology:
     """Exercise geological observations and time intervals."""
 
-    def test_units(self):
+    def test_units(self: Self) -> None:
         """Convert geological measurements."""
         for age in ['1000000 a', '1000 ka', '0.001 Ga', '1 Ma']:
-            self.assertEqual(measurement(age), (1, 1))
-        self.assertEqual(measurement('1000 +/- 100 ka'), measurement('1±0.1 Ma'))
+            assert measurement(age) == (1, 1)
+        assert measurement('1000 +/- 100 ka') == measurement('1±0.1 Ma')
 
-    def test_comparisons(self):
+    def test_comparisons(self: Self) -> None:
         """Compare age intervals."""
         for other, answer in [
             ('11 Ma', 'UNKNOWN'),
@@ -67,48 +69,45 @@ class GeologyTests(TestCase):
             ('12 Ma', 'YOUNGER'),
             ('8 Ma', 'OLDER'),
         ]:
-            self.assertEqual(
-                compare(measurement('10 ± 1 Ma'), measurement(other)),
-                answer,
-            )
-        self.assertEqual(compare((1, 1), (1, 1)), 'EQUAL')
+            assert compare(measurement('10 ± 1 Ma'), measurement(other)) == answer
+        assert compare((1, 1), (1, 1)) == 'EQUAL'
 
-    def test_boundary_uncertainty(self):
+    def test_boundary_uncertainty(self: Self) -> None:
         """Preserve uncertainty near time boundaries."""
         for value in ['143.1 Ma', '143.6 Ma', '145 ± 2 Ma']:
             line = report(measurement(value))
-            self.assertIn('Cretaceous?', line)
-            self.assertIn('Jurassic?', line)
-            self.assertIn('Mesozoic,', line)
-        self.assertIn('outside chart', report(measurement('5 Ga')))
-        self.assertIn('Quaternary', report(measurement('0 Ma')))
+            assert 'Cretaceous?' in line
+            assert 'Jurassic?' in line
+            assert 'Mesozoic,' in line
+        assert 'outside chart' in report(measurement('5 Ga'))
+        assert 'Quaternary' in report(measurement('0 Ma'))
 
-    def test_scale(self):
+    def test_scale(self: Self) -> None:
         """Read the geological time scale."""
         src = STANDARD.read_text()
         for rank, name, *_ in scale():
-            self.assertIn(f'- {name} is_a {rank}\n', src)
+            assert f'- {name} is_a {rank}\n' in src
         for name in KINDS:
-            self.assertIn(f'  - {name}\n', src)
+            assert f'  - {name}\n' in src
 
-    def test_dates(self):
+    def test_dates(self: Self) -> None:
         """Calculate radiometric dates."""
-        self.assertIn('[98, 102]', date('1/4', '50 ± 1 Ma'))
-        self.assertIn('[0, 0]', date('1', '50 Ma'))
-        self.assertIn('1.58496', date('1/3', '1 Ma'))
+        assert '[98, 102]' in date('1/4', '50 ± 1 Ma')
+        assert '[0, 0]' in date('1', '50 Ma')
+        assert '1.58496' in date('1/3', '1 Ma')
         for f, age in [('0', '5 Ma'), ('1.1', '5 Ma'), ('1/2', '0 Ma')]:
-            with self.assertRaises(ValueError):
+            with pytest.raises(ValueError):
                 date(f, age)
 
-    def test_invalid(self):
+    def test_invalid(self: Self) -> None:
         """Reject invalid measurements."""
         for value in ['3 kg', '-1 Ma', '2 ± 3 Ma', '1 ± -1 Ma', '1/0 Ma', 'NaN Ma']:
-            with self.assertRaises(ValueError):
+            with pytest.raises(ValueError):
                 measurement(value)
-        with self.assertRaises(ValueError):
+        with pytest.raises(ValueError):
             measurement('5 s', True)
 
-    def test_sections(self):
+    def test_sections(self: Self) -> None:
         """Check field section declarations."""
         for orientation, expected in [
             ('upright', 'OLDER'),
@@ -116,41 +115,36 @@ class GeologyTests(TestCase):
             ('unknown', 'UNKNOWN'),
         ]:
             program = checked(SMALL.replace('unknown', orientation), FILE)
-            self.assertEqual(evaluate('compare A with C'.split(), program), expected)
-            self.assertIn(
-                ('StdGeology.below', 'Site.A', 'Site.C'),
-                close(*program[1:3])[0],
-            )
+            assert evaluate('compare A with C'.split(), program) == expected
+            assert ('StdGeology.below', 'Site.A', 'Site.C') in close(*program[1:3])[0]
 
-    def test_crosscut(self):
+    def test_crosscut(self: Self) -> None:
         """Infer crosscutting relationships."""
         program = checked(SMALL + 'facts:\n  - C g.cuts A\n', FILE)
-        self.assertEqual(evaluate('compare A with C'.split(), program), 'OLDER')
+        assert evaluate('compare A with C'.split(), program) == 'OLDER'
 
-    def test_age_proofs(self):
+    def test_age_proofs(self: Self) -> None:
         """Prove relative ages."""
         program = checked(SMALL + '  ages:\n    A: 143 ± 2 Ma\n    C: 100 Ma\n', FILE)
         proof = close(*program[1:3])[0]
-        self.assertIn(('StdGeology.older_than', 'Site.A', 'Site.C'), proof)
-        self.assertIn(
-            ('StdGeology.formed_during', 'Site.A', 'StdGeology.Mesozoic'),
-            proof,
-        )
-        self.assertNotIn(
-            ('StdGeology.formed_during', 'Site.A', 'StdGeology.Jurassic'),
-            proof,
-        )
+        assert ('StdGeology.older_than', 'Site.A', 'Site.C') in proof
+        assert ('StdGeology.formed_during', 'Site.A', 'StdGeology.Mesozoic') in proof
+        assert (
+            'StdGeology.formed_during',
+            'Site.A',
+            'StdGeology.Jurassic',
+        ) not in proof
 
-    def test_conflicts(self):
+    def test_conflicts(self: Self) -> None:
         """Detect conflicting age constraints."""
         for ages in ['    A: 100 Ma\n    C: 110 Ma', '    A: 100 Ma\n    C: 100 Ma']:
-            with self.assertRaises(ValueError):
+            with pytest.raises(ValueError):
                 checked(
                     SMALL.replace('unknown', 'upright') + '  ages:\n' + ages + '\n',
                     FILE,
                 )
 
-    def test_bad_declarations(self):
+    def test_bad_declarations(self: Self) -> None:
         """Reject invalid field observations."""
         for old, new in [
             ('std.geology', 'std.si'),
@@ -160,33 +154,31 @@ class GeologyTests(TestCase):
             ('Shale', 'Shale containing Banana'),
             ('Shale', 'Water'),
         ]:
-            with self.assertRaises(ValueError):
+            with pytest.raises(ValueError):
                 checked(SMALL.replace(old, new), FILE)
 
-    def test_repl(self):
+    def test_repl(self: Self) -> None:
         """Inspect ages interactively."""
         code, out, err = invoke(
             'repl',
             str(FILE),
             source=(ROOT / 'examples/repl/geology.repl').read_text(),
         )
-        self.assertEqual((code, err), (0, ''))
-        self.assertIn('UNKNOWN\nOLDER', out)
-        self.assertIn('Therefore Base contains the element Silicon.', out)
+        assert (code, err) == (0, '')
+        assert 'UNKNOWN\nOLDER' in out
+        assert 'Therefore Base contains the element Silicon.' in out
 
-    def test_cli(self):
+    def test_cli(self: Self) -> None:
         """Run geology commands."""
-        self.assertIn('[2.45, 2.55] m', invoke('geology', 'report', str(FILE))[1])
-        self.assertEqual(
-            invoke('geology', 'compare', '1 Ga', 'with', '300 Ma'),
-            (0, 'OLDER\n', ''),
+        assert '[2.45, 2.55] m' in invoke('geology', 'report', str(FILE))[1]
+        assert invoke('geology', 'compare', '1 Ga', 'with', '300 Ma') == (
+            0,
+            'OLDER\n',
+            '',
         )
-        self.assertEqual(invoke('geology', 'time', '9 m')[0], 2)
+        assert invoke('geology', 'time', '9 m')[0] == 2
         for cmd in ('scale', 'time', 'compare', 'date', 'report'):
-            self.assertIn(
-                'usage: model geology ' + cmd,
-                invoke('geology', cmd, '--help')[1],
-            )
+            assert 'usage: model geology ' + cmd in invoke('geology', cmd, '--help')[1]
 
 
 # !SECTION
