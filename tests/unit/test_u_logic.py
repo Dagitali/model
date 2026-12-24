@@ -8,27 +8,29 @@ Notes
 Verify that replay checks variable bindings.
 """
 
-from unittest import TestCase
+from typing import Self
+
+import pytest
 
 from modellang_core.logic import Rule, close, opposite, verify
 
 # SECTION: TESTS
 
 
-class LogicTests(TestCase):
+class TestLogic:
     """Exercise typed Horn proof replay."""
 
-    def test_replay_checks_bound_variables(self) -> None:
+    def test_replay_checks_bound_variables(self: Self) -> None:
         """Verify bound variables during proof replay."""
         premise = ('isa', 'A', 'Square')
         result = ('isa', 'A', 'Shape')
         facts = {premise: 'given'}
         rules = [Rule('shape', (('isa', '?x', 'Square'),), ('isa', '?x', 'Shape'))]
         proof, index = close(facts, rules)
-        self.assertIn(result, index['isa'])
+        assert result in index['isa']
         verify(proof, facts, rules)
         proof[opposite(result)] = proof[result]
-        with self.assertRaisesRegex(ValueError, 'invalid rule instance'):
+        with pytest.raises(ValueError, match='invalid rule instance'):
             verify(proof, facts, rules)
 
 
