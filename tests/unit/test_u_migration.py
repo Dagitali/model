@@ -5,10 +5,10 @@ Test integrity checks before accepting a migrated database.
 """
 
 from typing import Self
-from unittest.mock import Mock
 
 import pytest
 
+from modellang_core.database import Database
 from modellang_core.migration import integrity
 
 # SECTION: TESTS
@@ -17,15 +17,23 @@ from modellang_core.migration import integrity
 class TestMigrationIntegrity:
     """Exercise migration integrity."""
 
-    def test_foreign_key_violation(self: Self) -> None:
-        """Reject orphaned records even if the storage check passes."""
-        db = Mock()
-        check, foreign_keys = Mock(), Mock()
-        check.fetchone.return_value = ('ok',)
-        foreign_keys.fetchone.return_value = ('child', 1, 'parent', 0)
-        db.conn.execute.side_effect = [check, foreign_keys]
-        with pytest.raises(ValueError, match='database integrity check failed'):
-            integrity(db)
+    def test_foreign_key_violation(
+        self: Self,
+        orphaned_database: Database,
+    ) -> None:
+        """
+        Reject orphaned records even if the storage check passes.
+
+        Parameters
+        ----------
+        orphaned_database : Database
+            Store with a missing parent row.
+        """
+        with pytest.raises(
+            ValueError,
+            match='database integrity check failed',
+        ):
+            integrity(orphaned_database)  # type: ignore[no-untyped-call]
 
 
 # !SECTION

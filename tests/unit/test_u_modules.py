@@ -81,10 +81,6 @@ class TestModule:
             execute(BASE)
         assert execute(VALID)[0]
 
-    def test_duplicates(self: Self) -> None:
-        """Handle duplicate declarations."""
-        assert execute(VALID + 'facts:\n  - Alice reads B')[0]
-
     def test_derived_maximum(self: Self) -> None:
         """Check upper bounds after inference."""
         source = VALID + 'rules:\n  second: ?x reads B ⇒ ?x reads C'
@@ -96,6 +92,30 @@ class TestModule:
     def test_derived_minimum(self: Self) -> None:
         """Check lower bounds after inference."""
         assert execute(BASE + 'has_a:\n  Person:\n    active: false')[0]
+
+    @pytest.mark.parametrize(
+        'fact, word',
+        [('B reads C', 'domain'), ('Alice reads Alice', 'range')],
+    )
+    def test_domain_and_range(
+        self: Self,
+        fact: str,
+        word: str,
+    ) -> None:
+        """
+        Enforce predicate domain and range.
+
+        Parameters
+        ----------
+        fact, word : str
+            Invalid assertion and expected diagnostic.
+        """
+        with pytest.raises(ValueError, match=word):
+            execute(VALID.replace('    reads: B', '') + 'facts:\n  - ' + fact)
+
+    def test_duplicates(self: Self) -> None:
+        """Handle duplicate declarations."""
+        assert execute(VALID + 'facts:\n  - Alice reads B')[0]
 
     @pytest.mark.parametrize(
         'original, replacement',
@@ -127,49 +147,6 @@ class TestModule:
         with pytest.raises(ValueError):
             parse(VALID.replace(original, replacement))
 
-    @pytest.mark.parametrize(
-        'fact, word',
-        [('B reads C', 'domain'), ('Alice reads Alice', 'range')],
-    )
-    def test_domain_and_range(
-        self: Self,
-        fact: str,
-        word: str,
-    ) -> None:
-        """
-        Enforce predicate domain and range.
-
-        Parameters
-        ----------
-        fact, word : str
-            Invalid assertion and expected diagnostic.
-        """
-        with pytest.raises(ValueError, match=word):
-            execute(VALID.replace('    reads: B', '') + 'facts:\n  - ' + fact)
-
-    @pytest.mark.parametrize(
-        'rule',
-        [
-            '?x active ?v ⇒ ?v is_a Person',
-            '?x is_a Book ⇒ ?x reads B',
-            '?x is_a Student ⇒ Alice reads ?x',
-        ],
-    )
-    def test_rule_types(
-        self: Self,
-        rule: str,
-    ) -> None:
-        """
-        Check rule variable types.
-
-        Parameters
-        ----------
-        rule : str
-            Input for this case.
-        """
-        with pytest.raises(ValueError):
-            parse(VALID + 'rules:\n  r: ' + rule)
-
     def test_check_is_distinct_from_proof(self: Self) -> None:
         """Keep validation separate from proof execution."""
         src = VALID + 'proofs:\n  - Alice reads C'
@@ -177,11 +154,6 @@ class TestModule:
         success, output = execute(src, check=True)
         assert success
         assert 'VALID' in output
-
-    def test_positive_integer(self: Self) -> None:
-        """Enforce the positive integer type."""
-        with pytest.raises(ValueError, match='PositiveInteger'):
-            parse(VALID.replace('Boolean', 'PositiveInteger').replace('true', '0'))
 
     @pytest.mark.parametrize(
         ('relative', 'message'),
@@ -219,6 +191,28 @@ class TestModule:
         with pytest.raises(ValueError, match='file path'):
             parse(HEADER + 'imports:\n  a: other.model')
 
+    def test_import_without_temporal_scope(
+        self: Self,
+        module_path: Path,
+    ) -> None:
+        """
+        Link older declarations without inventing a temporal scope.
+
+        Parameters
+        ----------
+        module_path : Path
+            Root file used to resolve sibling imports.
+        """
+        module_path.with_name('old.model').write_text(
+            f'ontology: Old\n{compatibility_header(18)}\nclasses:\n  - Example\n',
+            encoding='utf-8',
+        )
+        source = HEADER + 'imports:\n  old: old.model\ninstances:\n  Item: old.Example'
+        _, facts, _, _ = parse(source, module_path)
+        assert ('isa', 'Test.Item', 'Old.Example') in facts
+        assert hasattr(facts, 'schema')
+        assert set(facts.schema['scope_data']) == {'Test'}
+
     def test_namespace_collision(
         self: Self,
         module_path: Path,
@@ -234,6 +228,11 @@ class TestModule:
         (module_path.parent / 'other.model').write_text(HEADER, encoding='utf-8')
         with pytest.raises(ValueError, match='duplicate namespace'):
             parse(HEADER + 'imports:\n  a: other.model', module_path)
+
+    def test_positive_integer(self: Self) -> None:
+        """Enforce the positive integer type."""
+        with pytest.raises(ValueError, match='PositiveInteger'):
+            parse(VALID.replace('Boolean', 'PositiveInteger').replace('true', '0'))
 
     def test_private_commands_and_same_spelling(
         self: Self,
@@ -259,6 +258,29 @@ class TestModule:
         assert ok
         assert 'UNKNOWN' not in out
         assert 'Other.Alice' in out
+
+    @pytest.mark.parametrize(
+        'rule',
+        [
+            '?x active ?v ⇒ ?v is_a Person',
+            '?x is_a Book ⇒ ?x reads B',
+            '?x is_a Student ⇒ Alice reads ?x',
+        ],
+    )
+    def test_rule_types(
+        self: Self,
+        rule: str,
+    ) -> None:
+        """
+        Check rule variable types.
+
+        Parameters
+        ----------
+        rule : str
+            Input for this case.
+        """
+        with pytest.raises(ValueError):
+            parse(VALID + 'rules:\n  r: ' + rule)
 
 
 # !SECTION
