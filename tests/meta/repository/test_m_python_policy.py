@@ -22,7 +22,9 @@ from . import ROOT
 # SECTION: CONSTANTS
 
 
+PROJECT = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf-8'))
 FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
+type PythonSource = tuple[Path, list[str], ast.Module]
 
 
 # !SECTION
@@ -91,6 +93,36 @@ def required_sections(
 # !SECTION
 
 
+# SECTION: FIXTURES
+
+
+@pytest.fixture(
+    scope='module',
+    params=sorted(python_sources()),
+    ids=lambda path: path.relative_to(ROOT).as_posix(),
+)
+def python_source(request: pytest.FixtureRequest) -> PythonSource:
+    """
+    Read and parse each maintained Python module once without importing it.
+
+    Parameters
+    ----------
+    request : pytest.FixtureRequest
+        Path selected for the current pair of policy checks.
+
+    Returns
+    -------
+    tuple
+        Absolute path, original source lines and parsed syntax tree.
+    """
+    path: Path = request.param
+    source = path.read_text(encoding='utf-8')
+    return path, source.splitlines(), ast.parse(source, filename=str(path))
+
+
+# !SECTION
+
+
 # SECTION: TESTS
 
 
@@ -99,33 +131,32 @@ class TestPythonPolicy:
 
     def test_headers(
         self: Self,
-        subtests: pytest.Subtests,
+        python_source: PythonSource,
     ) -> None:
         """
         Check module names and summaries without importing project code.
 
         Parameters
         ----------
-        subtests : pytest.Subtests
-            Report each case independently.
+        python_source : tuple
+            Module path and source parsed for this case.
         """
-        for path in python_sources():
-            relative = path.relative_to(ROOT)
-            with subtests.test(module=str(relative)):
-                tree = ast.parse(path.read_bytes(), filename=str(path))
-                doc = ast.get_docstring(tree) or ''
-                package = path.name == '__init__.py'
-                target = relative.parent if package else relative.with_suffix('')
-                name = '.'.join(target.parts)
-                kind = 'package' if package else 'module'
-                heading, _, overview = doc.partition('\n\n')
-                assert heading == f':mod:`{name}` {kind}.'
-                assert overview.strip()
-                for line in doc.splitlines():
-                    assert len(line) <= 79, line
+        path, _, tree = python_source
+        relative = path.relative_to(ROOT)
+        doc = ast.get_docstring(tree) or ''
+        package = path.name == '__init__.py'
+        target = relative.parent if package else relative.with_suffix('')
+        name = '.'.join(target.parts)
+        kind = 'package' if package else 'module'
+        heading, _, overview = doc.partition('\n\n')
+        assert heading == f':mod:`{name}` {kind}.'
+        assert overview.strip()
+        for line in doc.splitlines():
+            assert len(line) <= 79, line
 
     def test_source_layout(
         self: Self,
+        python_source: PythonSource,
         subtests: pytest.Subtests,
     ) -> None:
         """
@@ -133,73 +164,68 @@ class TestPythonPolicy:
 
         Parameters
         ----------
+        python_source : tuple
+            Module path, source lines and syntax tree for this case.
         subtests : pytest.Subtests
             Report each case independently.
         """
-        for path in python_sources():
-            lines = path.read_text(encoding='utf8').splitlines()
-            tree = ast.parse(path.read_bytes(), filename=str(path))
-            for node in ast.walk(tree):
-                if not isinstance(node, (ast.Module, ast.ClassDef, *FUNCTIONS)):
-                    continue
-                lineno = getattr(node, 'lineno', 1)
-                location = f'{path.relative_to(ROOT)}:{lineno}'
-                doc = ast.get_docstring(node)
-                assert doc, location
-                literal = node.body[0]
-                for line in range(literal.lineno, literal.end_lineno + 1):
-                    assert len(lines[line - 1]) <= 79, f'{path}:{line}'
-                if not isinstance(node, FUNCTIONS):
-                    continue
-                for title in required_sections(node):
-                    assert re.search(rf'(?m)^{title}\n-{{{len(title)}}}\n\S', doc), (
-                        f'{location} missing {title} for {node.name}'
-                    )
-                args = node.args
-                params = [*args.posonlyargs, *args.args, *args.kwonlyargs]
-                params.extend(p for p in (args.vararg, args.kwarg) if p)
-                names = [param.arg for param in params]
-                if names and names[0] in ('self', 'cls'):
-                    names.pop(0)
-                section = doc.partition('\nParameters\n----------\n')[2]
-                entries = re.findall(
-                    r'(?m)^([*\w]+(?:,\s*[*\w]+)*)\s*:',
-                    section.partition('\n\n')[0],
+        path, lines, tree = python_source
+        for node in ast.walk(tree):
+            if not isinstance(node, (ast.Module, ast.ClassDef, *FUNCTIONS)):
+                continue
+            lineno = getattr(node, 'lineno', 1)
+            location = f'{path.relative_to(ROOT)}:{lineno}'
+            doc = ast.get_docstring(node)
+            assert doc, location
+            literal = node.body[0]
+            for line in range(literal.lineno, literal.end_lineno + 1):
+                assert len(lines[line - 1]) <= 79, f'{path}:{line}'
+            if not isinstance(node, FUNCTIONS):
+                continue
+            for title in required_sections(node):
+                assert re.search(rf'(?m)^{title}\n-{{{len(title)}}}\n\S', doc), (
+                    f'{location} missing {title} for {node.name}'
                 )
-                documented = [
-                    name.strip().lstrip('*')
-                    for entry in entries
-                    for name in entry.split(',')
-                ]
-                assert Counter(documented) == Counter(names), location
-                if path.is_relative_to(ROOT / 'tests'):
-                    assert node.returns is not None, location
-                    for param in params:
-                        assert param.annotation is not None, (location, param.arg)
-                    if len(params) <= 1:
-                        continue
-                elif path.parent.name not in ('modellang_core', 'tools'):
+            args = node.args
+            params = [*args.posonlyargs, *args.args, *args.kwonlyargs]
+            params.extend(p for p in (args.vararg, args.kwarg) if p)
+            names = [param.arg for param in params]
+            if names and names[0] in ('self', 'cls'):
+                names.pop(0)
+            section = doc.partition('\nParameters\n----------\n')[2]
+            entries = re.findall(
+                r'(?m)^([*\w]+(?:,\s*[*\w]+)*)\s*:',
+                section.partition('\n\n')[0],
+            )
+            documented = [
+                name.strip().lstrip('*')
+                for entry in entries
+                for name in entry.split(',')
+            ]
+            assert Counter(documented) == Counter(names), location
+            if path.is_relative_to(ROOT / 'tests'):
+                assert node.returns is not None, location
+                for param in params:
+                    assert param.annotation is not None, (location, param.arg)
+                if len(params) <= 1:
                     continue
-                if not params or (len(params) == 1 and params[0].arg == 'self'):
-                    continue
-                with subtests.test(module=path.name, function=node.name):
-                    assert node.lineno not in {p.lineno for p in params}
-                    assert len({p.lineno for p in params}) == len(params)
+            elif path.parent.name not in ('modellang_core', 'tools'):
+                continue
+            if not params or (len(params) == 1 and params[0].arg == 'self'):
+                continue
+            with subtests.test(module=path.name, function=node.name):
+                parameter_lines = {param.lineno for param in params}
+                assert node.lineno not in parameter_lines
+                assert len(parameter_lines) == len(params)
 
     def test_formatter_line_length(self: Self) -> None:
         """Keep autopep8 from splitting lines that Ruff would join again."""
-        config = tomllib.loads(
-            (ROOT / 'pyproject.toml').read_text(encoding='utf8'),
-        )
-        tools = config['tool']
+        tools = PROJECT['tool']
         assert tools['autopep8']['max_line_length'] == tools['ruff']['line-length']
 
     def test_strict_scope(self: Self) -> None:
         """Keep Popo and mypy focused on the same Python sources."""
-        config = tomllib.loads(
-            (ROOT / 'pyproject.toml').read_text(encoding='utf8'),
-        )
-        tools = config['tool']
+        tools = PROJECT['tool']
         assert tools['mypy']['strict']
         selection = tools['popo']['python-source']
         assert set(tools['mypy']['files']) == set(selection['include'])
@@ -217,11 +243,8 @@ class TestPythonPolicy:
 
     def test_runtime_and_tool_dependencies_are_separate(self: Self) -> None:
         """Keep development tools out of runtime dependencies."""
-        config = tomllib.loads(
-            (ROOT / 'pyproject.toml').read_text(encoding='utf8'),
-        )
-        runtime = config['project']['dependencies']
-        groups = config['dependency-groups']
+        runtime = PROJECT['project']['dependencies']
+        groups = PROJECT['dependency-groups']
         assert {'include-group': 'test'} in groups['quality']
         names = {
             re.split(r'[^\w.-]', dep, maxsplit=1)[0].lower()

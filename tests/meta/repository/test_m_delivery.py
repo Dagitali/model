@@ -40,100 +40,93 @@ ROOT = Path(__file__).resolve().parents[3]
 class TestDelivery:
     """Exercise GitFlow delivery and distribution metadata."""
 
-    def test_archive_license(
-        self: Self,
-        subtests: pytest.Subtests,
-    ) -> None:
-        """
-        Reject missing or changed license notices in either archive.
-
-        Parameters
-        ----------
-        subtests : pytest.Subtests
-            Report each case independently.
-        """
-        version = '0.1.0'
-        prefix = f'modellang_core-{version}'
-        original = (ROOT / 'LICENSE').read_bytes()
-        with tempfile.TemporaryDirectory() as tmp:
-            folder = Path(tmp)
-            wheel = folder / 'test.whl'
-            source = folder / 'test.tar.gz'
-            for wheel_license, source_license in (
-                (None, original),
-                (b'MIT License', original),
-                (original, None),
-                (original, b'MIT License'),
-            ):
-                with subtests.test(wheel=wheel_license, source=source_license):
-                    with ZipFile(wheel, 'w') as package:
-                        package.writestr(f'{prefix}.dist-info/METADATA', b'')
-                        if wheel_license is not None:
-                            package.writestr(
-                                f'{prefix}.dist-info/licenses/LICENSE',
-                                wheel_license,
-                            )
-                    with tarfile.open(source, 'w:gz') as archive:
-                        archive.addfile(tarfile.TarInfo(f'{prefix}/PKG-INFO'))
-                        if source_license is not None:
-                            info = tarfile.TarInfo(f'{prefix}/LICENSE')
-                            info.size = len(source_license)
-                            archive.addfile(info, BytesIO(source_license))
-                    with pytest.raises(ValueError, match='LICENSE'):
-                        verify_metadata(wheel, source, version)
-
+    @pytest.mark.parametrize(
+        ('target', 'original', 'replacement', 'error'),
+        [
+            ('wheel_license', None, None, 'LICENSE'),
+            ('wheel_license', None, b'MIT License', 'LICENSE'),
+            ('source_license', None, None, 'LICENSE'),
+            ('source_license', None, b'MIT License', 'LICENSE'),
+            ('wheel', None, None, 'METADATA'),
+            ('source', None, None, 'PKG-INFO'),
+            ('wheel', b'modellang-core', b'other', 'Name'),
+            ('source', b'0.1.0.dev1230002', b'0.1.0', 'Version'),
+            ('source', b'Name:', b'Name: other\nName:', 'Name'),
+            ('source', b'text/markdown', b'text/plain', 'Content-Type'),
+            ('wheel', b'text/markdown', b'text/plain', 'Content-Type'),
+            ('wheel', b'MIT', b'BSD', 'License-Expression'),
+            ('source', b'License-File: LICENSE\n', b'', 'License-File'),
+            ('source', b'\n\n', b'\n\n[Manual](MANUAL.md)\n', 'description'),
+            ('valid', None, None, None),
+        ],
+    )
     def test_archive_metadata(
         self: Self,
-        subtests: pytest.Subtests,
+        tmp_path: Path,
+        target: str,
+        original: bytes | None,
+        replacement: bytes | None,
+        error: str | None,
     ) -> None:
         """
-        Reject inconsistent or ambiguous identity even with correct filenames.
+        Validate both archives even when their filenames are correct.
+
+        Reject missing or changed license notices, inconsistent identities,
+        ambiguous fields and invalid package descriptions.
 
         Parameters
         ----------
-        subtests : pytest.Subtests
-            Report each case independently.
+        tmp_path : Path
+            Isolated directory for this wheel and source archive.
+        target : str
+            Member to change, or valid for the unmodified pair.
+        original : bytes or None
+            Field fragment to replace, or None for an entire member.
+        replacement : bytes or None
+            Replacement field, description or notice. None omits a member.
+        error : str or None
+            Expected diagnostic fragment, or None for valid metadata.
         """
-        version = '0.1.0.dev1230002'
+        version = '0.1.0' if target.endswith('_license') else '0.1.0.dev1230002'
         prefix = f'modellang_core-{version}'
+        wheel = tmp_path / f'{prefix}-py3-none-any.whl'
+        source = tmp_path / f'{prefix}.tar.gz'
+        license_text = (ROOT / 'LICENSE').read_bytes()
         headers = (
             f'Name: modellang-core\nVersion: {version}\n'
             'Description-Content-Type: text/markdown\n'
             'License-Expression: MIT\nLicense-File: LICENSE\n'
         ).encode()
         valid = headers + b'\n' + (ROOT / 'docs/PYPI.md').read_bytes()
-        with tempfile.TemporaryDirectory() as tmp:
-            wheel = Path(tmp) / f'{prefix}-py3-none-any.whl'
-            source = Path(tmp) / f'{prefix}.tar.gz'
-            for wheel_data, source_data, error in (
-                (valid, valid, None),
-                (valid.replace(b'modellang-core', b'other'), valid, 'Name'),
-                (valid, valid.replace(version.encode(), b'0.1.0'), 'Version'),
-                (valid, b'Name: other\n' + valid, 'Name'),
-                (valid, headers + b'\n[Manual](MANUAL.md)', 'description'),
-                (valid.replace(b'text/markdown', b'text/plain'), valid, 'Content-Type'),
-                (valid.replace(b'MIT', b'BSD', 1), valid, 'License-Expression'),
-                (valid, valid.replace(b'License-File: LICENSE\n', b''), 'License-File'),
-                (valid, None, 'PKG-INFO'),
-            ):
-                with subtests.test(wheel=wheel_data, source=source_data):
-                    with ZipFile(wheel, 'w') as package:
-                        package.writestr(f'{prefix}.dist-info/METADATA', wheel_data)
-                        package.write(
-                            ROOT / 'LICENSE',
-                            f'{prefix}.dist-info/licenses/LICENSE',
-                        )
-                    with tarfile.open(source, 'w:gz') as archive:
-                        archive.add(ROOT / 'LICENSE', arcname=f'{prefix}/LICENSE')
-                        if source_data is not None:
-                            info = tarfile.TarInfo(f'{prefix}/PKG-INFO')
-                            info.size = len(source_data)
-                            archive.addfile(info, BytesIO(source_data))
-                    if error is None:
-                        verify_metadata(wheel, source, version)
-                    else:
-                        with pytest.raises(ValueError, match=error):
-                            verify_metadata(wheel, source, version)
+        members: dict[str, bytes | None] = {
+            'wheel': valid,
+            'source': valid,
+            'wheel_license': license_text,
+            'source_license': license_text,
+        }
+        if original is not None:
+            assert original in valid and replacement is not None
+            members[target] = valid.replace(original, replacement, 1)
+        elif target != 'valid':
+            members[target] = replacement
+        with ZipFile(wheel, 'w') as package:
+            for key, name in [
+                ('wheel', 'METADATA'),
+                ('wheel_license', 'licenses/LICENSE'),
+            ]:
+                if (data := members[key]) is not None:
+                    package.writestr(f'{prefix}.dist-info/{name}', data)
+        with tarfile.open(source, 'w:gz') as archive:
+            for key, name in [('source', 'PKG-INFO'), ('source_license', 'LICENSE')]:
+                if (data := members[key]) is not None:
+                    info = tarfile.TarInfo(f'{prefix}/{name}')
+                    info.size = len(data)
+                    archive.addfile(info, BytesIO(data))
+        if error is None:
+            verify_metadata(wheel, source, version)
+        else:
+            with pytest.raises(ValueError, match=error):
+                verify_metadata(wheel, source, version)
 
     @pytest.mark.parametrize(
         'event, ref, tag',
