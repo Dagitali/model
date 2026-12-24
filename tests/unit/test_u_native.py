@@ -1,5 +1,5 @@
 """
-:mod:`tests.test_native` module.
+:mod:`tests.unit.test_u_native` module.
 
 Test native block and table syntax.
 
@@ -9,9 +9,11 @@ Compare parsed programs across layouts and serialization round trips.
 """
 
 import io
-import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from typing import Self
+
+import pytest
 
 import modellang_core as model
 from modellang_core.syntax import dump_ir, parse, serialize
@@ -19,7 +21,7 @@ from modellang_core.syntax import dump_ir, parse, serialize
 # SECTION: FIXTURES
 
 
-def read(name):
+def read(name: str) -> str:
     """
     Read a native example by its base name.
 
@@ -42,7 +44,10 @@ def read(name):
 # SECTION: FUNCTIONS
 
 
-def run(source, path=None):
+def run(
+    source: str,
+    path: Path | None = None,
+) -> tuple[bool, str]:
     """
     Run a native ontology and capture the result.
 
@@ -70,63 +75,66 @@ def run(source, path=None):
 # SECTION: TESTS
 
 
-class NativeTests(unittest.TestCase):
+class TestNative:
     """Exercise native block and table syntax."""
 
-    def test_equivalence(self):
+    def test_equivalence(self: Self) -> None:
         """Compare block and table semantics."""
-        self.assertEqual(
-            dump_ir(parse(read('shapes'))),
-            dump_ir(parse(read('shapes_table'))),
-        )
+        assert dump_ir(parse(read('shapes'))) == dump_ir(parse(read('shapes_table')))
         for name in ('shapes', 'shapes_table'):
             ok, out = run(read(name))
-            self.assertTrue(ok)
-            self.assertIn('R | 4\nS | 4', out)
-            self.assertIn('is_a(Square,Rhombus)', out)
-            self.assertIn('is_a(Square,Rectangle)', out)
+            assert ok
+            assert 'R | 4\nS | 4' in out
+            assert 'is_a(Square,Rhombus)' in out
+            assert 'is_a(Square,Rectangle)' in out
 
-    def test_formats(self):
-        """Round-trip supported source layouts."""
+    def test_formats(
+        self: Self,
+        subtests: pytest.Subtests,
+    ) -> None:
+        """
+        Round-trip supported source layouts.
+
+        Parameters
+        ----------
+        subtests : pytest.Subtests
+            Report each case independently.
+        """
         for path in Path('examples').rglob('*.model'):
             before = parse(path.read_text(), path)
             for table in (True, False):
-                with self.subTest(path=path, table=table):
+                with subtests.test(path=path, table=table):
                     src = serialize(before, table)
                     after = parse(src, path)
-                    self.assertEqual(run(src, path)[0], run(path.read_text(), path)[0])
-                    self.assertEqual(
-                        set(model.close(*before[1:3])[0]),
-                        set(model.close(*after[1:3])[0]),
+                    assert run(src, path)[0] == run(path.read_text(), path)[0]
+                    assert set(model.close(*before[1:3])[0]) == set(
+                        model.close(*after[1:3])[0],
                     )
-                    self.assertEqual(serialize(after, table), src)
+                    assert serialize(after, table) == src
                     if path.parent.name != 'legacy':
-                        self.assertEqual(dump_ir(before), dump_ir(after))
+                        assert dump_ir(before) == dump_ir(after)
 
-    def test_english(self):
+    def test_english(self: Self) -> None:
         """Translate English to native syntax."""
         src = Path('examples/geometry.txt').read_text()
         for table in (False, True):
             native = serialize(parse(model.encode(src, 'Geometry')), table)
-            self.assertEqual(model.decode(native), model.decode(read('geometry')))
-            self.assertTrue(run(native)[0])
+            assert model.decode(native) == model.decode(read('geometry'))
+            assert run(native)[0]
 
-    def test_grouped_instances(self):
+    def test_grouped_instances(self: Self) -> None:
         """Expand grouped instance declarations."""
         ok, out = run(read('numbers'))
-        self.assertTrue(ok)
-        self.assertIn('even_primes\n?n\n2\n(1 rows)', out)
-        self.assertIn(
-            ('isa', '2', 'Integer'),
-            model.close(*parse(read('numbers'))[1:3])[0],
-        )
+        assert ok
+        assert 'even_primes\n?n\n2\n(1 rows)' in out
+        assert ('isa', '2', 'Integer') in model.close(*parse(read('numbers'))[1:3])[0]
 
-    def test_no_existence(self):
+    def test_no_existence(self: Self) -> None:
         """Avoid asserting existence from a class declaration."""
         src = 'ontology: Test\nclasses:\n  A:\n    B:\nproofs:\n  - B is_a A'
-        self.assertFalse(run(src)[0])
+        assert not run(src)[0]
 
-    def test_multiple_heads(self):
+    def test_multiple_heads(self: Self) -> None:
         """Expand rules with multiple conclusions."""
         src = """ontology: T
 instances:
@@ -140,16 +148,16 @@ rules:
 proofs:
   - a is_a B
   - a is_a C"""
-        self.assertTrue(run(src)[0])
-        self.assertTrue(run(serialize(parse(src), True))[0])
+        assert run(src)[0]
+        assert run(serialize(parse(src), True))[0]
 
-    def test_symbolic(self):
+    def test_symbolic(self: Self) -> None:
         """Check symbolic spelling of logical operators."""
         ok, out = run(read('sets'))
-        self.assertTrue(ok)
-        self.assertIn('PROVED nested', out)
+        assert ok
+        assert 'PROVED nested' in out
 
-    def test_theorems_are_not_rules(self):
+    def test_theorems_are_not_rules(self: Self) -> None:
         """Keep theorem goals separate from inference rules."""
         src = """ontology: Test
 instances:
@@ -160,11 +168,11 @@ theorems:
     then: ?x is_a B
 proofs:
   - a is_a B"""
-        self.assertEqual(run(src)[1].count('UNKNOWN'), 2)
+        assert run(src)[1].count('UNKNOWN') == 2
 
-    def test_malformed(self):
-        """Reject malformed native input."""
-        for bad in [
+    @pytest.mark.parametrize(
+        'bad',
+        [
             'version: 1.0',
             'ontology: Other',
             'unrecognized: text',
@@ -182,9 +190,22 @@ proofs:
             'queries:\n  q:\n    select: ?y\n    where: ?x is_a A',
             'has_a:\n  T:\n    count: ?x',
             'proofs:\n  - ?x is_a A',
-        ]:
-            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, 'line '):
-                parse('ontology: Test\n' + bad)
+        ],
+    )
+    def test_malformed(
+        self: Self,
+        bad: str,
+    ) -> None:
+        """
+        Reject malformed native input.
+
+        Parameters
+        ----------
+        bad : str
+            Input for this case.
+        """
+        with pytest.raises(ValueError, match='line '):
+            parse('ontology: Test\n' + bad)
 
 
 # !SECTION
