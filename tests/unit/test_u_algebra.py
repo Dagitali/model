@@ -1,5 +1,5 @@
 """
-:mod:`tests.test_algebra` module.
+:mod:`tests.unit.test_u_algebra` module.
 
 Test exact algebra, integer arithmetic and induction.
 
@@ -9,8 +9,10 @@ Cover invalid expressions and induction claims that fail at the base case.
 """
 
 import io
-import unittest
 from contextlib import redirect_stdout
+from typing import Self
+
+import pytest
 
 import modellang_core as model
 from modellang_core.syntax import parse
@@ -35,7 +37,7 @@ algebra:
 # SECTION: FUNCTIONS
 
 
-def run(text):
+def run(text: str) -> tuple[bool, str]:
     """
     Run an algebra example and capture its status and output.
 
@@ -61,10 +63,10 @@ def run(text):
 # SECTION: TESTS
 
 
-class AlgebraTests(unittest.TestCase):
+class TestAlgebra:
     """Exercise exact algebra, integer arithmetic and induction."""
 
-    def test_exact_algebra(self):
+    def test_exact_algebra(self: Self) -> None:
         """Verify exact symbolic identities."""
         _, out = run(
             ALG
@@ -73,12 +75,12 @@ class AlgebraTests(unittest.TestCase):
   c: factor(x^2 - 1)
   d: expand((x + 0.5)^2)""",
         )
-        self.assertIn('x^2 + 2*x + 1', out)
-        self.assertIn('b = 2*x', out)
-        self.assertIn('(x - 1)*(x + 1)', out)
-        self.assertIn('1/4', out)
+        assert 'x^2 + 2*x + 1' in out
+        assert 'b = 2*x' in out
+        assert '(x - 1)*(x + 1)' in out
+        assert '1/4' in out
 
-    def test_solving(self):
+    def test_solving(self: Self) -> None:
         """Check solutions against declared domains."""
         _, out = run(
             ALG
@@ -97,11 +99,11 @@ class AlgebraTests(unittest.TestCase):
             'Interval(-2, 2)',
             'Interval.open(-2, 2)',
         ):
-            self.assertIn(result, out)
+            assert result in out
 
-    def test_invalid_algebra(self):
-        """Reject invalid algebraic expressions."""
-        for expr in [
+    @pytest.mark.parametrize(
+        'expr',
+        [
             'expand(x/y)',
             'solve(x+y=0,x)',
             'factor(x^-2)',
@@ -109,11 +111,24 @@ class AlgebraTests(unittest.TestCase):
             'simplify(3/0)',
             'expand(z)',
             'factor(1,x)',
-        ]:
-            with self.subTest(expr=expr), self.assertRaises(ValueError):
-                parse(HEAD + ALG + '  result: ' + expr)
+        ],
+    )
+    def test_invalid_algebra(
+        self: Self,
+        expr: str,
+    ) -> None:
+        """
+        Reject invalid algebraic expressions.
 
-    def test_integers(self):
+        Parameters
+        ----------
+        expr : str
+            Input for this case.
+        """
+        with pytest.raises(ValueError):
+            parse(HEAD + ALG + '  result: ' + expr)
+
+    def test_integers(self: Self) -> None:
         """Evaluate integer operations."""
         ok, _ = run("""theorems:
   signed: gcf(-24, 36, 60) = 12 ∧ lcm(-4, 6) = 12
@@ -123,52 +138,65 @@ class AlgebraTests(unittest.TestCase):
   congruence: congruent(-3, 7, 5)
   residues: ∀ ?n: Integer. congruent(?n + 7, ?n, 7)
   power: ∀ ?n: Integer. divides(2, ?n^2 - ?n)""")
-        self.assertTrue(ok)
+        assert ok
 
-    def test_integer_errors(self):
-        """Detect invalid integer operands."""
-        for bad in [
+    @pytest.mark.parametrize(
+        'bad',
+        [
             'mod(1,0)',
             'mod(3,-2)',
             'gcf(1/2,3)',
             'divides(2)',
             'congruent(2,3,0)',
-        ]:
-            with self.subTest(expr=bad), self.assertRaises(ValueError):
-                parse(HEAD + 'evaluate:\n  bad: ' + bad)
+        ],
+    )
+    def test_integer_errors(
+        self: Self,
+        bad: str,
+    ) -> None:
+        """
+        Detect invalid integer operands.
 
-    def test_induction(self):
+        Parameters
+        ----------
+        bad : str
+            Input for this case.
+        """
+        with pytest.raises(ValueError):
+            parse(HEAD + 'evaluate:\n  bad: ' + bad)
+
+    def test_induction(self: Self) -> None:
         """Verify induction obligations."""
         ok, out = run("""theorems:
   squares: ∀ ?n: Natural. ?n^2 ≥ ?n
 strategies:
   squares: induction""")
-        self.assertTrue(ok)
+        assert ok
         for step in ('Base case', 'Induction hypothesis', 'Successor case', 'PROVED'):
-            self.assertIn(step, out)
+            assert step in out
 
-    def test_false_base(self):
+    def test_false_base(self: Self) -> None:
         """Reject a false base case."""
         ok, out = run("""theorems:
   wrong: ∀ ?n: Natural. ?n > 0
 strategies:
   wrong: induction""")
-        self.assertFalse(ok)
-        self.assertIn('Base case', out)
-        self.assertNotIn('Successor case', out)
-        self.assertIn('REFUTED', out)
+        assert not ok
+        assert 'Base case' in out
+        assert 'Successor case' not in out
+        assert 'REFUTED' in out
 
-    def test_false_successor(self):
+    def test_false_successor(self: Self) -> None:
         """Reject a false successor case."""
         ok, out = run("""theorems:
   wrong: ∀ ?n: Natural. ?n = 0
 strategies:
   wrong: induction""")
-        self.assertFalse(ok)
-        self.assertIn('Successor case', out)
-        self.assertIn('NOT ESTABLISHED', out)
+        assert not ok
+        assert 'Successor case' in out
+        assert 'NOT ESTABLISHED' in out
 
-    def test_wrong_step_blocks_true_claim(self):
+    def test_wrong_step_blocks_true_claim(self: Self) -> None:
         """Require a valid proof step even for a true conclusion."""
         ok, out = run("""lemmas:
   valid: ∀ ?n: Integer. ?n = ?n
@@ -179,20 +207,30 @@ strategies:
       - ?n = 1
 theorems:
   independent: ∀ ?n: Integer. ?n = 1""")
-        self.assertFalse(ok)
-        self.assertIn('UNPROVED lemma Test.valid', out)
-        self.assertIn('REFUTED theorem Test.independent', out)
+        assert not ok
+        assert 'UNPROVED lemma Test.valid' in out
+        assert 'REFUTED theorem Test.independent' in out
 
-    def test_strategy_restrictions(self):
-        """Enforce strategy restrictions."""
-        for method in ('induction', 'contraposition', 'guess'):
-            with self.subTest(method=method), self.assertRaises(ValueError):
-                run(
-                    'theorems:\n  identity: ∀ ?n: Integer. ?n = ?n\nstrategies:\n  identity: '
-                    + method,
-                )
+    @pytest.mark.parametrize('method', ('induction', 'contraposition', 'guess'))
+    def test_strategy_restrictions(
+        self: Self,
+        method: str,
+    ) -> None:
+        """
+        Enforce strategy restrictions.
 
-    def test_no_assumption_leak(self):
+        Parameters
+        ----------
+        method : str
+            Input for this case.
+        """
+        with pytest.raises(ValueError):
+            run(
+                'theorems:\n  identity: ∀ ?n: Integer. ?n = ?n\nstrategies:\n  identity: '
+                + method,
+            )
+
+    def test_no_assumption_leak(self: Self) -> None:
         """Keep local assumptions from leaking into later goals."""
         ok, out = run("""classes:
   - P
@@ -206,11 +244,11 @@ theorems:
   missing: Q(a)
 strategies:
   implication: direct""")
-        self.assertFalse(ok)
-        self.assertIn('PROVED theorem Test.implication', out)
-        self.assertIn('UNKNOWN theorem Test.missing', out)
+        assert not ok
+        assert 'PROVED theorem Test.implication' in out
+        assert 'UNKNOWN theorem Test.missing' in out
 
-    def test_correct_and_incorrect_contraposition(self):
+    def test_correct_and_incorrect_contraposition(self: Self) -> None:
         """Check valid and invalid uses of contraposition."""
         ok, out = run("""theorems:
   forward: ∀ ?n: Integer. divides(4, ?n) ⇒ divides(2, ?n)
@@ -218,18 +256,18 @@ strategies:
 strategies:
   forward: contraposition
   reverse: contraposition""")
-        self.assertFalse(ok)
-        self.assertIn('PROVED theorem Test.forward', out)
-        self.assertIn('REFUTED theorem Test.reverse', out)
+        assert not ok
+        assert 'PROVED theorem Test.forward' in out
+        assert 'REFUTED theorem Test.reverse' in out
 
-    def test_contradiction(self):
+    def test_contradiction(self: Self) -> None:
         """Check proof by contradiction."""
         ok, out = run("""theorems:
   odd: ∀ ?n: Integer. ¬(2 * ?n = 1)
 strategies:
   odd: contradiction""")
-        self.assertTrue(ok)
-        self.assertIn('No assignment satisfies', out)
+        assert ok
+        assert 'No assignment satisfies' in out
 
 
 # !SECTION
