@@ -16,6 +16,7 @@ import pytest
 import modellang_core as model
 from modellang_core.syntax import dump_ir, parse, serialize
 from tests.support.cli import execute
+from tests.support.subtests import SubtestSuite
 
 # SECTION: FUNCTIONS
 
@@ -43,7 +44,7 @@ def read_example(name: str) -> str:
 # SECTION: TESTS
 
 
-class TestNativeSyntax:
+class TestNativeSyntax(SubtestSuite):
     """Exercise native block and table syntax."""
 
     def test_equivalence(self: Self) -> None:
@@ -65,7 +66,6 @@ class TestNativeSyntax:
     def test_formats(
         self: Self,
         path: Path,
-        subtests: pytest.Subtests,
     ) -> None:
         """
         Round-trip supported source layouts.
@@ -74,15 +74,13 @@ class TestNativeSyntax:
         ----------
         path : Path
             Example shared by both layout checks.
-        subtests : pytest.Subtests
-            Report each layout independently.
         """
         source = path.read_text(encoding='utf-8')
         before = parse(source, path)
         success, _ = execute(source, path)
         facts = model.close(*before[1:3])[0].keys()
         for table in (True, False):
-            with subtests.test(table=table):
+            with self.subtests.test(table=table):
                 formatted = serialize(before, table)
                 after = parse(formatted, path)
                 assert execute(formatted, path)[0] == success

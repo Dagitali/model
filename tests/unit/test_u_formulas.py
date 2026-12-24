@@ -15,6 +15,7 @@ import pytest
 
 from modellang_core.syntax import dump_ir, parse, serialize
 from tests.support.cli import execute
+from tests.support.headers import compatibility_header
 
 # SECTION: CONSTANTS
 
@@ -231,7 +232,7 @@ theorems:
 
     def test_ground_proof_and_attributes(self: Self) -> None:
         """Check ground proofs with attributes."""
-        ok, out = execute(
+        source = (
             BASE
             + """attributes:
   size:
@@ -242,10 +243,22 @@ axioms:
 proofs:
   - a is_a A
   - a has_a size 7
-""",
+theorems:
+  membership: a is_a A
+  measurement: a has_a size 7
+"""
         )
+        ok, out = execute(source)
         assert ok
-        assert out.count('PROVED') == 2
+        assert out.count('PROVED') == 4
+        legacy = source.replace('version: 1', compatibility_header(4))
+        with pytest.raises(ValueError, match='expected PositiveInteger, found 0'):
+            parse(
+                legacy.replace(
+                    'measurement: a has_a size 7',
+                    'measurement: a has_a size 0',
+                ),
+            )
 
 
 # !SECTION

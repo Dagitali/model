@@ -6,9 +6,11 @@ Test encoding of parity in symbolic predicates.
 
 from typing import Self
 
+import pytest
 import z3
 
 from modellang_core.symbolic import formula
+from modellang_core.syntax import parse
 
 # SECTION: TESTS
 
@@ -20,6 +22,11 @@ class TestSymbolicPredicates:
         """Translate integer parity to a Boolean solver expression."""
         assert z3.is_true(z3.simplify(formula(('symbol', 'even', '4'), z3)))
         assert z3.is_false(z3.simplify(formula(('symbol', 'even', '5'), z3)))
+
+    def test_unsupported_constraint(self: Self) -> None:
+        """Identify the offending expression and its source line."""
+        with pytest.raises(ValueError, match=r'line 4: unsupported constraint x [+] y'):
+            parse('ontology: Example\nversion: 1\nconstraints:\n  bad: x + y')
 
 
 # !SECTION
