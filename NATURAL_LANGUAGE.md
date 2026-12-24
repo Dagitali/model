@@ -1,8 +1,31 @@
-# MODEL 0.8 • Controlled natural language
+<!--
+NATURAL_LANGUAGE.md
+model
 
-The translator maps English and Spanish statements to one typed program. It recognizes a bounded vocabulary and sentence grammar. Its deterministic path uses no external service. Use one sentence per line, a period for statements and a question mark for questions. The examples below assume the installed model command. In a source checkout, prefix it with uv run.
+Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-## Verify the bilingual example
+Controlled natural language syntax and translation examples.
+
+Maintainer Notes
+- Check translations against the supported grammar.
+-->
+
+# Controlled Natural Language
+
+The translator maps English and Spanish statements to one typed program.  It recognizes a bounded
+vocabulary and sentence grammar.  Its deterministic path uses no external service.  Use one sentence
+per line, a period for statements and a question mark for questions.  The examples below assume the
+installed model command.  In a source checkout, prefix it with uv run.
+
+- [Verify the Bilingual Example](#verify-the-bilingual-example)
+- [Supported Sentence Families](#supported-sentence-families)
+- [Normalization and Ambiguity](#normalization-and-ambiguity)
+- [Custom Vocabulary](#custom-vocabulary)
+- [Validation and Review](#validation-and-review)
+  - [Optional Local Language-Model Adapter](#optional-local-language-model-adapter)
+- [Python Interface](#python-interface)
+
+## Verify the Bilingual Example
 
 ```sh
 model encode examples/language/shapes.en.txt --lang en --name Shapes > english.model
@@ -12,12 +35,30 @@ model prove english.model
 model decode english.model --lang es
 ```
 
-The two text files use different synonyms, inflections and number words. Both generate the same UTF-8 program when the name and formatting options match. The program proves that S is a rectangle and that it has four sides. Its negative axiom rules out membership in Circle for any square. Neither the dictionary nor the translator supplies the geometric premises.
+The two text files use different synonyms, inflections and number words.  Both generate the same
+UTF-8 program when the name and formatting options match.  The program proves that S is a rectangle
+and that it has four sides.  Its negative axiom rules out membership in Circle for any square.
+Neither the dictionary nor the translator supplies the geometric premises.
 
-## Supported sentence families
+Follow the same question through both encoders.  The shared program supplies the premise that every
+quadrilateral has four sides.  The prover uses it to answer the question about S.
+
+```mermaid
+flowchart TD
+    EN["Does S have 4 sides?"] -->|English| P["Shapes program"]
+    ES["¿Tiene S 4 lados?"] -->|Spanish| P
+    P --> S["S is_a Square"]
+    S --> R["S is_a Rectangle"]
+    R --> Q["S is_a Quadrilateral"]
+    P --> A["Quadrilateral has_a sides 4"]
+    Q --> F["S has_a sides 4"]
+    A --> F
+```
+
+## Supported Sentence Families
 
 | English | Spanish | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | Every square is a rectangle. | Cada cuadrado es un rectángulo. | ∀x (Square(x) ⇒ Rectangle(x)) |
 | All squares are rectangles. | Todos los cuadrados son rectángulos. | Same inclusion |
 | Some squares are rectangles. | Algunos cuadrados son rectángulos. | ∃x (Square(x) ∧ Rectangle(x)) |
@@ -32,27 +73,46 @@ The two text files use different synonyms, inflections and number words. Both ge
 | Does Ada mentor Bea? | ¿Ada orienta a Bea? | Relationship question |
 | Is every square a rectangle? | ¿Es cada cuadrado un rectángulo? | Universal proof obligation |
 
-These are sentence patterns, not a list of premises to assert together. Subject types must be established for property and relationship facts. For example, Q must be classified as a Quadrilateral or a subclass. The built-in sides attribute is a classroom example scoped to quadrilaterals. It accepts one positive integer at most. Use a different dictionary for other shapes. For mentors the teacher and student types must be known. See examples/language/people.en.txt.
+These are sentence patterns, not a list of premises to assert together.  Subject types must be
+established for property and relationship facts.  For example, Q must be classified as a
+Quadrilateral or a subclass.  The built-in sides attribute is a classroom example scoped to
+quadrilaterals.  It accepts one positive integer at most.  Use a different dictionary for other
+shapes.  For mentors the teacher and student types must be known.  See
+examples/language/people.en.txt.
 
-## Normalization and ambiguity
+## Normalization and Ambiguity
 
-- Vocabulary matching uses NFC Unicode normalization, whitespace folding and case folding. Articles on class labels are normalized. Plurals and synonyms must be declared. Number words zero through twelve map to digits. Natural values and Boolean literals true and false are accepted.
-- Every statement becomes a tuple of mode, subject, predicate and object. Modes are all, some, none, fact, deny, ask and ask_all. Statements are sorted and duplicates removed before compilation. This canonicalizes supported paraphrases without deciding equivalence of arbitrary logical formulas.
-- New proper names use a single uppercase-initial ASCII identifier, for example Ada or S. Declared labels can localize names. For relationship sentences keep subject and object names to one token. Use labels for roles and use explicit names instead of pronouns. The decoder verifies that every rendered sentence parses back to the same statement.
-- Questions never become premises. A claim about some members does not imply a claim about all members. For example, input “Some squares are rectangles.” and “Is every square a rectangle?” on separate lines yields UNKNOWN.
-- Try “D is a diamond.” The core dictionary assigns diamond to Gemstone and Rhombus. Write “D is a diamond [Rhombus].” or “D is a diamond [Gemstone].” to choose the meaning for that occurrence. Invalid choices and unsupported words are errors.
+- Vocabulary matching uses NFC Unicode normalization, whitespace folding and case folding.  Articles
+  on class labels are normalized.  Plurals and synonyms must be declared.  Number words zero through
+  twelve map to digits.  Natural values and Boolean literals true and false are accepted.
+- Every statement becomes a tuple of mode, subject, predicate and object.  Modes are all, some,
+  none, fact, deny, ask and ask_all.  Statements are sorted and duplicates removed before
+  compilation.  This canonicalizes supported paraphrases without deciding equivalence of arbitrary
+  logical formulas.
+- New proper names use a single uppercase-initial ASCII identifier, for example Ada or S.  Declared
+  labels can localize names.  For relationship sentences keep subject and object names to one token.
+  Use labels for roles and use explicit names instead of pronouns.  The decoder verifies that every
+  rendered sentence parses back to the same statement.
+- Questions never become premises.  A claim about some members does not imply a claim about all
+  members.  For example, input “Some squares are rectangles.” and “Is every square a rectangle?” on
+  separate lines yields UNKNOWN.
+- Try “D is a diamond.” The core dictionary assigns diamond to Gemstone and Rhombus.  Write “D is a
+  diamond [Rhombus].” or “D is a diamond [Gemstone].” to choose the meaning for that occurrence.
+  Invalid choices and unsupported words are errors.
 
-## Custom vocabulary
+## Custom Vocabulary
 
 ```sh
 model translate examples/language/campus.en.txt --vocab examples/language/campus.model --lang en --to es
 ```
 
-The result includes “José es un estudiante.” The same individual is Joseph in English. The dictionary can store additional language labels, such as French, without providing sentence grammar for those languages.
+The result includes “José es un estudiante.” The same individual is Joseph in English.  The
+dictionary can store additional language labels, such as French, without providing sentence grammar
+for those languages.
 
 ```text
 ontology: Campus
-version: 0.8
+version: 1
 classes:
   - Learner
 vocabulary:
@@ -62,17 +122,31 @@ vocabulary:
     fr: étudiant
 ```
 
-The first label is preferred for output. Supply a Spanish article for noun gender. Use the English article explicitly if the initial-letter heuristic is wrong. Labels may be shared across concepts, but input then requires an explicit choice within the expected kind. The optional --vocab file replaces the bundled dictionary. It may contain only a name, version, flat classes, individuals, attributes, relations and vocabulary. Premises or imports in dictionary files are rejected. This prevents a vocabulary file from silently asserting facts.
+The first label is preferred for output.  Supply a Spanish article for noun gender.  Use the English
+article explicitly if the initial-letter heuristic is wrong.  Labels may be shared across concepts,
+but input then requires an explicit choice within the expected kind.  The optional --vocab file
+replaces the bundled dictionary.  It may contain only a name, version, flat classes, individuals,
+attributes, relations and vocabulary.  Premises or imports in dictionary files are rejected.  This
+prevents a vocabulary file from silently asserting facts.
 
-The bundled dictionary is model_lang/vocabulary.model. Encoded files include the selected declarations, relevant labels and role signatures. The decoder renders statements and questions, not metadata, unused declarations or constraints. Retain the original dictionary when re-encoding. Decoding rejects unsupported formulas, queries, imports and computations instead of silently omitting their meaning. The 0.1 and 0.2 English path remains available without language options.
+The bundled dictionary is modellang_core/vocabulary.model.  Encoded files include the selected
+declarations, relevant labels and role signatures.  The decoder renders statements and questions,
+not metadata, unused declarations or constraints.  Retain the original dictionary when re-encoding.
+Decoding rejects unsupported formulas, queries, imports and computations instead of silently
+omitting their meaning.  Omit language options for basic English input.
 
-## Validation and review
+## Validation and Review
 
-The encoder parses and links generated MODEL, checks types, replays Horn inferences, checks cardinalities and tests premise consistency with Z3 before writing output. Use model prove to answer the questions. Satisfiable input is not necessarily true in the world. Translation checks that the target text returns to the same normalized statements under the same dictionary.
+The encoder parses and links generated MODEL, checks types, replays Horn inferences, checks
+cardinalities and tests premise consistency with Z3 before writing output.  Use model prove to
+answer the questions.  Satisfiable input is not necessarily true in the world.  Translation checks
+that the target text returns to the same normalized statements under the same dictionary.
 
-### Optional local language-model adapter
+### Optional Local Language-Model Adapter
 
-Use this only when you have a compatible local chat-completions server already running. The example client posts to 127.0.0.1 on port 8080 by default, with the path /v1/chat/completions. Specify a model served by that process.
+Use this only when you have a compatible local chat-completions server already running.  The example
+client posts to 127.0.0.1 on port 8080 by default, with the path /v1/chat/completions.  Specify a
+model served by that process.
 
 ```sh
 export MODEL_LOCAL_LLM='your-local-model-name'
@@ -80,20 +154,30 @@ export MODEL_LOCAL_PORT=8080
 model suggest examples/language/freeform.en.txt --lang en --adapter tools/local_chat_adapter.py
 ```
 
-The adapter gets the source sentences, templates, selected labels and concept kinds. It receives no authority to add declarations to MODEL. The CLI invokes an explicitly selected executable or Python script. Use only trusted adapters because they run with your permissions and can transmit the input. Ordinary encode, decode and translate commands do not invoke an adapter.
+The adapter gets the source sentences, templates, selected labels and concept kinds.  It receives no
+authority to add declarations to MODEL.  The CLI invokes an explicitly selected executable or Python
+script.  Use only trusted adapters because they run with your permissions and can transmit the
+input.  Ordinary encode, decode and translate commands do not invoke an adapter.
 
-An adapter reads one UTF-8 JSON request from stdin and returns a single object containing a sentences array, with exactly one controlled sentence per input, in order. The provided freeform example could produce the following response.
+An adapter reads one UTF-8 JSON request from stdin and returns a single object containing a
+sentences array, with exactly one controlled sentence per input, in order.  The provided freeform
+example could produce the following response.
 
 ```json
 {"sentences":["S is a square."]}
 ```
 
-MODEL rejects malformed or multiline proposals, count mismatches, changed parses of already understood input, detected ambiguity, changed question status, lost explicit negation, altered explicit numeric literals, and inconsistent or ill-typed output. Rejections are atomic. Unknown prose can still be mistranslated. The returned review_required report shows originals, proposed sentences and normalized tuples. Review them and pass only approved sentences to encode. No suggestion is automatically inserted into an ontology. A server or model is not bundled.
+MODEL rejects malformed or multiline proposals, count mismatches, changed parses of already
+understood input, detected ambiguity, changed question status, lost explicit negation, altered
+explicit numeric literals, and inconsistent or ill-typed output.  Rejections are atomic.  Unknown
+prose can still be mistranslated.  The returned review_required report shows originals, proposed
+sentences and normalized tuples.  Review them and pass only approved sentences to encode.  No
+suggestion is automatically inserted into an ontology.  A server or model is not bundled.
 
-## Python interface
+## Python Interface
 
 ```python
-from model_lang import compile_text, render_text, translate
+from modellang_core import compile_text, render_text, translate
 
 text = "Every square is a rectangle.\nS is a square.\nIs S a rectangle?"
 program = compile_text(text, lang="en", name="Demo")
@@ -101,4 +185,5 @@ print(render_text(program, lang="es"))
 print(translate(text, "en", "es"))
 ```
 
-The optional suggest(source, lang, provider, vocab=None) interface accepts a callable receiving the request dictionary and returning the response dictionary. It applies the same checks as the CLI.
+The optional suggest(source, lang, provider, vocab=None) interface accepts a callable receiving the
+request dictionary and returning the response dictionary.  It applies the same checks as the CLI.

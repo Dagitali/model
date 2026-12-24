@@ -1,0 +1,110 @@
+<!--
+README.md
+model/docs/releases
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Index and maintenance guidance for release-aligned records.
+
+Maintainer Notes
+- Index records newest first and distinguish candidates from stable releases.
+- Verify tag and publication status before recording either outcome.
+- Link each versioned note and verify its changelog and roadmap entries.
+- Preserve historical validation results when documenting a later build.
+-->
+
+# Release Notes Archive
+
+This archive lists releases and candidates newest first.  Use the [changelog] for a summary of
+changes and the versioned notes for compatibility, validation and rollback guidance.
+
+- [0.1 Series](#01-series)
+- [0.0 Series](#00-series)
+- [Reading the Records](#reading-the-records)
+  - [Evidence Boundaries](#evidence-boundaries)
+  - [Release Operations](#release-operations)
+- [Maintaining the Archive](#maintaining-the-archive)
+  - [Release Checklist](#release-checklist)
+
+## 0.1 Series
+
+- [MODEL v0.1.0] — 2026-12-23.  Typed Python SDK, Windows portability fixes, and expanded
+  installation and delivery checks.  See the [dated changelog entry].
+
+## 0.0 Series
+
+- [MODEL v0.0.0] — 2026-12-21.  Initial release of the ontology compiler, proof checker,
+  standard library, SDK v1, and VS Code extension.  See the [initial changelog entry].
+
+## Reading the Records
+
+Select the note for the release you are using.  For v0.1.0, both `model --version` and the Python
+package metadata report `0.1.0`.  The [version boundaries] explain how ontology headers and SDK
+versions are maintained independently.
+
+### Evidence Boundaries
+
+Check Git tags and registry listings separately from the dated release notes.  See the
+[validation history] for the revisions and platforms tested.  For a particular build, compare the
+commit, workflow run, and artifact hashes with the [delivery evidence].
+
+### Release Operations
+
+The [release policy] distinguishes development builds on TestPyPI from stable releases on PyPI.  The
+[delivery workflow] generates GitHub release notes with `--generate-notes`.  Editing a file in this
+archive does not update the published GitHub release.
+
+## Maintaining the Archive
+
+Keep pending changes in [Unreleased].  Label preparation dates explicitly for candidates and keep
+later validation results tied to the revision tested.  Use the [release playbook] to plan the work
+and the [Python package release notes] template to check for missing details.  Keep the MODEL
+headings and order below.
+
+### Release Checklist
+
+1. Reconcile the release scope with the [changelog].  Add a dated heading in the form
+   `## [VERSION] - YYYY-MM-DD` and update the latest delivered [roadmap] milestone.  Use the public
+   version spelling, including the `-rc.N` suffix for a candidate.
+2. Create `docs/releases/vVERSION.md` with the title `# MODEL vVERSION`.  Use the
+   [v0.1.0 release note][MODEL v0.1.0] as a template.  Keep the main sections in this order and
+   include every section and subsection in the contents list.
+
+   - Highlights
+   - Change Scope
+   - Compatibility and Configuration
+     - Breaking Changes
+     - Deprecations
+   - Support Boundary
+   - Validation
+     - Artifact Contracts
+   - Deployment and Rollback
+   - Known Limitations and Follow-Up
+
+3. State which versions and platforms the release supports.  Identify the tested revision and link
+   the [artifact contracts].  Distinguish completed checks from pending or skipped checks.  Keep
+   later migration advice separate from the original release results.  Include rollback steps, known
+   limitations and follow-up work.
+4. Link the note at the top of its series in this archive.  Label preparation dates explicitly.  At
+   release, verify the UTC tag date and update the changelog, its contents and inbound links, this
+   archive and the versioned note together.  Remove any pending publication notices.
+5. Run `make docs` and `make records` to check links, headings and version consistency.  Run
+   `make check` and `make check-release` in a clean checkout.  Check the SDK and editor tests.
+   Review the [PyPI publication guide] separately before any tag or publication.
+
+[delivery workflow]: ../../.github/workflows/cd.yml
+[changelog]: ../../CHANGELOG.md
+[initial changelog entry]: ../../CHANGELOG.md#000---2026-12-21
+[dated changelog entry]: ../../CHANGELOG.md#010---2026-12-23
+[Unreleased]: ../../CHANGELOG.md#unreleased
+[version boundaries]: ../../COMPATIBILITY.md#version-boundaries
+[release policy]: ../../CONTRIBUTING.md#release-policy
+[validation history]: ../../RELEASE.md#validation-history
+[roadmap]: ../../ROADMAP.md
+[PyPI publication guide]: ../publishing.md
+[delivery evidence]: ../publishing.md#evidence-and-recovery
+[artifact contracts]: ../release-contracts.md#artifact-contracts
+[Release playbook]: https://github.com/Dagitali/engineering/blob/main/playbooks/release.md
+[Python package release notes]: https://github.com/Dagitali/engineering/blob/main/templates/releases/python-package.md
+[MODEL v0.0.0]: v0.0.0.md
+[MODEL v0.1.0]: v0.1.0.md

@@ -1,0 +1,114 @@
+<!--
+release-contracts.md
+model/docs
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Release evidence, source fingerprints, and artifact checks for MODEL.
+
+Maintainer Notes
+- Check the required evidence against release policy and artifact verification.
+- Separate local build evidence from registry verification and publication.
+- Keep the recorded source revision tied to the artifacts under review.
+-->
+
+# Release Contracts
+
+Use `make records` to check the release documents and `make check-release` to build and test
+distributions locally.  For a published build, compare the registry files with the original workflow
+artifacts.
+
+- [Release Evidence](#release-evidence)
+- [Source Fingerprints](#source-fingerprints)
+- [Artifact Contracts](#artifact-contracts)
+- [Delivery Verification](#delivery-verification)
+- [Adoption and Verification Boundaries](#adoption-and-verification-boundaries)
+
+## Release Evidence
+
+The [release policy] checks the static project version against the delivered roadmap and the dated
+changelog entries.  Each dated entry needs a valid calendar date, a unique version and a matching
+`docs/releases/vVERSION.md` file with the title `# MODEL vVERSION`.
+
+Use the [release checklist] to update the records and [archive] together.  Run `make records` before
+preparing artifacts.  For release and hotfix branches, the [release record gate] also compares the
+source branch with the stable project version.  A release candidate does not authorize a stable tag.
+
+## Source Fingerprints
+
+From the repository root in the [quality environment], capture the full commit ID once and use it
+for both [source inventory] formats.
+
+```sh
+revision=$(git rev-parse HEAD)
+popo source-inventory --revision "$revision" --name MODEL
+popo source-inventory --revision "$revision" --name MODEL --format spdx
+```
+
+Compare the commit and file checksums using the [inventory output contracts].  Both commands read
+committed Git objects.  A build from a modified checkout can include staged, unstaged or untracked
+files that these reports omit.  Keep the build's own artifact hashes with the review.
+
+## Artifact Contracts
+
+Run `make check-release` from a clean checkout with a fresh `dist/` directory, the development tools
+and npm installed.  The [release verifier] inspects the archives before the [installation tests]
+exercise the Python clients.
+
+| Artifact | What to verify |
+| --- | --- |
+| Python wheel | Distribution name and version, CLI entry points, SDK types, `py.typed` and bundled resources |
+| Python source archive | SDK types, `py.typed`, examples, tests and a roadmap matching the checkout |
+| Node archive | The packaged client, manifest and README match the files in `sdk/node/`. |
+| VSIX | Extension version, bundled client, license notices, commands, grammars and snippets |
+
+The installation tests run the client outside the checkout against each Python distribution.  The
+`--check-types` option used by `make check-release` also checks the client with mypy.
+
+The [release verifier] and [installation tests] require both Python archives to declare
+`License-Expression: MIT` and `License-File: LICENSE`.  Each archive must contain one copy of the
+[MIT License] at its expected path, byte-for-byte identical to the checkout.  The release verifier
+also compares the VSIX notices with the [bundled client licenses].  Review the source notices when
+dependencies change.
+
+## Delivery Verification
+
+The [delivery workflow] records SHA-256 hashes for the wheel, source archive and Python CycloneDX
+inventory in `SHA256SUMS`.  Stable builds also hash the VSIX and Node.js archive.  Both clients
+include the project license.  Keep `sdk/node/LICENSE` identical to the root `LICENSE`.  The stable
+build installs the Node.js archive offline and uses the installed Python CLI to prove a sample
+claim.
+
+Each downstream job checks the manifest against its build digest before verifying the files.
+The registry receives only the wheel and source archive.  After upload, the workflow compares
+both registry hashes with the build.
+
+For both indexes, [published wheel verification] downloads the exact wheel, compares its bytes with
+the build and installs it in a fresh environment.  It checks dependencies, the installed version,
+both CLI entry points, the SDK v1 import and the self-test.
+
+Keep the source revision, artifact hashes and validation output with the review.  See [publishing]
+for promotion and [recovery] if evidence differs.
+
+## Adoption and Verification Boundaries
+
+A local `make check-release` run ends before publication.  To confirm delivery, compare the registry
+files with the manifest from the original workflow run.  If only one file arrived or a digest
+differs, follow the [retry instructions] before attempting another upload.
+
+[delivery workflow]: ../.github/workflows/cd.yml
+[release record gate]: ../CONTRIBUTING.md#release-record-gate
+[MIT License]: ../LICENSE
+[bundled client licenses]: ../editors/vscode/THIRD_PARTY.md
+[release policy]: ../tools/release_policy.py
+[installation tests]: ../tools/test_dist.py
+[release verifier]: ../tools/verify_release.py
+[quality environment]: REPOSITORY_TOOLS.md
+[publishing]: publishing.md
+[published wheel verification]: publishing.md#published-wheel-verification
+[retry instructions]: publishing.md#retrying-a-delivery-job
+[archive]: releases/README.md
+[release checklist]: releases/README.md#release-checklist
+[recovery]: runbooks/README.md
+[source inventory]: source-inventory.md#invocation
+[inventory output contracts]: source-inventory.md#output-contracts

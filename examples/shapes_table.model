@@ -1,5 +1,7 @@
 ontology: Shapes
-version: 0.2
+
+version: 1
+declarations: implicit
 
 is_a[4]{subclass,superclass}:
   Square,Rectangle

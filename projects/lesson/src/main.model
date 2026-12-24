@@ -1,5 +1,6 @@
 ontology: Lesson
-version: 0.12
+version: 1
+
 imports:
   g: pkg.geometry
   b: pkg.base

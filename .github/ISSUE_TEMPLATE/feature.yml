@@ -1,0 +1,48 @@
+# feature.yml
+# MODEL
+#
+# Copyright © 2026 Dagitali LLC. All rights reserved.
+#
+# Collect a proposed change, acceptance criteria and compatibility concerns.
+#
+# Responsibilities
+# - Ask for the intended outcome and an example with observable results.
+# - Invite feedback on existing ontologies, CLI behavior, and SDK clients.
+#
+# Maintainer Notes
+# - Keep field labels in Title Case and preserve the private reporting link.
+# - Keep compatibility details optional for early proposals.
+#
+# References
+# - COMPATIBILITY.md
+# - SECURITY.md
+
+---
+name: MODEL Enhancement
+description: Propose a language, standard library, developer tooling or delivery change.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### Before You Submit
+
+        Remove private data and credentials. Report suspected vulnerabilities
+        [privately](https://github.com/Dagitali/model/security/policy).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and Intended Outcome
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example and Acceptance Criteria
+      description: Include proposed syntax or commands and observable results.
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Compatibility and Alternatives
+      description: Consider existing ontologies, CLI behavior and SDK callers.

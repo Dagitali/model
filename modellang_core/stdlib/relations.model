@@ -1,0 +1,13 @@
+ontology: Relations
+namespace: StdRelations
+version: 1
+
+imports:
+  n: std.numbers
+binary_relations:
+  le:
+    on: n.Digits
+    rule: (?x, ?y) ↦ ?x ≤ ?y
+  parity:
+    on: n.Digits
+    rule: (?x, ?y) ↦ congruent(?x, ?y, 2)

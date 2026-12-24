@@ -1,0 +1,79 @@
+ontology: Meteorology
+namespace: StdMeteorology
+version: 1
+
+imports:
+  si: std.si
+classes:
+  - Report
+  - Station
+  - Instant
+  - Source
+  - Observation
+  - Pressure
+  - StationPressure
+  - SeaLevelPressure
+  - AirTemperature
+  - RelativeHumidity
+  - PrecipitationDepth
+  - WindSpeed
+  - WindDirection
+is_a:
+  Pressure: Observation
+  StationPressure: Pressure
+  SeaLevelPressure: Pressure
+  AirTemperature: Observation
+  RelativeHumidity: Observation
+  PrecipitationDepth: Observation
+  WindSpeed: Observation
+  WindDirection: Observation
+relations:
+  station:
+    domain: Report
+    range: Station
+    cardinality: 0..1
+  source:
+    domain: Report
+    range: Source
+    cardinality: 0..1
+  time:
+    domain: Report
+    range: Instant
+    cardinality: 0..1
+  reported_in:
+    domain: Observation
+    range: Report
+    cardinality: 0..1
+  observed_at:
+    domain: Observation
+    range: Station
+    cardinality: 0..1
+  observed_on:
+    domain: Observation
+    range: Instant
+    cardinality: 0..1
+  provided_by:
+    domain: Observation
+    range: Source
+    cardinality: 0..1
+  normalized_unit:
+    domain: Observation
+    range: si.Unit
+    cardinality: 0..1
+  agrees_with:
+    domain: Observation
+    range: Observation
+  differs_from:
+    domain: Observation
+    range: Observation
+rules:
+  location: ?x reported_in ?r ∧ ?r station ?s ⇒ ?x observed_at ?s
+  origin: ?x reported_in ?r ∧ ?r source ?s ⇒ ?x provided_by ?s
+  instant: ?x reported_in ?r ∧ ?r time ?t ⇒ ?x observed_on ?t
+  pressureUnit: ?x is_a Pressure ⇒ ?x normalized_unit si.Pascal
+  temperatureUnit: ?x is_a AirTemperature ⇒ ?x normalized_unit si.Kelvin
+  depthUnit: ?x is_a PrecipitationDepth ⇒ ?x normalized_unit si.Meter
+  agreement: ?x agrees_with ?y ⇒ ?y agrees_with ?x
+  difference: ?x differs_from ?y ⇒ ?y differs_from ?x
+  exclusive: ?x differs_from ?y ⇒ ¬?x agrees_with ?y
+  consistent: ?x agrees_with ?y ⇒ ¬?x differs_from ?y

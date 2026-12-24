@@ -1,8 +1,30 @@
-"""Compatibility launcher for source checkouts."""
+"""
+:mod:`model` module.
 
-from model_lang import close, decode, encode, parse, run, verify
-from model_lang.cli import main
+Launch MODEL from a source checkout.
 
-__all__ = ["close", "decode", "encode", "parse", "run", "verify"]
-if __name__ == "__main__":
+Notes
+-----
+The wrapper also exposes the original parsing, inference and proof functions.
+"""
+
+from modellang_core import close, decode, encode, parse, run, verify
+from modellang_core.cli import main
+
+# SECTION: EXPORTS / PACKAGE API
+
+
+__all__ = ['close', 'decode', 'encode', 'parse', 'run', 'verify']
+
+
+# !SECTION
+
+
+# SECTION: MAIN ENTRY POINT
+
+
+if __name__ == '__main__':
     raise SystemExit(main())
+
+
+# !SECTION

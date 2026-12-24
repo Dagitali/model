@@ -1,0 +1,561 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+#
+# cd.yml
+# MODEL
+#
+# Copyright © 2026 Dagitali LLC. All rights reserved.
+#
+# GitHub Actions workflow for development builds and stable MODEL releases.
+#
+# Responsibilities
+# - Validate an existing annotated version tag on the default branch history.
+# - Build once and verify the distributions, checksums and Python SBOM.
+# - Include the VSIX and Node.js SDK only in stable GitHub releases.
+# - Publish development builds to TestPyPI and tagged releases to GitHub
+#   before production PyPI.
+# - Check both published digests and smoke-test the wheel from the selected index.
+#
+# Maintainer Notes
+# - Development: develop pushes publish uniquely versioned builds to TestPyPI
+#   through the testpypi environment.
+# - Production: main pushes publish annotated releases to PyPI through the
+#   pypi environment, after GitHub Release publication.
+# - Both index paths require matching trusted publishers.
+# - Configure release and pypi environment reviewers before publishing.
+# - Manual runs validate by default. Publishing requires explicit opt-in.
+# - Untagged main pushes defer publication until the matching version-tag push.
+# - Branch/tag events serialize production delivery and skip releases that
+#   already exist. Retry failed uploads within their original workflow run.
+# - Publication does not create tags or replace existing releases or package
+#   files.
+# - Historical releases are never marked latest automatically.
+# - Development builds use a separate concurrency group.
+# - Recheck the annotated tag object immediately before publication.
+# - Only the GitHub Release job has contents:write. It runs no tagged code.
+# - Only index publishers can request an OIDC token.
+# - Partial reruns must use the artifact and version from the successful build.
+#
+# References
+# - GitHub release CLI:
+#   https://cli.github.com/manual/gh_release_create
+# - CycloneDX Python tooling:
+#   https://cyclonedx-bom-tool.readthedocs.io/en/latest/usage.html
+
+---
+name: Continuous Delivery (CD)
+
+run-name: 'CD: ${{ inputs.release_tag || github.ref_name }}'
+
+on:
+  push:
+    branches: [develop, main]
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing annotated stable tag at the main commit
+        required: true
+        type: string
+      publish:
+        description: Create a GitHub release and publish to PyPI
+        type: boolean
+        default: false
+
+permissions: {}
+
+env:
+  ARTIFACT_RETENTION_DAYS: '14'
+  CYCLONEDX_BOM_VERSION: '7.2.2'
+  DEFAULT_PYTHON_VERSION: '3.13'
+
+concurrency:
+  group: delivery-${{ github.ref == 'refs/heads/develop' && 'development' || 'production' }}
+  cancel-in-progress: false
+
+jobs:
+  select-release:
+    name: Check GitFlow source and release records
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      mode: ${{ steps.production.outputs.mode || steps.policy.outputs.mode }}
+      tag_object: ${{ steps.production.outputs.tag_object }}
+      version: ${{ steps.policy.outputs.version }}
+      tag: ${{ steps.policy.outputs.tag }}
+    steps:
+      - name: Check out triggering history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # Pinned v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Select release and publication route
+        id: policy
+        env:
+          REQUESTED_TAG: ${{ inputs.release_tag }}
+        run: python3 tools/release_policy.py delivery
+
+      - name: Record the annotated tag and check for an existing release
+        id: production
+        if: steps.policy.outputs.mode == 'release'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.policy.outputs.tag }}
+        run: |
+          set -euo pipefail
+          tag_object=$(git rev-parse --verify "refs/tags/$TAG^{tag}")
+          echo "tag_object=$tag_object" >> "$GITHUB_OUTPUT"
+
+          # Manual validation can still inspect an existing release.
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+              --header "Authorization: Bearer $GH_TOKEN" \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/tags/$TAG")
+            case "$status" in
+              200)
+                echo "Release $TAG already exists. Inspect the original run for upload failures."
+                echo "mode=skip" >> "$GITHUB_OUTPUT"
+                ;;
+              404) ;;
+              *) echo "Release lookup failed (HTTP $status)." >&2; exit 1 ;;
+            esac
+          fi
+
+  build:
+    name: Build and test release artifacts
+    needs: select-release
+    if: >-
+      needs.select-release.outputs.mode == 'develop' ||
+      needs.select-release.outputs.mode == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      artifact_name: ${{ steps.bundle.outputs.artifact_name }}
+      digest: ${{ steps.bundle.outputs.digest }}
+      version: ${{ steps.distributions.outputs.version }}
+    steps:
+      - name: Check out repository history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # Pinned v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify the selected source before building
+        env:
+          MODE: ${{ needs.select-release.outputs.mode }}
+          TAG: ${{ needs.select-release.outputs.tag }}
+          EXPECTED_TAG_OBJECT: ${{ needs.select-release.outputs.tag_object }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code HEAD
+          if [[ "$MODE" == release ]]; then
+            ref="refs/tags/$TAG"
+            test "$(git cat-file -t "$ref")" = tag
+            test "$(git rev-parse "$ref")" = "$EXPECTED_TAG_OBJECT"
+            test "$(git rev-parse "$ref^{commit}")" = "$GITHUB_SHA"
+            git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main
+          fi
+
+      - name: Set up project
+        uses: ./.github/actions/setup-python-project
+        with:
+          python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
+
+      - name: Install and verify locked quality tools
+        run: make setup
+
+      - name: Validate source and public contract
+        run: make check
+
+      - name: Set an isolated development version
+        id: development
+        if: needs.select-release.outputs.mode == 'develop'
+        run: python tools/release_policy.py prepare
+
+      - name: Set up Node.js for stable client packages
+        if: needs.select-release.outputs.mode == 'release'
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38  # Pinned v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+
+      - name: Build distributions and test disposable Python installations
+        id: distributions
+        env:
+          VERSION: ${{ steps.development.outputs.version || needs.select-release.outputs.version }}
+          MODE: ${{ needs.select-release.outputs.mode }}
+        run: |
+          if [[ "$MODE" == release ]]; then
+            make build
+          else
+            uv build
+          fi
+          test -f "dist/modellang_core-$VERSION-py3-none-any.whl"
+          test -f "dist/modellang_core-$VERSION.tar.gz"
+          uvx twine@6.2.0 check --strict dist/*.whl dist/*.tar.gz
+          python tools/test_dist.py dist
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Generate and validate release SBOM
+        run: |
+          uv venv "$RUNNER_TEMP/runtime"
+          uv pip install --python "$RUNNER_TEMP/runtime/bin/python" dist/*.whl
+          uv pip check --python "$RUNNER_TEMP/runtime/bin/python"
+          uvx --from "cyclonedx-bom==$CYCLONEDX_BOM_VERSION" cyclonedx-py environment \
+            "$RUNNER_TEMP/runtime/bin/python" --output-format JSON \
+            --validate --output-file dist/python-sbom.json
+
+      - name: Test the packaged Node.js SDK against the installed wheel
+        if: needs.select-release.outputs.mode == 'release'
+        env:
+          VERSION: ${{ steps.distributions.outputs.version }}
+        run: |
+          archive="$PWD/dist/dagitali-model-$VERSION.tgz"
+          cd "$(mktemp -d "$RUNNER_TEMP/model-sdk.XXXXXX")"
+          npm install --offline --ignore-scripts --no-audit --no-fund "$archive"
+          export PATH="$RUNNER_TEMP/runtime/bin:$PATH"
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { Client } from '@dagitali/model/v1';
+          const source = 'ontology: Shapes\nversion: 1\ndeclarations: implicit\nfacts:\n  - Tile is_a Square\n';
+          assert.equal(new Client().ask('Tile is_a Square', {source}).status, 'PROVED');
+          JS
+
+      - name: Validate Python SBOM
+        run: |
+          jq -e '
+            .bomFormat == "CycloneDX" and
+            ((.specVersion | type) == "string") and
+            ((.components | type) == "array")
+          ' dist/python-sbom.json > /dev/null
+
+      - name: Generate checksums
+        id: bundle
+        env:
+          MODE: ${{ needs.select-release.outputs.mode }}
+          VERSION: ${{ steps.distributions.outputs.version }}
+          ARTIFACT_NAME: model-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          cd dist
+          echo "artifact_name=$ARTIFACT_NAME" >> "$GITHUB_OUTPUT"
+          clients=()
+          if [[ "$MODE" == release ]]; then
+            clients=("./model-language-$VERSION.vsix" "./dagitali-model-$VERSION.tgz")
+          fi
+          sha256sum ./*.whl ./*.tar.gz "${clients[@]}" ./python-sbom.json > SHA256SUMS
+          echo "digest=$(sha256sum SHA256SUMS | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload validated artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # Pinned v7.0.2
+        with:
+          name: ${{ steps.bundle.outputs.artifact_name }}
+          path: |
+            dist/*.tar.gz
+            dist/*.whl
+            dist/*.vsix
+            dist/*.tgz
+            dist/python-sbom.json
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
+
+  release:
+    name: Create the annotated GitHub release
+    needs: [select-release, build]
+    if: >-
+      needs.select-release.outputs.mode == 'release' &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - name: Download validated artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # Pinned v8.0.2
+        with:
+          name: ${{ needs.build.outputs.artifact_name }}
+          path: dist
+
+      - &verify-distributions
+        name: Verify manifest and distribution filenames
+        shell: bash
+        working-directory: dist
+        env:
+          DIGEST: ${{ needs.build.outputs.digest }}
+          MODE: ${{ needs.select-release.outputs.mode }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          echo "$DIGEST  SHA256SUMS" | sha256sum -c -
+          files=("./modellang_core-$VERSION-py3-none-any.whl" "./modellang_core-$VERSION.tar.gz")
+          case "$MODE" in
+            release) files+=("./model-language-$VERSION.vsix" "./dagitali-model-$VERSION.tgz") ;;
+            develop) ;;
+            *) exit 1 ;;
+          esac
+          files+=(./python-sbom.json)
+          # Only the expected files and their manifest may reach a publisher.
+          shopt -s dotglob nullglob
+          entries=(*)
+          test "${#entries[@]}" -eq "$((${#files[@]} + 1))"
+          sha256sum "${files[@]}" | cmp - SHA256SUMS
+
+      - name: Verify tag and publish without replacing an existing release
+        shell: bash
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.select-release.outputs.tag }}
+          EXPECTED_TAG_OBJECT: ${{ needs.select-release.outputs.tag_object }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
+          main_commit=$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq '.object.sha')
+          latest_args=()
+          if [[ "$main_commit" != "$GITHUB_SHA" ]]; then
+            latest_args+=(--latest=false)
+          fi
+          current_tag=$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq '.object.sha')
+          test "$current_tag" = "$EXPECTED_TAG_OBJECT"
+          gh release create "$TAG" --verify-tag --title "MODEL $TAG" --generate-notes \
+            "${latest_args[@]}" ./*.whl ./*.tar.gz ./*.vsix ./*.tgz python-sbom.json SHA256SUMS
+
+  testpypi:
+    name: Publish to TestPyPI using OIDC
+    needs: [select-release, build]
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/develop' &&
+      needs.select-release.outputs.mode == 'develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/project/modellang-core/${{ needs.build.outputs.version }}/
+    permissions:
+      id-token: write
+    steps:
+      - name: Download validated artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # Pinned v8.0.2
+        with:
+          name: ${{ needs.build.outputs.artifact_name }}
+          path: dist
+
+      - *verify-distributions
+
+      - name: Stage the verified wheel and source archive
+        shell: bash
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          mkdir packages
+          cp -- "dist/modellang_core-$VERSION-py3-none-any.whl" "dist/modellang_core-$VERSION.tar.gz" packages/
+
+      - name: Publish development build to TestPyPI
+        uses: pypa/gh-action-pypi-publish@cef221092ed1bacb1cc03d23a2d87d1d172e277b  # Pinned v1.14.0
+        with:
+          packages-dir: packages/
+          repository-url: https://test.pypi.org/legacy/
+
+  pypi:
+    name: Publish to PyPI using OIDC
+    needs: [select-release, build, release]
+    if: needs.release.result == 'success' && needs.select-release.outputs.mode == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/modellang-core/${{ needs.build.outputs.version }}/
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Download validated artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # Pinned v8.0.2
+        with:
+          name: ${{ needs.build.outputs.artifact_name }}
+          path: dist
+
+      - *verify-distributions
+
+      - name: Stage the verified wheel and source archive
+        shell: bash
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          mkdir packages
+          cp -- "dist/modellang_core-$VERSION-py3-none-any.whl" "dist/modellang_core-$VERSION.tar.gz" packages/
+
+      - name: Recheck the annotated tag before PyPI publication
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.select-release.outputs.tag }}
+          EXPECTED_TAG_OBJECT: ${{ needs.select-release.outputs.tag_object }}
+        run: |
+          set -euo pipefail
+          current_tag=$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq '.object.sha')
+          if [[ -z "$EXPECTED_TAG_OBJECT" || "$current_tag" != "$EXPECTED_TAG_OBJECT" ]]; then
+            echo "Cannot verify the original annotated tag $TAG. Stopping PyPI publication." >&2
+            exit 1
+          fi
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@cef221092ed1bacb1cc03d23a2d87d1d172e277b  # Pinned v1.14.0
+        with:
+          packages-dir: packages/
+          repository-url: https://upload.pypi.org/legacy/
+
+  verify-index:
+    name: Verify published hashes and installed wheel
+    needs: [select-release, build, testpypi, pypi]
+    if: >-
+      !cancelled() && (needs.testpypi.result == 'success' || needs.pypi.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: {}
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      INDEX_HOST: ${{ needs.testpypi.result == 'success' && 'test.pypi.org' || 'pypi.org' }}
+    steps:
+      - name: Download validated artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # Pinned v8.0.2
+        with:
+          name: ${{ needs.build.outputs.artifact_name }}
+          path: dist
+
+      - *verify-distributions
+
+      - name: Verify published digests
+        shell: python
+        run: |
+          import hashlib, json, os, pathlib, time, urllib.error, urllib.request
+          url = "https://{INDEX_HOST}/pypi/modellang-core/{VERSION}/json".format(**os.environ)
+          expected = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                      for p in pathlib.Path("dist").iterdir() if p.name.endswith((".whl", ".tar.gz"))}
+          for attempt in range(12):
+              try:
+                  with urllib.request.urlopen(url, timeout=10) as response:
+                      found = {f["filename"]: f["digests"]["sha256"] for f in json.load(response)["urls"]}
+                  if len(expected) == 2 and expected == found:
+                      print("Verified both published artifacts", url)
+                      break
+              except urllib.error.HTTPError as exc:
+                  if exc.code != 404:
+                      raise
+              time.sleep(10)
+          else:
+              raise SystemExit("Index files did not match the validated artifacts")
+
+      - name: Set up verification Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # Pinned v6
+        with:
+          python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
+
+      - name: Install and verify the published wheel
+        id: verify
+        shell: bash
+        env:
+          PIP_CONFIG_FILE: /dev/null
+        run: |
+          set -euo pipefail
+          case "$INDEX_HOST" in
+            test.pypi.org) [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.dev[0-9]+$ ]] ;;
+            pypi.org) [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ;;
+            *) exit 1 ;;
+          esac
+          wheel="modellang_core-$VERSION-py3-none-any.whl"
+          expected="$PWD/dist/$wheel"
+          cd "$(mktemp -d "$RUNNER_TEMP/model-verify.XXXXXX")"
+          unset PYTHONPATH PYTHONHOME VIRTUAL_ENV
+          python -m venv env
+          pip_cmd=(env/bin/python -I -m pip --isolated --disable-pip-version-check)
+
+          # Download only the exact published wheel. Allow bounded retries
+          # because the simple index can lag behind the registry JSON.
+          for attempt in {1..5}; do
+            downloads="downloads-$attempt"
+            mkdir "$downloads"
+            if timeout 45s "${pip_cmd[@]}" download --no-cache-dir --no-deps --only-binary=:all: \
+                --index-url "https://$INDEX_HOST/simple/" --dest "$downloads" "modellang-core==$VERSION"; then
+              break
+            fi
+            if [[ "$attempt" == 5 ]]; then
+              echo "Failed to download $wheel from $INDEX_HOST after five attempts." >&2
+              exit 1
+            fi
+            sleep 10
+          done
+          shopt -s nullglob
+          published=("$downloads"/*.whl)
+          if [[ ${#published[@]} -ne 1 || "${published[0]}" != "$downloads/$wheel" ]]; then
+            echo "Expected exactly one $INDEX_HOST wheel named $wheel." >&2
+            exit 1
+          fi
+          if ! cmp "$expected" "${published[0]}"; then
+            echo "Published $INDEX_HOST wheel differs from the verified build." >&2
+            exit 1
+          fi
+
+          # Resolve dependencies from production using the validated wheel's metadata.
+          "${pip_cmd[@]}" install --index-url https://pypi.org/simple/ --only-binary=:all: "${published[0]}"
+          "${pip_cmd[@]}" check
+          installed=$(env/bin/python -I -c "from importlib.metadata import version; print(version('modellang-core'))")
+          test "$installed" = "$VERSION"
+          verify_cli() {
+            local reported
+            reported=$(timeout 30s "$@" --version)
+            test "$reported" = "MODEL $VERSION"
+            timeout 30s "$@" --help > /dev/null
+          }
+          verify_cli env/bin/model
+          verify_cli env/bin/python -I -m modellang_core
+          timeout 30s env/bin/python -I -c 'from modellang_core import v1'
+          env/bin/model self-test --json
+
+      - name: Summarize published package verification
+        if: always()
+        shell: python
+        env:
+          VERIFICATION_OUTCOME: ${{ job.status }}
+          INSTALLATION_OUTCOME: ${{ steps.verify.outcome }}
+        run: |
+          import os
+          from pathlib import Path
+          from urllib.parse import quote
+
+          version = os.environ['VERSION']
+          commit = os.environ['GITHUB_SHA']
+          repository = os.environ['GITHUB_REPOSITORY']
+          source = f"{os.environ['GITHUB_SERVER_URL']}/{repository}/commit/{commit}"
+          host = os.environ['INDEX_HOST']
+          index = 'TestPyPI' if host == 'test.pypi.org' else 'PyPI'
+          package = f'https://{host}/project/modellang-core/{quote(version, safe="")}/'
+          results = {
+              'success': 'Passed', 'failure': 'Failed',
+              'cancelled': 'Cancelled', 'skipped': 'Skipped',
+          }
+          # A failed manifest or registry check skips the installation step.
+          result = results[os.environ['VERIFICATION_OUTCOME']]
+          installation = results[os.environ['INSTALLATION_OUTCOME']]
+          with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a', encoding='utf-8') as summary:
+              summary.write(
+                  f'## {index} Package Verification\n\n'
+                  '| Field | Value |\n| --- | --- |\n'
+                  f'| Source Commit | [`{commit}`]({source}) |\n'
+                  f'| Package Version | `{version}` |\n'
+                  f'| {index} Package | [modellang-core {version}]({package}) |\n'
+                  f'| Installation and Self-Test | {installation} |\n'
+                  f'| Verification Result | **{result}** |\n'
+              )

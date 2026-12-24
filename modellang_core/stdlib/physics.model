@@ -1,0 +1,67 @@
+ontology: Physics
+namespace: StdPhysics
+version: 1
+
+imports:
+  si: std.si
+classes:
+  - Quantity
+  - ScalarQuantity
+  - VectorQuantity
+  - Mass
+  - Time
+  - Distance
+  - Speed
+  - Displacement
+  - Velocity
+  - InitialVelocity
+  - Acceleration
+  - Force
+  - NetForce
+  - Momentum
+  - Energy
+  - Work
+  - KineticEnergy
+  - Power
+  - Torque
+  - MechanicalSystem
+  - ConstantMassSystem
+  - InertialFrame
+  - ReferenceFrame
+  - NewtonianSystem
+is_a:
+  ScalarQuantity: Quantity
+  VectorQuantity: Quantity
+  Mass: ScalarQuantity
+  Time: ScalarQuantity
+  Distance: ScalarQuantity
+  Speed: ScalarQuantity
+  Displacement: VectorQuantity
+  Velocity: VectorQuantity
+  InitialVelocity: Velocity
+  Acceleration: VectorQuantity
+  Force: VectorQuantity
+  NetForce: Force
+  Momentum: VectorQuantity
+  Energy: ScalarQuantity
+  Work: ScalarQuantity
+  KineticEnergy: Energy
+  Power: ScalarQuantity
+  Torque: VectorQuantity
+  ConstantMassSystem: MechanicalSystem
+  NewtonianSystem: MechanicalSystem
+  InertialFrame: ReferenceFrame
+relations:
+  measuredIn:
+    domain: Quantity
+    range: si.Unit
+  secondLawAppliesIn:
+    domain: MechanicalSystem
+    range: ReferenceFrame
+  observedIn:
+    domain: MechanicalSystem
+    range: ReferenceFrame
+rules:
+  scalar: ?q is_a ScalarQuantity ⇒ ¬?q is_a VectorQuantity
+  vector: ?q is_a VectorQuantity ⇒ ¬?q is_a ScalarQuantity
+  newton: ?x is_a NewtonianSystem ∧ ?x is_a ConstantMassSystem ∧ ?x observedIn ?f ∧ ?f is_a InertialFrame ⇒ ?x secondLawAppliesIn ?f

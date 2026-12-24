@@ -1,12 +1,21 @@
 ontology: Shapes
-version: 0.8
+version: 1
+
+classes:
+  - Circle
+  - Quadrilateral
+  - Rectangle
+  - Square
+
 individuals:
   - S
+
 attributes:
   sides:
     domain: Quadrilateral
     range: PositiveInteger
     cardinality: 0..1
+
 vocabulary:
   Circle:
     en: circle | circles
@@ -23,25 +32,17 @@ vocabulary:
   sides:
     en: sides | edges
     es: lados
+
+rules:
+  english_1: ?x is_a Quadrilateral ⇒ ?x has_a sides 4
+  english_2: ?x is_a Rectangle ⇒ ?x is_a Quadrilateral
+  english_3: ?x is_a Square ⇒ ?x is_a Rectangle
+
+facts:
+  - S is_a Square
+
 axioms:
   negative_1: ∀ ?x. Square(?x) ⇒ ¬Circle(?x)
-
-classes:
-  - Circle
-  - Quadrilateral
-  - Rectangle
-  - Square
-
-is_a:
-  Rectangle: Quadrilateral
-  Square: Rectangle
-
-has_a:
-  Quadrilateral:
-    sides: 4
-
-instances:
-  S: Square
 
 proofs:
   - S is_a Rectangle

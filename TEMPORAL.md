@@ -1,8 +1,29 @@
-# MODEL 0.19 • Time, context and spatial reasoning
+<!--
+TEMPORAL.md
+model
 
-## What did we know about Alice?
+Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-From the extracted project root run `uv sync`. The [example database](examples/temporal/education.modeldb) contains two revisions of the same ontology. The [first](examples/temporal/initial.model) records enrollment starting September 2021. The [correction](examples/temporal/education.model) moves that date back to September 2018.
+Temporal, contextual, and spatial reasoning examples.
+
+Maintainer Notes
+- Preserve interval boundaries and the scope of assumptions.
+-->
+
+# Time, Context and Spatial Reasoning
+
+- [What Did We Know About Alice?](#what-did-we-know-about-alice)
+- [Declare a History](#declare-a-history)
+- [Compare Intervals](#compare-intervals)
+- [Isolate Assumptions](#isolate-assumptions)
+- [Spatial Rules](#spatial-rules)
+- [Temporal English](#temporal-english)
+
+## What Did We Know About Alice?
+
+From the extracted project root run `uv sync`.  The [example database] contains two revisions of the
+same ontology.  The [first] records enrollment starting September 2021.  The [correction] moves that
+date back to September 2018.
 
 ```sh
 db=examples/temporal/education.modeldb
@@ -13,17 +34,24 @@ uv run model db query "$db" 'SELECT ?person FROM Education WHERE ?person is_a Te
 uv run model db why "$db" Education 'Alice is_a Student AT 2020-01-01' --at 2
 ```
 
-The first query finds no match. The next two return Education.Alice. An empty result leaves membership unknown. The why command identifies the source, applicable interval, revision and time of recording.
+The first query finds no match.  The next two return Education.Alice.  An empty result leaves
+membership unknown.  The why command identifies the source, applicable interval, revision and time
+of recording.
 
-**Transaction time** selects which recorded state to read. Use AS OF with a revision number, or --at with a revision number or an ISO timestamp carrying a UTC offset. The latest revision is the default. **Valid time** selects the days being described. Combine the two as shown above.
+**Transaction time** selects which recorded state to read.  Use AS OF with a revision number, or
+--at with a revision number or an ISO timestamp carrying a UTC offset.  The latest revision is the
+default.  **Valid time** selects the days being described.  Combine the two as shown above.
 
-AT selects one civil day. DURING selects any match occurring on at least one day in the half-open window. All joined patterns and every step of a recursive path must hold together. Results and counts deduplicate bindings across time. Put the time clause before ORDER BY or LIMIT. Without a time clause the database returns only timeless facts and their deductions.
+AT selects one civil day.  DURING selects any match occurring on at least one day in the half-open
+window.  All joined patterns and every step of a recursive path must hold together.  Results and
+counts deduplicate bindings across time.  Put the time clause before ORDER BY or LIMIT.  Without a
+time clause the database returns only timeless facts and their deductions.
 
-## Declare a history
+## Declare a History
 
 ```yaml
 ontology: Education
-version: 0.19
+version: 1
 timeline:
   Alice:
     Student:
@@ -36,16 +64,28 @@ temporal:
   - Alice.Student before Alice.Teacher
 ```
 
-A timeline introduces the named individual and role class if needed. A role can participate in ordinary inheritance and Horn rules. Each individual and role has one contiguous interval. Dates have Gregorian day precision. A start is inclusive, an end exclusive. The marker present denotes an ongoing interval with no specified end. Its projection continues into future queries until a revision changes it. Use at for a single day. Timeless assertions apply every day. Avoid asserting a dated role again as a timeless fact.
+A timeline introduces the named individual and role class if needed.  A role can participate in
+ordinary inheritance and Horn rules.  Each individual and role has one contiguous interval.  Dates
+have Gregorian day precision.  A start is inclusive, an end exclusive.  The marker present denotes
+an ongoing interval with no specified end.  Its projection continues into future queries until a
+revision changes it.  Use at for a single day.  Timeless assertions apply every day.  Avoid
+asserting a dated role again as a timeless fact.
 
-At import, MODEL partitions the calendar at every change and verifies the closure of each interval. It saves those proofs in the revision's intermediate representation. Dated queries use SQLite JSON functions to read the relevant intervals. The plan omits the snapshot payload. Storage and validation cost grow with the number of date boundaries and each closure's size. Use modest histories. Only class membership is directly dated in this release. Properties and relations can follow from a dated membership through rules.
+At import, MODEL partitions the calendar at every change and verifies the closure of each interval.
+It saves those proofs in the revision's intermediate representation.  Dated queries use SQLite JSON
+functions to read the relevant intervals.  The plan omits the snapshot payload.  Storage and
+validation cost grow with the number of date boundaries and each closure's size.  Use modest
+histories.  Only class membership is directly dated in this release.  Properties and relations can
+follow from a dated membership through rules.
 
-## Compare intervals
+## Compare Intervals
 
-Run `uv run model prove examples/temporal/intervals.model`. This [example](examples/temporal/intervals.model) includes leap day, single-day intervals and a shared boundary. For intervals X = [a,b) and Y = [c,d), these definitions are directional.
+Run `uv run model prove examples/temporal/intervals.model`.  This [example] includes leap day,
+single-day intervals and a shared boundary.  For intervals X = [a,b) and Y = [c,d), these
+definitions are directional.
 
 | Claim | Condition |
-|---|---|
+| --- | --- |
 | X before Y | b < c |
 | X after Y | d < a |
 | X meets Y | b = c |
@@ -55,33 +95,55 @@ Run `uv run model prove examples/temporal/intervals.model`. This [example](examp
 | X finishes Y | c < a and b = d |
 | X equals Y | a = c and b = d |
 
-The lowercase during relation means strict containment. The database DURING clause tests for a nonempty intersection. The intervals section names independent intervals. Timeline entries are referenced as Individual.Role. A role can instead contain the single line undated. The ordering section accepts a list of before premises between timeline entries. Unknown endpoints are integer day boundaries constrained by those premises. MODEL checks consistency and uses entailment for temporal goals. An undated entry supplies no dated membership rows.
+The lowercase during relation means strict containment.  The database DURING clause tests for a
+nonempty intersection.  The intervals section names independent intervals.  Timeline entries are
+referenced as Individual.Role.  A role can instead contain the single line undated.  The ordering
+section accepts a list of before premises between timeline entries.  Unknown endpoints are integer
+day boundaries constrained by those premises.  MODEL checks consistency and uses entailment for
+temporal goals.  An undated entry supplies no dated membership rows.
 
-## Isolate assumptions
+## Isolate Assumptions
 
 ```sh
 uv run model prove examples/temporal/geometry.model
 ```
 
-The [geometry example](examples/temporal/geometry.model) assumes two conditional angle-sum laws for nondegenerate geodesic triangles. Geometry supplies MetricSpace and both conditionals. Euclidean adds ParallelPostulate. Spherical adds PositiveCurvature. Each solver receives only the named context and its ancestors. The two angle sums follow from the supplied laws. This example does not derive those laws from geometric first principles.
+The [geometry example] assumes two conditional angle-sum laws for nondegenerate geodesic triangles.
+Geometry supplies MetricSpace and both conditionals.  Euclidean adds ParallelPostulate.  Spherical
+adds PositiveCurvature.  Each solver receives only the named context and its ancestors.  The two
+angle sums follow from the supplied laws.  This example does not derive those laws from geometric
+first principles.
 
-Each context accepts one extends parent and a list under assumes. Write a Boolean name, a negated name such as ¬ParallelPostulate, or an integer comparison using =, ≠, <, >, ≤ or ≥. A conditional takes a conjunction of these conditions followed by ⇒ and one conclusion. Context symbols are local to this reasoning system, separate from global ontology predicates and symbolic constraints. The scoped prove mapping assigns lists of obligations to contexts. Use proofs for additional ordinary ground claims.
+Each context accepts one extends parent and a list under assumes.  Write a Boolean name, a negated
+name such as ¬ParallelPostulate, or an integer comparison using =, ≠, <, >, ≤ or ≥.  A conditional
+takes a conjunction of these conditions followed by ⇒ and one conclusion.  Context symbols are local
+to this reasoning system, separate from global ontology predicates and symbolic constraints.  The
+scoped prove mapping assigns lists of obligations to contexts.  Use proofs for additional ordinary
+ground claims.
 
-The solver checks for cycles, missing parents and inconsistent premises. PROVED means the assumptions entail the claim. REFUTED means they entail its negation. UNKNOWN means neither direction was established. Proof output includes the supporting premises and their owning contexts. A solver support set need not be unique or minimal. Only the entry module runs its goals.
+The solver checks for cycles, missing parents and inconsistent premises.  PROVED means the
+assumptions entail the claim.  REFUTED means they entail its negation.  UNKNOWN means neither
+direction was established.  Proof output includes the supporting premises and their owning contexts.
+A solver support set need not be unique or minimal.  Only the entry module runs its goals.
 
-## Spatial rules
+## Spatial Rules
 
-The [spatial ontology](examples/temporal/spatial.model) opts in using a domain and a list of relation names under spatial. MODEL declares their inverses automatically. All subjects and objects must belong to the selected domain.
+The [spatial ontology] opts in using a domain and a list of
+relation names under spatial.  MODEL declares their inverses automatically.  All subjects and
+objects must belong to the selected domain.
 
 | Relations | Rules |
-|---|---|
+| --- | --- |
 | inside / contains | Transitive strict containment and its inverse |
 | left_of / right_of | Transitive strict horizontal order and its inverse |
 | above / below | Transitive strict vertical order and its inverse |
 | adjacent_to | Symmetric, irreflexive |
 | intersects / disjoint_from | Each is symmetric. A pair cannot satisfy both. |
 
-The last three symmetric predicates have no transitivity rule. MODEL detects strict-order cycles and contradictory intersection labels in the materialized closure. It reasons over asserted relationships without computing coordinates or boundaries. Run `uv run model prove examples/temporal/spatial.model` to inspect supporting rules.
+The last three symmetric predicates have no transitivity rule.  MODEL detects strict-order cycles
+and contradictory intersection labels in the materialized closure.  It reasons over asserted
+relationships without computing coordinates or boundaries.  Run
+`uv run model prove examples/temporal/spatial.model` to inspect supporting rules.
 
 ## Temporal English
 
@@ -92,11 +154,24 @@ echo 'Alice is currently a teacher.' | uv run model understand - --today 2026-12
 ```
 
 | Controlled sentence | Encoding convention |
-|---|---|
+| --- | --- |
 | Alice was a student in 2020. | Full calendar year 2020 |
 | Alice became a teacher in 2024. | January 1, 2024 onward |
 | Alice was a student before becoming a teacher. | Relative order only, with no invented dates |
 | Alice is currently a teacher. | One civil day, frozen at translation |
 | Alice was a teacher from 2020 until 2025. | January 1, 2020 through December 31, 2024 |
 
-Year conventions are explicit modeling assumptions. Use full dates for precise boundaries. Use --today for reproducibility. Otherwise currently uses the local system date. A pronoun needs one previously named individual. Only contiguous periods for the same role can be merged. Temporal English is a separate controlled fragment. Keep general English, spatial rules and contextual assumptions in their respective inputs. Decode and roundtrip cover programs generated by the temporal translator. In Python use `compile_time(text, name, today="2026-12-21")` and `decode_time(source)`.
+Year conventions are explicit modeling assumptions.  Use full dates for precise boundaries.  Use
+--today for reproducibility.  Otherwise currently uses the local system date.  A pronoun needs one
+previously named individual.  Only contiguous periods for the same role can be merged.  Temporal
+English is a separate controlled fragment.  Keep general English, spatial rules and contextual
+assumptions in their respective inputs.  Decode and roundtrip cover programs generated by the
+temporal translator.  In Python use `compile_time(text, name, today="2026-12-21")` and
+`decode_time(source)`.
+
+[correction]: examples/temporal/education.model
+[example database]: examples/temporal/education.modeldb
+[geometry example]: examples/temporal/geometry.model
+[first]: examples/temporal/initial.model
+[example]: examples/temporal/intervals.model
+[spatial ontology]: examples/temporal/spatial.model

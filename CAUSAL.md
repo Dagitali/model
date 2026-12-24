@@ -1,14 +1,36 @@
-# Causal inference in MODEL 0.46.0
+<!--
+CAUSAL.md
+model
 
-A fictional shop runs promotions more often when demand is high. On promotion days, the chance of a sale is 75%. On other days, it is 25%. Would running a promotion on every day increase the sale probability by 50 percentage points compared with never running one?
+Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-**The model predicts a 20 percentage point increase.** Demand affects both promotion decisions and sales. To compare policies, keep the population mix of high and low demand the same under both policies.
+Causal graphs and intervention examples.
 
-## Define a causal graph
+Maintainer Notes
+- Preserve the distinction between observed and intervention probabilities.
+-->
+
+# Causal Inference
+
+A fictional shop runs promotions more often when demand is high.  On promotion days, the chance of a
+sale is 75%.  On other days, it is 25%.  Would running a promotion on every day increase the sale
+probability by 50 percentage points compared with never running one?
+
+**The model predicts a 20 percentage point increase.** Demand affects both promotion decisions and
+sales.  To compare policies, keep the population mix of high and low demand the same under both
+policies.
+
+- [Define a Causal Graph](#define-a-causal-graph)
+- [Compare Three Calculations](#compare-three-calculations)
+- [Run the Example](#run-the-example)
+- [Expressions and Limits](#expressions-and-limits)
+- [Further Reading](#further-reading)
+
+## Define a Causal Graph
 
 ```model
 ontology: Store
-version: 0.27
+version: 1
 causal:
   Shop:
     source: Fictional promotion and sales example
@@ -30,7 +52,10 @@ prove:
   - effect(Shop, Promotion on Sale) = 1/5
 ```
 
-Every variable is binary. Each probability specifies the chance of true. Write the parents once, in the order used by the table. For `Sale given Demand, Promotion` the row `01` means low demand with a promotion. Its sale probability is 3/10. Use one bit per parent and preserve leading zeros. The declaration above generates the following graph.
+Every variable is binary.  Each probability specifies the chance of true.  Write the parents once,
+in the order used by the table.  For `Sale given Demand, Promotion` the row `01` means low demand
+with a promotion.  Its sale probability is 3/10.  Use one bit per parent and preserve leading zeros.
+The declaration above generates the following graph.
 
 ```mermaid
 flowchart TD
@@ -39,30 +64,36 @@ flowchart TD
   Promotion --> Sale
 ```
 
-## Compare three calculations
+## Compare Three Calculations
 
 | Quantity | Promotion | No promotion | Difference |
-|---|---:|---:|---:|
+| --- | ---: | ---: | ---: |
 | Observed sale probability | 3/4 | 1/4 | 1/2 |
 | Sale probability under intervention | 3/5 | 2/5 | 1/5 |
 | Sale probability by parent adjustment | 3/5 | 2/5 | 1/5 |
 
-**Observation.** Conditioning on a promotion selects days that tend to have high demand. Three quarters of promotion days have high demand, so the observed sale probability is \((1/4)(3/10)+(3/4)(9/10)=3/4\).
+**Observation.** Conditioning on a promotion selects days that tend to have high demand.  Three
+quarters of promotion days have high demand, so the observed sale probability is
+\((1/4)(3/10)+(3/4)(9/10)=3/4\).
 
-**Intervention.** `do(Promotion)` fixes the treatment and cuts the incoming arrow from Demand. The sale mechanism remains unchanged. Half the days still have high demand.
+**Intervention.** `do(Promotion)` fixes the treatment and cuts the incoming arrow from Demand.  The
+sale mechanism remains unchanged.  Half the days still have high demand.
 
-**Parent adjustment.** Group the observational distribution by the treatment's parents and average the within-group rates using each group's original population share.
+**Parent adjustment.** Group the observational distribution by the treatment's parents and average
+the within-group rates using each group's original population share.
 
 | Demand | Weight | Sale with promotion | Sale without promotion |
-|---|---:|---:|---:|
+| --- | ---: | ---: | ---: |
 | Low | 1/2 | 3/10 | 1/10 |
 | High | 1/2 | 9/10 | 7/10 |
 
-The adjusted rates are \((3/10 + 9/10)/2 = 3/5\) and \((1/10 + 7/10)/2 = 2/5\). MODEL checks these against direct interventions and computes the risk difference \(3/5 - 2/5 = 1/5\).
+The adjusted rates are \((3/10 + 9/10)/2 = 3/5\) and \((1/10 + 7/10)/2 = 2/5\).  MODEL checks these
+against direct interventions and computes the risk difference \(3/5 - 2/5 = 1/5\).
 
-## Run the example
+## Run the Example
 
-From the extracted project root, use the [full example](examples/probability/causal.model). Quote shell arguments containing parentheses.
+From the extracted project root, use the [full example].  Quote shell arguments containing
+parentheses.
 
 ```sh
 model causal --help
@@ -74,7 +105,10 @@ model causal effect examples/probability/causal.model Shop Promotion on Sale
 model prove examples/probability/causal.model
 ```
 
-The CLI prints a fraction followed by a JSON explanation for each calculation. The effect trace includes both treatment levels, the ordered parent list, the weight and conditional probability for every positive-mass stratum, and the direct intervention result. With no parents, the empty bit string denotes the single population stratum.
+The CLI prints a fraction followed by a JSON explanation for each calculation.  The effect trace
+includes both treatment levels, the ordered parent list, the weight and conditional probability for
+every positive-mass stratum, and the direct intervention result.  With no parents, the empty bit
+string denotes the single population stratum.
 
 Start `model` to use the REPL. Shell quoting is unnecessary inside the REPL.
 
@@ -87,17 +121,35 @@ Start `model` to use the REPL. Shell quoting is unnecessary inside the REPL.
 :causal effect Shop Promotion on Sale
 ```
 
-## Expressions and limits
+## Expressions and Limits
 
-- `causal(G, Y)` computes the marginal probability that Y is true. `causal(G, Y given not X)` conditions on X being false. `causal(G, Y given do(X), do(not Z), W)` fixes X and Z, then conditions on W. Assign each variable at most once.
-- `adjusted(G, Y given X)` uses the observed treatment parents and one treatment level. `effect(G, X on Y)` uses both levels. These operations require distinct treatment and outcome variables.
-- The graph describes assumed causal mechanisms. Exact rational enumeration covers up to 12 binary variables, or 4,096 assignments before interventions. Input tables must be complete and probabilities must lie in [0, 1]. MODEL rejects cycles, unknown parents and conditioning on zero-mass evidence.
+- `causal(G, Y)` computes the marginal probability that Y is true.  `causal(G, Y given not X)`
+  conditions on X being false.  `causal(G, Y given do(X), do(not Z), W)` fixes X and Z, then
+  conditions on W.  Assign each variable at most once.
+- `adjusted(G, Y given X)` uses the observed treatment parents and one treatment level.
+  `effect(G, X on Y)` uses both levels.  These operations require distinct treatment and outcome
+  variables.
+- The graph describes assumed causal mechanisms.  Exact rational enumeration covers up to 12 binary
+  variables, or 4,096 assignments before interventions.  Input tables must be complete and
+  probabilities must lie in [0, 1].  MODEL rejects cycles, unknown parents and conditioning on
+  zero-mass evidence.
 - Model unobserved variables with `hidden: [Demand]` beside `variables`. Hidden variables are marginalized. They cannot be queried or directly assigned. When a treatment parent is hidden, MODEL declines parent adjustment. It also declines an adjusted estimate if the requested treatment level has no observational support in a positive-mass parent group. These failures concern this adjustment method. Other identification strategies may exist.
-- To try the hidden-parent case, keep only the graph from the example and add `hidden: [Demand]`. Direct intervention still returns a prediction using the supplied mechanisms. The effect command reports that parent adjustment is unavailable.
-- The checker evaluates the stated assumptions. It does not learn a graph from data, certify the absence of hidden causes, or implement general symbolic do-calculus. Use `model prove` to recompute numerical claims and inspect their traces.
+- To try the hidden-parent case, keep only the graph from the example and add `hidden: [Demand]`.
+  Direct intervention still returns a prediction using the supplied mechanisms.  The effect command
+  reports that parent adjustment is unavailable.
+- The checker evaluates the stated assumptions.  It does not learn a graph from data, certify the
+  absence of hidden causes, or implement general symbolic do-calculus.  Use `model prove` to
+  recompute numerical claims and inspect their traces.
 
-## Further reading
+## Further Reading
 
-[Judea Pearl, Causal inference in statistics: An overview](https://ftp.cs.ucla.edu/pub/stat_ser/r350.pdf) discusses intervention by truncated factorization and adjustment.
+[Judea Pearl, Causal inference in statistics: An overview][Judea Pearl] discusses intervention by
+truncated factorization and adjustment.
 
-[Probability](PROBABILITY.md) · [REPL example](examples/repl/causal.repl) · [Roadmap](ROADMAP.md)
+[Probability] · [REPL example] · [Roadmap]
+
+[Probability]: PROBABILITY.md
+[Roadmap]: ROADMAP.md
+[full example]: examples/probability/causal.model
+[REPL example]: examples/repl/causal.repl
+[Judea Pearl]: https://ftp.cs.ucla.edu/pub/stat_ser/r350.pdf

@@ -1,5 +1,5 @@
 ontology: Sets
-version: 0.5
+version: 1
 
 sets:
   U: {1, 2, 3, 4, 5, 6}

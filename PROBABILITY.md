@@ -1,44 +1,85 @@
-# Probability and uncertainty in MODEL 0.21
+<!--
+PROBABILITY.md
+model
 
-Run these commands in the extracted MODEL directory after `uv sync`. The inputs in [examples/probability](examples/probability) are illustrative. No external data or random sampling is involved.
+Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-See [Causal inference](CAUSAL.md) for binary causal graphs and the distinction between observing and intervening.
+Probability and uncertainty in ontology queries.
 
-See [Fuzzy logic](FUZZY.md) for the distinction between graded membership and event probability.
+Maintainer Notes
+- Check numerical conclusions against the declared distributions.
+-->
 
-See [Information theory](INFORMATION.md) to compute entropy and expected information gain from distributions or weighted events.
+# Probability and Uncertainty
 
-## Which worlds count?
+Run these commands in the extracted MODEL directory after `uv sync`.  The inputs in
+[examples/probability] are illustrative.  No external data or random sampling is involved.
 
-[Weather](examples/probability/weather.model) gives sunny, cloudy and rainy worlds weights 0.50, 0.30 and 0.20. Both cloudy and rainy worlds are overcast. Conditioning on overcast leaves 0.50 of the original mass, of which 0.20 represents rain. The conditional probability is therefore 2/5.
+See [Causal inference] for binary causal graphs and the distinction between observing and
+intervening.
+
+See [Fuzzy logic] for the distinction between graded membership and event probability.
+
+See [Information theory] to compute entropy and expected information gain from
+distributions or weighted events.
+
+- [Which Worlds Count?](#which-worlds-count)
+- [Calculations and Proofs](#calculations-and-proofs)
+- [Discrete Random Variables](#discrete-random-variables)
+- [Updating a Hypothesis](#updating-a-hypothesis)
+- [English and Historical Queries](#english-and-historical-queries)
+
+## Which Worlds Count?
+
+[Weather] gives sunny, cloudy and rainy worlds weights 0.50, 0.30 and 0.20.  Both cloudy and rainy
+worlds are overcast.  Conditioning on overcast leaves 0.50 of the original mass, of which 0.20
+represents rain.  The conditional probability is therefore 2/5.
 
 ```sh
 uv run model run examples/probability/weather.model
 uv run model probability explain examples/probability/weather.model 'probability(Raining given Overcast)'
 ```
 
-Weights define one distribution over all declared worlds, independent of which modal edges are accessible. Once any world has a weight, every world must have one. Use integers, finite decimals or fractions in [0,1] summing exactly to one. Zero-weight worlds still participate in modal reasoning. Probability one can therefore differ from necessity.
+Weights define one distribution over all declared worlds, independent of which modal edges are
+accessible.  Once any world has a weight, every world must have one.  Use integers, finite decimals
+or fractions in [0,1] summing exactly to one.  Zero-weight worlds still participate in modal
+reasoning.  Probability one can therefore differ from necessity.
 
-An event can combine atoms and membership tests with parentheses, `not`, `and`, `or`, implication and equivalence. Positive-weight worlds must determine the events being measured. With open valuations, supply explicit negative facts where needed. Use `modal.valuation` set to `complete` when omitted atoms are false by design. A condition of mass zero is an error.
+An event can combine atoms and membership tests with parentheses, `not`, `and`, `or`, implication
+and equivalence.  Positive-weight worlds must determine the events being measured.  With open
+valuations, supply explicit negative facts where needed.  Use `modal.valuation` set to `complete`
+when omitted atoms are false by design.  A condition of mass zero is an error.
 
-## Calculations and proofs
+## Calculations and Proofs
 
-Use named expressions under `evaluate` and bullet assertions under `prove`. Arithmetic supports parentheses, addition, subtraction and multiplication. Use a fraction literal such as `1/3` for a rational constant. Comparisons include equality, inequality and ordered comparisons. The standalone proposition `independent(A, B)` tests whether the joint mass equals the product of the marginals.
+Use named expressions under `evaluate` and bullet assertions under `prove`.  Arithmetic supports
+parentheses, addition, subtraction and multiplication.  Use a fraction literal such as `1/3` for a
+rational constant.  Comparisons include equality, inequality and ordered comparisons.  The
+standalone proposition `independent(A, B)` tests whether the joint mass equals the product of the
+marginals.
 
-With weighted worlds a proof concerns that particular distribution. Without a world frame, [identities](examples/probability/identities.model) checks universal claims about unconditional Boolean events.
+With weighted worlds a proof concerns that particular distribution.  Without a world frame,
+[identities] checks universal claims about unconditional Boolean events.
 
 ```yaml
 ontology: UnionBound
-version: 0.21
+version: 1
 prove:
   - probability(A or B) <= probability(A) + probability(B)
 ```
 
-For 1–10 distinct Boolean atoms, MODEL assigns a nonnegative real mass to each truth assignment, requires total mass one and asks Z3 whether the negated claim is satisfiable. A satisfying assignment supplies a counterexample. An unsatisfiable result establishes the identity. An inconclusive solver result yields UNKNOWN. No independence or background ontology constraints are assumed in this mode. Conditional probabilities require concrete weights.
+For 1–10 distinct Boolean atoms, MODEL assigns a nonnegative real mass to each truth assignment,
+requires total mass one and asks Z3 whether the negated claim is satisfiable.  A satisfying
+assignment supplies a counterexample.  An unsatisfiable result establishes the identity.  An
+inconclusive solver result yields UNKNOWN.  No independence or background ontology constraints are
+assumed in this mode.  Conditional probabilities require concrete weights.
 
-## Discrete random variables
+## Discrete Random Variables
 
-[Dice](examples/probability/dice.model) declares a table under `random_variables` with the header `distribution[6]{value,probability}:`. The row count must match, numeric outcomes must be distinct, and probabilities must form a distribution. Outcomes can be negative. Each table is a separate marginal distribution.
+[Dice] declares a table under `random_variables` with the header
+`distribution[6]{value,probability}:`.  The row count must match, numeric outcomes must be distinct,
+and probabilities must form a distribution.  Outcomes can be negative.  Each table is a separate
+marginal distribution.
 
 | Expression | Definition | Fair die |
 | --- | --- | --- |
@@ -46,17 +87,26 @@ For 1–10 distinct Boolean atoms, MODEL assigns a nonnegative real mass to each
 | `variance(Die)` | Expected squared deviation from the mean | 35/12 |
 | `standard_deviation(Die)` | Nonnegative square root of the variance | √(35/12) |
 
-## Updating a hypothesis
+## Updating a Hypothesis
 
-[Manufacturing](examples/probability/manufacturing.model) starts with a 2% defect rate. An alarm occurs on 95% of defective items and 5% of good items. The defective and good branches contribute 0.019 and 0.049 respectively. Among items that trigger an alarm, the probability of a defect is 0.019 / 0.068 = 19/68.
+[Manufacturing] starts with a 2% defect rate.  An alarm occurs on 95% of defective items and 5% of
+good items.  The defective and good branches contribute 0.019 and 0.049 respectively.  Among items
+that trigger an alarm, the probability of a defect is 0.019 / 0.068 = 19/68.
 
 ```sh
 uv run model probability explain examples/probability/manufacturing.model 'posterior(Manufacturing)' --digits 6
 ```
 
-Each named Bayesian model declares one binary hypothesis in `priors` and repeats its name under `infer`. Supply likelihoods for both branches for each observation. List observed events under `evidence`. A negative observation such as `- not Alarm` uses complementary likelihoods. Multiple distinct observations require `conditionally_independent: true`, an explicit assumption of conditional independence within each branch. Duplicate or contradictory evidence and zero total likelihood are rejected. The optional inline `source` records the origin of the inputs. The calculation trace preserves the exact inputs and updates. The digits option adds a decimal approximation for display.
+Each named Bayesian model declares one binary hypothesis in `priors` and repeats its name under
+`infer`.  Supply likelihoods for both branches for each observation.  List observed events under
+`evidence`.  A negative observation such as `- not Alarm` uses complementary likelihoods.  Multiple
+distinct observations require `conditionally_independent: true`, an explicit assumption of
+conditional independence within each branch.  Duplicate or contradictory evidence and zero total
+likelihood are rejected.  The optional inline `source` records the origin of the inputs.  The
+calculation trace preserves the exact inputs and updates.  The digits option adds a decimal
+approximation for display.
 
-## English and historical queries
+## English and Historical Queries
 
 ```sh
 uv run model probability roundtrip 'There is a 30% chance of rain.'
@@ -64,8 +114,23 @@ uv run model db probability examples/probability/examples.modeldb Weather 'proba
 uv run model db query examples/probability/examples.modeldb 'SELECT ?event FROM Weather WHERE probability(?event) >= 0.50 ORDER BY probability(?event) DESC'
 ```
 
-The controlled English commands `encode`, `decode` and `roundtrip` use templates. [Claims](examples/probability/claims.model) stores canonical expressions for review. Even a plain statement in this section remains quoted. Reports, beliefs, qualitative likelihoods and lack of knowledge supply no facts or numerical weights.
+The controlled English commands `encode`, `decode` and `roundtrip` use templates.  [Claims] stores
+canonical expressions for review.  Even a plain statement in this section remains quoted.  Reports,
+beliefs, qualitative likelihoods and lack of knowledge supply no facts or numerical weights.
 
-The earlier weather revision gives 1/5 for rain given overcast. Omit `--at 1` to obtain 2/5. The current ranked query returns Warm (4/5), Clear (1/2) and Overcast (1/2). Use the same `probability(?event given Overcast)` in the filter and sort to rank conditional probabilities.
+The earlier weather revision gives 1/5 for rain given overcast.  Omit `--at 1` to obtain 2/5.  The
+current ranked query returns Warm (4/5), Clear (1/2) and Overcast (1/2).  Use the same
+`probability(?event given Overcast)` in the filter and sort to rank conditional probabilities.
 
-This release covers finite models. Continuous distributions, sampling, fitting probabilities from observations and general Bayesian networks are outside its scope.
+This release covers finite models.  Continuous distributions, sampling, fitting probabilities from
+observations and general Bayesian networks are outside its scope.
+
+[Causal inference]: CAUSAL.md
+[Fuzzy logic]: FUZZY.md
+[Information theory]: INFORMATION.md
+[examples/probability]: examples/probability
+[Claims]: examples/probability/claims.model
+[Dice]: examples/probability/dice.model
+[identities]: examples/probability/identities.model
+[Manufacturing]: examples/probability/manufacturing.model
+[Weather]: examples/probability/weather.model

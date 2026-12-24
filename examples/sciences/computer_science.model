@@ -1,5 +1,6 @@
 ontology: SearchLab
-version: 0.27
+version: 1
+
 imports:
   cs: std.computer_science
 computer_science:

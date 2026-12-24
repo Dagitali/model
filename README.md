@@ -1,93 +1,142 @@
-# MODEL 1.0.0-rc.1
+<!--
+README.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+Project overview, installation, examples, and documentation entry points.
+
+Maintainer Notes
+- Keep examples aligned with the CLI and the features they demonstrate.
+- Keep local links and documented behavior consistent with repository sources.
+- Keep badge targets aligned with package metadata and workflow filenames.
+- Use workflow links until GitHub serves public status badges for both workflows.
+- Keep the package, import, and executable names distinct in installation examples.
+- Check the release version and installation instructions against package metadata.
+-->
+
+# MODEL 0.1.0
+
+[![Release 0.1.0][release badge]][release notes]
+[![Python 3.13+][Python badge]][Python support]
+[![MIT License][license badge]][MIT License]
+[![CI workflow][CI badge]][CI workflow]
+[![PR Gates workflow][PR gates badge]][PR gates workflow]
 
 **Mathematical Ontology Decoder/Encoder Language**
 
-This is a release candidate. Start with the [user manual](MANUAL.md), [candidate report](RELEASE.md), [migration policy](COMPATIBILITY.md) or [language reference](spec/SPEC.md). Keep existing file headers. Run `model self-test` after installation.
+MODEL lets you describe relationships and ask what follows from them.  Give it two rules about
+shapes and one fact about a tile.  It can show you why the tile has to be a quadrilateral and
+which questions the rules leave open.
 
-MODEL describes relationships, derives facts, solves polynomial problems and checks named mathematical claims. The source distribution includes a Python package, a command-line interface, nineteen standard ontologies, a VS Code extension and a versioned language specification.
+- [Getting Started](#getting-started)
+- [At a Glance](#at-a-glance)
+- [Release Status](#release-status)
+- [Features](#features)
+- [Architecture](#architecture)
+  - [Project Names](#project-names)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Quickstart](#quickstart)
+  - [Example Ontology](#example-ontology)
+  - [Python SDK](#python-sdk)
+  - [VS Code Integration](#vs-code-integration)
+  - [Worked Examples](#worked-examples)
+  - [Command Reference](#command-reference)
+- [Configuration](#configuration)
+  - [Automation Contracts](#automation-contracts)
+  - [Hosted Settings Audit](#hosted-settings-audit)
+- [Design Boundaries](#design-boundaries)
+- [Development](#development)
+- [Support MODEL](#support-model)
+  - [Security](#security)
+- [PyPI Publication](#pypi-publication)
+- [License](#license)
+- [Contributing](#contributing)
+- [Documentation](#documentation)
+  - [User Documentation](#user-documentation)
+  - [Community Health](#community-health)
+  - [Maintainer Docs](#maintainer-docs)
 
-Try [explicit negation](spec/SPEC.md#explicit-negation-and-three-outcomes) with `model run examples/negation.model` or `model < examples/repl/negation.repl`. See the [scientific ontology previews](SCIENCES.md).
+## Getting Started
 
-## Unified reasoning
+1. Check the [Requirements](#requirements) and follow the [Installation](#installation) instructions.
+2. Try the [Quickstart](#quickstart) to prove a claim in the interactive shell.
+3. Save the [Example Ontology](#example-ontology) and run the proof from a file.
 
-Use `model infer` to prove a claim, compute a value or select rows. For example, `model infer prove examples/reasoning.model Sunny --world Clear` returns the supporting world fact. Add `--json` to use the same result as the Python and Node.js SDKs. See [Unified reasoning](REASONING.md) for supported engines and cross-domain examples.
+See [Configuration](#configuration) for project and editor settings.  To work on MODEL itself,
+start with [Development](#development) and the [contributing guide].
 
-## Information theory
+## At a Glance
 
-Run `model information report examples/probability/information.model` to see how a partial observation reduces uncertainty about a fair bit. The [information theory guide](INFORMATION.md) covers paired distributions, Boolean events and exact proofs.
+| Goal | Where to begin |
+| --- | --- |
+| Trace the rules behind an answer | Enter `Why?` after a question in the [REPL][REPL guide]. |
+| Distinguish a disproved claim from an unknown one | Follow the [first ontology tutorial]. |
+| Check declarations and prove five claims | Run the commands in [Worked Examples](#worked-examples). |
+| Explore a subject area | Browse the [scientific ontology previews]. |
+| Query a file from Python | Try the [Python SDK](#python-sdk) example. |
+| Inspect proofs in the editor | Set up [VS Code Integration](#vs-code-integration). |
 
-## Fuzzy logic
+## Release Status
 
-Run `model fuzzy degree examples/math/fuzzy.model Warm at 24` to measure how well 24°C fits the example's definition of warmth. The [fuzzy logic guide](FUZZY.md) covers membership functions, logical operators and alpha cuts.
+[MODEL v0.1.0][release notes] adds a typed Python SDK and improves Windows support for environment
+setup and proof exports.  The package is classified as Alpha.  Review the [changelog] and
+[migration policy] before upgrading.
 
-## Knowledge and belief
+The release badge identifies the version described here.  See the [release report] for validation
+results and [PyPI Publication](#pypi-publication) for how development and stable builds are published.
 
-Try `model modal ask examples/modal/agents.model Actual 'Alice knows (Bob believes not Raining)'`. The [knowledge and belief guide](AGENTS_LOGIC.md) shows how MODEL evaluates nested claims and explains why a belief can be false.
+## Features
 
-## Causal inference
+- Write facts and rules in controlled English or in `.model` files.
+- Trace a conclusion to its premises and replay supported proof certificates.
+- Query a knowledge graph, solve equations and check physical units.  Browse the [worked examples].
+- Use the CLI, [Python and Node.js SDKs][SDK guide] or [VS Code extension][VS Code setup].
 
-Try `model causal report examples/probability/causal.model`, then `model causal effect examples/probability/causal.model Shop Promotion on Sale`. The [causal inference guide](CAUSAL.md) explains why a 50-point observed gap becomes a 20-point modeled effect in this fictional example.
+## Architecture
 
-## Public SDK
+The CLI, Python SDK and editor share a language engine.  It parses an ontology, resolves imports and
+checks declarations before evaluating queries or proving claims.  The Node.js client calls
+`model sdk` over JSON Lines.  VS Code sends editor requests to `model lsp`.  See the
+[architecture map] to trace a request through the implementation.
 
-Use `from model_lang import v1` in Python or install the bundled Node.js client. Both expose `check`, `ask` and `select`. See the [SDK guide](SDK.md) for examples, the `model sdk` JSON Lines protocol and conformance tests.
+### Project Names
 
-## Category theory
+Install `modellang-core`, import `modellang_core` and run `model` or `model-lsp`.  The package
+named `model` on PyPI belongs to a different project.  See the [package diagram] for entry points.
 
-Run `model category compose examples/math/category.model f then g` and `model category report examples/math/category.model`. The [category theory guide](CATEGORY.md) shows how MODEL checks both identity laws, tests every composable triple and recognizes isomorphisms.
+## Requirements
 
-## Computer science
+Use Python 3.13 or later.  The first installation needs internet access or cached dependencies.
+The quickstart works in any directory with MODEL installed.
 
-Run `model computer-science trace examples/sciences/computer_science.model Lookup` to inspect each binary search probe. The [computer science guide](COMPUTER_SCIENCE.md) explains how to supply an index trace and prove the outcome of a particular search.
+## Installation
 
-## Astronomy
-
-Trace the Moon's orbit with `model astronomy orbit examples/sciences/astronomy.model Moon`. Use `model astronomy light-time 1 au` to compute a one-way travel time in vacuum. See the [astronomy guide](ASTRONOMY.md) for the distinction between a direct orbit and membership in a larger system.
-
-## Meteorology
-
-Try `model meteorology compare examples/sciences/meteorology.model Local with Reference`. See how two sources express the same station pressure in different units and time zones in the [meteorology guide](METEOROLOGY.md).
-
-## Geology
-
-Try `model geology time 155 ± 3 Ma` and `model prove examples/sciences/geology.model`. The [geology guide](GEOLOGY.md) shows how a section can establish which layer is older even when measured ages overlap.
-
-## Biology
-
-Try `model run examples/sciences/biology.model` or `model biology lineage examples/sciences/biology.model Luna`. In the REPL, load the file and ask `Is MuscleCell part of LunaHeart?` followed by `Why?`. See [Biology](BIOLOGY.md) for taxonomic ranks, direct components and nested anatomical relationships.
-
-## Chemistry
-
-Try `model chemistry count 'Ca(OH)2'`, `model chemistry balance 'Fe + O2 -> Fe2O3'` or `model run examples/sciences/chemistry.model`. Inside MODEL use `:help chemistry`. See the [chemistry guide](CHEMISTRY.md) for formula-based proofs, mass conversions and stoichiometry.
-
-## Classical mechanics
-
-Try `model physics check 'F = m*a'`, `model physics laws` or `model run examples/sciences/physics.model`. In the REPL use `:help physics`. The [physics guide](PHYSICS.md) explains the difference between dimensional checks and proof obligations. See [ROADMAP.md](ROADMAP.md) for delivered and planned releases.
-
-## SI units and dimensional analysis
-
-Try `model si convert 1 km to m`, `model si check N against 'kg*m/s^2'` and `model run examples/sciences/si.model`. Inside the REPL type `:help si`. Read the [SI guide](SI.md) and the [release roadmap](ROADMAP.md).
-
-## Project names
-
-The GitHub repository is `Dagitali/model`. The Python distribution is `dagitali-model`, the import is `model_lang`, and the executable is `model`. For this private candidate, install from the checkout or a built wheel. The package named `model` on the Python package indexes belongs to a different project.
-
-## Start here
-
-From the extracted MODEL directory, use Python 3.10 or newer with uv. The first sync needs access to the dependency packages.
+Once v0.1.0 is available on PyPI, install it in an activated virtual environment.
 
 ```sh
-uv sync
-uv run model --version
-uv run model lint examples/standard.model
-uv run model prove examples/standard.model
+python -m pip install modellang-core
 ```
 
-The last command proves five claims using five standard imports. For an isolated command available outside this directory, use `uv tool install .` or `uv tool install dist/dagitali_model-1.0.0rc1-py3-none-any.whl`. With pip, run `python3 -m pip install .` in a virtual environment. The distribution is named dagitali-model, the Python package model_lang, and the command model. The source launcher is `python3 model.py`. For 0.36.0 measurement scripts, see the [new command grammar](SI.md#measurement-grammar-in-0370).
+For an isolated CLI from PyPI, use `uv tool install modellang-core`.  To try the current source,
+run `python -m pip install .` from the repository root in a virtual environment.  For an isolated
+CLI from source, use `uv tool install .`.
 
-## Ask MODEL a question
+Check the installation.
 
-Run `model` after installing the CLI, or `uv run model` in this directory. Enter these lines one at a time.
+```sh
+model --version
+model self-test
+```
+
+For this release, expect `MODEL 0.1.0` and a self-test result starting with `PASS`.  See the
+[installation guide] for Windows, macOS, Linux and downloaded wheels.  If you use `uv sync` in a
+checkout, prefix commands with `uv run`, as in `uv run model self-test`.
+
+## Quickstart
+
+Start `model` in a terminal.  Enter these lines one at a time.
 
 ```text
 Every square is a rectangle.
@@ -97,387 +146,248 @@ Is Tile a quadrilateral?
 Why?
 ```
 
-MODEL shows its formal translation, proves the claim and explains both rule applications. Try `Is every rectangle a square?` to see what remains unknown.
-
-Use `model --help` for an overview, `model repl --help` for examples and `model prove --help` for proof options. Use `-h` as the short option. The CLI help subcommand was removed in 0.33.0. Inside the REPL, enter `:help` for commands, `:help retract` for a topic or `:quit` to exit. The explicit `model repl [FILE]` entry point remains available.
-
-See the [REPL guide](REPL.md) for controlled English, native syntax, undo and proof mode. The [VS Code guide](EDITOR.md) covers live proof diagnostics, interactive graphs, guided construction and the integrated terminal.
-
-## Keep the subject in context
-
-```text
-A square is a rectangle.
-It has four equal sides.
-Is it also a rhombus?
-```
-
-Here “it” means an arbitrary square. The answer is UNKNOWN until a rule connects the two properties to Rhombus. Try `uv run model < examples/repl/context.repl` in a POSIX shell to see that proof and a clarification between two individuals. Use `:context` to inspect the current subject and session aliases.
-
-## Investigate an unknown answer
-
-After an UNKNOWN answer, type `:learn`. MODEL tests possible premises on a copy. Check each proposal against your domain before using `:approve 1`, or dismiss the list with `:reject`. Type `Why?` to see which approved premises the proof uses. Run `uv run model < examples/repl/learning.repl` in a POSIX shell for the [guided example](LEARNING.md).
-
-Preview the consequences of removing an approved assumption with `:impact 1`. Use `:retract 1` to apply the change and `:undo` to restore it. Try `uv run model < examples/repl/revision.repl` to see how an independent proof keeps one conclusion valid. See [Revising assumptions](REPL.md#revising-assumptions).
-
-## Construct a proof interactively
-
-```sh
-uv run model construct examples/construct/geometry.model
-```
-
-Try `choices`, `apply as_rhombus` and `hint`. Use `next` to take one verified step or `undo` to try another path. The [guided proof tutorial](CONSTRUCTION.md) covers all goals, saved sessions and replayable certificates.
-
-## Explore a knowledge graph
-
-Open the [interactive comparison](examples/explorer/transfer.html) in a browser or generate your own offline snapshot.
-
-```sh
-uv run model explore examples/search/geometry.model -o geometry.html
-```
-
-Select a fact or theorem and trace its premises. The [explorer guide](EXPLORER.md) covers navigation, proof statuses, comparisons and JSON export. MODEL extends native atoms with explicit negation while retaining existing version headers.
-
-## Transfer a theorem across domains
-
-MODEL 0.27 compares two ontologies and checks whether the target proves each mapped premise and translated claim. Try [the analogy guide](ANALOGY.md) to see why removing one subclass relationship blocks two transfers.
-
-```sh
-uv run model analogy verify examples/analogy/transfer.model
-uv run model prove examples/analogy/translated.model
-```
-
-## Build an ontology from a document
-
-[MODEL 0.26](DOCUMENTS.md) reads English text, Markdown and Word documents. Review proposed statements, then check the evidence behind an inferred fact.
-
-```sh
-uv run model document review examples/documents/geometry.md
-uv run model document build examples/documents/geometry.md --name Geometry --review examples/documents/geometry.decisions.json --strict -o reviewed.model
-uv run model document trace reviewed.model --against examples/documents/geometry.md
-uv run model discover reviewed.model --prove
-uv run model db why examples/documents/examples.modeldb Geometry 'Tile has_a sides 4'
-```
-
-## Translate and verify Lean 4 declarations
-
-[MODEL 0.25](LEAN.md) translates a subset of mathematical declarations in both directions. Import and export use Python. Verification and round trips also need Lean 4 on PATH. The verification report lists the axioms used by each generated proof.
-
-```sh
-uv run model lean roundtrip examples/lean/shapes.model
-uv run model lean import examples/lean/counting.lean
-uv run model lean verify examples/lean/arithmetic.model
-```
-
-## Find a proof
-
-[MODEL 0.24](SEARCH.md) selects premises, constructs intermediate lemmas and rechecks each successful step in a fresh solver. Add `automatic` under `strategies` for a named goal, or use the search command directly.
-
-```sh
-uv run model search examples/search/geometry.model --goal tile_shape
-uv run model prove examples/search/arithmetic.model
-uv run model db search examples/search/examples.modeldb Logic --at 1
-```
-
-## Prove formulas by induction
-
-[MODEL 0.23](INDUCTION.md) checks polynomial formulas against explicitly defined recurrences and proves identities on recursive structures. The triangular example reuses a polynomial generated by the discovery engine.
-
-```sh
-uv run model prove examples/induction/triangular.model
-uv run model prove examples/induction/trees.model
-uv run model db induction examples/induction/examples.modeldb Triangular --at 1
-```
-
-## Discover and test conjectures
-
-[MODEL 0.22](DISCOVERY.md) generates candidates from a class hierarchy, binary relations or integer sequences. Compare what the observations suggest with what the premises entail.
-
-```sh
-uv run model discover examples/discovery/geometry.model --prove --explain
-uv run model refute examples/discovery/geometry.model --explain
-uv run model conjecture examples/discovery/sequences.model --explain
-uv run model db query examples/discovery/examples.modeldb 'DISCOVER CONJECTURES FROM Geometry AS OF 1'
-```
-
-## Reason about uncertainty
-
-[MODEL 0.21](PROBABILITY.md) computes exact probabilities, updates a binary hypothesis from evidence and checks probability identities across all distributions over up to ten Boolean events.
-
-```sh
-uv run model run examples/probability/weather.model
-uv run model probability explain examples/probability/manufacturing.model 'posterior(Manufacturing)' --digits 6
-uv run model prove examples/probability/identities.model
-```
-
-## Explore possible worlds
-
-[MODEL 0.20](MODAL.md) checks claims at a world and laws on an entire finite frame. Compare what is true now with what must be true at every accessible world.
-
-```sh
-uv run model prove examples/modal/weather.model
-uv run model modal ask examples/modal/weather.model Alternative 'actually Raining'
-uv run model modal roundtrip 'Alice might be a teacher.'
-```
-
-## Explore time and context
-
-Version 0.19 introduces [timelines, spatial relations and local assumptions](TEMPORAL.md). The example database records a correction to an enrollment date. Add AS OF 1 after Education to inspect the earlier revision.
-
-```sh
-uv run model db query examples/temporal/education.modeldb 'SELECT ?x FROM Education WHERE ?x is_a Student AT 2020-01-01'
-uv run model prove examples/temporal/geometry.model
-uv run model understand examples/temporal/alice.txt --report
-```
-
-## Translate and compare English statements
-
-The [0.18 guide](ADVANCED.md) covers paraphrases, quantifiers, references, mathematical constraints and counterexamples.
-
-```sh
-uv run model understand examples/advanced/socrates.txt --report
-uv run model prove examples/advanced/mathematics.model
-uv run model equivalent examples/advanced/strong.txt examples/advanced/weak.txt
-```
-
-## Define classes and explain a conclusion
-
-Version 0.17 adds [class definitions and controlled English](CONCEPTS.md). Try a short argument about squares, then verify the class hierarchy and inherited properties in the geometry example.
-
-```sh
-uv run model encode --concepts examples/concepts/classes.txt --name Shapes > shapes.model
-uv run model reason shapes.model
-uv run model prove examples/concepts/geometry.model
-uv run model roundtrip examples/concepts/classification.model
-```
-
-## Query an ontology
-
-Version 0.16 can upgrade an existing database to shared proof storage. Run `uv run model db migrate examples/database/routes.modeldb upgraded.modeldb` to try it on the bundled v0.14 example. Add `--keep-order` to preserve exact proof step numbers.
-
-The [database guide](DATABASE.md) walks through two stored revisions, a recursive route query and the proof of a newly reachable destination.
-
-```sh
-uv run model db query examples/database/shared.modeldb 'SELECT ?end FROM Routes WHERE A direct+ ?end'
-```
-
-## Explore proofs in VS Code
-
-Install the Python wheel and VSIX from dist, then open examples/proofs/squares.model. Click the proof link above the theorem to review the derivation. The [editor guide](EDITOR.md) covers diagnostics, Unicode completion, formatting, navigation, refactoring and the stdio server.
-
-## Resolve and build a package in 0.12
-
-```sh
-uv run model sync projects/lesson --frozen --offline
-uv run model test projects/lesson
-uv run model docs projects/lesson
-uv run model build projects/lesson
-```
-
-[Ontology packages](PACKAGES.md) explains how the example shares a dependency between two packages, resolves versions, checks integrity and installs a portable archive.
-
-## Compare meanings in 0.11
-
-```sh
-uv run model compare examples/semantics/campus.en.txt examples/semantics/campus.es.txt --to es
-uv run model encode examples/semantics/scene.en.txt --semantic > scene.model
-uv run model prove scene.model
-uv run model decode scene.model --lang es
-```
-
-Read [From controlled language to meaning](SEMANTICS.md) for pronouns, word senses, temporal and spatial statements, exceptions, uncertain claims and the review workflow.
-
-## Check a proof in 0.10
-
-```sh
-uv run model explain examples/proofs/squares.model
-uv run model prove examples/proofs/squares.model --certificate
-uv run model verify examples/proofs/squares.modelproof --against examples/proofs/squares.model
-uv run model prove examples/proofs/foundations.model
-```
-
-See [Proof construction and replay](PROOFS.md) for explicit scripts, the standalone kernel, portable artifacts, Lean 4 export and the limits of each proof method.
-
-## Explore the 0.9 knowledge graph
-
-Open the [interactive geometry example](examples/interop/geometry.html) in a browser or run the proof locally.
-
-```sh
-uv run model prove examples/interop/geometry.model
-uv run model export examples/interop/geometry.model --format toon > geometry.toon
-uv run model import geometry.toon > copy.model
-uv run model diff examples/interop/geometry.model copy.model
-uv run model graph copy.model > geometry.html
-```
-
-[Graph exchange](INTEROPERABILITY.md) covers persistent URIs, equivalence, evidence, comparison and the supported RDF, OWL, JSON-LD and TOON representations.
-
-## From two languages to one proof
-
-```sh
-uv run model encode examples/language/shapes.en.txt --lang en --name Shapes > english.model
-uv run model encode examples/language/shapes.es.txt --lang es --name Shapes > spanish.model
-uv run model prove english.model
-uv run model decode english.model --lang es
-uv run model translate examples/language/people.en.txt --lang en --to es
-```
-
-Both encodings produce the same program. Read [Natural language](NATURAL_LANGUAGE.md) for supported sentence forms, custom dictionaries, ambiguity handling and the optional local chat adapter.
-
-## A first proof
-
-Save as square.model.
-
-```text
-ontology: Demo
-version: 0.7
-
-imports:
-  geo: std.geometry
-
-instances:
-  S: geo.Square
-
-theorems:
-  four_sides: geo.sides(S, 4)
-```
-
-Run `uv run model prove square.model`. A square is a rectangle and a rhombus, both subclasses of quadrilateral. The imported ontology gives every quadrilateral four sides. Try changing 4 to 5. With no uniqueness or exclusion axiom, that new claim is UNKNOWN.
-
-## Command reference
-
-| Command | Result |
-|---|---|
-| model run FILE | Validate and execute calculations, proofs and queries. |
-| model prove FILE | Verify entry-file lemmas, theorems and ground proof requests. Skip calculations in the output and skip queries. No proof obligations is an input error. |
-| model check FILE | Check the snapshot and premise consistency without attempting requested proofs. |
-| model lint FILE [--json] | Parse, link and check declarations. Report the first input error or all entry-file style warnings. Does not run solver checks. Finite calculations may be evaluated during compilation. |
-| model format FILE [--table] | Emit normalized source to stdout. Use a different output filename. |
-| model ir FILE | Print the linked intermediate representation as JSON. |
-| model encode FILE [--name NAME] | Use --lang en or --lang es for typed 0.8 output. Omit language options for the earlier 0.2 encoder. |
-| model translate FILE --lang en --to es | Validate, translate and verify statement recovery. |
-| model suggest FILE --adapter PATH | Request a review-only JSON proposal from a trusted adapter. |
-| model decode FILE | Render supported 0.8 statements with --lang en or --lang es. Earlier files retain their English decoder. |
-
-Use - for standard input without imports. Exit codes are 0 for success, 1 for warnings or unproved goals and 2 for invalid input, missing dependencies or consistency failures. Diagnostics use one-based Unicode columns. E001 identifies errors. When no precise token is available, the location points to the affected declaration or the start of the file for a global error. W001 flags trailing spaces, W002 an alias with no direct reference, W003 self-inclusion and W004 a repeated fact. An unreferenced import can still contribute premises.
-
-## References
-
-- [Language specification](spec/SPEC.md) and [consolidated grammar](spec/model.ebnf)
-- [VS Code setup](editors/vscode/README.md)
-- [Testing and release validation](DEVELOPMENT.md)
-
-The remaining examples use the source launcher. You can also replace python3 model.py with uv run model.
-
-## Algebra and proof construction in 0.6
-
-```sh
-python3 model.py run examples/algebra/polynomials.model
-python3 model.py run examples/algebra/divisibility.model
-python3 model.py run examples/algebra/induction.model
-```
-
-[ALGEBRA.md](ALGEBRA.md) covers symbolic calculations, exact solution sets, integer operations, four proof methods and examples of unsuccessful proofs. Try changing the induction example to a false assertion. Use run to test each proof. The check command checks inputs and consistency only.
-
-## Mathematical structures in 0.5
-
-Run these examples after installing Z3. They build from finite sets to functions, relations and quantified arithmetic.
-
-```sh
-python3 model.py run examples/math/sets.model
-python3 model.py run examples/math/functions.model
-python3 model.py run examples/math/relations.model
-python3 model.py run examples/math/numbers.model
-```
-
-[MATHEMATICS.md](MATHEMATICS.md) is the 0.5 reference and classroom guide. Use evaluate for calculated values and theorems for claims. The finite evaluator uses exact fractions. Numeric quantifiers over infinite domains go to Z3. Use check for consistency and run to test the claims.
-
-## First-order logic in 0.4
-
-```sh
-python3 model.py check examples/logic/geometry.model
-python3 model.py run examples/logic/geometry.model
-python3 model.py run examples/logic/mentors.model
-```
-
-[LOGIC.md](LOGIC.md) explains quantifiers, equality, connectives, definitions, axioms, lemmas, theorems and solver outcomes. Try removing one axiom from the geometry example and see which conclusions still follow. The first-order examples use Z3 locally.
-
-## Earlier examples and regression suite
-
-```sh
-python3 model.py run examples/shapes.model
-python3 model.py run examples/shapes_table.model
-python3 model.py run examples/sets.model
-python3 model.py run examples/numbers.model
-python3 -m unittest -v
-```
-
-## Typed modules in 0.3
-
-Start with a self-contained example, then run a project spanning three files.
-
-```sh
-python3 model.py check examples/modules/reading.model
-python3 model.py run examples/modules/gallery.model
-python3 model.py ir examples/modules/gallery.model
-```
-
-The gallery imports a geometry vocabulary and a catalog. It checks a required positive side count for every polygon and at least one polygon per collection. A proof uses both modules and the final query lists the two exhibits. See [MODULES.md](MODULES.md) for the syntax, import boundaries, verification stages and migration details. Existing 0.1 and 0.2 programs remain supported.
-
-## One ontology, two layouts (0.2)
-
-Save this as demo.model.
-
-```text
-ontology: Geometry
-version: 0.2
-
-is_a:
-  Square: Rectangle
-  Rectangle: Quadrilateral
-
-has_a:
-  Quadrilateral:
-    side_count: 4
-
-instances:
-  S: Square
-
-theorems:
-  four_sides:
-    given: ?x is_a Square
-    prove: ?x has_a side_count 4
-
+Look for `PROVED Tile is_a Quadrilateral`.  The explanation starts with the fact about Tile,
+applies the square rule to derive that Tile is a rectangle, then applies the rectangle rule.
+
+Now ask `Is every rectangle a square?`  MODEL answers `UNKNOWN` because the rules only go one
+way.  Enter `:help` for commands or `:quit` to exit.  The [REPL guide] covers interactive proofs
+and changing assumptions.
+
+### Example Ontology
+
+An ontology records the facts and rules you want MODEL to use.  Save the following as
+`tiles.model` in UTF-8.  The header `version: 1` identifies the file format independently of
+the MODEL release.  The implicit declaration setting lets this small example introduce names
+where they first appear.
+
+```model
+ontology: Tiles
+version: 1
+declarations: implicit
+
+facts:
+  - Tile is_a Square
+rules:
+  inclusion: ?x is_a Square ⇒ ?x is_a Rectangle
+  shape: ?x is_a Rectangle ⇒ ?x is_a Quadrilateral
 proofs:
-  - S has_a side_count 4
+  - Tile is_a Quadrilateral
 ```
 
-Run `python3 model.py run demo.model`. The theorem checks an arbitrary square. The proof checks S. Delete the instances and proofs sections and the universal theorem still succeeds. Delete the Rectangle-to-Quadrilateral relationship and the theorem becomes UNKNOWN.
-
-Replace the is_a block with the following table for the same result.
-
-```text
-is_a{subclass,superclass}:
-  Square,Rectangle
-  Rectangle,Quadrilateral
-```
-
-For multiple inheritance use `Square: [Rectangle, Rhombus]`. Each parent contributes its rules. In examples/shapes.model, the number of right angles comes from Rectangle and the number of equal sides comes from Rhombus.
-
-## Converting files
+Run these commands from the directory containing the file.
 
 ```sh
-python3 model.py encode examples/geometry.txt --name Geometry > encoded.model
-python3 model.py decode encoded.model
-python3 model.py format examples/shapes.model --table > table.model
-python3 model.py format table.model > hierarchy.model
-python3 model.py format examples/legacy/sets.model > migrated.model
-python3 model.py ir examples/shapes.model > shapes.json
+model lint tiles.model
+model prove tiles.model
 ```
 
-Use a different output path from the input. Shell redirection truncates the destination first. Use - for standard input. The default English encoder emits 0.2. Add --legacy to emit 0.1 or --table for tables. The Python function model.encode retains its legacy return value for compatibility. The CLI compiles that result to native syntax.
+Look for `PROVED Tile is a Quadrilateral` and the numbered steps supporting it.  Remove the
+`shape` rule and rerun the proof.  The result changes to `UNKNOWN` because the chain now ends
+at Rectangle.  Restore the rule before continuing.
 
-Format rewrites the logical program. It drops comments, flattens class trees, groups commands by purpose and may change proof order or labels for generated rules. User-named rules are retained except for reserved english_N labels on simple English patterns. Tables are used for eligible blocks. The ir command emits inspection JSON with sorted facts and named rules, without source lines. This is an output format only.
+### Python SDK
 
-## Limits
+With `modellang-core` installed in your Python environment, run this from the same directory.
 
-Use small trusted inputs. Inference and finite enumeration can be expensive. Solver support lists are not independently verified proof certificates. The references above document semantic and size limits.
+```python
+from modellang_core import v1
+
+answer = v1.ask('Tile is_a Quadrilateral', file='tiles.model')
+print(answer['status'])  # PROVED
+```
+
+The [API reference] describes the result fields.  The [first ontology tutorial] shows how to
+distinguish a disproved claim from an open question.
+
+### VS Code Integration
+
+Follow the [VS Code setup] to install the extension.  Open `tiles.model` in a trusted workspace.
+If the editor cannot find `model`, set `model.serverPath` to its absolute path in User Settings
+and reload the window.  See the [VS Code guide] for proof exploration and diagnostics.
+
+### Worked Examples
+
+The [worked examples] include algebra, logic, scientific ontologies, knowledge graphs and file
+conversion.  The [example index] pairs files with commands and expected results.  To verify five
+claims using the standard library, run these commands from the checkout root.
+
+```sh
+uv run model lint examples/standard.model
+uv run model prove examples/standard.model
+```
+
+### Command Reference
+
+Use `model --help` to list commands and `model prove --help` for proof options.
+See the [command reference] for validation, conversion, diagnostics and exit codes.
+
+## Configuration
+
+| To change | Where to look |
+| --- | --- |
+| Syntax and validation for an ontology | Its `version` header and the [migration policy] |
+| An ontology project's dependencies | `model.toml` and the resolved versions in `model.lock`. See [Ontology packages]. |
+| The executable VS Code starts | `model.serverPath` in User Settings. See [VS Code setup]. |
+
+Installing a newer CLI leaves existing ontology headers intact.  The [configuration reference] also
+covers Python dependencies, repository checks and automation.
+
+### Automation Contracts
+
+See [CI] and [PR Gates] for the checks each workflow runs.  After `make setup`, run
+`make guardrails` to check workflow references and the inputs passed to local actions.  For a setup
+failure, compare the workflow's `with` block with the [Python setup inputs].  Run `make workflows`
+with actionlint installed to check workflow syntax.
+
+### Hosted Settings Audit
+
+Local checks cannot confirm which jobs GitHub requires for a merge or which publishers the package
+indexes trust.  Use the [hosted settings checklist] to compare live settings with the [workflow map]
+before changing branch rules or publishing a release.
+
+## Design Boundaries
+
+MODEL checks claims against the facts and rules you supply.  A missing proof can leave a question
+`UNKNOWN`.  To disprove a claim, MODEL needs evidence for its opposite.  The [first ontology tutorial]
+demonstrates both outcomes.
+
+Inference and enumeration can be expensive.  Start with small, trusted inputs.  For supported proof
+certificates, use the [standalone verifier] to replay a proof independently of the reasoning engine.
+
+## Development
+
+From the MODEL checkout, install the locked development tools and run the local checks.
+
+```sh
+make setup
+make check
+```
+
+Make selects the managed environment for `make test` and `make check` without requiring activation.
+For Markdown changes, run `make docs` to check links, headers, headings and contents labels.  See
+[repository tools] for Python version and environment overrides and [development setup] for the
+editor and optional Lean checks.
+
+## Support MODEL
+
+Help reproduce a bug by sharing the smallest ontology that demonstrates it, the exact command and
+the output of `model --version`.  For proof issues, include the assumptions and expected verdict.
+Review [what to include] before posting to the [issue forms].
+
+For a feature request, check the [roadmap] and include an example of the behavior you want.  See
+[ways to contribute] to submit a test, example or documentation fix.
+
+### Security
+
+Report suspected vulnerabilities [privately].  Treat unfamiliar projects and executable adapters
+as untrusted.  See the [repository safety] guide for precautions.
+
+## PyPI Publication
+
+A push to `develop` triggers a [TestPyPI rehearsal] that publishes and verifies a development
+build.  Stable releases go to GitHub before PyPI.  See the [PyPI publication guide] for
+publisher setup, eligible tags and recovery after a partial upload.
+
+## License
+
+MODEL is licensed under the [MIT License].  The [bundled client licenses] cover third-party
+dependencies in the VS Code extension.  See [distribution readiness] for release checks.
+
+## Contributing
+
+Follow the [contributing guide] for branch routing and review.  Use the [test layout] to select
+checks for a change or reproduce a single failure.  Review the [workflow map] before changing
+automation and record user-visible changes in the [changelog].
+
+## Documentation
+
+### User Documentation
+
+- Start with the [user manual] for everyday commands or browse the [documentation index].
+- Follow the [REPL guide] for interactive sessions.
+- Check the [language reference] for syntax and validation rules.
+- Use the [configuration reference] for project, editor, and automation settings.
+- Read the [SDK guide] and [API reference] to call MODEL from Python.
+
+### Community Health
+
+See [Support MODEL](#support-model) for bug reports.  Follow the [Code of Conduct] in project
+discussions and report security concerns [privately].
+
+### Maintainer Docs
+
+| Task | Guides |
+| --- | --- |
+| Trace a public interface | [Architecture map], [source inventory] |
+| Select tests and interpret missed branches | [Testing guide], [change impact map], [test layout], [coverage summaries] |
+| Set up a checkout | [Developer onboarding], [repository tools] |
+| Work with a coding agent | [Agent instructions], [engineering guidance] |
+| Review a documentation change | [File policies], [repository guardrails] |
+| Update Popo or review workflow permissions | [Adoption playbook], [repository safety] |
+| Check release evidence | [Release playbook], [release contracts], [release notes archive] |
+
+[Python support]: #requirements
+[CI workflow]: .github/workflows/ci.yml
+[PR gates workflow]: .github/workflows/pr.yml
+[agent instructions]: AGENTS.md
+[architecture map]: ARCHITECTURE.md
+[changelog]: CHANGELOG.md
+[workflow map]: CI-CD-WORKFLOWS.md
+[CI]: CI-CD-WORKFLOWS.md#ci
+[PR Gates]: CI-CD-WORKFLOWS.md#pr-gates
+[Code of Conduct]: CODE_OF_CONDUCT.md
+[migration policy]: COMPATIBILITY.md
+[contributing guide]: CONTRIBUTING.md
+[ways to contribute]: CONTRIBUTING.md#ways-to-contribute
+[standalone verifier]: DESIGN.md#keep-verification-independent
+[development setup]: DEVELOPMENT.md
+[distribution readiness]: DEVELOPMENT.md#distribution-readiness
+[VS Code guide]: EDITOR.md
+[MIT License]: LICENSE
+[user manual]: MANUAL.md
+[installation guide]: MANUAL.md#install-model
+[Ontology packages]: PACKAGES.md
+[release report]: RELEASE.md
+[REPL guide]: REPL.md
+[roadmap]: ROADMAP.md
+[scientific ontology previews]: SCIENCES.md
+[SDK guide]: SDK.md
+[privately]: SECURITY.md
+[what to include]: SUPPORT.md#what-to-include
+[configuration reference]: docs/CONFIGURATION.md
+[Python setup inputs]: docs/CONFIGURATION.md#automation-settings
+[documentation index]: docs/README.md
+[repository tools]: docs/REPOSITORY_TOOLS.md
+[API reference]: docs/api/README.md
+[package diagram]: docs/architecture/README.md#project-names
+[change impact map]: docs/architecture/change-impact-map.md
+[coverage summaries]: docs/coverage-summaries.md
+[engineering guidance]: docs/engineering.md
+[file policies]: docs/file-policies.md
+[repository guardrails]: docs/guardrails.md
+[hosted settings checklist]: docs/hosted-audit.md
+[adoption playbook]: docs/playbooks/adopt-popo.md
+[PyPI publication guide]: docs/publishing.md
+[TestPyPI rehearsal]: docs/publishing.md#rehearse-on-testpypi
+[release contracts]: docs/release-contracts.md
+[release notes archive]: docs/releases/README.md
+[release notes]: docs/releases/v0.1.0.md
+[repository safety]: docs/repository-safety.md
+[source inventory]: docs/source-inventory.md
+[first ontology tutorial]: docs/tutorials/first-ontology.md
+[worked examples]: docs/worked-examples.md
+[command reference]: docs/worked-examples.md#command-reference
+[VS Code setup]: editors/vscode/README.md
+[bundled client licenses]: editors/vscode/THIRD_PARTY.md
+[example index]: examples/README.md
+[Developer onboarding]: https://github.com/Dagitali/engineering/blob/main/development/onboarding.md
+[Release playbook]: https://github.com/Dagitali/engineering/blob/main/playbooks/release.md
+[Testing guide]: https://github.com/Dagitali/engineering/blob/main/testing/python.md
+[issue forms]: https://github.com/Dagitali/model/issues/new/choose
+[CI badge]: https://img.shields.io/badge/CI-workflow-2088FF.svg?logo=github
+[PR gates badge]: https://img.shields.io/badge/PR%20Gates-workflow-2088FF.svg?logo=github
+[license badge]: https://img.shields.io/badge/license-MIT-green.svg
+[Python badge]: https://img.shields.io/badge/python-3.13%2B-blue.svg
+[release badge]: https://img.shields.io/badge/release-0.1.0-blue.svg
+[language reference]: spec/SPEC.md
+[test layout]: tests/README.md

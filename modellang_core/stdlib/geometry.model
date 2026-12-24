@@ -1,0 +1,19 @@
+ontology: Geometry
+namespace: StdGeometry
+
+version: 1
+classes:
+  Polygon:
+    Quadrilateral:
+      Rectangle
+      Rhombus
+  Square
+is_a:
+  Square: [Rectangle, Rhombus]
+attributes:
+  sides:
+    domain: Polygon
+    range: PositiveInteger
+has_a:
+  Quadrilateral:
+    sides: 4

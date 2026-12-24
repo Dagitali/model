@@ -149,7 +149,7 @@ async function activate(context) {
   });
   try { await client.start(); }
   catch (err) {
-    vscode.window.showErrorMessage('MODEL could not start. Install dagitali-model and set model.serverPath to its model executable, then reload the window.');
+    vscode.window.showErrorMessage('MODEL could not start. Install modellang-core and set model.serverPath to its model executable, then reload the window.');
     throw err;
   }
 }

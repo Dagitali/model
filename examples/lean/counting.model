@@ -1,5 +1,6 @@
 ontology: Counting
-version: 0.25
+version: 1
+
 natural_functions:
   triple(?n): ((?n + ?n) + ?n)
 theorems:

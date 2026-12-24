@@ -1,5 +1,5 @@
 ontology: Interpretations
-version: 0.21
+version: 1
 
 # Quoted claims for review. None of these are premises.
 claims:

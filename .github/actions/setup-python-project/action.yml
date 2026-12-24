@@ -1,0 +1,112 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-action.json
+#
+# action.yml
+# MODEL
+#
+# Copyright © 2026 Dagitali LLC. All rights reserved.
+#
+# Composite GitHub Action for consistent Python project setup.
+#
+# Responsibilities
+# - Install the requested Python through actions/setup-python and set up uv.
+# - Optionally install this project from the frozen uv lockfile.
+# - Support editable and non-editable project installations.
+# - Verify installed dependency compatibility and report tool versions.
+#
+# Maintainer Notes
+# - External GitHub Actions must remain pinned to full commit SHAs.
+# - Boolean-like inputs are strings and must be compared explicitly.
+# - Callers must check out the repository before invoking this local action.
+# - Keep the Python default aligned with .python-version and the workflows.
+# - Skipping installation still sets UV_PYTHON and UV_FROZEN for later steps.
+#
+# References
+# - actions/setup-python documentation:
+#   https://github.com/actions/setup-python
+# - astral-sh/setup-uv documentation:
+#   https://github.com/astral-sh/setup-uv
+# - GitHub composite actions documentation:
+#   https://docs.github.com/en/actions/sharing-automations/
+#   creating-actions/creating-a-composite-action
+# - GitHub Actions metadata syntax:
+#   https://docs.github.com/en/actions/sharing-automations/
+#   creating-actions/metadata-syntax-for-github-actions
+
+---
+name: Set up Python project
+description: Set up Python and uv and optionally install this project from the frozen lockfile
+
+inputs:
+  python-version:
+    description: Supported Python version to install
+    required: false
+    default: '3.13'
+  editable:
+    description: Install the project in editable mode
+    required: false
+    default: 'true'
+  install:
+    description: Install the project after setting up Python
+    required: false
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - name: Validate inputs
+      shell: bash
+      env:
+        EDITABLE_INSTALL: ${{ inputs.editable }}
+        INSTALL_PROJECT: ${{ inputs.install }}
+      run: |
+        set -euo pipefail
+
+        if [[ "$EDITABLE_INSTALL" != 'true' && "$EDITABLE_INSTALL" != 'false' ]]; then
+          printf "editable must be 'true' or 'false', received %q\n" "$EDITABLE_INSTALL" >&2
+          exit 2
+        fi
+        if [[ "$INSTALL_PROJECT" != 'true' && "$INSTALL_PROJECT" != 'false' ]]; then
+          printf "install must be 'true' or 'false', received %q\n" "$INSTALL_PROJECT" >&2
+          exit 2
+        fi
+
+    - name: Set up Python
+      uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # Pinned v6
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Set up uv
+      uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78  # Pinned v7
+      with:
+        enable-cache: false
+
+    - name: Select interpreter for subsequent uv commands
+      shell: bash
+      env:
+        PYTHON_VERSION: ${{ inputs.python-version }}
+      run: |
+        set -euo pipefail
+        echo "UV_PYTHON=$PYTHON_VERSION" >> "$GITHUB_ENV"
+        echo "UV_FROZEN=1" >> "$GITHUB_ENV"
+
+    - name: Install project
+      if: inputs.install == 'true'
+      shell: bash
+      env:
+        EDITABLE_INSTALL: ${{ inputs.editable }}
+      run: |
+        set -euo pipefail
+
+        install_args=(--frozen --python "$UV_PYTHON")
+        if [[ "$EDITABLE_INSTALL" == 'false' ]]; then
+          install_args+=(--no-editable)
+        fi
+
+        uv sync "${install_args[@]}"
+        uv pip check
+
+    - name: Report Python environment
+      shell: bash
+      run: |
+        python --version
+        uv --version

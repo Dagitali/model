@@ -1,4 +1,5 @@
 ontology GeometryProofs.
+version: 1
 # Inclusive definitions of rectangle and square.
 rule inclusion: if ?x is a Square then ?x is a Rectangle.
 rule classification: if ?x is a Rectangle then ?x is a Quadrilateral.

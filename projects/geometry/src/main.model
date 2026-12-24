@@ -1,5 +1,6 @@
 ontology: Geometry
-version: 0.12
+version: 1
+
 imports:
   b: pkg.base
 classes:

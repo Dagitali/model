@@ -1,5 +1,6 @@
 ontology: Foundations
-version: 0.10
+version: 1
+
 imports:
   r: std.relations
   f: std.functions

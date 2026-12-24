@@ -1,0 +1,100 @@
+ontology: ComputerScience
+namespace: StdComputerScience
+version: 1
+
+classes:
+  - Algorithm
+  - SearchAlgorithm
+  - SortingAlgorithm
+  - ComparisonSort
+  - NonComparisonSort
+  - DataStructure
+  - Array
+  - SortedArray
+  - Stack
+  - Queue
+  - Tree
+  - Graph
+  - ComplexityClass
+  - Condition
+  - SearchRun
+  - Found
+  - Absent
+  - VerifiedRun
+is_a:
+  SearchAlgorithm: Algorithm
+  SortingAlgorithm: Algorithm
+  ComparisonSort: SortingAlgorithm
+  NonComparisonSort: SortingAlgorithm
+  Array: DataStructure
+  SortedArray: Array
+  Stack: DataStructure
+  Queue: DataStructure
+  Tree: DataStructure
+  Graph: DataStructure
+  Found: SearchRun
+  Absent: SearchRun
+  VerifiedRun: SearchRun
+attributes:
+  length:
+    domain: Array
+    range: Natural
+    cardinality: 0..1
+  result_index:
+    domain: Found
+    range: Natural
+    cardinality: 0..1
+  probes:
+    domain: SearchRun
+    range: Natural
+    cardinality: 0..1
+  probe_limit:
+    domain: SearchRun
+    range: Natural
+    cardinality: 0..1
+relations:
+  uses:
+    domain: SearchRun
+    range: SearchAlgorithm
+    cardinality: 0..1
+  input:
+    domain: SearchRun
+    range: Array
+    cardinality: 0..1
+  requires:
+    domain: Algorithm
+    range: Condition
+  satisfies:
+    domain: SearchRun
+    range: Condition
+  worst_case:
+    domain: Algorithm
+    range: ComplexityClass
+  probe_complexity:
+    domain: SearchRun
+    range: ComplexityClass
+instances:
+  MergeSort: ComparisonSort
+  CountingSort: NonComparisonSort
+  BinarySearch: SearchAlgorithm
+  LinearSearch: SearchAlgorithm
+  Logarithmic: ComplexityClass
+  Linear: ComplexityClass
+  Nondecreasing: Condition
+  Precondition: Condition
+  ValidTrace: Condition
+  Postcondition: Condition
+  ProbeBound: Condition
+facts:
+  - BinarySearch requires Nondecreasing
+  - BinarySearch worst_case Logarithmic
+  - LinearSearch worst_case Linear
+rules:
+  separate: ?s is_a NonComparisonSort ⇒ ¬?s is_a ComparisonSort
+  sorted: ?r input ?a ∧ ?a is_a SortedArray ⇒ ?r satisfies Nondecreasing
+  binary: ?r uses BinarySearch ∧ ?r satisfies Nondecreasing ⇒ ?r satisfies Precondition
+  linear: ?r uses LinearSearch ∧ ?r input ?a ⇒ ?r satisfies Precondition
+  complexity: ?r uses ?a ∧ ?a worst_case ?c ⇒ ?r probe_complexity ?c
+  verified: ?r satisfies Precondition ∧ ?r satisfies ValidTrace ∧ ?r satisfies Postcondition ∧ ?r satisfies ProbeBound ⇒ ?r is_a VerifiedRun
+  hit: ?r is_a Found ⇒ ¬?r is_a Absent
+  miss: ?r is_a Absent ⇒ ¬?r is_a Found

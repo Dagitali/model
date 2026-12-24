@@ -1,10 +1,34 @@
-# MODEL interoperability
+<!--
+INTEROPERABILITY.md
+model
 
-Use the [public SDK](SDK.md) for Python, Node.js and JSON Lines queries. The graph exchange workflow introduced in 0.9 follows.
+Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-## Follow a proof across formats
+Graph exchange, identity alignment, and evidence across formats.
 
-In [geometry.model](examples/interop/geometry.model), the worksheet identifies S as a regular quadrilateral. The alignment relates that class to Square. Every square is a rectangle and every rectangle is a quadrilateral. The shared four-side property therefore applies to S. The two proof commands check the alignment and the inherited property.
+Maintainer Notes
+- Verify round trips against the supported exchange profile.
+-->
+
+# MODEL Interoperability
+
+Use the [public SDK] for Python, Node.js and JSON Lines queries.  The following examples use
+graph exchange.
+
+- [Follow a Proof Across Formats](#follow-a-proof-across-formats)
+- [Identity and Alignment](#identity-and-alignment)
+- [Evidence](#evidence)
+- [Exchange Profile](#exchange-profile)
+  - [TOON Layout](#toon-layout)
+  - [Semantic Comparison](#semantic-comparison)
+  - [Format References](#format-references)
+
+## Follow a Proof Across Formats
+
+In [geometry.model], the worksheet identifies S as a regular quadrilateral.  The alignment relates
+that class to Square.  Every square is a rectangle and every rectangle is a quadrilateral.  The
+shared four-side property therefore applies to S.  The two proof commands check the alignment and
+the inherited property.
 
 Run these commands from the project root after `uv sync`.
 
@@ -16,9 +40,12 @@ uv run model diff examples/interop/geometry.model restored.model
 uv run model graph restored.model > graph.html
 ```
 
-The comparison should return `equivalent: true` with all four change lists empty. Open graph.html locally, select S to see the worksheet evidence, then follow RegularQuadrilateral to Square and Rectangle. Search for sides to see its range and the fixed value. The bundled [explorer](examples/interop/geometry.html) works offline.
+The comparison should return `equivalent: true` with all four change lists empty.  Open graph.html
+locally, select S to see the worksheet evidence, then follow RegularQuadrilateral to Square and
+Rectangle.  Search for sides to see its range and the fixed value.  The bundled [explorer] works
+offline.
 
-## Identity and alignment
+## Identity and Alignment
 
 ```yaml
 base_uri: <https://example.org/geometry#>
@@ -28,9 +55,17 @@ equivalent:
   Square: RegularQuadrilateral
 ```
 
-Declare each symbol once using the usual typed declarations. URI overrides map local symbols to absolute identifiers. Enclose URIs with fragments in angle brackets. Generated IDs append the symbol to the module base, inserting # unless the base ends in #, / or a colon. The default base is urn:model:Namespace: with the actual module namespace substituted. Choose a namespace you control for cross-project uniqueness. MODEL checks collisions within the linked program. Renaming a local symbol while retaining its URI preserves graph identity.
+Declare each symbol once using the usual typed declarations.  URI overrides map local symbols to
+absolute identifiers.  Enclose URIs with fragments in angle brackets.  Generated IDs append the
+symbol to the module base, inserting # unless the base ends in #, / or a colon.  The default base is
+urn:model:Namespace: with the actual module namespace substituted.  Choose a namespace you control
+for cross-project uniqueness.  MODEL checks collisions within the linked program.  Renaming a local
+symbol while retaining its URI preserves graph identity.
 
-An alignment may use imported names such as geom.Square and a bracketed list of targets. Matching classes entail membership in both directions. Equivalent properties require the same kind, domain and range and propagate values in both directions. Each property keeps its own cardinality checks. Individuals retain distinct identities.
+An alignment may use imported names such as geom.Square and a bracketed list of targets.  Matching
+classes entail membership in both directions.  Equivalent properties require the same kind, domain
+and range and propagate values in both directions.  Each property keeps its own cardinality checks.
+Individuals retain distinct identities.
 
 ## Evidence
 
@@ -43,14 +78,20 @@ provenance:
     confidence: 0.98
 ```
 
-Each record needs a unique local name, an asserted statement and a source URI. Use another record for a second source. Statements can denote membership, individual attribute or relation facts, or explicit subclass edges such as `Square subclass Rectangle`. A citation is optional single-line text. Confidence is an optional decimal from 0 through 1. The example citation and score are illustrative. Proofs use asserted premises regardless of their score. Sources are never fetched or verified.
+Each record needs a unique local name, an asserted statement and a source URI.  Use another record
+for a second source.  Statements can denote membership, individual attribute or relation facts, or
+explicit subclass edges such as `Square subclass Rectangle`.  A citation is optional single-line
+text.  Confidence is an optional decimal from 0 through 1.  The example citation and score are
+illustrative.  Proofs use asserted premises regardless of their score.  Sources are never fetched or
+verified.
 
-## Exchange profile
+## Exchange Profile
 
-The commands write UTF-8 to standard output. Export defaults to Turtle. Import infers its format from the extension, or uses Turtle for standard input. Set `--format` explicitly for other inputs.
+The commands write UTF-8 to standard output.  Export defaults to Turtle.  Import infers its format
+from the extension, or uses Turtle for standard input.  Set `--format` explicitly for other inputs.
 
 | Option | Representation |
-|---|---|
+| --- | --- |
 | ttl, turtle | RDF in Turtle |
 | rdf, xml, owl | RDF/XML with OWL vocabulary. OWL/XML and Manchester syntax are outside this profile. |
 | nt | N-Triples |
@@ -58,7 +99,7 @@ The commands write UTF-8 to standard output. Export defaults to Turtle. Import i
 | toon | MODEL's two-table TOON encoding below |
 
 | MODEL | Graph representation |
-|---|---|
+| --- | --- |
 | Ontology, class, individual | owl:Ontology, owl:Class, owl:NamedIndividual |
 | Membership, subclass | rdf:type, rdfs:subClassOf |
 | Attribute, relation | owl:DatatypeProperty or owl:ObjectProperty with one rdfs:domain and rdfs:range |
@@ -69,18 +110,47 @@ The commands write UTF-8 to standard output. Export defaults to Turtle. Import i
 | Evidence | rdf:Statement with prov:wasDerivedFrom, optional dcterms:bibliographicCitation and mdl:confidence |
 | Source names, validation bounds | mdl:identifier, mdl:minimum, mdl:maximum in urn:model:metadata: |
 
-Snapshot cardinalities are MODEL validation metadata. Other RDF tools may ignore them. MODEL uses its own typed semantics after import. Use absolute named resources, explicit property signatures and a single ontology. Import recognizes basic RDFS class edges and labels. Untagged labels receive the undetermined language code und. Names are normalized to legal identifiers and collisions receive numeric suffixes. Extra triples, anonymous classes beyond the supported restrictions, and unsupported value types can cause import to fail. XML document types and entity declarations are disabled.
+Snapshot cardinalities are MODEL validation metadata.  Other RDF tools may ignore them.  MODEL uses
+its own typed semantics after import.  Use absolute named resources, explicit property signatures
+and a single ontology.  Import recognizes basic RDFS class edges and labels.  Untagged labels
+receive the undetermined language code und.  Names are normalized to legal identifiers and
+collisions receive numeric suffixes.  Extra triples, anonymous classes beyond the supported
+restrictions, and unsupported value types can cause import to fail.  XML document types and entity
+declarations are disabled.
 
-Export links typed modules (0.3 onward) into one graph. Import returns a flat 0.9 document. Comments, module layout, original rule names, proof requests, queries, theorem goals and computation commands are source features. Keep the original .model files for these. General rules, first-order axioms, definitions and mathematical data exceed the graph profile. Export and graph reject them by default. Use `--project` on those commands to omit unsupported premises with a warning on standard error. A projected graph can entail fewer conclusions.
+Export links typed modules into one graph.  Import returns a flat MODEL document.
+Comments, module layout, original rule names, proof requests, queries, theorem goals and computation
+commands are source features.  Keep the original .model files for these.  General rules, first-order
+axioms, definitions and mathematical data exceed the graph profile.  Export and graph reject them by
+default.  Use `--project` on those commands to omit unsupported premises with a warning on standard
+error.  A projected graph can entail fewer conclusions.
 
-### TOON layout
+### TOON Layout
 
-The first table uses `terms[N]{kind,value,datatype,language}` with four JSON-quoted string cells per row. Kind is uri, blank or literal. Unused cells are empty strings. The second uses `triples[M]{s,p,o}` with zero-based integer references into terms. Blank nodes are canonicalized before sorting. Repeated identifiers are stored once. The reader expects this exact table layout, including counts, column order and two-space row indentation. Savings depend on the graph and tokenizer.
+The first table uses `terms[N]{kind,value,datatype,language}` with four JSON-quoted string cells per
+row.  Kind is uri, blank or literal.  Unused cells are empty strings.  The second uses
+`triples[M]{s,p,o}` with zero-based integer references into terms.  Blank nodes are canonicalized
+before sorting.  Repeated identifiers are stored once.  The reader expects this exact table layout,
+including counts, column order and two-space row indentation.  Savings depend on the graph and
+tokenizer.
 
-### Semantic comparison
+### Semantic Comparison
 
-Diff compares URI-based sets after expanding transitive subclass edges, equivalent classes and properties, inherited memberships, and shared property values. It includes signatures and validation bounds. It ignores local names, declaration order and redundant consequences. The added and removed arrays describe changes in this closure. Metadata arrays track labels and evidence separately. A source-only change leaves equivalent true. This finite comparison covers the graph profile only. It does not decide arbitrary first-order or OWL equivalence. Diff rejects unsupported premises. Exit code zero indicates successful comparison even if the sets differ.
+Diff compares URI-based sets after expanding transitive subclass edges, equivalent classes and
+properties, inherited memberships, and shared property values.  It includes signatures and
+validation bounds.  It ignores local names, declaration order and redundant consequences.  The added
+and removed arrays describe changes in this closure.  Metadata arrays track labels and evidence
+separately.  A source-only change leaves equivalent true.  This finite comparison covers the graph
+profile only.  It does not decide arbitrary first-order or OWL equivalence.  Diff rejects
+unsupported premises.  Exit code zero indicates successful comparison even if the sets differ.
 
-### Format references
+### Format References
 
-[OWL 2 mapping to RDF](https://www.w3.org/TR/owl2-mapping-to-rdf/) · [JSON-LD 1.1](https://www.w3.org/TR/json-ld11/) · [TOON specification](https://github.com/toon-format/spec/blob/main/SPEC.md)
+[OWL 2 mapping to RDF] · [JSON-LD 1.1] · [TOON specification]
+
+[public SDK]: SDK.md
+[explorer]: examples/interop/geometry.html
+[geometry.model]: examples/interop/geometry.model
+[TOON specification]: https://github.com/toon-format/spec/blob/main/SPEC.md
+[JSON-LD 1.1]: https://www.w3.org/TR/json-ld11/
+[OWL 2 mapping to RDF]: https://www.w3.org/TR/owl2-mapping-to-rdf/

@@ -1,0 +1,153 @@
+ontology: Geology
+namespace: StdGeology
+version: 1
+
+imports:
+  chem: std.chemistry
+  ph: std.physics
+  si: std.si
+classes:
+  - GeologicUnit
+  - Mineral
+  - TimeInterval
+  - Rock
+  - Stratum
+  - Thickness
+  - Period
+  - Era
+  - Eon
+  - IgneousRock
+  - Granite
+  - Basalt
+  - Gabbro
+  - Rhyolite
+  - SedimentaryRock
+  - Sandstone
+  - Limestone
+  - Shale
+  - Conglomerate
+  - MetamorphicRock
+  - Marble
+  - Gneiss
+  - Quartzite
+  - Slate
+is_a:
+  Rock: GeologicUnit
+  Stratum: GeologicUnit
+  Thickness: ph.Distance
+  Period: TimeInterval
+  Era: TimeInterval
+  Eon: TimeInterval
+  IgneousRock: Rock
+  Granite: IgneousRock
+  Basalt: IgneousRock
+  Gabbro: IgneousRock
+  Rhyolite: IgneousRock
+  SedimentaryRock: Rock
+  Sandstone: SedimentaryRock
+  Limestone: SedimentaryRock
+  Shale: SedimentaryRock
+  Conglomerate: SedimentaryRock
+  MetamorphicRock: Rock
+  Marble: MetamorphicRock
+  Gneiss: MetamorphicRock
+  Quartzite: MetamorphicRock
+  Slate: MetamorphicRock
+relations:
+  contains:
+    domain: Rock
+    range: Mineral
+  contains_element:
+    domain: Rock
+    range: chem.Element
+  has_thickness:
+    domain: Rock
+    range: Thickness
+  older_than:
+    domain: GeologicUnit
+    range: GeologicUnit
+  cuts:
+    domain: GeologicUnit
+    range: GeologicUnit
+  below:
+    domain: Stratum
+    range: Stratum
+  formed_during:
+    domain: GeologicUnit
+    range: TimeInterval
+  within:
+    domain: TimeInterval
+    range: TimeInterval
+chemistry:
+  formulas:
+    Quartz: SiO2
+    Calcite: CaCO3
+    Halite: NaCl
+    Hematite: Fe2O3
+    Gypsum: CaSO4·2H2O
+    Magnetite: Fe3O4
+facts:
+  - Quartz is_a Mineral
+  - Calcite is_a Mineral
+  - Halite is_a Mineral
+  - Hematite is_a Mineral
+  - Gypsum is_a Mineral
+  - Magnetite is_a Mineral
+  - Phanerozoic is_a Eon
+  - Proterozoic is_a Eon
+  - Archean is_a Eon
+  - Hadean is_a Eon
+  - Cenozoic is_a Era
+  - Cenozoic within Phanerozoic
+  - Mesozoic is_a Era
+  - Mesozoic within Phanerozoic
+  - Paleozoic is_a Era
+  - Paleozoic within Phanerozoic
+  - Neoproterozoic is_a Era
+  - Neoproterozoic within Proterozoic
+  - Mesoproterozoic is_a Era
+  - Mesoproterozoic within Proterozoic
+  - Paleoproterozoic is_a Era
+  - Paleoproterozoic within Proterozoic
+  - Neoarchean is_a Era
+  - Neoarchean within Archean
+  - Mesoarchean is_a Era
+  - Mesoarchean within Archean
+  - Paleoarchean is_a Era
+  - Paleoarchean within Archean
+  - Eoarchean is_a Era
+  - Eoarchean within Archean
+  - Quaternary is_a Period
+  - Quaternary within Cenozoic
+  - Neogene is_a Period
+  - Neogene within Cenozoic
+  - Paleogene is_a Period
+  - Paleogene within Cenozoic
+  - Cretaceous is_a Period
+  - Cretaceous within Mesozoic
+  - Jurassic is_a Period
+  - Jurassic within Mesozoic
+  - Triassic is_a Period
+  - Triassic within Mesozoic
+  - Permian is_a Period
+  - Permian within Paleozoic
+  - Carboniferous is_a Period
+  - Carboniferous within Paleozoic
+  - Devonian is_a Period
+  - Devonian within Paleozoic
+  - Silurian is_a Period
+  - Silurian within Paleozoic
+  - Ordovician is_a Period
+  - Ordovician within Paleozoic
+  - Cambrian is_a Period
+  - Cambrian within Paleozoic
+rules:
+  element: ?r contains ?m ∧ ?m chem.containsElement ?e ⇒ ?r contains_element ?e
+  separate: ?r is_a Rock ⇒ ¬?r is_a Mineral
+  older: ?x older_than ?y ∧ ?y older_than ?z ⇒ ?x older_than ?z
+  strict: ?x is_a GeologicUnit ⇒ ¬?x older_than ?x
+  crossing: ?x cuts ?y ⇒ ?y older_than ?x
+  lower: ?x below ?y ∧ ?y below ?z ⇒ ?x below ?z
+  distinct: ?x is_a Stratum ⇒ ¬?x below ?x
+  broader: ?x formed_during ?y ∧ ?y within ?z ⇒ ?x formed_during ?z
+  length: ?x is_a Thickness ⇒ ?x ph.measuredIn si.Meter

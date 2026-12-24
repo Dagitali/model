@@ -1,5 +1,6 @@
 ontology: Example
-version: 0.18
+version: 1
+
 classes:
   - Circle
   - Rectangle

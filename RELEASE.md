@@ -1,39 +1,89 @@
-# MODEL 1.0.0-rc.1 candidate report
+<!--
+RELEASE.md
+model
 
-RC1 records the [adopted 1.x contract](COMPATIBILITY.md) for the existing MODEL dialects. Stable 1.0.0 remains planned. See the [manual](MANUAL.md), [language specification](spec/SPEC.md), [compatibility policy](COMPATIBILITY.md) and [benchmarks](BENCHMARKS.md).
+Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-## Findings and corrections
+Release scope, validation evidence, and known limitations.
 
-| Area | Finding | RC1 correction |
-|---|---|---|
-| Grammar | URI bindings and values shared a duplicate production name. Three domain productions had no definition. | Distinct URI bindings, explicit SI and mechanics productions, and a context-bound chemistry production. |
-| Fuzzy logic | The grammar omitted degree evaluations and did not connect fuzzy comparisons to proof bullets. | Both forms are reachable. Either operand of a grade comparison may be a degree. |
-| Probability | A proof with its only probability call on the continuation line missed the probability engine. | Classify the logical line as a whole. Regression tests check both proved and refuted cases. |
-| Syntax | The general single-line and unquoted-token rules did not describe proof continuations and citation strings. | The reference specifies those exceptions. |
-| Distribution | Release checks assumed a single numeric version across package systems. | Candidate ordering, tag checks, separate artifact versions and a local installation self-test. |
+Maintainer Notes
+- Record evidence for the specific build under review.
+-->
 
-## How to reproduce the checks
+# MODEL 0.1.0 Release Report
 
-Install the wheel into a fresh environment. Run these commands in the extracted MODEL directory using that environment. The full developer suite also uses optional external tools described in [development](DEVELOPMENT.md).
+MODEL v0.1.0 introduces the typed `modellang-core` distribution for Python 3.13 and later.
+The [language specification] and SDK v1 continue to govern existing files and clients.  See the
+[manual] for installation and the [compatibility policy] for migration from v0.0.0.
+
+- [Findings and Corrections](#findings-and-corrections)
+- [How to Reproduce the Checks](#how-to-reproduce-the-checks)
+- [Audit Results and Limits](#audit-results-and-limits)
+- [Validation History](#validation-history)
+- [Rechecking the Release](#rechecking-the-release)
+
+## Findings and Corrections
+
+| Area | Change in v0.1.0 | Verification |
+| --- | --- | --- |
+| Python package | Rename the distribution to `modellang-core` and the import to `modellang_core`. | Install each archive in a clean environment and verify the CLI version and entry points. |
+| SDK typing | Ship inline types and structured results. | Type-check a client against each installed distribution. |
+| Windows setup | Preserve drive paths and spaces when Make invokes uv. | Check path handling and exercise environment creation and reuse. |
+| Proof exports | Write certificates and sessions with LF line endings on every platform. | Compare exported bytes with the expected certificate and replay the proof. |
+| Delivery | Check package identities, versions, and checksums before publication. | Validate the wheel, source archive, Node.js client, and VSIX against release metadata. |
+
+## How to Reproduce the Checks
+
+From the repository root, use Python 3.13 or 3.14 and the tools in [development].  Start with
+an empty distribution directory.
 
 ```sh
-model self-test --json
-python tools/conformance.py
-python -m unittest
-python tools/benchmark_rc.py --repeats 15
-python tools/verify_release.py v1.0.0-rc.1
+make setup
+make check
+make check-release
+.venv/bin/python tools/verify_release.py v0.1.0
 ```
 
-The ZIP includes SHA256SUMS for the four distribution files. On macOS, run `shasum -a 256 -c SHA256SUMS` from the extracted MODEL directory. These hashes detect file changes. They do not authenticate the publisher.
+For installed packages, run `model self-test --json`.  The delivery workflow includes the wheel,
+source archive, Python runtime inventory and `SHA256SUMS` in its artifact.  Stable releases also
+include the VSIX and Node.js archive.  Download all six assets together.  On macOS, verify them with
+`shasum -a 256 -c SHA256SUMS` in the downloaded artifact directory.  These hashes detect changes.
+They do not authenticate the publisher.
 
-## Audit results and limits
+## Audit Results and Limits
 
-The structural grammar check traverses 285 reachable productions, checking references, unique names and balanced delimiters. It does not certify grammar completeness or absence of ambiguity. The [portable cases](spec/conformance.json) specify request parameters and required result fields or diagnostic codes, covering dialect headers, malformed input and semantic distinctions. [SDK cases](spec/sdk-v1-cases.json) exercise the v1 contract.
+The structural grammar check traverses 285 reachable productions, checking references, unique names
+and balanced delimiters.  It does not certify grammar completeness or absence of ambiguity.  The
+[portable cases] specify request parameters and required result fields or diagnostic codes, covering
+source headers, malformed input and semantic distinctions.  [SDK cases] exercise the v1 contract.
 
-The [compatibility baseline](spec/compatibility-0.50.json) captures the 0.50.0 wheel's validation summary, proof exit code and verdict counts for each of 100 examples. RC1 matched all 100. The output included 334 PROVED, 3 REFUTED, 5 UNKNOWN and 1 VERIFIED. Sixteen files had no proof obligations. Only checking for a successful process exit would lose these distinctions. Matching counts cannot ensure every individual proof has identical content.
+The [compatibility baseline] captures the expected validation summary, proof exit code and
+verdict counts for each of 100 examples.  The local v0.1.0 run matched all 100, with 334 PROVED,
+3 REFUTED, 5 UNKNOWN and 1 VERIFIED.  Sixteen files had no proof obligations.  Only checking for a
+successful process exit would lose these distinctions.  Matching counts cannot ensure every
+individual proof has identical content.
 
-## Validation history
+## Validation History
 
-The local trial covered macOS arm64 with CPython 3.13.15. The [initial GitHub matrix](https://github.com/Dagitali/model/actions/runs/50849382631) passed all nine combinations of Linux, macOS and Windows with Python 3.10, 3.13 and 3.14. The first desktop job did not produce its completion marker. A [macOS desktop run](https://github.com/Dagitali/model/actions/runs/50849937684/job/156943969836) passed in VS Code 1.151.1 using the extension extracted from the VSIX. That test checks the proof lens, definitions, references, hover, completion, rename and live diagnostics.
+The local v0.1.0 checks covered the Python wheel and source distribution in separate environments,
+including the typed SDK client.  The [benchmarks] cover seven in-process SDK workloads.
 
-These checks cover the linked revisions. Verify the complete workflow on the intended release commit before promotion. The GitHub project remains private during candidate testing. No registry publication or visibility change runs as part of candidate validation.
+Verify the supported platform matrix and the VS Code desktop integration on the release commit.
+Record registry uploads and GitHub releases separately.
+
+## Rechecking the Release
+
+Follow the [release checklist] against the exact proposed commit.  Keep the commit ID, workflow run,
+compatibility results and artifact digests with the review.  For a partial upload or digest
+mismatch, follow the [delivery runbook].
+
+[benchmarks]: BENCHMARKS.md
+[compatibility policy]: COMPATIBILITY.md
+[development]: DEVELOPMENT.md
+[manual]: MANUAL.md
+[release checklist]: docs/releases/README.md
+[delivery runbook]: docs/runbooks/README.md
+[language specification]: spec/SPEC.md
+[compatibility baseline]: spec/compatibility-baseline.json
+[portable cases]: spec/conformance.json
+[SDK cases]: spec/sdk-v1-cases.json

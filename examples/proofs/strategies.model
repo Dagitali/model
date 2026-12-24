@@ -1,5 +1,6 @@
 ontology: Strategies
-version: 0.10
+version: 1
+
 theorems:
   cases_example: ∀ ?x: Integer. ?x = 0 ∨ ?x^2 > 0
   tree_size: ∀ ?n: Natural. 2 ∣ (?n * (?n + 1))

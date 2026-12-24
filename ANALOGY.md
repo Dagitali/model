@@ -1,10 +1,29 @@
-# Cross-domain analogy in MODEL 0.27
+<!--
+ANALOGY.md
+model
 
-What does “Every tree is an organism” have in common with “Every graduate is a person”? In these examples, each conclusion follows from two subclass steps. A mapping lets MODEL check whether the same reasoning works across the two vocabularies.
+Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-## Try the example
+Cross-domain mappings and verification of analogous arguments.
 
-Run these commands once from the project root after `uv sync`. Output files must be new.
+Maintainer Notes
+- Check both vocabularies when changing a mapping.
+-->
+
+# Cross-Domain Analogy
+
+What does “Every tree is an organism” have in common with “Every graduate is a person”?  In these
+examples, each conclusion follows from two subclass steps.  A mapping lets MODEL check whether the
+same reasoning works across the two vocabularies.
+
+- [Try the Example](#try-the-example)
+- [What MODEL Checks](#what-model-checks)
+- [Files and Diagnostics](#files-and-diagnostics)
+- [Python](#python)
+
+## Try the Example
+
+Run these commands once from the project root after `uv sync`.  Output files must be new.
 
 ```sh
 d=examples/analogy
@@ -15,11 +34,12 @@ uv run model analogy transfer "$d/my-plan.model" -o "$d/my-claims.model"
 uv run model prove "$d/my-claims.model"
 ```
 
-The shipped transfer.model selects both named theorems explicitly. Omitting the list selects all named first-order lemmas and theorems.
+The shipped transfer.model selects both named theorems explicitly.  Omitting the list selects all
+named first-order lemmas and theorems.
 
 ```yaml
 ontology: EcologyEducation
-version: 0.27
+version: 1
 analogy:
   source: ecology.model
   target: education.model
@@ -37,24 +57,70 @@ analogy:
 ```
 
 | Source claim | Translated claim |
-|---|---|
+| --- | --- |
 | Every tree is an organism. | Every graduate is a person. |
 | Everything that grows in a habitat is an organism. | Everyone who studies at a school is a person. |
 
-The second proof uses the domain of studies_at to derive Student, then uses Student ⊆ Person. Try `uv run model analogy verify examples/analogy/partial.model`. Its target omits Student ⊆ Person. Both translated claims are UNKNOWN, so the command exits with code 1. A missing proof leaves the claim open. An explicit disproof gives REFUTED.
+The second proof uses the domain of studies_at to derive Student, then uses Student ⊆ Person.  Try
+`uv run model analogy verify examples/analogy/partial.model`.  Its target omits Student ⊆ Person.
+Both translated claims are UNKNOWN, so the command exits with code 1.  A missing proof leaves the
+claim open.  An explicit disproof gives REFUTED.
 
-## What MODEL checks
+Follow the solid arrows from a specific class to a more general one.  The dotted arrows show the
+proposed mapping in `transfer.model`.  Following the solid arrows in Education gives the translated
+`living_tree` claim that every graduate is a person.  MODEL must prove this claim from Education's
+own premises.
 
-1. **Suggest** searches for a one-way mapping of every source symbol to a distinct target symbol of the same kind. Attributes must share a scalar type. Extra target symbols are allowed. Each candidate earns one point per matching explicit feature, including directed facts, subclass edges, signatures, rules and premise formulas. Variable names are normalized. Overlap in the local structure of unpinned symbols breaks score ties. Theorems contribute no points.
-2. **Review** the JSON and edit the plan. The search keeps up to 64 partial mappings at each step and accepts up to 32 source and 64 target symbols. When pruned is true, a better mapping may have been discarded. best_ties counts surviving leaders before the output limit. Supply repeated --pin options or choose --rank 1 or another displayed rank when leaders tie. A plausible analogy still needs human interpretation.
-3. **Verify** checks both inputs independently. Signatures must match mapped domains, ranges and cardinalities. The target must entail every translated fact, rule, axiom and definition. Indirect proofs count even if the structural score was low. A VERIFIED mapping establishes preservation in this direction only. It says nothing about real-world identity or the converse.
-4. **Transfer** requires a verified mapping and proofs of each selected claim in the source and its translation in the target. For implications under zero or more leading universal quantifiers, each side must also admit a satisfying assignment for its antecedent. This check covers the outer implication only. A possible witness need not have a name. The export imports only the target and rechecks the named claims before writing. Plans without claims can verify a mapping but cannot export.
+```mermaid
+flowchart TD
+    subgraph Ecology
+        T["Tree"] -->|is_a| P["Plant"]
+        P -->|is_a| O["Organism"]
+    end
+    subgraph Education
+        G["Graduate"] -->|is_a| S["Student"]
+        S -->|is_a| H["Person"]
+    end
+    T -.->|maps to| G
+    P -.->|maps to| S
+    O -.->|maps to| H
+```
 
-## Files and diagnostics
+## What MODEL Checks
 
-A plan contains only ontology, version and analogy. Use local symbol names. Both .model paths must resolve inside the plan directory or its descendants. Keep the export in a directory containing the target or one of its ancestors. Use two distinct standalone first-order object ontologies from MODEL 0.4 onward. Attributes require 0.17 or later. Imported theories, specialized mathematical and modal sections, and structured proof scripts are outside this release's comparison fragment. Unnamed prove commands do not transfer.
+1. **Suggest** searches for a one-way mapping of every source symbol to a distinct target symbol of
+   the same kind.  Attributes must share a scalar type.  Extra target symbols are allowed.  Each
+   candidate earns one point per matching explicit feature, including directed facts, subclass
+   edges, signatures, rules and premise formulas.  Variable names are normalized.  Overlap in the
+   local structure of unpinned symbols breaks score ties.  Theorems contribute no points.
+2. **Review** the JSON and edit the plan.  The search keeps up to 64 partial mappings at each step
+   and accepts up to 32 source and 64 target symbols.  When pruned is true, a better mapping may
+   have been discarded. best_ties counts surviving leaders before the output limit.  Supply repeated
+   --pin options or choose --rank 1 or another displayed rank when leaders tie.  A plausible analogy
+   still needs human interpretation.
+3. **Verify** checks both inputs independently.  Signatures must match mapped domains, ranges and
+   cardinalities.  The target must entail every translated fact, rule, axiom and definition.
+   Indirect proofs count even if the structural score was low.  A VERIFIED mapping establishes
+   preservation in this direction only.  It says nothing about real-world identity or the converse.
+4. **Transfer** requires a verified mapping and proofs of each selected claim in the source and its
+   translation in the target.  For implications under zero or more leading universal quantifiers,
+   each side must also admit a satisfying assignment for its antecedent.  This check covers the
+   outer implication only.  A possible witness need not have a name.  The export imports only the
+   target and rechecks the named claims before writing.  Plans without claims can verify a mapping
+   but cannot export.
 
-Use `model analogy verify PLAN --json` for the mapping status, individual obligations, selected premises, input text hashes and reasons for blocked transfers. Exit codes are 0 for success, 1 for blocked verification and 2 for invalid input or file errors. A blocked export is an error. Verification reads the current inputs. Database reports capture the comparison at import time.
+## Files and Diagnostics
+
+A plan contains only ontology, version and analogy.  Use local symbol names.  Both .model paths must
+resolve inside the plan directory or its descendants.  Keep the export in a directory containing the
+target or one of its ancestors.  Use two distinct standalone first-order object ontologies.
+Attributes, imported theories, specialized mathematical and modal sections, and structured proof
+scripts are outside this release's comparison fragment.  Unnamed prove commands do not transfer.
+
+Use `model analogy verify PLAN --json` for the mapping status, individual obligations, selected
+premises, input text hashes and reasons for blocked transfers.  Exit codes are 0 for success, 1 for
+blocked verification and 2 for invalid input or file errors.  A blocked export is an error.
+Verification reads the current inputs.  Database reports capture the comparison at import time.
 
 ```sh
 db=examples/analogy/examples.modeldb
@@ -68,7 +134,7 @@ The first revision records the incomplete target. The latest records both succes
 
 ```python
 from pathlib import Path
-from model_lang import suggest_analogies, verify_analogy, transfer_analogy
+from modellang_core import suggest_analogies, verify_analogy, transfer_analogy
 
 d = Path("examples/analogy")
 a, b = d / "ecology.model", d / "education.model"

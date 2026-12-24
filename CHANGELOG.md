@@ -1,0 +1,134 @@
+<!--
+CHANGELOG.md
+model
+
+Copyright © 2026 Dagitali LLC.  All rights reserved.
+
+History of user-visible changes and compatibility corrections.
+
+Maintainer Notes
+- Preserve dated entries and group pending changes under Unreleased.
+- Keep release headings aligned with the roadmap and versioned notes.
+- Keep version headings unlinked and put per-version links in the release archive.
+- Keep local links and documented behavior consistent with repository sources.
+-->
+
+# Changelog
+
+This changelog groups pending changes by the part of MODEL they affect.  The [release notes archive]
+links each version to its compatibility guidance, validation evidence and rollback instructions.
+Use the [reading guide] to check the evidence for a particular release.
+
+- [Unreleased](#unreleased)
+- [\[0.1.0\] - 2026-12-23](#010---2026-12-23)
+  - [Python Package and SDK](#python-package-and-sdk)
+  - [Repository Guardrails](#repository-guardrails)
+  - [Dependencies and Installation](#dependencies-and-installation)
+  - [Release Artifacts and Publication](#release-artifacts-and-publication)
+  - [TestPyPI Verification](#testpypi-verification)
+- [\[0.0.0\] - 2026-12-21](#000---2026-12-21)
+  - [Language and Reasoning](#language-and-reasoning)
+  - [Developer Tools](#developer-tools)
+
+## Unreleased
+
+- Add opt-in GitHub settings and Git history audits.  Check pull request workflow permissions.
+- Direct sensitive reports to the security policy and exclude local credentials from Git.
+- Attach the VS Code extension and Node.js SDK to stable GitHub releases with SHA-256 checksums.
+- Test the packaged Node.js client against the installed Python wheel before publication.
+- Verify MIT metadata and license contents in both Python archives and check the VSIX notices.
+- Install the verified wheel from PyPI or TestPyPI and check the CLI, SDK import and self-test.
+- Add an interactive quickstart and a first ontology tutorial that work outside a checkout.
+- Give PyPI and TestPyPI a standalone quickstart with absolute links to MODEL documentation.
+
+## [0.1.0] - 2026-12-23
+
+[MODEL v0.1.0] introduces the typed `modellang_core` package and expands cross-platform
+installation and delivery checks.  All `.model` files use `version: 1`.  Basic blocks and tables
+use `declarations: implicit`.  The SI ontology uses `Meter` for the meter (symbol `m`).
+Readers accept earlier version headers.  The CLI commands and SDK v1 protocol remain unchanged.
+
+### Python Package and SDK
+
+- Write construction sessions and proof certificates with LF line endings on every platform.
+- Rename the Python distribution to `modellang-core` and the import to `modellang_core`.  Keep the
+  commands `model` and `model-lsp`.
+- Ship inline Python typing information and structured SDK result types.  Document exported
+  functions and constructors with NumPy-style parameter and return contracts.
+- Verify SDK clients against installed Python archives and check source conventions, repository
+  policies and coverage through shared Make targets.
+
+### Repository Guardrails
+
+- Accept an unnumbered roadmap target when it includes a focus and an acceptance example.
+- Add locked Popo checks, local Make targets, optional Git hooks and a documentation index.
+- Align Python formatting and lint rules with Popo and type-check release tooling.
+- Check Markdown headings, GitHub release categories and issue form labels for Title Case with Popo.
+- Check each contents entry against its target heading in `make docs`, including capitalization.
+- Check GitFlow triggers, installation matrices and delivery permissions directly in workflow YAML.
+- Run repository guardrails and type checks on both Python 3.13 and 3.14 in PR Gates.
+- Check dependency compatibility after installing the locked quality tools in `make setup`.
+- Add pytest and pytest-cov to the quality group for migration testing.  Make and CI continue to run
+  unittest, and the installed SDK client still runs separately.
+
+### Dependencies and Installation
+
+- Preserve Windows drive paths and spaces when Make invokes the uv executable.
+- Raise the minimum Python version to 3.13 and use the standard library's `tomllib`.  Python 3.10
+  through 3.12 are no longer supported.  Test Python 3.13 and 3.14 across all three CI platforms.
+- Include the [tests overview] in the source archive alongside the test suites.
+- Test the newest and lowest direct runtime dependencies separately from the locked CI matrix.
+  Lower-bound tests use the locked Z3 version and require RDFLib 7.1.4 or later on Python 3.14.
+- Validate wheel and source metadata with Twine before each CI and manual installation test.
+- Verify the embedded name and version in both Python archives before installing either package.
+- Test clean wheel and source installations on Linux with each supported Python version and on macOS
+  and Windows with the default version.
+
+### Release Artifacts and Publication
+
+- License MODEL under the [MIT License].
+- Add GitFlow pull request checks, isolated installation tests, dependency auditing, SBOMs and
+  environment-scoped Trusted Publishing.
+- Check the release runtime before generating its SBOM and include checksums for all release files.
+- Run the full quality checks before delivery and use a separate GitHub release environment.  Keep
+  historical releases from replacing the latest release.
+- Skip duplicate automatic GitHub releases and recheck the annotated tag before GitHub release
+  creation and each PyPI upload attempt.
+- Reuse the validated artifact name and package version when retrying delivery jobs.
+- Reject missing, extra or incorrectly named distributions before GitHub, TestPyPI and PyPI uploads.
+- Verify the complete checksum manifest before publication and when checking published files.
+- Require an explicit tag for manual delivery and reserve automatic tag selection for pushes.
+
+### TestPyPI Verification
+
+- Preserve the declared package version when adding the development build suffix.
+- Verify the downloaded TestPyPI wheel against the build and run the installed CLI self-test.
+- Isolate TestPyPI download attempts, limit their duration and reject unexpected wheels.
+- Test version and help commands through both `model` and `python -m modellang_core` before
+  publication and after downloading the TestPyPI wheel.
+- Report the development version and overall TestPyPI verification result even when installation is
+  skipped.
+
+## [0.0.0] - 2026-12-21
+
+[MODEL v0.0.0] is the initial release.  See the [roadmap] for a guide to the available features.
+
+### Language and Reasoning
+
+- Read indented ontology blocks, tables and period-terminated statements.
+- Query relationships, search for proofs, and construct and replay proof certificates.
+- Support fuzzy comparisons in proofs and probability expressions spanning multiple lines.
+
+### Developer Tools
+
+- Provide the `model` CLI, interactive REPL, and `model-lsp` language server.
+- Expose SDK v1 through Python and Node.js clients with shared conformance cases.
+- Include the VS Code extension, standard library, examples, and installation self-test.
+
+[MIT License]: LICENSE
+[roadmap]: ROADMAP.md
+[release notes archive]: docs/releases/README.md
+[reading guide]: docs/releases/README.md#reading-the-records
+[MODEL v0.0.0]: docs/releases/v0.0.0.md
+[MODEL v0.1.0]: docs/releases/v0.1.0.md
+[tests overview]: tests/README.md

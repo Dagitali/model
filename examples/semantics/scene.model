@@ -1,5 +1,10 @@
 ontology: Example
-version: 0.11
+version: 1
+
+classes:
+  - Event
+  - Object
+
 individuals:
   - Breakfast
   - Chair
@@ -7,6 +12,7 @@ individuals:
   - Desk
   - Library
   - Lunch
+
 relations:
   before:
     domain: Event
@@ -20,6 +26,7 @@ relations:
     domain: Object
     range: Object
     cardinality: 0..*
+
 vocabulary:
   Event:
     en: event | events
@@ -36,29 +43,24 @@ vocabulary:
   leftOf:
     en: lies left of
     es: está a la izquierda de
-axioms:
-  strict_time: ∀ ?x. ¬before(?x,?x)
 
-classes:
-  - Event
-  - Object
-
-instances:
-  Breakfast: Event
-  Chair: Object
-  Class: Event
-  Desk: Object
-  Library: Object
-  Lunch: Event
+rules:
+  temporal_order: ?x before ?y ∧ ?y before ?z ⇒ ?x before ?z
 
 facts:
   - Breakfast has_a before Class
+  - Breakfast is_a Event
+  - Chair is_a Object
   - Class has_a before Lunch
+  - Class is_a Event
   - Desk has_a inside Library
+  - Desk is_a Object
   - Desk has_a leftOf Chair
+  - Library is_a Object
+  - Lunch is_a Event
 
-rules:
-  temporal_order: ?x has_a before ?y ∧ ?y has_a before ?z ⇒ ?x has_a before ?z
+axioms:
+  strict_time: ∀ ?x. ¬before(?x,?x)
 
 proofs:
   - Breakfast has_a before Lunch

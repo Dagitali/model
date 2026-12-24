@@ -1,4 +1,5 @@
 ontology: Foundation
-version: 0.12
+version: 1
+
 classes:
   - Polygon

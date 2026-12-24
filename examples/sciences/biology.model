@@ -1,5 +1,5 @@
 ontology: CatAnatomy
-version: 0.27
+version: 1
 imports:
   bio: std.biology
 biology:

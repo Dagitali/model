@@ -1,5 +1,5 @@
 ontology: Mentors
-version: 0.4
+version: 1
 
 classes:
   - Student
