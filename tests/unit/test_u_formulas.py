@@ -8,16 +8,13 @@ Notes
 Include unnamed witnesses and cases where a lemma fails.
 """
 
-import io
-from contextlib import redirect_stdout
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Self
 
 import pytest
 
-from modellang_core import run
 from modellang_core.syntax import dump_ir, parse, serialize
+from tests.support.cli import execute
 
 # SECTION: CONSTANTS
 
@@ -36,50 +33,16 @@ individuals:
 # !SECTION
 
 
-# SECTION: FUNCTIONS
-
-
-def execute(
-    src: str,
-    path: Path | None = None,
-    check: bool = False,
-) -> tuple[bool, str]:
-    """
-    Run a formula example and capture its status and output.
-
-    Parameters
-    ----------
-    src : str
-        Source text to interpret.
-    path : Path, optional
-        Location of the source or artifact.
-    check : bool, optional
-        Whether to validate without executing commands.
-
-    Returns
-    -------
-    tuple
-        Success flag and printed output.
-    """
-    buf = io.StringIO()
-    with redirect_stdout(buf):
-        ok = run(src, path, check)
-    return ok, buf.getvalue()
-
-
-# !SECTION
-
-
 # SECTION: TESTS
 
 
-class TestFormal:
+class TestFirstOrderLogic:
     """Exercise first-order entailment and counterexamples."""
 
     def test_unnamed_witness(self: Self) -> None:
         """Allow an unnamed existential witness."""
         path = Path('examples/logic/mentors.model')
-        ok, out = execute(path.read_text())
+        ok, out = execute(path.read_text(encoding='utf-8'))
         assert ok
         assert 'PROVED theorem Mentors.two_people' in out
         assert '?s\nMentors.Ada' in out
@@ -124,7 +87,8 @@ theorems:
             BASE + 'axioms:\n  same: a = b\n  info: A(a)\ntheorems:\n  replace: A(b)',
         )
         assert ok
-        _, out = execute(BASE + 'theorems:\n  distinct: a != b')
+        ok, out = execute(BASE + 'theorems:\n  distinct: a != b')
+        assert not ok
         assert 'UNKNOWN' in out
 
     def test_precedence_and_aliases(self: Self) -> None:
@@ -194,22 +158,31 @@ queries:
         assert ok
         assert 'Logic.a\n(1 rows)' in out
 
-    def test_imports(self: Self) -> None:
-        """Resolve imported formula symbols."""
-        with TemporaryDirectory() as d:
-            f = Path(d) / 'root.model'
-            (f.parent / 'lib.model').write_text(
-                BASE
-                + """definitions:
+    def test_imports(
+        self: Self,
+        module_path: Path,
+    ) -> None:
+        """
+        Resolve imported formula symbols.
+
+        Parameters
+        ----------
+        module_path : Path
+            Root file used to resolve sibling imports.
+        """
+        (module_path.parent / 'lib.model').write_text(
+            BASE
+            + """definitions:
   D(?x): A(?x) ∨ B(?x)
 axioms:
   one: A(a)
 lemmas:
   unproved: A(b)
 """,
-            )
-            ok, out = execute(
-                """ontology: Root
+            encoding='utf-8',
+        )
+        ok, out = execute(
+            """ontology: Root
 version: 1
 imports:
   lib: lib.model
@@ -217,14 +190,24 @@ theorems:
   imported: lib.D(lib.a)
   unsupported: lib.A(lib.b)
 """,
-                f,
-            )
-            assert not ok
-            assert 'PROVED theorem Root.imported' in out
-            assert 'UNKNOWN theorem Root.unsupported' in out
+            module_path,
+        )
+        assert not ok
+        assert 'PROVED theorem Root.imported' in out
+        assert 'UNKNOWN theorem Root.unsupported' in out
 
-    def test_old_style(self: Self) -> None:
-        """Read earlier formula syntax."""
+    def test_old_style(
+        self: Self,
+        table_layout: bool,
+    ) -> None:
+        """
+        Read earlier formula syntax.
+
+        Parameters
+        ----------
+        table_layout : bool
+            Serialize tables when true and blocks otherwise.
+        """
         src = (
             BASE
             + """is_a:
@@ -235,10 +218,10 @@ theorems:
     prove: ?x is_a B
 """
         )
-        for table in (True, False):
-            formatted = serialize(parse(src), table)
-            assert dump_ir(parse(src)) == dump_ir(parse(formatted))
-            assert execute(formatted)[0]
+        original = parse(src)
+        formatted = serialize(original, table_layout)
+        assert dump_ir(original) == dump_ir(parse(formatted))
+        assert execute(formatted)[0]
 
     def test_validation_mode(self: Self) -> None:
         """Separate validation from proving."""

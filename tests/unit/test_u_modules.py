@@ -8,16 +8,13 @@ Notes
 Check duplicate names and derived constraints in linked snapshots.
 """
 
-import io
-from contextlib import redirect_stdout
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Self
 
 import pytest
 
-from modellang_core import run
 from modellang_core.syntax import parse
+from tests.support.cli import execute
 from tests.support.headers import compatibility_header
 
 # SECTION: CONSTANTS
@@ -61,40 +58,6 @@ VALID = (
 # !SECTION
 
 
-# SECTION: FUNCTIONS
-
-
-def execute(
-    src: str,
-    path: Path | None = None,
-    check: bool = False,
-) -> tuple[bool, str]:
-    """
-    Run or check a module and capture the result.
-
-    Parameters
-    ----------
-    src : str
-        Source text to interpret.
-    path : Path, optional
-        Location of the source or artifact.
-    check : bool, optional
-        Whether to validate without executing commands.
-
-    Returns
-    -------
-    tuple
-        Success flag and printed output.
-    """
-    out = io.StringIO()
-    with redirect_stdout(out):
-        ok = run(src, path, check)
-    return ok, out.getvalue()
-
-
-# !SECTION
-
-
 # SECTION: TESTS
 
 
@@ -104,7 +67,7 @@ class TestModule:
     def test_gallery(self: Self) -> None:
         """Run the module examples."""
         path = Path('examples/modules/gallery.model')
-        src = path.read_text()
+        src = path.read_text(encoding='utf-8')
         _, facts, _, _ = parse(src, path)
         assert facts.schema['namespaces'] == ['Catalog', 'Gallery', 'Geo']
         ok, output = execute(src, path)
@@ -135,7 +98,7 @@ class TestModule:
         assert execute(BASE + 'has_a:\n  Person:\n    active: false')[0]
 
     @pytest.mark.parametrize(
-        'a, b',
+        'original, replacement',
         [
             ('0..1', '3..1'),
             ('0..1', '-1'),
@@ -150,19 +113,19 @@ class TestModule:
     )
     def test_invalid_declarations(
         self: Self,
-        a: str,
-        b: str,
+        original: str,
+        replacement: str,
     ) -> None:
         """
         Reject invalid declarations.
 
         Parameters
         ----------
-        a, b : str
+        original, replacement : str
             Original text and its replacement.
         """
         with pytest.raises(ValueError):
-            parse(VALID.replace(a, b))
+            parse(VALID.replace(original, replacement))
 
     @pytest.mark.parametrize(
         'fact, word',
@@ -211,62 +174,91 @@ class TestModule:
         """Keep validation separate from proof execution."""
         src = VALID + 'proofs:\n  - Alice reads C'
         assert not execute(src)[0]
-        assert 'VALID' in execute(src, check=True)[1]
+        success, output = execute(src, check=True)
+        assert success
+        assert 'VALID' in output
 
     def test_positive_integer(self: Self) -> None:
         """Enforce the positive integer type."""
         with pytest.raises(ValueError, match='PositiveInteger'):
             parse(VALID.replace('Boolean', 'PositiveInteger').replace('true', '0'))
 
+    @pytest.mark.parametrize(
+        ('relative', 'message'),
+        [
+            ('main.model', 'cycle'),
+            ('missing.model', 'missing module'),
+            ('../other.model', 'outside'),
+        ],
+    )
     def test_import_errors(
         self: Self,
-        subtests: pytest.Subtests,
+        module_path: Path,
+        relative: str,
+        message: str,
     ) -> None:
         """
-        Report invalid module imports.
+        Report invalid module imports independently.
 
         Parameters
         ----------
-        subtests : pytest.Subtests
-            Report each case independently.
+        module_path : Path
+            Root file used to resolve the import.
+        relative : str
+            Import target relative to the root file.
+        message : str
+            Expected diagnostic for this target.
         """
-        with TemporaryDirectory() as d:
-            path = Path(d) / 'main.model'
-            for rel, err in [
-                ('main.model', 'cycle'),
-                ('missing.model', 'missing module'),
-                ('../other.model', 'outside'),
-            ]:
-                src = HEADER + 'imports:\n  a: ' + rel
-                path.write_text(src)
-                with subtests.test(rel=rel), pytest.raises(ValueError, match=err):
-                    parse(src, path)
-            with pytest.raises(ValueError, match='file path'):
-                parse(src)
+        source = HEADER + f'imports:\n  a: {relative}'
+        module_path.write_text(source, encoding='utf-8')
+        with pytest.raises(ValueError, match=message):
+            parse(source, module_path)
 
-    def test_namespace_collision(self: Self) -> None:
-        """Detect namespace collisions."""
-        with TemporaryDirectory() as d:
-            path = Path(d) / 'main.model'
-            (path.parent / 'other.model').write_text(HEADER)
-            with pytest.raises(ValueError, match='duplicate namespace'):
-                parse(HEADER + 'imports:\n  a: other.model', path)
+    def test_import_requires_source_path(self: Self) -> None:
+        """Reject relative imports when the caller omits the file path."""
+        with pytest.raises(ValueError, match='file path'):
+            parse(HEADER + 'imports:\n  a: other.model')
 
-    def test_private_commands_and_same_spelling(self: Self) -> None:
-        """Keep commands and same-spelled names local to their modules."""
-        with TemporaryDirectory() as d:
-            path = Path(d) / 'main.model'
-            (path.parent / 'other.model').write_text(
-                VALID.replace('ontology: Test', 'ontology: Other')
-                + 'proofs:\n  - Alice reads C',
-            )
-            ok, out = execute(
-                VALID + 'imports:\n  a: other.model\nproofs:\n  - a.Alice a.reads a.B',
-                path,
-            )
-            assert ok
-            assert 'UNKNOWN' not in out
-            assert 'Other.Alice' in out
+    def test_namespace_collision(
+        self: Self,
+        module_path: Path,
+    ) -> None:
+        """
+        Detect namespace collisions.
+
+        Parameters
+        ----------
+        module_path : Path
+            Root file used to resolve sibling imports.
+        """
+        (module_path.parent / 'other.model').write_text(HEADER, encoding='utf-8')
+        with pytest.raises(ValueError, match='duplicate namespace'):
+            parse(HEADER + 'imports:\n  a: other.model', module_path)
+
+    def test_private_commands_and_same_spelling(
+        self: Self,
+        module_path: Path,
+    ) -> None:
+        """
+        Keep commands and same-spelled names local to their modules.
+
+        Parameters
+        ----------
+        module_path : Path
+            Root file used to resolve sibling imports.
+        """
+        (module_path.parent / 'other.model').write_text(
+            VALID.replace('ontology: Test', 'ontology: Other')
+            + 'proofs:\n  - Alice reads C',
+            encoding='utf-8',
+        )
+        ok, out = execute(
+            VALID + 'imports:\n  a: other.model\nproofs:\n  - a.Alice a.reads a.B',
+            module_path,
+        )
+        assert ok
+        assert 'UNKNOWN' not in out
+        assert 'Other.Alice' in out
 
 
 # !SECTION

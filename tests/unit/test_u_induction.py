@@ -8,30 +8,29 @@ Notes
 Include claims that match the samples but fail beyond them.
 """
 
-import contextlib
-import io
 from pathlib import Path
 from typing import Any, Self
 
 import pytest
 
-from modellang_core import Database, discover, parse, run
+from modellang_core import Database, discover, parse
 from modellang_core.certificates import certificate
 from modellang_core.editor import Doc
+from tests.support.cli import execute
 from tests.support.headers import compatibility_header
 
 # SECTION: CONSTANTS
 
 
-D = Path(__file__).resolve().parents[2] / 'examples' / 'induction'
-T = (D / 'triangular.model').read_text()
-S = (D / 'squares.model').read_text()
-B = (D / 'trees.model').read_text()
-LATE = T.replace(
+INDUCTION_DIR = Path(__file__).resolve().parents[2] / 'examples' / 'induction'
+TRIANGULAR = (INDUCTION_DIR / 'triangular.model').read_text(encoding='utf-8')
+SQUARES = (INDUCTION_DIR / 'squares.model').read_text(encoding='utf-8')
+TREES = (INDUCTION_DIR / 'trees.model').read_text(encoding='utf-8')
+LATE_FAILURE = TRIANGULAR.replace(
     'previous + n + 1',
     'previous + n + 1 + (n-1)*(n-2)*(n-3)*(n-4)*(n-5)*(n-6)',
 )
-LIST = """ontology: Lists
+LIST_SOURCE = """ontology: Lists
 version: 1
 structures:
   List:
@@ -58,13 +57,13 @@ induction:
 # SECTION: FUNCTIONS
 
 
-def proof(s: str) -> dict[str, Any]:
+def proof(source: str) -> dict[str, Any]:
     """
     Extract induction proofs from the compiled schema.
 
     Parameters
     ----------
-    s : str
+    source : str
         Source text to interpret.
 
     Returns
@@ -72,7 +71,7 @@ def proof(s: str) -> dict[str, Any]:
     dict
         First proof record from the active namespace.
     """
-    facts = parse(s)[1]
+    _, facts, _, _ = parse(source)
     assert hasattr(facts, 'schema')
     schema = facts.schema
     record = schema['induction'][schema['namespace']]['proofs'][0]
@@ -91,110 +90,119 @@ class TestInduction:
 
     def test_from_discovery(self: Self) -> None:
         """Test a recurrence proposed by discovery."""
-        assert {r['status'] for r in discover(T)} == {'SUPPORTED'}
-        rows = discover(T, prove=True)
+        assert {r['status'] for r in discover(TRIANGULAR)} == {'SUPPORTED'}
+        rows = discover(TRIANGULAR, prove=True)
         assert [r['kind'] for r in rows if r['status'] == 'PROVED'] == ['polynomial']
-        assert rows[-1]['proof'] == proof(T)
-        assert len(proof(T)['cases']) == 2
+        expected = proof(TRIANGULAR)
+        assert rows[-1]['proof'] == expected
+        assert len(expected['cases']) == 2
 
     def test_data_alone(self: Self) -> None:
         """Keep observations separate from proof."""
-        assert all(
-            r['status'] == 'SUPPORTED'
-            for r in discover(T.split('induction:')[0], prove=True)
-        )
+        rows = discover(TRIANGULAR.partition('induction:')[0], prove=True)
+        assert {row['status'] for row in rows} == {'SUPPORTED'}
 
     def test_mismatch_after_last_sample(self: Self) -> None:
         """Detect failure beyond the sampled terms."""
-        assert proof(LATE)['counterexample'] == dict(n=8, actual='756', claimed='36')
-        assert discover(LATE, prove=True)[-1]['status'] == 'REFUTED'
+        assert proof(LATE_FAILURE)['counterexample'] == dict(
+            n=8,
+            actual='756',
+            claimed='36',
+        )
+        assert discover(LATE_FAILURE, prove=True)[-1]['status'] == 'REFUTED'
 
     def test_conflict(self: Self) -> None:
         """Identify conflicting sequence claims."""
         with pytest.raises(ValueError, match='conflicts'):
-            parse(T.replace('previous + n + 1', 'previous + n'))
+            parse(TRIANGULAR.replace('previous + n + 1', 'previous + n'))
 
     def test_base(self: Self) -> None:
         """Verify the base case."""
-        p = proof(S.replace('base: 0', 'base: 1'))
-        assert p['status'] == 'REFUTED'
-        assert p['counterexample']['n'] == 0
+        record = proof(SQUARES.replace('base: 0', 'base: 1'))
+        assert record['status'] == 'REFUTED'
+        assert record['counterexample']['n'] == 0
 
     def test_closed_form(self: Self) -> None:
         """Check a proposed closed form."""
-        assert proof(S)['status'] == 'PROVED'
-        assert proof(S.replace(' / 6', ' / 3'))['counterexample']['n'] == 1
+        assert proof(SQUARES)['status'] == 'PROVED'
+        assert proof(SQUARES.replace(' / 6', ' / 3'))['counterexample']['n'] == 1
 
     def test_fractional_start_value(self: Self) -> None:
         """Handle a fractional initial term."""
         src = (
-            S.split('    start:')[0]
+            SQUARES.partition('    start:')[0]
             + '    start: 4\n    base: 2/3\n    step: previous + 1/6\n    formula: n/6\n'
         )
         assert proof(src)['status'] == 'PROVED'
 
     def test_tree(self: Self) -> None:
         """Prove a tree invariant."""
-        p = proof(B)
-        assert p['status'] == 'PROVED'
-        assert [r['case'] for r in p['cases']] == ['Leaf', 'Branch']
+        record = proof(TREES)
+        assert record['status'] == 'PROVED'
+        assert [r['case'] for r in record['cases']] == ['Leaf', 'Branch']
         for child in ('left', 'right'):
-            assert child + '.leaves' in p['cases'][1]['detail']
+            assert child + '.leaves' in record['cases'][1]['detail']
 
     def test_list(self: Self) -> None:
         """Prove a list invariant."""
-        assert proof(LIST)['status'] == 'PROVED'
-        assert proof(LIST.replace('tail.doubled + 2', 'tail.doubled + 1'))[
-            'counterexample'
-        ]['children'] == ['Nil']
+        assert proof(LIST_SOURCE)['status'] == 'PROVED'
+        invalid = LIST_SOURCE.replace('tail.doubled + 2', 'tail.doubled + 1')
+        assert proof(invalid)['counterexample']['children'] == ['Nil']
 
     def test_structure_base(self: Self) -> None:
         """Check the initial constructor case."""
-        assert (
-            proof(
-                B.replace('branches + 1\n', 'branches + 2\n').replace(
-                    'right.branches + 2',
-                    'right.branches + 1',
-                ),
-            )['counterexample']['constructor']
-            == 'Leaf'
-        )
+        invalid = TREES.replace('leaves = branches + 1', 'leaves = branches + 2')
+        assert proof(invalid)['counterexample']['constructor'] == 'Leaf'
 
     def test_incomplete_invariant(self: Self) -> None:
         # The two measures remain zero but the claim alone is too weak.
         """Detect incomplete invariants."""
-        s = LIST.replace('tail.length + 1', 'tail.length').replace(
+        incomplete = LIST_SOURCE.replace('tail.length + 1', 'tail.length').replace(
             'tail.doubled + 2',
             'tail.doubled + tail.length',
         )
-        assert proof(s)['status'] == 'UNKNOWN'
+        assert proof(incomplete)['status'] == 'UNKNOWN'
 
     @pytest.mark.parametrize(
-        's',
-        (
-            B.replace('        Leaf: 1\n', ''),
-            B.replace('      Leaf: []\n', ''),
-            B.replace('right.leaves', 'other.leaves'),
-            B.replace('[left, right]', '[left, left]'),
-            B.replace('structure: Tree', 'structure: Bad'),
-            B.replace('left.leaves', 'leaves'),
-            B.replace('        Leaf: 1', '        Leaf: right.leaves'),
+        ('source', 'original', 'replacement'),
+        [
+            (TREES, '        Leaf: 1\n', ''),
+            (TREES, '      Leaf: []\n', ''),
+            (TREES, 'right.leaves', 'other.leaves'),
+            (TREES, '[left, right]', '[left, left]'),
+            (TREES, 'structure: Tree', 'structure: Bad'),
+            (TREES, 'left.leaves', 'leaves'),
+            (TREES, '        Leaf: 1', '        Leaf: right.leaves'),
+            (TRIANGULAR, 'version: 1', compatibility_header(22)),
+            (TRIANGULAR, 'start: 1', 'start: 0'),
+            (TRIANGULAR, 'sequence: triangular', 'sequence: missing'),
+            (SQUARES, '    base: 0\n', ''),
+            (SQUARES, 'previous', 'previous^2'),
+            (SQUARES, 'start: 0', 'start: -1'),
+        ],
+        ids=lambda value: (
+            value.splitlines()[0] if value.startswith('ontology:') else value
         ),
     )
-    def test_structure_errors(
+    def test_invalid_induction(
         self: Self,
-        s: str,
+        source: str,
+        original: str,
+        replacement: str,
     ) -> None:
         """
-        Reject malformed inductive structures.
+        Reject malformed inductive structures and invalid recurrence inputs.
 
         Parameters
         ----------
-        s : str
-            Input for this case.
+        source : str
+            Valid tree or recurrence example.
+        original, replacement : str
+            Declaration fragment and its invalid replacement.
         """
+        assert original in source
         with pytest.raises(ValueError):
-            parse(s)
+            parse(source.replace(original, replacement))
 
     @pytest.mark.parametrize(
         'formula',
@@ -224,61 +232,36 @@ class TestInduction:
             Input for this case.
         """
         with pytest.raises(ValueError):
-            parse(S.split('formula:')[0] + 'formula: ' + formula + '\n')
-
-    @pytest.mark.parametrize(
-        's',
-        (
-            T.replace('version: 1', compatibility_header(22)),
-            T.replace('start: 1', 'start: 0'),
-            T.replace('sequence: triangular', 'sequence: missing'),
-            S.replace('    base: 0\n', ''),
-            S.replace('previous', 'previous^2'),
-            S.replace('start: 0', 'start: -1'),
-        ),
-    )
-    def test_input_errors(
-        self: Self,
-        s: str,
-    ) -> None:
-        """
-        Reject invalid induction inputs.
-
-        Parameters
-        ----------
-        s : str
-            Input for this case.
-        """
-        with pytest.raises(ValueError):
-            parse(s)
+            parse(SQUARES.partition('formula:')[0] + 'formula: ' + formula + '\n')
 
     def test_no_horn_certificate(self: Self) -> None:
         """Prevent Horn export for induction evidence."""
         with pytest.raises(ValueError):
-            certificate(parse(T))
+            certificate(parse(TRIANGULAR))
 
     def test_prove_exit(self: Self) -> None:
         """Check the proof command exit status."""
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            assert run(T, prove_only=True)
-            assert not run(LATE, prove_only=True)
-        assert 'Counterexample' in buf.getvalue()
+        assert execute(TRIANGULAR, prove_only=True)[0]
+        success, output = execute(LATE_FAILURE, prove_only=True)
+        assert not success
+        assert 'Counterexample' in output
 
     def test_editor(self: Self) -> None:
         """Expose induction results in the editor."""
-        assert Doc(D / 'trees.model', B).proofs()[0]['status'] == 'PROVED'
+        assert (
+            Doc(INDUCTION_DIR / 'trees.model', TREES).proofs()[0]['status'] == 'PROVED'
+        )
 
     def test_history(self: Self) -> None:
         """Preserve induction results across revisions."""
         with Database(':memory:') as db:
-            db.load(LATE)
-            db.load(T)
+            db.load(LATE_FAILURE)
+            db.load(TRIANGULAR)
             assert db.induction('Triangular', at=1)['proofs'][0]['status'] == 'REFUTED'
             assert db.induction('Triangular')['proofs'][0]['status'] == 'PROVED'
             assert db.query('DISCOVER ALL FROM Triangular')['rows'][-1][
                 'proof'
-            ] == proof(T)
+            ] == proof(TRIANGULAR)
 
 
 # !SECTION

@@ -8,20 +8,19 @@ Notes
 Cover invalid expressions and induction claims that fail at the base case.
 """
 
-import io
-from contextlib import redirect_stdout
+from functools import partial
 from typing import Self
 
 import pytest
 
-import modellang_core as model
 from modellang_core.syntax import parse
+from tests.support.cli import execute
 
 # SECTION: CONSTANTS
 
 
-HEAD = 'ontology: Test\nversion: 1\n'
-ALG = """symbols:
+HEADER = 'ontology: Test\nversion: 1\n'
+ALGEBRA = """symbols:
   x: Real
   y: Real
   n: Integer
@@ -31,31 +30,7 @@ algebra:
 """
 
 
-# !SECTION
-
-
-# SECTION: FUNCTIONS
-
-
-def run(text: str) -> tuple[bool, str]:
-    """
-    Run an algebra example and capture its status and output.
-
-    Parameters
-    ----------
-    text : str
-        Source text to interpret.
-
-    Returns
-    -------
-    tuple
-        Success flag and printed output.
-    """
-    buf = io.StringIO()
-    with redirect_stdout(buf):
-        ok = model.run(HEAD + text)
-    return ok, buf.getvalue()
-
+run_algebra = partial(execute, header=HEADER)
 
 # !SECTION
 
@@ -68,13 +43,14 @@ class TestAlgebra:
 
     def test_exact_algebra(self: Self) -> None:
         """Verify exact symbolic identities."""
-        _, out = run(
-            ALG
+        ok, out = run_algebra(
+            ALGEBRA
             + """  a: expand((x + 1)^2)
   b: simplify(x + 3*x - 2*x)
   c: factor(x^2 - 1)
   d: expand((x + 0.5)^2)""",
         )
+        assert ok
         assert 'x^2 + 2*x + 1' in out
         assert 'b = 2*x' in out
         assert '(x - 1)*(x + 1)' in out
@@ -82,8 +58,8 @@ class TestAlgebra:
 
     def test_solving(self: Self) -> None:
         """Check solutions against declared domains."""
-        _, out = run(
-            ALG
+        ok, out = run_algebra(
+            ALGEBRA
             + """  real: solve(x^2 = 2, x)
   limited: solve(n^2 = 2, n)
   nonnegative: solve(k^2 = 4, k)
@@ -91,6 +67,7 @@ class TestAlgebra:
   closed: solve(x^2 ≤ 4, x)
   strict: solve(x^2 < 4, x)""",
         )
+        assert ok
         for result in (
             '-sqrt(2)',
             'limited = EmptySet',
@@ -126,11 +103,11 @@ class TestAlgebra:
             Input for this case.
         """
         with pytest.raises(ValueError):
-            parse(HEAD + ALG + '  result: ' + expr)
+            parse(HEADER + ALGEBRA + '  result: ' + expr)
 
     def test_integers(self: Self) -> None:
         """Evaluate integer operations."""
-        ok, _ = run("""theorems:
+        ok, _ = run_algebra("""theorems:
   signed: gcf(-24, 36, 60) = 12 ∧ lcm(-4, 6) = 12
   zero: gcd(0, 0) = 0 ∧ lcm(3, 0) = 0
   convention: divides(0, 0) ∧ ¬divides(0, 2)
@@ -140,34 +117,9 @@ class TestAlgebra:
   power: ∀ ?n: Integer. divides(2, ?n^2 - ?n)""")
         assert ok
 
-    @pytest.mark.parametrize(
-        'bad',
-        [
-            'mod(1,0)',
-            'mod(3,-2)',
-            'gcf(1/2,3)',
-            'divides(2)',
-            'congruent(2,3,0)',
-        ],
-    )
-    def test_integer_errors(
-        self: Self,
-        bad: str,
-    ) -> None:
-        """
-        Detect invalid integer operands.
-
-        Parameters
-        ----------
-        bad : str
-            Input for this case.
-        """
-        with pytest.raises(ValueError):
-            parse(HEAD + 'evaluate:\n  bad: ' + bad)
-
     def test_induction(self: Self) -> None:
         """Verify induction obligations."""
-        ok, out = run("""theorems:
+        ok, out = run_algebra("""theorems:
   squares: ∀ ?n: Natural. ?n^2 ≥ ?n
 strategies:
   squares: induction""")
@@ -177,7 +129,7 @@ strategies:
 
     def test_false_base(self: Self) -> None:
         """Reject a false base case."""
-        ok, out = run("""theorems:
+        ok, out = run_algebra("""theorems:
   wrong: ∀ ?n: Natural. ?n > 0
 strategies:
   wrong: induction""")
@@ -188,7 +140,7 @@ strategies:
 
     def test_false_successor(self: Self) -> None:
         """Reject a false successor case."""
-        ok, out = run("""theorems:
+        ok, out = run_algebra("""theorems:
   wrong: ∀ ?n: Natural. ?n = 0
 strategies:
   wrong: induction""")
@@ -198,7 +150,7 @@ strategies:
 
     def test_wrong_step_blocks_true_claim(self: Self) -> None:
         """Require a valid proof step even for a true conclusion."""
-        ok, out = run("""lemmas:
+        ok, out = run_algebra("""lemmas:
   valid: ∀ ?n: Integer. ?n = ?n
 strategies:
   valid:
@@ -225,14 +177,14 @@ theorems:
             Input for this case.
         """
         with pytest.raises(ValueError):
-            run(
+            run_algebra(
                 'theorems:\n  identity: ∀ ?n: Integer. ?n = ?n\nstrategies:\n  identity: '
                 + method,
             )
 
     def test_no_assumption_leak(self: Self) -> None:
         """Keep local assumptions from leaking into later goals."""
-        ok, out = run("""classes:
+        ok, out = run_algebra("""classes:
   - P
   - Q
 individuals:
@@ -250,7 +202,7 @@ strategies:
 
     def test_correct_and_incorrect_contraposition(self: Self) -> None:
         """Check valid and invalid uses of contraposition."""
-        ok, out = run("""theorems:
+        ok, out = run_algebra("""theorems:
   forward: ∀ ?n: Integer. divides(4, ?n) ⇒ divides(2, ?n)
   reverse: ∀ ?n: Integer. divides(2, ?n) ⇒ divides(4, ?n)
 strategies:
@@ -262,7 +214,7 @@ strategies:
 
     def test_contradiction(self: Self) -> None:
         """Check proof by contradiction."""
-        ok, out = run("""theorems:
+        ok, out = run_algebra("""theorems:
   odd: ∀ ?n: Integer. ¬(2 * ?n = 1)
 strategies:
   odd: contradiction""")

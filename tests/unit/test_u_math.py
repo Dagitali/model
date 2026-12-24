@@ -8,16 +8,14 @@ Notes
 Check operator precedence, domain constraints and invalid functions.
 """
 
-import io
-from contextlib import redirect_stdout
+from functools import partial
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Self
 
 import pytest
 
-from modellang_core import run
 from modellang_core.syntax import parse
+from tests.support.cli import execute
 
 # SECTION: CONSTANTS
 
@@ -25,36 +23,7 @@ from modellang_core.syntax import parse
 BASE = 'ontology: T\nversion: 1\n'
 
 
-# !SECTION
-
-
-# SECTION: FUNCTIONS
-
-
-def execute(
-    body: str,
-    path: Path | None = None,
-) -> tuple[bool, str]:
-    """
-    Run declarations under the common header and capture the output.
-
-    Parameters
-    ----------
-    body : str
-        Declarations to append to the test ontology.
-    path : Path, optional
-        Location of the source or artifact.
-
-    Returns
-    -------
-    tuple
-        Success flag and printed output.
-    """
-    stream = io.StringIO()
-    with redirect_stdout(stream):
-        ok = run(BASE + body, path)
-    return ok, stream.getvalue()
-
+run_math = partial(execute, header=BASE)
 
 # !SECTION
 
@@ -67,7 +36,7 @@ class TestMath:
 
     def test_precedence(self: Self) -> None:
         """Check precedence and associativity."""
-        ok, _ = execute("""theorems:
+        ok, _ = run_math("""theorems:
   precedence: 2 + 3 * 4^2 = 50
   unary: -2^2 = -4
   assoc: 2^3^2 = 512
@@ -78,7 +47,7 @@ class TestMath:
 
     def test_domains(self: Self) -> None:
         """Check membership in numeric domains."""
-        ok, _ = execute("""theorems:
+        ok, _ = run_math("""theorems:
   natural: 0 ∈ ℕ ∧ -1 ∉ ℕ
   integer: -2 ∈ ℤ ∧ 1/3 ∉ ℤ
   rational: 1/3 ∈ ℚ
@@ -89,13 +58,13 @@ class TestMath:
 
     def test_integer_refutation(self: Self) -> None:
         """Refute an impossible integer equation."""
-        ok, out = execute('theorems:\n  false_claim: ∃ ?x ∈ ℤ. ?x^2 = 2')
+        ok, out = run_math('theorems:\n  false_claim: ∃ ?x ∈ ℤ. ?x^2 = 2')
         assert not ok
         assert 'REFUTED' in out
 
     def test_empty(self: Self) -> None:
         """Handle empty sets and vacuous quantification."""
-        assert execute("""theorems:
+        assert run_math("""theorems:
   empty: {} = ∅
   vacuous: ∀ ?x ∈ ∅. ?x ≠ ?x
   none: ¬(∃ ?x ∈ ∅. ?x = ?x)
@@ -103,7 +72,7 @@ class TestMath:
 
     def test_sets(self: Self) -> None:
         """Evaluate finite set operations."""
-        ok, out = execute("""sets:
+        ok, out = run_math("""sets:
   A: {3, 1, 2, 2}
   B: {2, 3}
 evaluate:
@@ -119,7 +88,7 @@ theorems:
 
     def test_tuples(self: Self) -> None:
         """Preserve tuple order."""
-        assert execute("""tuples:
+        assert run_math("""tuples:
   t: (1,2,3)
 theorems:
   order: (1,2) ≠ (2,1)
@@ -128,7 +97,7 @@ theorems:
 
     def test_graph(self: Self) -> None:
         """Inspect a function graph."""
-        assert execute("""functions:
+        assert run_math("""functions:
   f:
     domain: {1,2}
     codomain: {2,3}
@@ -170,7 +139,7 @@ theorems:
 
     def test_relations(self: Self) -> None:
         """Check finite relation properties."""
-        assert execute("""binary_relations:
+        assert run_math("""binary_relations:
   diagonal:
     on: {1,2}
     rule: (?a, ?b) ↦ ?a = ?b
@@ -185,6 +154,11 @@ theorems:
     @pytest.mark.parametrize(
         'bad',
         [
+            'mod(1,0)',
+            'mod(3,-2)',
+            'gcf(1/2,3)',
+            'divides(2)',
+            'congruent(2,3,0)',
             '3/0',
             '3^(-1)',
             'complement({2},{1})',
@@ -203,7 +177,7 @@ theorems:
         bad: str,
     ) -> None:
         """
-        Reject malformed mathematical expressions.
+        Reject invalid integer operands and malformed math expressions.
 
         Parameters
         ----------
@@ -213,28 +187,37 @@ theorems:
         with pytest.raises(ValueError):
             parse(BASE + 'evaluate:\n  result: ' + bad)
 
-    def test_import(self: Self) -> None:
-        """Resolve imported mathematical declarations."""
-        with TemporaryDirectory() as d:
-            path = Path(d) / 'entry.model'
-            (path.parent / 'a.model').write_text(
-                'ontology: Lib\nversion: 1\nsets:\n  A: {1,2}',
-            )
-            ok, out = execute(
-                'imports:\n  lib: a.model\nevaluate:\n  size: card(lib.A)\ntheorems:\n  membership: 1 ∈ lib.A',
-                path,
-            )
-            assert ok
-            assert 'size = 2' in out
+    def test_import(
+        self: Self,
+        module_path: Path,
+    ) -> None:
+        """
+        Resolve imported mathematical declarations.
+
+        Parameters
+        ----------
+        module_path : Path
+            Root file used to resolve sibling imports.
+        """
+        (module_path.parent / 'a.model').write_text(
+            'ontology: Lib\nversion: 1\nsets:\n  A: {1,2}',
+            encoding='utf-8',
+        )
+        ok, out = run_math(
+            'imports:\n  lib: a.model\nevaluate:\n  size: card(lib.A)\ntheorems:\n  membership: 1 ∈ lib.A',
+            module_path,
+        )
+        assert ok
+        assert 'size = 2' in out
 
     def test_reject_false_premise(self: Self) -> None:
         """Reject a false mathematical premise."""
         with pytest.raises(ValueError, match='inconsistent'):
-            execute('axioms:\n  bad: 1 + 1 = 3')
+            run_math('axioms:\n  bad: 1 + 1 = 3')
 
     def test_mixed_file(self: Self) -> None:
         """Evaluate mixed logical and mathematical declarations."""
-        assert execute("""classes:
+        assert run_math("""classes:
   - Person
 instances:
   Ada: Person
