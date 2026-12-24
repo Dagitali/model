@@ -4,6 +4,8 @@
 Share checked examples and derived facts across integration tests.
 """
 
+from collections.abc import Hashable, Iterator, Sequence
+from itertools import combinations, product
 from pathlib import Path
 from typing import Any, ClassVar, Self
 
@@ -56,6 +58,29 @@ def modal_frame(src: str) -> dict[str, Any]:
     result = facts.schema['modal'][name]
     assert isinstance(result, dict)
     return result
+
+
+def relations[T: Hashable](
+    worlds: Sequence[T],
+) -> Iterator[tuple[dict[T, list[T]], bool, bool]]:
+    """
+    Enumerate every accessibility relation on a finite set of worlds.
+
+    Parameters
+    ----------
+    worlds : sequence
+        Distinct world identifiers in deterministic order.
+
+    Yields
+    ------
+    tuple
+        Successor lists, seriality and transitivity of each relation.
+    """
+    subsets = [row for n in range(len(worlds) + 1) for row in combinations(worlds, n)]
+    for rows in product(subsets, repeat=len(worlds)):
+        edges = {w: list(row) for w, row in zip(worlds, rows, strict=True)}
+        transitive = all(set(edges[b]) <= set(row) for row in rows for b in row)
+        yield edges, all(rows), transitive
 
 
 # !SECTION

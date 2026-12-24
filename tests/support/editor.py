@@ -4,6 +4,7 @@
 Exercise document notifications against an in-memory language server.
 """
 
+import json
 from pathlib import Path
 from typing import Any, Self, TypedDict
 
@@ -19,6 +20,30 @@ class DocumentRef(TypedDict):
 
     uri: str
     version: int
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
+def frame(**message: object) -> bytes:
+    """
+    Encode a JSON-RPC message with its UTF-8 byte count.
+
+    Parameters
+    ----------
+    **message : object
+        Request or notification fields.
+
+    Returns
+    -------
+    bytes
+        Message ready for the language server's input stream.
+    """
+    data = json.dumps(dict(jsonrpc='2.0', **message), ensure_ascii=False).encode()
+    return f'Content-Length: {len(data)}\r\n\r\n'.encode() + data
 
 
 # !SECTION
