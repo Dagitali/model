@@ -16,9 +16,9 @@ import pytest
 
 from modellang_core import parse, v1
 from modellang_core.information import entropy
-from modellang_core.probability import Engine, engine
 from tests import EXAMPLES
-from tests.support.cli import cli_output, invoke
+from tests.support.cli import cli_error, cli_output
+from tests.support.examples import probability_engine
 from tests.support.repl import run_script
 
 # SECTION: CONSTANTS
@@ -32,36 +32,6 @@ BASE = SRC.split('evaluate:')[0]
 # !SECTION
 
 
-# SECTION: FIXTURES
-
-
-def load(
-    src: str,
-    name: str = 'Signal',
-) -> Engine:
-    """
-    Select the probability engine for an information example.
-
-    Parameters
-    ----------
-    src : str
-        Source text to interpret.
-    name : str, optional
-        Identifier to look up or declare.
-
-    Returns
-    -------
-    Engine
-        Calculator for the selected distribution.
-    """
-    facts = parse(src)[1]
-    assert hasattr(facts, 'schema')
-    return engine(facts.schema, name)
-
-
-# !SECTION
-
-
 # SECTION: TESTS
 
 
@@ -70,18 +40,12 @@ class TestInformation:
 
     def test_channel(self: Self) -> None:
         """Measure information through a channel."""
-        data = load(SRC).data
+        data = probability_engine(SRC).data
         assert isinstance(data['evaluations'], dict)
         assert isinstance(data['proofs'], list)
         assert isinstance(data['variables'], dict)
-        assert [v['value'] for v in data['evaluations'].values()] == [
-            '1',
-            '3/2',
-            '2',
-            '1/2',
-            '1/2',
-            '1/2',
-        ]
+        values = [v['value'] for v in data['evaluations'].values()]
+        assert values == ['1', '3/2', '2', '1/2', '1/2', '1/2']
         assert [x['status'] for x in data['proofs']] == ['PROVED'] * 10
         assert v1.check(source=SRC)['valid']
         assert data['variables']['Y'] == {'0': '1/4', '1': '1/4', '2': '1/2'}
@@ -90,11 +54,11 @@ class TestInformation:
         """Calculate entropy for a uniform distribution."""
         for n in range(1, 33):
             assert float(entropy([F(1, n)] * n)) == pytest.approx(log2(n), abs=5e-8)
-        assert entropy([F(0), F(1)]) == (0)
+        assert entropy([F(0), F(1)]) == 0
 
     def test_independent(self: Self) -> None:
         """Check independence using mutual information."""
-        e = load(
+        e = probability_engine(
             BASE.split('      0, 0')[0]
             + """      0, 0, 1/15
       0, 1, 4/15
@@ -107,14 +71,14 @@ class TestInformation:
 
     def test_identity(self: Self) -> None:
         """Measure information shared with an identical variable."""
-        e = load(BASE)
+        e = probability_engine(BASE)
         assert e.value('conditional_entropy(Y given Y)') == 0
         assert e.value('information_gain(Y given Y)') == F(3, 2)
         assert e.result('entropy(Y) = 1', True)['status'] == 'REFUTED'
 
     def test_worlds(self: Self) -> None:
         """Compute measures over weighted worlds."""
-        e = load("""ontology: Signal
+        e = probability_engine("""ontology: Signal
 version: 1
 modal:
   valuation: complete
@@ -134,42 +98,43 @@ worlds:
 
     def test_irrational(self: Self) -> None:
         """Preserve symbolic logarithms."""
-        e = load((FILE.parent / 'dice.model').read_text(encoding='utf-8'), 'Dice')
+        e = probability_engine(FILE.with_name('dice.model').read_text(encoding='utf8'))
         assert 'log' in str(e.value('entropy(Die)'))
         assert e.result('entropy(Die) > 5/2', True)['status'] == 'PROVED'
         assert e.result('entropy(Die) = 2.585', True)['status'] == 'REFUTED'
 
     @pytest.mark.parametrize(
-        'a, b',
+        ('original', 'replacement', 'reason'),
         [
-            ('[4]', '[5]'),
-            ('X,Y', 'X,X'),
-            ('1, 1,', '0, 0,'),
-            ('1/4', '1/3'),
-            ('1/4', '-1/4'),
-            ('0, 2,', '2,'),
+            ('[4]', '[5]', 'expected distribution'),
+            ('X,Y', 'X,X', 'distinct unused names'),
+            ('1, 1,', '0, 0,', 'duplicate joint outcome'),
+            ('1/4', '1/3', 'joint probabilities must sum'),
+            ('1/4', '-1/4', 'probability outside'),
+            ('0, 2,', '2,', 'expected two numeric outcomes'),
         ],
     )
     def test_invalid_tables(
         self: Self,
-        a: str,
-        b: str,
+        original: str,
+        replacement: str,
+        reason: str,
     ) -> None:
         """
         Reject invalid probability tables.
 
         Parameters
         ----------
-        a, b : str
-            Original text and its replacement.
+        original, replacement, reason : str
+            Original text, its replacement and the expected diagnostic.
         """
-        with pytest.raises(ValueError):
-            parse(BASE.replace(a, b))
+        with pytest.raises(ValueError, match=reason):
+            parse(BASE.replace(original, replacement))
 
     def test_unrelated(self: Self) -> None:
         """Keep unrelated distributions separate."""
         with pytest.raises(ValueError, match='shared joint'):
-            load(
+            probability_engine(
                 BASE
                 + """random_variables:
   Z:
@@ -182,7 +147,7 @@ evaluate:
 
     def test_invalid_arguments(self: Self) -> None:
         """Reject invalid information requests."""
-        e = load(BASE)
+        e = probability_engine(BASE)
         for s in [
             'entropy(X,Y)',
             'entropy(Z)',
@@ -203,9 +168,8 @@ evaluate:
             ('information-gain', 'X from Y', '1/2 bits'),
         ]:
             assert cli_output('information', op, FILE, *args.split()) == result + '\n'
-        assert (
-            invoke('information', 'information-gain', FILE, 'X', 'given', 'Y')[0] == 2
-        )
+        invalid = ('information', 'information-gain', FILE, 'X', 'given', 'Y')
+        assert 'expected X from Y' in cli_error(*invalid)
         assert cli_output('prove', FILE).count('PROVED goal') == 10
 
     def test_repl(self: Self) -> None:

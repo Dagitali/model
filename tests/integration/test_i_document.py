@@ -8,9 +8,7 @@ Notes
 Keep hypotheses separate from accepted premises during review.
 """
 
-import io
 import json
-from contextlib import redirect_stderr
 from pathlib import Path
 from typing import Self
 from zipfile import ZipFile
@@ -26,8 +24,8 @@ from modellang_core import (
     review_document,
     trace_document,
 )
-from modellang_core.document import command
 from tests import EXAMPLES
+from tests.support.cli import invoke
 from tests.support.headers import compatibility_header
 from tests.support.workspace import WorkspaceSuite
 
@@ -171,7 +169,7 @@ class TestDocuments(WorkspaceSuite):
 
     def test_correction(self: Self) -> None:
         """Apply a reviewed correction."""
-        review = json.loads((D / 'geometry.decisions.json').read_text())
+        review = json.loads((D / 'geometry.decisions.json').read_text(encoding='utf8'))
         result = build_document(G, review=review, strict=True)
         row = trace_document(result['model'], G)['passages']['s0009']
         assert row['quote'] == 'It is a square.'
@@ -207,21 +205,11 @@ class TestDocuments(WorkspaceSuite):
         model = build_document(path)['model']
         with pytest.raises(ValueError, match='provenance'):
             parse(model.replace('- Alice is_a Teacher', '- Alice is_a Scholar'))
+        target = 'target: facts / Alice is_a '
         with pytest.raises(ValueError, match='target'):
-            parse(
-                model.replace(
-                    'target: facts / Alice is_a Teacher',
-                    'target: facts / Alice is_a Robot',
-                ),
-            )
+            parse(model.replace(target + 'Teacher', target + 'Robot'))
         with pytest.raises(ValueError, match='target'):
-            trace_document(
-                model.replace(
-                    'target: facts / Alice is_a Teacher',
-                    'target: facts / Alice is_a Scholar',
-                ),
-                path,
-            )
+            trace_document(model.replace(target + 'Teacher', target + 'Scholar'), path)
 
     def test_source_hash(self: Self) -> None:
         """Check the source digest."""
@@ -285,29 +273,32 @@ class TestDocuments(WorkspaceSuite):
         """Track document revisions in storage."""
         with Database(':memory:') as db:
             for f in ('geometry.model', 'geometry-reviewed.model'):
-                db.load((D / f).read_text())
+                db.load((D / f).read_text(encoding='utf8'))
             assert 's0009' not in db.citations('Geometry', at=1)['passages']
             assert 's0009' in db.citations('Geometry')['passages']
 
     def test_version_gate(self: Self) -> None:
         """Enforce source version requirements."""
+        model = build_document(G)['model']
         with pytest.raises(ValueError):
-            parse(
-                build_document(G)['model'].replace(
-                    'version: 1',
-                    compatibility_header(25),
-                ),
-            )
+            parse(model.replace('version: 1', compatibility_header(25)))
 
     def test_cli(self: Self) -> None:
-        """Run document review commands."""
+        """Keep strict failures and repeated exports from modifying files."""
         out = self.root / 'example.model'
-        args = ['build', str(G), '-o', str(out)]
-        with redirect_stderr(io.StringIO()):
-            assert command(args + ['--strict']) == 1
-            assert not out.exists()
-            assert command(args) == 0
-            assert command(args) == 1
+        args = ('document', 'build', G, '-o', out)
+        code, output, error = invoke(*args, '--strict')
+        assert (code, output) == (1, '')
+        assert 'unresolved sentences: s0009, s0010' in error
+        assert not out.exists()
+        code, output, warning = invoke(*args)
+        assert (code, output) == (0, '')
+        assert 'Held for review' in warning
+        original = out.read_bytes()
+        code, output, error = invoke(*args)
+        assert (code, output) == (1, '')
+        assert out.name in error
+        assert out.read_bytes() == original
 
 
 # !SECTION

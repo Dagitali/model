@@ -20,9 +20,9 @@ from modellang_core import (
     parse,
     serialize,
 )
-from modellang_core.probability import Engine, engine
 from tests import EXAMPLES, ROOT
 from tests.support.cli import cli_error, cli_output, invoke_json
+from tests.support.examples import probability_engine
 from tests.support.headers import compatibility_header
 from tests.support.workspace import FileSuite
 
@@ -56,31 +56,6 @@ INVALID_INPUTS = [
 # !SECTION
 
 
-# SECTION: FUNCTIONS
-
-
-def calculate(s: str) -> Engine:
-    """
-    Select the probability engine for the compiled schema.
-
-    Parameters
-    ----------
-    s : str
-        Source text to interpret.
-
-    Returns
-    -------
-    Engine
-        Calculator bound to the example schema.
-    """
-    n, facts, _, _ = parse(s)
-    assert hasattr(facts, 'schema')
-    return engine(facts.schema, n)
-
-
-# !SECTION
-
-
 # SECTION: TESTS
 
 
@@ -91,7 +66,7 @@ class TestProbability(FileSuite):
 
     def test_weather(self: Self) -> None:
         """Calculate event probabilities for the weather example."""
-        e = calculate(W)
+        e = probability_engine(W)
         scores = e.data['evaluations']
         assert isinstance(scores, dict)
         assert [v['value'] for v in scores.values()] == ['1/5', '4/5', '1/2', '2/5']
@@ -118,7 +93,7 @@ class TestProbability(FileSuite):
 
     def test_distribution(self: Self) -> None:
         """Validate a finite probability distribution."""
-        e = calculate(D)
+        e = probability_engine(D)
         assert e.value('expectation(Die)') == F(7, 2)
         assert e.value('variance(Die)') == F(35, 12)
         assert e.value('standard_deviation(Die)') ** 2 == F(35, 12)
@@ -159,7 +134,7 @@ class TestProbability(FileSuite):
     def test_open_world(self: Self) -> None:
         """Preserve uncertainty in an open model."""
         s = W.split('evaluate:')[0].replace('complete', 'open')
-        e = calculate(s)
+        e = probability_engine(s)
         assert e.value('probability(Raining or not Raining)') == 1
         with pytest.raises(ValueError, match='undetermined'):
             e.value('probability(Raining)')
@@ -186,13 +161,13 @@ worlds:
 prove:
   - independent(A, B)
 """
-        proofs = calculate(source).data['proofs']
+        proofs = probability_engine(source).data['proofs']
         assert isinstance(proofs, list)
         assert proofs[0]['status'] == 'PROVED'
 
     def test_posterior(self: Self) -> None:
         """Calculate a posterior probability."""
-        e = calculate(B)
+        e = probability_engine(B)
         assert e.value('posterior(Manufacturing)') == F(19, 68)
         trace = e.trace[-1]
         assert trace['source'] == 'Illustrative inspection model'
@@ -200,7 +175,7 @@ prove:
 
     def test_negative_evidence(self: Self) -> None:
         """Condition on negative evidence."""
-        e = calculate(B.replace('- Alarm', '- not Alarm'))
+        e = probability_engine(B.replace('- Alarm', '- not Alarm'))
         assert e.value('posterior(Manufacturing)') == F(1, 932)
 
     def test_multiple_evidence(self: Self) -> None:
@@ -215,13 +190,13 @@ prove:
             '    evidence:',
             '    conditionally_independent: true\n    evidence:',
         )
-        assert calculate(s).value('posterior(Manufacturing)') == F(38, 87)
+        assert probability_engine(s).value('posterior(Manufacturing)') == F(38, 87)
         with pytest.raises(ValueError, match='repeated evidence'):
             parse(s.replace('- Light', '- Alarm'))
 
     def test_symbolic(self: Self) -> None:
         """Check symbolic probability identities."""
-        items = calculate(IDENTITIES).data['proofs']
+        items = probability_engine(IDENTITIES).data['proofs']
         assert isinstance(items, list)
         assert len(items) == 6
         assert all(
@@ -231,7 +206,9 @@ prove:
 
     def test_counterexample(self: Self) -> None:
         """Produce a counterexample to a probability claim."""
-        proofs = calculate(IDENTITIES + '  - independent(A, B)\n').data['proofs']
+        proofs = probability_engine(IDENTITIES + '  - independent(A, B)\n').data[
+            'proofs'
+        ]
         assert isinstance(proofs, list)
         r = proofs[-1]
         assert r['status'] == 'REFUTED'

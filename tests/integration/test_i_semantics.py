@@ -9,7 +9,7 @@ Cover disambiguation, inverse relations and the scope of negation.
 """
 
 import json
-from pathlib import Path
+from functools import partial
 from typing import Self
 
 import pytest
@@ -24,40 +24,15 @@ from modellang_core import (
     translate,
 )
 from modellang_core.semantics import compare, review
+from tests import EXAMPLES
+from tests.support import checked_field
 from tests.support.cli import cli_error, cli_output, invoke, invoke_json
 
 # SECTION: CONSTANTS
 
 
-HERE = Path('examples/semantics')
-
-
-# !SECTION
-
-
-# SECTION: FUNCTIONS
-
-
-def encode(
-    s: str,
-    lang: str = 'en',
-) -> str:
-    """
-    Compile controlled text with semantic analysis enabled.
-
-    Parameters
-    ----------
-    s : str
-        Source text to interpret.
-    lang : str, optional
-        Language code for the selected vocabulary.
-
-    Returns
-    -------
-    str
-        Generated MODEL source.
-    """
-    return compile_text(s, lang, semantic=True)
+HERE = EXAMPLES / 'semantics'
+encode = partial(compile_text, semantic=True)
 
 
 # !SECTION
@@ -72,16 +47,17 @@ class TestSemantic:
     def test_bilingual(self: Self) -> None:
         """Compare statements across two languages."""
         for stem in ('scene', 'campus'):
-            en, es = (
-                (HERE / f'{stem}.{lang}.txt').read_text() for lang in ('en', 'es')
-            )
+            en = (HERE / f'{stem}.en.txt').read_text(encoding='utf8')
+            es = (HERE / f'{stem}.es.txt').read_text(encoding='utf8')
+            expected = (HERE / f'{stem}.model').read_text(encoding='utf8').strip()
             assert compare(en, es, 'en', 'es')['equivalent']
-            assert encode(en) == encode(es, 'es')
-            assert encode(en) == (HERE / f'{stem}.model').read_text().strip()
+            assert encode(en) == encode(es, 'es') == expected
+            canonical = dump_ir(parse(expected))
             for src, lang, to in [(en, 'en', 'es'), (es, 'es', 'en')]:
                 translated = translate(src, lang, to, semantic=True)
-                assert encode(translated, to) == encode(en)
-                assert dump_ir(parse(encode(src, lang))) == dump_ir(parse(encode(en)))
+                compiled = encode(translated, to)
+                assert compiled == expected
+                assert dump_ir(parse(compiled)) == canonical
 
     def test_disambiguation(self: Self) -> None:
         """Disambiguate vocabulary senses."""
@@ -154,32 +130,30 @@ class TestSemantic:
 
     def test_exception(self: Self) -> None:
         """Interpret exceptions to general statements."""
-        src = 'Every student except Bea is a teacher.\nBea is a student.\nIs Bea a teacher?'
-        assert 'UNKNOWN' in invoke('prove', '-', source=encode(src))[1]
-        assert (
-            'DISPROVED'
-            in invoke(
+        rule = 'Every student except Bea is a teacher.'
+        for person, premise, verdict, code in [
+            ('Bea', 'Not every student is a teacher.', 'DISPROVED', 1),
+            ('Ada', 'Ada is distinct from Bea.', 'PROVED', 0),
+        ]:
+            text = f'{rule}\n{person} is a student.\nIs {person} a teacher?'
+            assert 'UNKNOWN goal' in cli_output(
                 'prove',
                 '-',
-                source=encode(src + '\nNot every student is a teacher.'),
-            )[1]
-        )
-        other = 'Every student except Bea is a teacher.\nAda is a student.\nIs Ada a teacher?'
-        assert 'UNKNOWN' in invoke('prove', '-', source=encode(other))[1]
-        assert (
-            'PROVED'
-            in invoke(
-                'prove',
-                '-',
-                source=encode(other + '\nAda is distinct from Bea.'),
-            )[1]
-        )
+                source=encode(text),
+                expected=1,
+            )
+            source = encode(f'{text}\n{premise}')
+            output = cli_output('prove', '-', source=source, expected=code)
+            assert any(
+                line.startswith(f'{verdict} goal Example.{person} ')
+                for line in output.splitlines()
+            )
 
     def test_pending(self: Self) -> None:
         """Keep unresolved proposals pending."""
         for q in ['might be', 'is probably']:
             src = encode(f'Ada {q} a teacher.\nIs Ada a teacher?')
-            assert 'UNKNOWN' in invoke('prove', '-', source=src)[1]
+            assert 'UNKNOWN goal' in cli_output('prove', '-', source=src, expected=1)
             assert 'instances:' not in src
             assert encode(render_text(serialize(parse(src), True))) == src
             cli_error('export', '-', source=src)
@@ -196,16 +170,18 @@ class TestSemantic:
             lambda r: {'sentences': r['sentences']},
             semantic=True,
         )
-        src = review(json.dumps(data), '2', 'Example')
+        report = json.dumps(data)
+        src = review(report, '2', 'Example')
         assert 'possible Bea' in src
         assert 'Ada' not in src
         for pick in ('0', '3', '2,2', 'all'):
             with pytest.raises(ValueError):
-                review(json.dumps(data), pick, 'Example')
-        data['items'][1]['proposal'] = 'Bea is a teacher.'
+                review(report, pick, 'Example')
+        item = checked_field(data, 'items', list)[1]
+        item['proposal'] = 'Bea is a teacher.'
         with pytest.raises(ValueError):
             review(json.dumps(data), '2', 'Example')
-        data['items'][1]['normalized'] = ['fact', 'Bea', 'isa', 'Teacher']
+        item['normalized'] = ['fact', 'Bea', 'isa', 'Teacher']
         with pytest.raises(ValueError):
             review(json.dumps(data), '2', 'Example')
 
@@ -230,15 +206,8 @@ class TestSemantic:
         assert invoke_json(list, 'normalize', '-', source='Ada is a pupil.') == [
             ['fact', 'Ada', 'isa', 'Student'],
         ]
-        result = invoke_json(
-            dict,
-            'compare',
-            HERE / 'scene.en.txt',
-            HERE / 'scene.es.txt',
-            '--to',
-            'es',
-        )
-        assert result['equivalent']
+        en, es = HERE / 'scene.en.txt', HERE / 'scene.es.txt'
+        assert invoke_json(dict, 'compare', en, es, '--to', 'es')['equivalent']
         cli_error('review', '-', '--accept', '1', source='{}')
 
 

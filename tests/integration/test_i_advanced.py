@@ -8,19 +8,20 @@ Notes
 Keep goals separate from premises when checking scope and ambiguity.
 """
 
-from pathlib import Path
 from typing import Self
 
 import pytest
 
 from modellang_core import Database, compile_passage, decode_passage, equivalent, parse
+from tests import EXAMPLES
+from tests.support import checked_field
 from tests.support.cli import cli_output, invoke, invoke_json
 from tests.support.headers import compatibility_header
 
 # SECTION: CONSTANTS
 
 
-ROOT = Path('examples/advanced')
+ROOT = EXAMPLES / 'advanced'
 
 
 # !SECTION
@@ -43,9 +44,7 @@ def source(text: str) -> str:
     str
         Generated MODEL source.
     """
-    model = compile_passage(text)['model']
-    assert isinstance(model, str)
-    return model
+    return checked_field(compile_passage(text), 'model', str)
 
 
 # !SECTION
@@ -71,12 +70,12 @@ class TestAdvanced:
     def test_goal_not_premise(self: Self) -> None:
         """Keep goals out of the premises."""
         s = source('Ada is a human. Prove that Ada is mortal.')
-        assert invoke('prove', '-', source=s)[0] == 1
+        assert 'UNKNOWN goal' in cli_output('prove', '-', source=s, expected=1)
         assert 'Example.Mortal' not in [a[2] for a in parse(s)[1]]
 
     def test_context(self: Self) -> None:
         """Preserve the scope of contextual statements."""
-        report = compile_passage((ROOT / 'socrates.txt').read_text())
+        report = compile_passage((ROOT / 'socrates.txt').read_text(encoding='utf8'))
         assert [r['status'] for r in report['records']] == [
             'explicit',
             'contextual',
@@ -86,9 +85,7 @@ class TestAdvanced:
         ]
         assert report['records'][1]['referent'] == 'Socrates'
         assert report['derived'][0]['atom'][2] == 'Example.Mortal'
-        model = report['model']
-        assert isinstance(model, str)
-        cli_output('prove', '-', source=model)
+        cli_output('prove', '-', source=checked_field(report, 'model', str))
 
     def test_ambiguity(self: Self) -> None:
         """Check how ambiguous sentences are handled."""
@@ -124,14 +121,11 @@ class TestAdvanced:
         """Preserve the direction of implications."""
         assert source('A if B.') == source('B only if A.')
         assert equivalent('A if B.', 'A only if B.')['result'] == 'INDEPENDENT'
-        assert (
-            equivalent('A if and only if B.', 'A only if B. B only if A.')['result']
-            == 'EQUIVALENT'
-        )
-        assert (
-            equivalent('Something is A if it is B.', 'Every B is A.')['result']
-            == 'EQUIVALENT'
-        )
+        for left, right in [
+            ('A if and only if B.', 'A only if B. B only if A.'),
+            ('Something is A if it is B.', 'Every B is A.'),
+        ]:
+            assert equivalent(left, right)['result'] == 'EQUIVALENT'
 
     def test_xor(self: Self) -> None:
         """Check exclusive disjunction."""
@@ -206,13 +200,15 @@ class TestAdvanced:
             'Not A. Either A or B, but not both.',
         ]:
             s = source(sample)
-            assert source(decode_passage(s)) == (s)
+            assert source(decode_passage(s)) == s
 
     def test_examples(self: Self) -> None:
         """Compile the advanced English examples."""
-        for p in ROOT.glob('*.model'):
-            s = p.read_text()
-            assert source(p.with_suffix('.txt').read_text()) == s.strip()
+        examples = sorted(ROOT.glob('*.model'))
+        assert examples
+        for p in examples:
+            s = p.read_text(encoding='utf8')
+            assert source(p.with_suffix('.txt').read_text(encoding='utf8')) == s.strip()
             for action in ('roundtrip', 'prove', 'lint'):
                 cli_output(action, p)
 
@@ -222,16 +218,14 @@ class TestAdvanced:
         assert result['result'] == 'IMPLIED_BY'
         s = 'Every square is a rectangle.'
         report = invoke_json(dict, 'understand', '-', '--report', source=s)
-        assert (
-            cli_output('encode', '--advanced', '-', source=s).strip() == report['model']
-        )
+        encoded = cli_output('encode', '--advanced', '-', source=s)
+        assert encoded.strip() == report['model']
 
     def test_version_gate(self: Self) -> None:
         """Enforce the language requirements for advanced statements."""
+        model = source('A only if B.')
         with pytest.raises(ValueError):
-            parse(
-                source('A only if B.').replace('version: 1', compatibility_header(17)),
-            )
+            parse(model.replace('version: 1', compatibility_header(17)))
 
 
 # !SECTION

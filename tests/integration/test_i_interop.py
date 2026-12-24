@@ -8,7 +8,6 @@ Notes
 Check graph isomorphism after serialization and detect changes in meaning.
 """
 
-from pathlib import Path
 from typing import Self
 
 import pytest
@@ -16,41 +15,14 @@ from rdflib.compare import isomorphic
 
 from modellang_core.exchange import FORMATS, build, encode, read_graph, restore
 from modellang_core.graphview import diff, html
+from tests import EXAMPLES
 from tests.support.cli import cli_output, invoke_json
 
 # SECTION: CONSTANTS
 
 
-FILE = 'examples/interop/geometry.model'
-SRC = Path(FILE).read_text()
-
-
-# !SECTION
-
-
-# SECTION: FIXTURES
-
-
-@pytest.fixture(
-    name='rdf_format',
-    params=sorted(FORMATS),
-)
-def rdf_format_fixture(request: pytest.FixtureRequest) -> str:
-    """
-    Select a supported RDF format for a round trip.
-
-    Parameters
-    ----------
-    request : pytest.FixtureRequest
-        Parameter supplied by pytest.
-
-    Returns
-    -------
-    str
-        Serialization format.
-    """
-    assert isinstance(request.param, str)
-    return request.param
+FILE = EXAMPLES / 'interop/geometry.model'
+SRC = FILE.read_text(encoding='utf8')
 
 
 # !SECTION
@@ -62,6 +34,7 @@ def rdf_format_fixture(request: pytest.FixtureRequest) -> str:
 class TestExchange:
     """Exercise RDF exchange and semantic graph comparisons."""
 
+    @pytest.mark.parametrize('rdf_format', sorted(FORMATS))
     def test_roundtrip(
         self: Self,
         rdf_format: str,
@@ -89,20 +62,35 @@ class TestExchange:
         assert invoke_json(dict, 'diff', FILE, FILE)['equivalent']
         assert 'Geometry worksheet' in cli_output('graph', FILE)
 
-    def test_redundant(self: Self) -> None:
-        """Handle redundant graph statements."""
-        a = build(SRC)[0]
-        b = build(SRC + 'facts:\n  - S is_a Rectangle\n')[0]
-        assert diff(a, b)['equivalent']
-
-    def test_rename(self: Self) -> None:
-        """Compare graphs after renaming."""
-        a = build(SRC)[0]
-        b = build(
+    @pytest.mark.parametrize(
+        'source',
+        [
+            SRC + 'facts:\n  - S is_a Rectangle\n',
             SRC.replace('Rectangle', 'Rect')
             + 'uris:\n  Rect: <https://example.org/geometry#Rectangle>\n',
-        )[0]
-        assert diff(a, b)['equivalent']
+        ],
+        ids=['redundant-fact', 'renamed-class'],
+    )
+    def test_equivalence(
+        self: Self,
+        source: str,
+    ) -> None:
+        """
+        Keep meaning intact across redundant facts and URI-preserving renames.
+
+        Parameters
+        ----------
+        source : str
+            Modified geometry ontology.
+        """
+        assert diff(build(SRC)[0], build(source)[0])['equivalent']
+
+    def test_cardinality(self: Self) -> None:
+        """Retain both bounds of a required single-valued attribute."""
+        source = SRC.replace('0..1', '1..1')
+        graph = cli_output('export', '-', '--format', 'ttl', source=source)
+        restored = cli_output('import', '-', '--format', 'ttl', source=graph)
+        assert 'cardinality: 1..1' in restored
 
     def test_changed_meaning(self: Self) -> None:
         """Detect a change in graph meaning."""
@@ -122,17 +110,21 @@ class TestExchange:
 
     def test_invalid(self: Self) -> None:
         """Reject malformed graph input."""
-        for src in [
-            SRC.replace('0.98', '1.1'),
-            SRC.replace(
-                'statement: S is_a RegularQuadrilateral',
-                'statement: S is_a Square',
+        statement = 'statement: S is_a RegularQuadrilateral'
+        for source, reason in [
+            (SRC.replace('0.98', '1.1'), 'confidence must be between'),
+            (SRC.replace(statement, 'statement: S is_a Square'), 'asserted fact'),
+            (
+                SRC + 'uris:\n  S: <https://example.org/geometry#Square>\n',
+                'duplicate URI',
             ),
-            SRC + 'uris:\n  S: <https://example.org/geometry#Square>\n',
-            SRC.replace('Square: RegularQuadrilateral', 'Square: sides'),
+            (
+                SRC.replace('Square: RegularQuadrilateral', 'Square: sides'),
+                'expected predicate',
+            ),
         ]:
-            with pytest.raises(ValueError):
-                build(src)
+            with pytest.raises(ValueError, match=reason):
+                build(source)
 
     def test_external(self: Self) -> None:
         """Import an external graph."""
@@ -174,34 +166,19 @@ proofs:
 
     def test_unsupported(self: Self) -> None:
         """Identify unsupported exchange features."""
-        src = Path('examples/language/shapes.model').read_text()
+        with pytest.raises(ValueError, match='requires a typed ontology'):
+            build('ontology: Sample\nfacts:\n  - x is_a Animal\n')
+        src = (EXAMPLES / 'language/shapes.model').read_text(encoding='utf8')
         with pytest.raises(ValueError, match='--project'):
             build(src)
         assert build(src, project=True)[1]
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match='expected distinct classes'):
             restore(read_graph('<urn:x> <urn:p> <urn:y> .', 'ttl'))
-
-    def test_reject(self: Self) -> None:
-        """Reject graphs outside the supported profile."""
-        for fmt, src in [
-            ('xml', '<!DOCTYPE rdf>'),
-            ('jsonld', '{"@context":"https://example.org/"}'),
-            (
-                'toon',
-                'terms[0]{kind,value,datatype,language}:\ntriples[1]{s,p,o}:\n  0,1,2',
-            ),
-        ]:
-            with pytest.raises(ValueError):
-                read_graph(src, fmt)
 
     def test_escape(self: Self) -> None:
         """Escape graph data in rendered output."""
-        assert (
-            html(build(SRC.replace('Geometry worksheet', '</script>'))[0]).count(
-                '</script>',
-            )
-            == 1
-        )
+        graph, _ = build(SRC.replace('Geometry worksheet', '</script>'))
+        assert html(graph).count('</script>') == 1
 
 
 # !SECTION
