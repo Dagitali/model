@@ -13,7 +13,7 @@ from copy import deepcopy
 from pathlib import Path
 from typing import Any, Self
 
-from .certificates import completion, horn_payload, pack
+from .certificates import ProofStep, completion, horn_payload, pack
 from .kernel import replay, require
 from .logic import Atom, predicate_index, render
 from .validation import checked
@@ -227,7 +227,7 @@ class ProofSession:
             for i, (a, label) in enumerate(zip(self._rows(c), labels, strict=False), 1)
         ]
 
-    def _options(self: Self) -> list[list[Any]]:
+    def _options(self: Self) -> list[tuple[str, list[int], Atom]]:
         """
         Enumerate distinct applicable steps for the current obligation.
 
@@ -241,13 +241,13 @@ class ProofSession:
         rows = self._rows(self._active)
         ids = {a: i for i, a in enumerate(rows)}
         index = predicate_index(ids)
-        options = {}
+        options: dict[tuple[str, Atom], tuple[str, list[int], Atom]] = {}
         for rule in self._rules:
             for result, parents in rule.conclusions(index):
                 if result not in ids:
                     options.setdefault(
                         (rule.name, result),
-                        [rule.name, [ids[p] for p in parents], result],
+                        (rule.name, [ids[p] for p in parents], result),
                     )
         return list(options.values())
 
@@ -272,7 +272,7 @@ class ProofSession:
 
     def _replay(
         self: Self,
-        steps: list[list[Any]],
+        steps: list[ProofStep],
         goal: Atom,
     ) -> None:
         """
@@ -312,11 +312,12 @@ class ProofSession:
         """
         options = self._options()
         i = select(key, [s[0] for s in options], 'application')
-        step = options[i]
+        rule, references, conclusion = options[i]
+        step: ProofStep = [rule, references, conclusion]
         steps = self._active['steps']
-        self._replay(steps + [step], step[2])
+        self._replay(steps + [step], conclusion)
         steps.append(step)
-        return render(step[2])
+        return render(conclusion)
 
     def hint(self: Self) -> dict[str, object] | None:
         """
@@ -339,10 +340,12 @@ class ProofSession:
         if tail is None:
             return None
         self._replay(c['steps'] + tail, c['goal'])
+        conclusion = tail[0][2]
+        assert isinstance(conclusion, tuple)
         for option in self.choices():
             if (option['rule'], option['conclusion']) == (
                 tail[0][0],
-                render(tail[0][2]),
+                render(conclusion),
             ):
                 return dict(option, remaining=len(tail))
         raise ValueError('replayed step unavailable')
@@ -641,7 +644,9 @@ def execute(
         else:
             print(describe(option), '· verified path length', option['remaining'])
             if op == 'next':
-                session.apply(option['number'])
+                number = option['number']
+                assert isinstance(number, int)
+                session.apply(number)
                 show(session)
     elif op in ('goals', 'focus', 'undo', 'reset', 'apply'):
         if op == 'focus':

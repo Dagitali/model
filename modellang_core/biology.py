@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 from .commands import run_report
 from .kernel import require
 from .logic import ID, Program, Proof, close
-from .syntax import Node
+from .syntax import Node, typed_facts
 
 if TYPE_CHECKING:
     from .modules import Module
@@ -122,12 +122,7 @@ def read_block(
     block : Node
         Root of the indented declarations to read.
     """
-    alias = next(
-        (key for key, dep in module.imports.items() if dep.path == STANDARD),
-        None,
-    )
-    block.check(alias, 'biology requires a direct import of std.biology')
-    prefix = alias + '.'
+    prefix = module.import_prefix(STANDARD, block)
     facts = module.program[1]
     seen = set()
     for section, _, part in block.mapping():
@@ -145,10 +140,8 @@ def read_block(
             relation = target = None
             if section == 'taxonomy':
                 match = re.fullmatch(rf'({ID})(?: in ({REF}))?', value)
-                row.check(
-                    match and match[1].capitalize() in RANKS,
-                    'expected RANK or RANK in PARENT',
-                )
+                if not match or match[1].capitalize() not in RANKS:
+                    row.fail('expected RANK or RANK in PARENT')
                 kind = match[1].capitalize()
                 relation, target = 'parent_taxon', match[2]
             elif section == 'organisms':
@@ -156,10 +149,10 @@ def read_block(
                 kind, relation, target = 'Organism', 'classified_as', value
             else:
                 match = re.fullmatch(rf'({ID})(?: part_of ({REF}))?', value)
-                row.check(
-                    match and match[1] in STRUCTURES,
-                    'expected an anatomical class optionally followed by part_of WHOLE',
-                )
+                if not match or match[1] not in STRUCTURES:
+                    row.fail(
+                        'expected an anatomical class optionally followed by part_of WHOLE',
+                    )
                 kind, relation, target = match[1], 'direct_part_of', match[2]
             label = f'biology line {row.line}'
             facts.setdefault(('isa', name, prefix + kind), label)
@@ -183,7 +176,7 @@ def ranks(
     dict
         Rank assigned to each known taxon.
     """
-    result = {}
+    result: dict[str, str] = {}
     for p, x, y in proof:
         if p == 'isa' and y.startswith(NS) and y[len(NS) :] in RANKS:
             rank = y[len(NS) :]
@@ -237,10 +230,9 @@ def describe(
         Ordered lineage or list of related parts.
     """
     _, facts, rules, _ = program
-    require(
-        getattr(facts, 'has_biology', False),
-        'load an ontology importing std.biology',
-    )
+    message = 'load an ontology importing std.biology'
+    facts = typed_facts(facts, message, 'has_biology')
+    require(facts.has_biology, message)
     subject = facts.module.resolve(name, 'individual')
     proof, _ = close(facts, rules)
 
@@ -330,7 +322,7 @@ def describe(
     for rel, x, y in proof:
         if rel == NS + immediate:
             edges[x].add(y)
-    paths = {subject: ()}
+    paths: dict[str, tuple[str, ...]] = {subject: ()}
     pending = deque([subject])
     while pending:
         parent = pending.popleft()

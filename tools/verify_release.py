@@ -9,6 +9,7 @@ import os
 import re
 import sys
 import tarfile
+import tomllib
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from zipfile import ZipFile
@@ -16,16 +17,50 @@ from zipfile import ZipFile
 from check_roadmap import validate
 from test_dist import verify_metadata
 
+# SECTION: FUNCTIONS
+
+
+def read_member(
+    archive: tarfile.TarFile,
+    name: str,
+) -> bytes:
+    """
+    Read an expected file from a distribution archive.
+
+    Parameters
+    ----------
+    archive : tarfile.TarFile
+        Open source or Node package archive.
+    name : str
+        Required member path.
+
+    Returns
+    -------
+    bytes
+        Unmodified file contents.
+
+    Raises
+    ------
+    SystemExit
+        If the member has no readable file contents.
+    """
+    stream = archive.extractfile(name)
+    if stream is None:
+        raise SystemExit(f'Expected a file in {archive.name!r}: {name}')
+    with stream:
+        return stream.read()
+
+
+# !SECTION
+
+
 # SECTION: MAIN ENTRY POINT
 
 
 root = Path(__file__).resolve().parents[1]
 dist = root / os.environ.get('PYTHON_DIST_DIR', 'dist')
-version = re.search(
-    r'^version = "([^"]+)"',
-    (root / 'pyproject.toml').read_text(),
-    re.M,
-)[1]
+with (root / 'pyproject.toml').open('rb') as project:
+    version = tomllib.load(project)['project']['version']
 public = re.sub(r'rc([0-9]+)$', r'-rc.\1', version)
 if len(sys.argv) > 1 and sys.argv[1] != 'v' + public:
     raise SystemExit('Git tag must match pyproject.toml')
@@ -138,14 +173,14 @@ with ZipFile(wheel) as whl:
     assert b'/*DATA*/' in whl.read('modellang_core/explorer.html')
     assert whl.testzip() is None
 with tarfile.open(source) as archive:
-    package = json.load(
-        archive.extractfile(f'modellang_core-{version}/sdk/node/package.json'),
+    package = json.loads(
+        read_member(archive, f'modellang_core-{version}/sdk/node/package.json'),
     )
     assert package['version'] == public, 'Node SDK version differs from MODEL'
     assert package['name'] == '@dagitali/model' and package['license'] == 'MIT'
     license_text = (root / 'LICENSE').read_bytes()
     if (
-        archive.extractfile(f'modellang_core-{version}/sdk/node/LICENSE').read()
+        read_member(archive, f'modellang_core-{version}/sdk/node/LICENSE')
         != license_text
     ):
         raise SystemExit('Stale Node.js SDK license in source archive')
@@ -156,8 +191,8 @@ with tarfile.open(source) as archive:
         'conformance.json',
         'compatibility-baseline.json',
     ):
-        assert json.load(
-            archive.extractfile(f'modellang_core-{version}/spec/{item}'),
+        assert json.loads(
+            read_member(archive, f'modellang_core-{version}/spec/{item}'),
         ) == json.loads((root / 'spec' / item).read_text(encoding='utf8'))
     for name in [
         'spec/model.ebnf',
@@ -382,7 +417,7 @@ with tarfile.open(source) as archive:
         'editors/vscode/package.json',
     ]:
         assert archive.getmember(f'modellang_core-{version}/' + name)
-    if archive.extractfile(f'modellang_core-{version}/ROADMAP.md').read() != roadmap:
+    if read_member(archive, f'modellang_core-{version}/ROADMAP.md') != roadmap:
         raise SystemExit('Stale ROADMAP.md in source archive')
 with ZipFile(dist / f'model-language-{public}.vsix') as vsix:
     if vsix.read('extension/ROADMAP.md') != roadmap:
@@ -410,20 +445,17 @@ with ZipFile(dist / f'model-language-{public}.vsix') as vsix:
     ):
         raise SystemExit('Missing or stale third-party notices in VSIX')
     assert 'model.explore' in {c['command'] for c in meta['contributes']['commands']}
-    assert (
-        ET.fromstring(vsix.read('extension.vsixmanifest'))
-        .find('.//{*}Identity')
-        .get('Version')
-        == public
-    )
+    manifest = ET.fromstring(vsix.read('extension.vsixmanifest'))
+    identity = manifest.find('.//{*}Identity')
+    assert identity is not None and identity.get('Version') == public
     for item in meta['contributes']['grammars'] + meta['contributes']['snippets']:
         json.loads(vsix.read('extension/' + item['path'].removeprefix('./')))
 with tarfile.open(dist / f'dagitali-model-{public}.tgz') as node_package:
-    if node_package.extractfile('package/LICENSE').read() != license_text:
+    if read_member(node_package, 'package/LICENSE') != license_text:
         raise SystemExit('Stale MIT license in Node.js SDK')
     for item in ('index.mjs', 'package.json', 'README.md'):
         if (
-            node_package.extractfile('package/' + item).read()
+            read_member(node_package, 'package/' + item)
             != (root / 'sdk' / 'node' / item).read_bytes()
         ):
             raise SystemExit(f'Stale {item} in Node package')

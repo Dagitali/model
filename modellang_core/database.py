@@ -13,11 +13,11 @@ from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, Self
+from typing import TYPE_CHECKING, Any, Literal, Self, TypedDict
 
 from .inference import _extend
 from .kernel import require
-from .logic import Proof
+from .logic import Atom, Proof
 from .modules import validate
 from .syntax import Facts, dump_ir, parse
 
@@ -69,8 +69,62 @@ _PAYLOADS = {
 # SECTION: FUNCTIONS
 
 
+def _summary(
+    row: sqlite3.Row,
+) -> Revision:
+    """
+    Project the shared revision fields from a SQLite result.
+
+    Parameters
+    ----------
+    row : sqlite3.Row
+        Stored revision with the summary columns.
+
+    Returns
+    -------
+    Revision
+        Public summary without internal payloads.
+    """
+    return Revision(
+        id=row['id'],
+        scope=row['scope'],
+        version=row['version'],
+        created=row['created'],
+        mode=row['mode'],
+        asserted=row['asserted'],
+        derived=row['derived'],
+        processed=row['processed'],
+    )
+
+
+def _inserted_id(
+    cursor: sqlite3.Cursor,
+) -> int:
+    """
+    Read the identifier assigned to a newly inserted revision.
+
+    Parameters
+    ----------
+    cursor : sqlite3.Cursor
+        Result of inserting a revision.
+
+    Returns
+    -------
+    int
+        Revision identifier used by edges and segments.
+
+    Raises
+    ------
+    ValueError
+        If SQLite returned no identifier.
+    """
+    if cursor.lastrowid is None:
+        raise ValueError('missing revision identifier')
+    return cursor.lastrowid
+
+
 def sources(
-    facts: Facts,
+    facts: dict[Atom, str],
 ) -> dict[str, dict[str, Any]]:
     """
     Collect source text for the linked modules.
@@ -107,7 +161,7 @@ def sources(
         for m in module.imports.values():
             visit(m)
 
-    if hasattr(facts, 'module'):
+    if isinstance(facts, Facts) and hasattr(facts, 'module'):
         visit(facts.module)
     return result
 
@@ -116,6 +170,19 @@ def sources(
 
 
 # SECTION: CLASSES
+
+
+class Revision(TypedDict):
+    """Describe the persisted summary shared by load, history and revert."""
+
+    id: int
+    scope: str
+    version: int
+    created: str
+    mode: str
+    asserted: int
+    derived: int
+    processed: int
 
 
 class Database:
@@ -162,7 +229,7 @@ class Database:
             self.conn.execute('PRAGMA trusted_schema=OFF')
             if create:
                 self.conn.executescript(SCHEMA)
-            self._cache = None
+            self._cache: tuple[tuple[int, int, int], Proof] | None = None
             self.schema = self.conn.execute('PRAGMA user_version').fetchone()[0]
             require(
                 self.conn.execute('PRAGMA application_id').fetchone()[0] == APP_ID
@@ -250,7 +317,7 @@ class Database:
         self: Self,
         scope: str,
         at: int | str | None = None,
-    ) -> dict[str, object]:
+    ) -> Revision:
         """
         Look up a revision for a namespace.
 
@@ -263,7 +330,7 @@ class Database:
 
         Returns
         -------
-        dict[str,object]
+        Revision
             Latest matching revision summary.
 
         Raises
@@ -271,7 +338,7 @@ class Database:
         ValueError
             If the requested revision or data is unavailable.
         """
-        return dict(self._revision_row(scope, at, 'summary'))
+        return _summary(self._revision_row(scope, at, 'summary'))
 
     def _revision_row(
         self: Self,
@@ -346,15 +413,23 @@ class Database:
         -------
         tuple
             Report metadata and the decoded payload.
+
+        Raises
+        ------
+        ValueError
+            If the requested revision or stored report is invalid.
         """
         row = self._revision_row(scope, at, field)
         metadata = dict(scope=scope, version=row['version'], recorded=row['created'])
-        return metadata, json.loads(row[field])
+        payload = json.loads(row[field])
+        if not isinstance(payload, dict):
+            raise ValueError(f'invalid revision {field}')
+        return metadata, payload
 
     def history(
         self: Self,
         scope: str | None = None,
-    ) -> list[dict[str, object]]:
+    ) -> list[Revision]:
         """
         List revision summaries in insertion order.
 
@@ -365,7 +440,7 @@ class Database:
 
         Returns
         -------
-        list[dict[str,object]]
+        list[Revision]
             Matching revisions.
         """
         sql = f'SELECT {SUMMARY} FROM revisions'
@@ -373,7 +448,7 @@ class Database:
             sql + (' WHERE scope=?' if scope else '') + ' ORDER BY id',
             (scope,) if scope else (),
         )
-        return [dict(r) for r in rows]
+        return [_summary(row) for row in rows]
 
     def _stamp(
         self: Self,
@@ -502,7 +577,7 @@ class Database:
         path: Path | None = None,
         *,
         rebuild: bool = False,
-    ) -> dict[str, object]:
+    ) -> Revision:
         """
         Validate and store a revision atomically.
 
@@ -517,7 +592,7 @@ class Database:
 
         Returns
         -------
-        dict[str,object]
+        Revision
             Summary of the stored revision.
 
         Raises
@@ -543,8 +618,11 @@ class Database:
             if prior['rules'] == json.loads(ir)['rules'] and all(
                 tuple(a) in facts for a in prior['facts']
             ):
-                trusted = bool(self._cache and self._cache[0] == self._stamp(old['id']))
-                previous = self._cache[1] if trusted else self.proof(old['id'])
+                if self._cache is not None and self._cache[0] == self._stamp(old['id']):
+                    previous = self._cache[1]
+                    trusted = True
+                else:
+                    previous = self.proof(old['id'])
                 # A moved premise or promoted conclusion changes its support.
                 if any(
                     a in previous and previous[a] != (label, ())
@@ -562,7 +640,7 @@ class Database:
         mode = 'incremental' if previous is not None else 'rebuild'
         created = datetime.now(UTC).isoformat(timespec='microseconds')
         bindings = {}
-        if hasattr(facts, 'module'):
+        if isinstance(facts, Facts) and hasattr(facts, 'module'):
             bindings = {
                 'root': scope,
                 'version': facts.module.version,
@@ -571,7 +649,10 @@ class Database:
                     p for p, sig in facts.signatures.items() if sig.kind == 'relation'
                 ),
             }
-        if scope in getattr(facts, 'schema', {}).get('discovery', {}):
+        if isinstance(facts, Facts) and scope in getattr(facts, 'schema', {}).get(
+            'discovery',
+            {},
+        ):
             from .discovery import discover
 
             bindings['discoveries'] = discover(facts, rules, proof, prove=True)
@@ -583,22 +664,24 @@ class Database:
 
             bindings['searches'] = run_search(program)
         bindings['counts'] = dict(Counter(a[0] for a in proof))
-        rid = self.conn.execute(
-            'INSERT INTO revisions VALUES(NULL,?,?,?,?,?,?,?,?,?,?,?)',
-            (
-                scope,
-                version,
-                created,
-                mode,
-                len(facts),
-                len(proof) - len(facts),
-                processed,
-                source,
-                json.dumps(sources(facts), ensure_ascii=False),
-                ir,
-                json.dumps(bindings),
+        rid = _inserted_id(
+            self.conn.execute(
+                'INSERT INTO revisions VALUES(NULL,?,?,?,?,?,?,?,?,?,?,?)',
+                (
+                    scope,
+                    version,
+                    created,
+                    mode,
+                    len(facts),
+                    len(proof) - len(facts),
+                    processed,
+                    source,
+                    json.dumps(sources(facts), ensure_ascii=False),
+                    ir,
+                    json.dumps(bindings),
+                ),
             ),
-        ).lastrowid
+        )
         skip = 0
         if self.schema == 2:
             if previous is not None:
@@ -626,7 +709,7 @@ class Database:
         self: Self,
         scope: str,
         at: int | str,
-    ) -> dict[str, object]:
+    ) -> Revision:
         """
         Restore an earlier revision as a new version.
 
@@ -639,7 +722,7 @@ class Database:
 
         Returns
         -------
-        dict[str,object]
+        Revision
             New revision summary.
 
         Raises
@@ -650,16 +733,18 @@ class Database:
         with self.transaction():
             old = self.revision(scope, at)
             v = self.revision(scope)['version'] + 1
-            rid = self.conn.execute(
-                """INSERT INTO revisions
+            rid = _inserted_id(
+                self.conn.execute(
+                    """INSERT INTO revisions
             SELECT NULL,scope,?,?,?,asserted,derived,0,source,modules,ir,bindings FROM revisions WHERE id=?""",
-                (
-                    v,
-                    datetime.now(UTC).isoformat(timespec='microseconds'),
-                    f'revert:{old['version']}',
-                    old['id'],
+                    (
+                        v,
+                        datetime.now(UTC).isoformat(timespec='microseconds'),
+                        f'revert:{old['version']}',
+                        old['id'],
+                    ),
                 ),
-            ).lastrowid
+            )
             if self.schema == 2:
                 self._share(rid, old['id'])
             else:
@@ -807,7 +892,8 @@ class Database:
         """
         metadata, schema = self._report(scope, at)
         data = schema.get('analogy')
-        require(data, 'no analogy report for ' + scope)
+        if not isinstance(data, dict) or not data:
+            raise ValueError('no analogy report for ' + scope)
         return dict(**metadata, **data)
 
     def citations(
@@ -836,8 +922,10 @@ class Database:
             If the requested revision or data is unavailable.
         """
         metadata, schema = self._report(scope, at)
-        data = schema.get('citations', {}).get(scope)
-        require(data, 'no document citations for ' + scope)
+        reports = schema.get('citations')
+        data = reports.get(scope) if isinstance(reports, dict) else None
+        if not isinstance(data, dict) or not data:
+            raise ValueError('no document citations for ' + scope)
         return dict(**metadata, **data)
 
     def induction(
@@ -866,8 +954,10 @@ class Database:
             If the requested revision or data is unavailable.
         """
         metadata, schema = self._report(scope, at)
-        data = schema.get('induction', {}).get(scope)
-        require(data, 'no induction plan for ' + scope)
+        reports = schema.get('induction')
+        data = reports.get(scope) if isinstance(reports, dict) else None
+        if not isinstance(data, dict) or not data:
+            raise ValueError('no induction plan for ' + scope)
         return dict(**metadata, **data)
 
     def probability(
@@ -938,8 +1028,10 @@ class Database:
         from .modal import query
 
         metadata, ir = self._report(scope, at)
-        frame = ir.get('modal', {}).get(scope)
-        require(frame is not None, 'no modal frame in ' + scope)
+        frames = ir.get('modal')
+        frame = frames.get(scope) if isinstance(frames, dict) else None
+        if not isinstance(frame, dict):
+            raise ValueError('no modal frame in ' + scope)
         return dict(**metadata, **query(frame, world, statement))
 
     def why(

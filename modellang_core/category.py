@@ -136,7 +136,7 @@ def check_table(
         If an identity, composite or associativity check fails.
     """
     table = dict(explicit)
-    outgoing = {x: [] for x in identities}
+    outgoing: dict[str, list[str]] = {x: [] for x in identities}
     for f, (x, _y) in arrows.items():
         outgoing[x].append(f)
     for (f, g), result in explicit.items():
@@ -213,17 +213,19 @@ def parse_category(
         for name, value, row in sections['morphisms'][1].mapping():
             declare(name, row)
             m = re.fullmatch(rf'({ID})\s*(?:->|→)\s*({ID})', value)
-            row.check(m, 'expected SOURCE -> TARGET')
+            if not m:
+                row.fail('expected SOURCE -> TARGET')
             row.check(
                 all(x in identities for x in m.groups()),
                 'undeclared endpoint for ' + name,
             )
-            arrows[name] = m.groups()
+            arrows[name] = m[1], m[2]
     if 'composition' in sections:
         for pair, result, row in sections['composition'][1].mapping():
             m = re.fullmatch(rf'({ID}) then ({ID})', pair)
-            row.check(m and result, 'expected FIRST then SECOND: RESULT')
-            table[m.groups()] = result
+            if not m or not result:
+                row.fail('expected FIRST then SECOND: RESULT')
+            table[m[1], m[2]] = result
     try:
         return check_table(identities, arrows, table)
     except ValueError as exc:
@@ -249,9 +251,7 @@ def read_block(
     dict
         Checked categories indexed by name.
     """
-    alias = next((k for k, v in module.imports.items() if v.path == STANDARD), None)
-    block.check(alias, 'categories requires a direct import of std.category')
-    prefix = alias + '.'
+    prefix = module.import_prefix(STANDARD, block)
     facts = module.program[1]
     categories = {}
     names = set()

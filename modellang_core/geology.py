@@ -19,7 +19,7 @@ from .commands import run_report
 from .kernel import require
 from .logic import ID, Program, Proof, close
 from .si import _number, convert, display
-from .syntax import Node
+from .syntax import Node, typed_facts
 
 if TYPE_CHECKING:
     from .modules import Module
@@ -40,7 +40,12 @@ ROCKS = {
     'MetamorphicRock': 'Marble Gneiss Quartzite Slate',
 }
 KINDS = {'Rock', *ROCKS, *(n for group in ROCKS.values() for n in group.split())}
-UNITS = {'a': Fraction(1, 10**6), 'ka': Fraction(1, 1000), 'Ma': 1, 'Ga': 1000}
+UNITS: dict[str, Fraction | int] = {
+    'a': Fraction(1, 10**6),
+    'ka': Fraction(1, 1000),
+    'Ma': 1,
+    'Ga': 1000,
+}
 
 
 # !SECTION
@@ -61,10 +66,11 @@ def scale() -> Iterator[
         Rank, interval name and boundary measurements.
     """
     for rank, entries in BOUNDS.items():
-        start = delta = 0
+        start: Fraction | int = 0
+        delta: Fraction | int = 0
         for item in entries.split():
-            name, end, *errors = item.split(':')
-            end = Fraction(end)
+            name, boundary, *errors = item.split(':')
+            end = Fraction(boundary)
             error = Fraction(errors[0]) if errors else 0
             yield rank, name, start, delta, end, error
             start, delta = end, error
@@ -110,11 +116,18 @@ def measurement(
     -------
     tuple
         Normalized lower and upper bounds.
+
+    Raises
+    ------
+    ValueError
+        If the measurement does not include a value and unit.
     """
     m = re.fullmatch(r'(\S+?)(?:\s*(?:±|\+/-)\s*(\S+))?\s+(\S+)', value.strip())
-    require(m, 'expected VALUE [± ERROR] UNIT')
+    if not m:
+        raise ValueError('expected VALUE [± ERROR] UNIT')
     center, width = _number(m[1]), _number(m[2] or '0')
     require(center >= width >= 0, 'negative measurement, error or lower endpoint')
+    factor: Fraction | int
     if length:
         factor = convert(1, m[3], 'm')
     else:
@@ -205,8 +218,8 @@ def date(
     require(lo > 0, 'half-life must be positive')
     d = f.denominator
     if f.numerator == 1 and d & (d - 1) == 0:
-        cycles = d.bit_length() - 1
-        return report((lo * cycles, hi * cycles))
+        whole_cycles = d.bit_length() - 1
+        return report((lo * whole_cycles, hi * whole_cycles))
     with localcontext() as ctx:
         ctx.prec = 36
 
@@ -251,11 +264,9 @@ def read_block(
     dict
         Compiled observations by identifier.
     """
-    alias = next((k for k, v in module.imports.items() if v.path == STANDARD), None)
-    block.check(alias, 'geology requires a direct import of std.geology')
-    prefix = alias + '.'
+    prefix = module.import_prefix(STANDARD, block)
     facts = module.program[1]
-    parts = {}
+    parts: dict[str, dict[str, tuple[str, Node]]] = {}
     for section, _, part in block.mapping():
         part.check(
             section in ('rocks', 'sections', 'ages', 'thicknesses'),
@@ -332,7 +343,8 @@ def read_block(
             add(prefix + 'older_than', x, y, parts['ages'][x][1])
     for _name, (value, row) in parts.get('sections', {}).items():
         m = re.fullmatch(r'(upright|overturned|unknown) \[([^\]]+)\]', value)
-        row.check(m, 'expected orientation [bottom, ..., top]')
+        if not m:
+            row.fail('expected orientation [bottom, ..., top]')
         layers = [v.strip() for v in m[2].split(',')]
         row.check(
             len(layers) >= 2
@@ -417,7 +429,7 @@ def evaluate(
         """
         if program and re.fullmatch(ID, value):
             facts = program[1]
-            require(hasattr(facts, 'geology_ages'), 'load a geological ontology')
+            facts = typed_facts(facts, 'load a geological ontology', 'geology_ages')
             key = facts.module.resolve(value, 'individual')
             require(key in facts.geology_ages, 'no age for ' + value)
             return facts.geology_ages[key]
@@ -443,7 +455,7 @@ def evaluate(
         a, b = ' '.join(args[1:i]), ' '.join(args[i + 1 :])
         if program and all(re.fullmatch(ID, v) for v in (a, b)):
             _, facts, rules, _ = program
-            require(hasattr(facts, 'geology_ages'), 'load a geological ontology')
+            facts = typed_facts(facts, 'load a geological ontology', 'geology_ages')
             x, y = (facts.module.resolve(v, 'individual') for v in (a, b))
             proof, _ = close(facts, rules)
             require(

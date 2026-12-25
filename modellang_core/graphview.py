@@ -20,9 +20,40 @@ from .exchange import M
 # SECTION: FUNCTIONS
 
 
+def _required(
+    graph: Graph,
+    subject: RDFNode,
+    predicate: RDFNode,
+) -> RDFNode:
+    """
+    Read a required property of a restriction or statement.
+
+    Parameters
+    ----------
+    graph : Graph
+        Graph containing the structured resource.
+    subject, predicate : RDFNode
+        Resource and property to resolve.
+
+    Returns
+    -------
+    RDFNode
+        Object of the property.
+
+    Raises
+    ------
+    ValueError
+        If the resource lacks the required property.
+    """
+    value = graph.value(subject, predicate)
+    if value is None:
+        raise ValueError(f'missing {predicate} on {subject}')
+    return value
+
+
 def records(
     g: Graph,
-) -> Iterator[tuple[RDFNode, RDFNode | None, RDFNode | None]]:
+) -> Iterator[tuple[RDFNode, RDFNode, RDFNode]]:
     """
     Enumerate normalized statements from the RDF graph.
 
@@ -40,14 +71,14 @@ def records(
         if isinstance(s, BNode) or p == M.identifier or o == OWL.Ontology:
             continue
         if isinstance(o, BNode):
-            yield s, g.value(o, OWL.onProperty), g.value(o, OWL.hasValue)
+            yield s, _required(g, o, OWL.onProperty), _required(g, o, OWL.hasValue)
         else:
             yield s, p, o
 
 
 def evidence(
     g: Graph,
-) -> Iterator[tuple[tuple[RDFNode | None, ...], tuple[str, ...]]]:
+) -> Iterator[tuple[tuple[RDFNode, ...], tuple[str, ...]]]:
     """
     Enumerate provenance records for graph statements.
 
@@ -63,9 +94,9 @@ def evidence(
     """
     for b in g.subjects(RDF.type, RDF.Statement):
         yield (
-            tuple(g.value(b, p) for p in (RDF.subject, RDF.predicate, RDF.object)),
+            tuple(_required(g, b, p) for p in (RDF.subject, RDF.predicate, RDF.object)),
             tuple(
-                str(g.value(b, p)) if g.value(b, p) is not None else ''
+                str(value) if (value := g.value(b, p)) is not None else ''
                 for p in (
                     PROV.wasDerivedFrom,
                     DCTERMS.bibliographicCitation,
@@ -95,7 +126,7 @@ def meaning(
         json.dumps([[t.n3() for t in triple], info], ensure_ascii=False)
         for triple, info in evidence(g)
     }
-    edges = set()
+    edges: set[tuple[RDFNode, RDFNode, RDFNode]] = set()
     classes = set(g.subjects(RDF.type, OWL.Class))
     props = set(g.subjects(RDF.type, OWL.DatatypeProperty)) | set(
         g.subjects(RDF.type, OWL.ObjectProperty),
@@ -111,7 +142,7 @@ def meaning(
             edges.add((s, p, o))
     while True:
         old = len(edges)
-        index = {}
+        index: dict[RDFNode, list[tuple[RDFNode, RDFNode]]] = {}
         for s, p, o in edges:
             index.setdefault(s, []).append((p, o))
         for s, p, o in list(edges):
@@ -189,7 +220,7 @@ def html(
         for s, o in g.subject_objects(M.identifier)
         if not isinstance(s, BNode)
     }
-    nodes = []
+    nodes: list[list[str]] = []
     links = []
     ids = {}
 
@@ -223,10 +254,10 @@ def html(
             nodes.append([names.get(s, str(s)), kind, s.n3()])
         return ids[s]
 
-    for s in sorted(names):
+    for s in sorted(names, key=str):
         if (s, RDF.type, OWL.Ontology) not in g:
             node(s)
-    labels = {
+    labels: dict[RDFNode, str] = {
         RDF.type: 'is a',
         RDFS.subClassOf: 'subclass of',
         OWL.equivalentClass: 'equivalent',

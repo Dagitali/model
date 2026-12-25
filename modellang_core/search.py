@@ -16,7 +16,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 from types import ModuleType
-from typing import TYPE_CHECKING, Any, Self
+from typing import TYPE_CHECKING, Any, NotRequired, Self, TypedDict
 
 from .logic import Program, render, required_steps
 
@@ -123,7 +123,7 @@ def instantiate(
         and head.decl().kind() == z.Z3_OP_UNINTERPRETED
     ):
         return None
-    values = {}
+    values: dict[int, z3.ExprRef] = {}
     for a, b in zip(head.children(), target.children(), strict=False):
         if z.is_var(a):
             idx = z.get_var_index(a)
@@ -157,6 +157,16 @@ class Limit(Exception):
 # SECTION: CLASSES
 
 
+class _SearchStep(TypedDict):
+    """Record a checked claim, its premises and local assumptions."""
+
+    role: str
+    claim: str
+    using: list[str]
+    id: NotRequired[str]
+    assumptions: NotRequired[list[str]]
+
+
 class Search:
     """Try candidate proof strategies within a shared resource budget."""
 
@@ -180,9 +190,9 @@ class Search:
         """
         self.z = z = prover.z
         self.budget = budget
-        self.aliases = {}
+        self.aliases: dict[str, str] = {}
         self.calls = 0
-        self.attempts = []
+        self.attempts: list[str] = []
         self.all = list(zip(prover.names.values(), prover.premises, strict=False))
         wanted = symbols(z, goal)
         pending = [(label, e, symbols(z, e)) for label, e in self.all]
@@ -203,7 +213,7 @@ class Search:
         items: Sequence[tuple[str, z3.BoolRef]],
         claim: z3.BoolRef,
         role: str,
-    ) -> dict[str, Any] | None:
+    ) -> _SearchStep | None:
         """
         Extract a proof core and replay it in a fresh solver.
 
@@ -265,13 +275,17 @@ class Search:
         if replay.check() != z.unsat:
             self.unknown = True
             return None
-        return dict(role=role, claim=str(claim), using=[label for label, _ in used])
+        return _SearchStep(
+            role=role,
+            claim=str(claim),
+            using=[label for label, _ in used],
+        )
 
     def chain(
         self: Self,
         assumptions: list[z3.BoolRef],
         target: z3.BoolRef,
-    ) -> list[dict[str, Any]] | None:
+    ) -> list[_SearchStep] | None:
         """
         Find a chain of rule applications from assumptions to target.
 
@@ -292,7 +306,7 @@ class Search:
             (f'assumption {i + 1}', a) for i, a in enumerate(assumptions)
         ] + self.relevant
         known = {e: (label, e) for label, e in reversed(facts) if z.is_app(e)}
-        steps = []
+        steps: list[_SearchStep] = []
         fuel = 128
 
         def derive(
@@ -334,7 +348,7 @@ class Search:
                     step = self.check(inputs + [(label, rule)], atom, 'local lemma')
                     if step:
                         key = f'step {len(steps) + 1}'
-                        steps.append(dict(id=key, **step))
+                        steps.append({'id': key, **step})
                         known[atom] = (key, atom)
                         return known[atom]
             return None
@@ -355,7 +369,7 @@ class Search:
         self: Self,
         method: str,
         obligations: list[tuple[str, list[z3.BoolRef], z3.BoolRef]],
-    ) -> list[dict[str, Any]] | None:
+    ) -> list[_SearchStep] | None:
         """
         Verify all obligations for a candidate method.
 
@@ -372,13 +386,13 @@ class Search:
             Checked steps, or None if any obligation failed.
         """
         self.attempts.append(method)
-        steps = []
+        steps: list[_SearchStep] = []
         for role, assumptions, claim in obligations:
             local = [(f'assumption {i + 1}', a) for i, a in enumerate(assumptions)]
             step = self.check(local + self.relevant, claim, role)
             if not step:
                 return None
-            steps.append(dict(assumptions=list(map(str, assumptions)), **step))
+            steps.append({'assumptions': list(map(str, assumptions)), **step})
         return steps
 
     def plan(
@@ -386,7 +400,7 @@ class Search:
         prover: Prover,
         tree: tuple[Any, ...] | None,
         goal: z3.BoolRef,
-    ) -> list[dict[str, Any]] | None:
+    ) -> list[_SearchStep] | None:
         """
         Choose a proof method and check its generated steps.
 
@@ -632,7 +646,7 @@ def display(
             text = text.replace(prefix, '')
         return text
 
-    previous = []
+    previous: list[str] = []
     for step in row['steps']:
         if step.get('assumptions') and step['assumptions'] != previous:
             print('  Assume ' + readable(', '.join(step['assumptions'])))
@@ -811,7 +825,9 @@ def command(
             print(json.dumps(rows, ensure_ascii=False, indent=2))
         else:
             for row in rows:
-                for prior in row.get('prerequisites', []):
+                prerequisites = row.get('prerequisites', [])
+                assert isinstance(prerequisites, list)
+                for prior in prerequisites:
                     display(prior)
                 display(row)
         return 0 if all(r['status'] == 'PROVED' for r in rows) else 1

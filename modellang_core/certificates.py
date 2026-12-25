@@ -10,16 +10,48 @@ import hashlib
 import json
 from argparse import Namespace
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypedDict
 
 from .kernel import digest, replay, require
 from .logic import Atom, Program, Rule, close, predicate_index, trace
-from .syntax import SOURCE_VERSION, dump_ir, source_header, source_level
+from .syntax import (
+    SOURCE_VERSION,
+    Facts,
+    dump_ir,
+    source_header,
+    source_level,
+    typed_facts,
+)
 from .validation import checked as checked
 from .validation import checked_file
 
 if TYPE_CHECKING:
     from .modules import Module
+
+# SECTION: TYPES
+
+
+# The portable proof format uses a JSON array for each application.
+type ProofStep = list[str | list[int] | Atom]
+
+
+# !SECTION
+
+
+# SECTION: CLASSES
+
+
+class _Claim(TypedDict):
+    """Pair a Horn goal with its assumptions and replayable derivation."""
+
+    name: str
+    given: tuple[Atom, ...]
+    goal: Atom
+    steps: list[ProofStep]
+
+
+# !SECTION
+
 
 # SECTION: FUNCTIONS
 
@@ -43,9 +75,10 @@ def manifest(
     entry = getattr(program[1], 'module', None)
     if not entry:
         name, facts, _, _ = program
-        require(
-            hasattr(facts, 'original'),
+        facts = typed_facts(
+            facts,
             'use a native MODEL file with an ontology: header',
+            'original',
         )
         header = source_header(facts.original)
         return {
@@ -93,7 +126,7 @@ def derive(
     goal: Atom,
     script: list[str] | None,
     namespace: str,
-) -> list[list[Any]]:
+) -> list[ProofStep]:
     """
     Replay a proof script against the available facts and rules.
 
@@ -116,11 +149,16 @@ def derive(
     -------
     list
         Verified rule applications in replay order.
+
+    Raises
+    ------
+    ValueError
+        If the goal cannot be derived from the available facts.
     """
     rows = [*sorted(facts), *given]
     if script is not None:
         ids = {atom: i for i, atom in enumerate(rows)}
-        steps = []
+        steps: list[ProofStep] = []
         lookup = {r.name: r for r in rules}
         for name in script:
             full = name if '.' in name else namespace + '.' + name
@@ -139,8 +177,10 @@ def derive(
             'qed does not establish the requested goal',
         )
     else:
-        steps = completion(rows, rules, goal)
-        require(steps is not None, 'goal outside Horn closure: ' + ' '.join(goal))
+        tail = completion(rows, rules, goal)
+        if tail is None:
+            raise ValueError('goal outside Horn closure: ' + ' '.join(goal))
+        return tail
     return steps
 
 
@@ -148,7 +188,7 @@ def completion(
     rows: list[Atom],
     rules: list[Rule],
     goal: Atom,
-) -> list[list[Any]] | None:
+) -> list[ProofStep] | None:
     """
     Find the remaining steps needed to derive the requested goal.
 
@@ -166,11 +206,11 @@ def completion(
     list or None
         Required suffix, or None if the goal is unreachable.
     """
-    proof, _ = close(dict.fromkeys(rows), rules)
+    proof, _ = close(dict.fromkeys(rows, 'given'), rules)
     if goal not in proof:
         return None
     ids = {a: i for i, a in enumerate(rows)}
-    tail = []
+    tail: list[ProofStep] = []
     for atom in trace(proof, [goal]):
         label, parents = proof[atom]
         if parents:
@@ -202,7 +242,7 @@ def horn_payload(
         and not getattr(facts, 'schema', {}).get('induction'),
         'portable proofs support positive Horn goals only; use prove for formulas',
     )
-    claims = []
+    claims: list[_Claim] = []
     for cmd in commands:
         if cmd[0] == 'select':
             continue
@@ -211,7 +251,7 @@ def horn_payload(
             name, given, goal = rule.name, rule.body, rule.head
         else:
             name, given, goal = f'goal_{len(claims) + 1}', (), cmd[1]
-        claims.append(dict(name=name, given=given, goal=goal, steps=[]))
+        claims.append(_Claim(name=name, given=given, goal=goal, steps=[]))
     require(claims, 'no proof obligations')
     return dict(
         lock=digest(lock),
@@ -284,7 +324,7 @@ def certificate(
 
 
 def output(
-    path: Path,
+    path: Path | None,
     ext: str,
     data: dict[str, Any] | str,
 ) -> None:
@@ -307,7 +347,8 @@ def output(
     OSError
         If the output cannot be written.
     """
-    require(path is not None, 'artifact generation needs a source file path')
+    if path is None:
+        raise ValueError('artifact generation needs a source file path')
     dest = path.with_suffix(ext)
     require(
         dest.resolve() != path.resolve() and not dest.is_symlink(),
@@ -371,6 +412,7 @@ def dispatch(
         return
     if (
         args.action == 'export'
+        and isinstance(program[1], Facts)
         and source_level(getattr(program[1], 'schema', {}).get('version')) >= 25
         and (
             program[1].schema.get('formulas')

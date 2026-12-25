@@ -8,12 +8,19 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Any
 
 from .concepts import describe, names
 from .language import validate_program
 from .logic import ID, trace
-from .syntax import CURRENT_HEADERS, compact, dump_ir, parse, source_level, tree
+from .syntax import (
+    CURRENT_HEADERS,
+    compact,
+    dump_ir,
+    parse,
+    source_level,
+    tree,
+    typed_facts,
+)
 from .validation import validate_theory
 
 # SECTION: CONSTANTS
@@ -26,6 +33,15 @@ PHRASES = {
     'disjoint_with': 'is disjoint from',
 }
 VALUE = r'(?:true|false|0|[1-9][0-9]*)'
+
+
+# !SECTION
+
+
+# SECTION: TYPES
+
+
+type _Declaration = dict[str, str | list[str] | dict[str, str]]
 
 
 # !SECTION
@@ -60,13 +76,13 @@ def encode(
     """
     if not re.fullmatch(ID, name):
         raise ValueError('invalid ontology name')
-    classes = {}
-    relations = {}
-    rows = {'facts': [], 'prove': []}
+    classes: dict[str, _Declaration] = {}
+    relations: dict[str, tuple[str, str]] = {}
+    rows: dict[str, list[str]] = {'facts': [], 'prove': []}
 
     def cls(
         key: str,
-    ) -> tuple[str, dict[str, Any]]:
+    ) -> tuple[str, _Declaration]:
         """
         Locate a class and its mutable declaration block.
 
@@ -108,6 +124,7 @@ def encode(
                 if t := re.fullmatch(rf'{phrase} ({ID})', tail):
                     other, _ = cls(t[1])
                     values = data.setdefault(k, [])
+                    assert isinstance(values, list)
                     if other not in values:
                         values.append(other)
                     break
@@ -121,7 +138,9 @@ def encode(
                     field = 'where'
                 else:
                     raise ValueError(f'unsupported class sentence: {s}')
-                if data.setdefault(field, {}).setdefault(t[1], t[2]) != t[2]:
+                attributes = data.setdefault(field, {})
+                assert isinstance(attributes, dict)
+                if attributes.setdefault(t[1], t[2]) != t[2]:
                     raise ValueError(f'conflicting {field} values for {t[1]}')
             continue
         target = rows['prove' if s.startswith('Prove that ') else 'facts']
@@ -151,9 +170,9 @@ def encode(
                 lines.append(f'    {key}: {value}')
     if relations:
         lines.append('relations:')
-        for pred, (domain, target) in relations.items():
+        for pred, (domain, range_name) in relations.items():
             lines.extend(
-                [f'  {pred}:', f'    domain: {domain}', f'    range: {target}'],
+                [f'  {pred}:', f'    domain: {domain}', f'    range: {range_name}'],
             )
     for section, items in rows.items():
         if items:
@@ -194,7 +213,7 @@ def decode(
         raise ValueError('concept English requires a typed ontology')
     validate_program(program)
     name, facts, _, _ = program
-    module = facts.module
+    module = typed_facts(facts, 'concept English requires a typed ontology').module
     lines = []
     for key, _, block in tree(source).mapping():
         if key in {
@@ -278,9 +297,10 @@ def reasons(
     _, facts, rules, commands = parse(source, path)
     proof, _, _ = validate_theory(facts, rules)
     lines = []
-    for k, a in commands:
-        if k != 'prove':
+    for command in commands:
+        if command[0] != 'prove':
             continue
+        a = command[1]
         if a not in proof:
             raise ValueError('no Horn derivation for ' + compact(a))
         for step in trace(proof, [a]):

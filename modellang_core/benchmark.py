@@ -72,7 +72,7 @@ def measure(
         3 <= nodes <= 300 and 1 <= repeat <= 30,
         'choose 3..300 nodes and 1..30 repetitions',
     )
-    times = {}
+    times: dict[str, list[float]] = {}
 
     def timed[T](
         label: str,
@@ -134,7 +134,9 @@ def measure(
                         lambda: db.query(query + 'edge+ ?end'),
                     )
                     require(
-                        stored == recursive and len(stored['rows']) == nodes - 1,
+                        stored == recursive
+                        and isinstance(stored['rows'], list)
+                        and len(stored['rows']) == nodes - 1,
                         'reachability mismatch',
                     )
     return dict(

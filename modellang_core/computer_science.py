@@ -178,7 +178,7 @@ def search(
             )
     bound = n.bit_length() if binary else n
     lo, hi = 0, n
-    steps = []
+    steps: list[tuple[int, int, int, int]] = []
     result = None
     while lo < hi:
         mid = (lo + hi) // 2 if binary else lo
@@ -239,19 +239,14 @@ def read_block(
     dict
         Search records keyed by their declaration names.
     """
-    alias = next((k for k, v in module.imports.items() if v.path == STANDARD), None)
-    block.check(
-        alias,
-        'computer_science requires a direct import of std.computer_science',
-    )
-    prefix = alias + '.'
+    prefix = module.import_prefix(STANDARD, block)
     parts = {k: n for k, _, n in block.mapping()}
     block.check(
         'arrays' in parts and parts.keys() <= {'arrays', 'searches'},
         'expected arrays and optional searches',
     )
     arrays = {}
-    runs = {}
+    runs: dict[str, Run] = {}
     facts = module.program[1]
     for name, text, row in parts['arrays'].mapping():
         row.check(re.fullmatch(ID, name), 'expected array name')
@@ -282,7 +277,8 @@ def read_block(
             rf'({INTEGER}) in ({ID}) using (BinarySearch|LinearSearch)',
             text,
         )
-        source.check(m, 'expected INTEGER in ARRAY using BinarySearch or LinearSearch')
+        if not m:
+            source.fail('expected INTEGER in ARRAY using BinarySearch or LinearSearch')
         number, array, algorithm = m.groups()
         source.check(array in arrays, 'unknown array ' + array)
         trace = None

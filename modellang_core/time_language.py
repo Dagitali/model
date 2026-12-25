@@ -15,7 +15,7 @@ from functools import partial
 from pathlib import Path
 
 from .logic import ID
-from .syntax import CURRENT_HEADERS, dump_ir, parse
+from .syntax import CURRENT_HEADERS, dump_ir, parse, typed_facts
 from .temporal import END, day, iso
 
 # SECTION: CONSTANTS
@@ -82,7 +82,7 @@ def compile_time(
     now = day(today or date.today().isoformat())
     if not text.strip().endswith('.'):
         raise ValueError('expected a period')
-    roles = defaultdict(dict)
+    roles: defaultdict[str, dict[str, tuple[int, int] | None]] = defaultdict(dict)
     order = set()
     records = []
     for i, raw in enumerate(text.strip()[:-1].split('.'), 1):
@@ -221,7 +221,7 @@ def decode_time(
         If the source cannot be rendered without loss.
     """
     program = parse(source, path)
-    module = program[1].module
+    module = typed_facts(program[1], 'expected a temporal ontology').module
     if (
         module.version not in CURRENT_HEADERS and module.minor != 19
     ) or not module.events:
@@ -245,9 +245,8 @@ def decode_time(
                 raise ValueError('English ordering needs one subject')
             lines.append(f'{who} was a {first} before becoming a {second}.')
     result = '\n'.join(lines)
-    if not result or dump_ir(
-        parse(compile_time(result, program[0])['model']),
-    ) != dump_ir(program):
+    model = compile_time(result, program[0])['model'] if result else None
+    if not isinstance(model, str) or dump_ir(parse(model)) != dump_ir(program):
         raise ValueError('temporal English cannot preserve this program')
     return result
 

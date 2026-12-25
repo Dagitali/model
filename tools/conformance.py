@@ -11,6 +11,7 @@ import io
 import json
 import re
 from collections import Counter
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -105,12 +106,13 @@ def run_case(
     if 'file' in params:
         params['file'] = ROOT / params['file']
     try:
-        result = {
+        operations: dict[str, Callable[..., Mapping[str, object]]] = {
             'check': v1.check,
             'infer': v1.infer,
             'ask': v1.ask,
             'select': v1.select,
-        }[case['method']](**params)
+        }
+        result = operations[case['method']](**params)
     except v1.SDKError as exc:
         if (
             exc.code != case.get('error')
@@ -125,7 +127,7 @@ def run_case(
             )
 
 
-def run() -> dict[str, int]:
+def run() -> dict[str, int | dict[str, int]]:
     """
     Run the compatibility, grammar and SDK checks and summarize outcomes.
 
@@ -140,7 +142,9 @@ def run() -> dict[str, int]:
         If a compatibility result differs from the reference data.
     """
     spec = ROOT / 'spec'
-    summary = {'productions': grammar((spec / 'model.ebnf').read_text(encoding='utf8'))}
+    summary: dict[str, int | dict[str, int]] = {
+        'productions': grammar((spec / 'model.ebnf').read_text(encoding='utf8')),
+    }
     for suite in ('conformance', 'sdk-v1-cases'):
         cases = json.loads((spec / (suite + '.json')).read_text(encoding='utf8'))
         for case in cases:
@@ -149,7 +153,7 @@ def run() -> dict[str, int]:
     baseline = json.loads(
         (spec / 'compatibility-baseline.json').read_text(encoding='utf8'),
     )
-    verdicts = Counter()
+    verdicts: Counter[str] = Counter()
     for file, expected in baseline.items():
         if v1.check(file=ROOT / file) != expected['check']:
             raise AssertionError('changed validation summary for ' + file)

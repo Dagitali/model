@@ -101,7 +101,7 @@ def composition(
     """
     if not 1 <= len(formula) <= 256:
         raise ValueError('expected a formula of 1 to 256 characters')
-    total = Counter()
+    total: Counter[str] = Counter()
     for i, component in enumerate(formula.split('·')):
         multiplier = 1
         if i and (prefix := re.match('[0-9]+', component)):
@@ -112,8 +112,8 @@ def composition(
             component.translate(SUBSCRIPTS),
             re.S,
         )
-        stack = []
-        counts = Counter()
+        stack: list[tuple[Counter[str], str]] = []
+        counts: Counter[str] = Counter()
         pos = 0
         while pos < len(tokens):
             token = tokens[pos]
@@ -130,7 +130,7 @@ def composition(
                 group = counts
                 counts, _ = stack.pop()
             elif token in ELEMENTS:
-                group = {token: 1}
+                group = Counter({token: 1})
             else:
                 raise ValueError(f'unknown element or invalid formula token {token!r}')
             n = 1
@@ -170,10 +170,17 @@ def molar_mass(
         If an element lacks a standard atomic weight.
     """
     counts = composition(formula)
-    missing = [s for s in counts if ELEMENTS[s][2] is None]
+    mass = Fraction()
+    missing = []
+    for symbol, count in counts.items():
+        weight = ELEMENTS[symbol][2]
+        if weight is None:
+            missing.append(symbol)
+        else:
+            mass += weight * count
     if missing:
         raise ValueError('no standard atomic weight for ' + ', '.join(missing))
-    return sum(ELEMENTS[s][2] * n for s, n in counts.items())
+    return mass
 
 
 # !SECTION
@@ -398,7 +405,7 @@ def _totals(
     dict
         Total count for each element.
     """
-    totals = Counter()
+    totals: Counter[str] = Counter()
     for k, counts in side.values():
         for s, n in counts.items():
             totals[s] += k * n

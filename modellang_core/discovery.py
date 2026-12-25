@@ -611,7 +611,7 @@ def discover(
 def select(
     db: Database,
     text: str,
-    at: int | None,
+    at: int | str | None,
     plan: bool,
 ) -> dict[str, Any]:
     """
