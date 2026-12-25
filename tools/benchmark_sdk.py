@@ -17,9 +17,10 @@ import statistics
 import time
 from importlib.metadata import version
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from modellang_core import v1
+from modellang_core.contracts import Operation
 
 # SECTION: CONSTANTS
 
@@ -54,7 +55,9 @@ def measure(
     RuntimeError
         If an operation returns an unexpected result.
     """
-    tests = [
+    tests: list[
+        tuple[str, str, Operation, str, Literal['status', 'value', 'rows'], object]
+    ] = [
         (
             'logic',
             'negation',
