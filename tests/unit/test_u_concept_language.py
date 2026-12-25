@@ -17,15 +17,16 @@ from tests.support import InvalidInputSuite
 class TestConceptEncoding:
     """Exercise concept encoding."""
 
+    parent = 'Every square is a rectangle.'
+
     def test_duplicate_parent(self: Self) -> None:
         """Declaring the same parent twice leaves the hierarchy unchanged."""
-        sentence = 'Every square is a rectangle.'
-        assert encode(f'{sentence} {sentence}') == encode(sentence)
+        assert encode(f'{self.parent} {self.parent}') == encode(self.parent)
 
     def test_invalid_ontology_name(self: Self) -> None:
         """Reject an invalid name before translating a passage."""
         with pytest.raises(ValueError, match='invalid ontology name'):
-            encode('Every square is a rectangle.', name='two words')
+            encode(self.parent, name='two words')
 
 
 @InvalidInputSuite.cases(

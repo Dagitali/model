@@ -4,9 +4,11 @@
 Test plain-language descriptions of qualified relationships.
 """
 
+from collections.abc import Callable
 from typing import Self
 
-from modellang_core.concepts import describe
+from modellang_core import concepts
+from modellang_core.logic import Atom
 
 # SECTION: TESTS
 
@@ -16,12 +18,8 @@ class TestConceptDescriptions:
 
     def test_qualified_relation(self: Self) -> None:
         """Render a namespaced dependency in subject order."""
-        assert (
-            describe(  # type: ignore[no-untyped-call]
-                ('Lib.depends_on', 'Task', 'Input'),
-            )
-            == 'Task depends on Input'
-        )
+        describe: Callable[[Atom], str] = concepts.describe
+        assert describe(('Lib.depends_on', 'Task', 'Input')) == 'Task depends on Input'
 
 
 # !SECTION
