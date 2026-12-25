@@ -102,6 +102,13 @@ class TestSemantic:
         with pytest.raises(ValueError, match='ambiguous class'):
             compare('Here diamond means rhombus.\n' + text, text)
 
+    def test_distinct_names(self: Self) -> None:
+        """Preserve explicit inequality in both translation directions."""
+        en = 'Alice is distinct from Bob.'
+        es = 'Alice es diferente de Bob.'
+        assert translate(en, 'en', 'es', semantic=True) == es
+        assert translate(es, 'es', 'en', semantic=True) == en
+
     def test_exception(self: Self) -> None:
         """Interpret exceptions to general statements."""
         rule = 'Every student except Bea is a teacher.'
@@ -197,6 +204,8 @@ class TestSemantic:
         ('field', 'value', 'reason'),
         [
             ('original', '  ', 'invalid review row'),
+            ('original', 'S is a square.\n', 'invalid review row'),
+            ('proposal', 'S is a square.\r\n', 'proposal meaning changed'),
             ('original', 'A.\nB.', 'invalid review row'),
             ('proposal', 'A.\nB.', 'proposal meaning changed'),
         ],
@@ -239,6 +248,12 @@ class TestSemantic:
                     lambda r: {'sentences': ['Ada is a teacher.']},
                     semantic=True,
                 )
+
+    def test_temporal_profile(self: Self) -> None:
+        """Reject temporal facts stripped of their strict order axiom."""
+        source = encode('A occurs before B.').partition('\naxioms:')[0]
+        with pytest.raises(ValueError, match='strict order profile'):
+            render_text(source)
 
     def test_time(self: Self) -> None:
         """Check temporal expressions."""
