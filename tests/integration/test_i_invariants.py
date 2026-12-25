@@ -23,21 +23,22 @@ from tests.support.cli import cli_output
 
 
 CASES = settings(max_examples=64, derandomize=True, deadline=None)
-CLASSES = 'ABCD'
+SYMBOLS = 'ABCD'
 INDIVIDUALS = ('Tile', 'Box')
 WORLDS = [
     set(world)
-    for size in range(len(CLASSES) + 1)
-    for world in combinations(CLASSES, size)
+    for size in range(len(SYMBOLS) + 1)
+    for world in combinations(SYMBOLS, size)
 ]
 HEADER = 'ontology: Tiny\nversion: 1\ndeclarations: implicit\n'
-type Facts = set[tuple[str, str]]
+type Pairs = set[tuple[str, str]]
 type Rules = list[tuple[str, str]]
 
-CLASS = st.sampled_from(CLASSES)
-FACTS = st.sets(st.tuples(st.sampled_from(INDIVIDUALS), CLASS), min_size=1)
-BODIES = st.sampled_from([*CLASSES, *map(''.join, combinations(CLASSES, 2))])
-RULES = st.lists(st.tuples(BODIES, CLASS), max_size=6, unique=True)
+SYMBOL = st.sampled_from(SYMBOLS)
+EDGES = st.sets(st.tuples(SYMBOL, SYMBOL), min_size=1, max_size=8)
+FACTS = st.sets(st.tuples(st.sampled_from(INDIVIDUALS), SYMBOL), min_size=1)
+BODIES = st.sampled_from([*SYMBOLS, *map(''.join, combinations(SYMBOLS, 2))])
+RULES = st.lists(st.tuples(BODIES, SYMBOL), max_size=6, unique=True)
 
 
 # !SECTION
@@ -47,9 +48,9 @@ RULES = st.lists(st.tuples(BODIES, CLASS), max_size=6, unique=True)
 
 
 def entailed(
-    facts: Facts,
+    facts: Pairs,
     rules: Rules,
-) -> Facts:
+) -> Pairs:
     """
     Intersect all satisfying assignments for each independent individual.
 
@@ -65,7 +66,7 @@ def entailed(
     set
         Memberships true in every interpretation of the inputs.
     """
-    result: Facts = set()
+    result: Pairs = set()
     for name in INDIVIDUALS:
         known = {cls for subject, cls in facts if subject == name}
         models = [
@@ -79,7 +80,7 @@ def entailed(
 
 
 def ontology(
-    facts: Facts,
+    facts: Pairs,
     rules: Rules,
 ) -> str:
     """
@@ -107,6 +108,58 @@ def ontology(
     return '\n'.join(lines) + '\n'
 
 
+def paths(
+    edges: Pairs,
+) -> Pairs:
+    """
+    Find positive-length paths by visiting successors from each vertex.
+
+    Parameters
+    ----------
+    edges : set
+        Directed connections.
+
+    Returns
+    -------
+    set
+        Reachable pairs, including reflexive pairs only on cycles.
+    """
+    result: Pairs = set()
+    for start in SYMBOLS:
+        pending = [start]
+        while pending:
+            current = pending.pop()
+            for left, right in edges:
+                if left == current and (start, right) not in result:
+                    result.add((start, right))
+                    pending.append(right)
+    return result
+
+
+def routes(
+    edges: Pairs,
+) -> str:
+    """
+    Render a graph with direct and recursive reachability rules.
+
+    Parameters
+    ----------
+    edges : set
+        Directed connections.
+
+    Returns
+    -------
+    str
+        Native ontology with binary predicates.
+    """
+    facts = ''.join(f'  - {a} direct {b}\n' for a, b in sorted(edges))
+    return (
+        HEADER + 'facts:\n' + facts + 'rules:\n'
+        '  first: ?x direct ?y ⇒ ?x reachable ?y\n'
+        '  onward: ?x reachable ?y ∧ ?y direct ?z ⇒ ?x reachable ?z\n'
+    )
+
+
 # !SECTION
 
 
@@ -121,7 +174,7 @@ class TestCoreInvariants:
     @example(facts={('Tile', 'A')}, rules=[('A', 'B'), ('B', 'C')])
     def test_certificate(
         self: Self,
-        facts: Facts,
+        facts: Pairs,
         rules: Rules,
     ) -> None:
         """
@@ -156,7 +209,7 @@ class TestCoreInvariants:
     @example(facts={('Tile', 'A')}, rules=[('B', 'C'), ('C', 'B')])
     def test_closure(
         self: Self,
-        facts: Facts,
+        facts: Pairs,
         rules: Rules,
     ) -> None:
         """
@@ -177,10 +230,65 @@ class TestCoreInvariants:
         v1.verify(proof, premises, implications)
 
     @CASES
+    @given(edges=EDGES)
+    @example(edges={('A', 'A'), ('B', 'B')})
+    @example(edges={('A', 'B'), ('B', 'A')})
+    @example(edges={('A', 'B'), ('A', 'C'), ('B', 'D'), ('C', 'D')})
+    def test_reachability(
+        self: Self,
+        edges: Pairs,
+    ) -> None:
+        """
+        Compare recursive joins and repeated variables with graph traversal.
+
+        Parameters
+        ----------
+        edges : set
+            Directed edges, including possible loops and disconnected nodes.
+        """
+        source = routes(edges)
+        expected = paths(edges)
+        for table in (False, True):
+            text = v1.serialize(v1.parse(source), table)
+            result = v1.select('?x, ?y where ?x reachable ?y', source=text)
+            assert result['columns'] == ['?x', '?y']
+            assert result['rows'] == [list(pair) for pair in sorted(expected)]
+            cycles = v1.select('?x where ?x reachable ?x', source=text)
+            assert cycles['rows'] == [[a] for a, b in sorted(expected) if a == b]
+
+    @CASES
+    @given(edges=EDGES)
+    @example(edges={('C', 'B'), ('B', 'A')})
+    def test_recursive_certificate(
+        self: Self,
+        edges: Pairs,
+    ) -> None:
+        """
+        Verify a path proof and reject a substituted rule conclusion.
+
+        Parameters
+        ----------
+        edges : set
+            Direct connections from which to derive a path.
+        """
+        reachable = paths(edges)
+        start, end = min(reachable - edges or reachable)
+        source = routes(edges) + f'proofs:\n  - {start} reachable {end}\n'
+        document = json.loads(json.dumps(certificate(checked(source, None))))
+        claim = replay(document)['claims'][0]
+        assert claim['goal'] == ['reachable', start, end]
+        # Keep the rule, premises and requested goal intact.
+        payload = document['payload']
+        payload['claims'][0]['steps'][-1][2][2] = 'Absent'
+        document['sha256'] = digest(payload)
+        with pytest.raises(ValueError, match='invalid conclusion'):
+            replay(document)
+
+    @CASES
     @given(facts=FACTS, rules=RULES)
     def test_round_trip(
         self: Self,
-        facts: Facts,
+        facts: Pairs,
         rules: Rules,
     ) -> None:
         """
@@ -201,6 +309,40 @@ class TestCoreInvariants:
             restored = v1.parse(formatted)
             assert v1.dump_ir(restored) == v1.dump_ir(program)
             assert v1.serialize(restored, table) == formatted
+
+    @CASES
+    @given(edges=EDGES, start=SYMBOL, end=SYMBOL)
+    @example(edges={('A', 'B')}, start='B', end='A')
+    @example(edges={('A', 'B'), ('B', 'C')}, start='A', end='C')
+    def test_signed_queries(
+        self: Self,
+        edges: Pairs,
+        start: str,
+        end: str,
+    ) -> None:
+        """
+        Distinguish absent paths from explicit evidence against a path.
+
+        Parameters
+        ----------
+        edges : set
+            Directed connections.
+        start : str
+            Query origin.
+        end : str
+            Query destination.
+        """
+        source = routes(edges)
+        goal = f'{start} reachable {end}'
+        positive = v1.ask(goal, source=source)['status']
+        negative = v1.ask('¬' + goal, source=source)['status']
+        if (start, end) in paths(edges):
+            assert (positive, negative) == ('PROVED', 'DISPROVED')
+        else:
+            assert (positive, negative) == ('UNKNOWN', 'UNKNOWN')
+            signed = source.replace('facts:\n', f'facts:\n  - ¬{goal}\n')
+            assert v1.ask(goal, source=signed)['status'] == 'DISPROVED'
+            assert v1.ask('¬' + goal, source=signed)['status'] == 'PROVED'
 
 
 class TestEvidence:
