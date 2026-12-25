@@ -113,7 +113,7 @@ Run `make records` to check the project version, changelog, roadmap and release 
 dated changelog entry for a specific release, include its version as shown here.
 
 ```sh
-make release-changelog RELEASE_VERSION=0.1.0
+make release-changelog RELEASE_VERSION=0.1.1
 ```
 
 The [PR workflow] also passes the source branch to the checker.  For a release or hotfix, the branch

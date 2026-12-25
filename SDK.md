@@ -15,7 +15,7 @@ Maintainer Notes
 See the [typed Python API] for result fields and client examples.
 
 Use Python in process or call the same engine from Node.js and other languages over standard input
-and output.  The SDK version is 1.  The package version is 0.1.0.  Existing MODEL files retain their
+and output.  The SDK version is 1.  The package version is 0.1.1.  Existing MODEL files retain their
 own source headers.
 
 - [Install from the Extracted Project](#install-from-the-extracted-project)
@@ -36,11 +36,11 @@ model --version
 npm install ./sdk/node
 ```
 
-For packaged clients, download the wheel and `dagitali-model-0.1.0.tgz` from the same
+For packaged clients, download the wheel and `dagitali-model-0.1.1.tgz` from the same
 [GitHub release] into `dist/`.  You can also extract the `MODEL-distributions` CI artifact or
 [build the distributions] locally.  Run
-`python -m pip install ./dist/modellang_core-0.1.0-py3-none-any.whl` and
-`npm install ./dist/dagitali-model-0.1.0.tgz` from the directory containing `dist/`.
+`python -m pip install ./dist/modellang_core-0.1.1-py3-none-any.whl` and
+`npm install ./dist/dagitali-model-0.1.1.tgz` from the directory containing `dist/`.
 
 The Node.js client launches the local `model` executable.  Keep the Python environment active or
 specify the executable path in the client constructor.  Run the examples from the source tree.
@@ -196,7 +196,7 @@ and batch framing.  See [graph exchange] for RDF workflows.
 [Unified reasoning]: REASONING.md
 [typed Python API]: docs/api/README.md
 [example file]: examples/negation.model
-[GitHub release]: https://github.com/Dagitali/model/releases/tag/v0.1.0
+[GitHub release]: https://github.com/Dagitali/model/releases/tag/v0.1.1
 [Node.js client]: sdk/node/README.md
 [the same cases]: spec/sdk-v1-cases.json
 [JSON Schema]: spec/sdk-v1.json

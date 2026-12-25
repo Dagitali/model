@@ -43,7 +43,8 @@ These milestones track implementation.  See the [release record checklist] for p
 | Version | Capability | Reference |
 | --- | --- | --- |
 | 0.0.0 | Initial release of the language tools, standard library, SDKs, and editor | [Initial release] |
-| 0.1.0 | Typed Python package, Windows portability fixes, and expanded delivery checks | [Release report] |
+| 0.1.0 | Typed Python package, Windows portability fixes, and expanded delivery checks | [First minor release] |
+| 0.1.1 | Pytest migration, broader regression coverage, and installed package checks | [Release report] |
 
 ### Capability Guide
 
@@ -147,5 +148,6 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [release checks]: docs/release-contracts.md
 [release record checklist]: docs/releases/README.md
 [Initial release]: docs/releases/v0.0.0.md
+[First minor release]: docs/releases/v0.1.0.md
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md
 [Semantics]: spec/SPEC.md#explicit-negation-and-three-outcomes
