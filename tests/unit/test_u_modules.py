@@ -209,7 +209,6 @@ class TestInvalidRuleTypes(InvalidInputSuite):
     """Check rule variable types."""
 
     prefix = VALID + 'rules:\n  r: '
-    parse_input = staticmethod(parse)
 
 
 @InvalidInputSuite.cases(

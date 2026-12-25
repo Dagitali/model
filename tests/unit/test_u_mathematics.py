@@ -13,7 +13,6 @@ from typing import Self
 
 import pytest
 
-from modellang_core.syntax import parse
 from tests.support import InvalidInputSuite
 from tests.support.cli import execute
 from tests.support.workspace import ModuleSuite
@@ -171,7 +170,6 @@ class TestInvalidFunctionGraphs(InvalidInputSuite):
     prefix = (
         BASE + 'functions:\n  f:\n    domain: {1,2}\n    codomain: {1,2}\n    graph: '
     )
-    parse_input = staticmethod(parse)
 
 
 @InvalidInputSuite.cases(
@@ -198,7 +196,6 @@ class TestInvalidMathExpressions(InvalidInputSuite):
     """Reject invalid integer operands and malformed math expressions."""
 
     prefix = BASE + 'evaluate:\n  result: '
-    parse_input = staticmethod(parse)
 
 
 # !SECTION

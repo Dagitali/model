@@ -237,7 +237,6 @@ class TestInvalidFormulas(InvalidInputSuite):
     """Reject incomplete formulas."""
 
     prefix = BASE + 'theorems:\n  bad: '
-    parse_input = staticmethod(parse)
 
 
 # !SECTION

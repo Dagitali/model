@@ -252,7 +252,6 @@ class TestInvalidExpressions(InvalidInputSuite):
     """Require validation of all expressions in the closed form."""
 
     prefix = SQUARES.partition('formula:')[0] + 'formula: '
-    parse_input = staticmethod(parse)
 
 
 # !SECTION

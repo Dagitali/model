@@ -229,7 +229,6 @@ class TestInvalidAlgebra(InvalidInputSuite):
     """Reject invalid algebraic expressions."""
 
     prefix = HEADER + ALGEBRA + '  result: '
-    parse_input = staticmethod(parse)
 
 
 @InvalidInputSuite.cases(

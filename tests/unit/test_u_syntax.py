@@ -8,12 +8,14 @@ Notes
 Compare parsed programs across layouts and serialization round trips.
 """
 
+from functools import partial
 from pathlib import Path
 from typing import Self
 
 import pytest
 
 import modellang_core as model
+from modellang_core import syntax
 from modellang_core.syntax import dump_ir, parse, serialize
 from tests import EXAMPLES
 from tests.support import InvalidInputSuite
@@ -29,8 +31,8 @@ class TestNativeSyntax(SubtestSuite):
 
     def test_equivalence(self: Self) -> None:
         """Compare block and table semantics."""
-        blocks = (EXAMPLES / 'shapes.model').read_text(encoding='utf8')
-        tables = (EXAMPLES / 'shapes_table.model').read_text(encoding='utf8')
+        blocks = (EXAMPLES / 'shapes.model').read_text(encoding='utf-8')
+        tables = (EXAMPLES / 'shapes_table.model').read_text(encoding='utf-8')
         assert dump_ir(parse(blocks)) == dump_ir(parse(tables))
         for source in (blocks, tables):
             ok, out = execute(source)
@@ -85,13 +87,13 @@ class TestNativeSyntax(SubtestSuite):
         """
         src = (EXAMPLES / 'geometry.txt').read_text(encoding='utf-8')
         native = serialize(parse(model.encode(src, 'Geometry')), table_layout)
-        geometry = (EXAMPLES / 'geometry.model').read_text(encoding='utf8')
+        geometry = (EXAMPLES / 'geometry.model').read_text(encoding='utf-8')
         assert model.decode(native) == model.decode(geometry)
         assert execute(native)[0]
 
     def test_grouped_instances(self: Self) -> None:
         """Expand grouped instance declarations."""
-        source = (EXAMPLES / 'numbers.model').read_text(encoding='utf8')
+        source = (EXAMPLES / 'numbers.model').read_text(encoding='utf-8')
         ok, out = execute(source)
         assert ok
         assert 'even_primes\n?n\n2\n(1 rows)' in out
@@ -119,9 +121,30 @@ proofs:
         assert execute(src)[0]
         assert execute(serialize(parse(src), True))[0]
 
+    def test_generated_rule_names(self: Self) -> None:
+        """Keep both values when a generated rule label is already in use."""
+        source = """ontology: Palette
+has_a{class,property,value}:
+  Tile,color,Red
+  Tile,color,Blue
+rules:
+  generated_0: ?x is_a Tile ⇒ ?x is_a Shape"""
+        blocks = serialize(parse(source))
+        assert 'color: Red' in blocks
+        assert 'generated_0_: ?x is_a Tile ⇒ ?x has_a color Blue' in blocks
+        assert serialize(parse(blocks)) == blocks
+
+    def test_script_layout(self: Self) -> None:
+        """Keep proof steps in blocks even when rules use tables."""
+        compile_script = partial(syntax.compile_native, scripts=True)
+        source = (EXAMPLES / 'proofs/squares.model').read_text(encoding='utf-8')
+        text = serialize(compile_script(source), table=True)
+        assert text.endswith(source[source.index('    proof:') :].rstrip())
+        assert serialize(compile_script(text), table=True) == text
+
     def test_symbolic(self: Self) -> None:
         """Check symbolic spelling of logical operators."""
-        ok, out = execute((EXAMPLES / 'sets.model').read_text(encoding='utf8'))
+        ok, out = execute((EXAMPLES / 'sets.model').read_text(encoding='utf-8'))
         assert ok
         assert 'PROVED nested' in out
 
@@ -136,7 +159,10 @@ theorems:
     then: ?x is_a B
 proofs:
   - a is_a B"""
-        assert execute(src)[1].count('UNKNOWN') == 2
+        structured = serialize(parse(src), structured=True)
+        assert '    given: ?x is_a A' in structured
+        for source in (src, structured):
+            assert execute(source)[1].count('UNKNOWN') == 2
 
 
 @InvalidInputSuite.cases(
@@ -144,6 +170,7 @@ proofs:
         ('version: 1.0', 'line 2: unsupported language version'),
         ('ontology: Other', 'line 2: duplicate key ontology'),
         ('unrecognized: text', 'line 2: expected indented block'),
+        ('unrecognized:\n  - X', 'line 2: unknown section unrecognized'),
         ('rules:', 'line 2: expected key'),
         ('is_a:\n    T: X', 'line 3: use two spaces'),
         ('is_a:\n T: X', 'line 3: use two spaces'),
@@ -167,7 +194,6 @@ class TestInvalidNativeSyntax(InvalidInputSuite):
     """Reject malformed native input."""
 
     prefix = 'ontology: Test\n'
-    parse_input = staticmethod(parse)
 
 
 # !SECTION
