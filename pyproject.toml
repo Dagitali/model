@@ -101,9 +101,12 @@ quality = [
 
   # Testing and coverage
   "coverage>=7,<8",
-  "pytest>=9.1.1,<10",
+  {include-group = "test"},
   "pytest-cov>=7.1.0,<8",
 ]
+
+# Run source tests without installing the full quality toolchain.
+test = ["pytest>=9.2.0,<10"]
 
 [project.scripts]
 # Keep the installed commands aligned with the CLI and LSP entry points.
@@ -343,7 +346,8 @@ npm-pairs = [
 
 [tool.pytest]
 # Test execution
-minversion = "9.1"
+minversion = "9.2"
+verbosity_subtests = 0
 addopts = [
   "-ra",
   "--import-mode=importlib",
@@ -355,12 +359,11 @@ addopts = [
   "--ignore=tests/e2e/test_e_typed_client.py",
 ]
 
-# Discover both the named suites and top-level regressions during migration.
+# Source suites run by default. Select installed distributions explicitly.
 testpaths = [
   "tests/unit",
   "tests/integration",
-  "tests/meta/repository",
-  "tests/test_*.py",
+  "tests/meta",
 ]
 
 # Source tests do not depend on an editable-install .pth file being processed.
@@ -368,6 +371,12 @@ pythonpath = ["."]
 
 # Clean-install tests are opt-in. Reserve support directories for fixtures.
 norecursedirs = ["e2e", "support"]
+
+# RDFLib 7.6.0 uses ConjunctiveGraph internally when parsing JSON-LD.
+# Remove this filter once the locked parser stops using that deprecated API.
+filterwarnings = [
+  'ignore:^ConjunctiveGraph is deprecated, use Dataset instead\.$:DeprecationWarning:rdflib\.plugins\.parsers\.jsonld$',
+]
 
 # Suite markers
 markers = [

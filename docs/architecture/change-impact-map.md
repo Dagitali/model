@@ -19,20 +19,38 @@ Paths are relative to the repository root.  Activate the [quality environment] b
 commands.  Use the focused checks to investigate failures and run `make check` for the shared
 baseline.  The [Python testing guide] covers test scope and deterministic fixtures.
 
+- [Core Dependencies](#core-dependencies)
 - [Changed Surfaces](#changed-surfaces)
 - [Review Lenses](#review-lenses)
 - [Boundary Rules](#boundary-rules)
+
+## Core Dependencies
+
+Use these paths to decide which contracts to test before moving code in `modellang_core`.
+
+| Entry point | Calls and responsibilities | Regression tests under `tests/` |
+| --- | --- | --- |
+| `syntax.parse` | For document levels 3 and above, the parser imports `modules.link` locally. The linker calls `load`, which visits each module and calls `split`. In turn, `split` calls `syntax.compile_native` on the native declarations. | `unit/test_u_syntax.py`, `unit/test_u_modules.py` |
+| `certificates.checked` | Parse the program, derive facts with `logic.close`, verify the derivation and validate the linked constraints. Programs with formulas also go through `Prover.consistent`. | `unit/test_u_prover.py`, `integration/test_i_release.py` |
+| `certificates.pack` | Call `kernel.replay` on the assembled certificate. Keep the standalone kernel independent of the parser and solver. | `integration/test_i_certificates.py`, `unit/test_u_kernel.py` |
+| `protocol.dispatch` | Forward SDK requests to `v1`. The check operation uses `certificates.checked`, ask and select use `reasoning._logic`, and infer sends a request to `reasoning.execute`. | `integration/test_i_sdk_transport.py`, `meta/repository/test_m_public_api.py` |
+
+The parser and linker call each other.  Keep the local import in `syntax.parse` until those
+dependencies are separated.  When extracting declarations, retain source line numbers so that CLI
+diagnostics and SDK error fields still identify the original input.  Exercise malformed imports with
+`test_import_diagnostic` and check the exit status of an undecided proof with `test_unknown`, both
+in `integration/test_i_release.py`.
 
 ## Changed Surfaces
 
 | Changed surface | Evidence to inspect | Focused validation | Documentation to review |
 | --- | --- | --- | --- |
-| CLI commands and flags | `modellang_core/cli.py`, `tests/test_release.py` | `python -m unittest tests.test_release` | [Command reference] and [CLI quickstart] |
-| Parsing and diagnostics | `modellang_core/syntax.py`, `modellang_core/diagnostics.py` | `python -m unittest tests.test_release tests.test_native` | [Specification] and grammar fixtures |
+| CLI commands and flags | `modellang_core/cli.py`, `tests/integration/test_i_release.py` | `python -m pytest tests/integration/test_i_release.py` | [Command reference] and [CLI quickstart] |
+| Parsing and diagnostics | `modellang_core/syntax.py`, `modellang_core/diagnostics.py` | `python -m pytest tests/integration/test_i_release.py tests/unit/test_u_syntax.py` | [Specification] and grammar fixtures |
 | Proofs and verdicts | `modellang_core/logic.py`, `modellang_core/prover.py`, `modellang_core/kernel.py` | `model prove examples/standard.model` and the standalone kernel command in [design] | [Proofs] and regression cases |
-| Import and package resolution | `modellang_core/modules.py`, `modellang_core/packages.py` | `python -m unittest tests.test_packages` and `model sync projects/lesson --frozen --offline` | [Packages] and lesson locks |
+| Import and package resolution | `modellang_core/modules.py`, `modellang_core/packages.py` | `python -m pytest tests/integration/test_i_packages.py` and `model sync projects/lesson --frozen --offline` | [Packages] and lesson locks |
 | SDK v1 | `modellang_core/v1.py`, `modellang_core/protocol.py`, `modellang_core/contracts.py` | `python tools/conformance.py` and `node sdk/node/test.mjs` | [SDK] and compatibility cases |
-| Editor and language server | `modellang_core/server.py`, `modellang_core/editor.py`, `editors/vscode/client.js` | `python -m unittest tests.test_editor` and the [client checks] | [Editor] and generated bundle |
+| Editor and language server | `modellang_core/server.py`, `modellang_core/editor.py`, `editors/vscode/client.js` | `python -m pytest tests/integration/test_i_editor.py` and the [client checks] | [Editor] and generated bundle |
 | Python exports and type hints | `modellang_core/__init__.py`, `modellang_core/py.typed`, `tests/e2e/test_e_typed_client.py` | `make typecheck test-meta` and `make check-release` | [API guide] and [Python style] |
 | Runtime dependencies | `pyproject.toml`, `requirements.txt`, `uv.lock` | `make setup check` after refreshing the lock | [Dependency playbook] and [configuration reference] |
 | Packaging and versioning | `tools/release_policy.py`, `tools/verify_release.py`, `tools/test_dist.py` | `make check-release` including the isolated typed client | [Release records] and [publishing] |

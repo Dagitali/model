@@ -648,7 +648,7 @@ python3 model.py run examples/shapes.model
 python3 model.py run examples/shapes_table.model
 python3 model.py run examples/sets.model
 python3 model.py run examples/numbers.model
-python3 -m unittest -v
+python3 -m pytest -v
 ```
 
 ## Command Reference

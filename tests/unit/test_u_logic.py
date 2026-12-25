@@ -1,35 +1,67 @@
 """
 :mod:`tests.unit.test_u_logic` module.
 
-Test typed Horn proof replay.
+Test line-oriented parsing, rendering and typed Horn proof replay.
 
 Notes
 -----
 Verify that replay checks variable bindings.
 """
 
-from unittest import TestCase
+from typing import Self
 
-from modellang_core.logic import Rule, close, opposite, verify
+import pytest
+
+from modellang_core.logic import Rule, close, legacy, opposite, render, verify
+from tests.support import InvalidInputSuite
 
 # SECTION: TESTS
 
 
-class LogicTests(TestCase):
+class TestLogicSyntax:
+    """Exercise statement parsing and rendering."""
+
+    def test_unlisted_predicate(self: Self) -> None:
+        """Render an unknown biology predicate as an ordinary relation."""
+        assert (
+            render(('StdBiology.unlisted', 'A', 'B')) == 'A has StdBiology.unlisted B'
+        )
+
+
+class TestProofReplay:
     """Exercise typed Horn proof replay."""
 
-    def test_replay_checks_bound_variables(self) -> None:
+    def test_forged_premise(self: Self) -> None:
+        """Reject a premise attributed to a different source."""
+        premise = ('isa', 'A', 'Square')
+        with pytest.raises(ValueError, match='invalid premise'):
+            verify({premise: ('forged', ())}, {premise: 'given'}, [])
+
+    def test_replay_checks_bound_variables(self: Self) -> None:
         """Verify bound variables during proof replay."""
         premise = ('isa', 'A', 'Square')
         result = ('isa', 'A', 'Shape')
         facts = {premise: 'given'}
         rules = [Rule('shape', (('isa', '?x', 'Square'),), ('isa', '?x', 'Shape'))]
         proof, index = close(facts, rules)
-        self.assertIn(result, index['isa'])
+        assert result in index['isa']
         verify(proof, facts, rules)
         proof[opposite(result)] = proof[result]
-        with self.assertRaisesRegex(ValueError, 'invalid rule instance'):
+        with pytest.raises(ValueError, match='invalid rule instance'):
             verify(proof, facts, rules)
+
+
+@InvalidInputSuite.cases(
+    [
+        ('', 'empty ontology'),
+        ('not an ontology.', 'line 1: expected ontology'),
+        ('ontology Test.\nrule broken.', 'line 2: expected NAME'),
+    ],
+)
+class TestInvalidOntologies(InvalidInputSuite):
+    """Diagnose missing headers and malformed rules at their source."""
+
+    parse_input = staticmethod(legacy)
 
 
 # !SECTION

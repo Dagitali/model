@@ -163,9 +163,9 @@ live repository with the declared protections.
 
 Run `make typecheck test-meta` before review.  Keep isolated tests in `tests/unit`, interface tests
 in `tests/integration`, policy tests in `tests/meta` and installed-client fixtures in `tests/e2e`.
-Existing top-level tests remain discoverable.  Keep new test packages importable on Python 3.13.
-Reserve dependency installations for the explicit release checks.  See the [test layout] for
-discovery rules, shared fixtures and focused commands.
+Use pytest fixtures and assertions.  Keep test packages importable on Python 3.13.  Reserve
+dependency installations for the explicit release checks.  See the [test layout] for discovery
+rules, shared fixtures and focused commands.
 
 ### Distribution Validation
 
@@ -219,7 +219,7 @@ Check each claim against the source for the revision you are documenting.  Use t
 | --- | --- | --- |
 | Installation and supported Python versions | `pyproject.toml`, `requirements.txt`, `.python-version` | [README], [development setup] |
 | Contributor commands and test selection | `Makefile`, `tests/` | [Repository tools], [test layout], [agent instructions] |
-| CLI options, diagnostics and exit codes | `modellang_core/cli.py`, `tests/test_release.py` | [Command reference], [manual] |
+| CLI options, diagnostics and exit codes | `modellang_core/cli.py`, `tests/integration/test_i_release.py` | [Command reference], [manual] |
 | Ontology syntax and semantics | `spec/model.ebnf`, `spec/conformance.json`, `modellang_core/syntax.py` | [Language specification], [compatibility policy], [examples] |
 | SDK v1 requests and results | `spec/sdk-v1.json`, `spec/sdk-v1-cases.json`, `modellang_core/v1.py` | [SDK guide], [API guide][public interfaces] |
 | Markdown headers and generated headings | `pyproject.toml`, `tests/meta/repository/test_m_documentation.py` | [File policies], [guardrails guide] |

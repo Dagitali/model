@@ -32,6 +32,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Run unit, integration, and repository tests with pytest.  Keep clean-install tests opt-in through
+  `make test-e2e` and preserve the standalone typed SDK client.
 - Add opt-in GitHub settings and Git history audits.  Check pull request workflow permissions.
 - Direct sensitive reports to the security policy and exclude local credentials from Git.
 - Attach the VS Code extension and Node.js SDK to stable GitHub releases with SHA-256 checksums.

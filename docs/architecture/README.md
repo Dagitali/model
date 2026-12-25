@@ -37,7 +37,7 @@ on disk still defines `Box`.  The importing document's diagnostic clears and Go 
 `Tile` without a save.  Run the test from the repository root in the [quality environment].
 
 ```sh
-python -m unittest tests.test_editor.EditorTests.test_import_buffers
+python -m pytest tests/integration/test_i_editor.py::TestEditor::test_import_buffers
 ```
 
 ## Project Names
@@ -83,7 +83,7 @@ package is built today.  The command names remain `model` and `model-lsp`.
 [document index]: ../../modellang_core/editor.py
 [module resolver]: ../../modellang_core/modules.py
 [server]: ../../modellang_core/server.py
-[import buffer test]: ../../tests/test_editor.py
+[import buffer test]: ../../tests/integration/test_i_editor.py
 [quality environment]: ../REPOSITORY_TOOLS.md
 [API guide]: ../api/README.md
 [shared procedures]: ../engineering.md#shared-procedures

@@ -120,8 +120,8 @@ the published example.  See the [package guide] for the three-package lesson.
 ## Language Server and Client
 
 The stdio server lives in `modellang_core/server.py`.  The document index, completion and proof
-analysis are in `modellang_core/editor.py`.  Run `python -m unittest tests.test_editor` to exercise
-the server.
+analysis are in `modellang_core/editor.py`.  Run
+`python -m pytest tests/integration/test_i_editor.py` to exercise the server.
 
 The VSIX includes a checked-in JavaScript bundle.  Use Node.js 22 or later to rebuild after editing
 `editors/vscode/client.js`.  Work from the source root with the CLI installed and on PATH.
@@ -178,4 +178,4 @@ validation and the full suite.
 [Trusted Publishing]: docs/publishing.md
 [Python guide]: docs/python-style.md
 [test layout]: tests/README.md
-[Lean tests]: tests/test_lean.py
+[Lean tests]: tests/integration/test_i_lean.py

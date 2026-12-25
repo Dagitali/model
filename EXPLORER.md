@@ -89,9 +89,9 @@ proof statuses for an ordinary ontology.
 
 ## Verification
 
-Run `python -m unittest tests.test_explorer` in the project environment.  To test the controls with
-jsdom 21 installed, run `node tools/test_explorer.cjs examples/explorer/transfer.html` and repeat
-for partial.html.  The test executes the supplied HTML, so use only trusted examples.
+Run `python -m pytest tests/integration/test_i_explorer.py` in the project environment.  To test the
+controls with jsdom 21 installed, run `node tools/test_explorer.cjs examples/explorer/transfer.html`
+and repeat for partial.html.  The test executes the supplied HTML, so use only trusted examples.
 
 [Geometry]: examples/explorer/geometry.html
 [Blocked comparison]: examples/explorer/partial.html
