@@ -29,26 +29,6 @@ SUITES = {
 # SECTION: FIXTURES
 
 
-@pytest.fixture(name='solver_timeout')
-def solver_timeout_fixture() -> Iterator[None]:
-    """
-    Simulate one inconclusive solver check without relying on timing.
-
-    Yields
-    ------
-    None
-        Keep the timeout active until the test returns.
-    """
-    import z3  # type: ignore[import-untyped]
-
-    with (
-        patch.object(z3.Solver, 'check', return_value=z3.unknown) as check,
-        patch.object(z3.Solver, 'reason_unknown', return_value='timeout'),
-    ):
-        yield
-    check.assert_called_once()
-
-
 @pytest.fixture(name='git')
 def git_fixture(
     tmp_path: Path,
@@ -100,6 +80,26 @@ def git_fixture(
         return subprocess.check_output([*command, *args], text=True).strip()
 
     return run
+
+
+@pytest.fixture(name='solver_timeout')
+def solver_timeout_fixture() -> Iterator[None]:
+    """
+    Simulate one inconclusive solver check without relying on timing.
+
+    Yields
+    ------
+    None
+        Keep the timeout active until the test returns.
+    """
+    import z3  # type: ignore[import-untyped]
+
+    with (
+        patch.object(z3.Solver, 'check', return_value=z3.unknown) as check,
+        patch.object(z3.Solver, 'reason_unknown', return_value='timeout'),
+    ):
+        yield
+    check.assert_called_once()
 
 
 # !SECTION
