@@ -5,6 +5,7 @@ Test package version ranges and Git dependency policies.
 """
 
 from collections.abc import Callable
+from pathlib import Path
 from typing import Self
 
 import pytest
@@ -13,6 +14,48 @@ from modellang_core import resolver
 from tests.support.subtests import SubtestSuite
 
 # SECTION: TESTS
+
+
+class TestResolution:
+    """Check resolution across independent projects."""
+
+    def test_detached_source(self: Self) -> None:
+        """Reject relative dependencies without a local base directory."""
+        parent = resolver.Package(
+            b'[package]\nname = "app"\nversion = "1.0.0"\n',
+            b'ontology: App\nversion: 1\n',
+        )
+        with pytest.raises(ValueError, match='missing local package directory'):
+            resolver.origin(parent, {'path': '../base', 'version': '*'})
+
+    def test_errors_are_per_project(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Report only the current project's conflicting requirements.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Directory containing the local dependency.
+        """
+        solver = resolver.Resolver(tmp_path)
+        source = b'ontology: Library\nversion: 1\n'
+        manifest = b'[package]\nname = "base"\nversion = "1.0.0"\n'
+        (tmp_path / 'model.toml').write_bytes(manifest)
+        (tmp_path / 'src').mkdir()
+        (tmp_path / 'src/main.model').write_bytes(source)
+        for name in ('first', 'second'):
+            root = resolver.Package(
+                manifest.replace(b'base', name.encode())
+                + b'[dependencies]\nbase = {version = "^2.0.0", path = "."}',
+                source,
+                tmp_path,
+            )
+            with pytest.raises(ValueError, match=f'{name} requires base') as error:
+                solver.solve(root)
+            assert str(error.value).count('requires base') == 1
 
 
 class TestVersionConstraints(SubtestSuite):
@@ -37,7 +80,7 @@ base = { version = "*", path = "../base" }
 
     def test_invalid_constraints(self: Self) -> None:
         """Reject incomplete, unstable and malformed ranges."""
-        for spec in ('^1', '1.0.0-beta', '>=01.0.0', '1.2.x', ''):
+        for spec in ('^1', '1.0.0-beta', '>=01.0.0', '1.2.x', '', '>2.0.0, bad'):
             with (
                 self.subtests.test(spec=spec),
                 pytest.raises(ValueError, match='invalid constraint'),
@@ -47,6 +90,10 @@ base = { version = "*", path = "../base" }
     def test_ranges(self: Self) -> None:
         """Check ranges, including the minor boundary for major-zero carets."""
         for version, spec, expected in [
+            ('0.0.0', '^0.0.0', True),
+            ('0.0.1', '^0.0.0', False),
+            ('1.3.1', '~1.3.2', False),
+            ('1.3.2', '>1.3.1, <=1.3.2, =1.3.2', True),
             ('1.10.0', '^1.9.0', True),
             ('0.2.9', '^0.2.1', True),
             ('0.3.0', '^0.2.1', False),
