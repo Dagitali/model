@@ -8,6 +8,7 @@ import argparse
 import re
 import sys
 from dataclasses import dataclass
+from itertools import pairwise
 from pathlib import Path
 
 from .kernel import require
@@ -251,7 +252,7 @@ def read_block(
         except ValueError as exc:
             row.check(False, str(exc))
         arrays[name] = values
-        sorted_input = all(a <= b for a, b in zip(values, values[1:], strict=False))
+        sorted_input = all(a <= b for a, b in pairwise(values))
         label = f'computer_science line {row.line}'
         facts['isa', name, prefix + 'Array'] = label
         facts[prefix + 'length', name, str(len(values))] = label
@@ -351,7 +352,7 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
-    from .certificates import checked
+    from .validation import checked
 
     parser = argparse.ArgumentParser(
         prog='model computer-science',

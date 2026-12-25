@@ -9,12 +9,12 @@ import json
 import re
 import sys
 from fractions import Fraction
-from itertools import combinations, permutations
+from itertools import combinations, pairwise, permutations
 from pathlib import Path
 
 from .contexts import bullets
 from .formulas import Parser
-from .logic import ID, close, verify
+from .logic import ID
 from .prover import Prover
 
 # SECTION: CONSTANTS
@@ -339,7 +339,7 @@ def patterns(
 
     if 'recurrence' in methods and len(values) >= 3 and values[0]:
         ratio = Fraction(values[1], values[0])
-        if all(b == a * ratio for a, b in zip(values, values[1:], strict=False)):
+        if all(b == a * ratio for a, b in pairwise(values)):
             yield row('recurrence', f'a(n) = {ratio} * a(n-1)', ratio * values[-1])
     if (
         'recurrence' in methods
@@ -373,7 +373,7 @@ def patterns(
             if 'polynomial' in methods:
                 yield row('polynomial', f'a(n) = {poly}', prediction)
             break
-        levels.append([b - a for a, b in zip(last, last[1:], strict=False)])
+        levels.append([b - a for a, b in pairwise(last)])
 
 
 def observations(
@@ -687,15 +687,13 @@ def analyze(
     ValueError
         If the source header or discovery request is unsupported.
     """
-    from .modules import validate
     from .syntax import parse
+    from .validation import validated_closure
 
     _, facts, rules, _ = parse(source, path)
     if not hasattr(facts, 'schema'):
         raise ValueError('discovery requires a typed ontology')
-    base, _ = close(facts, rules)
-    verify(base, facts, rules)
-    validate(facts, base)
+    base, _ = validated_closure(facts, rules)
     if not prove and not question:
         Prover(facts, rules).consistent()
     return discover(facts, rules, base, prove or bool(question), question)

@@ -265,9 +265,9 @@ def diagnose(
             continue
         env = binding[0][0]
         missing_terms = [
-            compact(substitute(a, env))
-            for a in rule.body
-            if substitute(a, env) not in known
+            compact(term)
+            for atom in rule.body
+            if (term := substitute(atom, env)) not in known
         ]
         if missing_terms:
             return f'Rule {rule.name} has unresolved conditions · ' + ' ∧ '.join(

@@ -246,7 +246,7 @@ def conflict_report(
     str
         Explanation of candidate retractions.
     """
-    from .certificates import checked
+    from .validation import checked
 
     lines = ['Rejected edit · ' + str(error)]
     current = {(n, body) for _, n, body in assumptions(active)}

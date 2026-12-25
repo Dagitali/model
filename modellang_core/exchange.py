@@ -30,9 +30,8 @@ from rdflib.namespace import DCTERMS as DC
 from rdflib.namespace import PROV
 
 from .identity import edge, uri
-from .logic import close, verify
-from .modules import validate
 from .syntax import parse
+from .validation import validate_theory
 
 # SECTION: CONSTANTS
 
@@ -100,14 +99,8 @@ def build(
         raise ValueError(
             'RDF exchange cannot encode explicit negative literals. Keep this ontology in .model format.',
         )
-    proof, _ = close(facts, rules)
-    verify(proof, facts, rules)
-    validate(facts, proof)
+    validate_theory(facts, rules)
     meta = facts.schema
-    if 'formulas' in meta:
-        from .prover import Prover
-
-        Prover(facts, rules).consistent()
     unsupported = [
         r.name for r in rules if not edge(r) and not r.name.startswith('equivalent(')
     ]

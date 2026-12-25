@@ -10,10 +10,10 @@ from collections import defaultdict
 from collections.abc import Callable
 from pathlib import Path
 
-from .logic import ID, close, verify
-from .modules import validate
+from .logic import ID
 from .prover import Prover
 from .syntax import CURRENT_HEADERS, parse, serialize, tree
+from .validation import validated_closure
 
 # SECTION: CONSTANTS
 
@@ -603,9 +603,7 @@ def validate_program(
         Parsed ontology, facts, rules and commands.
     """
     _, facts, rules, _ = program
-    proof, _ = close(facts, rules)
-    verify(proof, facts, rules)
-    validate(facts, proof)
+    validated_closure(facts, rules)
     Prover(facts, rules).consistent()
 
 

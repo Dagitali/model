@@ -13,7 +13,7 @@ import json
 import sys
 from pathlib import Path
 
-from .logic import render
+from .logic import render, required_steps
 
 # SECTION: FUNCTIONS (1 of 2)
 
@@ -333,10 +333,10 @@ class Search:
         if not found or not steps:
             return None
         # Drop checked subgoals that belonged only to abandoned branches.
-        needed = {found[0]}
-        for step in reversed(steps):
-            if step['id'] in needed:
-                needed.update(step['using'])
+        needed = required_steps(
+            [found[0]],
+            ((step['id'], step['using']) for step in reversed(steps)),
+        )
         steps = [step for step in steps if step['id'] in needed]
         steps[-1]['role'] = 'conclusion'
         return steps
@@ -751,7 +751,7 @@ def search_proofs(
     ValueError
         If goals are missing, ambiguous or unsupported.
     """
-    from .certificates import checked
+    from .validation import checked
 
     return run_search(checked(source, path), goal, budget)
 

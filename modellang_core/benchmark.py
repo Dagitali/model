@@ -11,7 +11,8 @@ from statistics import median
 from tempfile import TemporaryDirectory
 from time import perf_counter_ns
 
-from .database import Database, require
+from .database import Database
+from .kernel import require
 
 # SECTION: FUNCTIONS
 

@@ -4,7 +4,8 @@
 Compile proof plans and verify local obligations against the linked theory.
 """
 
-from .mathematics import Expression, evaluate, require
+from .kernel import require
+from .mathematics import Expression, evaluate
 
 # SECTION: CONSTANTS
 

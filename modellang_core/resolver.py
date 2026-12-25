@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from .kernel import require
+
 # SECTION: CONSTANTS
 
 
@@ -26,29 +28,6 @@ FILES = ('model.toml', 'src/main.model')
 
 
 # SECTION: FUNCTIONS (1 of 2)
-
-
-def require(
-    ok,
-    msg,
-):
-    """
-    Enforce the condition using the supplied diagnostic.
-
-    Parameters
-    ----------
-    ok : bool
-        Condition required for the operation to proceed.
-    msg : str
-        Diagnostic to report when the check fails.
-
-    Raises
-    ------
-    ValueError
-        If the condition is false.
-    """
-    if not ok:
-        raise ValueError(msg)
 
 
 def version(

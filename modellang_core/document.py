@@ -16,6 +16,7 @@ from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 
 from .advanced import concept
+from .kernel import require
 from .logic import ID
 from .syntax import tree
 
@@ -47,29 +48,6 @@ UNSAFE = r'\b(?:potential|alleged|possible|suspected|former|future|purported|pre
 
 
 # SECTION: FUNCTIONS (1 of 2)
-
-
-def require(
-    ok,
-    msg,
-):
-    """
-    Enforce the condition using the supplied diagnostic.
-
-    Parameters
-    ----------
-    ok : bool
-        Condition required for the operation to proceed.
-    msg : str
-        Diagnostic to report when the check fails.
-
-    Raises
-    ------
-    ValueError
-        If the condition is false.
-    """
-    if not ok:
-        raise ValueError(msg)
 
 
 def data_file(
@@ -961,7 +939,7 @@ def build_document(
     ValueError
         If the decisions do not match the document or policy.
     """
-    from .certificates import checked
+    from .validation import checked
 
     report = _analyze(path)
     rows, held = select_rows(report, review, strict)
@@ -994,7 +972,7 @@ def trace_document(
     ValueError
         If citations are absent or the source differs.
     """
-    from .certificates import checked
+    from .validation import checked
 
     _, facts, _, _ = checked(source, None)
     schema = getattr(facts, 'schema', {})
@@ -1062,7 +1040,7 @@ def review_document(
     ValueError
         If the document format is unsupported.
     """
-    from .certificates import checked
+    from .validation import checked
 
     report = _analyze(path)
     report['summary'] = dict(Counter(row['decision'] for row in report['sentences']))

@@ -8,6 +8,7 @@ import argparse
 import re
 import sys
 from fractions import Fraction as F
+from itertools import pairwise
 from pathlib import Path
 
 from .contracts import Evaluation
@@ -120,8 +121,7 @@ def definitions(
         except ValueError as exc:
             row.check(False, str(exc))
         row.check(
-            len(points) == SHAPES[m[1]]
-            and all(a < b for a, b in zip(points, points[1:], strict=False)),
+            len(points) == SHAPES[m[1]] and all(a < b for a, b in pairwise(points)),
             'expected strictly increasing breakpoints for ' + m[1],
         )
         sets[name] = {'shape': m[1], 'points': list(map(str, points))}
@@ -448,7 +448,7 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
-    from .certificates import checked
+    from .validation import checked
 
     parser = argparse.ArgumentParser(
         prog='model fuzzy',

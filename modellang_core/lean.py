@@ -16,8 +16,9 @@ import sys
 import tempfile
 from pathlib import Path
 
-from .certificates import checked
+from .kernel import require
 from .logic import ID
+from .validation import checked
 
 # SECTION: CONSTANTS (1 of 2)
 
@@ -48,29 +49,6 @@ OPS = {
 
 
 # SECTION: FUNCTIONS (1 of 2)
-
-
-def require(
-    ok,
-    message,
-):
-    """
-    Enforce the condition using the supplied diagnostic.
-
-    Parameters
-    ----------
-    ok : bool
-        Condition required for the operation to proceed.
-    message : str
-        Diagnostic to report when the check fails.
-
-    Raises
-    ------
-    ValueError
-        If the condition is false.
-    """
-    if not ok:
-        raise ValueError(message)
 
 
 def ident(

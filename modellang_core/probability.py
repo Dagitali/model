@@ -12,8 +12,9 @@ from operator import eq, ge, gt, le, lt, ne
 from .contexts import bullets
 from .contracts import Evaluation
 from .information import MEASURES
+from .kernel import require
 from .logic import ID
-from .modal import Checker, parse_formula, require
+from .modal import Checker, parse_formula
 
 # SECTION: CONSTANTS
 

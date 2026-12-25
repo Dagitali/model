@@ -11,10 +11,10 @@ import sys
 from pathlib import Path
 
 from .analogy import formula, local
-from .certificates import checked
 from .logic import close, render
 from .search import run_search
 from .syntax import tree
+from .validation import checked
 
 # SECTION: CLASSES
 

@@ -7,6 +7,7 @@ Civil-day intervals, temporal proof obligations and dated Horn snapshots.
 import re
 from copy import copy
 from datetime import date
+from itertools import pairwise
 
 from .contexts import bullets
 from .logic import ID, close, verify
@@ -382,7 +383,7 @@ def link(
         return
     cuts = sorted({1, END} | {i for bounds, _, _ in events for i in bounds})
     slices = []
-    for a, b in zip(cuts, cuts[1:], strict=False):
+    for a, b in pairwise(cuts):
         local = copy(facts)
         for (start, end), atom, label in events:
             if start <= a < end:

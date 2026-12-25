@@ -11,8 +11,8 @@ from collections import defaultdict
 from fractions import Fraction as F
 from pathlib import Path
 
+from .kernel import require
 from .logic import ID
-from .modal import require
 
 # SECTION: CONSTANTS
 
@@ -339,7 +339,7 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
-    from .certificates import checked
+    from .validation import checked
 
     parser = argparse.ArgumentParser(
         prog='model information',

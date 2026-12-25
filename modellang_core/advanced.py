@@ -8,11 +8,11 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
-from .logic import ID, close, verify
-from .modules import validate
+from .logic import ID
 from .prover import Prover
 from .symbolic import INT
 from .syntax import CURRENT_HEADERS, dump_ir, parse, source_level
+from .validation import validated_closure
 
 # SECTION: CONSTANTS
 
@@ -425,11 +425,8 @@ def compile_passage(
     records = analyze(text)
     source = render(records, name)
     _, facts, rules, _ = parse(source)
-    proof, _ = close(facts, rules)
-    verify(proof, facts, rules)
-    validate(facts, proof)
-    prover = Prover(facts, rules)
-    prover.consistent()
+    proof, _ = validated_closure(facts, rules)
+    Prover(facts, rules).consistent()
     derived = [
         dict(status='derived', atom=a, rule=r, premises=p)
         for a, (r, p) in proof.items()

@@ -14,13 +14,13 @@ from pathlib import Path
 from typing import NoReturn, cast
 
 from . import fuzzy, modal, probability
-from .certificates import checked
 from .contracts import AskResult, InferResult, Operation, SelectResult
 from .conversation import answer
 from .diagnostics import error
 from .information import MEASURES
 from .logic import ID, Atom, close, matches
 from .repl import Repl
+from .validation import checked
 
 # SECTION: CONSTANTS
 

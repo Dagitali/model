@@ -7,8 +7,8 @@ Compile the MODEL SELECT fragment into parameterized SQLite statements.
 import json
 import re
 
-from .database import require
-from .logic import ID
+from .kernel import require
+from .logic import ID, trace
 from .syntax import REF, TERM, source_level
 
 # SECTION: CONSTANTS
@@ -395,7 +395,6 @@ def why(
         'why requires one ground fact',
     )
     if span:
-        from .concepts import trace
         from .temporal import iso
 
         slices = snapshots(db, rev, span)

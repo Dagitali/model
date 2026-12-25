@@ -10,8 +10,9 @@ from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from .database import Database, require
+from .database import Database
 from .inference import extend
+from .kernel import require
 from .logic import Rule, verify
 
 # SECTION: FUNCTIONS

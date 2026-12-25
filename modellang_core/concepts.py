@@ -6,7 +6,7 @@ Lower hierarchical class descriptions into typed Horn rules and exclusions.
 
 import re
 
-from .logic import ID, Rule
+from .logic import ID, Rule, trace
 from .syntax import REF, fields
 
 # SECTION: CONSTANTS
@@ -207,32 +207,6 @@ def exclusions(
         item = ('axiom', module.namespace + f'.disjoint_with({x},{y})', expr)
         if item not in module.formulas:
             module.formulas.append(item)
-
-
-def trace(
-    proof,
-    goals,
-):
-    """
-    Trace the proof rows supporting a set of conclusions.
-
-    Parameters
-    ----------
-    proof : dict
-        Derived atoms and their supporting evidence.
-    goals : sequence
-        Conclusions whose supporting facts are needed.
-
-    Returns
-    -------
-    list
-        Relevant atoms in proof order.
-    """
-    needed = set(goals)
-    for a in reversed(proof):
-        if a in needed:
-            needed.update(proof[a][1])
-    return [a for a in proof if a in needed]
 
 
 def describe(

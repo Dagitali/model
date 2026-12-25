@@ -18,7 +18,7 @@ from types import MappingProxyType
 from . import mathematics
 from .diagnostics import SourceError
 from .formulas import SECTIONS, collect
-from .logic import ID, Rule
+from .logic import ID, Atom, Proof, Rule
 from .syntax import (
     CURRENT_HEADERS,
     SOURCE_VERSION,
@@ -1107,9 +1107,9 @@ def check_heads(
 
 
 def validate(
-    facts,
-    proof,
-):
+    facts: dict[Atom, str],
+    proof: Proof,
+) -> None:
     """
     Validate cardinality and type constraints after inference.
 

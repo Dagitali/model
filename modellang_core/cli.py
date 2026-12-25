@@ -37,6 +37,7 @@ from .syntax import (
     serialize,
     source_header,
 )
+from .validation import validate_theory
 
 # SECTION: CONSTANTS
 
@@ -81,18 +82,8 @@ def run(
     ValueError
         If validation or execution fails.
     """
-    from .modules import validate
-
     name, facts, rules, commands = parse(source, path)
-    base, index = close(facts, rules)
-    verify(base, facts, rules)
-    validate(facts, base)
-    prover = None
-    if 'formulas' in getattr(facts, 'schema', {}):
-        from .prover import Prover
-
-        prover = Prover(facts, rules)
-        prover.consistent()
+    base, index, prover = validate_theory(facts, rules)
     print(
         f'{name} | {len(facts)} facts, {len(rules)} rules, {len(base) - len(facts)} inferred',
     )

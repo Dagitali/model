@@ -9,7 +9,6 @@ import sys
 from copy import deepcopy
 from pathlib import Path
 
-from .certificates import checked
 from .construct import ProofSession, execute, show
 from .conversation import answer, temporary
 from .discourse import Clarify, Context, resolve, vocabulary
@@ -19,6 +18,7 @@ from .logic import Program, Rule, close
 from .repl_help import HELP, lookup
 from .revision import Snapshot, conflict_report, without
 from .syntax import compact, tree
+from .validation import checked
 
 # SECTION: FUNCTIONS (1 of 2)
 

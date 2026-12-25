@@ -6,12 +6,11 @@ Construct explicit proofs, source manifests and portable artifacts.
 
 import hashlib
 import json
-from pathlib import Path
 
 from .kernel import digest, replay, require
-from .logic import Program, close, matches, substitute, verify
-from .modules import validate
-from .syntax import SOURCE_VERSION, dump_ir, parse, source_header, source_level
+from .logic import close, predicate_index, trace
+from .syntax import SOURCE_VERSION, dump_ir, source_header, source_level
+from .validation import checked as checked
 
 # SECTION: FUNCTIONS
 
@@ -78,44 +77,6 @@ def manifest(
     return dict(format='MODEL-lock/1', entry=entry.namespace, modules=modules)
 
 
-def checked(
-    src: str,
-    path: Path | None,
-) -> Program:
-    """
-    Validate consistency and replay the derived proof.
-
-    Parameters
-    ----------
-    src : str
-        Ontology source.
-    path : Path, optional
-        Source location for import resolution.
-
-    Returns
-    -------
-    Program
-        Parsed program with checked assumptions.
-
-    Raises
-    ------
-    ValueError
-        If parsing, proof replay or consistency checking fails.
-    """
-    program = parse(src, path)
-    _, facts, rules, _ = program
-    if hasattr(facts, 'declared'):
-        facts.original = src
-    proof, _ = close(facts, rules)
-    verify(proof, facts, rules)
-    validate(facts, proof)
-    if 'formulas' in getattr(facts, 'schema', {}):
-        from .prover import Prover
-
-        Prover(facts, rules).consistent()
-    return program
-
-
 def derive(
     facts,
     rules,
@@ -147,34 +108,29 @@ def derive(
     list
         Verified rule applications in replay order.
     """
-    known = dict.fromkeys([*sorted(facts), *given], 'initial')
-    ids = {a: i for i, a in enumerate([*sorted(facts), *given])}
-    steps = []
+    rows = [*sorted(facts), *given]
     if script is not None:
+        ids = {atom: i for i, atom in enumerate(rows)}
+        steps = []
         lookup = {r.name: r for r in rules}
         for name in script:
             full = name if '.' in name else namespace + '.' + name
             require(full in lookup, 'unknown proof rule ' + full)
-            r = lookup[full]
-            index = {}
-            for a in known:
-                index.setdefault(a[0], []).append(a)
             choices = {
-                substitute(r.head, env): parents
-                for env, parents in matches(r.body, index)
-                if substitute(r.head, env) not in known
+                result: parents
+                for result, parents in lookup[full].conclusions(predicate_index(ids))
+                if result not in ids
             }
             require(len(choices) == 1, 'apply requires one new conclusion for ' + full)
-            a, parents = next(iter(choices.items()))
-            known[a] = full
-            ids[a] = len(facts) + len(given) + len(steps)
-            steps.append([full, [ids[p] for p in parents], a])
+            result, parents = choices.popitem()
+            ids[result] = len(rows) + len(steps)
+            steps.append([full, [ids[p] for p in parents], result])
         require(
-            goal in known and (not steps or steps[-1][2] == goal),
+            goal in ids and (not steps or steps[-1][2] == goal),
             'qed does not establish the requested goal',
         )
     else:
-        steps = completion([*sorted(facts), *given], rules, goal)
+        steps = completion(rows, rules, goal)
         require(steps is not None, 'goal outside Horn closure: ' + ' '.join(goal))
     return steps
 
@@ -204,14 +160,11 @@ def completion(
     proof, _ = close(dict.fromkeys(rows), rules)
     if goal not in proof:
         return None
-    needed = {goal}
-    for atom, (_, parents) in reversed(list(proof.items())):
-        if atom in needed:
-            needed.update(parents)
     ids = {a: i for i, a in enumerate(rows)}
     tail = []
-    for atom, (label, parents) in proof.items():
-        if atom in needed and parents:
+    for atom in trace(proof, [goal]):
+        label, parents = proof[atom]
+        if parents:
             ids[atom] = len(rows) + len(tail)
             tail.append([label, [ids[p] for p in parents], atom])
     return tail

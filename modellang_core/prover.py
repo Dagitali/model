@@ -331,7 +331,7 @@ class Prover:
             'logic and mathematical definitions' if self.has_math else 'logic alone'
         )
 
-    def consistent(self):
+    def consistent(self) -> None:
         """
         Reject a theory with contradictory premises.
 

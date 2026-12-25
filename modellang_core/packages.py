@@ -13,7 +13,8 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from .resolver import FILES, NAME, Resolver, local, matches, origin, require
+from .kernel import require
+from .resolver import FILES, NAME, Resolver, local, matches, origin
 
 # SECTION: CONSTANTS
 
@@ -341,7 +342,7 @@ class Project:
         ValueError
             If the linked source fails validation or proof replay.
         """
-        from .certificates import checked
+        from .validation import checked
 
         return checked(self.main.source.decode(), self.paths[self.main.name])
 

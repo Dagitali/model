@@ -14,8 +14,9 @@ import re
 import sys
 from pathlib import Path
 
+from .kernel import require
 from .logic import ID
-from .probability import NUMBER, engine, number, require
+from .probability import NUMBER, engine, number
 from .syntax import parse
 
 # SECTION: CONSTANTS

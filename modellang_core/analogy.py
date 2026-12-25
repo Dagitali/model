@@ -11,12 +11,13 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from .certificates import checked
 from .contexts import bullets
+from .kernel import require
 from .logic import Rule
 from .prover import Prover
 from .search import solve
 from .syntax import tree
+from .validation import checked
 
 # SECTION: CONSTANTS
 
@@ -30,29 +31,6 @@ ALLOWED = set(
 
 
 # SECTION: FUNCTIONS (1 of 2)
-
-
-def require(
-    test,
-    msg,
-):
-    """
-    Enforce the condition using the supplied diagnostic.
-
-    Parameters
-    ----------
-    test : bool
-        Condition required for the operation to proceed.
-    msg : str
-        Diagnostic to report when the check fails.
-
-    Raises
-    ------
-    ValueError
-        If the condition is false.
-    """
-    if not test:
-        raise ValueError(msg)
 
 
 def local(

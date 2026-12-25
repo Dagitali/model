@@ -11,6 +11,7 @@ from itertools import product
 
 from . import integers
 from .formulas import ALIASES, PREC
+from .kernel import require
 from .logic import ID
 
 # SECTION: CONSTANTS (1 of 2)
@@ -435,29 +436,6 @@ class Table:
 
 
 # SECTION: FUNCTIONS (2 of 3)
-
-
-def require(
-    condition,
-    message,
-):
-    """
-    Enforce the condition using the supplied diagnostic.
-
-    Parameters
-    ----------
-    condition : bool
-        Condition required for the operation to proceed.
-    message : str
-        Diagnostic to report when the check fails.
-
-    Raises
-    ------
-    ValueError
-        If the condition is false.
-    """
-    if not condition:
-        raise ValueError(message)
 
 
 def finite(

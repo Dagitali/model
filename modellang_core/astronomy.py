@@ -299,7 +299,7 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
-    from .certificates import checked
+    from .validation import checked
 
     parser = argparse.ArgumentParser(
         prog='model astronomy',

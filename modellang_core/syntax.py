@@ -359,6 +359,8 @@ class Facts(dict):
     Keep declarations alongside the ground facts without asserting existence.
     """
 
+    original: str
+
     def __init__(self):
         """Initialize the fact mapping and its source metadata."""
         super().__init__()

@@ -7,11 +7,11 @@ A reversible controlled-English fragment for local class descriptions.
 import re
 from pathlib import Path
 
-from .concepts import describe, names, trace
+from .concepts import describe, names
 from .language import validate_program
-from .logic import ID, close, verify
-from .modules import validate
+from .logic import ID, trace
 from .syntax import CURRENT_HEADERS, compact, dump_ir, parse, source_level, tree
+from .validation import validate_theory
 
 # SECTION: CONSTANTS
 
@@ -273,13 +273,7 @@ def reasons(
         If the ontology is invalid.
     """
     _, facts, rules, commands = parse(source, path)
-    proof, _ = close(facts, rules)
-    verify(proof, facts, rules)
-    validate(facts, proof)
-    from .prover import Prover
-
-    if 'formulas' in getattr(facts, 'schema', {}):
-        Prover(facts, rules).consistent()
+    proof, _, _ = validate_theory(facts, rules)
     lines = []
     for k, a in commands:
         if k != 'prove':

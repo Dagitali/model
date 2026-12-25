@@ -10,8 +10,9 @@ import re
 import sys
 from pathlib import Path
 
+from .kernel import require
 from .logic import ID
-from .modal import parse_formula, query, require
+from .modal import parse_formula, query
 from .syntax import parse
 
 # SECTION: CONSTANTS

@@ -12,8 +12,9 @@ text.
 import re
 from fractions import Fraction
 
+from .kernel import require
 from .logic import ID
-from .mathematics import BUILTINS, DOMAINS, OPS, TYPES, Expression, require
+from .mathematics import BUILTINS, DOMAINS, OPS, TYPES, Expression
 
 # SECTION: CONSTANTS
 

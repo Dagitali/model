@@ -10,9 +10,10 @@ import sys
 from copy import deepcopy
 from pathlib import Path
 
-from .certificates import checked, completion, horn_payload, pack
+from .certificates import completion, horn_payload, pack
 from .kernel import replay, require
-from .logic import matches, render, substitute
+from .logic import predicate_index, render
+from .validation import checked
 
 # SECTION: FUNCTIONS (1 of 3)
 
@@ -236,13 +237,10 @@ class ProofSession:
             return []
         rows = self._rows(self._active)
         ids = {a: i for i, a in enumerate(rows)}
-        index = {}
-        for atom in ids:
-            index.setdefault(atom[0], []).append(atom)
+        index = predicate_index(ids)
         options = {}
         for rule in self._rules:
-            for env, parents in matches(rule.body, index):
-                result = substitute(rule.head, env)
+            for result, parents in rule.conclusions(index):
                 if result not in ids:
                     options.setdefault(
                         (rule.name, result),

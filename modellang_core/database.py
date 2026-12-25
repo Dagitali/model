@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from .inference import _extend
+from .kernel import require
 from .logic import Proof
 from .modules import validate
 from .syntax import dump_ir, parse
@@ -51,29 +52,6 @@ SUMMARY = 'id,scope,version,created,mode,asserted,derived,processed'
 
 
 # SECTION: FUNCTIONS
-
-
-def require(
-    ok,
-    msg,
-):
-    """
-    Enforce the condition using the supplied diagnostic.
-
-    Parameters
-    ----------
-    ok : bool
-        Condition required for the operation to proceed.
-    msg : str
-        Diagnostic to report when the check fails.
-
-    Raises
-    ------
-    ValueError
-        If the condition is false.
-    """
-    if not ok:
-        raise ValueError(msg)
 
 
 def sources(

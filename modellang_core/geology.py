@@ -9,7 +9,7 @@ import re
 import sys
 from decimal import Decimal, localcontext
 from fractions import Fraction
-from itertools import combinations
+from itertools import combinations, pairwise
 from pathlib import Path
 
 from .kernel import require
@@ -332,7 +332,7 @@ def read_block(
         )
         for layer in layers:
             add('isa', layer, prefix + 'Stratum', row)
-        for x, y in zip(layers, layers[1:], strict=False):
+        for x, y in pairwise(layers):
             add(prefix + 'below', x, y, row)
             if m[1] != 'unknown':
                 if m[1] == 'overturned':
@@ -487,7 +487,7 @@ def command(
     try:
         args = parser.parse_args(argv)
         if args.op == 'report':
-            from .certificates import checked
+            from .validation import checked
 
             path = Path(args.values[0])
             print(evaluate(['report'], checked(path.read_text(encoding='utf8'), path)))
