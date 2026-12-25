@@ -7,12 +7,12 @@ Finite binary causal DAGs with exact intervention and parent adjustment.
 import argparse
 import json
 import re
-import sys
 from fractions import Fraction
 from graphlib import CycleError, TopologicalSorter
 from itertools import product
 from pathlib import Path
 
+from .commands import run_report
 from .kernel import require
 from .logic import ID
 from .probability import number
@@ -437,8 +437,8 @@ def describe(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the causal command.
 
@@ -452,7 +452,7 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
-    from .validation import checked
+    from .validation import checked_file
 
     parser = argparse.ArgumentParser(
         prog='model causal',
@@ -470,21 +470,16 @@ def command(
         if op != 'report':
             child.add_argument('graph')
             child.add_argument('expression', nargs='+')
-    try:
-        args = parser.parse_args(argv)
-        program = checked(args.file.read_text(encoding='utf8'), args.file)
-        request = (
+    return run_report(
+        parser,
+        argv,
+        lambda args: describe(
+            checked_file(args.file),
             ['report']
             if args.op == 'report'
-            else [args.op, args.graph, *args.expression]
-        )
-        print(describe(program, request))
-    except SystemExit as exc:
-        return exc.code
-    except (ValueError, OSError, RecursionError) as exc:
-        print(f'model causal: {exc}', file=sys.stderr)
-        return 2
-    return 0
+            else [args.op, args.graph, *args.expression],
+        ),
+    )
 
 
 # !SECTION

@@ -6,12 +6,12 @@ Geological time intervals and compilation of field observations.
 
 import argparse
 import re
-import sys
 from decimal import Decimal, localcontext
 from fractions import Fraction
 from itertools import combinations, pairwise
 from pathlib import Path
 
+from .commands import run_report
 from .kernel import require
 from .logic import ID, close
 from .si import _number, convert, display
@@ -453,9 +453,32 @@ def evaluate(
     raise ValueError('expected time, compare, date, scale or report')
 
 
+def _render_command(
+    args: argparse.Namespace,
+) -> str:
+    """
+    Read field observations only for file-based reports.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Report path or geological calculation operands.
+
+    Returns
+    -------
+    str
+        Formatted geology result.
+    """
+    from .validation import checked_file
+
+    if args.op == 'report':
+        return evaluate(['report'], checked_file(Path(args.values[0])))
+    return evaluate([args.op, *getattr(args, 'values', [])])
+
+
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the geology command.
 
@@ -484,21 +507,7 @@ def command(
         child = sub.add_parser(op, help=desc, description=desc)
         if op != 'scale':
             child.add_argument('values', nargs=1 if op == 'report' else '+')
-    try:
-        args = parser.parse_args(argv)
-        if args.op == 'report':
-            from .validation import checked
-
-            path = Path(args.values[0])
-            print(evaluate(['report'], checked(path.read_text(encoding='utf8'), path)))
-        else:
-            print(evaluate([args.op, *getattr(args, 'values', [])]))
-    except SystemExit as exc:
-        return exc.code
-    except (ValueError, OSError, RecursionError) as exc:
-        print(f'model geology: {exc}', file=sys.stderr)
-        return 2
-    return 0
+    return run_report(parser, argv, _render_command)
 
 
 # !SECTION

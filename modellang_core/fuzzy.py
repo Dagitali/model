@@ -6,11 +6,11 @@ Exact fuzzy membership, set operations and inclusive alpha cuts.
 
 import argparse
 import re
-import sys
 from fractions import Fraction as F
 from itertools import pairwise
 from pathlib import Path
 
+from .commands import run_report
 from .contracts import Evaluation
 from .kernel import require
 from .logic import ID
@@ -432,9 +432,40 @@ def describe(
     raise ValueError('expected report, degree EXPRESSION at INPUT or cut SET at LEVEL')
 
 
+def _render_command(
+    args: argparse.Namespace,
+) -> str:
+    """
+    Evaluate a membership expression or a cut at the given value.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Ontology path, operation and any expression or set operands.
+
+    Returns
+    -------
+    str
+        Formatted fuzzy result.
+    """
+    from .validation import checked_file
+
+    program = checked_file(args.file)
+    request = [args.op]
+    if args.op != 'report':
+        request.extend(
+            [
+                ' '.join(args.expression) if args.op == 'degree' else args.set,
+                'at',
+                args.value,
+            ],
+        )
+    return describe(program, request)
+
+
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the fuzzy command.
 
@@ -448,8 +479,6 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
-    from .validation import checked
-
     parser = argparse.ArgumentParser(
         prog='model fuzzy',
         description='Inspect graded membership and inclusive alpha cuts.',
@@ -469,33 +498,15 @@ def command(
                 child.add_argument('set')
             child.add_argument('link', choices=['at'], metavar='at')
             child.add_argument('value')
-    try:
-        # A signed fraction such as -1/2 looks like an option to argparse.
-        if (
-            argv
-            and re.fullmatch(NUMBER, argv[-1])
-            and argv[-1].startswith('-')
-            and '--' not in argv
-        ):
-            argv = [*argv[:-1], '--', argv[-1]]
-        args = parser.parse_args(argv)
-        program = checked(args.file.read_text(encoding='utf8'), args.file)
-        request = [args.op]
-        if args.op != 'report':
-            request.extend(
-                [
-                    ' '.join(args.expression) if args.op == 'degree' else args.set,
-                    'at',
-                    args.value,
-                ],
-            )
-        print(describe(program, request))
-    except SystemExit as exc:
-        return exc.code
-    except (ValueError, OSError, RecursionError) as exc:
-        print(f'model fuzzy: {exc}', file=sys.stderr)
-        return 2
-    return 0
+    # A signed fraction such as -1/2 looks like an option to argparse.
+    if (
+        argv
+        and re.fullmatch(NUMBER, argv[-1])
+        and argv[-1].startswith('-')
+        and '--' not in argv
+    ):
+        argv = [*argv[:-1], '--', argv[-1]]
+    return run_report(parser, argv, _render_command)
 
 
 # !SECTION

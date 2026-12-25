@@ -98,4 +98,23 @@ def checked(
     return program
 
 
+def checked_file(
+    path: Path,
+) -> Program:
+    """
+    Validate a UTF-8 ontology relative to its own directory.
+
+    Parameters
+    ----------
+    path : Path
+        Source file used for import resolution and diagnostics.
+
+    Returns
+    -------
+    Program
+        Parsed and checked ontology.
+    """
+    return checked(path.read_text(encoding='utf8'), path)
+
+
 # !SECTION

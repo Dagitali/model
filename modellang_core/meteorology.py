@@ -6,13 +6,13 @@ Compile grouped weather records and compare like measurements exactly.
 
 import argparse
 import re
-import sys
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from fractions import Fraction
 from itertools import combinations
 from pathlib import Path
 
+from .commands import run_report
 from .kernel import require
 from .logic import ID
 from .si import _number, convert, display
@@ -362,8 +362,8 @@ def evaluate(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the meteorology command.
 
@@ -377,7 +377,7 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
-    from .validation import checked
+    from .validation import checked_file
 
     parser = argparse.ArgumentParser(
         prog='model meteorology',
@@ -394,21 +394,16 @@ def command(
             p.add_argument('first')
             p.add_argument('link', choices=['with'], metavar='with')
             p.add_argument('second')
-    try:
-        args = parser.parse_args(argv)
-        program = checked(args.file.read_text(encoding='utf8'), args.file)
-        request = (
+    return run_report(
+        parser,
+        argv,
+        lambda args: evaluate(
             ['report']
             if args.op == 'report'
-            else ['compare', args.first, 'with', args.second]
-        )
-        print(evaluate(request, program))
-    except SystemExit as exc:
-        return exc.code
-    except (ValueError, OSError, RecursionError) as exc:
-        print(f'model meteorology: {exc}', file=sys.stderr)
-        return 2
-    return 0
+            else ['compare', args.first, 'with', args.second],
+            checked_file(args.file),
+        ),
+    )
 
 
 # !SECTION

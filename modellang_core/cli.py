@@ -13,6 +13,7 @@ import json
 import re
 import sys
 from dataclasses import asdict
+from importlib import import_module
 from pathlib import Path
 
 from .diagnostics import error, lint
@@ -427,7 +428,7 @@ FILE_HELP = {
         'Compile controlled text into MODEL.',
     ),
     'decode': (
-        'FILE [--lang en|es] [--vocab FILE] [--semantic | --concepts | --advanced]',
+        'FILE [--lang en|es] [--concepts | --advanced]',
         'Render an ontology as controlled text.',
     ),
     'format': ('FILE [--table]', 'Print canonical MODEL source.'),
@@ -473,7 +474,40 @@ HELP_TOPICS.update(
         for name, (args, detail) in FILE_HELP.items()
     },
 )
-SUBCOMMANDS = 'repl si physics chemistry biology geology meteorology astronomy computer-science category causal fuzzy information infer sdk self-test construct explore analogy document lean search discover conjecture refute probability modal understand equivalent db'.split()
+# Only import registered modules. Most handlers consume the command name here.
+_COMMAND_MODULES = {
+    'repl': '.repl',
+    'si': '.si',
+    'physics': '.physics',
+    'chemistry': '.chemistry',
+    'biology': '.biology',
+    'geology': '.geology',
+    'meteorology': '.meteorology',
+    'astronomy': '.astronomy',
+    'computer-science': '.computer_science',
+    'category': '.category',
+    'causal': '.causal',
+    'fuzzy': '.fuzzy',
+    'information': '.information',
+    'infer': '.reasoning',
+    'sdk': '.protocol',
+    'self-test': '.selftest',
+    'construct': '.construct',
+    'explore': '.explorer',
+    'analogy': '.analogy',
+    'document': '.document',
+    'lean': '.lean',
+    'search': '.search',
+    'discover': '.discovery',
+    'conjecture': '.discovery',
+    'refute': '.discovery',
+    'probability': '.probability_language',
+    'modal': '.modal_language',
+    'understand': '.advanced',
+    'equivalent': '.advanced',
+    'db': '.dbcli',
+}
+SUBCOMMANDS = list(_COMMAND_MODULES)
 
 
 # !SECTION
@@ -547,129 +581,20 @@ Project commands
         print(HELP_TOPICS[argv[0]])
         return 0
 
-    if argv[:1] == ['self-test']:
-        from .selftest import command as self_test
-
-        return self_test(argv[1:])
-    if argv[:1] == ['infer']:
-        from .reasoning import command as infer_command
-
-        return infer_command(argv[1:])
-    if argv[:1] == ['information']:
-        from .information import command as info_command
-
-        return info_command(argv[1:])
-    if argv[:1] == ['fuzzy']:
-        from .fuzzy import command as fuzzy_command
-
-        return fuzzy_command(argv[1:])
-    if argv[:1] == ['causal']:
-        from .causal import command as causal_command
-
-        return causal_command(argv[1:])
-    if argv[:1] == ['sdk']:
-        from .protocol import command as sdk_command
-
-        return sdk_command(argv[1:])
-    if argv[:1] == ['category']:
-        from .category import command as category_command
-
-        return category_command(argv[1:])
-    if argv[:1] == ['computer-science']:
-        from .computer_science import command as cs_command
-
-        return cs_command(argv[1:])
-    if argv[:1] == ['astronomy']:
-        from .astronomy import command as astronomy_command
-
-        return astronomy_command(argv[1:])
-    if argv[:1] == ['meteorology']:
-        from .meteorology import command as weather_command
-
-        return weather_command(argv[1:])
-    if argv[:1] == ['geology']:
-        from .geology import command as geology_command
-
-        return geology_command(argv[1:])
-    if argv[:1] == ['biology']:
-        from .biology import command as biology_command
-
-        return biology_command(argv[1:])
-
-    if argv[:1] == ['chemistry']:
-        from .chemistry import command as chemistry_command
-
-        return chemistry_command(argv[1:])
-
-    if argv[:1] == ['physics']:
-        from .physics import command as physics_command
-
-        return physics_command(argv[1:])
-
-    if argv[:1] == ['si']:
-        from .si import command as si_command
-
-        return si_command(argv[1:])
-
-    if argv[:1] == ['repl']:
-        from .repl import command as repl_command
-
-        return repl_command(argv[1:])
-
-    if argv[:1] == ['construct']:
-        from .construct import command as construct_command
-
-        return construct_command(argv[1:])
-
-    if argv[:1] == ['explore']:
-        from .explorer import command as explore_command
-
-        return explore_command(argv[1:])
-
-    if argv[:1] == ['analogy']:
-        from .analogy import command as analogy_command
-
-        return analogy_command(argv[1:])
-    if argv[:1] == ['document']:
-        from .document import command as document_command
-
-        return document_command(argv[1:])
-    if argv[:1] == ['lean']:
-        from .lean import command as lean_command
-
-        return lean_command(argv[1:])
-    if argv[:1] == ['search']:
-        from .search import command as search_command
-
-        return search_command(argv[1:])
-    if argv and argv[0] in ('discover', 'conjecture', 'refute'):
-        from .discovery import command
-
-        return command(argv)
-    if argv[:1] == ['probability']:
-        from .probability_language import command as probability_command
-
-        return probability_command(argv[1:])
-    if argv[:1] == ['modal']:
-        from .modal_language import command as modal_command
-
-        return modal_command(argv[1:])
-    if argv[:1] in (['understand'], ['equivalent']):
-        from .advanced import command as advanced_command
-
-        return advanced_command(argv)
-    if argv[:1] == ['db']:
-        from .dbcli import command
-
-        return command(argv[1:])
+    action = argv[0]
+    if module_name := _COMMAND_MODULES.get(action):
+        handler = import_module(module_name, __package__).command
+        # Multi-command handlers use the original verb to select an operation.
+        return handler(argv if module_name in ('.advanced', '.discovery') else argv[1:])
     if argv == ['lsp']:
         from .server import serve
 
         return serve()
-    from .packages import command
+    if action in COMMANDS:
+        from .packages import command
 
-    if argv and argv[0] in COMMANDS:
         return command(argv)
+
     cli = argparse.ArgumentParser(
         prog='model',
         description=_DESCRIPTION
@@ -755,25 +680,17 @@ Project commands
         help='translate controlled English with quantifiers and mathematical constraints',
     )
     args = cli.parse_args(argv)
-    if args.advanced and (
+    if (args.advanced or args.concepts) and (
         args.action not in ('encode', 'decode')
-        or args.concepts
-        or args.vocab
-        or args.semantic
-        or args.legacy
-        or args.table
-        or args.lang not in (None, 'en')
-    ):
-        cli.error('--advanced requires plain English encode or decode')
-    if args.concepts and (
-        args.action not in ('encode', 'decode')
+        or (args.advanced and args.concepts)
         or args.lang not in (None, 'en')
         or args.vocab
         or args.semantic
         or args.table
         or args.legacy
     ):
-        cli.error('--concepts requires plain English encode or decode')
+        mode = '--advanced' if args.advanced else '--concepts'
+        cli.error(f'{mode} requires plain English encode or decode')
     if args.semantic and args.action not in ('encode', 'translate', 'suggest'):
         cli.error('--semantic requires encode, translate or suggest')
     if bool(args.accept) != (args.action == 'review'):
@@ -790,28 +707,22 @@ Project commands
         cli.error('Lean requires export without --project')
     if (args.action in ('compare', 'diff')) != bool(args.other):
         cli.error('compare and diff require a second file')
-    if args.fmt and args.action not in ('import', 'export', 'explain'):
-        cli.error('--format requires import or export')
-    if args.project and args.action not in ('export', 'graph'):
-        cli.error('--project requires export or graph')
-    if args.lang and args.action not in (
-        'encode',
-        'decode',
-        'translate',
-        'suggest',
-        'normalize',
-        'compare',
+    for option, value, allowed in (
+        ('format', args.fmt, ('import', 'export', 'explain')),
+        ('project', args.project, ('export', 'graph')),
+        (
+            'lang',
+            args.lang,
+            ('encode', 'decode', 'translate', 'suggest', 'normalize', 'compare'),
+        ),
+        (
+            'vocab',
+            args.vocab,
+            ('encode', 'translate', 'suggest', 'normalize', 'compare', 'review'),
+        ),
     ):
-        cli.error('--lang requires encode, decode, translate or suggest')
-    if args.vocab and args.action not in (
-        'encode',
-        'translate',
-        'suggest',
-        'normalize',
-        'compare',
-        'review',
-    ):
-        cli.error('--vocab requires encode, translate or suggest')
+        if value and args.action not in allowed:
+            cli.error(f'--{option} requires {', '.join(allowed[:-1])} or {allowed[-1]}')
     if args.action != 'compare' and bool(args.to) != (args.action == 'translate'):
         cli.error('translate requires --to, which applies only to translate')
     if bool(args.adapter) != (args.action == 'suggest'):
@@ -827,81 +738,59 @@ Project commands
     path = None if args.file == '-' else Path(args.file)
     src = ''
     try:
-        src = (
-            sys.stdin.read()
-            if args.file == '-'
-            else Path(args.file).read_text(encoding='utf8')
-        )
+        src = sys.stdin.read() if path is None else path.read_text(encoding='utf8')
         header = source_header(src)
         level = document_level(src)
         public = header in CURRENT_HEADERS and level >= 3
-        if args.action in ('roundtrip', 'decode') and (
-            level == 19 or public and re.search(r'(?m)^timeline *:', src)
-        ):
-            from .time_language import decode_time
+        if args.action == 'encode' and args.advanced:
+            from .advanced import compile_passage
 
-            english = decode_time(src, path)
-            print(
-                'VERIFIED semantic round trip'
-                if args.action == 'roundtrip'
-                else english,
-            )
+            print(compile_passage(src, args.name)['model'])
             return 0
-        if args.advanced or (
-            args.action in ('decode', 'roundtrip')
-            and args.lang in (None, 'en')
-            and not args.vocab
-            and (
-                level == 18
-                or public
-                and not re.search(r'(?m)^vocabulary *:', src)
-                and re.search(
-                    r'(?m)^(?:constraints|goals|axioms|uncertain|theorems) *:',
-                    src,
-                )
-            )
-        ):
-            from . import advanced
+        if args.action == 'encode' and args.concepts:
+            from .concept_language import encode as encode_concepts
 
-            if args.action == 'encode':
-                print(advanced.compile_passage(src, args.name)['model'])
-            else:
-                english = advanced.decode(src, path)
-                print(
-                    'VERIFIED semantic round trip'
-                    if args.action == 'roundtrip'
-                    else english,
-                )
+            print(encode_concepts(src, args.name))
             return 0
-        if (
-            args.concepts
-            or args.action in ('reason', 'roundtrip')
-            or (
-                args.action == 'decode'
-                and not args.vocab
-                and args.lang in (None, 'en')
+        if args.action == 'reason':
+            from .concept_language import reasons
+
+            print(reasons(src, path))
+            return 0
+        if args.action in ('decode', 'roundtrip'):
+            plain = args.lang in (None, 'en') and not args.vocab
+            implicit = public and not re.search(r'(?m)^vocabulary *:', src)
+            decoder = None
+            if level == 19 or public and re.search(r'(?m)^timeline *:', src):
+                from .time_language import decode_time as decoder
+            elif (
+                args.advanced
+                or plain
                 and (
-                    level == 17
-                    or public
-                    and not re.search(r'(?m)^vocabulary *:', src)
-                    and re.search(r'(?m)^classes *:', src)
+                    level == 18
+                    or implicit
+                    and re.search(
+                        r'(?m)^(?:constraints|goals|axioms|uncertain|theorems) *:',
+                        src,
+                    )
                 )
-            )
-        ):
-            from . import concept_language
-
-            if args.action == 'encode':
-                print(concept_language.encode(src, args.name))
-            elif args.action == 'reason':
-                print(concept_language.reasons(src, path))
-            else:
-                english = concept_language.decode(src, path)
+            ):
+                from .advanced import decode as decoder
+            elif (
+                args.concepts
+                or args.action == 'roundtrip'
+                or plain
+                and (level == 17 or implicit and re.search(r'(?m)^classes *:', src))
+            ):
+                from .concept_language import decode as decoder
+            if decoder is not None:
+                english = decoder(src, path)
                 print(
                     'VERIFIED semantic round trip'
                     if args.action == 'roundtrip'
                     else english,
                 )
-            return 0
+                return 0
         if (
             args.action in ('verify', 'compile', 'explain')
             or args.certificate

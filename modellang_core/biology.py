@@ -6,10 +6,10 @@ Compile ranked taxa and anatomical components to ordinary typed facts.
 
 import argparse
 import re
-import sys
 from collections import defaultdict, deque
 from pathlib import Path
 
+from .commands import run_report
 from .kernel import require
 from .logic import ID, close
 
@@ -350,8 +350,8 @@ def describe(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the biology command.
 
@@ -365,7 +365,7 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
-    from .validation import checked
+    from .validation import checked_file
 
     parser = argparse.ArgumentParser(
         prog='model biology',
@@ -380,16 +380,11 @@ def command(
         child = sub.add_parser(op, help=desc)
         child.add_argument('file', type=Path)
         child.add_argument('name')
-    try:
-        args = parser.parse_args(argv)
-        program = checked(args.file.read_text(encoding='utf8'), args.file)
-        print(describe(program, args.operation, args.name))
-    except SystemExit as exc:
-        return exc.code
-    except (ValueError, OSError, RecursionError) as exc:
-        print(f'model biology: {exc}', file=sys.stderr)
-        return 2
-    return 0
+    return run_report(
+        parser,
+        argv,
+        lambda args: describe(checked_file(args.file), args.operation, args.name),
+    )
 
 
 # !SECTION

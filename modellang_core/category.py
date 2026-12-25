@@ -11,10 +11,10 @@ second.
 
 import argparse
 import re
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from .commands import run_report
 from .kernel import require
 from .logic import ID
 
@@ -381,9 +381,36 @@ def evaluate(
     raise ValueError('expected report, table NAME or compose FIRST then SECOND')
 
 
+def _render_command(
+    args: argparse.Namespace,
+) -> str:
+    """
+    Inspect a category or compose morphisms in the specified order.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Ontology path and selected category or morphisms.
+
+    Returns
+    -------
+    str
+        Formatted category result.
+    """
+    from .validation import checked_file
+
+    program = checked_file(args.file)
+    request = [args.op]
+    if args.op == 'table':
+        request.append(args.name)
+    if args.op == 'compose':
+        request.extend([args.first, 'then', args.second])
+    return evaluate(request, program)
+
+
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the category command.
 
@@ -397,8 +424,6 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
-    from .validation import checked
-
     parser = argparse.ArgumentParser(
         prog='model category',
         description='Check finite categories and inspect composition.',
@@ -417,21 +442,7 @@ def command(
             p.add_argument('first')
             p.add_argument('link', choices=['then'], metavar='then')
             p.add_argument('second')
-    try:
-        args = parser.parse_args(argv)
-        program = checked(args.file.read_text(encoding='utf8'), args.file)
-        request = [args.op]
-        if args.op == 'table':
-            request.append(args.name)
-        if args.op == 'compose':
-            request.extend([args.first, 'then', args.second])
-        print(evaluate(request, program))
-    except SystemExit as exc:
-        return exc.code
-    except (ValueError, OSError, RecursionError) as exc:
-        print(f'model category: {exc}', file=sys.stderr)
-        return 2
-    return 0
+    return run_report(parser, argv, _render_command)
 
 
 # !SECTION

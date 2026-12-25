@@ -6,11 +6,11 @@ Replay finite integer searches and expose their contract checks as facts.
 
 import argparse
 import re
-import sys
 from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
 
+from .commands import run_report
 from .kernel import require
 from .logic import ID
 
@@ -337,8 +337,8 @@ def evaluate(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the computer_science command.
 
@@ -352,7 +352,7 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
-    from .validation import checked
+    from .validation import checked_file
 
     parser = argparse.ArgumentParser(
         prog='model computer-science',
@@ -367,21 +367,14 @@ def command(
         p.add_argument('file', type=Path)
         if op == 'trace':
             p.add_argument('name')
-    try:
-        args = parser.parse_args(argv)
-        program = checked(args.file.read_text(encoding='utf8'), args.file)
-        print(
-            evaluate(
-                ['trace', args.name] if args.op == 'trace' else ['report'],
-                program,
-            ),
-        )
-    except SystemExit as exc:
-        return exc.code
-    except (ValueError, OSError, RecursionError) as exc:
-        print(f'model computer-science: {exc}', file=sys.stderr)
-        return 2
-    return 0
+    return run_report(
+        parser,
+        argv,
+        lambda args: evaluate(
+            ['trace', args.name] if args.op == 'trace' else ['report'],
+            checked_file(args.file),
+        ),
+    )
 
 
 # !SECTION

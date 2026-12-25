@@ -6,12 +6,12 @@ Simple orbital hierarchies, mean distances and vacuum light travel times.
 
 import argparse
 import re
-import sys
 from decimal import Decimal, localcontext
 from fractions import Fraction
 from itertools import combinations
 from pathlib import Path
 
+from .commands import run_report
 from .kernel import require
 from .logic import ID, close
 from .si import _number, convert, display
@@ -283,9 +283,40 @@ def evaluate(
     )
 
 
+def _render_command(
+    args: argparse.Namespace,
+) -> str:
+    """
+    Inspect a saved system or calculate a distance or light time.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Orbit, report or conversion operands.
+
+    Returns
+    -------
+    str
+        Formatted astronomy result.
+    """
+    from .validation import checked_file
+
+    program = None
+    request = [args.op]
+    if args.op in ('orbit', 'report'):
+        program = checked_file(args.file)
+        if args.op == 'orbit':
+            request.append(args.body)
+    else:
+        request.extend([args.value, args.unit])
+        if args.op == 'convert':
+            request.extend(['to', args.target])
+    return evaluate(request, program)
+
+
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the astronomy command.
 
@@ -299,8 +330,6 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
-    from .validation import checked
-
     parser = argparse.ArgumentParser(
         prog='model astronomy',
         description='Inspect orbits and convert astronomical distances.',
@@ -323,25 +352,7 @@ def command(
             if op == 'convert':
                 p.add_argument('link', choices=['to'], metavar='to')
                 p.add_argument('target')
-    try:
-        args = parser.parse_args(argv)
-        program = None
-        request = [args.op]
-        if args.op in ('orbit', 'report'):
-            program = checked(args.file.read_text(encoding='utf8'), args.file)
-            if args.op == 'orbit':
-                request.append(args.body)
-        else:
-            request.extend([args.value, args.unit])
-            if args.op == 'convert':
-                request.extend(['to', args.target])
-        print(evaluate(request, program))
-    except SystemExit as exc:
-        return exc.code
-    except (ValueError, OSError, RecursionError) as exc:
-        print(f'model astronomy: {exc}', file=sys.stderr)
-        return 2
-    return 0
+    return run_report(parser, argv, _render_command)
 
 
 # !SECTION

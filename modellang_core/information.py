@@ -6,11 +6,11 @@ Shannon information from finite distributions or weighted Boolean events.
 
 import argparse
 import re
-import sys
 from collections import defaultdict
 from fractions import Fraction as F
 from pathlib import Path
 
+from .commands import run_report
 from .kernel import require
 from .logic import ID
 
@@ -324,8 +324,8 @@ def describe(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the information command.
 
@@ -339,7 +339,7 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
-    from .validation import checked
+    from .validation import checked_file
 
     parser = argparse.ArgumentParser(
         prog='model information',
@@ -362,20 +362,14 @@ def command(
         sub.add_argument('file', type=Path)
         if usage:
             sub.add_argument('terms', nargs='+')
-    try:
-        args = parser.parse_args(argv)
-        print(
-            describe(
-                checked(args.file.read_text(encoding='utf8'), args.file),
-                [args.op, *getattr(args, 'terms', [])],
-            ),
-        )
-    except SystemExit as exc:
-        return exc.code
-    except (ValueError, OSError, RecursionError) as exc:
-        print(f'model information: {exc}', file=sys.stderr)
-        return 2
-    return 0
+    return run_report(
+        parser,
+        argv,
+        lambda args: describe(
+            checked_file(args.file),
+            [args.op, *getattr(args, 'terms', [])],
+        ),
+    )
 
 
 # !SECTION

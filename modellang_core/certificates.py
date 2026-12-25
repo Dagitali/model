@@ -11,6 +11,7 @@ from .kernel import digest, replay, require
 from .logic import close, predicate_index, trace
 from .syntax import SOURCE_VERSION, dump_ir, source_header, source_level
 from .validation import checked as checked
+from .validation import checked_file
 
 # SECTION: FUNCTIONS
 
@@ -333,7 +334,7 @@ def dispatch(
     if args.action == 'verify':
         doc = json.loads(src)
         if args.against:
-            ref = checked(args.against.read_text(encoding='utf8'), args.against)
+            ref = checked_file(args.against)
         if isinstance(doc, dict) and doc.get('format') == 'MODEL-lock/1':
             require(
                 args.against and doc == manifest(ref),
