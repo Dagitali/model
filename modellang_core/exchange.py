@@ -11,6 +11,7 @@ import re
 from collections import defaultdict
 from collections.abc import Iterator
 from decimal import Decimal
+from io import StringIO
 from pathlib import Path
 from typing import Any
 
@@ -37,18 +38,20 @@ from rdflib.term import Node as RDFNode
 
 from .identity import edge, uri
 from .logic import Atom
-from .syntax import parse
+from .syntax import Facts, parse
 from .validation import validate_theory
 
 # SECTION: CONSTANTS
 
 
+_INPUT_BASE = 'https://invalid.example/model-input/'
 M = Namespace('urn:model:metadata:')
 TYPES = {
     'Natural': XSD.nonNegativeInteger,
     'PositiveInteger': XSD.positiveInteger,
     'Boolean': XSD.boolean,
 }
+DATATYPES = {iri: name for name, iri in TYPES.items()}
 FORMATS = {
     'ttl': 'turtle',
     'turtle': 'turtle',
@@ -96,10 +99,8 @@ def build(
         If the input lacks a typed schema or uses unsupported features.
     """
     name, facts, rules, _ = parse(source, path)
-    if not hasattr(facts, 'signatures'):
-        raise ValueError(
-            'graph exchange requires a typed ontology',
-        )
+    if not isinstance(facts, Facts) or not hasattr(facts, 'signatures'):
+        raise ValueError('graph exchange requires a typed ontology')
     if any(p.startswith('¬') for p, _, _ in facts) or any(
         a[0].startswith('¬') for r in rules for a in (*r.body, r.head)
     ):
@@ -134,8 +135,8 @@ def build(
 
         Parameters
         ----------
-        x : object
-            Left operand or item under consideration.
+        x : str
+            Qualified MODEL identifier.
 
         Returns
         -------
@@ -195,8 +196,8 @@ def build(
             ref(y) if sig.kind == 'relation' else L(y, datatype=TYPES[sig.range]),
         )
 
-    for a in facts:
-        g.add(triple(a))
+    for atom in facts:
+        g.add(triple(atom))
     for r in rules:
         if r.name.startswith('equivalent(') or not (e := edge(r)):
             continue
@@ -211,10 +212,9 @@ def build(
             g.add((b, OWL.onProperty, predicate))
             g.add((b, OWL.hasValue, obj))
     for kind, x, y in meta.get('equivalent', []):
-        a, b = sorted((ref(x), ref(y)))
-        g.add(
-            (a, OWL.equivalentClass if kind == 'class' else OWL.equivalentProperty, b),
-        )
+        first, second = sorted((ref(x), ref(y)))
+        predicate = OWL.equivalentClass if kind == 'class' else OWL.equivalentProperty
+        g.add((first, predicate, second))
     for key, record in meta.get('provenance', {}).items():
         s, p, o = triple(record['statement'])
         b = BNode()
@@ -253,9 +253,10 @@ def encode(
     str
         Serialized graph text.
     """
-    if FORMATS[fmt] == 'toon':
-        return toon(g)
-    return g.serialize(format=FORMATS[fmt]).rstrip()
+    format_name = FORMATS[fmt]
+    return (
+        toon(g) if format_name == 'toon' else g.serialize(format=format_name).rstrip()
+    )
 
 
 def toon(
@@ -279,19 +280,10 @@ def toon(
     ids = {t: i for i, t in enumerate(terms)}
     lines = [f'terms[{len(terms)}]{{kind,value,datatype,language}}:']
     for t in terms:
-        kind = (
-            'uri'
-            if isinstance(t, U)
-            else 'blank'
-            if isinstance(t, BNode)
-            else 'literal'
-        )
-        row = (
-            kind,
-            str(t),
-            str(t.datatype or '') if kind == 'literal' else '',
-            t.language or '' if kind == 'literal' else '',
-        )
+        if isinstance(t, L):
+            row = ('literal', str(t), str(t.datatype or ''), t.language or '')
+        else:
+            row = ('uri' if isinstance(t, U) else 'blank', str(t), '', '')
         lines.append('  ' + ','.join(json.dumps(x, ensure_ascii=False) for x in row))
     lines.append(f'triples[{len(canonical)}]{{s,p,o}}:')
     lines.extend(
@@ -322,7 +314,8 @@ def from_toon(
     ValueError
         If a table or RDF term is malformed.
     """
-    lines = iter(text.splitlines())
+    # Unicode separators are legal inside JSON string cells.
+    lines = StringIO(text, newline=None)
 
     def rows(
         name: str,
@@ -335,8 +328,8 @@ def from_toon(
         ----------
         name : str
             Identifier to look up or declare.
-        fields : sequence
-            Table columns in expected order.
+        fields : str
+            Comma-separated columns in expected order.
 
         Yields
         ------
@@ -348,7 +341,7 @@ def from_toon(
         ValueError
             If the requested table or its columns are invalid.
         """
-        header = next(lines, '')
+        header = next(lines, '').removesuffix('\n')
         m = re.fullmatch(name + r'\[([0-9]+)\]\{' + fields + r'\}:', header)
         if not m:
             raise ValueError('invalid TOON table ' + name)
@@ -358,7 +351,7 @@ def from_toon(
                 raise ValueError('missing TOON row')
             yield json.loads('[' + line.strip() + ']')
 
-    terms = []
+    terms: list[U | BNode | L] = []
     g = Graph()
     for kind, value, datatype, language in rows(
         'terms',
@@ -374,15 +367,14 @@ def from_toon(
             or (kind == 'blank' and not value)
         ):
             raise ValueError('invalid TOON term metadata')
-        if datatype:
-            uri(datatype)
-        terms.append(
-            U(uri(value))
-            if kind == 'uri'
-            else BNode(value)
-            if kind == 'blank'
-            else L(value, datatype=datatype or None, lang=language or None),
-        )
+        if kind == 'uri':
+            terms.append(U(uri(value)))
+        elif kind == 'blank':
+            terms.append(BNode(value))
+        else:
+            if datatype:
+                uri(datatype)
+            terms.append(L(value, datatype=datatype or None, lang=language or None))
     for row in rows('triples', 's,p,o'):
         if len(row) != 3 or not all(
             type(i) is int and 0 <= i < len(terms) for i in row
@@ -421,14 +413,15 @@ def read_graph(
     ValueError
         If the graph cannot be decoded in the selected format.
     """
-    if fmt == 'toon':
+    format_name = FORMATS[fmt]
+    if format_name == 'toon':
         try:
             return from_toon(text)
         except (TypeError, ValueError, AttributeError) as exc:
             raise ValueError(f'invalid TOON: {exc}') from None
-    if FORMATS[fmt] == 'xml' and re.search(r'<!\s*(DOCTYPE|ENTITY)', text, re.I):
+    if format_name == 'xml' and re.search(r'<!\s*(DOCTYPE|ENTITY)', text, re.I):
         raise ValueError('XML entities and doctypes are disabled')
-    if FORMATS[fmt] == 'json-ld':
+    if format_name == 'json-ld':
 
         def check(
             obj: object,
@@ -464,8 +457,8 @@ def read_graph(
     try:
         g.parse(
             data=text,
-            format=FORMATS[fmt],
-            publicID='https://invalid.example/model-input/',
+            format=format_name,
+            publicID=_INPUT_BASE,
         )
     except Exception as exc:
         raise ValueError(f'invalid {fmt} graph: {exc}') from None
@@ -494,7 +487,7 @@ def restore(
         If the graph cannot be represented by a single supported ontology.
     """
     left = set(g)
-    groups = defaultdict(list)
+    groups: defaultdict[str, list[str]] = defaultdict(list)
     used = set(
         'Natural PositiveInteger Boolean true false isa is_a has_a is has subclass'.split(),
     )
@@ -514,12 +507,12 @@ def restore(
             RDF subject resource.
         p : URIRef
             RDF predicate identifying the property.
-        default : object, optional
+        default : RDFNode, optional
             Fallback when no value is present.
 
         Returns
         -------
-        object
+        RDFNode or None
             Unique value or the supplied fallback.
 
         Raises
@@ -527,24 +520,25 @@ def restore(
         ValueError
             If the property violates the required cardinality.
         """
-        vals = list(g.objects(s, p))
-        if not vals:
+        objects = g.objects(s, p)
+        first = next(objects, None)
+        if first is None:
             return default
-        if len(vals) != 1:
+        if next(objects, None) is not None:
             raise ValueError(f'expected one {p} on {s}')
-        left.discard((s, p, vals[0]))
-        return vals[0]
+        left.discard((s, p, first))
+        return first
 
     def address(
-        x: RDFNode,
+        x: RDFNode | None,
     ) -> str:
         """
         Delimit a validated resource address.
 
         Parameters
         ----------
-        x : object
-            Left operand or item under consideration.
+        x : RDFNode or None
+            Resource to validate.
 
         Returns
         -------
@@ -556,27 +550,25 @@ def restore(
         ValueError
             If the resource lacks an absolute identifier.
         """
-        if not isinstance(x, U) or str(x).startswith(
-            'https://invalid.example/model-input/',
-        ):
+        if not isinstance(x, U) or x.startswith(_INPUT_BASE):
             raise ValueError(f'expected absolute RDF identifier, got {x}')
         return '<' + uri(str(x)) + '>'
 
-    def safe(
+    def literal(
         x: RDFNode,
-    ) -> str:
+    ) -> L:
         """
         Validate text for direct inclusion in MODEL syntax.
 
         Parameters
         ----------
-        x : object
-            Left operand or item under consideration.
+        x : RDFNode
+            Candidate literal.
 
         Returns
         -------
-        str
-            Validated literal text.
+        Literal
+            Validated text with its original language and datatype.
 
         Raises
         ------
@@ -591,7 +583,7 @@ def restore(
             or '\t' in x
         ):
             raise ValueError('unsupported literal')
-        return str(x)
+        return x
 
     def label(
         s: RDFNode,
@@ -611,7 +603,9 @@ def restore(
         """
         v = take(s, M.identifier)
         stem = (
-            safe(v) if v is not None else re.split(r'[/#:]', str(s).rstrip('/#:'))[-1]
+            str(literal(v))
+            if v is not None
+            else re.split(r'[/#:]', str(s).rstrip('/#:'))[-1]
         )
         stem = re.sub('[^a-zA-Z0-9_]', '_', stem) or 'Item'
         if not (stem[0].isalpha() or stem[0] == '_'):
@@ -632,8 +626,8 @@ def restore(
 
         Parameters
         ----------
-        kind : str
-            Category of declaration or operation.
+        kind : RDFNode
+            RDF type to collect.
 
         Returns
         -------
@@ -641,8 +635,7 @@ def restore(
             Resources matching the requested type.
         """
         result = set(g.subjects(RDF.type, kind))
-        for s in result:
-            left.discard((s, RDF.type, kind))
+        left.difference_update((s, RDF.type, kind) for s in result)
         return result
 
     roots = typed(OWL.Ontology)
@@ -661,6 +654,7 @@ def restore(
     rels = typed(OWL.ObjectProperty)
     statements = typed(RDF.Statement)
     restrictions = typed(OWL.Restriction)
+    properties = attrs | rels
     for s, p, o in left:
         if p in (OWL.equivalentClass, RDFS.subClassOf):
             classes.add(s)
@@ -671,35 +665,35 @@ def restore(
                 raise ValueError(f'unsupported type {o}')
             individuals.add(s)
             classes.add(o)
-        if p in attrs | rels:
+        if p in properties:
             individuals.add(s)
             if p in rels:
                 individuals.add(o)
         if p == RDFS.domain or (p == RDFS.range and s in rels):
             classes.add(o)
-    symbols = classes | individuals | attrs | rels
+    symbols = classes | individuals | properties
     if not symbols or len(symbols) != sum(
-        map(len, [classes, individuals, attrs, rels]),
+        map(len, (classes, individuals, attrs, rels)),
     ):
         raise ValueError('expected distinct classes, properties and individuals')
-    for s in sorted(symbols):
-        address(s)
-        names[s] = label(s)
-        groups['uris'].append(names[s] + ': ' + address(s))
-        if s in classes | individuals:
-            groups['classes' if s in classes else 'individuals'].append('- ' + names[s])
-        langs = defaultdict(list)
+    for s in sorted(symbols, key=str):
+        resource = address(s)
+        local = names[s] = label(s)
+        groups['uris'].append(f'{local}: {resource}')
+        if s not in properties:
+            groups['classes' if s in classes else 'individuals'].append(f'- {local}')
+        langs: defaultdict[str, list[str]] = defaultdict(list)
         for p in (SKOS.prefLabel, RDFS.label, SKOS.altLabel):
-            for word in sorted(g.objects(s, p)):
+            for word in sorted(map(literal, g.objects(s, p))):
                 left.remove((s, p, word))
-                lang = word.language or 'und'
-                if '|' in safe(word) or (langs[lang] and p == SKOS.prefLabel):
+                words = langs[word.language or 'und']
+                if '|' in word or (words and p == SKOS.prefLabel):
                     raise ValueError('invalid preferred label')
-                langs[lang].append(str(word))
+                words.append(str(word))
         if langs:
-            groups['vocabulary'].append(names[s] + ':')
+            groups['vocabulary'].append(f'{local}:')
             for lang, words in sorted(langs.items()):
-                groups['vocabulary'].append('  ' + lang + ': ' + ' | '.join(words))
+                groups['vocabulary'].append(f'  {lang}: {' | '.join(words)}')
 
     def name(
         x: RDFNode | None,
@@ -709,8 +703,8 @@ def restore(
 
         Parameters
         ----------
-        x : object
-            Left operand or item under consideration.
+        x : RDFNode or None
+            Resource to resolve.
 
         Returns
         -------
@@ -727,11 +721,14 @@ def restore(
         return names[x]
 
     ranges = {}
-    for p in sorted(attrs | rels):
+    for p in sorted(properties, key=str):
         domain = name(take(p, RDFS.domain))
         rng = take(p, RDFS.range)
         ranges[p] = rng
-        target = {v: k for k, v in TYPES.items()}.get(rng) if p in attrs else name(rng)
+        if p in attrs:
+            target = DATATYPES.get(rng) if isinstance(rng, U) else None
+        else:
+            target = name(rng)
         if not target:
             raise ValueError(f'unsupported datatype {rng}')
         rows = groups['attributes' if p in attrs else 'relations']
@@ -742,18 +739,18 @@ def restore(
         rows.append(f'  cardinality: {lo}..{hi}')
 
     def value(
-        p: RDFNode,
-        o: RDFNode,
+        p: RDFNode | None,
+        o: RDFNode | None,
     ) -> str:
         """
         Format an object according to the predicate signature.
 
         Parameters
         ----------
-        p : URIRef
-            RDF predicate identifying the property.
-        o : object
-            RDF object to translate.
+        p : RDFNode or None
+            Property to resolve, if present.
+        o : RDFNode or None
+            Object to translate, if present.
 
         Returns
         -------
@@ -774,28 +771,28 @@ def restore(
             or o.ill_typed
         ):
             raise ValueError(f'invalid typed value {o}')
-        return safe(o)
+        return str(literal(o))
 
+    assignments: defaultdict[str, list[tuple[str, str]]] = defaultdict(list)
     pairs = defaultdict(list)
     rendered = {}
-    for s, p, o in sorted(list(left)):
+    for s, p, o in sorted(left):
         if (s, p, o) not in left:
             continue
         if p == RDFS.subClassOf and o in restrictions:
             prop = take(o, OWL.onProperty)
             val = value(prop, take(o, OWL.hasValue))
-            groups.setdefault('has_a', [])
-            groups['has_a'].append((name(s), name(prop), val))
+            assignments[name(s)].append((name(prop), val))
             restrictions.remove(o)
         elif p in (RDFS.subClassOf, OWL.equivalentClass, OWL.equivalentProperty):
-            if p == OWL.equivalentProperty and not {s, o} <= attrs | rels:
+            if p == OWL.equivalentProperty and not {s, o} <= properties:
                 raise ValueError('unknown property')
             pairs['is_a' if p == RDFS.subClassOf else 'equivalent', name(s)].append(
                 name(o),
             )
             if p == RDFS.subClassOf:
                 rendered[s, p, o] = name(s) + ' subclass ' + name(o)
-        elif p == RDF.type or p in attrs | rels:
+        elif p == RDF.type or p in properties:
             phrase = (
                 'is_a ' + name(o)
                 if p == RDF.type
@@ -808,38 +805,34 @@ def restore(
         left.remove((s, p, o))
     for (section, k), items in sorted(pairs.items()):
         groups[section].append(k + ': [' + ', '.join(sorted(items)) + ']')
-    last = None
-    for owner, prop, val in sorted(groups.pop('has_a', [])):
-        if owner != last:
-            groups['has_a'].append(owner + ':')
-        last = owner
-        groups['has_a'].append(f'  {prop}: {val}')
-    for b in sorted(statements):
+    for owner, entries in sorted(assignments.items()):
+        groups['has_a'].append(f'{owner}:')
+        groups['has_a'].extend(f'  {k}: {v}' for k, v in sorted(entries))
+    for b in sorted(
+        statements,
+        key=lambda term: (not isinstance(term, BNode), str(term)),
+    ):
         t = tuple(take(b, p) for p in (RDF.subject, RDF.predicate, RDF.object))
         if t not in rendered:
             raise ValueError('unasserted evidence')
         rows = groups['provenance']
-        rows.append(label(b) + ':')
-        rows.extend(
-            [
-                '  statement: ' + rendered[t],
-                '  source: ' + address(take(b, PROV.wasDerivedFrom)),
-            ],
-        )
+        rows.append(f'{label(b)}:')
+        rows.append(f'  statement: {rendered[t]}')
+        rows.append(f'  source: {address(take(b, PROV.wasDerivedFrom))}')
         for k, p in (
             ('citation', DC.bibliographicCitation),
             ('confidence', M.confidence),
         ):
             v = take(b, p)
             if v is not None:
-                rows.append(f'  {k}: ' + safe(v))
+                rows.append(f'  {k}: {literal(v)}')
     if left or restrictions:
         raise ValueError(
             'unsupported RDF statements: ' + str(next(iter(left or restrictions))),
         )
     for k, lines in groups.items():
-        if lines:
-            header.extend([k + ':'] + ['  ' + line for line in lines])
+        header.append(f'{k}:')
+        header.extend(f'  {line}' for line in lines)
     out = '\n'.join(header)
     build(out)
     return out
