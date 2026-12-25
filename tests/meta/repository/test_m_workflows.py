@@ -221,37 +221,6 @@ class TestWorkflow(SubtestSuite):
                 upload = jobs[job]['steps'][-1]
                 assert upload['with']['repository-url'] == f'https://{host}/legacy/'
 
-    @pytest.mark.parametrize(
-        'name, job, command',
-        (
-            ('pr', 'check', 'make lint'),
-            ('ci', 'guardrails', 'make guardrails'),
-            ('ci', 'artifacts', 'make build'),
-            ('cd', 'build', 'make check'),
-        ),
-    )
-    def test_quality_setup(
-        self: Self,
-        name: str,
-        job: str,
-        command: str,
-    ) -> None:
-        """
-        Require verified quality tools before source checks and builds.
-
-        Parameters
-        ----------
-        name, job, command : str
-            Workflow, job identifier, and expected command.
-        """
-        steps = workflow(name)['jobs'][job]['steps']
-        commands = [
-            step['run']
-            for step in steps
-            if 'run' in step and 'if' not in step and 'continue-on-error' not in step
-        ]
-        assert commands.index('make setup') < commands.index(command)
-
     def test_pytest_environment(self: Self) -> None:
         """Keep the pytest runner available in both CI dependency modes."""
         jobs = workflow('ci')['jobs']
@@ -360,6 +329,37 @@ class TestWorkflow(SubtestSuite):
         assert (
             './*.whl ./*.tar.gz ./*.vsix ./*.tgz python-sbom.json SHA256SUMS' in publish
         )
+
+    @pytest.mark.parametrize(
+        'name, job, command',
+        (
+            ('pr', 'check', 'make lint'),
+            ('ci', 'guardrails', 'make guardrails'),
+            ('ci', 'artifacts', 'make build'),
+            ('cd', 'build', 'make check'),
+        ),
+    )
+    def test_quality_setup(
+        self: Self,
+        name: str,
+        job: str,
+        command: str,
+    ) -> None:
+        """
+        Require verified quality tools before source checks and builds.
+
+        Parameters
+        ----------
+        name, job, command : str
+            Workflow, job identifier, and expected command.
+        """
+        steps = workflow(name)['jobs'][job]['steps']
+        commands = [
+            step['run']
+            for step in steps
+            if 'run' in step and 'if' not in step and 'continue-on-error' not in step
+        ]
+        assert commands.index('make setup') < commands.index(command)
 
 
 # !SECTION

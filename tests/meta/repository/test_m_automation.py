@@ -30,6 +30,53 @@ class TestAutomation(SubtestSuite):
         for target in ('guardrails', 'check-pre-commit', 'check-pre-push'):
             assert 'entry: make ' + target + '\n' in hooks
 
+    def test_public_documentation(self: Self) -> None:
+        """
+        Verify the public guides and their links in the documentation index.
+        """
+        index = (ROOT / 'docs/README.md').read_text(encoding='utf8')
+        guides = ('api/README.md', 'tutorials/README.md', 'python-style.md')
+        for name in guides:
+            assert (ROOT / 'docs' / name).is_file()
+
+        if find_spec('markdown_it') is None:
+            # Runtime-only environments lack the quality group's Markdown parser.
+            for name in guides:
+                assert f']({name})' in index or f']: {name}\n' in index, name
+            return
+
+        from markdown_it import MarkdownIt
+
+        targets = {
+            child.attrGet('href')
+            for token in MarkdownIt('commonmark').enable('table').parse(index)
+            for child in token.children or []
+            if child.type == 'link_open'
+        }
+        for name in guides:
+            assert name in targets
+
+    def test_workflows(self: Self) -> None:
+        """Check workflow commands against the local quality gates."""
+        workflows = ROOT / '.github/workflows'
+        for workflow in ('pr', 'ci'):
+            text = (workflows / f'{workflow}.yml').read_text(encoding='utf8')
+            assert 'make guardrails' in text
+            assert 'make typecheck' in text
+            assert 'secrets: inherit' not in text
+        for workflow in ('ci', 'cd', 'deployment-test'):
+            text = (workflows / f'{workflow}.yml').read_text(encoding='utf8')
+            assert 'python tools/test_dist.py dist' in text
+            for job in text.split('\n    steps:'):
+                if 'tools/test_dist.py' in job:
+                    before_install = job.split('tools/test_dist.py', 1)[0]
+                    assert re.search(
+                        r'uvx twine@[\d.]+ check --strict ',
+                        before_install,
+                    )
+            if workflow == 'ci':
+                assert 'tools/test_dist.py dist --check-types' in text
+
     @pytest.mark.skipif(
         not find_spec('yaml'),
         reason='Hook configuration checks require the quality group',
@@ -66,53 +113,6 @@ class TestAutomation(SubtestSuite):
             with self.subtests.test(form=name):
                 form = yaml.safe_load((forms / name).read_text(encoding='utf8'))
                 assert policy in form['body'][0]['attributes']['value']
-
-    def test_workflows(self: Self) -> None:
-        """Check workflow commands against the local quality gates."""
-        workflows = ROOT / '.github/workflows'
-        for workflow in ('pr', 'ci'):
-            text = (workflows / f'{workflow}.yml').read_text(encoding='utf8')
-            assert 'make guardrails' in text
-            assert 'make typecheck' in text
-            assert 'secrets: inherit' not in text
-        for workflow in ('ci', 'cd', 'deployment-test'):
-            text = (workflows / f'{workflow}.yml').read_text(encoding='utf8')
-            assert 'python tools/test_dist.py dist' in text
-            for job in text.split('\n    steps:'):
-                if 'tools/test_dist.py' in job:
-                    before_install = job.split('tools/test_dist.py', 1)[0]
-                    assert re.search(
-                        r'uvx twine@[\d.]+ check --strict ',
-                        before_install,
-                    )
-            if workflow == 'ci':
-                assert 'tools/test_dist.py dist --check-types' in text
-
-    def test_public_documentation(self: Self) -> None:
-        """
-        Verify the public guides and their links in the documentation index.
-        """
-        index = (ROOT / 'docs/README.md').read_text(encoding='utf8')
-        guides = ('api/README.md', 'tutorials/README.md', 'python-style.md')
-        for name in guides:
-            assert (ROOT / 'docs' / name).is_file()
-
-        if find_spec('markdown_it') is None:
-            # Runtime-only environments lack the quality group's Markdown parser.
-            for name in guides:
-                assert f']({name})' in index or f']: {name}\n' in index, name
-            return
-
-        from markdown_it import MarkdownIt
-
-        targets = {
-            child.attrGet('href')
-            for token in MarkdownIt('commonmark').enable('table').parse(index)
-            for child in token.children or []
-            if child.type == 'link_open'
-        }
-        for name in guides:
-            assert name in targets
 
 
 # !SECTION

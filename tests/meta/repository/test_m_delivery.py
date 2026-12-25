@@ -213,163 +213,6 @@ class TestDelivery(SubtestSuite):
             for name in files:
                 assert expected in (root / name).read_text()
 
-    def test_records_and_branch(self: Self) -> None:
-        """Check release records against branch selection."""
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            directory = root / 'docs/releases'
-            directory.mkdir(parents=True)
-            (root / 'pyproject.toml').write_text('version = "0.1.0"\n')
-            (root / 'ROADMAP.md').write_text(
-                '## Delivered Milestones\n| 0.1.0 | Release | Guide |\n'
-                '## Planned Releases\n| Unscheduled | Compatibility | Verify the SDK |\n',
-            )
-            record = directory / 'v0.1.0.md'
-            record.write_text('# MODEL v0.1.0\n')
-            changelog = root / 'CHANGELOG.md'
-            valid = '## [0.1.0] - 2026-12-22\n'
-            changelog.write_text(valid)
-            for branch in ['release/0.1.0', 'hotfix/0.1.0', 'feature/test']:
-                assert records(root, branch) == '0.1.0'
-            with pytest.raises(ValueError):
-                records(root, 'release/0.0.0')
-            for bad in [
-                valid * 2,
-                valid.replace('12-22', '02-31'),
-                '## [Unreleased]\n',
-            ]:
-                changelog.write_text(bad)
-                with pytest.raises(ValueError):
-                    records(root)
-            changelog.write_text(valid)
-            record.unlink()
-            with pytest.raises(ValueError):
-                records(root)
-
-    def test_routing(self: Self) -> None:
-        """Validate branch routing."""
-        assert select('refs/heads/develop', 'abc') == ('develop', '')
-        for ref in [
-            'refs/heads/feature/test',
-            'refs/pull/1/merge',
-            'refs/tags/v0.1.0-rc.2',
-            'refs/tags/v0.1.0oops',
-        ]:
-            with pytest.raises(ValueError):
-                select(ref, 'abc')
-        with pytest.raises(ValueError):
-            select('refs/heads/develop', 'abc', 'v0.1.0')
-
-    def test_release_tag(
-        self: Self,
-        git: Callable[..., str],
-    ) -> None:
-        """
-        Check the release tag against package metadata.
-
-        Parameters
-        ----------
-        git : Callable
-            Isolated command runner for the temporary delivery repository.
-        """
-        git('init', '-q', '-b', 'main')
-        git('commit', '--allow-empty', '-qm', 'sample')
-        sha = git('rev-parse', 'HEAD')
-        git('update-ref', 'refs/remotes/origin/main', sha)
-        assert select('refs/heads/main', sha) == ('skip', '')
-        git('tag', 'v0.0.0')
-        with pytest.raises(ValueError):
-            select('refs/tags/v0.0.0', sha)
-        git('tag', '-a', 'v0.1.0', '-m', 'release')
-        assert select('refs/heads/main', sha) == ('release', 'v0.1.0')
-        assert select('refs/tags/v0.1.0', sha) == ('release', 'v0.1.0')
-        assert select(
-            'refs/heads/main',
-            sha,
-            'v0.1.0',
-            event='workflow_dispatch',
-        ) == ('release', 'v0.1.0')
-        git('commit', '--allow-empty', '-qm', 'off main')
-        git('tag', '-a', 'v0.0.1', '-m', 'not released')
-        with pytest.raises(subprocess.CalledProcessError):
-            select('refs/tags/v0.0.1', git('rev-parse', 'HEAD'))
-
-    def test_publisher_isolation(self: Self) -> None:
-        """
-        Keep both index uploads isolated from the checkout and each other.
-        """
-        workflows = ROOT / '.github/workflows'
-        for path in workflows.glob('*.yml'):
-            text = path.read_text(encoding='utf8')
-            if path.name != 'cd.yml':
-                assert 'id-token: write' not in text
-                assert 'pypa/gh-action-pypi-publish' not in text
-                continue
-            assert text.count('id-token: write') == 2
-            for name in ('testpypi', 'pypi'):
-                section = text.split(f'\n  {name}:\n', 1)[1]
-                job = re.split(r'\n  \S', section, maxsplit=1)[0]
-                assert 'id-token: write' in job
-                assert 'environment:\n      name: ' + name in job
-                assert 'actions/checkout' not in job
-                assert 'contents: write' not in job
-                assert 'skip-existing:' not in job
-                assert 'password:' not in job
-                assert job.count('pypa/gh-action-pypi-publish@') == 1
-                if name == 'testpypi':
-                    assert 'contents: read' not in job
-                    assert 'GH_TOKEN:' not in job
-                    assert 'repository-url: https://test.pypi.org/legacy/' in job
-                else:
-                    assert 'contents: read' in job
-                    assert 'repository-url: https://upload.pypi.org/legacy/' in job
-
-    def test_pypi_rechecks_release_tag(self: Self) -> None:
-        """Recheck the selected tag after approval and on publisher retries."""
-        text = (ROOT / '.github/workflows/cd.yml').read_text(encoding='utf8')
-        job = text.split('\n  pypi:\n', 1)[1].split('\n  verify-index:', 1)[0]
-        assert "needs.release.result == 'success'" in job
-        before_upload = job.split('pypa/gh-action-pypi-publish@', 1)[0]
-        assert 'TAG: ${{ needs.select-release.outputs.tag }}' in before_upload
-        assert 'needs.select-release.outputs.tag_object' in before_upload
-        assert 'git/ref/tags/$TAG' in before_upload
-        assert '"$current_tag" != "$EXPECTED_TAG_OBJECT"' in before_upload
-        assert '*verify-distributions' in before_upload
-
-    def test_release_identity(self: Self) -> None:
-        """
-        Preserve duplicate detection and tag checks before GitHub release
-        creation.
-        """
-        text = (ROOT / '.github/workflows/cd.yml').read_text(encoding='utf8')
-        selection = text.split('\n  select-release:\n', 1)[1].split('\n  build:', 1)[0]
-        assert 'steps.production.outputs.mode || steps.policy.outputs.mode' in selection
-        assert 'git rev-parse --verify "refs/tags/$TAG^{tag}"' in selection
-        assert 'tag_object: ${{ steps.production.outputs.tag_object }}' in selection
-        assert 'if [[ "$GITHUB_EVENT_NAME" == push ]]' in selection
-        assert 'releases/tags/$TAG' in selection
-        assert 'mode=skip' in selection
-        build = text.split('\n  build:\n', 1)[1].split('\n  release:', 1)[0]
-        before_build = build.split('uv build', 1)[0]
-        assert 'fetch-depth: 0' in before_build
-        assert 'needs.select-release.outputs.tag_object' in before_build
-        assert 'test "$(git rev-parse "$ref")" = "$EXPECTED_TAG_OBJECT"' in before_build
-        assert 'git merge-base --is-ancestor' in before_build
-        assert 'make check' in before_build
-        release = text.split('\n  release:\n', 1)[1].split('\n  testpypi:', 1)[0]
-        assert "github.event_name == 'workflow_dispatch' && inputs.publish" in release
-        assert 'environment: release' in release
-        assert 'actions/checkout' not in release
-        assert 'id-token: write' not in release
-        assert 'needs.select-release.outputs.tag_object' in release
-        publish = release.index('gh release create "$TAG" --verify-tag')
-        assert 'commits/$TAG' in release[:publish]
-        assert 'git/ref/tags/$TAG' in release[:publish]
-        assert 'test "$current_tag" = "$EXPECTED_TAG_OBJECT"' in release[:publish]
-        assert 'git/ref/heads/main' in release[:publish]
-        assert '--latest=false' in release[:publish]
-        assert '"${latest_args[@]}"' in release[publish:]
-
     def test_published_wheel_verification(self: Self) -> None:
         """
         Keep the published wheel check isolated from checkout and publication.
@@ -427,6 +270,163 @@ class TestDelivery(SubtestSuite):
         assert '## {index} Package Verification' in summary
         assert '| Package Version |' in summary
         assert '| Verification Result |' in summary
+
+    def test_publisher_isolation(self: Self) -> None:
+        """
+        Keep both index uploads isolated from the checkout and each other.
+        """
+        workflows = ROOT / '.github/workflows'
+        for path in workflows.glob('*.yml'):
+            text = path.read_text(encoding='utf8')
+            if path.name != 'cd.yml':
+                assert 'id-token: write' not in text
+                assert 'pypa/gh-action-pypi-publish' not in text
+                continue
+            assert text.count('id-token: write') == 2
+            for name in ('testpypi', 'pypi'):
+                section = text.split(f'\n  {name}:\n', 1)[1]
+                job = re.split(r'\n  \S', section, maxsplit=1)[0]
+                assert 'id-token: write' in job
+                assert 'environment:\n      name: ' + name in job
+                assert 'actions/checkout' not in job
+                assert 'contents: write' not in job
+                assert 'skip-existing:' not in job
+                assert 'password:' not in job
+                assert job.count('pypa/gh-action-pypi-publish@') == 1
+                if name == 'testpypi':
+                    assert 'contents: read' not in job
+                    assert 'GH_TOKEN:' not in job
+                    assert 'repository-url: https://test.pypi.org/legacy/' in job
+                else:
+                    assert 'contents: read' in job
+                    assert 'repository-url: https://upload.pypi.org/legacy/' in job
+
+    def test_pypi_rechecks_release_tag(self: Self) -> None:
+        """Recheck the selected tag after approval and on publisher retries."""
+        text = (ROOT / '.github/workflows/cd.yml').read_text(encoding='utf8')
+        job = text.split('\n  pypi:\n', 1)[1].split('\n  verify-index:', 1)[0]
+        assert "needs.release.result == 'success'" in job
+        before_upload = job.split('pypa/gh-action-pypi-publish@', 1)[0]
+        assert 'TAG: ${{ needs.select-release.outputs.tag }}' in before_upload
+        assert 'needs.select-release.outputs.tag_object' in before_upload
+        assert 'git/ref/tags/$TAG' in before_upload
+        assert '"$current_tag" != "$EXPECTED_TAG_OBJECT"' in before_upload
+        assert '*verify-distributions' in before_upload
+
+    def test_records_and_branch(self: Self) -> None:
+        """Check release records against branch selection."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            directory = root / 'docs/releases'
+            directory.mkdir(parents=True)
+            (root / 'pyproject.toml').write_text('version = "0.1.0"\n')
+            (root / 'ROADMAP.md').write_text(
+                '## Delivered Milestones\n| 0.1.0 | Release | Guide |\n'
+                '## Planned Releases\n| Unscheduled | Compatibility | Verify the SDK |\n',
+            )
+            record = directory / 'v0.1.0.md'
+            record.write_text('# MODEL v0.1.0\n')
+            changelog = root / 'CHANGELOG.md'
+            valid = '## [0.1.0] - 2026-12-22\n'
+            changelog.write_text(valid)
+            for branch in ['release/0.1.0', 'hotfix/0.1.0', 'feature/test']:
+                assert records(root, branch) == '0.1.0'
+            with pytest.raises(ValueError):
+                records(root, 'release/0.0.0')
+            for bad in [
+                valid * 2,
+                valid.replace('12-22', '02-31'),
+                '## [Unreleased]\n',
+            ]:
+                changelog.write_text(bad)
+                with pytest.raises(ValueError):
+                    records(root)
+            changelog.write_text(valid)
+            record.unlink()
+            with pytest.raises(ValueError):
+                records(root)
+
+    def test_release_identity(self: Self) -> None:
+        """
+        Preserve duplicate detection and tag checks before GitHub release
+        creation.
+        """
+        text = (ROOT / '.github/workflows/cd.yml').read_text(encoding='utf8')
+        selection = text.split('\n  select-release:\n', 1)[1].split('\n  build:', 1)[0]
+        assert 'steps.production.outputs.mode || steps.policy.outputs.mode' in selection
+        assert 'git rev-parse --verify "refs/tags/$TAG^{tag}"' in selection
+        assert 'tag_object: ${{ steps.production.outputs.tag_object }}' in selection
+        assert 'if [[ "$GITHUB_EVENT_NAME" == push ]]' in selection
+        assert 'releases/tags/$TAG' in selection
+        assert 'mode=skip' in selection
+        build = text.split('\n  build:\n', 1)[1].split('\n  release:', 1)[0]
+        before_build = build.split('uv build', 1)[0]
+        assert 'fetch-depth: 0' in before_build
+        assert 'needs.select-release.outputs.tag_object' in before_build
+        assert 'test "$(git rev-parse "$ref")" = "$EXPECTED_TAG_OBJECT"' in before_build
+        assert 'git merge-base --is-ancestor' in before_build
+        assert 'make check' in before_build
+        release = text.split('\n  release:\n', 1)[1].split('\n  testpypi:', 1)[0]
+        assert "github.event_name == 'workflow_dispatch' && inputs.publish" in release
+        assert 'environment: release' in release
+        assert 'actions/checkout' not in release
+        assert 'id-token: write' not in release
+        assert 'needs.select-release.outputs.tag_object' in release
+        publish = release.index('gh release create "$TAG" --verify-tag')
+        assert 'commits/$TAG' in release[:publish]
+        assert 'git/ref/tags/$TAG' in release[:publish]
+        assert 'test "$current_tag" = "$EXPECTED_TAG_OBJECT"' in release[:publish]
+        assert 'git/ref/heads/main' in release[:publish]
+        assert '--latest=false' in release[:publish]
+        assert '"${latest_args[@]}"' in release[publish:]
+
+    def test_release_tag(
+        self: Self,
+        git: Callable[..., str],
+    ) -> None:
+        """
+        Check the release tag against package metadata.
+
+        Parameters
+        ----------
+        git : Callable
+            Isolated command runner for the temporary delivery repository.
+        """
+        git('init', '-q', '-b', 'main')
+        git('commit', '--allow-empty', '-qm', 'sample')
+        sha = git('rev-parse', 'HEAD')
+        git('update-ref', 'refs/remotes/origin/main', sha)
+        assert select('refs/heads/main', sha) == ('skip', '')
+        git('tag', 'v0.0.0')
+        with pytest.raises(ValueError):
+            select('refs/tags/v0.0.0', sha)
+        git('tag', '-a', 'v0.1.0', '-m', 'release')
+        assert select('refs/heads/main', sha) == ('release', 'v0.1.0')
+        assert select('refs/tags/v0.1.0', sha) == ('release', 'v0.1.0')
+        assert select(
+            'refs/heads/main',
+            sha,
+            'v0.1.0',
+            event='workflow_dispatch',
+        ) == ('release', 'v0.1.0')
+        git('commit', '--allow-empty', '-qm', 'off main')
+        git('tag', '-a', 'v0.0.1', '-m', 'not released')
+        with pytest.raises(subprocess.CalledProcessError):
+            select('refs/tags/v0.0.1', git('rev-parse', 'HEAD'))
+
+    def test_routing(self: Self) -> None:
+        """Validate branch routing."""
+        assert select('refs/heads/develop', 'abc') == ('develop', '')
+        for ref in [
+            'refs/heads/feature/test',
+            'refs/pull/1/merge',
+            'refs/tags/v0.1.0-rc.2',
+            'refs/tags/v0.1.0oops',
+        ]:
+            with pytest.raises(ValueError):
+                select(ref, 'abc')
+        with pytest.raises(ValueError):
+            select('refs/heads/develop', 'abc', 'v0.1.0')
 
 
 # !SECTION

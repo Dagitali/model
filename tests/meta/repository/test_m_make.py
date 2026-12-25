@@ -75,6 +75,24 @@ class TestMakeEnvironment(SubtestSuite):
                 assert python == f'{expected}/{executable}'
                 assert search == f'{expected}{separator}{path}'
 
+    def test_install_and_distribution_targets(self: Self) -> None:
+        """Keep runtime installs additive and verify a single release build."""
+        plan = run_command(
+            ['make', '-n', 'install', 'test-full', 'PYTHON_DIST_DIR=release output'],
+            check=True,
+        ).stdout
+        (sync,) = (line for line in plan.splitlines() if ' sync --locked' in line)
+        assert '--no-default-groups' in sync
+        assert '--inexact' in sync
+        assert '--group quality' not in sync
+        assert plan.count('tools/verify_release.py') == 1
+        assert '--out-dir "release output"' in plan
+        assert '--pack-destination "release output"' in plan
+        assert plan.count('-m pytest "tests/e2e"') == 1
+        assert plan.index('tools/verify_release.py') < plan.index(
+            '-m pytest "tests/e2e"',
+        )
+
     def test_release_changelog(self: Self) -> None:
         """Require a specific dated entry with or without a tag prefix."""
         version = read_version(ROOT)
@@ -94,23 +112,48 @@ class TestMakeEnvironment(SubtestSuite):
                     assert result.returncode != 0
                     assert error in result.stderr
 
-    def test_install_and_distribution_targets(self: Self) -> None:
-        """Keep runtime installs additive and verify a single release build."""
-        plan = run_command(
-            ['make', '-n', 'install', 'test-full', 'PYTHON_DIST_DIR=release output'],
+    def test_venv_reuse(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Reject unrelated directories and reuse an environment offline.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated directory for the test environment.
+        """
+        directory = tmp_path / "O'Brien's quality tools"
+        directory.mkdir()
+        marker = directory / 'keep.txt'
+        marker.write_text('keep', encoding='utf8')
+        command = [
+            'make',
+            'venv',
+            f'VENV_DIR={directory.as_posix()}',
+            'UV=false',
+        ]
+        invalid = run_command(command)
+        assert invalid.returncode != 0
+        assert 'not a usable virtual environment' in invalid.stderr
+        assert marker.read_text(encoding='utf8') == 'keep'
+
+        venv.EnvBuilder(with_pip=False).create(directory)
+        # Reuse and version checks need only the supplied Python executable.
+        executable = 'Scripts/python.exe' if os.name == 'nt' else 'bin/python'
+        reused = run_command(
+            [
+                *command,
+                'check-python-runtime',
+                'show-venv',
+                f'PY={(directory / executable).as_posix()}',
+            ],
             check=True,
-        ).stdout
-        (sync,) = (line for line in plan.splitlines() if ' sync --locked' in line)
-        assert '--no-default-groups' in sync
-        assert '--inexact' in sync
-        assert '--group quality' not in sync
-        assert plan.count('tools/verify_release.py') == 1
-        assert '--out-dir "release output"' in plan
-        assert '--pack-destination "release output"' in plan
-        assert plan.count('-m pytest "tests/e2e"') == 1
-        assert plan.index('tools/verify_release.py') < plan.index(
-            '-m pytest "tests/e2e"',
         )
+        assert 'Using existing environment' in reused.stdout
+        assert f'VENV_DIR = {directory.as_posix()}' in reused.stdout
+        assert marker.read_text(encoding='utf8') == 'keep'
 
     def test_windows_uv_path(self: Self) -> None:
         """
@@ -186,49 +229,6 @@ class TestMakeEnvironment(SubtestSuite):
         result = run_command(['make', 'venv', f'VENV_DIR={directory}', 'UV=false'])
         assert result.returncode != 0
         assert 'dedicated environment directory' in result.stderr
-
-    def test_venv_reuse(
-        self: Self,
-        tmp_path: Path,
-    ) -> None:
-        """
-        Reject unrelated directories and reuse an environment offline.
-
-        Parameters
-        ----------
-        tmp_path : Path
-            Isolated directory for the test environment.
-        """
-        directory = tmp_path / "O'Brien's quality tools"
-        directory.mkdir()
-        marker = directory / 'keep.txt'
-        marker.write_text('keep', encoding='utf8')
-        command = [
-            'make',
-            'venv',
-            f'VENV_DIR={directory.as_posix()}',
-            'UV=false',
-        ]
-        invalid = run_command(command)
-        assert invalid.returncode != 0
-        assert 'not a usable virtual environment' in invalid.stderr
-        assert marker.read_text(encoding='utf8') == 'keep'
-
-        venv.EnvBuilder(with_pip=False).create(directory)
-        # Reuse and version checks need only the supplied Python executable.
-        executable = 'Scripts/python.exe' if os.name == 'nt' else 'bin/python'
-        reused = run_command(
-            [
-                *command,
-                'check-python-runtime',
-                'show-venv',
-                f'PY={(directory / executable).as_posix()}',
-            ],
-            check=True,
-        )
-        assert 'Using existing environment' in reused.stdout
-        assert f'VENV_DIR = {directory.as_posix()}' in reused.stdout
-        assert marker.read_text(encoding='utf8') == 'keep'
 
 
 # !SECTION
