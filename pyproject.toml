@@ -160,6 +160,7 @@ files = [
   "modellang_core/protocol.py",
   "modellang_core/reasoning.py",
   "modellang_core/v1.py",
+  "modellang_core/validation.py",
 
   # Repository and release tooling
   "tools/check_roadmap.py",
@@ -313,6 +314,7 @@ include = [
   "modellang_core/protocol.py",
   "modellang_core/reasoning.py",
   "modellang_core/v1.py",
+  "modellang_core/validation.py",
 
   # Repository and release tooling
   "tools/check_roadmap.py",
