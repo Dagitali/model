@@ -66,6 +66,31 @@ when reducing a failing example.  The [example index] lists commands and expecte
 `invoke` helper in [CLI support] captures the exit code, standard output and standard error
 separately.
 
+The [core invariants] use Hypothesis to generate 64 deterministic examples per property.
+Unary programs use two individuals, four classes and up to six Horn rules with one or two
+premises.  Because rules bind one individual at a time, the reference can enumerate all 16 class
+assignments per individual independently.  It intersects the satisfying assignments to obtain the
+exact memberships that must follow.  It never calls MODEL to derive expectations.
+
+For binary relations, an independent traversal follows directed edges among four vertices.
+A vertex can reach itself only through a loop or cycle.  The suite compares ordered SDK rows
+against the traversal in both serialization layouts, including queries that bind the same
+variable twice.  An absent path leaves both signs unknown until explicit evidence is supplied.
+
+The suite replays JSON certificates and checks that the kernel rejects a changed goal or rule
+conclusion even after the test recomputes the checksum.
+Separate cases distinguish counterexamples, missing evidence and solver timeouts.
+
+```sh
+python -m pytest tests/integration/test_i_invariants.py --hypothesis-show-statistics
+```
+
+When Hypothesis shrinks a failure, copy the final arguments into an `@example` on the failing
+property.  Keep the expected behavior independent of the implementation and rerun the focused
+command.  The saved examples include minimal witnesses against evaluating rules just once and
+combining premises from different individuals.  Graph examples cover a two-node cycle, disconnected
+self-loops and a two-hop path.  These fixtures run without a local example cache.
+
 ## Suite Design
 
 Give every Python module under `modellang_core/` a matching `tests/unit/test_u_<stem>.py` suite.
@@ -117,6 +142,7 @@ import can hide.
 [conftest]: conftest.py
 [Installation test]: e2e/test_e_installation.py
 [Typed client]: e2e/test_e_typed_client.py
+[core invariants]: integration/test_i_invariants.py
 [CLI tests]: integration/test_i_release.py
 [SDK transport]: integration/test_i_sdk_transport.py
 [delivery tests]: meta/repository/test_m_delivery.py
