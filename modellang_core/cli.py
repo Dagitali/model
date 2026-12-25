@@ -14,7 +14,9 @@ import argparse
 import json
 import re
 import sys
+from collections.abc import Callable
 from dataclasses import asdict
+from functools import partial
 from importlib import import_module
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -99,8 +101,9 @@ def run(
     print(
         f'{name} | {len(facts)} facts, {len(rules)} rules, {len(base) - len(facts)} inferred',
     )
+    schema = getattr(facts, 'schema', {})
     if prover:
-        print(f'First-order logic | {len(facts.schema['formulas'])} named formulas')
+        print(f'First-order logic | {len(schema['formulas'])} named formulas')
     for label, reading in getattr(facts, 'weather', {}).items():
         print(f'{label} — {reading.describe()}')
     for label, category in getattr(facts, 'categories', {}).items():
@@ -124,28 +127,21 @@ def run(
         [],
     )
     modal_results = getattr(facts, 'modal_results', [])
-    schema = getattr(facts, 'schema', {})
-    prob = schema.get('probability', {}).get(schema.get('namespace'), {})
-    fuzzy = schema.get('fuzzy', {}).get(schema.get('namespace'), {})
+    namespace = schema.get('namespace')
+    prob = schema.get('probability', {}).get(namespace, {})
+    fuzzy = schema.get('fuzzy', {}).get(namespace, {})
     obligations = prob.get('proofs', []) + fuzzy.get('proofs', [])
-    induction = (
-        schema.get('induction', {}).get(schema.get('namespace'), {}).get('proofs', [])
-    )
+    induction = schema.get('induction', {}).get(namespace, {}).get('proofs', [])
     analogy = schema.get('analogy')
     if prove_only:
         commands = [cmd for cmd in commands if cmd[0] != 'select']
-        if (
-            not commands
-            and not analogy
-            and not induction
-            and not obligations
-            and not modal_results
-            and not scoped
-            and not (prover and prover.goals)
+        goals = prover.goals if prover else ()
+        if not any(
+            (commands, analogy, induction, obligations, modal_results, scoped, goals),
         ):
             raise ValueError('no proof obligations in entry file')
     else:
-        for label, value in getattr(facts, 'schema', {}).get('evaluate', []):
+        for label, value in schema.get('evaluate', []):
             print(f'{label} = {value}')
         for domain in (prob, fuzzy):
             for key, item in domain.get('evaluations', {}).items():
@@ -167,7 +163,7 @@ def run(
         from .analogy import display
 
         display(analogy)
-        ok = analogy['status'] == 'VERIFIED' and ok
+        ok = analogy['status'] == 'VERIFIED'
     for item in induction:
         print(f'{item['status']} {item['name']} [{item['method']}] {item['statement']}')
         for case in item['cases']:
@@ -205,17 +201,7 @@ def run(
     if prover:
         for goal in prover.goals:
             ok = prover.prove(*goal) and ok
-    return (
-        execute_commands(
-            facts=facts,
-            rules=rules,
-            commands=commands,
-            base=base,
-            index=index,
-            prover=prover,
-        )
-        and ok
-    )
+    return execute_commands(facts, rules, commands, base, index, prover) and ok
 
 
 def execute_commands(
@@ -253,8 +239,9 @@ def execute_commands(
     for command in commands:
         if command[0] == 'select':
             arg = command[1]
-            if hasattr(arg, 'label'):
-                print(arg.label)
+            label = getattr(arg, 'label', None)
+            if label is not None:
+                print(label)
             cols, body = arg
             print(' | '.join(cols))
             rows = (
@@ -491,7 +478,7 @@ HELP_TOPICS.update(
     },
 )
 # Only import registered modules. Most handlers consume the command name here.
-_COMMAND_MODULES = {
+COMMAND_MODULES = {
     'repl': '.repl',
     'si': '.si',
     'physics': '.physics',
@@ -523,7 +510,7 @@ _COMMAND_MODULES = {
     'equivalent': '.advanced',
     'db': '.dbcli',
 }
-SUBCOMMANDS = list(_COMMAND_MODULES)
+SUBCOMMANDS = list(COMMAND_MODULES)
 
 
 # !SECTION
@@ -598,7 +585,7 @@ Project commands
         return 0
 
     action = argv[0]
-    if module_name := _COMMAND_MODULES.get(action):
+    if module_name := COMMAND_MODULES.get(action):
         handler = import_module(module_name, __package__).command
         # Multi-command handlers use the original verb to select an operation.
         return handler(argv if module_name in ('.advanced', '.discovery') else argv[1:])
@@ -622,25 +609,14 @@ Project commands
         + ', '.join(COMMANDS)
         + '\nExamples\n  model\n  model repl --help\n  model analogy verify --help\n  model prove shapes.model',
     )
+    flag = partial(cli.add_argument, action='store_true')
     cli.add_argument('action', choices=ACTIONS)
     cli.add_argument('--version', action='version', version='MODEL 0.1.1')
-    cli.add_argument(
-        '--table',
-        action='store_true',
-        help='use tables in encode or format',
-    )
-    cli.add_argument(
-        '--legacy',
-        action='store_true',
-        help='encode period-terminated statements',
-    )
+    flag('--table', help='use tables in encode or format')
+    flag('--legacy', help='encode period-terminated statements')
     cli.add_argument('file', help='UTF-8 source or - for standard input')
     cli.add_argument('--name', default='Example', help='ontology name for encode')
-    cli.add_argument(
-        '--json',
-        action='store_true',
-        help='machine-readable lint diagnostics',
-    )
+    flag('--json', help='machine-readable lint diagnostics')
     cli.add_argument(
         '--lang',
         choices=('en', 'es'),
@@ -663,36 +639,19 @@ Project commands
         dest='fmt',
         help='graph formats, lean (export), text or latex (explain)',
     )
-    cli.add_argument(
-        '--project',
-        action='store_true',
-        help='omit unsupported premises from graph output',
-    )
+    flag('--project', help='omit unsupported premises from graph output')
     cli.add_argument(
         '--against',
         type=Path,
         help='compare certificate or lock against this source',
     )
-    cli.add_argument(
-        '--certificate',
-        action='store_true',
-        help='write a replayable .modelproof',
-    )
+    flag('--certificate', help='write a replayable .modelproof')
     cli.add_argument('--level', choices=['beginner', 'formal'])
-    cli.add_argument(
-        '--semantic',
-        action='store_true',
-        help='enable contextual translation',
-    )
+    flag('--semantic', help='enable contextual translation')
     cli.add_argument('--accept', help='numbered review selections, e.g. 1,3')
-    cli.add_argument(
-        '--concepts',
-        action='store_true',
-        help='encode or decode controlled English class descriptions',
-    )
-    cli.add_argument(
+    flag('--concepts', help='encode or decode controlled English class descriptions')
+    flag(
         '--advanced',
-        action='store_true',
         help='translate controlled English with quantifiers and mathematical constraints',
     )
     args = cli.parse_args(argv)
@@ -776,9 +735,11 @@ Project commands
         if args.action in ('decode', 'roundtrip'):
             plain = args.lang in (None, 'en') and not args.vocab
             implicit = public and not re.search(r'(?m)^vocabulary *:', src)
-            decoder = None
+            decoder: Callable[[str, Path | None], str] | None = None
             if level == 19 or public and re.search(r'(?m)^timeline *:', src):
-                from .time_language import decode_time as decoder
+                from . import time_language
+
+                decoder = time_language.decode_time
             elif (
                 args.advanced
                 or plain
@@ -791,14 +752,18 @@ Project commands
                     )
                 )
             ):
-                from .advanced import decode as decoder
+                from . import advanced
+
+                decoder = advanced.decode
             elif (
                 args.concepts
                 or args.action == 'roundtrip'
                 or plain
                 and (level == 17 or implicit and re.search(r'(?m)^classes *:', src))
             ):
-                from .concept_language import decode as decoder
+                from . import concept_language
+
+                decoder = concept_language.decode
             if decoder is not None:
                 english = decoder(src, path)
                 print(

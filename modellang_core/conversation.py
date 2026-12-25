@@ -9,7 +9,6 @@ from functools import partial
 
 from .advanced import concept, statement
 from .certificates import certificate
-from .kernel import require
 from .logic import ID, Command, Program
 from .presentation import explain
 
@@ -133,7 +132,7 @@ def answer(
         goal, given = request[1], ()
     schema = getattr(facts, 'schema', {})
     if not schema.get('formulas') and not schema.get('induction'):
-        closure, _ = close(dict.fromkeys([*facts, *given]), rules)
+        closure, _ = close(facts | dict.fromkeys(given, 'assumption'), rules)
         evidence: list[Command] = []
         if goal in closure:
             evidence = [request]
@@ -194,6 +193,11 @@ def temporary(
     -------
     str
         Source fragment for the temporary operation.
+
+    Raises
+    ------
+    ValueError
+        If the temporary question is malformed.
     """
     label = 'repl_query'
     while label in source:
@@ -205,7 +209,8 @@ def temporary(
         given, goal = arg.split(' ⇒ ')
         arg = f'?x where {given} ∧ {goal}'
     match = re.fullmatch(r'(.+?)\s+where\s+(.+)', arg, re.I)
-    require(match, 'use :select ?x where ?x is_a Square')
+    if not match:
+        raise ValueError('use :select ?x where ?x is_a Square')
     return f'queries:\n  {label}:\n    select: {match[1]}\n    where: {match[2]}'
 
 

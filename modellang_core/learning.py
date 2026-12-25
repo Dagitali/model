@@ -8,13 +8,14 @@ from __future__ import annotations
 
 import re
 from collections import deque
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any, Self
 
 from .kernel import require
 from .logic import (
     Atom,
+    Command,
     Index,
     Program,
     Proof,
@@ -24,7 +25,7 @@ from .logic import (
     substitute,
     variables,
 )
-from .syntax import Facts, atom, compact
+from .syntax import atom, compact
 
 # SECTION: CONSTANTS
 
@@ -64,7 +65,7 @@ def assumptions(
 
 
 def support(
-    facts: Facts,
+    facts: Mapping[Atom, str],
     payload: dict[str, Any],
 ) -> Iterator[str]:
     """
@@ -226,7 +227,7 @@ def missing(
 
 
 def supported(
-    facts: Facts,
+    facts: Mapping[Atom, str],
 ) -> bool:
     """
     Determine whether the theory supports premise suggestions.
@@ -249,9 +250,43 @@ def supported(
     )
 
 
+def _trial(
+    program: Program,
+    request: Command,
+) -> tuple[Atom, tuple[Atom, ...], Proof, Index]:
+    """
+    Derive consequences under the question's temporary premises.
+
+    Parameters
+    ----------
+    program : Program
+        Active theory.
+    request : Command
+        Ground question or theorem to investigate.
+
+    Returns
+    -------
+    tuple
+        Goal, temporary premises, closure and predicate index.
+
+    Raises
+    ------
+    ValueError
+        If the request is a projection or the trial is inconsistent.
+    """
+    if request[0] == 'select':
+        raise ValueError('expected a proof request')
+    if request[0] == 'theorem':
+        goal, given = request[1].head, request[1].body
+    else:
+        goal, given = request[1], ()
+    _, facts, rules, _ = program
+    return goal, given, *close(facts | dict.fromkeys(given, 'assumption'), rules)
+
+
 def diagnose(
     program: Program,
-    request: tuple[str, Atom],
+    request: Command,
 ) -> str:
     """
     Explain why the current premises do not establish the goal.
@@ -268,12 +303,8 @@ def diagnose(
     str
         Reason the goal remains unresolved.
     """
-    _, facts, rules, _ = program
-    kind, arg = request
-    given = arg.body if kind == 'theorem' else ()
-    goal = arg.head if given else arg
-    known, _ = close(dict.fromkeys([*facts, *given]), rules)
-    for rule in rules:
+    goal, _, known, _ = _trial(program, request)
+    for rule in program[2]:
         binding = matches((rule.head,), {goal[0]: [goal]})
         if not binding:
             continue
@@ -292,7 +323,7 @@ def diagnose(
 
 def propose(
     program: Program,
-    request: tuple[str, Rule | Atom],
+    request: Command,
     custom: str | None = None,
 ) -> Iterator[Proposal]:
     """
@@ -315,10 +346,7 @@ def propose(
     _, facts, rules, _ = program
     schema = getattr(facts, 'schema', {})
     require(supported(facts), 'Learning requires a standalone positive Horn ontology.')
-    kind, arg = request
-    given = arg.body if kind == 'theorem' else ()
-    goal = arg.head if given else arg
-    known, index = close(dict.fromkeys([*facts, *given]), rules)
+    goal, given, known, index = _trial(program, request)
     require(goal not in known, 'The goal already follows.')
     prefix = schema.get('namespace', '')
 
@@ -340,8 +368,12 @@ def propose(
         """
         if not prefix:
             return atom
-        return tuple(
-            x.replace('¬' + prefix + '.', '¬').removeprefix(prefix + '.') for x in atom
+        predicate, subject, value = atom
+        namespace = prefix + '.'
+        return (
+            predicate.replace('¬' + namespace, '¬').removeprefix(namespace),
+            subject.removeprefix(namespace),
+            value.removeprefix(namespace),
         )
 
     if custom is not None:
@@ -394,7 +426,7 @@ def propose(
         # Drop a consequence if the other conditions already imply it.
         for a in list(candidates):
             others = [x for x in candidates if x != a]
-            if others and a in close(dict.fromkeys(others), rules)[0]:
+            if others and a in close(dict.fromkeys(others, 'assumption'), rules)[0]:
                 candidates.remove(a)
 
         def generic(

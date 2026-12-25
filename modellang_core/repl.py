@@ -7,12 +7,13 @@ Interactive MODEL ontology workspace with transactional edits.
 import argparse
 import sys
 from copy import deepcopy
+from importlib import import_module
 from pathlib import Path
 from typing import Self
 
+from . import discourse
 from .construct import ProofSession, execute, show
 from .conversation import answer, temporary
-from .discourse import Clarify, Context, resolve, vocabulary
 from .kernel import require
 from .learning import Proposal, assumptions, diagnose, propose, supported
 from .logic import Command, Program, Rule, close
@@ -21,7 +22,48 @@ from .revision import Snapshot, conflict_report, without
 from .syntax import compact, tree
 from .validation import checked
 
+# SECTION: CONSTANTS
+
+
+SCRATCH = 'ontology: Scratch\nversion: 1\ndeclarations: implicit\n'
+WITH_ARGUMENT = frozenset(
+    ':fact :rule :ask :select :save :load :graph :impact :retract :approve :propose'.split(),
+)
+DESCRIBE = {':information', ':fuzzy', ':causal'}
+EVALUATE = {':category', ':computer-science', ':astronomy', ':meteorology', ':geology'}
+
+
+# !SECTION
+
+
 # SECTION: FUNCTIONS (1 of 2)
+
+
+def _choice[T](
+    options: list[T],
+    text: str,
+    message: str,
+) -> T:
+    """
+    Resolve a one-based choice without accepting negative indexes.
+
+    Parameters
+    ----------
+    options : list
+        Items in display order.
+    text : str
+        User's selection.
+    message : str
+        Diagnostic for an invalid selection.
+
+    Returns
+    -------
+    T
+        Selected item.
+    """
+    number = int(text) if text.isdecimal() else 0
+    require(1 <= number <= len(options), message)
+    return options[number - 1]
 
 
 def merge(
@@ -103,19 +145,23 @@ class Repl:
         ValueError
             If the initial ontology is invalid.
         """
-        self.history = []
-        self.context = Context()
-        self.words = {}
-        self.pending = None
+        self.history: list[
+            tuple[str, Path | None, discourse.Context, set[tuple[str, str]] | None]
+        ] = []
+        self.context = discourse.Context()
+        self.words: discourse.Vocabulary = {}
+        self.pending: (
+            tuple[str, discourse.Bindings, str, list[discourse.Referent]] | None
+        ) = None
         self.clear_answer()
-        self.path = None
-        self.source = 'ontology: Scratch\nversion: 1\ndeclarations: implicit\n'
-        self.block = None
-        self.proof = None
+        self.path: Path | None = None
+        self.source = SCRATCH
+        self.block: list[str] | None = None
+        self.proof: ProofSession | None = None
         self.snapshot = Snapshot.build(checked(self.source, None))
-        self.watched = set()
-        self.changes = []
-        self.conflict = None
+        self.watched: set[tuple[str, str]] = set()
+        self.changes: list[str] = []
+        self.conflict: str | None = None
         if path:
             self.load(path)
 
@@ -123,9 +169,9 @@ class Repl:
         """
         Forget the previous explanation and learning proposals.
         """
-        self.explanation = None
-        self.unresolved = None
-        self.proposals = []
+        self.explanation: str | None = None
+        self.unresolved: tuple[str, str] | None = None
+        self.proposals: list[Proposal] = []
 
     def load(
         self: Self,
@@ -265,14 +311,14 @@ class Repl:
                 watched = previous
         after = self.inspect(text, path, watched)
         changes = self.snapshot.report(after, number)
-        words = vocabulary(after.program)
+        words = discourse.vocabulary(after.program)
         if undo:
             self.history.pop()
             self.context = context
         else:
             self.remember(reset)
             if fresh:
-                self.context = Context()
+                self.context = discourse.Context()
             self.context.focus = ()
         self.clear_answer()
         self.source, self.path = text, path
@@ -431,6 +477,25 @@ class Repl:
         base, index = close(facts, rules)
         execute_commands(facts, rules, [request], base, index, prover)
 
+    @property
+    def _question(self: Self) -> tuple[str, str]:
+        """
+        Return the unresolved question for a learning operation.
+
+        Returns
+        -------
+        tuple
+            Question kind and expression.
+
+        Raises
+        ------
+        ValueError
+            If no question is pending.
+        """
+        if self.unresolved is None:
+            raise ValueError('Ask a question with an UNKNOWN answer first.')
+        return self.unresolved
+
     def evaluate(
         self: Self,
         proposal: Proposal,
@@ -455,7 +520,7 @@ class Repl:
         """
         source = merge(self.source, proposal.fragment(self.source))
         checked(source, self.path)
-        program, request = self.request(source, *self.unresolved, self.path)
+        program, request = self.request(source, *self._question, self.path)
         status, detail = answer(program, request)
         require(status == 'PROVED', 'The proposed change no longer proves this claim.')
         return source, detail
@@ -477,9 +542,9 @@ class Repl:
         ValueError
             If no pending claim exists or a supplied trial fails.
         """
-        require(self.unresolved, 'Ask a question with an UNKNOWN answer first.')
+        kind, expression = self._question
         self.proposals = []
-        program, request = self.request(self.source, *self.unresolved, self.path)
+        program, request = self.request(self.source, kind, expression, self.path)
         for proposal in propose(program, request, custom):
             try:
                 self.evaluate(proposal)
@@ -500,7 +565,7 @@ class Repl:
             print(diagnose(program, request))
             print(
                 'No single supported change found. Which independent fact or rule establishes',
-                self.unresolved[1] + '? Try :propose FACT_OR_RULE.',
+                expression + '? Try :propose FACT_OR_RULE.',
             )
 
     def approve(
@@ -520,14 +585,14 @@ class Repl:
         ValueError
             If the proposal is unavailable or fails validation.
         """
-        require(
-            arg.isdecimal() and 1 <= int(arg) <= len(self.proposals),
+        proposal = _choice(
+            self.proposals,
+            arg,
             'Use :learn and select a listed number.',
         )
-        proposal = self.proposals[int(arg) - 1]
         source, detail = self.evaluate(proposal)
         focus = self.context.focus
-        _, goal = self.unresolved
+        _, goal = self._question
         self.commit(source, self.path)
         self.context.focus = focus
         self.explanation = detail
@@ -537,7 +602,7 @@ class Repl:
     def sentence(
         self: Self,
         line: str,
-        bindings: dict[str, str] | None = None,
+        bindings: discourse.Bindings | None = None,
     ) -> None:
         """
         Resolve and process one controlled sentence.
@@ -558,12 +623,12 @@ class Repl:
         bindings = bindings or {}
         self.pending = None
         try:
-            op, arg, focus = resolve(line, self.context, self.words, bindings)
-        except Clarify as question:
+            op, arg, focus = discourse.resolve(line, self.context, self.words, bindings)
+        except discourse.Clarify as question:
             self.pending = (line, bindings, question.slot, question.options)
             print(question)
             return
-        if op in ('prove', 'theorem', 'select'):
+        if isinstance(arg, str) and op in ('prove', 'theorem', 'select'):
             self.question(op, arg, english=True)
             self.context.focus = focus
             return
@@ -603,24 +668,22 @@ class Repl:
         ValueError
             If the input is invalid.
         """
-        from .cli import run
+        from .cli import COMMAND_MODULES, run
 
         require('\n' not in line and '\r' not in line, 'enter one line at a time')
-        command = line.strip().split(maxsplit=1)
-        if (
-            not self.proof
-            and command
-            and (
-                command[0] == ':help'
-                or (self.block is None and line.strip().casefold() == 'help')
-            )
+        stripped = line.strip()
+        parts = stripped.split(maxsplit=1)
+        op = parts[0] if parts else ''
+        arg = parts[1] if len(parts) > 1 else ''
+        if not self.proof and (
+            op == ':help' or (self.block is None and stripped.casefold() == 'help')
         ):
-            print(lookup(command[1]) if len(command) > 1 else HELP)
-            return
+            print(lookup(arg) if arg else HELP)
+            return None
         if self.block is not None:
-            if line.strip() == ':cancel':
+            if stripped == ':cancel':
                 self.block = None
-            elif line.strip() == ':end':
+            elif stripped == ':end':
                 lines, self.block = self.block, None
                 chunk = '\n'.join(lines[1:]) + '\n'
                 self.commit(
@@ -631,10 +694,10 @@ class Repl:
                 print('Accepted')
             else:
                 self.block.append(line)
-            return
-        line = line.strip()
+            return None
+        line = stripped
         if not line or line.startswith('#'):
-            return
+            return None
         if line == ':quit':
             return False
         if self.proof:
@@ -642,148 +705,103 @@ class Repl:
                 self.proof = None
             else:
                 execute(self.proof, line)
-            return
-        if line.split(maxsplit=1)[0] == ':modal':
+            return None
+        if op in DESCRIBE or op in EVALUATE:
+            # Resolve only registered domain commands, keeping imports lazy.
+            module = import_module(COMMAND_MODULES[op[1:]], __package__)
+            program = self.snapshot.program
+            terms = arg.split()
+            print(
+                module.describe(program, terms)
+                if op in DESCRIBE
+                else module.evaluate(terms, program),
+            )
+            return None
+        if op == ':modal':
             import json
 
             from .modal_language import inspect_frame
 
-            result = inspect_frame(self.snapshot.program, line.split()[1:])
+            result = inspect_frame(self.snapshot.program, arg.split())
             print(json.dumps(result, ensure_ascii=False, indent=2))
-            return
-        if line.split(maxsplit=1)[0] == ':infer':
+            return None
+        if op == ':infer':
             from .reasoning import command as infer_command
 
-            infer_command(line.split()[1:], self)
-            return
-        if line.split(maxsplit=1)[0] == ':information':
-            from .information import describe
-
-            print(describe(self.snapshot.program, line.split()[1:]))
-            return
-        if line.split(maxsplit=1)[0] == ':fuzzy':
-            from .fuzzy import describe
-
-            print(describe(self.snapshot.program, line.split()[1:]))
-            return
-        if line.split(maxsplit=1)[0] == ':causal':
-            from .causal import describe
-
-            print(describe(self.snapshot.program, line.split()[1:]))
-            return
-        if line.split(maxsplit=1)[0] == ':category':
-            from .category import evaluate
-
-            print(evaluate(line.split()[1:], self.snapshot.program))
-            return
-        if line.split(maxsplit=1)[0] == ':computer-science':
-            from .computer_science import evaluate
-
-            print(evaluate(line.split()[1:], self.snapshot.program))
-            return
-        if line.split(maxsplit=1)[0] == ':astronomy':
-            from .astronomy import evaluate
-
-            print(evaluate(line.split()[1:], self.snapshot.program))
-            return
-        if line.split(maxsplit=1)[0] == ':meteorology':
-            from .meteorology import evaluate
-
-            print(evaluate(line.split()[1:], self.snapshot.program))
-            return
-        if line.split(maxsplit=1)[0] == ':geology':
-            from .geology import evaluate
-
-            print(evaluate(line.split()[1:], self.snapshot.program))
-            return
-        if line.split(maxsplit=1)[0] == ':biology':
+            infer_command(arg.split(), self)
+            return None
+        if op == ':biology':
             from .biology import describe
 
-            args = line.split()
-            require(len(args) == 3, 'Use :help biology for commands.')
-            print(describe(self.snapshot.program, args[1], args[2]))
-            return
-        if line.split(maxsplit=1)[0] == ':chemistry':
-            from .chemistry import evaluate as chemistry_evaluate
+            terms = arg.split()
+            require(len(terms) == 2, 'Use :help biology for commands.')
+            print(describe(self.snapshot.program, *terms))
+            return None
+        if op in (':chemistry', ':physics'):
+            terms = arg.split(maxsplit=1)
+            if op == ':chemistry':
+                from .chemistry import evaluate as chemistry_evaluate
 
-            args = line.split(maxsplit=2)
-            require(len(args) == 3, 'Use :help chemistry for commands.')
-            print(chemistry_evaluate(args[1], args[2]))
-            return
-        if line.split(maxsplit=1)[0] == ':physics':
-            from .physics import evaluate as physics_evaluate
+                require(len(terms) == 2, 'Use :help chemistry for commands.')
+                print(chemistry_evaluate(*terms))
+            else:
+                from .physics import evaluate as physics_evaluate
 
-            args = line.split(maxsplit=2)
-            require(len(args) > 1, 'Use :help physics for commands.')
-            symbols = getattr(self.snapshot.program[1], 'physics_symbols', None)
-            print(physics_evaluate(args[1], args[2] if len(args) > 2 else '', symbols))
-            return
-        if line.split(maxsplit=1)[0] == ':si':
+                require(terms, 'Use :help physics for commands.')
+                symbols = getattr(self.snapshot.program[1], 'physics_symbols', None)
+                print(
+                    physics_evaluate(
+                        terms[0],
+                        terms[1] if len(terms) > 1 else '',
+                        symbols,
+                    ),
+                )
+            return None
+        if op == ':si':
             import shlex
 
             from .si import evaluate
 
-            args = shlex.split(line)[1:]
+            args = shlex.split(arg)
             interval = '--interval' in args
             if interval:
                 args.remove('--interval')
             require(args, 'Use :help si to list unit commands.')
             print(evaluate(args[0], args[1:], interval))
-            return
+            return None
         if line == ':context':
             self.context.describe()
-            return
+            return None
         if self.pending:
             if line == ':cancel':
                 self.pending = None
-                return
+                return None
             original, bindings, slot, options = self.pending
-            n = line.removeprefix(':choose ').strip()
-            require(
-                n.isdecimal() and 1 <= int(n) <= len(options),
+            selected = _choice(
+                options,
+                arg if op == ':choose' else line,
                 'Choose a listed number or use :cancel.',
             )
-            self.sentence(original, bindings | {slot: options[int(n) - 1]})
-            return
-        if line.startswith(':alias '):
+            self.sentence(original, bindings | {slot: selected})
+            return None
+        if op == ':alias' and arg:
             new = deepcopy(self.context)
-            new.alias(line[7:].strip())
+            new.alias(arg)
             self.remember()
             self.context = new
             self.clear_answer()
             self.context.describe()
-            return
+            return None
         if line.casefold() in ('why?', 'why', ':why'):
             require(self.explanation, 'Ask a yes/no question first.')
             print(self.explanation)
-            return
+            return None
         if not line.startswith(':') and line.endswith(('.', '?')):
             self.sentence(line)
-            return
+            return None
         if not line.startswith(':'):
-            line = ':fact ' + line
-        op, _, arg = line.partition(' ')
-        arg = arg.strip()
-        require(
-            bool(arg)
-            == (
-                op
-                in (
-                    ':fact',
-                    ':rule',
-                    ':ask',
-                    ':select',
-                    ':save',
-                    ':load',
-                    ':graph',
-                    ':impact',
-                    ':retract',
-                    ':approve',
-                    ':propose',
-                )
-            ),
-            'check arguments with :help',
-        )
+            op, arg = ':fact', line
+        require(bool(arg) == (op in WITH_ARGUMENT), 'check arguments with :help')
         if op in (':impact', ':retract'):
             self.revise(arg, op == ':impact')
         elif op == ':beliefs':
@@ -813,16 +831,12 @@ class Repl:
         elif op in (':begin', ':replace'):
             self.block = [op]
         elif op == ':new':
-            self.commit(
-                'ontology: Scratch\nversion: 1\ndeclarations: implicit\n',
-                None,
-                fresh=True,
-                reset=True,
-            )
+            self.commit(SCRATCH, None, fresh=True, reset=True)
         elif op == ':load':
             self.load(arg)
         elif op == ':reload':
-            require(self.path, 'no loaded file')
+            if self.path is None:
+                raise ValueError('no loaded file')
             self.load(self.path, reset=False)
         elif op == ':show':
             print(self.source, end='' if self.source.endswith('\n') else '\n')
@@ -870,6 +884,7 @@ class Repl:
             print('Saved', dest)
         else:
             raise ValueError('unknown command, use :help')
+        return None
 
 
 # !SECTION
