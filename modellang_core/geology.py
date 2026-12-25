@@ -463,29 +463,6 @@ def evaluate(
     raise ValueError('expected time, compare, date, scale or report')
 
 
-def _render_command(
-    args: argparse.Namespace,
-) -> str:
-    """
-    Read field observations only for file-based reports.
-
-    Parameters
-    ----------
-    args : argparse.Namespace
-        Report path or geological calculation operands.
-
-    Returns
-    -------
-    str
-        Formatted geology result.
-    """
-    from .validation import checked_file
-
-    if args.op == 'report':
-        return evaluate(['report'], checked_file(Path(args.values[0])))
-    return evaluate([args.op, *getattr(args, 'values', [])])
-
-
 def command(
     argv: list[str],
 ) -> int:
@@ -502,6 +479,8 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
+    from .validation import checked_file
+
     parser = argparse.ArgumentParser(
         prog='model geology',
         description='Compare geological ages and inspect field observations.',
@@ -517,7 +496,15 @@ def command(
         child = sub.add_parser(op, help=desc, description=desc)
         if op != 'scale':
             child.add_argument('values', nargs=1 if op == 'report' else '+')
-    return run_report(parser, argv, _render_command)
+    return run_report(
+        parser,
+        argv,
+        lambda args: (
+            evaluate(['report'], checked_file(Path(args.values[0])))
+            if args.op == 'report'
+            else evaluate([args.op, *getattr(args, 'values', [])])
+        ),
+    )
 
 
 # !SECTION

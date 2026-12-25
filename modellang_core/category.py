@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
-from .commands import run_report
+from .commands import file_operations, run_report
 from .kernel import require
 from .logic import ID, Program
 from .syntax import Node
@@ -389,33 +389,6 @@ def evaluate(
     raise ValueError('expected report, table NAME or compose FIRST then SECOND')
 
 
-def _render_command(
-    args: argparse.Namespace,
-) -> str:
-    """
-    Inspect a category or compose morphisms in the specified order.
-
-    Parameters
-    ----------
-    args : argparse.Namespace
-        Ontology path and selected category or morphisms.
-
-    Returns
-    -------
-    str
-        Formatted category result.
-    """
-    from .validation import checked_file
-
-    program = checked_file(args.file)
-    request = [args.op]
-    if args.op == 'table':
-        request.append(args.name)
-    if args.op == 'compose':
-        request.extend([args.first, 'then', args.second])
-    return evaluate(request, program)
-
-
 def command(
     argv: list[str],
 ) -> int:
@@ -432,25 +405,28 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
+    from .validation import checked_file
+
     parser = argparse.ArgumentParser(
         prog='model category',
         description='Check finite categories and inspect composition.',
     )
-    sub = parser.add_subparsers(dest='op', required=True)
-    for op, desc in (
-        ('report', 'show exhaustive law checks'),
-        ('table', 'list all defined composites'),
-        ('compose', 'apply the first morphism then the second'),
-    ):
-        p = sub.add_parser(op, help=desc, description=desc)
-        p.add_argument('file', type=Path)
-        if op == 'table':
-            p.add_argument('name')
-        if op == 'compose':
-            p.add_argument('first')
-            p.add_argument('link', choices=['then'], metavar='then')
-            p.add_argument('second')
-    return run_report(parser, argv, _render_command)
+    operations = file_operations(
+        parser,
+        report='show exhaustive law checks',
+        table='list all defined composites',
+        compose='apply the first morphism then the second',
+    )
+    operations['table'].add_argument('terms', action='append', metavar='name')
+    compose = operations['compose']
+    compose.add_argument('terms', action='append', metavar='first')
+    compose.add_argument('terms', action='append', choices=['then'], metavar='then')
+    compose.add_argument('terms', action='append', metavar='second')
+    return run_report(
+        parser,
+        argv,
+        lambda args: evaluate([args.op, *args.terms], checked_file(args.file)),
+    )
 
 
 # !SECTION

@@ -15,7 +15,7 @@ from itertools import combinations
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
-from .commands import run_report
+from .commands import file_operations, run_report
 from .kernel import require
 from .logic import ID, Program
 from .si import _number, convert, display
@@ -390,26 +390,19 @@ def command(
         prog='model meteorology',
         description='Inspect weather records and reconcile observations.',
     )
-    sub = parser.add_subparsers(dest='op', required=True)
-    for op, desc in (
-        ('report', 'show original and normalized readings'),
-        ('compare', 'compare two readings in a file'),
-    ):
-        p = sub.add_parser(op, help=desc, description=desc)
-        p.add_argument('file', type=Path)
-        if op == 'compare':
-            p.add_argument('first')
-            p.add_argument('link', choices=['with'], metavar='with')
-            p.add_argument('second')
+    operations = file_operations(
+        parser,
+        report='show original and normalized readings',
+        compare='compare two readings in a file',
+    )
+    compare = operations['compare']
+    compare.add_argument('terms', action='append', metavar='first')
+    compare.add_argument('terms', action='append', choices=['with'], metavar='with')
+    compare.add_argument('terms', action='append', metavar='second')
     return run_report(
         parser,
         argv,
-        lambda args: evaluate(
-            ['report']
-            if args.op == 'report'
-            else ['compare', args.first, 'with', args.second],
-            checked_file(args.file),
-        ),
+        lambda args: evaluate([args.op, *args.terms], checked_file(args.file)),
     )
 
 

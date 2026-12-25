@@ -9,10 +9,10 @@ from __future__ import annotations
 import argparse
 import ast
 import re
-import sys
 from dataclasses import dataclass
 from typing import Self
 
+from .commands import run_report
 from .si import BASE, ZERO, parse_unit
 from .syntax import Node
 
@@ -440,15 +440,12 @@ def command(
     p.add_argument('equation')
     commands.add_parser('symbols', help='list mechanics quantities')
     commands.add_parser('laws', help='show equations and their physical assumptions')
-    try:
-        ns = parser.parse_args(argv)
-        print(evaluate(ns.operation, getattr(ns, 'equation', '')))
-    except SystemExit as exc:
-        return exc.code
-    except ValueError as exc:
-        print(f'model physics: {exc}', file=sys.stderr)
-        return 1
-    return 0
+    return run_report(
+        parser,
+        argv,
+        lambda args: evaluate(args.operation, getattr(args, 'equation', '')),
+        error_status=1,
+    )
 
 
 # !SECTION

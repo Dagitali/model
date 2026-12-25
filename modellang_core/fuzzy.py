@@ -10,10 +10,9 @@ import argparse
 import re
 from fractions import Fraction
 from itertools import pairwise
-from pathlib import Path
 from typing import Any
 
-from .commands import run_report
+from .commands import file_operations, run_report
 from .contracts import Evaluation
 from .kernel import require
 from .logic import ID, Program
@@ -438,37 +437,6 @@ def describe(
     raise ValueError('expected report, degree EXPRESSION at INPUT or cut SET at LEVEL')
 
 
-def _render_command(
-    args: argparse.Namespace,
-) -> str:
-    """
-    Evaluate a membership expression or a cut at the given value.
-
-    Parameters
-    ----------
-    args : argparse.Namespace
-        Ontology path, operation and any expression or set operands.
-
-    Returns
-    -------
-    str
-        Formatted fuzzy result.
-    """
-    from .validation import checked_file
-
-    program = checked_file(args.file)
-    request = [args.op]
-    if args.op != 'report':
-        request.extend(
-            [
-                ' '.join(args.expression) if args.op == 'degree' else args.set,
-                'at',
-                args.value,
-            ],
-        )
-    return describe(program, request)
-
-
 def command(
     argv: list[str],
 ) -> int:
@@ -485,25 +453,33 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
+    from .validation import checked_file
+
     parser = argparse.ArgumentParser(
         prog='model fuzzy',
         description='Inspect graded membership and inclusive alpha cuts.',
     )
-    subs = parser.add_subparsers(dest='op', required=True)
-    for op, desc in (
-        ('report', 'show sets and calculated degrees'),
-        ('degree', 'evaluate a set expression'),
-        ('cut', 'find members with degree at least the level'),
-    ):
-        child = subs.add_parser(op, help=desc, description=desc)
-        child.add_argument('file', type=Path)
-        if op != 'report':
-            if op == 'degree':
-                child.add_argument('expression', nargs='+')
-            else:
-                child.add_argument('set')
-            child.add_argument('link', choices=['at'], metavar='at')
-            child.add_argument('value')
+    operations = file_operations(
+        parser,
+        report='show sets and calculated degrees',
+        degree='evaluate a set expression',
+        cut='find members with degree at least the level',
+    )
+    operations['degree'].add_argument(
+        'terms',
+        action='extend',
+        nargs='+',
+        metavar='expression',
+    )
+    operations['cut'].add_argument('terms', action='append', metavar='set')
+    for name in ('degree', 'cut'):
+        operations[name].add_argument(
+            'terms',
+            action='append',
+            choices=['at'],
+            metavar='at',
+        )
+        operations[name].add_argument('terms', action='append', metavar='value')
     # A signed fraction such as -1/2 looks like an option to argparse.
     if (
         argv
@@ -512,7 +488,11 @@ def command(
         and '--' not in argv
     ):
         argv = [*argv[:-1], '--', argv[-1]]
-    return run_report(parser, argv, _render_command)
+    return run_report(
+        parser,
+        argv,
+        lambda args: describe(checked_file(args.file), [args.op, *args.terms]),
+    )
 
 
 # !SECTION

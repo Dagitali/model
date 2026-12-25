@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 import csv
 import re
-import sys
 from collections import Counter
 from fractions import Fraction
 from math import gcd, lcm
@@ -17,6 +16,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from . import si
+from .commands import run_report
 from .syntax import Node
 
 if TYPE_CHECKING:
@@ -674,15 +674,12 @@ def command(
     for name, usage in USAGE.items():
         sub = commands.add_parser(name, help=usage, usage='%(prog)s [-h] ' + usage)
         sub.add_argument('terms', nargs='+', metavar='ARG', help=usage)
-    try:
-        ns = parser.parse_args(argv)
-        print(evaluate(ns.operation, ' '.join(ns.terms)))
-    except SystemExit as exc:
-        return exc.code
-    except ValueError as exc:
-        print(f'model chemistry: {exc}', file=sys.stderr)
-        return 1
-    return 0
+    return run_report(
+        parser,
+        argv,
+        lambda args: evaluate(args.operation, ' '.join(args.terms)),
+        error_status=1,
+    )
 
 
 def read_block(

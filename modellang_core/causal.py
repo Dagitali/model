@@ -13,10 +13,9 @@ from collections.abc import Iterator
 from fractions import Fraction
 from graphlib import CycleError, TopologicalSorter
 from itertools import product
-from pathlib import Path
 from typing import Any
 
-from .commands import run_report
+from .commands import file_operations, run_report
 from .kernel import require
 from .logic import ID, Program
 from .probability import number
@@ -463,27 +462,25 @@ def command(
         prog='model causal',
         description='Inspect finite causal graphs and compute exact effects.',
     )
-    subs = parser.add_subparsers(dest='op', required=True)
-    for op, desc in (
-        ('report', 'list graph edges and evaluations'),
-        ('query', 'OUTCOME [given EVENT or do(EVENT)]'),
-        ('adjusted', 'OUTCOME given TREATMENT'),
-        ('effect', 'TREATMENT on OUTCOME'),
-    ):
-        child = subs.add_parser(op, help=desc, description=desc)
-        child.add_argument('file', type=Path)
-        if op != 'report':
-            child.add_argument('graph')
-            child.add_argument('expression', nargs='+')
+    operations = file_operations(
+        parser,
+        report='list graph edges and evaluations',
+        query='OUTCOME [given EVENT or do(EVENT)]',
+        adjusted='OUTCOME given TREATMENT',
+        effect='TREATMENT on OUTCOME',
+    )
+    for name in ('query', 'adjusted', 'effect'):
+        operations[name].add_argument('terms', action='append', metavar='graph')
+        operations[name].add_argument(
+            'terms',
+            action='extend',
+            nargs='+',
+            metavar='expression',
+        )
     return run_report(
         parser,
         argv,
-        lambda args: describe(
-            checked_file(args.file),
-            ['report']
-            if args.op == 'report'
-            else [args.op, args.graph, *args.expression],
-        ),
+        lambda args: describe(checked_file(args.file), [args.op, *args.terms]),
     )
 
 

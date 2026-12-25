@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import NoReturn, cast
 
 from . import fuzzy, modal, probability
+from .commands import parse_arguments
 from .contracts import AskResult, InferResult, Operation, SelectResult
 from .conversation import answer
 from .diagnostics import error
@@ -533,10 +534,9 @@ def command(
             action='store_true',
             help='write a structured result or diagnostic',
         )
-    try:
-        args = parser.parse_args(argv)
-    except SystemExit as exc:
-        return exc.code if isinstance(exc.code, int) else 2
+    args = parse_arguments(parser, argv)
+    if isinstance(args, int):
+        return args
     try:
         request = Request(
             args.operation,

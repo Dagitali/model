@@ -17,6 +17,8 @@ from dataclasses import dataclass
 from fractions import Fraction
 from typing import Self
 
+from .commands import parse_arguments
+
 # SECTION: CONSTANTS (1 of 4)
 
 
@@ -741,17 +743,16 @@ def command(
             a for a in argv[1:] if a.startswith('-') and not re.match(r'^-[.0-9]', a)
         ]
         argv = [argv[0], *flags, '--', *(a for a in argv[1:] if a not in flags)]
+    args = parse_arguments(parser, argv)
+    if isinstance(args, int):
+        return args
     try:
-        ns = parser.parse_args(argv)
-    except SystemExit as exc:
-        return exc.code
-    try:
-        print(evaluate(ns.operation, ns.terms, ns.interval))
+        print(evaluate(args.operation, args.terms, args.interval))
     except UsageError as exc:
         print(f'model si: {exc}', file=sys.stderr)
         return 2
     except ValueError as exc:
-        print(f'model si {ns.operation}: {exc}', file=sys.stderr)
+        print(f'model si {args.operation}: {exc}', file=sys.stderr)
         return 1
     return 0
 

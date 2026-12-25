@@ -14,7 +14,7 @@ from itertools import pairwise
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
-from .commands import run_report
+from .commands import file_operations, run_report
 from .kernel import require
 from .logic import ID, Program
 from .syntax import Node
@@ -366,22 +366,16 @@ def command(
         prog='model computer-science',
         description='Check finite binary and linear search traces.',
     )
-    sub = parser.add_subparsers(dest='op', required=True)
-    for op, desc in (
-        ('report', 'show results and probe bounds'),
-        ('trace', 'show the interval and index for every probe'),
-    ):
-        p = sub.add_parser(op, help=desc, description=desc)
-        p.add_argument('file', type=Path)
-        if op == 'trace':
-            p.add_argument('name')
+    operations = file_operations(
+        parser,
+        report='show results and probe bounds',
+        trace='show the interval and index for every probe',
+    )
+    operations['trace'].add_argument('terms', action='append', metavar='name')
     return run_report(
         parser,
         argv,
-        lambda args: evaluate(
-            ['trace', args.name] if args.op == 'trace' else ['report'],
-            checked_file(args.file),
-        ),
+        lambda args: evaluate([args.op, *args.terms], checked_file(args.file)),
     )
 
 

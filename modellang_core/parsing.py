@@ -240,7 +240,14 @@ class TreeParser(ExpressionParser[tuple[Any, ...]]):
         return op, left, right
 
     def primary(self: Self) -> tuple[Any, ...]:
-        """Read one token as an operand tree."""
+        """
+        Read one token as an operand tree.
+
+        Returns
+        -------
+        tuple
+            A leaf containing the consumed token.
+        """
         return (self.take(),)
 
 
