@@ -8,6 +8,7 @@ Notes
 Include claims that match the samples but fail beyond them.
 """
 
+import json
 from typing import Any, Self
 
 import pytest
@@ -55,7 +56,7 @@ induction:
 # SECTION: FUNCTIONS
 
 
-def proof(source: str) -> dict[str, Any]:
+def induction_report(source: str) -> dict[str, Any]:
     """
     Extract induction proofs from the compiled schema.
 
@@ -67,14 +68,31 @@ def proof(source: str) -> dict[str, Any]:
     Returns
     -------
     dict
-        First proof record from the active namespace.
+        Structure declarations and proof records for the active namespace.
     """
     _, facts, _, _ = parse(source)
     assert hasattr(facts, 'schema')
     schema = facts.schema
-    record = schema['induction'][schema['namespace']]['proofs'][0]
+    record = schema['induction'][schema['namespace']]
     assert isinstance(record, dict)
     return record
+
+
+def proof(source: str) -> dict[str, Any]:
+    """
+    Read the first proof from the active namespace.
+
+    Parameters
+    ----------
+    source : str
+        Source text to interpret.
+
+    Returns
+    -------
+    dict
+        First proof record.
+    """
+    return checked_field(induction_report(source), 'proofs', list)[0]
 
 
 # !SECTION
@@ -172,6 +190,33 @@ class TestInduction:
         assert not success
         assert 'Counterexample' in output
 
+    def test_shared_structure(self: Self) -> None:
+        """Keep proof outcomes independent when claims share equations."""
+        source = LIST_SOURCE + (
+            '  wrong:\n    structure: List\n    claim: doubled = length\n'
+        )
+        result = induction_report(source)
+        first, second = result['proofs']
+        assert first == proof(LIST_SOURCE)
+        assert second['status'] == 'REFUTED'
+        assert second['counterexample'] == {
+            'constructor': 'Cons',
+            'children': ['Nil'],
+            'actual': '2',
+            'claimed': '1',
+        }
+        assert json.loads(json.dumps(result)) == result
+
+    def test_standalone_structure(self: Self) -> None:
+        """Validate measure equations even without an induction claim."""
+        source = LIST_SOURCE.partition('induction:')[0]
+        result = induction_report(source)
+        assert result['proofs'] == []
+        measures = result['structures']['List']['measures']
+        assert measures['length']['Cons'] == 'tail.length + 1'
+        with pytest.raises(ValueError, match='unknown induction variable'):
+            parse(source.replace('tail.length', 'tail.unknown'))
+
     def test_structure_base(self: Self) -> None:
         """Check the initial constructor case."""
         invalid = TREES.replace('leaves = branches + 1', 'leaves = branches + 2')
@@ -189,6 +234,11 @@ class TestInduction:
 @InvalidParseSuite.cases(
     [
         ('        Leaf: 1\n', '', 'one equation per constructor'),
+        (
+            '    constructors:\n      Leaf: []\n      Branch: [left, right]',
+            '    constructors: Leaf',
+            'expected an indented block',
+        ),
         ('      Leaf: []\n', '', 'needs a base constructor'),
         ('right.leaves', 'other.leaves', 'unknown induction variable other.leaves'),
         ('[left, right]', '[left, left]', 'invalid or repeated child'),
@@ -206,6 +256,11 @@ class TestInvalidTrees(InvalidParseSuite):
 @InvalidParseSuite.cases(
     [
         ('previous + n + 1', 'previous + n', 'conflicts'),
+        (
+            '[1, 3, 6, 10, 15, 21, 28]',
+            '[1, 3]',
+            'no supported polynomial for triangular',
+        ),
         ('version: 1', compatibility_header(22), 'line 7: unknown section induction'),
         ('start: 1', 'start: 0', 'selected sequence starting at 1'),
         (
@@ -224,6 +279,7 @@ class TestInvalidSequences(InvalidParseSuite):
 @InvalidParseSuite.cases(
     [
         ('    base: 0\n', '', 'expected start, base, step'),
+        ('base: 0', 'base:\n      value: 0', 'expected an inline expression'),
         ('previous', 'previous^2', 'step must be affine in previous'),
         ('start: 0', 'start: -1', 'start must be a natural number'),
     ],
@@ -240,6 +296,7 @@ class TestInvalidRecurrences(InvalidParseSuite):
         ('0/0', 'division requires a nonzero constant'),
         ('n**-1', 'expected integer exponent from 0 to 12'),
         ('n^13', 'expected integer exponent from 0 to 12'),
+        ('n +', 'invalid polynomial n'),
         ('n()', 'expected polynomial arithmetic'),
         ('n.__class__', 'unknown induction variable n.__class__'),
         ('1.5', 'expected polynomial arithmetic'),
