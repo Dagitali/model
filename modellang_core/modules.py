@@ -382,6 +382,26 @@ class Module(_ModuleState):
 # SECTION: FUNCTIONS
 
 
+def read_buffer(
+    path: Path,
+) -> str:
+    """
+    Prefer unsaved editor text, falling back to the UTF-8 file.
+
+    Parameters
+    ----------
+    path : Path
+        Location of the source or artifact.
+
+    Returns
+    -------
+    str
+        Source text, including an intentionally empty editor buffer.
+    """
+    text = BUFFERS.get().get(path.resolve())
+    return path.read_text(encoding='utf8') if text is None else text
+
+
 def split(
     source: str,
 ) -> tuple[Module, dict[str, Node]]:
