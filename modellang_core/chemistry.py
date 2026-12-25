@@ -755,7 +755,7 @@ def read_block(
                             args = terms + sep + equations[ref]
                     results[label] = evaluate(op, args)
             except ValueError as exc:
-                row.check(False, f'{label}: {exc}')
+                row.fail(f'{label}: {exc}')
     return results
 
 

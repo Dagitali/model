@@ -298,7 +298,7 @@ def read_block(
         try:
             instant = timestamp(when)
         except ValueError as exc:
-            fields['time'][1].check(False, str(exc))
+            fields['time'][1].fail(str(exc))
         instant_id = 'UTC_' + re.sub(r'\D', '', instant)
         declare(group, 'Report', part)
         declare(station, 'Station', fields['at'][1])
@@ -314,7 +314,7 @@ def read_block(
             try:
                 reading = parse_reading(text, station, instant, source)
             except ValueError as exc:
-                row.check(False, str(exc))
+                row.fail(str(exc))
             declare(name, KINDS[reading.kind][0], row)
             records[name] = reading
             facts[prefix + 'reported_in', name, group] = f'meteorology line {row.line}'

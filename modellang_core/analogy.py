@@ -744,7 +744,7 @@ def verify_analogy(
 
 def evaluate_plan(
     node: Node,
-    path: Path,
+    path: Path | None,
 ) -> dict[str, Any]:
     """
     Resolve both endpoints and verify the proposed analogy.
@@ -753,15 +753,21 @@ def evaluate_plan(
     ----------
     node : Node
         Parsed declaration with its source location.
-    path : Path
+    path : Path or None
         Location of the source or artifact.
 
     Returns
     -------
     dict
         Report for the resolved source and target.
+
+    Raises
+    ------
+    ValueError
+        If the plan has no input file or its endpoints are invalid.
     """
-    require(path, 'analogy plans require an input file path')
+    if not path:
+        raise ValueError('analogy plans require an input file path')
     fields = {k: (v, n) for k, v, n in node.mapping()}
     require(
         {'source', 'target', 'map'}

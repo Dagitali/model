@@ -672,10 +672,11 @@ def decode(
         except (IndexError, KeyError, TypeError, AttributeError):
             raise ValueError('outside advanced English') from None
         lines.append(('Prove that ' if kind == 'theorem' else '') + line)
-    for kind, a in commands:
-        if kind != 'prove' or a[0] != 'isa':
+    for cmd in commands:
+        if cmd[0] != 'prove' or cmd[1][0] != 'isa':
             raise ValueError('unsupported proof request')
-        lines.append(f'Prove that {short(a[1])} is a {short(a[2])}')
+        _, subject, concept = cmd[1]
+        lines.append(f'Prove that {short(subject)} is a {short(concept)}')
     english = '\n'.join(re.sub(r'\ba (?=[AEIOU])', 'an ', s) + '.' for s in lines)
     if dump_ir(parse(compile_passage(english, name)['model'])) != dump_ir(program):
         raise ValueError('advanced English cannot preserve this program')

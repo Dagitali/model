@@ -15,7 +15,7 @@ from .conversation import answer, temporary
 from .discourse import Clarify, Context, resolve, vocabulary
 from .kernel import require
 from .learning import Proposal, assumptions, diagnose, propose, supported
-from .logic import Program, Rule, close
+from .logic import Command, Program, Rule, close
 from .repl_help import HELP, lookup
 from .revision import Snapshot, conflict_report, without
 from .syntax import compact, tree
@@ -339,7 +339,7 @@ class Repl:
         kind: str,
         arg: str,
         path: Path | None,
-    ) -> tuple[Program, tuple[str, object]]:
+    ) -> tuple[Program, Command]:
         """
         Bind a temporary question against a validated program.
 
@@ -371,7 +371,7 @@ class Repl:
         items = [c for c in commands if c[0] == lookup]
         require(items, 'unsupported temporary request')
         request = items[-1]
-        if kind == 'theorem':
+        if kind == 'theorem' and request[0] == 'select':
             # Resolve both predicates using the loaded ontology's query binder.
             # No result rows are consulted for the universal claim.
             _, (premise, goal) = request[1]
@@ -408,7 +408,7 @@ class Repl:
         self.clear_answer()
         program, request = self.request(self.source, kind, arg, self.path)
         _, facts, rules, _ = program
-        if kind != 'select':
+        if request[0] != 'select':
             status, self.explanation = answer(program, request)
             self.watched.add((kind, arg))
             self.snapshot.claims['Question · ' + arg] = status

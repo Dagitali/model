@@ -684,11 +684,13 @@ def run_search(
     prover = Prover(facts, rules)
     prover.consistent()
     goals = list(prover.goals)
-    for kind, item in commands:
-        if kind == 'theorem':
-            goals.append((kind, item.name, prover.rule(item)))
-        elif kind == 'prove':
-            goals.append(('goal', render(item), prover.atom(item, {})))
+    for cmd in commands:
+        if cmd[0] == 'theorem':
+            rule = cmd[1]
+            goals.append(('theorem', rule.name, prover.rule(rule)))
+        elif cmd[0] == 'prove':
+            goal_atom = cmd[1]
+            goals.append(('goal', render(goal_atom), prover.atom(goal_atom, {})))
     if not goals:
         raise ValueError(
             'no first-order proof goals; use model prove for specialized obligations',

@@ -733,7 +733,13 @@ def collect(
         Distributions, declarations and probability results.
     """
     blocks = module.graph_blocks
-    data = dict(weights={}, variables={}, bayesian={}, evaluations={}, proofs=[])
+    data: dict[str, Any] = dict(
+        weights={},
+        variables={},
+        bayesian={},
+        evaluations={},
+        proofs=[],
+    )
     if 'claims' in blocks:
         from .probability_language import decode, encode
 
@@ -779,7 +785,7 @@ def collect(
         for key, text, _node in blocks['evaluate'].mapping():
             if relevant(text):
                 data['evaluations'][key] = engine.result(text)
-    for claim in blocks.get('_probability_proofs', []):
+    for claim in module.probability_proofs:
         data['proofs'].append(engine.result(claim, True))
     return data
 

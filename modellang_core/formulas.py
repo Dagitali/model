@@ -230,7 +230,8 @@ def prepare(
         return
     for key, value, node in blocks['definitions'].mapping():
         match = re.fullmatch(rf'({ID})\((\?{ID})\)', key)
-        node.check(match and value, 'expected NewClass(?x): formula')
+        if not match or not value:
+            node.fail('expected NewClass(?x): formula')
         name, var = match.groups()
         node.check(
             name not in module.symbols,

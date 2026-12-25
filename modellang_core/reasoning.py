@@ -19,7 +19,7 @@ from .contracts import AskResult, InferResult, Operation, SelectResult
 from .conversation import answer
 from .diagnostics import error
 from .information import MEASURES
-from .logic import ID, Atom, close, matches
+from .logic import ID, close, matches
 from .repl import Repl
 from .validation import checked
 
@@ -296,10 +296,10 @@ def _logic(
         path,
     )
     name, facts, rules, _ = program
-    if method == 'ask':
+    if request[0] != 'select':
         status, explanation = answer(program, request)
         return {'ontology': name, 'status': status, 'explanation': explanation}
-    cols, body = cast(tuple[tuple[str, ...], tuple[Atom, ...]], request[1])
+    cols, body = request[1]
     if 'formulas' in getattr(facts, 'schema', {}):
         from .prover import Prover
 

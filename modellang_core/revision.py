@@ -156,8 +156,9 @@ class Snapshot:
         _, facts, rules, commands = program
         ground, index = close(facts, rules)
         claims = {}
-        for kind, arg in commands:
-            if kind == 'theorem':
+        for cmd in commands:
+            if cmd[0] == 'theorem':
+                arg = cmd[1]
                 proof, _ = close(dict.fromkeys([*facts, *arg.body]), rules)
                 claims[arg.name] = (
                     'PROVED'
@@ -166,8 +167,8 @@ class Snapshot:
                     if counterexample(index, arg)
                     else 'UNKNOWN'
                 )
-            elif kind == 'prove':
-                claims[compact(arg)] = verdict(ground, arg)
+            elif cmd[0] == 'prove':
+                claims[compact(cmd[1])] = verdict(ground, cmd[1])
         if 'formulas' in getattr(facts, 'schema', {}) and (
             claims
             or any(k in ('lemma', 'theorem') for k, _, _ in facts.schema['formulas'])

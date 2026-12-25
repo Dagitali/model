@@ -310,7 +310,7 @@ def read_block(
             try:
                 bounds = measurement(value, length)
             except ValueError as exc:
-                row.check(False, str(exc))
+                row.fail(str(exc))
             results[name + ' ' + ('thickness' if length else 'age')] = report(
                 bounds,
                 length,

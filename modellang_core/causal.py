@@ -86,7 +86,7 @@ def collect(
                 try:
                     return str(number(v, True))
                 except ValueError as exc:
-                    line.check(False, str(exc))
+                    line.fail(str(exc))
 
             if parents:
                 table = {}
@@ -112,7 +112,7 @@ def collect(
         try:
             order = list(TopologicalSorter(dependencies).static_order())
         except CycleError as exc:
-            node.check(False, 'causal cycle ' + ' -> '.join(exc.args[1]))
+            node.fail('causal cycle ' + ' -> '.join(exc.args[1]))
         hidden = []
         if 'hidden' in fields:
             text, row = fields['hidden']

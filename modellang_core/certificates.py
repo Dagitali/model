@@ -203,14 +203,14 @@ def horn_payload(
         'portable proofs support positive Horn goals only; use prove for formulas',
     )
     claims = []
-    for kind, arg in commands:
-        if kind == 'select':
+    for cmd in commands:
+        if cmd[0] == 'select':
             continue
-        name, given, goal = (
-            (arg.name, arg.body, arg.head)
-            if kind == 'theorem'
-            else (f'goal_{len(claims) + 1}', (), arg)
-        )
+        if cmd[0] == 'theorem':
+            rule = cmd[1]
+            name, given, goal = rule.name, rule.body, rule.head
+        else:
+            name, given, goal = f'goal_{len(claims) + 1}', (), cmd[1]
         claims.append(dict(name=name, given=given, goal=goal, steps=[]))
     require(claims, 'no proof obligations')
     return dict(

@@ -351,7 +351,7 @@ def read_block(
             try:
                 unit = parse_unit(fields[1])
             except ValueError as exc:
-                row.check(False, str(exc))
+                row.fail(str(exc))
             row.check(not unit.offset, 'use K for temperature')
             variables[name] = Quantity(unit.dimensions, fields[0] == 'vector')
     node.check(equations is not None, 'physics requires equations')
@@ -364,7 +364,7 @@ def read_block(
         try:
             results[label] = f'{equation} · {check(equation, variables or DEFAULTS)}'
         except ValueError as exc:
-            row.check(False, f'{label}: {exc}')
+            row.fail(f'{label}: {exc}')
     return variables or DEFAULTS, results
 
 

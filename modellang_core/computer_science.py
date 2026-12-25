@@ -258,7 +258,7 @@ def read_block(
         try:
             values = integers(text)
         except ValueError as exc:
-            row.check(False, str(exc))
+            row.fail(str(exc))
         arrays[name] = values
         sorted_input = all(a <= b for a, b in pairwise(values))
         label = f'computer_science line {row.line}'
@@ -290,14 +290,14 @@ def read_block(
             try:
                 trace = integers(fields['trace'][0])
             except ValueError as exc:
-                fields['trace'][1].check(False, str(exc))
+                fields['trace'][1].fail(str(exc))
         expect = fields.get('expect', (None, None))[0]
         if 'expect' in fields:
             fields['expect'][1].check(expect, 'expected absent or index N')
         try:
             run = search(arrays[array], int(number), algorithm, array, trace, expect)
         except ValueError as exc:
-            row.check(False, str(exc))
+            row.fail(str(exc))
         runs[name] = run
         label = f'computer_science line {row.line}'
         facts[prefix + 'uses', name, prefix + algorithm] = label

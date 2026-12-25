@@ -12,13 +12,22 @@ from __future__ import annotations
 
 import json
 import re
+from collections import defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from fractions import Fraction
 from pathlib import Path
-from typing import Self
+from typing import TYPE_CHECKING, Any, Never, Self
 
-from .logic import ID, Atom, Program, Rule, legacy, variables
+from .logic import ID, Atom, Command, Program, Rule, legacy, variables
 from .logic import parse_atom as read_atom
+
+if TYPE_CHECKING:
+    from .category import Category
+    from .computer_science import Run
+    from .meteorology import Reading
+    from .modules import Module, Signature
+    from .physics import Quantity
 
 # SECTION: CONSTANTS
 
@@ -147,7 +156,7 @@ class Node:
 
     line: int
     text: str
-    children: list = field(default_factory=list)
+    children: list[Node] = field(default_factory=list)
 
     def check(
         self: Self,
@@ -159,7 +168,7 @@ class Node:
 
         Parameters
         ----------
-        condition : bool
+        condition : object
             Condition required for the operation to proceed.
         message : str
             Diagnostic to report when the check fails.
@@ -170,7 +179,26 @@ class Node:
             If the supplied condition is false.
         """
         if not condition:
-            raise ValueError(f'line {self.line}: {message}')
+            self.fail(message)
+
+    def fail(
+        self: Self,
+        message: str,
+    ) -> Never:
+        """
+        Reject a declaration at its original source line.
+
+        Parameters
+        ----------
+        message : str
+            Diagnostic without a line prefix.
+
+        Raises
+        ------
+        ValueError
+            Always, with the offending line and diagnostic.
+        """
+        raise ValueError(f'line {self.line}: {message}')
 
     def leaf(self: Self) -> str:
         """
@@ -313,7 +341,7 @@ def atom(
             raise ValueError('expected one negation per literal')
         return opposite(atom(body))
     if m := re.fullmatch(rf'({TERM}) is_a ({REF})', text):
-        return ('isa', *m.groups())
+        return 'isa', m[1], m[2]
     if m := re.fullmatch(rf'({TERM}) has_a ({REF}) ({TERM})', text):
         return parse_atom(f'{m[1]} has {m[2]} {m[3]}')
     if m := re.fullmatch(rf'({TERM}) ({REF}|⊆|∈) ({TERM})', text):
@@ -358,21 +386,48 @@ def atoms(
 # SECTION: CLASSES
 
 
-class Facts(dict):
+class DomainResults:
+    """Describe optional domain outputs shared by modules and linked facts."""
+
+    categories: dict[str, Category]
+    search_runs: dict[str, Run]
+    astronomy: dict[str, str]
+    weather: dict[str, Reading]
+    geology_results: dict[str, str]
+    geology_ages: dict[str, tuple[Fraction, Fraction]]
+    chemistry_results: dict[str, str]
+    physics_symbols: dict[str, Quantity] | None
+    physics_results: dict[str, str]
+
+
+class Facts(dict[Atom, str], DomainResults):
     """
     Keep declarations alongside the ground facts without asserting existence.
     """
 
     original: str
+    module: Module
+    schema: dict[str, Any]
+    signatures: dict[str, Signature]
+    scripts: dict[str, list[str]]
+    slots: dict[str, tuple[str, str]]
+    fixed: list[tuple[str, str, str]]
+    exclusions: list[tuple[str, str]]
+    has_biology: bool
+    math_values: dict[str, Any]
+    temporal_results: list[tuple[str, str, list[str]]]
+    modal_results: list[dict[str, Any]]
 
     def __init__(self: Self) -> None:
         """Initialize the fact mapping and its source metadata."""
         super().__init__()
-        self.declared = set()
+        self.declared: set[str] = set()
 
 
-class Selection(tuple):
+class Selection(tuple[tuple[str, ...], tuple[Atom, ...]]):
     """Pair a projected query with its optional source label."""
+
+    label: str
 
     def __new__(
         cls: type[Self],
@@ -436,7 +491,12 @@ def compile_native(
     ValueError
         If a header, section or statement is malformed.
     """
-    facts, rules, commands, labels, sections = Facts(), [], [], set(), set()
+    n = tree(source)
+    facts = Facts()
+    rules: list[Rule] = []
+    commands: list[Command] = []
+    labels: set[str] = set()
+    sections: set[str] = set()
     facts.scripts = {}
     facts.slots, facts.fixed, facts.exclusions = {}, [], []
     name = None
@@ -607,7 +667,6 @@ def compile_native(
 
     if concepts:
         from . import concepts as concept
-    n = tree(source)
     try:
         for header, value, block in n.mapping():
             n = block
@@ -731,14 +790,14 @@ def compile_native(
                             data.keys() == {'select', 'where'},
                             'expected select and where',
                         )
-                        cols = tuple(fields(data['select'][0]))
+                        projection = tuple(fields(data['select'][0]))
                         body = atoms(*data['where'])
                         n.check(
-                            len(set(cols)) == len(cols)
-                            and set(cols) <= variables(body),
+                            len(set(projection)) == len(projection)
+                            and set(projection) <= variables(body),
                             'expected distinct bound variables',
                         )
-                        commands.append(('select', Selection(cols, body, label)))
+                        commands.append(('select', Selection(projection, body, label)))
                     else:
                         if scripts and section == 'theorems' and 'proof' in data:
                             proof = data.pop('proof')[1]
@@ -967,9 +1026,9 @@ def serialize(
         if table:
             section(title + '{' + columns + '}', [f'{x},{y}' for x, y in pairs])
         else:
-            groups = {}
+            groups: defaultdict[str, list[str]] = defaultdict(list)
             for x, y in pairs:
-                groups.setdefault(x, []).append(y)
+                groups[x].append(y)
             section(
                 title,
                 [
@@ -1002,29 +1061,27 @@ def serialize(
         else:
             explicit.append(r)
     mapping('is_a', 'subclass,superclass', list(dict.fromkeys(edges)))
-    groups = {}
+    properties = dict.fromkeys(props)
     extra = []
-    for cls, key, val in dict.fromkeys(props):
-        sub = groups.setdefault(cls, {})
-        if key in sub:
-            extra.append((cls, key, val))
-        else:
-            sub[key] = val
     if table:
+        section('has_a{class,property,value}', [','.join(row) for row in properties])
+    else:
+        groups: defaultdict[str, dict[str, str]] = defaultdict(dict)
+        for cls, key, val in properties:
+            if key in groups[cls]:
+                extra.append((cls, key, val))
+            else:
+                groups[cls][key] = val
         section(
-            'has_a{class,property,value}',
-            [','.join(row) for row in dict.fromkeys(props)],
+            'has_a',
+            [
+                line
+                for cls, sub in groups.items()
+                for line in [cls + ':', *(f'  {k}: {v}' for k, v in sub.items())]
+            ],
         )
-        groups, extra = {}, []
-    section(
-        'has_a',
-        [
-            line
-            for cls, sub in groups.items()
-            for line in [cls + ':', *(f'  {k}: {v}' for k, v in sub.items())]
-        ],
-    )
-    labels = {r.name for r in rules} | {a.name for k, a in commands if k == 'theorem'}
+    theorems = [cmd[1] for cmd in commands if cmd[0] == 'theorem']
+    labels = {r.name for r in rules} | {r.name for r in theorems}
 
     def unique(
         i: int,
@@ -1054,15 +1111,12 @@ def serialize(
     if table or len({x for x, _ in memberships}) == len(memberships):
         mapping('instances', 'entity,class', memberships)
     else:
-        grouped = {}
+        grouped: defaultdict[str, list[str]] = defaultdict(list)
         for x, y in memberships:
-            grouped.setdefault(y, []).append(x)
+            grouped[y].append(x)
         section('instances', [f'{c}: [{', '.join(xs)}]' for c, xs in grouped.items()])
     section('facts', ['- ' + compact(a) for a in facts if a[0] != 'isa'])
-    for kind, items in [
-        ('rules', explicit),
-        ('theorems', [a for k, a in commands if k == 'theorem']),
-    ]:
+    for kind, items in [('rules', explicit), ('theorems', theorems)]:
         rows = []
         plans = getattr(facts, 'scripts', {}) if kind == 'theorems' else {}
         tabular = table and not plans
@@ -1085,13 +1139,13 @@ def serialize(
             else:
                 rows.append(f'{label}: {body} ⇒ {head}')
         section(kind + ('{name,if,then}' if tabular else ''), rows)
-    section('proofs', ['- ' + compact(a) for k, a in commands if k == 'prove'])
+    section('proofs', ['- ' + compact(cmd[1]) for cmd in commands if cmd[0] == 'prove'])
     rows = []
-    for i, query in enumerate(a for k, a in commands if k == 'select'):
-        cols, body = query
+    for i, query in enumerate(cmd[1] for cmd in commands if cmd[0] == 'select'):
+        cols, conditions = query
         label = getattr(query, 'label', f'query_{i + 1}')
         rows.extend([f'{label}:', '  select: ' + ', '.join(cols), '  where:'])
-        rows.extend('    - ' + compact(a) for a in body)
+        rows.extend('    - ' + compact(a) for a in conditions)
     section('queries', rows)
     result = '\n'.join(out)
     compile_native(result, scripts=True)

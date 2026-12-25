@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import re
+from collections.abc import Sequence
 from fractions import Fraction
 from itertools import pairwise
 from typing import Any
@@ -111,18 +112,16 @@ def definitions(
                 try:
                     values[item] = str(grade(text))
                 except ValueError as exc:
-                    line.check(False, str(exc))
+                    line.fail(str(exc))
             sets[name] = {'shape': 'table', 'members': values}
             continue
         m = re.fullmatch(rf'({ID})\(([^()]+)\)', value)
-        row.check(
-            m and m[1] in SHAPES,
-            'expected triangle, trapezoid, rising or falling',
-        )
+        if not m or m[1] not in SHAPES:
+            row.fail('expected triangle, trapezoid, rising or falling')
         try:
             points = [number(s.strip()) for s in m[2].split(',')]
         except ValueError as exc:
-            row.check(False, str(exc))
+            row.fail(str(exc))
         row.check(
             len(points) == SHAPES[m[1]] and all(a < b for a, b in pairwise(points)),
             'expected strictly increasing breakpoints for ' + m[1],
@@ -229,7 +228,7 @@ def degree(
     sets: dict[str, dict[str, Any]],
     expr: str,
     item: str,
-    trace: list[dict[str, str]],
+    trace: list[dict[str, object]],
 ) -> Fraction:
     """
     Evaluate a compound set expression and record its operations.
@@ -297,7 +296,7 @@ def degree(
 
 
 def result(
-    sets: dict[str, object],
+    sets: dict[str, dict[str, Any]],
     text: str,
     proof: bool = False,
 ) -> Evaluation:
@@ -306,7 +305,7 @@ def result(
 
     Parameters
     ----------
-    sets : dict[str, object]
+    sets : dict
         Fuzzy sets indexed by name.
     text : str
         Source text to interpret.
@@ -317,12 +316,17 @@ def result(
     -------
     Evaluation
         Evaluation record with supporting details.
+
+    Raises
+    ------
+    ValueError
+        If a proof request omits the comparison or has invalid terms.
     """
     require(
         not probabilistic(text),
         'membership and probability require separate expressions',
     )
-    trace = []
+    trace: list[dict[str, object]] = []
 
     def term(
         s: str,
@@ -348,7 +352,8 @@ def result(
     record: Evaluation = dict(method=METHOD, expression=text, trace=trace)
     if proof:
         parts = split(text, ('>=', '<=', '!=', '≠', '≥', '≤', '=', '>', '<'))
-        require(parts, 'expected a comparison of membership degrees')
+        if parts is None:
+            raise ValueError('expected a comparison of membership degrees')
         left, op, right = parts
         a, b = term(left), term(right)
         trace.append(dict(left=str(a), operator=op, right=str(b)))
@@ -359,7 +364,8 @@ def result(
 
 
 def collect(
-    blocks: dict[str, Any],
+    blocks: dict[str, Node],
+    proofs: Sequence[str] = (),
 ) -> dict[str, Any]:
     """
     Collect fuzzy definitions and claims by name.
@@ -368,6 +374,8 @@ def collect(
     ----------
     blocks : dict
         Source sections indexed by header.
+    proofs : sequence of str, optional
+        Membership comparisons in source order.
 
     Returns
     -------
@@ -375,18 +383,20 @@ def collect(
         Definitions, evaluations and proofs.
     """
     sets = definitions(blocks['fuzzy'])
-    data = dict(sets=sets, evaluations={}, proofs=[])
+    evaluations: dict[str, Evaluation] = {}
     if 'evaluate' in blocks:
         for key, text, node in blocks['evaluate'].mapping():
             if relevant(text):
                 node.check(re.fullmatch(ID, key), 'invalid fuzzy label')
                 try:
-                    data['evaluations'][key] = result(sets, text)
+                    evaluations[key] = result(sets, text)
                 except ValueError as exc:
-                    node.check(False, str(exc))
-    for claim in blocks.get('_fuzzy_proofs', []):
-        data['proofs'].append(result(sets, claim, True))
-    return data
+                    node.fail(str(exc))
+    return dict(
+        sets=sets,
+        evaluations=evaluations,
+        proofs=[result(sets, claim, True) for claim in proofs],
+    )
 
 
 def describe(

@@ -227,7 +227,7 @@ def parse_category(
     try:
         return check_table(identities, arrows, table)
     except ValueError as exc:
-        node.check(False, str(exc))
+        node.fail(str(exc))
 
 
 def read_block(

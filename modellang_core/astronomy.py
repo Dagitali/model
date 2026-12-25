@@ -188,7 +188,7 @@ def read_block(
                     symbol = 'm'
                 amount = _number(number) * factor
             except ValueError as exc:
-                row.check(False, str(exc))
+                row.fail(str(exc))
             row.check(amount > 0, 'orbital measurements must be positive')
             ident = name + '_' + rel
             row.check(ident not in bodies, 'reserved measurement name ' + ident)

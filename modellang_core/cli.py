@@ -24,6 +24,7 @@ from .logic import (
     ID,
     TERM,
     Atom,
+    Command,
     Index,
     Proof,
     Rule,
@@ -132,7 +133,7 @@ def run(
     )
     analogy = schema.get('analogy')
     if prove_only:
-        commands = [(k, v) for k, v in commands if k != 'select']
+        commands = [cmd for cmd in commands if cmd[0] != 'select']
         if (
             not commands
             and not analogy
@@ -220,7 +221,7 @@ def run(
 def execute_commands(
     facts: dict[Atom, str],
     rules: list[Rule],
-    commands: list[tuple[str, object]],
+    commands: list[Command],
     base: Proof,
     index: Index,
     prover: Prover | None,
@@ -249,8 +250,9 @@ def execute_commands(
         Whether the requested checks succeeded.
     """
     ok = True
-    for kind, arg in commands:
-        if kind == 'select':
+    for command in commands:
+        if command[0] == 'select':
+            arg = command[1]
             if hasattr(arg, 'label'):
                 print(arg.label)
             cols, body = arg
@@ -264,30 +266,33 @@ def execute_commands(
                 print(' | '.join(row))
             print(f'({len(rows)} rows)')
             continue
-        if prover:
-            if kind == 'theorem':
-                ok = prover.prove(kind, arg.name, prover.rule(arg)) and ok
-            else:
-                ok = prover.prove('goal', render(arg), prover.atom(arg, {})) and ok
-            continue
-        if kind == 'theorem':
+        if command[0] == 'theorem':
+            theorem = command[1]
+            if prover:
+                ok = prover.prove('theorem', theorem.name, prover.rule(theorem)) and ok
+                continue
             # @ cannot occur in source, so these constants are arbitrary and fresh.
-            fresh = {v: '@' + v[1:] for v in variables(arg.body)}
+            fresh = {v: '@' + v[1:] for v in variables(theorem.body)}
             local = facts.copy()
-            for a in arg.body:
+            for a in theorem.body:
                 local.setdefault(substitute(a, fresh), 'assumption')
             proof, _ = close(local, rules)
             verify(proof, local, rules)
-            goal, title = substitute(arg.head, fresh), str(arg)
+            goal, title = substitute(theorem.head, fresh), str(theorem)
         else:
-            proof, goal, title = base, arg, render(arg)
+            goal = command[1]
+            title = render(goal)
+            if prover:
+                ok = prover.prove('goal', title, prover.atom(goal, {})) and ok
+                continue
+            proof = base
         if goal in proof:
             print('PROVED', title)
             explain(goal, proof)
         else:
             witness = (
-                counterexample(index, arg)
-                if kind == 'theorem'
+                counterexample(index, command[1])
+                if command[0] == 'theorem'
                 else (opposite(goal),)
                 if opposite(goal) in base
                 else None
@@ -416,9 +421,10 @@ def decode(
         ):
             raise ValueError(f'{r.name} exceeds the English subset')
         lines.append(f'Every {y} {phrase(r.head)}.')
-    for kind, a in commands:
-        if kind != 'prove':
+    for command in commands:
+        if command[0] != 'prove':
             raise ValueError('only ground questions have English translations')
+        a = command[1]
         p, x, y = a
         lines.append(
             f'Is {x} {phrase(a)[3:]}?' if p == 'isa' else f'Does {x} have {p} {y}?',

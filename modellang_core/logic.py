@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 from collections.abc import Collection, Hashable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
+from typing import Literal
 
 # SECTION: CONSTANTS (1 of 2)
 
@@ -397,7 +398,10 @@ class Rule:
 # SECTION: TYPE ALIASES (2 of 2)
 
 
-Program = tuple[str, dict[Atom, str], list[Rule], list[tuple[str, object]]]
+type Query = tuple[tuple[str, ...], tuple[Atom, ...]]
+type ProofRequest = tuple[Literal['prove'], Atom] | tuple[Literal['theorem'], Rule]
+type Command = ProofRequest | tuple[Literal['select'], Query]
+Program = tuple[str, dict[Atom, str], list[Rule], list[Command]]
 
 
 # !SECTION
@@ -462,7 +466,7 @@ def legacy(
     allow_version = False
     facts: dict[Atom, str] = {}
     rules: dict[str, Rule] = {}
-    commands: list[tuple[str, object]] = []
+    commands: list[Command] = []
     labels = set()
     for n, raw in enumerate(source.splitlines(), 1):
         line = ' '.join(raw.partition('#')[0].split())

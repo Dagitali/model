@@ -10,7 +10,7 @@ from functools import partial
 from .advanced import concept, statement
 from .certificates import certificate
 from .kernel import require
-from .logic import ID, Program
+from .logic import ID, Command, Program
 from .presentation import explain
 
 # SECTION: CONSTANTS
@@ -98,7 +98,7 @@ def translate(
 
 def answer(
     program: Program,
-    request: tuple[str, object],
+    request: Command,
 ) -> tuple[str, str]:
     """
     Explain the verdict using replayed steps or solver evidence.
@@ -107,32 +107,40 @@ def answer(
     ----------
     program : Program
         Parsed ontology, facts, rules and commands.
-    request : tuple[str, object]
-        Operation and arguments to process.
+    request : Command
+        Ground goal or theorem to explain.
 
     Returns
     -------
     tuple[str, str]
         Verdict and human-readable explanation.
+
+    Raises
+    ------
+    ValueError
+        If the request selects rows instead of asking for a proof.
     """
     from .logic import close, counterexample, opposite, render
     from .prover import Prover
     from .search import solve
 
     name, facts, rules, _ = program
-    kind, arg = request
-    goal = arg.head if kind == 'theorem' else arg
-    given = arg.body if kind == 'theorem' else ()
+    if request[0] == 'select':
+        raise ValueError('expected a proof request')
+    if request[0] == 'theorem':
+        goal, given = request[1].head, request[1].body
+    else:
+        goal, given = request[1], ()
     schema = getattr(facts, 'schema', {})
     if not schema.get('formulas') and not schema.get('induction'):
         closure, _ = close(dict.fromkeys([*facts, *given]), rules)
-        evidence = None
+        evidence: list[Command] = []
         if goal in closure:
             evidence = [request]
         elif not given and opposite(goal) in closure:
             evidence = [('prove', opposite(goal))]
-        elif given:
-            witness = counterexample(close(facts, rules)[1], arg)
+        elif given and request[0] == 'theorem':
+            witness = counterexample(close(facts, rules)[1], request[1])
             if witness:
                 evidence = [('prove', literal) for literal in witness]
         if evidence:
@@ -144,8 +152,12 @@ def answer(
             return status, '\n'.join([*support(facts, doc['payload']), details])
     if 'formulas' in schema:
         prover = Prover(facts, rules)
-        expr = prover.rule(arg) if kind == 'theorem' else prover.atom(arg, {})
-        result = solve(prover, kind, '', expr)
+        expr = (
+            prover.rule(request[1])
+            if request[0] == 'theorem'
+            else prover.atom(goal, {})
+        )
+        result = solve(prover, request[0], '', expr)
         if result['status'] in ('PROVED', 'REFUTED'):
             return (
                 'DISPROVED' if result['status'] == 'REFUTED' else 'PROVED'
