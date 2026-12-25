@@ -184,7 +184,10 @@ class TestEditor(EditorSuite):
 
     def test_lenses(self: Self) -> None:
         """Display proof outcomes above their declarations."""
-        with patch('modellang_core.cli.run', side_effect=ValueError('invalid proof')):
+        with patch(
+            'modellang_core.editor.report',
+            side_effect=ValueError('invalid proof'),
+        ):
             assert self.request('codeLens') == []
         lens = self.request('codeLens')[0]
         declaration = LINES.index('  square_is_quadrilateral:')
@@ -199,13 +202,15 @@ class TestEditor(EditorSuite):
 
     def test_lens_order(self: Self) -> None:
         """Match named and anonymous goals and ignore surplus solver output."""
-        self.change(SOURCE + 'proofs:\n  - Tile is_a Rectangle\n')
+        self.change(
+            SOURCE + 'individuals:\n  - Tile\nproofs:\n  - Tile is_a Rectangle\n',
+        )
         transcript = (
             'MODEL\nUNKNOWN Tile is_a Rectangle\n'
             'PROVED square_is_quadrilateral\nUNKNOWN Extra'
         )
         with (
-            patch('modellang_core.cli.run'),
+            patch('modellang_core.editor.report'),
             patch(
                 'modellang_core.editor.io.StringIO',
                 return_value=io.StringIO(transcript),

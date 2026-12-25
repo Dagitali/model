@@ -4,6 +4,7 @@
 Validate parsed programs before clients execute commands or export evidence.
 """
 
+from dataclasses import dataclass
 from pathlib import Path
 
 from .logic import Atom, Index, Program, Proof, Rule, close, verify
@@ -11,7 +12,62 @@ from .modules import validate
 from .prover import Prover
 from .syntax import Facts, parse
 
+# SECTION: DATA CLASSES
+
+
+@dataclass(frozen=True)
+class Prepared:
+    """
+    Retain the results of validation for one request.
+
+    Attributes
+    ----------
+    program : Program
+        Parsed source including the pending commands.
+    proof : Proof
+        Verified Horn derivations.
+    index : Index
+        Predicate index for the same closure.
+    prover : Prover or None
+        Consistent formula solver, scoped to this request.
+    """
+
+    program: Program
+    proof: Proof
+    index: Index
+    prover: Prover | None
+
+
+# !SECTION
+
+
 # SECTION: FUNCTIONS
+
+
+def prepare(
+    source: str,
+    path: Path | None,
+) -> Prepared:
+    """
+    Parse and validate one file or buffer without executing its commands.
+
+    Parameters
+    ----------
+    source : str
+        Current source text.
+    path : Path or None
+        Origin for resolving imports and reporting diagnostics.
+
+    Returns
+    -------
+    Prepared
+        Program and evidence for this request only.
+    """
+    program = parse(source, path)
+    _, facts, rules, _ = program
+    if isinstance(facts, Facts):
+        facts.original = source
+    return Prepared(program, *validate_theory(facts, rules))
 
 
 def validated_closure(
@@ -90,12 +146,7 @@ def checked(
     ValueError
         If parsing, proof replay or consistency checking fails.
     """
-    program = parse(src, path)
-    _, facts, rules, _ = program
-    if isinstance(facts, Facts):
-        facts.original = src
-    validate_theory(facts, rules)
-    return program
+    return prepare(src, path).program
 
 
 def checked_file(

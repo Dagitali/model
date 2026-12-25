@@ -9,7 +9,7 @@ from __future__ import annotations
 import io
 import os
 import re
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
 from contextlib import contextmanager, redirect_stdout
 from pathlib import Path
 from typing import Any, Self
@@ -17,10 +17,11 @@ from urllib.parse import urlsplit
 from urllib.request import url2pathname
 
 from .diagnostics import error, lint
+from .execution import report
 from .logic import ID
 from .module_loading import BUFFERS
 from .syntax import document_level, parse
-from .validation import checked
+from .validation import Prepared, prepare
 
 # SECTION: CONSTANTS
 
@@ -230,7 +231,7 @@ def protected(
 @contextmanager
 def overlay(
     sources: dict[Path, str],
-) -> Iterator[None]:
+) -> Generator[None]:
     """
     Apply unsaved source buffers for the duration of a request.
 
@@ -552,10 +553,11 @@ class Doc:
         list
             Diagnostics for the current document contents.
         """
+        prepared = None
         comparison = None
         try:
-            program = checked(self.text, self.path)
-            comparison = getattr(program[1], 'schema', {}).get('analogy')
+            prepared = prepare(self.text, self.path)
+            comparison = getattr(prepared.program[1], 'schema', {}).get('analogy')
             findings = lint(self.text, self.path)
         except (ValueError, OSError, RecursionError) as exc:
             findings = [error(exc, self.text, self.path)]
@@ -584,7 +586,7 @@ class Doc:
                     message=msg,
                 ),
             )
-        if not any(item['severity'] == 1 for item in result):
+        if prepared is not None and not any(item['severity'] == 1 for item in result):
             if comparison and comparison['status'] == 'BLOCKED':
                 line = (
                     self.sections.index('analogy') if 'analogy' in self.sections else 0
@@ -604,7 +606,7 @@ class Doc:
                         + (', '.join(blocked) or 'unverified mapping'),
                     ),
                 )
-            for proof in self.proofs():
+            for proof in self._proofs(prepared):
                 status = proof['status']
                 if status == 'PROVED':
                     continue
@@ -629,14 +631,37 @@ class Doc:
         list
             Proof summaries ordered by source line.
         """
-        from .cli import run
+        if not self.goals:
+            return []
+        try:
+            prepared = prepare(self.text, self.path)
+        except (ValueError, OSError, RecursionError):
+            return []
+        return self._proofs(prepared)
 
+    def _proofs(
+        self: Self,
+        prepared: Prepared,
+    ) -> list[dict[str, Any]]:
+        """
+        Match the shared execution report to goals in this buffer.
+
+        Parameters
+        ----------
+        prepared : Prepared
+            Program validated against the current editor overlay.
+
+        Returns
+        -------
+        list
+            Located verdicts and supporting details.
+        """
         if not self.goals:
             return []
         buf = io.StringIO()
         try:
             with redirect_stdout(buf):
-                run(self.text, self.path, prove_only=True)
+                report(prepared, prove_only=True)
         except (ValueError, OSError, RecursionError):
             return []
         results: list[dict[str, Any]] = []
@@ -679,12 +704,16 @@ class Doc:
                 results[-1]['detail'] += '\n' + line
                 current = []
         # When possible, give the learner a checked step-by-step trace as well.
-        if results and all(r['status'] == 'PROVED' for r in results):
+        if (
+            results
+            and hasattr(prepared.program[1], 'module')
+            and all(r['status'] == 'PROVED' for r in results)
+        ):
             from .certificates import certificate
             from .presentation import explain
 
             try:
-                data = certificate(parse(self.text, self.path))['payload']
+                data = certificate(prepared.program)['payload']
                 if len(data['claims']) == len(results):
                     for row, claim in zip(results, data['claims'], strict=False):
                         row['detail'] += '\n\n' + explain(

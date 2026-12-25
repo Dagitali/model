@@ -7,22 +7,21 @@ Execute routed inference requests for the CLI, REPL and SDK v1.
 import argparse
 import json
 import sys
-from dataclasses import asdict
 from pathlib import Path
 from typing import NoReturn
 
 from . import evidence, fuzzy, modal, probability
+from .client_requests import resolve_input, sdk_errors
 from .commands import parse_arguments
 from .contracts import AskResult, SelectResult
 from .contracts import InferResult as InferResult
 from .contracts import Operation as Operation
 from .contracts import SDKError as SDKError
 from .conversation import answer
-from .diagnostics import error
 from .evidence import Result as Result
 from .evidence import render as render
+from .execution import bind, project
 from .logic import ID as ID
-from .logic import close, matches
 from .repl import Repl
 from .routing import ENGINES as ENGINES
 from .routing import MEASURES as MEASURES
@@ -58,28 +57,23 @@ def _logic(
     AskResult or SelectResult
         Verdict and explanation or projected bindings.
     """
-    program, request = Repl.request(
+    prepared, request = bind(
         text,
         'prove' if method == 'ask' else 'select',
         arg,
         path,
     )
-    name, facts, rules, _ = program
+    program = prepared.program
+    name = program[0]
     if request[0] != 'select':
         status, explanation = answer(program, request)
         return {'ontology': name, 'status': status, 'explanation': explanation}
     cols, body = request[1]
-    if 'formulas' in getattr(facts, 'schema', {}):
-        from .prover import Prover
-
-        rows = Prover(facts, rules).query(cols, body)
-    else:
-        _, index = close(facts, rules)
-        rows = {tuple(env[c] for c in cols) for env, _ in matches(body, index)}
+    rows = project(cols, body, prepared.index, prepared.prover)
     return {
         'ontology': name,
         'columns': list(cols),
-        'rows': [list(row) for row in sorted(rows)],
+        'rows': [list(row) for row in rows],
     }
 
 
@@ -119,7 +113,7 @@ def execute(
     engines = request.route()
     op, s = request.operation, request.expression.strip()
     proof = op == 'prove'
-    try:
+    with sdk_errors(text, path):
         if engines == ['logic']:
             logical = _logic(text, path, 'ask' if proof else 'select', s)
             return evidence.logical((logical['ontology'], op, s, engines), logical)
@@ -155,17 +149,6 @@ def execute(
                 engine = probability.engine(schema, scope)
             raw = engine.result(s, proof)
         return evidence.numeric(head, raw)
-    except SDKError:
-        raise
-    except (ValueError, OSError, RecursionError) as exc:
-        d = error(exc, text, path)
-        raise SDKError(
-            'MODEL_ERROR',
-            d.message,
-            line=d.line,
-            column=d.column,
-            path=d.path,
-        ) from exc
 
 
 def command(
@@ -187,7 +170,6 @@ def command(
     int
         Zero for success, one for an unproved claim, two for errors.
     """
-    from .v1 import infer
 
     class Parser(argparse.ArgumentParser):
         """Preserve JSON error framing for invalid CLI arguments."""
@@ -255,10 +237,12 @@ def command(
             args.engine,
             args.world,
         )
-        if session:
-            result = execute(request, session.source, session.path).export()
-        else:
-            result = infer(**asdict(request), file=args.file)
+        text, path = (
+            (session.source, session.path)
+            if session
+            else resolve_input(None, args.file)
+        )
+        result = execute(request, text, path).export()
     except SDKError as exc:
         print(
             json.dumps({'error': exc.as_dict()}) if args.json else f'{exc.code}: {exc}',

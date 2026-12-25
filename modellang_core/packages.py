@@ -553,7 +553,7 @@ def command(
                 for n, p in sorted(project.packages.items()):
                     print(n, p.version, '->', ', '.join(sorted(p.deps)) or '(leaf)')
             else:
-                from .cli import run
+                from .execution import run
 
                 return int(
                     not run(

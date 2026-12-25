@@ -55,7 +55,7 @@ class TestCommandLine:
             Captured parser diagnostics.
         """
         with (
-            patch('modellang_core.cli.parse', side_effect=RecursionError),
+            patch('modellang_core.validation.parse', side_effect=RecursionError),
             patch('sys.stdin', StringIO()),
             pytest.raises(SystemExit) as failure,
         ):

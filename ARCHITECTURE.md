@@ -55,6 +55,7 @@ flowchart LR
 | Reasoning | Execute requests and evaluate proof obligations | [reasoning], [logic], [prover], [strategies] |
 | Evidence | Adapt engine results for the SDK, CLI and REPL | [evidence] |
 | Proof verification | Encode certificates and independently check supported proofs | [certificates], [kernel] |
+| Request handling | Validate client inputs, bind questions and execute checked programs | [client requests], [execution] |
 | Public interfaces | Dispatch commands and expose versioned results | [CLI], [Python v1], [Node SDK] |
 | Editing | Track open documents and answer language service requests | [server], [editor], [extension] |
 
@@ -139,10 +140,12 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [modellang_core]: modellang_core
 [certificates]: modellang_core/certificates.py
 [CLI]: modellang_core/cli.py
+[client requests]: modellang_core/client_requests.py
 [declarations]: modellang_core/declarations.py
 [diagnostics]: modellang_core/diagnostics.py
 [editor]: modellang_core/editor.py
 [evidence]: modellang_core/evidence.py
+[execution]: modellang_core/execution.py
 [kernel]: modellang_core/kernel.py
 [logic]: modellang_core/logic.py
 [module loading]: modellang_core/module_loading.py

@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import closing, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
@@ -236,7 +236,7 @@ class Database:
         self: Self,
         *,
         dry_run: bool = False,
-    ) -> Iterator[Database]:
+    ) -> Generator[Database]:
         """
         Group writes into one immediate transaction.
 
