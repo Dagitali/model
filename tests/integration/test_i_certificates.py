@@ -15,10 +15,12 @@ from typing import Self
 
 import pytest
 
-from modellang_core.certificates import certificate, checked
+from modellang_core import kernel
+from modellang_core.certificates import checked
 from modellang_core.kernel import digest, replay
 from tests import EXAMPLES
-from tests.support.cli import cli_error, cli_output, invoke
+from tests.support.cli import cli_error, cli_output
+from tests.support.examples import certificate
 from tests.support.headers import compatibility_header
 from tests.support.workspace import WorkspaceSuite
 
@@ -99,12 +101,8 @@ proofs:
     def test_explain(self: Self) -> None:
         """Render a readable proof explanation."""
         assert 'Every square is a rectangle' in cli_output('explain', FILE)
-        assert 'Shapes.Rectangle(?x)' in cli_output(
-            'explain',
-            FILE,
-            '--level',
-            'formal',
-        )
+        formal = cli_output('explain', FILE, '--level', 'formal')
+        assert 'Shapes.Rectangle(?x)' in formal
         assert r'\end{document}' in cli_output('explain', FILE, '--format', 'latex')
 
     def test_export_limit(self: Self) -> None:
@@ -118,8 +116,9 @@ proofs:
 
     def test_invalid_envelopes(self: Self) -> None:
         """Reject empty, malformed and incomplete certificates."""
-        for invalid in ('', 'null', '[]', '{"format":"MODEL-Horn/1"}'):
-            cli_error('verify', '-', source=invalid)
+        assert 'Expecting value' in cli_error('verify', '-', source='')
+        for invalid in ('null', '[]', '{"format":"MODEL-Horn/1"}'):
+            assert 'malformed certificate' in cli_error('verify', '-', source=invalid)
 
     def test_equivalent_tokens(self: Self) -> None:
         """Compare equivalent token spellings."""
@@ -131,9 +130,8 @@ proofs:
             ('{1} subset_of {1,2}', '{1} ⊆ {1,2}'),
             ('{1} intersection {2} = {}', '{1} ∩ {2} = {}'),
         ]:
-            a = invoke('ir', '-', source=src + expr)
-            assert a[0] == 0, a
-            assert a == invoke('ir', '-', source=src + sym)
+            expected = cli_output('ir', '-', source=src + expr)
+            assert cli_output('ir', '-', source=src + sym) == expected
 
     def test_methods(self: Self) -> None:
         """Check evidence for the supported methods."""
@@ -141,7 +139,30 @@ proofs:
         assert out.count('PROVED theorem') == 7
         for method in ('cases', 'structural_induction'):
             src = f'ontology: Bad\nversion: 1\ntheorems:\n  bad: ∀ ?x: Natural. ?x = 0\nstrategies:\n  bad: {method}'
-            assert invoke('prove', '-', source=src)[0] == 1
+            result = cli_output('prove', '-', source=src, expected=1)
+            assert 'REFUTED theorem Bad.bad' in result
+
+    def test_direct_strategy(self: Self) -> None:
+        """Check quantified lemmas and constant arithmetic conclusions."""
+        source = """ontology: Logic
+version: 1
+classes:
+  - A
+lemmas:
+  either: ∀ ?x. A(?x) ∨ ¬A(?x)
+theorems:
+  identity: ∀ ?x. A(?x) ⇒ A(?x)
+  constant: ∀ ?n: Natural. 1 = 1
+strategies:
+  either: direct
+  identity: direct
+  constant: direct
+"""
+        report = cli_output('prove', '-', source=source)
+        assert 'Take arbitrary ?x.' in report
+        assert 'PROVED lemma Logic.either' in report
+        assert 'PROVED theorem Logic.identity' in report
+        assert 'PROVED theorem Logic.constant' in report
 
     def test_foundations(self: Self) -> None:
         """Check the foundational proof cases."""
@@ -155,8 +176,7 @@ class TestStepReplay:
     @pytest.fixture(autouse=True)
     def prepare_certificate(self: Self) -> None:
         """Generate a valid proof before each corruption attempt."""
-        # pylint: disable-next=attribute-defined-outside-init
-        self.document = certificate(checked(SRC, None))  # type: ignore[no-untyped-call]
+        self.document = certificate(checked(SRC, None))
 
     @pytest.mark.parametrize(
         ('field', 'value', 'diagnostic'),
@@ -214,7 +234,7 @@ class TestProofFiles(WorkspaceSuite):
         cli_output('prove', path, '--certificate')
         proof = path.with_suffix('.modelproof')
         assert b'\r\n' not in proof.read_bytes()
-        command = [sys.executable, '-IS', 'modellang_core/kernel.py', str(proof)]
+        command = [sys.executable, '-IS', kernel.__file__, str(proof)]
         assert subprocess.check_output(command, text=True).startswith(
             'VERIFIED 1 claim',
         )
@@ -227,7 +247,7 @@ class TestProofFiles(WorkspaceSuite):
         """Check the source lock against the proof."""
         dep = self.root / 'lib.model'
         library = 'ontology: Lib\nversion: 1\nclasses:\n  - Square'
-        dep.write_text(library)
+        dep.write_text(library, encoding='utf8')
         path = self.root / 'app.model'
         path.write_text(
             'ontology: X\nversion: 1\nimports:\n  g: lib.model\ninstances:\n  S: g.Square',
@@ -236,7 +256,7 @@ class TestProofFiles(WorkspaceSuite):
         assert json.loads(path.with_suffix('.modelir').read_bytes())['version'] == '1'
         args = ('verify', path.with_suffix('.modellock'), '--against', path)
         cli_output(*args)
-        dep.write_text(library + '\n# changed')
+        dep.write_text(library + '\n# changed', encoding='utf8')
         cli_error(*args)
 
 
