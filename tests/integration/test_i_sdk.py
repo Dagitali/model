@@ -79,6 +79,59 @@ INVALID_REQUESTS = [
 class TestSDK:
     """Exercise the public SDK and JSON Lines transport."""
 
+    def test_cli(self: Self) -> None:
+        """Invoke the SDK through the CLI."""
+        result = invoke_json(dict, 'sdk', source=json.dumps(CHECK) + '\n')
+        assert result == dispatch(CHECK)
+        assert 'usage: model sdk' in cli_output('sdk', '--help')
+        cli_error('help', 'sdk')
+
+    def test_envelope(self: Self) -> None:
+        """Validate the request and response envelopes."""
+        cases: list[tuple[dict[str, object], str]] = [
+            ({'version': True}, 'UNSUPPORTED_VERSION'),
+            ({'version': 2}, 'UNSUPPORTED_VERSION'),
+            ({'method': 'delete'}, 'UNKNOWN_METHOD'),
+            ({'id': None}, 'INVALID_REQUEST'),
+            ({'extra': 1}, 'INVALID_REQUEST'),
+            ({'params': {}}, 'INVALID_PARAMS'),
+            ({'params': {'source': None}}, 'INVALID_PARAMS'),
+        ]
+        for override, code in cases:
+            error = checked_field(dispatch(CHECK | override), 'error', dict)
+            assert error['code'] == code
+
+    def test_file_import(self: Self) -> None:
+        """Resolve imported files for SDK requests."""
+        path = EXAMPLES / 'math/category.model'
+        assert v1.check(file=path)['valid']
+        with pytest.raises(
+            v1.SDKError,
+            match='imports require an input file path',
+        ) as error:
+            v1.check(path.read_text(encoding='utf8'))
+        assert error.value.code == 'MODEL_ERROR'
+
+    def test_framing(self: Self) -> None:
+        """Check JSON Lines message boundaries."""
+        valid = json.dumps(CHECK).encode()
+        data = b'\xff\n{"x":1,"x":2}\nNaN\n[]\n' + valid + b'\r\n' + valid
+        out = io.StringIO()
+        serve(io.BytesIO(data), out)
+        messages = list(map(json.loads, out.getvalue().splitlines()))
+        assert len(messages) == 6
+        assert [m['error']['code'] for m in messages[:4]] == ['INVALID_JSON'] * 3 + [
+            'INVALID_REQUEST',
+        ]
+        assert messages[-1] == messages[-2]
+        assert messages[-1]['result']['valid']
+
+    def test_isolation(self: Self) -> None:
+        """Keep independent requests isolated."""
+        changed = TINY.replace('Point', 'Line')
+        assert v1.ask('A is_a Point', source=TINY)['status'] == 'PROVED'
+        assert v1.ask('A is_a Point', source=changed)['status'] == 'UNKNOWN'
+
     def test_public_api(self: Self) -> None:
         """Check the public SDK surface."""
         assert CASES, 'The shared SDK contract must contain examples'
@@ -125,59 +178,6 @@ class TestSDK:
             assert result['explanation']
             expected = expected | {'explanation': result['explanation']}
         assert result == response['result'] == expected
-
-    def test_framing(self: Self) -> None:
-        """Check JSON Lines message boundaries."""
-        valid = json.dumps(CHECK).encode()
-        data = b'\xff\n{"x":1,"x":2}\nNaN\n[]\n' + valid + b'\r\n' + valid
-        out = io.StringIO()
-        serve(io.BytesIO(data), out)
-        messages = list(map(json.loads, out.getvalue().splitlines()))
-        assert len(messages) == 6
-        assert [m['error']['code'] for m in messages[:4]] == ['INVALID_JSON'] * 3 + [
-            'INVALID_REQUEST',
-        ]
-        assert messages[-1] == messages[-2]
-        assert messages[-1]['result']['valid']
-
-    def test_envelope(self: Self) -> None:
-        """Validate the request and response envelopes."""
-        cases: list[tuple[dict[str, object], str]] = [
-            ({'version': True}, 'UNSUPPORTED_VERSION'),
-            ({'version': 2}, 'UNSUPPORTED_VERSION'),
-            ({'method': 'delete'}, 'UNKNOWN_METHOD'),
-            ({'id': None}, 'INVALID_REQUEST'),
-            ({'extra': 1}, 'INVALID_REQUEST'),
-            ({'params': {}}, 'INVALID_PARAMS'),
-            ({'params': {'source': None}}, 'INVALID_PARAMS'),
-        ]
-        for override, code in cases:
-            error = checked_field(dispatch(CHECK | override), 'error', dict)
-            assert error['code'] == code
-
-    def test_cli(self: Self) -> None:
-        """Invoke the SDK through the CLI."""
-        result = invoke_json(dict, 'sdk', source=json.dumps(CHECK) + '\n')
-        assert result == dispatch(CHECK)
-        assert 'usage: model sdk' in cli_output('sdk', '--help')
-        cli_error('help', 'sdk')
-
-    def test_isolation(self: Self) -> None:
-        """Keep independent requests isolated."""
-        changed = TINY.replace('Point', 'Line')
-        assert v1.ask('A is_a Point', source=TINY)['status'] == 'PROVED'
-        assert v1.ask('A is_a Point', source=changed)['status'] == 'UNKNOWN'
-
-    def test_file_import(self: Self) -> None:
-        """Resolve imported files for SDK requests."""
-        path = EXAMPLES / 'math/category.model'
-        assert v1.check(file=path)['valid']
-        with pytest.raises(
-            v1.SDKError,
-            match='imports require an input file path',
-        ) as error:
-            v1.check(path.read_text(encoding='utf8'))
-        assert error.value.code == 'MODEL_ERROR'
 
 
 # !SECTION

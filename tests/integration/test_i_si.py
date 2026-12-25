@@ -25,6 +25,19 @@ from tools import build_si
 class TestMeasurement:
     """Exercise SI calculations and the generated unit ontology."""
 
+    def test_catalog(self: Self) -> None:
+        """List each catalog symbol in source order."""
+        listing = cli_output('si', 'list')
+        symbols = [row.split()[0] for row in listing.splitlines()]
+        assert symbols == [symbol for symbol, *_ in CATALOG]
+
+    def test_dimensions(self: Self) -> None:
+        """Report incompatible dimension signatures."""
+        for phrase in ('check J against W', 'convert 1 kg to s'):
+            status, out, err = invoke('si', *phrase.split())
+            assert (status, out) == (1, '')
+            assert 'incompatible dimensions' in err
+
     def test_generated(self: Self) -> None:
         """Compare the generated SI ontology with its source catalog."""
         ontology: Callable[[], str] = build_si.ontology
@@ -38,19 +51,6 @@ class TestMeasurement:
         assert '(7 rows)' in out
         assert 'StdSI.Meter' in out
         assert 'PROVED goal ¬StdSI.Newton' in out
-
-    def test_catalog(self: Self) -> None:
-        """List each catalog symbol in source order."""
-        listing = cli_output('si', 'list')
-        symbols = [row.split()[0] for row in listing.splitlines()]
-        assert symbols == [symbol for symbol, *_ in CATALOG]
-
-    def test_dimensions(self: Self) -> None:
-        """Report incompatible dimension signatures."""
-        for phrase in ('check J against W', 'convert 1 kg to s'):
-            status, out, err = invoke('si', *phrase.split())
-            assert (status, out) == (1, '')
-            assert 'incompatible dimensions' in err
 
     def test_repl(self: Self) -> None:
         """Calculate quantities interactively."""

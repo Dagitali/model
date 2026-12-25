@@ -75,34 +75,6 @@ class TestExchange:
         """Build the read-only reference graph once for all formats."""
         cls.graph, _ = build(SRC)
 
-    @pytest.mark.parametrize('rdf_format', sorted(exchange.FORMATS))
-    def test_roundtrip(
-        self: Self,
-        rdf_format: str,
-    ) -> None:
-        """
-        Compare graphs after serialization and import.
-
-        Parameters
-        ----------
-        rdf_format : str
-            Serialization format under test.
-        """
-        graph = self.graph
-        restored = read_graph(encode(graph, rdf_format), rdf_format)
-        assert isomorphic(graph, restored)
-        assert isomorphic(graph, build(restore(restored))[0])
-
-    def test_commands(self: Self) -> None:
-        """Run graph exchange commands."""
-        out = cli_output('prove', FILE)
-        assert out.count('PROVED') == 2
-        assert 'equivalent(' in out
-        out = cli_output('export', FILE, '--format', 'owl')
-        assert 'provenance:' in cli_output('import', '-', '--format', 'owl', source=out)
-        assert invoke_json(dict, 'diff', FILE, FILE)['equivalent']
-        assert 'Geometry worksheet' in cli_output('graph', FILE)
-
     @pytest.mark.parametrize(
         ('source', 'changes', 'metadata'),
         [
@@ -138,12 +110,45 @@ class TestExchange:
             assert len(checked_field(result, 'metadata_' + key, list)) == metadata
         assert isomorphic(graph, build(restore(graph))[0])
 
+    @pytest.mark.parametrize('rdf_format', sorted(exchange.FORMATS))
+    def test_roundtrip(
+        self: Self,
+        rdf_format: str,
+    ) -> None:
+        """
+        Compare graphs after serialization and import.
+
+        Parameters
+        ----------
+        rdf_format : str
+            Serialization format under test.
+        """
+        graph = self.graph
+        restored = read_graph(encode(graph, rdf_format), rdf_format)
+        assert isomorphic(graph, restored)
+        assert isomorphic(graph, build(restore(restored))[0])
+
     def test_cardinality(self: Self) -> None:
         """Retain both bounds of a required single-valued attribute."""
         source = SRC.replace('0..1', '1..1')
         graph = cli_output('export', '-', '--format', 'ttl', source=source)
         restored = cli_output('import', '-', '--format', 'ttl', source=graph)
         assert 'cardinality: 1..1' in restored
+
+    def test_commands(self: Self) -> None:
+        """Run graph exchange commands."""
+        out = cli_output('prove', FILE)
+        assert out.count('PROVED') == 2
+        assert 'equivalent(' in out
+        out = cli_output('export', FILE, '--format', 'owl')
+        assert 'provenance:' in cli_output('import', '-', '--format', 'owl', source=out)
+        assert invoke_json(dict, 'diff', FILE, FILE)['equivalent']
+        assert 'Geometry worksheet' in cli_output('graph', FILE)
+
+    def test_escape(self: Self) -> None:
+        """Escape graph data in rendered output."""
+        graph, _ = build(SRC.replace('Geometry worksheet', '</script>'))
+        assert html(graph).count('</script>') == 1
 
     def test_external(self: Self) -> None:
         """Import an external graph."""
@@ -190,11 +195,6 @@ proofs:
             build(src)
         project = partial(exchange.build, project=True)
         assert project(src)[1] == ['Shapes.negative_1']
-
-    def test_escape(self: Self) -> None:
-        """Escape graph data in rendered output."""
-        graph, _ = build(SRC.replace('Geometry worksheet', '</script>'))
-        assert html(graph).count('</script>') == 1
 
 
 # !SECTION

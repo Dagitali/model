@@ -57,11 +57,49 @@ SQUARE_CLASSES = TILE_CLASSES + ' Square RegularQuadrilateral Symmetric'
 class TestConcepts(SubtestSuite):
     """Exercise class descriptions across MODEL interfaces."""
 
-    def test_proofs(self: Self) -> None:
-        """Check proofs from class descriptions."""
-        for source, count in [(GEOMETRY, 3), (CLASSIFICATION, 4), (COMPONENTS, 1)]:
-            out = cli_output('prove', '-', source=source)
-            assert out.count('PROVED goal') == count
+    def test_conflict(self: Self) -> None:
+        """Report conflicting class claims."""
+        err = cli_error('check', '-', source=CONFLICT)
+        for part in ('CONTRADICTION', 'Square', 'Quadrilateral', 'Asserted'):
+            assert part in err
+        assert 'sides 3' in err and 'sides 4' in err
+
+    def test_db(self: Self) -> None:
+        """Preserve class definitions in storage."""
+        with Database(':memory:') as db:
+            db.load(GEOMETRY)
+            with pytest.raises(ValueError, match='CONTRADICTION'):
+                db.load(CONFLICT)
+            assert len(db.history()) == 1
+            query = 'SELECT ?x FROM Geometry WHERE ?x instance_of Polygon'
+            assert db.query(query)['rows'] == [['Geometry.ABCD']]
+            atom = db.why('Geometry', 'ABCD has_a sides 4')[-1]['atom']
+            assert isinstance(atom, (list, tuple)) and atom[-1] == '4'
+
+    def test_disjoint(self: Self) -> None:
+        """Enforce disjoint class membership."""
+        source = GEOMETRY + 'facts:\n  - ABCD instance_of Triangle\n'
+        with pytest.raises(ValueError, match='disjoint'):
+            validate_program(parse(source))
+
+    def test_english(self: Self) -> None:
+        """Translate class descriptions into English."""
+        text = (CONCEPTS / 'classes.txt').read_text(encoding='utf-8')
+        source = encode(text, 'Shapes')
+        assert 'Shapes.ABCD is a Shapes.Quadrilateral because' in reasons(source)
+        assert 'Every Square is a Rectangle.' in decode(source)
+        cli_output('roundtrip', '-', source=source)
+
+    def test_loss_prevention(self: Self) -> None:
+        """Reject translations that would lose conditions."""
+        with pytest.raises(ValueError, match='outside concept English: axioms'):
+            decode(GEOMETRY + 'axioms:\n  test: Square(ABCD)\n')
+        with pytest.raises(ValueError, match='relation signature'):
+            decode(COMPONENTS.replace('part_of', 'contains'))
+        with pytest.raises(ValueError, match='cannot preserve'):
+            decode(GEOMETRY.replace('Polygon', 'polygon'))
+        with pytest.raises(ValueError, match='requires a typed ontology'):
+            decode('ontology: Legacy')
 
     def test_membership(self: Self) -> None:
         """Check necessary and sufficient conditions and equivalence."""
@@ -79,18 +117,12 @@ class TestConcepts(SubtestSuite):
                 classes = {c for p, x, c in proof if p == 'isa' and x == entity}
                 assert classes == {f'{name}.{label}' for label in expected.split()}
 
-    def test_disjoint(self: Self) -> None:
-        """Enforce disjoint class membership."""
-        source = GEOMETRY + 'facts:\n  - ABCD instance_of Triangle\n'
-        with pytest.raises(ValueError, match='disjoint'):
-            validate_program(parse(source))
-
-    def test_conflict(self: Self) -> None:
-        """Report conflicting class claims."""
-        err = cli_error('check', '-', source=CONFLICT)
-        for part in ('CONTRADICTION', 'Square', 'Quadrilateral', 'Asserted'):
-            assert part in err
-        assert 'sides 3' in err and 'sides 4' in err
+    def test_missing_proof(self: Self) -> None:
+        """Distinguish a missing goal from an unprovable one."""
+        with pytest.raises(ValueError, match='expected a ground proof request'):
+            reasons(encode('Every square is a rectangle.'))
+        with pytest.raises(ValueError, match='no Horn derivation for Example.S'):
+            reasons(encode('S is a square. Prove that S is a rectangle.'))
 
     def test_multiple_inheritance_conflict(self: Self) -> None:
         """Detect incompatible inherited conditions."""
@@ -98,6 +130,12 @@ class TestConcepts(SubtestSuite):
         source = source.replace('is: Rectangle', 'is: [Rectangle, Triangle]')
         with pytest.raises(ValueError, match='CONTRADICTION'):
             validate_program(parse(source))
+
+    def test_part_domain(self: Self) -> None:
+        """Require the same domain and range for transitive parts."""
+        source = COMPONENTS.replace('  - Component', '  - Part\n  - Component')
+        with pytest.raises(ValueError, match='part_of needs a common domain and range'):
+            parse(source.replace('domain: Component', 'domain: Part', 1))
 
     def test_parts(self: Self) -> None:
         """Check relationships between parts and classes."""
@@ -109,19 +147,16 @@ class TestConcepts(SubtestSuite):
         assert ('Components.part_of', bicycle, hub) not in proof
         assert ('Components.depends_on', 'Components.Controller', hub) not in proof
 
-    def test_part_domain(self: Self) -> None:
-        """Require the same domain and range for transitive parts."""
-        source = COMPONENTS.replace('  - Component', '  - Part\n  - Component')
-        with pytest.raises(ValueError, match='part_of needs a common domain and range'):
-            parse(source.replace('domain: Component', 'domain: Part', 1))
+    def test_proofs(self: Self) -> None:
+        """Check proofs from class descriptions."""
+        for source, count in [(GEOMETRY, 3), (CLASSIFICATION, 4), (COMPONENTS, 1)]:
+            out = cli_output('prove', '-', source=source)
+            assert out.count('PROVED goal') == count
 
-    def test_english(self: Self) -> None:
-        """Translate class descriptions into English."""
-        text = (CONCEPTS / 'classes.txt').read_text(encoding='utf-8')
-        source = encode(text, 'Shapes')
-        assert 'Shapes.ABCD is a Shapes.Quadrilateral because' in reasons(source)
-        assert 'Every Square is a Rectangle.' in decode(source)
-        cli_output('roundtrip', '-', source=source)
+    def test_query_is_not_a_goal(self: Self) -> None:
+        """Exclude queries from proof explanations."""
+        query = 'queries:\n  q:\n    select: ?x\n    where: ?x is_a Polygon'
+        assert reasons(GEOMETRY + query) == reasons(GEOMETRY)
 
     def test_roundtrip(self: Self) -> None:
         """Preserve meaning through a translation round trip."""
@@ -130,41 +165,6 @@ class TestConcepts(SubtestSuite):
             expected = dump_ir(program)
             assert dump_ir(parse(encode(decode(source), program[0]))) == expected
             assert dump_ir(parse(serialize(program))) == expected
-
-    def test_loss_prevention(self: Self) -> None:
-        """Reject translations that would lose conditions."""
-        with pytest.raises(ValueError, match='outside concept English: axioms'):
-            decode(GEOMETRY + 'axioms:\n  test: Square(ABCD)\n')
-        with pytest.raises(ValueError, match='relation signature'):
-            decode(COMPONENTS.replace('part_of', 'contains'))
-        with pytest.raises(ValueError, match='cannot preserve'):
-            decode(GEOMETRY.replace('Polygon', 'polygon'))
-        with pytest.raises(ValueError, match='requires a typed ontology'):
-            decode('ontology: Legacy')
-
-    def test_query_is_not_a_goal(self: Self) -> None:
-        """Exclude queries from proof explanations."""
-        query = 'queries:\n  q:\n    select: ?x\n    where: ?x is_a Polygon'
-        assert reasons(GEOMETRY + query) == reasons(GEOMETRY)
-
-    def test_missing_proof(self: Self) -> None:
-        """Distinguish a missing goal from an unprovable one."""
-        with pytest.raises(ValueError, match='expected a ground proof request'):
-            reasons(encode('Every square is a rectangle.'))
-        with pytest.raises(ValueError, match='no Horn derivation for Example.S'):
-            reasons(encode('S is a square. Prove that S is a rectangle.'))
-
-    def test_db(self: Self) -> None:
-        """Preserve class definitions in storage."""
-        with Database(':memory:') as db:
-            db.load(GEOMETRY)
-            with pytest.raises(ValueError, match='CONTRADICTION'):
-                db.load(CONFLICT)
-            assert len(db.history()) == 1
-            query = 'SELECT ?x FROM Geometry WHERE ?x instance_of Polygon'
-            assert db.query(query)['rows'] == [['Geometry.ABCD']]
-            atom = db.why('Geometry', 'ABCD has_a sides 4')[-1]['atom']
-            assert isinstance(atom, (list, tuple)) and atom[-1] == '4'
 
 
 class TestConceptImports(ModuleSuite):

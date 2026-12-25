@@ -67,6 +67,16 @@ class TestAgent(SubtestSuite, FileSuite):
         ]:
             assert query(f, 'Actual', text)['status'] == status, text
 
+    def test_cli(self: Self) -> None:
+        """Run agent queries through the CLI."""
+        result = invoke_json(dict, 'modal', 'agents', FILE)
+        assert result['Bob']['knowledge']['Dry'] == ['Actual', 'Dry']
+        goal = 'Alice knows (Bob believes not Raining)'
+        result = invoke_json(dict, 'modal', 'ask', FILE, 'Actual', goal)
+        assert result['status'] == 'PROVED'
+        cli_output('modal', 'agents', '--help')
+        cli_error('modal', 'ask', FILE, 'Actual', 'Eve knows P')
+
     def test_english(self: Self) -> None:
         """Translate statements about agents."""
         assert (
@@ -152,16 +162,6 @@ class TestAgent(SubtestSuite, FileSuite):
         assert query(f, 'Actual', 'Bob believes not Raining')['status'] == 'UNKNOWN'
         assert query(f, 'Actual', 'Alice knows Raining')['status'] == 'PROVED'
 
-    def test_premise(self: Self) -> None:
-        """Distinguish modal premises from goals."""
-        src = BASE.replace('complete', 'open').replace(
-            'facts: [Raining, Cloudy]',
-            'facts:\n      - Bob knows Raining',
-        )
-        assert query(modal_frame(src), 'Dry', 'Raining')['status'] == 'PROVED'
-        with pytest.raises(ValueError, match='inconsistent'):
-            modal_frame(src.replace('facts: [Cloudy]', 'facts:\n      - not Raining'))
-
     def test_persistence(self: Self) -> None:
         """Preserve agent relations in stored snapshots."""
         with Database(self.path, create=True) as db:
@@ -171,15 +171,15 @@ class TestAgent(SubtestSuite, FileSuite):
                 result = db.modal('RainReport', 'Actual', 'Bob believes Raining', rev)
                 assert result['status'] == expected
 
-    def test_cli(self: Self) -> None:
-        """Run agent queries through the CLI."""
-        result = invoke_json(dict, 'modal', 'agents', FILE)
-        assert result['Bob']['knowledge']['Dry'] == ['Actual', 'Dry']
-        goal = 'Alice knows (Bob believes not Raining)'
-        result = invoke_json(dict, 'modal', 'ask', FILE, 'Actual', goal)
-        assert result['status'] == 'PROVED'
-        cli_output('modal', 'agents', '--help')
-        cli_error('modal', 'ask', FILE, 'Actual', 'Eve knows P')
+    def test_premise(self: Self) -> None:
+        """Distinguish modal premises from goals."""
+        src = BASE.replace('complete', 'open').replace(
+            'facts: [Raining, Cloudy]',
+            'facts:\n      - Bob knows Raining',
+        )
+        assert query(modal_frame(src), 'Dry', 'Raining')['status'] == 'PROVED'
+        with pytest.raises(ValueError, match='inconsistent'):
+            modal_frame(src.replace('facts: [Cloudy]', 'facts:\n      - not Raining'))
 
     def test_repl(self: Self) -> None:
         """Query beliefs in an interactive session."""

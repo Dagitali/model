@@ -21,33 +21,22 @@ from tests.support.repl import ReplSuite, run_script
 class TestDiscourse(ReplSuite):
     """Exercise reference resolution across REPL turns."""
 
-    def test_class(self: Self) -> None:
-        """Resolve a reference to a class."""
-        self.send('A square is a rectangle.', 'It has four equal sides.')
-        assert '?x is_a Square ⇒ ?x has_a equal_side_count 4' in self.shell.source
-        assert 'UNKNOWN' in self.send('Is it also a rhombus?')
-        assert 'PROVED' in self.send('Does it have four equal sides?')
-        assert 'It is_a' not in self.shell.source
+    def test_alias(self: Self) -> None:
+        """Use a locally defined alias."""
+        self.send(
+            ':alias four sided figure = Quadrilateral',
+            'Tile is a four sided figure.',
+        )
+        assert 'Tile is_a Quadrilateral' in self.shell.source
+        assert 'PROVED' in self.send('Is it a four sided figure?')
+        assert 'four sided' not in self.shell.source
 
-    def test_missing_bridge(self: Self) -> None:
-        """Handle an absent link between statements."""
-        transcript = run_script('context')
-        assert 'UNKNOWN ?x is_a Square ⇒ ?x is_a Rhombus' in transcript
-        assert 'PROVED ?x is_a Square ⇒ ?x is_a Rhombus' in transcript
-        assert 'Therefore Tile is a rhombus.' in transcript
-
-    def test_individual(self: Self) -> None:
-        """Resolve a reference to an individual."""
-        self.send('Tile is a square.', 'It has four sides.')
-        assert 'Tile has_a sides 4' in self.shell.source
-        assert '\n4\n' in self.send('How many sides does it have?')
-        assert 'UNKNOWN' in self.send('Is it a circle?')
-        assert 'PROVED' in self.send('Is it a square?')
-
-    def test_no_subject(self: Self) -> None:
-        """Handle a missing subject."""
-        for sentence in ['Is it a circle?', 'She has two cats.', 'They are a team.']:
-            self.assert_rejected(sentence, 'refer to')
+    def test_alias_collision(self: Self) -> None:
+        """Reject conflicting aliases."""
+        self.send(':alias figure = Square', ':alias figure = Rectangle')
+        assert 'class Rectangle' in self.send('Tile is a figure.')
+        self.send('2')
+        assert 'Tile is_a Square' in self.shell.source
 
     def test_ambiguous(self: Self) -> None:
         """Request clarification for ambiguous references."""
@@ -72,30 +61,18 @@ class TestDiscourse(ReplSuite):
         assert old == self.shell.source
         assert self.shell.pending is None
 
-    def test_alias(self: Self) -> None:
-        """Use a locally defined alias."""
-        self.send(
-            ':alias four sided figure = Quadrilateral',
-            'Tile is a four sided figure.',
-        )
-        assert 'Tile is_a Quadrilateral' in self.shell.source
-        assert 'PROVED' in self.send('Is it a four sided figure?')
-        assert 'four sided' not in self.shell.source
+    def test_class(self: Self) -> None:
+        """Resolve a reference to a class."""
+        self.send('A square is a rectangle.', 'It has four equal sides.')
+        assert '?x is_a Square ⇒ ?x has_a equal_side_count 4' in self.shell.source
+        assert 'UNKNOWN' in self.send('Is it also a rhombus?')
+        assert 'PROVED' in self.send('Does it have four equal sides?')
+        assert 'It is_a' not in self.shell.source
 
-    def test_alias_collision(self: Self) -> None:
-        """Reject conflicting aliases."""
-        self.send(':alias figure = Square', ':alias figure = Rectangle')
-        assert 'class Rectangle' in self.send('Tile is a figure.')
-        self.send('2')
-        assert 'Tile is_a Square' in self.shell.source
-
-    def test_loaded_labels(self: Self) -> None:
-        """Use vocabulary from the loaded ontology."""
-        self.shell = Repl(EXAMPLES / 'language/campus.model')
-        self.send('Joseph is a pupil.')
-        assert 'Jose is_a Learner' in self.shell.source
-        assert 'PROVED' in self.send('Is he a student?')
-        assert 'UNKNOWN Jose is_a Employee' in self.send('Is he a staff member?')
+    def test_eof(self: Self) -> None:
+        """Handle end of input while resolving a reference."""
+        source = 'Ada has mentor Eve.\nIs she a student?\n'
+        assert 'Unresolved' in cli_error(source=source)
 
     def test_fresh(self: Self) -> None:
         """Reset discourse state for a fresh workspace."""
@@ -105,10 +82,33 @@ class TestDiscourse(ReplSuite):
         self.send(':undo')
         assert 'PROVED' in self.send('Is she a pupil?')
 
-    def test_eof(self: Self) -> None:
-        """Handle end of input while resolving a reference."""
-        source = 'Ada has mentor Eve.\nIs she a student?\n'
-        assert 'Unresolved' in cli_error(source=source)
+    def test_individual(self: Self) -> None:
+        """Resolve a reference to an individual."""
+        self.send('Tile is a square.', 'It has four sides.')
+        assert 'Tile has_a sides 4' in self.shell.source
+        assert '\n4\n' in self.send('How many sides does it have?')
+        assert 'UNKNOWN' in self.send('Is it a circle?')
+        assert 'PROVED' in self.send('Is it a square?')
+
+    def test_loaded_labels(self: Self) -> None:
+        """Use vocabulary from the loaded ontology."""
+        self.shell = Repl(EXAMPLES / 'language/campus.model')
+        self.send('Joseph is a pupil.')
+        assert 'Jose is_a Learner' in self.shell.source
+        assert 'PROVED' in self.send('Is he a student?')
+        assert 'UNKNOWN Jose is_a Employee' in self.send('Is he a staff member?')
+
+    def test_missing_bridge(self: Self) -> None:
+        """Handle an absent link between statements."""
+        transcript = run_script('context')
+        assert 'UNKNOWN ?x is_a Square ⇒ ?x is_a Rhombus' in transcript
+        assert 'PROVED ?x is_a Square ⇒ ?x is_a Rhombus' in transcript
+        assert 'Therefore Tile is a rhombus.' in transcript
+
+    def test_no_subject(self: Self) -> None:
+        """Handle a missing subject."""
+        for sentence in ['Is it a circle?', 'She has two cats.', 'They are a team.']:
+            self.assert_rejected(sentence, 'refer to')
 
 
 # !SECTION

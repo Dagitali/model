@@ -69,6 +69,18 @@ class TestEditor(EditorSuite):
         items = self.request('completion', 5, 4)
         assert 'disjoint_with' in {item['label'] for item in items}
 
+    def test_diagnostic_recovery(self: Self) -> None:
+        """Clear the analysis error on the next successful revision."""
+        with patch(
+            'modellang_core.editor.Doc.diagnostics',
+            side_effect=RuntimeError('analysis failed'),
+        ):
+            self.change(SOURCE)
+        (error,) = self.diagnostics
+        assert (error['severity'], error['message']) == (1, 'analysis failed')
+        self.change(SOURCE)
+        assert self.diagnostics == []
+
     def test_diagnostics(self: Self) -> None:
         """Refresh diagnostics after buffer changes."""
         self.change(SOURCE.replace('is_a Square', 'is_a Hexagon'))
@@ -86,54 +98,6 @@ class TestEditor(EditorSuite):
         assert self.server.buffers[self.path] == SOURCE
         self.request('didClose')
         assert not self.server.buffers
-
-    def test_diagnostic_recovery(self: Self) -> None:
-        """Clear the analysis error on the next successful revision."""
-        with patch(
-            'modellang_core.editor.Doc.diagnostics',
-            side_effect=RuntimeError('analysis failed'),
-        ):
-            self.change(SOURCE)
-        (error,) = self.diagnostics
-        assert (error['severity'], error['message']) == (1, 'analysis failed')
-        self.change(SOURCE)
-        assert self.diagnostics == []
-
-    @pytest.mark.parametrize(
-        ('suffix', 'included', 'excluded'),
-        [
-            ('', 'ontology', 'Square'),
-            ('imports:\n  geo: std.geometry\nfacts:\n  - ', 'geo', 'automatic'),
-            ('strategies:\n  demo: ', 'automatic', 'degree'),
-            ('fuzzy:\nproofs:\n  - ', 'degree', 'automatic'),
-            ('facts:\n  - S has_a ', 'sides', 'Square'),
-            ('proofs:\n  apply: ', 'square_is_rectangle', 'Square'),
-        ],
-    )
-    def test_filtered_completions(
-        self: Self,
-        suffix: str,
-        included: str,
-        excluded: str,
-    ) -> None:
-        """
-        Filter suggestions by the declaration or proof step under edit.
-
-        Parameters
-        ----------
-        suffix : str
-            Partial declaration or proof step ending at the cursor.
-        included : str
-            Expected completion label.
-        excluded : str
-            Label that belongs to another context.
-        """
-        text = SOURCE + ATTRIBUTES + suffix
-        self.change(text)
-        cursor = text.count('\n'), len(text.rpartition('\n')[2])
-        labels = {row['label'] for row in self.request('completion', *cursor)}
-        assert included in labels
-        assert excluded not in labels
 
     def test_format(self: Self) -> None:
         """Format source without moving comments."""
@@ -332,6 +296,42 @@ class TestEditor(EditorSuite):
         assert len(self.request('codeLens')) == 7
         rows = self.request('model/proofs')
         assert 'Base case' in rows[1]['detail']
+
+    @pytest.mark.parametrize(
+        ('suffix', 'included', 'excluded'),
+        [
+            ('', 'ontology', 'Square'),
+            ('imports:\n  geo: std.geometry\nfacts:\n  - ', 'geo', 'automatic'),
+            ('strategies:\n  demo: ', 'automatic', 'degree'),
+            ('fuzzy:\nproofs:\n  - ', 'degree', 'automatic'),
+            ('facts:\n  - S has_a ', 'sides', 'Square'),
+            ('proofs:\n  apply: ', 'square_is_rectangle', 'Square'),
+        ],
+    )
+    def test_filtered_completions(
+        self: Self,
+        suffix: str,
+        included: str,
+        excluded: str,
+    ) -> None:
+        """
+        Filter suggestions by the declaration or proof step under edit.
+
+        Parameters
+        ----------
+        suffix : str
+            Partial declaration or proof step ending at the cursor.
+        included : str
+            Expected completion label.
+        excluded : str
+            Label that belongs to another context.
+        """
+        text = SOURCE + ATTRIBUTES + suffix
+        self.change(text)
+        cursor = text.count('\n'), len(text.rpartition('\n')[2])
+        labels = {row['label'] for row in self.request('completion', *cursor)}
+        assert included in labels
+        assert excluded not in labels
 
 
 # !SECTION

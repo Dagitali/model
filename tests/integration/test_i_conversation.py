@@ -24,6 +24,77 @@ from tests.support.repl import ReplSuite
 class TestConversation(ReplSuite):
     """Exercise conversational queries and explanations."""
 
+    def test_invalid(self: Self) -> None:
+        """Reject unsupported conversational input."""
+        self.send(*SQUARES)
+        for bad, reason in [
+            ('Tile is not a rectangle.', 'CONTRADICTION'),
+            ('Every square is a rectangle. Bob is a cat.', 'Unsupported sentence'),
+            ('Tile has a side.', 'explicit property'),
+            ('Some squares are circles.', 'Unsupported sentence'),
+            ('Can you guess?', 'Unsupported sentence'),
+        ]:
+            self.assert_rejected(bad, reason)
+
+    def test_invalidate(self: Self) -> None:
+        """Invalidate stale answers after edits."""
+        self.send(*SQUARES, 'Is Tile a rectangle?', ':new')
+        self.assert_rejected('Why?', 'yes/no question')
+        self.send(
+            'Tile is a square.',
+            'Is Tile a square?',
+            'Which objects are squares?',
+        )
+        self.assert_rejected('Why?', 'yes/no question')
+
+    def test_mix(self: Self) -> None:
+        """Mix commands and controlled sentences."""
+        self.send('Every square is a rectangle.', 'Tile is_a Square')
+        assert 'PROVED' in self.send(':ask Tile is_a Rectangle')
+        assert 'Tile is a square' in self.send(':why')
+        assert 'PROVED' in self.send('Is Tile a rectangle?')
+
+    def test_no_converse(self: Self) -> None:
+        """Avoid inferring the converse of a rule."""
+        self.send(*SQUARES)
+        assert 'PROVED' in self.send('Is every square a quadrilateral?')
+        assert 'Assume x is a square' in self.send('Why?')
+        assert 'UNKNOWN' in self.send('Is every rectangle a square?')
+        assert 'opposite has not been proved' in self.send('Why?')
+
+    def test_plural(self: Self) -> None:
+        """Handle plural class labels."""
+        self.send('All squares are rectangles.', 'Tile is a square.')
+        assert 'Tile' in self.send('Which objects are rectangles?')
+
+    def test_properties(self: Self) -> None:
+        """Query property values."""
+        self.send(*SQUARES, 'Every rectangle has 4 sides.')
+        assert 'PROVED' in self.send('Does Tile have 4 sides?')
+        assert 'Every rectangle' in self.send('Why?')
+        assert '\n4\n' in self.send('How many sides does Tile have?')
+        assert 'UNKNOWN' in self.send('Does Tile have 5 sides?')
+
+    def test_refutation(self: Self) -> None:
+        """Explain a refuted statement."""
+        source = """ontology: Logic
+version: 1
+classes:
+  - Bird
+individuals:
+  - Ada
+axioms:
+  excluded: ¬Bird(Ada)"""
+        self.send(':replace', *source.splitlines(), ':end')
+        assert 'DISPROVED' in self.send('Is Ada a bird?')
+        assert 'excluded' in self.send('Why?')
+
+    def test_relation(self: Self) -> None:
+        """Express a relationship between individuals."""
+        self.send('Ada has mentor Eve.')
+        assert 'PROVED' in self.send('Does Ada have mentor Eve?')
+        assert 'UNKNOWN' in self.send('Does Eve have mentor Ada?')
+
     def test_replayed_explanation(self: Self) -> None:
         """Explain a replayed derivation."""
         self.send(*SQUARES)
@@ -43,76 +114,6 @@ class TestConversation(ReplSuite):
         assert self.send(':why') == proof
         assert before == self.shell.source
 
-    def test_no_converse(self: Self) -> None:
-        """Avoid inferring the converse of a rule."""
-        self.send(*SQUARES)
-        assert 'PROVED' in self.send('Is every square a quadrilateral?')
-        assert 'Assume x is a square' in self.send('Why?')
-        assert 'UNKNOWN' in self.send('Is every rectangle a square?')
-        assert 'opposite has not been proved' in self.send('Why?')
-
-    def test_properties(self: Self) -> None:
-        """Query property values."""
-        self.send(*SQUARES, 'Every rectangle has 4 sides.')
-        assert 'PROVED' in self.send('Does Tile have 4 sides?')
-        assert 'Every rectangle' in self.send('Why?')
-        assert '\n4\n' in self.send('How many sides does Tile have?')
-        assert 'UNKNOWN' in self.send('Does Tile have 5 sides?')
-
-    def test_relation(self: Self) -> None:
-        """Express a relationship between individuals."""
-        self.send('Ada has mentor Eve.')
-        assert 'PROVED' in self.send('Does Ada have mentor Eve?')
-        assert 'UNKNOWN' in self.send('Does Eve have mentor Ada?')
-
-    def test_plural(self: Self) -> None:
-        """Handle plural class labels."""
-        self.send('All squares are rectangles.', 'Tile is a square.')
-        assert 'Tile' in self.send('Which objects are rectangles?')
-
-    def test_undo(self: Self) -> None:
-        """Undo a conversation turn."""
-        self.send(*SQUARES, 'Is Tile a quadrilateral?', ':undo')
-        self.assert_rejected('Why?', 'yes/no question')
-        assert 'UNKNOWN' in self.send('Is Tile a quadrilateral?')
-
-    def test_invalid(self: Self) -> None:
-        """Reject unsupported conversational input."""
-        self.send(*SQUARES)
-        for bad, reason in [
-            ('Tile is not a rectangle.', 'CONTRADICTION'),
-            ('Every square is a rectangle. Bob is a cat.', 'Unsupported sentence'),
-            ('Tile has a side.', 'explicit property'),
-            ('Some squares are circles.', 'Unsupported sentence'),
-            ('Can you guess?', 'Unsupported sentence'),
-        ]:
-            self.assert_rejected(bad, reason)
-
-    def test_mix(self: Self) -> None:
-        """Mix commands and controlled sentences."""
-        self.send('Every square is a rectangle.', 'Tile is_a Square')
-        assert 'PROVED' in self.send(':ask Tile is_a Rectangle')
-        assert 'Tile is a square' in self.send(':why')
-        assert 'PROVED' in self.send('Is Tile a rectangle?')
-
-    def test_invalidate(self: Self) -> None:
-        """Invalidate stale answers after edits."""
-        self.send(*SQUARES, 'Is Tile a rectangle?', ':new')
-        self.assert_rejected('Why?', 'yes/no question')
-        self.send(
-            'Tile is a square.',
-            'Is Tile a square?',
-            'Which objects are squares?',
-        )
-        self.assert_rejected('Why?', 'yes/no question')
-
-    def test_typed(self: Self) -> None:
-        """Use typed declarations in conversation."""
-        self.shell = Repl(EXAMPLES / 'analogy/ecology.model')
-        assert 'PROVED' in self.send('Is every tree an organism?')
-        assert 'Solver evidence' in self.send('Why?')
-        assert 'UNKNOWN' in self.send('Is every organism a tree?')
-
     def test_solver_timeout(self: Self) -> None:
         """Report inconclusive reasoning and preserve the solver's reason."""
         self.shell = Repl(EXAMPLES / 'analogy/ecology.model')
@@ -121,19 +122,18 @@ class TestConversation(ReplSuite):
             assert 'INCONCLUSIVE' in self.send('Is every tree an organism?')
         assert self.send('Why?').strip() == 'timeout'
 
-    def test_refutation(self: Self) -> None:
-        """Explain a refuted statement."""
-        source = """ontology: Logic
-version: 1
-classes:
-  - Bird
-individuals:
-  - Ada
-axioms:
-  excluded: ¬Bird(Ada)"""
-        self.send(':replace', *source.splitlines(), ':end')
-        assert 'DISPROVED' in self.send('Is Ada a bird?')
-        assert 'excluded' in self.send('Why?')
+    def test_typed(self: Self) -> None:
+        """Use typed declarations in conversation."""
+        self.shell = Repl(EXAMPLES / 'analogy/ecology.model')
+        assert 'PROVED' in self.send('Is every tree an organism?')
+        assert 'Solver evidence' in self.send('Why?')
+        assert 'UNKNOWN' in self.send('Is every organism a tree?')
+
+    def test_undo(self: Self) -> None:
+        """Undo a conversation turn."""
+        self.send(*SQUARES, 'Is Tile a quadrilateral?', ':undo')
+        self.assert_rejected('Why?', 'yes/no question')
+        assert 'UNKNOWN' in self.send('Is Tile a quadrilateral?')
 
 
 class TestLaunch:

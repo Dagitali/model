@@ -47,6 +47,35 @@ GRAPH = SRC.partition('evaluate:')[0]
 class TestCausal(SubtestSuite):
     """Exercise conditioning and intervention in causal models."""
 
+    def test_bad_queries(self: Self) -> None:
+        """Reject invalid causal requests."""
+        engine = probability_engine(GRAPH)
+        for expr, reason in [
+            ('causal(Shop, Bad)', 'unknown causal variable Bad'),
+            ('causal(Bad, Sale)', 'expected a declared causal graph'),
+            ('causal(Shop, Sale given Demand, do(not Demand))', 'repeated assignment'),
+            ('effect(Shop, Sale on Sale)', 'expected distinct TREATMENT'),
+            ('adjusted(Shop, Sale given do(Demand))', 'expected OUTCOME given'),
+            ('causal(Shop, Sale given )', 'unknown causal variable'),
+            ('causal(Shop, Sale given do(X))', 'unknown causal variable X'),
+        ]:
+            with self.subtests.test(expr=expr), pytest.raises(ValueError, match=reason):
+                engine.value(expr)
+
+    def test_cli(self: Self) -> None:
+        """Run causal queries through the CLI."""
+        assert 'Demand → Promotion' in cli_output('causal', 'report', FILE)
+        for op, expr, result in [
+            ('query', 'Sale given Promotion', '3/4'),
+            ('query', 'Sale given do(Promotion)', '3/5'),
+            ('adjusted', 'Sale given Promotion', '3/5'),
+            ('effect', 'Promotion on Sale', '1/5'),
+        ]:
+            out = cli_output('causal', op, FILE, 'Shop', *expr.split())
+            assert out.splitlines()[0] == result
+        cli_error('causal', 'query', FILE, 'Shop', 'Missing')
+        assert cli_output('prove', FILE).count('PROVED goal') == 7
+
     def test_confounding(self: Self) -> None:
         """Distinguish confounding from a causal effect."""
         engine = probability_engine(SRC)
@@ -56,34 +85,6 @@ class TestCausal(SubtestSuite):
         assert [p['status'] for p in proofs] == ['PROVED'] * 7
         assert engine.value('causal(Shop, Demand given Promotion)') == F(3, 4)
         assert engine.value('causal(Shop, Demand given do(Promotion))') == F(1, 2)
-
-    def test_world_mass(self: Self) -> None:
-        """Check the total mass of enumerated worlds."""
-        graph = checked_field(probability_engine(GRAPH).data, 'causal', dict)['Shop']
-        order = graph['order']
-        for bits in product((None, 0, 1), repeat=len(order)):
-            fixed = {k: v for k, v in zip(order, bits, strict=True) if v is not None}
-            rows = list(worlds(graph, fixed))
-            assert sum(p for _, p in rows) == 1
-            assert all(fixed.items() <= row.items() for row, _ in rows)
-
-    def test_order_and_mixed_evidence(self: Self) -> None:
-        """Handle reordered queries and mixed evidence."""
-        demand = '      Demand: 1/2\n'
-        value = probability_engine(GRAPH.replace(demand, '') + demand).value
-        assert value('causal(Shop, Sale given do(Promotion), Demand)') == F(9, 10)
-        mixed = 'causal(Shop, Sale given do(not Demand), do(Promotion))'
-        assert value(mixed) == F(3, 10)
-        assert value('causal(Shop, Sale)') == F(1, 2)
-
-    def test_zero_support(self: Self) -> None:
-        """Handle conditioning events with zero support."""
-        engine = probability_engine(GRAPH.replace('0: 1/4', '0: 0'))
-        assert engine.value('causal(Shop, Sale given do(Promotion))') == F(3, 5)
-        with pytest.raises(ValueError, match='no observational support'):
-            engine.value('effect(Shop, Promotion on Sale)')
-        with pytest.raises(ValueError, match='zero probability'):
-            engine.value('causal(Shop, Sale given Promotion, not Demand)')
 
     def test_hidden(self: Self) -> None:
         """Check the effect of hidden variables."""
@@ -99,21 +100,6 @@ class TestCausal(SubtestSuite):
         ):
             with pytest.raises(ValueError, match='hidden'):
                 engine.value(expr)
-
-    def test_unconfounded(self: Self) -> None:
-        """Check adjustment without confounding."""
-        engine = probability_engine(GRAPH.replace('1/4', '1/2').replace('3/4', '1/2'))
-        assert engine.value('causal(Shop, Sale given Promotion)') == engine.value(
-            'causal(Shop, Sale given do(Promotion))',
-        )
-        assert engine.value('effect(Shop, Demand on Promotion)') == 0
-
-    def test_negative_effect(self: Self) -> None:
-        """Preserve the sign of a negative effect."""
-        engine = probability_engine(
-            GRAPH.replace('01: 3/10', '01: 0').replace('11: 9/10', '11: 1/2'),
-        )
-        assert engine.value('effect(Shop, Promotion on Sale)') == F(-3, 20)
 
     def test_mediation(self: Self) -> None:
         """Check a mediated causal effect."""
@@ -133,20 +119,21 @@ class TestCausal(SubtestSuite):
         assert engine.value('effect(Shop, X on Y)') == F(3, 5)
         assert engine.value('causal(Shop, Y given do(X), do(not M))') == F(1, 5)
 
-    def test_bad_queries(self: Self) -> None:
-        """Reject invalid causal requests."""
-        engine = probability_engine(GRAPH)
-        for expr, reason in [
-            ('causal(Shop, Bad)', 'unknown causal variable Bad'),
-            ('causal(Bad, Sale)', 'expected a declared causal graph'),
-            ('causal(Shop, Sale given Demand, do(not Demand))', 'repeated assignment'),
-            ('effect(Shop, Sale on Sale)', 'expected distinct TREATMENT'),
-            ('adjusted(Shop, Sale given do(Demand))', 'expected OUTCOME given'),
-            ('causal(Shop, Sale given )', 'unknown causal variable'),
-            ('causal(Shop, Sale given do(X))', 'unknown causal variable X'),
-        ]:
-            with self.subtests.test(expr=expr), pytest.raises(ValueError, match=reason):
-                engine.value(expr)
+    def test_negative_effect(self: Self) -> None:
+        """Preserve the sign of a negative effect."""
+        engine = probability_engine(
+            GRAPH.replace('01: 3/10', '01: 0').replace('11: 9/10', '11: 1/2'),
+        )
+        assert engine.value('effect(Shop, Promotion on Sale)') == F(-3, 20)
+
+    def test_order_and_mixed_evidence(self: Self) -> None:
+        """Handle reordered queries and mixed evidence."""
+        demand = '      Demand: 1/2\n'
+        value = probability_engine(GRAPH.replace(demand, '') + demand).value
+        assert value('causal(Shop, Sale given do(Promotion), Demand)') == F(9, 10)
+        mixed = 'causal(Shop, Sale given do(not Demand), do(Promotion))'
+        assert value(mixed) == F(3, 10)
+        assert value('causal(Shop, Sale)') == F(1, 2)
 
     def test_refutation(self: Self) -> None:
         """Refute a false causal claim."""
@@ -158,6 +145,14 @@ class TestCausal(SubtestSuite):
         step = checked_field(result, 'trace', list)[0]
         assert checked_field(step, 'treated', dict)['parents'] == ['Demand']
         assert checked_field(step, 'untreated', dict)['interventional'] == '2/5'
+
+    def test_repl(self: Self) -> None:
+        """Inspect causal results interactively."""
+        out = run_script('causal', FILE)
+        assert 'observed = 3/4' in out
+        assert 'promoted = 3/5' in out
+        assert 'causal_effect = 1/5' in out
+        assert '"parents": ["Demand"]' in out
 
     def test_two_graphs(self: Self) -> None:
         """Keep two causal graphs separate."""
@@ -172,27 +167,32 @@ class TestCausal(SubtestSuite):
         assert 'clear =' not in report
         assert engine.value('causal(Shop, Sale) - causal(Second, Sale)') == F(1, 4)
 
-    def test_cli(self: Self) -> None:
-        """Run causal queries through the CLI."""
-        assert 'Demand → Promotion' in cli_output('causal', 'report', FILE)
-        for op, expr, result in [
-            ('query', 'Sale given Promotion', '3/4'),
-            ('query', 'Sale given do(Promotion)', '3/5'),
-            ('adjusted', 'Sale given Promotion', '3/5'),
-            ('effect', 'Promotion on Sale', '1/5'),
-        ]:
-            out = cli_output('causal', op, FILE, 'Shop', *expr.split())
-            assert out.splitlines()[0] == result
-        cli_error('causal', 'query', FILE, 'Shop', 'Missing')
-        assert cli_output('prove', FILE).count('PROVED goal') == 7
+    def test_unconfounded(self: Self) -> None:
+        """Check adjustment without confounding."""
+        engine = probability_engine(GRAPH.replace('1/4', '1/2').replace('3/4', '1/2'))
+        assert engine.value('causal(Shop, Sale given Promotion)') == engine.value(
+            'causal(Shop, Sale given do(Promotion))',
+        )
+        assert engine.value('effect(Shop, Demand on Promotion)') == 0
 
-    def test_repl(self: Self) -> None:
-        """Inspect causal results interactively."""
-        out = run_script('causal', FILE)
-        assert 'observed = 3/4' in out
-        assert 'promoted = 3/5' in out
-        assert 'causal_effect = 1/5' in out
-        assert '"parents": ["Demand"]' in out
+    def test_world_mass(self: Self) -> None:
+        """Check the total mass of enumerated worlds."""
+        graph = checked_field(probability_engine(GRAPH).data, 'causal', dict)['Shop']
+        order = graph['order']
+        for bits in product((None, 0, 1), repeat=len(order)):
+            fixed = {k: v for k, v in zip(order, bits, strict=True) if v is not None}
+            rows = list(worlds(graph, fixed))
+            assert sum(p for _, p in rows) == 1
+            assert all(fixed.items() <= row.items() for row, _ in rows)
+
+    def test_zero_support(self: Self) -> None:
+        """Handle conditioning events with zero support."""
+        engine = probability_engine(GRAPH.replace('0: 1/4', '0: 0'))
+        assert engine.value('causal(Shop, Sale given do(Promotion))') == F(3, 5)
+        with pytest.raises(ValueError, match='no observational support'):
+            engine.value('effect(Shop, Promotion on Sale)')
+        with pytest.raises(ValueError, match='zero probability'):
+            engine.value('causal(Shop, Sale given Promotion, not Demand)')
 
 
 @InvalidParseSuite.cases(

@@ -56,6 +56,25 @@ class TestTemporal:
         with Database(':memory:') as self.db:
             yield
 
+    def test_bitemporal(self: Self) -> None:
+        """Distinguish observation time from revision time."""
+        first = self.db.load(EDUCATION)
+        self.db.load(EDUCATION.replace('2018-09-01', '2021-09-01'))
+        q = STUDENTS + ' AT 2020-01-01'
+        assert self.db.query(q)['rows'] == []
+        assert self.db.query(q.replace(' WHERE', ' AS OF 1 WHERE'))['rows'] == ALICE
+        created = checked_field(first, 'created', str)
+        assert self.db.query(q, at=created)['rows'] == ALICE
+        self.db.revert('Education', 1)
+        assert self.db.query(q)['rows'] == ALICE
+
+    def test_count(self: Self) -> None:
+        """Count facts at the requested time."""
+        self.db.load(EDUCATION)
+        q = 'SELECT COUNT(*) FROM Education WHERE ?x is_a Person DURING 2010-01-01 TO 2030-01-01'
+        assert self.db.query(q)['rows'] == [[1]]
+        assert self.db.query(q, plan=True)['snapshot_count'] == 4
+
     def test_dates(self: Self) -> None:
         """Parse calendar boundaries."""
         self.db.load(EDUCATION)
@@ -67,6 +86,17 @@ class TestTemporal:
         ]:
             assert self.db.query(f'{STUDENTS} AT {day}')['rows'] == expected, day
         assert self.db.query(STUDENTS)['rows'] == []
+
+    def test_interval_overlap_conflict(self: Self) -> None:
+        """Detect conflicting overlapping intervals."""
+        src = EDUCATION.replace(
+            '  Student:\n    is: Person',
+            '  Student:\n    is: Person\n    disjoint_with: Teacher',
+        )
+        self.db.load(src)
+        with pytest.raises(ValueError, match='CONTRADICTION'):
+            self.db.load(src.replace('2024-09-01', '2021-09-01'))
+        assert len(self.db.history()) == 1
 
     def test_invalid(self: Self) -> None:
         """Reject invalid interval input."""
@@ -91,25 +121,6 @@ class TestTemporal:
         with pytest.raises(ValueError, match='empty or reversed query window'):
             self.db.query(STUDENTS + ' DURING 2020-03-01 TO 2020-01-01')
 
-    def test_count(self: Self) -> None:
-        """Count facts at the requested time."""
-        self.db.load(EDUCATION)
-        q = 'SELECT COUNT(*) FROM Education WHERE ?x is_a Person DURING 2010-01-01 TO 2030-01-01'
-        assert self.db.query(q)['rows'] == [[1]]
-        assert self.db.query(q, plan=True)['snapshot_count'] == 4
-
-    def test_bitemporal(self: Self) -> None:
-        """Distinguish observation time from revision time."""
-        first = self.db.load(EDUCATION)
-        self.db.load(EDUCATION.replace('2018-09-01', '2021-09-01'))
-        q = STUDENTS + ' AT 2020-01-01'
-        assert self.db.query(q)['rows'] == []
-        assert self.db.query(q.replace(' WHERE', ' AS OF 1 WHERE'))['rows'] == ALICE
-        created = checked_field(first, 'created', str)
-        assert self.db.query(q, at=created)['rows'] == ALICE
-        self.db.revert('Education', 1)
-        assert self.db.query(q)['rows'] == ALICE
-
     def test_provenance(self: Self) -> None:
         """Preserve the source of dated facts."""
         self.db.load(EDUCATION.replace('instances:\n  Alice: Person\n', ''))
@@ -120,16 +131,12 @@ class TestTemporal:
         with pytest.raises(ValueError, match='fact is not valid on this day'):
             self.db.why('Education', 'Alice is_a Teacher AT 2020-05-17')
 
-    def test_interval_overlap_conflict(self: Self) -> None:
-        """Detect conflicting overlapping intervals."""
-        src = EDUCATION.replace(
-            '  Student:\n    is: Person',
-            '  Student:\n    is: Person\n    disjoint_with: Teacher',
-        )
-        self.db.load(src)
-        with pytest.raises(ValueError, match='CONTRADICTION'):
-            self.db.load(src.replace('2024-09-01', '2021-09-01'))
-        assert len(self.db.history()) == 1
+    def test_recursive_time(self: Self) -> None:
+        """Handle recursive temporal rules."""
+        s = SPATIAL + 'timeline:\n  Room:\n    Open:\n      at: 2024-02-29\n'
+        self.db.load(s)
+        q = 'SELECT ?x FROM Atlas WHERE Room inside+ ?x AND Room is_a Open DURING 2024-01-01 TO 2025-01-01 ORDER BY ?x DESC LIMIT 1'
+        assert self.db.query(q)['rows'] == [['Atlas.Campus']]
 
     def test_spatial_closure(self: Self) -> None:
         """Compute spatial closure."""
@@ -145,13 +152,6 @@ class TestTemporal:
         for bad in ('Campus inside Room', 'Room intersects Plaza', 'Plaza above Hall'):
             with pytest.raises(ValueError, match='spatial'):
                 self.db.load(SPATIAL.replace('prove:', f'  - {bad}\nprove:'))
-
-    def test_recursive_time(self: Self) -> None:
-        """Handle recursive temporal rules."""
-        s = SPATIAL + 'timeline:\n  Room:\n    Open:\n      at: 2024-02-29\n'
-        self.db.load(s)
-        q = 'SELECT ?x FROM Atlas WHERE Room inside+ ?x AND Room is_a Open DURING 2024-01-01 TO 2025-01-01 ORDER BY ?x DESC LIMIT 1'
-        assert self.db.query(q)['rows'] == [['Atlas.Campus']]
 
     @pytest.mark.parametrize('operation', [Database.backup, Database.migrate])
     def test_history_copy(
@@ -179,6 +179,21 @@ class TestTemporal:
 class TestTemporalExamples(SubtestSuite):
     """Check temporal commands, context isolation and language round trips."""
 
+    def test_cli(self: Self) -> None:
+        """Run temporal commands."""
+        out = cli_output('understand', ROOT / 'alice.txt', '--name', 'AliceHistory')
+        assert out == (ROOT / 'alice.model').read_text(encoding='utf8')
+        cli_output('roundtrip', '-', source=out)
+
+    def test_context_assumptions(self: Self) -> None:
+        """Limit assumptions to their context."""
+        out = cli_output('prove', '-', source=GEOMETRY)
+        first, second = out.split('PROVED goal Spherical')
+        assert 'Euclidean [ParallelPostulate]' in first
+        assert 'PositiveCurvature' not in first
+        assert 'Spherical [PositiveCurvature]' in second
+        assert 'ParallelPostulate' not in second
+
     def test_examples(self: Self) -> None:
         """Run the temporal examples."""
         for name, n in (
@@ -190,29 +205,57 @@ class TestTemporalExamples(SubtestSuite):
             out = cli_output('prove', ROOT / f'{name}.model')
             assert out.count('PROVED goal') == n
 
-    def test_context_assumptions(self: Self) -> None:
-        """Limit assumptions to their context."""
-        out = cli_output('prove', '-', source=GEOMETRY)
-        first, second = out.split('PROVED goal Spherical')
-        assert 'Euclidean [ParallelPostulate]' in first
-        assert 'PositiveCurvature' not in first
-        assert 'Spherical [PositiveCurvature]' in second
-        assert 'ParallelPostulate' not in second
+    def test_gate(self: Self) -> None:
+        """Enforce temporal language requirements."""
+        for s, section in [
+            (EDUCATION, 'timeline'),
+            (GEOMETRY, 'contexts'),
+            (SPATIAL, 'spatial'),
+        ]:
+            with pytest.raises(ValueError, match=f'unknown section {section}'):
+                parse(s.replace('version: 1', compatibility_header(18)))
 
-    def test_sibling_isolation(self: Self) -> None:
-        """Isolate sibling contexts."""
-        s = GEOMETRY.replace(
-            '  Euclidean:\n    - TriangleAngleSum = 180',
-            '  Euclidean:\n    - PositiveCurvature',
-        )
-        out = cli_output('prove', '-', source=s, expected=1)
-        assert 'REFUTED goal Euclidean / PositiveCurvature' in out
-        s = s.replace(
-            '    - PositiveCurvature\nprove:',
-            '    - PositiveCurvature\n      - Globe\nprove:',
-        ).replace('    - PositiveCurvature\n  Spherical:', '    - Globe\n  Spherical:')
-        out = cli_output('prove', '-', source=s, expected=1)
-        assert 'UNKNOWN goal Euclidean / Globe' in out
+    def test_invalid_intervals(self: Self) -> None:
+        """Distinguish bad orderings, invalid goals and missing events."""
+        source = checked_field(compile_time(ORDERED), 'model', str)
+        goal = source + '\ntemporal:\n  - Alice.Student '
+        for text, message in (
+            (source.replace('before', 'after'), 'ordering expects'),
+            (goal + 'follows Alice.Teacher', 'invalid temporal goal'),
+            (goal + 'before Missing', 'unknown interval'),
+        ):
+            with (
+                self.subtests.test(reason=message),
+                pytest.raises(ValueError, match=message),
+            ):
+                parse(text)
+
+    def test_lossy_english(self: Self) -> None:
+        """Reject non-temporal facts and ordering across subjects."""
+        text = 'Alice was a student in 2020. Bob was a teacher in 2024.'
+        source = checked_field(compile_time(text), 'model', str)
+        with pytest.raises(ValueError, match='one subject'):
+            decode_time(source + '\nordering:\n  - Alice.Student before Bob.Teacher')
+        with pytest.raises(ValueError, match='expected a timeline'):
+            decode_time(SPATIAL)
+        with pytest.raises(ValueError, match='cannot preserve'):
+            decode_time(EDUCATION)
+
+    def test_ordering(self: Self) -> None:
+        """Check interval ordering constraints."""
+        s = checked_field(compile_time(ORDERED), 'model', str)
+        assert 'from:' not in s
+        goal = 'Alice.Student before Alice.Teacher'
+        query = f'\ntemporal:\n  - {goal}'
+        assert f'PROVED goal {goal}' in cli_output('prove', '-', source=s + query)
+        undated = s.partition('ordering:')[0]
+        output = cli_output('prove', '-', source=undated + query, expected=1)
+        assert f'UNKNOWN goal {goal}' in output
+        with pytest.raises(
+            ValueError,
+            match='inconsistent or inconclusive temporal order',
+        ):
+            parse(s + '\n  - Alice.Teacher before Alice.Student')
 
     def test_refuted(self: Self) -> None:
         """Refute an invalid temporal claim."""
@@ -241,53 +284,20 @@ class TestTemporalExamples(SubtestSuite):
             if 'currently' in text:
                 assert '2026-12-21' in s
 
-    def test_ordering(self: Self) -> None:
-        """Check interval ordering constraints."""
-        s = checked_field(compile_time(ORDERED), 'model', str)
-        assert 'from:' not in s
-        goal = 'Alice.Student before Alice.Teacher'
-        query = f'\ntemporal:\n  - {goal}'
-        assert f'PROVED goal {goal}' in cli_output('prove', '-', source=s + query)
-        undated = s.partition('ordering:')[0]
-        output = cli_output('prove', '-', source=undated + query, expected=1)
-        assert f'UNKNOWN goal {goal}' in output
-        with pytest.raises(
-            ValueError,
-            match='inconsistent or inconclusive temporal order',
-        ):
-            parse(s + '\n  - Alice.Teacher before Alice.Student')
-
-    def test_invalid_intervals(self: Self) -> None:
-        """Distinguish bad orderings, invalid goals and missing events."""
-        source = checked_field(compile_time(ORDERED), 'model', str)
-        goal = source + '\ntemporal:\n  - Alice.Student '
-        for text, message in (
-            (source.replace('before', 'after'), 'ordering expects'),
-            (goal + 'follows Alice.Teacher', 'invalid temporal goal'),
-            (goal + 'before Missing', 'unknown interval'),
-        ):
-            with (
-                self.subtests.test(reason=message),
-                pytest.raises(ValueError, match=message),
-            ):
-                parse(text)
-
-    def test_cli(self: Self) -> None:
-        """Run temporal commands."""
-        out = cli_output('understand', ROOT / 'alice.txt', '--name', 'AliceHistory')
-        assert out == (ROOT / 'alice.model').read_text(encoding='utf8')
-        cli_output('roundtrip', '-', source=out)
-
-    def test_lossy_english(self: Self) -> None:
-        """Reject non-temporal facts and ordering across subjects."""
-        text = 'Alice was a student in 2020. Bob was a teacher in 2024.'
-        source = checked_field(compile_time(text), 'model', str)
-        with pytest.raises(ValueError, match='one subject'):
-            decode_time(source + '\nordering:\n  - Alice.Student before Bob.Teacher')
-        with pytest.raises(ValueError, match='expected a timeline'):
-            decode_time(SPATIAL)
-        with pytest.raises(ValueError, match='cannot preserve'):
-            decode_time(EDUCATION)
+    def test_sibling_isolation(self: Self) -> None:
+        """Isolate sibling contexts."""
+        s = GEOMETRY.replace(
+            '  Euclidean:\n    - TriangleAngleSum = 180',
+            '  Euclidean:\n    - PositiveCurvature',
+        )
+        out = cli_output('prove', '-', source=s, expected=1)
+        assert 'REFUTED goal Euclidean / PositiveCurvature' in out
+        s = s.replace(
+            '    - PositiveCurvature\nprove:',
+            '    - PositiveCurvature\n      - Globe\nprove:',
+        ).replace('    - PositiveCurvature\n  Spherical:', '    - Globe\n  Spherical:')
+        out = cli_output('prove', '-', source=s, expected=1)
+        assert 'UNKNOWN goal Euclidean / Globe' in out
 
     def test_undated_chain(self: Self) -> None:
         """Handle a chain of undated facts."""
@@ -299,16 +309,6 @@ class TestTemporalExamples(SubtestSuite):
         assert 'Alice.Student before Alice.Teacher' in out
         with pytest.raises(ValueError, match='inconsistent or inconclusive'):
             compile_time(f'Alice became a student in 2024. {ORDERED}')
-
-    def test_gate(self: Self) -> None:
-        """Enforce temporal language requirements."""
-        for s, section in [
-            (EDUCATION, 'timeline'),
-            (GEOMETRY, 'contexts'),
-            (SPATIAL, 'spatial'),
-        ]:
-            with pytest.raises(ValueError, match=f'unknown section {section}'):
-                parse(s.replace('version: 1', compatibility_header(18)))
 
 
 @InvalidParseSuite.cases(

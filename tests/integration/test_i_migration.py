@@ -62,13 +62,31 @@ class TestMigration(routes.RouteStoreSuite):
 
     snapshot = routes.ROUTES_PATH.with_suffix('.modeldb')
 
-    def test_old_format(self: Self) -> None:
-        """Check compatibility with earlier storage layouts."""
-        assert self.db.schema == 1
-        self.db.revert('Routes', 1)
-        self.db.load(routes.EXTENDED)
-        assert len(checked_field(self.db.query(routes.ROUTE_QUERY), 'rows', list)) == 3
-        assert self.db.storage('Routes')['written_edges'] == 13
+    def test_active_transaction(self: Self) -> None:
+        """Guard against active transactions."""
+        with self.db.transaction():
+            with pytest.raises(ValueError, match='finish transaction before migration'):
+                self.db.migrate(self.out)
+            assert self.db.conn.in_transaction
+
+    def test_empty(self: Self) -> None:
+        """Handle an empty store."""
+        with Database(':memory:') as empty:
+            assert empty.migrate(self.out)['revisions'] == 0
+        with Database(self.out) as db:
+            assert db.history() == []
+
+    def test_exact_cli(self: Self) -> None:
+        """Check migration output through the CLI."""
+        result = invoke_json(dict, 'db', 'migrate', self.file, self.out, '--keep-order')
+        assert result['reordered_revisions'] == 0
+        with Database(self.out) as db:
+            for v in (1, 2):
+                assert db.export('Routes', v, 'json') == self.db.export(
+                    'Routes',
+                    v,
+                    'json',
+                )
 
     def test_history_and_proofs(self: Self) -> None:
         """Preserve revision history and proof evidence."""
@@ -96,59 +114,6 @@ class TestMigration(routes.RouteStoreSuite):
                 == self.db.query(routes.ROUTE_QUERY, at=1)['rows']
             )
 
-    def test_exact_cli(self: Self) -> None:
-        """Check migration output through the CLI."""
-        result = invoke_json(dict, 'db', 'migrate', self.file, self.out, '--keep-order')
-        assert result['reordered_revisions'] == 0
-        with Database(self.out) as db:
-            for v in (1, 2):
-                assert db.export('Routes', v, 'json') == self.db.export(
-                    'Routes',
-                    v,
-                    'json',
-                )
-
-    def test_multiple_scopes(self: Self) -> None:
-        """Preserve multiple reasoning scopes."""
-        p = EXAMPLES / 'interop/geometry.model'
-        self.db.load(p.read_text(encoding='utf8'), p)
-        self.db.revert('Routes', 1)
-        for size in (5, 6):
-            self.db.load(routes.chain(size))
-        self.db.migrate(self.out)
-        with Database(self.out) as upgraded:
-            assert upgraded.history() == self.db.history()
-            assert upgraded.storage('Routes')['written_edges'] == 0
-            assert upgraded.why('Geometry', 'S has_a sides 4') == self.db.why(
-                'Geometry',
-                'S has_a sides 4',
-            )
-            upgraded.migrate(self.root / 'repacked.modeldb')
-            with Database(self.root / 'repacked.modeldb') as again:
-                assert again.history() == upgraded.history()
-
-    def test_refuse_overwrite(self: Self) -> None:
-        """Refuse to overwrite an existing destination."""
-        self.out.write_text('existing')
-        for path in (self.out, self.file):
-            with pytest.raises(FileExistsError):
-                self.db.migrate(path)
-        assert self.out.read_text() == 'existing'
-
-    def test_publish_failure(self: Self) -> None:
-        """Isolate failures during final publication."""
-        with (
-            patch(
-                'modellang_core.migration.os.link',
-                side_effect=OSError('failed'),
-            ) as link,
-            pytest.raises(OSError, match='failed'),
-        ):
-            self.db.migrate(self.out)
-        link.assert_called_once()
-        assert list(self.root.iterdir()) == [self.file]
-        assert not self.db.conn.in_transaction
-
     def test_invalid_proof(self: Self) -> None:
         """Reject invalid stored proofs."""
         self.db.conn.execute(
@@ -170,19 +135,54 @@ class TestMigration(routes.RouteStoreSuite):
         assert not self.out.exists()
         assert not self.db.conn.in_transaction
 
-    def test_active_transaction(self: Self) -> None:
-        """Guard against active transactions."""
-        with self.db.transaction():
-            with pytest.raises(ValueError, match='finish transaction before migration'):
-                self.db.migrate(self.out)
-            assert self.db.conn.in_transaction
+    def test_multiple_scopes(self: Self) -> None:
+        """Preserve multiple reasoning scopes."""
+        p = EXAMPLES / 'interop/geometry.model'
+        self.db.load(p.read_text(encoding='utf8'), p)
+        self.db.revert('Routes', 1)
+        for size in (5, 6):
+            self.db.load(routes.chain(size))
+        self.db.migrate(self.out)
+        with Database(self.out) as upgraded:
+            assert upgraded.history() == self.db.history()
+            assert upgraded.storage('Routes')['written_edges'] == 0
+            assert upgraded.why('Geometry', 'S has_a sides 4') == self.db.why(
+                'Geometry',
+                'S has_a sides 4',
+            )
+            upgraded.migrate(self.root / 'repacked.modeldb')
+            with Database(self.root / 'repacked.modeldb') as again:
+                assert again.history() == upgraded.history()
 
-    def test_empty(self: Self) -> None:
-        """Handle an empty store."""
-        with Database(':memory:') as empty:
-            assert empty.migrate(self.out)['revisions'] == 0
-        with Database(self.out) as db:
-            assert db.history() == []
+    def test_old_format(self: Self) -> None:
+        """Check compatibility with earlier storage layouts."""
+        assert self.db.schema == 1
+        self.db.revert('Routes', 1)
+        self.db.load(routes.EXTENDED)
+        assert len(checked_field(self.db.query(routes.ROUTE_QUERY), 'rows', list)) == 3
+        assert self.db.storage('Routes')['written_edges'] == 13
+
+    def test_publish_failure(self: Self) -> None:
+        """Isolate failures during final publication."""
+        with (
+            patch(
+                'modellang_core.migration.os.link',
+                side_effect=OSError('failed'),
+            ) as link,
+            pytest.raises(OSError, match='failed'),
+        ):
+            self.db.migrate(self.out)
+        link.assert_called_once()
+        assert list(self.root.iterdir()) == [self.file]
+        assert not self.db.conn.in_transaction
+
+    def test_refuse_overwrite(self: Self) -> None:
+        """Refuse to overwrite an existing destination."""
+        self.out.write_text('existing')
+        for path in (self.out, self.file):
+            with pytest.raises(FileExistsError):
+                self.db.migrate(path)
+        assert self.out.read_text() == 'existing'
 
 
 # !SECTION

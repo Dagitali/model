@@ -72,54 +72,47 @@ class TestLearning(ReplSuite):
         assert 'do not establish' in self.send('Why?')
         assert 'UNKNOWN' in self.send('Is it a rhombus?')
 
-    def test_undo(self: Self) -> None:
-        """Undo an approved change."""
-        self.send(*BRIDGE)
-        before = self.shell.source
-        self.send(':learn', ':approve 1', ':undo')
-        assert before == self.shell.source
-        assert 'UNKNOWN' in self.send('Is it a rhombus?')
-        assert 'No approved' in self.send(':assumptions')
-
-    def test_rejection(self: Self) -> None:
-        """Leave the theory intact after rejection."""
-        self.send(*FACT, ':learn')
-        before = self.shell.source
-        self.send(':reject')
-        assert before == self.shell.source
-        self.assert_rejected(':approve 1', 'select a listed number')
-
-    @pytest.mark.parametrize(
-        'change',
-        [
-            ':undo',
-            ':new',
-            'Tile is a square.',
-            'Is every square a rectangle?',
-            ':alias pupil = Student',
-        ],
-    )
-    def test_stale(
-        self: Self,
-        change: str,
-    ) -> None:
-        """
-        Reject proposals invalidated by a later command.
-
-        Parameters
-        ----------
-        change : str
-            Turn that invalidates the proposed assumption.
-        """
-        self.send(*BRIDGE, ':learn', change)
-        self.assert_rejected(':approve 1', 'select a listed number')
-
     def test_invalid_number(self: Self) -> None:
         """Reject an invalid proposal number."""
         self.send(*BRIDGE, ':learn')
         for n in ['0', '2', 'yes', '-1']:
             self.assert_rejected(':approve ' + n, 'select a listed number')
         assert '# MODEL assumption' not in self.shell.source
+
+    def test_minimal_bridge(self: Self) -> None:
+        """Omit redundant consequences from a proposed rule."""
+        self.send(*SQUARES, 'Is Tile a circle?', ':learn')
+        (proposal,) = self.shell.proposals
+        assert proposal.statement == '?x is_a Square ⇒ ?x is_a Circle'
+
+    def test_multiple_missing(self: Self) -> None:
+        """Identify multiple unresolved premises."""
+        self.send(FACT[0], 'Is Tile a rhombus?')
+        result = self.send(':learn')
+        assert 'Tile is_a Rectangle' in result
+        assert 'Tile has_a equal_side_count 4' in result
+        assert not self.shell.proposals
+
+    def test_multivariable(self: Self) -> None:
+        """Check rules with several variables."""
+        self.send(
+            ':rule ancestry: ?x parent ?y ∧ ?y parent ?z ⇒ ?x grandparent ?z',
+            'Ada parent Betty',
+            ':ask Ada grandparent Carl',
+            ':learn',
+        )
+        assert self.shell.proposals[0].statement == 'Betty has_a parent Carl'
+        assert 'PROVED' in self.send(':approve 1')
+
+    def test_no_evidence(self: Self) -> None:
+        """Handle absent supporting evidence."""
+        self.send(SQUARES[0], 'Is Tile a circle?', ':learn')
+        assert not self.shell.proposals
+        self.assert_rejected(
+            ':propose Tile is_a Circle',
+            'other than the requested fact',
+        )
+        self.assert_rejected(':approve 1', 'select a listed number')
 
     def test_proposal_limit(self: Self) -> None:
         """Skip contradictory trials before counting five valid proposals."""
@@ -145,29 +138,18 @@ class TestLearning(ReplSuite):
         self.send(':approve 2')
         assert 'ASSUMPTION 1 · Tile is_a C' in self.send('Why?')
 
-    def test_multiple_missing(self: Self) -> None:
-        """Identify multiple unresolved premises."""
-        self.send(FACT[0], 'Is Tile a rhombus?')
-        result = self.send(':learn')
-        assert 'Tile is_a Rectangle' in result
-        assert 'Tile has_a equal_side_count 4' in result
-        assert not self.shell.proposals
-
-    def test_no_evidence(self: Self) -> None:
-        """Handle absent supporting evidence."""
-        self.send(SQUARES[0], 'Is Tile a circle?', ':learn')
-        assert not self.shell.proposals
-        self.assert_rejected(
-            ':propose Tile is_a Circle',
-            'other than the requested fact',
-        )
+    def test_rejection(self: Self) -> None:
+        """Leave the theory intact after rejection."""
+        self.send(*FACT, ':learn')
+        before = self.shell.source
+        self.send(':reject')
+        assert before == self.shell.source
         self.assert_rejected(':approve 1', 'select a listed number')
 
-    def test_minimal_bridge(self: Self) -> None:
-        """Omit redundant consequences from a proposed rule."""
-        self.send(*SQUARES, 'Is Tile a circle?', ':learn')
-        (proposal,) = self.shell.proposals
-        assert proposal.statement == '?x is_a Square ⇒ ?x is_a Circle'
+    def test_script(self: Self) -> None:
+        """Replay a learning script."""
+        out = run_script('learning')
+        assert 'PROVED Tile is_a Rhombus [ASSUMPTION 1]' in out
 
     def test_unbound_premise(self: Self) -> None:
         """Do not invent a witness for an unresolved relation."""
@@ -175,16 +157,14 @@ class TestLearning(ReplSuite):
         assert 'unresolved conditions' in self.send(':learn')
         assert not self.shell.proposals
 
-    def test_multivariable(self: Self) -> None:
-        """Check rules with several variables."""
-        self.send(
-            ':rule ancestry: ?x parent ?y ∧ ?y parent ?z ⇒ ?x grandparent ?z',
-            'Ada parent Betty',
-            ':ask Ada grandparent Carl',
-            ':learn',
-        )
-        assert self.shell.proposals[0].statement == 'Betty has_a parent Carl'
-        assert 'PROVED' in self.send(':approve 1')
+    def test_undo(self: Self) -> None:
+        """Undo an approved change."""
+        self.send(*BRIDGE)
+        before = self.shell.source
+        self.send(':learn', ':approve 1', ':undo')
+        assert before == self.shell.source
+        assert 'UNKNOWN' in self.send('Is it a rhombus?')
+        assert 'No approved' in self.send(':assumptions')
 
     def test_unsupported(self: Self) -> None:
         """Handle unsupported theories."""
@@ -192,10 +172,30 @@ class TestLearning(ReplSuite):
         self.send('Is every organism a tree?')
         self.assert_rejected(':learn', 'positive Horn')
 
-    def test_script(self: Self) -> None:
-        """Replay a learning script."""
-        out = run_script('learning')
-        assert 'PROVED Tile is_a Rhombus [ASSUMPTION 1]' in out
+    @pytest.mark.parametrize(
+        'change',
+        [
+            ':undo',
+            ':new',
+            'Tile is a square.',
+            'Is every square a rectangle?',
+            ':alias pupil = Student',
+        ],
+    )
+    def test_stale(
+        self: Self,
+        change: str,
+    ) -> None:
+        """
+        Reject proposals invalidated by a later command.
+
+        Parameters
+        ----------
+        change : str
+            Turn that invalidates the proposed assumption.
+        """
+        self.send(*BRIDGE, ':learn', change)
+        self.assert_rejected(':approve 1', 'select a listed number')
 
 
 # !SECTION

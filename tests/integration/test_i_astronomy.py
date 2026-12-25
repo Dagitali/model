@@ -41,12 +41,16 @@ class TestAstronomy(ExampleSuite):
 
     example = SRC, FILE
 
-    def test_scope(self: Self) -> None:
-        """Restrict comparisons to the applicable scope."""
-        moon, sun = 'SolarSystem.Moon', 'SolarSystem.Sun'
-        assert ('StdAstronomy.in_system_of', moon, sun) in self.proof
-        assert ('StdAstronomy.orbits', moon, sun) not in self.proof
-        assert ('StdAstronomy.has_satellite', sun, moon) not in self.proof
+    def test_cli(self: Self) -> None:
+        """Run astronomy commands."""
+        assert (
+            cli_output('astronomy', 'convert', '1', 'au', 'to', 'm')
+            == '149597870700 m\n'
+        )
+        assert '384400000 m' in cli_output('astronomy', 'report', FILE)
+        assert 'Moon orbits Earth' in cli_output('astronomy', 'orbit', FILE, 'Moon')
+        for args in ('light-time -1 au', 'convert 1 kg to km', 'convert 1 km in m'):
+            cli_error('astronomy', *args.split())
 
     def test_comparisons(self: Self) -> None:
         """Compare recorded distances and orbital periods."""
@@ -55,6 +59,58 @@ class TestAstronomy(ExampleSuite):
         assert (closer, earth, mars) in self.proof
         assert ('StdAstronomy.shorter_period_than', earth, mars) in self.proof
         assert (closer, 'SolarSystem.Moon', mars) not in self.proof
+
+    def test_inventory(self: Self) -> None:
+        """Inspect the available astronomical objects."""
+        catalog = STANDARD.read_text(encoding='utf-8')
+        for name in BODIES:
+            assert f'  - {name}\n' in catalog
+
+    def test_light(self: Self) -> None:
+        """Calculate light travel time."""
+        assert evaluate(['light-time', '299792458', 'm'], None) == '1 s'
+        assert evaluate(['light-time', '1', 'ly'], None) == '31557600 s'
+        assert evaluate(['light-time', '1', 'au'], None) == '≈ 499.004783836 s'
+
+    def test_multiple_primaries(self: Self) -> None:
+        """Check bodies with multiple primaries."""
+        with pytest.raises(ValueError):
+            checked(SRC + 'facts:\n  - Moon astro.orbits Mars\n', FILE)
+
+    def test_orbit(self: Self) -> None:
+        """Trace an orbital hierarchy."""
+        assert (
+            evaluate(['orbit', 'Moon'], self.program)
+            == 'Moon orbits Earth, which orbits Sun'
+        )
+        assert 'no recorded primary' in evaluate(['orbit', 'Sun'], self.program)
+        with pytest.raises(ValueError):
+            evaluate(['orbit', 'Moon_mean_distance'], self.program)
+
+    def test_repl(self: Self) -> None:
+        """Query astronomical facts interactively."""
+        out = run_script('astronomy', FILE)
+        for phrase in (
+            '149597870.7 km',
+            'Moon orbits Earth, which orbits Sun',
+            'Therefore Moon belongs to the system of Sun.',
+        ):
+            assert phrase in out
+
+    def test_scope(self: Self) -> None:
+        """Restrict comparisons to the applicable scope."""
+        moon, sun = 'SolarSystem.Moon', 'SolarSystem.Sun'
+        assert ('StdAstronomy.in_system_of', moon, sun) in self.proof
+        assert ('StdAstronomy.orbits', moon, sun) not in self.proof
+        assert ('StdAstronomy.has_satellite', sun, moon) not in self.proof
+
+    def test_si(self: Self) -> None:
+        """Check SI unit conversions."""
+        measured_in = 'StdPhysics.measuredIn'
+        assert {
+            (measured_in, 'SolarSystem.Earth_orbital_period', 'StdSI.Second'),
+            (measured_in, 'SolarSystem.Moon_mean_distance', 'StdSI.Meter'),
+        } <= self.proof.keys()
 
     def test_ties(self: Self) -> None:
         """Handle tied astronomical measurements."""
@@ -67,29 +123,6 @@ class TestAstronomy(ExampleSuite):
         }
         assert comparisons.isdisjoint(predicate for predicate, _, _ in proof)
 
-    def test_si(self: Self) -> None:
-        """Check SI unit conversions."""
-        measured_in = 'StdPhysics.measuredIn'
-        assert {
-            (measured_in, 'SolarSystem.Earth_orbital_period', 'StdSI.Second'),
-            (measured_in, 'SolarSystem.Moon_mean_distance', 'StdSI.Meter'),
-        } <= self.proof.keys()
-
-    def test_orbit(self: Self) -> None:
-        """Trace an orbital hierarchy."""
-        assert (
-            evaluate(['orbit', 'Moon'], self.program)
-            == 'Moon orbits Earth, which orbits Sun'
-        )
-        assert 'no recorded primary' in evaluate(['orbit', 'Sun'], self.program)
-        with pytest.raises(ValueError):
-            evaluate(['orbit', 'Moon_mean_distance'], self.program)
-
-    def test_multiple_primaries(self: Self) -> None:
-        """Check bodies with multiple primaries."""
-        with pytest.raises(ValueError):
-            checked(SRC + 'facts:\n  - Moon astro.orbits Mars\n', FILE)
-
     def test_units(self: Self) -> None:
         """Convert astronomical length units."""
         with pytest.raises(ValueError, match='expected report'):
@@ -101,39 +134,6 @@ class TestAstronomy(ExampleSuite):
             ('1/2 km to m', '500 m'),
         ]:
             assert evaluate(['convert', *spec.split()], None) == expected
-
-    def test_light(self: Self) -> None:
-        """Calculate light travel time."""
-        assert evaluate(['light-time', '299792458', 'm'], None) == '1 s'
-        assert evaluate(['light-time', '1', 'ly'], None) == '31557600 s'
-        assert evaluate(['light-time', '1', 'au'], None) == '≈ 499.004783836 s'
-
-    def test_inventory(self: Self) -> None:
-        """Inspect the available astronomical objects."""
-        catalog = STANDARD.read_text(encoding='utf-8')
-        for name in BODIES:
-            assert f'  - {name}\n' in catalog
-
-    def test_cli(self: Self) -> None:
-        """Run astronomy commands."""
-        assert (
-            cli_output('astronomy', 'convert', '1', 'au', 'to', 'm')
-            == '149597870700 m\n'
-        )
-        assert '384400000 m' in cli_output('astronomy', 'report', FILE)
-        assert 'Moon orbits Earth' in cli_output('astronomy', 'orbit', FILE, 'Moon')
-        for args in ('light-time -1 au', 'convert 1 kg to km', 'convert 1 km in m'):
-            cli_error('astronomy', *args.split())
-
-    def test_repl(self: Self) -> None:
-        """Query astronomical facts interactively."""
-        out = run_script('astronomy', FILE)
-        for phrase in (
-            '149597870.7 km',
-            'Moon orbits Earth, which orbits Sun',
-            'Therefore Moon belongs to the system of Sun.',
-        ):
-            assert phrase in out
 
 
 @InvalidDeclarationSuite.cases(

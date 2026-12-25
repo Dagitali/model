@@ -42,6 +42,40 @@ SRC = FILE.read_text(encoding='utf-8').split('prove:')[0]
 class TestSearch:
     """Exercise finite searches and their contracts."""
 
+    def test_arrays(self: Self) -> None:
+        """Validate named arrays."""
+        arrays = SRC.partition('  searches:')[0]
+        facts = checked(arrays, FILE)[1]
+        assert hasattr(facts, 'search_runs') and facts.search_runs == {}
+        assert integers('[-1, 0, +2]') == (-1, 0, 2)
+        for values in ['1, 2', '[1,]', '[3.5]', '[x]', '[[]]']:
+            with pytest.raises(ValueError):
+                integers(values)
+
+    def test_cli(self: Self) -> None:
+        """Run search examples through the CLI."""
+        out = cli_output('computer-science', 'trace', FILE, 'Lookup')
+        assert '[4, 7) · Primes[5]' in out
+        assert 'generated trace' in cli_output('computer-science', 'report', FILE)
+        cli_error('computer-science', 'trace', FILE, 'Bad')
+
+    def test_duplicate_policy(self: Self) -> None:
+        """Check how duplicate values affect a search."""
+        for alg, expected in [('LinearSearch', 0), ('BinarySearch', 2)]:
+            assert search([4, 4, 4, 4], 4, alg, 'A').result == expected
+
+    def test_empty(self: Self) -> None:
+        """Handle empty input arrays."""
+        program = checked(
+            SRC.replace('Unordered: [13, 5, 2, 7]', 'Unordered: []')
+            .replace('LinearSearch', 'BinarySearch')
+            .replace('expect: index 2', 'trace: []\n      expect: absent'),
+            FILE,
+        )
+        proof = close(*program[1:3])[0]
+        assert ('StdComputerScience.probes', 'SearchLab.Scan', '0') in proof
+        assert ('isa', 'SearchLab.Scan', 'StdComputerScience.VerifiedRun') in proof
+
     def test_exhaustive(self: Self) -> None:
         """Exhaustively check the supported search algorithms."""
         for n in range(9):
@@ -61,47 +95,11 @@ class TestSearch:
                             if target in values:
                                 assert target in values[lo:hi]
 
-    def test_duplicate_policy(self: Self) -> None:
-        """Check how duplicate values affect a search."""
-        for alg, expected in [('LinearSearch', 0), ('BinarySearch', 2)]:
-            assert search([4, 4, 4, 4], 4, alg, 'A').result == expected
-
     def test_precondition(self: Self) -> None:
         """Enforce search preconditions."""
         with pytest.raises(ValueError, match='nondecreasing'):
             search([5, 1], 1, 'BinarySearch', 'A')
         assert search([5, 1], 1, 'LinearSearch', 'A').result == 1
-
-    def test_empty(self: Self) -> None:
-        """Handle empty input arrays."""
-        program = checked(
-            SRC.replace('Unordered: [13, 5, 2, 7]', 'Unordered: []')
-            .replace('LinearSearch', 'BinarySearch')
-            .replace('expect: index 2', 'trace: []\n      expect: absent'),
-            FILE,
-        )
-        proof = close(*program[1:3])[0]
-        assert ('StdComputerScience.probes', 'SearchLab.Scan', '0') in proof
-        assert ('isa', 'SearchLab.Scan', 'StdComputerScience.VerifiedRun') in proof
-
-    def test_arrays(self: Self) -> None:
-        """Validate named arrays."""
-        arrays = SRC.partition('  searches:')[0]
-        facts = checked(arrays, FILE)[1]
-        assert hasattr(facts, 'search_runs') and facts.search_runs == {}
-        assert integers('[-1, 0, +2]') == (-1, 0, 2)
-        for values in ['1, 2', '[1,]', '[3.5]', '[x]', '[[]]']:
-            with pytest.raises(ValueError):
-                integers(values)
-
-    def test_reordered_sections(self: Self) -> None:
-        """Allow independent sections in different orders."""
-        start, tail = SRC.split('  arrays:\n')
-        arrays, runs = tail.split('  searches:\n')
-        program = checked(start + '  searches:\n' + runs + '  arrays:\n' + arrays, FILE)
-        facts = program[1]
-        assert hasattr(facts, 'search_runs')
-        assert facts.search_runs['Lookup'].result == 5
 
     def test_proof(self: Self) -> None:
         """Prove facts about the search run."""
@@ -123,12 +121,14 @@ class TestSearch:
             for p, x, y in proof
         )
 
-    def test_cli(self: Self) -> None:
-        """Run search examples through the CLI."""
-        out = cli_output('computer-science', 'trace', FILE, 'Lookup')
-        assert '[4, 7) · Primes[5]' in out
-        assert 'generated trace' in cli_output('computer-science', 'report', FILE)
-        cli_error('computer-science', 'trace', FILE, 'Bad')
+    def test_reordered_sections(self: Self) -> None:
+        """Allow independent sections in different orders."""
+        start, tail = SRC.split('  arrays:\n')
+        arrays, runs = tail.split('  searches:\n')
+        program = checked(start + '  searches:\n' + runs + '  arrays:\n' + arrays, FILE)
+        facts = program[1]
+        assert hasattr(facts, 'search_runs')
+        assert facts.search_runs['Lookup'].result == 5
 
     def test_repl(self: Self) -> None:
         """Inspect search steps interactively."""

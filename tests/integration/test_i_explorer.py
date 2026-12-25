@@ -29,6 +29,26 @@ PLAN = EXAMPLES / 'analogy/transfer.model'
 # SECTION: FUNCTIONS
 
 
+def pairs(g: Mapping[str, Any]) -> set[tuple[str, str]]:
+    """
+    Collect the endpoint labels of each directed edge.
+
+    Parameters
+    ----------
+    g : mapping
+        Explorer view containing nodes and directed edges.
+
+    Returns
+    -------
+    set
+        Directed pairs of node labels.
+    """
+    return {
+        (g['nodes'][e['source']]['label'], g['nodes'][e['target']]['label'])
+        for e in g['edges']
+    }
+
+
 def view(
     example: str,
     title: str,
@@ -55,26 +75,6 @@ def view(
     return graph
 
 
-def pairs(g: Mapping[str, Any]) -> set[tuple[str, str]]:
-    """
-    Collect the endpoint labels of each directed edge.
-
-    Parameters
-    ----------
-    g : mapping
-        Explorer view containing nodes and directed edges.
-
-    Returns
-    -------
-    set
-        Directed pairs of node labels.
-    """
-    return {
-        (g['nodes'][e['source']]['label'], g['nodes'][e['target']]['label'])
-        for e in g['edges']
-    }
-
-
 # !SECTION
 
 
@@ -84,16 +84,21 @@ def pairs(g: Mapping[str, Any]) -> set[tuple[str, str]]:
 class TestExplorer:
     """Exercise graph projections of reasoning results."""
 
-    def test_ontology(self: Self) -> None:
-        """Inspect the ontology graph."""
-        links = pairs(view('analogy/ecology', 'Ontology'))
-        assert {
-            ('Tree', 'Plant'),
-            ('Oak', 'Tree'),
-            ('Oak', 'Meadow'),
-            ('Plant', 'grows_in'),
-            ('grows_in', 'Habitat'),
-        } <= links
+    def test_arithmetic(self: Self) -> None:
+        """Display arithmetic evidence."""
+        g = view('search/arithmetic', 'Proofs')
+        assert 'Natural' in g['nodes'][0]['detail']
+        assert g['nodes'][0]['status'] == 'PROVED'
+
+    def test_escaping(self: Self) -> None:
+        """Escape embedded graph data."""
+        data = explore(PLAN)
+        data['name'] = '</script><script>alert(1)</script>'
+        html = explorer_html(data)
+        assert html.count('</script>') == 1
+        assert 'innerHTML' not in html
+        assert '/*DATA*/' not in html
+        assert "default-src 'none'" in html
 
     def test_inference(self: Self) -> None:
         """Trace inference edges."""
@@ -110,18 +115,6 @@ class TestExplorer:
         assert ('bird_animal', 'nonanimal') in pairs(g)
         assert 'step 1' in g['nodes'][0]['detail']
 
-    def test_arithmetic(self: Self) -> None:
-        """Display arithmetic evidence."""
-        g = view('search/arithmetic', 'Proofs')
-        assert 'Natural' in g['nodes'][0]['detail']
-        assert g['nodes'][0]['status'] == 'PROVED'
-
-    def test_unknown(self: Self) -> None:
-        """Preserve unresolved goals in the graph."""
-        g = view('search/open', 'Proofs')
-        assert g['nodes'][0]['status'] == 'UNKNOWN'
-        assert g['edges'] == []
-
     def test_mappings(self: Self) -> None:
         """Display theory mappings."""
         g = view('analogy/transfer', 'Analogies')
@@ -129,18 +122,16 @@ class TestExplorer:
         assert sum(e['label'] == 'maps to' for e in g['edges']) == 7
         assert sum(n['status'] == 'PROVED' for n in g['nodes']) == 6
 
-    def test_transfer(self: Self) -> None:
-        """Inspect transferred relationships."""
-        for name, status in [('transfer', 'TRANSFERRED'), ('partial', 'BLOCKED')]:
-            g = view('analogy/' + name, 'Proofs')
-            results = [n for n in g['nodes'] if n['kind'] == 'Transfer']
-            assert [n['status'] for n in results] == [status, status]
-            for node in results:
-                assert {
-                    e['label'] for e in g['edges'] if e['target'] == node['id']
-                } == {'original', 'translation'}
-                if status == 'BLOCKED':
-                    assert 'unverified mapping' in node['detail']
+    def test_ontology(self: Self) -> None:
+        """Inspect the ontology graph."""
+        links = pairs(view('analogy/ecology', 'Ontology'))
+        assert {
+            ('Tree', 'Plant'),
+            ('Oak', 'Tree'),
+            ('Oak', 'Meadow'),
+            ('Plant', 'grows_in'),
+            ('grows_in', 'Habitat'),
+        } <= links
 
     def test_references(self: Self) -> None:
         """Resolve graph references."""
@@ -157,21 +148,34 @@ class TestExplorer:
                     for k in ('source', 'target'):
                         assert e[k] in range(len(g['nodes']))
 
-    def test_escaping(self: Self) -> None:
-        """Escape embedded graph data."""
-        data = explore(PLAN)
-        data['name'] = '</script><script>alert(1)</script>'
-        html = explorer_html(data)
-        assert html.count('</script>') == 1
-        assert 'innerHTML' not in html
-        assert '/*DATA*/' not in html
-        assert "default-src 'none'" in html
+    def test_transfer(self: Self) -> None:
+        """Inspect transferred relationships."""
+        for name, status in [('transfer', 'TRANSFERRED'), ('partial', 'BLOCKED')]:
+            g = view('analogy/' + name, 'Proofs')
+            results = [n for n in g['nodes'] if n['kind'] == 'Transfer']
+            assert [n['status'] for n in results] == [status, status]
+            for node in results:
+                assert {
+                    e['label'] for e in g['edges'] if e['target'] == node['id']
+                } == {'original', 'translation'}
+                if status == 'BLOCKED':
+                    assert 'unverified mapping' in node['detail']
+
+    def test_unknown(self: Self) -> None:
+        """Preserve unresolved goals in the graph."""
+        g = view('search/open', 'Proofs')
+        assert g['nodes'][0]['status'] == 'UNKNOWN'
+        assert g['edges'] == []
 
 
 class TestExplorerCLI(FileSuite):
     """Exercise graph export through the public command line."""
 
     filename = 'sample.html'
+
+    def test_error(self: Self) -> None:
+        """Report explorer input errors."""
+        assert 'missing.model' in cli_error('explore', EXAMPLES / 'missing.model')
 
     def test_json(self: Self) -> None:
         """Check the exported graph status."""
@@ -184,10 +188,6 @@ class TestExplorerCLI(FileSuite):
         initial = self.path.read_bytes()
         assert self.filename in cli_error(*args)
         assert self.path.read_bytes() == initial
-
-    def test_error(self: Self) -> None:
-        """Report explorer input errors."""
-        assert 'missing.model' in cli_error('explore', EXAMPLES / 'missing.model')
 
 
 # !SECTION

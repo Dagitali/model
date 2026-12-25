@@ -46,6 +46,15 @@ class TestCategory(ExampleSuite):
 
     example = SRC, FILE
 
+    def test_associativity_witness(self: Self) -> None:
+        """Report a witness to failed associativity."""
+        src = SRC.replace(
+            '      fgh: A -> D',
+            '      fgh: A -> D\n      alt: A -> D',
+        ).replace('f then gh: fgh', 'f then gh: alt')
+        with pytest.raises(ValueError, match=r'associativity fails.*= fgh.*= alt'):
+            checked(src, FILE)
+
     def test_chain(self: Self) -> None:
         """Compose arrows in a chain."""
         facts = self.program[1]
@@ -59,32 +68,28 @@ class TestCategory(ExampleSuite):
         with pytest.raises(ValueError):
             chain.compose('g', 'f')
 
-    def test_proofs(self: Self) -> None:
-        """Check proofs about derived category facts."""
-        composition = 'Diagrams.f_then_g'
-        assert {
-            ('isa', 'Diagrams.Chain', 'StdCategory.VerifiedCategory'),
-            ('isa', 'Diagrams.flip', 'StdCategory.Isomorphism'),
-            ('isa', 'Diagrams.idA', 'StdCategory.Identity'),
-            ('StdCategory.first', composition, 'Diagrams.f'),
-            ('StdCategory.second', composition, 'Diagrams.g'),
-            ('StdCategory.result', composition, 'Diagrams.fg'),
-        } <= self.proof.keys()
-        assert ('isa', 'Diagrams.f', 'StdCategory.Isomorphism') not in self.proof
-
-    def test_empty_and_discrete(self: Self) -> None:
-        """Handle empty and discrete categories."""
-        program = checked(
-            HEADER
-            + '  Empty:\n    objects: []\n  Singleton:\n    objects:\n      X: unit\n',
-            FILE,
-        )
-        assert evaluate(['table', 'Empty'], program) == 'No composable pairs.'
+    def test_cli(self: Self) -> None:
+        """Run category commands."""
         assert (
-            '1 object, 1 morphism, 1 composable pair, 1 composable triple '
-            in evaluate(['report'], program)
+            cli_output('category', 'compose', FILE, 'f', 'then', 'g')
+            == 'f then g = fg\n'
         )
-        assert evaluate(['table', 'Singleton'], program) == 'unit then unit = unit'
+        assert '35 composable triples' in cli_output('category', 'report', FILE)
+        assert 'flip then flip = keep' in cli_output(
+            'category',
+            'table',
+            FILE,
+            'Toggle',
+        )
+        with pytest.raises(ValueError, match='expected report'):
+            evaluate(['compose', 'f'], self.program)
+        for args in [
+            ('g', 'then', 'f'),
+            ('f', 'then', 'flip'),
+            ('f', 'and', 'g'),
+            ('bad', 'then', 'f'),
+        ]:
+            cli_error('category', 'compose', FILE, *args)
 
     def test_distinct_inverses(self: Self) -> None:
         """Distinguish inverse arrows."""
@@ -106,14 +111,50 @@ class TestCategory(ExampleSuite):
         proof = close(*program[1:3])[0]
         assert ('StdCategory.inverse_of', 'Diagrams.forward', 'Diagrams.back') in proof
 
-    def test_associativity_witness(self: Self) -> None:
-        """Report a witness to failed associativity."""
-        src = SRC.replace(
-            '      fgh: A -> D',
-            '      fgh: A -> D\n      alt: A -> D',
-        ).replace('f then gh: fgh', 'f then gh: alt')
-        with pytest.raises(ValueError, match=r'associativity fails.*= fgh.*= alt'):
-            checked(src, FILE)
+    def test_empty_and_discrete(self: Self) -> None:
+        """Handle empty and discrete categories."""
+        program = checked(
+            HEADER
+            + '  Empty:\n    objects: []\n  Singleton:\n    objects:\n      X: unit\n',
+            FILE,
+        )
+        assert evaluate(['table', 'Empty'], program) == 'No composable pairs.'
+        assert (
+            '1 object, 1 morphism, 1 composable pair, 1 composable triple '
+            in evaluate(['report'], program)
+        )
+        assert evaluate(['table', 'Singleton'], program) == 'unit then unit = unit'
+
+    def test_identity_failures(self: Self) -> None:
+        """Detect violations of identity laws."""
+        for pair, side in [('keep then flip', 'right'), ('flip then keep', 'left')]:
+            with pytest.raises(ValueError, match=side + ' identity fails'):
+                checked(SRC + f'      {pair}: keep\n', FILE)
+        checked(SRC + '      flip then keep: flip\n', FILE)
+
+    def test_proofs(self: Self) -> None:
+        """Check proofs about derived category facts."""
+        composition = 'Diagrams.f_then_g'
+        assert {
+            ('isa', 'Diagrams.Chain', 'StdCategory.VerifiedCategory'),
+            ('isa', 'Diagrams.flip', 'StdCategory.Isomorphism'),
+            ('isa', 'Diagrams.idA', 'StdCategory.Identity'),
+            ('StdCategory.first', composition, 'Diagrams.f'),
+            ('StdCategory.second', composition, 'Diagrams.g'),
+            ('StdCategory.result', composition, 'Diagrams.fg'),
+        } <= self.proof.keys()
+        assert ('isa', 'Diagrams.f', 'StdCategory.Isomorphism') not in self.proof
+
+    def test_repl(self: Self) -> None:
+        """Inspect a category interactively."""
+        out = run_script('category', FILE)
+        for phrase in [
+            'f then g = fg',
+            'flip then flip = keep',
+            'PROVED Chain is_a cat.VerifiedCategory',
+            'flip is inverse to flip',
+        ]:
+            assert phrase in out
 
     def test_three_element_tables(self: Self) -> None:
         # Every possible binary operation on three arrows with a fixed unit.
@@ -156,47 +197,6 @@ class TestCategory(ExampleSuite):
             else:
                 with pytest.raises(ValueError, match='associativity'):
                     check_table({'X': 'e'}, arrows, table)
-
-    def test_identity_failures(self: Self) -> None:
-        """Detect violations of identity laws."""
-        for pair, side in [('keep then flip', 'right'), ('flip then keep', 'left')]:
-            with pytest.raises(ValueError, match=side + ' identity fails'):
-                checked(SRC + f'      {pair}: keep\n', FILE)
-        checked(SRC + '      flip then keep: flip\n', FILE)
-
-    def test_cli(self: Self) -> None:
-        """Run category commands."""
-        assert (
-            cli_output('category', 'compose', FILE, 'f', 'then', 'g')
-            == 'f then g = fg\n'
-        )
-        assert '35 composable triples' in cli_output('category', 'report', FILE)
-        assert 'flip then flip = keep' in cli_output(
-            'category',
-            'table',
-            FILE,
-            'Toggle',
-        )
-        with pytest.raises(ValueError, match='expected report'):
-            evaluate(['compose', 'f'], self.program)
-        for args in [
-            ('g', 'then', 'f'),
-            ('f', 'then', 'flip'),
-            ('f', 'and', 'g'),
-            ('bad', 'then', 'f'),
-        ]:
-            cli_error('category', 'compose', FILE, *args)
-
-    def test_repl(self: Self) -> None:
-        """Inspect a category interactively."""
-        out = run_script('category', FILE)
-        for phrase in [
-            'f then g = fg',
-            'flip then flip = keep',
-            'PROVED Chain is_a cat.VerifiedCategory',
-            'flip is inverse to flip',
-        ]:
-            assert phrase in out
 
 
 @InvalidDeclarationSuite.cases(

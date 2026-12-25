@@ -50,40 +50,29 @@ CAMPUS = HERE / 'campus.model'
 class TestLanguage(SubtestSuite):
     """Exercise controlled language translation and rendering."""
 
-    def test_same_program(self: Self) -> None:
-        """Compare programs compiled from equivalent sentences."""
-        en = compile_text(EN, 'en', 'Shapes')
-        assert en == compile_text(ES, 'es', 'Shapes')
-        assert en == (HERE / 'shapes.model').read_text(encoding='utf8').strip()
-
-    def test_unicode(self: Self) -> None:
-        """Preserve Unicode labels."""
-        decomposed = unicodedata.normalize('NFD', ES)
-        assert compile_text(ES, 'es') == compile_text(decomposed, 'es')
+    def test_adapter_contract(self: Self) -> None:
+        """Require one consistent proposal per nonempty input line."""
+        provider = Mock()
+        with pytest.raises(ValueError, match='no sentences'):
+            suggest('  \n', 'en', provider)
+        provider.assert_not_called()
+        payload: object
+        extra = {'sentences': ['S is a square.'], 'imports': {}}
+        for payload in ({}, {'sentences': []}, extra):
+            with (
+                self.subtests.test(payload=payload),
+                pytest.raises(ValueError, match='exactly one'),
+            ):
+                suggest('Example.', 'en', Mock(return_value=payload))
+        provider.return_value = {'sentences': ['S is a square.', 'S is not a square.']}
+        with pytest.raises(ValueError, match='inconsistent premises'):
+            suggest('A.\nB.', 'en', provider)
 
     def test_aliases_and_order(self: Self) -> None:
         """Resolve aliases independently of declaration order."""
         assert compile_text(
             'S is a square.\nAll squares are rectangles.\nS is a square.',
         ) == compile_text('Each square is a rectangle.\nS is a regular quadrilateral.')
-
-    def test_proved(self: Self) -> None:
-        """Check a translated proof obligation."""
-        output = cli_output('prove', '-', source=compile_text(EN))
-        assert output.count('PROVED goal') == 2
-
-    def test_round_trip(self: Self) -> None:
-        """Round-trip typed statements."""
-        for text, lang in (
-            (EN, 'en'),
-            (ES, 'es'),
-            ((HERE / 'people.en.txt').read_text(encoding='utf8'), 'en'),
-        ):
-            source = compile_text(text, lang)
-            for to in ('en', 'es'):
-                with self.subtests.test(source=text.splitlines()[0], target=to):
-                    assert compile_text(render_text(source, to), to) == source
-                    assert compile_text(translate(text, lang, to), to) == source
 
     def test_ambiguity(self: Self) -> None:
         """Detect ambiguous translations."""
@@ -93,30 +82,6 @@ class TestLanguage(SubtestSuite):
         assert 'gema' in translate('S is a diamond [Gemstone].', 'en', 'es')
         with pytest.raises(ValueError, match='not a meaning'):
             compile_text('S is a diamond [Square].')
-
-    def test_negative_unknown_and_contradiction(self: Self) -> None:
-        """Separate negative claims, uncertainty and contradiction."""
-        for phrase, expected in [
-            ('S is not a square.', 'DISPROVED'),
-            ('S is a rectangle.', 'UNKNOWN'),
-        ]:
-            source = compile_text(phrase + '\nIs S a square?')
-            assert expected in cli_output('prove', '-', source=source, expected=1)
-        source = 'No square is a circle.\nS is a square.\nS is a circle.'
-        code, out, err = invoke('encode', '-', '--lang', 'en', source=source)
-        assert (code, out) == (2, '')
-        assert 'inconsistent' in err
-
-    def test_lexicon(self: Self) -> None:
-        """Resolve labels using the selected lexicon."""
-        text = (HERE / 'campus.en.txt').read_text(encoding='utf8')
-        output = translate(text, 'en', 'es', CAMPUS)
-        assert 'José no es un empleado.' in output
-        source = compile_text(text, vocab=CAMPUS)
-        assert source == compile_text(output, 'es', vocab=CAMPUS)
-        facts = parse(source)[1]
-        assert hasattr(facts, 'schema')
-        assert facts.schema['vocabulary']['Example.Learner']['fr'] == ['étudiant']
 
     def test_bad_vocabulary(self: Self) -> None:
         """Reject invalid vocabulary entries."""
@@ -130,19 +95,6 @@ class TestLanguage(SubtestSuite):
             with self.subtests.test(label=new), pytest.raises(ValueError, match=reason):
                 parse(src.replace(old, new))
 
-    def test_no_loss(self: Self) -> None:
-        """Guard against lost statements during rendering."""
-        query = '\nqueries:\n  q:\n    select: ?x\n    where: ?x is_a Square'
-        with pytest.raises(ValueError, match='exceeds'):
-            render_text(compile_text(EN) + query)
-
-    def test_table(self: Self) -> None:
-        """Translate tabular input."""
-        flat = compile_text(EN)
-        table = compile_text(EN, table=True)
-        assert render_text(table) == render_text(flat)
-        assert serialize(parse(table)) == flat
-
     def test_cli(self: Self) -> None:
         """Run translation commands."""
         out = cli_output('translate', '-', '--lang', 'es', '--to', 'en', source=ES)
@@ -152,16 +104,17 @@ class TestLanguage(SubtestSuite):
         assert 'version: 1' in basic
         assert ('isa', 'S', 'Square') in parse(basic)[1]
 
-    def test_suggestion_is_review_only(self: Self) -> None:
-        """Require review of proposed translations."""
-        provider = Mock(return_value={'sentences': ['S is a square.']})
-        report = suggest(PROPOSAL, 'en', provider)
-        provider.assert_called_once()
-        assert provider.call_args.args[0]['sentences'] == [PROPOSAL]
-        assert report['status'] == 'review_required'
-        items = report['items']
-        assert isinstance(items, list) and len(items) == 1
-        assert items[0]['normalized'] == ['fact', 'S', 'isa', 'Square']
+    def test_existential_is_not_universal(self: Self) -> None:
+        """Distinguish existential claims from universal ones."""
+        src = 'Some squares are rectangles.\nIs every square a rectangle?'
+        doc = compile_text(src)
+        assert compile_text(translate(src, 'en', 'es'), 'es') == doc
+        assert 'UNKNOWN theorem' in cli_output('prove', '-', source=doc, expected=1)
+
+    def test_inconsistent_quantifiers(self: Self) -> None:
+        """Detect inconsistent quantifiers."""
+        with pytest.raises(ValueError, match='inconsistent'):
+            compile_text('No student is a teacher.\nSome students are teachers.')
 
     def test_invalid_proposals(self: Self) -> None:
         """Reject altered meanings and malformed adapter proposals."""
@@ -184,23 +137,16 @@ class TestLanguage(SubtestSuite):
                 with pytest.raises(ValueError, match=f'line 1: .*{reason}'):
                     suggest(original, 'en', adapter)
 
-    def test_adapter_contract(self: Self) -> None:
-        """Require one consistent proposal per nonempty input line."""
-        provider = Mock()
-        with pytest.raises(ValueError, match='no sentences'):
-            suggest('  \n', 'en', provider)
-        provider.assert_not_called()
-        payload: object
-        extra = {'sentences': ['S is a square.'], 'imports': {}}
-        for payload in ({}, {'sentences': []}, extra):
-            with (
-                self.subtests.test(payload=payload),
-                pytest.raises(ValueError, match='exactly one'),
-            ):
-                suggest('Example.', 'en', Mock(return_value=payload))
-        provider.return_value = {'sentences': ['S is a square.', 'S is not a square.']}
-        with pytest.raises(ValueError, match='inconsistent premises'):
-            suggest('A.\nB.', 'en', provider)
+    def test_lexicon(self: Self) -> None:
+        """Resolve labels using the selected lexicon."""
+        text = (HERE / 'campus.en.txt').read_text(encoding='utf8')
+        output = translate(text, 'en', 'es', CAMPUS)
+        assert 'José no es un empleado.' in output
+        source = compile_text(text, vocab=CAMPUS)
+        assert source == compile_text(output, 'es', vocab=CAMPUS)
+        facts = parse(source)[1]
+        assert hasattr(facts, 'schema')
+        assert facts.schema['vocabulary']['Example.Learner']['fr'] == ['étudiant']
 
     def test_local_protocol(self: Self) -> None:
         """Check the local adapter protocol."""
@@ -228,12 +174,77 @@ class TestLanguage(SubtestSuite):
                 suggest(PROPOSAL, 'en', propose)
             client.close.assert_called_once()
 
-    def test_existential_is_not_universal(self: Self) -> None:
-        """Distinguish existential claims from universal ones."""
-        src = 'Some squares are rectangles.\nIs every square a rectangle?'
-        doc = compile_text(src)
-        assert compile_text(translate(src, 'en', 'es'), 'es') == doc
-        assert 'UNKNOWN theorem' in cli_output('prove', '-', source=doc, expected=1)
+    def test_negative_theorem_never_becomes_premise(self: Self) -> None:
+        """Keep negative theorems out of the premises."""
+        source = compile_text('S is not a square.').replace('axioms:', 'theorems:')
+        with pytest.raises(ValueError, match='unsupported formula'):
+            render_text(source)
+
+    def test_negative_unknown_and_contradiction(self: Self) -> None:
+        """Separate negative claims, uncertainty and contradiction."""
+        for phrase, expected in [
+            ('S is not a square.', 'DISPROVED'),
+            ('S is a rectangle.', 'UNKNOWN'),
+        ]:
+            source = compile_text(phrase + '\nIs S a square?')
+            assert expected in cli_output('prove', '-', source=source, expected=1)
+        source = 'No square is a circle.\nS is a square.\nS is a circle.'
+        code, out, err = invoke('encode', '-', '--lang', 'en', source=source)
+        assert (code, out) == (2, '')
+        assert 'inconsistent' in err
+
+    def test_no_loss(self: Self) -> None:
+        """Guard against lost statements during rendering."""
+        query = '\nqueries:\n  q:\n    select: ?x\n    where: ?x is_a Square'
+        with pytest.raises(ValueError, match='exceeds'):
+            render_text(compile_text(EN) + query)
+
+    def test_proved(self: Self) -> None:
+        """Check a translated proof obligation."""
+        output = cli_output('prove', '-', source=compile_text(EN))
+        assert output.count('PROVED goal') == 2
+
+    def test_round_trip(self: Self) -> None:
+        """Round-trip typed statements."""
+        for text, lang in (
+            (EN, 'en'),
+            (ES, 'es'),
+            ((HERE / 'people.en.txt').read_text(encoding='utf8'), 'en'),
+        ):
+            source = compile_text(text, lang)
+            for to in ('en', 'es'):
+                with self.subtests.test(source=text.splitlines()[0], target=to):
+                    assert compile_text(render_text(source, to), to) == source
+                    assert compile_text(translate(text, lang, to), to) == source
+
+    def test_same_program(self: Self) -> None:
+        """Compare programs compiled from equivalent sentences."""
+        en = compile_text(EN, 'en', 'Shapes')
+        assert en == compile_text(ES, 'es', 'Shapes')
+        assert en == (HERE / 'shapes.model').read_text(encoding='utf8').strip()
+
+    def test_suggestion_is_review_only(self: Self) -> None:
+        """Require review of proposed translations."""
+        provider = Mock(return_value={'sentences': ['S is a square.']})
+        report = suggest(PROPOSAL, 'en', provider)
+        provider.assert_called_once()
+        assert provider.call_args.args[0]['sentences'] == [PROPOSAL]
+        assert report['status'] == 'review_required'
+        items = report['items']
+        assert isinstance(items, list) and len(items) == 1
+        assert items[0]['normalized'] == ['fact', 'S', 'isa', 'Square']
+
+    def test_table(self: Self) -> None:
+        """Translate tabular input."""
+        flat = compile_text(EN)
+        table = compile_text(EN, table=True)
+        assert render_text(table) == render_text(flat)
+        assert serialize(parse(table)) == flat
+
+    def test_unicode(self: Self) -> None:
+        """Preserve Unicode labels."""
+        decomposed = unicodedata.normalize('NFD', ES)
+        assert compile_text(ES, 'es') == compile_text(decomposed, 'es')
 
     def test_universal_question(self: Self) -> None:
         """Translate a universal question."""
@@ -242,30 +253,9 @@ class TestLanguage(SubtestSuite):
         )
         assert 'PROVED theorem' in cli_output('prove', '-', source=doc)
 
-    def test_inconsistent_quantifiers(self: Self) -> None:
-        """Detect inconsistent quantifiers."""
-        with pytest.raises(ValueError, match='inconsistent'):
-            compile_text('No student is a teacher.\nSome students are teachers.')
-
-    def test_negative_theorem_never_becomes_premise(self: Self) -> None:
-        """Keep negative theorems out of the premises."""
-        source = compile_text('S is not a square.').replace('axioms:', 'theorems:')
-        with pytest.raises(ValueError, match='unsupported formula'):
-            render_text(source)
-
 
 class TestLanguageFiles(WorkspaceSuite):
     """Exercise dictionaries and adapters in isolated workspaces."""
-
-    def test_dictionary_cannot_add_premises(self: Self) -> None:
-        """Prevent dictionaries from supplying premises."""
-        p = self.root / 'v.model'
-        p.write_text(
-            CAMPUS.read_text(encoding='utf8') + '\ninstances:\n  Jose: Employee',
-            encoding='utf8',
-        )
-        with pytest.raises(ValueError, match='declarations'):
-            compile_text('Joseph is a learner.', vocab=p)
 
     def test_adapter_errors(self: Self) -> None:
         """Reject directories and report process failures without proposals."""
@@ -297,6 +287,16 @@ class TestLanguageFiles(WorkspaceSuite):
         )
         result = invoke_json(dict, 'suggest', '-', '--adapter', path, source=PROPOSAL)
         assert result['status'] == 'review_required'
+
+    def test_dictionary_cannot_add_premises(self: Self) -> None:
+        """Prevent dictionaries from supplying premises."""
+        p = self.root / 'v.model'
+        p.write_text(
+            CAMPUS.read_text(encoding='utf8') + '\ninstances:\n  Jose: Employee',
+            encoding='utf8',
+        )
+        with pytest.raises(ValueError, match='declarations'):
+            compile_text('Joseph is a learner.', vocab=p)
 
 
 @InvalidInputSuite.cases(

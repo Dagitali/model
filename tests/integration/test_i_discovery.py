@@ -144,18 +144,22 @@ class TestDiscovery:
         """Load the shared discovery fixture."""
         cls.rows = discover(GEOMETRY, prove=True)
 
-    def test_refutation(self: Self) -> None:
-        """Refute a candidate conjecture."""
-        r = find(self.rows, 'Rectangle', 'Square')
-        assert (r['status'], r['name'], r['confidence']) == (
-            'REFUTED',
-            'rectangle_is_square',
-            '1/2',
-        )
-        assert r['counterexample']['individual'] == 'Geometry.Panel'
-        assert ['Geometry.width', 'Geometry.Panel', '4'] in r['counterexample']['facts']
-        assert 'equal_sides' in r['dependencies']
-        assert len({r['statement'] for r in self.rows}) == len(self.rows)
+    def test_confidence_is_not_proof(self: Self) -> None:
+        """Keep confidence scores distinct from proof verdicts."""
+        r = find(self.rows, 'Parallelogram', 'Rectangle')
+        assert (r['confidence'], r['status']) == ('1', 'UNKNOWN')
+        rows = discover(GEOMETRY)
+        assert find(rows, 'Parallelogram', 'Rectangle')['status'] == 'SUPPORTED'
+
+    def test_default_relationships(self: Self) -> None:
+        """Use default relationships when only the scope is specified."""
+        rows = discover(GEOMETRY.partition('  relationships:')[0])
+        assert {r['kind'] for r in rows} == {'implication', 'equivalence'}
+
+    def test_inconsistent(self: Self) -> None:
+        """Detect an inconsistent discovery theory."""
+        with pytest.raises(ValueError, match='inconsistent'):
+            discover(OPEN_WORLD + 'axioms:\n  impossible: ¬A(Item)\n', prove=True)
 
     def test_intersection(self: Self) -> None:
         """Find overlapping class memberships."""
@@ -170,26 +174,16 @@ class TestDiscovery:
         )
         assert find(rows, *classes, kind='equivalence')['status'] == 'UNKNOWN'
 
-    def test_default_relationships(self: Self) -> None:
-        """Use default relationships when only the scope is specified."""
-        rows = discover(GEOMETRY.partition('  relationships:')[0])
-        assert {r['kind'] for r in rows} == {'implication', 'equivalence'}
+    def test_no_assumption(self: Self) -> None:
+        """Keep proposed conclusions out of the premises."""
+        src = SAMPLE + 'conjectures:\n  wish:\n    statement: B(Item)\n'
+        assert discover(src, prove=True)[0]['status'] == 'UNKNOWN'
+        _, facts, rules, _ = parse(src)
+        assert ('isa', 'Sample.Item', 'Sample.B') not in close(facts, rules)[0]
 
-    def test_redundancy_and_inheritance(self: Self) -> None:
-        """Separate redundant proposals from inheritance."""
-        assert find(self.rows, 'Square', 'Rectangle')['status'] == 'REDUNDANT'
-        assert find(self.rows, 'Square', 'Quadrilateral')['status'] == 'PROVED'
-        source = GEOMETRY.partition('conjectures:')[0]
-        rows = discover(source.replace('    - implication\n', ''))
-        inherited = find(rows, 'Square', 'Quadrilateral', kind='inheritance')
-        assert inherited['status'] == 'SUPPORTED'
-
-    def test_confidence_is_not_proof(self: Self) -> None:
-        """Keep confidence scores distinct from proof verdicts."""
-        r = find(self.rows, 'Parallelogram', 'Rectangle')
-        assert (r['confidence'], r['status']) == ('1', 'UNKNOWN')
-        rows = discover(GEOMETRY)
-        assert find(rows, 'Parallelogram', 'Rectangle')['status'] == 'SUPPORTED'
+    def test_no_interpolation_from_single_difference(self: Self) -> None:
+        """Require enough differences to justify interpolation."""
+        assert discover(SEQUENCES.replace(TRIANGULAR_TERMS, '[1,3,8]')) == []
 
     def test_open_world(self: Self) -> None:
         """Preserve uncertainty for incomplete observations."""
@@ -198,25 +192,16 @@ class TestDiscovery:
         assert find(rows, 'B', 'A')['confidence'] is None
         assert {r['status'] for r in discover(OPEN_WORLD, prove=True)} == {'UNKNOWN'}
 
-    def test_no_assumption(self: Self) -> None:
-        """Keep proposed conclusions out of the premises."""
-        src = SAMPLE + 'conjectures:\n  wish:\n    statement: B(Item)\n'
-        assert discover(src, prove=True)[0]['status'] == 'UNKNOWN'
-        _, facts, rules, _ = parse(src)
-        assert ('isa', 'Sample.Item', 'Sample.B') not in close(facts, rules)[0]
-
-    def test_inconsistent(self: Self) -> None:
-        """Detect an inconsistent discovery theory."""
-        with pytest.raises(ValueError, match='inconsistent'):
-            discover(OPEN_WORLD + 'axioms:\n  impossible: ¬A(Item)\n', prove=True)
-
-    def test_relation(self: Self) -> None:
-        """Generate relationship candidates."""
-        rows = discover(RELATIONS, prove=True)
-        assert {r['kind'] for r in rows} == {'symmetry', 'transitivity'}
-        assert all(r['status'] == 'PROVED' and r['confidence'] == '1' for r in rows)
-        support = {r['kind']: r['support'] for r in rows}
-        assert support['transitivity'] == 27
+    def test_patterns(self: Self) -> None:
+        """Compare candidate sequence patterns."""
+        for terms, next_value in [
+            ([0, 1, 1, 2, 3, 5], '8'),
+            ([8, 4, 2, 1], '1/2'),
+            ([-3, -1, 1, 3], '5'),
+            ([2, 2, 2], '2'),
+        ]:
+            rows = discover(SEQUENCES.replace(TRIANGULAR_TERMS, str(terms)))
+            assert {r['prediction'] for r in rows} == {next_value}
 
     def test_question(self: Self) -> None:
         """Ask about a particular candidate."""
@@ -238,27 +223,42 @@ class TestDiscovery:
             with pytest.raises(ValueError, match=reason):
                 discover(GEOMETRY, question=question)
 
+    def test_redundancy_and_inheritance(self: Self) -> None:
+        """Separate redundant proposals from inheritance."""
+        assert find(self.rows, 'Square', 'Rectangle')['status'] == 'REDUNDANT'
+        assert find(self.rows, 'Square', 'Quadrilateral')['status'] == 'PROVED'
+        source = GEOMETRY.partition('conjectures:')[0]
+        rows = discover(source.replace('    - implication\n', ''))
+        inherited = find(rows, 'Square', 'Quadrilateral', kind='inheritance')
+        assert inherited['status'] == 'SUPPORTED'
+
+    def test_refutation(self: Self) -> None:
+        """Refute a candidate conjecture."""
+        r = find(self.rows, 'Rectangle', 'Square')
+        assert (r['status'], r['name'], r['confidence']) == (
+            'REFUTED',
+            'rectangle_is_square',
+            '1/2',
+        )
+        assert r['counterexample']['individual'] == 'Geometry.Panel'
+        assert ['Geometry.width', 'Geometry.Panel', '4'] in r['counterexample']['facts']
+        assert 'equal_sides' in r['dependencies']
+        assert len({r['statement'] for r in self.rows}) == len(self.rows)
+
+    def test_relation(self: Self) -> None:
+        """Generate relationship candidates."""
+        rows = discover(RELATIONS, prove=True)
+        assert {r['kind'] for r in rows} == {'symmetry', 'transitivity'}
+        assert all(r['status'] == 'PROVED' and r['confidence'] == '1' for r in rows)
+        support = {r['kind']: r['support'] for r in rows}
+        assert support['transitivity'] == 27
+
     def test_triangular(self: Self) -> None:
         """Identify the triangular sequence."""
         rows = discover(SEQUENCES, prove=True)
         assert [r['kind'] for r in rows] == ['differences', 'recurrence', 'polynomial']
         assert all(r['prediction'] == '36' and r['status'] == 'SUPPORTED' for r in rows)
         assert 'n*(n + 1)/2' in checked_field(rows[-1], 'statement', str)
-
-    def test_patterns(self: Self) -> None:
-        """Compare candidate sequence patterns."""
-        for terms, next_value in [
-            ([0, 1, 1, 2, 3, 5], '8'),
-            ([8, 4, 2, 1], '1/2'),
-            ([-3, -1, 1, 3], '5'),
-            ([2, 2, 2], '2'),
-        ]:
-            rows = discover(SEQUENCES.replace(TRIANGULAR_TERMS, str(terms)))
-            assert {r['prediction'] for r in rows} == {next_value}
-
-    def test_no_interpolation_from_single_difference(self: Self) -> None:
-        """Require enough differences to justify interpolation."""
-        assert discover(SEQUENCES.replace(TRIANGULAR_TERMS, '[1,3,8]')) == []
 
 
 class TestDiscoveryStorage(FileSuite):
@@ -309,6 +309,16 @@ class TestDiscoveryCLI:
             rows = invoke_json(list, action, DISCOVERY_DIR / f'{file}.model', '--json')
             assert {row['status'] for row in rows} == {status}
 
+    def test_counterexample(self: Self) -> None:
+        """Explain why a recurrence fails beyond its observed samples."""
+        path = EXAMPLES / 'induction/divergent.model'
+        report = cli_output('refute', path, '--explain')
+        assert 'Base n = 1 [PROVED]' in report
+        assert 'Successor [OPEN]' in report
+        witness = report.split('Counterexample ', 1)[1].splitlines()[0]
+        assert json.loads(witness) == {'n': 8, 'actual': '756', 'claimed': '36'}
+        assert 'Predicted next term' not in report
+
     def test_explanations(self: Self) -> None:
         """Distinguish predicted terms from observed counterexamples."""
         sequences = DISCOVERY_DIR / 'sequences.model'
@@ -320,16 +330,6 @@ class TestDiscoveryCLI:
         assert 'Counterexample — Geometry.Panel' in report
         assert 'Geometry.width = 4' in report
         assert 'is a Geometry.Rectangle' in report
-
-    def test_counterexample(self: Self) -> None:
-        """Explain why a recurrence fails beyond its observed samples."""
-        path = EXAMPLES / 'induction/divergent.model'
-        report = cli_output('refute', path, '--explain')
-        assert 'Base n = 1 [PROVED]' in report
-        assert 'Successor [OPEN]' in report
-        witness = report.split('Counterexample ', 1)[1].splitlines()[0]
-        assert json.loads(witness) == {'n': 8, 'actual': '756', 'claimed': '36'}
-        assert 'Predicted next term' not in report
 
     def test_missing_file(self: Self) -> None:
         """Report a missing source on stderr without emitting JSON."""

@@ -98,6 +98,12 @@ class TestHelp:
 class TestRelease:
     """Exercise the CLI contract and bundled vocabulary."""
 
+    def test_bad_indent(self: Self) -> None:
+        """Locate invalid indentation."""
+        text = 'ontology: X\nclasses:\n   - A\n'
+        item = invoke_json(list, 'lint', '-', '--json', source=text, expected=2)[0]
+        assert (item['line'], item['column']) == (3, 4)
+
     def test_cli_version(
         self: Self,
         capsys: pytest.CaptureFixture[str],
@@ -128,6 +134,58 @@ class TestRelease:
             'Square is a class.',
             fact,
         ]
+
+    def test_import_format(self: Self) -> None:
+        """Require a known exchange format for imports."""
+        assert 'unknown format' in cli_error('import', EXAMPLES / 'standard.model')
+
+    def test_ir(self: Self) -> None:
+        """Inspect the intermediate representation."""
+        path = EXAMPLES / 'standard.model'
+        program = parse(path.read_text(encoding='utf-8'), path)
+        original = dump_ir(program)
+        assert original == dump_ir(parse(serialize(program, True), path))
+        assert len(json.loads(original)['namespaces']) == 6
+
+    def test_lint_warnings(self: Self) -> None:
+        """Report lint warnings."""
+        text = 'ontology: X  \nis_a:\n  A: A\nfacts:\n  - x is_a A\n  - x is_a A\n'
+        warnings = invoke_json(list, 'lint', '-', '--json', source=text, expected=1)
+        assert [f['code'] for f in warnings] == ['W001', 'W003', 'W004']
+
+    def test_missing_class(self: Self) -> None:
+        """Report a missing class."""
+        source = 'ontology: X\nversion: 1\ninstances:\n  S: Unknown\n'
+        assert '<stdin>:4:6:' in cli_error('check', '-', source=source)
+
+    def test_no_proof(self: Self) -> None:
+        """Check behavior without a proof."""
+        err = cli_error('prove', '-', source='ontology: T\nversion: 1')
+        assert 'no proof obligations' in err
+
+    def test_problem_matcher(self: Self) -> None:
+        """Check diagnostics against the workflow problem matcher."""
+        config = json.loads(
+            (ROOT / 'editors/vscode/package.json').read_text(encoding='utf8'),
+        )
+        rx = config['contributes']['problemMatchers'][0]['pattern']['regexp']
+        match = re.match(rx, 'C:/work/model.model:3:7: E001 unknown section')
+        assert match is not None
+        assert match.groups()[1:4] == ('3', '7', 'E001')
+
+    def test_standard(self: Self) -> None:
+        """Load the bundled vocabulary."""
+        path = EXAMPLES / 'standard.model'
+        assert cli_output('lint', path, '--json') == '[]\n'
+        out = cli_output('prove', path)
+        assert out.count('PROVED theorem') == 5
+        assert 'squares =' not in out
+        assert 'squares =' in cli_output('run', path)
+
+    def test_unknown(self: Self) -> None:
+        """Preserve an unresolved outcome."""
+        path = EXAMPLES / 'legacy/unknown.model'
+        assert 'UNKNOWN' in cli_output('prove', path, expected=1)
 
     @pytest.mark.parametrize(
         ('arguments', 'message'),
@@ -179,54 +237,6 @@ class TestRelease:
         assert not output
         assert message in error
 
-    def test_standard(self: Self) -> None:
-        """Load the bundled vocabulary."""
-        path = EXAMPLES / 'standard.model'
-        assert cli_output('lint', path, '--json') == '[]\n'
-        out = cli_output('prove', path)
-        assert out.count('PROVED theorem') == 5
-        assert 'squares =' not in out
-        assert 'squares =' in cli_output('run', path)
-
-    def test_import_format(self: Self) -> None:
-        """Require a known exchange format for imports."""
-        assert 'unknown format' in cli_error('import', EXAMPLES / 'standard.model')
-
-    def test_ir(self: Self) -> None:
-        """Inspect the intermediate representation."""
-        path = EXAMPLES / 'standard.model'
-        program = parse(path.read_text(encoding='utf-8'), path)
-        original = dump_ir(program)
-        assert original == dump_ir(parse(serialize(program, True), path))
-        assert len(json.loads(original)['namespaces']) == 6
-
-    def test_no_proof(self: Self) -> None:
-        """Check behavior without a proof."""
-        err = cli_error('prove', '-', source='ontology: T\nversion: 1')
-        assert 'no proof obligations' in err
-
-    def test_unknown(self: Self) -> None:
-        """Preserve an unresolved outcome."""
-        path = EXAMPLES / 'legacy/unknown.model'
-        assert 'UNKNOWN' in cli_output('prove', path, expected=1)
-
-    def test_lint_warnings(self: Self) -> None:
-        """Report lint warnings."""
-        text = 'ontology: X  \nis_a:\n  A: A\nfacts:\n  - x is_a A\n  - x is_a A\n'
-        warnings = invoke_json(list, 'lint', '-', '--json', source=text, expected=1)
-        assert [f['code'] for f in warnings] == ['W001', 'W003', 'W004']
-
-    def test_bad_indent(self: Self) -> None:
-        """Locate invalid indentation."""
-        text = 'ontology: X\nclasses:\n   - A\n'
-        item = invoke_json(list, 'lint', '-', '--json', source=text, expected=2)[0]
-        assert (item['line'], item['column']) == (3, 4)
-
-    def test_missing_class(self: Self) -> None:
-        """Report a missing class."""
-        source = 'ontology: X\nversion: 1\ninstances:\n  S: Unknown\n'
-        assert '<stdin>:4:6:' in cli_error('check', '-', source=source)
-
     @pytest.mark.parametrize(
         ('area', 'original', 'invalid', 'message'),
         [
@@ -270,16 +280,6 @@ class TestRelease:
         assert message in diagnostic['message']
         assert invalid in diagnostic['source']
         assert diagnostic['source'] == modified.splitlines()[diagnostic['line'] - 1]
-
-    def test_problem_matcher(self: Self) -> None:
-        """Check diagnostics against the workflow problem matcher."""
-        config = json.loads(
-            (ROOT / 'editors/vscode/package.json').read_text(encoding='utf8'),
-        )
-        rx = config['contributes']['problemMatchers'][0]['pattern']['regexp']
-        match = re.match(rx, 'C:/work/model.model:3:7: E001 unknown section')
-        assert match is not None
-        assert match.groups()[1:4] == ('3', '7', 'E001')
 
 
 class TestImportDiagnostics(WorkspaceSuite):

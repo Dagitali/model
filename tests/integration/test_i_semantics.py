@@ -59,18 +59,14 @@ class TestSemantic:
                 assert compiled == expected
                 assert dump_ir(parse(compiled)) == canonical
 
-    def test_disambiguation(self: Self) -> None:
-        """Disambiguate vocabulary senses."""
-        assert encode('Here diamond means rhombus.\nS is a diamond.') == encode(
-            'S is a rhombus.',
-        )
-        for s in [
-            'S is a diamond.',
-            'Here diamond means circle.\nS is a diamond.',
-            'Here diamond means square.',
-        ]:
-            with pytest.raises(ValueError):
-                encode(s)
+    def test_commands(self: Self) -> None:
+        """Run semantic translation commands."""
+        assert invoke_json(list, 'normalize', '-', source='Ada is a pupil.') == [
+            ['fact', 'Ada', 'isa', 'Student'],
+        ]
+        en, es = HERE / 'scene.en.txt', HERE / 'scene.es.txt'
+        assert invoke_json(dict, 'compare', en, es, '--to', 'es')['equivalent']
+        cli_error('review', '-', '--accept', '1', source='{}')
 
     def test_context(self: Self) -> None:
         """Use the surrounding discourse to resolve references."""
@@ -87,46 +83,18 @@ class TestSemantic:
             with pytest.raises(ValueError):
                 encode(text)
 
-    def test_inverses(self: Self) -> None:
-        """Normalize inverse relationships."""
-        for a, b in [
-            ('A precedes B.', 'B follows A.'),
-            ('A is inside B.', 'B contains A.'),
-            ('A is left of B.', 'B is to the right of A.'),
-            ('A is distinct from B.', 'B is different from A.'),
-        ]:
-            assert encode(a) == encode(b)
-
-    def test_quantifiers(self: Self) -> None:
-        """Preserve quantifier scope."""
-        for a, b in [
-            ('Not every pupil is a teacher.', 'Some students are not teachers.'),
-            ('There exists a student who is a person.', 'Some people are students.'),
-            ('No square is a circle.', 'No circle is a square.'),
-        ]:
-            assert encode(a) == encode(b)
-        assert not compare('Not every pupil is a teacher.', 'No student is a teacher.')[
-            'equivalent'
-        ]
-
-    def test_time(self: Self) -> None:
-        """Check temporal expressions."""
-        out = cli_output('prove', HERE / 'scene.model')
-        assert 'temporal_order' in out
-        with pytest.raises(ValueError, match='inconsistent'):
-            encode('A precedes B.\nB precedes A.')
-
-    def test_negative_relations(self: Self) -> None:
-        """Represent explicitly negative relationships."""
+    def test_disambiguation(self: Self) -> None:
+        """Disambiguate vocabulary senses."""
+        assert encode('Here diamond means rhombus.\nS is a diamond.') == encode(
+            'S is a rhombus.',
+        )
         for s in [
-            'Ada does not mentor Bea.',
-            'A is not before B.',
-            'A is not inside B.',
-            'A is not left of B.',
+            'S is a diamond.',
+            'Here diamond means circle.\nS is a diamond.',
+            'Here diamond means square.',
         ]:
-            assert encode(s) == encode(translate(s, 'en', 'es', semantic=True), 'es')
-        with pytest.raises(ValueError):
-            encode('A contains B.\nB is not inside A.')
+            with pytest.raises(ValueError):
+                encode(s)
 
     def test_exception(self: Self) -> None:
         """Interpret exceptions to general statements."""
@@ -149,6 +117,28 @@ class TestSemantic:
                 for line in output.splitlines()
             )
 
+    def test_inverses(self: Self) -> None:
+        """Normalize inverse relationships."""
+        for a, b in [
+            ('A precedes B.', 'B follows A.'),
+            ('A is inside B.', 'B contains A.'),
+            ('A is left of B.', 'B is to the right of A.'),
+            ('A is distinct from B.', 'B is different from A.'),
+        ]:
+            assert encode(a) == encode(b)
+
+    def test_negative_relations(self: Self) -> None:
+        """Represent explicitly negative relationships."""
+        for s in [
+            'Ada does not mentor Bea.',
+            'A is not before B.',
+            'A is not inside B.',
+            'A is not left of B.',
+        ]:
+            assert encode(s) == encode(translate(s, 'en', 'es', semantic=True), 'es')
+        with pytest.raises(ValueError):
+            encode('A contains B.\nB is not inside A.')
+
     def test_pending(self: Self) -> None:
         """Keep unresolved proposals pending."""
         for q in ['might be', 'is probably']:
@@ -161,6 +151,18 @@ class TestSemantic:
             assert code == 0
             assert 'Omitted premises: Example.claim_1' in warning
         assert not compare('Ada is a teacher.', 'Ada might be a teacher.')['equivalent']
+
+    def test_quantifiers(self: Self) -> None:
+        """Preserve quantifier scope."""
+        for a, b in [
+            ('Not every pupil is a teacher.', 'Some students are not teachers.'),
+            ('There exists a student who is a person.', 'Some people are students.'),
+            ('No square is a circle.', 'No circle is a square.'),
+        ]:
+            assert encode(a) == encode(b)
+        assert not compare('Not every pupil is a teacher.', 'No student is a teacher.')[
+            'equivalent'
+        ]
 
     def test_review(self: Self) -> None:
         """Review semantic interpretations."""
@@ -201,14 +203,12 @@ class TestSemantic:
                     semantic=True,
                 )
 
-    def test_commands(self: Self) -> None:
-        """Run semantic translation commands."""
-        assert invoke_json(list, 'normalize', '-', source='Ada is a pupil.') == [
-            ['fact', 'Ada', 'isa', 'Student'],
-        ]
-        en, es = HERE / 'scene.en.txt', HERE / 'scene.es.txt'
-        assert invoke_json(dict, 'compare', en, es, '--to', 'es')['equivalent']
-        cli_error('review', '-', '--accept', '1', source='{}')
+    def test_time(self: Self) -> None:
+        """Check temporal expressions."""
+        out = cli_output('prove', HERE / 'scene.model')
+        assert 'temporal_order' in out
+        with pytest.raises(ValueError, match='inconsistent'):
+            encode('A precedes B.\nB precedes A.')
 
 
 # !SECTION

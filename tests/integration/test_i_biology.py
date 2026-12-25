@@ -104,6 +104,26 @@ class TestBiology(ExampleSuite):
 
     example = SRC, FILE
 
+    def test_cli(self: Self) -> None:
+        """Run the biology commands."""
+        out = cli_output('biology', 'lineage', FILE, 'Luna')
+        assert 'Domain · Eukaryota' in out
+        cli_error('biology', 'parts', FILE, 'Mammalia')
+        cli_error('biology', 'lineage', FILE, 'LunaHeart')
+
+    def test_inverse_uses_plain_facts(self: Self) -> None:
+        """Infer inverse relationships from ordinary facts."""
+        program = checked(
+            HEADER
+            + """facts:
+  - AnimalOne is_a b.Organism
+  - HeartOne is_a b.Heart
+  - AnimalOne has_a b.has_component HeartOne
+""",
+            FILE,
+        )
+        assert 'DIRECT · AnimalOne' in describe(program, 'containers', 'HeartOne')
+
     def test_lineage(self: Self) -> None:
         """Trace the ranks in a lineage."""
         lines = describe(self.program, 'lineage', 'Luna').splitlines()
@@ -134,6 +154,12 @@ class TestBiology(ExampleSuite):
         assert ('isa', cell, 'StdBiology.Organ') not in self.proof
         assert ('StdBiology.in_taxon', cell, 'CatAnatomy.Felidae') not in self.proof
 
+    def test_nondefault_alias_and_skipped_ranks(self: Self) -> None:
+        """Resolve aliased imports with skipped ranks."""
+        program = checked(SMALL, FILE)
+        assert describe(program, 'lineage', 'Kit') == 'Family · Cats\nSpecies · Cat'
+        assert describe(program, 'parts', 'Wall') == 'No recorded parts.'
+
     def test_paths(self: Self) -> None:
         """Check biological relationship paths."""
         assert (
@@ -146,11 +172,9 @@ class TestBiology(ExampleSuite):
             'MuscleCell',
         )
 
-    def test_nondefault_alias_and_skipped_ranks(self: Self) -> None:
-        """Resolve aliased imports with skipped ranks."""
-        program = checked(SMALL, FILE)
-        assert describe(program, 'lineage', 'Kit') == 'Family · Cats\nSpecies · Cat'
-        assert describe(program, 'parts', 'Wall') == 'No recorded parts.'
+    def test_unicellular(self: Self) -> None:
+        """Check the unicellular example."""
+        checked(HEADER + 'facts:\n  - One is_a b.Cell\n  - One is_a b.Organism\n', FILE)
 
     def test_unknown_relation_is_open(self: Self) -> None:
         """Leave an unrecorded relationship undecided."""
@@ -160,19 +184,6 @@ class TestBiology(ExampleSuite):
         program = checked(source, FILE)
         assert answer(program, program[3][0])[0] == 'UNKNOWN'
 
-    def test_inverse_uses_plain_facts(self: Self) -> None:
-        """Infer inverse relationships from ordinary facts."""
-        program = checked(
-            HEADER
-            + """facts:
-  - AnimalOne is_a b.Organism
-  - HeartOne is_a b.Heart
-  - AnimalOne has_a b.has_component HeartOne
-""",
-            FILE,
-        )
-        assert 'DIRECT · AnimalOne' in describe(program, 'containers', 'HeartOne')
-
     def test_unspecified_part_path(self: Self) -> None:
         """Avoid inventing a direct link for a general part assertion."""
         source = SMALL.replace('Wall: Tissue part_of Pump', 'Wall: Tissue')
@@ -181,17 +192,6 @@ class TestBiology(ExampleSuite):
             'DIRECT · Pump',
             'has_part · Wall',
         ]
-
-    def test_unicellular(self: Self) -> None:
-        """Check the unicellular example."""
-        checked(HEADER + 'facts:\n  - One is_a b.Cell\n  - One is_a b.Organism\n', FILE)
-
-    def test_cli(self: Self) -> None:
-        """Run the biology commands."""
-        out = cli_output('biology', 'lineage', FILE, 'Luna')
-        assert 'Domain · Eukaryota' in out
-        cli_error('biology', 'parts', FILE, 'Mammalia')
-        cli_error('biology', 'lineage', FILE, 'LunaHeart')
 
 
 class TestBiologySession(ReplSuite):

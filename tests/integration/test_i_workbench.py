@@ -68,14 +68,18 @@ class TestWorkbench(EditorSuite):
         assert isinstance(response, dict)
         return response
 
-    def test_graph_buffers(self: Self) -> None:
-        """Use unsaved buffers in graph views."""
-        stale = self.doc
-        self.change(SOURCE.replace('Square', 'TileShape'))
-        html = self.request('model/graph')
-        assert 'TileShape' in html
-        with pytest.raises(ValueError, match='document changed'):
-            self.request('model/graph', document=stale)
+    def test_cannot_export_early(self: Self) -> None:
+        """Prevent export before the proof is complete."""
+        state = self.action()
+        with pytest.raises(ValueError, match='unfinished proof'):
+            self.action('export', state)
+
+    def test_close(self: Self) -> None:
+        """Close an editor proof session."""
+        self.action()
+        assert self.server.workbench.sessions
+        self.request('didClose')
+        assert not self.server.workbench.sessions
 
     def test_full_proof(self: Self) -> None:
         """Complete a proof through editor requests."""
@@ -94,6 +98,29 @@ class TestWorkbench(EditorSuite):
             assert state['goals'][goal - 1]['done']
         assert state['complete']
         assert len(replay(self.action('export', state))['claims']) == 2
+
+    def test_graph_buffers(self: Self) -> None:
+        """Use unsaved buffers in graph views."""
+        stale = self.doc
+        self.change(SOURCE.replace('Square', 'TileShape'))
+        html = self.request('model/graph')
+        assert 'TileShape' in html
+        with pytest.raises(ValueError, match='document changed'):
+            self.request('model/graph', document=stale)
+
+    def test_overlay_analogy(self: Self) -> None:
+        """Use buffer overlays in analogy requests."""
+        directory = EXAMPLES / 'analogy'
+        for name in ('ecology.model', 'education.model'):
+            (self.root / name).write_bytes((directory / name).read_bytes())
+        self.open(
+            (directory / 'incomplete.model').read_text(encoding='utf-8'),
+            self.root / 'education.model',
+        )
+        self.change((directory / 'transfer.model').read_text(encoding='utf8'))
+        html = self.request('model/graph')
+        assert '"status": "BLOCKED"' in html
+        assert any(d.get('code') == 'proof-blocked' for d in self.diagnostics)
 
     def test_reset(self: Self) -> None:
         """Keep a rejected action recoverable and reset all proof progress."""
@@ -117,13 +144,6 @@ class TestWorkbench(EditorSuite):
             self.action('apply', updated, 1)
         assert len(self.action()['context']) == 1
 
-    def test_close(self: Self) -> None:
-        """Close an editor proof session."""
-        self.action()
-        assert self.server.workbench.sessions
-        self.request('didClose')
-        assert not self.server.workbench.sessions
-
     def test_unknown_clears(self: Self) -> None:
         """Clear obsolete results for unresolved goals."""
         self.change(
@@ -135,26 +155,6 @@ class TestWorkbench(EditorSuite):
         )
         self.change(SOURCE)
         assert self.diagnostics == []
-
-    def test_overlay_analogy(self: Self) -> None:
-        """Use buffer overlays in analogy requests."""
-        directory = EXAMPLES / 'analogy'
-        for name in ('ecology.model', 'education.model'):
-            (self.root / name).write_bytes((directory / name).read_bytes())
-        self.open(
-            (directory / 'incomplete.model').read_text(encoding='utf-8'),
-            self.root / 'education.model',
-        )
-        self.change((directory / 'transfer.model').read_text(encoding='utf8'))
-        html = self.request('model/graph')
-        assert '"status": "BLOCKED"' in html
-        assert any(d.get('code') == 'proof-blocked' for d in self.diagnostics)
-
-    def test_cannot_export_early(self: Self) -> None:
-        """Prevent export before the proof is complete."""
-        state = self.action()
-        with pytest.raises(ValueError, match='unfinished proof'):
-            self.action('export', state)
 
 
 # !SECTION

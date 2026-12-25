@@ -30,30 +30,12 @@ class TestRepl(ReplSuite, FileSuite):
 
     filename = 'my example.model'
 
-    def test_question(self: Self) -> None:
-        """Answer a question in the current workspace."""
-        self.send('Tile is_a Square', ':rule sub: ?x is_a Square ⇒ ?x is_a Rectangle')
-        src = self.shell.source
-        assert 'PROVED' in self.send(':ask Tile is_a Rectangle')
-        assert 'UNKNOWN' in self.send(':ask Tile is_a Circle')
-        assert 'Tile' in self.send(':select ?x where ?x is_a Rectangle')
-        assert self.shell.source == src
-
-    def test_existing_commands(self: Self) -> None:
-        """Preserve existing command behavior."""
-        self.shell = Repl(EXAMPLES / 'shapes.model')
-        answer = self.send(':select ?x where ?x is_a Square')
-        assert 'rectangles' not in answer
-        assert '(1 rows)' in answer
-        result = self.send(':ask R is_a Square')
-        assert 'UNKNOWN' in result
-        assert 'PROVED' not in result
-
-    def test_typed(self: Self) -> None:
-        """Edit a typed ontology."""
-        self.shell = Repl(EXAMPLES / 'analogy/ecology.model')
-        assert 'PROVED' in self.send(':ask Oak is_a Organism')
-        assert 'Ecology.Oak' in self.send(':select ?x where ?x is_a Tree')
+    def test_assumption_numbering(self: Self) -> None:
+        """Preserve assumption numbering across retraction and reload."""
+        self.send(*BRIDGE, ':learn', ':approve 1', ':retract 1')
+        self.send(f':save {self.path}', f':load {self.path}')
+        self.send('Is every square a rhombus?', ':learn', ':approve 1')
+        assert 'ASSUMPTION 2' in self.send(':assumptions')
 
     def test_atomic(self: Self) -> None:
         """Keep rejected edits atomic."""
@@ -67,6 +49,29 @@ class TestRepl(ReplSuite, FileSuite):
         assert self.shell.source == src
         self.send(':undo')
         assert 'Tile' not in self.shell.source
+
+    def test_existing_commands(self: Self) -> None:
+        """Preserve existing command behavior."""
+        self.shell = Repl(EXAMPLES / 'shapes.model')
+        answer = self.send(':select ?x where ?x is_a Square')
+        assert 'rectangles' not in answer
+        assert '(1 rows)' in answer
+        result = self.send(':ask R is_a Square')
+        assert 'UNKNOWN' in result
+        assert 'PROVED' not in result
+
+    def test_graph(self: Self) -> None:
+        """Display the current graph."""
+        out = self.path.with_suffix('.html')
+        graph = f':graph {out}'
+        self.send('Tile is_a Square', graph)
+        assert 'Tile' in out.read_text(encoding='utf-8')
+        with pytest.raises(FileExistsError):
+            self.send(graph)
+
+    def test_missing_workspace(self: Self) -> None:
+        """Report a missing startup file before processing commands."""
+        assert self.path.name in cli_error('repl', self.path)
 
     def test_multiline(self: Self) -> None:
         """Accept multiline declarations."""
@@ -84,37 +89,6 @@ class TestRepl(ReplSuite, FileSuite):
         self.send(':undo')
         assert 'Rectangle' not in self.shell.source
 
-    def test_replace_cancel(self: Self) -> None:
-        """Cancel a pending replacement."""
-        old = self.shell.source
-        self.send(':replace', 'bad', ':cancel')
-        assert self.shell.source == old
-        source = 'ontology: Fresh\nversion: 1\nclasses:\n  - Circle'
-        assert 'UNKNOWN' in self.send('Tile is_a Square', ':ask Tile is_a Circle')
-        report = self.send(':replace', *source.splitlines(), ':end')
-        assert 'UNKNOWN → UNAVAILABLE · Question · Tile is_a Circle' in report
-        assert 'VALID' in self.send(':check')
-        assert 'Fresh' in self.shell.source
-
-    def test_save_reload(self: Self) -> None:
-        """Save and reload a workspace."""
-        save, load = f':save {self.path}', f':load {self.path}'
-        self.send('A is_a Square', save, load, 'B is_a Square')
-        with pytest.raises(FileExistsError):
-            self.send(save)
-        self.send(':reload')
-        assert 'B is_a' not in self.shell.source
-        self.send(':undo')
-        assert 'B is_a' in self.shell.source
-
-    def test_save_conversation(self: Self) -> None:
-        """Save the conversation without persisting transient questions."""
-        question = 'Is Tile a quadrilateral?'
-        self.send(*SQUARES, question, f':save {self.path}')
-        assert 'proofs:' not in self.path.read_text(encoding='utf-8')
-        self.shell = Repl(self.path)
-        assert 'PROVED' in self.send(question)
-
     def test_negative_round_trip(self: Self) -> None:
         """Round-trip negative statements through an isolated ontology."""
         self.send(
@@ -128,12 +102,59 @@ class TestRepl(ReplSuite, FileSuite):
         assert '¬?x is_a Circle' in restored
         assert '¬Tile has_a sides 3' in restored
 
-    def test_assumption_numbering(self: Self) -> None:
-        """Preserve assumption numbering across retraction and reload."""
-        self.send(*BRIDGE, ':learn', ':approve 1', ':retract 1')
-        self.send(f':save {self.path}', f':load {self.path}')
-        self.send('Is every square a rhombus?', ':learn', ':approve 1')
-        assert 'ASSUMPTION 2' in self.send(':assumptions')
+    def test_proof(self: Self) -> None:
+        """Inspect proof evidence."""
+        self.shell = Repl(EXAMPLES / 'proofs/squares.model')
+        assert 'apply RULE' in self.send(':proof', ':help apply')
+        assert 'VERIFIED' in self.send('next', ':help', 'next', ':back')
+        assert self.shell.proof is None
+        assert 'PROVED' in self.send(':prove')
+
+    def test_question(self: Self) -> None:
+        """Answer a question in the current workspace."""
+        self.send('Tile is_a Square', ':rule sub: ?x is_a Square ⇒ ?x is_a Rectangle')
+        src = self.shell.source
+        assert 'PROVED' in self.send(':ask Tile is_a Rectangle')
+        assert 'UNKNOWN' in self.send(':ask Tile is_a Circle')
+        assert 'Tile' in self.send(':select ?x where ?x is_a Rectangle')
+        assert self.shell.source == src
+
+    def test_replace_cancel(self: Self) -> None:
+        """Cancel a pending replacement."""
+        old = self.shell.source
+        self.send(':replace', 'bad', ':cancel')
+        assert self.shell.source == old
+        source = 'ontology: Fresh\nversion: 1\nclasses:\n  - Circle'
+        assert 'UNKNOWN' in self.send('Tile is_a Square', ':ask Tile is_a Circle')
+        report = self.send(':replace', *source.splitlines(), ':end')
+        assert 'UNKNOWN → UNAVAILABLE · Question · Tile is_a Circle' in report
+        assert 'VALID' in self.send(':check')
+        assert 'Fresh' in self.shell.source
+
+    def test_save_conversation(self: Self) -> None:
+        """Save the conversation without persisting transient questions."""
+        question = 'Is Tile a quadrilateral?'
+        self.send(*SQUARES, question, f':save {self.path}')
+        assert 'proofs:' not in self.path.read_text(encoding='utf-8')
+        self.shell = Repl(self.path)
+        assert 'PROVED' in self.send(question)
+
+    def test_save_reload(self: Self) -> None:
+        """Save and reload a workspace."""
+        save, load = f':save {self.path}', f':load {self.path}'
+        self.send('A is_a Square', save, load, 'B is_a Square')
+        with pytest.raises(FileExistsError):
+            self.send(save)
+        self.send(':reload')
+        assert 'B is_a' not in self.shell.source
+        self.send(':undo')
+        assert 'B is_a' in self.shell.source
+
+    def test_typed(self: Self) -> None:
+        """Edit a typed ontology."""
+        self.shell = Repl(EXAMPLES / 'analogy/ecology.model')
+        assert 'PROVED' in self.send(':ask Oak is_a Organism')
+        assert 'Ecology.Oak' in self.send(':select ?x where ?x is_a Tree')
 
     @pytest.mark.parametrize(
         ('turns', 'context'),
@@ -160,47 +181,9 @@ class TestRepl(ReplSuite, FileSuite):
         assert 'ASSUMPTION 1' in self.send(':assumptions')
         assert '[ASSUMPTION 1]' in self.send(*context, 'Is Tile a rhombus?')
 
-    def test_graph(self: Self) -> None:
-        """Display the current graph."""
-        out = self.path.with_suffix('.html')
-        graph = f':graph {out}'
-        self.send('Tile is_a Square', graph)
-        assert 'Tile' in out.read_text(encoding='utf-8')
-        with pytest.raises(FileExistsError):
-            self.send(graph)
-
-    def test_proof(self: Self) -> None:
-        """Inspect proof evidence."""
-        self.shell = Repl(EXAMPLES / 'proofs/squares.model')
-        assert 'apply RULE' in self.send(':proof', ':help apply')
-        assert 'VERIFIED' in self.send('next', ':help', 'next', ':back')
-        assert self.shell.proof is None
-        assert 'PROVED' in self.send(':prove')
-
-    def test_missing_workspace(self: Self) -> None:
-        """Report a missing startup file before processing commands."""
-        assert self.path.name in cli_error('repl', self.path)
-
 
 class TestReplCommand:
     """Exercise scripted and interactive input without a second REPL."""
-
-    def test_script(self: Self) -> None:
-        """Replay a geometry script and require a clean transcript."""
-        script = (EXAMPLES / 'repl/geometry.repl').read_text(encoding='utf-8')
-        assert 'VERIFIED all' in cli_output('repl', source=script)
-
-    def test_unfinished_block(self: Self) -> None:
-        """Report incomplete input on stderr at the end of a script."""
-        assert 'Unfinished block discarded' in cli_error(
-            'repl',
-            source=':begin\nfacts:\n',
-        )
-
-    def test_invalid_input(self: Self) -> None:
-        """Preserve a script error even when a valid command follows."""
-        assert 'Error:' in cli_error('repl', source='bad\n:show\n')
-        assert 'unknown command' in cli_error('repl', source='\n# comment\n:typo\n')
 
     def test_interrupted_block(
         self: Self,
@@ -226,6 +209,23 @@ class TestReplCommand:
         output, error = capsys.readouterr()
         assert ':quit' in output
         assert not error
+
+    def test_invalid_input(self: Self) -> None:
+        """Preserve a script error even when a valid command follows."""
+        assert 'Error:' in cli_error('repl', source='bad\n:show\n')
+        assert 'unknown command' in cli_error('repl', source='\n# comment\n:typo\n')
+
+    def test_script(self: Self) -> None:
+        """Replay a geometry script and require a clean transcript."""
+        script = (EXAMPLES / 'repl/geometry.repl').read_text(encoding='utf-8')
+        assert 'VERIFIED all' in cli_output('repl', source=script)
+
+    def test_unfinished_block(self: Self) -> None:
+        """Report incomplete input on stderr at the end of a script."""
+        assert 'Unfinished block discarded' in cli_error(
+            'repl',
+            source=':begin\nfacts:\n',
+        )
 
 
 # !SECTION

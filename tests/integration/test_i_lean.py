@@ -66,29 +66,43 @@ class TestInterchange:
         assert cli_output('export', path, '--format', 'lean') == out
         assert 'sorry' not in out
 
-    def test_shapes(self: Self) -> None:
-        """Translate the geometry example."""
-        out = export_lean(SHAPES)
-        back = import_lean(out)
-        assert 'def Both (x : Entity) : Prop' in out
-        assert export_lean(back) == out
-        _, f, r, _ = parse(back)
-        assert ('isa', 'Shapes.Tile', 'Shapes.Rectangle') in close(f, r)[0]
-        assert hasattr(f, 'schema')
-        assert {k for k, _, _ in f.schema['formulas']} == {'definition', 'theorem'}
+    def test_cli_audit(self: Self) -> None:
+        """Decode simulated Lean audit output after a CLI round trip."""
+        log = (
+            "'Counting.triple_value' does not depend on any axioms\n"
+            "'Counting.larger' depends on axioms: [A, B]"
+        )
+        with patch('modellang_core.lean.subprocess.run') as run:
+            run.return_value = subprocess.CompletedProcess([], 0, log, '')
+            report = invoke_json(dict, 'lean', 'roundtrip', COUNTING_PATH)
+            run.assert_called_once()
+        assert report['roundtrip'] is True
+        assert report['verified'] == ['triple_value', 'larger']
+        assert report['dependencies'] == {
+            'Counting.triple_value': [],
+            'Counting.larger': ['A', 'B'],
+        }
+
+    def test_db(self: Self) -> None:
+        """Retain translated declarations in storage."""
+        with Database(':memory:') as db:
+            db.load(ARITHMETIC)
+            exported = db.export('Arithmetic')
+            assert isinstance(exported, str)
+            assert export_lean(exported) == export_lean(ARITHMETIC)
+
+    def test_evaluate(self: Self) -> None:
+        """Evaluate imported expressions."""
+        src = ARITHMETIC + 'evaluate:\n  eight: twice(successor(3))\n'
+        facts = parse(src)[1]
+        assert hasattr(facts, 'schema')
+        assert ('eight', '8') in facts.schema['evaluate']
 
     def test_handwritten(self: Self) -> None:
         """Import handwritten declarations."""
         src = import_lean(COUNTING)
         assert cli_output('lean', 'import', COUNTING_PATH) == src
         assert src == (LEAN_EXAMPLES / 'counting.model').read_text(encoding='utf-8')
-        assert execute(src, prove_only=True)[0]
-
-    def test_multi_binder(self: Self) -> None:
-        """Translate multiple bound variables."""
-        src = import_lean('theorem comm (x y : Nat) : x + y = y + x := by omega')
-        assert '∀ ?x: Natural.' in src
-        assert '∀ ?y: Natural.' in src
         assert execute(src, prove_only=True)[0]
 
     def test_import_not_trusted(self: Self) -> None:
@@ -99,6 +113,68 @@ class TestInterchange:
         assert 'theorems:' in source
         assert 'axioms:' not in source
         assert not execute(source, prove_only=True)[0]
+
+    def test_lean_precedence(self: Self) -> None:
+        """Preserve Lean operator precedence."""
+        from modellang_core.lean import Reader
+
+        reader: Callable[[str, set[str], set[str], list[str]], Reader] = Reader
+        read: Callable[[Reader], str] = Reader.read
+        functions = {'A', 'B', 'C'}
+        valid = reader('A x → B x ↔ C x', functions, set(), ['x'])
+        assert read(valid) == '((A(?x) ⇒ B(?x)) ⇔ C(?x))'
+        with pytest.raises(ValueError):
+            read(reader('A x ↔ B x ↔ C x', functions, set(), ['x']))
+
+    def test_multi_binder(self: Self) -> None:
+        """Translate multiple bound variables."""
+        src = import_lean('theorem comm (x y : Nat) : x + y = y + x := by omega')
+        assert '∀ ?x: Natural.' in src
+        assert '∀ ?y: Natural.' in src
+        assert execute(src, prove_only=True)[0]
+
+    def test_reject_lean_input(self: Self) -> None:
+        """Require MODEL input for direct export and verification."""
+        for action in ('export', 'verify'):
+            status, out, error = invoke('lean', action, COUNTING_PATH)
+            assert (status, out) == (1, '')
+            assert 'expected MODEL source' in error
+
+    def test_reject_missing_audit(self: Self) -> None:
+        """Require the expected verification audit."""
+        with patch('modellang_core.lean.subprocess.run') as run:
+            for text, reason in [
+                ('', 'missing Lean axiom audit'),
+                ("warning: uses 'sorry'", 'verification failed'),
+                (
+                    "'Negative.false_successor' depends on axioms: [sorryAx]",
+                    'verification failed',
+                ),
+            ]:
+                run.return_value = subprocess.CompletedProcess([], 0, text, '')
+                with pytest.raises(ValueError, match=reason):
+                    verify_lean(FALSE_CLAIM)
+
+    def test_reject_unavailable_lean(self: Self) -> None:
+        """Report a missing Lean installation."""
+        with patch('modellang_core.lean.subprocess.run') as run:
+            run.side_effect = FileNotFoundError
+            with pytest.raises(ValueError, match='not found'):
+                verify_lean(ARITHMETIC)
+            run.side_effect = subprocess.TimeoutExpired('lean', 30)
+            with pytest.raises(ValueError, match='timed out'):
+                verify_lean(ARITHMETIC)
+
+    def test_shapes(self: Self) -> None:
+        """Translate the geometry example."""
+        out = export_lean(SHAPES)
+        back = import_lean(out)
+        assert 'def Both (x : Entity) : Prop' in out
+        assert export_lean(back) == out
+        _, f, r, _ = parse(back)
+        assert ('isa', 'Shapes.Tile', 'Shapes.Rectangle') in close(f, r)[0]
+        assert hasattr(f, 'schema')
+        assert {k for k, _, _ in f.schema['formulas']} == {'definition', 'theorem'}
 
     @pytest.mark.parametrize(
         ('convert', 'source', 'diagnostic'),
@@ -147,82 +223,6 @@ class TestInterchange:
         """
         with pytest.raises(ValueError, match=diagnostic):
             convert(source)
-
-    def test_evaluate(self: Self) -> None:
-        """Evaluate imported expressions."""
-        src = ARITHMETIC + 'evaluate:\n  eight: twice(successor(3))\n'
-        facts = parse(src)[1]
-        assert hasattr(facts, 'schema')
-        assert ('eight', '8') in facts.schema['evaluate']
-
-    def test_db(self: Self) -> None:
-        """Retain translated declarations in storage."""
-        with Database(':memory:') as db:
-            db.load(ARITHMETIC)
-            exported = db.export('Arithmetic')
-            assert isinstance(exported, str)
-            assert export_lean(exported) == export_lean(ARITHMETIC)
-
-    def test_lean_precedence(self: Self) -> None:
-        """Preserve Lean operator precedence."""
-        from modellang_core.lean import Reader
-
-        reader: Callable[[str, set[str], set[str], list[str]], Reader] = Reader
-        read: Callable[[Reader], str] = Reader.read
-        functions = {'A', 'B', 'C'}
-        valid = reader('A x → B x ↔ C x', functions, set(), ['x'])
-        assert read(valid) == '((A(?x) ⇒ B(?x)) ⇔ C(?x))'
-        with pytest.raises(ValueError):
-            read(reader('A x ↔ B x ↔ C x', functions, set(), ['x']))
-
-    def test_reject_unavailable_lean(self: Self) -> None:
-        """Report a missing Lean installation."""
-        with patch('modellang_core.lean.subprocess.run') as run:
-            run.side_effect = FileNotFoundError
-            with pytest.raises(ValueError, match='not found'):
-                verify_lean(ARITHMETIC)
-            run.side_effect = subprocess.TimeoutExpired('lean', 30)
-            with pytest.raises(ValueError, match='timed out'):
-                verify_lean(ARITHMETIC)
-
-    def test_reject_missing_audit(self: Self) -> None:
-        """Require the expected verification audit."""
-        with patch('modellang_core.lean.subprocess.run') as run:
-            for text, reason in [
-                ('', 'missing Lean axiom audit'),
-                ("warning: uses 'sorry'", 'verification failed'),
-                (
-                    "'Negative.false_successor' depends on axioms: [sorryAx]",
-                    'verification failed',
-                ),
-            ]:
-                run.return_value = subprocess.CompletedProcess([], 0, text, '')
-                with pytest.raises(ValueError, match=reason):
-                    verify_lean(FALSE_CLAIM)
-
-    def test_cli_audit(self: Self) -> None:
-        """Decode simulated Lean audit output after a CLI round trip."""
-        log = (
-            "'Counting.triple_value' does not depend on any axioms\n"
-            "'Counting.larger' depends on axioms: [A, B]"
-        )
-        with patch('modellang_core.lean.subprocess.run') as run:
-            run.return_value = subprocess.CompletedProcess([], 0, log, '')
-            report = invoke_json(dict, 'lean', 'roundtrip', COUNTING_PATH)
-            run.assert_called_once()
-        assert report['roundtrip'] is True
-        assert report['verified'] == ['triple_value', 'larger']
-        assert report['dependencies'] == {
-            'Counting.triple_value': [],
-            'Counting.larger': ['A', 'B'],
-        }
-
-    def test_reject_lean_input(self: Self) -> None:
-        """Require MODEL input for direct export and verification."""
-        for action in ('export', 'verify'):
-            status, out, error = invoke('lean', action, COUNTING_PATH)
-            assert (status, out) == (1, '')
-            assert 'expected MODEL source' in error
 
 
 class TestLeanExport(WorkspaceSuite):
@@ -284,6 +284,24 @@ class TestPortableProofs(WorkspaceSuite):
 class TestLeanKernel:
     """Check generated proofs with an installed Lean executable."""
 
+    def test_negative(self: Self) -> None:
+        """Reject invalid proof evidence."""
+        with pytest.raises(ValueError, match='Lean verification failed'):
+            verify_lean(FALSE_CLAIM)
+
+    def test_original_and_regenerated(self: Self) -> None:
+        """Compare original and regenerated proofs."""
+        subprocess.run(
+            ['lean', str(COUNTING_PATH)],
+            check=True,
+            capture_output=True,
+            timeout=30,
+        )
+        assert lean_roundtrip(import_lean(COUNTING))['verified'] == [
+            'triple_value',
+            'larger',
+        ]
+
     def test_prove_arithmetic(self: Self) -> None:
         """Check the arithmetic proof with Lean."""
         report = lean_roundtrip(ARITHMETIC)
@@ -301,27 +319,9 @@ class TestLeanKernel:
         assert 'Shapes.modelFact1' in dependencies['Shapes.example_tile']
         assert 'Shapes.modelFact1' not in dependencies['Shapes.inclusion']
 
-    def test_negative(self: Self) -> None:
-        """Reject invalid proof evidence."""
-        with pytest.raises(ValueError, match='Lean verification failed'):
-            verify_lean(FALSE_CLAIM)
-
     def test_reverse_roundtrip(self: Self) -> None:
         """Round-trip from Lean through MODEL."""
         assert lean_roundtrip(COUNTING, COUNTING_PATH)['roundtrip']
-
-    def test_original_and_regenerated(self: Self) -> None:
-        """Compare original and regenerated proofs."""
-        subprocess.run(
-            ['lean', str(COUNTING_PATH)],
-            check=True,
-            capture_output=True,
-            timeout=30,
-        )
-        assert lean_roundtrip(import_lean(COUNTING))['verified'] == [
-            'triple_value',
-            'larger',
-        ]
 
     def test_search_compatibility(self: Self) -> None:
         """Use proof search on translated input."""

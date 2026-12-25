@@ -97,87 +97,6 @@ class TestWeather(ExampleSuite):
 
     example = SRC, FILE
 
-    def test_pressure(self: Self) -> None:
-        """Compare pressure measurements."""
-        records = observations(self.program)
-        assert records['Local'].value == 101325
-        assert compare(records['Local'], records['Reference']) == 'MATCH'
-        assert {
-            ('StdMeteorology.agrees_with', 'Weather.Reference', 'Weather.Local'),
-            ('StdMeteorology.differs_from', 'Weather.Check', 'Weather.Local'),
-        } <= self.proof.keys()
-
-    def test_exact(self: Self) -> None:
-        """Preserve exact weather measurements."""
-        reference = read('pressure 101.325 kPa')
-        sample = read('pressure 101325.0000000000001 Pa')
-        assert compare(reference, sample) == 'DIFFERENT'
-
-    def test_provenance(self: Self) -> None:
-        """Retain the source of each observation."""
-        instant = 'Weather.UTC_20261221140000'
-        assert {
-            ('StdMeteorology.provided_by', 'Weather.Local', 'Weather.Sensor'),
-            ('StdMeteorology.provided_by', 'Weather.Reference', 'Weather.Archive'),
-            ('StdMeteorology.observed_on', 'Weather.Local', instant),
-            ('StdMeteorology.observed_on', 'Weather.Reference', instant),
-        } <= self.proof.keys()
-
-    def test_offset(self: Self) -> None:
-        """Normalize time zone offsets."""
-        records = observations(self.program)
-        instant = records['Local'].instant
-        assert instant == records['Reference'].instant == '2026-12-21T14:00:00Z'
-
-    def test_context(self: Self) -> None:
-        """Require compatible observation contexts."""
-        records = observations(self.program)
-        for x, y, field in [
-            ('Local', 'SeaLevel', 'kind'),
-            ('Speed', 'HourlySpeed', 'duration'),
-        ]:
-            assert compare(records[x], records[y]) == 'INCOMPARABLE — ' + field
-            pair = (f'Weather.{x}', f'Weather.{y}')
-            assert ('StdMeteorology.agrees_with', *pair) not in self.proof
-            assert ('StdMeteorology.differs_from', *pair) not in self.proof
-
-    def test_place_and_time(self: Self) -> None:
-        """Compare station locations and timestamps."""
-        for old, new, why in [
-            ('Ridge', 'Hill', 'station'),
-            ('09:00', '10:00', 'instant'),
-        ]:
-            program = checked(SRC.replace(old, new, 1).split('prove:')[0], FILE)
-            readings = observations(program)
-            assert why in compare(readings['Local'], readings['Reference'])
-            agreement = (
-                'StdMeteorology.agrees_with',
-                'Weather.Local',
-                'Weather.Reference',
-            )
-            assert agreement not in close(*program[1:3])[0]
-
-    def test_conversions(self: Self) -> None:
-        """Convert recorded quantities."""
-        for original, converted in [
-            ('temperature -2 °C', 'temperature 271.15 K'),
-            ('wind_speed 18 km/h', 'wind_speed 5 m/s'),
-            ('wind_direction 360 °', 'wind_direction 0 °'),
-            ('precipitation 3 mm over 1 h', 'precipitation 0.003 m over 3600 s'),
-        ]:
-            assert compare(read(original), read(converted)) == 'MATCH'
-
-    def test_limits(self: Self) -> None:
-        """Check measurement limits."""
-        for s in (
-            'humidity 0 %',
-            'humidity 100 %',
-            'temperature -273.15 °C',
-            'wind_speed 0 m/s',
-            'precipitation 0 mm over 1 h',
-        ):
-            assert isinstance(read(s), Reading)
-
     def test_bad_fields(self: Self) -> None:
         """Reject invalid observation fields."""
         for original, replacement, diagnostic in [
@@ -203,6 +122,87 @@ class TestWeather(ExampleSuite):
             ('Local', 'with', 'Local'),
         ]:
             cli_error('meteorology', 'compare', FILE, *args)
+
+    def test_context(self: Self) -> None:
+        """Require compatible observation contexts."""
+        records = observations(self.program)
+        for x, y, field in [
+            ('Local', 'SeaLevel', 'kind'),
+            ('Speed', 'HourlySpeed', 'duration'),
+        ]:
+            assert compare(records[x], records[y]) == 'INCOMPARABLE — ' + field
+            pair = (f'Weather.{x}', f'Weather.{y}')
+            assert ('StdMeteorology.agrees_with', *pair) not in self.proof
+            assert ('StdMeteorology.differs_from', *pair) not in self.proof
+
+    def test_conversions(self: Self) -> None:
+        """Convert recorded quantities."""
+        for original, converted in [
+            ('temperature -2 °C', 'temperature 271.15 K'),
+            ('wind_speed 18 km/h', 'wind_speed 5 m/s'),
+            ('wind_direction 360 °', 'wind_direction 0 °'),
+            ('precipitation 3 mm over 1 h', 'precipitation 0.003 m over 3600 s'),
+        ]:
+            assert compare(read(original), read(converted)) == 'MATCH'
+
+    def test_exact(self: Self) -> None:
+        """Preserve exact weather measurements."""
+        reference = read('pressure 101.325 kPa')
+        sample = read('pressure 101325.0000000000001 Pa')
+        assert compare(reference, sample) == 'DIFFERENT'
+
+    def test_limits(self: Self) -> None:
+        """Check measurement limits."""
+        for s in (
+            'humidity 0 %',
+            'humidity 100 %',
+            'temperature -273.15 °C',
+            'wind_speed 0 m/s',
+            'precipitation 0 mm over 1 h',
+        ):
+            assert isinstance(read(s), Reading)
+
+    def test_offset(self: Self) -> None:
+        """Normalize time zone offsets."""
+        records = observations(self.program)
+        instant = records['Local'].instant
+        assert instant == records['Reference'].instant == '2026-12-21T14:00:00Z'
+
+    def test_place_and_time(self: Self) -> None:
+        """Compare station locations and timestamps."""
+        for old, new, why in [
+            ('Ridge', 'Hill', 'station'),
+            ('09:00', '10:00', 'instant'),
+        ]:
+            program = checked(SRC.replace(old, new, 1).split('prove:')[0], FILE)
+            readings = observations(program)
+            assert why in compare(readings['Local'], readings['Reference'])
+            agreement = (
+                'StdMeteorology.agrees_with',
+                'Weather.Local',
+                'Weather.Reference',
+            )
+            assert agreement not in close(*program[1:3])[0]
+
+    def test_pressure(self: Self) -> None:
+        """Compare pressure measurements."""
+        records = observations(self.program)
+        assert records['Local'].value == 101325
+        assert compare(records['Local'], records['Reference']) == 'MATCH'
+        assert {
+            ('StdMeteorology.agrees_with', 'Weather.Reference', 'Weather.Local'),
+            ('StdMeteorology.differs_from', 'Weather.Check', 'Weather.Local'),
+        } <= self.proof.keys()
+
+    def test_provenance(self: Self) -> None:
+        """Retain the source of each observation."""
+        instant = 'Weather.UTC_20261221140000'
+        assert {
+            ('StdMeteorology.provided_by', 'Weather.Local', 'Weather.Sensor'),
+            ('StdMeteorology.provided_by', 'Weather.Reference', 'Weather.Archive'),
+            ('StdMeteorology.observed_on', 'Weather.Local', instant),
+            ('StdMeteorology.observed_on', 'Weather.Reference', instant),
+        } <= self.proof.keys()
 
     def test_repl(self: Self) -> None:
         """Inspect observations interactively."""

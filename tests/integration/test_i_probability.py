@@ -71,16 +71,61 @@ class TestInvalidProbabilities(InvalidInputSuite):
 class TestProbability:
     """Exercise finite probability and symbolic event identities."""
 
-    def test_weather(self: Self) -> None:
-        """Calculate event probabilities for the weather example."""
-        engine = probability_engine(WEATHER)
-        scores = checked_field(engine.data, 'evaluations', dict)
-        assert [v['value'] for v in scores.values()] == ['1/5', '4/5', '1/2', '2/5']
-        assert engine.value('probability(Warm and Overcast)') == F(3, 10)
-        assert engine.value('probability(Warm or Overcast)') == 1
-        assert engine.value('probability(not Raining)') == F(4, 5)
-        assert engine.value('(probability(Warm) - probability(Raining)) * 2') == F(6, 5)
-        assert engine.result('independent(Warm, Raining)', True)['status'] == 'REFUTED'
+    def test_approximation(self: Self) -> None:
+        """Check approximate numeric output."""
+        file = PROBABILITY_DIR / 'manufacturing.model'
+        args = ('probability', 'explain', file, 'posterior(Manufacturing)')
+        assert 'approximation' not in invoke_json(dict, *args)
+        result = invoke_json(dict, *args, '--digits', '6')
+        assert result['approximation']['value'] == '0.279412'
+        assert result['value'] == '19/68'
+        for digits in ('0', '101'):
+            assert 'significant digits' in cli_error(*args, '--digits', digits)
+
+    def test_claims(self: Self) -> None:
+        """Check probabilistic proof obligations."""
+        facts = parse(CLAIMS)[1]
+        assert not facts and hasattr(facts, 'schema')
+        claims = facts.schema['probability']['Interpretations']['claims']
+        assert len({item['expression'] for item in claims.values()}) == 9
+        assert all(not item['asserted'] for item in claims.values())
+        with Database(':memory:') as db:
+            db.load(CLAIMS)
+            assert db.proof(1) == {}
+            exported = db.export('Interpretations', fmt='json')
+            assert isinstance(exported, dict)
+            ir = checked_field(exported, 'ir', dict)
+            assert ir['probability']['Interpretations']['claims'] == claims
+
+    def test_combined(self: Self) -> None:
+        """Combine probability and other reasoning modes."""
+        s = DICE.replace(
+            'evaluate:',
+            'classes:\n  - Person\ninstances:\n  Ada: Person\nevaluate:\n  sumExample: 2 + 3',
+        ).replace('prove:', 'prove:\n  - Ada is_a Person')
+        out = cli_output('run', '-', source=s)
+        assert 'sumExample = 5' in out
+        assert out.count('PROVED') == 3
+
+    def test_counterexample(self: Self) -> None:
+        """Produce a counterexample to a probability claim."""
+        data = probability_engine(IDENTITIES + '  - independent(A, B)\n').data
+        claim = checked_field(data, 'proofs', list)[-1]
+        assert claim['status'] == 'REFUTED'
+        rows = claim['trace'][-1]['counterexample']
+
+        # Sum the exact weights of rows matching each event and their joint
+        # occurrence. A normalized counterexample must violate independence.
+        total = a = b = joint = F(0)
+        for row in rows:
+            weight = F(row['weight'])
+            events = row['events']
+            total += weight
+            a += weight * events['A']
+            b += weight * events['B']
+            joint += weight * (events['A'] and events['B'])
+        assert total == 1
+        assert joint != a * b
 
     def test_die_normalization(self: Self) -> None:
         """Prove the fair case before rejecting excess probability mass."""
@@ -92,12 +137,6 @@ class TestProbability:
         error = cli_error('run', '-', source=source.replace('1/6', '1/5'))
         assert 'probabilities must be nonnegative and sum to one' in error
 
-    def test_invalid_modal_expression(self: Self) -> None:
-        """Reject a two-argument probability call in modal evaluation."""
-        source = 'ontology: Example\nversion: 1\nevaluate:\n  p: probability(die,Even)'
-        error = cli_error('run', '-', source=source)
-        assert 'invalid modal expression' in error
-
     def test_distribution(self: Self) -> None:
         """Validate a finite probability distribution."""
         engine = probability_engine(DICE)
@@ -105,26 +144,53 @@ class TestProbability:
         assert engine.value('variance(Die)') == F(35, 12)
         assert engine.value('standard_deviation(Die)') ** 2 == F(35, 12)
 
-    def test_probability_zero_possible(self: Self) -> None:
-        """Distinguish zero probability from logical impossibility."""
-        s = (
-            WEATHER.split('evaluate:')[0].replace('0.20', '0').replace('0.50', '0.70')
-            + 'accessibility:\n  Sunny: [Rainy]\n'
-        )
-        with Database(':memory:') as db:
-            db.load(s)
-            assert db.probability('Weather', 'probability(Raining)')['value'] == '0'
-            assert (
-                db.modal('Weather', 'Sunny', 'possibly Raining')['status'] == 'PROVED'
-            )
+    def test_english(self: Self) -> None:
+        """Translate probability statements."""
+        samples = [
+            'There is a 30% chance of rain.',
+            'Rain is more likely than snow.',
+            'A and B are independent.',
+            'Given that it is cloudy, rain is likely.',
+            'The expected value of X is five.',
+            'A is twice as likely as B.',
+        ]
+        for s in samples:
+            f = encode_probability(s)
+            assert encode_probability(decode_probability(f)) == f
+        assert encode_probability(samples[0]) == 'probability(Raining) = 3/10'
+        with pytest.raises(ValueError, match='percentage outside'):
+            encode_probability('There is a 101% chance of rain.')
 
-    def test_open_world(self: Self) -> None:
-        """Preserve uncertainty in an open model."""
-        s = WEATHER.split('evaluate:')[0].replace('complete', 'open')
-        engine = probability_engine(s)
-        assert engine.value('probability(Raining or not Raining)') == 1
-        with pytest.raises(ValueError, match='undetermined'):
-            engine.value('probability(Raining)')
+    def test_examples(self: Self) -> None:
+        """Run the probability examples."""
+        for source, diagnostic in (
+            (WEATHER, 'invalid atom'),
+            (FACTORY, 'unknown section bayesian'),
+            (DICE, 'unknown section random_variables'),
+            (IDENTITIES, 'two spaces per level'),
+        ):
+            cli_output('prove', '-', source=serialize(parse(source)))
+            with pytest.raises(ValueError, match=diagnostic):
+                parse(source.replace('version: 1', compatibility_header(20)))
+
+    def test_history(self: Self) -> None:
+        """Compare results across revisions."""
+        with Database(':memory:') as db:
+            created = checked_field(db.load(WEATHER), 'created', str)
+            changed = (
+                WEATHER.split('prove:')[0]
+                .replace('0.20', '0.10')
+                .replace('0.30', '0.40')
+            )
+            db.load(changed)
+            original = db.query(EVENT_QUERY.replace(' WHERE', ' AS OF 1 WHERE'))
+            assert checked_field(original, 'probabilities', dict)['Warm'] == '4/5'
+            event = ('Weather', 'probability(Raining)')
+            assert db.probability(*event)['value'] == '1/10'
+            assert db.probability(*event, at=created)['value'] == '1/5'
+            with pytest.raises(ValueError, match='world weights must sum'):
+                db.load(WEATHER.replace('0.20', '0.21'))
+            assert len(db.history()) == 2
 
     def test_independence(self: Self) -> None:
         """Check event independence."""
@@ -151,18 +217,11 @@ prove:
         proofs = checked_field(probability_engine(source).data, 'proofs', list)
         assert proofs[0]['status'] == 'PROVED'
 
-    def test_posterior(self: Self) -> None:
-        """Calculate a posterior probability."""
-        engine = probability_engine(FACTORY)
-        assert engine.value('posterior(Manufacturing)') == F(19, 68)
-        trace = engine.trace[-1]
-        assert trace['source'] == 'Illustrative inspection model'
-        assert trace['steps'][0]['normalizer'] == '17/250'
-
-    def test_negative_evidence(self: Self) -> None:
-        """Condition on negative evidence."""
-        engine = probability_engine(FACTORY.replace('- Alarm', '- not Alarm'))
-        assert engine.value('posterior(Manufacturing)') == F(1, 932)
+    def test_invalid_modal_expression(self: Self) -> None:
+        """Reject a two-argument probability call in modal evaluation."""
+        source = 'ontology: Example\nversion: 1\nevaluate:\n  p: probability(die,Even)'
+        error = cli_error('run', '-', source=source)
+        assert 'invalid modal expression' in error
 
     def test_multiple_evidence(self: Self) -> None:
         """Combine multiple observations."""
@@ -181,60 +240,26 @@ prove:
         with pytest.raises(ValueError, match='repeated evidence'):
             parse(s.replace('- Light', '- Alarm'))
 
-    def test_symbolic(self: Self) -> None:
-        """Check symbolic probability identities."""
-        items = checked_field(probability_engine(IDENTITIES).data, 'proofs', list)
-        assert len(items) == 6
-        assert all(
-            i['status'] == 'PROVED' and i['method'] == 'symbolic event masses'
-            for i in items
-        )
+    def test_negative_evidence(self: Self) -> None:
+        """Condition on negative evidence."""
+        engine = probability_engine(FACTORY.replace('- Alarm', '- not Alarm'))
+        assert engine.value('posterior(Manufacturing)') == F(1, 932)
 
-    @pytest.mark.usefixtures('solver_timeout')
-    def test_solver_timeout(self: Self) -> None:
-        """Keep an inconclusive symbolic proof and its solver diagnostic."""
-        source = 'ontology: Law\nversion: 1\nprove:\n  - probability(A) >= 0'
-        data = probability_engine(source).data
-        (claim,) = checked_field(data, 'proofs', list)
-        assert claim['status'] == 'UNKNOWN'
-        assert claim['trace'][-1] == {'reason': 'timeout'}
+    def test_open_world(self: Self) -> None:
+        """Preserve uncertainty in an open model."""
+        s = WEATHER.split('evaluate:')[0].replace('complete', 'open')
+        engine = probability_engine(s)
+        assert engine.value('probability(Raining or not Raining)') == 1
+        with pytest.raises(ValueError, match='undetermined'):
+            engine.value('probability(Raining)')
 
-    def test_counterexample(self: Self) -> None:
-        """Produce a counterexample to a probability claim."""
-        data = probability_engine(IDENTITIES + '  - independent(A, B)\n').data
-        claim = checked_field(data, 'proofs', list)[-1]
-        assert claim['status'] == 'REFUTED'
-        rows = claim['trace'][-1]['counterexample']
-
-        # Sum the exact weights of rows matching each event and their joint
-        # occurrence. A normalized counterexample must violate independence.
-        total = a = b = joint = F(0)
-        for row in rows:
-            weight = F(row['weight'])
-            events = row['events']
-            total += weight
-            a += weight * events['A']
-            b += weight * events['B']
-            joint += weight * (events['A'] and events['B'])
-        assert total == 1
-        assert joint != a * b
-
-    def test_english(self: Self) -> None:
-        """Translate probability statements."""
-        samples = [
-            'There is a 30% chance of rain.',
-            'Rain is more likely than snow.',
-            'A and B are independent.',
-            'Given that it is cloudy, rain is likely.',
-            'The expected value of X is five.',
-            'A is twice as likely as B.',
-        ]
-        for s in samples:
-            f = encode_probability(s)
-            assert encode_probability(decode_probability(f)) == f
-        assert encode_probability(samples[0]) == 'probability(Raining) = 3/10'
-        with pytest.raises(ValueError, match='percentage outside'):
-            encode_probability('There is a 101% chance of rain.')
+    def test_posterior(self: Self) -> None:
+        """Calculate a posterior probability."""
+        engine = probability_engine(FACTORY)
+        assert engine.value('posterior(Manufacturing)') == F(19, 68)
+        trace = engine.trace[-1]
+        assert trace['source'] == 'Illustrative inspection model'
+        assert trace['steps'][0]['normalizer'] == '17/250'
 
     def test_probability_cli(self: Self) -> None:
         """Preserve exact fractions across all three translation commands."""
@@ -248,20 +273,18 @@ prove:
         assert 'outside controlled' in cli_error('probability', 'encode', 'unknown()')
         assert 'outside reversible' in cli_error('probability', 'decode', 'unknown()')
 
-    def test_claims(self: Self) -> None:
-        """Check probabilistic proof obligations."""
-        facts = parse(CLAIMS)[1]
-        assert not facts and hasattr(facts, 'schema')
-        claims = facts.schema['probability']['Interpretations']['claims']
-        assert len({item['expression'] for item in claims.values()}) == 9
-        assert all(not item['asserted'] for item in claims.values())
+    def test_probability_zero_possible(self: Self) -> None:
+        """Distinguish zero probability from logical impossibility."""
+        s = (
+            WEATHER.split('evaluate:')[0].replace('0.20', '0').replace('0.50', '0.70')
+            + 'accessibility:\n  Sunny: [Rainy]\n'
+        )
         with Database(':memory:') as db:
-            db.load(CLAIMS)
-            assert db.proof(1) == {}
-            exported = db.export('Interpretations', fmt='json')
-            assert isinstance(exported, dict)
-            ir = checked_field(exported, 'ir', dict)
-            assert ir['probability']['Interpretations']['claims'] == claims
+            db.load(s)
+            assert db.probability('Weather', 'probability(Raining)')['value'] == '0'
+            assert (
+                db.modal('Weather', 'Sunny', 'possibly Raining')['status'] == 'PROVED'
+            )
 
     def test_query(self: Self) -> None:
         """Query a stored probability expression."""
@@ -278,57 +301,34 @@ prove:
             assert db.query(EVENT_QUERY + ' LIMIT 1')['rows'] == [['Warm']]
             assert 'plan' in db.query(EVENT_QUERY, plan=True)
 
-    def test_history(self: Self) -> None:
-        """Compare results across revisions."""
-        with Database(':memory:') as db:
-            created = checked_field(db.load(WEATHER), 'created', str)
-            changed = (
-                WEATHER.split('prove:')[0]
-                .replace('0.20', '0.10')
-                .replace('0.30', '0.40')
-            )
-            db.load(changed)
-            original = db.query(EVENT_QUERY.replace(' WHERE', ' AS OF 1 WHERE'))
-            assert checked_field(original, 'probabilities', dict)['Warm'] == '4/5'
-            event = ('Weather', 'probability(Raining)')
-            assert db.probability(*event)['value'] == '1/10'
-            assert db.probability(*event, at=created)['value'] == '1/5'
-            with pytest.raises(ValueError, match='world weights must sum'):
-                db.load(WEATHER.replace('0.20', '0.21'))
-            assert len(db.history()) == 2
+    def test_symbolic(self: Self) -> None:
+        """Check symbolic probability identities."""
+        items = checked_field(probability_engine(IDENTITIES).data, 'proofs', list)
+        assert len(items) == 6
+        assert all(
+            i['status'] == 'PROVED' and i['method'] == 'symbolic event masses'
+            for i in items
+        )
 
-    def test_approximation(self: Self) -> None:
-        """Check approximate numeric output."""
-        file = PROBABILITY_DIR / 'manufacturing.model'
-        args = ('probability', 'explain', file, 'posterior(Manufacturing)')
-        assert 'approximation' not in invoke_json(dict, *args)
-        result = invoke_json(dict, *args, '--digits', '6')
-        assert result['approximation']['value'] == '0.279412'
-        assert result['value'] == '19/68'
-        for digits in ('0', '101'):
-            assert 'significant digits' in cli_error(*args, '--digits', digits)
+    def test_weather(self: Self) -> None:
+        """Calculate event probabilities for the weather example."""
+        engine = probability_engine(WEATHER)
+        scores = checked_field(engine.data, 'evaluations', dict)
+        assert [v['value'] for v in scores.values()] == ['1/5', '4/5', '1/2', '2/5']
+        assert engine.value('probability(Warm and Overcast)') == F(3, 10)
+        assert engine.value('probability(Warm or Overcast)') == 1
+        assert engine.value('probability(not Raining)') == F(4, 5)
+        assert engine.value('(probability(Warm) - probability(Raining)) * 2') == F(6, 5)
+        assert engine.result('independent(Warm, Raining)', True)['status'] == 'REFUTED'
 
-    def test_examples(self: Self) -> None:
-        """Run the probability examples."""
-        for source, diagnostic in (
-            (WEATHER, 'invalid atom'),
-            (FACTORY, 'unknown section bayesian'),
-            (DICE, 'unknown section random_variables'),
-            (IDENTITIES, 'two spaces per level'),
-        ):
-            cli_output('prove', '-', source=serialize(parse(source)))
-            with pytest.raises(ValueError, match=diagnostic):
-                parse(source.replace('version: 1', compatibility_header(20)))
-
-    def test_combined(self: Self) -> None:
-        """Combine probability and other reasoning modes."""
-        s = DICE.replace(
-            'evaluate:',
-            'classes:\n  - Person\ninstances:\n  Ada: Person\nevaluate:\n  sumExample: 2 + 3',
-        ).replace('prove:', 'prove:\n  - Ada is_a Person')
-        out = cli_output('run', '-', source=s)
-        assert 'sumExample = 5' in out
-        assert out.count('PROVED') == 3
+    @pytest.mark.usefixtures('solver_timeout')
+    def test_solver_timeout(self: Self) -> None:
+        """Keep an inconclusive symbolic proof and its solver diagnostic."""
+        source = 'ontology: Law\nversion: 1\nprove:\n  - probability(A) >= 0'
+        data = probability_engine(source).data
+        (claim,) = checked_field(data, 'proofs', list)
+        assert claim['status'] == 'UNKNOWN'
+        assert claim['trace'][-1] == {'reason': 'timeout'}
 
 
 class TestStoredProbability(FileSuite):

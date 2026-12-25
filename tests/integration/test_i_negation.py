@@ -41,10 +41,11 @@ SOURCE = (EXAMPLES / 'negation.model').read_text(encoding='utf8')
 class TestNegation(ReplSuite):
     """Exercise explicit negation under open-world reasoning."""
 
-    def test_open_world(self: Self) -> None:
-        """Distinguish absence from explicit negation."""
-        for q in ('Is Tile a circle?', 'Is Tile not a circle?'):
-            assert 'UNKNOWN' in self.send(q)
+    def test_alias(self: Self) -> None:
+        """Parse equivalent negation spellings."""
+        assert atom('not Tile is_a Square') == atom('¬Tile is_a Square')
+        with pytest.raises(ValueError):
+            atom('¬¬Tile is_a Square')
 
     def test_both_directions(self: Self) -> None:
         """Check both signs of a literal."""
@@ -54,61 +55,6 @@ class TestNegation(ReplSuite):
         assert self.send('Is it not a circle?').startswith('PROVED')
         self.send('Tile is a square.')
         assert self.send('Is Tile not a square?').startswith('DISPROVED')
-
-    def test_property(self: Self) -> None:
-        """Negate a property assertion."""
-        self.send('Tile does not have three sides.')
-        assert 'DISPROVED' in self.send('Does it have 3 sides?')
-        assert self.send('Does it not have 3 sides?').startswith('PROVED')
-        assert 'UNKNOWN' in self.send('Does it have 4 sides?')
-
-    def test_alias(self: Self) -> None:
-        """Parse equivalent negation spellings."""
-        assert atom('not Tile is_a Square') == atom('¬Tile is_a Square')
-        with pytest.raises(ValueError):
-            atom('¬¬Tile is_a Square')
-
-    def test_rule_contradiction(self: Self) -> None:
-        """Detect a rule-derived contradiction."""
-        self.send('No square is a circle.', 'Tile is a circle.')
-        self.assert_rejected('Tile is a square.', 'CONTRADICTION')
-        assert 'CONTRADICTION' in self.send(':conflicts')
-
-    def test_missing_is_not_negative(self: Self) -> None:
-        """Keep missing evidence distinct from negative evidence."""
-        self.send(':rule deny: ¬?x is_a Circle ⇒ ?x is_a Excluded', 'Tile is a square.')
-        assert 'UNKNOWN' in self.send('Is Tile an excluded?')
-        assert 'UNKNOWN → PROVED' in self.send('Tile is not a circle.')
-
-    def test_counterexample(self: Self) -> None:
-        """Produce a counterexample to a signed claim."""
-        self.send('No square is a circle.')
-        assert 'UNKNOWN' in self.send('Is every square a circle?')
-        self.send('Tile is a square.')
-        assert 'DISPROVED' in self.send('Is every square a circle?')
-        out = self.send('Why?')
-        assert 'Tile is a square' in out
-        assert 'Tile is not a circle' in out
-
-    def test_typed(self: Self) -> None:
-        """Check signed claims against the schema."""
-        self.shell = Repl(EXAMPLES / 'concepts/geometry.model')
-        assert 'DISPROVED' in self.send('Is ABCD a triangle?')
-        assert self.send('Is ABCD not a triangle?').startswith('PROVED')
-        assert 'DISPROVED' in self.send('Does ABCD not have four sides?')
-
-    def test_learn_retract(self: Self) -> None:
-        """Learn and retract signed premises."""
-        self.send(
-            'No square is a circle.',
-            'Is Tile not a circle?',
-            ':propose Tile is_a Square',
-            ':approve 1',
-            'Is Tile a circle?',
-        )
-        assert 'DISPROVED → UNKNOWN' in self.send(':impact 1')
-        assert 'DISPROVED → UNKNOWN' in self.send(':retract 1')
-        assert 'UNKNOWN → DISPROVED' in self.send(':undo')
 
     def test_certificate(self: Self) -> None:
         """Replay a proof with negative literals."""
@@ -123,6 +69,69 @@ class TestNegation(ReplSuite):
         source = SOURCE.replace('- ¬Tile is_a Circle', '- Tile is_a Circle')
         assert 'DISPROVED Tile' in cli_output('prove', '-', source=source, expected=1)
 
+    def test_counterexample(self: Self) -> None:
+        """Produce a counterexample to a signed claim."""
+        self.send('No square is a circle.')
+        assert 'UNKNOWN' in self.send('Is every square a circle?')
+        self.send('Tile is a square.')
+        assert 'DISPROVED' in self.send('Is every square a circle?')
+        out = self.send('Why?')
+        assert 'Tile is a square' in out
+        assert 'Tile is not a circle' in out
+
+    def test_help(self: Self) -> None:
+        """Show negation help."""
+        assert 'DISPROVED' in self.send(':help negation')
+
+    def test_learn_retract(self: Self) -> None:
+        """Learn and retract signed premises."""
+        self.send(
+            'No square is a circle.',
+            'Is Tile not a circle?',
+            ':propose Tile is_a Square',
+            ':approve 1',
+            'Is Tile a circle?',
+        )
+        assert 'DISPROVED → UNKNOWN' in self.send(':impact 1')
+        assert 'DISPROVED → UNKNOWN' in self.send(':retract 1')
+        assert 'UNKNOWN → DISPROVED' in self.send(':undo')
+
+    def test_missing_is_not_negative(self: Self) -> None:
+        """Keep missing evidence distinct from negative evidence."""
+        self.send(':rule deny: ¬?x is_a Circle ⇒ ?x is_a Excluded', 'Tile is a square.')
+        assert 'UNKNOWN' in self.send('Is Tile an excluded?')
+        assert 'UNKNOWN → PROVED' in self.send('Tile is not a circle.')
+
+    def test_open_world(self: Self) -> None:
+        """Distinguish absence from explicit negation."""
+        for q in ('Is Tile a circle?', 'Is Tile not a circle?'):
+            assert 'UNKNOWN' in self.send(q)
+
+    def test_property(self: Self) -> None:
+        """Negate a property assertion."""
+        self.send('Tile does not have three sides.')
+        assert 'DISPROVED' in self.send('Does it have 3 sides?')
+        assert self.send('Does it not have 3 sides?').startswith('PROVED')
+        assert 'UNKNOWN' in self.send('Does it have 4 sides?')
+
+    def test_rule_contradiction(self: Self) -> None:
+        """Detect a rule-derived contradiction."""
+        self.send('No square is a circle.', 'Tile is a circle.')
+        self.assert_rejected('Tile is a square.', 'CONTRADICTION')
+        assert 'CONTRADICTION' in self.send(':conflicts')
+
+    def test_script(self: Self) -> None:
+        """Replay the signed reasoning script."""
+        out = run_script('negation')
+        assert 'UNKNOWN → DISPROVED' in out
+
+    def test_typed(self: Self) -> None:
+        """Check signed claims against the schema."""
+        self.shell = Repl(EXAMPLES / 'concepts/geometry.model')
+        assert 'DISPROVED' in self.send('Is ABCD a triangle?')
+        assert self.send('Is ABCD not a triangle?').startswith('PROVED')
+        assert 'DISPROVED' in self.send('Does ABCD not have four sides?')
+
     def test_typed_property(self: Self) -> None:
         """Type-check a negative property claim."""
         self.shell = Repl(EXAMPLES / 'concepts/geometry.model')
@@ -130,15 +139,6 @@ class TestNegation(ReplSuite):
         assert 'ABCD' in self.send(':select ?x where ¬?x has_a sides 3')
         with pytest.raises(ValueError, match='RDF'):
             build(self.shell.source)
-
-    def test_help(self: Self) -> None:
-        """Show negation help."""
-        assert 'DISPROVED' in self.send(':help negation')
-
-    def test_script(self: Self) -> None:
-        """Replay the signed reasoning script."""
-        out = run_script('negation')
-        assert 'UNKNOWN → DISPROVED' in out
 
     @pytest.mark.parametrize(
         'area',

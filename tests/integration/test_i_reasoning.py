@@ -67,6 +67,21 @@ class TestReasoning:
         changed = MIX.replace('2 *', '3 *')
         assert v1.infer('prove', changed, source=SRC)['status'] == 'REFUTED'
 
+    def test_diagnostics(self: Self) -> None:
+        """Keep structured diagnostics on stderr and reject unknown fields."""
+        mismatch = ('evaluate', FILE, 'entropy(Sunny)', '--engine', 'logic')
+        for args, expected in [
+            (mismatch, 'ENGINE_MISMATCH'),
+            (('prove',), 'INVALID_PARAMS'),
+        ]:
+            code, out, err = invoke('infer', *args, '--json')
+            assert (code, out) == (2, '')
+            assert json.loads(err)['error']['code'] == expected
+        assert 'usage: model infer prove' in cli_error('infer', 'prove')
+        for key in ('other', 'query'):
+            response = dispatch(REQUEST | {'params': INFERENCE | {key: 'bad'}})
+            assert checked_field(response, 'error', dict)['code'] == 'INVALID_PARAMS'
+
     def test_entailment(self: Self) -> None:
         """Check logical entailment."""
         for goal, status in [
@@ -81,6 +96,26 @@ class TestReasoning:
             expected = int(status != 'PROVED')
             text = cli_output('infer', 'prove', LOGIC, goal, expected=expected)
             assert text.startswith(f'{status} [logic] {goal}\n')
+
+    def test_explicit(self: Self) -> None:
+        """Honor explicit engine selection."""
+        for engine, expr, value in [
+            ('fuzzy', 'degree(Warm, 24)', '3/5'),
+            ('probability', 'probability(Sunny)', '1/2'),
+            ('information', 'entropy(Sunny)', '1'),
+        ]:
+            r = v1.infer('evaluate', expr, source=SRC, engine=engine)
+            assert r == v1.infer('evaluate', expr, source=SRC)
+            assert r['value'] == value
+            assert r['status'] == 'EVALUATED'
+
+    def test_help(self: Self) -> None:
+        """Display inference help."""
+        for op in ['prove', 'evaluate', 'select']:
+            assert '--engine' in cli_output('infer', op, '--help')
+        out = run_script('reasoning', FILE)
+        assert 'PROVED [information, probability]' in out
+        assert ':infer select' in out
 
     def test_interfaces(self: Self) -> None:
         """Compare results across client interfaces."""
@@ -114,47 +149,6 @@ class TestReasoning:
             table = report.partition('Method:')[0].splitlines()
             assert table == [f'ANSWERED [logic] {query}', '?x', *values]
 
-    def test_symbolic(self: Self) -> None:
-        """Check a symbolic request."""
-        r = v1.infer('prove', 'probability(A) >= 0', source=EMPTY)
-        assert r['status'] == 'PROVED'
-        assert r['method'] == 'symbolic event masses'
-
-    def test_explicit(self: Self) -> None:
-        """Honor explicit engine selection."""
-        for engine, expr, value in [
-            ('fuzzy', 'degree(Warm, 24)', '3/5'),
-            ('probability', 'probability(Sunny)', '1/2'),
-            ('information', 'entropy(Sunny)', '1'),
-        ]:
-            r = v1.infer('evaluate', expr, source=SRC, engine=engine)
-            assert r == v1.infer('evaluate', expr, source=SRC)
-            assert r['value'] == value
-            assert r['status'] == 'EVALUATED'
-
-    def test_diagnostics(self: Self) -> None:
-        """Keep structured diagnostics on stderr and reject unknown fields."""
-        mismatch = ('evaluate', FILE, 'entropy(Sunny)', '--engine', 'logic')
-        for args, expected in [
-            (mismatch, 'ENGINE_MISMATCH'),
-            (('prove',), 'INVALID_PARAMS'),
-        ]:
-            code, out, err = invoke('infer', *args, '--json')
-            assert (code, out) == (2, '')
-            assert json.loads(err)['error']['code'] == expected
-        assert 'usage: model infer prove' in cli_error('infer', 'prove')
-        for key in ('other', 'query'):
-            response = dispatch(REQUEST | {'params': INFERENCE | {key: 'bad'}})
-            assert checked_field(response, 'error', dict)['code'] == 'INVALID_PARAMS'
-
-    def test_help(self: Self) -> None:
-        """Display inference help."""
-        for op in ['prove', 'evaluate', 'select']:
-            assert '--engine' in cli_output('infer', op, '--help')
-        out = run_script('reasoning', FILE)
-        assert 'PROVED [information, probability]' in out
-        assert ':infer select' in out
-
     def test_repl_recovery(self: Self) -> None:
         """Recover the REPL after a failed request."""
         code, out, err = invoke(
@@ -166,6 +160,12 @@ class TestReasoning:
         assert code == 0
         assert json.loads(err)['error']['code'] == 'ENGINE_MISMATCH'
         assert json.loads(out)['value'] == '3/5'
+
+    def test_symbolic(self: Self) -> None:
+        """Check a symbolic request."""
+        r = v1.infer('prove', 'probability(A) >= 0', source=EMPTY)
+        assert r['status'] == 'PROVED'
+        assert r['method'] == 'symbolic event masses'
 
 
 # !SECTION

@@ -34,21 +34,14 @@ EXAMPLE = CART.read_text(encoding='utf-8')
 class TestMechanics:
     """Check mechanics declarations and command diagnostics."""
 
-    def test_standard_quantities(self: Self) -> None:
-        """Verify the standard physical quantities."""
-        facts = checked(EXAMPLE, CART)[1]
-        assert hasattr(facts, 'declared') and hasattr(facts, 'physics_results')
-        expected = {f'StdPhysics.{name}' for name, *_ in SYMBOLS.values()}
-        assert expected.issubset(facts.declared)
-        assert len(facts.physics_results) == 3
-
-    def test_example(self: Self) -> None:
-        """Run the mechanics example."""
-        out = cli_output('run', CART)
-        assert out.count('MATCH ') == 3
-        assert (
-            'PROVED goal Cart.CartOne has StdPhysics.secondLawAppliesIn Cart.Lab' in out
-        )
+    def test_cli(self: Self) -> None:
+        """Run mechanics commands."""
+        cli_output('physics', 'check', 'F = m*a')
+        code, out, err = invoke('physics', 'check', 'F = m*v')
+        assert (code, out) == (1, '')
+        assert 'incompatible dimensions' in err
+        assert 'constant mass' in cli_output('physics', 'laws')
+        assert 'NetForce' in cli_output('physics', 'symbols')
 
     def test_diagnostic(self: Self) -> None:
         """Locate a dimensional diagnostic."""
@@ -58,14 +51,21 @@ class TestMechanics:
         assert 'bad' in err
         assert 'VALID' not in out
 
-    def test_cli(self: Self) -> None:
-        """Run mechanics commands."""
-        cli_output('physics', 'check', 'F = m*a')
-        code, out, err = invoke('physics', 'check', 'F = m*v')
-        assert (code, out) == (1, '')
-        assert 'incompatible dimensions' in err
-        assert 'constant mass' in cli_output('physics', 'laws')
-        assert 'NetForce' in cli_output('physics', 'symbols')
+    def test_example(self: Self) -> None:
+        """Run the mechanics example."""
+        out = cli_output('run', CART)
+        assert out.count('MATCH ') == 3
+        assert (
+            'PROVED goal Cart.CartOne has StdPhysics.secondLawAppliesIn Cart.Lab' in out
+        )
+
+    def test_standard_quantities(self: Self) -> None:
+        """Verify the standard physical quantities."""
+        facts = checked(EXAMPLE, CART)[1]
+        assert hasattr(facts, 'declared') and hasattr(facts, 'physics_results')
+        expected = {f'StdPhysics.{name}' for name, *_ in SYMBOLS.values()}
+        assert expected.issubset(facts.declared)
+        assert len(facts.physics_results) == 3
 
 
 @InvalidDeclarationSuite.cases(
@@ -82,12 +82,6 @@ class TestInvalidMechanics(InvalidDeclarationSuite):
 
 class TestMechanicsSession(ReplSuite):
     """Check interactive mechanics commands and transactional edits."""
-
-    def test_missing_condition(self: Self) -> None:
-        """Handle a missing condition."""
-        source = EXAMPLE.replace('  - CartOne is_a ph.ConstantMassSystem\n', '')
-        self.shell.commit(source, CART)
-        assert 'UNKNOWN' in self.send(':ask CartOne ph.secondLawAppliesIn Lab')
 
     def test_custom_variables(self: Self) -> None:
         """Resolve user-defined quantities."""
@@ -107,11 +101,11 @@ physics:
         assert 'MATCH scalar m' in out
         self.assert_rejected(':physics check F=m*a', 'unknown quantity')
 
-    def test_repl(self: Self) -> None:
-        """Inspect quantities interactively."""
-        out = run_script('physics')
-        assert 'MATCH scalar' in out
-        assert 'MATCH vector' in out
+    def test_missing_condition(self: Self) -> None:
+        """Handle a missing condition."""
+        source = EXAMPLE.replace('  - CartOne is_a ph.ConstantMassSystem\n', '')
+        self.shell.commit(source, CART)
+        assert 'UNKNOWN' in self.send(':ask CartOne ph.secondLawAppliesIn Lab')
 
     def test_rejected_update(self: Self) -> None:
         """Preserve valid state after a rejected update."""
@@ -120,6 +114,12 @@ physics:
         self.send(':replace', *invalid.splitlines())
         self.assert_rejected(':end', 'incompatible dimensions')
         assert self.shell.source == EXAMPLE
+
+    def test_repl(self: Self) -> None:
+        """Inspect quantities interactively."""
+        out = run_script('physics')
+        assert 'MATCH scalar' in out
+        assert 'MATCH vector' in out
 
 
 # !SECTION
