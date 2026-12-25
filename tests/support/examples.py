@@ -8,14 +8,15 @@ from collections.abc import Callable, Hashable, Iterator, Sequence
 from functools import partial
 from itertools import combinations, product
 from pathlib import Path
-from typing import Any, ClassVar, Self
+from typing import Any, ClassVar, Protocol, Self
 
 import pytest
 
 from modellang_core import certificates, parse
 from modellang_core.certificates import checked
+from modellang_core.contracts import Evaluation
 from modellang_core.logic import Program, Proof, close
-from modellang_core.probability import Engine, engine
+from modellang_core.probability import engine
 
 # SECTION: CONSTANTS
 
@@ -27,6 +28,23 @@ certificate: Callable[[Program], dict[str, Any]] = certificates.certificate
 
 
 # SECTION: CLASSES
+
+
+class ProbabilityCalculator(Protocol):
+    """Share the calculator interface for probability and entropy tests."""
+
+    data: dict[str, object]
+    trace: list[dict[str, Any]]
+
+    @property
+    def value(self: Self) -> Callable[[str], Any]:
+        """Evaluate a fraction or symbolic expression."""
+        ...
+
+    @property
+    def result(self: Self) -> Callable[[str, bool], Evaluation]:
+        """Compute an expression or check a claim with its trace."""
+        ...
 
 
 class InvalidDeclarationSuite:
@@ -111,7 +129,7 @@ def modal_frame(src: str) -> dict[str, Any]:
     return result
 
 
-def probability_engine(source: str) -> Engine:
+def probability_engine(source: str) -> ProbabilityCalculator:
     """
     Select the probability engine for the compiled schema.
 
@@ -122,7 +140,7 @@ def probability_engine(source: str) -> Engine:
 
     Returns
     -------
-    Engine
+    ProbabilityCalculator
         Calculator bound to the example schema.
     """
     name, facts, _, _ = parse(source)
