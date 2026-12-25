@@ -110,6 +110,8 @@ with ZipFile(wheel) as whl:
     for part in (
         'v1',
         'protocol',
+        'client_requests',
+        'execution',
         'causal',
         'fuzzy',
         'information',
