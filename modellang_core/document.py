@@ -11,6 +11,7 @@ import json
 import re
 import sys
 from collections import Counter, defaultdict
+from functools import partial
 from pathlib import Path
 from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile
@@ -352,23 +353,7 @@ def extract(
         'name the referent explicitly',
     )
 
-    def match(
-        pattern,
-    ):
-        """
-        Match the entire phrase against the requested pattern.
-
-        Parameters
-        ----------
-        pattern : str
-            Regular expression for the accepted syntax.
-
-        Returns
-        -------
-        re.Match or None
-            Match groups, or None if the complete phrase does not match.
-        """
-        return re.fullmatch(pattern, s, re.I | re.ASCII)
+    match = partial(re.fullmatch, string=s, flags=re.I | re.ASCII)
 
     def row(
         kind,

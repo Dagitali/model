@@ -5,6 +5,7 @@ One controlled-English sentence per turn, compiled into native MODEL.
 """
 
 import re
+from functools import partial
 
 from .advanced import concept, statement
 from .certificates import certificate
@@ -60,23 +61,7 @@ def translate(
     """
     text = ' '.join(line.split())
 
-    def match(
-        pattern,
-    ):
-        """
-        Match the entire phrase against the requested pattern.
-
-        Parameters
-        ----------
-        pattern : str
-            Regular expression for the accepted syntax.
-
-        Returns
-        -------
-        re.Match or None
-            Match groups, or None if the complete phrase does not match.
-        """
-        return re.fullmatch(pattern, text, re.I | re.ASCII)
+    match = partial(re.fullmatch, string=text, flags=re.I | re.ASCII)
 
     if m := match(rf'How many ({ID}) does ({ID}) have\?'):
         return 'select', f'?value where {m[2]} has_a {m[1]} ?value'

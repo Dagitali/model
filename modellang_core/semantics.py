@@ -11,9 +11,18 @@ Resolution precedes deduplication and sorting.
 import json
 import re
 from collections import defaultdict
+from copy import copy
 from pathlib import Path
 
-from .language import Lexicon, clean, compile_text, dictionary, key
+from .language import (
+    AmbiguousLabelError,
+    Lexicon,
+    Statement,
+    clean,
+    compile_passage,
+    dictionary,
+    key,
+)
 
 # SECTION: CONSTANTS
 
@@ -121,9 +130,9 @@ def references(
 
 
 def parse_sentence(
-    text,
-    lex,
-):
+    text: str,
+    lex: Lexicon,
+) -> Statement:
     """
     Interpret a sentence using the active lexicon.
 
@@ -302,9 +311,9 @@ def parse_sentence(
 
 
 def read(
-    text,
-    lex,
-):
+    text: str,
+    lex: Lexicon,
+) -> list[Statement]:
     """
     Resolve references before deduplicating and sorting statements.
 
@@ -325,7 +334,9 @@ def read(
     ValueError
         If a sense or reference cannot be resolved.
     """
-    lex = Lexicon(lex.module, lex.lang)
+    # Sense hints replace entries only in this passage.
+    lex = copy(lex)
+    lex.index = lex.index.copy()
     items = set()
     known = defaultdict(set)
     previous = set()
@@ -344,11 +355,11 @@ def read(
                 re.I,
             )
             if hint:
-                options = lex.index['class', key(hint[1], lex.lang, 'class')]
+                lookup = 'class', key(hint[1], lex.lang, 'class')
                 selected = lex.resolve(hint[2], 'class')
-                if selected not in options:
+                if selected not in lex.index.get(lookup, ()):
                     raise ValueError('sense must be a declared meaning of the term')
-                options.intersection_update({selected})
+                lex.index[lookup] = {selected}
                 previous.clear()
                 continue
             text = references(text, lex, previous, known)
@@ -504,9 +515,7 @@ def normalize(
     ValueError
         If discourse or vocabulary resolution fails.
     """
-    lex = dictionary(vocab, lang)
-    items = read(source, lex)
-    compile_text(source, lang, vocab=vocab, semantic=True)
+    _, items = compile_passage(source, dictionary(vocab, lang), semantic=True)
     return [list(t) for t in items]
 
 
@@ -543,11 +552,68 @@ def compare(
     ValueError
         If either passage cannot be normalized.
     """
-    a, b = (
-        set(map(tuple, normalize(src, language, vocab)))
-        for src, language in ((left, lang), (right, to or lang))
-    )
+    lex = dictionary(vocab, lang)
+    _, first = compile_passage(left, lex, semantic=True)
+    other = Lexicon(lex.module, to) if to and to != lang else lex
+    _, second = compile_passage(right, other, semantic=True)
+    a, b = set(first), set(second)
     return dict(equivalent=a == b, only_left=sorted(a - b), only_right=sorted(b - a))
+
+
+def check_proposal(
+    old: str,
+    new: str,
+    parsed: Statement,
+    lex: Lexicon,
+) -> None:
+    """
+    Protect the meaning of an input sentence during suggestion and review.
+
+    Parameters
+    ----------
+    old : str
+        Original sentence.
+    new : str
+        Proposed wording.
+    parsed : Statement
+        Meaning recovered from the proposal.
+    lex : Lexicon
+        Vocabulary for interpreting the original sentence.
+
+    Raises
+    ------
+    ValueError
+        If the proposal changes a known meaning or loses a constraint.
+    """
+    try:
+        previous = parse_sentence(old, lex)
+    except AmbiguousLabelError:
+        raise
+    except ValueError:
+        previous = None
+    if previous is not None and parsed != previous:
+        raise ValueError('changed an already understood statement')
+    if re.search(
+        r'\b(no|never|not|ningún|ninguna|nunca)\b',
+        old,
+        re.I,
+    ) and parsed[0] not in ('none', 'deny', 'some_not', 'deny_rel'):
+        raise ValueError('lost explicit negation')
+    if re.search(
+        r'\b(may|might|possibly|probably|perhaps|maybe|could|podría|posiblemente|probablemente|quizás|tal vez)\b',
+        old,
+        re.I,
+    ) and parsed[0] not in ('possible', 'likely'):
+        raise ValueError('lost explicit uncertainty')
+    if re.search(r'\b(except|excepto)\b', old, re.I) and not parsed[0].startswith(
+        'except:',
+    ):
+        raise ValueError('lost explicit exception')
+    if old.endswith('?') != (parsed[0] in ('ask', 'ask_all')):
+        raise ValueError('changed question status')
+    numbers = re.findall(r'\b[0-9]+\b', old)
+    if numbers and numbers != re.findall(r'\b[0-9]+\b', new):
+        raise ValueError('changed explicit numeric literals')
 
 
 def review(
@@ -596,29 +662,27 @@ def review(
     lang = doc['language']
     lex = dictionary(vocab, lang)
     selected = []
-    for n in sorted(picks):
+    for line, n in enumerate(sorted(picks), 1):
         row = doc['items'][n - 1]
         if not isinstance(row, dict) or not all(
             isinstance(row.get(k), str) for k in ('original', 'proposal')
         ):
             raise ValueError('invalid review row')
-        proposal = row['proposal']
-        if len(proposal.splitlines()) != 1 or list(
-            parse_sentence(proposal, lex),
-        ) != row.get('normalized'):
+        original, proposal = row['original'], row['proposal']
+        if not original.strip() or len(original.splitlines()) != 1:
+            raise ValueError('invalid review row')
+        if len(proposal.splitlines()) != 1:
             raise ValueError('proposal meaning changed')
+        parsed = parse_sentence(proposal, lex)
+        if list(parsed) != row.get('normalized'):
+            raise ValueError('proposal meaning changed')
+        try:
+            check_proposal(clean(original), proposal, parsed, lex)
+        except ValueError as exc:
+            raise ValueError(f'line {line}: {exc}') from None
         selected.append(proposal)
-    from .language import suggest
-
-    originals = [doc['items'][n - 1]['original'] for n in sorted(picks)]
-    suggest(
-        '\n'.join(originals),
-        lang,
-        lambda _: {'sentences': selected},
-        vocab,
-        semantic=True,
-    )
-    return compile_text('\n'.join(selected), lang, name, vocab, semantic=True)
+    ontology, _ = compile_passage('\n'.join(selected), lex, name, semantic=True)
+    return ontology
 
 
 # !SECTION

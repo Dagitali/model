@@ -6,6 +6,7 @@ Deterministic English statements, provenance and bidirectional entailment.
 
 import re
 from collections import defaultdict
+from functools import partial
 from pathlib import Path
 
 from .logic import ID
@@ -105,23 +106,7 @@ def statement(
         If the sentence falls outside the supported English syntax.
     """
 
-    def match(
-        pattern,
-    ):
-        """
-        Match the entire phrase against the requested pattern.
-
-        Parameters
-        ----------
-        pattern : str
-            Regular expression for the accepted syntax.
-
-        Returns
-        -------
-        re.Match or None
-            Match groups, or None if the complete phrase does not match.
-        """
-        return re.fullmatch(pattern, s, re.I | re.ASCII)
+    match = partial(re.fullmatch, string=s, flags=re.I | re.ASCII)
 
     for pattern, template in MATH:
         if m := match(pattern):

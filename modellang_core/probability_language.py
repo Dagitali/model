@@ -12,6 +12,7 @@ import argparse
 import json
 import re
 import sys
+from functools import partial
 from pathlib import Path
 
 from .kernel import require
@@ -127,23 +128,7 @@ def encode(
     """
     s = ' '.join(text.split()).removesuffix('.')
 
-    def match(
-        pattern,
-    ):
-        """
-        Match the entire phrase against the requested pattern.
-
-        Parameters
-        ----------
-        pattern : str
-            Regular expression for the accepted syntax.
-
-        Returns
-        -------
-        re.Match or None
-            Match groups, or None if the complete phrase does not match.
-        """
-        return re.fullmatch(pattern, s, re.I | re.ASCII)
+    match = partial(re.fullmatch, string=s, flags=re.I | re.ASCII)
 
     if m := match(
         rf'There is an? ({NUMBER})% (?:chance of|probability(?: that)?) (.+)',
@@ -195,23 +180,7 @@ def decode(
         If no supported wording preserves the expression.
     """
 
-    def match(
-        pattern,
-    ):
-        """
-        Match the entire phrase against the requested pattern.
-
-        Parameters
-        ----------
-        pattern : str
-            Regular expression for the accepted syntax.
-
-        Returns
-        -------
-        re.Match or None
-            Match groups, or None if the complete phrase does not match.
-        """
-        return re.fullmatch(pattern, formula)
+    match = partial(re.fullmatch, string=formula)
 
     if m := match(rf'probability\(({EVENT})\) = ({NUMBER})'):
         p = number(m[2], True)
