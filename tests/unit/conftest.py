@@ -36,26 +36,4 @@ def orphaned_database_fixture() -> Iterator[Database]:
         yield db
 
 
-@pytest.fixture(
-    name='table_layout',
-    params=(False, True),
-    ids=('blocks', 'tables'),
-)
-def table_layout_fixture(request: pytest.FixtureRequest) -> bool:
-    """
-    Select a native serialization layout.
-
-    Parameters
-    ----------
-    request : pytest.FixtureRequest
-        Current layout parameter.
-
-    Returns
-    -------
-    bool
-        True for tables and False for indented blocks.
-    """
-    return bool(request.param)
-
-
 # !SECTION
