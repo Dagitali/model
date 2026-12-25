@@ -185,6 +185,16 @@ python -m pytest tests/unit/test_u_provenance.py tests/unit/test_u_package_stora
 
 ### Import Cycles
 
+Run `make test-meta` to check the import graph in `tests/meta/repository/test_m_architecture.py`.
+The check rejects cycles among imports that run during module initialization.  It also follows
+function-local and type-only imports when tracing paths from reasoning engines to the CLI, REPL and
+editor.  Inference reads session data through a protocol so it can run without importing the REPL.
+The standalone kernel may import only standard-library modules.  The checker reads import statements
+and literal `importlib.import_module` and `__import__` calls without executing them.  Computed
+module names are allowed for client command dispatch but rejected in the kernel, where the checker
+must be able to verify each dependency.  The certificate integration tests also run a copy of the
+kernel with `python -IS`.
+
 Several imports occur inside functions.  Moving them to module scope can expose partially
 initialized modules.  Check these paths before extracting a function.
 
