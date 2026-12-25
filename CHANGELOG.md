@@ -33,6 +33,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Check discovery limits and probability variable names consistently during planning and execution.
+  Report missing revision zero and reject revision numbers beyond SQLite's integer range.
 - Validate proposals against the original sentences even when a Python provider edits its input.
   Reuse one vocabulary snapshot for both sides of a translation or comparison.
 - Correct `model decode --help` and list all supported commands in the option errors for `--lang`,
