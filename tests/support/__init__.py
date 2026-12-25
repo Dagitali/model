@@ -10,6 +10,8 @@ from typing import Self
 
 import pytest
 
+from modellang_core import parse
+
 # SECTION: FUNCTIONS
 
 
@@ -51,7 +53,7 @@ class InvalidInputSuite:
 
     cases = partial(pytest.mark.parametrize, ('text', 'diagnostic'))
     prefix = ''
-    parse_input: Callable[[str], object]
+    parse_input: Callable[[str], object] = staticmethod(parse)
 
     def test_invalid_input(
         self: Self,
