@@ -96,6 +96,12 @@ class TestSemantic:
             with pytest.raises(ValueError):
                 encode(s)
 
+    def test_disambiguation_scope(self: Self) -> None:
+        """Do not carry a sense hint over to the second passage."""
+        text = 'S is a diamond.'
+        with pytest.raises(ValueError, match='ambiguous class'):
+            compare('Here diamond means rhombus.\n' + text, text)
+
     def test_exception(self: Self) -> None:
         """Interpret exceptions to general statements."""
         rule = 'Every student except Bea is a teacher.'
@@ -186,6 +192,37 @@ class TestSemantic:
         item['normalized'] = ['fact', 'Bea', 'isa', 'Teacher']
         with pytest.raises(ValueError):
             review(json.dumps(data), '2', 'Example')
+
+    @pytest.mark.parametrize(
+        ('field', 'value', 'reason'),
+        [
+            ('original', '  ', 'invalid review row'),
+            ('original', 'A.\nB.', 'invalid review row'),
+            ('proposal', 'A.\nB.', 'proposal meaning changed'),
+        ],
+    )
+    def test_review_sentence_boundaries(
+        self: Self,
+        field: str,
+        value: str,
+        reason: str,
+    ) -> None:
+        """
+        Reject edited review rows that lose sentence boundaries.
+
+        Parameters
+        ----------
+        field : str
+            Report field to replace.
+        value : str
+            Blank or multiline content.
+        reason : str
+            Expected diagnostic.
+        """
+        data = suggest('S is a square.', 'en', lambda r: {'sentences': r['sentences']})
+        checked_field(data, 'items', list)[0][field] = value
+        with pytest.raises(ValueError, match=reason):
+            review(json.dumps(data), '1', 'Example')
 
     def test_suggestion_guard(self: Self) -> None:
         """Validate proposed interpretations before use."""

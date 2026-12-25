@@ -24,6 +24,7 @@ from modellang_core import (
     suggest,
     translate,
 )
+from modellang_core.language import dictionary
 from tests import EXAMPLES
 from tests.support import InvalidInputSuite
 from tests.support.cli import cli_error, cli_output, invoke, invoke_json
@@ -68,6 +69,31 @@ class TestLanguage(SubtestSuite):
         with pytest.raises(ValueError, match='inconsistent premises'):
             suggest('A.\nB.', 'en', provider)
 
+    def test_adapter_mutation(self: Self) -> None:
+        """Reject a provider that overwrites its copy of the original."""
+
+        def overwrite(request: dict[str, object]) -> dict[str, object]:
+            """
+            Return an in-place change of meaning.
+
+            Parameters
+            ----------
+            request : dict
+                Provider input with a mutable sentence list.
+
+            Returns
+            -------
+            dict
+                Proposal reusing that same list.
+            """
+            sentences = request['sentences']
+            assert isinstance(sentences, list)
+            sentences[0] = 'S is a rectangle.'
+            return {'sentences': sentences}
+
+        with pytest.raises(ValueError, match='changed an already understood'):
+            suggest('S is a square.', 'en', overwrite)
+
     def test_aliases_and_order(self: Self) -> None:
         """Resolve aliases independently of declaration order."""
         assert compile_text(
@@ -103,6 +129,23 @@ class TestLanguage(SubtestSuite):
         basic = cli_output('encode', '-', source='S is a Square.')
         assert 'version: 1' in basic
         assert ('isa', 'S', 'Square') in parse(basic)[1]
+
+    @pytest.mark.parametrize('semantic', [False, True])
+    def test_dictionary_snapshot(
+        self: Self,
+        semantic: bool,
+    ) -> None:
+        """
+        Resolve both languages against the same vocabulary file contents.
+
+        Parameters
+        ----------
+        semantic : bool
+            Whether discourse resolution is enabled.
+        """
+        with patch('modellang_core.language.dictionary', wraps=dictionary) as load:
+            assert translate('S is a square.', 'en', 'es', semantic=semantic)
+        load.assert_called_once_with(None, 'en')
 
     def test_existential_is_not_universal(self: Self) -> None:
         """Distinguish existential claims from universal ones."""
