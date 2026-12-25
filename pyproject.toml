@@ -39,7 +39,7 @@ build-backend = "uv_build"
 [project]
 # Package identity and description
 name = "modellang-core"
-version = "0.1.0"
+version = "0.1.1"
 description = "Mathematical Ontology Decoder/Encoder Language"
 readme = {file = "docs/PYPI.md", content-type = "text/markdown"}
 
@@ -428,7 +428,9 @@ source-include = [
   ".github/CODEOWNERS",
 
   # Build and dependency management
-  ".make/*.mk",
+  ".make/common.mk",
+  ".make/policy.mk",
+  ".make/python.mk",
   "Makefile",
   "requirements.txt",
   "uv.lock",

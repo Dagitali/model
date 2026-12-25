@@ -28,6 +28,8 @@ changes and the versioned notes for compatibility, validation and rollback guida
 
 ## 0.1 Series
 
+- [MODEL v0.1.1] — 2026-12-25.  Pytest migration, expanded regression coverage, and updated source
+  archive checks.  See the [patch changelog entry].
 - [MODEL v0.1.0] — 2026-12-23.  Typed Python SDK, Windows portability fixes, and expanded
   installation and delivery checks.  See the [dated changelog entry].
 
@@ -38,8 +40,8 @@ changes and the versioned notes for compatibility, validation and rollback guida
 
 ## Reading the Records
 
-Select the note for the release you are using.  For v0.1.0, both `model --version` and the Python
-package metadata report `0.1.0`.  The [version boundaries] explain how ontology headers and SDK
+Select the note for the release you are using.  For v0.1.1, both `model --version` and the Python
+package metadata report `0.1.1`.  The [version boundaries] explain how ontology headers and SDK
 versions are maintained independently.
 
 ### Evidence Boundaries
@@ -96,6 +98,7 @@ headings and order below.
 [changelog]: ../../CHANGELOG.md
 [initial changelog entry]: ../../CHANGELOG.md#000---2026-12-21
 [dated changelog entry]: ../../CHANGELOG.md#010---2026-12-23
+[patch changelog entry]: ../../CHANGELOG.md#011---2026-12-25
 [Unreleased]: ../../CHANGELOG.md#unreleased
 [version boundaries]: ../../COMPATIBILITY.md#version-boundaries
 [release policy]: ../../CONTRIBUTING.md#release-policy
@@ -108,3 +111,4 @@ headings and order below.
 [Python package release notes]: https://github.com/Dagitali/engineering/blob/main/templates/releases/python-package.md
 [MODEL v0.0.0]: v0.0.0.md
 [MODEL v0.1.0]: v0.1.0.md
+[MODEL v0.1.1]: v0.1.1.md

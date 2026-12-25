@@ -41,7 +41,7 @@ from .syntax import (
 # SECTION: CONSTANTS
 
 
-_DESCRIPTION = 'MODEL 0.1.0 — ontology compiler, inference and proof checking.'
+_DESCRIPTION = 'MODEL 0.1.1 — ontology compiler, inference and proof checking.'
 
 
 # !SECTION
@@ -691,7 +691,7 @@ Project commands
         + '\nExamples\n  model\n  model repl --help\n  model analogy verify --help\n  model prove shapes.model',
     )
     cli.add_argument('action', choices=ACTIONS)
-    cli.add_argument('--version', action='version', version='MODEL 0.1.0')
+    cli.add_argument('--version', action='version', version='MODEL 0.1.1')
     cli.add_argument(
         '--table',
         action='store_true',

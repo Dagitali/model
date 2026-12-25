@@ -98,17 +98,33 @@ class TestTemporal:
             self.db.load(src.replace('2024-09-01', '2021-09-01'))
         assert len(self.db.history()) == 1
 
-    def test_invalid(self: Self) -> None:
-        """Reject invalid interval input."""
-        for date, reason in [
-            ('2020-02-30', 'day is out of range'),
+    @pytest.mark.parametrize(
+        ('date', 'reason'),
+        [
+            ('2020-02-30', r'day .*range'),
             ('2020-1-1', 'expected YYYY-MM-DD'),
             ('2022-06-01', 'empty or reversed interval'),
             ('2024-01-01', 'empty or reversed interval'),
-        ]:
-            with pytest.raises(ValueError, match=reason):
-                self.db.load(EDUCATION.replace('2018-09-01', date))
-            assert self.db.history() == []
+        ],
+    )
+    def test_invalid(
+        self: Self,
+        date: str,
+        reason: str,
+    ) -> None:
+        """
+        Reject invalid interval input without recording a revision.
+
+        Parameters
+        ----------
+        date : str
+            Replacement start date for the student interval.
+        reason : str
+            Pattern matching the expected validation error.
+        """
+        with pytest.raises(ValueError, match=reason):
+            self.db.load(EDUCATION.replace('2018-09-01', date))
+        assert self.db.history() == []
 
     def test_join(self: Self) -> None:
         """Join dated facts within their common interval."""
