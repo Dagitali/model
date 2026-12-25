@@ -19,6 +19,7 @@ from tests.support import InvalidInputSuite
 from tests.support.cli import execute
 from tests.support.headers import compatibility_header
 from tests.support.workspace import ModuleSuite
+from tests.unit import serialization_layouts
 
 # SECTION: CONSTANTS
 
@@ -130,6 +131,7 @@ queries:
         assert ok
         assert 'Logic.a\n(1 rows)' in out
 
+    @serialization_layouts
     def test_old_style(
         self: Self,
         table_layout: bool,

@@ -15,32 +15,11 @@ import pytest
 
 import modellang_core as model
 from modellang_core.syntax import dump_ir, parse, serialize
+from tests import EXAMPLES
 from tests.support import InvalidInputSuite
 from tests.support.cli import execute
 from tests.support.subtests import SubtestSuite
-
-# SECTION: FUNCTIONS
-
-
-def read_example(name: str) -> str:
-    """
-    Read a native example by its base name.
-
-    Parameters
-    ----------
-    name : str
-        Identifier to look up or declare.
-
-    Returns
-    -------
-    str
-        Example source text.
-    """
-    return Path('examples', name + '.model').read_text(encoding='utf-8')
-
-
-# !SECTION
-
+from tests.unit import serialization_layouts
 
 # SECTION: TESTS
 
@@ -50,7 +29,8 @@ class TestNativeSyntax(SubtestSuite):
 
     def test_equivalence(self: Self) -> None:
         """Compare block and table semantics."""
-        blocks, tables = read_example('shapes'), read_example('shapes_table')
+        blocks = (EXAMPLES / 'shapes.model').read_text(encoding='utf8')
+        tables = (EXAMPLES / 'shapes_table.model').read_text(encoding='utf8')
         assert dump_ir(parse(blocks)) == dump_ir(parse(tables))
         for source in (blocks, tables):
             ok, out = execute(source)
@@ -59,7 +39,11 @@ class TestNativeSyntax(SubtestSuite):
             assert 'is_a(Square,Rhombus)' in out
             assert 'is_a(Square,Rectangle)' in out
 
-    @pytest.mark.parametrize('path', sorted(Path('examples').rglob('*.model')), ids=str)
+    @pytest.mark.parametrize(
+        'path',
+        sorted(EXAMPLES.rglob('*.model')),
+        ids=lambda path: path.relative_to(EXAMPLES).as_posix(),
+    )
     def test_formats(
         self: Self,
         path: Path,
@@ -86,6 +70,7 @@ class TestNativeSyntax(SubtestSuite):
                 if path.parent.name != 'legacy':
                     assert dump_ir(before) == dump_ir(after)
 
+    @serialization_layouts
     def test_english(
         self: Self,
         table_layout: bool,
@@ -98,14 +83,15 @@ class TestNativeSyntax(SubtestSuite):
         table_layout : bool
             Serialize tables when true and blocks otherwise.
         """
-        src = Path('examples/geometry.txt').read_text(encoding='utf-8')
+        src = (EXAMPLES / 'geometry.txt').read_text(encoding='utf-8')
         native = serialize(parse(model.encode(src, 'Geometry')), table_layout)
-        assert model.decode(native) == model.decode(read_example('geometry'))
+        geometry = (EXAMPLES / 'geometry.model').read_text(encoding='utf8')
+        assert model.decode(native) == model.decode(geometry)
         assert execute(native)[0]
 
     def test_grouped_instances(self: Self) -> None:
         """Expand grouped instance declarations."""
-        source = read_example('numbers')
+        source = (EXAMPLES / 'numbers.model').read_text(encoding='utf8')
         ok, out = execute(source)
         assert ok
         assert 'even_primes\n?n\n2\n(1 rows)' in out
@@ -135,7 +121,7 @@ proofs:
 
     def test_symbolic(self: Self) -> None:
         """Check symbolic spelling of logical operators."""
-        ok, out = execute(read_example('sets'))
+        ok, out = execute((EXAMPLES / 'sets.model').read_text(encoding='utf8'))
         assert ok
         assert 'PROVED nested' in out
 

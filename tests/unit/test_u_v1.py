@@ -20,19 +20,12 @@ class TestSDKInput:
     @pytest.mark.parametrize(
         ('params', 'message'),
         [
-            pytest.param({}, 'exactly one', id='missing'),
-            pytest.param(
-                {'source': 'ontology: Demo', 'file': 'demo.model'},
-                'exactly one',
-                id='both',
-            ),
-            pytest.param({'file': ''}, 'nonempty path', id='empty-path'),
-            pytest.param(
-                {'source': b'bytes'},
-                'must be a string',
-                id='binary-source',
-            ),
+            ({}, 'exactly one'),
+            (dict(source='ontology: Demo', file='demo.model'), 'exactly one'),
+            (dict(file=''), 'nonempty path'),
+            (dict(source=b'bytes'), 'must be a string'),
         ],
+        ids=['missing', 'both', 'empty-path', 'binary-source'],
     )
     def test_invalid_input(
         self: Self,

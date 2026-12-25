@@ -15,11 +15,13 @@ from typing import Self
 import pytest
 
 import modellang_core as model
+from tests import EXAMPLES
 from tests.support import InvalidInputSuite
 from tests.support.cli import execute
 
 # SECTION: CONSTANTS
 
+LEGACY = EXAMPLES / 'legacy'
 evaluate = partial(execute, header='ontology Test.\n')
 
 # !SECTION
@@ -40,8 +42,8 @@ class TestPackageAPI:
 
     @pytest.mark.parametrize(
         'path',
-        sorted(Path('examples/legacy').glob('*.model')),
-        ids=str,
+        sorted(LEGACY.glob('*.model')),
+        ids=lambda p: p.stem,
     )
     def test_examples(
         self: Self,
@@ -79,9 +81,10 @@ class TestPackageAPI:
 
     def test_roundtrip(self: Self) -> None:
         """Preserve facts and rules through an English round trip."""
-        source = Path('examples/geometry.txt').read_text(encoding='utf-8')
+        source = (EXAMPLES / 'geometry.txt').read_text(encoding='utf-8')
         original = model.encode(source, 'Geometry')
-        expected = Path('examples/legacy/geometry.model').read_text(encoding='utf-8')
+        assert model.encode(source + '\n\n', 'Geometry') == original
+        expected = (LEGACY / 'geometry.model').read_text(encoding='utf-8')
         assert original == expected.strip()
         restored = model.encode(model.decode(original), 'Geometry')
         _, facts, rules, commands = model.parse(original)
@@ -102,9 +105,22 @@ class TestPackageAPI:
 
     def test_reject_english(self: Self) -> None:
         """Reject unsupported English input."""
-        for s in ['It might be blue.', 'Every Dog has owner ?x.']:
-            with pytest.raises(ValueError):
-                model.encode(s, 'Demo')
+        with pytest.raises(ValueError, match='unsupported English sentence'):
+            model.encode('It might be blue.', 'Demo')
+        with pytest.raises(ValueError, match='variables are not English names'):
+            model.encode('Every Dog has owner ?x.', 'Demo')
+        with pytest.raises(ValueError, match='invalid ontology name'):
+            model.encode('', 'Bad name')
+
+    def test_decode_limits(self: Self) -> None:
+        """Reject declarations outside the controlled English subset."""
+        for source, reason in [
+            ('ontology: Demo\nversion: 1\nclasses:\n  - A', 'typed schemas'),
+            ('ontology T.\nrule r: if a is a A then a is a B.', 'r exceeds'),
+            ('ontology T.\nselect ?x where ?x is a A.', 'only ground questions'),
+        ]:
+            with pytest.raises(ValueError, match=reason):
+                model.decode(source)
 
     def test_forged_step(self: Self) -> None:
         """Reject a forged proof step."""
@@ -113,7 +129,7 @@ class TestPackageAPI:
         )
         proof, _ = model.close(facts, rules)
         proof['isa', 'b', 'B'] = ('r', (('isa', 'a', 'A'),))
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match='invalid rule instance'):
             model.verify(proof, facts, rules)
 
     def test_open_world(self: Self) -> None:
