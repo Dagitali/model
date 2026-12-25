@@ -174,6 +174,25 @@ class TestDiscovery:
         )
         assert find(rows, *classes, kind='equivalence')['status'] == 'UNKNOWN'
 
+    def test_named_goal_at_limit(self: Self) -> None:
+        """Merge the last implication before enforcing the goal cap."""
+        # 22 × 21 implications and 38 separate claims fill the plan exactly.
+        classes = ''.join(f'  - C{i:02}\n' for i in range(22))
+        instances = ''.join(f'  Item{i}: C00\n' for i in range(38))
+        claims = ''.join(
+            f'  goal{i}:\n    statement: C00(Item{i})\n' for i in range(38)
+        )
+        source = (
+            f'ontology: Sample\nversion: 1\nclasses:\n{classes}instances:\n{instances}'
+            'discover:\n  relationships:\n    - implication\n'
+            f'conjectures:\n{claims}  last:\n    statement: ∀ ?x. C21(?x) ⇒ C20(?x)\n'
+        )
+        rows = discover(source)
+        assert len(rows) == 500
+        assert find(rows, 'C21', 'C20')['name'] == 'last'
+        with pytest.raises(ValueError, match='discovery exceeds 500 goals'):
+            parse(source + '  extra:\n    statement: C01(Item0)\n')
+
     def test_no_assumption(self: Self) -> None:
         """Keep proposed conclusions out of the premises."""
         src = SAMPLE + 'conjectures:\n  wish:\n    statement: B(Item)\n'
@@ -253,6 +272,48 @@ class TestDiscovery:
         support = {r['kind']: r['support'] for r in rows}
         assert support['transitivity'] == 27
 
+    def test_sequence_degree_limit(self: Self) -> None:
+        """Extrapolate degree six and leave higher degrees undecided."""
+        terms = [n**6 for n in range(1, 9)]
+        rows = discover(SEQUENCES.replace(TRIANGULAR_TERMS, str(terms)))
+        assert [row['prediction'] for row in rows] == [str(9**6)] * 3
+        assert all(row['observations'] == terms for row in rows)
+        higher = [n**7 for n in range(1, 10)]
+        assert discover(SEQUENCES.replace(TRIANGULAR_TERMS, str(higher))) == []
+
+    @pytest.mark.parametrize('method', ['differences', 'recurrence', 'polynomial'])
+    def test_single_sequence_method(
+        self: Self,
+        method: str,
+    ) -> None:
+        """
+        Emit only the requested method while preserving the prediction.
+
+        Parameters
+        ----------
+        method : str
+            Single method selected for triangular numbers.
+        """
+        source = SEQUENCES.partition('methods:')[0] + f'methods:\n        - {method}\n'
+        (row,) = discover(source)
+        assert (row['kind'], row['prediction']) == (method, '36')
+
+    def test_sparse_transitivity(self: Self) -> None:
+        """Count two-edge paths even when their conclusion is absent."""
+        facts, _, options = RELATIONS.partition('rules:')
+        source = (
+            facts
+            + '  - C connected A\n  - A connected C\ndiscover:'
+            + options.split('discover:')[1]
+        )
+        rows = discover(source)
+        row = next(r for r in rows if r['kind'] == 'transitivity')
+        assert (row['trials'], row['support'], row['confidence']) == (5, 1, '1/5')
+        assert row['observations'] == [
+            ('Connections.A', 'Connections.B', 'Connections.C'),
+        ]
+        assert row['status'] == 'PROPOSED'
+
     def test_triangular(self: Self) -> None:
         """Identify the triangular sequence."""
         rows = discover(SEQUENCES, prove=True)
@@ -330,6 +391,15 @@ class TestDiscoveryCLI:
         ]:
             rows = invoke_json(list, action, DISCOVERY_DIR / f'{file}.model', '--json')
             assert {row['status'] for row in rows} == {status}
+
+    def test_compact_output(self: Self) -> None:
+        """Keep default output to one line per candidate."""
+        report = cli_output('discover', DISCOVERY_DIR / 'sequences.model')
+        assert report.splitlines() == [
+            'SUPPORTED triangular Δ^2 a(n) = 1',
+            'SUPPORTED triangular a(n) = a(n-1) + (n)',
+            'SUPPORTED triangular a(n) = n*(n + 1)/2',
+        ]
 
     def test_counterexample(self: Self) -> None:
         """Explain why a recurrence fails beyond its observed samples."""
