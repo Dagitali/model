@@ -149,7 +149,7 @@ jobs:
         run: uv pip list
 
       - name: Run tests
-        run: uv run --python ${{ matrix.python-version }} python -m unittest discover -v
+        run: uv run --python ${{ matrix.python-version }} --group test python -m pytest -v
 
       - name: Check SDK conformance
         run: uv run python tools/conformance.py
@@ -162,9 +162,6 @@ jobs:
 
       - name: Query transitive routes
         run: uv run model db query examples/database/routes.modeldb "SELECT ?end FROM Routes WHERE A direct+ ?end"
-
-      - name: Run interactive and domain regression tests
-        run: uv run python -m unittest tests.test_repl tests.test_workbench tests.test_conversation tests.test_discourse tests.test_learning tests.test_revision tests.test_negation tests.test_si tests.test_physics tests.test_chemistry tests.test_biology tests.test_geology tests.test_meteorology tests.test_astronomy tests.test_computer_science tests.test_category tests.test_causal tests.test_agents tests.test_fuzzy tests.test_information tests.test_reasoning
 
       - name: Check the geometry construction proof
         run: uv run model construct examples/construct/geometry.model --check examples/construct/geometry.modelproof
@@ -331,6 +328,15 @@ jobs:
             uv pip install --python "$runtime" --resolution highest --upgrade -e .
           fi
 
+      - name: Install the locked test runner without syncing runtime dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv export --frozen --only-group test --no-emit-project --no-hashes \
+            --output-file "$RUNNER_TEMP/pytest-requirements.txt"
+          uv pip install --python "$RUNNER_TEMP/runtime/bin/python" \
+            -r "$RUNNER_TEMP/pytest-requirements.txt"
+
       - name: Verify installed dependencies
         run: uv pip check --python "$RUNNER_TEMP/runtime/bin/python"
 
@@ -340,7 +346,7 @@ jobs:
       # Use the isolated interpreter directly to avoid syncing locked versions.
       - name: Run tests
         run: |
-          "$RUNNER_TEMP/runtime/bin/python" -m unittest discover
+          "$RUNNER_TEMP/runtime/bin/python" -m pytest
 
   desktop:
     runs-on: macos-latest

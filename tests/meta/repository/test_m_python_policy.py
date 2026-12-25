@@ -11,15 +11,22 @@ Keep the source policy and strict type checking scopes aligned.
 import ast
 import re
 import tomllib
+from collections import Counter
 from pathlib import Path
-from unittest import TestCase
+from typing import Self
+
+import pytest
+
+from tests.support.subtests import SubtestSuite
 
 from . import ROOT
 
 # SECTION: CONSTANTS
 
 
+PROJECT = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf-8'))
 FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
+type PythonSource = tuple[Path, list[str], ast.Module]
 
 
 # !SECTION
@@ -70,7 +77,7 @@ def required_sections(
         positional = positional[1:]
     if positional or args.kwonlyargs or args.vararg or args.kwarg:
         sections.add('Parameters')
-    pending = list(function.body)
+    pending: list[ast.AST] = list(function.body)
     while pending:
         node = pending.pop()
         if isinstance(node, (*FUNCTIONS, ast.ClassDef, ast.Lambda)):
@@ -88,132 +95,187 @@ def required_sections(
 # !SECTION
 
 
+# SECTION: FIXTURES
+
+
+@pytest.fixture(
+    name='python_source',
+    scope='module',
+    params=sorted(python_sources()),
+    ids=lambda path: path.relative_to(ROOT).as_posix(),
+)
+def python_source_fixture(request: pytest.FixtureRequest) -> PythonSource:
+    """
+    Read and parse each maintained Python module once without importing it.
+
+    Parameters
+    ----------
+    request : pytest.FixtureRequest
+        Path selected for the current pair of policy checks.
+
+    Returns
+    -------
+    tuple
+        Absolute path, original source lines and parsed syntax tree.
+    """
+    path: Path = request.param
+    source = path.read_text(encoding='utf-8')
+    return path, source.splitlines(), ast.parse(source, filename=str(path))
+
+
+# !SECTION
+
+
 # SECTION: TESTS
 
 
-class PythonPolicyTests(TestCase):
+class TestPythonPolicy(SubtestSuite):
     """Check Python documentation and repository tooling."""
 
-    def test_headers(self) -> None:
-        """Check module names and summaries without importing project code."""
-        for path in python_sources():
-            relative = path.relative_to(ROOT)
-            with self.subTest(module=str(relative)):
-                tree = ast.parse(path.read_bytes(), filename=str(path))
-                doc = ast.get_docstring(tree) or ''
-                package = path.name == '__init__.py'
-                target = relative.parent if package else relative.with_suffix('')
-                name = '.'.join(target.parts)
-                kind = 'package' if package else 'module'
-                heading, _, overview = doc.partition('\n\n')
-                self.assertEqual(heading, f':mod:`{name}` {kind}.')
-                self.assertTrue(overview.strip())
-                for line in doc.splitlines():
-                    self.assertLessEqual(len(line), 79, line)
-
-    def test_source_layout(self) -> None:
-        """Check declaration docs, NumPy sections and source layout."""
-        for path in python_sources():
-            lines = path.read_text(encoding='utf8').splitlines()
-            tree = ast.parse(path.read_bytes(), filename=str(path))
-            for node in ast.walk(tree):
-                if not isinstance(node, (ast.Module, ast.ClassDef, *FUNCTIONS)):
-                    continue
-                lineno = getattr(node, 'lineno', 1)
-                location = f'{path.relative_to(ROOT)}:{lineno}'
-                doc = ast.get_docstring(node)
-                self.assertTrue(doc, location)
-                literal = node.body[0]
-                for line in range(literal.lineno, literal.end_lineno + 1):
-                    self.assertLessEqual(len(lines[line - 1]), 79, f'{path}:{line}')
-                if not isinstance(node, FUNCTIONS):
-                    continue
-                for title in required_sections(node):
-                    self.assertRegex(
-                        doc,
-                        rf'(?m)^{title}\n-{{{len(title)}}}\n\S',
-                        f'{location} missing {title} for {node.name}',
-                    )
-                args = node.args
-                params = [*args.posonlyargs, *args.args, *args.kwonlyargs]
-                params.extend(p for p in (args.vararg, args.kwarg) if p)
-                names = [param.arg for param in params]
-                if names and names[0] in ('self', 'cls'):
-                    names.pop(0)
-                section = doc.partition('\nParameters\n----------\n')[2]
-                entries = re.findall(
-                    r'(?m)^([*\w]+(?:,\s*[*\w]+)*)\s*:',
-                    section.partition('\n\n')[0],
-                )
-                documented = [
-                    name.strip().lstrip('*')
-                    for entry in entries
-                    for name in entry.split(',')
-                ]
-                self.assertCountEqual(documented, names, location)
-                if path.parent.name not in ('modellang_core', 'tools'):
-                    continue
-                if not params or (len(params) == 1 and params[0].arg == 'self'):
-                    continue
-                with self.subTest(module=path.name, function=node.name):
-                    self.assertNotIn(
-                        node.lineno,
-                        {p.lineno for p in params},
-                    )
-                    self.assertEqual(
-                        len({p.lineno for p in params}),
-                        len(params),
-                    )
-
-    def test_formatter_line_length(self) -> None:
+    def test_formatter_line_length(self: Self) -> None:
         """Keep autopep8 from splitting lines that Ruff would join again."""
-        config = tomllib.loads(
-            (ROOT / 'pyproject.toml').read_text(encoding='utf8'),
-        )
-        tools = config['tool']
-        self.assertEqual(
-            tools['autopep8']['max_line_length'],
-            tools['ruff']['line-length'],
-        )
+        tools = PROJECT['tool']
+        assert tools['autopep8']['max_line_length'] == tools['ruff']['line-length']
 
-    def test_strict_scope(self) -> None:
+    def test_headers(
+        self: Self,
+        python_source: PythonSource,
+    ) -> None:
+        """
+        Check module names and summaries without importing project code.
+
+        Parameters
+        ----------
+        python_source : tuple
+            Module path and source parsed for this case.
+        """
+        path, _, tree = python_source
+        relative = path.relative_to(ROOT)
+        doc = ast.get_docstring(tree) or ''
+        package = path.name == '__init__.py'
+        target = relative.parent if package else relative.with_suffix('')
+        name = '.'.join(target.parts)
+        kind = 'package' if package else 'module'
+        heading, _, overview = doc.partition('\n\n')
+        assert heading == f':mod:`{name}` {kind}.'
+        assert overview.strip()
+        for line in doc.splitlines():
+            assert len(line) <= 79, line
+
+    def test_runtime_and_tool_dependencies_are_separate(self: Self) -> None:
+        """Keep development tools out of runtime dependencies."""
+        runtime = PROJECT['project']['dependencies']
+        groups = PROJECT['dependency-groups']
+        assert {'include-group': 'test'} in groups['quality']
+        names = {
+            re.split(r'[^\w.-]', dep, maxsplit=1)[0].lower()
+            for dep in [*groups['quality'], *groups['test']]
+            if isinstance(dep, str)
+        }
+        assert {'popo', 'pytest', 'pytest-cov'} <= names
+        assert any(dep.startswith('pytest>=') for dep in groups['test'])
+        for dep in runtime:
+            assert not re.search(
+                r'^(popo|pytest|ruff|mypy|coverage|pre-commit)\b',
+                dep.lower(),
+            )
+
+    def test_source_layout(
+        self: Self,
+        python_source: PythonSource,
+    ) -> None:
+        """
+        Check declaration docs, NumPy sections and source layout.
+
+        Parameters
+        ----------
+        python_source : tuple
+            Module path, source lines and syntax tree for this case.
+        """
+        path, lines, tree = python_source
+        for node in ast.walk(tree):
+            if not isinstance(node, (ast.Module, ast.ClassDef, *FUNCTIONS)):
+                continue
+            lineno = getattr(node, 'lineno', 1)
+            location = f'{path.relative_to(ROOT)}:{lineno}'
+            doc = ast.get_docstring(node)
+            assert doc, location
+            literal = node.body[0]
+            assert literal.end_lineno is not None, location
+            for line in range(literal.lineno, literal.end_lineno + 1):
+                assert len(lines[line - 1]) <= 79, f'{path}:{line}'
+            if not isinstance(node, FUNCTIONS):
+                continue
+            for title in required_sections(node):
+                assert re.search(rf'(?m)^{title}\n-{{{len(title)}}}\n\S', doc), (
+                    f'{location} missing {title} for {node.name}'
+                )
+            args = node.args
+            params = [*args.posonlyargs, *args.args, *args.kwonlyargs]
+            params.extend(p for p in (args.vararg, args.kwarg) if p)
+            names = [param.arg for param in params]
+            if names and names[0] in ('self', 'cls'):
+                names.pop(0)
+            section = doc.partition('\nParameters\n----------\n')[2]
+            entries = re.findall(
+                r'(?m)^([*\w]+(?:,\s*[*\w]+)*)\s*:',
+                section.partition('\n\n')[0],
+            )
+            documented = [
+                name.strip().lstrip('*')
+                for entry in entries
+                for name in entry.split(',')
+            ]
+            assert Counter(documented) == Counter(names), location
+            if path.is_relative_to(ROOT / 'tests'):
+                assert node.returns is not None, location
+                for param in params:
+                    assert param.annotation is not None, (location, param.arg)
+                if len(params) <= 1:
+                    continue
+            elif path.parent.name not in ('modellang_core', 'tools'):
+                continue
+            if not params or (len(params) == 1 and params[0].arg == 'self'):
+                continue
+            with self.subtests.test(module=path.name, function=node.name):
+                parameter_lines = {param.lineno for param in params}
+                assert node.lineno not in parameter_lines
+                assert len(parameter_lines) == len(params)
+
+    def test_strict_scope(self: Self) -> None:
         """Keep Popo and mypy focused on the same Python sources."""
-        config = tomllib.loads(
-            (ROOT / 'pyproject.toml').read_text(encoding='utf8'),
-        )
-        tools = config['tool']
-        self.assertTrue(tools['mypy']['strict'])
+        tools = PROJECT['tool']
+        assert tools['mypy']['strict']
         selection = tools['popo']['python-source']
-        self.assertEqual(
-            set(tools['mypy']['files']),
-            set(selection['include']),
-        )
+        assert set(tools['mypy']['files']) == set(selection['include'])
         for key in ('annotations', 'parameter-docs', 'return-docs', 'raises-docs'):
-            self.assertTrue(selection[key], key)
+            assert selection[key], key
         for path in selection['include']:
             source = ROOT / path
-            self.assertTrue(source.is_file(), path)
+            assert source.is_file(), path
             width = tools['ruff']['line-length']
             for line, text in enumerate(
                 source.read_text(encoding='utf8').splitlines(),
                 1,
             ):
-                self.assertLessEqual(len(text), width, f'{path}:{line}')
+                assert len(text) <= width, f'{path}:{line}'
 
-    def test_runtime_and_tool_dependencies_are_separate(self) -> None:
-        """Keep development tools out of runtime dependencies."""
-        config = tomllib.loads(
-            (ROOT / 'pyproject.toml').read_text(encoding='utf8'),
-        )
-        runtime = config['project']['dependencies']
-        quality = config['dependency-groups']['quality']
-        names = {re.split(r'[^\w.-]', dep, maxsplit=1)[0].lower() for dep in quality}
-        self.assertLessEqual({'popo', 'pytest', 'pytest-cov'}, names)
-        for dep in runtime:
-            self.assertNotRegex(
-                dep.lower(),
-                r'^(popo|pytest|ruff|mypy|coverage|pre-commit)\b',
+    def test_unit_suite_inventory(self: Self) -> None:
+        """Require a matching unit test suite for every core module."""
+        core = ROOT / 'modellang_core'
+        unit = ROOT / 'tests/unit'
+        suites: dict[Path, Path] = {}
+        for source in sorted(core.rglob('*.py')):
+            relative = source.relative_to(core)
+            stem = source.stem.removeprefix('__').removesuffix('__')
+            filename = re.sub(r'_{2,}', '_', f'test_u_{stem}.py')
+            suite = unit / relative.with_name(filename)
+            assert suite not in suites, (
+                f'{relative} shares {suite} with {suites[suite]}'
             )
+            suites[suite] = relative
+        missing = [p.relative_to(ROOT).as_posix() for p in suites if not p.is_file()]
+        assert not missing, f'Missing unit suites: {missing}'
 
 
 # !SECTION

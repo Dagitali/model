@@ -101,7 +101,7 @@ and formatting targets.  [python.mk] manages the Python environment and runs too
 | --- | --- |
 | `make guardrails` | Run the shared Popo profile used by local hooks and CI |
 | `make check-model-headers` | Check that each tracked `.model` file has exactly one `version: 1` header |
-| `make check` | Run guardrails, lint, type checks, release records, conformance and full unittest discovery |
+| `make check` | Run guardrails, lint, type checks, release records, conformance and the full pytest suite |
 | `make lint` | Check Python style, import order and formatting |
 | `make format-check` | Check formatting without editing files |
 | `make help` | List common validation targets |
@@ -112,9 +112,9 @@ and formatting targets.  [python.mk] manages the Python environment and runs too
 | `make records` | Compare the project version with the changelog, roadmap and release notes |
 | `make release-changelog RELEASE_VERSION=x.y.z` | Run the record checks and require a dated entry for that version |
 | `make conformance` | Check grammar and language conformance cases |
-| `make test` | Run full unittest discovery without building distributions |
-| `make test-host` | Run the source suite with pytest during the migration |
-| `make test-unit` / `make test-integration` | Run focused suites, including selected legacy tests |
+| `make test` | Run the full pytest suite without building distributions |
+| `make test-host` | Run pytest with optional host paths and arguments |
+| `make test-unit` / `make test-integration` | Run the selected pytest suite |
 | `make test-meta` | Check repository structure, automation and API contracts |
 | `make coverage` | Measure the complete suite with [branch coverage] |
 | `make docs-markdown` | Run the shared Popo Markdown checks |

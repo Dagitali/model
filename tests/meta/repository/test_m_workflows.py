@@ -8,10 +8,15 @@ Notes
 Inspect triggers, installation steps and publication permissions offline.
 """
 
+import re
 import tomllib
+from collections import Counter
 from importlib.util import find_spec
-from typing import Any
-from unittest import TestCase, skipUnless
+from typing import Any, Self
+
+import pytest
+
+from tests.support.subtests import SubtestSuite
 
 from . import ROOT
 
@@ -34,10 +39,12 @@ def workflow(
     dict[str, Any]
         Parsed workflow with preserved key spelling.
     """
-    import yaml
+    import yaml  # type: ignore[import-untyped]
 
     path = ROOT / '.github/workflows' / f'{name}.yml'
-    return yaml.load(path.read_text(encoding='utf8'), Loader=yaml.BaseLoader)
+    document = yaml.load(path.read_text(encoding='utf8'), Loader=yaml.BaseLoader)
+    assert isinstance(document, dict)
+    return document
 
 
 # !SECTION
@@ -46,129 +53,114 @@ def workflow(
 # SECTION: TESTS
 
 
-@skipUnless(find_spec('yaml'), 'Workflow checks require the quality group')
-class WorkflowTests(TestCase):
+@pytest.mark.skipif(
+    not find_spec('yaml'),
+    reason='Workflow checks require the quality group',
+)
+class TestWorkflow(SubtestSuite):
     """Check GitHub Actions workflow boundaries."""
 
-    def test_contributor_permissions(self) -> None:
+    def test_contributor_permissions(self: Self) -> None:
         """Keep contributor jobs read-only and free of deployment access."""
         for path in (ROOT / '.github/workflows').glob('*.yml'):
             document = workflow(path.stem)
             if not {'pull_request', 'merge_group'}.intersection(document['on']):
                 continue
-            with self.subTest(workflow=path.name):
-                self.assertEqual(document['permissions'], {})
-                self.assertNotRegex(
-                    str(document),
-                    r'(?i)\bsecrets\s*[.\[]',
-                )
+            with self.subtests.test(workflow=path.name):
+                assert document['permissions'] == {}
+                assert not re.search(r'(?i)\bsecrets\s*[.\[]', str(document))
             for name, job in document['jobs'].items():
-                with self.subTest(workflow=path.name, job=name):
-                    self.assertIn(
-                        job.get('permissions', {}),
-                        ({}, {'contents': 'read'}),
-                    )
-                    self.assertNotIn('environment', job)
-                    self.assertNotIn('secrets', job)
+                with self.subtests.test(workflow=path.name, job=name):
+                    assert job.get('permissions', {}) in ({}, {'contents': 'read'})
+                    assert 'environment' not in job
+                    assert 'secrets' not in job
                     for step in job.get('steps', []):
                         if step.get('uses', '').startswith('actions/checkout@'):
-                            self.assertEqual(
-                                step['with']['persist-credentials'],
-                                'false',
-                            )
+                            assert step['with']['persist-credentials'] == 'false'
 
-    def test_delivery_permissions(self) -> None:
+    def test_delivery_permissions(self: Self) -> None:
         """
         Reserve release creation and index uploads for separate environments.
         """
         document = workflow('cd')
-        self.assertEqual(document['permissions'], {})
+        assert document['permissions'] == {}
         inputs = document['on']['workflow_dispatch']['inputs']
-        self.assertEqual(inputs['publish']['default'], 'false')
-        self.assertEqual(inputs['release_tag']['required'], 'true')
+        assert inputs['publish']['default'] == 'false'
+        assert inputs['release_tag']['required'] == 'true'
         jobs = document['jobs']
-        self.assertIn('release', jobs['pypi']['needs'])
-        self.assertIn("needs.release.result == 'success'", jobs['pypi']['if'])
+        assert 'release' in jobs['pypi']['needs']
+        assert "needs.release.result == 'success'" in jobs['pypi']['if']
         expected = {
             'release': {'contents': 'write'},
             'testpypi': {'id-token': 'write'},
             'pypi': {'contents': 'read', 'id-token': 'write'},
         }
         for name, permissions in expected.items():
-            with self.subTest(job=name):
+            with self.subtests.test(job=name):
                 job = jobs[name]
-                self.assertEqual(job['permissions'], permissions)
+                assert job['permissions'] == permissions
                 environment = job['environment']
                 if isinstance(environment, dict):
                     environment = environment['name']
-                self.assertEqual(environment, name)
-                self.assertIn('build', job['needs'])
-        self.assertEqual(jobs['verify-index']['permissions'], {})
+                assert environment == name
+                assert 'build' in job['needs']
+        assert jobs['verify-index']['permissions'] == {}
         for name in ('select-release', 'build'):
-            self.assertEqual(jobs[name]['permissions'], {'contents': 'read'})
+            assert jobs[name]['permissions'] == {'contents': 'read'}
 
-    def test_disposable_installation(self) -> None:
+    def test_disposable_installation(self: Self) -> None:
         """
         Keep manual installation coverage aligned with the CI platform matrix.
         """
         document = workflow('deployment-test')
-        self.assertEqual(set(document['on']), {'workflow_dispatch'})
-        self.assertEqual(document['permissions'], {})
+        assert set(document['on']) == {'workflow_dispatch'}
+        assert document['permissions'] == {}
         job = document['jobs']['install-test']
-        self.assertEqual(job['permissions'], {'contents': 'read'})
+        assert job['permissions'] == {'contents': 'read'}
         matrix = job['strategy']['matrix']
         jobs = workflow('ci')['jobs']
-        self.assertEqual(matrix, jobs['test']['strategy']['matrix'])
+        assert matrix == jobs['test']['strategy']['matrix']
         boundaries = jobs['test-dependency-boundaries']['strategy']['matrix']
-        self.assertCountEqual(
-            boundaries['python-version'],
+        assert Counter(boundaries['python-version']) == Counter(
             matrix['python-version'],
         )
-        self.assertCountEqual(
-            matrix['os'],
+        assert Counter(matrix['os']) == Counter(
             ['ubuntu-latest', 'macos-latest', 'windows-latest'],
         )
-        self.assertCountEqual(matrix['python-version'], ['3.13', '3.14'])
-        self.assertIn(
-            'python tools/test_dist.py dist',
-            [s.get('run') for s in job['steps']],
-        )
+        assert Counter(matrix['python-version']) == Counter(['3.13', '3.14'])
+        assert 'python tools/test_dist.py dist' in [s.get('run') for s in job['steps']]
 
-    def test_gitflow_triggers(self) -> None:
+    def test_gitflow_triggers(self: Self) -> None:
         """Keep PR and queue coverage aligned with the GitFlow push checks."""
         gates = workflow('pr')
         branches = gates['on']['push']['branches']
         for prefix in ('feature', 'bugfix', 'release', 'hotfix', 'chore', 'ci', 'docs'):
-            self.assertIn(f'**/{prefix}/**', branches)
-        self.assertTrue({'main', 'develop'} <= set(branches))
+            assert f'**/{prefix}/**' in branches
+        assert {'main', 'develop'} <= set(branches)
         for document in (gates, workflow('ci')):
             for event in ('pull_request', 'merge_group'):
-                self.assertCountEqual(
-                    document['on'][event]['branches'],
+                assert Counter(document['on'][event]['branches']) == Counter(
                     ['main', 'develop'],
                 )
-        self.assertIn('edited', gates['on']['pull_request']['types'])
+        assert 'edited' in gates['on']['pull_request']['types']
         guard = gates['jobs']['guard']
-        self.assertEqual(guard['permissions'], {})
+        assert guard['permissions'] == {}
         for step in guard['steps']:
-            self.assertNotIn('actions/checkout@', step.get('uses', ''))
+            assert 'actions/checkout@' not in step.get('uses', '')
         for job in ('release-records', 'check'):
-            self.assertEqual(gates['jobs'][job]['permissions'], {'contents': 'read'})
+            assert gates['jobs'][job]['permissions'] == {'contents': 'read'}
 
-    def test_hosted_policy(self) -> None:
+    def test_hosted_policy(self: Self) -> None:
         """Keep the opt-in GitHub audit aligned with the PR gate matrix."""
         config = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf8'))
         (policy,) = config['tool']['popo']['hosted']['repositories']
-        self.assertEqual(policy['name'], 'Dagitali/model')
-        self.assertTrue(policy['codeowners'])
-        self.assertEqual(
-            policy['settings'],
-            {
-                'private-vulnerability-reporting': True,
-                'secret-scanning': True,
-                'secret-scanning-push-protection': True,
-            },
-        )
+        assert policy['name'] == 'Dagitali/model'
+        assert policy['codeowners']
+        assert policy['settings'] == {
+            'private-vulnerability-reporting': True,
+            'secret-scanning': True,
+            'secret-scanning-push-protection': True,
+        }
         jobs = workflow('pr')['jobs']
         check = jobs['check']
         contexts = [jobs['guard']['name'], jobs['release-records']['name']]
@@ -176,101 +168,74 @@ class WorkflowTests(TestCase):
             contexts.append(
                 check['name'].replace('${{ matrix.python-version }}', version),
             )
-        self.assertEqual(set(policy['branches']), {'main', 'develop'})
+        assert set(policy['branches']) == {'main', 'develop'}
         for branch, required in policy['branches'].items():
-            with self.subTest(branch=branch):
-                self.assertCountEqual(required, contexts)
+            with self.subtests.test(branch=branch):
+                assert Counter(required) == Counter(contexts)
 
-    def test_publication_inputs(self) -> None:
+    def test_publication_inputs(self: Self) -> None:
         """Validate the complete bundle before publication and index checks."""
         jobs = workflow('cd')['jobs']
         for name in ('release', 'testpypi', 'pypi', 'verify-index'):
-            with self.subTest(job=name):
+            with self.subtests.test(job=name):
                 download, verify, *remaining = jobs[name]['steps']
-                self.assertTrue(
-                    download['uses'].startswith('actions/download-artifact@'),
-                )
-                self.assertEqual(verify['working-directory'], download['with']['path'])
-                self.assertEqual(
-                    verify['env']['DIGEST'],
-                    '${{ needs.build.outputs.digest }}',
-                )
-                self.assertEqual(
-                    verify['env']['VERSION'],
-                    '${{ needs.build.outputs.version }}',
-                )
+                assert download['uses'].startswith('actions/download-artifact@')
+                assert verify['working-directory'] == download['with']['path']
+                assert verify['env']['DIGEST'] == '${{ needs.build.outputs.digest }}'
+                assert verify['env']['VERSION'] == '${{ needs.build.outputs.version }}'
                 command = verify['run']
-                self.assertIn('echo "$DIGEST  SHA256SUMS" | sha256sum -c -', command)
-                self.assertEqual(
-                    verify['env']['MODE'],
-                    '${{ needs.select-release.outputs.mode }}',
+                assert 'echo "$DIGEST  SHA256SUMS" | sha256sum -c -' in command
+                assert (
+                    verify['env']['MODE'] == '${{ needs.select-release.outputs.mode }}'
                 )
-                self.assertIn('sha256sum "${files[@]}" | cmp - SHA256SUMS', command)
-                self.assertIn(
-                    'test "${#entries[@]}" -eq "$((${#files[@]} + 1))"',
-                    command,
+                assert 'sha256sum "${files[@]}" | cmp - SHA256SUMS' in command
+                assert 'test "${#entries[@]}" -eq "$((${#files[@]} + 1))"' in command
+                assert (
+                    'release) files+=("./model-language-$VERSION.vsix" "./dagitali-model-$VERSION.tgz")'
+                    in command
                 )
-                self.assertIn(
-                    'release) files+=("./model-language-$VERSION.vsix" "./dagitali-model-$VERSION.tgz")',
-                    command,
-                )
-                self.assertIn('modellang_core-$VERSION-py3-none-any.whl', command)
-                self.assertIn('modellang_core-$VERSION.tar.gz', command)
+                assert 'modellang_core-$VERSION-py3-none-any.whl' in command
+                assert 'modellang_core-$VERSION.tar.gz' in command
                 if name in ('testpypi', 'pypi'):
-                    self.assertEqual(
-                        remaining[0]['run'].splitlines(),
-                        [
-                            'mkdir packages',
-                            'cp -- "dist/modellang_core-$VERSION-py3-none-any.whl" '
-                            '"dist/modellang_core-$VERSION.tar.gz" packages/',
-                        ],
-                    )
-                    self.assertEqual(remaining[-1]['with']['packages-dir'], 'packages/')
+                    assert remaining[0]['run'].splitlines() == [
+                        'mkdir packages',
+                        'cp -- "dist/modellang_core-$VERSION-py3-none-any.whl" '
+                        '"dist/modellang_core-$VERSION.tar.gz" packages/',
+                    ]
+                    assert remaining[-1]['with']['packages-dir'] == 'packages/'
 
-    def test_publication_routes(self) -> None:
+    def test_publication_routes(self: Self) -> None:
         """
         Keep development pushes and production uploads on separate indexes.
         """
         jobs = workflow('cd')['jobs']
         development = jobs['testpypi']
-        self.assertCountEqual(development['needs'], ['select-release', 'build'])
-        self.assertEqual(
-            development['if'],
+        assert Counter(development['needs']) == Counter(['select-release', 'build'])
+        assert development['if'] == (
             "github.event_name == 'push' && github.ref == 'refs/heads/develop' && "
-            "needs.select-release.outputs.mode == 'develop'",
+            "needs.select-release.outputs.mode == 'develop'"
         )
-        self.assertIn(
-            "needs.select-release.outputs.mode == 'release'",
-            jobs['pypi']['if'],
-        )
+        assert "needs.select-release.outputs.mode == 'release'" in jobs['pypi']['if']
         for job, host in (('testpypi', 'test.pypi.org'), ('pypi', 'upload.pypi.org')):
-            with self.subTest(job=job):
+            with self.subtests.test(job=job):
                 upload = jobs[job]['steps'][-1]
-                self.assertEqual(
-                    upload['with']['repository-url'],
-                    f'https://{host}/legacy/',
-                )
+                assert upload['with']['repository-url'] == f'https://{host}/legacy/'
 
-    def test_quality_setup(self) -> None:
-        """Require verified quality tools before source checks and builds."""
-        for name, job, command in (
-            ('pr', 'check', 'make lint'),
-            ('ci', 'guardrails', 'make guardrails'),
-            ('ci', 'artifacts', 'make build'),
-            ('cd', 'build', 'make check'),
-        ):
-            with self.subTest(workflow=name, job=job):
-                steps = workflow(name)['jobs'][job]['steps']
-                commands = [
-                    step['run']
-                    for step in steps
-                    if 'run' in step
-                    and 'if' not in step
-                    and 'continue-on-error' not in step
-                ]
-                self.assertLess(commands.index('make setup'), commands.index(command))
+    def test_pytest_environment(self: Self) -> None:
+        """Keep the pytest runner available in both CI dependency modes."""
+        jobs = workflow('ci')['jobs']
+        matrix = [step.get('run', '') for step in jobs['test']['steps']]
+        assert any('--group test' in cmd and '-m pytest' in cmd for cmd in matrix)
+        steps = jobs['test-dependency-boundaries']['steps']
+        commands = '\n'.join(step.get('run', '') for step in steps)
+        runtime = '"$RUNNER_TEMP/runtime/bin/python"'
+        export = commands.index('uv export --frozen --only-group test')
+        install = commands.index(f'uv pip install --python {runtime}', export)
+        run = commands.index(f'{runtime} -m pytest')
+        assert export < install < run
+        assert 'uv sync' not in commands[install:run]
 
-    def test_release_bundle(self) -> None:
+    def test_release_bundle(self: Self) -> None:
         """
         Check the wheel environment before inventory and limit upload scope.
         """
@@ -278,8 +243,7 @@ class WorkflowTests(TestCase):
         upload = next(
             s for s in steps if s.get('uses', '').startswith('actions/upload-artifact@')
         )
-        self.assertCountEqual(
-            upload['with']['path'].splitlines(),
+        assert Counter(upload['with']['path'].splitlines()) == Counter(
             [
                 'dist/*.tar.gz',
                 'dist/*.whl',
@@ -294,46 +258,41 @@ class WorkflowTests(TestCase):
         install = commands.index(f'uv pip install --python {runtime} dist/*.whl')
         check = commands.index(f'uv pip check --python {runtime}')
         inventory = commands.index('cyclonedx-py environment')
-        self.assertLess(install, check)
-        self.assertLess(check, inventory)
-        self.assertIn(runtime, commands[inventory:])
-        self.assertIn(
-            '--validate --output-file dist/python-sbom.json',
-            commands[inventory:],
-        )
-        self.assertIn(
-            'sha256sum ./*.whl ./*.tar.gz "${clients[@]}" ./python-sbom.json > SHA256SUMS',
-            commands[inventory:],
+        assert install < check
+        assert check < inventory
+        assert runtime in commands[inventory:]
+        assert '--validate --output-file dist/python-sbom.json' in commands[inventory:]
+        assert (
+            'sha256sum ./*.whl ./*.tar.gz "${clients[@]}" ./python-sbom.json > SHA256SUMS'
+            in commands[inventory:]
         )
 
-    def test_runtime_inventory(self) -> None:
+    def test_runtime_inventory(self: Self) -> None:
         """Keep the SBOM generator outside the installed runtime."""
         document = workflow('sbom')
         for event in ('push', 'pull_request'):
-            self.assertCountEqual(
-                document['on'][event]['branches'],
+            assert Counter(document['on'][event]['branches']) == Counter(
                 ['main', 'develop'],
             )
-        self.assertIn('workflow_dispatch', document['on'])
+        assert 'workflow_dispatch' in document['on']
         steps = document['jobs']['generate']['steps']
         setup = next(
             s
             for s in steps
             if s.get('uses') == './.github/actions/setup-python-project'
         )
-        self.assertEqual(setup['with']['editable'], 'false')
+        assert setup['with']['editable'] == 'false'
         inventory = next(
             s['run'] for s in steps if 'cyclonedx-py environment' in s.get('run', '')
         )
-        self.assertIn('uvx --from', inventory)
-        self.assertIn('.venv/bin/python --pyproject pyproject.toml', inventory)
-        self.assertIn('--validate', inventory)
+        assert 'uvx --from' in inventory
+        assert '.venv/bin/python --pyproject pyproject.toml' in inventory
+        assert '--validate' in inventory
 
-    def test_source_checks_on_each_quality_python(self) -> None:
+    def test_source_checks_on_each_quality_python(self: Self) -> None:
         """Keep the same source checks active on both quality interpreters."""
         job = workflow('pr')['jobs']['check']
-        self.assertCountEqual(
-            job['strategy']['matrix']['python-version'],
+        assert Counter(job['strategy']['matrix']['python-version']) == Counter(
             ['3.13', '3.14'],
         )
         commands = {
@@ -342,38 +301,65 @@ class WorkflowTests(TestCase):
             if 'run' in step and 'if' not in step and 'continue-on-error' not in step
         }
         for target in ('lint', 'guardrails', 'typecheck', 'conformance', 'coverage'):
-            self.assertIn(f'make {target}', commands)
+            assert f'make {target}' in commands
 
-    def test_stable_client_artifacts(self) -> None:
+    def test_stable_client_artifacts(self: Self) -> None:
         """Check client builds, smoke tests and GitHub release assets."""
         jobs = workflow('cd')['jobs']
         steps = jobs['build']['steps']
         build = next(s for s in steps if s.get('id') == 'distributions')
         bundle = next(s for s in steps if s.get('id') == 'bundle')
         for step in (build, bundle):
-            self.assertEqual(
-                step['env']['MODE'],
-                '${{ needs.select-release.outputs.mode }}',
-            )
-            self.assertIn('if [[ "$MODE" == release ]]; then', step['run'])
-        self.assertIn('make build', build['run'])
-        self.assertIn('uv build', build['run'])
-        self.assertIn('check --strict dist/*.whl dist/*.tar.gz', build['run'])
+            assert step['env']['MODE'] == '${{ needs.select-release.outputs.mode }}'
+            assert 'if [[ "$MODE" == release ]]; then' in step['run']
+        assert 'make build' in build['run']
+        assert 'uv build' in build['run']
+        assert 'check --strict dist/*.whl dist/*.tar.gz' in build['run']
         smoke = next(s for s in steps if '@dagitali/model/v1' in s.get('run', ''))
-        self.assertEqual(smoke['if'], "needs.select-release.outputs.mode == 'release'")
-        self.assertLess(steps.index(build), steps.index(smoke))
-        self.assertLess(steps.index(smoke), steps.index(bundle))
-        self.assertIn('npm install --offline --ignore-scripts', smoke['run'])
-        self.assertIn('clients=()', bundle['run'])
-        self.assertIn(
-            'clients=("./model-language-$VERSION.vsix" "./dagitali-model-$VERSION.tgz")',
-            bundle['run'],
+        assert smoke['if'] == "needs.select-release.outputs.mode == 'release'"
+        assert steps.index(build) < steps.index(smoke)
+        assert steps.index(smoke) < steps.index(bundle)
+        assert 'npm install --offline --ignore-scripts' in smoke['run']
+        assert 'clients=()' in bundle['run']
+        assert (
+            'clients=("./model-language-$VERSION.vsix" "./dagitali-model-$VERSION.tgz")'
+            in bundle['run']
         )
         publish = jobs['release']['steps'][-1]['run'].split('gh release create', 1)[1]
-        self.assertIn(
-            './*.whl ./*.tar.gz ./*.vsix ./*.tgz python-sbom.json SHA256SUMS',
-            publish,
+        assert (
+            './*.whl ./*.tar.gz ./*.vsix ./*.tgz python-sbom.json SHA256SUMS' in publish
         )
+
+    @pytest.mark.parametrize(
+        'name, job, command',
+        (
+            ('pr', 'check', 'make lint'),
+            ('ci', 'guardrails', 'make guardrails'),
+            ('ci', 'artifacts', 'make build'),
+            ('cd', 'build', 'make check'),
+        ),
+    )
+    def test_quality_setup(
+        self: Self,
+        name: str,
+        job: str,
+        command: str,
+    ) -> None:
+        """
+        Require verified quality tools before source checks and builds.
+
+        Parameters
+        ----------
+        name, job, command : str
+            Workflow, job identifier, and expected command.
+        """
+        steps = workflow(name)['jobs'][job]['steps']
+        commands = [
+            step['run']
+            for step in steps
+            if 'run' in step and 'if' not in step and 'continue-on-error' not in step
+        ]
+        assert commands.index('make setup') < commands.index(command)
 
 
 # !SECTION

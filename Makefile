@@ -39,7 +39,7 @@
 # $ make test
 # $ make test-host
 # $ make docs-markdown
-# $ make release-changelog RELEASE_VERSION=0.1.0
+# $ make release-changelog RELEASE_VERSION=0.1.1
 # $ make test-distribution
 # $ make check-release
 
@@ -101,7 +101,7 @@ DIST_CHECK_COMMAND ?= $(PYTHON) tools/verify_release.py
 
 ### Testing ###
 
-# Keep unittest as the default runner during the pytest migration.
+# Forward pytest options to the default and focused source suites.
 TEST_ARGS ?=
 UNIT_TEST_PATH ?= $(TESTS_DIR)/unit
 UNIT_TEST_ARGS ?= $(TEST_ARGS)
@@ -144,7 +144,7 @@ audit-secrets: ## Scan staged changes and reachable Git history with Gitleaks
 
 .PHONY: check-model-headers
 check-model-headers: ## Check the format version in tracked MODEL files
-	$(PYTHON) -m unittest tests.test_conformance.ConformanceTests.test_public_headers
+	$(PYTEST) tests/meta/repository/test_m_conformance.py::TestConformance::test_public_headers
 
 # Popo checks this literal target and command against the hook and CI.
 .PHONY: guardrails
@@ -196,12 +196,12 @@ workflows: ## Run actionlint through Popo
 
 .PHONY: check-file-headers
 check-file-headers: ## Check Python and Markdown file headers
-	$(PYTHON) -m unittest tests.meta.repository.test_m_python_policy.PythonPolicyTests.test_headers \
-		tests.meta.repository.test_m_documentation.MarkdownHeaderTests
+	$(PYTEST) tests/meta/repository/test_m_python_policy.py::TestPythonPolicy::test_headers \
+		tests/meta/repository/test_m_documentation.py::TestMarkdownHeader
 
 .PHONY: docs
 docs: docs-markdown ## Check Markdown links, headers and contents labels
-	$(PYTHON) -m unittest tests.meta.repository.test_m_documentation
+	$(PYTEST) tests/meta/repository/test_m_documentation.py
 
 .PHONY: records
 records: ## Verify release records
@@ -218,7 +218,7 @@ check-all: check workflows check-release ## Run offline, workflow and distributi
 
 .PHONY: test
 test: ## Run the default regression suite
-	$(PYTHON) -m unittest discover $(TEST_ARGS)
+	$(PYTEST) $(TEST_ARGS)
 
 .PHONY: test-distribution
 test-distribution: build ## Build distributions and verify contents and metadata
@@ -229,32 +229,28 @@ test-full: test test-distribution test-installation ## Run all available test su
 .PHONY: test-installation
 test-installation: test-e2e ## Build and smoke-test wheel and sdist in clean environments
 
-# Include the top-level regressions that have not moved into suite packages.
 .PHONY: test-integration
 test-integration: ## Run SDK and cross-component tests
-	$(PYTHON) -m unittest discover -s "$(INTEGRATION_TEST_PATH)" -t . $(INTEGRATION_TEST_ARGS)
-	$(PYTHON) -m unittest tests.test_sdk tests.test_editor tests.test_database tests.test_packages $(INTEGRATION_TEST_ARGS)
+	$(PYTEST) "$(INTEGRATION_TEST_PATH)" $(INTEGRATION_TEST_ARGS)
 
 .PHONY: test-meta
 test-meta: ## Check repository policies and public contracts
-	$(PYTHON) -m unittest discover -s "$(REPOSITORY_TEST_PATH)" -t . $(REPOSITORY_TEST_ARGS)
-	$(PYTHON) -m unittest tests.test_delivery $(REPOSITORY_TEST_ARGS)
+	$(PYTEST) "$(REPOSITORY_TEST_PATH)" $(REPOSITORY_TEST_ARGS)
 
 .PHONY: test-repository
 test-repository: test-meta ## Run deterministic repository structure and policy meta-tests
 
 .PHONY: test-unit
 test-unit: ## Run isolated language tests
-	$(PYTHON) -m unittest discover -s "$(UNIT_TEST_PATH)" -t . $(UNIT_TEST_ARGS)
-	$(PYTHON) -m unittest tests.test_model tests.test_native tests.test_formulas $(UNIT_TEST_ARGS)
+	$(PYTEST) "$(UNIT_TEST_PATH)" $(UNIT_TEST_ARGS)
 
 .PHONY: test-e2e
 test-e2e: test-distribution ## Test installed distributions and type-check the SDK client
-	$(PYTHON) tools/test_dist.py "$(PYTHON_DIST_DIR)" --check-types
+	$(PYTEST) "$(INSTALLATION_TEST_PATH)"
 
 .PHONY: coverage
 coverage: ## Run the full source suite with branch measurement
-	$(COVERAGE) run -m unittest discover $(TEST_ARGS)
+	$(COVERAGE) run -m pytest $(TEST_ARGS)
 	$(COVERAGE) report
 
 ##@ Packaging

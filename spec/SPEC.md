@@ -12,7 +12,7 @@ Maintainer Notes
 
 # MODEL Language Reference
 
-- [Normative Contract for Implementation 0.1.0](#normative-contract-for-implementation-010)
+- [Normative Contract for Implementation 0.1.1](#normative-contract-for-implementation-011)
 - [Source and Compatibility](#source-and-compatibility)
 - [Validation and Execution Order](#validation-and-execution-order)
 - [Static Requirements](#static-requirements)
@@ -34,7 +34,7 @@ Maintainer Notes
 - [Information Theory](#information-theory)
 - [Unified Reasoning Requests](#unified-reasoning-requests)
 
-## Normative Contract for Implementation 0.1.0
+## Normative Contract for Implementation 0.1.1
 
 Every new `.model` file MUST declare `version: 1` exactly once.  This identifies the file format
 independently of the software release.  Native blocks and tables use strict declarations by default.

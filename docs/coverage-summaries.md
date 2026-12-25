@@ -23,7 +23,7 @@ Use the report to choose additional test cases.
 
 ## Commands
 
-Run the following commands from the repository root.  The [Makefile] runs unittest discovery under
+Run the following commands from the repository root.  The [Makefile] runs pytest discovery under
 coverage.py, then prints a text report.  By default, the run replaces the local `.coverage` data
 file.
 
@@ -45,7 +45,7 @@ coverage report --no-skip-covered
 ## Selection
 
 The [coverage settings] measure statements and branches in `modellang_core`.  The [test layout]
-explains which tests unittest discovers and which installed-client checks run separately.
+explains which tests pytest discovers and which installed-client checks run separately.
 
 By default, the report hides empty and fully covered modules and lists missing lines and branch
 destinations.  Hidden fully covered modules still contribute to the total.  Using `--include` limits

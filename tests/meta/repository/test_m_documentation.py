@@ -14,8 +14,12 @@ import subprocess
 from collections.abc import Iterable
 from importlib.util import find_spec
 from pathlib import Path
-from unittest import TestCase, skipUnless
+from typing import Self
 from urllib.parse import unquote
+
+import pytest
+
+from tests.support.subtests import SubtestSuite
 
 from . import ROOT
 
@@ -73,11 +77,14 @@ def tracked_markdown() -> list[Path]:
 # SECTION: TESTS
 
 
-@skipUnless((ROOT / '.git').exists(), 'Tracked documents require a Git checkout')
-class MarkdownHeaderTests(TestCase):
+@pytest.mark.skipif(
+    not ((ROOT / '.git').exists()),
+    reason='Tracked documents require a Git checkout',
+)
+class TestMarkdownHeader(SubtestSuite):
     """Check the required metadata at the start of Markdown files."""
 
-    def test_headers(self) -> None:
+    def test_headers(self: Self) -> None:
         """
         Check maintained guides while preserving the file policy exceptions.
         """
@@ -90,28 +97,34 @@ class MarkdownHeaderTests(TestCase):
         for path in tracked_markdown():
             if path.as_posix() in exceptions:
                 continue
-            with self.subTest(file=path):
+            with self.subtests.test(file=path):
                 text = (ROOT / path).read_text(encoding='utf8')
                 if text.startswith('---\n'):
                     text = text.partition('\n---\n')[2].lstrip('\n')
                 header, closing, _ = text.partition('\n-->')
-                self.assertTrue(closing)
+                assert closing
                 directory = (Path('model') / path.parent).as_posix()
                 prefix = f'<!--\n{path.name}\n{directory}\n\n'
-                self.assertTrue(header.startswith(prefix))
-                self.assertRegex(
-                    header.removeprefix(prefix),
+                assert header.startswith(prefix)
+                assert re.search(
                     r'^Copyright © \d{4} Dagitali LLC\.  All rights reserved\.\n\n\S',
+                    header.removeprefix(prefix),
                 )
-                self.assertRegex(header, r'\n\nMaintainer Notes\n- \S')
+                assert re.search(r'\n\nMaintainer Notes\n- \S', header)
 
 
-@skipUnless(find_spec('popo'), 'Heading checks require the quality group')
-class DocumentationTests(TestCase):
+@pytest.mark.skipif(
+    not find_spec('popo'),
+    reason='Heading checks require the quality group',
+)
+class TestDocumentation(SubtestSuite):
     """Check heading anchors, link targets and contents entries."""
 
-    @skipUnless((ROOT / '.git').exists(), 'Tracked documents require a Git checkout')
-    def test_contents_labels(self) -> None:
+    @pytest.mark.skipif(
+        not ((ROOT / '.git').exists()),
+        reason='Tracked documents require a Git checkout',
+    )
+    def test_contents_labels(self: Self) -> None:
         """Compare opening contents links with the rendered section titles."""
         from markdown_it import MarkdownIt
         from markdown_it.token import Token
@@ -169,29 +182,26 @@ class DocumentationTests(TestCase):
                 target = children[0].attrGet('href')
                 if isinstance(target, str) and target.startswith('#'):
                     anchor = unquote(target[1:]).lower()
-                    with self.subTest(file=name, target=target):
-                        self.assertIn(anchor, headings)
-                        self.assertEqual(visible(token), headings[anchor])
+                    with self.subtests.test(file=name, target=target):
+                        assert anchor in headings
+                        assert visible(token) == headings[anchor]
 
-    def test_duplicate_heading_targets(self) -> None:
+    def test_duplicate_heading_targets(self: Self) -> None:
         """Preserve punctuation in labels and skip occupied suffixes."""
-        self.assertEqual(
-            heading_targets(['CI/CD', 'CICD-1', 'CI/CD?', 'Build & Test']),
-            {
-                'cicd': 'CI/CD',
-                'cicd-1': 'CICD-1',
-                'cicd-2': 'CI/CD?',
-                'build--test': 'Build & Test',
-            },
-        )
+        assert heading_targets(['CI/CD', 'CICD-1', 'CI/CD?', 'Build & Test']) == {
+            'cicd': 'CI/CD',
+            'cicd-1': 'CICD-1',
+            'cicd-2': 'CI/CD?',
+            'build--test': 'Build & Test',
+        }
 
-    def test_generated_github_headings(self) -> None:
+    def test_generated_github_headings(self: Self) -> None:
         """
         Apply the Markdown title policy to headings GitHub builds from YAML.
         """
         import tomllib
 
-        import yaml
+        import yaml  # type: ignore[import-untyped]
         from popo.checks.docs_style import heading_errors
 
         config = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf8'))
@@ -201,8 +211,8 @@ class DocumentationTests(TestCase):
         notes = yaml.load(release.read_text(encoding='utf8'), Loader=yaml.BaseLoader)
         for category in notes['changelog']['categories']:
             title = category['title']
-            with self.subTest(file=release.name, title=title):
-                self.assertEqual(heading_errors(f'## {title}', brands=brands), [])
+            with self.subtests.test(file=release.name, title=title):
+                assert heading_errors(f'## {title}', brands=brands) == []
 
         for path in (github / 'ISSUE_TEMPLATE').glob('*.yml'):
             if path.name == 'config.yml':
@@ -214,10 +224,13 @@ class DocumentationTests(TestCase):
                     markdown = attributes['value']
                 else:
                     markdown = f'### {attributes['label']}'
-                with self.subTest(file=path.name, field=field.get('id', field['type'])):
-                    self.assertEqual(heading_errors(markdown, brands=brands), [])
+                with self.subtests.test(
+                    file=path.name,
+                    field=field.get('id', field['type']),
+                ):
+                    assert heading_errors(markdown, brands=brands) == []
 
-    def test_pypi_links(self) -> None:
+    def test_pypi_links(self: Self) -> None:
         """Resolve package links against files on the intended main branch."""
         from markdown_it import MarkdownIt
 
@@ -229,12 +242,12 @@ class DocumentationTests(TestCase):
             if child.type in ('link_open', 'image')
         }
         prefix = 'https://github.com/Dagitali/model/blob/main/'
-        self.assertIn(prefix + 'MANUAL.md', targets)
+        assert prefix + 'MANUAL.md' in targets
         for target in targets:
-            with self.subTest(target=target):
-                self.assertTrue(target.startswith(prefix))
+            with self.subtests.test(target=target):
+                assert target.startswith(prefix)
                 path = unquote(target.removeprefix(prefix).partition('#')[0])
-                self.assertTrue((ROOT / path).is_file(), path)
+                assert (ROOT / path).is_file(), path
 
 
 # !SECTION

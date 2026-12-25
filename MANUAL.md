@@ -31,7 +31,7 @@ package cache.  Choose one installation method.
 | Stable release on PyPI, once published | `python -m pip install modellang-core` in a virtual environment |
 | Isolated CLI from PyPI, once published | `uv tool install modellang-core` |
 | Local checkout or extracted source archive | `python -m pip install .` from the project root in a virtual environment |
-| Downloaded wheel | `uv tool install ./modellang_core-0.1.0-py3-none-any.whl` from the download directory |
+| Downloaded wheel | `uv tool install ./modellang_core-0.1.1-py3-none-any.whl` from the download directory |
 
 For an isolated CLI from a checkout or extracted source ZIP, run these commands at its root.
 

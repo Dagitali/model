@@ -1,0 +1,39 @@
+"""
+:mod:`tests.unit.conftest` module.
+
+Provide source layouts and isolated database states for unit tests.
+"""
+
+from collections.abc import Iterator
+
+import pytest
+
+from modellang_core.database import Database
+
+# SECTION: FIXTURES
+
+
+@pytest.fixture(name='orphaned_database')
+def orphaned_database_fixture() -> Iterator[Database]:
+    """
+    Simulate a damaged reference in an isolated SQLite store.
+
+    Yields
+    ------
+    Database
+        Structurally valid database with one missing parent row.
+    """
+    with Database(':memory:') as db:
+        db.conn.executescript("""
+            CREATE TABLE parent (id INTEGER PRIMARY KEY);
+            CREATE TABLE child (parent_id INTEGER REFERENCES parent(id));
+            PRAGMA foreign_keys=OFF;
+            INSERT INTO child VALUES (1);
+            PRAGMA foreign_keys=ON;
+        """)
+        assert db.conn.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
+        assert db.conn.execute('PRAGMA foreign_key_check').fetchone()[0] == 'child'
+        yield db
+
+
+# !SECTION

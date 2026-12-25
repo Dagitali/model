@@ -1,0 +1,256 @@
+"""
+:mod:`tests.integration.test_i_packages` module.
+
+Test offline package resolution and installation.
+
+Notes
+-----
+Exercise frozen installs, dependency conflicts and cyclic imports.
+"""
+
+import hashlib
+import json
+import shutil
+import subprocess
+import zipfile
+from collections.abc import Callable
+from functools import partial
+from pathlib import Path
+from typing import Self
+from unittest.mock import patch
+
+import pytest
+
+from tests import ROOT
+from tests.support.cli import cli_error, cli_output
+
+# SECTION: CONSTANTS
+
+
+BASE_PATH = 'path = "../base"'
+GEOMETRY_PATH = 'path = "../geometry"'
+MANIFEST = 'lesson/model.toml'
+
+
+# !SECTION
+
+
+# SECTION: TESTS
+
+
+class TestPackages:
+    """Exercise offline package resolution and installation."""
+
+    @pytest.fixture(autouse=True)
+    def prepare_workspace(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Create an isolated package workspace.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated workspace for this test.
+        """
+        self.root = shutil.copytree(
+            ROOT / 'projects',
+            tmp_path / 'projects',
+            ignore=shutil.ignore_patterns('model.lock', '.model', 'dist', 'artifacts'),
+        )
+        self.app = self.root / 'lesson'
+        self.base = self.root / 'base'
+        self.geo = self.root / 'geometry'
+        self.lock = self.app / 'model.lock'
+        self.manifest = self.root / MANIFEST
+        self.main = self.app / 'src/main.model'
+
+    def test_cycle(self: Self) -> None:
+        """Reject dependency cycles."""
+        with (self.base / 'model.toml').open('a') as f:
+            f.write('\n[dependencies]\ngeometry = {path="../geometry",version="*"}\n')
+        assert 'cycle' in cli_error('lock', self.app)
+
+    def test_diamond(self: Self) -> None:
+        """Resolve a diamond dependency graph."""
+        cli_output('lock', self.app)
+        packages = json.loads(self.lock.read_bytes())['packages']
+        assert packages.keys() == {'base', 'geometry', 'lesson'}
+        assert 'PROVED' in cli_output('prove', self.main)
+        assert 'PROVED' in cli_output('test', self.app)
+        cli_output('docs', self.app)
+        assert 'Foundation.Polygon' in (self.app / 'dist/ontology.md').read_text()
+        assert 'base 1.2.0' in cli_output('tree', self.app)
+
+    def test_frozen_recovery(self: Self) -> None:
+        """Recover dependencies from a frozen lock."""
+        cli_output('lock', self.app)
+        old = self.lock.read_bytes()
+        shutil.rmtree(self.app / '.model')
+        cli_output('sync', self.app, '--offline', '--frozen')
+        assert old == self.lock.read_bytes()
+        shutil.rmtree(self.app / '.model')
+        (self.base / 'src/main.model').write_text('ontology: Other\nversion: 1')
+        assert 'integrity' in cli_error('sync', self.app, '--frozen')
+        assert old == self.lock.read_bytes()
+
+    def test_git_timeout(self: Self) -> None:
+        """Report a Git timeout without leaving a partial lock."""
+        data = self.manifest.read_text(encoding='utf-8')
+        local = data.replace(BASE_PATH, 'git = "../base"')
+        self.manifest.write_text(local, encoding='utf-8')
+        timeout = subprocess.TimeoutExpired('git', 90)
+        with patch('modellang_core.resolver.subprocess.run', side_effect=timeout):
+            assert 'Git request timed out' in cli_error('lock', self.app, '--offline')
+        assert not self.lock.exists()
+
+    def test_init(self: Self) -> None:
+        """Initialize a package workspace."""
+        folder = self.root / 'new-project'
+        cli_output('init', folder)
+        cli_error('init', folder)
+        cli_error('sync', folder, '--frozen')
+        cli_output('sync', folder)
+        cli_output('test', folder)
+
+    def test_modified_cache(self: Self) -> None:
+        """Detect modified cached contents."""
+        cli_output('lock', self.app)
+        digest = json.loads(self.lock.read_bytes())['packages']['base']['sha256']
+        file = self.app / '.model/packages' / digest / 'src/main.model'
+        file.write_bytes(file.read_bytes() + b'\n# edited')
+        assert 'integrity' in cli_error('build', self.app)
+        assert 'integrity' in cli_error('prove', self.main)
+
+    def test_reproducible(self: Self) -> None:
+        """Compare independently built archives."""
+        cli_output('sync', self.app)
+        cli_output('build', self.app)
+        (archive,) = (self.app / 'dist').glob('*.modelpkg')
+        target = self.root / 'installed'
+        expected = hashlib.sha256(archive.read_bytes()).hexdigest()
+        cli_error('install', archive, '--target', target, '--sha256', '0' * 64)
+        assert not target.exists()
+        cli_output('install', archive, '--target', target, '--sha256', expected)
+        cli_error('install', archive, '--target', target)
+        shutil.rmtree(self.geo)
+        shutil.rmtree(self.base)
+        cli_output('sync', target, '--offline', '--frozen')
+        cli_output('build', target)
+        assert archive.read_bytes() == (target / 'dist' / archive.name).read_bytes()
+
+    def test_root_changes(self: Self) -> None:
+        """Detect changes to the root package."""
+        cli_output('sync', self.app)
+        with self.main.open('a', encoding='utf-8') as stream:
+            stream.write('# changed\n')
+        assert 'project changed' in cli_error('sync', self.app, '--frozen')
+        cli_output('lock', self.app)
+        cli_output('test', self.app)
+
+    def test_standard_hashes(self: Self) -> None:
+        """Check standard library digests."""
+        file = self.base / 'src/main.model'
+        file.write_bytes(file.read_bytes() + b'imports:\n  stdgeo: std.geometry\n')
+        cli_output('lock', self.app)
+        data = json.loads(self.lock.read_bytes())
+        stdlib = ROOT / 'modellang_core/stdlib'
+        expected = {
+            p.stem: hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in stdlib.glob('*.model')
+        }
+        assert 'si' in expected
+        assert data['standard'] == expected
+        data['standard']['geometry'] = '0' * 64
+        self.lock.write_text(json.dumps(data))
+        cli_error('test', self.app)
+
+    def test_unsafe_entry(self: Self) -> None:
+        """Reject unsafe archive paths."""
+        archive = self.root / 'bad.modelpkg'
+        with zipfile.ZipFile(archive, 'w') as z:
+            z.writestr('../bad', 'no')
+        cli_error('install', archive, '--target', self.root / 'target')
+        assert not (self.root / 'bad').exists()
+
+    @pytest.mark.parametrize(
+        ('relative', 'original', 'replacement', 'reason'),
+        [
+            ('geometry/model.toml', '^1.0.0', '^2.0.0', 'requires base ^2.0.0'),
+            ('geometry/model.toml', '../base', '../other', 'geometry requires base'),
+            ('base/src/main.model', 'Foundation', 'Lesson', 'duplicate namespace'),
+            ('lesson/src/main.model', 'pkg.base', 'pkg.hidden', 'must be declared'),
+            (MANIFEST, GEOMETRY_PATH, 'git = "../missing"', 'missing Git'),
+            (MANIFEST, BASE_PATH, 'git = "http://example.invalid"', 'HTTPS'),
+            (MANIFEST, BASE_PATH, 'git = "https://example.invalid"', 'offline'),
+        ],
+    )
+    def test_invalid_dependency(
+        self: Self,
+        relative: str,
+        original: str,
+        replacement: str,
+        reason: str,
+    ) -> None:
+        """
+        Reject conflicting sources, versions, namespaces and bad imports.
+
+        Parameters
+        ----------
+        relative, original, replacement, reason : str
+            Fixture path, source edit and expected lock diagnostic.
+        """
+        path = self.root / relative
+        source = path.read_text(encoding='utf-8')
+        assert original in source
+        path.write_text(source.replace(original, replacement), encoding='utf-8')
+        with patch('modellang_core.resolver.git') as git:
+            assert reason in cli_error('lock', self.app, '--offline')
+            git.assert_not_called()
+        assert not self.lock.exists()
+
+    @pytest.mark.skipif(not shutil.which('git'), reason='needs Git')
+    def test_git_backtracking(
+        self: Self,
+        git: Callable[..., str],
+    ) -> None:
+        """
+        Backtrack across Git dependency candidates.
+
+        Parameters
+        ----------
+        git : Callable
+            Isolated command runner for the package fixture.
+        """
+        repository = partial(git, '-C', str(self.base))
+        repository('init', '-q')
+        file = self.base / 'model.toml'
+        manifest = file.read_text(encoding='utf-8')
+        for v in ('1.2.0', '1.9.0'):
+            file.write_text(manifest.replace('1.2.0', v), encoding='utf-8')
+            repository('add', '.')
+            repository('commit', '-qm', v)
+            repository('tag', 'v' + v)
+        for file in (self.manifest, self.geo / 'model.toml'):
+            text = file.read_text(encoding='utf-8').replace(
+                BASE_PATH,
+                'git = "../base"',
+            )
+            file.write_text(text.replace('^1.0.0', '~1.2.0'), encoding='utf-8')
+        cli_output('lock', self.app, '--offline')
+        original = self.lock.read_bytes()
+        base = json.loads(original)['packages']['base']
+        assert base['version'] == '1.2.0'
+        assert base['commit'] == repository('rev-parse', 'v1.2.0')
+        # A moved tag invalidates fresh resolution but leaves the pin usable.
+        repository('tag', '-f', 'v1.2.0', 'HEAD')
+        error = cli_error('lock', self.app, '--offline')
+        assert 'tag and manifest versions disagree' in error
+        assert self.lock.read_bytes() == original
+        shutil.rmtree(self.app / '.model')
+        cli_output('sync', self.app, '--frozen', '--offline')
+        assert 'PROVED' in cli_output('test', self.app)
+
+
+# !SECTION

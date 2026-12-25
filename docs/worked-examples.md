@@ -573,7 +573,7 @@ uv run model lean verify examples/lean/arithmetic.model
 
 ## Language Tools
 
-MODEL v0.1.0 provides one language for packages, meaning comparisons, proofs and knowledge graphs.
+MODEL v0.1.1 provides one language for packages, meaning comparisons, proofs and knowledge graphs.
 Use `version: 1` in every `.model` file.  The number identifies the file format independently of the
 MODEL release.  Declarations are strict by default.  Add `declarations: implicit` for basic blocks
 and tables that introduce names as they use them.
@@ -648,7 +648,7 @@ python3 model.py run examples/shapes.model
 python3 model.py run examples/shapes_table.model
 python3 model.py run examples/sets.model
 python3 model.py run examples/numbers.model
-python3 -m unittest -v
+python3 -m pytest -v
 ```
 
 ## Command Reference

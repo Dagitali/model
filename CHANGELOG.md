@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence and rollba
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.1.1\] - 2026-12-25](#011---2026-12-25)
 - [\[0.1.0\] - 2026-12-23](#010---2026-12-23)
   - [Python Package and SDK](#python-package-and-sdk)
   - [Repository Guardrails](#repository-guardrails)
@@ -32,14 +33,23 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
-- Add opt-in GitHub settings and Git history audits.  Check pull request workflow permissions.
-- Direct sensitive reports to the security policy and exclude local credentials from Git.
-- Attach the VS Code extension and Node.js SDK to stable GitHub releases with SHA-256 checksums.
-- Test the packaged Node.js client against the installed Python wheel before publication.
-- Verify MIT metadata and license contents in both Python archives and check the VSIX notices.
-- Install the verified wheel from PyPI or TestPyPI and check the CLI, SDK import and self-test.
-- Add an interactive quickstart and a first ontology tutorial that work outside a checkout.
-- Give PyPI and TestPyPI a standalone quickstart with absolute links to MODEL documentation.
+No pending changes.
+
+## [0.1.1] - 2026-12-25
+
+[MODEL v0.1.1] updates the test and release tooling.  The CLI, SDK v1, ontology format and proof
+semantics remain compatible with v0.1.0.
+
+- Run unit, integration and repository tests with pytest 9.2 or later in the 9.x series.  Use shared
+  fixtures and parameterized cases to report failures independently.
+- Expand regression coverage for proof outcomes, diagnostic locations, document provenance,
+  numerical calculations and rejected interactive edits.
+- Keep pytest in the development environment.  Run clean installation checks separately with
+  `make test-e2e`, including the typed SDK client against both Python archives.
+- Check the new test layout in the source archive and exercise the dependency matrix in CI without
+  replacing the runtime versions under test.
+- Include only the three required Makefile fragments in the source archive so local drafts stay out
+  of the distribution.
 
 ## [0.1.0] - 2026-12-23
 
@@ -60,6 +70,8 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 
 ### Repository Guardrails
 
+- Add opt-in GitHub settings and Git history audits.  Check pull request workflow permissions.
+- Direct sensitive reports to the security policy and exclude local credentials from Git.
 - Accept an unnumbered roadmap target when it includes a focus and an acceptance example.
 - Add locked Popo checks, local Make targets, optional Git hooks and a documentation index.
 - Align Python formatting and lint rules with Popo and type-check release tooling.
@@ -73,6 +85,8 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 
 ### Dependencies and Installation
 
+- Add an interactive quickstart and a first ontology tutorial that work outside a checkout.
+- Give PyPI and TestPyPI a standalone quickstart with absolute links to MODEL documentation.
 - Preserve Windows drive paths and spaces when Make invokes the uv executable.
 - Raise the minimum Python version to 3.13 and use the standard library's `tomllib`.  Python 3.10
   through 3.12 are no longer supported.  Test Python 3.13 and 3.14 across all three CI platforms.
@@ -86,6 +100,10 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 
 ### Release Artifacts and Publication
 
+- Attach the VS Code extension and Node.js SDK to stable GitHub releases with SHA-256 checksums.
+- Test the packaged Node.js client against the installed Python wheel before publication.
+- Verify MIT metadata and license contents in both Python archives and check the VSIX notices.
+- Install the verified wheel from PyPI or TestPyPI and check the CLI, SDK import and self-test.
 - License MODEL under the [MIT License].
 - Add GitFlow pull request checks, isolated installation tests, dependency auditing, SBOMs and
   environment-scoped Trusted Publishing.
@@ -131,4 +149,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [reading guide]: docs/releases/README.md#reading-the-records
 [MODEL v0.0.0]: docs/releases/v0.0.0.md
 [MODEL v0.1.0]: docs/releases/v0.1.0.md
+[MODEL v0.1.1]: docs/releases/v0.1.1.md
 [tests overview]: tests/README.md
