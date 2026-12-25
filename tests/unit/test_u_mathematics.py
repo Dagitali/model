@@ -34,41 +34,58 @@ run_math = partial(execute, header=BASE)
 class TestMathematics:
     """Exercise exact calculations and finite structures."""
 
-    def test_precedence(self: Self) -> None:
-        """Check precedence and associativity."""
-        ok, _ = run_math("""theorems:
-  precedence: 2 + 3 * 4^2 = 50
-  unary: -2^2 = -4
-  assoc: 2^3^2 = 512
-  fractions: 1/3 + 1/6 = 0.5
-  decimal: 0.1 + 0.2 = 0.3
-  negative: 3 / (-2) = -1.5""")
-        assert ok
+    @pytest.mark.parametrize(
+        'claim',
+        [
+            '2 + 3 * 4^2 = 50',
+            '-2^2 = -4',
+            '2^3^2 = 512',
+            '7^0 = 1',
+            'abs(-3 / 2) = 1.5',
+            '1/3 + 1/6 = 0.5',
+            '0.1 + 0.2 = 0.3',
+            '3 / (-2) = -1.5',
+            '0 ∈ ℕ ∧ -1 ∉ ℕ',
+            '-2 ∈ ℤ ∧ 1/3 ∉ ℤ',
+            '1/3 ∈ ℚ',
+            'ℕ ⊂ ℤ ∧ ℤ ⊂ ℚ ∧ ℚ ⊂ ℝ',
+            '∀ ?n: Integer. ?n + 1 > ?n',
+            '∃ ?r: Real. ?r^2 = 2',
+            '∀ ?n ∈ ℤ. ?n ∈ ℚ',
+            '∃ ?r ∈ ℝ. ?r = 1/2 ∧ ?r ∈ ℚ',
+            '∀ ?n ∈ ℤ. ?n ∈ ℕ ⇔ ?n ≥ 0',
+            '∀ ?r ∈ ℝ. ?r / 2 + ?r / 2 = ?r',
+            '∀ ?n ∈ ℤ. ?n ∉ {1,2} ⇔ (?n ≠ 1 ∧ ?n ≠ 2)',
+            '∀ ?n ∈ ℤ. ∃ ?m ∈ {0,1}. ?m ≠ ?n',
+            '{1,2} ⊆ ℕ',
+            '{} = ∅',
+            '∀ ?x ∈ ∅. ?x ≠ ?x',
+            '¬(∃ ?x ∈ ∅. ?x = ?x)',
+            '{1,2} × ∅ = ∅',
+            'product({1},{2}) = {(1,2)}',
+        ],
+    )
+    def test_theorem(
+        self: Self,
+        claim: str,
+    ) -> None:
+        """
+        Check precedence, associativity, domain membership and vacuous truth.
 
-    def test_domains(self: Self) -> None:
-        """Check membership in numeric domains."""
-        ok, _ = run_math("""theorems:
-  natural: 0 ∈ ℕ ∧ -1 ∉ ℕ
-  integer: -2 ∈ ℤ ∧ 1/3 ∉ ℤ
-  rational: 1/3 ∈ ℚ
-  hierarchy: ℕ ⊂ ℤ ∧ ℤ ⊂ ℚ ∧ ℚ ⊂ ℝ
-  arithmetic: ∀ ?n: Integer. ?n + 1 > ?n
-  root: ∃ ?r: Real. ?r^2 = 2""")
-        assert ok
+        Parameters
+        ----------
+        claim : str
+            Closed formula over numeric domains or finite sets.
+        """
+        ok, out = run_math(f'theorems:\n  claim: {claim}')
+        assert ok, out
+        assert 'PROVED theorem T.claim' in out
 
     def test_integer_refutation(self: Self) -> None:
         """Refute an impossible integer equation."""
         ok, out = run_math('theorems:\n  false_claim: ∃ ?x ∈ ℤ. ?x^2 = 2')
         assert not ok
-        assert 'REFUTED' in out
-
-    def test_empty(self: Self) -> None:
-        """Handle empty sets and vacuous quantification."""
-        assert run_math("""theorems:
-  empty: {} = ∅
-  vacuous: ∀ ?x ∈ ∅. ?x ≠ ?x
-  none: ¬(∃ ?x ∈ ∅. ?x = ?x)
-  product_empty: {1,2} × ∅ = ∅""")[0]
+        assert 'REFUTED theorem T.false_claim' in out
 
     def test_sets(self: Self) -> None:
         """Evaluate finite set operations."""
@@ -77,6 +94,7 @@ class TestMathematics:
   B: {2, 3}
 evaluate:
   sorted_values: A
+  nested_values: {{2},{1}}
 theorems:
   difference: A ∖ B = {1}
   proper: B ⊂ A
@@ -85,6 +103,7 @@ theorems:
   complement_identity: complement(B,A) ∪ B = A""")
         assert ok
         assert 'sorted_values = {1, 2, 3}' in out
+        assert 'nested_values = {{1}, {2}}' in out
 
     def test_tuples(self: Self) -> None:
         """Preserve tuple order."""
@@ -122,11 +141,6 @@ theorems:
   missing: ¬transitive(chain) ∧ ¬reflexive(chain)
   direction: chain(1,2) ∧ ¬chain(2,1)""")[0]
 
-    def test_reject_false_premise(self: Self) -> None:
-        """Reject a false mathematical premise."""
-        with pytest.raises(ValueError, match='inconsistent'):
-            run_math('axioms:\n  bad: 1 + 1 = 3')
-
     def test_mixed_file(self: Self) -> None:
         """Evaluate mixed logical and mathematical declarations."""
         assert run_math("""classes:
@@ -157,6 +171,18 @@ class TestMathImports(ModuleSuite):
 
 @InvalidInputSuite.cases(
     [
+        ('axioms:\n  bad: 1 + 1 = 3', 'inconsistent'),
+        ('theorems:\n  bad: ∀ ?x ∈ ℤ. ?x ∈ {{1}}', 'expected numeric set'),
+    ],
+)
+class TestInvalidMathClaims(InvalidInputSuite):
+    """Reject false premises and ill-typed symbolic membership."""
+
+    parse_input = staticmethod(run_math)
+
+
+@InvalidInputSuite.cases(
+    [
         ('{(1,1)}', 'missing function output'),
         ('{(1,1),(1,2),(2,1)}', 'multiple outputs'),
         ('{(1,1),(2,9)}', 'outside domain × codomain'),
@@ -174,6 +200,8 @@ class TestInvalidFunctionGraphs(InvalidInputSuite):
 
 @InvalidInputSuite.cases(
     [
+        ('()', 'empty parentheses'),
+        ('*', 'unexpected token *'),
         ('mod(1,0)', 'positive integer constant'),
         ('mod(3,-2)', 'positive integer constant'),
         ('gcf(1/2,3)', 'gcf requires integers'),

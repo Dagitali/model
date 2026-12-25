@@ -12,7 +12,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core.syntax import parse
+from modellang_core.syntax import dump_ir, parse, serialize
 from tests import EXAMPLES
 from tests.support import InvalidInputSuite
 from tests.support.cli import execute
@@ -24,6 +24,7 @@ from tests.support.workspace import ModuleSuite
 
 
 HEADER = 'ontology: Test\nversion: 1\n'
+OLDER_HEADER = HEADER.replace('version: 1', compatibility_header(18))
 BASE = f"""{HEADER}classes:
   - Person
   - Book
@@ -50,6 +51,9 @@ VALID = f"""{BASE}properties:
     active: true
     reads: B
 """
+EXCESS_READS = VALID + 'rules:\n  second: ?x reads B ⇒ ?x reads C'
+RULE = VALID + 'rules:\n  r: '
+FACT_PREFIX = VALID.replace('    reads: B', '') + 'facts:\n  - '
 
 
 # !SECTION
@@ -75,17 +79,15 @@ class TestModule:
 
     def test_closed_snapshot(self: Self) -> None:
         """Validate the completed inference snapshot."""
-        with pytest.raises(ValueError, match='found 0'):
-            execute(BASE)
         assert execute(VALID)[0]
 
-    def test_derived_maximum(self: Self) -> None:
-        """Check upper bounds after inference."""
-        source = VALID + 'rules:\n  second: ?x reads B ⇒ ?x reads C'
-        with pytest.raises(ValueError, match='incompatible values of Test.reads'):
-            execute(source)
-        with pytest.raises(ValueError, match='found 2'):
-            execute(source.replace('version: 1', compatibility_header(3)))
+    def test_legacy_round_trip(self: Self) -> None:
+        """Round-trip the original header and typed declarations."""
+        header = compatibility_header(4)
+        original = parse(VALID.replace('version: 1', header))
+        formatted = serialize(original)
+        assert formatted.splitlines()[1] == header
+        assert dump_ir(parse(formatted)) == dump_ir(original)
 
     def test_derived_minimum(self: Self) -> None:
         """Check lower bounds after inference."""
@@ -103,19 +105,10 @@ class TestModule:
         assert success
         assert 'VALID' in output
 
-    def test_import_requires_source_path(self: Self) -> None:
-        """Reject relative imports when the caller omits the file path."""
-        with pytest.raises(ValueError, match='file path'):
-            parse(HEADER + 'imports:\n  a: other.model')
-
-    def test_positive_integer(self: Self) -> None:
-        """Enforce the positive integer type."""
-        with pytest.raises(ValueError, match='PositiveInteger'):
-            parse(VALID.replace('Boolean', 'PositiveInteger').replace('true', '0'))
-
 
 @InvalidParseSuite.cases(
     [
+        ('  - Book', '  - true', 'reserved class name true'),
         ('0..1', '3..1', 'reversed cardinality'),
         ('0..1', '-1', 'invalid cardinality'),
         ('Boolean', 'Book', 'unknown scalar type'),
@@ -137,16 +130,27 @@ class TestModuleImports(ModuleSuite):
     """Check module resolution, scope and namespace isolation."""
 
     @pytest.mark.parametrize(
-        ('relative', 'message'),
+        ('header', 'relative', 'dependency', 'message'),
         [
-            ('main.model', 'cycle'),
-            ('missing.model', 'missing module'),
-            ('../other.model', 'outside'),
+            (HEADER, 'main.model', None, 'cycle'),
+            (HEADER, 'missing.model', None, 'missing module'),
+            (HEADER, '../other.model', None, 'outside'),
+            (HEADER, 'other.model', HEADER, 'duplicate namespace'),
+            (HEADER, 'other.model', 'ontology: Other', 'must declare version'),
+            (
+                OLDER_HEADER,
+                'other.model',
+                'ontology: Other\nversion: 1',
+                'cannot import a newer language version',
+            ),
         ],
+        ids=['cycle', 'missing', 'outside', 'collision', 'unversioned', 'newer'],
     )
     def test_import_errors(
         self: Self,
+        header: str,
         relative: str,
+        dependency: str | None,
         message: str,
     ) -> None:
         """
@@ -154,12 +158,18 @@ class TestModuleImports(ModuleSuite):
 
         Parameters
         ----------
+        header : str
+            Root module name and language version.
         relative : str
             Import target relative to the root file.
+        dependency : str or None
+            Optional local module for namespace and version checks.
         message : str
             Expected diagnostic for this target.
         """
-        source = HEADER + f'imports:\n  a: {relative}'
+        if dependency is not None:
+            (self.root / relative).write_text(dependency, encoding='utf-8')
+        source = header + f'imports:\n  a: {relative}'
         self.path.write_text(source, encoding='utf-8')
         with pytest.raises(ValueError, match=message):
             parse(source, self.path)
@@ -175,12 +185,6 @@ class TestModuleImports(ModuleSuite):
         assert ('isa', 'Test.Item', 'Old.Example') in facts
         assert hasattr(facts, 'schema')
         assert set(facts.schema['scope_data']) == {'Test'}
-
-    def test_namespace_collision(self: Self) -> None:
-        """Detect namespace collisions."""
-        (self.root / 'other.model').write_text(HEADER, encoding='utf-8')
-        with pytest.raises(ValueError, match='duplicate namespace'):
-            parse(HEADER + 'imports:\n  a: other.model', self.path)
 
     def test_private_commands_and_same_spelling(self: Self) -> None:
         """Keep commands and same-spelled names local to their modules."""
@@ -200,27 +204,34 @@ class TestModuleImports(ModuleSuite):
 
 @InvalidInputSuite.cases(
     [
-        ('?x active ?v ⇒ ?v is_a Person', 'incompatible types for ?v'),
-        ('?x is_a Book ⇒ ?x reads B', 'does not establish Test.Person'),
-        ('?x is_a Student ⇒ Alice reads ?x', 'does not establish Test.Book'),
+        (HEADER + 'imports:\n  a: other.model', 'input file path'),
+        (
+            VALID.replace('Boolean', 'PositiveInteger').replace('true', '0'),
+            'PositiveInteger',
+        ),
+        (RULE + '?x active ?v ⇒ ?v is_a Person', 'incompatible types for ?v'),
+        (RULE + '?x is_a Book ⇒ ?x reads B', 'does not establish Test.Person'),
+        (RULE + '?x is_a Student ⇒ Alice reads ?x', 'does not establish Test.Book'),
     ],
+    ids=['no-path', 'zero', 'variable-type', 'rule-domain', 'rule-range'],
 )
-class TestInvalidRuleTypes(InvalidInputSuite):
-    """Check rule variable types."""
-
-    prefix = VALID + 'rules:\n  r: '
+class TestInvalidModules(InvalidInputSuite):
+    """Reject pathless imports, nonpositive values and mistyped rules."""
 
 
 @InvalidInputSuite.cases(
     [
-        ('B reads C', 'domain'),
-        ('Alice reads Alice', 'range'),
+        (BASE, 'found 0'),
+        (EXCESS_READS, 'incompatible values of Test.reads'),
+        (EXCESS_READS.replace('version: 1', compatibility_header(3)), 'found 2'),
+        (FACT_PREFIX + 'B reads C', 'domain'),
+        (FACT_PREFIX + 'Alice reads Alice', 'range'),
     ],
+    ids=['minimum', 'maximum', 'legacy-maximum', 'domain', 'range'],
 )
-class TestInvalidPredicateArguments(InvalidInputSuite):
-    """Enforce predicate domain and range."""
+class TestInvalidSnapshots(InvalidInputSuite):
+    """Enforce predicate types and cardinality bounds after inference."""
 
-    prefix = VALID.replace('    reads: B', '') + 'facts:\n  - '
     parse_input = staticmethod(execute)
 
 

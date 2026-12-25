@@ -106,16 +106,6 @@ theorems:
 """)
         assert ok
 
-    def test_fresh_definitions(self: Self) -> None:
-        """Check fresh definition names."""
-        for expr, reason in [
-            ('A(?x): B(?x)', 'fresh class'),
-            ('D(?x): D(?x)', 'undeclared name'),
-            ('D(?x): A(?y)', 'free variable'),
-        ]:
-            with pytest.raises(ValueError, match=reason):
-                parse(BASE + 'definitions:\n  ' + expr)
-
     def test_defined_query(self: Self) -> None:
         """Query a defined predicate."""
         ok, out = run_logic("""definitions:
@@ -218,6 +208,19 @@ theorems:
         assert not ok
         assert 'PROVED theorem Root.imported' in out
         assert 'UNKNOWN theorem Root.unsupported' in out
+
+
+@InvalidInputSuite.cases(
+    [
+        ('A(?x): B(?x)', 'fresh class'),
+        ('D(?x): D(?x)', 'undeclared name'),
+        ('D(?x): A(?y)', 'free variable'),
+    ],
+)
+class TestInvalidDefinitions(InvalidInputSuite):
+    """Require fresh predicates and bound variables in definitions."""
+
+    prefix = BASE + 'definitions:\n  '
 
 
 @InvalidInputSuite.cases(
