@@ -223,6 +223,33 @@ prove:
         error = cli_error('run', '-', source=source)
         assert 'invalid modal expression' in error
 
+    @pytest.mark.parametrize('plan', [True, False], ids=['plan', 'execute'])
+    @pytest.mark.parametrize(
+        'prefix',
+        ['SELECT ', 'WHERE probability(', 'ORDER BY probability('],
+        ids=['select', 'where', 'order'],
+    )
+    def test_mismatched_variable(
+        self: Self,
+        prefix: str,
+        plan: bool,
+    ) -> None:
+        """
+        Require one exact event identifier throughout the query.
+
+        Parameters
+        ----------
+        prefix : str
+            Clause introducing the variable to change.
+        plan : bool
+            Whether to request the execution plan.
+        """
+        query = EVENT_QUERY.replace(prefix + '?event', prefix + '?Event')
+        with Database(':memory:') as db:
+            db.load(WEATHER)
+            with pytest.raises(ValueError, match='expected probability'):
+                db.query(query, plan=plan)
+
     def test_multiple_evidence(self: Self) -> None:
         """Combine multiple observations."""
         s = FACTORY.replace(
@@ -297,9 +324,27 @@ prove:
             conditional = db.query(
                 EVENT_QUERY.replace('?event)', '?event given Overcast)'),
             )
+            mixed = EVENT_QUERY.replace('?event)', '?event given Overcast)').replace(
+                ' given ',
+                ' GIVEN ',
+                1,
+            )
+            assert db.query(mixed) == conditional
             assert conditional['probabilities'] == {'Overcast': '1', 'Warm': '3/5'}
             assert db.query(EVENT_QUERY + ' LIMIT 1')['rows'] == [['Warm']]
             assert 'plan' in db.query(EVENT_QUERY, plan=True)
+
+    def test_revision_read(self: Self) -> None:
+        """Read metadata and the weighted frame from the same stored row."""
+        with Database(':memory:') as db:
+            original = db.load(WEATHER)
+            db.load(WEATHER)
+            statements: list[str] = []
+            db.conn.set_trace_callback(statements.append)
+            result = db.query(EVENT_QUERY, at=1)
+            assert result['recorded'] == original['created']
+            assert result['version'] == 1
+            assert len([sql for sql in statements if 'FROM revisions' in sql]) == 1
 
     def test_symbolic(self: Self) -> None:
         """Check symbolic probability identities."""

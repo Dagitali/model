@@ -266,6 +266,28 @@ class TestDiscoveryStorage(FileSuite):
 
     filename = 'example.modeldb'
 
+    @pytest.mark.parametrize('limit', [0, 1_000_001])
+    @pytest.mark.parametrize('plan', [True, False], ids=['plan', 'execute'])
+    def test_invalid_limit(
+        self: Self,
+        limit: int,
+        plan: bool,
+    ) -> None:
+        """
+        Apply the SELECT row bounds to discovery queries.
+
+        Parameters
+        ----------
+        limit : int
+            Row count outside the supported interval.
+        plan : bool
+            Request a plan instead of the stored results.
+        """
+        with Database(':memory:') as db:
+            db.load(GEOMETRY)
+            with pytest.raises(ValueError, match='LIMIT must be 1..1000000'):
+                db.query(f'DISCOVER ALL FROM Geometry LIMIT {limit}', plan=plan)
+
     def test_persistence(self: Self) -> None:
         """Store and retrieve discovery results."""
         panel = '  Panel:\n    width: 4\n    height: 3\n'
