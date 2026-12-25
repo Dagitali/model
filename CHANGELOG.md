@@ -33,6 +33,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Report the line of an indented Lean declaration that would otherwise be discarded with a proof.
+  Accept continued proofs when a tab separates the theorem or lemma keyword from its name.
 - Reject trailing line breaks in adapter proposals and saved review sentences.
 - Show each proof step once in the graph explorer when the same goal is requested more than once.
 - Reject truncated language server messages and keep the editor session open after a JSON `null`
