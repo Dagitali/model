@@ -14,6 +14,7 @@ import pytest
 from modellang_core.editor import Doc
 from modellang_core.server import Server
 from tests.support import checked_field
+from tests.support.workspace import FileSuite
 
 # SECTION: TYPES
 
@@ -73,32 +74,28 @@ def frame(**message: object) -> bytes:
 # SECTION: CLASSES
 
 
-class EditorSuite:
+class EditorSuite(FileSuite):
     """Open an isolated editor workspace for each test."""
 
-    filename: str
     source: str
-    root: Path
-    path: Path
     server: Server
     notes: list[dict[str, Any]]
     doc: DocumentRef
 
     @pytest.fixture(autouse=True)
-    def prepare_workspace(
+    def prepare_editor(
         self: Self,
-        tmp_path: Path,
+        prepare_workspace: None,
     ) -> None:
         """
         Initialize a server for editor and proof session requests.
 
         Parameters
         ----------
-        tmp_path : Path
-            Isolated directory for the open buffers and their imports.
+        prepare_workspace : None
+            Create the workspace before opening buffers and their imports.
         """
-        self.root = tmp_path.resolve()
-        self.path = self.root / self.filename
+        self.root = self.root.resolve()
         self.notes = []
         self.server = Server(self.notes.append)
         self.server.handle('initialize', {'rootUri': self.root.as_uri()})
@@ -168,7 +165,7 @@ class EditorSuite:
         doc = DocumentRef(uri=(path or self.path).as_uri(), version=1)
         self.server.handle(
             'textDocument/didOpen',
-            dict(textDocument=dict(doc, text=text)),
+            {'textDocument': {**doc, 'text': text}},
         )
         return doc
 
