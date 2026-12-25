@@ -8,7 +8,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import NoReturn
+from typing import NoReturn, Protocol
 
 from . import evidence, fuzzy, modal, probability
 from .client_requests import resolve_input, sdk_errors
@@ -22,12 +22,24 @@ from .evidence import Result as Result
 from .evidence import render as render
 from .execution import bind, project
 from .logic import ID as ID
-from .repl import Repl
 from .routing import ENGINES as ENGINES
 from .routing import MEASURES as MEASURES
 from .routing import OPERATIONS as OPERATIONS
 from .routing import Request as Request
 from .validation import checked
+
+# SECTION: PROTOCOLS
+
+
+class _Session(Protocol):
+    """Supply the in-memory source and its location for inference."""
+
+    source: str
+    path: Path | None
+
+
+# !SECTION
+
 
 # SECTION: PROTECTED FUNCTIONS
 
@@ -153,7 +165,7 @@ def execute(
 
 def command(
     argv: list[str],
-    session: Repl | None = None,
+    session: _Session | None = None,
 ) -> int:
     """
     Run inference on a file or the active session.
@@ -162,7 +174,7 @@ def command(
     ----------
     argv : list of str
         Arguments after the infer command.
-    session : Repl, optional
+    session : _Session, optional
         Use the in-memory ontology instead of a file.
 
     Returns
