@@ -44,6 +44,27 @@ run_algebra = partial(execute, header=HEADER)
 class TestAlgebra:
     """Exercise exact algebra, integer arithmetic and induction."""
 
+    def test_contradiction(self: Self) -> None:
+        """Check proof by contradiction."""
+        ok, out = run_algebra("""theorems:
+  odd: ∀ ?n: Integer. ¬(2 * ?n = 1)
+strategies:
+  odd: contradiction""")
+        assert ok
+        assert 'No assignment satisfies' in out
+
+    def test_correct_and_incorrect_contraposition(self: Self) -> None:
+        """Check valid and invalid uses of contraposition."""
+        ok, out = run_algebra("""theorems:
+  forward: ∀ ?n: Integer. divides(4, ?n) ⇒ divides(2, ?n)
+  reverse: ∀ ?n: Integer. divides(2, ?n) ⇒ divides(4, ?n)
+strategies:
+  forward: contraposition
+  reverse: contraposition""")
+        assert not ok
+        assert 'PROVED theorem Test.forward' in out
+        assert 'REFUTED theorem Test.reverse' in out
+
     def test_exact_algebra(self: Self) -> None:
         """Verify exact symbolic identities."""
         ok, out = run_algebra(
@@ -61,6 +82,50 @@ class TestAlgebra:
         assert '1/4' in out
         assert 'signed = -x/2' in out
 
+    def test_false_base(self: Self) -> None:
+        """Reject a false base case."""
+        ok, out = run_algebra("""theorems:
+  wrong: ∀ ?n: Natural. ?n > 0
+strategies:
+  wrong: induction""")
+        assert not ok
+        assert 'Base case' in out
+        assert 'Successor case' not in out
+        assert 'REFUTED' in out
+
+    def test_false_successor(self: Self) -> None:
+        """Reject a false successor case."""
+        ok, out = run_algebra("""theorems:
+  wrong: ∀ ?n: Natural. ?n = 0
+strategies:
+  wrong: induction""")
+        assert not ok
+        assert 'Successor case' in out
+        assert 'NOT ESTABLISHED' in out
+
+    def test_induction(self: Self) -> None:
+        """Verify induction obligations."""
+        ok, out = run_algebra("""theorems:
+  squares: ∀ ?n: Natural. ?n^2 ≥ ?n
+strategies:
+  squares: induction""")
+        assert ok
+        for step in ('Base case', 'Induction hypothesis', 'Successor case', 'PROVED'):
+            assert step in out
+
+    def test_integers(self: Self) -> None:
+        """Evaluate integer operations."""
+        ok, _ = run_algebra("""theorems:
+  signed: gcf(-24, 36, 60) = 12 ∧ lcm(-4, 6) = 12
+  zero: gcd(0, 0) = 0 ∧ lcm(3, 0) = 0
+  convention: divides(0, 0) ∧ ¬divides(0, 2)
+  self_divisor: ∀ ?n: Integer. divides(?n, ?n)
+  signed_mod: mod(-1, 12) = 11
+  congruence: congruent(-3, 7, 5)
+  residues: ∀ ?n: Integer. congruent(?n + 7, ?n, 7)
+  power: ∀ ?n: Integer. divides(2, ?n^2 - ?n)""")
+        assert ok
+
     def test_named_constants(self: Self) -> None:
         """Use exact numeric coefficients and reject set-valued constants."""
         body = ALGEBRA + '  result: simplify(rate*x)'
@@ -68,6 +133,24 @@ class TestAlgebra:
         assert ok and 'result = x/3' in output
         with pytest.raises(ValueError, match='only numeric constants'):
             run_algebra('sets:\n  rate: {1}\n' + body)
+
+    def test_no_assumption_leak(self: Self) -> None:
+        """Keep local assumptions from leaking into later goals."""
+        ok, out = run_algebra("""classes:
+  - P
+  - Q
+individuals:
+  - a
+axioms:
+  inclusion: ∀ ?x. P(?x) ⇒ Q(?x)
+theorems:
+  implication: P(a) ⇒ Q(a)
+  missing: Q(a)
+strategies:
+  implication: direct""")
+        assert not ok
+        assert 'PROVED theorem Test.implication' in out
+        assert 'UNKNOWN theorem Test.missing' in out
 
     def test_solving(self: Self) -> None:
         """Check solutions against declared domains."""
@@ -95,16 +178,6 @@ class TestAlgebra:
         ):
             assert result in out
 
-    def test_unresolved_solution(self: Self) -> None:
-        """Keep unresolved solver conditions out of exact results."""
-        x = sympy.Symbol('x')
-        unresolved = sympy.ConditionSet(x, x > 0, sympy.S.Reals)
-        with (
-            patch.object(sympy, 'solveset', return_value=unresolved),
-            pytest.raises(ValueError, match='unresolved condition'),
-        ):
-            parse(HEADER + ALGEBRA + '  result: solve(x = 0, x)')
-
     def test_symbols_only(self: Self) -> None:
         """Allow declarations without operations and diagnose missing SymPy."""
         source = HEADER + 'symbols:\n  x: Real'
@@ -115,49 +188,15 @@ class TestAlgebra:
         ):
             parse(source)
 
-    def test_integers(self: Self) -> None:
-        """Evaluate integer operations."""
-        ok, _ = run_algebra("""theorems:
-  signed: gcf(-24, 36, 60) = 12 ∧ lcm(-4, 6) = 12
-  zero: gcd(0, 0) = 0 ∧ lcm(3, 0) = 0
-  convention: divides(0, 0) ∧ ¬divides(0, 2)
-  self_divisor: ∀ ?n: Integer. divides(?n, ?n)
-  signed_mod: mod(-1, 12) = 11
-  congruence: congruent(-3, 7, 5)
-  residues: ∀ ?n: Integer. congruent(?n + 7, ?n, 7)
-  power: ∀ ?n: Integer. divides(2, ?n^2 - ?n)""")
-        assert ok
-
-    def test_induction(self: Self) -> None:
-        """Verify induction obligations."""
-        ok, out = run_algebra("""theorems:
-  squares: ∀ ?n: Natural. ?n^2 ≥ ?n
-strategies:
-  squares: induction""")
-        assert ok
-        for step in ('Base case', 'Induction hypothesis', 'Successor case', 'PROVED'):
-            assert step in out
-
-    def test_false_base(self: Self) -> None:
-        """Reject a false base case."""
-        ok, out = run_algebra("""theorems:
-  wrong: ∀ ?n: Natural. ?n > 0
-strategies:
-  wrong: induction""")
-        assert not ok
-        assert 'Base case' in out
-        assert 'Successor case' not in out
-        assert 'REFUTED' in out
-
-    def test_false_successor(self: Self) -> None:
-        """Reject a false successor case."""
-        ok, out = run_algebra("""theorems:
-  wrong: ∀ ?n: Natural. ?n = 0
-strategies:
-  wrong: induction""")
-        assert not ok
-        assert 'Successor case' in out
-        assert 'NOT ESTABLISHED' in out
+    def test_unresolved_solution(self: Self) -> None:
+        """Keep unresolved solver conditions out of exact results."""
+        x = sympy.Symbol('x')
+        unresolved = sympy.ConditionSet(x, x > 0, sympy.S.Reals)
+        with (
+            patch.object(sympy, 'solveset', return_value=unresolved),
+            pytest.raises(ValueError, match='unresolved condition'),
+        ):
+            parse(HEADER + ALGEBRA + '  result: solve(x = 0, x)')
 
     def test_wrong_step_blocks_true_claim(self: Self) -> None:
         """Require a valid proof step even for a true conclusion."""
@@ -173,45 +212,6 @@ theorems:
         assert not ok
         assert 'UNPROVED lemma Test.valid' in out
         assert 'REFUTED theorem Test.independent' in out
-
-    def test_no_assumption_leak(self: Self) -> None:
-        """Keep local assumptions from leaking into later goals."""
-        ok, out = run_algebra("""classes:
-  - P
-  - Q
-individuals:
-  - a
-axioms:
-  inclusion: ∀ ?x. P(?x) ⇒ Q(?x)
-theorems:
-  implication: P(a) ⇒ Q(a)
-  missing: Q(a)
-strategies:
-  implication: direct""")
-        assert not ok
-        assert 'PROVED theorem Test.implication' in out
-        assert 'UNKNOWN theorem Test.missing' in out
-
-    def test_correct_and_incorrect_contraposition(self: Self) -> None:
-        """Check valid and invalid uses of contraposition."""
-        ok, out = run_algebra("""theorems:
-  forward: ∀ ?n: Integer. divides(4, ?n) ⇒ divides(2, ?n)
-  reverse: ∀ ?n: Integer. divides(2, ?n) ⇒ divides(4, ?n)
-strategies:
-  forward: contraposition
-  reverse: contraposition""")
-        assert not ok
-        assert 'PROVED theorem Test.forward' in out
-        assert 'REFUTED theorem Test.reverse' in out
-
-    def test_contradiction(self: Self) -> None:
-        """Check proof by contradiction."""
-        ok, out = run_algebra("""theorems:
-  odd: ∀ ?n: Integer. ¬(2 * ?n = 1)
-strategies:
-  odd: contradiction""")
-        assert ok
-        assert 'No assignment satisfies' in out
 
 
 @InvalidInputSuite.cases(

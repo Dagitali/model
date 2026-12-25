@@ -20,6 +20,14 @@ from tests.support import InvalidInputSuite, checked_field
 class TestTimeBoundaries:
     """Exercise time boundaries."""
 
+    def test_adjacent_periods(self: Self) -> None:
+        """Merge consecutive years and retain the pronoun's referent."""
+        result = compile_time('Alice was a student in 2020. She was a student in 2021.')
+        first, last = checked_field(result, 'records', list)
+        assert first['bounds'] == ['2020-01-01', '2021-01-01']
+        assert last['bounds'] == ['2020-01-01', '2022-01-01']
+        assert last['referent'] == 'Alice'
+
     def test_bare_year(self: Self) -> None:
         """Interpret a bare year as the first day of January."""
         boundary: Callable[[str], int] = time_language.boundary
@@ -32,14 +40,6 @@ class TestTimeBoundaries:
         """Validate the ontology name independently of the timeline."""
         with pytest.raises(ValueError, match='invalid ontology name'):
             compile_time('Alice was a teacher in 2020.', name='two words')
-
-    def test_adjacent_periods(self: Self) -> None:
-        """Merge consecutive years and retain the pronoun's referent."""
-        result = compile_time('Alice was a student in 2020. She was a student in 2021.')
-        first, last = checked_field(result, 'records', list)
-        assert first['bounds'] == ['2020-01-01', '2021-01-01']
-        assert last['bounds'] == ['2020-01-01', '2022-01-01']
-        assert last['referent'] == 'Alice'
 
 
 @InvalidInputSuite.cases(

@@ -81,11 +81,48 @@ class TestMathematics:
         assert ok, out
         assert 'PROVED theorem T.claim' in out
 
+    def test_graph(self: Self) -> None:
+        """Inspect a function graph."""
+        assert run_math("""functions:
+  f:
+    domain: {1,2}
+    codomain: {2,3}
+    graph: {(1,2),(2,2)}
+theorems:
+  value: f(2) = 2
+  range_check: range(f) = {2}
+  codomain_check: range(f) ⊂ codomain(f)
+  subset_image: image(f,{1}) = {2}""")[0]
+
     def test_integer_refutation(self: Self) -> None:
         """Refute an impossible integer equation."""
         ok, out = run_math('theorems:\n  false_claim: ∃ ?x ∈ ℤ. ?x^2 = 2')
         assert not ok
         assert 'REFUTED theorem T.false_claim' in out
+
+    def test_mixed_file(self: Self) -> None:
+        """Evaluate mixed logical and mathematical declarations."""
+        assert run_math("""classes:
+  - Person
+instances:
+  Ada: Person
+theorems:
+  horn: Person(Ada)
+  numeric: 2 * 3 = 6""")[0]
+
+    def test_relations(self: Self) -> None:
+        """Check finite relation properties."""
+        assert run_math("""binary_relations:
+  diagonal:
+    on: {1,2}
+    rule: (?a, ?b) ↦ ?a = ?b
+  chain:
+    on: {1,2,3}
+    graph: {(1,2),(2,3)}
+theorems:
+  both: symmetric(diagonal) ∧ antisymmetric(diagonal)
+  missing: ¬transitive(chain) ∧ ¬reflexive(chain)
+  direction: chain(1,2) ∧ ¬chain(2,1)""")[0]
 
     def test_sets(self: Self) -> None:
         """Evaluate finite set operations."""
@@ -113,43 +150,6 @@ theorems:
   order: (1,2) ≠ (2,1)
   grouping: t ≠ ((1,2),3)
   product_order: {1,2} × {3} = {(1,3),(2,3)}""")[0]
-
-    def test_graph(self: Self) -> None:
-        """Inspect a function graph."""
-        assert run_math("""functions:
-  f:
-    domain: {1,2}
-    codomain: {2,3}
-    graph: {(1,2),(2,2)}
-theorems:
-  value: f(2) = 2
-  range_check: range(f) = {2}
-  codomain_check: range(f) ⊂ codomain(f)
-  subset_image: image(f,{1}) = {2}""")[0]
-
-    def test_relations(self: Self) -> None:
-        """Check finite relation properties."""
-        assert run_math("""binary_relations:
-  diagonal:
-    on: {1,2}
-    rule: (?a, ?b) ↦ ?a = ?b
-  chain:
-    on: {1,2,3}
-    graph: {(1,2),(2,3)}
-theorems:
-  both: symmetric(diagonal) ∧ antisymmetric(diagonal)
-  missing: ¬transitive(chain) ∧ ¬reflexive(chain)
-  direction: chain(1,2) ∧ ¬chain(2,1)""")[0]
-
-    def test_mixed_file(self: Self) -> None:
-        """Evaluate mixed logical and mathematical declarations."""
-        assert run_math("""classes:
-  - Person
-instances:
-  Ada: Person
-theorems:
-  horn: Person(Ada)
-  numeric: 2 * 3 = 6""")[0]
 
 
 class TestMathImports(ModuleSuite):

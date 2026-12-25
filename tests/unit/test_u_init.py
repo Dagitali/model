@@ -40,25 +40,25 @@ class TestPackageAPI:
         assert ok
         assert '1 inferred' in out
 
-    @pytest.mark.parametrize(
-        'path',
-        sorted(LEGACY.glob('*.model')),
-        ids=lambda p: p.stem,
-    )
-    def test_examples(
-        self: Self,
-        path: Path,
-    ) -> None:
-        """
-        Run each period-terminated example independently.
+    def test_decode_limits(self: Self) -> None:
+        """Reject declarations outside the controlled English subset."""
+        for source, reason in [
+            ('ontology: Demo\nversion: 1\nclasses:\n  - A', 'typed schemas'),
+            ('ontology T.\nrule r: if a is a A then a is a B.', 'r exceeds'),
+            ('ontology T.\nselect ?x where ?x is a A.', 'only ground questions'),
+        ]:
+            with pytest.raises(ValueError, match=reason):
+                model.decode(source)
 
-        Parameters
-        ----------
-        path : Path
-            Example file. Only the unknown goal should fail.
-        """
-        success, _ = execute(path.read_text(encoding='utf-8'))
-        assert success == (path.stem != 'unknown')
+    def test_forged_step(self: Self) -> None:
+        """Reject a forged proof step."""
+        _, facts, rules, _ = model.parse(
+            'ontology T.\na is a A.\nrule r: if ?x is a A then ?x is a B.',
+        )
+        proof, _ = model.close(facts, rules)
+        proof['isa', 'b', 'B'] = ('r', (('isa', 'a', 'A'),))
+        with pytest.raises(ValueError, match='invalid rule instance'):
+            model.verify(proof, facts, rules)
 
     def test_fresh(self: Self) -> None:
         """Keep separate inference runs independent."""
@@ -74,10 +74,23 @@ class TestPackageAPI:
         assert ok
         assert '?x\na\n(1 rows)' in out
 
+    def test_open_world(self: Self) -> None:
+        """Preserve uncertainty for unrecorded facts."""
+        assert not evaluate('a has part b.\nprove b has part a.')[0]
+
     def test_public_exports(self: Self) -> None:
         """Expose each public name exactly once at the package root."""
         assert len(model.__all__) == len(set(model.__all__))
         assert set(model.__all__) <= vars(model).keys()
+
+    def test_reject_english(self: Self) -> None:
+        """Reject unsupported English input."""
+        with pytest.raises(ValueError, match='unsupported English sentence'):
+            model.encode('It might be blue.', 'Demo')
+        with pytest.raises(ValueError, match='variables are not English names'):
+            model.encode('Every Dog has owner ?x.', 'Demo')
+        with pytest.raises(ValueError, match='invalid ontology name'):
+            model.encode('', 'Bad name')
 
     def test_roundtrip(self: Self) -> None:
         """Preserve facts and rules through an English round trip."""
@@ -103,38 +116,25 @@ class TestPackageAPI:
         assert ok
         assert '(0 rows)' in out
 
-    def test_reject_english(self: Self) -> None:
-        """Reject unsupported English input."""
-        with pytest.raises(ValueError, match='unsupported English sentence'):
-            model.encode('It might be blue.', 'Demo')
-        with pytest.raises(ValueError, match='variables are not English names'):
-            model.encode('Every Dog has owner ?x.', 'Demo')
-        with pytest.raises(ValueError, match='invalid ontology name'):
-            model.encode('', 'Bad name')
+    @pytest.mark.parametrize(
+        'path',
+        sorted(LEGACY.glob('*.model')),
+        ids=lambda p: p.stem,
+    )
+    def test_examples(
+        self: Self,
+        path: Path,
+    ) -> None:
+        """
+        Run each period-terminated example independently.
 
-    def test_decode_limits(self: Self) -> None:
-        """Reject declarations outside the controlled English subset."""
-        for source, reason in [
-            ('ontology: Demo\nversion: 1\nclasses:\n  - A', 'typed schemas'),
-            ('ontology T.\nrule r: if a is a A then a is a B.', 'r exceeds'),
-            ('ontology T.\nselect ?x where ?x is a A.', 'only ground questions'),
-        ]:
-            with pytest.raises(ValueError, match=reason):
-                model.decode(source)
-
-    def test_forged_step(self: Self) -> None:
-        """Reject a forged proof step."""
-        _, facts, rules, _ = model.parse(
-            'ontology T.\na is a A.\nrule r: if ?x is a A then ?x is a B.',
-        )
-        proof, _ = model.close(facts, rules)
-        proof['isa', 'b', 'B'] = ('r', (('isa', 'a', 'A'),))
-        with pytest.raises(ValueError, match='invalid rule instance'):
-            model.verify(proof, facts, rules)
-
-    def test_open_world(self: Self) -> None:
-        """Preserve uncertainty for unrecorded facts."""
-        assert not evaluate('a has part b.\nprove b has part a.')[0]
+        Parameters
+        ----------
+        path : Path
+            Example file. Only the unknown goal should fail.
+        """
+        success, _ = execute(path.read_text(encoding='utf-8'))
+        assert success == (path.stem != 'unknown')
 
 
 @InvalidInputSuite.cases(

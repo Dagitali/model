@@ -47,64 +47,11 @@ run_logic = partial(execute, header=BASE)
 class TestFirstOrderLogic:
     """Exercise first-order entailment and counterexamples."""
 
-    def test_unnamed_witness(self: Self) -> None:
-        """Allow an unnamed existential witness."""
-        path = EXAMPLES / 'logic/mentors.model'
-        ok, out = execute(path.read_text(encoding='utf-8'))
-        assert ok
-        assert 'PROVED theorem Mentors.two_people' in out
-        assert '?s\nMentors.Ada' in out
-
-    def test_no_domain_closure(self: Self) -> None:
-        """Avoid closing the domain over named individuals."""
-        ok, out = run_logic(
-            'axioms:\n  all_named: A(a) ∧ A(b)\ntheorems:\n  everyone: ∀ ?x. A(?x)',
-        )
-        assert not ok
-        assert 'UNKNOWN theorem' in out
-
-    def test_outcomes_and_failed_lemma(self: Self) -> None:
-        """Preserve verdicts when a lemma fails."""
-        ok, out = run_logic("""axioms:
-  no: ¬A(a)
-lemmas:
-  unsupported: B(a)
-theorems:
-  no_leak: B(a)
-  bad: A(a)
-  good: ¬A(a)
-""")
-        assert not ok
-        assert 'UNKNOWN theorem Logic.no_leak' in out
-        assert 'REFUTED theorem Logic.bad' in out
-        assert 'PROVED theorem Logic.good' in out
-
     def test_contradiction(self: Self) -> None:
         """Reject contradictory premises."""
         for check in (True, False):
             with pytest.raises(ValueError, match='inconsistent premises'):
                 run_logic('axioms:\n  pos: A(a)\n  neg: not A(a)', check=check)
-
-    def test_equality_substitution(self: Self) -> None:
-        """Substitute equals in formulas."""
-        ok, _ = run_logic(
-            'axioms:\n  same: a = b\n  info: A(a)\ntheorems:\n  replace: A(b)',
-        )
-        assert ok
-        ok, out = run_logic('theorems:\n  distinct: a != b')
-        assert not ok
-        assert 'UNKNOWN' in out
-
-    def test_precedence_and_aliases(self: Self) -> None:
-        """Check operator precedence and aliases."""
-        ok, _ = run_logic("""theorems:
-  scope: forall ?x. (A(?x) implies B(?x)) iff (not A(?x) or B(?x))
-  precedence: (A(a) or B(a) and A(a)) <=> A(a)
-  right_assoc: A(a) -> B(a) -> A(a)
-  duality: (¬∃ ?x. A(?x)) ↔ (∀ ?x. ¬A(?x))
-  neq: (a ≠ b) ⇔ ¬(a = b)
-""")
-        assert ok
 
     def test_defined_query(self: Self) -> None:
         """Query a defined predicate."""
@@ -121,36 +68,15 @@ queries:
         assert ok
         assert 'Logic.a\n(1 rows)' in out
 
-    @serialization_layouts
-    def test_old_style(
-        self: Self,
-        table_layout: bool,
-    ) -> None:
-        """
-        Read earlier formula syntax.
-
-        Parameters
-        ----------
-        table_layout : bool
-            Serialize tables when true and blocks otherwise.
-        """
-        src = f"""{BASE}is_a:
-  A: B
-theorems:
-  old:
-    given: ?x is_a A
-    prove: ?x is_a B
-"""
-        original = parse(src)
-        formatted = serialize(original, table_layout)
-        assert dump_ir(original) == dump_ir(parse(formatted))
-        assert execute(formatted)[0]
-
-    def test_validation_mode(self: Self) -> None:
-        """Separate validation from proving."""
-        ok, out = run_logic('theorems:\n  missing: A(a)', check=True)
+    def test_equality_substitution(self: Self) -> None:
+        """Substitute equals in formulas."""
+        ok, _ = run_logic(
+            'axioms:\n  same: a = b\n  info: A(a)\ntheorems:\n  replace: A(b)',
+        )
         assert ok
-        assert 'PROVED' not in out
+        ok, out = run_logic('theorems:\n  distinct: a != b')
+        assert not ok
+        assert 'UNKNOWN' in out
 
     def test_ground_proof_and_attributes(self: Self) -> None:
         """Check ground proofs with attributes."""
@@ -177,6 +103,80 @@ theorems:
         )
         with pytest.raises(ValueError, match='expected PositiveInteger, found 0'):
             parse(invalid)
+
+    def test_no_domain_closure(self: Self) -> None:
+        """Avoid closing the domain over named individuals."""
+        ok, out = run_logic(
+            'axioms:\n  all_named: A(a) ∧ A(b)\ntheorems:\n  everyone: ∀ ?x. A(?x)',
+        )
+        assert not ok
+        assert 'UNKNOWN theorem' in out
+
+    def test_outcomes_and_failed_lemma(self: Self) -> None:
+        """Preserve verdicts when a lemma fails."""
+        ok, out = run_logic("""axioms:
+  no: ¬A(a)
+lemmas:
+  unsupported: B(a)
+theorems:
+  no_leak: B(a)
+  bad: A(a)
+  good: ¬A(a)
+""")
+        assert not ok
+        assert 'UNKNOWN theorem Logic.no_leak' in out
+        assert 'REFUTED theorem Logic.bad' in out
+        assert 'PROVED theorem Logic.good' in out
+
+    def test_precedence_and_aliases(self: Self) -> None:
+        """Check operator precedence and aliases."""
+        ok, _ = run_logic("""theorems:
+  scope: forall ?x. (A(?x) implies B(?x)) iff (not A(?x) or B(?x))
+  precedence: (A(a) or B(a) and A(a)) <=> A(a)
+  right_assoc: A(a) -> B(a) -> A(a)
+  duality: (¬∃ ?x. A(?x)) ↔ (∀ ?x. ¬A(?x))
+  neq: (a ≠ b) ⇔ ¬(a = b)
+""")
+        assert ok
+
+    def test_unnamed_witness(self: Self) -> None:
+        """Allow an unnamed existential witness."""
+        path = EXAMPLES / 'logic/mentors.model'
+        ok, out = execute(path.read_text(encoding='utf-8'))
+        assert ok
+        assert 'PROVED theorem Mentors.two_people' in out
+        assert '?s\nMentors.Ada' in out
+
+    def test_validation_mode(self: Self) -> None:
+        """Separate validation from proving."""
+        ok, out = run_logic('theorems:\n  missing: A(a)', check=True)
+        assert ok
+        assert 'PROVED' not in out
+
+    @serialization_layouts
+    def test_old_style(
+        self: Self,
+        table_layout: bool,
+    ) -> None:
+        """
+        Read earlier formula syntax.
+
+        Parameters
+        ----------
+        table_layout : bool
+            Serialize tables when true and blocks otherwise.
+        """
+        src = f"""{BASE}is_a:
+  A: B
+theorems:
+  old:
+    given: ?x is_a A
+    prove: ?x is_a B
+"""
+        original = parse(src)
+        formatted = serialize(original, table_layout)
+        assert dump_ir(original) == dump_ir(parse(formatted))
+        assert execute(formatted)[0]
 
 
 class TestFormulaImports(ModuleSuite):

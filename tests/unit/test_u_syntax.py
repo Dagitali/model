@@ -41,6 +41,79 @@ class TestNativeSyntax(SubtestSuite):
             assert 'is_a(Square,Rhombus)' in out
             assert 'is_a(Square,Rectangle)' in out
 
+    def test_generated_rule_names(self: Self) -> None:
+        """Keep both values when a generated rule label is already in use."""
+        source = """ontology: Palette
+has_a{class,property,value}:
+  Tile,color,Red
+  Tile,color,Blue
+rules:
+  generated_0: ?x is_a Tile ⇒ ?x is_a Shape"""
+        blocks = serialize(parse(source))
+        assert 'color: Red' in blocks
+        assert 'generated_0_: ?x is_a Tile ⇒ ?x has_a color Blue' in blocks
+        assert serialize(parse(blocks)) == blocks
+
+    def test_grouped_instances(self: Self) -> None:
+        """Expand grouped instance declarations."""
+        source = (EXAMPLES / 'numbers.model').read_text(encoding='utf-8')
+        ok, out = execute(source)
+        assert ok
+        assert 'even_primes\n?n\n2\n(1 rows)' in out
+        assert ('isa', '2', 'Integer') in model.close(*parse(source)[1:3])[0]
+
+    def test_multiple_heads(self: Self) -> None:
+        """Expand rules with multiple conclusions."""
+        src = """ontology: T
+instances:
+  a: A
+rules:
+  derive:
+    given: ?x is_a A
+    infer:
+      - ?x is_a B
+      - ?x is_a C
+proofs:
+  - a is_a B
+  - a is_a C"""
+        assert execute(src)[0]
+        assert execute(serialize(parse(src), True))[0]
+
+    def test_no_existence(self: Self) -> None:
+        """Avoid asserting existence from a class declaration."""
+        src = 'ontology: Test\nclasses:\n  A:\n    B:\nproofs:\n  - B is_a A'
+        assert not execute(src)[0]
+
+    def test_script_layout(self: Self) -> None:
+        """Keep proof steps in blocks even when rules use tables."""
+        compile_script = partial(syntax.compile_native, scripts=True)
+        source = (EXAMPLES / 'proofs/squares.model').read_text(encoding='utf-8')
+        text = serialize(compile_script(source), table=True)
+        assert text.endswith(source[source.index('    proof:') :].rstrip())
+        assert serialize(compile_script(text), table=True) == text
+
+    def test_symbolic(self: Self) -> None:
+        """Check symbolic spelling of logical operators."""
+        ok, out = execute((EXAMPLES / 'sets.model').read_text(encoding='utf-8'))
+        assert ok
+        assert 'PROVED nested' in out
+
+    def test_theorems_are_not_rules(self: Self) -> None:
+        """Keep theorem goals separate from inference rules."""
+        src = """ontology: Test
+instances:
+  a: A
+theorems:
+  converse:
+    if: ?x is_a A
+    then: ?x is_a B
+proofs:
+  - a is_a B"""
+        structured = serialize(parse(src), structured=True)
+        assert '    given: ?x is_a A' in structured
+        for source in (src, structured):
+            assert execute(source)[1].count('UNKNOWN') == 2
+
     @pytest.mark.parametrize(
         'path',
         sorted(EXAMPLES.rglob('*.model')),
@@ -90,79 +163,6 @@ class TestNativeSyntax(SubtestSuite):
         geometry = (EXAMPLES / 'geometry.model').read_text(encoding='utf-8')
         assert model.decode(native) == model.decode(geometry)
         assert execute(native)[0]
-
-    def test_grouped_instances(self: Self) -> None:
-        """Expand grouped instance declarations."""
-        source = (EXAMPLES / 'numbers.model').read_text(encoding='utf-8')
-        ok, out = execute(source)
-        assert ok
-        assert 'even_primes\n?n\n2\n(1 rows)' in out
-        assert ('isa', '2', 'Integer') in model.close(*parse(source)[1:3])[0]
-
-    def test_no_existence(self: Self) -> None:
-        """Avoid asserting existence from a class declaration."""
-        src = 'ontology: Test\nclasses:\n  A:\n    B:\nproofs:\n  - B is_a A'
-        assert not execute(src)[0]
-
-    def test_multiple_heads(self: Self) -> None:
-        """Expand rules with multiple conclusions."""
-        src = """ontology: T
-instances:
-  a: A
-rules:
-  derive:
-    given: ?x is_a A
-    infer:
-      - ?x is_a B
-      - ?x is_a C
-proofs:
-  - a is_a B
-  - a is_a C"""
-        assert execute(src)[0]
-        assert execute(serialize(parse(src), True))[0]
-
-    def test_generated_rule_names(self: Self) -> None:
-        """Keep both values when a generated rule label is already in use."""
-        source = """ontology: Palette
-has_a{class,property,value}:
-  Tile,color,Red
-  Tile,color,Blue
-rules:
-  generated_0: ?x is_a Tile ⇒ ?x is_a Shape"""
-        blocks = serialize(parse(source))
-        assert 'color: Red' in blocks
-        assert 'generated_0_: ?x is_a Tile ⇒ ?x has_a color Blue' in blocks
-        assert serialize(parse(blocks)) == blocks
-
-    def test_script_layout(self: Self) -> None:
-        """Keep proof steps in blocks even when rules use tables."""
-        compile_script = partial(syntax.compile_native, scripts=True)
-        source = (EXAMPLES / 'proofs/squares.model').read_text(encoding='utf-8')
-        text = serialize(compile_script(source), table=True)
-        assert text.endswith(source[source.index('    proof:') :].rstrip())
-        assert serialize(compile_script(text), table=True) == text
-
-    def test_symbolic(self: Self) -> None:
-        """Check symbolic spelling of logical operators."""
-        ok, out = execute((EXAMPLES / 'sets.model').read_text(encoding='utf-8'))
-        assert ok
-        assert 'PROVED nested' in out
-
-    def test_theorems_are_not_rules(self: Self) -> None:
-        """Keep theorem goals separate from inference rules."""
-        src = """ontology: Test
-instances:
-  a: A
-theorems:
-  converse:
-    if: ?x is_a A
-    then: ?x is_a B
-proofs:
-  - a is_a B"""
-        structured = serialize(parse(src), structured=True)
-        assert '    given: ?x is_a A' in structured
-        for source in (src, structured):
-            assert execute(source)[1].count('UNKNOWN') == 2
 
 
 @InvalidInputSuite.cases(

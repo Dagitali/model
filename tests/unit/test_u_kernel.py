@@ -22,11 +22,6 @@ class TestProofKernel(FileSuite):
 
     filename = 'bad.modelproof'
 
-    def test_invalid_envelope(self: Self) -> None:
-        """Reject incomplete certificates before replaying proof rows."""
-        with pytest.raises(ValueError, match='malformed certificate'):
-            kernel.replay({'format': 'MODEL-Horn/1'})
-
     def test_entry_point(
         self: Self,
         capsys: pytest.CaptureFixture[str],
@@ -45,6 +40,11 @@ class TestProofKernel(FileSuite):
         output, error = capsys.readouterr()
         assert output.startswith('VERIFIED 2 claim(s)')
         assert error == ''
+
+    def test_invalid_envelope(self: Self) -> None:
+        """Reject incomplete certificates before replaying proof rows."""
+        with pytest.raises(ValueError, match='malformed certificate'):
+            kernel.replay({'format': 'MODEL-Horn/1'})
 
     def test_reject_invalid_file(self: Self) -> None:
         """Report the rejection and exit for an invalid certificate."""

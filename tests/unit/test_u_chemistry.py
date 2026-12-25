@@ -82,6 +82,24 @@ class TestInvalidBalances(InvalidInputSuite):
 class TestChemicalComposition:
     """Check the parsing and arithmetic of chemical formulas."""
 
+    def test_balancing(self: Self) -> None:
+        """Balance element counts across a reaction."""
+        assert balance('Fe + O₂ → Fe₂O₃') == IRON
+        assert balance('Al + O2 -> Al2O3') == '4 Al + 3 O2 -> 2 Al2O3'
+        assert balance('CaCO3 -> CaO + CO2') == 'CaCO3 -> CaO + CO2'
+        assert balance('CuSO4·5H2O -> CuSO4 + H2O') == 'CuSO4·5H2O -> CuSO4 + 5 H2O'
+
+    def test_case(self: Self) -> None:
+        """Respect case in element symbols."""
+        assert composition('Co') == {'Co': 1}
+        assert composition('CO') == {'C': 1, 'O': 1}
+
+    def test_conversion(self: Self) -> None:
+        """Convert between mass and amount."""
+        assert convert('36.03', 'g', 'H2O', 'mol') == 2
+        assert convert('18.015', 'mg', 'H2O', 'mmol') == 1
+        assert convert('1/2', 'mol', 'H2O', 'kg') == Fraction('0.0090075')
+
     def test_groups(self: Self) -> None:
         """Apply multipliers to each element in nested groups and hydrates."""
         assert composition('K4[ON(SO3)2]2') == {'K': 4, 'O': 14, 'N': 2, 'S': 4}
@@ -90,10 +108,14 @@ class TestChemicalComposition:
         assert composition('CuSO4·5H2O') == {'Cu': 1, 'S': 1, 'O': 9, 'H': 10}
         assert composition('CH3COOH') == {'C': 2, 'H': 4, 'O': 2}
 
-    def test_case(self: Self) -> None:
-        """Respect case in element symbols."""
-        assert composition('Co') == {'Co': 1}
-        assert composition('CO') == {'C': 1, 'O': 1}
+    def test_invalid_conversion(self: Self) -> None:
+        """Reject negative amounts and units outside mass and amount."""
+        for unit in ('mol', 'mg'):
+            with pytest.raises(ValueError, match='cannot be negative'):
+                convert('-1', unit, 'H2O', 'g')
+        for unit in ('m', 'kg/s'):
+            with pytest.raises(ValueError, match='expected an SI mass or amount'):
+                convert('2', unit, 'H2O', 'g')
 
     def test_mass(self: Self) -> None:
         """Compute a molar mass."""
@@ -107,28 +129,6 @@ class TestChemicalComposition:
         with pytest.raises(ValueError, match='no standard atomic weight'):
             molar_mass('Og')
         assert convert('1', 'mol', 'Og', 'mmol') == 1000
-
-    def test_conversion(self: Self) -> None:
-        """Convert between mass and amount."""
-        assert convert('36.03', 'g', 'H2O', 'mol') == 2
-        assert convert('18.015', 'mg', 'H2O', 'mmol') == 1
-        assert convert('1/2', 'mol', 'H2O', 'kg') == Fraction('0.0090075')
-
-    def test_invalid_conversion(self: Self) -> None:
-        """Reject negative amounts and units outside mass and amount."""
-        for unit in ('mol', 'mg'):
-            with pytest.raises(ValueError, match='cannot be negative'):
-                convert('-1', unit, 'H2O', 'g')
-        for unit in ('m', 'kg/s'):
-            with pytest.raises(ValueError, match='expected an SI mass or amount'):
-                convert('2', unit, 'H2O', 'g')
-
-    def test_balancing(self: Self) -> None:
-        """Balance element counts across a reaction."""
-        assert balance('Fe + O₂ → Fe₂O₃') == IRON
-        assert balance('Al + O2 -> Al2O3') == '4 Al + 3 O2 -> 2 Al2O3'
-        assert balance('CaCO3 -> CaO + CO2') == 'CaCO3 -> CaO + CO2'
-        assert balance('CuSO4·5H2O -> CuSO4 + H2O') == 'CuSO4·5H2O -> CuSO4 + 5 H2O'
 
     def test_stoichiometry(self: Self) -> None:
         """Calculate product quantities."""

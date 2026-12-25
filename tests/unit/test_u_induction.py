@@ -102,6 +102,11 @@ class TestInduction:
         rows = discover(TRIANGULAR.partition('induction:')[0], prove=True)
         assert {row['status'] for row in rows} == {'SUPPORTED'}
 
+    def test_editor(self: Self) -> None:
+        """Expose induction results in the editor."""
+        doc = proof_document(INDUCTION_DIR / 'trees.model', TREES)
+        assert doc.proofs()[0]['status'] == 'PROVED'
+
     def test_fractional_start_value(self: Self) -> None:
         """Handle a fractional initial term."""
         src = (
@@ -109,11 +114,6 @@ class TestInduction:
             + '    start: 4\n    base: 2/3\n    step: previous + 1/6\n    formula: n/6\n'
         )
         assert proof(src)['status'] == 'PROVED'
-
-    def test_editor(self: Self) -> None:
-        """Expose induction results in the editor."""
-        doc = proof_document(INDUCTION_DIR / 'trees.model', TREES)
-        assert doc.proofs()[0]['status'] == 'PROVED'
 
     def test_from_discovery(self: Self) -> None:
         """Test a recurrence proposed by discovery."""
@@ -145,6 +145,12 @@ class TestInduction:
         )
         assert proof(incomplete)['status'] == 'UNKNOWN'
 
+    def test_list(self: Self) -> None:
+        """Prove a list invariant."""
+        assert proof(LIST_SOURCE)['status'] == 'PROVED'
+        invalid = LIST_SOURCE.replace('tail.doubled + 2', 'tail.doubled + 1')
+        assert proof(invalid)['counterexample']['children'] == ['Nil']
+
     def test_mismatch_after_last_sample(self: Self) -> None:
         """Detect failure beyond the sampled terms."""
         assert proof(LATE_FAILURE)['counterexample'] == dict(
@@ -153,12 +159,6 @@ class TestInduction:
             claimed='36',
         )
         assert discover(LATE_FAILURE, prove=True)[-1]['status'] == 'REFUTED'
-
-    def test_list(self: Self) -> None:
-        """Prove a list invariant."""
-        assert proof(LIST_SOURCE)['status'] == 'PROVED'
-        invalid = LIST_SOURCE.replace('tail.doubled + 2', 'tail.doubled + 1')
-        assert proof(invalid)['counterexample']['children'] == ['Nil']
 
     def test_no_horn_certificate(self: Self) -> None:
         """Prevent Horn export for induction evidence."""

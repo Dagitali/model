@@ -65,6 +65,26 @@ FACT_PREFIX = VALID.replace('    reads: B', '') + 'facts:\n  - '
 class TestModule:
     """Exercise module linking and declaration validation."""
 
+    def test_check_is_distinct_from_proof(self: Self) -> None:
+        """Keep validation separate from proof execution."""
+        src = VALID + 'proofs:\n  - Alice reads C'
+        assert not execute(src)[0]
+        success, output = execute(src, check=True)
+        assert success
+        assert 'VALID' in output
+
+    def test_closed_snapshot(self: Self) -> None:
+        """Validate the completed inference snapshot."""
+        assert execute(VALID)[0]
+
+    def test_derived_minimum(self: Self) -> None:
+        """Check lower bounds after inference."""
+        assert execute(BASE + 'has_a:\n  Person:\n    active: false')[0]
+
+    def test_duplicates(self: Self) -> None:
+        """Handle duplicate declarations."""
+        assert execute(VALID + 'facts:\n  - Alice reads B')[0]
+
     def test_gallery(self: Self) -> None:
         """Run the module examples."""
         path = EXAMPLES / 'modules/gallery.model'
@@ -77,10 +97,6 @@ class TestModule:
         assert 'Gallery.S | 4' in output
         assert 'PROVED theorem Gallery.four_sides' in output
 
-    def test_closed_snapshot(self: Self) -> None:
-        """Validate the completed inference snapshot."""
-        assert execute(VALID)[0]
-
     def test_legacy_round_trip(self: Self) -> None:
         """Round-trip the original header and typed declarations."""
         header = compatibility_header(4)
@@ -88,22 +104,6 @@ class TestModule:
         formatted = serialize(original)
         assert formatted.splitlines()[1] == header
         assert dump_ir(parse(formatted)) == dump_ir(original)
-
-    def test_derived_minimum(self: Self) -> None:
-        """Check lower bounds after inference."""
-        assert execute(BASE + 'has_a:\n  Person:\n    active: false')[0]
-
-    def test_duplicates(self: Self) -> None:
-        """Handle duplicate declarations."""
-        assert execute(VALID + 'facts:\n  - Alice reads B')[0]
-
-    def test_check_is_distinct_from_proof(self: Self) -> None:
-        """Keep validation separate from proof execution."""
-        src = VALID + 'proofs:\n  - Alice reads C'
-        assert not execute(src)[0]
-        success, output = execute(src, check=True)
-        assert success
-        assert 'VALID' in output
 
 
 @InvalidParseSuite.cases(

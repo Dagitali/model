@@ -30,24 +30,12 @@ class TestMessageFraming:
         assert receive(stream) == {'id': '🚀'}
         assert stream.read() == b'next'
 
-    @pytest.mark.parametrize(
-        'length',
-        [b'', b'Content-Length: -1', b'Content-Length: 33554433'],
-    )
-    def test_invalid_length(
-        self: Self,
-        length: bytes,
-    ) -> None:
-        """
-        Reject missing, negative and oversized lengths before reading data.
-
-        Parameters
-        ----------
-        length : bytes
-            Invalid or absent framing header.
-        """
-        with pytest.raises(ValueError, match='invalid Content-Length'):
-            receive(BytesIO(length + b'\r\n\r\n'))
+    def test_disconnect(self: Self) -> None:
+        """Distinguish end of input from an exit without shutdown."""
+        with patch('sys.stdin', buffer=BytesIO()):
+            assert main(['lsp']) == 0
+        with patch('sys.stdin', buffer=BytesIO(frame(method='exit'))):
+            assert serve() == 1
 
     def test_recovery(
         self: Self,
@@ -92,12 +80,24 @@ class TestMessageFraming:
                 assert reply['error']['code'] == code
         assert not stream.read()
 
-    def test_disconnect(self: Self) -> None:
-        """Distinguish end of input from an exit without shutdown."""
-        with patch('sys.stdin', buffer=BytesIO()):
-            assert main(['lsp']) == 0
-        with patch('sys.stdin', buffer=BytesIO(frame(method='exit'))):
-            assert serve() == 1
+    @pytest.mark.parametrize(
+        'length',
+        [b'', b'Content-Length: -1', b'Content-Length: 33554433'],
+    )
+    def test_invalid_length(
+        self: Self,
+        length: bytes,
+    ) -> None:
+        """
+        Reject missing, negative and oversized lengths before reading data.
+
+        Parameters
+        ----------
+        length : bytes
+            Invalid or absent framing header.
+        """
+        with pytest.raises(ValueError, match='invalid Content-Length'):
+            receive(BytesIO(length + b'\r\n\r\n'))
 
 
 # !SECTION
