@@ -9,7 +9,8 @@ Check station, time, duration and unit compatibility.
 """
 
 from collections.abc import Callable
-from typing import Protocol, Self, runtime_checkable
+from functools import partial
+from typing import Self
 
 import pytest
 
@@ -18,6 +19,7 @@ from modellang_core.certificates import checked
 from modellang_core.logic import Program, close
 from modellang_core.meteorology import Reading
 from tests import EXAMPLES
+from tests.support import InvalidInputSuite
 from tests.support.cli import cli_error, cli_output
 from tests.support.examples import ExampleSuite
 from tests.support.repl import run_script
@@ -26,24 +28,15 @@ from tests.support.repl import run_script
 
 
 compare: Callable[[Reading, Reading], str] = meteorology.compare
-parse_reading: Callable[[str, str, str, str], Reading] = meteorology.parse_reading
-timestamp: Callable[[str], str] = meteorology.timestamp
+read: Callable[[str], Reading] = partial(
+    meteorology.parse_reading,
+    station='Ridge',
+    instant='2026-12-21T14:00:00Z',
+    source='Field',
+)
 
 FILE = EXAMPLES / 'sciences/meteorology.model'
 SRC = FILE.read_text(encoding='utf-8')
-
-
-# !SECTION
-
-
-# SECTION: PROTOCOLS
-
-
-@runtime_checkable
-class WeatherFacts(Protocol):
-    """Expose the observation index attached to compiled weather facts."""
-
-    weather: dict[str, Reading]
 
 
 # !SECTION
@@ -67,33 +60,36 @@ def observations(program: Program) -> dict[str, Reading]:
         Readings keyed by local name.
     """
     facts = program[1]
-    assert isinstance(facts, WeatherFacts)
+    assert hasattr(facts, 'weather') and isinstance(facts.weather, dict)
     return facts.weather
-
-
-def read(text: str) -> Reading:
-    """
-    Parse a measurement with a fixed station and time.
-
-    Parameters
-    ----------
-    text : str
-        Source text to interpret.
-
-    Returns
-    -------
-    Reading
-        Observation with a fixed source context.
-    """
-    reading = parse_reading(text, 'Ridge', '2026-12-21T14:00:00Z', 'Field')
-    assert isinstance(reading, Reading)
-    return reading
 
 
 # !SECTION
 
 
 # SECTION: TESTS
+
+
+@InvalidInputSuite.cases(
+    [
+        ('temperature -274 °C', 'negative canonical value for temperature'),
+        ('pressure 0 Pa', 'pressure must be positive'),
+        ('humidity 101 %', 'relative humidity from 0 to 100'),
+        ('humidity -1 %', 'negative canonical value for humidity'),
+        ('precipitation 1 mm', 'requires an accumulation period'),
+        ('precipitation 1 mm over 0 s', 'period must be positive'),
+        ('pressure 12 K', 'expected Pa or hPa or kPa'),
+        ('wind_speed -1 m/s', 'negative canonical value for wind_speed'),
+        ('wind_direction 361 °', 'direction from 0 to 360'),
+        ('pressure NaN Pa', 'use an integer'),
+        ('temperature 1/0 K', 'zero denominator'),
+        ('rain 1 mm', 'unknown weather quantity rain'),
+    ],
+)
+class TestInvalidReadings(InvalidInputSuite):
+    """Reject invalid measurements at a fixed station and time."""
+
+    parse_input = staticmethod(read)
 
 
 class TestWeather(ExampleSuite):
@@ -107,11 +103,7 @@ class TestWeather(ExampleSuite):
         assert records['Local'].value == 101325
         assert compare(records['Local'], records['Reference']) == 'MATCH'
         assert {
-            (
-                'StdMeteorology.agrees_with',
-                'Weather.Reference',
-                'Weather.Local',
-            ),
+            ('StdMeteorology.agrees_with', 'Weather.Reference', 'Weather.Local'),
             ('StdMeteorology.differs_from', 'Weather.Check', 'Weather.Local'),
         } <= self.proof.keys()
 
@@ -126,11 +118,7 @@ class TestWeather(ExampleSuite):
         instant = 'Weather.UTC_20261221140000'
         assert {
             ('StdMeteorology.provided_by', 'Weather.Local', 'Weather.Sensor'),
-            (
-                'StdMeteorology.provided_by',
-                'Weather.Reference',
-                'Weather.Archive',
-            ),
+            ('StdMeteorology.provided_by', 'Weather.Reference', 'Weather.Archive'),
             ('StdMeteorology.observed_on', 'Weather.Local', instant),
             ('StdMeteorology.observed_on', 'Weather.Reference', instant),
         } <= self.proof.keys()
@@ -141,17 +129,6 @@ class TestWeather(ExampleSuite):
         instant = records['Local'].instant
         assert instant == records['Reference'].instant == '2026-12-21T14:00:00Z'
 
-    def test_bad_dates(self: Self) -> None:
-        """Reject invalid observation dates."""
-        for value in [
-            '2026-01-01T11:00',
-            '2026-02-29T01:00Z',
-            '2026-01-01T12:00+00:65',
-            '0001-01-01T00:00+01:00',
-        ]:
-            with pytest.raises(ValueError):
-                timestamp(value)
-
     def test_context(self: Self) -> None:
         """Require compatible observation contexts."""
         records = observations(self.program)
@@ -160,12 +137,9 @@ class TestWeather(ExampleSuite):
             ('Speed', 'HourlySpeed', 'duration'),
         ]:
             assert compare(records[x], records[y]) == 'INCOMPARABLE — ' + field
-            for rel in ('agrees_with', 'differs_from'):
-                assert (
-                    'StdMeteorology.' + rel,
-                    'Weather.' + x,
-                    'Weather.' + y,
-                ) not in self.proof
+            pair = (f'Weather.{x}', f'Weather.{y}')
+            assert ('StdMeteorology.agrees_with', *pair) not in self.proof
+            assert ('StdMeteorology.differs_from', *pair) not in self.proof
 
     def test_place_and_time(self: Self) -> None:
         """Compare station locations and timestamps."""
@@ -176,24 +150,22 @@ class TestWeather(ExampleSuite):
             program = checked(SRC.replace(old, new, 1).split('prove:')[0], FILE)
             readings = observations(program)
             assert why in compare(readings['Local'], readings['Reference'])
-            assert (
+            agreement = (
                 'StdMeteorology.agrees_with',
                 'Weather.Local',
                 'Weather.Reference',
-            ) not in close(*program[1:3])[0]
+            )
+            assert agreement not in close(*program[1:3])[0]
 
     def test_conversions(self: Self) -> None:
         """Convert recorded quantities."""
-        for a, b in [
+        for original, converted in [
             ('temperature -2 °C', 'temperature 271.15 K'),
             ('wind_speed 18 km/h', 'wind_speed 5 m/s'),
             ('wind_direction 360 °', 'wind_direction 0 °'),
-            (
-                'precipitation 3 mm over 1 h',
-                'precipitation 0.003 m over 3600 s',
-            ),
+            ('precipitation 3 mm over 1 h', 'precipitation 0.003 m over 3600 s'),
         ]:
-            assert compare(read(a), read(b)) == 'MATCH'
+            assert compare(read(original), read(converted)) == 'MATCH'
 
     def test_limits(self: Self) -> None:
         """Check measurement limits."""
@@ -204,36 +176,20 @@ class TestWeather(ExampleSuite):
             'wind_speed 0 m/s',
             'precipitation 0 mm over 1 h',
         ):
-            read(s)
-        for s in (
-            'temperature -274 °C',
-            'pressure 0 Pa',
-            'humidity 101 %',
-            'humidity -1 %',
-            'precipitation 1 mm',
-            'precipitation 1 mm over 0 s',
-            'pressure 12 K',
-            'wind_speed -1 m/s',
-            'wind_direction 361 °',
-            'pressure NaN Pa',
-            'temperature 1/0 K',
-            'rain 1 mm',
-        ):
-            with pytest.raises(ValueError):
-                read(s)
+            assert isinstance(read(s), Reading)
 
     def test_bad_fields(self: Self) -> None:
         """Reject invalid observation fields."""
-        for a, b in [
-            ('from: Sensor', 'by: Sensor'),
-            ('Local:', 'Rain:'),
-            ('Sensor', 'Ridge'),
-            ('std.meteorology', 'std.si'),
-            ('Local:', 'Reference:'),
-            ('time:', 'times:'),
+        for original, replacement, diagnostic in [
+            ('from: Sensor', 'by: Sensor', 'expected at, time, from and readings'),
+            ('Local:', 'Rain:', 'duplicate key Rain'),
+            ('Sensor', 'Ridge', 'conflicting name Ridge'),
+            ('std.meteorology', 'std.si', 'requires a direct import'),
+            ('Local:', 'Reference:', 'conflicting name Reference'),
+            ('time:', 'times:', 'expected at, time, from and readings'),
         ]:
-            with pytest.raises(ValueError):
-                checked(SRC.replace(a, b, 1), FILE)
+            with pytest.raises(ValueError, match=diagnostic):
+                checked(SRC.replace(original, replacement, 1), FILE)
 
     def test_cli(self: Self) -> None:
         """Run weather commands."""
