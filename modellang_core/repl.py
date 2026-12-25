@@ -13,13 +13,15 @@ from typing import Self
 
 from . import discourse
 from .construct import ProofSession, execute, show
-from .conversation import answer, temporary
+from .conversation import answer
+from .execution import bind, execute_commands
+from .execution import merge as merge
 from .kernel import require
 from .learning import Proposal, assumptions, diagnose, propose, supported
-from .logic import Command, Program, Rule, close
+from .logic import Command, Program
 from .repl_help import HELP, lookup
 from .revision import Snapshot, conflict_report, without
-from .syntax import compact, tree
+from .syntax import compact
 from .validation import checked
 
 # SECTION: CONSTANTS
@@ -64,59 +66,6 @@ def _choice[T](
     number = int(text) if text.isdecimal() else 0
     require(1 <= number <= len(options), message)
     return options[number - 1]
-
-
-def merge(
-    source: str,
-    fragment: str,
-) -> str:
-    """
-    Merge new statements into native sections while retaining indentation.
-
-    Parameters
-    ----------
-    source : str
-        Source text to interpret.
-    fragment : str
-        New declarations to merge into the source.
-
-    Returns
-    -------
-    str
-        Updated ontology text with existing indentation preserved.
-    """
-    entries = list(tree(fragment).mapping())
-    require(entries, 'empty edit')
-    rows = source.splitlines()
-    lines = fragment.splitlines()
-    for i, (key, value, node) in enumerate(entries):
-        require(
-            not value and key not in ('ontology', 'version', 'namespace'),
-            'use :replace for headers',
-        )
-        end = entries[i + 1][2].line - 1 if i + 1 < len(entries) else len(lines)
-        body = lines[node.line : end]
-        match = next(
-            (
-                j
-                for j, line in enumerate(rows)
-                if line.split('#')[0].strip() == key + ':' and not line.startswith(' ')
-            ),
-            None,
-        )
-        if match is None:
-            rows.extend([key + ':', *body])
-        else:
-            pos = next(
-                (
-                    j
-                    for j in range(match + 1, len(rows))
-                    if rows[j].strip() and not rows[j].startswith((' ', '#'))
-                ),
-                len(rows),
-            )
-            rows[pos:pos] = body
-    return '\n'.join(rows) + '\n'
 
 
 # !SECTION
@@ -410,19 +359,8 @@ class Repl:
         ValueError
             If the temporary request cannot be resolved.
         """
-        text = merge(source, temporary(source, kind, arg))
-        program = checked(text, path)
-        commands = program[3]
-        lookup = 'select' if kind == 'theorem' else kind
-        items = [c for c in commands if c[0] == lookup]
-        require(items, 'unsupported temporary request')
-        request = items[-1]
-        if kind == 'theorem' and request[0] == 'select':
-            # Resolve both predicates using the loaded ontology's query binder.
-            # No result rows are consulted for the universal claim.
-            _, (premise, goal) = request[1]
-            request = ('theorem', Rule('repl_universal', (premise,), goal))
-        return program, request
+        prepared, command = bind(source, kind, arg, path)
+        return prepared.program, command
 
     def question(
         self: Self,
@@ -448,11 +386,9 @@ class Repl:
         ValueError
             If the command cannot be bound.
         """
-        from .cli import execute_commands
-        from .prover import Prover
-
         self.clear_answer()
-        program, request = self.request(self.source, kind, arg, self.path)
+        prepared, request = bind(self.source, kind, arg, self.path)
+        program = prepared.program
         _, facts, rules, _ = program
         if request[0] != 'select':
             status, self.explanation = answer(program, request)
@@ -471,11 +407,14 @@ class Repl:
             if not english:
                 print(self.explanation)
             return
-        prover = (
-            Prover(facts, rules) if 'formulas' in getattr(facts, 'schema', {}) else None
+        execute_commands(
+            facts,
+            rules,
+            [request],
+            prepared.proof,
+            prepared.index,
+            prepared.prover,
         )
-        base, index = close(facts, rules)
-        execute_commands(facts, rules, [request], base, index, prover)
 
     @property
     def _question(self: Self) -> tuple[str, str]:
@@ -668,7 +607,8 @@ class Repl:
         ValueError
             If the input is invalid.
         """
-        from .cli import COMMAND_MODULES, run
+        from .cli import COMMAND_MODULES
+        from .execution import run
 
         require('\n' not in line and '\r' not in line, 'enter one line at a time')
         stripped = line.strip()

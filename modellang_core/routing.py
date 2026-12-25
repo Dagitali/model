@@ -7,6 +7,7 @@ Validate inference requests and select engines without invoking them.
 import re
 from dataclasses import dataclass
 
+from .client_requests import valid_expression
 from .contracts import Operation, SDKError
 from .logic import ID
 
@@ -133,7 +134,7 @@ class Request:
                 'expected prove, select or evaluate and a known engine',
             )
         s = self.expression
-        if not isinstance(s, str) or not s.strip() or s.splitlines() != [s] or '#' in s:
+        if not valid_expression(s):
             raise SDKError(
                 'INVALID_PARAMS',
                 'expected one nonempty expression without comments',

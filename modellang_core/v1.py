@@ -7,9 +7,10 @@ MODEL SDK v1 operations shared with the wire protocol.
 from pathlib import Path
 from typing import cast
 
+from .client_requests import resolve_input as _input
+from .client_requests import sdk_errors, valid_expression
 from .contracts import AskResult, CheckResult, InferResult, Operation, SelectResult
 from .contracts import SDKError as SDKError
-from .diagnostics import error
 from .logic import close, verify
 from .reasoning import _logic, execute
 from .routing import Request
@@ -49,45 +50,6 @@ API_VERSION = 1
 # SECTION: INPUT VALIDATION
 
 
-def _input(
-    source: str | None,
-    file: str | Path | None,
-) -> tuple[str, Path | None]:
-    """
-    Resolve a single ontology input.
-
-    Parameters
-    ----------
-    source : str, optional
-        Ontology text. Supply exactly one of source and file.
-    file : str or Path, optional
-        UTF-8 ontology file. Resolve imports relative to its directory.
-
-    Returns
-    -------
-    tuple
-        Source text and its resolved path, if available.
-
-    Raises
-    ------
-    SDKError
-        If input selection, file access or MODEL validation fails.
-    """
-    if (source is None) == (file is None):
-        raise SDKError('INVALID_PARAMS', 'provide exactly one of source or file')
-    if file is not None:
-        if not isinstance(file, (str, Path)) or not str(file):
-            raise SDKError('INVALID_PARAMS', 'file must be a nonempty path')
-        try:
-            path = Path(file).resolve()
-            return path.read_text(encoding='utf8'), path
-        except (OSError, UnicodeError, ValueError, RuntimeError) as exc:
-            raise SDKError('FILE_ERROR', str(exc)) from exc
-    if not isinstance(source, str):
-        raise SDKError('INVALID_PARAMS', 'source must be a string')
-    return source, None
-
-
 def _execute(
     method: str,
     source: str | None,
@@ -119,19 +81,7 @@ def _execute(
         If input selection, file access or MODEL validation fails.
     """
     text, path = _input(source, file)
-    if method != 'check':
-        if (
-            not isinstance(arg, str)
-            or not arg.strip()
-            or arg.splitlines() != [arg]
-            or '#' in arg
-        ):
-            raise SDKError(
-                'INVALID_PARAMS',
-                'expected a single nonempty expression without comments',
-            )
-        arg = arg.strip()
-    try:
+    with sdk_errors(text, path):
         if method == 'check':
             name, facts, rules, _ = checked(text, path)
             return {
@@ -140,17 +90,12 @@ def _execute(
                 'facts': len(facts),
                 'rules': len(rules),
             }
-        assert arg is not None  # Non-check requests were validated above.
-        return _logic(text, path, method, arg)
-    except (ValueError, OSError, RecursionError) as exc:
-        d = error(exc, text, path)
-        raise SDKError(
-            'MODEL_ERROR',
-            d.message,
-            line=d.line,
-            column=d.column,
-            path=d.path,
-        ) from exc
+        if not valid_expression(arg):
+            raise SDKError(
+                'INVALID_PARAMS',
+                'expected a single nonempty expression without comments',
+            )
+        return _logic(text, path, method, arg.strip())
 
 
 # !SECTION
