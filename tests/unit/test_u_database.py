@@ -79,6 +79,25 @@ class TestDatabaseTransactions:
                 restored.conn.execute('SELECT parent_id FROM child').fetchone()[0] == 1
             )
 
+    def test_invalid_report(self: Self) -> None:
+        """Reject a stored array where a revision requires an object."""
+        with Database(':memory:') as db:
+            db.load('ontology: Demo\nversion: 1\n')
+            db.conn.execute("UPDATE revisions SET ir = '[]'")
+            with pytest.raises(ValueError, match='invalid revision ir'):
+                db.induction('Demo')
+
+    def test_revision_summary(self: Self) -> None:
+        """Return the same summary through load, lookup, revert and history."""
+        with Database(':memory:') as db:
+            first = db.load('ontology: Demo\nversion: 1\n')
+            second = db.revert('Demo', 1)
+            assert first == db.revision('Demo', 1)
+            assert second == db.revision('Demo')
+            assert db.history('Demo') == [first, second]
+            assert second['id'] != first['id']
+            assert second['version'] == first['version'] + 1
+
     def test_rollback(self: Self) -> None:
         """Discard a failed transaction without closing the database."""
         with Database(':memory:') as db:

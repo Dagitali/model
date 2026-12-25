@@ -7,7 +7,8 @@ Test semantic graph comparison for equivalent properties.
 from collections.abc import Callable
 from typing import Self
 
-from rdflib import OWL, RDF, Graph, URIRef
+import pytest
+from rdflib import OWL, RDF, RDFS, BNode, Graph, URIRef
 
 from modellang_core import graphview
 
@@ -16,6 +17,20 @@ from modellang_core import graphview
 
 class TestGraphComparison:
     """Exercise graph comparison."""
+
+    def test_incomplete_restriction(self: Self) -> None:
+        """Reject a value restriction without a property."""
+        graph = Graph()
+        graph.add((URIRef('urn:Class'), RDFS.subClassOf, BNode()))
+        with pytest.raises(ValueError, match='missing .*onProperty'):
+            graphview.diff(graph, Graph())
+
+    def test_incomplete_statement(self: Self) -> None:
+        """Reject provenance without a subject before rendering a triple."""
+        graph = Graph()
+        graph.add((BNode(), RDF.type, RDF.Statement))
+        with pytest.raises(ValueError, match='missing .*subject'):
+            graphview.diff(graph, Graph())
 
     def test_equivalent_property(self: Self) -> None:
         """Propagate facts across symmetric and transitive property links."""
