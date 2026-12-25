@@ -6,10 +6,8 @@ Test controlled English expressions and inconclusive comparisons.
 
 from collections.abc import Callable
 from typing import Self
-from unittest.mock import patch
 
 import pytest
-import z3  # type: ignore[import-untyped]
 
 from modellang_core import advanced
 
@@ -42,14 +40,10 @@ class TestAdvancedExpressions:
         with pytest.raises(ValueError, match='empty class name'):
             concept('s', True)
 
+    @pytest.mark.usefixtures('solver_timeout')
     def test_timeout(self: Self) -> None:
         """Return the solver's reason and stop before claiming equivalence."""
-        with (
-            patch.object(z3.Solver, 'check', return_value=z3.unknown) as check,
-            patch.object(z3.Solver, 'reason_unknown', return_value='timeout'),
-        ):
-            report = advanced.equivalent('A.', 'B.')
-        check.assert_called_once()
+        report = advanced.equivalent('A.', 'B.')
         assert report == {
             'result': 'UNKNOWN',
             'reason': 'timeout',
