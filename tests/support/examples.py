@@ -37,13 +37,13 @@ class ProbabilityCalculator(Protocol):
     trace: list[dict[str, Any]]
 
     @property
-    def value(self: Self) -> Callable[[str], Any]:
-        """Evaluate a fraction or symbolic expression."""
+    def result(self: Self) -> Callable[[str, bool], Evaluation]:
+        """Compute an expression or check a claim with its trace."""
         ...
 
     @property
-    def result(self: Self) -> Callable[[str, bool], Evaluation]:
-        """Compute an expression or check a claim with its trace."""
+    def value(self: Self) -> Callable[[str], Any]:
+        """Evaluate a fraction or symbolic expression."""
         ...
 
 
