@@ -64,6 +64,10 @@ formula, mathematics and modal parsers use `TreeParser` to build tuples.  The Le
 grouped MODEL text and rejects chained comparisons.  Each grammar supplies its own operand rules and
 diagnostics.
 
+`modules.split` retains the original source for formatting.  Its section map contains syntax nodes.
+The module stores fuzzy and probability proof requests separately in source order so each evaluator
+receives only its own claims.
+
 The SDK and CLI reuse the same checks.  The CLI retains the proof, index and optional prover for
 command execution.  The SDK check returns the validated program to build a summary.  The original
 `certificates.checked` import remains available for callers.
