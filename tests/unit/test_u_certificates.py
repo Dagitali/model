@@ -4,11 +4,12 @@
 Test validation of exported proof certificates.
 """
 
+from collections.abc import Callable
 from typing import Self
 
 import pytest
 
-from modellang_core.certificates import pack
+from modellang_core import certificates
 
 # SECTION: TESTS
 
@@ -18,8 +19,9 @@ class TestCertificatePacking:
 
     def test_invalid_payload(self: Self) -> None:
         """Validate the payload before returning a certificate."""
-        with pytest.raises(ValueError):
-            pack({})  # type: ignore[no-untyped-call]
+        pack: Callable[[dict[str, object]], object] = certificates.pack
+        with pytest.raises(ValueError, match='malformed certificate'):
+            pack({})
 
 
 # !SECTION

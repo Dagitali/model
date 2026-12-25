@@ -8,25 +8,21 @@ Notes
 Include claims that match the samples but fail beyond them.
 """
 
-from collections.abc import Callable
 from typing import Any, Self
 
 import pytest
 
 from modellang_core import Database, discover, parse
-from modellang_core.certificates import certificate
-from modellang_core.logic import Program
 from tests import EXAMPLES
 from tests.support import InvalidInputSuite, checked_field
 from tests.support.cli import execute
 from tests.support.editor import proof_document
-from tests.support.examples import InvalidParseSuite
+from tests.support.examples import InvalidParseSuite, certificate
 from tests.support.headers import compatibility_header
 
 # SECTION: CONSTANTS
 
 
-export_certificate: Callable[[Program], object] = certificate
 INDUCTION_DIR = EXAMPLES / 'induction'
 TRIANGULAR = (INDUCTION_DIR / 'triangular.model').read_text(encoding='utf-8')
 SQUARES = (INDUCTION_DIR / 'squares.model').read_text(encoding='utf-8')
@@ -90,29 +86,6 @@ def proof(source: str) -> dict[str, Any]:
 class TestInduction:
     """Exercise induction over recurrences and constructor trees."""
 
-    def test_from_discovery(self: Self) -> None:
-        """Test a recurrence proposed by discovery."""
-        assert {r['status'] for r in discover(TRIANGULAR)} == {'SUPPORTED'}
-        rows = discover(TRIANGULAR, prove=True)
-        assert [r['kind'] for r in rows if r['status'] == 'PROVED'] == ['polynomial']
-        expected = proof(TRIANGULAR)
-        assert rows[-1]['proof'] == expected
-        assert len(expected['cases']) == 2
-
-    def test_data_alone(self: Self) -> None:
-        """Keep observations separate from proof."""
-        rows = discover(TRIANGULAR.partition('induction:')[0], prove=True)
-        assert {row['status'] for row in rows} == {'SUPPORTED'}
-
-    def test_mismatch_after_last_sample(self: Self) -> None:
-        """Detect failure beyond the sampled terms."""
-        assert proof(LATE_FAILURE)['counterexample'] == dict(
-            n=8,
-            actual='756',
-            claimed='36',
-        )
-        assert discover(LATE_FAILURE, prove=True)[-1]['status'] == 'REFUTED'
-
     def test_base(self: Self) -> None:
         """Verify the base case."""
         record = proof(SQUARES.replace('base: 0', 'base: 1'))
@@ -124,6 +97,11 @@ class TestInduction:
         assert proof(SQUARES)['status'] == 'PROVED'
         assert proof(SQUARES.replace(' / 6', ' / 3'))['counterexample']['n'] == 1
 
+    def test_data_alone(self: Self) -> None:
+        """Keep observations separate from proof."""
+        rows = discover(TRIANGULAR.partition('induction:')[0], prove=True)
+        assert {row['status'] for row in rows} == {'SUPPORTED'}
+
     def test_fractional_start_value(self: Self) -> None:
         """Handle a fractional initial term."""
         src = (
@@ -132,50 +110,19 @@ class TestInduction:
         )
         assert proof(src)['status'] == 'PROVED'
 
-    def test_tree(self: Self) -> None:
-        """Prove a tree invariant."""
-        record = proof(TREES)
-        assert record['status'] == 'PROVED'
-        assert [r['case'] for r in record['cases']] == ['Leaf', 'Branch']
-        for child in ('left', 'right'):
-            assert child + '.leaves' in record['cases'][1]['detail']
-
-    def test_list(self: Self) -> None:
-        """Prove a list invariant."""
-        assert proof(LIST_SOURCE)['status'] == 'PROVED'
-        invalid = LIST_SOURCE.replace('tail.doubled + 2', 'tail.doubled + 1')
-        assert proof(invalid)['counterexample']['children'] == ['Nil']
-
-    def test_structure_base(self: Self) -> None:
-        """Check the initial constructor case."""
-        invalid = TREES.replace('leaves = branches + 1', 'leaves = branches + 2')
-        assert proof(invalid)['counterexample']['constructor'] == 'Leaf'
-
-    def test_incomplete_invariant(self: Self) -> None:
-        # The two measures remain zero but the claim alone is too weak.
-        """Detect incomplete invariants."""
-        incomplete = LIST_SOURCE.replace('tail.length + 1', 'tail.length').replace(
-            'tail.doubled + 2',
-            'tail.doubled + tail.length',
-        )
-        assert proof(incomplete)['status'] == 'UNKNOWN'
-
-    def test_no_horn_certificate(self: Self) -> None:
-        """Prevent Horn export for induction evidence."""
-        with pytest.raises(ValueError, match='positive Horn goals only'):
-            export_certificate(parse(TRIANGULAR))
-
-    def test_prove_exit(self: Self) -> None:
-        """Check the proof command exit status."""
-        assert execute(TRIANGULAR, prove_only=True)[0]
-        success, output = execute(LATE_FAILURE, prove_only=True)
-        assert not success
-        assert 'Counterexample' in output
-
     def test_editor(self: Self) -> None:
         """Expose induction results in the editor."""
         doc = proof_document(INDUCTION_DIR / 'trees.model', TREES)
         assert doc.proofs()[0]['status'] == 'PROVED'
+
+    def test_from_discovery(self: Self) -> None:
+        """Test a recurrence proposed by discovery."""
+        assert {r['status'] for r in discover(TRIANGULAR)} == {'SUPPORTED'}
+        rows = discover(TRIANGULAR, prove=True)
+        assert [r['kind'] for r in rows if r['status'] == 'PROVED'] == ['polynomial']
+        expected = proof(TRIANGULAR)
+        assert rows[-1]['proof'] == expected
+        assert len(expected['cases']) == 2
 
     def test_history(self: Self) -> None:
         """Preserve induction results across revisions."""
@@ -188,6 +135,55 @@ class TestInduction:
             assert checked_field(latest, 'proofs', list)[0]['status'] == 'PROVED'
             rows = checked_field(db.query('DISCOVER ALL FROM Triangular'), 'rows', list)
             assert rows[-1]['proof'] == proof(TRIANGULAR)
+
+    def test_incomplete_invariant(self: Self) -> None:
+        # The two measures remain zero but the claim alone is too weak.
+        """Detect incomplete invariants."""
+        incomplete = LIST_SOURCE.replace('tail.length + 1', 'tail.length').replace(
+            'tail.doubled + 2',
+            'tail.doubled + tail.length',
+        )
+        assert proof(incomplete)['status'] == 'UNKNOWN'
+
+    def test_mismatch_after_last_sample(self: Self) -> None:
+        """Detect failure beyond the sampled terms."""
+        assert proof(LATE_FAILURE)['counterexample'] == dict(
+            n=8,
+            actual='756',
+            claimed='36',
+        )
+        assert discover(LATE_FAILURE, prove=True)[-1]['status'] == 'REFUTED'
+
+    def test_list(self: Self) -> None:
+        """Prove a list invariant."""
+        assert proof(LIST_SOURCE)['status'] == 'PROVED'
+        invalid = LIST_SOURCE.replace('tail.doubled + 2', 'tail.doubled + 1')
+        assert proof(invalid)['counterexample']['children'] == ['Nil']
+
+    def test_no_horn_certificate(self: Self) -> None:
+        """Prevent Horn export for induction evidence."""
+        with pytest.raises(ValueError, match='positive Horn goals only'):
+            certificate(parse(TRIANGULAR))
+
+    def test_prove_exit(self: Self) -> None:
+        """Check the proof command exit status."""
+        assert execute(TRIANGULAR, prove_only=True)[0]
+        success, output = execute(LATE_FAILURE, prove_only=True)
+        assert not success
+        assert 'Counterexample' in output
+
+    def test_structure_base(self: Self) -> None:
+        """Check the initial constructor case."""
+        invalid = TREES.replace('leaves = branches + 1', 'leaves = branches + 2')
+        assert proof(invalid)['counterexample']['constructor'] == 'Leaf'
+
+    def test_tree(self: Self) -> None:
+        """Prove a tree invariant."""
+        record = proof(TREES)
+        assert record['status'] == 'PROVED'
+        assert [r['case'] for r in record['cases']] == ['Leaf', 'Branch']
+        for child in ('left', 'right'):
+            assert child + '.leaves' in record['cases'][1]['detail']
 
 
 @InvalidParseSuite.cases(
