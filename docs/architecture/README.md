@@ -15,6 +15,7 @@ Maintainer Notes
 # Architecture Notes
 
 - [Core Dependencies](#core-dependencies)
+  - [Engine Selection and Evidence](#engine-selection-and-evidence)
   - [Validation and Replay](#validation-and-replay)
   - [Source Metadata and Package Storage](#source-metadata-and-package-storage)
   - [Import Cycles](#import-cycles)
@@ -89,6 +90,23 @@ for calculation errors and status 2 for usage errors.
 declares its remaining operands in evaluation order and uses `validation.checked_file` to load the
 ontology.
 
+### Engine Selection and Evidence
+
+For `v1.infer`, trace the request through three steps.
+
+1. `routing.Request.route` checks the operation, expression, engine constraint and optional world
+   before loading the ontology.  A combined expression lists each engine once in first-use order.
+   The parser uses the same numeric function names to recognize embedded expressions.
+2. `reasoning.execute` obtains the required context and invokes the selected engine.  Ground
+   questions and projections share `reasoning._logic` with the SDK's ask and select operations.
+3. `evidence` adapts the native answer without running inference.  `Result.export` copies the SDK
+   payload, preserving empty projections.  `render` formats that payload for terminal clients.
+
+An interrupted logical search returns `INCONCLUSIVE` and its reason.  A modal solver can return
+`UNKNOWN` with a timeout reason.  Preserve both the engine's status and the reason.  The CLI returns
+status 1 for either unproved claim.  Displayed evidence is separate from the portable Horn
+certificate verified by the standalone kernel.
+
 ### Validation and Replay
 
 Arrows show calls along the validation and Horn proof paths.  The linker runs only for inputs that
@@ -159,8 +177,8 @@ initialized modules.  Check these paths before extracting a function.
 - `modules.link` can import `certificates.derive`.  Certificates import `validation`, which in turn
   imports `modules.validate`.  Keep proof construction on the package side of the standalone kernel.
   Vocabulary validation has no dependency on the translation or proof machinery.
-- `reasoning.command` imports `v1.infer` locally.  The SDK imports its request and execution
-  functions from `reasoning`.
+- `reasoning.command` imports `v1.infer` locally.  The SDK imports `Request` from `routing` and
+  `execute` from `reasoning`.
 - The CLI starts the language server, which imports the editor.  The editor can call back into
   `cli.run` for execution.  Check both saved and unsaved documents when changing this path.
 
