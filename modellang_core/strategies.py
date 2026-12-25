@@ -4,8 +4,32 @@
 Compile proof plans and verify local obligations against the linked theory.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 from .kernel import require
 from .mathematics import Expression, evaluate
+from .syntax import Node
+
+if TYPE_CHECKING:
+    import z3
+
+    from .modules import Module
+    from .prover import Prover
+
+# SECTION: TYPE ALIASES
+
+type Plan = tuple[
+    str,
+    z3.BoolRef | None,
+    list[str],
+    list[z3.BoolRef],
+    list[tuple[str, z3.BoolRef]],
+    z3.BoolRef,
+]
+
+# !SECTION
 
 # SECTION: CONSTANTS
 
@@ -20,9 +44,9 @@ METHODS = {'direct', 'contradiction', 'contraposition', 'induction'}
 
 
 def collect(
-    module,
-    blocks,
-):
+    module: Module,
+    blocks: dict[str, Node],
+) -> None:
     """
     Register proof strategies with their target declarations.
 
@@ -87,11 +111,11 @@ def collect(
 
 
 def build(
-    prover,
-    tree,
-    goal,
-    plan,
-):
+    prover: Prover,
+    tree: tuple[Any, ...],
+    goal: z3.BoolRef,
+    plan: dict[str, Any],
+) -> Plan:
     """
     Build the assumptions and obligations for a proof strategy.
 
@@ -126,9 +150,9 @@ def build(
     base = None
 
     def formula(
-        t,
-        env,
-    ):
+        t: tuple[Any, ...],
+        env: dict[str, z3.ExprRef],
+    ) -> z3.BoolRef:
         """
         Translate a strategy expression using local bindings.
 
@@ -205,12 +229,12 @@ def build(
 
 
 def verify(
-    prover,
-    kind,
-    label,
-    goal,
-    plan,
-):
+    prover: Prover,
+    kind: str,
+    label: str,
+    goal: z3.BoolRef,
+    plan: Plan,
+) -> bool:
     """
     Replay the strategy and record whether every obligation holds.
 
@@ -238,8 +262,8 @@ def verify(
     number = 0
 
     def line(
-        msg,
-    ):
+        msg: str,
+    ) -> None:
         """
         Append a line to the strategy report.
 
@@ -253,9 +277,9 @@ def verify(
         print(f'  {number}. {msg}')
 
     def check(
-        description,
-        expression,
-    ):
+        description: str,
+        expression: z3.BoolRef,
+    ) -> bool:
         """
         Verify a named obligation in the active solver.
 
@@ -280,8 +304,8 @@ def verify(
         return False
 
     def pretty(
-        expr,
-    ):
+        expr: z3.ExprRef,
+    ) -> str:
         """
         Render a solver expression in MODEL notation.
 
@@ -309,7 +333,7 @@ def verify(
             .replace('%', ' mod ')
         )
 
-    def attempt():
+    def attempt() -> bool:
         """
         Try the current proof plan and record its outcome.
 

@@ -4,11 +4,15 @@
 Position-aware MODEL source index shared by language server requests.
 """
 
+from __future__ import annotations
+
 import io
 import os
 import re
+from collections.abc import Iterator
 from contextlib import contextmanager, redirect_stdout
 from pathlib import Path
+from typing import Any, Self
 from urllib.parse import urlsplit
 from urllib.request import url2pathname
 
@@ -106,8 +110,8 @@ EDITABLE = {'classes', 'individuals', 'instances', 'attributes', 'relations'}
 
 
 def path_of(
-    uri,
-):
+    uri: str,
+) -> Path:
     """
     Decode a local file URI to an absolute path.
 
@@ -133,9 +137,9 @@ def path_of(
 
 
 def point(
-    n,
-    s,
-):
+    n: int,
+    s: str,
+) -> dict[str, int]:
     """
     Count UTF-16 code units up to a source position.
 
@@ -155,11 +159,11 @@ def point(
 
 
 def span(
-    n,
-    line,
-    a,
-    b,
-):
+    n: int,
+    line: str,
+    a: int,
+    b: int,
+) -> dict[str, dict[str, int]]:
     """
     Convert a source span to a language server range.
 
@@ -183,9 +187,9 @@ def span(
 
 
 def offset(
-    line,
-    units,
-):
+    line: str,
+    units: int,
+) -> int:
     """
     Convert a UTF-16 column to a Python string index.
 
@@ -205,8 +209,8 @@ def offset(
 
 
 def protected(
-    p,
-):
+    p: Path,
+) -> bool:
     """
     Identify standard library and installed package files.
 
@@ -225,8 +229,8 @@ def protected(
 
 @contextmanager
 def overlay(
-    sources,
-):
+    sources: dict[Path, str],
+) -> Iterator[None]:
     """
     Apply unsaved source buffers for the duration of a request.
 
@@ -248,8 +252,8 @@ def overlay(
 
 
 def code(
-    line,
-):
+    line: str,
+) -> str:
     """
     Mask comments and URI literals while preserving offsets.
 
@@ -276,10 +280,10 @@ class Doc:
     """Index a source buffer for navigation, diagnostics and proof results."""
 
     def __init__(
-        self,
-        path,
-        text,
-    ):
+        self: Self,
+        path: Path,
+        text: str,
+    ) -> None:
         """
         Index the current contents of a source document.
 
@@ -391,11 +395,11 @@ class Doc:
                 self.tokens.append((t[1], t[2], i, t.start(2), t.end(2)))
 
     def loc(
-        self,
-        i,
-        a,
-        b,
-    ):
+        self: Self,
+        i: int,
+        a: int,
+        b: int,
+    ) -> dict[str, Any]:
         """
         Build a location for a span in this document.
 
@@ -416,9 +420,9 @@ class Doc:
         return dict(uri=self.path.as_uri(), range=span(i, self.lines[i], a, b))
 
     def declaration(
-        self,
-        name,
-    ):
+        self: Self,
+        name: str,
+    ) -> dict[str, Any]:
         """
         Locate the declaration of a local symbol.
 
@@ -435,9 +439,9 @@ class Doc:
         return self.loc(*self.symbols[name][1:])
 
     def position(
-        self,
-        pos,
-    ):
+        self: Self,
+        pos: dict[str, int],
+    ) -> tuple[int, str, int]:
         """
         Resolve a protocol position to its line and offset.
 
@@ -456,9 +460,9 @@ class Doc:
         return i, line, offset(line, pos['character'])
 
     def word(
-        self,
-        pos,
-    ):
+        self: Self,
+        pos: dict[str, int],
+    ) -> tuple[str | None, str | None]:
         """
         Identify the import alias and word at the cursor.
 
@@ -482,9 +486,9 @@ class Doc:
         return None, None
 
     def target(
-        self,
-        alias,
-    ):
+        self: Self,
+        alias: str,
+    ) -> Path | None:
         """
         Locate the file associated with an import.
 
@@ -516,7 +520,7 @@ class Doc:
                 pass
         return None
 
-    def diagnostics(self):
+    def diagnostics(self: Self) -> list[dict[str, Any]]:
         """
         Collect diagnostics for this document.
 
@@ -593,7 +597,7 @@ class Doc:
                 )
         return result
 
-    def proofs(self):
+    def proofs(self: Self) -> list[dict[str, Any]]:
         """
         Order proof results by source location.
 
@@ -673,16 +677,16 @@ class Doc:
 class Workspace:
     """Coordinate open documents, project files and cross-file edits."""
 
-    def __init__(self):
+    def __init__(self: Self) -> None:
         """Initialize the buffer and version registries."""
         self.buffers = {}
         self.roots = []
         self.versions = {}
 
     def doc(
-        self,
-        path,
-    ):
+        self: Self,
+        path: Path,
+    ) -> Doc:
         """
         Read a document, preferring its open buffer.
 
@@ -704,9 +708,9 @@ class Workspace:
         )
 
     def files(
-        self,
-        path,
-    ):
+        self: Self,
+        path: Path,
+    ) -> list[Path]:
         """
         Collect the source files participating in a workspace request.
 
@@ -747,10 +751,10 @@ class Workspace:
         return sorted(paths)
 
     def target(
-        self,
-        doc,
-        pos,
-    ):
+        self: Self,
+        doc: Doc,
+        pos: dict[str, int],
+    ) -> tuple[Doc | None, str | None]:
         """
         Resolve a reference to its owner and declared name.
 
@@ -783,11 +787,11 @@ class Workspace:
         return (dest, name) if name in dest.symbols else (None, None)
 
     def occurrences(
-        self,
-        owner,
-        name,
-        include=True,
-    ):
+        self: Self,
+        owner: Doc,
+        name: str,
+        include: bool = True,
+    ) -> Iterator[dict[str, Any]]:
         """
         Enumerate matching source locations across the workspace.
 
@@ -823,11 +827,11 @@ class Workspace:
             yield decl
 
     def rename(
-        self,
-        owner,
-        name,
-        new,
-    ):
+        self: Self,
+        owner: Doc,
+        name: str,
+        new: str,
+    ) -> dict[str, Any]:
         """
         Prepare workspace edits for a validated rename.
 
@@ -899,10 +903,10 @@ class Workspace:
         return {'changes': edits}
 
     def complete(
-        self,
-        doc,
-        pos,
-    ):
+        self: Self,
+        doc: Doc,
+        pos: dict[str, int],
+    ) -> list[dict[str, Any]]:
         """
         Suggest completions in the current syntactic context.
 
@@ -924,11 +928,11 @@ class Workspace:
         options = {}
 
         def add(
-            label,
-            kind=6,
-            desc='MODEL symbol',
-            value=None,
-        ):
+            label: str,
+            kind: int = 6,
+            desc: str = 'MODEL symbol',
+            value: str | None = None,
+        ) -> None:
             """
             Register a completion item and its replacement text.
 

@@ -4,14 +4,21 @@
 Compile ranked taxa and anatomical components to ordinary typed facts.
 """
 
+from __future__ import annotations
+
 import argparse
 import re
 from collections import defaultdict, deque
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from .commands import run_report
 from .kernel import require
-from .logic import ID, close
+from .logic import ID, Program, Proof, close
+from .syntax import Node
+
+if TYPE_CHECKING:
+    from .modules import Module
 
 # SECTION: CONSTANTS (1 of 2)
 
@@ -102,9 +109,9 @@ REF = rf'{ID}(?:\.{ID})?'
 
 
 def read_block(
-    module,
-    block,
-):
+    module: Module,
+    block: Node,
+) -> None:
     """
     Compile taxonomic and anatomical declarations into facts.
 
@@ -161,8 +168,8 @@ def read_block(
 
 
 def ranks(
-    proof,
-):
+    proof: Proof,
+) -> dict[str, str]:
     """
     Index known taxa by rank.
 
@@ -188,8 +195,8 @@ def ranks(
 
 
 def validate(
-    proof,
-):
+    proof: Proof,
+) -> None:
     """
     Check direct and inferred rank order across the linked ontology.
 
@@ -208,10 +215,10 @@ def validate(
 
 
 def describe(
-    program,
-    op,
-    name,
-):
+    program: Program,
+    op: str,
+    name: str,
+) -> str:
     """
     Describe the lineage or components of an entity.
 
@@ -238,8 +245,8 @@ def describe(
     proof, _ = close(facts, rules)
 
     def related(
-        role,
-    ):
+        role: str,
+    ) -> set[str]:
         """
         Collect objects linked by the requested relation.
 
@@ -256,8 +263,8 @@ def describe(
         return {y for p, x, y in proof if p == NS + role and x == subject}
 
     def local(
-        token,
-    ):
+        token: str,
+    ) -> str:
         """
         Remove the current ontology's namespace prefix.
 
@@ -285,8 +292,8 @@ def describe(
             items = related('in_taxon')
 
         def order(
-            item,
-        ):
+            item: str,
+        ) -> tuple[int, str]:
             """
             Sort taxa by rank and then by name.
 

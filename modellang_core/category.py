@@ -9,14 +9,22 @@ Composition follows diagram order. The first arrow is applied before the
 second.
 """
 
+from __future__ import annotations
+
 import argparse
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING, Self
 
 from .commands import run_report
 from .kernel import require
-from .logic import ID
+from .logic import ID, Program
+from .syntax import Node
+
+if TYPE_CHECKING:
+    from .modules import Module
 
 # SECTION: CONSTANTS
 
@@ -52,7 +60,7 @@ class Category:
     table: dict
     triples: int
 
-    def summary(self):
+    def summary(self: Self) -> str:
         """
         Summarize the size and verified laws of the category.
 
@@ -71,10 +79,10 @@ class Category:
         return sizes + ' — identity and associativity checks passed'
 
     def compose(
-        self,
-        f,
-        g,
-    ):
+        self: Self,
+        f: str,
+        g: str,
+    ) -> str:
         """
         Look up the arrow obtained by following the first with the second.
 
@@ -101,10 +109,10 @@ class Category:
 
 
 def check_table(
-    identities,
-    arrows,
-    explicit,
-):
+    identities: dict[str, str],
+    arrows: dict[str, tuple[str, str]],
+    explicit: dict[tuple[str, str], str],
+) -> Category:
     """
     Complete the composition table and check the category laws.
 
@@ -165,9 +173,9 @@ def check_table(
 
 
 def parse_category(
-    node,
-    declare,
-):
+    node: Node,
+    declare: Callable[[str, Node], None],
+) -> Category:
     """
     Parse objects, arrows and explicit composites.
 
@@ -223,9 +231,9 @@ def parse_category(
 
 
 def read_block(
-    module,
-    block,
-):
+    module: Module,
+    block: Node,
+) -> dict[str, Category]:
     """
     Register finite categories and their derived relationships.
 
@@ -249,9 +257,9 @@ def read_block(
     names = set()
 
     def declare(
-        name,
-        row,
-    ):
+        name: str,
+        row: Node,
+    ) -> None:
         """
         Register an object or arrow at its source location.
 
@@ -274,12 +282,12 @@ def read_block(
         categories[name] = category
 
         def add(
-            role,
-            x,
-            y,
-            node=node,
-            name=name,
-        ):
+            role: str,
+            x: str,
+            y: str,
+            node: Node = node,
+            name: str = name,
+        ) -> None:
             """
             Record a category relationship with its supporting declaration.
 
@@ -337,9 +345,9 @@ def read_block(
 
 
 def evaluate(
-    args,
-    program,
-):
+    args: list[str],
+    program: Program,
+) -> str:
     """
     Inspect a category or evaluate a composite arrow.
 

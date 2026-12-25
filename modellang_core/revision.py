@@ -4,20 +4,24 @@
 Recompute finite Horn consequences and compare independent proof snapshots.
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Self
 
 from .kernel import require
 from .learning import assumptions
-from .logic import close, counterexample, matches, substitute, verdict
+from .logic import Atom, Program, close, counterexample, matches, substitute, verdict
 from .syntax import compact, tree
 
 # SECTION: FUNCTIONS (1 of 2)
 
 
 def without(
-    source,
-    number,
-):
+    source: str,
+    number: str,
+) -> str:
     """
     Remove a marked premise while reserving its assumption number.
 
@@ -63,9 +67,9 @@ def without(
 
 
 def affected(
-    program,
-    number,
-):
+    program: Program,
+    number: str,
+) -> set[Atom]:
     """
     Trace ground consequences reachable from the selected assumption.
 
@@ -133,9 +137,9 @@ class Snapshot:
 
     @classmethod
     def build(
-        cls,
-        program,
-    ):
+        cls: type[Self],
+        program: Program,
+    ) -> Snapshot:
         """
         Capture the current facts and claim outcomes for comparison.
 
@@ -177,10 +181,10 @@ class Snapshot:
         return cls(program, ground, claims)
 
     def report(
-        self,
-        after,
-        number=None,
-    ):
+        self: Self,
+        after: Snapshot,
+        number: str | None = None,
+    ) -> list[str]:
         """
         Report changes in support and verdicts after a retraction.
 
@@ -222,11 +226,11 @@ class Snapshot:
 
 
 def conflict_report(
-    text,
-    path,
-    error,
-    active,
-):
+    text: str,
+    path: Path | None,
+    error: ValueError,
+    active: str,
+) -> str:
     """
     Explain which individual retractions would resolve the conflict.
 

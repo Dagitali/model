@@ -4,14 +4,18 @@
 Resolve controlled-English references before compiling a REPL turn.
 """
 
+from __future__ import annotations
+
 import re
+from collections.abc import Collection
 from dataclasses import dataclass, field
+from typing import Self
 
 from .advanced import concept
 from .conversation import translate
 from .kernel import require
 from .language import NUMBERS, key
-from .logic import ID
+from .logic import ID, Program
 
 # SECTION: ERRORS
 
@@ -20,10 +24,10 @@ class Clarify(ValueError):
     """Signal that a reference has more than one possible interpretation."""
 
     def __init__(
-        self,
-        slot,
-        options,
-    ):
+        self: Self,
+        slot: str,
+        options: Collection[tuple[str, str]],
+    ) -> None:
         """
         Record the unresolved reference and its possible interpretations.
 
@@ -69,7 +73,7 @@ class Context:
     focus: tuple = ()
     aliases: dict = field(default_factory=dict)
 
-    def describe(self):
+    def describe(self: Self) -> None:
         """Print the current discourse focus."""
         active = ', '.join(f'{k} {v}' for k, v in self.focus) or 'none'
         print('Current subject · ' + active)
@@ -77,9 +81,9 @@ class Context:
             print(label + ' → ' + ', '.join(sorted(names)))
 
     def alias(
-        self,
-        arg,
-    ):
+        self: Self,
+        arg: str,
+    ) -> None:
         """
         Register a user-supplied alias.
 
@@ -101,8 +105,8 @@ class Context:
 
 
 def vocabulary(
-    program,
-):
+    program: Program,
+) -> dict[tuple[str, str], set[str]]:
     """
     Index local English labels in the active namespace.
 
@@ -154,11 +158,11 @@ def vocabulary(
 
 
 def resolve(
-    line,
-    context,
-    words,
-    bindings,
-):
+    line: str,
+    context: Context,
+    words: dict[tuple[str, str], set[str]],
+    bindings: dict[str, tuple[str, str]],
+) -> tuple[str, str | tuple[str, str], tuple[tuple[str, str], ...]]:
     """
     Resolve a turn to an operation, argument and discourse focus.
 
@@ -182,8 +186,8 @@ def resolve(
     flags = re.I | re.ASCII
 
     def match(
-        pattern,
-    ):
+        pattern: str,
+    ) -> re.Match[str] | None:
         """
         Match the entire phrase against the requested pattern.
 
@@ -200,9 +204,9 @@ def resolve(
         return re.fullmatch(pattern, text, flags)
 
     def choose(
-        slot,
-        options,
-    ):
+        slot: str,
+        options: set[tuple[str, str]],
+    ) -> tuple[str, str]:
         """
         Select a unique interpretation or ask for clarification.
 
@@ -230,10 +234,10 @@ def resolve(
         raise Clarify(slot, options)
 
     def name(
-        label,
-        kind='class',
-        plural=False,
-    ):
+        label: str,
+        kind: str = 'class',
+        plural: bool = False,
+    ) -> str:
         """
         Resolve a noun phrase to a class or individual.
 
@@ -313,10 +317,10 @@ def resolve(
     text = re.sub(r'\bequal sides(?=[.?]$)', 'equal_side_count', text, flags=flags)
 
     def inclusion(
-        a,
-        b,
-        ask,
-    ):
+        a: str,
+        b: str,
+        ask: bool,
+    ) -> tuple[str, str, tuple[tuple[str, str], ...]]:
         """
         Express class inclusion as a rule or proof request.
 

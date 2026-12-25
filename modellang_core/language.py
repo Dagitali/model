@@ -4,15 +4,21 @@
 Controlled natural language with a shared, typed statement representation.
 """
 
+from __future__ import annotations
+
 import re
 import unicodedata
 from collections.abc import Callable
 from pathlib import Path
+from typing import TYPE_CHECKING, Any, Self
 
 from .logic import ID, Program
 from .prover import Prover
-from .syntax import CURRENT_HEADERS, parse, serialize, tree
+from .syntax import CURRENT_HEADERS, Node, parse, serialize, tree
 from .validation import validated_closure
+
+if TYPE_CHECKING:
+    from .modules import Module
 
 # SECTION: CONSTANTS
 
@@ -100,9 +106,9 @@ def key(
 
 
 def read_labels(
-    module,
-    block,
-):
+    module: Module,
+    block: Node | None,
+) -> dict[str, Any]:
     """
     Collect labels by symbol and language.
 
@@ -158,8 +164,8 @@ class Lexicon:
     """Resolve multilingual labels and render statements for one module."""
 
     def __init__(
-        self,
-        module,
+        self: Self,
+        module: Module,
         lang: str,
     ) -> None:
         """
@@ -193,7 +199,7 @@ class Lexicon:
                 self.index.setdefault(lookup, set()).add(symbol)
 
     def resolve(
-        self,
+        self: Self,
         text: str,
         kind: str,
     ) -> str:
@@ -239,7 +245,7 @@ class Lexicon:
         raise ValueError(f'unknown {self.lang} {kind} {text!r}')
 
     def label(
-        self,
+        self: Self,
         symbol: str,
         kind: str,
     ) -> str:
@@ -278,7 +284,7 @@ class Lexicon:
         return text
 
     def sentence(
-        self,
+        self: Self,
         text: str,
     ) -> Statement:
         """
@@ -338,8 +344,8 @@ class Lexicon:
                 body = match[2]
 
         def subject(
-            s,
-        ):
+            s: str,
+        ) -> str:
             """
             Resolve the subject in the current statement mode.
 
@@ -426,7 +432,7 @@ class Lexicon:
         raise ValueError('unsupported sentence')
 
     def say(
-        self,
+        self: Self,
         statement: Statement,
     ) -> str:
         """
@@ -820,9 +826,9 @@ def compile_passage(
 
 
 def recover(
-    source,
-    path=None,
-):
+    source: str,
+    path: Path | None = None,
+) -> tuple[Module, set[Statement]]:
     """
     Recover the module and its translatable statements.
 
@@ -913,8 +919,8 @@ def recover(
         items.add(('ask', x, p, y))
 
     def local_name(
-        s,
-    ):
+        s: str,
+    ) -> str:
         """
         Extract the local part of a qualified symbol.
 
@@ -1204,8 +1210,8 @@ def suggest(
 
 
 def adapter(
-    path,
-):
+    path: Path,
+) -> Callable[[dict[str, Any]], dict[str, Any]]:
     """
     Prepare an external translation adapter for JSON requests.
 
@@ -1233,8 +1239,8 @@ def adapter(
         raise ValueError('expected a trusted adapter file')
 
     def send(
-        payload,
-    ):
+        payload: dict[str, Any],
+    ) -> dict[str, Any]:
         """
         Send one JSON request and decode the adapter response.
 

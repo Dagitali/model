@@ -4,6 +4,8 @@
 Compile grouped weather records and compare like measurements exactly.
 """
 
+from __future__ import annotations
+
 import argparse
 import re
 from dataclasses import dataclass
@@ -11,11 +13,16 @@ from datetime import UTC, datetime
 from fractions import Fraction
 from itertools import combinations
 from pathlib import Path
+from typing import TYPE_CHECKING, Self
 
 from .commands import run_report
 from .kernel import require
-from .logic import ID
+from .logic import ID, Program
 from .si import _number, convert, display
+from .syntax import Node
+
+if TYPE_CHECKING:
+    from .modules import Module
 
 # SECTION: CONSTANTS (1 of 2)
 
@@ -71,7 +78,7 @@ class Reading:
     value: Fraction
     duration: Fraction | None
 
-    def describe(self):
+    def describe(self: Self) -> str:
         """
         Display the original measurement alongside its conversion.
 
@@ -93,8 +100,8 @@ class Reading:
 
 
 def timestamp(
-    value,
-):
+    value: str,
+) -> str:
     """
     Normalize a timestamp with an explicit offset to UTC.
 
@@ -128,11 +135,11 @@ def timestamp(
 
 
 def parse_reading(
-    text,
-    station,
-    instant,
-    source,
-):
+    text: str,
+    station: str,
+    instant: str,
+    source: str,
+) -> Reading:
     """
     Parse a measurement with its station, time and provenance.
 
@@ -202,9 +209,9 @@ CONTEXT = ('kind', 'station', 'instant', 'duration')
 
 
 def compare(
-    a,
-    b,
-):
+    a: Reading,
+    b: Reading,
+) -> str:
     """
     Compare observations after checking that their contexts match.
 
@@ -227,9 +234,9 @@ def compare(
 
 
 def read_block(
-    module,
-    block,
-):
+    module: Module,
+    block: Node,
+) -> dict[str, Reading]:
     """
     Compile weather records and their normalized quantities.
 
@@ -256,10 +263,10 @@ def read_block(
     roles = {}
 
     def declare(
-        name,
-        kind,
-        row,
-    ):
+        name: str,
+        kind: str,
+        row: Node,
+    ) -> None:
         """
         Declare a weather symbol at its source row.
 
@@ -324,9 +331,9 @@ def read_block(
 
 
 def evaluate(
-    args,
-    program,
-):
+    args: list[str],
+    program: Program,
+) -> str:
     """
     Format the requested observations or comparison.
 

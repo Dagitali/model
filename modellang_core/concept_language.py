@@ -4,8 +4,11 @@
 A reversible controlled-English fragment for local class descriptions.
 """
 
+from __future__ import annotations
+
 import re
 from pathlib import Path
+from typing import Any
 
 from .concepts import describe, names
 from .language import validate_program
@@ -62,8 +65,8 @@ def encode(
     rows = {'facts': [], 'prove': []}
 
     def cls(
-        key,
-    ):
+        key: str,
+    ) -> tuple[str, dict[str, Any]]:
         """
         Locate a class and its mutable declaration block.
 

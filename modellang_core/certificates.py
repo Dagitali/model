@@ -4,21 +4,29 @@
 Construct explicit proofs, source manifests and portable artifacts.
 """
 
+from __future__ import annotations
+
 import hashlib
 import json
+from argparse import Namespace
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 from .kernel import digest, replay, require
-from .logic import close, predicate_index, trace
+from .logic import Atom, Program, Rule, close, predicate_index, trace
 from .syntax import SOURCE_VERSION, dump_ir, source_header, source_level
 from .validation import checked as checked
 from .validation import checked_file
+
+if TYPE_CHECKING:
+    from .modules import Module
 
 # SECTION: FUNCTIONS
 
 
 def manifest(
-    program,
-):
+    program: Program,
+) -> dict[str, Any]:
     """
     Build a manifest of module versions, hashes and imports.
 
@@ -54,8 +62,8 @@ def manifest(
     modules = {}
 
     def visit(
-        m,
-    ):
+        m: Module,
+    ) -> None:
         """
         Add one imported module and its dependencies to the manifest.
 
@@ -79,13 +87,13 @@ def manifest(
 
 
 def derive(
-    facts,
-    rules,
-    given,
-    goal,
-    script,
-    namespace,
-):
+    facts: dict[Atom, str],
+    rules: list[Rule],
+    given: tuple[Atom, ...],
+    goal: Atom,
+    script: list[str] | None,
+    namespace: str,
+) -> list[list[Any]]:
     """
     Replay a proof script against the available facts and rules.
 
@@ -137,10 +145,10 @@ def derive(
 
 
 def completion(
-    rows,
-    rules,
-    goal,
-):
+    rows: list[Atom],
+    rules: list[Rule],
+    goal: Atom,
+) -> list[list[Any]] | None:
     """
     Find the remaining steps needed to derive the requested goal.
 
@@ -172,8 +180,8 @@ def completion(
 
 
 def horn_payload(
-    program,
-):
+    program: Program,
+) -> dict[str, Any]:
     """
     Assemble the Horn obligations and source digest for replay.
 
@@ -214,8 +222,8 @@ def horn_payload(
 
 
 def pack(
-    payload,
-):
+    payload: dict[str, Any],
+) -> dict[str, Any]:
     """
     Wrap the proof payload with its format and integrity digest.
 
@@ -239,8 +247,8 @@ def pack(
 
 
 def certificate(
-    program,
-):
+    program: Program,
+) -> dict[str, Any]:
     """
     Produce a portable certificate for the program's obligations.
 
@@ -276,10 +284,10 @@ def certificate(
 
 
 def output(
-    path,
-    ext,
-    data,
-):
+    path: Path,
+    ext: str,
+    data: dict[str, Any] | str,
+) -> None:
     """
     Write a proof artifact beside the source file.
 
@@ -315,10 +323,10 @@ def output(
 
 
 def dispatch(
-    args,
-    src,
-    path,
-):
+    args: Namespace,
+    src: str,
+    path: Path | None,
+) -> None:
     """
     Run the requested compilation or certificate operation.
 

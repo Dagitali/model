@@ -4,9 +4,16 @@
 Versioned editor requests for the same checked sessions used by the CLI.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, Self
+
 from .construct import ProofSession
 from .explorer import explore, explorer_html
 from .kernel import require
+
+if TYPE_CHECKING:
+    from .editor import Doc
 
 # SECTION: CLASSES
 
@@ -14,18 +21,18 @@ from .kernel import require
 class Workbench:
     """Manage interactive proof sessions and versioned editor actions."""
 
-    def __init__(self):
+    def __init__(self: Self) -> None:
         """Initialize the session registry and revision counter."""
         self.sessions = {}
         self.serial = 0
 
     def request(
-        self,
-        action,
-        doc,
-        params,
-        version,
-    ):
+        self: Self,
+        action: str,
+        doc: Doc,
+        params: dict[str, Any],
+        version: int,
+    ) -> dict[str, Any] | str:
         """
         Handle an editor action against the specified document revision.
 

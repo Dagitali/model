@@ -8,6 +8,7 @@ import argparse
 import sys
 from copy import deepcopy
 from pathlib import Path
+from typing import Self
 
 from .construct import ProofSession, execute, show
 from .conversation import answer, temporary
@@ -24,9 +25,9 @@ from .validation import checked
 
 
 def merge(
-    source,
-    fragment,
-):
+    source: str,
+    fragment: str,
+) -> str:
     """
     Merge new statements into native sections while retaining indentation.
 
@@ -86,7 +87,7 @@ class Repl:
     """Interactive ontology session with checked edits and undo history."""
 
     def __init__(
-        self,
+        self: Self,
         path: str | Path | None = None,
     ) -> None:
         """
@@ -118,7 +119,7 @@ class Repl:
         if path:
             self.load(path)
 
-    def clear_answer(self) -> None:
+    def clear_answer(self: Self) -> None:
         """
         Forget the previous explanation and learning proposals.
         """
@@ -127,7 +128,7 @@ class Repl:
         self.proposals = []
 
     def load(
-        self,
+        self: Self,
         path: str | Path,
         *,
         reset: bool = True,
@@ -151,7 +152,7 @@ class Repl:
         self.commit(p.read_text(encoding='utf8'), p, fresh=True, reset=reset)
 
     def remember(
-        self,
+        self: Self,
         reset: bool = False,
     ) -> None:
         """
@@ -172,7 +173,7 @@ class Repl:
         )
 
     def inspect(
-        self,
+        self: Self,
         text: str,
         path: Path | None,
         watched: set[tuple[str, str]],
@@ -225,7 +226,7 @@ class Repl:
         return snapshot
 
     def commit(
-        self,
+        self: Self,
         text: str,
         path: Path | None,
         *,
@@ -291,7 +292,7 @@ class Repl:
                     print(row)
 
     def revise(
-        self,
+        self: Self,
         number: str,
         preview: bool,
     ) -> None:
@@ -321,7 +322,7 @@ class Repl:
         else:
             self.commit(text, self.path, number=number)
 
-    def beliefs(self) -> None:
+    def beliefs(self: Self) -> None:
         """
         Print the current facts and tracked claims.
         """
@@ -378,7 +379,7 @@ class Repl:
         return program, request
 
     def question(
-        self,
+        self: Self,
         kind: str,
         arg: str,
         *,
@@ -431,7 +432,7 @@ class Repl:
         execute_commands(facts, rules, [request], base, index, prover)
 
     def evaluate(
-        self,
+        self: Self,
         proposal: Proposal,
     ) -> tuple[str, str]:
         """
@@ -460,7 +461,7 @@ class Repl:
         return source, detail
 
     def learn(
-        self,
+        self: Self,
         custom: str | None = None,
     ) -> None:
         """
@@ -503,7 +504,7 @@ class Repl:
             )
 
     def approve(
-        self,
+        self: Self,
         arg: str,
     ) -> None:
         """
@@ -534,7 +535,7 @@ class Repl:
         print('PROVED', goal, 'under the approved assumption')
 
     def sentence(
-        self,
+        self: Self,
         line: str,
         bindings: dict[str, str] | None = None,
     ) -> None:
@@ -581,7 +582,7 @@ class Repl:
         print('Accepted', arg)
 
     def feed(
-        self,
+        self: Self,
         line: str,
     ) -> bool | None:
         """
@@ -878,8 +879,8 @@ class Repl:
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the interactive command.
 

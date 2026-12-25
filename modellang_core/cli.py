@@ -8,6 +8,8 @@ Notes
 Running ``model`` without arguments opens the interactive workspace.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import re
@@ -15,11 +17,16 @@ import sys
 from dataclasses import asdict
 from importlib import import_module
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from .diagnostics import error, lint
 from .logic import (
     ID,
     TERM,
+    Atom,
+    Index,
+    Proof,
+    Rule,
     close,
     counterexample,
     explain,
@@ -39,6 +46,9 @@ from .syntax import (
     source_header,
 )
 from .validation import validate_theory
+
+if TYPE_CHECKING:
+    from .prover import Prover
 
 # SECTION: CONSTANTS
 
@@ -208,13 +218,13 @@ def run(
 
 
 def execute_commands(
-    facts,
-    rules,
-    commands,
-    base,
-    index,
-    prover,
-):
+    facts: dict[Atom, str],
+    rules: list[Rule],
+    commands: list[tuple[str, object]],
+    base: Proof,
+    index: Index,
+    prover: Prover | None,
+) -> bool:
     """
     Execute pending queries and proofs and track overall success.
 
@@ -375,8 +385,8 @@ def decode(
         raise ValueError('typed schemas exceed the controlled English subset')
 
     def phrase(
-        atom,
-    ):
+        atom: Atom,
+    ) -> str:
         """
         Render an atomic predicate as an English verb phrase.
 

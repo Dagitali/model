@@ -4,20 +4,36 @@
 Structural suggestions and one-way, independently checked theory mappings.
 """
 
+from __future__ import annotations
+
 import argparse
 import hashlib
 import json
 import sys
 from collections import Counter
+from collections.abc import Iterator
 from pathlib import Path
+from typing import TYPE_CHECKING, Any, Self
 
 from .contexts import bullets
 from .kernel import require
 from .logic import Rule
 from .prover import Prover
 from .search import solve
-from .syntax import tree
+from .syntax import Node, tree
 from .validation import checked
+
+if TYPE_CHECKING:
+    import z3
+
+# SECTION: TYPE ALIASES
+
+
+type Term = str | int | None | tuple[Term, ...]
+
+
+# !SECTION
+
 
 # SECTION: CONSTANTS
 
@@ -34,8 +50,8 @@ ALLOWED = set(
 
 
 def local(
-    name,
-):
+    name: str,
+) -> str:
     """
     Strip the module prefix from a name.
 
@@ -53,9 +69,9 @@ def local(
 
 
 def replace(
-    t,
-    mapping,
-):
+    t: Term,
+    mapping: dict[str, str],
+) -> Term:
     """
     Substitute mapped symbols throughout a nested expression.
 
@@ -77,8 +93,8 @@ def replace(
 
 
 def normalized(
-    t,
-):
+    t: tuple[Any, ...],
+) -> tuple[Any, ...]:
     """
     Normalize bound names for structural comparison.
 
@@ -95,8 +111,8 @@ def normalized(
     names = {}
 
     def walk(
-        x,
-    ):
+        x: Term,
+    ) -> Term:
         """
         Rename variables consistently across nested terms.
 
@@ -120,9 +136,9 @@ def normalized(
 
 
 def formula(
-    t,
-    alias='',
-):
+    t: tuple[Any, ...],
+    alias: str = '',
+) -> str:
     """
     Render a formula with the requested import qualifier.
 
@@ -140,8 +156,8 @@ def formula(
     """
 
     def term(
-        x,
-    ):
+        x: str,
+    ) -> str:
         """
         Qualify a mapped term while preserving variables.
 
@@ -185,9 +201,9 @@ class Theory:
     """Index a theory's symbols and formulas for structural comparison."""
 
     def __init__(
-        self,
-        path,
-    ):
+        self: Self,
+        path: str | Path,
+    ) -> None:
         """
         Load the declarations and features of one theory.
 
@@ -254,9 +270,9 @@ class Theory:
                 self.goals[local(name)] = t
 
     def qualify(
-        self,
-        k,
-    ):
+        self: Self,
+        k: str,
+    ) -> str:
         """
         Resolve a symbol against the theory's namespace.
 
@@ -282,11 +298,11 @@ class Theory:
 
 
 def bind(
-    a,
-    b,
-    pairs,
-    complete,
-):
+    a: Theory,
+    b: Theory,
+    pairs: dict[str, str],
+    complete: bool,
+) -> dict[str, str]:
     """
     Complete the symbol mapping subject to the pinned pairs.
 
@@ -332,8 +348,8 @@ def bind(
 
 
 def profiles(
-    theory,
-):
+    theory: Theory,
+) -> tuple[dict[str, Counter[Term]], dict[tuple[Any, ...], set[str]]]:
     """
     Collect structural profiles and dependencies by symbol.
 
@@ -354,9 +370,9 @@ def profiles(
         involved = set()
 
         def visit(
-            t,
-            involved=involved,
-        ):
+            t: Term,
+            involved: set[str] = involved,
+        ) -> None:
             """
             Accumulate dependencies between symbols in a formula.
 
@@ -456,9 +472,9 @@ def suggest_analogies(
         ready[last].append(feature)
 
     def score(
-        stage,
-        mapping,
-    ):
+        stage: int,
+        mapping: dict[str, str],
+    ) -> int:
         """
         Count the translated features present in the target theory.
 
@@ -519,9 +535,9 @@ def suggest_analogies(
 
 
 def check(
-    prover,
-    expr,
-):
+    prover: Prover,
+    expr: z3.BoolRef,
+) -> dict[str, Any]:
     # The fresh replay in solve() uses only premises in this prover.
     """
     Retain the proof status and evidence for one mapping obligation.
@@ -543,9 +559,9 @@ def check(
 
 
 def nonvacuous(
-    prover,
-    expr,
-):
+    prover: Prover,
+    expr: z3.BoolRef,
+) -> str:
     """
     Classify whether the antecedent can hold.
 
@@ -620,8 +636,8 @@ def verify_analogy(
     )
 
     def references(
-        term,
-    ):
+        term: Term,
+    ) -> Iterator[str]:
         """
         Enumerate symbols referenced by a translated term.
 
@@ -727,9 +743,9 @@ def verify_analogy(
 
 
 def evaluate_plan(
-    node,
-    path,
-):
+    node: Node,
+    path: Path,
+) -> dict[str, Any]:
     """
     Resolve both endpoints and verify the proposed analogy.
 
@@ -755,8 +771,8 @@ def evaluate_plan(
     )
 
     def endpoint(
-        key,
-    ):
+        key: str,
+    ) -> Path:
         """
         Locate a plan endpoint relative to the source file.
 
@@ -788,8 +804,8 @@ def evaluate_plan(
 
 
 def display(
-    report,
-):
+    report: dict[str, Any],
+) -> None:
     """
     Print the mapping and its verification results.
 
@@ -810,9 +826,9 @@ def display(
 
 
 def relative(
-    file,
-    base,
-):
+    file: Path,
+    base: Path,
+) -> str:
     """
     Express an ontology path relative to the plan directory.
 
@@ -843,11 +859,11 @@ def relative(
 
 
 def plan_text(
-    source,
-    target,
-    mapping,
-    path,
-):
+    source: Path,
+    target: Path,
+    mapping: dict[str, str],
+    path: Path,
+) -> str:
     """
     Serialize a proposed mapping as a MODEL analogy plan.
 
@@ -881,8 +897,8 @@ def plan_text(
 
 
 def read_plan(
-    path,
-):
+    path: str | Path,
+) -> tuple[dict[str, Any], Path]:
     """
     Load a plan and locate the target ontology.
 
@@ -963,8 +979,8 @@ def transfer_analogy(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the analogy command.
 

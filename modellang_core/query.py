@@ -4,12 +4,19 @@
 Compile the MODEL SELECT fragment into parameterized SQLite statements.
 """
 
+from __future__ import annotations
+
 import json
 import re
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
 
 from .kernel import require
 from .logic import ID, trace
 from .syntax import REF, TERM, source_level
+
+if TYPE_CHECKING:
+    from .database import Database
 
 # SECTION: CONSTANTS
 
@@ -27,8 +34,8 @@ SELECT = re.compile(
 
 
 def bindings(
-    config,
-):
+    config: dict[str, Any],
+) -> tuple[Callable[[str], tuple[str, str, str, bool]], dict[str, int]]:
     """
     Prepare the predicate binder and cardinality estimates.
 
@@ -44,8 +51,8 @@ def bindings(
     """
 
     def qualify(
-        term,
-    ):
+        term: str,
+    ) -> str:
         """
         Resolve a term against the root ontology.
 
@@ -72,8 +79,8 @@ def bindings(
         return config['root'] + '.' + term
 
     def pattern(
-        text,
-    ):
+        text: str,
+    ) -> tuple[str, str, str, bool]:
         """
         Parse a signed query pattern and qualify its arguments.
 
@@ -109,8 +116,8 @@ def bindings(
 
 
 def window(
-    text,
-):
+    text: str,
+) -> tuple[str, tuple[int, int] | None]:
     """
     Split a query into its text and optional time range.
 
@@ -159,9 +166,9 @@ def row_limit(
 
 
 def snapshots(
-    ir,
-    span,
-):
+    ir: dict[str, Any],
+    span: tuple[int, int],
+) -> list[dict[str, Any]]:
     """
     Select revision slices overlapping the requested interval.
 
@@ -185,12 +192,12 @@ def snapshots(
 
 
 def execute(
-    db,
-    text,
+    db: Database,
+    text: str,
     *,
-    plan=False,
-    at=None,
-):
+    plan: bool = False,
+    at: int | str | None = None,
+) -> dict[str, Any]:
     """
     Evaluate a query or describe its execution plan.
 
@@ -238,8 +245,8 @@ def execute(
     bound = set()
 
     def cost(
-        row,
-    ):
+        row: tuple[str, str, str, bool],
+    ) -> tuple[int, bool, int, int]:
         """
         Rank a candidate join by bindings and estimated selectivity.
 
@@ -369,11 +376,11 @@ def execute(
 
 
 def why(
-    db,
-    scope,
-    statement,
-    at=None,
-):
+    db: Database,
+    scope: str,
+    statement: str,
+    at: int | str | None = None,
+) -> list[dict[str, Any]]:
     """
     Explain a stored result in the requested revision and scope.
 

@@ -4,6 +4,8 @@
 Offline English document extraction, reproducible review and source tracing.
 """
 
+from __future__ import annotations
+
 import argparse
 import hashlib
 import io
@@ -11,8 +13,10 @@ import json
 import re
 import sys
 from collections import Counter, defaultdict
+from collections.abc import Iterator
 from functools import partial
 from pathlib import Path
+from typing import Any
 from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 
@@ -52,8 +56,8 @@ UNSAFE = r'\b(?:potential|alleged|possible|suspected|former|future|purported|pre
 
 
 def data_file(
-    path,
-):
+    path: str | Path,
+) -> tuple[str, dict[str, Any]]:
     """
     Decode a document and capture its source metadata.
 
@@ -131,9 +135,9 @@ def data_file(
 
 
 def sentences(
-    text,
-    fmt,
-):
+    text: str,
+    fmt: str,
+) -> Iterator[dict[str, Any]]:
     """
     Iterate over sentences with paragraph and source offsets.
 
@@ -155,7 +159,7 @@ def sentences(
     offset = 0
     pending = []
 
-    def flush():
+    def flush() -> Iterator[dict[str, Any]]:
         """
         Emit the accumulated paragraph with its heading and offsets.
 
@@ -219,9 +223,9 @@ def sentences(
 
 
 def noun(
-    raw,
-    plural=False,
-):
+    raw: str,
+    plural: bool = False,
+) -> str:
     """
     Normalize a noun phrase to a MODEL identifier.
 
@@ -266,8 +270,8 @@ def noun(
 
 
 def person(
-    text,
-):
+    text: str,
+) -> str:
     """
     Join the components of a person's name.
 
@@ -291,9 +295,9 @@ def person(
 
 
 def extract(
-    sentence,
-    heading='',
-):
+    sentence: str,
+    heading: str = '',
+) -> dict[str, Any]:
     """
     Extract a candidate statement from a sentence in context.
 
@@ -356,9 +360,9 @@ def extract(
     match = partial(re.fullmatch, string=s, flags=re.I | re.ASCII)
 
     def row(
-        kind,
-        *terms,
-    ):
+        kind: str,
+        *terms: str,
+    ) -> dict[str, Any]:
         """
         Record a candidate's kind, terms and source evidence.
 
@@ -449,8 +453,8 @@ def extract(
 
 
 def _analyze(
-    path,
-):
+    path: str | Path,
+) -> dict[str, Any]:
     """
     Prepare a review report with source passages and proposals.
 
@@ -485,8 +489,8 @@ def _analyze(
 
 
 def quoted(
-    text,
-):
+    text: str,
+) -> str:
     """
     Quote a source value for inclusion in a citation.
 
@@ -504,8 +508,8 @@ def quoted(
 
 
 def citations(
-    source,
-):
+    source: str,
+) -> dict[str, str]:
     """
     Read document references and their passage locations.
 
@@ -542,8 +546,8 @@ def citations(
     )
 
     def string(
-        text,
-    ):
+        text: str,
+    ) -> str:
         """
         Decode a quoted citation field.
 
@@ -601,10 +605,10 @@ def citations(
 
 
 def select_rows(
-    report,
-    review=None,
-    strict=False,
-):
+    report: dict[str, Any],
+    review: dict[str, Any] | None = None,
+    strict: bool = False,
+) -> tuple[list[dict[str, Any]], list[str]]:
     """
     Separate accepted rows from proposals held for review.
 
@@ -673,10 +677,10 @@ def select_rows(
 
 
 def render(
-    name,
-    source,
-    rows,
-):
+    name: str,
+    source: dict[str, Any],
+    rows: list[dict[str, Any]],
+) -> str:
     """
     Render accepted statements with their source citations.
 
@@ -710,9 +714,9 @@ def render(
     uri = 'urn:sha256:' + source['sha256']
 
     def add(
-        section,
-        statement,
-    ):
+        section: str,
+        statement: str,
+    ) -> str:
         """
         Append a statement and identify its section for later tracing.
 
@@ -1044,8 +1048,8 @@ def review_document(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the document command.
 

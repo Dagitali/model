@@ -4,18 +4,27 @@
 Generate conjectures separately from the premises used to test them.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import re
 import sys
+from collections.abc import Iterator
 from fractions import Fraction
 from itertools import combinations, pairwise, permutations
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 from .contexts import bullets
 from .formulas import Parser
-from .logic import ID
+from .logic import ID, Proof, Rule
 from .prover import Prover
+from .syntax import Facts, Node
+
+if TYPE_CHECKING:
+    from .database import Database
+    from .modules import Module
 
 # SECTION: CONSTANTS
 
@@ -31,9 +40,9 @@ METHODS = {'differences', 'recurrence', 'polynomial'}
 
 
 def fields(
-    node,
-    allowed,
-):
+    node: Node,
+    allowed: set[str],
+) -> dict[str, tuple[str, Node]]:
     """
     Read permitted discovery fields and their source locations.
 
@@ -58,9 +67,9 @@ def fields(
 
 
 def choices(
-    node,
-    allowed,
-):
+    node: Node,
+    allowed: set[str],
+) -> list[str]:
     """
     Validate the selected discovery options.
 
@@ -85,10 +94,10 @@ def choices(
 
 
 def prepare(
-    module,
-    facts,
-    rules,
-):
+    module: Module,
+    facts: Facts,
+    rules: list[Rule],
+) -> dict[str, Any]:
     """
     Prepare a discovery plan from the linked theory.
 
@@ -172,11 +181,11 @@ def prepare(
     named = {}
 
     def add(
-        kind,
-        statement,
-        english,
-        **meta,
-    ):
+        kind: str,
+        statement: str,
+        english: str,
+        **meta: object,
+    ) -> None:
         """
         Register a candidate statement and its metadata.
 
@@ -282,9 +291,9 @@ def prepare(
 
 
 def patterns(
-    name,
-    config,
-):
+    name: str,
+    config: dict[str, Any],
+) -> Iterator[dict[str, Any]]:
     """
     Generate candidate patterns and predictions for a sequence.
 
@@ -304,10 +313,10 @@ def patterns(
     methods = config['methods']
 
     def row(
-        method,
-        statement,
-        prediction,
-    ):
+        method: str,
+        statement: str,
+        prediction: object,
+    ) -> dict[str, Any]:
         """
         Describe a sequence pattern and its prediction.
 
@@ -377,9 +386,13 @@ def patterns(
 
 
 def observations(
-    goal,
-    base,
-    scope,
+    goal: dict[str, Any],
+    base: Proof,
+    scope: str,
+) -> (
+    tuple[set[str], set[str]]
+    | tuple[set[tuple[str, str]], set[tuple[str, str]]]
+    | tuple[set[tuple[str, str, str]], set[tuple[str, str, str]]]
 ):
     """
     Partition observed instances for a proposed relationship.
@@ -417,11 +430,11 @@ def observations(
 
 
 def check_goal(
-    prover,
-    tree,
-    row,
-    base,
-):
+    prover: Prover,
+    tree: tuple[Any, ...],
+    row: dict[str, Any],
+    base: Proof,
+) -> None:
     """
     Check a proposed goal and record its proof outcome.
 
@@ -466,12 +479,12 @@ def check_goal(
 
 
 def discover(
-    facts,
-    rules,
-    base,
-    prove=False,
-    question=None,
-):
+    facts: Facts,
+    rules: list[Rule],
+    base: Proof,
+    prove: bool = False,
+    question: str | None = None,
+) -> list[dict[str, Any]]:
     """
     Generate and assess conjectures within the requested scope.
 
@@ -575,11 +588,11 @@ def discover(
 
 
 def select(
-    db,
-    text,
-    at,
-    plan,
-):
+    db: Database,
+    text: str,
+    at: int | None,
+    plan: bool,
+) -> dict[str, Any]:
     """
     Execute a discovery query against a database snapshot.
 
@@ -698,8 +711,8 @@ def analyze(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the discovery command.
 

@@ -4,14 +4,18 @@
 Render a replayed Horn derivation as Lean terms or readable steps.
 """
 
+from __future__ import annotations
+
 import re
+from collections.abc import Sequence
+from typing import Any
 
 # SECTION: FUNCTIONS
 
 
 def lean(
-    d,
-):
+    d: dict[str, Any],
+) -> str:
     """
     Render a replayed derivation as Lean source.
 
@@ -44,8 +48,8 @@ def lean(
         )
 
         def pred(
-            a,
-        ):
+            a: Sequence[str],
+        ) -> str:
             """
             Form the Lean predicate name for an atom.
 
@@ -63,8 +67,8 @@ def lean(
             return 'class_' + a[2] if p == 'isa' else 'property_' + p
 
         def args(
-            a,
-        ):
+            a: Sequence[str],
+        ) -> Sequence[str]:
             """
             Select the term arguments for the predicate.
 
@@ -81,8 +85,8 @@ def lean(
             return a[1:2] if a[0].removeprefix('¬') == 'isa' else a[1:]
 
         def variables(
-            atoms,
-        ):
+            atoms: list[list[Any]],
+        ) -> list[str]:
             """
             Collect distinct proof variables in stable order.
 
@@ -99,8 +103,8 @@ def lean(
             return sorted({x for a in atoms for x in args(a) if x.startswith('?')})
 
         def token(
-            x,
-        ):
+            x: str,
+        ) -> str:
             """
             Encode a MODEL variable as a Lean identifier.
 
@@ -128,9 +132,9 @@ def lean(
         }
 
         def term(
-            x,
-            names=names,
-        ):
+            x: str,
+            names: dict[str, str] = names,
+        ) -> str:
             """
             Resolve a proof term to its local Lean name.
 
@@ -149,8 +153,8 @@ def lean(
             return names[x] if x in names else token(x)
 
         def prop(
-            a,
-        ):
+            a: Sequence[str],
+        ) -> str:
             """
             Render a signed proposition in Lean syntax.
 
@@ -201,10 +205,10 @@ def lean(
 
 
 def explain(
-    d,
-    level,
-    latex,
-):
+    d: dict[str, Any],
+    level: str,
+    latex: bool,
+) -> str:
     """
     Present a proof at the requested detail level in text or LaTeX.
 
@@ -224,8 +228,8 @@ def explain(
     """
 
     def article(
-        noun,
-    ):
+        noun: str,
+    ) -> str:
         """
         Prefix a noun with the appropriate indefinite article.
 
@@ -242,8 +246,8 @@ def explain(
         return ('an ' if noun[0] in 'aeiou' else 'a ') + noun
 
     def show(
-        a,
-    ):
+        a: Sequence[str],
+    ) -> str:
         """
         Describe an atom in readable form.
 
@@ -291,8 +295,8 @@ def explain(
             return f'{y}({x})' if p == 'isa' else f'{p}({x}, {y})'
 
         def word(
-            t,
-        ):
+            t: str,
+        ) -> str:
             """
             Split a compound name into readable words.
 

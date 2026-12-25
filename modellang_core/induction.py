@@ -4,18 +4,25 @@
 Exact induction over polynomial recurrences and finite constructor trees.
 """
 
+from __future__ import annotations
+
 import ast
 import re
+from typing import TYPE_CHECKING, Any
 
 from .kernel import require
 from .logic import ID
+from .syntax import Node
+
+if TYPE_CHECKING:
+    import sympy as sp
 
 # SECTION: FUNCTIONS
 
 
 def fields(
-    node,
-):
+    node: Node,
+) -> dict[str, str | Node]:
     """
     Read scalar fields and nested declarations by name.
 
@@ -33,8 +40,8 @@ def fields(
 
 
 def scalar(
-    value,
-):
+    value: str | Node,
+) -> str:
     """
     Require an inline value.
 
@@ -53,8 +60,8 @@ def scalar(
 
 
 def block(
-    value,
-):
+    value: str | Node,
+) -> dict[str, str | Node]:
     """
     Extract fields from a nested declaration.
 
@@ -73,9 +80,9 @@ def block(
 
 
 def polynomial(
-    text,
-    env,
-):
+    text: str,
+    env: dict[str, sp.Symbol],
+) -> sp.Expr:
     """
     Translate permitted arithmetic operations without executing source text.
 
@@ -111,8 +118,8 @@ def polynomial(
         raise ValueError('invalid polynomial ' + text) from None
 
     def visit(
-        t,
-    ):
+        t: ast.AST,
+    ) -> sp.Expr:
         """
         Translate a recurrence term to an exact symbolic expression.
 
@@ -188,10 +195,10 @@ def polynomial(
 
 
 def case(
-    label,
-    zero,
-    detail,
-):
+    label: str,
+    zero: bool,
+    detail: str,
+) -> dict[str, Any]:
     """
     Record the outcome and evidence for one induction case.
 
@@ -213,10 +220,10 @@ def case(
 
 
 def natural(
-    name,
-    cfg,
-    plan,
-):
+    name: str,
+    cfg: dict[str, str | Node],
+    plan: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
     """
     Check the base and successor cases for a sequence.
 
@@ -324,8 +331,8 @@ def natural(
 
 
 def structure(
-    node,
-):
+    node: Node,
+) -> dict[str, dict[str, Any]]:
     """
     Read constructors and measures for a finite signature.
 
@@ -379,10 +386,10 @@ def structure(
 
 
 def structural(
-    name,
-    cfg,
-    types,
-):
+    name: str,
+    cfg: dict[str, str | Node],
+    types: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
     """
     Verify the induction obligations for each constructor.
 
@@ -491,9 +498,9 @@ def structural(
 
 
 def collect(
-    blocks,
-    plan,
-):
+    blocks: dict[str, Node],
+    plan: dict[str, dict[str, Any]],
+) -> dict[str, dict[str, Any]]:
     """
     Compile inductive structures and proof reports.
 

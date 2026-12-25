@@ -5,13 +5,17 @@ Stable release constraints and backtracking resolution of immutable source
 snapshots.
 """
 
+from __future__ import annotations
+
 import hashlib
 import os
 import re
 import subprocess
 import tomllib
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any, Self
 from urllib.parse import urlsplit
 
 from .kernel import require
@@ -31,8 +35,8 @@ FILES = ('model.toml', 'src/main.model')
 
 
 def version(
-    s,
-):
+    s: str,
+) -> tuple[int, int, int]:
     """
     Parse the numeric components of a package version.
 
@@ -54,9 +58,9 @@ def version(
 
 
 def matches(
-    v,
-    spec,
-):
+    v: str,
+    spec: str,
+) -> bool:
     """
     Check a candidate version against the supplied constraints.
 
@@ -116,7 +120,7 @@ class Package:
     location: Path | None = None
     commit: str = ''
 
-    def __post_init__(self):
+    def __post_init__(self: Self) -> None:
         """Validate the package manifest and index its metadata."""
         from .modules import split
 
@@ -174,7 +178,7 @@ class Package:
                 )
         self.digest = hashlib.sha256(self.manifest + b'\0' + self.source).hexdigest()
 
-    def record(self):
+    def record(self: Self) -> dict[str, Any]:
         """
         Summarize the package identity for the lock file.
 
@@ -199,9 +203,9 @@ class Package:
 
 
 def local(
-    folder,
-    commit='',
-):
+    folder: Path,
+    commit: str = '',
+) -> Package:
     """
     Read a package snapshot from a local directory.
 
@@ -232,9 +236,9 @@ def local(
 
 
 def git(
-    repo,
-    *args,
-):
+    repo: Path,
+    *args: str,
+) -> bytes:
     """
     Run Git in the selected repository and capture its output.
 
@@ -273,9 +277,9 @@ def git(
 
 
 def origin(
-    parent,
-    dep,
-):
+    parent: Package,
+    dep: dict[str, Any],
+) -> tuple[str, str]:
     """
     Resolve a dependency to its source kind and location.
 
@@ -307,10 +311,10 @@ class Resolver:
     """Search package snapshots for a compatible dependency graph."""
 
     def __init__(
-        self,
-        tmp,
-        offline=False,
-    ):
+        self: Self,
+        tmp: Path,
+        offline: bool = False,
+    ) -> None:
         """
         Initialize the snapshot cache and network policy.
 
@@ -327,10 +331,10 @@ class Resolver:
         self.errors = []
 
     def candidates(
-        self,
-        source,
-        pin=None,
-    ):
+        self: Self,
+        source: tuple[str, str],
+        pin: str | None = None,
+    ) -> Iterator[Package]:
         """
         Enumerate snapshots compatible with the requested pin.
 
@@ -401,9 +405,9 @@ class Resolver:
             yield p
 
     def solve(
-        self,
-        root,
-    ):
+        self: Self,
+        root: Package,
+    ) -> dict[str, Package]:
         """
         Resolve a consistent dependency set for the root package.
 
@@ -419,10 +423,10 @@ class Resolver:
         """
 
         def search(
-            chosen,
-            origins,
-            edges,
-        ):
+            chosen: dict[str, Package],
+            origins: dict[str, tuple[str, str]],
+            edges: list[tuple[Package, str, dict[str, Any]]],
+        ) -> dict[str, Package] | None:
             """
             Try compatible candidates and backtrack on dependency conflicts.
 

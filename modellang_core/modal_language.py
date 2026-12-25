@@ -4,14 +4,17 @@
 Controlled English for modal formula fragments, without inventing a frame.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import re
 import sys
 from pathlib import Path
+from typing import Any
 
 from .kernel import require
-from .logic import ID
+from .logic import ID, Program
 from .modal import parse_formula, query
 from .syntax import parse
 
@@ -45,8 +48,8 @@ WEATHER = {
 
 
 def cap(
-    word,
-):
+    word: str,
+) -> str:
     """
     Capitalize the initial letter of a word.
 
@@ -86,8 +89,8 @@ def encode(
     """
 
     def clause(
-        s,
-    ):
+        s: str,
+    ) -> str:
         """
         Translate a controlled clause to a modal formula.
 
@@ -161,8 +164,8 @@ def decode(
     """
 
     def clause(
-        t,
-    ):
+        t: tuple[Any, ...],
+    ) -> str:
         """
         Express a modal formula as a controlled English clause.
 
@@ -234,9 +237,9 @@ def decode(
 
 
 def inspect_frame(
-    program,
-    args,
-):
+    program: Program,
+    args: list[str],
+) -> dict[str, Any]:
     """
     Inspect agent relations or evaluate a world query.
 
@@ -262,8 +265,8 @@ def inspect_frame(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the modal command.
 

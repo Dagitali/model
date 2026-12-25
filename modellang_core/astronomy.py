@@ -4,17 +4,24 @@
 Simple orbital hierarchies, mean distances and vacuum light travel times.
 """
 
+from __future__ import annotations
+
 import argparse
 import re
 from decimal import Decimal, localcontext
 from fractions import Fraction
 from itertools import combinations
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from .commands import run_report
 from .kernel import require
-from .logic import ID, close
+from .logic import ID, Program, close
 from .si import _number, convert, display
+from .syntax import Node
+
+if TYPE_CHECKING:
+    from .modules import Module
 
 # SECTION: CONSTANTS
 
@@ -39,8 +46,8 @@ BODIES = set(
 
 
 def meters(
-    unit,
-):
+    unit: str,
+) -> Fraction | int:
     """
     Convert a unit of astronomical length to meters.
 
@@ -60,8 +67,8 @@ def meters(
 
 
 def light_time(
-    distance,
-):
+    distance: Fraction,
+) -> str:
     """
     Format the vacuum travel time for the specified distance.
 
@@ -89,9 +96,9 @@ def light_time(
 
 
 def read_block(
-    module,
-    block,
-):
+    module: Module,
+    block: Node,
+) -> dict[str, str]:
     """
     Compile orbital relationships and measurements into facts.
 
@@ -124,11 +131,11 @@ def read_block(
     report = {}
 
     def add(
-        p,
-        x,
-        y,
-        row,
-    ):
+        p: str,
+        x: str,
+        y: str,
+        row: Node,
+    ) -> None:
         """
         Record a relationship with its source location.
 
@@ -204,9 +211,9 @@ def read_block(
 
 
 def orbit(
-    program,
-    name,
-):
+    program: Program,
+    name: str,
+) -> str:
     """
     Trace the chain of primary bodies from a named object.
 
@@ -243,9 +250,9 @@ def orbit(
 
 
 def evaluate(
-    args,
-    program=None,
-):
+    args: list[str],
+    program: Program | None = None,
+) -> str:
     """
     Evaluate a distance, light time or orbit request.
 

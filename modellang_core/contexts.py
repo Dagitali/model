@@ -4,16 +4,24 @@
 Context-local propositional and integer proof obligations.
 """
 
+from __future__ import annotations
+
 import re
+from collections.abc import Callable, Iterator
+from typing import TYPE_CHECKING, Any
 
 from .logic import ID
+from .syntax import Node
+
+if TYPE_CHECKING:
+    import z3
 
 # SECTION: FUNCTIONS
 
 
 def bullets(
-    node,
-):
+    node: Node,
+) -> Iterator[str]:
     """
     Iterate over the text of indented list items.
 
@@ -33,8 +41,8 @@ def bullets(
 
 
 def collect(
-    blocks,
-):
+    blocks: dict[str, Node],
+) -> dict[str, dict[str, Any]]:
     """
     Read local claims and proof requests by context.
 
@@ -73,8 +81,8 @@ def collect(
 
 
 def evaluate(
-    contexts,
-):
+    contexts: dict[str, dict[str, Any]],
+) -> list[tuple[str, str, list[str]]]:
     """
     Check obligations against the premises of their own contexts.
 
@@ -109,11 +117,11 @@ def evaluate(
         types = {}
 
         def symbol(
-            s,
-            kind,
-            types=types,
-            name=name,
-        ):
+            s: str,
+            kind: Callable[[str], z3.ExprRef],
+            types: dict[str, Callable[[str], z3.ExprRef]] = types,
+            name: str = name,
+        ) -> z3.ExprRef:
             """
             Create a solver symbol with a consistent local type.
 
@@ -143,9 +151,9 @@ def evaluate(
             return kind('ctx:' + s)
 
         def atom(
-            text,
-            name=name,
-        ):
+            text: str,
+            name: str = name,
+        ) -> z3.BoolRef:
             """
             Parse a Boolean literal or an integer comparison.
 
@@ -183,8 +191,8 @@ def evaluate(
             raise ValueError(f'{name}: invalid contextual expression {text}')
 
         def expr(
-            text,
-        ):
+            text: str,
+        ) -> z3.BoolRef:
             """
             Compile an atomic assertion or implication.
 
@@ -216,9 +224,9 @@ def evaluate(
                 solver.assert_and_track(expr(statement), key)
 
         def support(
-            labels=labels,
-            solver=solver,
-        ):
+            labels: dict[str, str] = labels,
+            solver: z3.Solver = solver,
+        ) -> list[str]:
             """
             Collect the labels in the solver's unsatisfiable core.
 

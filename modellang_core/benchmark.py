@@ -4,12 +4,16 @@
 Repeatable file-backed benchmark with closure and query cross-checks.
 """
 
+from __future__ import annotations
+
 import platform
 import sqlite3
+from collections.abc import Callable
 from pathlib import Path
 from statistics import median
 from tempfile import TemporaryDirectory
 from time import perf_counter_ns
+from typing import Any
 
 from .database import Database
 from .kernel import require
@@ -18,8 +22,8 @@ from .kernel import require
 
 
 def chain(
-    n,
-):
+    n: int,
+) -> str:
     """
     Build a chain ontology for transitive closure timing.
 
@@ -46,9 +50,9 @@ rules:
 
 
 def measure(
-    nodes=64,
-    repeat=5,
-):
+    nodes: int = 64,
+    repeat: int = 5,
+) -> dict[str, Any]:
     """
     Measure storage, inference and query times across repeated runs.
 
@@ -70,10 +74,10 @@ def measure(
     )
     times = {}
 
-    def timed(
-        label,
-        fn,
-    ):
+    def timed[T](
+        label: str,
+        fn: Callable[[], T],
+    ) -> T:
         """
         Record elapsed time and pass through the operation's result.
 

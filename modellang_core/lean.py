@@ -8,6 +8,8 @@ Notes
 Only generated Lean code is executed.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import re
@@ -15,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import Any, Self
 
 from .kernel import require
 from .logic import ID
@@ -52,8 +55,8 @@ OPS = {
 
 
 def ident(
-    name,
-):
+    name: str,
+) -> str:
     """
     Validate an identifier for Lean output.
 
@@ -75,8 +78,8 @@ def ident(
 
 
 def short(
-    name,
-):
+    name: str,
+) -> str:
     """
     Convert a qualified MODEL name to a Lean identifier.
 
@@ -94,9 +97,9 @@ def short(
 
 
 def render(
-    tree,
-    bound=(),
-):
+    tree: str | tuple[Any, ...],
+    bound: tuple[str, ...] = (),
+) -> str:
     """
     Render a bound expression in the supported Lean syntax.
 
@@ -223,10 +226,10 @@ def export_lean(
     hints = []
 
     def add(
-        name,
-        line,
-        hint=False,
-    ):
+        name: str,
+        line: str,
+        hint: bool = False,
+    ) -> None:
         """
         Append a named Lean declaration and its source hint.
 
@@ -345,12 +348,12 @@ class Reader:
     """Translate the supported subset of Lean expressions into MODEL."""
 
     def __init__(
-        self,
-        text,
-        functions,
-        individuals,
-        variables,
-    ):
+        self: Self,
+        text: str,
+        functions: set[str],
+        individuals: set[str],
+        variables: list[str],
+    ) -> None:
         """
         Initialize the token stream and declarations in scope.
 
@@ -380,7 +383,7 @@ class Reader:
         self.individuals = individuals
         self.bound = set(variables)
 
-    def peek(self):
+    def peek(self: Self) -> str:
         """
         Inspect the next token without advancing.
 
@@ -392,9 +395,9 @@ class Reader:
         return self.tokens[self.pos] if self.pos < len(self.tokens) else ''
 
     def take(
-        self,
-        want=None,
-    ):
+        self: Self,
+        want: str | None = None,
+    ) -> str:
         """
         Consume the next token and verify its expected spelling.
 
@@ -416,7 +419,7 @@ class Reader:
         self.pos += 1
         return token
 
-    def primary(self):
+    def primary(self: Self) -> str:
         """
         Translate a Lean operand or application to MODEL.
 
@@ -454,9 +457,9 @@ class Reader:
         return f'{t}({self.primary()})'
 
     def expr(
-        self,
-        minimum=1,
-    ):
+        self: Self,
+        minimum: int = 1,
+    ) -> str:
         """
         Parse operators down to the requested precedence.
 
@@ -484,7 +487,7 @@ class Reader:
             result = f'({result} {symbol} {right})'
         return result
 
-    def read(self):
+    def read(self: Self) -> str:
         """
         Translate a complete expression and check for unused input.
 
@@ -599,9 +602,9 @@ def import_lean(
                 require(entity, 'declare Entity first')
 
             def read(
-                text,
-                args=args,
-            ):
+                text: str,
+                args: list[tuple[str, str]] = args,
+            ) -> str:
                 """
                 Translate an expression in the scope of its arguments.
 
@@ -790,8 +793,8 @@ def roundtrip(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the Lean command.
 

@@ -4,6 +4,8 @@
 SQLite snapshots of linked MODEL programs and verified Horn derivations.
 """
 
+from __future__ import annotations
+
 import json
 import sqlite3
 from collections import Counter
@@ -11,13 +13,16 @@ from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Any, Literal, Self
 
 from .inference import _extend
 from .kernel import require
 from .logic import Proof
 from .modules import validate
-from .syntax import dump_ir, parse
+from .syntax import Facts, dump_ir, parse
+
+if TYPE_CHECKING:
+    from .modules import Module
 
 # SECTION: CONSTANTS
 
@@ -65,8 +70,8 @@ _PAYLOADS = {
 
 
 def sources(
-    facts,
-):
+    facts: Facts,
+) -> dict[str, dict[str, Any]]:
     """
     Collect source text for the linked modules.
 
@@ -83,8 +88,8 @@ def sources(
     result = {}
 
     def visit(
-        module,
-    ):
+        module: Module,
+    ) -> None:
         """
         Visit imported modules once while gathering source text.
 
@@ -117,7 +122,7 @@ class Database:
     """A revisioned SQLite store for ontologies and derivation evidence."""
 
     def __init__(
-        self,
+        self: Self,
         file: str | Path,
         *,
         create: bool = False,
@@ -172,13 +177,13 @@ class Database:
             self.close()
             raise
 
-    def close(self) -> None:
+    def close(self: Self) -> None:
         """
         Release the SQLite connection.
         """
         self.conn.close()
 
-    def __enter__(self) -> 'Database':
+    def __enter__(self: Self) -> Database:
         """
         Enter a database context.
 
@@ -190,7 +195,7 @@ class Database:
         return self
 
     def __exit__(
-        self,
+        self: Self,
         *exc: object,
     ) -> None:
         """
@@ -205,10 +210,10 @@ class Database:
 
     @contextmanager
     def transaction(
-        self,
+        self: Self,
         *,
         dry_run: bool = False,
-    ) -> Iterator['Database']:
+    ) -> Iterator[Database]:
         """
         Group writes into one immediate transaction.
 
@@ -242,7 +247,7 @@ class Database:
             raise
 
     def revision(
-        self,
+        self: Self,
         scope: str,
         at: int | str | None = None,
     ) -> dict[str, object]:
@@ -269,7 +274,7 @@ class Database:
         return dict(self._revision_row(scope, at, 'summary'))
 
     def _revision_row(
-        self,
+        self: Self,
         scope: str,
         at: int | str | None,
         payload: str,
@@ -320,7 +325,7 @@ class Database:
         return row
 
     def _report(
-        self,
+        self: Self,
         scope: str,
         at: int | str | None,
         field: Literal['ir', 'bindings'] = 'ir',
@@ -347,7 +352,7 @@ class Database:
         return metadata, json.loads(row[field])
 
     def history(
-        self,
+        self: Self,
         scope: str | None = None,
     ) -> list[dict[str, object]]:
         """
@@ -371,9 +376,9 @@ class Database:
         return [dict(r) for r in rows]
 
     def _stamp(
-        self,
-        rid,
-    ):
+        self: Self,
+        rid: int,
+    ) -> tuple[int, int, int]:
         """
         Identify a revision and its connection state for cache invalidation.
 
@@ -394,10 +399,10 @@ class Database:
         )
 
     def _share(
-        self,
-        rid,
-        base,
-    ):
+        self: Self,
+        rid: int,
+        base: int,
+    ) -> None:
         """
         Share unchanged revision data with its base.
 
@@ -414,7 +419,7 @@ class Database:
         )
 
     def storage(
-        self,
+        self: Self,
         scope: str,
         at: int | str | None = None,
     ) -> dict[str, object]:
@@ -464,7 +469,7 @@ class Database:
         )
 
     def proof(
-        self,
+        self: Self,
         rid: int,
     ) -> Proof:
         """
@@ -492,7 +497,7 @@ class Database:
         return result
 
     def load(
-        self,
+        self: Self,
         source: str,
         path: Path | None = None,
         *,
@@ -618,7 +623,7 @@ class Database:
         return self.revision(scope, version)
 
     def revert(
-        self,
+        self: Self,
         scope: str,
         at: int | str,
     ) -> dict[str, object]:
@@ -665,7 +670,7 @@ class Database:
             return self.revision(scope, v)
 
     def export(
-        self,
+        self: Self,
         scope: str,
         at: int | str | None = None,
         fmt: str = 'model',
@@ -713,7 +718,7 @@ class Database:
         )
 
     def query(
-        self,
+        self: Self,
         text: str,
         *,
         plan: bool = False,
@@ -746,7 +751,7 @@ class Database:
         return execute(self, text, plan=plan, at=at)
 
     def search(
-        self,
+        self: Self,
         scope: str,
         at: int | str | None = None,
     ) -> dict[str, object]:
@@ -776,7 +781,7 @@ class Database:
         return dict(**metadata, reports=rows)
 
     def analogy(
-        self,
+        self: Self,
         scope: str,
         at: int | str | None = None,
     ) -> dict[str, object]:
@@ -806,7 +811,7 @@ class Database:
         return dict(**metadata, **data)
 
     def citations(
-        self,
+        self: Self,
         scope: str,
         at: int | str | None = None,
     ) -> dict[str, object]:
@@ -836,7 +841,7 @@ class Database:
         return dict(**metadata, **data)
 
     def induction(
-        self,
+        self: Self,
         scope: str,
         at: int | str | None = None,
     ) -> dict[str, object]:
@@ -866,7 +871,7 @@ class Database:
         return dict(**metadata, **data)
 
     def probability(
-        self,
+        self: Self,
         scope: str,
         expression: str,
         at: int | str | None = None,
@@ -900,7 +905,7 @@ class Database:
         return dict(**metadata, **calculator.result(expression))
 
     def modal(
-        self,
+        self: Self,
         scope: str,
         world: str,
         statement: str,
@@ -938,7 +943,7 @@ class Database:
         return dict(**metadata, **query(frame, world, statement))
 
     def why(
-        self,
+        self: Self,
         scope: str,
         statement: str,
         at: int | str | None = None,
@@ -970,7 +975,7 @@ class Database:
         return why(self, scope, statement, at)
 
     def migrate(
-        self,
+        self: Self,
         destination: str | Path,
         *,
         keep_order: bool = False,
@@ -1000,7 +1005,7 @@ class Database:
         return migrate(self, destination, keep_order=keep_order)
 
     def backup(
-        self,
+        self: Self,
         dest: str | Path,
     ) -> None:
         """

@@ -4,10 +4,15 @@
 RDF graph profile shared by the serializers, graph view and semantic diff.
 """
 
+from __future__ import annotations
+
 import json
 import re
 from collections import defaultdict
+from collections.abc import Iterator
 from decimal import Decimal
+from pathlib import Path
+from typing import Any
 
 from rdflib import (
     OWL,
@@ -28,8 +33,10 @@ from rdflib import (
 from rdflib.compare import to_canonical_graph
 from rdflib.namespace import DCTERMS as DC
 from rdflib.namespace import PROV
+from rdflib.term import Node as RDFNode
 
 from .identity import edge, uri
+from .logic import Atom
 from .syntax import parse
 from .validation import validate_theory
 
@@ -62,10 +69,10 @@ FORMATS = {
 
 
 def build(
-    source,
-    path=None,
-    project=False,
-):
+    source: str,
+    path: Path | None = None,
+    project: bool = False,
+) -> tuple[Graph, list[str]]:
     """
     Build the RDF graph and identify unsupported features.
 
@@ -120,8 +127,8 @@ def build(
         g.bind(k, v)
 
     def ref(
-        x,
-    ):
+        x: str,
+    ) -> U:
         """
         Resolve a MODEL identifier to its graph resource.
 
@@ -163,8 +170,8 @@ def build(
                 g.add((s, SKOS.altLabel if i else SKOS.prefLabel, L(word, lang=lang)))
 
     def triple(
-        a,
-    ):
+        a: Atom,
+    ) -> tuple[U, U, U | L]:
         """
         Translate a ground atom to an RDF triple.
 
@@ -228,9 +235,9 @@ def build(
 
 
 def encode(
-    g,
-    fmt,
-):
+    g: Graph,
+    fmt: str,
+) -> str:
     """
     Serialize a graph in the requested exchange format.
 
@@ -252,8 +259,8 @@ def encode(
 
 
 def toon(
-    g,
-):
+    g: Graph,
+) -> str:
     """
     Render graph statements as tabular text.
 
@@ -295,8 +302,8 @@ def toon(
 
 
 def from_toon(
-    text,
-):
+    text: str,
+) -> Graph:
     """
     Decode a tabular RDF graph.
 
@@ -318,9 +325,9 @@ def from_toon(
     lines = iter(text.splitlines())
 
     def rows(
-        name,
-        fields,
-    ):
+        name: str,
+        fields: str,
+    ) -> Iterator[list[Any]]:
         """
         Decode the rows of a named table.
 
@@ -391,9 +398,9 @@ def from_toon(
 
 
 def read_graph(
-    text,
-    fmt,
-):
+    text: str,
+    fmt: str,
+) -> Graph:
     """
     Parse a supported graph serialization.
 
@@ -424,8 +431,8 @@ def read_graph(
     if FORMATS[fmt] == 'json-ld':
 
         def check(
-            obj,
-        ):
+            obj: object,
+        ) -> None:
             """
             Validate the object of a graph statement.
 
@@ -466,8 +473,8 @@ def read_graph(
 
 
 def restore(
-    g,
-):
+    g: Graph,
+) -> str:
     """
     Reconstruct a MODEL ontology from the supported RDF profile.
 
@@ -494,10 +501,10 @@ def restore(
     names = {}
 
     def take(
-        s,
-        p,
-        default=None,
-    ):
+        s: RDFNode,
+        p: RDFNode,
+        default: RDFNode | None = None,
+    ) -> RDFNode | None:
         """
         Read a single property with a fallback for missing values.
 
@@ -529,8 +536,8 @@ def restore(
         return vals[0]
 
     def address(
-        x,
-    ):
+        x: RDFNode,
+    ) -> str:
         """
         Delimit a validated resource address.
 
@@ -556,8 +563,8 @@ def restore(
         return '<' + uri(str(x)) + '>'
 
     def safe(
-        x,
-    ):
+        x: RDFNode,
+    ) -> str:
         """
         Validate text for direct inclusion in MODEL syntax.
 
@@ -587,8 +594,8 @@ def restore(
         return str(x)
 
     def label(
-        s,
-    ):
+        s: RDFNode,
+    ) -> str:
         """
         Recover a local label for a graph subject.
 
@@ -618,8 +625,8 @@ def restore(
         return k
 
     def typed(
-        kind,
-    ):
+        kind: RDFNode,
+    ) -> set[RDFNode]:
         """
         Collect resources declared with a given type.
 
@@ -695,8 +702,8 @@ def restore(
                 groups['vocabulary'].append('  ' + lang + ': ' + ' | '.join(words))
 
     def name(
-        x,
-    ):
+        x: RDFNode | None,
+    ) -> str:
         """
         Look up the assigned MODEL identifier.
 
@@ -735,9 +742,9 @@ def restore(
         rows.append(f'  cardinality: {lo}..{hi}')
 
     def value(
-        p,
-        o,
-    ):
+        p: RDFNode,
+        o: RDFNode,
+    ) -> str:
         """
         Format an object according to the predicate signature.
 

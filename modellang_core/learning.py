@@ -4,13 +4,27 @@
 Find sufficient, reviewable changes to a positive Horn theory.
 """
 
+from __future__ import annotations
+
 import re
 from collections import deque
+from collections.abc import Iterator
 from dataclasses import dataclass
+from typing import Any, Self
 
 from .kernel import require
-from .logic import close, matches, substitute, variables
-from .syntax import atom, compact
+from .logic import (
+    Atom,
+    Index,
+    Program,
+    Proof,
+    Rule,
+    close,
+    matches,
+    substitute,
+    variables,
+)
+from .syntax import Facts, atom, compact
 
 # SECTION: CONSTANTS
 
@@ -25,8 +39,8 @@ MARKER = re.compile(r'^\s*(.+?)\s+# MODEL assumption (\d+)\s*$')
 
 
 def assumptions(
-    text,
-):
+    text: str,
+) -> Iterator[tuple[int, str, str]]:
     """
     Enumerate approved premises with their editable source labels.
 
@@ -50,9 +64,9 @@ def assumptions(
 
 
 def support(
-    facts,
-    payload,
-):
+    facts: Facts,
+    payload: dict[str, Any],
+) -> Iterator[str]:
     """
     Identify only the assumptions used in the replayed proof.
 
@@ -117,7 +131,7 @@ class Proposal:
     head: tuple
 
     @property
-    def statement(self):
+    def statement(self: Self) -> str:
         """
         Format the proposed fact or conditional rule.
 
@@ -130,9 +144,9 @@ class Proposal:
         return (condition + ' ⇒ ' if condition else '') + compact(self.head)
 
     def fragment(
-        self,
-        source,
-    ):
+        self: Self,
+        source: str,
+    ) -> str:
         """
         Insert a numbered assumption into an editable source fragment.
 
@@ -164,11 +178,11 @@ class Proposal:
 
 
 def missing(
-    goal,
-    rules,
-    known,
-    index,
-):
+    goal: Atom,
+    rules: list[Rule],
+    known: Proof,
+    index: Index,
+) -> Iterator[tuple[str, Atom]]:
     """
     Follow rule heads backward to find a single missing premise.
 
@@ -212,8 +226,8 @@ def missing(
 
 
 def supported(
-    facts,
-):
+    facts: Facts,
+) -> bool:
     """
     Determine whether the theory supports premise suggestions.
 
@@ -236,9 +250,9 @@ def supported(
 
 
 def diagnose(
-    program,
-    request,
-):
+    program: Program,
+    request: tuple[str, Atom],
+) -> str:
     """
     Explain why the current premises do not establish the goal.
 
@@ -277,10 +291,10 @@ def diagnose(
 
 
 def propose(
-    program,
-    request,
-    custom=None,
-):
+    program: Program,
+    request: tuple[str, Rule | Atom],
+    custom: str | None = None,
+) -> Iterator[Proposal]:
     """
     Generate candidate premises for review before applying them.
 
@@ -309,8 +323,8 @@ def propose(
     prefix = schema.get('namespace', '')
 
     def local(
-        atom,
-    ):
+        atom: Atom,
+    ) -> Atom:
         """
         Remove local namespace prefixes from an atom.
 
@@ -384,8 +398,8 @@ def propose(
                 candidates.remove(a)
 
         def generic(
-            atom,
-        ):
+            atom: Atom,
+        ) -> Atom:
             """
             Replace matching arguments with a shared variable.
 

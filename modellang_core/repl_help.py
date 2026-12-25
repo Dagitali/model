@@ -78,9 +78,9 @@ HELP = (
 
 
 def lookup(
-    topic,
-    commands=COMMANDS,
-):
+    topic: str,
+    commands: str = COMMANDS,
+) -> str:
     """
     Look up a command topic or the general help text.
 

@@ -4,15 +4,23 @@
 Replay finite integer searches and expose their contract checks as facts.
 """
 
+from __future__ import annotations
+
 import argparse
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
+from typing import TYPE_CHECKING, Self
 
 from .commands import run_report
 from .kernel import require
-from .logic import ID
+from .logic import ID, Program
+from .syntax import Node
+
+if TYPE_CHECKING:
+    from .modules import Module
 
 # SECTION: CONSTANTS
 
@@ -28,8 +36,8 @@ INTEGER = r'[+-]?[0-9]+'
 
 
 def integers(
-    text,
-):
+    text: str,
+) -> tuple[int, ...]:
     """
     Read a sequence of integers in input order.
 
@@ -92,7 +100,7 @@ class Run:
     bound: int
     supplied: bool
 
-    def summary(self):
+    def summary(self: Self) -> str:
         """
         Summarize the algorithm, target and outcome.
 
@@ -104,7 +112,7 @@ class Run:
         outcome = 'absent' if self.result is None else f'index {self.result}'
         return f'{self.algorithm} for {self.target} in {self.array} — {outcome} · {len(self.steps)}/{self.bound} probes · {'checked' if self.supplied else 'generated'} trace'
 
-    def trace(self):
+    def trace(self: Self) -> str:
         """
         Render the sequence of search steps.
 
@@ -129,13 +137,13 @@ class Run:
 
 
 def search(
-    values,
-    target,
-    algorithm,
-    array,
-    trace=None,
-    expect=None,
-):
+    values: Sequence[int],
+    target: int,
+    algorithm: str,
+    array: str,
+    trace: tuple[int, ...] | None = None,
+    expect: str | None = None,
+) -> Run:
     """
     Replay the search and verify its expected trace and outcome.
 
@@ -213,9 +221,9 @@ def search(
 
 
 def read_block(
-    module,
-    block,
-):
+    module: Module,
+    block: Node,
+) -> dict[str, Run]:
     """
     Compile named searches and their contract facts.
 
@@ -309,9 +317,9 @@ def read_block(
 
 
 def evaluate(
-    args,
-    program,
-):
+    args: list[str],
+    program: Program,
+) -> str:
     """
     Display a search summary or a step trace.
 

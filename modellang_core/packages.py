@@ -4,6 +4,8 @@
 Project commands and immutable, project-local package installations.
 """
 
+from __future__ import annotations
+
 import argparse
 import hashlib
 import json
@@ -11,10 +13,13 @@ import re
 import sys
 import tempfile
 import zipfile
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Any, Self
 
 from .kernel import require
-from .resolver import FILES, NAME, Resolver, local, matches, origin
+from .logic import Program
+from .resolver import FILES, NAME, Package, Resolver, local, matches, origin
 
 # SECTION: CONSTANTS
 
@@ -30,8 +35,8 @@ FORMAT = 'MODEL-packages/1'
 
 
 def encoded(
-    doc,
-):
+    doc: dict[str, Any],
+) -> bytes:
     """
     Encode deterministic JSON for an archive or lock file.
 
@@ -51,9 +56,9 @@ def encoded(
 
 
 def safe(
-    root,
-    relative,
-):
+    root: Path,
+    relative: str,
+) -> Path:
     """
     Resolve a relative path within the package root.
 
@@ -78,10 +83,10 @@ def safe(
 
 
 def write(
-    root,
-    relative,
-    data,
-):
+    root: Path,
+    relative: str,
+    data: bytes,
+) -> None:
     """
     Write package data beneath a validated root.
 
@@ -106,8 +111,8 @@ def write(
 
 
 def folder(
-    digest,
-):
+    digest: str,
+) -> str:
     """
     Derive a project-local package directory from a digest.
 
@@ -129,8 +134,8 @@ def folder(
 
 
 def read_lock(
-    root,
-):
+    root: Path,
+) -> dict[str, Any]:
     """
     Load the project's dependency lock.
 
@@ -178,11 +183,11 @@ class Project:
     """Resolve imports against the packages installed for a project."""
 
     def __init__(
-        self,
-        root,
-        main,
-        packages,
-    ):
+        self: Self,
+        root: Path,
+        main: Package,
+        packages: dict[str, Package],
+    ) -> None:
         """
         Index the main package and resolved dependencies by location.
 
@@ -206,9 +211,9 @@ class Project:
         seen = set()
 
         def visit(
-            name,
-            stack,
-        ):
+            name: str,
+            stack: list[str],
+        ) -> None:
             """
             Traverse dependencies while checking for cycles.
 
@@ -247,7 +252,7 @@ class Project:
         visit(main.name, [])
         require(seen == set(packages), 'unreachable packages in lock')
 
-    def lock(self):
+    def lock(self: Self) -> dict[str, Any]:
         """
         Build the lock record for this dependency graph.
 
@@ -269,7 +274,7 @@ class Project:
             packages={n: p.record() for n, p in self.packages.items()},
         )
 
-    def files(self):
+    def files(self: Self) -> Iterator[tuple[str, bytes]]:
         """
         Enumerate archive paths and their byte contents.
 
@@ -285,10 +290,10 @@ class Project:
             yield prefix + FILES[1], p.source
 
     def resolve(
-        self,
-        file,
-        name,
-    ):
+        self: Self,
+        file: Path,
+        name: str,
+    ) -> Path:
         """
         Resolve a package import relative to the importing file.
 
@@ -312,9 +317,9 @@ class Project:
         return self.paths[name]
 
     def store(
-        self,
-        root,
-    ):
+        self: Self,
+        root: Path,
+    ) -> None:
         """
         Store immutable dependency files in the project directory.
 
@@ -328,7 +333,7 @@ class Project:
                 write(root, name, data)
         write(root, 'model.lock', encoded(self.lock()))
 
-    def check(self):
+    def check(self: Self) -> Program:
         """
         Validate the installed program from its entry source.
 
@@ -354,9 +359,9 @@ class Project:
 
 
 def installed(
-    root,
-    restore=None,
-):
+    root: Path,
+    restore: Resolver | None = None,
+) -> Project:
     """
     Load and verify installed dependencies against the lock.
 
@@ -382,8 +387,8 @@ def installed(
     packages = {main.name: main}
 
     def visit(
-        parent,
-    ):
+        parent: Package,
+    ) -> None:
         """
         Visit the dependencies declared by a parent package.
 
@@ -422,10 +427,10 @@ def installed(
 
 
 def sync(
-    root,
-    update=False,
-    offline=False,
-):
+    root: Path,
+    update: bool = False,
+    offline: bool = False,
+) -> Project:
     """
     Resolve and install dependencies under the requested update policy.
 
@@ -467,8 +472,8 @@ def sync(
 
 
 def build(
-    project,
-):
+    project: Project,
+) -> None:
     """
     Build a distribution archive for the checked project.
 
@@ -495,10 +500,10 @@ def build(
 
 
 def install(
-    archive,
-    target,
-    expected,
-):
+    archive: Path,
+    target: Path,
+    expected: str | None,
+) -> None:
     """
     Validate and unpack a package archive into its destination.
 
@@ -554,8 +559,8 @@ def install(
 
 
 def docs(
-    project,
-):
+    project: Project,
+) -> None:
     """
     Generate ontology documentation for the project.
 
@@ -616,8 +621,8 @@ def docs(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the packages command.
 

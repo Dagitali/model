@@ -8,12 +8,16 @@ Notes
 Block and table layouts compile to the same atoms and Horn clauses.
 """
 
+from __future__ import annotations
+
 import json
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Self
 
-from .logic import ID, Program, Rule, legacy, variables
+from .logic import ID, Atom, Program, Rule, legacy, variables
 from .logic import parse_atom as read_atom
 
 # SECTION: CONSTANTS
@@ -102,8 +106,8 @@ def document_level(
 
 
 def parse_atom(
-    text,
-):
+    text: str,
+) -> Atom:
     """
     Read an atom with MODEL references and terms.
 
@@ -146,10 +150,10 @@ class Node:
     children: list = field(default_factory=list)
 
     def check(
-        self,
-        condition,
-        message,
-    ):
+        self: Self,
+        condition: object,
+        message: str,
+    ) -> None:
         """
         Report a failed syntax condition at this node's source line.
 
@@ -168,7 +172,7 @@ class Node:
         if not condition:
             raise ValueError(f'line {self.line}: {message}')
 
-    def leaf(self):
+    def leaf(self: Self) -> str:
         """
         Require a node without children and read its text.
 
@@ -185,7 +189,7 @@ class Node:
         self.check(not self.children, 'unexpected nested block')
         return self.text
 
-    def mapping(self):
+    def mapping(self: Self) -> Iterator[tuple[str, str, Node]]:
         """
         Iterate over keys, inline values and child nodes.
 
@@ -220,8 +224,8 @@ class Node:
 
 
 def tree(
-    source,
-):
+    source: str,
+) -> Node:
     """
     Build an indentation tree with original source line numbers.
 
@@ -261,8 +265,8 @@ def tree(
 
 
 def fields(
-    text,
-):
+    text: str,
+) -> list[str]:
     """
     Split a table header into trimmed field names.
 
@@ -280,8 +284,8 @@ def fields(
 
 
 def atom(
-    text,
-):
+    text: str,
+) -> Atom:
     """
     Parse a signed atom and validate its negation.
 
@@ -320,9 +324,9 @@ def atom(
 
 
 def atoms(
-    text,
-    node,
-):
+    text: str,
+    node: Node,
+) -> tuple[Atom, ...]:
     """
     Read a group of atoms from inline or nested syntax.
 
@@ -361,7 +365,7 @@ class Facts(dict):
 
     original: str
 
-    def __init__(self):
+    def __init__(self: Self) -> None:
         """Initialize the fact mapping and its source metadata."""
         super().__init__()
         self.declared = set()
@@ -371,11 +375,11 @@ class Selection(tuple):
     """Pair a projected query with its optional source label."""
 
     def __new__(
-        cls,
-        cols,
-        body,
-        label,
-    ):
+        cls: type[Self],
+        cols: tuple[str, ...],
+        body: tuple[Atom, ...],
+        label: str,
+    ) -> Self:
         """
         Attach a query label to the projected columns and body.
 
@@ -405,11 +409,11 @@ class Selection(tuple):
 
 
 def compile_native(
-    source,
+    source: str,
     *,
-    scripts=False,
-    concepts=False,
-):
+    scripts: bool = False,
+    concepts: bool = False,
+) -> Program:
     """
     Compile native declarations, facts, rules and pending commands.
 
@@ -438,8 +442,8 @@ def compile_native(
     name = None
 
     def fact(
-        a,
-    ):
+        a: Atom,
+    ) -> None:
         """
         Register a ground assertion at the current source line.
 
@@ -452,11 +456,11 @@ def compile_native(
         facts.setdefault(a, f'fact line {n.line}')
 
     def clause(
-        label,
-        body,
-        head,
-        theorem=False,
-    ):
+        label: str,
+        body: tuple[Atom, ...],
+        head: Atom,
+        theorem: bool = False,
+    ) -> None:
         """
         Append a named rule or theorem with its premises.
 
@@ -484,9 +488,9 @@ def compile_native(
             rules.append(r)
 
     def inheritance(
-        child,
-        parent,
-    ):
+        child: str,
+        parent: str,
+    ) -> None:
         """
         Record a subclass relationship.
 
@@ -503,10 +507,10 @@ def compile_native(
             clause(label, (('isa', '?x', child),), ('isa', '?x', parent))
 
     def prop(
-        owner,
-        key,
-        value,
-    ):
+        owner: str,
+        key: str,
+        value: str,
+    ) -> None:
         """
         Associate a property value with its owner.
 
@@ -535,10 +539,10 @@ def compile_native(
             fact(parse_atom(f'{owner} has {key} {value}'))
 
     def named(
-        label,
-        body,
-        heads,
-    ):
+        label: str,
+        body: tuple[Atom, ...],
+        heads: tuple[Atom, ...],
+    ) -> None:
         """
         Expand a named declaration with multiple conclusions.
 
@@ -565,9 +569,9 @@ def compile_native(
             )
 
     def classes(
-        node,
-        parent=None,
-    ):
+        node: Node,
+        parent: str | None = None,
+    ) -> None:
         """
         Compile nested class declarations and their relationships.
 
@@ -832,8 +836,8 @@ def dump_ir(
     name, facts, rules, commands = program
 
     def encode(
-        obj,
-    ):
+        obj: object,
+    ) -> object:
         """
         Convert a logical record to its JSON representation.
 
@@ -865,8 +869,8 @@ def dump_ir(
 
 
 def compact(
-    a,
-):
+    a: Atom,
+) -> str:
     """
     Render an atom in compact MODEL syntax.
 
@@ -922,9 +926,9 @@ def serialize(
         out.extend(['version: 1', 'declarations: implicit'])
 
     def section(
-        title,
-        rows,
-    ):
+        title: str,
+        rows: list[str],
+    ) -> None:
         """
         Append a section and its indented rows.
 
@@ -939,10 +943,10 @@ def serialize(
             out.extend(['', title + ':', *('  ' + row for row in rows)])
 
     def mapping(
-        title,
-        columns,
-        pairs,
-    ):
+        title: str,
+        columns: str,
+        pairs: list[tuple[str, str]],
+    ) -> None:
         """
         Emit a mapping in block or tabular form.
 
@@ -1023,8 +1027,8 @@ def serialize(
     labels = {r.name for r in rules} | {a.name for k, a in commands if k == 'theorem'}
 
     def unique(
-        i,
-    ):
+        i: int,
+    ) -> str:
         """
         Choose an unused label for a serialized command.
 

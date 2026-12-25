@@ -8,17 +8,20 @@ Notes
 Set ``MODEL_LOCAL_LLM`` to the name of a model served on loopback.
 """
 
+from __future__ import annotations
+
 import http.client
 import json
 import os
 import sys
+from typing import Any
 
 # SECTION: FUNCTIONS
 
 
 def propose(
-    payload,
-):
+    payload: dict[str, Any],
+) -> dict[str, Any]:
     """
     Submit a review request to the configured local model.
 

@@ -9,20 +9,25 @@ Imports bind names in the importing module and retain the origin of each
 declaration.
 """
 
+from __future__ import annotations
+
 import re
+from collections.abc import Iterable
 from contextvars import ContextVar
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from types import MappingProxyType
+from typing import Self
 
 from . import mathematics
 from .diagnostics import SourceError
 from .formulas import SECTIONS, collect
-from .logic import ID, Atom, Proof, Rule
+from .logic import ID, Atom, Program, Proof, Rule
 from .syntax import (
     CURRENT_HEADERS,
     SOURCE_VERSION,
     Facts,
+    Node,
     Selection,
     compile_native,
     serialize,
@@ -128,7 +133,7 @@ class Module:
     signatures: dict = field(default_factory=dict)
 
     @property
-    def minor(self):
+    def minor(self: Self) -> int:
         """
         Map the declared header to its parser feature level.
 
@@ -140,9 +145,9 @@ class Module:
         return source_level(self.version)
 
     def format(
-        self,
-        table,
-    ):
+        self: Self,
+        table: bool,
+    ) -> str:
         """
         Serialize this module with its extension blocks.
 
@@ -168,10 +173,10 @@ class Module:
         return header + f'\nversion: {self.version}\n' + self.extensions + body
 
     def declare(
-        self,
-        key,
-        kind,
-    ):
+        self: Self,
+        key: str,
+        kind: str,
+    ) -> None:
         """
         Reserve a symbol and reject conflicting declarations.
 
@@ -197,10 +202,10 @@ class Module:
             )
 
     def resolve(
-        self,
-        token,
-        kind,
-    ):
+        self: Self,
+        token: str,
+        kind: str,
+    ) -> str:
         """
         Qualify a symbol after checking its declaration kind.
 
@@ -237,9 +242,9 @@ class Module:
         return f'{module.namespace}.{key}'
 
     def read_schema(
-        self,
-        blocks,
-    ):
+        self: Self,
+        blocks: dict[str, Node],
+    ) -> None:
         """
         Register the types and predicates in the schema blocks.
 
@@ -302,8 +307,8 @@ class Module:
 
 
 def split(
-    source,
-):
+    source: str,
+) -> tuple[Module, dict[str, Node]]:
     """
     Separate declarations from the native program and its extensions.
 
@@ -464,9 +469,9 @@ def split(
 
 
 def load(
-    source,
-    path,
-):
+    source: str,
+    path: Path | None,
+) -> tuple[Module, list[Module]]:
     """
     Load the entry module and its transitive dependencies.
 
@@ -487,9 +492,9 @@ def load(
     project = None
 
     def visit(
-        text,
-        file,
-    ):
+        text: str,
+        file: Path | None,
+    ) -> Module:
         """
         Load a dependency once and detect import cycles.
 
@@ -689,9 +694,9 @@ def load(
 
 
 def scalar(
-    value,
-    target,
-):
+    value: str,
+    target: str,
+) -> bool:
     """
     Check whether a literal belongs to the requested scalar type.
 
@@ -713,9 +718,9 @@ def scalar(
 
 
 def link(
-    source,
-    path=None,
-):
+    source: str,
+    path: Path | None = None,
+) -> Program:
     """
     Resolve imports and assemble a single checked program.
 
@@ -773,9 +778,9 @@ def link(
         facts.declared.update(m.resolve(c, 'class') for c in local.declared)
 
         def bind(
-            group,
-            m=m,
-        ):
+            group: Iterable[Atom],
+            m: Module = m,
+        ) -> tuple[Atom, ...]:
             """
             Bind the atoms of a group in the owning namespace.
 
@@ -794,9 +799,9 @@ def link(
             sorts = {}
 
             def term(
-                value,
-                target,
-            ):
+                value: str,
+                target: str | None,
+            ) -> str:
                 """
                 Resolve an individual or validate a scalar literal.
 
@@ -849,9 +854,9 @@ def link(
             return tuple(result)
 
         def rule(
-            r,
-            m=m,
-        ):
+            r: Rule,
+            m: Module = m,
+        ) -> Rule:
             """
             Qualify a rule and its references in the owning module.
 
@@ -1029,9 +1034,9 @@ def link(
 
 
 def check_heads(
-    rules,
-    signatures,
-):
+    rules: list[Rule],
+    signatures: dict[str, Signature],
+) -> None:
     """
     Check rule variables even when the current facts yield no matches.
 
@@ -1056,9 +1061,9 @@ def check_heads(
                 parents.setdefault(child, set()).add(cls)
 
     def covered(
-        types,
-        expected,
-    ):
+        types: set[str],
+        expected: str,
+    ) -> bool:
         """
         Check whether the available types cover the required type.
 

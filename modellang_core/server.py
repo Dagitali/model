@@ -12,7 +12,7 @@ import json
 import re
 import sys
 from collections.abc import Callable
-from typing import BinaryIO
+from typing import BinaryIO, Self
 
 from .editor import (
     EDITABLE,
@@ -87,7 +87,7 @@ class Server(Workspace):
     """Dispatch editor requests while retaining open document state."""
 
     def __init__(
-        self,
+        self: Self,
         send: Callable[[dict[str, object]], None],
     ) -> None:
         """
@@ -104,7 +104,7 @@ class Server(Workspace):
         self.uris = {}
         self.workbench = Workbench()
 
-    def publish(self) -> None:
+    def publish(self: Self) -> None:
         """Publish diagnostics for the current in-memory versions."""
         for path, _text in self.buffers.items():
             try:
@@ -130,7 +130,7 @@ class Server(Workspace):
             )
 
     def handle(
-        self,
+        self: Self,
         method: str,
         p: dict[str, object],
     ) -> object:

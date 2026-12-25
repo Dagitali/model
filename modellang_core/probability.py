@@ -4,10 +4,14 @@
 Exact distributions, evidence updates and universal finite-event identities.
 """
 
+from __future__ import annotations
+
 import re
-from fractions import Fraction as F
+from collections.abc import Sequence
+from fractions import Fraction
 from itertools import product
 from operator import eq, ge, gt, le, lt, ne
+from typing import TYPE_CHECKING, Any, Self
 
 from .contexts import bullets
 from .contracts import Evaluation
@@ -15,6 +19,13 @@ from .information import MEASURES
 from .kernel import require
 from .logic import ID
 from .modal import Checker, parse_formula
+from .syntax import Node
+
+if TYPE_CHECKING:
+    import sympy as sp
+    import z3
+
+    from .modules import Module
 
 # SECTION: CONSTANTS
 
@@ -44,8 +55,8 @@ OPS = {
 
 
 def relevant(
-    text,
-):
+    text: str,
+) -> bool:
     """
     Detect a probability operation in text.
 
@@ -63,9 +74,9 @@ def relevant(
 
 
 def number(
-    text,
-    prob=False,
-):
+    text: str,
+    prob: bool = False,
+) -> Fraction:
     """
     Parse an exact number and enforce probability bounds when required.
 
@@ -88,7 +99,7 @@ def number(
     """
     require(re.fullmatch(NUMBER, text), 'expected an exact rational number: ' + text)
     try:
-        value = F(text)
+        value = Fraction(text)
     except ZeroDivisionError:
         raise ValueError('zero denominator') from None
     require(not prob or 0 <= value <= 1, 'probability outside [0,1]: ' + text)
@@ -96,8 +107,8 @@ def number(
 
 
 def distribution(
-    node,
-):
+    node: Node,
+) -> dict[str, str]:
     """
     Normalize a finite distribution by outcome.
 
@@ -131,9 +142,9 @@ def distribution(
 
 
 def bayes(
-    name,
-    node,
-):
+    name: str,
+    node: Node,
+) -> dict[str, Any]:
     """
     Record the hypothesis, evidence and posterior calculation.
 
@@ -219,9 +230,9 @@ def bayes(
 
 
 def split(
-    text,
-    ops,
-):
+    text: str,
+    ops: Sequence[str],
+) -> tuple[str, str, str] | None:
     """
     Locate the operator that divides the current expression.
 
@@ -259,8 +270,8 @@ def split(
 
 
 def event(
-    text,
-):
+    text: str,
+) -> tuple[Any, ...]:
     """
     Parse a Boolean event expression.
 
@@ -277,8 +288,8 @@ def event(
     t = parse_formula(text)
 
     def check(
-        a,
-    ):
+        a: tuple[Any, ...],
+    ) -> None:
         """
         Validate a component of the event expression.
 
@@ -298,9 +309,9 @@ def event(
 
 
 def indicator(
-    tree,
-    assignment,
-):
+    tree: tuple[Any, ...],
+    assignment: dict[str, bool],
+) -> bool:
     """
     Evaluate an event under a truth assignment.
 
@@ -336,7 +347,7 @@ class Engine:
     """Evaluate probability expressions over a finite model."""
 
     def __init__(
-        self,
+        self: Self,
         data: dict[str, object],
         frame: dict[str, object] | None,
     ) -> None:
@@ -352,16 +363,16 @@ class Engine:
         """
         self.data = data
         self.frame = frame
-        self.weights = {k: F(v) for k, v in data['weights'].items()}
+        self.weights = {k: Fraction(v) for k, v in data['weights'].items()}
         self.checker = Checker(frame) if self.weights else None
         self.cache = {}
         self.trace = []
         self.symbolic = False
 
     def mass(
-        self,
-        tree,
-    ):
+        self: Self,
+        tree: tuple[Any, ...],
+    ) -> Fraction | z3.ArithRef:
         """
         Sum the masses of assignments satisfying an event.
 
@@ -394,12 +405,12 @@ class Engine:
                 if check['status'] == 'PROVED':
                     hits[w] = str(p)
             self.cache[tree] = hits
-        return sum((F(v) for v in self.cache[tree].values()), F(0))
+        return sum((Fraction(v) for v in self.cache[tree].values()), Fraction(0))
 
     def value(
-        self,
-        s,
-    ):
+        self: Self,
+        s: str,
+    ) -> Fraction | z3.ArithRef | sp.Expr:
         """
         Evaluate a probability expression or distribution statistic.
 
@@ -483,11 +494,11 @@ class Engine:
             model = self.data['bayesian'].get(arg)
             require(model, 'unknown Bayesian model ' + arg)
             self.trace.append(model)
-            return F(model['value'])
+            return Fraction(model['value'])
         require(fn != 'independent', 'use independent as a standalone proposition')
         dist = self.data['variables'].get(arg)
         require(dist, 'unknown random variable ' + arg)
-        pairs = [(F(x), F(p)) for x, p in dist.items()]
+        pairs = [(Fraction(x), Fraction(p)) for x, p in dist.items()]
         mean = sum(x * p for x, p in pairs)
         var = sum(p * (x - mean) ** 2 for x, p in pairs)
         self.trace.append(
@@ -502,9 +513,9 @@ class Engine:
         return sqrt(Rational(var.numerator, var.denominator))
 
     def assertion(
-        self,
-        s,
-    ):
+        self: Self,
+        s: str,
+    ) -> bool | z3.BoolRef:
         """
         Compare the two sides of a probabilistic assertion.
 
@@ -536,9 +547,9 @@ class Engine:
         return OPS[op](x, y)
 
     def universal(
-        self,
-        s,
-    ):
+        self: Self,
+        s: str,
+    ) -> str:
         """
         Classify a claim across admissible probability distributions.
 
@@ -557,8 +568,8 @@ class Engine:
         names = set()
 
         def collect(
-            t,
-        ):
+            t: tuple[Any, ...],
+        ) -> None:
             """
             Accumulate the event variables in a formula.
 
@@ -635,7 +646,7 @@ class Engine:
         )
 
     def result(
-        self,
+        self: Self,
         s: str,
         proof: bool = False,
     ) -> Evaluation:
@@ -703,9 +714,9 @@ class Engine:
 
 
 def collect(
-    module,
-    frame,
-):
+    module: Module,
+    frame: dict[str, Any] | None,
+) -> dict[str, Any]:
     """
     Compile probability declarations and their supporting frame.
 
@@ -743,7 +754,7 @@ def collect(
                 'every world requires a weight',
             )
             require(
-                sum(map(F, data['weights'].values())) == 1,
+                sum(map(Fraction, data['weights'].values())) == 1,
                 'world weights must sum to 1',
             )
     for section in ('random_variables', 'bayesian'):
@@ -798,14 +809,14 @@ def engine(
 
 
 def select(
-    metadata,
-    ir,
-    fields,
-    body,
-    order,
-    limit,
-    plan,
-):
+    metadata: dict[str, Any],
+    ir: dict[str, Any],
+    fields: str,
+    body: str,
+    order: str | None,
+    limit: int | None,
+    plan: bool,
+) -> dict[str, Any]:
     """
     Evaluate a stored probability query or report its plan.
 

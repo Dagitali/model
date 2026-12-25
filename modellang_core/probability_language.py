@@ -42,8 +42,8 @@ MODES = {
 
 
 def cap(
-    s,
-):
+    s: str,
+) -> str:
     """
     Capitalize the first character of a phrase.
 
@@ -61,8 +61,8 @@ def cap(
 
 
 def name(
-    s,
-):
+    s: str,
+) -> str:
     """
     Translate a controlled phrase into an event identifier.
 
@@ -84,8 +84,8 @@ def name(
 
 
 def say(
-    s,
-):
+    s: str,
+) -> str:
     """
     Render a probability event in controlled English.
 
@@ -207,8 +207,8 @@ def decode(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the probability command.
 

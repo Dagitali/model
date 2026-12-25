@@ -4,15 +4,25 @@
 Shannon information from finite distributions or weighted Boolean events.
 """
 
+from __future__ import annotations
+
 import argparse
 import re
 from collections import defaultdict
-from fractions import Fraction as F
+from collections.abc import Iterable
+from fractions import Fraction
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 from .commands import run_report
 from .kernel import require
-from .logic import ID
+from .logic import ID, Program
+from .syntax import Node
+
+if TYPE_CHECKING:
+    import sympy as sp
+
+    from .probability import Engine
 
 # SECTION: CONSTANTS
 
@@ -33,9 +43,9 @@ MEASURES = (
 
 
 def collect(
-    block,
-    data,
-):
+    block: Node,
+    data: dict[str, dict[str, Any]],
+) -> None:
     """
     Register finite distributions and information requests.
 
@@ -70,7 +80,7 @@ def collect(
             'joint variables require distinct unused names',
         )
         rows = {}
-        left, right = defaultdict(F), defaultdict(F)
+        left, right = defaultdict(Fraction), defaultdict(Fraction)
         for row in table.children:
             cols = row.leaf().split(',')
             row.check(len(cols) == 3, 'expected two numeric outcomes and a probability')
@@ -89,8 +99,8 @@ def collect(
 
 
 def entropy(
-    masses,
-):
+    masses: Iterable[Fraction],
+) -> sp.Expr:
     """
     Compute entropy in bits from exact probability masses.
 
@@ -107,8 +117,8 @@ def entropy(
     from sympy import S, log
 
     def bits(
-        n,
-    ):
+        n: int,
+    ) -> sp.Expr:
         """
         Express a base-two logarithm using its power-of-two factor.
 
@@ -132,10 +142,10 @@ def entropy(
 
 
 def evaluate(
-    engine,
-    fn,
-    arg,
-):
+    engine: Engine,
+    fn: str,
+    arg: str,
+) -> sp.Expr:
     """
     Evaluate an information measure against the probability model.
 
@@ -164,7 +174,7 @@ def evaluate(
     a, b = args[0], args[-1]
     variables = engine.data['variables']
     if a == b and a in variables:
-        masses = [F(v) for v in variables[a].values()]
+        masses = [Fraction(v) for v in variables[a].values()]
         x = y = joint = entropy(masses)
     elif a in variables or b in variables:
         pair = next(
@@ -176,11 +186,14 @@ def evaluate(
             None,
         )
         require(pair, 'a shared joint distribution is required')
-        masses = [F(row[2]) for row in pair['rows']]
-        x, y = (entropy(map(F, variables[k].values())) for k in (a, b))
+        masses = [Fraction(row[2]) for row in pair['rows']]
+        x, y = (entropy(map(Fraction, variables[k].values())) for k in (a, b))
         # Exact independence avoids uncancelled logarithms for non-dyadic tables.
         left, right = (variables[key] for key in pair['names'])
-        independent = all(F(p) == F(left[i]) * F(right[j]) for i, j, p in pair['rows'])
+        independent = all(
+            Fraction(p) == Fraction(left[i]) * Fraction(right[j])
+            for i, j, p in pair['rows']
+        )
         joint = x + y if independent else entropy(masses)
     else:
         require(engine.weights, 'expected a declared variable or weighted event')
@@ -211,10 +224,10 @@ def evaluate(
 
 
 def compare(
-    x,
-    op,
-    y,
-):
+    x: Fraction | sp.Expr,
+    op: str,
+    y: Fraction | sp.Expr,
+) -> bool | None:
     """
     Compare two symbolic quantities when their order is known.
 
@@ -249,8 +262,8 @@ def compare(
 
 
 def unit(
-    value,
-):
+    value: sp.Expr,
+) -> str:
     """
     Choose the singular or plural unit for a bit count.
 
@@ -268,9 +281,9 @@ def unit(
 
 
 def describe(
-    program,
-    args,
-):
+    program: Program,
+    args: list[str],
+) -> str:
     """
     Format the available measures or a requested calculation.
 

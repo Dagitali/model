@@ -8,6 +8,8 @@ Notes
 Resolution precedes deduplication and sorting.
 """
 
+from __future__ import annotations
+
 import json
 import re
 from collections import defaultdict
@@ -51,8 +53,8 @@ PAIRS = {
 
 
 def canonical(
-    item,
-):
+    item: Statement,
+) -> Statement:
     """
     Normalize a statement to its canonical argument order.
 
@@ -73,11 +75,11 @@ def canonical(
 
 
 def references(
-    text,
-    lex,
-    previous,
-    known,
-):
+    text: str,
+    lex: Lexicon,
+    previous: set[str],
+    known: dict[str, set[str]],
+) -> str:
     """
     Resolve references using the preceding discourse context.
 
@@ -156,9 +158,9 @@ def parse_sentence(
     es = lex.lang == 'es'
 
     def match(
-        en,
-        sp,
-    ):
+        en: str,
+        sp: str,
+    ) -> re.Match[str] | None:
         """
         Match the entire phrase against the requested pattern.
 
@@ -177,8 +179,8 @@ def parse_sentence(
         return re.fullmatch(sp if es else en, text, re.I)
 
     def cls(
-        s,
-    ):
+        s: str,
+    ) -> str:
         """
         Resolve a localized class label.
 
@@ -195,8 +197,8 @@ def parse_sentence(
         return lex.resolve(s, 'class')
 
     def ind(
-        s,
-    ):
+        s: str,
+    ) -> str:
         """
         Resolve a localized individual label.
 
@@ -386,9 +388,9 @@ def read(
 
 
 def say(
-    item,
-    lex,
-):
+    item: Statement,
+    lex: Lexicon,
+) -> str:
     """
     Render a semantic statement in the active language.
 
@@ -408,8 +410,8 @@ def say(
     es = lex.lang == 'es'
 
     def ind(
-        s,
-    ):
+        s: str,
+    ) -> str:
         """
         Select the display label for an individual.
 

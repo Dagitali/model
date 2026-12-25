@@ -11,7 +11,7 @@ import sys
 # SECTION: FUNCTIONS
 
 
-def check():
+def check() -> list[str]:
     """
     Exercise installed dependencies and list successful checks.
 
@@ -64,8 +64,8 @@ instances:
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the installation self-test command.
 

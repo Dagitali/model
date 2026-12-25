@@ -4,17 +4,25 @@
 Geological time intervals and compilation of field observations.
 """
 
+from __future__ import annotations
+
 import argparse
 import re
+from collections.abc import Iterator
 from decimal import Decimal, localcontext
 from fractions import Fraction
 from itertools import combinations, pairwise
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from .commands import run_report
 from .kernel import require
-from .logic import ID, close
+from .logic import ID, Program, Proof, close
 from .si import _number, convert, display
+from .syntax import Node
+
+if TYPE_CHECKING:
+    from .modules import Module
 
 # SECTION: CONSTANTS
 
@@ -41,7 +49,9 @@ UNITS = {'a': Fraction(1, 10**6), 'ka': Fraction(1, 1000), 'Ma': 1, 'Ga': 1000}
 # SECTION: FUNCTIONS
 
 
-def scale():
+def scale() -> Iterator[
+    tuple[str, str, Fraction | int, Fraction | int, Fraction, Fraction | int]
+]:
     """
     Enumerate the geological time scale with boundary uncertainties.
 
@@ -61,8 +71,8 @@ def scale():
 
 
 def intervals(
-    bounds,
-):
+    bounds: tuple[Fraction, Fraction],
+) -> Iterator[tuple[str, str, bool]]:
     """
     Enumerate time intervals that overlap the measured bounds.
 
@@ -83,9 +93,9 @@ def intervals(
 
 
 def measurement(
-    value,
-    length=False,
-):
+    value: str,
+    length: bool = False,
+) -> tuple[Fraction, Fraction]:
     """
     Normalize a measurement to lower and upper limits.
 
@@ -114,9 +124,9 @@ def measurement(
 
 
 def compare(
-    a,
-    b,
-):
+    a: tuple[Fraction, Fraction],
+    b: tuple[Fraction, Fraction],
+) -> str:
     """
     Compare the ages of two possibly overlapping intervals.
 
@@ -142,9 +152,9 @@ def compare(
 
 
 def report(
-    bounds,
-    length=False,
-):
+    bounds: tuple[Fraction, Fraction],
+    length: bool = False,
+) -> str:
     """
     Format a measurement range with applicable time labels.
 
@@ -171,9 +181,9 @@ def report(
 
 
 def date(
-    fraction,
-    half_life,
-):
+    fraction: str,
+    half_life: str,
+) -> str:
     """
     Estimate elapsed time from the remaining fraction and half-life.
 
@@ -201,8 +211,8 @@ def date(
         ctx.prec = 36
 
         def decimal(
-            q,
-        ):
+            q: Fraction,
+        ) -> Decimal:
             """
             Convert a rational value to decimal for display.
 
@@ -223,9 +233,9 @@ def date(
 
 
 def read_block(
-    module,
-    block,
-):
+    module: Module,
+    block: Node,
+) -> dict[str, str]:
     """
     Compile field observations and their measured ranges.
 
@@ -263,11 +273,11 @@ def read_block(
     results = {}
 
     def add(
-        p,
-        x,
-        y,
-        row,
-    ):
+        p: str,
+        x: str,
+        y: str,
+        row: Node,
+    ) -> None:
         """
         Record a field relationship with its source location.
 
@@ -343,9 +353,9 @@ def read_block(
 
 
 def validate(
-    ages,
-    proof,
-):
+    ages: dict[str, tuple[Fraction, Fraction]],
+    proof: Proof,
+) -> None:
     """
     Check inferred age relationships against recorded measurements.
 
@@ -365,9 +375,9 @@ def validate(
 
 
 def evaluate(
-    args,
-    program=None,
-):
+    args: list[str],
+    program: Program | None = None,
+) -> str:
     """
     Evaluate a geological comparison or dating request.
 
@@ -390,8 +400,8 @@ def evaluate(
     """
 
     def age(
-        value,
-    ):
+        value: str,
+    ) -> tuple[Fraction, Fraction]:
         """
         Look up a named age or parse an explicit range.
 

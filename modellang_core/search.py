@@ -8,20 +8,30 @@ Notes
 Generated steps leave the input ontology unchanged.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import sys
+from collections.abc import Sequence
 from pathlib import Path
+from types import ModuleType
+from typing import TYPE_CHECKING, Any, Self
 
-from .logic import render, required_steps
+from .logic import Program, render, required_steps
+
+if TYPE_CHECKING:
+    import z3
+
+    from .prover import Prover
 
 # SECTION: FUNCTIONS (1 of 2)
 
 
 def symbols(
-    z,
-    expr,
-):
+    z: ModuleType,
+    expr: z3.ExprRef,
+) -> set[z3.FuncDeclRef]:
     """
     Collect the individual constants and predicates in a formula.
 
@@ -55,9 +65,9 @@ def symbols(
 
 
 def flatten(
-    z,
-    expr,
-):
+    z: ModuleType,
+    expr: z3.BoolRef,
+) -> list[z3.BoolRef]:
     """
     Flatten nested conjunctions into individual obligations.
 
@@ -79,10 +89,10 @@ def flatten(
 
 
 def instantiate(
-    z,
-    rule,
-    target,
-):
+    z: ModuleType,
+    rule: z3.BoolRef,
+    target: z3.BoolRef,
+) -> list[z3.BoolRef] | None:
     """
     Match a quantified head and instantiate the remaining premises.
 
@@ -151,11 +161,11 @@ class Search:
     """Try candidate proof strategies within a shared resource budget."""
 
     def __init__(
-        self,
-        prover,
-        goal,
-        budget,
-    ):
+        self: Self,
+        prover: Prover,
+        goal: z3.BoolRef,
+        budget: int,
+    ) -> None:
         """
         Initialize the search goal, solver and resource budget.
 
@@ -189,11 +199,11 @@ class Search:
         self.unknown = False
 
     def check(
-        self,
-        items,
-        claim,
-        role,
-    ):
+        self: Self,
+        items: Sequence[tuple[str, z3.BoolRef]],
+        claim: z3.BoolRef,
+        role: str,
+    ) -> dict[str, Any] | None:
         """
         Extract a proof core and replay it in a fresh solver.
 
@@ -213,7 +223,7 @@ class Search:
         """
         z = self.z
 
-        def solver():
+        def solver() -> z3.Solver:
             """
             Allocate a solver within the remaining search budget.
 
@@ -258,10 +268,10 @@ class Search:
         return dict(role=role, claim=str(claim), using=[label for label, _ in used])
 
     def chain(
-        self,
-        assumptions,
-        target,
-    ):
+        self: Self,
+        assumptions: list[z3.BoolRef],
+        target: z3.BoolRef,
+    ) -> list[dict[str, Any]] | None:
         """
         Find a chain of rule applications from assumptions to target.
 
@@ -286,9 +296,9 @@ class Search:
         fuel = 128
 
         def derive(
-            atom,
-            ancestors,
-        ):
+            atom: z3.BoolRef,
+            ancestors: set[z3.BoolRef],
+        ) -> tuple[str, z3.BoolRef] | None:
             """
             Derive an atom recursively while guarding against cycles.
 
@@ -342,10 +352,10 @@ class Search:
         return steps
 
     def attempt(
-        self,
-        method,
-        obligations,
-    ):
+        self: Self,
+        method: str,
+        obligations: list[tuple[str, list[z3.BoolRef], z3.BoolRef]],
+    ) -> list[dict[str, Any]] | None:
         """
         Verify all obligations for a candidate method.
 
@@ -372,11 +382,11 @@ class Search:
         return steps
 
     def plan(
-        self,
-        prover,
-        tree,
-        goal,
-    ):
+        self: Self,
+        prover: Prover,
+        tree: tuple[Any, ...] | None,
+        goal: z3.BoolRef,
+    ) -> list[dict[str, Any]] | None:
         """
         Choose a proof method and check its generated steps.
 
@@ -483,12 +493,12 @@ class Search:
 
 
 def solve(
-    prover,
-    kind,
-    label,
-    goal,
-    budget=64,
-):
+    prover: Prover,
+    kind: str,
+    label: str,
+    goal: z3.BoolRef,
+    budget: int = 64,
+) -> dict[str, Any]:
     """
     Search for a proof within budget and record the outcome.
 
@@ -547,8 +557,8 @@ def solve(
         reason = 'solver budget exhausted'
 
     def describe(
-        text,
-    ):
+        text: str,
+    ) -> str:
         """
         Normalize whitespace in a proof description.
 
@@ -585,8 +595,8 @@ def solve(
 
 
 def display(
-    row,
-):
+    row: dict[str, Any],
+) -> None:
     """
     Print the search status and supporting steps.
 
@@ -603,8 +613,8 @@ def display(
         print('  ' + row['reason'])
 
     def readable(
-        text,
-    ):
+        text: str,
+    ) -> str:
         """
         Rewrite solver syntax for readable proof output.
 
@@ -638,10 +648,10 @@ def display(
 
 
 def run_search(
-    program,
-    goal=None,
-    budget=64,
-):
+    program: Program,
+    goal: str | None = None,
+    budget: int = 64,
+) -> list[dict[str, Any]]:
     """
     Run proof search for the requested program goals.
 
@@ -757,8 +767,8 @@ def search_proofs(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the search command.
 

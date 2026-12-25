@@ -4,15 +4,24 @@
 Mathematical expression grammar and finite structures for MODEL.
 """
 
+from __future__ import annotations
+
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from itertools import product
+from types import ModuleType
+from typing import TYPE_CHECKING, Any, Self
 
 from . import integers
 from .formulas import ALIASES, PREC
 from .kernel import require
 from .logic import ID
+from .syntax import Node
+
+if TYPE_CHECKING:
+    from .modules import Module
 
 # SECTION: CONSTANTS (1 of 2)
 
@@ -66,11 +75,11 @@ class Expression:
     """Parse mathematical expressions with precedence and scoped names."""
 
     def __init__(
-        self,
-        text,
-        module,
-        variables=(),
-    ):
+        self: Self,
+        text: str,
+        module: Module,
+        variables: Sequence[str] = (),
+    ) -> None:
         """
         Tokenize a mathematical expression and record its scope.
 
@@ -103,7 +112,7 @@ class Expression:
             i = match.end()
         self.i = 0
 
-    def peek(self):
+    def peek(self: Self) -> str:
         """
         Inspect the current token without consuming it.
 
@@ -115,9 +124,9 @@ class Expression:
         return self.stream[self.i] if self.i < len(self.stream) else ''
 
     def pop(
-        self,
-        expected=None,
-    ):
+        self: Self,
+        expected: str | None = None,
+    ) -> str:
         """
         Consume one token and check its expected value.
 
@@ -143,9 +152,9 @@ class Expression:
         return t
 
     def arguments(
-        self,
-        end,
-    ):
+        self: Self,
+        end: str,
+    ) -> list[tuple[Any, ...]]:
         """
         Parse a delimited list of arguments.
 
@@ -168,7 +177,7 @@ class Expression:
         self.pop(end)
         return args
 
-    def primary(self):
+    def primary(self: Self) -> tuple[Any, ...]:
         """
         Parse a literal, reference, call or binding expression.
 
@@ -247,9 +256,9 @@ class Expression:
         return ('name', self.module.resolve(t, 'math'))
 
     def expr(
-        self,
-        minimum=1,
-    ):
+        self: Self,
+        minimum: int = 1,
+    ) -> tuple[Any, ...]:
         """
         Parse operators at or above the minimum precedence.
 
@@ -272,7 +281,7 @@ class Expression:
             self.pop()
             a = (op, a, self.expr(level if op in ('^', '⇒') else level + 1))
 
-    def parse(self):
+    def parse(self: Self) -> tuple[Any, ...]:
         """
         Parse the complete expression and reject unused tokens.
 
@@ -324,10 +333,10 @@ class NaturalFunction:
 
 
 def natural_term(
-    tree,
-    names,
-    bound,
-):
+    tree: tuple[Any, ...],
+    names: set[str],
+    bound: set[str],
+) -> bool:
     """
     Recognize natural-number terms with the permitted variables.
 
@@ -367,10 +376,10 @@ def natural_term(
 
 
 def validate_calls(
-    tree,
-    names,
-    bound,
-):
+    tree: tuple[Any, ...],
+    names: set[str],
+    bound: set[str],
+) -> None:
     """
     Validate calls and their bound arguments.
 
@@ -439,8 +448,8 @@ class Table:
 
 
 def finite(
-    value,
-):
+    value: object,
+) -> bool:
     """
     Check whether a value belongs to the finite calculation domain.
 
@@ -460,8 +469,8 @@ def finite(
 
 
 def show(
-    x,
-):
+    x: object,
+) -> str:
     """
     Format a mathematical value deterministically.
 
@@ -485,8 +494,8 @@ def show(
 
 
 def order(
-    v,
-):
+    v: object,
+) -> tuple[int, Any]:
     """
     Construct a stable sorting key for heterogeneous values.
 
@@ -508,8 +517,8 @@ def order(
 
 
 def as_set(
-    x,
-):
+    x: object,
+) -> frozenset[Any]:
     """
     Require a finite set operand.
 
@@ -533,11 +542,11 @@ def as_set(
 
 
 def table(
-    domain,
-    codomain,
-    graph,
-    function,
-):
+    domain: frozenset[Any],
+    codomain: frozenset[Any],
+    graph: frozenset[Any],
+    function: bool,
+) -> Table:
     """
     Check a relation or function against its domain and codomain.
 
@@ -608,9 +617,9 @@ BUILTINS = PROPERTIES | {
 
 
 def builtin(
-    name,
-    args,
-):
+    name: str,
+    args: list[Any],
+) -> Any:
     """
     Evaluate a named mathematical operation.
 
@@ -724,11 +733,11 @@ def builtin(
 
 
 def binary(
-    op,
-    a,
-    b,
-    z=None,
-):
+    op: str,
+    a: Any,
+    b: Any,
+    z: ModuleType | None = None,
+) -> Any:
     """
     Apply a binary operator to exact or symbolic operands.
 
@@ -752,8 +761,8 @@ def binary(
         return integers.compute('divides', [a, b], z)
 
     def symbolic(
-        x,
-    ):
+        x: object,
+    ) -> bool:
         """
         Check whether the active solver recognizes the operand.
 
@@ -770,8 +779,8 @@ def binary(
         return z is not None and z.is_expr(x)
 
     def number(
-        x,
-    ):
+        x: object,
+    ) -> bool:
         """
         Recognize a numeric value or arithmetic solver expression.
 
@@ -788,8 +797,8 @@ def binary(
         return isinstance(x, Fraction) or symbolic(x) and z.is_arith(x)
 
     def boolean(
-        x,
-    ):
+        x: object,
+    ) -> bool:
         """
         Recognize a truth value or Boolean solver expression.
 
@@ -919,11 +928,11 @@ def binary(
 
 
 def evaluate(
-    tree,
-    values,
-    env=None,
-    z=None,
-):
+    tree: tuple[Any, ...],
+    values: dict[str, Any],
+    env: dict[str, Any] | None = None,
+    z: ModuleType | None = None,
+) -> Any:
     """
     Evaluate an expression in its current variable environment.
 
@@ -952,8 +961,8 @@ def evaluate(
     op, *args = tree
 
     def ev(
-        t,
-    ):
+        t: tuple[Any, ...],
+    ) -> Any:
         """
         Evaluate a subtree in the current environment.
 
@@ -1059,9 +1068,9 @@ def evaluate(
 
 
 def setup(
-    module,
-    blocks,
-):
+    module: Module,
+    blocks: dict[str, Node],
+) -> None:
     """
     Register named mathematical declarations and check their definitions.
 
@@ -1142,9 +1151,9 @@ def setup(
             full = module.namespace + '.' + key
 
             def read(
-                s,
-                variables=(),
-            ):
+                s: str,
+                variables: Sequence[str] = (),
+            ) -> tuple[Any, ...]:
                 """
                 Parse an expression with the specified free variables.
 

@@ -4,15 +4,25 @@
 Civil-day intervals, temporal proof obligations and dated Horn snapshots.
 """
 
+from __future__ import annotations
+
 import re
+from collections.abc import Callable
 from copy import copy
 from datetime import date
 from itertools import pairwise
+from typing import TYPE_CHECKING
 
 from .contexts import bullets
-from .logic import ID, close, verify
+from .logic import ID, Rule, close, verify
 from .modules import validate
 from .prover import Prover
+from .syntax import Facts, Node
+
+if TYPE_CHECKING:
+    import z3
+
+    from .modules import Module
 
 # SECTION: CONSTANTS
 
@@ -37,8 +47,8 @@ RELATIONS = {
 
 
 def day(
-    s,
-):
+    s: str,
+) -> int:
     """
     Convert an ISO calendar date to an ordinal.
 
@@ -63,8 +73,8 @@ def day(
 
 
 def iso(
-    i,
-):
+    i: int,
+) -> str:
     """
     Format an ordinal or the open-ended present boundary.
 
@@ -82,8 +92,8 @@ def iso(
 
 
 def interval(
-    node,
-):
+    node: Node,
+) -> tuple[int, int]:
     """
     Read a date or half-open interval as ordinal bounds.
 
@@ -109,9 +119,9 @@ def interval(
 
 
 def install(
-    module,
-    blocks,
-):
+    module: Module,
+    blocks: dict[str, Node],
+) -> None:
     """
     Register timelines, interval constraints and dated statements.
 
@@ -143,8 +153,8 @@ def install(
 
 
 def ordering(
-    m,
-):
+    m: Module,
+) -> list[tuple[str, str]]:
     """
     Validate and order the temporal relationships.
 
@@ -180,9 +190,9 @@ def ordering(
 
 
 def temporal_theory(
-    module,
-    edges,
-):
+    module: Module,
+    edges: list[tuple[str, str]],
+) -> Callable[[str, str, str], tuple[str, list[str]]]:
     """
     Prepare a prover for the module's temporal relationships.
 
@@ -211,9 +221,9 @@ def temporal_theory(
     labels = {}
 
     def add(
-        expression,
-        label,
-    ):
+        expression: z3.BoolRef,
+        label: str,
+    ) -> None:
         """
         Assert a temporal constraint with a supporting label.
 
@@ -240,7 +250,7 @@ def temporal_theory(
     for x, y in edges:
         add(spans[x][1] < spans[y][0], f'{x} before {y}')
 
-    def support():
+    def support() -> list[str]:
         """
         Collect the labels supporting the current temporal result.
 
@@ -257,10 +267,10 @@ def temporal_theory(
         )
 
     def prove(
-        x,
-        op,
-        y,
-    ):
+        x: str,
+        op: str,
+        y: str,
+    ) -> tuple[str, list[str]]:
         """
         Check an ordering claim and report its verdict and support.
 
@@ -311,11 +321,11 @@ def temporal_theory(
 
 
 def link(
-    entry,
-    modules,
-    facts,
-    rules,
-):
+    entry: Module,
+    modules: list[Module],
+    facts: Facts,
+    rules: list[Rule],
+) -> None:
     """
     Link dated facts and compute the affected snapshots.
 

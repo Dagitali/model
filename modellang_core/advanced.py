@@ -4,16 +4,22 @@
 Deterministic English statements, provenance and bidirectional entailment.
 """
 
+from __future__ import annotations
+
 import re
 from collections import defaultdict
 from functools import partial
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 from .logic import ID
 from .prover import Prover
 from .symbolic import INT
 from .syntax import CURRENT_HEADERS, dump_ir, parse, source_level
 from .validation import validated_closure
+
+if TYPE_CHECKING:
+    import z3
 
 # SECTION: CONSTANTS
 
@@ -40,9 +46,9 @@ MATH = [
 
 
 def concept(
-    word,
-    plural=False,
-):
+    word: str,
+    plural: bool = False,
+) -> str:
     """
     Normalize a singular or plural noun to a class name.
 
@@ -85,8 +91,8 @@ def concept(
 
 
 def statement(
-    s,
-):
+    s: str,
+) -> tuple[str, str, str | tuple[str, str]]:
     """
     Classify a sentence and extract its logical operands.
 
@@ -165,8 +171,8 @@ def statement(
 
 
 def analyze(
-    text,
-):
+    text: str,
+) -> list[dict[str, Any]]:
     """
     Group the sentences and their evidence in reading order.
 
@@ -256,10 +262,10 @@ def analyze(
 
 
 def expression(
-    op,
-    a,
-    b,
-):
+    op: str,
+    a: str,
+    b: str | tuple[str, str],
+) -> str:
     """
     Translate a quantified relation into MODEL syntax.
 
@@ -295,9 +301,9 @@ def expression(
 
 
 def render(
-    records,
-    name,
-):
+    records: list[dict[str, Any]],
+    name: str,
+) -> str:
     """
     Assemble an ontology from the analyzed statements.
 
@@ -449,8 +455,8 @@ def equivalent(
     types = {}
 
     def side(
-        text,
-    ):
+        text: str,
+    ) -> z3.BoolRef:
         """
         Compile one side of the equivalence check into a conjunction.
 
@@ -539,8 +545,8 @@ def equivalent(
 
 
 def short(
-    symbol,
-):
+    symbol: str,
+) -> str:
     """
     Strip the namespace from a symbol.
 
@@ -558,8 +564,8 @@ def short(
 
 
 def say(
-    tree,
-):
+    tree: tuple[Any, ...],
+) -> str:
     """
     Render a supported formula in controlled English.
 
@@ -677,8 +683,8 @@ def decode(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the controlled English command.
 
@@ -713,8 +719,8 @@ def command(
     args = parser.parse_args(argv[1:])
 
     def read(
-        p,
-    ):
+        p: Path,
+    ) -> str:
         """
         Read the selected file or standard input.
 

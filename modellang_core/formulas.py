@@ -4,10 +4,16 @@
 Parse closed, first-order formulas into JSON-serializable, resolved trees.
 """
 
+from __future__ import annotations
+
 import re
+from typing import TYPE_CHECKING, Any, Self
 
 from .logic import ID
-from .syntax import REF
+from .syntax import REF, Node
+
+if TYPE_CHECKING:
+    from .modules import Module, Signature
 
 # SECTION: CONSTANTS
 
@@ -45,11 +51,11 @@ class Parser:
     """Parse first-order formulas against a module's typed vocabulary."""
 
     def __init__(
-        self,
-        text,
-        module,
-        signatures,
-    ):
+        self: Self,
+        text: str,
+        module: Module,
+        signatures: dict[str, Signature],
+    ) -> None:
         """
         Tokenize the formula and initialize its binding environment.
 
@@ -83,7 +89,7 @@ class Parser:
             i = m.end()
         self.pos = 0
 
-    def peek(self):
+    def peek(self: Self) -> str:
         """
         Inspect the next token without consuming it.
 
@@ -95,9 +101,9 @@ class Parser:
         return self.tokens[self.pos] if self.pos < len(self.tokens) else ''
 
     def take(
-        self,
-        expected=None,
-    ):
+        self: Self,
+        expected: str | None = None,
+    ) -> str:
         """
         Consume a token and check the expected spelling.
 
@@ -123,9 +129,9 @@ class Parser:
         return t
 
     def term(
-        self,
-        token,
-    ):
+        self: Self,
+        token: str,
+    ) -> tuple[str, str]:
         """
         Resolve a term and its type.
 
@@ -155,10 +161,10 @@ class Parser:
         return self.module.resolve(token, 'individual'), 'individual'
 
     def predicate(
-        self,
-        name,
-        args,
-    ):
+        self: Self,
+        name: str,
+        args: list[str],
+    ) -> tuple[Any, ...]:
         """
         Check argument types and construct a predicate application.
 
@@ -198,7 +204,7 @@ class Parser:
             raise ValueError(f'expected {target}, found {y}')
         return ('atom', p, x, y)
 
-    def primary(self):
+    def primary(self: Self) -> tuple[Any, ...]:
         """
         Parse an atomic formula, binder or parenthesized expression.
 
@@ -257,9 +263,9 @@ class Parser:
         return self.predicate(p, [t, self.take()])
 
     def expr(
-        self,
-        minimum=1,
-    ):
+        self: Self,
+        minimum: int = 1,
+    ) -> tuple[Any, ...]:
         """
         Parse a formula subject to a minimum operator precedence.
 
@@ -282,7 +288,7 @@ class Parser:
             self.take()
             a = (op, a, self.expr(prec if op == '⇒' else prec + 1))
 
-    def parse(self):
+    def parse(self: Self) -> tuple[Any, ...]:
         """
         Parse a complete formula and reject trailing tokens.
 
@@ -309,9 +315,9 @@ class Parser:
 
 
 def prepare(
-    module,
-    blocks,
-):
+    module: Module,
+    blocks: dict[str, Node],
+) -> None:
     """
     Register class definitions in order so each sees only earlier definitions.
 
@@ -365,9 +371,9 @@ def prepare(
 
 
 def collect(
-    module,
-    blocks,
-):
+    module: Module,
+    blocks: dict[str, Node],
+) -> None:
     """
     Collect and type-check named formulas in a module.
 

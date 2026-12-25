@@ -4,14 +4,18 @@
 Offline directed graph projections of MODEL's checked reasoning.
 """
 
+from __future__ import annotations
+
 import argparse
 import hashlib
 import json
 import sys
+from collections.abc import Hashable
 from pathlib import Path
+from typing import Any, Self
 
 from .analogy import formula, local
-from .logic import close, render
+from .logic import Atom, Program, close, render
 from .search import run_search
 from .syntax import tree
 from .validation import checked
@@ -23,9 +27,9 @@ class Graph:
     """Collect labeled nodes and directed edges for an explorer view."""
 
     def __init__(
-        self,
-        title,
-    ):
+        self: Self,
+        title: str,
+    ) -> None:
         """
         Initialize a titled graph with empty node and edge indexes.
 
@@ -39,14 +43,14 @@ class Graph:
         self.edges = {}
 
     def node(
-        self,
-        key,
-        label,
-        kind,
-        detail='',
-        status='',
-        scope='',
-    ):
+        self: Self,
+        key: Hashable,
+        label: str,
+        kind: str,
+        detail: str = '',
+        status: str = '',
+        scope: str = '',
+    ) -> int:
         """
         Register a node and obtain its stable identifier.
 
@@ -82,11 +86,11 @@ class Graph:
         return self.nodes[key]['id']
 
     def edge(
-        self,
-        a,
-        b,
-        label,
-    ):
+        self: Self,
+        a: int,
+        b: int,
+        label: str,
+    ) -> None:
         """
         Connect two nodes with a labeled edge.
 
@@ -101,7 +105,7 @@ class Graph:
         """
         self.edges[a, b, label] = dict(source=a, target=b, label=label)
 
-    def data(self):
+    def data(self: Self) -> dict[str, Any]:
         """
         Export the nodes and edges for rendering.
 
@@ -124,8 +128,8 @@ class Graph:
 
 
 def short(
-    atom,
-):
+    atom: Atom,
+) -> str:
     """
     Render an atom with short local names.
 
@@ -150,11 +154,11 @@ def short(
 
 
 def project(
-    program,
-    scope,
-    graphs,
-    search=True,
-):
+    program: Program,
+    scope: str,
+    graphs: list[Graph],
+    search: bool = True,
+) -> dict[str, int]:
     """
     Populate graph views and index their vocabulary.
 
@@ -182,9 +186,9 @@ def project(
     vocabulary = {}
 
     def symbol(
-        name,
-        kind=None,
-    ):
+        name: str,
+        kind: str | None = None,
+    ) -> int:
         """
         Resolve a vocabulary symbol to its graph node.
 
@@ -301,14 +305,14 @@ def project(
 
 
 def add_goal(
-    graph,
-    scope,
-    name,
-    kind,
-    statement,
-    row,
-    rules,
-):
+    graph: Graph,
+    scope: str,
+    name: str,
+    kind: str,
+    statement: str,
+    row: dict[str, Any],
+    rules: dict[str, Any],
+) -> int:
     """
     Attach an obligation and its supporting evidence to the graph.
 
@@ -370,8 +374,8 @@ def add_goal(
 
 
 def read_buffer(
-    path,
-):
+    path: Path,
+) -> str:
     """
     Read a source buffer from a file or standard input.
 
@@ -533,8 +537,8 @@ def explorer_html(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the graph explorer command.
 

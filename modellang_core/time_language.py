@@ -32,8 +32,8 @@ ART = r'(?:(?:a|an) )?'
 
 
 def boundary(
-    s,
-):
+    s: str,
+) -> int:
     """
     Resolve a calendar year or date to its starting day.
 
@@ -110,8 +110,8 @@ def compile_time(
         match = partial(re.fullmatch, string=phrase, flags=re.I | re.ASCII)
 
         def cls(
-            token,
-        ):
+            token: str,
+        ) -> str:
             """
             Capitalize a temporal class name.
 

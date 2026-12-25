@@ -4,18 +4,22 @@
 Exact fuzzy membership, set operations and inclusive alpha cuts.
 """
 
+from __future__ import annotations
+
 import argparse
 import re
-from fractions import Fraction as F
+from fractions import Fraction
 from itertools import pairwise
 from pathlib import Path
+from typing import Any
 
 from .commands import run_report
 from .contracts import Evaluation
 from .kernel import require
-from .logic import ID
+from .logic import ID, Program
 from .probability import NUMBER, OPS, number, split
 from .probability import relevant as probabilistic
+from .syntax import Node
 
 # SECTION: CONSTANTS
 
@@ -51,8 +55,8 @@ def relevant(
 
 
 def grade(
-    text,
-):
+    text: str,
+) -> Fraction:
     """
     Parse a membership grade in the closed unit interval.
 
@@ -77,8 +81,8 @@ def grade(
 
 
 def definitions(
-    block,
-):
+    block: Node,
+) -> dict[str, dict[str, Any]]:
     """
     Compile named membership functions and explicit sets.
 
@@ -129,9 +133,9 @@ def definitions(
 
 
 def membership(
-    spec,
-    item,
-):
+    spec: dict[str, Any],
+    item: str,
+) -> Fraction:
     """
     Evaluate the membership of a single item.
 
@@ -150,14 +154,14 @@ def membership(
     shape = spec['shape']
     if shape == 'table':
         require(item in spec['members'], 'unlisted fuzzy member ' + item)
-        return F(spec['members'][item])
+        return Fraction(spec['members'][item])
     x = number(item)
-    p = list(map(F, spec['points']))
+    p = list(map(Fraction, spec['points']))
 
     def ramp(
-        a,
-        b,
-    ):
+        a: Fraction,
+        b: Fraction,
+    ) -> Fraction:
         """
         Interpolate a linear ramp and clamp it to the unit interval.
 
@@ -173,7 +177,7 @@ def membership(
         Fraction
             Interpolated grade within the unit interval.
         """
-        return max(F(0), min(F(1), (x - a) / (b - a)))
+        return max(Fraction(0), min(Fraction(1), (x - a) / (b - a)))
 
     if shape == 'falling':
         return 1 - ramp(*p)
@@ -184,9 +188,9 @@ def membership(
 
 
 def cut(
-    spec,
-    alpha,
-):
+    spec: dict[str, Any],
+    alpha: Fraction,
+) -> str:
     """
     Format the inclusive alpha cut of a fuzzy set.
 
@@ -205,12 +209,14 @@ def cut(
     if spec['shape'] == 'table':
         return (
             '['
-            + ', '.join(sorted(k for k, v in spec['members'].items() if F(v) >= alpha))
+            + ', '.join(
+                sorted(k for k, v in spec['members'].items() if Fraction(v) >= alpha),
+            )
             + ']'
         )
     if alpha == 0:
         return '(-∞, ∞)'
-    p = list(map(F, spec['points']))
+    p = list(map(Fraction, spec['points']))
     left = p[0] + alpha * (p[1] - p[0])
     right = p[-1] - alpha * (p[-1] - p[-2])
     if spec['shape'] == 'rising':
@@ -221,11 +227,11 @@ def cut(
 
 
 def degree(
-    sets,
-    expr,
-    item,
-    trace,
-):
+    sets: dict[str, dict[str, Any]],
+    expr: str,
+    item: str,
+    trace: list[dict[str, str]],
+) -> Fraction:
     """
     Evaluate a compound set expression and record its operations.
 
@@ -248,8 +254,8 @@ def degree(
     tokens = re.findall(rf'{ID}|[^\s]', expr)[::-1]
 
     def read(
-        level=0,
-    ):
+        level: int = 0,
+    ) -> Fraction:
         """
         Parse a membership expression at the requested precedence.
 
@@ -320,8 +326,8 @@ def result(
     trace = []
 
     def term(
-        s,
-    ):
+        s: str,
+    ) -> Fraction:
         """
         Resolve a numeric grade or membership expression.
 
@@ -354,8 +360,8 @@ def result(
 
 
 def collect(
-    blocks,
-):
+    blocks: dict[str, Any],
+) -> dict[str, Any]:
     """
     Collect fuzzy definitions and claims by name.
 
@@ -385,9 +391,9 @@ def collect(
 
 
 def describe(
-    program,
-    args,
-):
+    program: Program,
+    args: list[str],
+) -> str:
     """
     Describe a fuzzy set or its threshold members.
 

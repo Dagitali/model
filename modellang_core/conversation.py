@@ -39,8 +39,8 @@ Why?                                explain the last yes/no answer"""
 
 
 def translate(
-    line,
-):
+    line: str,
+) -> tuple[str, str]:
     """
     Translate a complete sentence to a REPL operation and argument.
 
@@ -162,10 +162,10 @@ def answer(
 
 
 def temporary(
-    source,
-    kind,
-    arg,
-):
+    source: str,
+    kind: str,
+    arg: str,
+) -> str:
     """
     Build a temporary MODEL section for a conversational query.
 

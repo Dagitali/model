@@ -8,14 +8,24 @@ Notes
 World facts constrain valuations. Laws range over all admissible valuations.
 """
 
+from __future__ import annotations
+
 import re
+from collections.abc import Sequence
 from functools import lru_cache
+from types import ModuleType
+from typing import TYPE_CHECKING, Any, Self
 
 from .contexts import bullets
 from .kernel import require
 from .logic import ID
-from .syntax import fields
+from .syntax import Facts, Node, fields
 from .temporal import day
+
+if TYPE_CHECKING:
+    import z3
+
+    from .modules import Module
 
 # SECTION: CONSTANTS
 
@@ -56,8 +66,8 @@ SECTIONS = {'worlds', 'accessibility', 'agents', 'modal', 'laws', 'counterfactua
 
 @lru_cache(maxsize=512)
 def parse_formula(
-    text,
-):
+    text: str,
+) -> tuple[Any, ...]:
     """
     Parse a modal formula with nested operators.
 
@@ -83,7 +93,7 @@ def parse_formula(
         pos = m.end()
     tokens.reverse()
 
-    def take():
+    def take() -> str:
         """
         Consume the next formula token.
 
@@ -96,8 +106,8 @@ def parse_formula(
         return tokens.pop()
 
     def identifier(
-        t,
-    ):
+        t: str,
+    ) -> str:
         """
         Validate an identifier in a modal expression.
 
@@ -118,8 +128,8 @@ def parse_formula(
         return t
 
     def read(
-        level=0,
-    ):
+        level: int = 0,
+    ) -> tuple[Any, ...]:
         """
         Parse a modal expression at the specified precedence.
 
@@ -167,8 +177,8 @@ def parse_formula(
 
 
 def array(
-    value,
-):
+    value: str,
+) -> list[str]:
     """
     Read a list of distinct names.
 
@@ -192,8 +202,8 @@ def array(
 
 
 def validate_frame(
-    frame,
-):
+    frame: dict[str, Any],
+) -> None:
     """
     Check the declared worlds and accessibility relation.
 
@@ -226,9 +236,9 @@ def validate_frame(
 
 
 def collect_agents(
-    block,
-    worlds,
-):
+    block: Node,
+    worlds: dict[str, Any],
+) -> dict[str, dict[str, Any]]:
     """
     Validate knowledge partitions and belief relations by agent.
 
@@ -302,9 +312,9 @@ def collect_agents(
 
 
 def collect(
-    module,
-    facts,
-):
+    module: Module,
+    facts: Facts,
+) -> dict[str, Any]:
     """
     Compile world facts, accessibility and modal laws.
 
@@ -448,11 +458,11 @@ class Checker:
     """
 
     def __init__(
-        self,
-        frame,
+        self: Self,
+        frame: dict[str, Any],
         *,
-        law=False,
-    ):
+        law: bool = False,
+    ) -> None:
         """
         Initialize the solver cache for one frame and evaluation mode.
 
@@ -490,8 +500,8 @@ class Checker:
 
     @staticmethod
     def key(
-        t,
-    ):
+        t: tuple[Any, ...],
+    ) -> str:
         """
         Identify a proposition or a comparison in the valuation.
 
@@ -508,11 +518,11 @@ class Checker:
         return t[1] if t[0] == 'atom' else f'{t[1]}({t[2]})'
 
     def var(
-        self,
-        w,
-        key,
-        integer=False,
-    ):
+        self: Self,
+        w: str,
+        key: str,
+        integer: bool = False,
+    ) -> z3.ExprRef:
         """
         Allocate a typed solver variable for a world and symbol.
 
@@ -541,9 +551,9 @@ class Checker:
         return self.vars[w, key]
 
     def relation(
-        self,
-        t,
-    ):
+        self: Self,
+        t: tuple[Any, ...],
+    ) -> dict[str, list[str]]:
         """
         Select the accessibility relation for an agent operator.
 
@@ -564,9 +574,9 @@ class Checker:
         return agents[t[1]][kind]
 
     def check_agents(
-        self,
-        t,
-    ):
+        self: Self,
+        t: tuple[Any, ...],
+    ) -> None:
         # Reject undeclared agents even under a box with no successors.
         """
         Validate all agent references in a formula.
@@ -583,10 +593,10 @@ class Checker:
                 self.check_agents(child)
 
     def eval(
-        self,
-        w,
-        t,
-    ):
+        self: Self,
+        w: str,
+        t: tuple[Any, ...],
+    ) -> z3.BoolRef:
         """
         Translate a formula at a world and cache the result.
 
@@ -655,9 +665,9 @@ class Checker:
         return result
 
     def solver(
-        self,
-        extra=(),
-    ):
+        self: Self,
+        extra: Sequence[tuple[str, z3.BoolRef]] = (),
+    ) -> tuple[z3.Solver, dict[str, str]]:
         """
         Create a solver and the labels for its assumptions.
 
@@ -688,10 +698,10 @@ class Checker:
         return solver, labels
 
     def check(
-        self,
-        claim,
-        extra=(),
-    ):
+        self: Self,
+        claim: z3.BoolRef,
+        extra: Sequence[tuple[str, z3.BoolRef]] = (),
+    ) -> dict[str, Any]:
         """
         Determine the verdict and extract support or a countermodel.
 
@@ -715,7 +725,7 @@ class Checker:
         z = self.z
         solver, labels = self.solver(extra)
 
-        def core():
+        def core() -> list[str]:
             """
             Recover the labels in a proof's unsatisfiable core.
 
@@ -799,9 +809,9 @@ def query(
         visited = set()
 
         def walk(
-            w,
-            t,
-        ):
+            w: str,
+            t: tuple[Any, ...],
+        ) -> None:
             """
             Visit subformulas at the worlds needed for evaluation.
 
@@ -840,8 +850,8 @@ def query(
 
 
 def evaluate(
-    frame,
-):
+    frame: dict[str, Any],
+) -> list[dict[str, Any]]:
     """
     Evaluate the obligations attached to a frame.
 
@@ -888,11 +898,11 @@ def evaluate(
             z = c.z
 
             def conjunction(
-                w,
-                c=c,
-                s=s,
-                z=z,
-            ):
+                w: str,
+                c: Checker = c,
+                s: dict[str, Any] = s,
+                z: ModuleType = z,
+            ) -> z3.BoolRef:
                 """
                 Conjoin the local clauses at a world.
 

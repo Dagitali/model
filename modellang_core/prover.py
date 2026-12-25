@@ -4,11 +4,18 @@
 Classical first-order entailment for MODEL using the Z3 Python bindings.
 """
 
+from __future__ import annotations
+
+from collections.abc import Sequence
 from itertools import product
 from math import prod
+from typing import TYPE_CHECKING, Any, Self
 
 from .logic import Atom, Rule, render, variables
 from .syntax import source_level
+
+if TYPE_CHECKING:
+    import z3
 
 # SECTION: CLASSES
 
@@ -17,7 +24,7 @@ class Prover:
     """Check consistency, entailment and projected queries with Z3."""
 
     def __init__(
-        self,
+        self: Self,
         facts: dict[Atom, str],
         rules: list[Rule],
     ) -> None:
@@ -124,9 +131,9 @@ class Prover:
                     )
 
     def sort(
-        self,
-        target,
-    ):
+        self: Self,
+        target: str,
+    ) -> z3.SortRef:
         """
         Select the solver sort for a MODEL type.
 
@@ -147,10 +154,10 @@ class Prover:
         return self.obj
 
     def term(
-        self,
-        t,
-        env,
-    ):
+        self: Self,
+        t: str,
+        env: dict[str, z3.ExprRef],
+    ) -> z3.ExprRef:
         """
         Resolve a bound term or a declared constant.
 
@@ -177,10 +184,10 @@ class Prover:
         return self.constants[t]
 
     def atom(
-        self,
-        a,
-        env,
-    ):
+        self: Self,
+        a: Atom,
+        env: dict[str, z3.ExprRef],
+    ) -> z3.BoolRef:
         """
         Encode a signed ground or variable atom.
 
@@ -208,9 +215,9 @@ class Prover:
         return self.roles[p](subject, self.term(y, env))
 
     def rule(
-        self,
-        r,
-    ):
+        self: Self,
+        r: Rule,
+    ) -> z3.BoolRef:
         """
         Quantify a Horn implication over its variables.
 
@@ -239,10 +246,10 @@ class Prover:
         return z.ForAll(list(env.values()), result) if env else result
 
     def formula(
-        self,
-        t,
-        env,
-    ):
+        self: Self,
+        t: tuple[Any, ...],
+        env: dict[str, z3.ExprRef],
+    ) -> z3.BoolRef:
         """
         Translate a typed formula under the current bindings.
 
@@ -299,10 +306,10 @@ class Prover:
         )
 
     def add(
-        self,
-        label,
-        expr,
-    ):
+        self: Self,
+        label: str,
+        expr: z3.BoolRef,
+    ) -> None:
         """
         Assert a premise with a label for proof explanations.
 
@@ -318,7 +325,7 @@ class Prover:
         self.premises.append(expr)
         self.solver.assert_and_track(expr, key)
 
-    def support(self):
+    def support(self: Self) -> str:
         """
         Format the labels in the most recent unsatisfiable core.
 
@@ -331,7 +338,7 @@ class Prover:
             'logic and mathematical definitions' if self.has_math else 'logic alone'
         )
 
-    def consistent(self) -> None:
+    def consistent(self: Self) -> None:
         """
         Reject a theory with contradictory premises.
 
@@ -349,7 +356,7 @@ class Prover:
             )
 
     def query(
-        self,
+        self: Self,
         cols: tuple[str, ...],
         body: tuple[Atom, ...],
     ) -> set[tuple[str, ...]]:
@@ -380,8 +387,8 @@ class Prover:
                 targets[y] = self.signatures[p.removeprefix('¬')].range
 
         def candidates(
-            v,
-        ):
+            v: str,
+        ) -> Sequence[str]:
             """
             Enumerate possible values for a projected variable.
 
@@ -439,9 +446,9 @@ class Prover:
         return rows
 
     def try_unsat(
-        self,
-        expr,
-    ):
+        self: Self,
+        expr: z3.BoolRef,
+    ) -> tuple[bool | None, str]:
         """
         Check unsatisfiability and collect available support.
 
@@ -468,11 +475,11 @@ class Prover:
             self.solver.pop()
 
     def prove(
-        self,
-        kind,
-        label,
-        expr,
-    ):
+        self: Self,
+        kind: str,
+        label: str,
+        expr: z3.BoolRef,
+    ) -> bool:
         """
         Report the proof outcome and indicate whether the claim holds.
 

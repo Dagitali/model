@@ -4,25 +4,30 @@
 Finite binary causal DAGs with exact intervention and parent adjustment.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import re
+from collections.abc import Iterator
 from fractions import Fraction
 from graphlib import CycleError, TopologicalSorter
 from itertools import product
 from pathlib import Path
+from typing import Any
 
 from .commands import run_report
 from .kernel import require
-from .logic import ID
+from .logic import ID, Program
 from .probability import number
+from .syntax import Node
 
 # SECTION: FUNCTIONS
 
 
 def collect(
-    block,
-):
+    block: Node,
+) -> dict[str, dict[str, Any]]:
     """
     Parse binary causal graphs and conditional probabilities.
 
@@ -61,9 +66,9 @@ def collect(
             row.check(len(parents) < 12, 'at most 11 parents')
 
             def probability(
-                v,
-                line,
-            ):
+                v: str,
+                line: Node,
+            ) -> str:
                 """
                 Normalize a conditional probability to an exact string.
 
@@ -133,9 +138,9 @@ def collect(
 
 
 def worlds(
-    graph,
-    interventions,
-):
+    graph: dict[str, Any],
+    interventions: dict[str, int],
+) -> Iterator[tuple[dict[str, int], Fraction]]:
     """
     Enumerate assignments and masses after applying interventions.
 
@@ -174,11 +179,11 @@ def worlds(
 
 
 def distribution(
-    graph,
-    outcome,
-    observations,
-    interventions,
-):
+    graph: dict[str, Any],
+    outcome: str,
+    observations: dict[str, int],
+    interventions: dict[str, int],
+) -> tuple[Fraction, dict[str, Any]]:
     """
     Compute an outcome probability and its conditioning evidence.
 
@@ -219,11 +224,11 @@ def distribution(
 
 
 def adjust(
-    graph,
-    x,
-    y,
-    bit,
-):
+    graph: dict[str, Any],
+    x: str,
+    y: str,
+    bit: int,
+) -> tuple[Fraction, dict[str, Any]]:
     """
     Standardize over the measured parents of the treatment.
 
@@ -280,10 +285,10 @@ def adjust(
 
 
 def evaluate(
-    graphs,
-    fn,
-    arg,
-):
+    graphs: dict[str, dict[str, Any]],
+    fn: str,
+    arg: str,
+) -> tuple[Fraction, dict[str, Any]]:
     """
     Evaluate a causal query and collect its calculation trace.
 
@@ -310,8 +315,8 @@ def evaluate(
     graph = graphs[name]
 
     def variable(
-        x,
-    ):
+        x: str,
+    ) -> str:
         """
         Validate the name of a graph variable.
 
@@ -330,8 +335,8 @@ def evaluate(
         return x
 
     def literal(
-        s,
-    ):
+        s: str,
+    ) -> tuple[str, int]:
         """
         Split a signed observation into its variable and truth value.
 
@@ -388,9 +393,9 @@ def evaluate(
 
 
 def describe(
-    program,
-    args,
-):
+    program: Program,
+    args: list[str],
+) -> str:
     """
     Present causal graph details or a calculated result.
 
