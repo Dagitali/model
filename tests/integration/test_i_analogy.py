@@ -36,8 +36,10 @@ ANALOGY_DIR = EXAMPLES / 'analogy'
 ECOLOGY = ANALOGY_DIR / 'ecology.model'
 EDUCATION = ANALOGY_DIR / 'education.model'
 PLAN = ANALOGY_DIR / 'transfer.model'
-TARGET = EDUCATION.read_text(encoding='utf8')
-PLAN_TEXT = PLAN.read_text(encoding='utf8')
+TARGET = EDUCATION.read_text(encoding='utf-8')
+PLAN_TEXT = PLAN.read_text(encoding='utf-8')
+IDENTITY = {'A': 'A', 'B': 'B'}
+INCLUSION = 'theorems:\n  claim: ∀ ?x. A(?x) ⇒ B(?x)\n'
 MAPPING = dict(
     Habitat='School',
     Meadow='Academy',
@@ -82,8 +84,8 @@ class TestAnalogy(FileSuite, SubtestSuite):
         """
         header = 'ontology: Shared\nversion: 1\nclasses:\n  A\n  B\n'
         left, right = self.root / 'left.model', self.root / 'right.model'
-        left.write_text(header + src, encoding='utf8')
-        right.write_text(header + dst, encoding='utf8')
+        left.write_text(header + src, encoding='utf-8')
+        right.write_text(header + dst, encoding='utf-8')
         return left, right
 
     def test_best(self: Self) -> None:
@@ -166,16 +168,15 @@ class TestAnalogy(FileSuite, SubtestSuite):
         assert (
             cli_output('analogy', 'transfer', PLAN)
             == transfer_analogy(PLAN)
-            == (ANALOGY_DIR / 'translated.model').read_text(encoding='utf8')
+            == (ANALOGY_DIR / 'translated.model').read_text(encoding='utf-8')
         )
 
     def test_missing(self: Self) -> None:
         """Handle missing mapping entries."""
         partial = ANALOGY_DIR / 'partial.model'
         r, _ = read_plan(partial)
-        assert (
-            invoke_json(dict, 'analogy', 'verify', partial, '--json', expected=1) == r
-        )
+        args = ('analogy', 'verify', partial, '--json')
+        assert invoke_json(dict, *args, expected=1) == r
         assert r['mapping_status'] == 'UNVERIFIED'
         assert [
             t['target_check']['status'] for t in checked_field(r, 'transfers', list)
@@ -186,7 +187,7 @@ class TestAnalogy(FileSuite, SubtestSuite):
     def test_signature(self: Self) -> None:
         """Check signature compatibility."""
         broader = TARGET.replace('domain: Student', 'domain: Person')
-        self.path.write_text(broader, encoding='utf8')
+        self.path.write_text(broader, encoding='utf-8')
         r = verify_analogy(ECOLOGY, self.path, MAPPING, theorems=['living_tree'])
         (transfer,) = checked_field(r, 'transfers', list)
         assert transfer['target_check']['status'] == 'PROVED'
@@ -199,7 +200,7 @@ class TestAnalogy(FileSuite, SubtestSuite):
             '    Trainee:\n      Student:\n        Graduate',
         )
         assert chain != TARGET
-        self.path.write_text(chain, encoding='utf8')
+        self.path.write_text(chain, encoding='utf-8')
         assert verify_analogy(ECOLOGY, self.path, MAPPING)['status'] == 'VERIFIED'
 
     def test_direction(self: Self) -> None:
@@ -209,49 +210,54 @@ class TestAnalogy(FileSuite, SubtestSuite):
 
     def test_no_leakage(self: Self) -> None:
         """Keep source premises out of the target proof."""
-        goal = 'theorems:\n  claim: ∀ ?x. A(?x) ⇒ B(?x)\n'
-        ax = 'axioms:\n  inclusion: ∀ ?x. A(?x) ⇒ B(?x)\n'
-        a, b = self.pair(ax + goal, goal)
-        r = verify_analogy(a, b, dict(A='A', B='B'))
-        assert (
-            checked_field(r, 'transfers', list)[0]['target_check']['status']
-            == 'UNKNOWN'
-        )
-        assert r['mapping_status'] == 'UNVERIFIED'
-        a, b = self.pair(goal, ax)
-        r = verify_analogy(a, b, dict(A='A', B='B'))
-        assert r['mapping_status'] == 'VERIFIED'
-        assert r['status'] == 'BLOCKED'
+        axiom = 'axioms:\n  inclusion: ∀ ?x. A(?x) ⇒ B(?x)\n'
+        source = axiom + INCLUSION
+        report = verify_analogy(*self.pair(source, INCLUSION), IDENTITY)
+        (transfer,) = checked_field(report, 'transfers', list)
+        assert transfer['target_check']['status'] == 'UNKNOWN'
+        assert report['mapping_status'] == 'UNVERIFIED'
+
+        report = verify_analogy(*self.pair(INCLUSION, axiom), IDENTITY)
+        assert report['mapping_status'] == 'VERIFIED'
+        assert report['status'] == 'BLOCKED'
 
     def test_vacuity(self: Self) -> None:
         """Identify vacuous implications."""
-        ax = 'axioms:\n  empty: ∀ ?x. ¬A(?x)\n'
-        a, b = self.pair(ax + 'theorems:\n  claim: ∀ ?x. A(?x) ⇒ B(?x)\n', ax)
-        r = verify_analogy(a, b, dict(A='A', B='B'))
-        assert (
-            checked_field(r, 'transfers', list)[0]['target_check']['antecedent']
-            == 'impossible'
-        )
-        assert r['status'] == 'BLOCKED'
+        empty = 'axioms:\n  empty: ∀ ?x. ¬A(?x)\n'
+        report = verify_analogy(*self.pair(empty + INCLUSION, empty), IDENTITY)
+        (transfer,) = checked_field(report, 'transfers', list)
+        assert transfer['target_check']['antecedent'] == 'impossible'
+        assert report['status'] == 'BLOCKED'
+
+    def test_equality(self: Self) -> None:
+        """Check equality and inequality without assuming an implication."""
+        claims = 'theorems:\n  equal: ∀ ?x. ?x = ?x\n  unequal: ∀ ?x. ?x ≠ ?x\n'
+        report = verify_analogy(*self.pair(claims), IDENTITY)
+        transfers = checked_field(report, 'transfers', list)
+        by_name = {item['name']: item for item in transfers}
+        assert by_name['equal']['status'] == 'TRANSFERRED'
+        assert by_name['equal']['target_check']['antecedent'] == 'not applicable'
+        assert by_name['unequal']['status'] == 'BLOCKED'
+        assert by_name['unequal']['target_check']['status'] == 'REFUTED'
 
     def test_contradiction(self: Self) -> None:
         """Detect contradictory assumptions."""
         source = TARGET + 'axioms:\n  deny: ¬Student(Ada)\n'
-        self.path.write_text(source, encoding='utf8')
+        self.path.write_text(source, encoding='utf-8')
         with pytest.raises(ValueError, match='inconsistent premises'):
             verify_analogy(ECOLOGY, self.path, MAPPING)
 
     def test_escape(self: Self) -> None:
         """Check path and identifier boundaries."""
         (self.root / ECOLOGY.name).symlink_to(ECOLOGY)
-        self.path.write_text(PLAN_TEXT, encoding='utf8')
+        self.path.write_text(PLAN_TEXT, encoding='utf-8')
         with pytest.raises(ValueError, match='inside the plan directory'):
             read_plan(self.path)
 
     def test_gate(self: Self) -> None:
         """Enforce analogy prerequisites."""
         legacy = PLAN_TEXT.replace('version: 1', compatibility_header(26))
-        self.path.write_text(legacy, encoding='utf8')
+        self.path.write_text(legacy, encoding='utf-8')
         with pytest.raises(ValueError, match='unknown section analogy'):
             read_plan(self.path)
 
@@ -259,7 +265,7 @@ class TestAnalogy(FileSuite, SubtestSuite):
         """Check mappings across stored revisions."""
         with Database(':memory:') as db:
             for p in [ANALOGY_DIR / 'partial.model', PLAN]:
-                db.load(p.read_text(encoding='utf8'), p)
+                db.load(p.read_text(encoding='utf-8'), p)
             assert db.analogy('EcologyEducation', at=1)['status'] == 'BLOCKED'
             assert db.analogy('EcologyEducation')['status'] == 'VERIFIED'
 
@@ -268,23 +274,21 @@ class TestAnalogy(FileSuite, SubtestSuite):
         sig = 'attributes:\n  size:\n    domain: A\n    range: PositiveInteger\n'
         a, b = self.pair(sig, sig.replace('PositiveInteger', 'Boolean'))
         with pytest.raises(ValueError, match='incompatible attribute types'):
-            verify_analogy(a, b, dict(A='A', B='B', size='size'))
+            verify_analogy(a, b, IDENTITY | {'size': 'size'})
 
     def test_rule(self: Self) -> None:
         """Translate a rule through the mapping."""
         rule = 'rules:\n  inclusion: ?x is_a A ⇒ ?x is_a B\n'
-        a, b = self.pair(rule, rule.replace('?x', '?y'))
-        assert verify_analogy(a, b, dict(A='A', B='B'))['status'] == 'VERIFIED'
-        a, b = self.pair(rule)
-        assert verify_analogy(a, b, dict(A='A', B='B'))['status'] == 'BLOCKED'
+        pair = self.pair(rule, rule.replace('?x', '?y'))
+        assert verify_analogy(*pair, IDENTITY)['status'] == 'VERIFIED'
+        assert verify_analogy(*self.pair(rule), IDENTITY)['status'] == 'BLOCKED'
 
     def test_definition(self: Self) -> None:
         """Check mapped definitions."""
         definition = 'definitions:\n  Both(?x): A(?x) ∧ B(?x)\n'
         a, b = self.pair(definition, definition.replace('∧', '∨'))
-        assert (
-            verify_analogy(a, b, dict(A='A', B='B', Both='Both'))['status'] == 'BLOCKED'
-        )
+        report = verify_analogy(a, b, IDENTITY | {'Both': 'Both'})
+        assert report['status'] == 'BLOCKED'
 
 
 # !SECTION
