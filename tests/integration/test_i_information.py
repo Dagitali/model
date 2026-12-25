@@ -8,15 +8,16 @@ Notes
 Compare independent and identical events and reject invalid tables.
 """
 
+from collections.abc import Callable
 from fractions import Fraction as F
 from math import log2
-from typing import Self
+from typing import Self, SupportsFloat
 
 import pytest
 
-from modellang_core import v1
-from modellang_core.information import entropy
+from modellang_core import information, parse, v1
 from tests import EXAMPLES
+from tests.support import InvalidInputSuite, checked_field
 from tests.support.cli import cli_error, cli_output
 from tests.support.examples import InvalidParseSuite, probability_engine
 from tests.support.repl import run_script
@@ -41,24 +42,25 @@ class TestInformation:
     def test_channel(self: Self) -> None:
         """Measure information through a channel."""
         data = probability_engine(SRC).data
-        assert isinstance(data['evaluations'], dict)
-        assert isinstance(data['proofs'], list)
-        assert isinstance(data['variables'], dict)
-        values = [v['value'] for v in data['evaluations'].values()]
+        evaluations = checked_field(data, 'evaluations', dict)
+        proofs = checked_field(data, 'proofs', list)
+        variables = checked_field(data, 'variables', dict)
+        values = [v['value'] for v in evaluations.values()]
         assert values == ['1', '3/2', '2', '1/2', '1/2', '1/2']
-        assert [x['status'] for x in data['proofs']] == ['PROVED'] * 10
+        assert [x['status'] for x in proofs] == ['PROVED'] * 10
         assert v1.check(source=SRC)['valid']
-        assert data['variables']['Y'] == {'0': '1/4', '1': '1/4', '2': '1/2'}
+        assert variables['Y'] == {'0': '1/4', '1': '1/4', '2': '1/2'}
 
     def test_uniform(self: Self) -> None:
         """Calculate entropy for a uniform distribution."""
+        entropy: Callable[[list[F]], SupportsFloat] = information.entropy
         for n in range(1, 33):
             assert float(entropy([F(1, n)] * n)) == pytest.approx(log2(n), abs=5e-8)
         assert entropy([F(0), F(1)]) == 0
 
     def test_independent(self: Self) -> None:
         """Check independence using mutual information."""
-        e = probability_engine(
+        engine = probability_engine(
             BASE.split('      0, 0')[0]
             + """      0, 0, 1/15
       0, 1, 4/15
@@ -66,19 +68,21 @@ class TestInformation:
       1, 1, 8/15
 """,
         )
-        assert e.value('mutual_information(X,Y)') == 0
-        assert e.value('conditional_entropy(X given Y)') == e.value('entropy(X)')
+        assert engine.value('mutual_information(X,Y)') == 0
+        assert engine.value('conditional_entropy(X given Y)') == engine.value(
+            'entropy(X)',
+        )
 
     def test_identity(self: Self) -> None:
         """Measure information shared with an identical variable."""
-        e = probability_engine(BASE)
-        assert e.value('conditional_entropy(Y given Y)') == 0
-        assert e.value('information_gain(Y given Y)') == F(3, 2)
-        assert e.result('entropy(Y) = 1', True)['status'] == 'REFUTED'
+        engine = probability_engine(BASE)
+        assert engine.value('conditional_entropy(Y given Y)') == 0
+        assert engine.value('information_gain(Y given Y)') == F(3, 2)
+        assert engine.result('entropy(Y) = 1', True)['status'] == 'REFUTED'
 
     def test_worlds(self: Self) -> None:
         """Compute measures over weighted worlds."""
-        e = probability_engine("""ontology: Signal
+        engine = probability_engine("""ontology: Signal
 version: 1
 modal:
   valuation: complete
@@ -90,18 +94,20 @@ worlds:
     weight: 1/2
     facts: []
 """)
-        assert e.value('entropy(A)') == 1
-        assert e.value('joint_entropy(A,B)') == 1
-        assert e.value('conditional_entropy(A given B)') == 0
-        assert e.value('mutual_information(A,B)') == 1
-        assert e.value('entropy(A and not B)') == 0
+        assert engine.value('entropy(A)') == 1
+        assert engine.value('joint_entropy(A,B)') == 1
+        assert engine.value('conditional_entropy(A given B)') == 0
+        assert engine.value('mutual_information(A,B)') == 1
+        assert engine.value('entropy(A and not B)') == 0
 
     def test_irrational(self: Self) -> None:
         """Preserve symbolic logarithms."""
-        e = probability_engine(FILE.with_name('dice.model').read_text(encoding='utf8'))
-        assert 'log' in str(e.value('entropy(Die)'))
-        assert e.result('entropy(Die) > 5/2', True)['status'] == 'PROVED'
-        assert e.result('entropy(Die) = 2.585', True)['status'] == 'REFUTED'
+        engine = probability_engine(
+            FILE.with_name('dice.model').read_text(encoding='utf8'),
+        )
+        assert 'log' in str(engine.value('entropy(Die)'))
+        assert engine.result('entropy(Die) > 5/2', True)['status'] == 'PROVED'
+        assert engine.result('entropy(Die) = 2.585', True)['status'] == 'REFUTED'
 
     def test_unrelated(self: Self) -> None:
         """Keep unrelated distributions separate."""
@@ -116,19 +122,6 @@ evaluate:
   bad: mutual_information(X,Z)
 """,
             )
-
-    def test_invalid_arguments(self: Self) -> None:
-        """Reject invalid information requests."""
-        e = probability_engine(BASE)
-        for s in [
-            'entropy(X,Y)',
-            'entropy(Z)',
-            'joint_entropy(X)',
-            'conditional_entropy(X,Y)',
-            'information_gain(X given )',
-        ]:
-            with pytest.raises(ValueError):
-                e.result(s)
 
     def test_cli(self: Self) -> None:
         """Run information commands."""
@@ -149,6 +142,22 @@ evaluate:
         out = run_script('information', FILE)
         assert 'gain = 1/2 bits' in out
         assert ':information entropy X' in out
+
+
+@InvalidInputSuite.cases(
+    [
+        ('entropy(X,Y)', 'expected entropy(X)'),
+        ('entropy(Z)', 'expected a declared variable or weighted event'),
+        ('joint_entropy(X)', 'expected joint_entropy(X,Y)'),
+        ('conditional_entropy(X,Y)', 'expected conditional_entropy(X given Y)'),
+        ('information_gain(X given )', 'expected information_gain(X given Y)'),
+    ],
+)
+class TestInvalidMeasures(InvalidInputSuite):
+    """Reject invalid information requests in the evaluation block."""
+
+    prefix = BASE + 'evaluate:\n  invalid: '
+    parse_input = staticmethod(parse)
 
 
 @InvalidParseSuite.cases(
