@@ -33,6 +33,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Count a generated formula that matches a named conjecture only once at the 500-goal discovery
+  limit.
 - Keep Markdown code samples out of document claims and prevent indented headings from turning later
   statements into conjectures.
 - Report the line of an indented Lean declaration that would otherwise be discarded with a proof.

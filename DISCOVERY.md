@@ -67,7 +67,9 @@ and transitivity for local binary relations with the same domain and range insid
 
 Named conjectures accept closed first-order formulas and the optional automatic strategy.  A
 matching generated formula inherits the name.  To keep searches bounded, each plan allows up to 500
-logical goals.  Narrow the scope or select fewer kinds for larger ontologies.
+logical goals.  For example, 22 classes generate 462 ordered implications.  Naming one of those
+implications still leaves room for 38 additional goals.  Narrow the scope or select fewer kinds for
+larger ontologies.
 
 ```sh
 uv run model discover examples/discovery/geometry.model --ask 'What relationships can you discover between squares, rectangles, rhombuses and parallelograms?'
