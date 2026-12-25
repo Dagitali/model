@@ -43,6 +43,32 @@ METHODS = {'direct', 'contradiction', 'contraposition', 'induction'}
 # SECTION: FUNCTIONS
 
 
+def _numeric_claim(
+    tree: tuple[Any, ...],
+) -> tuple[str, str, tuple[Any, ...]] | None:
+    """
+    Unpack a universally quantified numeric proposition.
+
+    Parameters
+    ----------
+    tree : tuple
+        Parsed formula from the linked module.
+
+    Returns
+    -------
+    tuple or None
+        Bound variable, numeric domain and predicate when applicable.
+    """
+    match tree:
+        case 'math', ('∀', variable, ('type', domain), predicate) if domain in (
+            'Natural',
+            'Integer',
+            'Real',
+        ):
+            return variable, domain, predicate
+    return None
+
+
 def collect(
     module: Module,
     blocks: dict[str, Node],
@@ -84,13 +110,7 @@ def collect(
             or (module.minor >= 10 and method in {'cases', 'structural_induction'}),
             'unknown proof strategy',
         )
-        body = tree[1] if tree[0] == 'math' else None
-        numeric = (
-            body
-            and body[0] == '∀'
-            and body[2][0] == 'type'
-            and body[2][1] in ('Natural', 'Integer', 'Real')
-        )
+        numeric = _numeric_claim(tree)
         if method in ('structural_induction', 'cases'):
             node.check(
                 numeric and not steps,
@@ -98,15 +118,17 @@ def collect(
             )
         if method in ('induction', 'structural_induction'):
             node.check(
-                numeric and body[2][1] == 'Natural',
+                numeric and numeric[1] == 'Natural',
                 'induction needs a universal Natural claim',
             )
-        node.check(not steps or numeric, 'steps require a numeric universal claim')
+        if steps and not numeric:
+            node.fail('steps require a numeric universal claim')
+        bindings = [numeric[0]] if numeric else []
         parsed = []
         for step in steps:
             step.check(step.leaf().startswith('- '), 'expected - followed by a claim')
             source = step.text[2:]
-            parsed.append((source, Expression(source, module, [body[1]]).parse()))
+            parsed.append((source, Expression(source, module, bindings).parse()))
         module.plans[name] = {'method': method, 'steps': parsed}
 
 
@@ -137,13 +159,6 @@ def build(
     """
     z = prover.z
     method = plan['method']
-    body = tree[1] if tree[0] == 'math' else None
-    numeric = (
-        body
-        and body[0] == '∀'
-        and body[2][0] == 'type'
-        and body[2][1] in ('Natural', 'Integer', 'Real')
-    )
     assumptions = []
     obligations = []
     intro = []
@@ -174,25 +189,25 @@ def build(
         require(z.is_bool(value), 'proof steps must be propositions')
         return value
 
-    if numeric:
-        _, v, domain, predicate = body
-        sort = z.RealSort() if domain[1] == 'Real' else z.IntSort()
+    if numeric := _numeric_claim(tree):
+        v, domain, predicate = numeric
+        sort = z.RealSort() if domain == 'Real' else z.IntSort()
         x = z.Const(v, sort)
         kind = {
             'Real': 'real number',
             'Natural': 'natural number',
             'Integer': 'integer',
-        }[domain[1]]
+        }[domain]
         intro.append(f'Let {v} be an arbitrary {kind}.')
-        if domain[1] == 'Natural':
+        if domain == 'Natural':
             assumptions.append(x >= 0)
         claim = formula(predicate, {v: x})
-        if method == 'induction':
+        if method in ('induction', 'structural_induction'):
             base = formula(predicate, {v: z.IntVal(0)})
+        if method == 'induction':
             assumptions.append(claim)
             claim = formula(predicate, {v: x + 1})
-        if method == 'structural_induction':
-            base = formula(predicate, {v: z.IntVal(0)})
+        elif method == 'structural_induction':
             y = z.FreshInt('right')
             intro.append(
                 'Construct a binary tree from two subtrees of arbitrary nonnegative sizes.',
@@ -381,11 +396,8 @@ def verify(
             line('The contrapositive is equivalent to the original implication.')
         return True
 
-    prover.solver.push()
-    try:
+    with prover.solver:
         success = attempt()
-    finally:
-        prover.solver.pop()
     if success:
         print(f'PROVED {kind} {label}')
         if kind == 'lemma':

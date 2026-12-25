@@ -9,13 +9,77 @@ from __future__ import annotations
 from collections.abc import Sequence
 from itertools import product
 from math import prod
-from typing import TYPE_CHECKING, Any, Self
+from typing import TYPE_CHECKING, Any, Literal, Self, cast
 
 from .logic import Atom, Rule, render, variables
 from .syntax import source_level
 
 if TYPE_CHECKING:
     import z3
+
+    from .strategies import Plan
+    from .syntax import Facts
+
+# SECTION: FUNCTIONS
+
+
+def check_claim(
+    solver: z3.Solver,
+    labels: dict[str, str],
+    claim: z3.BoolRef,
+) -> tuple[str, list[str]]:
+    """
+    Test both polarities without retaining temporary assumptions.
+
+    Parameters
+    ----------
+    solver : z3.Solver
+        Solver with consistent premises.
+    labels : dict
+        Source labels indexed by tracking symbol.
+    claim : z3.BoolRef
+        Proposition to decide.
+
+    Returns
+    -------
+    tuple
+        Verdict and supporting premises. Only an unsatisfiable check
+        establishes a proof or refutation.
+    """
+    import z3
+
+    for condition, status in ((z3.Not(claim), 'PROVED'), (claim, 'REFUTED')):
+        with solver:
+            solver.add(condition)
+            if solver.check() == z3.unsat:
+                return status, core_labels(solver, labels)
+    return 'UNKNOWN', []
+
+
+def core_labels(
+    solver: z3.Solver,
+    labels: dict[str, str],
+) -> list[str]:
+    """
+    Recover source labels for the last unsatisfiable check.
+
+    Parameters
+    ----------
+    solver : z3.Solver
+        Solver still in the scope of the check.
+    labels : dict
+        Source labels indexed by tracking symbol.
+
+    Returns
+    -------
+    list of str
+        Supporting premises in stable order.
+    """
+    return sorted(labels[str(key)] for key in solver.unsat_core())
+
+
+# !SECTION
+
 
 # SECTION: CLASSES
 
@@ -55,8 +119,10 @@ class Prover:
         self.solver = z3.Solver()
         self.solver.set(timeout=5000)
         self.obj = z3.DeclareSort('Individual')
-        self.names = {}
-        self.premises = []
+        self.names: dict[str, str] = {}
+        self.premises: list[z3.BoolRef] = []
+        # Linked programs carry schema metadata beyond the plain Horn mapping.
+        facts = cast('Facts', facts)
         self.signatures = facts.signatures
         self.constants = {
             s: z3.Const('individual:' + s, self.obj)
@@ -108,7 +174,7 @@ class Prover:
                 v for a in (*r.body, r.head) for v in a if v.isdecimal()
             )
         self.goals = []
-        self.plans = {}
+        self.plans: dict[str, Plan | Literal['automatic']] = {}
         self.trees = {}
         for kind, name, tree in facts.schema['formulas']:
             expr = self.formula(tree, {})
@@ -117,17 +183,13 @@ class Prover:
             else:
                 self.goals.append((kind, name, expr))
                 self.trees[name] = tree
-                if name in facts.schema.get('strategies', {}):
+                if plan := facts.schema.get('strategies', {}).get(name):
                     from . import strategies
 
-                    if facts.schema['strategies'][name]['method'] == 'automatic':
-                        self.plans[name] = ('automatic',)
-                        continue
-                    self.plans[name] = strategies.build(
-                        self,
-                        tree,
-                        expr,
-                        facts.schema['strategies'][name],
+                    self.plans[name] = (
+                        'automatic'
+                        if plan['method'] == 'automatic'
+                        else strategies.build(self, tree, expr, plan)
                     )
 
     def sort(
@@ -462,8 +524,7 @@ class Prover:
         tuple
             Unsatisfiability flag and supporting labels.
         """
-        self.solver.push()
-        try:
+        with self.solver:
             self.solver.add(expr)
             result = self.solver.check()
             if result == self.z.unsat:
@@ -471,8 +532,6 @@ class Prover:
             if result == self.z.unknown:
                 return None, self.solver.reason_unknown()
             return False, ''
-        finally:
-            self.solver.pop()
 
     def prove(
         self: Self,
@@ -497,7 +556,8 @@ class Prover:
         bool
             Whether the solver established the claim.
         """
-        if self.plans.get(label) == ('automatic',):
+        plan = self.plans.get(label)
+        if plan == 'automatic':
             from .search import display, solve
 
             report = solve(self, kind, label, expr)
@@ -505,10 +565,10 @@ class Prover:
             if report['status'] == 'PROVED' and kind in ('lemma', 'theorem'):
                 self.add(kind + ' ' + label, expr)
             return report['status'] == 'PROVED'
-        if label in self.plans:
+        if plan is not None:
             from . import strategies
 
-            return strategies.verify(self, kind, label, expr, self.plans[label])
+            return strategies.verify(self, kind, label, expr, plan)
         proved, why = self.try_unsat(self.z.Not(expr))
         if proved:
             print(f'PROVED {kind} {label}\n  support: {why}')

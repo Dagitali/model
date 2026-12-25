@@ -10,7 +10,7 @@ import re
 from collections.abc import Sequence
 from fractions import Fraction
 from itertools import product
-from operator import eq, ge, gt, le, lt, ne
+from operator import ge, le, ne
 from typing import TYPE_CHECKING, Any, Self
 
 from .contexts import bullets
@@ -19,6 +19,7 @@ from .information import MEASURES
 from .kernel import require
 from .logic import ID
 from .modal import Checker, parse_formula
+from .parsing import COMPARISONS
 from .syntax import Node
 
 if TYPE_CHECKING:
@@ -35,17 +36,7 @@ FUNCTIONS = (
     r'probability|independent|expectation|variance|standard_deviation|posterior|causal|adjusted|effect|'
     + '|'.join(MEASURES)
 )
-OPS = {
-    '=': eq,
-    '!=': ne,
-    '≠': ne,
-    '<': lt,
-    '>': gt,
-    '<=': le,
-    '>=': ge,
-    '≤': le,
-    '≥': ge,
-}
+OPS = {**COMPARISONS, '!=': ne, '<=': le, '>=': ge}
 
 
 # !SECTION

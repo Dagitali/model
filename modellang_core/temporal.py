@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 from .contexts import bullets
 from .logic import ID, Rule, close, verify
 from .modules import validate
-from .prover import Prover
+from .prover import Prover, check_claim, core_labels
 from .syntax import Facts, Node
 
 if TYPE_CHECKING:
@@ -112,10 +112,10 @@ def interval(
         start = day(data['at'])
         return start, start + 1
     node.check(set(data) == {'from', 'until'}, 'expected at or from and until')
-    a, b = day(data['from']), data['until']
-    b = END if b == 'present' else day(b)
-    node.check(a < b, 'empty or reversed interval')
-    return a, b
+    start = day(data['from'])
+    end = END if data['until'] == 'present' else day(data['until'])
+    node.check(start < end, 'empty or reversed interval')
+    return start, end
 
 
 def install(
@@ -148,8 +148,7 @@ def install(
                 if len(node.children) == 1 and node.children[0].text == 'undated':
                     module.events[label] = None
                 else:
-                    module.events[label] = interval(node)
-                    module.periods[label] = module.events[label]
+                    module.events[label] = module.periods[label] = interval(node)
 
 
 def ordering(
@@ -218,7 +217,7 @@ def temporal_theory(
     solver = z.Solver()
     solver.set(timeout=3000)
     spans = {}
-    labels = {}
+    labels: dict[str, str] = {}
 
     def add(
         expression: z3.BoolRef,
@@ -250,20 +249,11 @@ def temporal_theory(
     for x, y in edges:
         add(spans[x][1] < spans[y][0], f'{x} before {y}')
 
-    def support() -> list[str]:
-        """
-        Collect the labels supporting the current temporal result.
-
-        Returns
-        -------
-        list
-            Source labels in the unsatisfiable core.
-        """
-        return sorted(labels[str(item)] for item in solver.unsat_core())
-
-    if solver.check() != z.sat:
+    result = solver.check()
+    if result != z.sat:
+        reasons = core_labels(solver, labels) if result == z.unsat else []
         raise ValueError(
-            'inconsistent or inconclusive temporal order ' + ', '.join(support()),
+            'inconsistent or inconclusive temporal order ' + ', '.join(reasons),
         )
 
     def prove(
@@ -307,15 +297,7 @@ def temporal_theory(
             'finishes': z.And(u < a, b == v),
             'equals': z.And(a == u, b == v),
         }[op]
-        for condition, status in ((z.Not(claim), 'PROVED'), (claim, 'REFUTED')):
-            solver.push()
-            solver.add(condition)
-            answer = solver.check()
-            reasons = support() if answer == z.unsat else []
-            solver.pop()
-            if answer == z.unsat:
-                return status, reasons
-        return 'UNKNOWN', []
+        return check_claim(solver, labels, claim)
 
     return prove
 
@@ -347,7 +329,7 @@ def link(
     """
     events = []
     meta = {}
-    spatial = []
+    spatial: list[str] = []
     for m in modules:
         if m.minor < 19:
             continue

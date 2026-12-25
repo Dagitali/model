@@ -19,7 +19,8 @@ from typing import TYPE_CHECKING, Any, Self
 from .contexts import bullets
 from .kernel import require
 from .logic import ID
-from .parsing import CONNECTIVES, TreeParser
+from .parsing import COMPARISONS, CONNECTIVES, TreeParser
+from .prover import core_labels
 from .syntax import Facts, Node, fields
 from .temporal import day
 
@@ -362,12 +363,12 @@ def collect(
         'Actual' if 'Actual' in worlds else next(iter(worlds)),
     )
     require(actual in worlds, 'unknown actual world ' + actual)
-    edges = {w: [] for w in worlds}
+    edges: dict[str, list[str]] = {w: [] for w in worlds}
     if 'accessibility' in blocks:
         for w, value, node in blocks['accessibility'].mapping():
             node.check(w in worlds, 'unknown world ' + w)
             edges[w] = array(value)
-    frame = dict(
+    frame: dict[str, Any] = dict(
         actual=actual,
         worlds=worlds,
         edges=edges,
@@ -414,7 +415,10 @@ def collect(
                 policy == 'accessible' or (policy is None and 'rules' in d),
                 'declare select: accessible or local rules',
             )
-            scenario = dict(origin=base, select=policy)
+            scenario: dict[str, str | list[str] | None] = dict(
+                origin=base,
+                select=policy,
+            )
             for k in ('assuming', 'infer', 'rules'):
                 scenario[k] = list(bullets(d[k][1])) if k in d else []
                 node.check(k not in d or scenario[k], 'expected nonempty ' + k)
@@ -454,9 +458,9 @@ class Checker:
         self.z = z
         self.frame = frame
         self.law = law
-        self.vars = {}
-        self.sorts = {}
-        self.cache = {}
+        self.vars: dict[tuple[str, str], z3.ExprRef] = {}
+        self.sorts: dict[str, bool] = {}
+        self.cache: dict[tuple[str, tuple[Any, ...]], z3.BoolRef] = {}
         self.premises = []
         self.explicit = set()
         if not law:
@@ -606,16 +610,7 @@ class Checker:
                 ),
             )
         elif op == 'compare':
-            a = self.var(w, t[1], True)
-            b = t[3]
-            result = {
-                '=': a == b,
-                '<': a < b,
-                '>': a > b,
-                '≥': a >= b,
-                '≤': a <= b,
-                '≠': a != b,
-            }[t[2]]
+            result = COMPARISONS[t[2]](self.var(w, t[1], True), t[3])
         elif op in ('knows', 'believes'):
             result = z.And(*(self.eval(v, t[2]) for v in self.relation(t)[w]))
         elif op in ('□', '◇', 'contingent', 'impossible'):
@@ -701,39 +696,34 @@ class Checker:
         z = self.z
         solver, labels = self.solver(extra)
 
-        def core() -> list[str]:
-            """
-            Recover the labels in a proof's unsatisfiable core.
-
-            Returns
-            -------
-            list
-                Source labels in stable order.
-            """
-            return sorted(labels[str(k)] for k in solver.unsat_core())
-
         ok = solver.check()
         require(ok != z.unknown, 'inconclusive premise check')
         if ok == z.unsat:
-            raise ValueError('inconsistent modal premises: ' + ', '.join(core()))
-        solver.push()
-        solver.add(z.Not(claim))
-        result = solver.check()
-        if result == z.unsat:
-            return dict(
-                status='PROVED',
-                support=core() or ['frame and logical definitions'],
+            raise ValueError(
+                'inconsistent modal premises: '
+                + ', '.join(core_labels(solver, labels)),
             )
-        if result == z.unknown:
-            return dict(status='UNKNOWN', reason=solver.reason_unknown())
-        model = solver.model()
-        assignment = {w: {} for w in self.frame['worlds']}
+        with solver:
+            solver.add(z.Not(claim))
+            result = solver.check()
+            if result == z.unsat:
+                return dict(
+                    status='PROVED',
+                    support=core_labels(solver, labels)
+                    or ['frame and logical definitions'],
+                )
+            if result == z.unknown:
+                return dict(status='UNKNOWN', reason=solver.reason_unknown())
+            model = solver.model()
+        assignment: dict[str, dict[str, bool | int]] = {
+            w: {} for w in self.frame['worlds']
+        }
         for (w, p), var in sorted(self.vars.items()):
             value = model.eval(var, model_completion=True)
             assignment[w][p] = z.is_true(value) if z.is_bool(var) else value.as_long()
-        solver.pop()
-        solver.add(claim)
-        status = 'REFUTED' if self.law or solver.check() == z.unsat else 'UNKNOWN'
+        with solver:
+            solver.add(claim)
+            status = 'REFUTED' if self.law or solver.check() == z.unsat else 'UNKNOWN'
         return dict(
             status=status,
             countermodel=dict(
@@ -753,7 +743,7 @@ class Checker:
 
 
 def query(
-    frame: dict[str, object],
+    frame: dict[str, Any],
     world: str,
     text: str,
 ) -> dict[str, object]:

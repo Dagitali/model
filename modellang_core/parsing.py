@@ -4,6 +4,7 @@
 Scan expressions and apply precedence rules shared by MODEL and Lean.
 """
 
+import operator
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from re import Pattern
@@ -11,6 +12,14 @@ from typing import Any, Self
 
 # SECTION: CONSTANTS
 
+COMPARISONS = {
+    '=': operator.eq,
+    '≠': operator.ne,
+    '<': operator.lt,
+    '>': operator.gt,
+    '≤': operator.le,
+    '≥': operator.ge,
+}
 CONNECTIVES = {
     'not': '¬',
     'and': '∧',

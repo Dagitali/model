@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Any
 from .kernel import require
 from .logic import ID
 from .mathematics import BUILTINS, DOMAINS, OPS, TYPES, Expression
+from .parsing import COMPARISONS
 from .syntax import Node
 
 if TYPE_CHECKING:
@@ -30,7 +31,6 @@ if TYPE_CHECKING:
 
 
 OPERATIONS = {'expand', 'factor', 'simplify', 'solve'}
-COMPARISONS = {'=', '≠', '<', '≤', '>', '≥'}
 
 
 # !SECTION

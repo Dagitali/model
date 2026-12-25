@@ -6,6 +6,7 @@ Mathematical expression grammar and finite structures for MODEL.
 
 from __future__ import annotations
 
+import operator
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -17,7 +18,7 @@ from typing import TYPE_CHECKING, Any, Self
 from . import integers
 from .kernel import require
 from .logic import ID
-from .parsing import LOGICAL_ALIASES, LOGICAL_PRECEDENCE, TreeParser
+from .parsing import COMPARISONS, LOGICAL_ALIASES, LOGICAL_PRECEDENCE, TreeParser
 from .syntax import Node
 
 if TYPE_CHECKING:
@@ -26,6 +27,19 @@ if TYPE_CHECKING:
 # SECTION: CONSTANTS (1 of 2)
 
 
+NUMERIC_OPERATORS = {
+    **COMPARISONS,
+    '+': operator.add,
+    '-': operator.sub,
+    '*': operator.mul,
+}
+SET_OPERATORS = {
+    '∪': operator.or_,
+    '∩': operator.and_,
+    '∖': operator.sub,
+    '⊆': operator.le,
+    '⊂': operator.lt,
+}
 SECTIONS = {'numbers', 'sets', 'tuples', 'functions', 'binary_relations', 'evaluate'}
 DOMAINS = {'ℕ': 'Natural', 'ℤ': 'Integer', 'ℚ': 'Rational', 'ℝ': 'Real'}
 TYPES = tuple(DOMAINS.values())
@@ -465,7 +479,8 @@ def as_set(
     ValueError
         If the operand is not a finite set.
     """
-    require(isinstance(x, frozenset), 'expected a finite set')
+    if not isinstance(x, frozenset):
+        raise ValueError('expected a finite set')
     return x
 
 
@@ -654,7 +669,7 @@ def builtin(
         return all((y, x) in g for x, y in g)
     if name == 'antisymmetric':
         return all(x == y or (y, x) not in g for x, y in g)
-    successors = {}
+    successors: dict[Any, set[Any]] = {}
     for x, y in g:
         successors.setdefault(x, set()).add(y)
     return all(successors.get(y, set()) <= successors[x] for x, y in g)
@@ -688,24 +703,6 @@ def binary(
     if op == '∣':
         return integers.compute('divides', [a, b], z)
 
-    def symbolic(
-        x: object,
-    ) -> bool:
-        """
-        Check whether the active solver recognizes the operand.
-
-        Parameters
-        ----------
-        x : object
-            Left operand or item under consideration.
-
-        Returns
-        -------
-        bool
-            Whether the operand is a solver expression.
-        """
-        return z is not None and z.is_expr(x)
-
     def number(
         x: object,
     ) -> bool:
@@ -722,7 +719,7 @@ def binary(
         bool
             Whether the operand represents a number.
         """
-        return isinstance(x, Fraction) or symbolic(x) and z.is_arith(x)
+        return isinstance(x, Fraction) or z is not None and z.is_arith(x)
 
     def boolean(
         x: object,
@@ -740,19 +737,17 @@ def binary(
         bool
             Whether the operand represents a truth value.
         """
-        return isinstance(x, bool) or symbolic(x) and z.is_bool(x)
+        return isinstance(x, bool) or z is not None and z.is_bool(x)
 
     if op in LOGICAL_PRECEDENCE:
         require(boolean(a) and boolean(b), 'expected logical operands')
-        if symbolic(a) or symbolic(b):
-            return {'∧': z.And, '∨': z.Or, '⇒': z.Implies, '⇔': lambda x, y: x == y}[
-                op
-            ](a, b)
+        if z is not None and (z.is_expr(a) or z.is_expr(b)):
+            return {'∧': z.And, '∨': z.Or, '⇒': z.Implies, '⇔': operator.eq}[op](a, b)
         return {'∧': a and b, '∨': a or b, '⇒': not a or b, '⇔': a == b}[op]
     if op in ('∈', '∉'):
         if isinstance(b, str) and b in TYPES:
             require(number(a), 'numeric membership requires a number')
-            if symbolic(a):
+            if z is not None and z.is_expr(a):
                 integral = True if a.is_int() else z.IsInt(a)
                 if b == 'Rational':
                     if a.is_int():
@@ -772,43 +767,44 @@ def binary(
                 )
         else:
             as_set(b)
-            if symbolic(a):
+            if z is not None and z.is_expr(a):
                 require(all(isinstance(x, Fraction) for x in b), 'expected numeric set')
                 ok = z.Or(*[binary('=', a, x, z) for x in b])
             else:
                 require(finite(a), 'expected finite member')
                 ok = a in b
-        return ok if op == '∈' else (z.Not(ok) if symbolic(ok) else not ok)
+        return (
+            ok
+            if op == '∈'
+            else (z.Not(ok) if z is not None and z.is_expr(ok) else not ok)
+        )
     if op in ('⊆', '⊂') and isinstance(b, str) and b in TYPES:
         if isinstance(a, str) and a in TYPES:
-            return (
-                TYPES.index(a) < TYPES.index(b)
-                if op == '⊂'
-                else TYPES.index(a) <= TYPES.index(b)
-            )
+            return SET_OPERATORS[op](TYPES.index(a), TYPES.index(b))
         return all(binary('∈', x, b) for x in as_set(a))
-    if op in ('∪', '∩', '∖', '⊆', '⊂', '×'):
+    if op == '×' or op in SET_OPERATORS:
         as_set(a)
         as_set(b)
         if op == '×':
             require(len(a) * len(b) <= LIMIT, 'Cartesian product too large')
             return frozenset(product(a, b))
-        return {'∪': a | b, '∩': a & b, '∖': a - b, '⊆': a <= b, '⊂': a < b}[op]
-    if op in ('=', '≠') and not (number(a) and number(b)):
+        return SET_OPERATORS[op](a, b)
+    numeric = number(a) and number(b)
+    if op in ('=', '≠') and not numeric:
         require(
             (boolean(a) and boolean(b))
             or (finite(a) and finite(b))
             or (type(a) is type(b) and isinstance(a, (Table, str))),
             'incompatible equality',
         )
-        return a == b if op == '=' else a != b
-    require(number(a) and number(b), 'expected numbers')
+        return COMPARISONS[op](a, b)
+    require(numeric, 'expected numbers')
     if op == '/':
         require(
             isinstance(b, Fraction) and b != 0,
             'divisor must be a nonzero constant',
         )
-        if symbolic(a):
+        if z is not None and z.is_expr(a):
             return a / z.RealVal(str(b))
         return a / b
     if op == '^':
@@ -824,7 +820,7 @@ def binary(
                 <= 12000,
                 'power too large',
             )
-        if symbolic(a) and a.is_int():
+        if z is not None and z.is_expr(a) and a.is_int():
             result = None
             base = a
             power = int(b)
@@ -835,24 +831,12 @@ def binary(
                 power //= 2
             return result
         return a ** int(b)
-    if symbolic(a) or symbolic(b):
-        if not symbolic(a):
+    if z is not None and (z.is_expr(a) or z.is_expr(b)):
+        if isinstance(a, Fraction):
             a = z.IntVal(a.numerator) if a.denominator == 1 else z.RealVal(str(a))
-        if not symbolic(b):
+        if isinstance(b, Fraction):
             b = z.IntVal(b.numerator) if b.denominator == 1 else z.RealVal(str(b))
-    import operator
-
-    return {
-        '+': operator.add,
-        '-': operator.sub,
-        '*': operator.mul,
-        '<': operator.lt,
-        '≤': operator.le,
-        '>': operator.gt,
-        '≥': operator.ge,
-        '=': operator.eq,
-        '≠': operator.ne,
-    }[op](a, b)
+    return NUMERIC_OPERATORS[op](a, b)
 
 
 def evaluate(
@@ -964,13 +948,11 @@ def evaluate(
                 all(isinstance(r, bool) or z and z.is_bool(r) for r in results),
                 'quantified body must be a formula',
             )
-            if any(not isinstance(r, bool) for r in results):
+            if z is not None and any(z.is_bool(r) for r in results):
                 return (z.And if op == '∀' else z.Or)(*results)
             return (all if op == '∀' else any)(results)
-        require(
-            z is not None and domain in TYPES,
-            'expected a numeric type or finite domain',
-        )
+        if z is None or domain not in TYPES:
+            raise ValueError('expected a numeric type or finite domain')
         x = z.Real(v) if domain == 'Real' else z.Int(v)
         binders = [x]
         guard = True
@@ -1025,7 +1007,8 @@ def setup(
     if 'natural_functions' in blocks:
         for key, text, node in blocks['natural_functions'].mapping():
             match = re.fullmatch(rf'({ID})\((\?{ID})\)', key)
-            node.check(match and text, 'expected function(?n): expression')
+            if not match or not text:
+                node.fail('expected function(?n): expression')
             name, var = match.groups()
             node.check(
                 name not in module.symbols
@@ -1124,17 +1107,16 @@ def setup(
                             rf'\((\?{ID}),\s*(\?{ID})\)\s*(?:->|↦)\s*(.+)',
                             config['rule'],
                         )
-                        require(
-                            match and match[1] != match[2],
-                            'expected (?x, ?y) ↦ condition',
-                        )
-                        expression = read(match[3], [match[1], match[2]])
+                        if not match or match[1] == match[2]:
+                            raise ValueError('expected (?x, ?y) ↦ condition')
+                        left, right, source = match.groups()
+                        expression = read(source, [left, right])
                         pairs = []
                         for x, y in binary('×', dom, cod):
                             truth = evaluate(
                                 expression,
                                 module.values,
-                                {match[1]: x, match[2]: y},
+                                {left: x, right: y},
                             )
                             require(
                                 isinstance(truth, bool),
@@ -1148,11 +1130,13 @@ def setup(
                             rf'(\?{ID})\s*(?:->|↦)\s*(.+)',
                             config['rule'],
                         )
-                        require(match, 'expected ?x ↦ expression')
-                        expression = read(match[2], [match[1]])
+                        if not match:
+                            raise ValueError('expected ?x ↦ expression')
+                        parameter, source = match.groups()
+                        expression = read(source, [parameter])
                         pairs = []
                         for x in dom:
-                            y = evaluate(expression, module.values, {match[1]: x})
+                            y = evaluate(expression, module.values, {parameter: x})
                             require(finite(y), 'expected finite function value')
                             pairs.append((x, y))
                         graph = frozenset(pairs)
