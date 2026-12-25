@@ -216,7 +216,6 @@ class TestInvalidExpressions(InvalidInputSuite):
     """Reject invalid membership expressions at the evaluation line."""
 
     prefix = EVALUATION
-    parse_input = staticmethod(parse)
 
 
 @InvalidParseSuite.cases(

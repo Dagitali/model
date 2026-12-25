@@ -25,9 +25,9 @@ from tests.support.workspace import FileSuite
 
 
 DISCOVERY_DIR = EXAMPLES / 'discovery'
-GEOMETRY = (DISCOVERY_DIR / 'geometry.model').read_text(encoding='utf8')
-SEQUENCES = (DISCOVERY_DIR / 'sequences.model').read_text(encoding='utf8')
-RELATIONS = (DISCOVERY_DIR / 'relations.model').read_text(encoding='utf8')
+GEOMETRY = (DISCOVERY_DIR / 'geometry.model').read_text(encoding='utf-8')
+SEQUENCES = (DISCOVERY_DIR / 'sequences.model').read_text(encoding='utf-8')
+RELATIONS = (DISCOVERY_DIR / 'relations.model').read_text(encoding='utf-8')
 QUESTION = 'What relationships can you discover between squares, rectangles, rhombuses and parallelograms?'
 SAMPLE = """ontology: Sample
 version: 1
@@ -37,13 +37,8 @@ classes:
 instances:
   Item: A
 """
-OPEN_WORLD = (
-    SAMPLE
-    + """discover:
-  relationships:
-    - implication
-"""
-)
+OPEN_WORLD = SAMPLE + 'discover:\n  relationships:\n    - implication\n'
+TRIANGULAR_TERMS = '[1, 3, 6, 10, 15, 21, 28]'
 
 
 # !SECTION
@@ -74,9 +69,8 @@ def find(
     dict
         Unique record matching the relationship and class list.
     """
-    matches = [
-        r for r in rows if r['kind'] == kind and r.get('classes') == list(classes)
-    ]
+    names = list(classes)
+    matches = [r for r in rows if r['kind'] == kind and r.get('classes') == names]
     assert len(matches) == 1, (kind, classes, matches)
     return matches[0]
 
@@ -121,20 +115,16 @@ def find(
             'Bogus: expected class',
         ),
     ],
+    ids='header terms strategy sequence method duplicate limit scope class'.split(),
 )
 class TestInvalidDiscovery(InvalidInputSuite):
     """Reject malformed discovery inputs."""
-
-    parse_input = staticmethod(parse)
 
 
 @InvalidInputSuite.cases(
     [
         ('ontology: Sample', 'discovery requires a typed ontology'),
-        (
-            SAMPLE,
-            'expected discover, sequences or conjectures',
-        ),
+        (SAMPLE, 'expected discover, sequences or conjectures'),
     ],
 )
 class TestMissingDiscoveryPlan(InvalidInputSuite):
@@ -173,10 +163,11 @@ class TestDiscovery:
         r = find(self.rows, *classes, kind='equivalence')
         assert r['status'] == 'PROVED'
         assert 'intersection' in r['dependencies']
-        no_axiom = (
-            GEOMETRY[: GEOMETRY.index('axioms:')] + GEOMETRY[GEOMETRY.index('rules:') :]
+        declarations, axioms = GEOMETRY.split('axioms:', 1)
+        rows = discover(
+            declarations + 'rules:' + axioms.split('rules:', 1)[1],
+            prove=True,
         )
-        rows = discover(no_axiom, prove=True)
         assert find(rows, *classes, kind='equivalence')['status'] == 'UNKNOWN'
 
     def test_default_relationships(self: Self) -> None:
@@ -188,9 +179,8 @@ class TestDiscovery:
         """Separate redundant proposals from inheritance."""
         assert find(self.rows, 'Square', 'Rectangle')['status'] == 'REDUNDANT'
         assert find(self.rows, 'Square', 'Quadrilateral')['status'] == 'PROVED'
-        rows = discover(
-            GEOMETRY.replace('    - implication\n', '').split('conjectures:')[0],
-        )
+        source = GEOMETRY.partition('conjectures:')[0]
+        rows = discover(source.replace('    - implication\n', ''))
         inherited = find(rows, 'Square', 'Quadrilateral', kind='inheritance')
         assert inherited['status'] == 'SUPPORTED'
 
@@ -231,9 +221,8 @@ class TestDiscovery:
     def test_question(self: Self) -> None:
         """Ask about a particular candidate."""
         rows = discover(GEOMETRY, question=QUESTION)
-        assert all(
-            'Quadrilateral' not in checked_field(r, 'classes', list) for r in rows
-        )
+        for row in rows:
+            assert 'Quadrilateral' not in checked_field(row, 'classes', list)
         assert find(rows, 'Rectangle', 'Square')['status'] == 'REFUTED'
         for question, reason in [
             (
@@ -264,12 +253,12 @@ class TestDiscovery:
             ([-3, -1, 1, 3], '5'),
             ([2, 2, 2], '2'),
         ]:
-            rows = discover(SEQUENCES.replace('[1, 3, 6, 10, 15, 21, 28]', str(terms)))
+            rows = discover(SEQUENCES.replace(TRIANGULAR_TERMS, str(terms)))
             assert {r['prediction'] for r in rows} == {next_value}
 
     def test_no_interpolation_from_single_difference(self: Self) -> None:
         """Require enough differences to justify interpolation."""
-        assert discover(SEQUENCES.replace('[1, 3, 6, 10, 15, 21, 28]', '[1,3,8]')) == []
+        assert discover(SEQUENCES.replace(TRIANGULAR_TERMS, '[1,3,8]')) == []
 
 
 class TestDiscoveryStorage(FileSuite):
@@ -344,11 +333,8 @@ class TestDiscoveryCLI:
 
     def test_missing_file(self: Self) -> None:
         """Report a missing source on stderr without emitting JSON."""
-        code, output, error = invoke(
-            'discover',
-            DISCOVERY_DIR / 'missing.model',
-            '--json',
-        )
+        missing = DISCOVERY_DIR / 'missing.model'
+        code, output, error = invoke('discover', missing, '--json')
         assert (code, output) == (1, '')
         assert 'missing.model' in error
 

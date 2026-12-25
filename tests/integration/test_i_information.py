@@ -15,7 +15,7 @@ from typing import Self, SupportsFloat
 
 import pytest
 
-from modellang_core import information, parse, v1
+from modellang_core import information, v1
 from tests import EXAMPLES
 from tests.support import InvalidInputSuite, checked_field
 from tests.support.cli import cli_error, cli_output
@@ -157,7 +157,6 @@ class TestInvalidMeasures(InvalidInputSuite):
     """Reject invalid information requests in the evaluation block."""
 
     prefix = BASE + 'evaluate:\n  invalid: '
-    parse_input = staticmethod(parse)
 
 
 @InvalidParseSuite.cases(

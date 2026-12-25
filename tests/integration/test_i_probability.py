@@ -31,11 +31,11 @@ from tests.support.workspace import FileSuite
 
 
 PROBABILITY_DIR = EXAMPLES / 'probability'
-WEATHER = (PROBABILITY_DIR / 'weather.model').read_text(encoding='utf8')
-DICE = (PROBABILITY_DIR / 'dice.model').read_text(encoding='utf8')
-FACTORY = (PROBABILITY_DIR / 'manufacturing.model').read_text(encoding='utf8')
-IDENTITIES = (PROBABILITY_DIR / 'identities.model').read_text(encoding='utf8')
-CLAIMS = (PROBABILITY_DIR / 'claims.model').read_text(encoding='utf8')
+WEATHER = (PROBABILITY_DIR / 'weather.model').read_text(encoding='utf-8')
+DICE = (PROBABILITY_DIR / 'dice.model').read_text(encoding='utf-8')
+FACTORY = (PROBABILITY_DIR / 'manufacturing.model').read_text(encoding='utf-8')
+IDENTITIES = (PROBABILITY_DIR / 'identities.model').read_text(encoding='utf-8')
+CLAIMS = (PROBABILITY_DIR / 'claims.model').read_text(encoding='utf-8')
 EVENT_QUERY = 'SELECT ?event FROM Weather WHERE probability(?event) >= 0.50 ORDER BY probability(?event) DESC'
 
 INVALID_INPUTS = [
@@ -52,14 +52,8 @@ INVALID_INPUTS = [
         'conditional probability undefined',
     ),
     (FACTORY.replace('0.02', '1.01'), 'probability outside'),
-    (
-        FACTORY.replace('0.95', '0').replace('0.05', '0'),
-        'zero-probability evidence',
-    ),
-    (
-        FACTORY.replace('        not Defective: 0.05\n', ''),
-        'require both branches',
-    ),
+    (FACTORY.replace('0.95', '0').replace('0.05', '0'), 'zero-probability evidence'),
+    (FACTORY.replace('        not Defective: 0.05\n', ''), 'require both branches'),
     (FACTORY.replace('- Alarm', '- Other'), 'missing or repeated evidence'),
 ]
 
@@ -69,13 +63,9 @@ INVALID_INPUTS = [
 # SECTION: TESTS
 
 
-@InvalidInputSuite.cases(
-    [pytest.param(src, reason, id=reason) for src, reason in INVALID_INPUTS],
-)
+@InvalidInputSuite.cases(INVALID_INPUTS, ids=[reason for _, reason in INVALID_INPUTS])
 class TestInvalidProbabilities(InvalidInputSuite):
     """Reject malformed distributions, world weights and Bayesian inputs."""
-
-    parse_input = staticmethod(parse)
 
 
 class TestProbability:
@@ -95,7 +85,7 @@ class TestProbability:
     def test_die_normalization(self: Self) -> None:
         """Prove the fair case before rejecting excess probability mass."""
         file = ROOT / 'modellang_core/stdlib/probability.model'
-        die = file.read_text(encoding='utf8')
+        die = file.read_text(encoding='utf-8')
         source = die + 'theorems:\n  even: probability(die,Even) = 1/2\n'
         output = cli_output('run', '-', source=source)
         assert 'PROVED theorem StdProbability.even' in output
