@@ -53,13 +53,13 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 
 | Entry point | Calls and responsibilities |
 | --- | --- |
-| `model prove` | `cli.main` calls `cli.run`, which checks the program and executes proof commands. The CLI translates outcomes into output and process status. |
+| `model prove` | `cli.main` calls `execution.run`, also exported as `cli.run`. The CLI translates outcomes into output and process status. |
 | `model sdk` | `protocol.serve` reads JSON Lines. `protocol.dispatch` calls the corresponding `v1` operation and preserves the request ID in the response. |
-| Python SDK | `v1.check` uses `validation.checked`. `v1.ask` and `v1.select` use `reasoning._logic` and `Repl.request`. `v1.infer` passes a `Request` to `reasoning.execute`. |
+| Python SDK | `v1.check` uses `validation.checked`. `v1.ask` and `v1.select` use `reasoning._logic` and `execution.bind`. `v1.infer` passes a `Request` to `reasoning.execute`. |
 | Editor | `server` delegates to `editor`. The editor supplies unsaved text through `module_loading.BUFFERS` so imports see open documents before disk contents. |
 | Parsing | `syntax.parse` selects the legacy parser, `compile_native` or `modules.link` based on the source. Controlled-language input goes through `language.compile_text`. |
 | Resolution | `modules.link` calls `module_loading.load` to traverse imports. The loader parses each source with `module_syntax.split` and calls `declarations.bind` after visiting its dependencies. |
-| Reasoning | `cli.run` and `validation.checked` share `validation.validate_theory`. Its `validated_closure` helper calls `logic.close`, `logic.verify` and `modules.validate` in that order. Programs with formulas also run `Prover.consistent`. |
+| Reasoning | `validation.prepare` parses the source and calls `validation.validate_theory`. Its `validated_closure` helper calls `logic.close`, `logic.verify` and `modules.validate` in that order. Programs with formulas also run `Prover.consistent`. |
 | Certificate replay | `certificates` uses `kernel.replay` to verify a serialized Horn proof. The standalone kernel imports only the Python standard library. |
 
 `parsing.ExpressionParser` scans tokens and groups operators by precedence and associativity.  The
@@ -90,6 +90,17 @@ for calculation errors and status 2 for usage errors.
 declares its remaining operands in evaluation order and uses `validation.checked_file` to load the
 ontology.
 
+The SDK and `model infer` use `client_requests.resolve_input` for source or file input and
+`client_requests.sdk_errors` to translate located failures.  The REPL supplies its live text and
+path directly.  Each request retains its own program, proof, index and optional solver.  The editor
+reuses that state for diagnostics and proofs within one request.  A later request checks the current
+buffer and imports again.
+
+`execution.bind` adds a temporary question without editing the document.  The CLI, SDK and REPL use
+`execution.project` to return distinct rows in the same order.  The editor converts one-based source
+diagnostics to zero-based UTF-16 ranges.  SDK errors retain the original path, line and column,
+including the location of a failure inside an import.
+
 ### Engine Selection and Evidence
 
 For `v1.infer`, trace the request through three steps.
@@ -114,19 +125,23 @@ need it.  A client that already has a certificate can replay it without loading 
 
 ```mermaid
 flowchart TD
-    CLI["cli.run"] --> Parse["syntax.parse"]
+    CLI["execution.run"] --> Prepare["validation.prepare"]
+    Editor["Doc.diagnostics"] --> Prepare
+    CLI --> Report["execution.report"]
+    Editor --> Report
     SDK["v1.check"] --> Check["validation.checked"]
-    Ask["v1.ask / v1.select"] --> Bind["Repl.request"]
-    Bind --> Check
-    Check --> Parse
+    Ask["v1.ask / v1.select"] --> Bind["execution.bind"]
+    REPL["Repl.request"] --> Bind
+    Bind --> Prepare
+    Check --> Prepare
+    Prepare --> Parse["syntax.parse"]
     Parse --> Link["modules.link"]
     Link --> Load["module_loading.load"]
     Load --> Split["module_syntax.split"]
     Split --> Compile["syntax.compile_native"]
     Load --> Declarations["declarations.bind"]
     Declarations --> Labels["vocabulary.read_labels"]
-    CLI --> Theory["validation.validate_theory"]
-    Check --> Theory
+    Prepare --> Theory["validation.validate_theory"]
     Theory --> Closure["validation.validated_closure"]
     Closure --> Close["1. logic.close"]
     Closure --> Verify["2. logic.verify"]
@@ -177,10 +192,8 @@ initialized modules.  Check these paths before extracting a function.
 - `modules.link` can import `certificates.derive`.  Certificates import `validation`, which in turn
   imports `modules.validate`.  Keep proof construction on the package side of the standalone kernel.
   Vocabulary validation has no dependency on the translation or proof machinery.
-- `reasoning.command` imports `v1.infer` locally.  The SDK imports `Request` from `routing` and
-  `execute` from `reasoning`.
-- The CLI starts the language server, which imports the editor.  The editor can call back into
-  `cli.run` for execution.  Check both saved and unsaved documents when changing this path.
+- The REPL imports the CLI command registry locally.  Keep request execution in `execution` so the
+  editor and SDK can use it without dispatching a CLI command.
 
 ### Behavior Checks
 
