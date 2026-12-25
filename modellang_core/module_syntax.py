@@ -12,6 +12,7 @@ from . import mathematics
 from .declarations import Module
 from .formulas import SECTIONS
 from .logic import ID
+from .routing import is_fuzzy, is_probabilistic
 from .source_syntax import CURRENT_HEADERS, Node, source_header, source_level, tree
 from .syntax import compile_native
 
@@ -95,9 +96,6 @@ def split(
         key for level, keys in SECTION_LEVELS.items() if minor >= level for key in keys
     }
     if minor >= 21:
-        from .fuzzy import relevant as fuzzy_expression
-        from .probability import relevant
-
         has_fuzzy = minor >= 27 and any(k == 'fuzzy' for k, _, _ in entries)
 
         for header, _, section in entries:
@@ -110,8 +108,8 @@ def split(
                 full_text = ' '.join(
                     [item.text, *(child.text for child in item.children)],
                 )
-                fuzzy_goal = has_fuzzy and fuzzy_expression(full_text)
-                if not fuzzy_goal and not relevant(full_text):
+                fuzzy_goal = has_fuzzy and is_fuzzy(full_text)
+                if not fuzzy_goal and not is_probabilistic(full_text):
                     retained.append(item)
                     continue
                 text = item.text[2:]

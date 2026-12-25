@@ -18,7 +18,8 @@ from .contracts import Evaluation
 from .kernel import require
 from .logic import ID, Program
 from .probability import COMPARISON_TOKENS, NUMBER, OPS, number, split
-from .probability import relevant as probabilistic
+from .routing import is_fuzzy as relevant
+from .routing import is_probabilistic as probabilistic
 from .syntax import Node
 
 # SECTION: CONSTANTS
@@ -33,25 +34,6 @@ METHOD = 'exact fuzzy membership'
 
 
 # SECTION: FUNCTIONS
-
-
-def relevant(
-    text: str,
-) -> bool:
-    """
-    Detect a fuzzy membership query.
-
-    Parameters
-    ----------
-    text : str
-        Source text to interpret.
-
-    Returns
-    -------
-    bool
-        Whether the expression refers to membership degrees.
-    """
-    return bool(re.search(r'\bdegree\(', text))
 
 
 def grade(

@@ -19,6 +19,7 @@ from . import integers
 from .kernel import require
 from .logic import ID
 from .parsing import COMPARISONS, LOGICAL_ALIASES, LOGICAL_PRECEDENCE, TreeParser
+from .routing import is_fuzzy, is_probabilistic
 from .syntax import Node
 
 if TYPE_CHECKING:
@@ -1038,17 +1039,14 @@ def setup(
             continue
         for key, text, node in block.mapping():
             if module.minor >= 21 and section == 'evaluate':
-                from .fuzzy import relevant as fuzzy_expression
-                from .probability import relevant
-
-                if 'fuzzy' in blocks and fuzzy_expression(text):
+                if 'fuzzy' in blocks and is_fuzzy(text):
                     node.check(
-                        not relevant(text),
+                        not is_probabilistic(text),
                         'membership and probability require separate expressions',
                     )
                     continue
 
-                if relevant(text):
+                if is_probabilistic(text):
                     node.check(re.fullmatch(ID, key), 'invalid probability label')
                     continue
             node.check(

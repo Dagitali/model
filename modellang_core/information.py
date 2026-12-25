@@ -17,27 +17,13 @@ from typing import TYPE_CHECKING
 from .commands import run_report
 from .kernel import require
 from .logic import ID, Program
+from .routing import MEASURES as MEASURES
 from .syntax import Node
 
 if TYPE_CHECKING:
     import sympy as sp
 
     from .probability import Engine, ProbabilityData
-
-# SECTION: CONSTANTS
-
-
-MEASURES = (
-    'entropy',
-    'joint_entropy',
-    'conditional_entropy',
-    'mutual_information',
-    'information_gain',
-)
-
-
-# !SECTION
-
 
 # SECTION: FUNCTIONS
 
