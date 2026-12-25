@@ -137,6 +137,9 @@ Inspect the vocabulary and the statements before treating a translation as knowl
 | Automate queries or use VS Code | [SDK] and [editor] |
 | Move an existing project | [Compatibility and migration] |
 
+To render an ontology in Spanish, run `model decode FILE --lang es`.  The decoder reads vocabulary
+from the ontology.  Use `--vocab` when encoding text with a separate vocabulary file.
+
 For help use `model --help`, `model prove --help` or `:help` inside the REPL.  When a command fails,
 inspect the reported source line first.  Check indentation, header version, spelling, variable
 bindings and import paths.  Use a file for imports so the resolver has a base directory.

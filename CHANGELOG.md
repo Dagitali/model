@@ -33,7 +33,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
-No pending changes.
+- Correct `model decode --help` and list all supported commands in the option errors for `--lang`,
+  `--vocab` and `--format`.
 
 ## [0.1.1] - 2026-12-25
 
