@@ -32,7 +32,11 @@ class TestSDKTransport:
         stream = io.StringIO()
         serve([json.dumps(request).encode()], stream)
         result = json.loads(stream.getvalue())['result']
-        assert result == v1.infer(**params)
+        assert result == v1.infer(
+            'select',
+            params['expression'],
+            source=params['source'],
+        )
         assert result['rows'] == []
         assert 'value' not in result
 

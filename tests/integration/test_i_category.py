@@ -8,15 +8,15 @@ Notes
 Check identities, inverses and witnesses to failures of associativity.
 """
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from itertools import product
 from typing import Self
 
 import pytest
 
-from modellang_core.category import check_table, evaluate
+from modellang_core import category
 from modellang_core.certificates import checked
-from modellang_core.logic import close
+from modellang_core.logic import Program, close
 from tests import EXAMPLES
 from tests.support.cli import cli_error, cli_output
 from tests.support.examples import ExampleSuite, InvalidDeclarationSuite
@@ -25,6 +25,11 @@ from tests.support.repl import run_script
 # SECTION: CONSTANTS
 
 
+evaluate: Callable[[list[str], Program], str] = category.evaluate
+check_table: Callable[
+    [dict[str, str], dict[str, tuple[str, str]], dict[tuple[str, str], str]],
+    category.Category,
+] = category.check_table
 FILE = EXAMPLES / 'math/category.model'
 SRC = FILE.read_text(encoding='utf-8').split('prove:')[0]
 HEADER = SRC.split('  Chain:')[0]

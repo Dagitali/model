@@ -8,22 +8,16 @@ Notes
 Cover uncertain boundaries, unit conversions and relative ages.
 """
 
+from collections.abc import Callable, Iterator
+from fractions import Fraction
 from typing import Self
 
 import pytest
 
+from modellang_core import geology
 from modellang_core.certificates import checked
-from modellang_core.geology import (
-    KINDS,
-    STANDARD,
-    compare,
-    date,
-    evaluate,
-    measurement,
-    report,
-    scale,
-)
-from modellang_core.logic import close
+from modellang_core.geology import KINDS, STANDARD
+from modellang_core.logic import Program, close
 from tests import EXAMPLES
 from tests.support.cli import cli_error, cli_output
 from tests.support.examples import InvalidDeclarationSuite
@@ -32,6 +26,16 @@ from tests.support.repl import run_script
 # SECTION: CONSTANTS
 
 
+type Point = Fraction | int
+type Bounds = tuple[Point, Point]
+measurement: Callable[[str], Bounds] = geology.measurement
+compare: Callable[[Bounds, Bounds], str] = geology.compare
+report: Callable[[Bounds], str] = geology.report
+date: Callable[[str, str], str] = geology.date
+evaluate: Callable[[list[str], Program | None], str] = geology.evaluate
+scale: Callable[[], Iterator[tuple[str, str, Point, Point, Point, Point]]] = (
+    geology.scale
+)
 FILE = EXAMPLES / 'sciences/geology.model'
 SMALL = """ontology: Site
 version: 1
@@ -86,7 +90,7 @@ class TestGeology:
     def test_scale(self: Self) -> None:
         """Read the geological time scale."""
         src = STANDARD.read_text(encoding='utf-8')
-        rendered = evaluate(['scale'])
+        rendered = evaluate(['scale'], None)
         for rank, name, *_ in scale():
             assert f'{rank} {name} to ' in rendered
             assert f'- {name} is_a {rank}\n' in src
@@ -108,7 +112,8 @@ class TestGeology:
             with pytest.raises(ValueError):
                 measurement(value)
         with pytest.raises(ValueError):
-            measurement('5 s', True)
+            length: Callable[[str, bool], Bounds] = geology.measurement
+            length('5 s', True)
 
     def test_sections(self: Self) -> None:
         """Check field section declarations."""

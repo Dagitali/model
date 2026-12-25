@@ -8,13 +8,15 @@ Notes
 Cover unit conversions, equal distances and conflicting primary bodies.
 """
 
+from collections.abc import Callable
 from typing import Self
 
 import pytest
 
-from modellang_core.astronomy import BODIES, STANDARD, evaluate
+from modellang_core import astronomy
+from modellang_core.astronomy import BODIES, STANDARD
 from modellang_core.certificates import checked
-from modellang_core.logic import close
+from modellang_core.logic import Program, close
 from tests import EXAMPLES
 from tests.support.cli import cli_error, cli_output
 from tests.support.examples import ExampleSuite, InvalidDeclarationSuite
@@ -23,6 +25,7 @@ from tests.support.repl import run_script
 # SECTION: CONSTANTS
 
 
+evaluate: Callable[[list[str], Program | None], str] = astronomy.evaluate
 FILE = EXAMPLES / 'sciences/astronomy.model'
 SRC = FILE.read_text(encoding='utf-8').split('prove:')[0]
 
@@ -90,20 +93,20 @@ class TestAstronomy(ExampleSuite):
     def test_units(self: Self) -> None:
         """Convert astronomical length units."""
         with pytest.raises(ValueError, match='expected report'):
-            evaluate(['convert', '1', 'km', 'in', 'm'])
+            evaluate(['convert', '1', 'km', 'in', 'm'], None)
         for spec, expected in [
             ('1 au to km', '149597870.7 km'),
             ('149597870700 m to au', '1 au'),
             ('1 ly to m', '9460730472580800 m'),
             ('1/2 km to m', '500 m'),
         ]:
-            assert evaluate(['convert', *spec.split()]) == expected
+            assert evaluate(['convert', *spec.split()], None) == expected
 
     def test_light(self: Self) -> None:
         """Calculate light travel time."""
-        assert evaluate(['light-time', '299792458', 'm']) == '1 s'
-        assert evaluate(['light-time', '1', 'ly']) == '31557600 s'
-        assert evaluate(['light-time', '1', 'au']) == '≈ 499.004783836 s'
+        assert evaluate(['light-time', '299792458', 'm'], None) == '1 s'
+        assert evaluate(['light-time', '1', 'ly'], None) == '31557600 s'
+        assert evaluate(['light-time', '1', 'au'], None) == '≈ 499.004783836 s'
 
     def test_inventory(self: Self) -> None:
         """Inspect the available astronomical objects."""

@@ -8,24 +8,33 @@ Notes
 Exercise frame conditions, countermodels and worlds without successors.
 """
 
+from collections.abc import Callable
 from contextlib import nullcontext
+from functools import partial
 from itertools import product
+from pathlib import Path
 from typing import Self
 
 import pytest
 
-from modellang_core import Database, decode_modal, encode_modal, parse
+from modellang_core import Database, decode_modal, encode_modal, modal, parse
 from modellang_core.editor import Doc, Workspace
-from modellang_core.modal import Checker, parse_formula, query, validate_frame
+from modellang_core.modal import Checker, parse_formula, query
 from tests import EXAMPLES
 from tests.support.cli import cli_output, invoke_json
-from tests.support.examples import InvalidParseSuite, modal_frame, relations
+from tests.support.examples import (
+    InvalidParseSuite,
+    modal_frame,
+    modal_results,
+    relations,
+)
 from tests.support.headers import compatibility_header
 from tests.support.workspace import FileSuite
 
 # SECTION: CONSTANTS
 
 
+validate_frame: Callable[[dict[str, object]], None] = modal.validate_frame
 MODAL_DIR = EXAMPLES / 'modal'
 WEATHER = (MODAL_DIR / 'weather.model').read_text(encoding='utf8')
 T = (MODAL_DIR / 'nontransitive.model').read_text(encoding='utf8')
@@ -61,7 +70,7 @@ class TestModal(FileSuite):
 
     def test_nontransitive(self: Self) -> None:
         """Find a witness to nontransitivity."""
-        report = parse(T)[1].modal_results[0]
+        report = modal_results(T)[0]
         assert report['status'] == 'REFUTED'
         assert report['world'] == 'A'
         assert report['countermodel']['assignment'] == {
@@ -81,15 +90,13 @@ class TestModal(FileSuite):
                     'Alternative: [Alternative]',
                     'Alternative: [Actual, Alternative]',
                 )
-            laws = [
-                r['status'] for r in parse(s)[1].modal_results if r.get('kind') == 'law'
-            ]
+            laws = [r['status'] for r in modal_results(s) if r.get('kind') == 'law']
             assert laws == ['PROVED', 'PROVED'], system
 
     def test_laws_ignore_valuation(self: Self) -> None:
         """Test laws independently of the current valuation."""
         s = WEATHER.split('laws:')[0] + 'laws:\n  - Cloudy\n'
-        assert parse(s)[1].modal_results[-1]['status'] == 'REFUTED'
+        assert modal_results(s)[-1]['status'] == 'REFUTED'
 
     def test_dead_end(self: Self) -> None:
         """Evaluate a world with no successors."""
@@ -132,39 +139,46 @@ class TestModal(FileSuite):
 
     def test_truthtable(self: Self) -> None:
         """Compare modal results with truth tables."""
+        make_checker: Callable[[dict[str, object]], Checker] = partial(
+            Checker,
+            law=True,
+        )
+        formula = parse_formula('□P ⇒ □□P')
         for edges, _, transitive in relations('AB'):
             valid_worlds = []
-            f = dict(
+            f: dict[str, object] = dict(
                 edges=edges,
                 actual='A',
                 valuation='open',
                 domain=[],
                 worlds={'A': [], 'B': []},
             )
-            checker = Checker(f, law=True)
+            checker = make_checker(f)
+            evaluate: Callable[[str, object], object] = checker.eval
+            check: Callable[[object], dict[str, object]] = checker.check
             for w in 'AB':
-                claim = checker.eval(w, parse_formula('□P ⇒ □□P'))
+                claim = evaluate(w, formula)
                 valid = True
                 for a, b in product([False, True], repeat=2):
                     val = dict(A=a, B=b)
                     premise = all(val[x] for x in edges[w])
                     conclusion = all(val[y] for x in edges[w] for y in edges[x])
                     valid &= not premise or conclusion
-                assert (checker.check(claim)['status'] == 'PROVED') == valid
+                assert (check(claim)['status'] == 'PROVED') == valid
                 valid_worlds.append(valid)
             assert all(valid_worlds) == transitive
 
     def test_sandbox(self: Self) -> None:
         """Isolate hypothetical changes to a frame."""
-        answer = parse(WEATHER)[1].modal_results[-1]
+        answer = modal_results(WEATHER)[-1]
         assert answer['status'] == 'PROVED'
         assert query(modal_frame(WEATHER), 'Actual', 'GroundWet')['status'] == 'REFUTED'
         changed = WEATHER.replace('Raining ⇒ GroundWet', 'Raining ⇒ Windy')
-        assert parse(changed)[1].modal_results[-1]['status'] == 'UNKNOWN'
+        assert modal_results(changed)[-1]['status'] == 'UNKNOWN'
 
     def test_selection(self: Self) -> None:
         """Select the requested world."""
-        assert parse(SELECT)[1].modal_results[0]['status'] == 'PROVED'
+        assert modal_results(SELECT)[0]['status'] == 'PROVED'
         with pytest.raises(ValueError, match='compatible'):
             parse(SELECT.replace('[Rainy, Dry]', '[Dry]'))
         with pytest.raises(ValueError, match='select'):
@@ -212,13 +226,20 @@ class TestModal(FileSuite):
 
     def test_editor(self: Self) -> None:
         """Display modal results in the editor."""
-        doc = Doc((MODAL_DIR / 'weather.model').resolve(), WEATHER)
-        assert not doc.diagnostics()
+        document: Callable[[Path, str], Doc] = Doc
+        workspace: Callable[[], Workspace] = Workspace
+        doc = document((MODAL_DIR / 'weather.model').resolve(), WEATHER)
+        diagnostics: Callable[[], list[object]] = doc.diagnostics
+        proofs: Callable[[], list[object]] = doc.proofs
+        complete: Callable[[Doc, dict[str, int]], list[dict[str, object]]] = (
+            workspace().complete
+        )
+        assert not diagnostics()
         line = WEATHER.splitlines().index('    - necessarily Cloudy')
         assert 'necessarily' in {
-            r['label'] for r in Workspace().complete(doc, dict(line=line, character=6))
+            r['label'] for r in complete(doc, dict(line=line, character=6))
         }
-        assert len(doc.proofs()) == 7
+        assert len(proofs()) == 7
 
     def test_modal_translation(self: Self) -> None:
         """Preserve negation of a named proposition across all CLI forms."""

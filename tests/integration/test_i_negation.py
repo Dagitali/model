@@ -8,23 +8,27 @@ Notes
 Check contradictions separately from facts with missing evidence.
 """
 
+from collections.abc import Callable
 from typing import Self
 
 import pytest
 
-from modellang_core import Repl
-from modellang_core.certificates import certificate, checked
-from modellang_core.exchange import build
-from modellang_core.kernel import replay
-from modellang_core.presentation import lean
-from modellang_core.syntax import atom
+from modellang_core import Repl, exchange, presentation, syntax
+from modellang_core.certificates import checked
+from modellang_core.kernel import Payload, replay
+from modellang_core.logic import Atom
 from tests import EXAMPLES
+from tests.support import checked_field
 from tests.support.cli import cli_output
+from tests.support.examples import certificate
 from tests.support.repl import ReplSuite, run_script
 
 # SECTION: CONSTANTS
 
 
+build: Callable[[str], object] = exchange.build
+lean: Callable[[Payload], str] = presentation.lean
+atom: Callable[[str], Atom] = syntax.atom
 SOURCE = (EXAMPLES / 'negation.model').read_text(encoding='utf8')
 
 
@@ -110,7 +114,7 @@ class TestNegation(ReplSuite):
         """Replay a proof with negative literals."""
         payload = replay(certificate(checked(SOURCE, None)))
         assert '¬' in lean(payload)
-        assert payload['claims'][0]['goal'][0] == '¬isa'
+        assert checked_field(payload, 'claims', list)[0]['goal'][0] == '¬isa'
 
     def test_cli(self: Self) -> None:
         """Run signed queries through the CLI."""

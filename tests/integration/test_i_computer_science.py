@@ -8,13 +8,14 @@ Notes
 Check duplicate handling, preconditions and invalid execution traces.
 """
 
+from collections.abc import Callable, Sequence
 from itertools import combinations_with_replacement
 from typing import Self
 
 import pytest
 
+from modellang_core import computer_science
 from modellang_core.certificates import checked
-from modellang_core.computer_science import integers, search
 from modellang_core.logic import close
 from tests import EXAMPLES
 from tests.support.cli import cli_error, cli_output
@@ -24,6 +25,10 @@ from tests.support.repl import run_script
 # SECTION: CONSTANTS
 
 
+search: Callable[[Sequence[int], int, str, str], computer_science.Run] = (
+    computer_science.search
+)
+integers: Callable[[str], tuple[int, ...]] = computer_science.integers
 FILE = EXAMPLES / 'sciences/computer_science.model'
 SRC = FILE.read_text(encoding='utf-8').split('prove:')[0]
 
@@ -82,7 +87,8 @@ class TestSearch:
     def test_arrays(self: Self) -> None:
         """Validate named arrays."""
         arrays = SRC.partition('  searches:')[0]
-        assert checked(arrays, FILE)[1].search_runs == {}
+        facts = checked(arrays, FILE)[1]
+        assert hasattr(facts, 'search_runs') and facts.search_runs == {}
         assert integers('[-1, 0, +2]') == (-1, 0, 2)
         for values in ['1, 2', '[1,]', '[3.5]', '[x]', '[[]]']:
             with pytest.raises(ValueError):
@@ -93,7 +99,9 @@ class TestSearch:
         start, tail = SRC.split('  arrays:\n')
         arrays, runs = tail.split('  searches:\n')
         program = checked(start + '  searches:\n' + runs + '  arrays:\n' + arrays, FILE)
-        assert program[1].search_runs['Lookup'].result == 5
+        facts = program[1]
+        assert hasattr(facts, 'search_runs')
+        assert facts.search_runs['Lookup'].result == 5
 
     def test_proof(self: Self) -> None:
         """Prove facts about the search run."""

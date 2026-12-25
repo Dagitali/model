@@ -13,6 +13,7 @@ from typing import Any, Self
 
 from modellang_core import explore, explorer_html
 from tests import EXAMPLES
+from tests.support import checked_field
 from tests.support.cli import cli_error, cli_output, invoke_json
 from tests.support.workspace import FileSuite
 
@@ -150,7 +151,7 @@ class TestExplorer:
             'analogy/partial.model',
             'search/logic.model',
         ]:
-            for g in explore(EXAMPLES / source)['views']:
+            for g in checked_field(explore(EXAMPLES / source), 'views', list):
                 assert [n['id'] for n in g['nodes']] == list(range(len(g['nodes'])))
                 for e in g['edges']:
                     for k in ('source', 'target'):

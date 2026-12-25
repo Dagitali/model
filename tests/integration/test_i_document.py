@@ -25,6 +25,7 @@ from modellang_core import (
     trace_document,
 )
 from tests import EXAMPLES
+from tests.support import checked_field
 from tests.support.cli import invoke
 from tests.support.headers import compatibility_header
 from tests.support.workspace import WorkspaceSuite
@@ -35,6 +36,34 @@ from tests.support.workspace import WorkspaceSuite
 D = EXAMPLES / 'documents'
 G = D / 'geometry.md'
 S = D / 'school.txt'
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
+def model_source(
+    path: Path,
+    name: str = 'Document',
+) -> str:
+    """
+    Extract the generated MODEL text from a successful document build.
+
+    Parameters
+    ----------
+    path : Path
+        Original document.
+    name : str, optional
+        Ontology name used for qualified symbols.
+
+    Returns
+    -------
+    str
+        Source ready for parsing or proof tracing.
+    """
+    return checked_field(build_document(path, name), 'model', str)
 
 
 # !SECTION
@@ -67,7 +96,7 @@ class TestDocuments(WorkspaceSuite):
             Path to the temporary document.
         """
         p = self.root / filename
-        p.write_text(s, encoding='utf8')
+        p.write_text(s, encoding='utf-8')
         return p
 
     def test_review(self: Self) -> None:
@@ -75,13 +104,14 @@ class TestDocuments(WorkspaceSuite):
         r = review_document(G)
         assert r['summary'] == dict(include=10, hold=2)
         assert r['validation'] == 'consistent'
-        assert 'definitions' in r['proposals']['s0004']
-        assert 'rules' in r['proposals']['s0005']
-        assert r['sentences'][8]['decision'] == 'hold'
+        proposals = checked_field(r, 'proposals', dict)
+        assert 'definitions' in proposals['s0004']
+        assert 'rules' in proposals['s0005']
+        assert checked_field(r, 'sentences', list)[8]['decision'] == 'hold'
 
     def test_conjectures(self: Self) -> None:
         """Keep conjectures separate from accepted facts."""
-        model = build_document(G)['model']
+        model = model_source(G)
         rows = discover(model, prove=True)
         assert [r['status'] for r in rows] == ['PROVED', 'PROVED']
         _, f, r, _ = parse(model)
@@ -90,14 +120,14 @@ class TestDocuments(WorkspaceSuite):
     def test_hypothesis_not_assumed(self: Self) -> None:
         """Exclude hypotheses from the premises."""
         path = self.source('# Conjectures\nAlice is a student.', 'claims.md')
-        model = build_document(path)['model']
+        model = model_source(path)
         assert not parse(model)[1]
         assert discover(model, prove=True)[0]['status'] == 'UNKNOWN'
         assert trace_document(model, path)['verified']
 
     def test_named_relations(self: Self) -> None:
         """Extract named relationships."""
-        model = build_document(S, 'School')['model']
+        model = model_source(S, 'School')
         _, facts, rules, _ = parse(model)
         assert ('School.teaches', 'School.Bob', 'School.Alice') in facts
         assert ('School.members', 'School.Club', '12') in facts
@@ -105,9 +135,8 @@ class TestDocuments(WorkspaceSuite):
 
     def test_plural(self: Self) -> None:
         """Resolve plural references."""
-        model = build_document(
-            self.source('All rhombuses are quadrilaterals. All people are mammals.'),
-        )['model']
+        path = self.source('All rhombuses are quadrilaterals. All people are mammals.')
+        model = model_source(path)
         assert 'Rhombus: [Quadrilateral]' in model
         assert 'Person: [Mammal]' in model
 
@@ -123,9 +152,7 @@ class TestDocuments(WorkspaceSuite):
     def test_negation(self: Self) -> None:
         """Preserve explicit negation."""
         p = self.source('Alice is not a robot. Conjecture: Alice is a robot.')
-        assert (
-            discover(build_document(p)['model'], prove=True)[0]['status'] == 'REFUTED'
-        )
+        assert discover(model_source(p), prove=True)[0]['status'] == 'REFUTED'
 
     @pytest.mark.parametrize(
         'src',
@@ -157,21 +184,22 @@ class TestDocuments(WorkspaceSuite):
         """Review contradictory proposals."""
         path = self.source('Alice is a teacher. Alice is not a teacher.')
         review = review_document(path)
-        review['sentences'][1]['decision'] = 'exclude'
+        checked_field(review, 'sentences', list)[1]['decision'] = 'exclude'
         assert build_document(path, review=review, strict=True)['included'] == ['s0001']
 
     def test_duplicates(self: Self) -> None:
         """Handle repeated source passages."""
         path = self.source('Alice is a teacher. Alice is a teacher.')
-        model = build_document(path)['model']
+        model = model_source(path)
         assert len(parse(model)[1]) == 1
-        assert len(trace_document(model, path)['passages']) == 2
+        assert len(checked_field(trace_document(model, path), 'passages', dict)) == 2
 
     def test_correction(self: Self) -> None:
         """Apply a reviewed correction."""
-        review = json.loads((D / 'geometry.decisions.json').read_text(encoding='utf8'))
+        review = json.loads((D / 'geometry.decisions.json').read_text(encoding='utf-8'))
         result = build_document(G, review=review, strict=True)
-        row = trace_document(result['model'], G)['passages']['s0009']
+        trace = trace_document(checked_field(result, 'model', str), G)
+        row = checked_field(trace, 'passages', dict)['s0009']
         assert row['quote'] == 'It is a square.'
         assert row['replacement'] == 'Panel is a square.'
         assert result['held'] == []
@@ -195,14 +223,14 @@ class TestDocuments(WorkspaceSuite):
             ),
         ):
             r = review_document(G)
-            r['sentences'][8].update(changes)
+            checked_field(r, 'sentences', list)[8].update(changes)
             with pytest.raises(ValueError):
                 build_document(G, review=r)
 
     def test_changed_target(self: Self) -> None:
         """Detect changes to a review target."""
         path = self.source('Alice is a teacher. Alice is a scholar.')
-        model = build_document(path)['model']
+        model = model_source(path)
         with pytest.raises(ValueError, match='provenance'):
             parse(model.replace('- Alice is_a Teacher', '- Alice is_a Scholar'))
         target = 'target: facts / Alice is_a '
@@ -214,7 +242,7 @@ class TestDocuments(WorkspaceSuite):
     def test_source_hash(self: Self) -> None:
         """Check the source digest."""
         path = self.source('Alice is a teacher.')
-        model = build_document(path)['model']
+        model = model_source(path)
         self.source('Alice is a teacher.\n')
         with pytest.raises(ValueError, match='digest'):
             trace_document(model, path)
@@ -226,10 +254,9 @@ class TestDocuments(WorkspaceSuite):
             'notes.md',
         )
         r = build_document(p)
-        assert len(r['included']) == 2
-        assert (
-            trace_document(r['model'], p)['passages']['s0001']['heading'] == 'Text #1'
-        )
+        assert len(checked_field(r, 'included', list)) == 2
+        trace = trace_document(checked_field(r, 'model', str), p)
+        assert checked_field(trace, 'passages', dict)['s0001']['heading'] == 'Text #1'
 
     def test_docx(self: Self) -> None:
         """Read Word document paragraphs."""
@@ -241,7 +268,8 @@ class TestDocuments(WorkspaceSuite):
 <w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>People</w:t></w:r></w:p>
 <w:p><w:r><w:t>Alice is a </w:t></w:r><w:r><w:t>teacher.</w:t></w:r></w:p></w:body></w:document>""",
             )
-        row = trace_document(build_document(p)['model'], p)['passages']['s0001']
+        trace = trace_document(model_source(p), p)
+        row = checked_field(trace, 'passages', dict)['s0001']
         assert (row['quote'], row['paragraph'], row['heading']) == (
             'Alice is a teacher.',
             2,
@@ -257,12 +285,13 @@ class TestDocuments(WorkspaceSuite):
     def test_proof_sources(self: Self) -> None:
         """Trace proofs to their source passages."""
         with Database(':memory:') as db:
-            db.load(build_document(G, 'Geometry')['model'])
+            db.load(model_source(G, 'Geometry'))
             proof = db.why('Geometry', 'Tile has_a sides 4')
-            quotes = [
-                next(iter(x['citations']['Geometry']['passages'].values()))['quote']
-                for x in proof
-            ]
+            quotes = []
+            for step in proof:
+                citations = checked_field(step, 'citations', dict)
+                passages = citations['Geometry']['passages']
+                quotes.append(next(iter(passages.values()))['quote'])
             assert quotes == [
                 'Tile is a rectangle.',
                 'Every rectangle is a quadrilateral.',
@@ -273,13 +302,17 @@ class TestDocuments(WorkspaceSuite):
         """Track document revisions in storage."""
         with Database(':memory:') as db:
             for f in ('geometry.model', 'geometry-reviewed.model'):
-                db.load((D / f).read_text(encoding='utf8'))
-            assert 's0009' not in db.citations('Geometry', at=1)['passages']
-            assert 's0009' in db.citations('Geometry')['passages']
+                db.load((D / f).read_text(encoding='utf-8'))
+            assert 's0009' not in checked_field(
+                db.citations('Geometry', at=1),
+                'passages',
+                dict,
+            )
+            assert 's0009' in checked_field(db.citations('Geometry'), 'passages', dict)
 
     def test_version_gate(self: Self) -> None:
         """Enforce source version requirements."""
-        model = build_document(G)['model']
+        model = model_source(G)
         with pytest.raises(ValueError):
             parse(model.replace('version: 1', compatibility_header(25)))
 

@@ -26,6 +26,7 @@ from modellang_core import (
 )
 from modellang_core.logic import close
 from tests import EXAMPLES
+from tests.support import checked_field
 from tests.support.cli import cli_output, execute, invoke, invoke_json
 from tests.support.examples import InvalidParseSuite
 from tests.support.headers import compatibility_header
@@ -158,18 +159,21 @@ class TestInterchange:
         """Retain translated declarations in storage."""
         with Database(':memory:') as db:
             db.load(ARITHMETIC)
-            assert export_lean(db.export('Arithmetic')) == export_lean(ARITHMETIC)
+            exported = db.export('Arithmetic')
+            assert isinstance(exported, str)
+            assert export_lean(exported) == export_lean(ARITHMETIC)
 
     def test_lean_precedence(self: Self) -> None:
         """Preserve Lean operator precedence."""
         from modellang_core.lean import Reader
 
-        assert (
-            Reader('A x → B x ↔ C x', {'A', 'B', 'C'}, set(), ['x']).read()
-            == '((A(?x) ⇒ B(?x)) ⇔ C(?x))'
-        )
+        reader: Callable[[str, set[str], set[str], list[str]], Reader] = Reader
+        read: Callable[[Reader], str] = Reader.read
+        functions = {'A', 'B', 'C'}
+        valid = reader('A x → B x ↔ C x', functions, set(), ['x'])
+        assert read(valid) == '((A(?x) ⇒ B(?x)) ⇔ C(?x))'
         with pytest.raises(ValueError):
-            Reader('A x ↔ B x ↔ C x', {'A', 'B', 'C'}, set(), ['x']).read()
+            read(reader('A x ↔ B x ↔ C x', functions, set(), ['x']))
 
     def test_reject_unavailable_lean(self: Self) -> None:
         """Report a missing Lean installation."""
@@ -283,18 +287,19 @@ class TestLeanKernel:
     def test_prove_arithmetic(self: Self) -> None:
         """Check the arithmetic proof with Lean."""
         report = lean_roundtrip(ARITHMETIC)
-        assert len(report['verified']) == 3
+        assert len(checked_field(report, 'verified', list)) == 3
         assert all(
             not a.startswith('Arithmetic.')
-            for deps in report['dependencies'].values()
+            for deps in checked_field(report, 'dependencies', dict).values()
             for a in deps
         )
 
     def test_prove_geometry(self: Self) -> None:
         """Check the geometry proof with Lean."""
         report = lean_roundtrip(SHAPES)
-        assert 'Shapes.modelFact1' in report['dependencies']['Shapes.example_tile']
-        assert 'Shapes.modelFact1' not in report['dependencies']['Shapes.inclusion']
+        dependencies = checked_field(report, 'dependencies', dict)
+        assert 'Shapes.modelFact1' in dependencies['Shapes.example_tile']
+        assert 'Shapes.modelFact1' not in dependencies['Shapes.inclusion']
 
     def test_negative(self: Self) -> None:
         """Reject invalid proof evidence."""
@@ -322,7 +327,7 @@ class TestLeanKernel:
         """Use proof search on translated input."""
         path = EXAMPLES / 'search/logic.model'
         report = lean_roundtrip(path.read_text(encoding='utf-8'))
-        assert len(report['verified']) == 3
+        assert len(checked_field(report, 'verified', list)) == 3
 
 
 @InvalidParseSuite.cases(

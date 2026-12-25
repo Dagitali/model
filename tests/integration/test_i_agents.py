@@ -8,17 +8,23 @@ Notes
 Exercise nested queries, missing relations and invalid frames.
 """
 
+from collections.abc import Callable
 from contextlib import nullcontext
 from typing import Self
 
 import pytest
 
-from modellang_core import Database, decode_modal, encode_modal, parse
-from modellang_core.modal import collect_agents, parse_formula, query
-from modellang_core.syntax import tree
+from modellang_core import Database, decode_modal, encode_modal, modal, syntax
+from modellang_core.modal import parse_formula, query
 from tests import EXAMPLES
+from tests.support import checked_field
 from tests.support.cli import cli_error, cli_output, invoke_json
-from tests.support.examples import InvalidParseSuite, modal_frame, relations
+from tests.support.examples import (
+    InvalidParseSuite,
+    modal_frame,
+    modal_results,
+    relations,
+)
 from tests.support.headers import compatibility_header
 from tests.support.repl import run_script
 from tests.support.subtests import SubtestSuite
@@ -27,6 +33,10 @@ from tests.support.workspace import FileSuite
 # SECTION: CONSTANTS
 
 
+collect_agents: Callable[[syntax.Node, dict[str, list[str]]], object] = (
+    modal.collect_agents
+)
+tree: Callable[[str], syntax.Node] = syntax.tree
 FILE = EXAMPLES / 'modal/agents.model'
 SRC = FILE.read_text(encoding='utf8')
 BASE = SRC.split('prove:')[0]
@@ -70,12 +80,8 @@ class TestAgent(SubtestSuite, FileSuite):
         f = modal_frame(BASE + 'accessibility:\n  Actual: [Dry]\n')
         assert query(f, 'Actual', 'necessarily Raining')['status'] == 'REFUTED'
         assert query(f, 'Actual', 'Alice knows Raining')['status'] == 'PROVED'
-        assert (
-            query(f, 'Actual', 'possibly Bob believes not Raining')['alternatives'][0][
-                'world'
-            ]
-            == 'Dry'
-        )
+        result = query(f, 'Actual', 'possibly Bob believes not Raining')
+        assert checked_field(result, 'alternatives', list)[0]['world'] == 'Dry'
 
     def test_kd45_exhaustive(self: Self) -> None:
         """Exhaustively check KD45 belief relations."""
@@ -96,7 +102,7 @@ class TestAgent(SubtestSuite, FileSuite):
 
     def test_laws(self: Self) -> None:
         """Check modal laws for agents."""
-        rows = parse(SRC + '  - Bob believes P implies P\n')[1].modal_results
+        rows = modal_results(SRC + '  - Bob believes P implies P\n')
         assert [r['status'] for r in rows] == ['PROVED'] * 17 + ['REFUTED']
         witness = rows[-1]['countermodel']
         assert witness['assignment']['Dry']['P']
