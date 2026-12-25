@@ -63,6 +63,11 @@ The SDK and CLI reuse the same checks.  The CLI retains the proof, index and opt
 command execution.  The SDK check returns the validated program to build a summary.  The original
 `certificates.checked` import remains available for callers.
 
+The CLI loads specialized commands from the fixed `_COMMAND_MODULES` registry in `cli.py`.
+Discovery and advanced language commands receive the original verb.  Other registered handlers
+receive the remaining arguments.  Domain reports use `commands.run_report` to parse arguments and
+route output and errors.  Their renderers use `validation.checked_file` for file inputs.
+
 ### Import Cycles
 
 Several imports occur inside functions.  Moving them to module scope can expose partially
