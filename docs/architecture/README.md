@@ -52,12 +52,16 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | --- | --- |
 | `model prove` | `cli.main` calls `cli.run`, which checks the program and executes proof commands. The CLI translates outcomes into output and process status. |
 | `model sdk` | `protocol.serve` reads JSON Lines. `protocol.dispatch` calls the corresponding `v1` operation and preserves the request ID in the response. |
-| Python SDK | `v1.check` uses `certificates.checked`. `v1.ask` and `v1.select` use `reasoning._logic` and `Repl.request`. `v1.infer` passes a `Request` to `reasoning.execute`. |
+| Python SDK | `v1.check` uses `validation.checked`. `v1.ask` and `v1.select` use `reasoning._logic` and `Repl.request`. `v1.infer` passes a `Request` to `reasoning.execute`. |
 | Editor | `server` delegates to `editor`. The editor supplies unsaved text through `modules.BUFFERS` so imports see open documents before disk contents. |
 | Parsing | `syntax.parse` selects the legacy parser, `compile_native` or `modules.link` based on the source. Controlled-language input goes through `language.compile_text`. |
 | Resolution | `modules.link` calls `load` to traverse imports. `split` uses `syntax.compile_native` for each module. Preserve the input path for relative imports and the origin of each declaration. |
-| Reasoning | Both `cli.run` and `certificates.checked` call `logic.close`, `logic.verify` and `modules.validate` in that order. Programs with formulas also run `Prover.consistent`. |
+| Reasoning | `cli.run` and `validation.checked` share `validation.validate_theory`. Its `validated_closure` helper calls `logic.close`, `logic.verify` and `modules.validate` in that order. Programs with formulas also run `Prover.consistent`. |
 | Certificate replay | `certificates` uses `kernel.replay` to verify a serialized Horn proof. The standalone kernel imports only the Python standard library. |
+
+The SDK and CLI reuse the same checks.  The CLI retains the proof, index and optional prover for
+command execution.  The SDK check returns the validated program to build a summary.  The original
+`certificates.checked` import remains available for callers.
 
 ### Import Cycles
 
@@ -65,9 +69,9 @@ Several imports occur inside functions.  Moving them to module scope can expose 
 initialized modules.  Check these paths before extracting a function.
 
 - `syntax.parse` imports `modules.link` locally.  The linker already imports syntax helpers.
-  Loading labels can also call `language.read_labels`, while `language` imports `modules.validate`.
-- `modules.link` can import `certificates.derive`.  In the other direction, `certificates` imports
-  `modules.validate`.  Keep proof construction on the package side of the standalone kernel.
+- Loading labels can call `language.read_labels`, and `modules.link` can import
+  `certificates.derive`. Both `language` and `certificates` import `validation`, which in turn
+  imports `modules.validate`. Keep proof construction on the package side of the standalone kernel.
 - `reasoning.command` imports `v1.infer` locally.  The SDK imports its request and execution
   functions from `reasoning`.
 - The CLI starts the language server, which imports the editor.  The editor can call back into

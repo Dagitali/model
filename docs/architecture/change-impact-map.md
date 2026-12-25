@@ -31,9 +31,9 @@ Use these paths to decide which contracts to test before moving code in `modella
 | Entry point | Calls and responsibilities | Regression tests under `tests/` |
 | --- | --- | --- |
 | `syntax.parse` | For document levels 3 and above, the parser imports `modules.link` locally. The linker calls `load`, which visits each module and calls `split`. In turn, `split` calls `syntax.compile_native` on the native declarations. | `unit/test_u_syntax.py`, `unit/test_u_modules.py` |
-| `certificates.checked` | Parse the program, derive facts with `logic.close`, verify the derivation and validate the linked constraints. Programs with formulas also go through `Prover.consistent`. | `unit/test_u_prover.py`, `integration/test_i_release.py` |
+| `validation.checked` | Parse the program, derive facts with `logic.close`, verify the derivation and validate the linked constraints. Programs with formulas also go through `Prover.consistent`. | `unit/test_u_validation.py`, `unit/test_u_prover.py`, `integration/test_i_release.py` |
 | `certificates.pack` | Call `kernel.replay` on the assembled certificate. Keep the standalone kernel independent of the parser and solver. | `integration/test_i_certificates.py`, `unit/test_u_kernel.py` |
-| `protocol.dispatch` | Forward SDK requests to `v1`. The check operation uses `certificates.checked`, ask and select use `reasoning._logic`, and infer sends a request to `reasoning.execute`. | `integration/test_i_sdk_transport.py`, `meta/repository/test_m_public_api.py` |
+| `protocol.dispatch` | Forward SDK requests to `v1`. The check operation uses `validation.checked`, ask and select use `reasoning._logic`, and infer sends a request to `reasoning.execute`. | `integration/test_i_sdk_transport.py`, `meta/repository/test_m_public_api.py` |
 
 The parser and linker call each other.  Keep the local import in `syntax.parse` until those
 dependencies are separated.  When extracting declarations, retain source line numbers so that CLI
