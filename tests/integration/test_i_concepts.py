@@ -9,53 +9,43 @@ Distinguish necessary and sufficient conditions and detect inheritance
 conflicts.
 """
 
+from collections.abc import Callable
 from typing import Self
 
 import pytest
 
-from modellang_core import Database, close, dump_ir, parse, serialize
+from modellang_core import Database, close, dump_ir, language, parse, serialize
 from modellang_core.concept_language import decode, encode, reasons
-from modellang_core.editor import Doc, Workspace
-from modellang_core.language import validate_program
-from modellang_core.logic import Proof
+from modellang_core.logic import Program
 from tests import EXAMPLES
 from tests.support.cli import cli_error, cli_output
 from tests.support.examples import InvalidParseSuite
 from tests.support.headers import compatibility_header
+from tests.support.subtests import SubtestSuite
 from tests.support.workspace import ModuleSuite
 
 # SECTION: CONSTANTS
 
 
-ROOT = EXAMPLES / 'concepts'
-GEOMETRY = (ROOT / 'geometry.model').read_text(encoding='utf-8')
-CLASSIFICATION = (ROOT / 'classification.model').read_text(encoding='utf-8')
-COMPONENTS = (ROOT / 'components.model').read_text(encoding='utf-8')
-BAD = GEOMETRY + 'facts:\n  - ABCD has_a sides 3\n'
+validate_program: Callable[[Program], None] = language.validate_program
 
-
-# !SECTION
-
-
-# SECTION: FUNCTIONS
-
-
-def closure(s: str) -> Proof:
-    """
-    Compute the closure of the supplied concept declarations.
-
-    Parameters
-    ----------
-    s : str
-        Source text to interpret.
-
-    Returns
-    -------
-    dict
-        Proof records keyed by derived fact.
-    """
-    _, facts, rules, _ = parse(s)
-    return close(facts, rules)[0]
+CONCEPTS = EXAMPLES / 'concepts'
+GEOMETRY = (CONCEPTS / 'geometry.model').read_text(encoding='utf-8')
+CLASSIFICATION = (CONCEPTS / 'classification.model').read_text(encoding='utf-8')
+COMPONENTS = (CONCEPTS / 'components.model').read_text(encoding='utf-8')
+CONFLICT = GEOMETRY + 'facts:\n  - ABCD has_a sides 3\n'
+ATTRIBUTE = 'attributes:\n  {}:\n    domain: Polygon\n    range: Natural\ninstances:'
+POLYGON = (
+    GEOMETRY.replace('ABCD: Square', 'ABCD: Polygon')
+    + 'facts:\n  - ABCD has_a sides 4\n'
+)
+NECESSARY_ONLY = CLASSIFICATION.replace(
+    '    iff: true\n    equivalent_to',
+    '    equivalent_to',
+)
+EQUIVALENT = CLASSIFICATION.replace('Tile: Rectangle', 'Tile: RegularQuadrilateral')
+TILE_CLASSES = 'Shape Quadrilateral Rectangle Rhombus'
+SQUARE_CLASSES = TILE_CLASSES + ' Square RegularQuadrilateral Symmetric'
 
 
 # !SECTION
@@ -64,43 +54,30 @@ def closure(s: str) -> Proof:
 # SECTION: TESTS
 
 
-class TestConcepts:
+class TestConcepts(SubtestSuite):
     """Exercise class descriptions across MODEL interfaces."""
 
     def test_proofs(self: Self) -> None:
         """Check proofs from class descriptions."""
-        for s, count in [(GEOMETRY, 3), (CLASSIFICATION, 4), (COMPONENTS, 1)]:
-            out = cli_output('prove', '-', source=s)
+        for source, count in [(GEOMETRY, 3), (CLASSIFICATION, 4), (COMPONENTS, 1)]:
+            out = cli_output('prove', '-', source=source)
             assert out.count('PROVED goal') == count
 
-    def test_necessary(self: Self) -> None:
-        """Apply necessary conditions."""
-        s = (
-            GEOMETRY.replace('ABCD: Square', 'ABCD: Polygon')
-            + 'facts:\n  - ABCD has_a sides 4\n'
-        )
-        assert ('isa', 'Geometry.ABCD', 'Geometry.Quadrilateral') not in closure(s)
-
-    def test_sufficient(self: Self) -> None:
-        """Apply sufficient conditions."""
-        facts = closure(CLASSIFICATION)
-        assert ('isa', 'Classification.Frame', 'Classification.Quadrilateral') in facts
-        assert ('isa', 'Classification.Frame', 'Classification.Square') not in facts
-        assert ('isa', 'Classification.Tile', 'Classification.Rhombus') in facts
-        assert ('isa', 'Classification.Tile', 'Classification.Square') not in closure(
-            CLASSIFICATION.replace(
-                '    iff: true\n    equivalent_to',
-                '    equivalent_to',
-            ),
-        )
-
-    def test_equivalence(self: Self) -> None:
-        """Verify both directions of an equivalence."""
-        facts = closure(
-            CLASSIFICATION.replace('Tile: Rectangle', 'Tile: RegularQuadrilateral'),
-        )
-        assert ('isa', 'Classification.Tile', 'Classification.Rectangle') in facts
-        assert ('isa', 'Classification.Tile', 'Classification.Symmetric') in facts
+    def test_membership(self: Self) -> None:
+        """Check necessary and sufficient conditions and equivalence."""
+        for case, source, subject, expected in [
+            ('necessary', POLYGON, 'ABCD', 'Polygon'),
+            ('sufficient', CLASSIFICATION, 'Frame', 'Shape Quadrilateral'),
+            ('intersection', CLASSIFICATION, 'Tile', SQUARE_CLASSES),
+            ('without-iff', NECESSARY_ONLY, 'Tile', TILE_CLASSES),
+            ('equivalent', EQUIVALENT, 'Tile', SQUARE_CLASSES),
+        ]:
+            with self.subtests.test(case):
+                name, facts, rules, _ = parse(source)
+                proof, _ = close(facts, rules)
+                entity = f'{name}.{subject}'
+                classes = {c for p, x, c in proof if p == 'isa' and x == entity}
+                assert classes == {f'{name}.{label}' for label in expected.split()}
 
     def test_disjoint(self: Self) -> None:
         """Enforce disjoint class membership."""
@@ -110,7 +87,7 @@ class TestConcepts:
 
     def test_conflict(self: Self) -> None:
         """Report conflicting class claims."""
-        err = cli_error('check', '-', source=BAD)
+        err = cli_error('check', '-', source=CONFLICT)
         for part in ('CONTRADICTION', 'Square', 'Quadrilateral', 'Asserted'):
             assert part in err
         assert 'sides 3' in err and 'sides 4' in err
@@ -125,18 +102,26 @@ class TestConcepts:
     def test_parts(self: Self) -> None:
         """Check relationships between parts and classes."""
         source = COMPONENTS.replace('prove:', '  - Battery depends_on Hub\nprove:')
-        facts = closure(source)
+        _, facts, rules, _ = parse(source)
+        proof, _ = close(facts, rules)
         hub, bicycle = 'Components.Hub', 'Components.Bicycle'
-        assert ('Components.part_of', hub, bicycle) in facts
-        assert ('Components.part_of', bicycle, hub) not in facts
-        assert ('Components.depends_on', 'Components.Controller', hub) not in facts
+        assert ('Components.part_of', hub, bicycle) in proof
+        assert ('Components.part_of', bicycle, hub) not in proof
+        assert ('Components.depends_on', 'Components.Controller', hub) not in proof
+
+    def test_part_domain(self: Self) -> None:
+        """Require the same domain and range for transitive parts."""
+        source = COMPONENTS.replace('  - Component', '  - Part\n  - Component')
+        with pytest.raises(ValueError, match='part_of needs a common domain and range'):
+            parse(source.replace('domain: Component', 'domain: Part', 1))
 
     def test_english(self: Self) -> None:
         """Translate class descriptions into English."""
-        s = encode((ROOT / 'classes.txt').read_text(encoding='utf-8'), 'Shapes')
-        assert 'Shapes.ABCD is a Shapes.Quadrilateral because' in reasons(s)
-        assert 'Every Square is a Rectangle.' in decode(s)
-        cli_output('roundtrip', '-', source=s)
+        text = (CONCEPTS / 'classes.txt').read_text(encoding='utf-8')
+        source = encode(text, 'Shapes')
+        assert 'Shapes.ABCD is a Shapes.Quadrilateral because' in reasons(source)
+        assert 'Every Square is a Rectangle.' in decode(source)
+        cli_output('roundtrip', '-', source=source)
 
     def test_roundtrip(self: Self) -> None:
         """Preserve meaning through a translation round trip."""
@@ -152,8 +137,15 @@ class TestConcepts:
             decode(GEOMETRY + 'axioms:\n  test: Square(ABCD)\n')
         with pytest.raises(ValueError, match='relation signature'):
             decode(COMPONENTS.replace('part_of', 'contains'))
+        with pytest.raises(ValueError, match='cannot preserve'):
+            decode(GEOMETRY.replace('Polygon', 'polygon'))
         with pytest.raises(ValueError, match='requires a typed ontology'):
             decode('ontology: Legacy')
+
+    def test_query_is_not_a_goal(self: Self) -> None:
+        """Exclude queries from proof explanations."""
+        query = 'queries:\n  q:\n    select: ?x\n    where: ?x is_a Polygon'
+        assert reasons(GEOMETRY + query) == reasons(GEOMETRY)
 
     def test_missing_proof(self: Self) -> None:
         """Distinguish a missing goal from an unprovable one."""
@@ -167,22 +159,12 @@ class TestConcepts:
         with Database(':memory:') as db:
             db.load(GEOMETRY)
             with pytest.raises(ValueError, match='CONTRADICTION'):
-                db.load(BAD)
+                db.load(CONFLICT)
             assert len(db.history()) == 1
             query = 'SELECT ?x FROM Geometry WHERE ?x instance_of Polygon'
             assert db.query(query)['rows'] == [['Geometry.ABCD']]
             atom = db.why('Geometry', 'ABCD has_a sides 4')[-1]['atom']
             assert isinstance(atom, (list, tuple)) and atom[-1] == '4'
-
-    def test_editor(self: Self) -> None:
-        """Inspect concept diagnostics in the editor."""
-        doc = Doc((ROOT / 'geometry.model').resolve(), GEOMETRY)
-        assert doc.diagnostics() == []
-        assert len(doc.proofs()) == 3
-        assert 'where' not in doc.symbols
-        assert doc.symbols['sides'][0] == 'attributes'
-        items = Workspace().complete(doc, dict(line=5, character=4))
-        assert 'disjoint_with' in {i['label'] for i in items}
 
 
 class TestConceptImports(ModuleSuite):
@@ -215,12 +197,15 @@ prove:
         ('has:', 'iff: true\n    has:', 'needs is or where conditions'),
         ('is: Rectangle', 'iss: Rectangle', 'unknown class field iss'),
         ('sides: Natural', 'sides: Text', 'expected a scalar type'),
+        ('disjoint_with: Quadrilateral', 'disjoint_with: Triangle', 'with itself'),
+        ('instances:', ATTRIBUTE.format('sides'), 'duplicate attribute'),
+        ('instances:', ATTRIBUTE.format('right_angles'), 'single-valued attribute'),
     ],
 )
 class TestInvalidConcepts(InvalidParseSuite):
     """Reject invalid class descriptions."""
 
-    example = GEOMETRY, ROOT / 'geometry.model'
+    example = GEOMETRY, CONCEPTS / 'geometry.model'
 
 
 # !SECTION

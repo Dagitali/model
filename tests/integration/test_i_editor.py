@@ -46,20 +46,28 @@ class TestEditor(EditorSuite):
     filename = 'proof 🚀.model'
     source = SOURCE
 
-    def test_navigation(self: Self) -> None:
-        """Resolve definitions and references at the cursor."""
+    def test_completion(self: Self) -> None:
+        """Check context-sensitive completions."""
+        names = {c['label'] for c in self.request('completion', SQUARE_LINE, 18)}
+        assert 'Square' in names
+        assert 'square_is_rectangle' not in names
+        line = '  demo: 🚀 \\for'
+        self.change('theorems:\n' + line)
+        option = self.request('completion', 1, len(line.encode('utf-16-le')) // 2)[0]
+        assert option['textEdit']['newText'] == '∀'
+        assert option['textEdit']['range']['start']['character'] == 11
+
+    def test_concept_attributes(self: Self) -> None:
+        """Check concept diagnostics, proofs, symbols and completions."""
+        self.change((EXAMPLES / 'concepts/geometry.model').read_text(encoding='utf-8'))
         assert self.diagnostics == []
-        definition = self.request('definition', *SQUARE)
-        assert definition['range']['start']['line'] == LINES.index('  - Square')
-        assert 'Square' in self.request('hover', *SQUARE)['contents']['value']
-        for include, count in [(True, 3), (False, 2)]:
-            context = {'includeDeclaration': include}
-            refs = self.request('references', *SQUARE, context=context)
-            assert len(refs) == count
-            assert (definition in refs) is include
-        assert 'Square' in [s['name'] for s in self.request('documentSymbol')]
-        with pytest.raises(NotImplementedError, match='textDocument/unknown'):
-            self.request('unknown')
+        assert len(self.request('model/proofs')) == 3
+        symbols = self.request('documentSymbol')
+        kinds = {item['name']: item['kind'] for item in symbols}
+        assert 'where' not in kinds
+        assert kinds['sides'] == 7  # Language Server Protocol Property
+        items = self.request('completion', 5, 4)
+        assert 'disjoint_with' in {item['label'] for item in items}
 
     def test_diagnostics(self: Self) -> None:
         """Refresh diagnostics after buffer changes."""
@@ -90,47 +98,6 @@ class TestEditor(EditorSuite):
         assert (error['severity'], error['message']) == (1, 'analysis failed')
         self.change(SOURCE)
         assert self.diagnostics == []
-
-    def test_lenses(self: Self) -> None:
-        """Display proof outcomes above their declarations."""
-        with patch('modellang_core.cli.run', side_effect=ValueError('invalid proof')):
-            assert self.request('codeLens') == []
-        lens = self.request('codeLens')[0]
-        declaration = LINES.index('  square_is_quadrilateral:')
-        assert lens['range']['start']['line'] == declaration
-        assert lens['command']['command'] == 'model.explore'
-        assert 'PROVED' in lens['command']['title']
-        proofs = self.request('model/proofs')
-        assert 'Every square is a rectangle' in proofs[0]['detail']
-        self.change((EXAMPLES / 'semantics/campus.model').read_text(encoding='utf-8'))
-        titles = [row['command']['title'] for row in self.request('codeLens')]
-        assert [title.split()[0] for title in titles] == ['PROVED', 'UNKNOWN']
-
-    def test_strategies(self: Self) -> None:
-        """Expose proof strategies in the editor."""
-        self.change((EXAMPLES / 'proofs/strategies.model').read_text(encoding='utf-8'))
-        assert len(self.request('codeLens')) == 7
-        rows = self.request('model/proofs')
-        assert 'Base case' in rows[1]['detail']
-
-    def test_hover(self: Self) -> None:
-        """Distinguish keyword help from an attribute declaration."""
-        assert 'Membership' in self.request('hover', SQUARE_LINE, 13)['contents']
-        self.change(SOURCE + ATTRIBUTES)
-        hover = self.request('hover', len(LINES) + 1, 4)
-        detail = hover['contents']['value'].splitlines()[1:]
-        assert detail == ['sides:', 'domain: Square', 'range: Natural']
-
-    def test_completion(self: Self) -> None:
-        """Check context-sensitive completions."""
-        names = {c['label'] for c in self.request('completion', SQUARE_LINE, 18)}
-        assert 'Square' in names
-        assert 'square_is_rectangle' not in names
-        line = '  demo: 🚀 \\for'
-        self.change('theorems:\n' + line)
-        option = self.request('completion', 1, len(line.encode('utf-16-le')) // 2)[0]
-        assert option['textEdit']['newText'] == '∀'
-        assert option['textEdit']['range']['start']['character'] == 11
 
     @pytest.mark.parametrize(
         ('suffix', 'included', 'excluded'),
@@ -168,6 +135,38 @@ class TestEditor(EditorSuite):
         assert included in labels
         assert excluded not in labels
 
+    def test_format(self: Self) -> None:
+        """Format source without moving comments."""
+        self.change('ontology:Demo   # ok  \r\nversion:  1\r\n')
+        assert [x['newText'] for x in self.request('formatting')] == [
+            'ontology: Demo   # ok',
+            'version: 1',
+        ]
+
+    def test_hover(self: Self) -> None:
+        """Distinguish keyword help from an attribute declaration."""
+        assert 'Membership' in self.request('hover', SQUARE_LINE, 13)['contents']
+        self.change(SOURCE + ATTRIBUTES)
+        hover = self.request('hover', len(LINES) + 1, 4)
+        detail = hover['contents']['value'].splitlines()[1:]
+        assert detail == ['sides:', 'domain: Square', 'range: Natural']
+
+    def test_import_buffers(self: Self) -> None:
+        """Resolve imports against unsaved buffers."""
+        dep = self.root / 'lib.model'
+        dep.write_text(LIBRARY, encoding='utf-8')
+        self.change(IMPORT + '\ninstances:\n  S: g.Tile')
+        assert self.diagnostics
+        self.notes.clear()
+        self.open(LIBRARY.replace('Box', 'Tile'), dep)
+        assert self.diagnostics == []
+        for cursor in ((3, 7), (5, 9)):
+            assert self.request('definition', *cursor)['uri'] == dep.as_uri()
+        assert 'Tile' in [c['label'] for c in self.request('completion', 5, 7)]
+        edits = self.request('rename', 5, 9, newName='Square')['changes']
+        assert set(edits) == {self.path.as_uri(), dep.as_uri()}
+        assert dep.read_text(encoding='utf-8') == LIBRARY
+
     def test_import_completion(self: Self) -> None:
         """Offer local and standard imports even without a package lock."""
         src = self.root / 'src'
@@ -191,61 +190,6 @@ class TestEditor(EditorSuite):
             )
             assert self.request('definition', 5, 8) is None
 
-    def test_format(self: Self) -> None:
-        """Format source without moving comments."""
-        self.change('ontology:Demo   # ok  \r\nversion:  1\r\n')
-        assert [x['newText'] for x in self.request('formatting')] == [
-            'ontology: Demo   # ok',
-            'version: 1',
-        ]
-
-    def test_rename(self: Self) -> None:
-        """Restrict rename edits to relevant identifiers."""
-        self.change(SOURCE + '# Square\nvocabulary:\n  Square:\n    en: Square\n')
-        label = len(LINES) + 3
-        assert self.request('prepareRename', label, 9) is None
-        assert self.request('definition', SQUARE_LINE, 9) is None
-        assert self.request('hover', SQUARE_LINE, 0) is None
-        (self.root / 'other.model').write_text(SOURCE, encoding='utf-8')
-        result = self.request('rename', *SQUARE, newName='Tile')['changes']
-        assert set(result) == {self.doc['uri']}
-        assert len(result[self.doc['uri']]) == 4
-        assert self.request('prepareRename', *SQUARE) is not None
-        for name in ('Rectangle', 'Bad name', 'is_a'):
-            with pytest.raises(ValueError, match='Invalid or conflicting name'):
-                self.request('rename', *SQUARE, newName=name)
-
-    def test_provenance(self: Self) -> None:
-        """Resolve identifiers in statements but ignore citation text."""
-        source = (EXAMPLES / 'interop/geometry.model').read_text(encoding='utf-8')
-        self.change(
-            source.replace('Geometry worksheet, exercise 1', 'RegularQuadrilateral'),
-        )
-        lines = source.splitlines()
-        statement = lines.index('    statement: S is_a RegularQuadrilateral')
-        citation = lines.index('    citation: Geometry worksheet, exercise 1')
-        target = self.request('definition', statement, len('    statement: S is_a '))
-        assert target['range']['start']['line'] == lines.index(
-            '  - RegularQuadrilateral',
-        )
-        assert self.request('definition', citation, len('    citation: ')) is None
-
-    def test_import_buffers(self: Self) -> None:
-        """Resolve imports against unsaved buffers."""
-        dep = self.root / 'lib.model'
-        dep.write_text(LIBRARY, encoding='utf-8')
-        self.change(IMPORT + '\ninstances:\n  S: g.Tile')
-        assert self.diagnostics
-        self.notes.clear()
-        self.open(LIBRARY.replace('Box', 'Tile'), dep)
-        assert self.diagnostics == []
-        for cursor in ((3, 7), (5, 9)):
-            assert self.request('definition', *cursor)['uri'] == dep.as_uri()
-        assert 'Tile' in [c['label'] for c in self.request('completion', 5, 7)]
-        edits = self.request('rename', 5, 9, newName='Square')['changes']
-        assert set(edits) == {self.path.as_uri(), dep.as_uri()}
-        assert dep.read_text(encoding='utf-8') == LIBRARY
-
     def test_import_diagnostic(self: Self) -> None:
         """Point an imported syntax error at its alias in the parent."""
         dep = self.root / 'lib.model'
@@ -255,17 +199,35 @@ class TestEditor(EditorSuite):
         assert error['range']['start'] == dict(line=3, character=0)
         assert 'lib.model:4:' in error['message']
 
-    def test_std(self: Self) -> None:
-        """Protect standard library definitions."""
-        self.change(
-            IMPORT.replace('lib.model', 'std.geometry') + '\ninstances:\n  S: g.Square',
-        )
-        uri = self.request('definition', 5, 8)['uri']
-        assert uri.endswith('/stdlib/geometry.model')
-        assert 'geometry' in {o['label'] for o in self.request('completion', 3, 9)}
-        assert self.request('prepareRename', 5, 8) is None
-        with pytest.raises(ValueError, match='editable class'):
-            self.request('rename', 5, 8, newName='Box')
+    def test_lenses(self: Self) -> None:
+        """Display proof outcomes above their declarations."""
+        with patch('modellang_core.cli.run', side_effect=ValueError('invalid proof')):
+            assert self.request('codeLens') == []
+        lens = self.request('codeLens')[0]
+        declaration = LINES.index('  square_is_quadrilateral:')
+        assert lens['range']['start']['line'] == declaration
+        assert lens['command']['command'] == 'model.explore'
+        assert 'PROVED' in lens['command']['title']
+        proofs = self.request('model/proofs')
+        assert 'Every square is a rectangle' in proofs[0]['detail']
+        self.change((EXAMPLES / 'semantics/campus.model').read_text(encoding='utf-8'))
+        titles = [row['command']['title'] for row in self.request('codeLens')]
+        assert [title.split()[0] for title in titles] == ['PROVED', 'UNKNOWN']
+
+    def test_navigation(self: Self) -> None:
+        """Resolve definitions and references at the cursor."""
+        assert self.diagnostics == []
+        definition = self.request('definition', *SQUARE)
+        assert definition['range']['start']['line'] == LINES.index('  - Square')
+        assert 'Square' in self.request('hover', *SQUARE)['contents']['value']
+        for include, count in [(True, 3), (False, 2)]:
+            context = {'includeDeclaration': include}
+            refs = self.request('references', *SQUARE, context=context)
+            assert len(refs) == count
+            assert (definition in refs) is include
+        assert 'Square' in [s['name'] for s in self.request('documentSymbol')]
+        with pytest.raises(NotImplementedError, match='textDocument/unknown'):
+            self.request('unknown')
 
     def test_package(self: Self) -> None:
         """Navigate installed package imports."""
@@ -289,6 +251,49 @@ class TestEditor(EditorSuite):
         pos = (dependency, lines[dependency].index('geometry'))
         completions = self.request('completion', *pos, document=document)
         assert 'geometry' in [item['label'] for item in completions]
+
+    def test_provenance(self: Self) -> None:
+        """Resolve identifiers in statements but ignore citation text."""
+        source = (EXAMPLES / 'interop/geometry.model').read_text(encoding='utf-8')
+        self.change(
+            source.replace('Geometry worksheet, exercise 1', 'RegularQuadrilateral'),
+        )
+        lines = source.splitlines()
+        statement = lines.index('    statement: S is_a RegularQuadrilateral')
+        citation = lines.index('    citation: Geometry worksheet, exercise 1')
+        target = self.request('definition', statement, len('    statement: S is_a '))
+        assert target['range']['start']['line'] == lines.index(
+            '  - RegularQuadrilateral',
+        )
+        assert self.request('definition', citation, len('    citation: ')) is None
+
+    def test_rename(self: Self) -> None:
+        """Restrict rename edits to relevant identifiers."""
+        self.change(SOURCE + '# Square\nvocabulary:\n  Square:\n    en: Square\n')
+        label = len(LINES) + 3
+        assert self.request('prepareRename', label, 9) is None
+        assert self.request('definition', SQUARE_LINE, 9) is None
+        assert self.request('hover', SQUARE_LINE, 0) is None
+        (self.root / 'other.model').write_text(SOURCE, encoding='utf-8')
+        result = self.request('rename', *SQUARE, newName='Tile')['changes']
+        assert set(result) == {self.doc['uri']}
+        assert len(result[self.doc['uri']]) == 4
+        assert self.request('prepareRename', *SQUARE) is not None
+        for name in ('Rectangle', 'Bad name', 'is_a'):
+            with pytest.raises(ValueError, match='Invalid or conflicting name'):
+                self.request('rename', *SQUARE, newName=name)
+
+    def test_std(self: Self) -> None:
+        """Protect standard library definitions."""
+        self.change(
+            IMPORT.replace('lib.model', 'std.geometry') + '\ninstances:\n  S: g.Square',
+        )
+        uri = self.request('definition', 5, 8)['uri']
+        assert uri.endswith('/stdlib/geometry.model')
+        assert 'geometry' in {o['label'] for o in self.request('completion', 3, 9)}
+        assert self.request('prepareRename', 5, 8) is None
+        with pytest.raises(ValueError, match='editable class'):
+            self.request('rename', 5, 8, newName='Box')
 
     def test_stdio(self: Self) -> None:
         """Check language server message framing."""
@@ -320,6 +325,13 @@ class TestEditor(EditorSuite):
         assert shutdown == dict(jsonrpc='2.0', id=3, result=None)
         assert not stream.read()
         assert not proc.stderr
+
+    def test_strategies(self: Self) -> None:
+        """Expose proof strategies in the editor."""
+        self.change((EXAMPLES / 'proofs/strategies.model').read_text(encoding='utf-8'))
+        assert len(self.request('codeLens')) == 7
+        rows = self.request('model/proofs')
+        assert 'Base case' in rows[1]['detail']
 
 
 # !SECTION
