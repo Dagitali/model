@@ -4,9 +4,10 @@
 Test directionality in normalized class relationships.
 """
 
+from collections.abc import Callable
 from typing import Self
 
-from modellang_core.semantics import canonical
+from modellang_core import semantics
 
 # SECTION: TESTS
 
@@ -14,9 +15,12 @@ from modellang_core.semantics import canonical
 class TestSemanticNormalization:
     """Exercise semantic normalization."""
 
-    def test_symmetric_exclusion(self: Self) -> None:
-        """Normalize exclusion symmetrically and preserve inclusion order."""
-        assert canonical(('none', 'B', 'isa', 'A')) == ('none', 'A', 'isa', 'B')
+    def test_class_relationships(self: Self) -> None:
+        """Normalize overlap and exclusion while preserving inclusion order."""
+        canonical: Callable[[tuple[str, ...]], tuple[str, ...]] = semantics.canonical
+        for mode in ('some', 'none'):
+            assert canonical((mode, 'B', 'isa', 'A')) == (mode, 'A', 'isa', 'B')
+        assert canonical(('some', 'B', 'owns', 'A')) == ('some', 'B', 'owns', 'A')
         assert canonical(('all', 'B', 'isa', 'A')) == ('all', 'B', 'isa', 'A')
 
 

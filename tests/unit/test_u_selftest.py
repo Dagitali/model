@@ -5,13 +5,14 @@ Test structured failure reports from installation checks.
 """
 
 import json
+from collections.abc import Callable
 from types import SimpleNamespace
 from typing import Self
 from unittest.mock import patch
 
 import pytest
 
-from modellang_core.selftest import command
+from modellang_core import selftest
 from modellang_core.si import Unit
 
 # SECTION: TESTS
@@ -63,6 +64,7 @@ class TestInstallationChecks:
         capsys : pytest.CaptureFixture[str]
             Captured command output and diagnostics.
         """
+        command: Callable[[list[str]], int] = selftest.command
         with patch(f'modellang_core.{target}', side_effect=responses):
             assert command(['--json']) == 1
         output, error = capsys.readouterr()

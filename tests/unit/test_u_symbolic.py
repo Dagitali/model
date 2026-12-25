@@ -4,12 +4,14 @@
 Test encoding of parity in symbolic predicates.
 """
 
+from collections.abc import Callable
+from types import ModuleType
 from typing import Self
 
 import pytest
-import z3
+import z3  # type: ignore[import-untyped]
 
-from modellang_core.symbolic import formula
+from modellang_core import symbolic
 from modellang_core.syntax import parse
 
 # SECTION: TESTS
@@ -20,6 +22,7 @@ class TestSymbolicPredicates:
 
     def test_even_literal(self: Self) -> None:
         """Translate integer parity to a Boolean solver expression."""
+        formula: Callable[[tuple[str, ...], ModuleType], z3.ExprRef] = symbolic.formula
         assert z3.is_true(z3.simplify(formula(('symbol', 'even', '4'), z3)))
         assert z3.is_false(z3.simplify(formula(('symbol', 'even', '5'), z3)))
 

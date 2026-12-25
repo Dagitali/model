@@ -4,9 +4,10 @@
 Test canonical Unicode and whitespace in vocabulary labels.
 """
 
+from collections.abc import Callable
 from typing import Self
 
-from modellang_core.language import clean
+from modellang_core import language
 
 # SECTION: TESTS
 
@@ -16,6 +17,7 @@ class TestVocabularyNormalization:
 
     def test_unicode_spacing(self: Self) -> None:
         """Normalize decomposed accents and internal whitespace."""
+        clean: Callable[[str], str] = language.clean
         assert clean('  cafe\u0301\t con\nleche ') == 'café con leche'
 
 

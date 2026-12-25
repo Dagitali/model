@@ -4,6 +4,7 @@
 Test revision checks for interactive editor actions.
 """
 
+from collections.abc import Callable
 from typing import Self
 from unittest.mock import Mock
 
@@ -19,9 +20,11 @@ class TestWorkbenchRevisions:
 
     def test_stale_document(self: Self) -> None:
         """Reject an outdated editor revision before opening a proof."""
-        bench = Workbench()
+        create: Callable[[], Workbench] = Workbench
+        bench = create()
+        request: Callable[[str, Mock, dict[str, object], int], object] = bench.request
         with pytest.raises(ValueError, match='document changed'):
-            bench.request('proof', Mock(), {'textDocument': {'version': 1}}, 2)
+            request('proof', Mock(), {'textDocument': {'version': 1}}, 2)
         assert not bench.sessions
 
 

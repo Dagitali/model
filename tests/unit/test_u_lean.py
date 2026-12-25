@@ -4,11 +4,12 @@
 Test validation of generated Lean identifiers.
 """
 
+from collections.abc import Callable
 from typing import Self
 
 import pytest
 
-from modellang_core.lean import ident
+from modellang_core import lean
 
 # SECTION: TESTS
 
@@ -18,6 +19,7 @@ class TestLeanNames:
 
     def test_reserved_identifier(self: Self) -> None:
         """Reject reserved words as Lean declaration names."""
+        ident: Callable[[str], str] = lean.ident
         with pytest.raises(ValueError, match='reserved Lean name'):
             ident('theorem')
 

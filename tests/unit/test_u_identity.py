@@ -4,11 +4,12 @@
 Test validation of absolute resource identifiers.
 """
 
+from collections.abc import Callable
 from typing import Self
 
 import pytest
 
-from modellang_core.identity import uri
+from modellang_core import identity
 
 # SECTION: TESTS
 
@@ -18,6 +19,7 @@ class TestResourceIdentity:
 
     def test_invalid_uri(self: Self) -> None:
         """Reject malformed escapes and missing HTTP hosts."""
+        uri: Callable[[str], str] = identity.uri
         with pytest.raises(ValueError, match='invalid absolute URI'):
             uri('urn:test%GG')
         with pytest.raises(ValueError, match='missing URI host'):

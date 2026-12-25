@@ -4,11 +4,12 @@
 Test handling of inconclusive premise checks.
 """
 
+from collections.abc import Callable
 from typing import Self
 from unittest.mock import Mock
 
 import pytest
-import z3
+import z3  # type: ignore[import-untyped]
 
 from modellang_core.prover import Prover
 from modellang_core.syntax import parse
@@ -26,8 +27,9 @@ class TestPremiseConsistency:
         prover.solver = Mock()
         prover.solver.check.return_value = z3.unknown
         prover.solver.reason_unknown.return_value = 'timeout'
+        check: Callable[[], None] = prover.consistent
         with pytest.raises(ValueError, match='inconclusive: timeout'):
-            prover.consistent()
+            check()
 
 
 # !SECTION
