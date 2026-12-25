@@ -14,6 +14,7 @@ import json
 import re
 from collections import defaultdict
 from copy import copy
+from functools import partial
 from pathlib import Path
 
 from .language import (
@@ -23,7 +24,9 @@ from .language import (
     clean,
     compile_passage,
     dictionary,
+    is_sentence_line,
     key,
+    local_name,
 )
 
 # SECTION: CONSTANTS
@@ -178,42 +181,8 @@ def parse_sentence(
         """
         return re.fullmatch(sp if es else en, text, re.I)
 
-    def cls(
-        s: str,
-    ) -> str:
-        """
-        Resolve a localized class label.
-
-        Parameters
-        ----------
-        s : str
-            Source text to interpret.
-
-        Returns
-        -------
-        str
-            Identifier of the named class.
-        """
-        return lex.resolve(s, 'class')
-
-    def ind(
-        s: str,
-    ) -> str:
-        """
-        Resolve a localized individual label.
-
-        Parameters
-        ----------
-        s : str
-            Source text to interpret.
-
-        Returns
-        -------
-        str
-            Identifier of the named individual.
-        """
-        return lex.resolve(s, 'individual')
-
+    cls = partial(lex.resolve, kind='class')
+    ind = partial(lex.resolve, kind='individual')
     if not text.endswith(('.', '?')) or re.search(r'[.!?]', text[:-1]):
         raise ValueError('expected one sentence ending in . or ?')
     m = match(
@@ -340,8 +309,8 @@ def read(
     lex = copy(lex)
     lex.index = lex.index.copy()
     items = set()
-    known = defaultdict(set)
-    previous = set()
+    known: defaultdict[str, set[str]] = defaultdict(set)
+    previous: set[str] = set()
     for i, line in enumerate(text.splitlines(), 1):
         text = clean(line)
         if not text:
@@ -377,7 +346,7 @@ def read(
                     if p in PAIRS:
                         sig = lex.module.signatures[lex.module.namespace + '.' + p]
                         for obj, kind in ((x, sig.domain), (y, sig.range)):
-                            cls = kind.split('.')[-1]
+                            cls = local_name(kind)
                             items.add(('fact', obj, 'isa', cls))
                             known[cls].add(obj)
         except ValueError as exc:
@@ -409,24 +378,7 @@ def say(
     mode, x, p, y = item
     es = lex.lang == 'es'
 
-    def ind(
-        s: str,
-    ) -> str:
-        """
-        Select the display label for an individual.
-
-        Parameters
-        ----------
-        s : str
-            Source text to interpret.
-
-        Returns
-        -------
-        str
-            Localized label for the individual.
-        """
-        return lex.label(s, 'individual')
-
+    ind = partial(lex.label, kind='individual')
     if mode == 'distinct':
         return (
             ind(x)
@@ -666,14 +618,12 @@ def review(
     selected = []
     for line, n in enumerate(sorted(picks), 1):
         row = doc['items'][n - 1]
-        if not isinstance(row, dict) or not all(
-            isinstance(row.get(k), str) for k in ('original', 'proposal')
-        ):
+        if not isinstance(row, dict) or not is_sentence_line(row.get('original')):
             raise ValueError('invalid review row')
-        original, proposal = row['original'], row['proposal']
-        if not original.strip() or len(original.splitlines()) != 1:
+        original, proposal = row['original'], row.get('proposal')
+        if not isinstance(proposal, str):
             raise ValueError('invalid review row')
-        if len(proposal.splitlines()) != 1:
+        if not is_sentence_line(proposal):
             raise ValueError('proposal meaning changed')
         parsed = parse_sentence(proposal, lex)
         if list(parsed) != row.get('normalized'):

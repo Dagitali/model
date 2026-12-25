@@ -16,6 +16,7 @@ from collections import defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from fractions import Fraction
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Never, Self
 
@@ -951,6 +952,27 @@ def compact(
     return f'{x} is_a {y}' if p == 'isa' else f'{x} has_a {p} {y}'
 
 
+def append_section(
+    out: list[str],
+    title: str,
+    rows: list[str],
+) -> None:
+    """
+    Append a section and its indented rows.
+
+    Parameters
+    ----------
+    out : list of str
+        Source lines accumulated so far.
+    title : str
+        Heading to display.
+    rows : sequence
+        Records in the order in which they are processed.
+    """
+    if rows:
+        out.extend(['', title + ':', *('  ' + row for row in rows)])
+
+
 def serialize(
     program: Program,
     table: bool = False,
@@ -984,22 +1006,7 @@ def serialize(
     if implicit:
         out.extend(['version: 1', 'declarations: implicit'])
 
-    def section(
-        title: str,
-        rows: list[str],
-    ) -> None:
-        """
-        Append a section and its indented rows.
-
-        Parameters
-        ----------
-        title : str
-            Heading to display.
-        rows : sequence
-            Records in the order in which they are processed.
-        """
-        if rows:
-            out.extend(['', title + ':', *('  ' + row for row in rows)])
+    section = partial(append_section, out)
 
     def mapping(
         title: str,
