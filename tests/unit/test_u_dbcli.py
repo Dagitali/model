@@ -4,44 +4,24 @@
 Test database creation through the command-line interface.
 """
 
-import json
-from pathlib import Path
 from typing import Self
 
-import pytest
-
-from modellang_core.dbcli import command
+from tests.support.cli import cli_error, invoke_json
+from tests.support.workspace import FileSuite
 
 # SECTION: TESTS
 
 
-class TestDatabaseCommand:
+class TestDatabaseCommand(FileSuite):
     """Exercise database commands."""
 
-    def test_create_database(
-        self: Self,
-        tmp_path: Path,
-        capsys: pytest.CaptureFixture[str],
-    ) -> None:
-        """
-        Report the requested database path on creation.
+    filename = 'new store.modeldb'
 
-        Parameters
-        ----------
-        tmp_path : Path
-            Directory isolated to this test.
-        capsys : pytest.CaptureFixture[str]
-            Captured command output and diagnostics.
-        """
-        path = tmp_path / 'new store.modeldb'
-        assert (
-            command(  # type: ignore[no-untyped-call]
-                ['init', str(path)],
-            )
-            == 0
-        )
-        assert path.is_file()
-        assert json.loads(capsys.readouterr().out) == {'created': str(path)}
+    def test_create_database(self: Self) -> None:
+        """Report the requested database path on creation."""
+        assert invoke_json(dict, 'db', 'init', self.path) == {'created': str(self.path)}
+        assert self.path.is_file()
+        assert self.path.name in cli_error('db', 'init', self.path)
 
 
 # !SECTION

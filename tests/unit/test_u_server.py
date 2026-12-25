@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import pytest
 
+from modellang_core.cli import main
 from modellang_core.server import receive, serve
 from tests.support.editor import frame
 
@@ -22,9 +23,10 @@ class TestMessageFraming:
     def test_byte_length(self: Self) -> None:
         """Read exactly one UTF-8 message from a framed stream."""
         payload = '{"id":"🚀"}'.encode()
-        stream = BytesIO(
-            f'Content-Length: {len(payload)}\r\n\r\n'.encode() + payload + b'next',
+        headers = (
+            f'Content-Type: application/json\r\ncontent-length: {len(payload)}\r\n\r\n'
         )
+        stream = BytesIO(headers.encode() + payload + b'next')
         assert receive(stream) == {'id': '🚀'}
         assert stream.read() == b'next'
 
@@ -93,7 +95,7 @@ class TestMessageFraming:
     def test_disconnect(self: Self) -> None:
         """Distinguish end of input from an exit without shutdown."""
         with patch('sys.stdin', buffer=BytesIO()):
-            assert serve() == 0
+            assert main(['lsp']) == 0
         with patch('sys.stdin', buffer=BytesIO(frame(method='exit'))):
             assert serve() == 1
 
