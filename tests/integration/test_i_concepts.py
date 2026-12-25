@@ -86,7 +86,9 @@ class TestConcepts(SubtestSuite):
         """Translate class descriptions into English."""
         text = (CONCEPTS / 'classes.txt').read_text(encoding='utf-8')
         source = encode(text, 'Shapes')
-        assert 'Shapes.ABCD is a Shapes.Quadrilateral because' in reasons(source)
+        explanation = reasons(source)
+        assert 'Shapes.ABCD is a Shapes.Quadrilateral because' in explanation
+        assert cli_output('reason', '-', source=source) == explanation + '\n'
         assert 'Every Square is a Rectangle.' in decode(source)
         cli_output('roundtrip', '-', source=source)
 
