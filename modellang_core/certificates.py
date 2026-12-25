@@ -1,32 +1,25 @@
 """
 :mod:`modellang_core.certificates` module.
 
-Construct explicit proofs, source manifests and portable artifacts.
+Construct explicit proofs and portable artifacts.
 """
 
 from __future__ import annotations
 
-import hashlib
 import json
 from argparse import Namespace
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, TypedDict
+from typing import Any, TypedDict
 
 from .kernel import digest, replay, require
 from .logic import Atom, Program, Rule, close, predicate_index, trace
-from .syntax import (
-    SOURCE_VERSION,
-    Facts,
-    dump_ir,
-    source_header,
-    source_level,
-    typed_facts,
-)
+from .provenance import manifest as manifest
+from .syntax import SOURCE_VERSION as SOURCE_VERSION
+from .syntax import Facts, dump_ir, source_level
+from .syntax import source_header as source_header
+from .syntax import typed_facts as typed_facts
 from .validation import checked as checked
 from .validation import checked_file
-
-if TYPE_CHECKING:
-    from .modules import Module
 
 # SECTION: TYPES
 
@@ -54,69 +47,6 @@ class _Claim(TypedDict):
 
 
 # SECTION: FUNCTIONS
-
-
-def manifest(
-    program: Program,
-) -> dict[str, Any]:
-    """
-    Build a manifest of module versions, hashes and imports.
-
-    Parameters
-    ----------
-    program : Program
-        Parsed ontology, facts, rules and commands.
-
-    Returns
-    -------
-    dict
-        Entry identity and source hashes for the import graph.
-    """
-    entry = getattr(program[1], 'module', None)
-    if not entry:
-        name, facts, _, _ = program
-        facts = typed_facts(
-            facts,
-            'use a native MODEL file with an ontology: header',
-            'original',
-        )
-        header = source_header(facts.original)
-        return {
-            'format': 'MODEL-lock/1',
-            'entry': name,
-            'modules': {
-                name: dict(
-                    version=header.removesuffix('.0') if header else SOURCE_VERSION,
-                    sha256=hashlib.sha256(facts.original.encode()).hexdigest(),
-                    imports={},
-                ),
-            },
-        }
-    modules = {}
-
-    def visit(
-        m: Module,
-    ) -> None:
-        """
-        Add one imported module and its dependencies to the manifest.
-
-        Parameters
-        ----------
-        m : Module
-            Module that owns the declarations.
-        """
-        if m.namespace in modules:
-            return
-        modules[m.namespace] = dict(
-            version=m.version,
-            sha256=hashlib.sha256(m.source.encode()).hexdigest(),
-            imports={k: d.namespace for k, d in m.imports.items()},
-        )
-        for dep in m.imports.values():
-            visit(dep)
-
-    visit(entry)
-    return dict(format='MODEL-lock/1', entry=entry.namespace, modules=modules)
 
 
 def derive(
