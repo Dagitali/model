@@ -86,6 +86,59 @@ class TestSDK:
         assert 'usage: model sdk' in cli_output('sdk', '--help')
         cli_error('help', 'sdk')
 
+    @pytest.mark.parametrize(
+        ('fact', 'column', 'message'),
+        [
+            pytest.param(
+                '???',
+                5,
+                "line 4: invalid atom '???' (isa is reserved)",
+                id='syntax',
+            ),
+            pytest.param(
+                'A is_a Point',
+                12,
+                'Tiny: Point: expected class, found undeclared name',
+                id='resolution',
+            ),
+        ],
+    )
+    def test_diagnostic_location(
+        self: Self,
+        fact: str,
+        column: int,
+        message: str,
+    ) -> None:
+        """
+        Preserve diagnostics across Python, JSON Lines and the CLI.
+
+        Parameters
+        ----------
+        fact : str
+            Malformed fact or reference to an undeclared class.
+        column : int
+            One-based position of the offending token on line four.
+        message : str
+            Expected explanation before CLI formatting.
+        """
+        source = f'ontology: Tiny\nversion: 1\nfacts:\n  - {fact}\n'
+        expected = {
+            'code': 'MODEL_ERROR',
+            'message': message,
+            'path': '<stdin>',
+            'line': 4,
+            'column': column,
+        }
+        with pytest.raises(v1.SDKError) as failure:
+            v1.check(source=source)
+        assert failure.value.as_dict() == expected
+
+        request = CHECK | {'params': {'source': source}}
+        response = invoke_json(dict, 'sdk', source=json.dumps(request) + '\n')
+        assert response == {'version': 1, 'id': 'α', 'error': expected}
+        diagnostic = cli_error('prove', '-', source=source)
+        assert diagnostic.splitlines()[0] == f'<stdin>:4:{column}: E001 {message}'
+
     def test_envelope(self: Self) -> None:
         """Validate the request and response envelopes."""
         cases: list[tuple[dict[str, object], str]] = [
