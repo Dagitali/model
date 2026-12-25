@@ -296,11 +296,11 @@ class Doc:
         """
         self.path, self.text = path, text
         self.lines = text.split('\n')
-        self.symbols = {}
+        self.symbols: dict[str, tuple[str, int, int, int]] = {}
         self.imports = {}
         self.sections = []
         self.tokens = []
-        self.goals = []
+        self.goals: list[tuple[int, str | None]] = []
         self.table = False
         section = ''
         self.level = document_level(text)
@@ -393,6 +393,29 @@ class Doc:
                 ) and s[t.end() :].startswith(':'):
                     continue
                 self.tokens.append((t[1], t[2], i, t.start(2), t.end(2)))
+
+    def can_rename(
+        self: Self,
+        name: str,
+    ) -> bool:
+        """
+        Check whether a declared symbol permits workspace renaming.
+
+        Parameters
+        ----------
+        name : str
+            Local declaration name.
+
+        Returns
+        -------
+        bool
+            Whether the declaration is editable in this source.
+        """
+        return (
+            not self.table
+            and self.symbols[name][0] in EDITABLE
+            and not protected(self.path)
+        )
 
     def loc(
         self: Self,
@@ -616,8 +639,8 @@ class Doc:
                 run(self.text, self.path, prove_only=True)
         except (ValueError, OSError, RecursionError):
             return []
-        results = []
-        pending = list(self.goals)
+        results: list[dict[str, Any]] = []
+        pending = self.goals.copy()
         current = []
         for line in buf.getvalue().splitlines()[1:]:
             if line.startswith('First-order logic'):
@@ -633,13 +656,15 @@ class Doc:
                     if ' induction]' in match[2]
                     else match[2].split()[-1].split('.')[-1]
                 )
-                item = next((v for v in pending if v[1] and v[1] == target), None)
-                if not item:
-                    item = next((v for v in pending if v[1] is None), None)
-                if not item and pending:
-                    item = pending[0]
-                if not item:
+                if not pending:
                     continue
+                # Prefer a matching name, then an unnamed goal, then source order.
+                item = next((goal for goal in pending if goal[1] == target), None)
+                if item is None:
+                    item = next(
+                        (goal for goal in pending if goal[1] is None),
+                        pending[0],
+                    )
                 pending.remove(item)
                 results.append(
                     dict(
@@ -650,9 +675,7 @@ class Doc:
                     ),
                 )
                 current = []
-            elif (
-                results and line.startswith(('  support:', '  ')) and len(current) == 1
-            ):
+            elif results and line.startswith('  ') and len(current) == 1:
                 results[-1]['detail'] += '\n' + line
                 current = []
         # When possible, give the learner a checked step-by-step trace as well.
@@ -679,9 +702,9 @@ class Workspace:
 
     def __init__(self: Self) -> None:
         """Initialize the buffer and version registries."""
-        self.buffers = {}
-        self.roots = []
-        self.versions = {}
+        self.buffers: dict[Path, str] = {}
+        self.roots: list[Path] = []
+        self.versions: dict[Path, int] = {}
 
     def doc(
         self: Self,
@@ -828,8 +851,8 @@ class Workspace:
 
     def rename(
         self: Self,
-        owner: Doc,
-        name: str,
+        owner: Doc | None,
+        name: str | None,
         new: str,
     ) -> dict[str, Any]:
         """
@@ -837,9 +860,9 @@ class Workspace:
 
         Parameters
         ----------
-        owner : Doc
+        owner : Doc or None
             Document containing the declaration.
-        name : str
+        name : str or None
             Identifier to look up or declare.
         new : str
             Replacement identifier.
@@ -854,12 +877,7 @@ class Workspace:
         ValueError
             If the symbol is protected or the new name conflicts.
         """
-        if (
-            not owner
-            or protected(owner.path)
-            or owner.symbols[name][0] not in EDITABLE
-            or owner.table
-        ):
+        if not owner or not name or not owner.can_rename(name):
             raise ValueError(
                 'Rename requires an editable class, individual or property in hierarchical syntax',
             )
@@ -870,7 +888,7 @@ class Workspace:
             or new in KEYS
         ):
             raise ValueError('Invalid or conflicting name')
-        edits = {}
+        edits: dict[str, list[dict[str, Any]]] = {}
         for loc in self.occurrences(owner, name):
             edits.setdefault(loc['uri'], []).append(
                 {'range': loc['range'], 'newText': new},
@@ -1000,10 +1018,10 @@ class Workspace:
         else:
             owner = doc
             if alias:
-                path = doc.target(alias[1])
-                if not path or not (path.exists() or path in self.buffers):
+                target = doc.target(alias[1])
+                if not target or not (target.exists() or target in self.buffers):
                     return []
-                owner = self.doc(path)
+                owner = self.doc(target)
             else:
                 if section == 'classes' and head.startswith('    ') and doc.level >= 17:
                     from .concepts import KEYS as CLASS_FIELDS
