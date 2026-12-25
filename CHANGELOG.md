@@ -33,6 +33,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Accept tabs as well as spaces between REPL commands and their arguments, including file paths and
+  clarification choices.
 - Keep probability calculations independent after symbolic proofs.  The `--digits` option now adds a
   decimal approximation without duplicating evidence in the calculation trace.
 - Check discovery limits and probability variable names consistently during planning and execution.
