@@ -34,6 +34,7 @@ Use these paths to decide which contracts to test before moving code in `modella
 | `modules.link` | `module_loading.load` resolves dependencies before `declarations.bind` validates local declarations and `vocabulary.read_labels` checks localized names. | `unit/test_u_module_loading.py`, `unit/test_u_declarations.py`, `unit/test_u_vocabulary.py`, `unit/test_u_modules.py` |
 | `validation.checked` | Parse the program, derive facts with `logic.close`, verify the derivation and validate the linked constraints. Programs with formulas also go through `Prover.consistent`. | `unit/test_u_validation.py`, `unit/test_u_prover.py`, `integration/test_i_release.py` |
 | `certificates.pack` | Call `kernel.replay` on the assembled certificate. Keep the standalone kernel independent of the parser and solver. | `integration/test_i_certificates.py`, `unit/test_u_kernel.py` |
+| `reasoning.execute` | `routing.Request.route` selects engines. After execution, `evidence` prepares the SDK result and terminal report. | `unit/test_u_routing.py`, `unit/test_u_evidence.py`, `integration/test_i_reasoning.py`, `integration/test_i_invariants.py` |
 | `protocol.dispatch` | Forward SDK requests to `v1`. The check operation uses `validation.checked`, ask and select use `reasoning._logic`, and infer sends a request to `reasoning.execute`. | `integration/test_i_sdk_transport.py`, `meta/repository/test_m_public_api.py` |
 
 Keep the local linker import in `syntax.parse` because single-file compilation uses helpers from

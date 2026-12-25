@@ -20,6 +20,8 @@ from .kernel import require
 from .logic import ID
 from .modal import Checker, parse_formula
 from .parsing import COMPARISONS
+from .routing import FUNCTIONS as FUNCTIONS
+from .routing import is_probabilistic as relevant
 from .syntax import Node
 
 if TYPE_CHECKING:
@@ -32,10 +34,6 @@ if TYPE_CHECKING:
 
 
 NUMBER = r'-?(?:[0-9]+/[0-9]+|[0-9]+(?:\.[0-9]+)?)'
-FUNCTIONS = (
-    r'probability|independent|expectation|variance|standard_deviation|posterior|causal|adjusted|effect|'
-    + '|'.join(information.MEASURES)
-)
 OPS = {**COMPARISONS, '!=': ne, '<=': le, '>=': ge}
 # Match multi-character operators before their single-character prefixes.
 COMPARISON_TOKENS = tuple(sorted(OPS, key=len, reverse=True))
@@ -45,25 +43,6 @@ COMPARISON_TOKENS = tuple(sorted(OPS, key=len, reverse=True))
 
 
 # SECTION: FUNCTIONS (1 of 2)
-
-
-def relevant(
-    text: str,
-) -> bool:
-    """
-    Detect a probability operation in text.
-
-    Parameters
-    ----------
-    text : str
-        Source text to interpret.
-
-    Returns
-    -------
-    bool
-        Whether a probability operator occurs.
-    """
-    return bool(re.search(rf'\b(?:{FUNCTIONS})\(', text))
 
 
 def number(

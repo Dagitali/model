@@ -114,6 +114,8 @@ with ZipFile(wheel) as whl:
         'fuzzy',
         'information',
         'reasoning',
+        'routing',
+        'evidence',
         'identity',
         'exchange',
         'graphview',

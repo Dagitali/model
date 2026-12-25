@@ -51,8 +51,10 @@ flowchart LR
 | Source provenance | Describe linked sources for database snapshots and certificate locks | [provenance] |
 | Package storage | Validate dependency locks and write project-local files | [package storage] |
 | Validation | Replay derived facts, enforce schema constraints and check premise consistency | [validation] |
-| Reasoning | Derive consequences and evaluate obligations | [logic], [prover], [strategies] |
-| Evidence | Encode certificates and independently check supported proofs | [certificates], [kernel] |
+| Engine selection | Validate requests and select compatible engines | [routing] |
+| Reasoning | Execute requests and evaluate proof obligations | [reasoning], [logic], [prover], [strategies] |
+| Evidence | Adapt engine results for the SDK, CLI and REPL | [evidence] |
+| Proof verification | Encode certificates and independently check supported proofs | [certificates], [kernel] |
 | Public interfaces | Dispatch commands and expose versioned results | [CLI], [Python v1], [Node SDK] |
 | Editing | Track open documents and answer language service requests | [server], [editor], [extension] |
 
@@ -140,6 +142,7 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [declarations]: modellang_core/declarations.py
 [diagnostics]: modellang_core/diagnostics.py
 [editor]: modellang_core/editor.py
+[evidence]: modellang_core/evidence.py
 [kernel]: modellang_core/kernel.py
 [logic]: modellang_core/logic.py
 [module loading]: modellang_core/module_loading.py
@@ -150,6 +153,8 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [protocol]: modellang_core/protocol.py
 [provenance]: modellang_core/provenance.py
 [prover]: modellang_core/prover.py
+[reasoning]: modellang_core/reasoning.py
+[routing]: modellang_core/routing.py
 [server]: modellang_core/server.py
 [source syntax]: modellang_core/source_syntax.py
 [strategies]: modellang_core/strategies.py

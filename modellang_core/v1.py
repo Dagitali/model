@@ -8,9 +8,11 @@ from pathlib import Path
 from typing import cast
 
 from .contracts import AskResult, CheckResult, InferResult, Operation, SelectResult
+from .contracts import SDKError as SDKError
 from .diagnostics import error
 from .logic import close, verify
-from .reasoning import Request, SDKError, _logic, execute
+from .reasoning import _logic, execute
+from .routing import Request
 from .syntax import dump_ir, parse, serialize
 from .validation import checked
 

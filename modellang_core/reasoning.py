@@ -1,265 +1,34 @@
 """
 :mod:`modellang_core.reasoning` module.
 
-Typed requests and evidence shared by the CLI, REPL and SDK v1.
+Execute routed inference requests for the CLI, REPL and SDK v1.
 """
 
 import argparse
 import json
-import re
 import sys
-from copy import deepcopy
-from dataclasses import asdict, dataclass
+from dataclasses import asdict
 from pathlib import Path
-from typing import NoReturn, cast
+from typing import NoReturn
 
-from . import fuzzy, modal, probability
+from . import evidence, fuzzy, modal, probability
 from .commands import parse_arguments
-from .contracts import AskResult, InferResult, Operation, SelectResult
+from .contracts import AskResult, SelectResult
+from .contracts import InferResult as InferResult
+from .contracts import Operation as Operation
+from .contracts import SDKError as SDKError
 from .conversation import answer
 from .diagnostics import error
-from .information import MEASURES
-from .logic import ID, close, matches
+from .evidence import Result as Result
+from .evidence import render as render
+from .logic import ID as ID
+from .logic import close, matches
 from .repl import Repl
+from .routing import ENGINES as ENGINES
+from .routing import MEASURES as MEASURES
+from .routing import OPERATIONS as OPERATIONS
+from .routing import Request as Request
 from .validation import checked
-
-# SECTION: CONSTANTS
-
-
-ENGINES = ('logic', 'modal', 'probability', 'causal', 'information', 'fuzzy')
-OPERATIONS = ('prove', 'select', 'evaluate')
-
-
-# !SECTION
-
-
-# SECTION: ERRORS
-
-
-class SDKError(ValueError):
-    """A request or model diagnostic with a stable machine-readable code."""
-
-    def __init__(
-        self: 'SDKError',
-        code: str,
-        message: str,
-        **details: object,
-    ) -> None:
-        """
-        Preserve a machine-readable failure with its context.
-
-        Parameters
-        ----------
-        code : str
-            Stable SDK diagnostic identifier.
-        message : str
-            Readable failure description.
-        **details : object
-            Additional fields such as source coordinates.
-        """
-        super().__init__(message)
-        self.code = code
-        self.details = details
-
-    def as_dict(
-        self: 'SDKError',
-    ) -> dict[str, object]:
-        """
-        Serialize the diagnostic for the wire protocol.
-
-        Returns
-        -------
-        dict
-            Code, message and available context.
-        """
-        return {'code': self.code, 'message': str(self), **self.details}
-
-
-# !SECTION
-
-
-# SECTION: DATA CLASSES
-
-
-@dataclass(frozen=True)
-class Request:
-    """
-    An expression and optional constraints on engine selection.
-
-    Attributes
-    ----------
-    operation : Operation
-        Requested inference operation.
-    expression : str
-        Expression submitted for evaluation.
-    engine : str
-        Requested reasoning engine.
-    world : str or None
-        Modal world in which to interpret the expression.
-    """
-
-    operation: Operation
-    expression: str
-    engine: str = 'auto'
-    world: str | None = None
-
-    def route(
-        self: 'Request',
-    ) -> list[str]:
-        """
-        Validate the request and choose compatible engines.
-
-        Returns
-        -------
-        list of str
-            Required engines in evaluation order.
-
-        Raises
-        ------
-        SDKError
-            If the request or engine constraint is invalid.
-        """
-        if self.operation not in OPERATIONS or self.engine not in ('auto', *ENGINES):
-            raise SDKError(
-                'INVALID_PARAMS',
-                'expected prove, select or evaluate and a known engine',
-            )
-        s = self.expression
-        if not isinstance(s, str) or not s.strip() or s.splitlines() != [s] or '#' in s:
-            raise SDKError(
-                'INVALID_PARAMS',
-                'expected one nonempty expression without comments',
-            )
-        if self.world is not None and (
-            not isinstance(self.world, str) or not re.fullmatch(ID, self.world)
-        ):
-            raise SDKError('INVALID_PARAMS', 'expected a world identifier')
-        if self.operation == 'select':
-            engines = ['logic']
-        else:
-            calls = re.findall(rf'\b({probability.FUNCTIONS})\(', s)
-            engines = []
-            for fn in calls:
-                kind = (
-                    'information'
-                    if fn in MEASURES
-                    else 'causal'
-                    if fn in ('effect', 'adjusted', 'causal')
-                    else 'probability'
-                )
-                if kind not in engines:
-                    engines.append(kind)
-            if fuzzy.relevant(s):
-                if engines:
-                    raise SDKError(
-                        'ENGINE_MISMATCH',
-                        'membership and probability require separate expressions',
-                    )
-                engines = ['fuzzy']
-            if not engines:
-                if (
-                    self.world
-                    or self.engine == 'modal'
-                    or (
-                        self.engine == 'auto'
-                        and re.search(
-                            r'\b(?:knows|believes|necessarily|possibly|'
-                            r'impossibly|contingently|actually)\b|[□◇@]|\[\]|<>',
-                            s,
-                        )
-                    )
-                ):
-                    engines = ['modal']
-                elif self.operation == 'prove':
-                    engines = ['logic']
-                else:
-                    raise SDKError(
-                        'INVALID_PARAMS',
-                        'evaluate requires a supported numeric function',
-                    )
-        if self.world and engines != ['modal']:
-            raise SDKError('ENGINE_MISMATCH', 'world applies only to a modal proof')
-        if engines == ['modal'] and self.operation != 'prove':
-            raise SDKError('ENGINE_MISMATCH', 'modal formulas require prove')
-        if self.engine != 'auto' and engines != [self.engine]:
-            raise SDKError(
-                'ENGINE_MISMATCH',
-                f'requested {self.engine}, expression requires ' + ', '.join(engines),
-            )
-        return engines
-
-
-@dataclass(frozen=True)
-class Result:
-    """
-    Engine evidence with fields specific to the requested operation.
-
-    Attributes
-    ----------
-    ontology : str
-        Name declared by the entry ontology.
-    operation : Operation
-        Requested inference operation.
-    expression : str
-        Expression submitted for evaluation.
-    engines : list[str]
-        Reasoning engines involved in the request.
-    status : str
-        Verdict or calculation status.
-    method : str
-        Procedure used to obtain the result.
-    evidence : list[dict[str, object]]
-        Records supporting the reported outcome.
-    value : str or None
-        Computed value in its external string representation.
-    columns : list[str] or None
-        Projected variable names in result order.
-    rows : list[list[str]] or None
-        Matching MODEL tokens in column order.
-    """
-
-    ontology: str
-    operation: Operation
-    expression: str
-    engines: list[str]
-    status: str
-    method: str
-    evidence: list[dict[str, object]]
-    value: str | None = None
-    columns: list[str] | None = None
-    rows: list[list[str]] | None = None
-
-    def export(
-        self: 'Result',
-    ) -> InferResult:
-        """
-        Export an inference without unused optional keys.
-
-        Returns
-        -------
-        InferResult
-            Wire fields, including empty projections when present.
-        """
-        data: InferResult = {
-            'ontology': self.ontology,
-            'operation': self.operation,
-            'expression': self.expression,
-            'engines': self.engines,
-            'status': self.status,
-            'method': self.method,
-            'evidence': self.evidence,
-        }
-        if self.value is not None:
-            data['value'] = self.value
-        if self.columns is not None:
-            data['columns'] = self.columns
-        if self.rows is not None:
-            data['rows'] = self.rows
-        return deepcopy(data)
-
-
-# !SECTION
-
 
 # SECTION: PROTECTED FUNCTIONS
 
@@ -353,24 +122,7 @@ def execute(
     try:
         if engines == ['logic']:
             logical = _logic(text, path, 'ask' if proof else 'select', s)
-            head = (logical['ontology'], op, s, engines)
-            if proof:
-                answer_data = cast(AskResult, logical)
-                return Result(
-                    *head,
-                    answer_data['status'],
-                    'logical entailment',
-                    [dict(explanation=answer_data['explanation'])],
-                )
-            projection = cast(SelectResult, logical)
-            return Result(
-                *head,
-                'ANSWERED',
-                'logical projection',
-                [dict(matches=len(projection['rows']))],
-                columns=projection['columns'],
-                rows=projection['rows'],
-            )
+            return evidence.logical((logical['ontology'], op, s, engines), logical)
         name, facts, _, _ = checked(text, path)
         head = (name, op, s, engines)
         schema = getattr(facts, 'schema', {})
@@ -380,12 +132,7 @@ def execute(
             if not frame:
                 raise SDKError('MISSING_CONTEXT', 'a modal frame is required')
             modal_data = modal.query(frame, request.world or frame['actual'], s)
-            return Result(
-                *head,
-                str(modal_data.pop('status')),
-                'modal entailment',
-                [modal_data],
-            )
+            return evidence.modal(head, modal_data)
         if engines == ['fuzzy']:
             data = schema.get('fuzzy', {}).get(scope)
             if not data:
@@ -407,13 +154,7 @@ def execute(
             else:
                 engine = probability.engine(schema, scope)
             raw = engine.result(s, proof)
-        return Result(
-            *head,
-            raw.get('status', 'EVALUATED'),
-            raw['method'] if len(engines) == 1 else 'exact combined expression',
-            raw['trace'],
-            value=None if proof else raw['value'],
-        )
+        return evidence.numeric(head, raw)
     except SDKError:
         raise
     except (ValueError, OSError, RecursionError) as exc:
@@ -425,36 +166,6 @@ def execute(
             column=d.column,
             path=d.path,
         ) from exc
-
-
-def render(
-    result: InferResult,
-) -> str:
-    """
-    Format the result for the CLI or REPL.
-
-    Parameters
-    ----------
-    result : InferResult
-        Exported inference including its evidence.
-
-    Returns
-    -------
-    str
-        Status, answer, method and trace in display order.
-    """
-    label = result['status'] + ' [' + ', '.join(result['engines']) + ']'
-    lines = [label + ' ' + result['expression']]
-    if 'value' in result:
-        lines[0] += ' = ' + result['value']
-    if 'columns' in result:
-        lines.extend(' | '.join(row) for row in [result['columns'], *result['rows']])
-    lines.append('Method: ' + result['method'])
-    for step in result['evidence']:
-        lines.append(
-            str(step.get('explanation') or json.dumps(step, ensure_ascii=False)),
-        )
-    return '\n'.join(lines)
 
 
 def command(
