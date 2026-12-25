@@ -167,6 +167,10 @@ example could produce the following response.
 {"sentences":["S is a square."]}
 ```
 
+Keep line breaks outside the sentence strings.  For example, `"S is a square.\n"` is invalid even
+though the line break comes after the period.  The same rule applies to the original and proposed
+sentences in a saved review.
+
 MODEL rejects malformed or multiline proposals, count mismatches, changed parses of already
 understood input, detected ambiguity, changed question status, lost explicit negation, altered
 explicit numeric literals, and inconsistent or ill-typed output.  Rejections are atomic.  Unknown

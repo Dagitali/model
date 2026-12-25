@@ -33,6 +33,7 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Reject trailing line breaks in adapter proposals and saved review sentences.
 - Show each proof step once in the graph explorer when the same goal is requested more than once.
 - Reject truncated language server messages and keep the editor session open after a JSON `null`
   request.  Reject missing and boolean proof choices before applying an editor action.
