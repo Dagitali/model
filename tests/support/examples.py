@@ -129,6 +129,27 @@ def modal_frame(src: str) -> dict[str, Any]:
     return result
 
 
+def modal_results(source: str) -> list[dict[str, Any]]:
+    """
+    Read modal verdicts attached to compiled facts.
+
+    Parameters
+    ----------
+    source : str
+        Native source with modal claims.
+
+    Returns
+    -------
+    list
+        Verdicts in declaration order.
+    """
+    facts = parse(source)[1]
+    assert hasattr(facts, 'modal_results')
+    results = facts.modal_results
+    assert isinstance(results, list)
+    return results
+
+
 def probability_engine(source: str) -> ProbabilityCalculator:
     """
     Select the probability engine for the compiled schema.
