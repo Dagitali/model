@@ -12,10 +12,19 @@ from typing import Any, ClassVar, Self
 
 import pytest
 
-from modellang_core import parse
+from modellang_core import certificates, parse
 from modellang_core.certificates import checked
 from modellang_core.logic import Program, Proof, close
 from modellang_core.probability import Engine, engine
+
+# SECTION: CONSTANTS
+
+
+certificate: Callable[[Program], dict[str, Any]] = certificates.certificate
+
+
+# !SECTION
+
 
 # SECTION: CLASSES
 
