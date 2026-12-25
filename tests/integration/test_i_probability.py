@@ -75,12 +75,27 @@ class TestProbability:
         """Check approximate numeric output."""
         file = PROBABILITY_DIR / 'manufacturing.model'
         args = ('probability', 'explain', file, 'posterior(Manufacturing)')
-        assert 'approximation' not in invoke_json(dict, *args)
+        exact = invoke_json(dict, *args)
+        assert 'approximation' not in exact
         result = invoke_json(dict, *args, '--digits', '6')
         assert result['approximation']['value'] == '0.279412'
         assert result['value'] == '19/68'
+        assert result['trace'] == exact['trace']
         for digits in ('0', '101'):
             assert 'significant digits' in cli_error(*args, '--digits', digits)
+
+    def test_cached_mass(self: Self) -> None:
+        """Keep returned world evidence independent of cached event masses."""
+        engine = probability_engine(WEATHER)
+        expression = 'probability(Raining)'
+        first = engine.result(expression)
+        worlds = checked_field(first['trace'][0], 'worlds', dict)
+        expected = worlds.copy()
+        assert expected
+        worlds.clear()
+        again = engine.result(expression)
+        assert again['value'] == first['value'] == '1/5'
+        assert again['trace'][0]['worlds'] == expected
 
     def test_claims(self: Self) -> None:
         """Check probabilistic proof obligations."""
@@ -286,7 +301,8 @@ prove:
         assert engine.value('posterior(Manufacturing)') == F(19, 68)
         trace = engine.trace[-1]
         assert trace['source'] == 'Illustrative inspection model'
-        assert trace['steps'][0]['normalizer'] == '17/250'
+        steps = checked_field(trace, 'steps', list)
+        assert steps[0]['normalizer'] == '17/250'
 
     def test_probability_cli(self: Self) -> None:
         """Preserve exact fractions across all three translation commands."""
@@ -312,6 +328,27 @@ prove:
             assert (
                 db.modal('Weather', 'Sunny', 'possibly Raining')['status'] == 'PROVED'
             )
+
+    @pytest.mark.parametrize('plan', [False, True], ids=['execute', 'plan'])
+    def test_query_missing_weights(
+        self: Self,
+        plan: bool,
+    ) -> None:
+        """
+        Require weighted worlds before enumerating event names.
+
+        Parameters
+        ----------
+        plan : bool
+            Whether to plan the query without executing it.
+        """
+        with Database(':memory:') as db:
+            db.load(DICE)
+            with pytest.raises(
+                ValueError,
+                match='event queries require weighted worlds',
+            ):
+                db.query(EVENT_QUERY.replace('Weather', 'Dice'), plan=plan)
 
     def test_query(self: Self) -> None:
         """Query a stored probability expression."""
