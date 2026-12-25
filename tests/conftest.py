@@ -1,13 +1,14 @@
 """
 :mod:`tests.conftest` module.
 
-Assign suite markers and isolate Git operations in temporary workspaces.
+Assign suite markers and isolate Git operations and solver timeouts.
 """
 
 import os
 import subprocess
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -26,6 +27,26 @@ SUITES = {
 
 
 # SECTION: FIXTURES
+
+
+@pytest.fixture(name='solver_timeout')
+def solver_timeout_fixture() -> Iterator[None]:
+    """
+    Simulate one inconclusive solver check without relying on timing.
+
+    Yields
+    ------
+    None
+        Keep the timeout active until the test returns.
+    """
+    import z3  # type: ignore[import-untyped]
+
+    with (
+        patch.object(z3.Solver, 'check', return_value=z3.unknown) as check,
+        patch.object(z3.Solver, 'reason_unknown', return_value='timeout'),
+    ):
+        yield
+    check.assert_called_once()
 
 
 @pytest.fixture(name='git')
