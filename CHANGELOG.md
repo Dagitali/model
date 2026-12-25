@@ -33,6 +33,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Keep package conflict reports specific to the current project when reusing a resolver.  Report a
+  missing parent directory for relative dependencies in detached snapshots.
 - Accept tabs as well as spaces between REPL commands and their arguments, including file paths and
   clarification choices.
 - Keep probability calculations independent after symbolic proofs.  The `--digits` option now adds a

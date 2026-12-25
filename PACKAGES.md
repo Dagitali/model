@@ -122,6 +122,10 @@ duplicate ontology namespaces and incompatible requirements are errors.  The sel
 also pass the compiler.  Invalid ontology contents require correcting the package or its
 constraints.
 
+For example, if a project requires `base` at `^2.0.0` and its local copy is `1.0.0`, the resolver
+reports the project's requirement and the path it checked.  Reusing the resolver for another project
+starts a fresh conflict report.  Relative sources need a local parent directory.
+
 ## Commands and Workflow
 
 The directory defaults to the current working directory.
