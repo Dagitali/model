@@ -59,14 +59,25 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | Reasoning | `cli.run` and `validation.checked` share `validation.validate_theory`. Its `validated_closure` helper calls `logic.close`, `logic.verify` and `modules.validate` in that order. Programs with formulas also run `Prover.consistent`. |
 | Certificate replay | `certificates` uses `kernel.replay` to verify a serialized Horn proof. The standalone kernel imports only the Python standard library. |
 
+`parsing.ExpressionParser` scans tokens and groups operators by precedence and associativity.  The
+formula, mathematics and modal parsers use `TreeParser` to build tuples.  The Lean reader renders
+grouped MODEL text and rejects chained comparisons.  Each grammar supplies its own operand rules and
+diagnostics.
+
 The SDK and CLI reuse the same checks.  The CLI retains the proof, index and optional prover for
 command execution.  The SDK check returns the validated program to build a summary.  The original
 `certificates.checked` import remains available for callers.
 
 The CLI loads specialized commands from the fixed `_COMMAND_MODULES` registry in `cli.py`.
 Discovery and advanced language commands receive the original verb.  Other registered handlers
-receive the remaining arguments.  Domain reports use `commands.run_report` to parse arguments and
-route output and errors.  Their renderers use `validation.checked_file` for file inputs.
+receive the remaining arguments.  `commands.parse_arguments` returns parsed arguments or an exit
+status for commands that handle help and usage errors in process.  `commands.run_report` routes
+results to standard output and diagnostics to standard error.  Physics and chemistry use status 1
+for calculation errors and status 2 for usage errors.
+
+`commands.file_operations` registers subcommands that take an ontology path first.  Each command
+declares its remaining operands in evaluation order and uses `validation.checked_file` to load the
+ontology.
 
 ### Import Cycles
 
