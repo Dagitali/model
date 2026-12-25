@@ -798,8 +798,8 @@ def engine(
 
 
 def select(
-    db,
-    rev,
+    metadata,
+    ir,
     fields,
     body,
     order,
@@ -811,17 +811,17 @@ def select(
 
     Parameters
     ----------
-    db : Database
-        Store containing the selected revision.
-    rev : int
-        Revision identifier in the open database.
-    fields : sequence
-        Requested fields in display order.
-    body : object
-        Premises or expression forming the body.
-    order : object
-        Requested ordering of result rows.
-    limit : int
+    metadata : dict
+        Namespace, version and recording time of the selected revision.
+    ir : dict
+        Stored intermediate representation of the same revision.
+    fields : str
+        Projected event variable.
+    body : str
+        Probability condition and optional ordering.
+    order : str, optional
+        Explicit variable ordering, unsupported for probability queries.
+    limit : int, optional
         Maximum number of rows to return.
     plan : bool
         Whether to describe the query plan.
@@ -831,14 +831,16 @@ def select(
     dict
         Projected rows or an execution plan.
     """
-    import json
-
     require(
         not order and re.fullmatch(rf'\?{ID}', fields),
         'project one event variable and order by its probability',
     )
+    # Normalize the keyword once so ORDER BY can match the exact argument.
+    body = re.sub(' given ', ' given ', body, flags=re.I)
     m = re.fullmatch(
-        rf'probability\(({re.escape(fields)}(?: given [^?]+?)?)\) (>=|<=|!=|=|<|>|≥|≤|≠) ({NUMBER})(?: ORDER BY probability\(\1\)(?: (ASC|DESC))?)?',
+        rf'probability\((?P<argument>(?-i:{re.escape(fields)})(?: given [^?]+?)?)\) '
+        rf'(>=|<=|!=|=|<|>|≥|≤|≠) ({NUMBER})'
+        r'(?: ORDER BY probability\((?-i:(?P=argument))\)(?: (ASC|DESC))?)?',
         body,
         re.I | re.ASCII,
     )
@@ -846,12 +848,10 @@ def select(
         m,
         'expected probability(?event) >= threshold with optional matching ORDER BY',
     )
-    arg, op, value, direction = m.groups()
-    if limit:
-        require(0 < int(limit) <= 1000000, 'LIMIT must be 1..1000000')
+    argument, op, value, direction = m.groups()
+    suffix = argument.removeprefix(fields)
     threshold = number(value, True)
-    scope = rev['scope']
-    calculator = engine(json.loads(db.export(scope, rev['version'], 'ir')), scope)
+    calculator = engine(ir, metadata['scope'])
     require(calculator.weights, 'event queries require weighted worlds')
     events = set()
     for facts in calculator.frame['worlds'].values():
@@ -861,12 +861,7 @@ def select(
                 tree = tree[1]
             if tree[0] in ('atom', 'member'):
                 events.add(Checker.key(tree))
-    result = dict(
-        scope=scope,
-        version=rev['version'],
-        recorded=rev['created'],
-        method='exact finite enumeration',
-    )
+    result = dict(**metadata, method='exact finite enumeration')
     if plan:
         return dict(
             **result,
@@ -879,18 +874,13 @@ def select(
         )
     rows = []
     for name in sorted(events):
-        formula = (
-            'probability('
-            + re.sub(' given ', ' given ', arg.replace(fields, name), flags=re.I)
-            + ')'
-        )
-        score = calculator.value(formula)
+        score = calculator.value(f'probability({name}{suffix})')
         if OPS[op](score, threshold):
             rows.append((name, score))
     if ' ORDER BY ' in body.upper():
         rows.sort(key=lambda r: r[1], reverse=(direction or 'ASC').upper() == 'DESC')
     if limit:
-        rows = rows[: int(limit)]
+        rows = rows[:limit]
     return dict(
         **result,
         columns=[fields],

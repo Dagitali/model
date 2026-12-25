@@ -27,30 +27,21 @@ SELECT = re.compile(
 
 
 def bindings(
-    db,
-    rev,
+    config,
 ):
     """
     Prepare the predicate binder and cardinality estimates.
 
     Parameters
     ----------
-    db : Database
-        Open database containing the requested revision.
-    rev : int
-        Revision identifier in the open database.
+    config : dict
+        Stored names, aliases and counts for one revision.
 
     Returns
     -------
     tuple
         Pattern compiler and stored cardinalities.
     """
-    config = json.loads(
-        db.conn.execute(
-            'SELECT bindings FROM revisions WHERE id=?',
-            (rev['id'],),
-        ).fetchone()[0],
-    )
 
     def qualify(
         term,
@@ -144,9 +135,31 @@ def window(
     return match[1], (start, end)
 
 
+def row_limit(
+    value: str | None,
+) -> int | None:
+    """
+    Validate the optional row cap for both planning and execution.
+
+    Parameters
+    ----------
+    value : str, optional
+        Decimal digits from the query.
+
+    Returns
+    -------
+    int or None
+        Validated cap, or no limit when the clause is absent.
+    """
+    if value is None:
+        return None
+    limit = int(value)
+    require(1 <= limit <= 1_000_000, 'LIMIT must be 1..1000000')
+    return limit
+
+
 def snapshots(
-    db,
-    rev,
+    ir,
     span,
 ):
     """
@@ -154,10 +167,8 @@ def snapshots(
 
     Parameters
     ----------
-    db : Database
-        Open database containing the requested revision.
-    rev : int
-        Revision identifier in the open database.
+    ir : dict
+        Stored intermediate representation for the selected revision.
     span : tuple
         Start and end bounds for temporal filtering.
 
@@ -166,11 +177,6 @@ def snapshots(
     list
         Stored slices within the time window.
     """
-    ir = json.loads(
-        db.conn.execute('SELECT ir FROM revisions WHERE id=?', (rev['id'],)).fetchone()[
-            0
-        ],
-    )
     return [
         row
         for row in ir.get('slices', [])
@@ -209,51 +215,54 @@ def execute(
         from .discovery import select
 
         return select(db, normalized, at, plan)
-    m = SELECT.fullmatch(' '.join(text.strip().removesuffix(';').split()))
+    m = SELECT.fullmatch(normalized)
     require(m, 'expected SELECT ?x FROM Ontology [AS OF N] WHERE ...')
     fields, scope, v, body, order, direction, limit = m.groups()
     require(at is None or v is None, 'choose --at or AS OF')
-    rev = db.revision(scope, v if v is not None else at)
+    revision = v if v is not None else at
+    limit = row_limit(limit)
     if body.lower().startswith('probability('):
         from .probability import select
 
-        return select(db, rev, fields, body, order, limit, plan)
+        metadata, ir = db._report(scope, revision)
+        return select(metadata, ir, fields, body, order, limit, plan)
     body, span = window(body)
-    slices = snapshots(db, rev, span) if span else []
-    parse, counts = bindings(db, rev)
+    rev = db._revision_row(scope, revision, 'query' if span else 'bindings')
+    slices = snapshots(json.loads(rev['ir']), span) if span else []
+    parse, counts = bindings(json.loads(rev['bindings']))
     parts = re.split(r'\s+AND\s+|\s*∧\s*', body, flags=re.I)
     require(len(parts) <= 32, 'at most 32 joined patterns')
     patterns = [parse(item) for item in parts]
     # Prefer constrained patterns and then joins on already bound variables.
     selected = []
     bound = set()
+
+    def cost(
+        row,
+    ):
+        """
+        Rank a candidate join by bindings and estimated selectivity.
+
+        Parameters
+        ----------
+        row : object
+            Current record in the input sequence.
+
+        Returns
+        -------
+        tuple
+            Ordering key used by the planner.
+        """
+        predicate, x, y, recursive = row
+        free = {t for t in (x, y) if t.startswith('?')}
+        return (
+            len(free - bound),
+            recursive,
+            -len(free & bound),
+            counts.get(predicate, 0),
+        )
+
     while patterns:
-
-        def cost(
-            row,
-        ):
-            """
-            Rank a candidate join by bindings and estimated selectivity.
-
-            Parameters
-            ----------
-            row : object
-                Current record in the input sequence.
-
-            Returns
-            -------
-            tuple
-                Ordering key used by the planner.
-            """
-            predicate, x, y, recursive = row
-            free = {t for t in (x, y) if t.startswith('?')}
-            return (
-                len(free - bound),
-                recursive,
-                -len(free & bound),
-                counts.get(predicate, 0),
-            )
-
         item = min(patterns, key=cost)
         patterns.remove(item)
         selected.append(item)
@@ -273,8 +282,6 @@ def execute(
         not order or (not aggregate and order in cols),
         'ORDER BY needs a projected variable',
     )
-    if limit:
-        require(0 < int(limit) <= 1000000, 'LIMIT must be 1..1000000')
     args = {'rev': rev['id']}
     tables, where, ctes, expr = [], [], [], {}
     source = 'visible_edges'
@@ -334,7 +341,7 @@ def execute(
         ordering.extend(str(i + 1) for i, k in enumerate(cols) if k != order)
         sql += ' ORDER BY ' + ', '.join(ordering)
     if limit:
-        args['cap'] = int(limit)
+        args['cap'] = limit
         sql += ' LIMIT :cap'
     result = {'scope': scope, 'version': rev['version']}
     if span:
@@ -386,18 +393,19 @@ def why(
     list
         Evidence rows for the requested statement.
     """
-    rev = db.revision(scope, at)
+    rev = db._revision_row(scope, at, 'query')
     statement, span = window(' '.join(statement.split()))
     require(not span or span[1] == span[0] + 1, 'why requires a single valid day')
-    p, x, y, recursive = bindings(db, rev)[0](statement)
+    p, x, y, recursive = bindings(json.loads(rev['bindings']))[0](statement)
     require(
         not recursive and not x.startswith('?') and not y.startswith('?'),
         'why requires one ground fact',
     )
+    metadata = json.loads(rev['ir'])
     if span:
         from .temporal import iso
 
-        slices = snapshots(db, rev, span)
+        slices = snapshots(metadata, span)
         if slices:
             snap = slices[0]
             proof = {
@@ -438,11 +446,6 @@ def why(
             parents=parents,
         )
         pending.extend(parents)
-    metadata = json.loads(
-        db.conn.execute('SELECT ir FROM revisions WHERE id=?', (rev['id'],)).fetchone()[
-            0
-        ],
-    )
     for key, data in metadata.get('provenance', {}).items():
         a = tuple(data['statement'])
         if a in seen:

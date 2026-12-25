@@ -11,6 +11,7 @@ from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Literal
 
 from .inference import _extend
 from .kernel import require
@@ -46,6 +47,15 @@ CREATE INDEX by_time ON revisions(scope,created,id);
 COMMIT;
 """
 SUMMARY = 'id,scope,version,created,mode,asserted,derived,processed'
+# Query only the payloads needed by the caller, alongside the same revision.
+_PAYLOADS = {
+    'summary': '',
+    'model': ',source',
+    'ir': ',ir',
+    'bindings': ',bindings',
+    'query': ',bindings,ir',
+    'json': ',source,modules,ir,bindings',
+}
 
 
 # !SECTION
@@ -256,23 +266,85 @@ class Database:
         ValueError
             If the requested revision or data is unavailable.
         """
+        return dict(self._revision_row(scope, at, 'summary'))
+
+    def _revision_row(
+        self,
+        scope: str,
+        at: int | str | None,
+        payload: str,
+    ) -> sqlite3.Row:
+        """
+        Select revision metadata and requested data in one SQLite read.
+
+        Parameters
+        ----------
+        scope : str
+            Ontology namespace.
+        at : int or str, optional
+            Version or timestamp, defaulting to the latest revision.
+        payload : str
+            Key into the fixed set of column projections.
+
+        Returns
+        -------
+        sqlite3.Row
+            Revision summary with the selected stored fields.
+
+        Raises
+        ------
+        ValueError
+            If no revision matches the request.
+        """
         where = 'scope=?'
-        args = [scope]
+        args: list[str | int] = [scope]
         if at is not None:
             if str(at).isdigit():
                 where += ' AND version=?'
-                args.append(int(at))
+                version = int(at)
+                require(version <= 2**63 - 1, 'revision exceeds SQLite integer range')
+                args.append(version)
             else:
                 instant = datetime.fromisoformat(str(at).replace('Z', '+00:00'))
                 require(instant.tzinfo is not None, 'time requires a UTC offset')
                 where += ' AND created<=?'
                 args.append(instant.astimezone(UTC).isoformat(timespec='microseconds'))
         row = self.conn.execute(
-            f'SELECT {SUMMARY} FROM revisions WHERE {where} ORDER BY version DESC LIMIT 1',
+            f'SELECT {SUMMARY}{_PAYLOADS[payload]} FROM revisions '
+            f'WHERE {where} ORDER BY version DESC LIMIT 1',
             args,
         ).fetchone()
-        require(row is not None, f'unknown ontology or revision: {scope} {at or ''}')
-        return dict(row)
+        if row is None:
+            target = scope if at is None else f'{scope} {at}'
+            raise ValueError(f'unknown ontology or revision: {target}')
+        return row
+
+    def _report(
+        self,
+        scope: str,
+        at: int | str | None,
+        field: Literal['ir', 'bindings'] = 'ir',
+    ) -> tuple[dict[str, object], dict[str, object]]:
+        """
+        Read a stored report and its public revision metadata.
+
+        Parameters
+        ----------
+        scope : str
+            Ontology namespace.
+        at : int or str, optional
+            Revision number or timestamp.
+        field : str, optional
+            JSON payload containing the requested report.
+
+        Returns
+        -------
+        tuple
+            Report metadata and the decoded payload.
+        """
+        row = self._revision_row(scope, at, field)
+        metadata = dict(scope=scope, version=row['version'], recorded=row['created'])
+        return metadata, json.loads(row[field])
 
     def history(
         self,
@@ -620,29 +692,23 @@ class Database:
         ValueError
             If the format or revision is unknown.
         """
-        rev = self.revision(scope, at)
-        row = self.conn.execute(
-            'SELECT source,modules,ir,bindings FROM revisions WHERE id=?',
-            (rev['id'],),
-        ).fetchone()
-        if fmt == 'model':
-            return row['source']
-        if fmt == 'ir':
-            return row['ir']
-        require(fmt == 'json', 'expected model, ir or json')
+        require(fmt in ('model', 'ir', 'json'), 'expected model, ir or json')
+        row = self._revision_row(scope, at, fmt)
+        if fmt != 'json':
+            return row['source' if fmt == 'model' else 'ir']
         return dict(
             **{
                 k: v
                 for k, v in json.loads(row['bindings']).items()
                 if k in ('discoveries', 'searches')
             },
-            revision=rev,
+            revision={key: row[key] for key in SUMMARY.split(',')},
             source=row['source'],
             modules=json.loads(row['modules']),
             ir=json.loads(row['ir']),
             edges=[
                 dict(atom=a, reason=r, parents=p)
-                for a, (r, p) in self.proof(rev['id']).items()
+                for a, (r, p) in self.proof(row['id']).items()
             ],
         )
 
@@ -704,19 +770,10 @@ class Database:
         ValueError
             If the requested revision or data is unavailable.
         """
-        rev = self.revision(scope, at)
-        raw = self.conn.execute(
-            'SELECT bindings FROM revisions WHERE id=?',
-            (rev['id'],),
-        ).fetchone()[0]
-        rows = json.loads(raw).get('searches')
+        metadata, bindings = self._report(scope, at, 'bindings')
+        rows = bindings.get('searches')
         require(rows is not None, 'no automatic proof searches stored for ' + scope)
-        return dict(
-            scope=scope,
-            version=rev['version'],
-            recorded=rev['created'],
-            reports=rows,
-        )
+        return dict(**metadata, reports=rows)
 
     def analogy(
         self,
@@ -743,15 +800,10 @@ class Database:
         ValueError
             If the requested revision or data is unavailable.
         """
-        rev = self.revision(scope, at)
-        data = json.loads(self.export(scope, rev['version'], 'ir')).get('analogy')
+        metadata, schema = self._report(scope, at)
+        data = schema.get('analogy')
         require(data, 'no analogy report for ' + scope)
-        return dict(
-            scope=scope,
-            version=rev['version'],
-            recorded=rev['created'],
-            **data,
-        )
+        return dict(**metadata, **data)
 
     def citations(
         self,
@@ -778,16 +830,10 @@ class Database:
         ValueError
             If the requested revision or data is unavailable.
         """
-        rev = self.revision(scope, at)
-        schema = json.loads(self.export(scope, rev['version'], 'ir'))
+        metadata, schema = self._report(scope, at)
         data = schema.get('citations', {}).get(scope)
         require(data, 'no document citations for ' + scope)
-        return dict(
-            scope=scope,
-            version=rev['version'],
-            recorded=rev['created'],
-            **data,
-        )
+        return dict(**metadata, **data)
 
     def induction(
         self,
@@ -814,16 +860,10 @@ class Database:
         ValueError
             If the requested revision or data is unavailable.
         """
-        rev = self.revision(scope, at)
-        schema = json.loads(self.export(scope, rev['version'], 'ir'))
+        metadata, schema = self._report(scope, at)
         data = schema.get('induction', {}).get(scope)
         require(data, 'no induction plan for ' + scope)
-        return dict(
-            scope=scope,
-            version=rev['version'],
-            recorded=rev['created'],
-            **data,
-        )
+        return dict(**metadata, **data)
 
     def probability(
         self,
@@ -855,14 +895,9 @@ class Database:
         """
         from .probability import engine
 
-        rev = self.revision(scope, at)
-        calculator = engine(json.loads(self.export(scope, rev['version'], 'ir')), scope)
-        return dict(
-            scope=scope,
-            version=rev['version'],
-            recorded=rev['created'],
-            **calculator.result(expression),
-        )
+        metadata, schema = self._report(scope, at)
+        calculator = engine(schema, scope)
+        return dict(**metadata, **calculator.result(expression))
 
     def modal(
         self,
@@ -897,16 +932,10 @@ class Database:
         """
         from .modal import query
 
-        rev = self.revision(scope, at)
-        ir = json.loads(self.export(scope, rev['version'], 'ir'))
+        metadata, ir = self._report(scope, at)
         frame = ir.get('modal', {}).get(scope)
         require(frame is not None, 'no modal frame in ' + scope)
-        return dict(
-            scope=scope,
-            version=rev['version'],
-            recorded=rev['created'],
-            **query(frame, world, statement),
-        )
+        return dict(**metadata, **query(frame, world, statement))
 
     def why(
         self,

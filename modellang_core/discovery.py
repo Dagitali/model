@@ -614,13 +614,12 @@ def select(
     kind, scope, v, threshold, order, direction, limit = m.groups()
     if at is not None and v:
         raise ValueError('choose --at or AS OF')
-    rev = db.revision(scope, v or at)
+    from .query import row_limit
+
+    limit = row_limit(limit)
+    result, bindings = db._report(scope, v or at, 'bindings')
     kind = kind.lower().removesuffix('s')
-    raw = db.conn.execute(
-        'SELECT bindings FROM revisions WHERE id=?',
-        (rev['id'],),
-    ).fetchone()[0]
-    rows = json.loads(raw).get('discoveries')
+    rows = bindings.get('discoveries')
     if rows is None:
         raise ValueError('no discoveries stored for this revision')
     if kind != 'all':
@@ -648,11 +647,10 @@ def select(
             key=lambda r: Fraction(r[key]),
             reverse=(direction or '').upper() == 'DESC',
         ) + [r for r in rows if r.get(key) is None]
-    result = dict(scope=scope, version=rev['version'], recorded=rev['created'])
     if plan:
         result['plan'] = 'read revision discoveries and filter exact fractions'
     else:
-        result['rows'] = rows[: int(limit) if limit else None]
+        result['rows'] = rows[:limit]
     return result
 
 
