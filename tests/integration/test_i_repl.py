@@ -13,10 +13,11 @@ from unittest.mock import patch
 
 import pytest
 
-from modellang_core.repl import Repl, command
+from modellang_core.cli import main
+from modellang_core.repl import Repl
 from modellang_core.syntax import parse, serialize
 from tests import EXAMPLES
-from tests.support.cli import cli_error, invoke
+from tests.support.cli import cli_error, cli_output
 from tests.support.learning import BRIDGE, FACT, SQUARES
 from tests.support.repl import ReplSuite
 from tests.support.workspace import FileSuite
@@ -89,7 +90,9 @@ class TestRepl(ReplSuite, FileSuite):
         self.send(':replace', 'bad', ':cancel')
         assert self.shell.source == old
         source = 'ontology: Fresh\nversion: 1\nclasses:\n  - Circle'
-        self.send(':replace', *source.splitlines(), ':end')
+        assert 'UNKNOWN' in self.send('Tile is_a Square', ':ask Tile is_a Circle')
+        report = self.send(':replace', *source.splitlines(), ':end')
+        assert 'UNKNOWN → UNAVAILABLE · Question · Tile is_a Circle' in report
         assert 'VALID' in self.send(':check')
         assert 'Fresh' in self.shell.source
 
@@ -160,10 +163,11 @@ class TestRepl(ReplSuite, FileSuite):
     def test_graph(self: Self) -> None:
         """Display the current graph."""
         out = self.path.with_suffix('.html')
-        self.send('Tile is_a Square', ':graph ' + str(out))
-        assert 'Tile' in out.read_text()
+        graph = f':graph {out}'
+        self.send('Tile is_a Square', graph)
+        assert 'Tile' in out.read_text(encoding='utf8')
         with pytest.raises(FileExistsError):
-            self.send(':graph ' + str(out))
+            self.send(graph)
 
     def test_proof(self: Self) -> None:
         """Inspect proof evidence."""
@@ -180,40 +184,22 @@ class TestRepl(ReplSuite, FileSuite):
 class TestReplCommand:
     """Exercise scripted and interactive input without a second REPL."""
 
-    @pytest.mark.parametrize(
-        ('source', 'status', 'message'),
-        [
-            (
-                (EXAMPLES / 'repl/geometry.repl').read_text(encoding='utf-8'),
-                0,
-                'VERIFIED all',
-            ),
-            (':begin\nfacts:\n', 2, 'Unfinished block discarded'),
-            ('bad\n:show\n', 2, 'Error:'),
-        ],
-        ids=['geometry', 'unfinished-block', 'invalid-input'],
-    )
-    def test_script(
-        self: Self,
-        source: str,
-        status: int,
-        message: str,
-    ) -> None:
-        """
-        Replay an interactive script and check the appropriate stream.
+    def test_script(self: Self) -> None:
+        """Replay a geometry script and require a clean transcript."""
+        script = (EXAMPLES / 'repl/geometry.repl').read_text(encoding='utf8')
+        assert 'VERIFIED all' in cli_output('repl', source=script)
 
-        Parameters
-        ----------
-        source : str
-            Script supplied on standard input.
-        status : int
-            Expected exit code.
-        message : str
-            Expected result or diagnostic.
-        """
-        code, output, error = invoke('repl', source=source)
-        assert code == status
-        assert message in (error if status else output)
+    def test_unfinished_block(self: Self) -> None:
+        """Report incomplete input on stderr at the end of a script."""
+        assert 'Unfinished block discarded' in cli_error(
+            'repl',
+            source=':begin\nfacts:\n',
+        )
+
+    def test_invalid_input(self: Self) -> None:
+        """Preserve a script error even when a valid command follows."""
+        assert 'Error:' in cli_error('repl', source='bad\n:show\n')
+        assert 'unknown command' in cli_error('repl', source='\n# comment\n:typo\n')
 
     def test_interrupted_block(
         self: Self,
@@ -229,10 +215,11 @@ class TestReplCommand:
         """
         inputs = [':begin', KeyboardInterrupt, ':quit']
         with (
+            patch.dict('sys.modules', readline=None),
             patch('sys.stdin.isatty', return_value=True),
             patch('builtins.input', side_effect=inputs) as read,
         ):
-            assert command([]) == 0
+            assert main(['repl']) == 0
         prompts = [call.args[0] for call in read.call_args_list]
         assert prompts == ['model> ', '... ', 'model> ']
         output, error = capsys.readouterr()

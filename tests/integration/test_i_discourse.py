@@ -12,7 +12,7 @@ from typing import Self
 
 from modellang_core import Repl
 from tests import EXAMPLES
-from tests.support.cli import invoke
+from tests.support.cli import cli_error
 from tests.support.repl import ReplSuite, run_script
 
 # SECTION: TESTS
@@ -107,9 +107,8 @@ class TestDiscourse(ReplSuite):
 
     def test_eof(self: Self) -> None:
         """Handle end of input while resolving a reference."""
-        code, _, err = invoke(source='Ada has mentor Eve.\nIs she a student?\n')
-        assert code == 2
-        assert 'Unresolved' in err
+        source = 'Ada has mentor Eve.\nIs she a student?\n'
+        assert 'Unresolved' in cli_error(source=source)
 
 
 # !SECTION

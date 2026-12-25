@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 from typing import Self
+from unittest.mock import patch
 
 import pytest
 
@@ -25,9 +26,9 @@ from tests.support.editor import EditorSuite, frame
 
 
 SOURCE = (EXAMPLES / 'proofs/squares.model').read_text(encoding='utf8')
-
-
-SQUARE_LINE = SOURCE.splitlines().index('      - ?x is_a Square')
+ATTRIBUTES = 'attributes:\n  sides:\n    domain: Square\n    range: Natural\n'
+LINES = SOURCE.splitlines()
+SQUARE_LINE = LINES.index('      - ?x is_a Square')
 
 
 # !SECTION
@@ -44,10 +45,10 @@ class TestEditor(EditorSuite):
 
     def test_navigation(self: Self) -> None:
         """Resolve definitions and references at the cursor."""
-        assert self.notes[-1]['params']['diagnostics'] == []
+        assert self.diagnostics == []
         cursor = (SQUARE_LINE, 17)
         definition = self.request('definition', *cursor)
-        assert definition['range']['start']['line'] == SOURCE.splitlines().index(
+        assert definition['range']['start']['line'] == LINES.index(
             '  - Square',
         )
         assert 'Square' in self.request('hover', *cursor)['contents']['value']
@@ -57,27 +58,43 @@ class TestEditor(EditorSuite):
             assert len(refs) == count
             assert (definition in refs) is include
         assert 'Square' in [s['name'] for s in self.request('documentSymbol')]
+        with pytest.raises(NotImplementedError, match='textDocument/unknown'):
+            self.request('unknown')
 
     def test_diagnostics(self: Self) -> None:
         """Refresh diagnostics after buffer changes."""
         self.change(SOURCE.replace('is_a Square', 'is_a Hexagon'))
-        assert self.notes[-1]['params']['diagnostics'][0]['severity'] == 1
+        assert self.diagnostics[0]['severity'] == 1
         self.notes.clear()
         self.server.handle('workspace/didChangeWatchedFiles', {'changes': []})
-        assert self.notes[-1]['params']['diagnostics'][0]['severity'] == 1
+        assert self.diagnostics[0]['severity'] == 1
+        self.notes.clear()
         self.change(SOURCE, 1)
+        assert not self.notes
         assert 'Hexagon' in self.server.buffers[self.path]
         self.change(SOURCE, 3)
-        assert self.notes[-1]['params']['diagnostics'] == []
+        assert self.diagnostics == []
         self.request('didSave')
         assert self.server.buffers[self.path] == SOURCE
         self.request('didClose')
         assert not self.server.buffers
 
+    def test_diagnostic_recovery(self: Self) -> None:
+        """Clear the analysis error on the next successful revision."""
+        with patch(
+            'modellang_core.editor.Doc.diagnostics',
+            side_effect=RuntimeError('analysis failed'),
+        ):
+            self.change(SOURCE)
+        (error,) = self.diagnostics
+        assert (error['severity'], error['message']) == (1, 'analysis failed')
+        self.change(SOURCE)
+        assert self.diagnostics == []
+
     def test_lenses(self: Self) -> None:
         """Display proof outcomes above their declarations."""
         lens = self.request('codeLens')[0]
-        assert lens['range']['start']['line'] == SOURCE.splitlines().index(
+        assert lens['range']['start']['line'] == LINES.index(
             '  square_is_quadrilateral:',
         )
         assert lens['command']['command'] == 'model.explore'
@@ -96,6 +113,14 @@ class TestEditor(EditorSuite):
         assert len(self.request('codeLens')) == 7
         rows = self.request('model/proofs')
         assert 'Base case' in rows[1]['detail']
+
+    def test_hover(self: Self) -> None:
+        """Distinguish keyword help from an attribute declaration."""
+        assert 'Membership' in self.request('hover', SQUARE_LINE, 13)['contents']
+        self.change(SOURCE + ATTRIBUTES)
+        hover = self.request('hover', len(LINES) + 1, 4)
+        detail = hover['contents']['value'].splitlines()[1:]
+        assert detail == ['sides:', 'domain: Square', 'range: Natural']
 
     def test_completion(self: Self) -> None:
         """Check context-sensitive completions."""
@@ -136,8 +161,7 @@ class TestEditor(EditorSuite):
         excluded : str
             Label that belongs to another context.
         """
-        attributes = 'attributes:\n  sides:\n    domain: Square\n    range: Natural\n'
-        text = SOURCE + attributes + suffix
+        text = SOURCE + ATTRIBUTES + suffix
         self.change(text)
         cursor = text.count('\n'), len(text.rpartition('\n')[2])
         labels = {row['label'] for row in self.request('completion', *cursor)}
@@ -160,6 +184,7 @@ class TestEditor(EditorSuite):
         alias = self.request('definition', 5, 5, document=doc)
         assert alias['range']['start'] == dict(line=3, character=2)
         assert self.request('definition', 5, 8, document=doc) is None
+        assert self.request('definition', 2, 0, document=doc) is None
 
     def test_format(self: Self) -> None:
         """Format source without moving comments."""
@@ -172,7 +197,7 @@ class TestEditor(EditorSuite):
     def test_rename(self: Self) -> None:
         """Restrict rename edits to relevant identifiers."""
         self.change(SOURCE + '# Square\nvocabulary:\n  Square:\n    en: Square\n')
-        label = len(SOURCE.splitlines()) + 3
+        label = len(LINES) + 3
         assert self.request('prepareRename', label, 9) is None
         assert self.request('definition', SQUARE_LINE, 9) is None
         assert self.request('hover', SQUARE_LINE, 0) is None
@@ -189,14 +214,10 @@ class TestEditor(EditorSuite):
         dep.write_text('ontology: Geo\nversion: 1\nclasses:\n  - Box')
         src = 'ontology: App\nversion: 1\nimports:\n  g: lib.model\ninstances:\n  S: g.Tile'
         self.change(src)
-        assert self.notes[-1]['params']['diagnostics']
+        assert self.diagnostics
         self.notes.clear()
         self.open(dep.read_text(encoding='utf8').replace('Box', 'Tile'), dep)
-        reports = {
-            event['params']['uri']: event['params']['diagnostics']
-            for event in self.notes
-        }
-        assert reports[self.doc['uri']] == []
+        assert self.diagnostics == []
         assert self.request('definition', 3, 7)['uri'] == dep.as_uri()
         assert self.request('definition', 5, 9)['uri'] == dep.as_uri()
         assert 'Tile' in [c['label'] for c in self.request('completion', 5, 7)]
@@ -209,7 +230,7 @@ class TestEditor(EditorSuite):
         dep = self.root / 'lib.model'
         dep.write_text('ontology: Geo\nversion: 1\nclasses:\n   - Box', encoding='utf8')
         self.change('ontology: App\nversion: 1\nimports:\n  g: lib.model')
-        (error,) = self.notes[-1]['params']['diagnostics']
+        (error,) = self.diagnostics
         assert error['range']['start'] == dict(line=3, character=0)
         assert 'lib.model:4:' in error['message']
 
@@ -276,6 +297,7 @@ class TestEditor(EditorSuite):
         assert 'PROVED' in lenses['result'][0]['command']['title']
         assert shutdown == dict(jsonrpc='2.0', id=3, result=None)
         assert not stream.read()
+        assert not proc.stderr
 
 
 # !SECTION

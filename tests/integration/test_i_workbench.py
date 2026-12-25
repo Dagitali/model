@@ -70,7 +70,7 @@ class TestWorkbench(EditorSuite):
 
     def test_graph_buffers(self: Self) -> None:
         """Use unsaved buffers in graph views."""
-        stale = self.doc.copy()
+        stale = self.doc
         self.change(SOURCE.replace('Square', 'TileShape'))
         html = self.request('model/graph')
         assert 'TileShape' in html
@@ -129,12 +129,12 @@ class TestWorkbench(EditorSuite):
         self.change(
             'ontology: Review\ninstances:\n  Tile: Square\nproofs:\n  - Tile is_a Circle\n',
         )
-        warnings = self.notes[-1]['params']['diagnostics']
+        warnings = self.diagnostics
         assert any(
             d.get('code') == 'proof-unknown' and d['severity'] == 2 for d in warnings
         )
         self.change(SOURCE)
-        assert self.notes[-1]['params']['diagnostics'] == []
+        assert self.diagnostics == []
 
     def test_overlay_analogy(self: Self) -> None:
         """Use buffer overlays in analogy requests."""
@@ -148,11 +148,7 @@ class TestWorkbench(EditorSuite):
         self.change((directory / 'transfer.model').read_text(encoding='utf8'))
         html = self.request('model/graph')
         assert '"status": "BLOCKED"' in html
-        assert any(
-            d.get('code') == 'proof-blocked'
-            for event in self.notes
-            for d in event['params']['diagnostics']
-        )
+        assert any(d.get('code') == 'proof-blocked' for d in self.diagnostics)
 
     def test_cannot_export_early(self: Self) -> None:
         """Prevent export before the proof is complete."""
