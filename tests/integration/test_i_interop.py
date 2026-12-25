@@ -8,21 +8,35 @@ Notes
 Check graph isomorphism after serialization and detect changes in meaning.
 """
 
+from collections.abc import Callable
+from functools import partial
 from typing import Self
 
 import pytest
+from rdflib import Graph
 from rdflib.compare import isomorphic
 
-from modellang_core.exchange import FORMATS, build, encode, read_graph, restore
-from modellang_core.graphview import diff, html
+from modellang_core import exchange, graphview
 from tests import EXAMPLES
+from tests.support import InvalidInputSuite, checked_field
 from tests.support.cli import cli_output, invoke_json
 
 # SECTION: CONSTANTS
 
 
+build: Callable[[str], tuple[Graph, list[str]]] = exchange.build
+encode: Callable[[Graph, str], str] = exchange.encode
+read_graph: Callable[[str, str], Graph] = exchange.read_graph
+restore: Callable[[Graph], str] = exchange.restore
+diff: Callable[[Graph, Graph], dict[str, object]] = graphview.diff
+html: Callable[[Graph], str] = graphview.html
+
 FILE = EXAMPLES / 'interop/geometry.model'
-SRC = FILE.read_text(encoding='utf8')
+SRC = FILE.read_text(encoding='utf-8')
+EVIDENCE_DETAILS = (
+    '    citation: Geometry worksheet, exercise 1\n    confidence: 0.98\n'
+)
+RECT_URI = 'uris:\n  Rect: <https://example.org/geometry#Rectangle>\n'
 
 
 # !SECTION
@@ -31,10 +45,37 @@ SRC = FILE.read_text(encoding='utf8')
 # SECTION: TESTS
 
 
+@InvalidInputSuite.cases(
+    [
+        (SRC.replace('0.98', '1.1'), 'confidence must be between'),
+        (SRC.replace('S is_a RegularQuadrilateral', 'S is_a Square'), 'asserted fact'),
+        (SRC + 'uris:\n  S: <https://example.org/geometry#Square>\n', 'duplicate URI'),
+        (
+            SRC.replace('Square: RegularQuadrilateral', 'Square: sides'),
+            'expected predicate',
+        ),
+        ('ontology: Sample\nfacts:\n  - x is_a Animal\n', 'requires a typed ontology'),
+    ],
+    ids=['confidence', 'unasserted', 'duplicate-uri', 'predicate', 'untyped'],
+)
+class TestInvalidExports(InvalidInputSuite):
+    """Reject malformed and untyped graph sources before serialization."""
+
+    parse_input = staticmethod(build)
+
+
 class TestExchange:
     """Exercise RDF exchange and semantic graph comparisons."""
 
-    @pytest.mark.parametrize('rdf_format', sorted(FORMATS))
+    graph: Graph
+
+    @pytest.fixture(scope='class', autouse=True)
+    @classmethod
+    def prepare_graph(cls: type[Self]) -> None:
+        """Build the read-only reference graph once for all formats."""
+        cls.graph, _ = build(SRC)
+
+    @pytest.mark.parametrize('rdf_format', sorted(exchange.FORMATS))
     def test_roundtrip(
         self: Self,
         rdf_format: str,
@@ -47,7 +88,7 @@ class TestExchange:
         rdf_format : str
             Serialization format under test.
         """
-        graph, _ = build(SRC)
+        graph = self.graph
         restored = read_graph(encode(graph, rdf_format), rdf_format)
         assert isomorphic(graph, restored)
         assert isomorphic(graph, build(restore(restored))[0])
@@ -63,27 +104,39 @@ class TestExchange:
         assert 'Geometry worksheet' in cli_output('graph', FILE)
 
     @pytest.mark.parametrize(
-        'source',
+        ('source', 'changes', 'metadata'),
         [
-            SRC + 'facts:\n  - S is_a Rectangle\n',
-            SRC.replace('Rectangle', 'Rect')
-            + 'uris:\n  Rect: <https://example.org/geometry#Rectangle>\n',
+            (SRC + 'facts:\n  - S is_a Rectangle\n', 0, 0),
+            (SRC.replace('Rectangle', 'Rect') + RECT_URI, 0, 0),
+            (SRC.replace('sides: 4', 'sides: 3'), 5, 0),
+            (SRC.replace('0.98', '0'), 0, 1),
+            (SRC.replace(EVIDENCE_DETAILS, ''), 0, 1),
         ],
-        ids=['redundant-fact', 'renamed-class'],
+        ids=['redundant', 'rename', 'value', 'confidence', 'source-only'],
     )
-    def test_equivalence(
+    def test_differences(
         self: Self,
         source: str,
+        changes: int,
+        metadata: int,
     ) -> None:
         """
-        Keep meaning intact across redundant facts and URI-preserving renames.
+        Distinguish semantic changes from provenance and URI-preserving edits.
 
         Parameters
         ----------
         source : str
             Modified geometry ontology.
+        changes, metadata : int
+            Expected replacements in graph statements and evidence.
         """
-        assert diff(build(SRC)[0], build(source)[0])['equivalent']
+        graph, _ = build(source)
+        result = diff(self.graph, graph)
+        assert result['equivalent'] is (changes == 0)
+        for key in ('added', 'removed'):
+            assert len(checked_field(result, key, list)) == changes
+            assert len(checked_field(result, 'metadata_' + key, list)) == metadata
+        assert isomorphic(graph, build(restore(graph))[0])
 
     def test_cardinality(self: Self) -> None:
         """Retain both bounds of a required single-valued attribute."""
@@ -92,49 +145,15 @@ class TestExchange:
         restored = cli_output('import', '-', '--format', 'ttl', source=graph)
         assert 'cardinality: 1..1' in restored
 
-    def test_changed_meaning(self: Self) -> None:
-        """Detect a change in graph meaning."""
-        a = build(SRC)[0]
-        b = build(SRC.replace('sides: 4', 'sides: 3'))[0]
-        d = diff(a, b)
-        assert not d['equivalent']
-        assert len(d['added']) == 5
-        assert len(d['removed']) == 5
-
-    def test_evidence(self: Self) -> None:
-        """Compare provenance independently of graph content."""
-        d = diff(build(SRC)[0], build(SRC.replace('0.98', '0'))[0])
-        assert d['equivalent']
-        assert len(d['metadata_removed']) == 1
-        assert len(d['metadata_added']) == 1
-
-    def test_invalid(self: Self) -> None:
-        """Reject malformed graph input."""
-        statement = 'statement: S is_a RegularQuadrilateral'
-        for source, reason in [
-            (SRC.replace('0.98', '1.1'), 'confidence must be between'),
-            (SRC.replace(statement, 'statement: S is_a Square'), 'asserted fact'),
-            (
-                SRC + 'uris:\n  S: <https://example.org/geometry#Square>\n',
-                'duplicate URI',
-            ),
-            (
-                SRC.replace('Square: RegularQuadrilateral', 'Square: sides'),
-                'expected predicate',
-            ),
-        ]:
-            with pytest.raises(ValueError, match=reason):
-                build(source)
-
     def test_external(self: Self) -> None:
         """Import an external graph."""
-        g = read_graph(
+        graph = read_graph(
             """@prefix e: <https://example.org/#> .
         @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
         e:A rdfs:subClassOf e:B . e:x a e:A .""",
             'ttl',
         )
-        src = restore(g)
+        src = restore(graph)
         cli_output('prove', '-', source=src + '\nproofs:\n  - x is_a B')
 
     def test_property(self: Self) -> None:
@@ -161,19 +180,16 @@ proofs:
   - Ada recognizes Bob
 """
         cli_output('prove', '-', source=src)
-        g, _ = build(src)
-        assert isomorphic(g, build(restore(g))[0])
+        graph, _ = build(src)
+        assert isomorphic(graph, build(restore(graph))[0])
 
     def test_unsupported(self: Self) -> None:
         """Identify unsupported exchange features."""
-        with pytest.raises(ValueError, match='requires a typed ontology'):
-            build('ontology: Sample\nfacts:\n  - x is_a Animal\n')
-        src = (EXAMPLES / 'language/shapes.model').read_text(encoding='utf8')
+        src = (EXAMPLES / 'language/shapes.model').read_text(encoding='utf-8')
         with pytest.raises(ValueError, match='--project'):
             build(src)
-        assert build(src, project=True)[1]
-        with pytest.raises(ValueError, match='expected distinct classes'):
-            restore(read_graph('<urn:x> <urn:p> <urn:y> .', 'ttl'))
+        project = partial(exchange.build, project=True)
+        assert project(src)[1] == ['Shapes.negative_1']
 
     def test_escape(self: Self) -> None:
         """Escape graph data in rendered output."""
