@@ -34,6 +34,7 @@ ENGINES = {
     'probability',
     'execution',
 }
+type ImportSite = ast.Import | ast.ImportFrom | ast.Call
 type Graph = dict[str, set[str]]
 
 # !SECTION
@@ -42,10 +43,38 @@ type Graph = dict[str, set[str]]
 # SECTION: FUNCTIONS
 
 
+def loaders(tree: ast.Module) -> set[str]:
+    """
+    Collect names bound to standard import functions, including aliases.
+
+    Parameters
+    ----------
+    tree : ast.Module
+        Source module to scan without executing its imports.
+
+    Returns
+    -------
+    set of str
+        Qualified and directly imported loader names.
+    """
+    names = {'__import__'}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name == 'importlib':
+                    names.add(f'{alias.asname or alias.name}.import_module')
+        elif isinstance(node, ast.ImportFrom) and node.module == 'importlib':
+            for alias in node.names:
+                if alias.name == 'import_module':
+                    names.add(alias.asname or alias.name)
+    return names
+
+
 def imports(
     node: ast.AST,
+    names: set[str],
     eager: bool = True,
-) -> Iterator[tuple[ast.Import | ast.ImportFrom, bool]]:
+) -> Iterator[tuple[ImportSite, bool]]:
     """
     Distinguish module initialization from deferred and type-only imports.
 
@@ -53,17 +82,22 @@ def imports(
     ----------
     node : ast.AST
         Syntax subtree to inspect.
+    names : set of str
+        Import functions bound in this module.
     eager : bool
         Whether this scope executes during import.
 
     Yields
     ------
     tuple
-        Import statement and its initialization flag.
+        Import statement or loader call and its initialization flag.
     """
     if isinstance(node, (ast.Import, ast.ImportFrom)):
         yield node, eager
         return
+    if isinstance(node, ast.Call) and isinstance(node.func, (ast.Name, ast.Attribute)):
+        if ast.unparse(node.func) in names:
+            yield node, eager
     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
         eager = False
     if isinstance(node, ast.If) and ast.unparse(node.test) in {
@@ -71,16 +105,16 @@ def imports(
         'typing.TYPE_CHECKING',
     }:
         for child in node.body:
-            yield from imports(child, False)
+            yield from imports(child, names, False)
         for child in node.orelse:
-            yield from imports(child, eager)
+            yield from imports(child, names, eager)
         return
     for descendant in ast.iter_child_nodes(node):
-        yield from imports(descendant, eager)
+        yield from imports(descendant, names, eager)
 
 
 def targets(
-    node: ast.Import | ast.ImportFrom,
+    node: ImportSite,
     package: str,
     modules: set[str],
 ) -> set[str]:
@@ -89,8 +123,8 @@ def targets(
 
     Parameters
     ----------
-    node : ast.Import or ast.ImportFrom
-        Import statement.
+    node : ImportSite
+        Import statement or standard import function call.
     package : str
         Containing package for relative names.
     modules : set of str
@@ -101,6 +135,18 @@ def targets(
     set of str
         Imported modules, distinguishing submodules from attributes.
     """
+    if isinstance(node, ast.Call):
+        keywords = {arg.arg: arg.value for arg in node.keywords}
+        name_expr = node.args[0] if node.args else keywords.get('name')
+        if not isinstance(name_expr, ast.Constant) or not isinstance(
+            name_expr.value,
+            str,
+        ):
+            return {'<dynamic import>'}
+        base_expr = node.args[1] if len(node.args) > 1 else keywords.get('package')
+        if isinstance(base_expr, ast.Constant) and isinstance(base_expr.value, str):
+            package = base_expr.value
+        return {resolve_name(name_expr.value, package)}
     if isinstance(node, ast.Import):
         return {alias.name for alias in node.names}
     base = resolve_name('.' * node.level + (node.module or ''), package)
@@ -136,7 +182,7 @@ def check_boundaries(root: Path) -> None:
     for name, path in files.items():
         package = name if path.name == '__init__.py' else name.rpartition('.')[0]
         tree = ast.parse(path.read_bytes(), filename=str(path))
-        for node, immediate in imports(tree):
+        for node, immediate in imports(tree, loaders(tree)):
             for target in targets(node, package, modules):
                 if name == f'{root.name}.kernel':
                     assert target.partition('.')[0] in sys.stdlib_module_names, (
@@ -214,8 +260,41 @@ class TestArchitecture:
                 {'kernel': 'def replay():\n    import rdflib'},
                 'Kernel isolation: modellang_core.kernel -> rdflib',
             ),
+            (
+                {
+                    'a': 'import importlib as lib\nlib.import_module(".b", __package__)',
+                    'b': 'from . import a',
+                },
+                'Import cycle: modellang_core.a -> modellang_core.b -> modellang_core.a',
+            ),
+            (
+                {
+                    'logic': 'from importlib import import_module as load\n'
+                    'def run():\n    load(name=".editor", package="modellang_core")',
+                    'editor': '',
+                },
+                'Reasoning imports client: modellang_core.logic -> modellang_core.editor',
+            ),
+            (
+                {'kernel': 'def replay():\n    __import__("rdflib")'},
+                'Kernel isolation: modellang_core.kernel -> rdflib',
+            ),
+            (
+                {'kernel': 'def replay(name):\n    __import__(name)'},
+                'Kernel isolation: modellang_core.kernel -> <dynamic import>',
+            ),
         ],
-        ids=['cycle', 'indirect-editor', 'cli', 'kernel-core', 'kernel-third-party'],
+        ids=[
+            'cycle',
+            'indirect-editor',
+            'cli',
+            'kernel-core',
+            'kernel-third-party',
+            'dynamic-cycle',
+            'dynamic-editor',
+            'dynamic-kernel',
+            'unknown-kernel',
+        ],
     )
     def test_forbidden_import(
         self: Self,
