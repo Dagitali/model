@@ -201,7 +201,7 @@ class TestDocumentation(SubtestSuite):
         """
         import tomllib
 
-        import yaml
+        import yaml  # type: ignore[import-untyped]
         from popo.checks.docs_style import heading_errors
 
         config = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf8'))

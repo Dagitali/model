@@ -36,7 +36,7 @@ class TestAutomation(SubtestSuite):
     )
     def test_protected_branch_hook(self: Self) -> None:
         """Keep direct commits off the two integration branches."""
-        import yaml
+        import yaml  # type: ignore[import-untyped]
 
         config = yaml.safe_load(
             (ROOT / '.pre-commit-config.yaml').read_text(encoding='utf8'),

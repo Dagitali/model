@@ -10,6 +10,7 @@ Compare exported signatures and result fields with their declared contracts.
 
 import inspect
 import re
+from functools import partial
 from typing import Self, get_type_hints
 
 import modellang_core
@@ -48,15 +49,15 @@ class TestPublicAPI(SubtestSuite):
     def test_wire_results_match_annotations(self: Self) -> None:
         """Compare wire results with their annotated fields."""
         source = 'ontology: Sample\nclasses:\n  - Shape\ninstances:\n  A: Shape\n'
-        for method, args in (
-            (v1.check, ()),
-            (v1.ask, ('A is_a Shape',)),
-            (v1.select, ('?x where ?x is_a Shape',)),
-            (v1.infer, ('prove', 'A is_a Shape')),
+        for call in (
+            partial(v1.check, source=source),
+            partial(v1.ask, 'A is_a Shape', source=source),
+            partial(v1.select, '?x where ?x is_a Shape', source=source),
+            partial(v1.infer, 'prove', 'A is_a Shape', source=source),
         ):
-            with self.subtests.test(method=method.__name__):
-                result = method(*args, source=source)
-                schema = get_type_hints(method)['return']
+            with self.subtests.test(method=call.func.__name__):
+                result = call()
+                schema = get_type_hints(call.func)['return']
                 assert schema.__required_keys__ <= result.keys()
                 assert result.keys() <= get_type_hints(schema).keys()
 

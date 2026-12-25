@@ -39,7 +39,7 @@ def workflow(
     dict[str, Any]
         Parsed workflow with preserved key spelling.
     """
-    import yaml
+    import yaml  # type: ignore[import-untyped]
 
     path = ROOT / '.github/workflows' / f'{name}.yml'
     document = yaml.load(path.read_text(encoding='utf8'), Loader=yaml.BaseLoader)

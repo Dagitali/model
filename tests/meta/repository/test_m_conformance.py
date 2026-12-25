@@ -11,6 +11,7 @@ Run the shared cases and check format headers and grammar productions.
 import json
 import subprocess
 import tomllib
+from collections.abc import Callable
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Self
@@ -22,8 +23,8 @@ from modellang_core.syntax import parse
 from tests.support.cli import cli_error, cli_output, invoke, invoke_json
 from tests.support.headers import compatibility_header
 from tests.support.subtests import SubtestSuite
+from tools import conformance
 from tools.check_roadmap import validate
-from tools.conformance import grammar, run_case
 
 from . import ROOT
 
@@ -35,6 +36,7 @@ class TestConformance(SubtestSuite):
 
     def test_contract(self: Self) -> None:
         """Run the shared language contract cases."""
+        run_case: Callable[[dict[str, object]], None] = conformance.run_case
         cases = json.loads((ROOT / 'spec/conformance.json').read_text(encoding='utf8'))
         assert len(cases) == len({case['name'] for case in cases})
         for case in cases:
@@ -96,6 +98,7 @@ class TestConformance(SubtestSuite):
 
     def test_grammar(self: Self) -> None:
         """Validate productions and reject malformed grammars."""
+        grammar: Callable[[str], int] = conformance.grammar
         assert grammar((ROOT / 'spec/model.ebnf').read_text(encoding='utf8')) > 250
         for broken in [
             'source = missing ;',
@@ -159,7 +162,9 @@ class TestConformance(SubtestSuite):
         """Check continuation of a logical statement."""
         for op, status in [('1', 'PROVED'), ('2', 'REFUTED')]:
             src = f'ontology: Coins\nversion: 1\nprove:\n  - {op} =\n      probability(A) + probability(not A)\n'
-            r = parse(src)[1].schema['probability']['Coins']['proofs']
+            facts = parse(src)[1]
+            assert hasattr(facts, 'schema')
+            r = facts.schema['probability']['Coins']['proofs']
             assert [i['status'] for i in r] == [status]
 
     def test_migration(self: Self) -> None:
