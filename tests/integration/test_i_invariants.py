@@ -6,6 +6,7 @@ Check generated Horn programs against finite interpretations and proof replay.
 
 import json
 from itertools import combinations
+from pathlib import Path
 from typing import Self
 from unittest.mock import patch
 
@@ -374,17 +375,38 @@ class TestEvidence:
         output = cli_output('prove', '-', source=source, expected=1)
         assert output.splitlines()[1].startswith(f'{verdict} claim:')
 
-    def test_inconclusive(self: Self) -> None:
-        """Distinguish an undecided formula from interrupted proof search."""
+    def test_inconclusive(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Distinguish an undecided formula from interrupted proof search.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Directory for the CLI copy of the same ontology.
+        """
         source = (
             'ontology: T\nversion: 1\nclasses:\n  - A\n  - B\ninstances:\n  Tile: A\n'
             'axioms:\n  identity: ∀ ?x. A(?x) ⇒ A(?x)\n'
         )
         goal = 'Tile is_a B'
         assert v1.ask(goal, source=source)['status'] == 'UNKNOWN'
+        path = tmp_path / 'timeout.model'
+        path.write_text(source, encoding='utf8')
         timeout = {'status': 'UNKNOWN', 'reason': 'timeout'}
         with patch('modellang_core.search.solve', return_value=timeout):
             answer = v1.ask(goal, source=source)
+            result = v1.infer('prove', goal, source=source)
+            report = cli_output('infer', 'prove', path, goal, expected=1)
+        assert result['status'] == 'INCONCLUSIVE'
+        assert result['evidence'] == [{'explanation': 'timeout'}]
+        assert report.splitlines() == [
+            f'INCONCLUSIVE [logic] {goal}',
+            'Method: logical entailment',
+            'timeout',
+        ]
         assert answer['status'] == 'INCONCLUSIVE'
         assert answer['explanation'] == 'timeout'
 

@@ -11,6 +11,7 @@ Replay witnesses independently and reject corrupted steps.
 import json
 import subprocess
 import sys
+from pathlib import Path
 from typing import Self
 
 import pytest
@@ -242,6 +243,38 @@ class TestProofFiles(WorkspaceSuite):
         cli_output(*args)
         dep.write_text(library + '\n# changed', encoding='utf8')
         cli_error(*args)
+
+    @pytest.mark.parametrize(
+        ('relative', 'count'),
+        [
+            ('construct/geometry.modelproof', 2),
+            ('interop/geometry.modelproof', 2),
+            ('proofs/squares.modelproof', 1),
+        ],
+    )
+    def test_saved_certificate(
+        self: Self,
+        relative: str,
+        count: int,
+    ) -> None:
+        """
+        Replay checked-in artifacts with only the standalone Python file.
+
+        Parameters
+        ----------
+        relative : str
+            Certificate path under examples.
+        count : int
+            Expected number of independently verified claims.
+        """
+        verifier = self.root / 'kernel.py'
+        verifier.write_bytes(Path(kernel.__file__).read_bytes())
+        output = subprocess.check_output(
+            [sys.executable, '-IS', verifier, EXAMPLES / relative],
+            cwd=self.root,
+            text=True,
+        )
+        assert output.strip() == f'VERIFIED {count} claim(s) under embedded premises'
 
     def test_standalone(self: Self) -> None:
         """Verify a proof with the standalone kernel."""
