@@ -108,6 +108,7 @@ def command(
             )
     args = cli.parse_args(argv)
     action = args.action
+    result: object
     try:
         if action == 'benchmark':
             from .benchmark import measure

@@ -18,7 +18,7 @@ from .commands import run_report
 from .kernel import require
 from .logic import ID, Program, close
 from .si import _number, convert, display
-from .syntax import Node
+from .syntax import Node, typed_facts
 
 if TYPE_CHECKING:
     from .modules import Module
@@ -114,9 +114,7 @@ def read_block(
     dict
         Orbital data and measurements by body.
     """
-    alias = next((k for k, v in module.imports.items() if v.path == STANDARD), None)
-    block.check(alias, 'astronomy requires a direct import of std.astronomy')
-    prefix = alias + '.'
+    prefix = module.import_prefix(STANDARD, block)
     facts = module.program[1]
     sections = {}
     for key, _, part in block.mapping():
@@ -172,12 +170,13 @@ def read_block(
         ('periods', 'OrbitalPeriod', 'orbital_period', 'shorter_period_than'),
     ):
         values = {}
-        groups = {}
+        groups: dict[str, list[str]] = {}
         for name, (value, row) in sections.get(key, {}).items():
             row.check(name in parents, 'measurement requires an orbiting body')
             tokens = value.split()
             row.check(len(tokens) == 2, 'expected VALUE UNIT')
             number, unit = tokens
+            factor: Fraction | int
             try:
                 if key == 'periods':
                     require(unit in TIMES, 'expected s, min, h, d or a')
@@ -230,7 +229,7 @@ def orbit(
         Description of the recorded orbit chain.
     """
     _, facts, rules, _ = program
-    require(hasattr(facts, 'module'), 'load an astronomy ontology')
+    facts = typed_facts(facts, 'load an astronomy ontology')
     subject = facts.module.resolve(name, 'individual')
     proof, _ = close(facts, rules)
     require(

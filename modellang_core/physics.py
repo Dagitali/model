@@ -215,8 +215,9 @@ def _infer(
         left = _infer(node.left, variables)
         if isinstance(node.op, ast.Pow):
             power = node.right
-            negative = isinstance(power, ast.UnaryOp) and isinstance(power.op, ast.USub)
-            if negative:
+            negative = False
+            if isinstance(power, ast.UnaryOp) and isinstance(power.op, ast.USub):
+                negative = True
                 power = power.operand
             if (
                 left.vector
@@ -354,7 +355,8 @@ def read_block(
                 row.fail(str(exc))
             row.check(not unit.offset, 'use K for temperature')
             variables[name] = Quantity(unit.dimensions, fields[0] == 'vector')
-    node.check(equations is not None, 'physics requires equations')
+    if equations is None:
+        node.fail('physics requires equations')
     results = {}
     for label, equation, row in equations.mapping():
         row.check(

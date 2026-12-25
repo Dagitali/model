@@ -219,6 +219,32 @@ class Module(_ModuleState):
         """
         return source_level(self.version)
 
+    def import_prefix(
+        self: Self,
+        standard: Path,
+        block: Node,
+    ) -> str:
+        """
+        Resolve the local prefix for a required standard module.
+
+        Parameters
+        ----------
+        standard : Path
+            Bundled source that must be imported directly.
+        block : Node
+            Section requiring the import.
+
+        Returns
+        -------
+        str
+            Local alias with its trailing dot.
+        """
+        for alias, dependency in self.imports.items():
+            if dependency.path == standard and alias:
+                return alias + '.'
+        section = block.text.partition(':')[0]
+        block.fail(f'{section} requires a direct import of std.{standard.stem}')
+
     def format(
         self: Self,
         table: bool,

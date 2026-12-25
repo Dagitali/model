@@ -329,7 +329,7 @@ def explain(
         needed = {k for _, refs, _ in c['steps'] for k in refs} | {
             rows.index(c['goal']),
         }
-        ids = {}
+        ids: dict[int, str] = {}
         for j, a in enumerate(rows):
             if j not in needed and j < len(start):
                 continue

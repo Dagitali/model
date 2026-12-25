@@ -59,12 +59,13 @@ def compute(
             raise ValueError(f'{name} expects at least two integers')
     elif len(args) != (3 if name == 'congruent' else 2):
         raise ValueError(f'wrong argument count for {name}')
-    values = []
+    values: list[int | z3.ArithRef] = []
     for x in args:
         if isinstance(x, Fraction) and x.denominator == 1:
             values.append(int(x))
         elif (
-            z
+            not isinstance(x, Fraction)
+            and z is not None
             and z.is_arith(x)
             and x.is_int()
             and name in ('divides', 'mod', 'congruent')
@@ -80,6 +81,8 @@ def compute(
         a, b = values
         if isinstance(a, int):
             return b == 0 if a == 0 else b % abs(a) == 0
+        if z is None:
+            raise ValueError('symbolic division requires a solver')
         return z.If(a == 0, b == 0, b % a == 0)
     modulus = values[-1]
     if not isinstance(modulus, int) or modulus <= 0:

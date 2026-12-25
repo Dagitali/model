@@ -832,6 +832,38 @@ def compile_native(
     return name, facts, rules, commands
 
 
+def typed_facts(
+    facts: dict[Atom, str],
+    message: str,
+    attribute: str = 'module',
+) -> Facts:
+    """
+    Require parsed facts with the metadata needed by a command.
+
+    Parameters
+    ----------
+    facts : dict
+        Ground facts from a parsed program.
+    message : str
+        Diagnostic for a program missing the required metadata.
+    attribute : str, optional
+        Metadata field required by the caller.
+
+    Returns
+    -------
+    Facts
+        Original facts with the required field.
+
+    Raises
+    ------
+    ValueError
+        If the program lacks the required metadata.
+    """
+    if not isinstance(facts, Facts) or not hasattr(facts, attribute):
+        raise ValueError(message)
+    return facts
+
+
 def parse(
     source: str,
     path: Path | None = None,

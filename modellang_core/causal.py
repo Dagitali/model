@@ -13,13 +13,26 @@ from collections.abc import Iterator
 from fractions import Fraction
 from graphlib import CycleError, TopologicalSorter
 from itertools import product
-from typing import Any
+from typing import Any, TypedDict
 
 from .commands import file_operations, run_report
 from .kernel import require
 from .logic import ID, Program
 from .probability import number
 from .syntax import Node
+
+# SECTION: CLASSES
+
+
+class _Variable(TypedDict):
+    """Keep parent order aligned with the bits in the probability table."""
+
+    parents: list[str]
+    table: dict[str, str]
+
+
+# !SECTION
+
 
 # SECTION: FUNCTIONS
 
@@ -49,7 +62,7 @@ def collect(
             and fields.keys() <= {'variables', 'source', 'hidden'},
             'expected variables and optional source and hidden',
         )
-        variables = {}
+        variables: dict[str, _Variable] = {}
         for header, value, row in fields['variables'][1].mapping():
             variable, sep, tail = header.partition(' given ')
             parents = [s.strip() for s in tail.split(',')] if sep else []
@@ -252,7 +265,7 @@ def adjust(
         not set(parents).intersection(graph['hidden']),
         'parent adjustment unavailable with hidden treatment parents',
     )
-    groups = {}
+    groups: dict[str, list[Fraction]] = {}
     for row, p in worlds(graph, {}):
         key = ''.join(str(row[v]) for v in parents)
         group = groups.setdefault(key, [Fraction(0) for _ in range(3)])
@@ -365,8 +378,8 @@ def evaluate(
     else:
         y, sep, conditions = expression.strip().partition(' given ')
         y = variable(y)
-        observed = {}
-        forced = {}
+        observed: dict[str, int] = {}
+        forced: dict[str, int] = {}
         if sep:
             for term in conditions.split(','):
                 term = term.strip()

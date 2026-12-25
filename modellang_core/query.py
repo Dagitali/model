@@ -93,9 +93,15 @@ def bindings(
         -------
         tuple
             Predicate, arguments and polarity.
+
+        Raises
+        ------
+        ValueError
+            If the text is not a subject, predicate and object pattern.
         """
         m = re.fullmatch(rf'({TERM}) (?:has_a )?({REF})([+]?) ({TERM})', text)
-        require(m, 'expected <subject> <predicate> <object>, got ' + text)
+        if not m:
+            raise ValueError('expected <subject> <predicate> <object>, got ' + text)
         x, p, plus, y = m.groups()
         pred = (
             'isa'
@@ -216,14 +222,20 @@ def execute(
     -------
     dict
         Query response or execution plan.
+
+    Raises
+    ------
+    ValueError
+        If the query is malformed or uses an unsupported operation.
     """
     normalized = ' '.join(text.strip().removesuffix(';').split())
     if normalized.upper().startswith('DISCOVER '):
-        from .discovery import select
+        from .discovery import select as discover
 
-        return select(db, normalized, at, plan)
+        return discover(db, normalized, at, plan)
     m = SELECT.fullmatch(normalized)
-    require(m, 'expected SELECT ?x FROM Ontology [AS OF N] WHERE ...')
+    if not m:
+        raise ValueError('expected SELECT ?x FROM Ontology [AS OF N] WHERE ...')
     fields, scope, v, body, order, direction, limit = m.groups()
     require(at is None or v is None, 'choose --at or AS OF')
     revision = v if v is not None else at
@@ -242,7 +254,7 @@ def execute(
     patterns = [parse(item) for item in parts]
     # Prefer constrained patterns and then joins on already bound variables.
     selected = []
-    bound = set()
+    bound: set[str] = set()
 
     def cost(
         row: tuple[str, str, str, bool],
@@ -290,7 +302,8 @@ def execute(
         'ORDER BY needs a projected variable',
     )
     args = {'rev': rev['id']}
-    tables, where, ctes, expr = [], [], [], {}
+    tables, where, ctes = [], [], []
+    expr: dict[str, str] = {}
     source = 'visible_edges'
     if slices:
         source = 'dated'
@@ -460,7 +473,7 @@ def why(
     for namespace, doc in metadata.get('citations', {}).items():
         from collections import defaultdict
 
-        by_target = defaultdict(dict)
+        by_target: defaultdict[str, dict[str, dict[str, object]]] = defaultdict(dict)
         by_rule = {}
         by_fact = {}
         for key, entry in doc['passages'].items():

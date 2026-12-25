@@ -60,7 +60,7 @@ def collect(
     ValueError
         If a constraint is unsupported or ill-typed.
     """
-    types = {}
+    types: dict[str, str] = {}
     labels = {r[1] for r in module.formulas} | {
         module.namespace + '.' + r.name for r in module.program[2]
     }

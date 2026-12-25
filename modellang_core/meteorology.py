@@ -252,15 +252,10 @@ def read_block(
     dict
         Observations indexed by declaration name.
     """
-    alias = next(
-        (key for key, dep in module.imports.items() if dep.path == STANDARD),
-        None,
-    )
-    block.check(alias, 'meteorology requires a direct import of std.meteorology')
-    prefix = alias + '.'
+    prefix = module.import_prefix(STANDARD, block)
     facts = module.program[1]
     records = {}
-    roles = {}
+    roles: dict[str, str] = {}
 
     def declare(
         name: str,
@@ -318,7 +313,7 @@ def read_block(
             declare(name, KINDS[reading.kind][0], row)
             records[name] = reading
             facts[prefix + 'reported_in', name, group] = f'meteorology line {row.line}'
-    groups = {}
+    groups: dict[tuple[str, ...], list[str]] = {}
     for name, reading in records.items():
         context = tuple(getattr(reading, field) for field in CONTEXT)
         groups.setdefault(context, []).append(name)

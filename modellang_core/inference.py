@@ -7,7 +7,7 @@ Incremental Horn closure using a work queue and bound argument indexes.
 from __future__ import annotations
 
 from collections import defaultdict, deque
-from collections.abc import Iterable
+from collections.abc import Sequence
 
 from .logic import Atom, Bindings, Proof, Rule, _verify_steps, substitute, verify
 
@@ -75,10 +75,13 @@ def _extend(
     tuple
         Updated proof and number of processed rows.
     """
-    proof = dict(previous or {})
+    previous = previous or {}
+    proof = previous.copy()
     proof.update({a: (label, ()) for a, label in facts.items()})
-    queue = deque(a for a in facts if not previous or a not in previous)
-    indexes = defaultdict(list)
+    queue = deque(a for a in facts if a not in previous)
+    indexes: defaultdict[tuple[str, str | None, str | None], list[Atom]] = defaultdict(
+        list,
+    )
     triggers = defaultdict(list)
 
     def index(
@@ -99,7 +102,7 @@ def _extend(
     def candidates(
         pattern: Atom,
         env: Bindings,
-    ) -> Iterable[Atom]:
+    ) -> Sequence[Atom]:
         """
         Select proof rows compatible with the bound arguments.
 
@@ -115,9 +118,9 @@ def _extend(
         sequence
             Compatible rows from the argument indexes.
         """
-        p, x, y = substitute(pattern, env)
-        x = None if x.startswith('?') else x
-        y = None if y.startswith('?') else y
+        p, left, right = substitute(pattern, env)
+        x = None if left.startswith('?') else left
+        y = None if right.startswith('?') else right
         if x is not None and y is not None:
             return [(p, x, y)] if (p, x, y) in proof else []
         return indexes.get((p, x, y), ())

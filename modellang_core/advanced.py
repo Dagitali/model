@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any
 from .logic import ID
 from .prover import Prover
 from .symbolic import INT
-from .syntax import CURRENT_HEADERS, dump_ir, parse, source_level
+from .syntax import CURRENT_HEADERS, dump_ir, parse, source_level, typed_facts
 from .validation import validated_closure
 
 if TYPE_CHECKING:
@@ -138,7 +138,8 @@ def statement(
         if m[2].lower() == 'if':
             a, b = b, a
         if m[2].lower() == 'if and only if':
-            return 'iff', *sorted((a, b))
+            left, right = sorted((a, b))
+            return 'iff', left, right
         return 'all', a, b
     if m := match(
         rf'({ID}) (?:is|has been) (?:either )?{ART}({ID}) or {ART}({ID})(,? but not both)?',
@@ -193,7 +194,7 @@ def analyze(
     """
     if not text.strip().endswith('.'):
         raise ValueError('end each statement with a period')
-    named = set()
+    named: set[str] = set()
     records = []
     for number, raw in enumerate(text.strip()[:-1].split('.'), 1):
         s = ' '.join(raw.split())
@@ -326,7 +327,7 @@ def render(
     """
     if not re.fullmatch(ID, name):
         raise ValueError('invalid ontology name')
-    parents = defaultdict(set)
+    parents: defaultdict[str, set[str]] = defaultdict(set)
     individuals = set()
     blocks = defaultdict(list)
     for goal, (op, a, b) in sorted(
@@ -452,7 +453,7 @@ def equivalent(
     """
     import z3
 
-    types = {}
+    types: dict[str, str] = {}
 
     def side(
         text: str,
@@ -481,6 +482,7 @@ def equivalent(
                 'comparison requires assertions without tentative statements or goals',
             )
         _, facts, rules, _ = parse(render(records, 'Comparison'))
+        facts = typed_facts(facts, 'expected a typed ontology')
         p = Prover(facts, rules)
         for symbol, kind in facts.module.symbols.items():
             if types.setdefault(symbol, kind) != kind:
@@ -650,7 +652,8 @@ def decode(
     """
     program = parse(source, path)
     name, facts, rules, commands = program
-    header = getattr(facts, 'schema', {}).get('version')
+    facts = typed_facts(facts, 'expected a typed ontology', 'schema')
+    header = facts.schema.get('version')
     if header not in CURRENT_HEADERS and source_level(header) != 18:
         raise ValueError('expected a typed ontology')
     lines = []
@@ -678,7 +681,8 @@ def decode(
         _, subject, concept = cmd[1]
         lines.append(f'Prove that {short(subject)} is a {short(concept)}')
     english = '\n'.join(re.sub(r'\ba (?=[AEIOU])', 'an ', s) + '.' for s in lines)
-    if dump_ir(parse(compile_passage(english, name)['model'])) != dump_ir(program):
+    model = compile_passage(english, name)['model']
+    if not isinstance(model, str) or dump_ir(parse(model)) != dump_ir(program):
         raise ValueError('advanced English cannot preserve this program')
     return english
 
@@ -737,6 +741,7 @@ def command(
         """
         return sys.stdin.read() if str(p) == '-' else p.read_text(encoding='utf8')
 
+    result: object
     try:
         if compare:
             if str(args.file) == str(args.other) == '-':
