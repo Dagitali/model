@@ -12,7 +12,7 @@ from collections import defaultdict
 from collections.abc import Iterable
 from fractions import Fraction
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from .commands import run_report
 from .kernel import require
@@ -22,7 +22,7 @@ from .syntax import Node
 if TYPE_CHECKING:
     import sympy as sp
 
-    from .probability import Engine
+    from .probability import Engine, ProbabilityData
 
 # SECTION: CONSTANTS
 
@@ -44,7 +44,7 @@ MEASURES = (
 
 def collect(
     block: Node,
-    data: dict[str, dict[str, Any]],
+    data: ProbabilityData,
 ) -> None:
     """
     Register finite distributions and information requests.
@@ -53,8 +53,8 @@ def collect(
     ----------
     block : Node
         Root of the indented declarations to read.
-    data : object
-        Content supplied for this operation.
+    data : ProbabilityData
+        Linked distributions to extend with the joint table and marginals.
     """
     from .probability import number
 
@@ -70,17 +70,16 @@ def collect(
             rf'distribution\[(\d+)\]\{{({ID}),({ID}),probability\}}',
             header,
         )
-        table.check(
-            match and int(match[1]) == len(table.children) > 0,
-            'expected distribution[N]{X,Y,probability} with N rows',
-        )
+        if not match or not table.children or int(match[1]) != len(table.children):
+            table.fail('expected distribution[N]{X,Y,probability} with N rows')
         a, b = match[2], match[3]
         node.check(
             a != b and all(k not in data['variables'] for k in (a, b)),
             'joint variables require distinct unused names',
         )
         rows = {}
-        left, right = defaultdict(Fraction), defaultdict(Fraction)
+        left = defaultdict[Fraction, Fraction](Fraction)
+        right = defaultdict[Fraction, Fraction](Fraction)
         for row in table.children:
             cols = row.leaf().split(',')
             row.check(len(cols) == 3, 'expected two numeric outcomes and a probability')
@@ -162,6 +161,11 @@ def evaluate(
     -------
     sympy.Expr
         Requested information quantity.
+
+    Raises
+    ------
+    ValueError
+        If the arguments lack a shared distribution or weighted events.
     """
     from .probability import event
 
@@ -185,7 +189,8 @@ def evaluate(
             ),
             None,
         )
-        require(pair, 'a shared joint distribution is required')
+        if pair is None:
+            raise ValueError('a shared joint distribution is required')
         masses = [Fraction(row[2]) for row in pair['rows']]
         x, y = (entropy(map(Fraction, variables[k].values())) for k in (a, b))
         # Exact independence avoids uncancelled logarithms for non-dyadic tables.

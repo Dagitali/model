@@ -11,11 +11,11 @@ from collections.abc import Sequence
 from fractions import Fraction
 from itertools import product
 from operator import ge, le, ne
-from typing import TYPE_CHECKING, Any, Self
+from typing import TYPE_CHECKING, Any, NamedTuple, NotRequired, Self, TypedDict
 
+from . import information
 from .contexts import bullets
 from .contracts import Evaluation
-from .information import MEASURES
 from .kernel import require
 from .logic import ID
 from .modal import Checker, parse_formula
@@ -34,9 +34,11 @@ if TYPE_CHECKING:
 NUMBER = r'-?(?:[0-9]+/[0-9]+|[0-9]+(?:\.[0-9]+)?)'
 FUNCTIONS = (
     r'probability|independent|expectation|variance|standard_deviation|posterior|causal|adjusted|effect|'
-    + '|'.join(MEASURES)
+    + '|'.join(information.MEASURES)
 )
 OPS = {**COMPARISONS, '!=': ne, '<=': le, '>=': ge}
+# Match multi-character operators before their single-character prefixes.
+COMPARISON_TOKENS = tuple(sorted(OPS, key=len, reverse=True))
 
 
 # !SECTION
@@ -236,11 +238,11 @@ def split(
 
     Returns
     -------
-    object
-        Selected split point and operation.
+    tuple or None
+        Left operand, operator and right operand when a split exists.
     """
     depth = 0
-    choice = None
+    choice: tuple[int, str] | None = None
     i = 0
     while i < len(text):
         c = text[i]
@@ -251,17 +253,21 @@ def split(
         elif not depth and i:
             op = next((s for s in ops if text.startswith(s, i)), None)
             if op and not (op == '-' and text[:i].rstrip().endswith(('+', '-', '*'))):
-                choice = (text[:i].strip(), op, text[i + len(op) :].strip())
+                choice = i, op
                 i += len(op)
                 continue
         require(depth >= 0, 'unmatched parenthesis')
         i += 1
     require(depth == 0, 'unmatched parenthesis')
-    return choice
+    if choice is None:
+        return None
+    index, op = choice
+    return text[:index].strip(), op, text[index + len(op) :].strip()
 
 
 def event(
     text: str,
+    names: set[str] | None = None,
 ) -> tuple[Any, ...]:
     """
     Parse a Boolean event expression.
@@ -270,6 +276,8 @@ def event(
     ----------
     text : str
         Source text to interpret.
+    names : set of str, optional
+        Accumulate the atomic events needed for symbolic enumeration.
 
     Returns
     -------
@@ -290,6 +298,8 @@ def event(
             Left operand or item under consideration.
         """
         if a[0] in ('atom', 'member'):
+            if names is not None:
+                names.add(Checker.key(a))
             return
         require(a[0] in ('¬', '∧', '∨', '⇒', '⇔'), 'expected a Boolean event')
         for child in a[1:]:
@@ -334,31 +344,64 @@ def indicator(
 # SECTION: CLASSES
 
 
+class ProbabilityData(TypedDict):
+    """Store exact model inputs and optional linked probability results."""
+
+    weights: dict[str, str]
+    variables: dict[str, dict[str, str]]
+    bayesian: dict[str, dict[str, Any]]
+    evaluations: NotRequired[dict[str, Evaluation]]
+    proofs: NotRequired[list[Evaluation]]
+    causal: NotRequired[dict[str, dict[str, Any]]]
+    pairs: NotRequired[dict[str, dict[str, Any]]]
+    claims: NotRequired[dict[str, dict[str, Any]]]
+
+
+class _Explanation(Evaluation, total=False):
+    """Include a decimal approximation only when explicitly requested."""
+
+    approximation: dict[str, str | int]
+
+
+class _Mass(NamedTuple):
+    """Cache an exact total alongside the worlds used to explain it."""
+
+    total: Fraction
+    worlds: dict[str, str]
+
+
 class Engine:
     """Evaluate probability expressions over a finite model."""
 
     def __init__(
         self: Self,
-        data: dict[str, object],
-        frame: dict[str, object] | None,
+        data: ProbabilityData,
+        frame: dict[str, Any] | None,
     ) -> None:
         """
         Initialize event masses and caches for the selected frame.
 
         Parameters
         ----------
-        data : dict[str, object]
-            Content supplied for this operation.
+        data : ProbabilityData
+            Linked probability models and distributions.
         frame : dict[str, object] or None
             Worlds, accessibility relations and local assertions.
+
+        Raises
+        ------
+        ValueError
+            If weighted worlds lack a modal frame.
         """
         self.data = data
         self.frame = frame
         self.weights = {k: Fraction(v) for k, v in data['weights'].items()}
-        self.checker = Checker(frame) if self.weights else None
-        self.cache = {}
-        self.trace = []
-        self.symbolic = False
+        if self.weights and frame is None:
+            raise ValueError('weighted worlds require a frame')
+        self.checker = Checker(frame) if frame is not None and self.weights else None
+        self.cache: dict[tuple[Any, ...], _Mass] = {}
+        self.trace: list[dict[str, object]] = []
+        self._rows: list[tuple[dict[str, bool], z3.ArithRef]] = []
 
     def mass(
         self: Self,
@@ -376,15 +419,22 @@ class Engine:
         -------
         object
             Total probability of the event.
+
+        Raises
+        ------
+        ValueError
+            If a world has no weight model or its event is undetermined.
         """
-        if self.symbolic:
+        if self._rows:
             import z3
 
-            matching = [v for row, v in self.rows if indicator(tree, row)]
+            matching = [v for row, v in self._rows if indicator(tree, row)]
             return z3.Sum(matching) if matching else z3.RealVal(0)
-        require(self.weights, 'probability evaluation requires weighted worlds')
+        if self.checker is None:
+            raise ValueError('probability evaluation requires weighted worlds')
         if tree not in self.cache:
             hits = {}
+            total = Fraction(0)
             for w, p in self.weights.items():
                 if not p:
                     continue
@@ -395,8 +445,9 @@ class Engine:
                 )
                 if check['status'] == 'PROVED':
                     hits[w] = str(p)
-            self.cache[tree] = hits
-        return sum((Fraction(v) for v in self.cache[tree].values()), Fraction(0))
+                    total += p
+            self.cache[tree] = _Mass(total, hits)
+        return self.cache[tree].total
 
     def value(
         self: Self,
@@ -414,6 +465,11 @@ class Engine:
         -------
         object
             Numeric or symbolic value.
+
+        Raises
+        ------
+        ValueError
+            If the expression or its required distribution is invalid.
         """
         s = s.strip()
         for ops in (('+', '-'), ('*',)):
@@ -429,26 +485,31 @@ class Engine:
         if s.startswith('(') and s.endswith(')'):
             return self.value(s[1:-1])
         if re.fullmatch(NUMBER, s):
-            if self.symbolic:
+            if self._rows:
                 import z3
 
                 return z3.RealVal(str(number(s)))
             return number(s)
         m = re.fullmatch(rf'({FUNCTIONS})\((.+)\)', s)
-        require(m, 'invalid probability expression: ' + s)
+        if not m:
+            raise ValueError('invalid probability expression: ' + s)
         fn, arg = m.groups()
         if fn == 'probability':
             a, sep, b = arg.partition(' given ')
             tree = event(a)
             if not sep:
                 value = self.mass(tree)
-                if not self.symbolic:
+                if not self._rows:
                     self.trace.append(
-                        dict(event=a, worlds=self.cache[tree], mass=str(value)),
+                        dict(
+                            event=a,
+                            worlds=self.cache[tree].worlds.copy(),
+                            mass=str(value),
+                        ),
                     )
                 return value
             require(
-                not self.symbolic,
+                not self._rows,
                 'conditional proofs require a distribution with positive evidence',
             )
             cond = event(b)
@@ -463,32 +524,32 @@ class Engine:
                 dict(
                     event=a,
                     given=b,
-                    worlds=self.cache[joint],
+                    worlds=self.cache[joint].worlds.copy(),
                     joint=str(numerator),
-                    evidence_worlds=self.cache[cond],
+                    evidence_worlds=self.cache[cond].worlds.copy(),
                     denominator=str(denominator),
                 ),
             )
             return numerator / denominator
-        require(not self.symbolic, 'missing distribution')
+        require(not self._rows, 'missing distribution')
         if fn in ('causal', 'effect', 'adjusted'):
-            from .causal import evaluate
+            from . import causal
 
-            value, trace = evaluate(self.data.get('causal', {}), fn, arg)
+            value, trace = causal.evaluate(self.data.get('causal', {}), fn, arg)
             self.trace.append(trace)
             return value
-        if fn in MEASURES:
-            from .information import evaluate
-
-            return evaluate(self, fn, arg)
+        if fn in information.MEASURES:
+            return information.evaluate(self, fn, arg)
         if fn == 'posterior':
             model = self.data['bayesian'].get(arg)
-            require(model, 'unknown Bayesian model ' + arg)
-            self.trace.append(model)
+            if not model:
+                raise ValueError('unknown Bayesian model ' + arg)
+            self.trace.append(model.copy())
             return Fraction(model['value'])
         require(fn != 'independent', 'use independent as a standalone proposition')
         dist = self.data['variables'].get(arg)
-        require(dist, 'unknown random variable ' + arg)
+        if not dist:
+            raise ValueError('unknown random variable ' + arg)
         pairs = [(Fraction(x), Fraction(p)) for x, p in dist.items()]
         mean = sum(x * p for x, p in pairs)
         var = sum(p * (x - mean) ** 2 for x, p in pairs)
@@ -506,7 +567,7 @@ class Engine:
     def assertion(
         self: Self,
         s: str,
-    ) -> bool | z3.BoolRef:
+    ) -> bool | z3.BoolRef | None:
         """
         Compare the two sides of a probabilistic assertion.
 
@@ -517,24 +578,30 @@ class Engine:
 
         Returns
         -------
-        object
-            Truth of the comparison when determined.
+        bool, z3.BoolRef or None
+            Comparison result, symbolic constraint or undecidable order.
+
+        Raises
+        ------
+        ValueError
+            If the proposition lacks two events or a comparison.
         """
         if s.startswith('independent(') and s.endswith(')'):
             args = split(s[12:-1], (',',))
-            require(args, 'independent expects two events')
+            if not args:
+                raise ValueError('independent expects two events')
             a, _, b = args
             s = f'probability(({a}) and ({b})) = probability({a}) * probability({b})'
-        parts = split(s, ('>=', '<=', '!=', '≠', '≥', '≤', '=', '>', '<'))
-        require(parts, 'expected a probability comparison')
+        parts = split(s, COMPARISON_TOKENS)
+        if not parts:
+            raise ValueError('expected a probability comparison')
         a, op, b = parts
+        start = len(self.trace)
         x, y = self.value(a), self.value(b)
-        if not self.symbolic:
+        if not self._rows:
             self.trace.append(dict(left=str(x), operator=op, right=str(y)))
-        if any('measure' in step for step in self.trace):
-            from .information import compare
-
-            return compare(x, op, y)
+        if any('measure' in step for step in self.trace[start:]):
+            return information.compare(x, op, y)
         return OPS[op](x, y)
 
     def universal(
@@ -553,28 +620,15 @@ class Engine:
         -------
         str
             Verdict over all admissible assignments.
+
+        Raises
+        ------
+        ValueError
+            If the event syntax or number of atomic events is invalid.
         """
         import z3
 
-        names = set()
-
-        def collect(
-            t: tuple[Any, ...],
-        ) -> None:
-            """
-            Accumulate the event variables in a formula.
-
-            Parameters
-            ----------
-            t : object
-                Term or expression subtree being processed.
-            """
-            if t[0] in ('atom', 'member'):
-                names.add(Checker.key(t))
-            else:
-                for c in t[1:]:
-                    collect(c)
-
+        names: set[str] = set()
         for m in re.finditer(r'\b(probability|independent)\(', s):
             depth = 1
             for i in range(m.end(), len(s)):
@@ -585,32 +639,38 @@ class Engine:
             body = s[m.end() : i]
             if m[1] == 'independent':
                 args = split(body, (',',))
-                require(args, 'independent expects two events')
-                collect(event(args[0]))
-                collect(event(args[2]))
+                if not args:
+                    raise ValueError('independent expects two events')
+                event(args[0], names)
+                event(args[2], names)
             else:
-                collect(event(body))
+                event(body, names)
         require(
             0 < len(names) <= 10,
             'symbolic identities require 1 to 10 Boolean events',
         )
-        self.symbolic = True
-        self.rows = [
-            (dict(zip(sorted(names), bits, strict=False)), z3.Real(f'mass_{i}'))
-            for i, bits in enumerate(product((False, True), repeat=len(names)))
+        events = sorted(names)
+        rows = [
+            (dict(zip(events, bits, strict=True)), z3.Real(f'mass_{i}'))
+            for i, bits in enumerate(product((False, True), repeat=len(events)))
         ]
-        masses = [v for _, v in self.rows]
+        self._rows = rows
+        try:
+            claim = self.assertion(s)
+        finally:
+            self._rows = []
+        masses = [v for _, v in rows]
         solver = z3.Solver()
         solver.set(timeout=5000)
         solver.add(
             *(v >= 0 for v in masses),
             z3.Sum(masses) == 1,
-            z3.Not(self.assertion(s)),
+            z3.Not(claim),
         )
         status = solver.check()
         self.trace.append(
             dict(
-                events=sorted(names),
+                events=events,
                 assignments=len(masses),
                 assumptions='nonnegative masses summing to one',
             ),
@@ -620,27 +680,25 @@ class Engine:
             self.trace.append(
                 dict(
                     counterexample=[
-                        dict(events=row, weight=str(model.eval(v)))
-                        for row, v in self.rows
-                        if str(model.eval(v)) != '0'
+                        dict(events=row, weight=weight)
+                        for row, v in rows
+                        if (weight := str(model.eval(v))) != '0'
                     ],
                 ),
             )
+            return 'REFUTED'
         if status == z3.unknown:
             self.trace.append(dict(reason=solver.reason_unknown()))
-        return (
-            'PROVED'
-            if status == z3.unsat
-            else 'REFUTED'
-            if status == z3.sat
-            else 'UNKNOWN'
-        )
+            return 'UNKNOWN'
+        return 'PROVED'
 
     def result(
         self: Self,
         s: str,
         proof: bool = False,
-    ) -> Evaluation:
+        *,
+        digits: int | None = None,
+    ) -> _Explanation:
         """
         Record a calculation or proof with its supporting method.
 
@@ -650,6 +708,8 @@ class Engine:
             Source text to interpret.
         proof : bool, optional
             Whether to check a claim instead of computing a value.
+        digits : int, optional
+            Significant digits for a display approximation of a calculation.
 
         Returns
         -------
@@ -657,7 +717,6 @@ class Engine:
             Evaluation or proof record.
         """
         self.trace = []
-        self.symbolic = False
         method = 'exact finite enumeration'
         if (
             proof
@@ -673,7 +732,7 @@ class Engine:
                 method='symbolic event masses',
                 expression=s,
                 status=status,
-                trace=self.trace,
+                trace=self.trace.copy(),
             )
         assertion = proof or s.startswith('independent(')
         value = self.assertion(s) if assertion else self.value(s)
@@ -685,15 +744,25 @@ class Engine:
             method = 'exact Bayes'
         if any('operation' in step for step in self.trace):
             method = 'exact causal inference'
-        result: Evaluation = dict(
+        result: _Explanation = dict(
             method=method,
             expression=s,
             value=str(value),
-            trace=self.trace,
+            trace=self.trace.copy(),
         )
         if proof:
             result['status'] = (
                 'UNKNOWN' if value is None else 'PROVED' if value else 'REFUTED'
+            )
+        elif digits is not None:
+            require(1 <= digits <= 100, 'choose 1..100 significant digits')
+            require(not assertion, 'use independent as a standalone proposition')
+            from sympy import N
+
+            result['approximation'] = dict(
+                method='numerical approximation',
+                significant_digits=digits,
+                value=str(N(value, digits)),
             )
         return result
 
@@ -707,7 +776,7 @@ class Engine:
 def collect(
     module: Module,
     frame: dict[str, Any] | None,
-) -> dict[str, Any]:
+) -> ProbabilityData:
     """
     Compile probability declarations and their supporting frame.
 
@@ -724,12 +793,11 @@ def collect(
         Distributions, declarations and probability results.
     """
     blocks = module.graph_blocks
-    data: dict[str, Any] = dict(
+    data: ProbabilityData = dict(
         weights={},
         variables={},
         bayesian={},
         evaluations={},
-        proofs=[],
     )
     if 'claims' in blocks:
         from .probability_language import decode, encode
@@ -747,7 +815,7 @@ def collect(
                 data['weights'][w] = str(number(entries['weight'], True))
         if data['weights']:
             require(
-                data['weights'].keys() == frame['worlds'].keys(),
+                frame is not None and data['weights'].keys() == frame['worlds'].keys(),
                 'every world requires a weight',
             )
             require(
@@ -776,13 +844,12 @@ def collect(
         for key, text, _node in blocks['evaluate'].mapping():
             if relevant(text):
                 data['evaluations'][key] = engine.result(text)
-    for claim in module.probability_proofs:
-        data['proofs'].append(engine.result(claim, True))
+    data['proofs'] = [engine.result(claim, True) for claim in module.probability_proofs]
     return data
 
 
 def engine(
-    schema: dict[str, object],
+    schema: dict[str, Any],
     scope: str,
 ) -> Engine:
     """
@@ -790,7 +857,7 @@ def engine(
 
     Parameters
     ----------
-    schema : dict[str, object]
+    schema : dict
         Linked declarations grouped by reasoning domain.
     scope : str
         Namespace or context that limits the operation.
@@ -799,9 +866,15 @@ def engine(
     -------
     Engine
         Calculator for the selected namespace.
+
+    Raises
+    ------
+    ValueError
+        If the namespace lacks a probability model.
     """
     data = schema.get('probability', {}).get(scope)
-    require(data is not None, 'no probability model in ' + scope)
+    if data is None:
+        raise ValueError('no probability model in ' + scope)
     return Engine(data, schema.get('modal', {}).get(scope))
 
 
@@ -838,6 +911,11 @@ def select(
     -------
     dict
         Projected rows or an execution plan.
+
+    Raises
+    ------
+    ValueError
+        If the query is malformed or the worlds lack weights.
     """
     require(
         not order and re.fullmatch(rf'\?{ID}', fields),
@@ -852,15 +930,16 @@ def select(
         body,
         re.I | re.ASCII,
     )
-    require(
-        m,
-        'expected probability(?event) >= threshold with optional matching ORDER BY',
-    )
+    if not m:
+        raise ValueError(
+            'expected probability(?event) >= threshold with optional matching ORDER BY',
+        )
     argument, op, value, direction = m.groups()
     suffix = argument.removeprefix(fields)
     threshold = number(value, True)
     calculator = engine(ir, metadata['scope'])
-    require(calculator.weights, 'event queries require weighted worlds')
+    if calculator.frame is None or not calculator.weights:
+        raise ValueError('event queries require weighted worlds')
     events = set()
     for facts in calculator.frame['worlds'].values():
         for _, text in facts:

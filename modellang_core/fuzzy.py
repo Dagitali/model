@@ -17,7 +17,7 @@ from .commands import file_operations, run_report
 from .contracts import Evaluation
 from .kernel import require
 from .logic import ID, Program
-from .probability import NUMBER, OPS, number, split
+from .probability import COMPARISON_TOKENS, NUMBER, OPS, number, split
 from .probability import relevant as probabilistic
 from .syntax import Node
 
@@ -351,7 +351,7 @@ def result(
 
     record: Evaluation = dict(method=METHOD, expression=text, trace=trace)
     if proof:
-        parts = split(text, ('>=', '<=', '!=', '≠', '≥', '≤', '=', '>', '<'))
+        parts = split(text, COMPARISON_TOKENS)
         if parts is None:
             raise ValueError('expected a comparison of membership degrees')
         left, op, right = parts
