@@ -10,11 +10,12 @@ import argparse
 import json
 import re
 import sys
+from collections import defaultdict
 from collections.abc import Iterator
 from fractions import Fraction
 from itertools import combinations, pairwise, permutations
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypedDict
 
 from .contexts import bullets
 from .formulas import Parser
@@ -31,6 +32,19 @@ if TYPE_CHECKING:
 
 KINDS = {'implication', 'inheritance', 'equivalence', 'symmetry', 'transitivity'}
 METHODS = {'differences', 'recurrence', 'polynomial'}
+
+
+# !SECTION
+
+
+# SECTION: CLASSES
+
+
+class _Sequence(TypedDict):
+    """Pair observed terms with the selected discovery methods."""
+
+    values: list[int]
+    methods: list[str]
 
 
 # !SECTION
@@ -86,8 +100,9 @@ def choices(
         Selected options in input order.
     """
     items = list(bullets(node))
+    unique = set(items)
     node.check(
-        items and set(items) <= allowed and len(set(items)) == len(items),
+        items and unique <= allowed and len(unique) == len(items),
         'expected distinct choices from ' + ', '.join(sorted(allowed)),
     )
     return items
@@ -116,7 +131,10 @@ def prepare(
         Candidate generation settings for the theory.
     """
     blocks = module.graph_blocks
-    plan = dict(sequences={}, goals=[], scope=None, relationships=[])
+    sequences: dict[str, _Sequence] = {}
+    goals: list[dict[str, Any]] = []
+    scope = None
+    kinds: list[str] = []
     prefix = module.namespace + '.'
     classes = {k for k, v in module.symbols.items() if v == 'class'}
     edges = {
@@ -127,9 +145,9 @@ def prepare(
         and r.head[1].startswith('?')
         and r.head[1] == r.body[0][1]
     }
-    parents_by_child = {}
+    parents_by_child: defaultdict[str, set[str]] = defaultdict(set)
     for a, b in edges:
-        parents_by_child.setdefault(a, set()).add(b)
+        parents_by_child[a].add(b)
     reach = set()
     for c in classes:
         start = prefix + c
@@ -147,7 +165,7 @@ def prepare(
                 and re.fullmatch(r'\[\s*-?\d+(?:\s*,\s*-?\d+)+\s*\]', raw),
                 'expected named integer sequence with at least two terms',
             )
-            plan['sequences'][name] = dict(
+            sequences[name] = _Sequence(
                 values=list(map(int, raw[1:-1].split(','))),
                 methods=sorted(METHODS),
             )
@@ -156,29 +174,27 @@ def prepare(
         if 'scope' in opts:
             scope, node = opts['scope']
             node.check(scope in classes, 'unknown local discovery scope ' + scope)
-            plan['scope'] = scope
             classes = {
                 c
                 for c in classes
                 if c == scope or (prefix + c, prefix + scope) in reach
             }
         if 'relationships' in opts:
-            plan['relationships'] = choices(opts['relationships'][1], KINDS)
+            kinds = choices(opts['relationships'][1], KINDS)
         elif 'scope' in opts:
-            plan['relationships'] = ['implication', 'equivalence']
+            kinds = ['implication', 'equivalence']
         if 'sequences' in opts:
             selected = {}
             for name, _, node in opts['sequences'][1].mapping():
-                node.check(name in plan['sequences'], 'unknown sequence ' + name)
+                node.check(name in sequences, 'unknown sequence ' + name)
                 config = fields(node, {'methods'})
-                selected[name] = dict(
-                    plan['sequences'][name],
+                selected[name] = _Sequence(
+                    values=sequences[name]['values'],
                     methods=choices(config['methods'][1], METHODS),
                 )
-            plan['sequences'] = selected
-    plan['classes'] = sorted(classes)
-
-    named = {}
+            sequences = selected
+    names = sorted(classes)
+    named: dict[tuple[Any, ...], dict[str, Any]] = {}
 
     def add(
         kind: str,
@@ -205,8 +221,6 @@ def prepare(
         ValueError
             If the candidate count exceeds the discovery limit.
         """
-        if len(plan['goals']) >= 500:
-            raise ValueError('discovery exceeds 500 goals; narrow the scope')
         tree = Parser(statement, module, facts.signatures).parse()
         goal = dict(kind=kind, statement=statement, english=english, tree=tree, **meta)
         if tree in named:
@@ -214,10 +228,12 @@ def prepare(
                 raise ValueError('duplicate conjecture ' + statement)
             named[tree].update(goal)
             return
+        if len(goals) >= 500:
+            raise ValueError('discovery exceeds 500 goals; narrow the scope')
         if kind == 'conjecture':
             goal['named'] = True
             named[tree] = goal
-        plan['goals'].append(goal)
+        goals.append(goal)
 
     if 'conjectures' in blocks:
         for name, _, node in blocks['conjectures'].mapping():
@@ -230,23 +246,19 @@ def prepare(
                 'expected named statement with automatic strategy',
             )
             add('conjecture', statement, statement, name=name)
-    names = plan['classes']
-    kinds = plan['relationships']
-    for a, b in (
-        permutations(names, 2)
-        if {'implication', 'inheritance'}.intersection(kinds)
-        else ()
-    ):
-        direct = (prefix + a, prefix + b) in edges
-        hierarchy = (prefix + a, prefix + b) in reach
-        if 'implication' in kinds or hierarchy:
+    if {'implication', 'inheritance'}.intersection(kinds):
+        kind = 'implication' if 'implication' in kinds else 'inheritance'
+        for a, b in permutations(names, 2):
+            edge = prefix + a, prefix + b
+            if kind == 'inheritance' and edge not in reach:
+                continue
             add(
-                'implication' if 'implication' in kinds else 'inheritance',
+                kind,
                 f'∀ ?x. {a}(?x) ⇒ {b}(?x)',
                 f'Every {a} is {'an' if b[:1].lower() in 'aeiou' else 'a'} {b}.',
                 classes=[a, b],
-                direct=direct,
-                inheritance=hierarchy,
+                direct=edge in edges,
+                inheritance=edge in reach,
             )
     if 'equivalence' in kinds:
         for a, b in combinations(names, 2):
@@ -287,12 +299,18 @@ def prepare(
                 f'{r} is transitive.',
                 relation=key,
             )
-    return plan
+    return dict(
+        sequences=sequences,
+        goals=goals,
+        scope=scope,
+        relationships=kinds,
+        classes=names,
+    )
 
 
 def patterns(
     name: str,
-    config: dict[str, Any],
+    config: _Sequence,
 ) -> Iterator[dict[str, Any]]:
     """
     Generate candidate patterns and predictions for a sequence.
@@ -346,43 +364,49 @@ def patterns(
             attempt='finite observations only',
         )
 
-    if 'recurrence' in methods and len(values) >= 3 and values[0]:
-        ratio = Fraction(values[1], values[0])
-        if all(b == a * ratio for a, b in pairwise(values)):
-            yield row('recurrence', f'a(n) = {ratio} * a(n-1)', ratio * values[-1])
-    if (
-        'recurrence' in methods
-        and len(values) >= 5
-        and any(values[:2])
-        and all(
-            c == a + b for a, b, c in zip(values, values[1:], values[2:], strict=False)
-        )
-    ):
-        yield row('recurrence', 'a(n) = a(n-1) + a(n-2)', sum(values[-2:]))
-    levels = [values]
-    while len(levels[-1]) >= 2 and len(levels) <= 7:
-        last = levels[-1]
-        if len(set(last)) == 1:
-            import sympy as sp
-
-            n = sp.Symbol('n')
-            degree = len(levels) - 1
-            poly = sp.factor(
-                sum(
-                    sp.binomial(n - 1, i).expand(func=True) * v[0]
-                    for i, v in enumerate(levels)
-                ),
+    if 'recurrence' in methods:
+        if len(values) >= 3 and values[0]:
+            ratio = Fraction(values[1], values[0])
+            if all(b == a * ratio for a, b in pairwise(values)):
+                yield row('recurrence', f'a(n) = {ratio} * a(n-1)', ratio * values[-1])
+        if (
+            len(values) >= 5
+            and any(values[:2])
+            and all(
+                values[i] == values[i - 1] + values[i - 2]
+                for i in range(2, len(values))
             )
-            prediction = poly.subs(n, len(values) + 1)
-            if 'differences' in methods:
-                yield row('differences', f'Δ^{degree} a(n) = {last[0]}', prediction)
-            if 'recurrence' in methods and degree:
-                delta = sp.factor(poly - poly.subs(n, n - 1))
-                yield row('recurrence', f'a(n) = a(n-1) + ({delta})', prediction)
-            if 'polynomial' in methods:
-                yield row('polynomial', f'a(n) = {poly}', prediction)
+        ):
+            yield row('recurrence', 'a(n) = a(n-1) + a(n-2)', sum(values[-2:]))
+
+    differences = values
+    coefficients: list[int] = []
+    while len(differences) >= 2 and len(coefficients) <= 6:
+        coefficients.append(differences[0])
+        if len(set(differences)) == 1:
             break
-        levels.append([b - a for a, b in pairwise(last)])
+        differences = [b - a for a, b in pairwise(differences)]
+    else:
+        return
+
+    degree = len(coefficients) - 1
+    import sympy as sp
+
+    n = sp.Symbol('n')
+    poly = sp.factor(
+        sum(
+            sp.binomial(n - 1, i).expand(func=True) * c
+            for i, c in enumerate(coefficients)
+        ),
+    )
+    prediction = poly.subs(n, len(values) + 1)
+    if 'differences' in methods:
+        yield row('differences', f'Δ^{degree} a(n) = {coefficients[-1]}', prediction)
+    if 'recurrence' in methods and degree:
+        delta = sp.factor(poly - poly.subs(n, n - 1))
+        yield row('recurrence', f'a(n) = a(n-1) + ({delta})', prediction)
+    if 'polynomial' in methods:
+        yield row('polynomial', f'a(n) = {poly}', prediction)
 
 
 def observations(
@@ -420,13 +444,16 @@ def observations(
         left = groups[0]
         right = set.intersection(*groups[1:])
         return (left if goal['kind'] != 'equivalence' else left | right), left & right
-    if 'relation' in goal:
-        pairs = {(x, y) for p, x, y in base if p == goal['relation']}
-        if goal['kind'] == 'symmetry':
-            return pairs, {(x, y) for x, y in pairs if (y, x) in pairs}
-        triples = {(x, y, z) for x, y in pairs for b, z in pairs if y == b}
-        return triples, {(x, y, z) for x, y, z in triples if (x, z) in pairs}
-    return set(), set()
+    if not (relation := goal.get('relation')):
+        return set(), set()
+    pairs = {(x, y) for p, x, y in base if p == relation}
+    if goal['kind'] == 'symmetry':
+        return pairs, {(x, y) for x, y in pairs if (y, x) in pairs}
+    successors: defaultdict[str, set[str]] = defaultdict(set)
+    for x, y in pairs:
+        successors[x].add(y)
+    triples = {(x, y, z) for x, y in pairs for z in successors.get(y, ())}
+    return triples, {(x, y, z) for x, y, z in triples if (x, z) in pairs}
 
 
 def check_goal(
@@ -514,9 +541,7 @@ def discover(
     scope = facts.schema['namespace']
     plan = facts.schema.get('discovery', {}).get(scope)
     if not plan:
-        raise ValueError(
-            'expected discover, sequences or conjectures',
-        )
+        raise ValueError('expected discover, sequences or conjectures')
     selected = None
     if question:
         match = re.fullmatch(
@@ -530,14 +555,14 @@ def discover(
             )
         selected = set()
         for term in re.split(r',\s*(?:and\s+)?|\s+and\s+', match[1], flags=re.I):
-            hits = [
+            matches = [
                 c
                 for c in plan['classes']
                 if term.lower() in {c.lower(), c.lower() + 's', c.lower() + 'es'}
             ]
-            if len(hits) != 1:
+            if len(matches) != 1:
                 raise ValueError('unknown or ambiguous class ' + term)
-            selected.add(hits[0])
+            selected.add(matches[0])
         if len(selected) < 2:
             raise ValueError('name at least two classes')
     rows = []
@@ -545,45 +570,41 @@ def discover(
         prover = Prover(facts, rules)
         prover.consistent()
     for goal in plan['goals']:
-        if selected and (
-            not goal.get('classes') or not set(goal['classes']) <= selected
-        ):
+        if selected and not (goal.get('classes') and set(goal['classes']) <= selected):
             continue
         row = goal.copy()
         tree = row.pop('tree')
         trials, hits = observations(goal, base, scope)
-        row.update(
-            support=len(hits),
-            trials=len(trials),
-            observations=sorted(hits),
-            confidence=str(Fraction(len(hits), len(trials))) if trials else None,
-            status='SUPPORTED' if trials and hits == trials else 'PROPOSED',
-        )
-        if 'classes' not in row and 'relation' not in row:
-            for key in ('trials', 'observations', 'support', 'confidence'):
-                del row[key]
+        if 'classes' in row or 'relation' in row:
+            support, total = len(hits), len(trials)
+            row.update(
+                support=support,
+                trials=total,
+                observations=sorted(hits),
+                confidence=str(Fraction(support, total)) if total else None,
+                status='SUPPORTED' if total and hits == trials else 'PROPOSED',
+            )
+        else:
+            row['status'] = 'PROPOSED'
         if prove:
             check_goal(prover, tree, row, base)
         elif row.get('direct'):
             row['status'] = 'REDUNDANT'
         rows.append(row)
-    if not selected:
-        for name, config in plan['sequences'].items():
-            for row in patterns(name, config):
-                if prove and row['kind'] == 'polynomial':
-                    for proof in (
-                        facts.schema.get('induction', {})
-                        .get(scope, {})
-                        .get('proofs', [])
-                    ):
-                        if proof.get('sequence') == name:
-                            row.update(
-                                status=proof['status'],
-                                attempt='mathematical induction',
-                                proof=proof,
-                            )
-                            break
-                rows.append(row)
+    if selected:
+        return rows
+    proofs = facts.schema.get('induction', {}).get(scope, {}).get('proofs', [])
+    for name, config in plan['sequences'].items():
+        for row in patterns(name, config):
+            if prove and row['kind'] == 'polynomial':
+                proof = next((p for p in proofs if p.get('sequence') == name), None)
+                if proof:
+                    row.update(
+                        status=proof['status'],
+                        attempt='mathematical induction',
+                        proof=proof,
+                    )
+            rows.append(row)
     return rows
 
 
@@ -633,7 +654,7 @@ def select(
     result, bindings = db._report(scope, v or at, 'bindings')
     kind = kind.lower().removesuffix('s')
     rows = bindings.get('discoveries')
-    if rows is None:
+    if not isinstance(rows, list):
         raise ValueError('no discoveries stored for this revision')
     if kind != 'all':
         rows = [
@@ -702,7 +723,7 @@ def analyze(
     from .validation import validated_closure
 
     _, facts, rules, _ = parse(source, path)
-    if not hasattr(facts, 'schema'):
+    if not isinstance(facts, Facts) or not hasattr(facts, 'schema'):
         raise ValueError('discovery requires a typed ontology')
     base, _ = validated_closure(facts, rules)
     if not prove and not question:
@@ -747,39 +768,30 @@ def command(
         if not rows:
             print('No matching discoveries.')
         for row in rows:
-            print(
-                ' '.join(
-                    filter(None, (row['status'], row.get('name'), row['statement'])),
-                ),
-            )
-            if args.explain or args.ask:
-                print('  ' + row['english'])
-                if 'trials' in row:
-                    print(
-                        f'  Observed support {row['support']}/{row['trials']}, confidence {row['confidence'] or 'undefined'}',
-                    )
-                if 'proof' in row:
-                    for case in row['proof']['cases']:
-                        print(f'  {case['case']} [{case['status']}] {case['detail']}')
-                    if 'counterexample' in row['proof']:
-                        print(
-                            '  Counterexample',
-                            json.dumps(row['proof']['counterexample']),
-                        )
-                if 'prediction' in row and row['status'] != 'REFUTED':
-                    print('  Predicted next term', row['prediction'])
-                if 'attempt' in row:
-                    print('  Check —', row['attempt'])
-                if 'dependencies' in row:
-                    print('  Premises —', row['dependencies'])
-                if 'counterexample' in row:
-                    witness = row['counterexample']
-                    print('  Counterexample —', witness['individual'])
-                    for pred, _, value in witness['facts']:
-                        if pred == 'isa':
-                            print('    is a', value)
-                        else:
-                            print('   ', pred, '=', value)
+            print(*(row[k] for k in ('status', 'name', 'statement') if row.get(k)))
+            if not (args.explain or args.ask):
+                continue
+            print(f'  {row['english']}')
+            if 'trials' in row:
+                print(
+                    f'  Observed support {row['support']}/{row['trials']}, '
+                    f'confidence {row['confidence'] or 'undefined'}',
+                )
+            if isinstance(proof := row.get('proof'), dict):
+                for case in proof['cases']:
+                    print(f'  {case['case']} [{case['status']}] {case['detail']}')
+                if 'counterexample' in proof:
+                    print('  Counterexample', json.dumps(proof['counterexample']))
+            if 'prediction' in row and row['status'] != 'REFUTED':
+                print('  Predicted next term', row['prediction'])
+            if 'attempt' in row:
+                print('  Check —', row['attempt'])
+            if 'dependencies' in row:
+                print('  Premises —', row['dependencies'])
+            if isinstance(witness := row.get('counterexample'), dict):
+                print('  Counterexample —', witness['individual'])
+                for pred, _, value in witness['facts']:
+                    print('    is a' if pred == 'isa' else f'    {pred} =', value)
         return 0
     except (OSError, ValueError) as e:
         print(str(e), file=sys.stderr)
