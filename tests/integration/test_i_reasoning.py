@@ -11,15 +11,12 @@ Compare outcomes across engines, command interfaces and SDK v1.
 import json
 from typing import Self
 
-import pytest
-
 from modellang_core import v1
 from modellang_core.protocol import dispatch
 from tests import EXAMPLES
 from tests.support import checked_field
-from tests.support.cli import cli_output, invoke, invoke_json
+from tests.support.cli import cli_error, cli_output, invoke, invoke_json
 from tests.support.repl import run_script
-from tests.support.subtests import SubtestSuite
 
 # SECTION: CONSTANTS
 
@@ -29,6 +26,8 @@ LOGIC = EXAMPLES / 'negation.model'
 SRC = FILE.read_text(encoding='utf-8')
 MIX = 'entropy(Sunny) = 2 * probability(Sunny)'
 INFERENCE = dict(operation='prove', expression=MIX, source=SRC)
+REQUEST = dict(version=1, id='1', method='infer')
+EMPTY = 'ontology: Events\nversion: 1\n'
 
 
 # !SECTION
@@ -37,16 +36,13 @@ INFERENCE = dict(operation='prove', expression=MIX, source=SRC)
 # SECTION: TESTS
 
 
-class TestReasoning(SubtestSuite):
+class TestReasoning:
     """Exercise the shared reasoning request contract."""
 
     def test_category(self: Self) -> None:
         """Evaluate a category request."""
-        r = v1.infer(
-            'prove',
-            'flip is_a cat.Isomorphism',
-            file=EXAMPLES / 'math/category.model',
-        )
+        path = EXAMPLES / 'math/category.model'
+        r = v1.infer('prove', 'flip is_a cat.Isomorphism', file=path)
         assert r['status'] == 'PROVED'
 
     def test_causal(self: Self) -> None:
@@ -82,8 +78,9 @@ class TestReasoning(SubtestSuite):
             assert r['status'] == status
             explanation = v1.ask(goal, file=LOGIC)['explanation']
             assert r['evidence'][0]['explanation'] == explanation
-            code, _, _ = invoke('infer', 'prove', LOGIC, goal)
-            assert code == int(status != 'PROVED')
+            expected = int(status != 'PROVED')
+            text = cli_output('infer', 'prove', LOGIC, goal, expected=expected)
+            assert text.startswith(f'{status} [logic] {goal}\n')
 
     def test_interfaces(self: Self) -> None:
         """Compare results across client interfaces."""
@@ -91,8 +88,7 @@ class TestReasoning(SubtestSuite):
         assert invoke_json(dict, 'infer', 'prove', FILE, MIX, '--json') == expected
         script = f':infer prove {MIX} --json\n:quit\n'
         assert invoke_json(dict, 'repl', FILE, source=script) == expected
-        request = dict(version=1, id='1', method='infer', params=INFERENCE)
-        assert dispatch(request)['result'] == expected
+        assert dispatch(REQUEST | {'params': INFERENCE})['result'] == expected
 
     def test_modal(self: Self) -> None:
         """Evaluate a modal request."""
@@ -101,29 +97,26 @@ class TestReasoning(SubtestSuite):
         r = v1.infer('prove', 'Sunny', world='Overcast', source=SRC)
         assert r['status'] == 'REFUTED'
         assert 'countermodel' in r['evidence'][0]
-        r = v1.infer(
-            'prove',
-            'Bob knows Raining',
-            file=EXAMPLES / 'modal/agents.model',
-        )
+        path = EXAMPLES / 'modal/agents.model'
+        r = v1.infer('prove', 'Bob knows Raining', file=path)
         alternatives = checked_field(r['evidence'][0], 'alternatives', list)
         assert alternatives[0]['worlds'] == ['Actual', 'Dry']
 
     def test_query(self: Self) -> None:
         """Project query bindings."""
-        for query in ['?x where ?x is_a Square', '?x where ?x is_a Circle']:
+        for shape, values in [('Square', ['Tile']), ('Circle', [])]:
+            query = f'?x where ?x is_a {shape}'
             r = v1.infer('select', query, file=LOGIC)
             assert r['rows'] == v1.select(query, file=LOGIC)['rows']
             assert r['columns'] == ['?x']
             assert r['status'] == 'ANSWERED'
+            report = cli_output('infer', 'select', LOGIC, query)
+            table = report.partition('Method:')[0].splitlines()
+            assert table == [f'ANSWERED [logic] {query}', '?x', *values]
 
     def test_symbolic(self: Self) -> None:
         """Check a symbolic request."""
-        r = v1.infer(
-            'prove',
-            'probability(A) >= 0',
-            source='ontology: Events\nversion: 1\n',
-        )
+        r = v1.infer('prove', 'probability(A) >= 0', source=EMPTY)
         assert r['status'] == 'PROVED'
         assert r['method'] == 'symbolic event masses'
 
@@ -139,46 +132,20 @@ class TestReasoning(SubtestSuite):
             assert r['value'] == value
             assert r['status'] == 'EVALUATED'
 
-    def test_rejected(self: Self) -> None:
-        """Reject unsupported reasoning requests."""
-        for op, expr, kw, code in [
-            ('prove', MIX, dict(engine='information'), 'ENGINE_MISMATCH'),
-            ('prove', 'degree(Warm, 24) = probability(Sunny)', {}, 'ENGINE_MISMATCH'),
-            ('evaluate', 'entropy(Sunny)', dict(world='Clear'), 'ENGINE_MISMATCH'),
-            (
-                'select',
-                '?x where ?x is_a Square',
-                dict(engine='modal'),
-                'ENGINE_MISMATCH',
-            ),
-            ('prove', 'Sunny', dict(world='Missing'), 'MODEL_ERROR'),
-            ('prove', 'Sunny', dict(engine='other'), 'INVALID_PARAMS'),
-            ('prove', 'Sunny\nfacts:', {}, 'INVALID_PARAMS'),
-            ('bad', 'Sunny', {}, 'INVALID_PARAMS'),
-            ('evaluate', 'entropy(', {}, 'MODEL_ERROR'),
-        ]:
-            with self.subtests.test(operation=op, expression=expr, options=kw):
-                with pytest.raises(v1.SDKError) as failure:
-                    v1.infer(op, expr, source=SRC, **kw)
-                assert failure.value.code == code
-
     def test_diagnostics(self: Self) -> None:
-        """Preserve reasoning diagnostics."""
-        code, out, err = invoke(
-            'infer',
-            'evaluate',
-            FILE,
-            'entropy(Sunny)',
-            '--engine',
-            'logic',
-            '--json',
-        )
-        assert (code, out) == (2, '')
-        assert json.loads(err)['error']['code'] == 'ENGINE_MISMATCH'
+        """Keep structured diagnostics on stderr and reject unknown fields."""
+        mismatch = ('evaluate', FILE, 'entropy(Sunny)', '--engine', 'logic')
+        for args, expected in [
+            (mismatch, 'ENGINE_MISMATCH'),
+            (('prove',), 'INVALID_PARAMS'),
+        ]:
+            code, out, err = invoke('infer', *args, '--json')
+            assert (code, out) == (2, '')
+            assert json.loads(err)['error']['code'] == expected
+        assert 'usage: model infer prove' in cli_error('infer', 'prove')
         for key in ('other', 'query'):
-            params = INFERENCE | {key: 'bad'}
-            r = dispatch(dict(version=1, id='1', method='infer', params=params))
-            assert checked_field(r, 'error', dict)['code'] == 'INVALID_PARAMS'
+            response = dispatch(REQUEST | {'params': INFERENCE | {key: 'bad'}})
+            assert checked_field(response, 'error', dict)['code'] == 'INVALID_PARAMS'
 
     def test_help(self: Self) -> None:
         """Display inference help."""
@@ -187,12 +154,6 @@ class TestReasoning(SubtestSuite):
         out = run_script('reasoning', FILE)
         assert 'PROVED [information, probability]' in out
         assert ':infer select' in out
-
-    def test_json_usage_error(self: Self) -> None:
-        """Return structured errors for invalid JSON requests."""
-        code, out, err = invoke('infer', 'prove', '--json')
-        assert (code, out) == (2, '')
-        assert json.loads(err)['error']['code'] == 'INVALID_PARAMS'
 
     def test_repl_recovery(self: Self) -> None:
         """Recover the REPL after a failed request."""

@@ -116,6 +116,19 @@ class TestRelease:
         assert exit_.value.code == 0
         assert capsys.readouterr() == (f'MODEL {version}\n', '')
 
+    def test_english_formats(self: Self) -> None:
+        """Round-trip a fact through line-oriented and concept syntax."""
+        fact = 'Tile is a Square.'
+        legacy = cli_output('encode', '-', '--legacy', source=fact)
+        assert legacy.startswith('ontology Example.')
+        assert cli_output('decode', '-', source=legacy).strip() == fact
+        concepts = cli_output('encode', '-', '--concepts', source=fact)
+        assert concepts.startswith('ontology: Example')
+        assert cli_output('decode', '-', source=concepts).splitlines() == [
+            'Square is a class.',
+            fact,
+        ]
+
     @pytest.mark.parametrize(
         ('arguments', 'message'),
         [
@@ -174,6 +187,10 @@ class TestRelease:
         assert out.count('PROVED theorem') == 5
         assert 'squares =' not in out
         assert 'squares =' in cli_output('run', path)
+
+    def test_import_format(self: Self) -> None:
+        """Require a known exchange format for imports."""
+        assert 'unknown format' in cli_error('import', EXAMPLES / 'standard.model')
 
     def test_ir(self: Self) -> None:
         """Inspect the intermediate representation."""
@@ -271,9 +288,13 @@ class TestImportDiagnostics(WorkspaceSuite):
     def test_import_diagnostic(self: Self) -> None:
         """Locate errors in imported sources."""
         path = self.root / 'a.model'
-        path.write_text('ontology: X\nversion: 1\nimports:\n  b: b.model')
-        (path.parent / 'b.model').write_text(
+        path.write_text(
+            'ontology: X\nversion: 1\nimports:\n  b: b.model',
+            encoding='utf8',
+        )
+        (self.root / 'b.model').write_text(
             'ontology: Y\nversion: 1\nclasses:\n   - C',
+            encoding='utf8',
         )
         findings = invoke_json(list, 'lint', path, '--json', expected=2)
         assert findings[0]['path'].endswith('b.model')

@@ -28,6 +28,47 @@ CASES = json.loads((ROOT / 'spec/sdk-v1-cases.json').read_text(encoding='utf8'))
 TINY = 'ontology: Tiny\nversion: 1\ndeclarations: implicit\nfacts:\n  - A is_a Point\n'
 CHECK = dict(version=1, id='α', method='check', params={'source': TINY})
 
+# Exercise malformed requests through the same Python and wire assertions.
+REASONING = (EXAMPLES / 'reasoning.model').read_text(encoding='utf8')
+INFERENCE_ERRORS = [
+    (
+        'prove',
+        'entropy(Sunny) = 2 * probability(Sunny)',
+        dict(engine='information'),
+        'ENGINE_MISMATCH',
+    ),
+    ('prove', 'degree(Warm, 24) = probability(Sunny)', {}, 'ENGINE_MISMATCH'),
+    ('evaluate', 'entropy(Sunny)', dict(world='Clear'), 'ENGINE_MISMATCH'),
+    (
+        'select',
+        '?x where ?x is_a Square',
+        dict(engine='modal'),
+        'ENGINE_MISMATCH',
+    ),
+    ('evaluate', 'Sunny', dict(engine='modal'), 'ENGINE_MISMATCH'),
+    ('prove', 'Sunny', dict(world='Missing'), 'MODEL_ERROR'),
+    ('evaluate', 'entropy(', {}, 'MODEL_ERROR'),
+    ('prove', 'Sunny', dict(engine='other'), 'INVALID_PARAMS'),
+    ('prove', 'Sunny\nfacts:', {}, 'INVALID_PARAMS'),
+    ('bad', 'Sunny', {}, 'INVALID_PARAMS'),
+    ('prove', 'Sunny', dict(world='bad world'), 'INVALID_PARAMS'),
+    ('evaluate', 'Sunny', {}, 'INVALID_PARAMS'),
+    ('prove', 'Sunny', dict(source=TINY, engine='modal'), 'MISSING_CONTEXT'),
+    ('evaluate', 'probability(Sunny)', dict(source=TINY), 'MISSING_CONTEXT'),
+]
+INVALID_QUESTIONS = [
+    dict(method='ask', params=dict(source=TINY, goal=goal), error='INVALID_PARAMS')
+    for goal in ('A is_a Point\n', '', 'x # comment', 'A is_a Point\n  - B is_a Point')
+]
+INVALID_REQUESTS = [
+    dict(
+        method='infer',
+        params=dict(operation=op, expression=expr, source=REASONING) | opts,
+        error=code,
+    )
+    for op, expr, opts, code in INFERENCE_ERRORS
+]
+
 
 # !SECTION
 
@@ -40,23 +81,24 @@ class TestSDK:
 
     def test_public_api(self: Self) -> None:
         """Check the public SDK surface."""
+        assert CASES, 'The shared SDK contract must contain examples'
         assert v1.API_VERSION == 1
         for key in ('parse', 'close', 'verify', 'dump_ir', 'serialize'):
             assert getattr(v1, key) is getattr(modellang_core, key)
 
     @pytest.mark.parametrize(
         'case',
-        [
-            pytest.param(case, id=f'{case['method']}-{i}')
-            for i, case in enumerate(CASES)
-        ],
+        CASES + INVALID_QUESTIONS + INVALID_REQUESTS,
+        ids=[f'{case['method']}-{i}' for i, case in enumerate(CASES)]
+        + ['trailing-newline', 'empty-goal', 'comment', 'multiline-goal']
+        + [f'{op}-{code}-{expr}' for op, expr, _, code in INFERENCE_ERRORS],
     )
     def test_shared_cases(
         self: Self,
         case: dict[str, Any],
     ) -> None:
         """
-        Check each shared example against both Python and the wire protocol.
+        Check valid and rejected requests through Python and the wire protocol.
 
         Parameters
         ----------
@@ -120,18 +162,6 @@ class TestSDK:
         assert 'usage: model sdk' in cli_output('sdk', '--help')
         cli_error('help', 'sdk')
 
-    def test_input_guard(self: Self) -> None:
-        """Reject invalid input combinations."""
-        for goal in (
-            'A is_a Point\n',
-            '',
-            'x # comment',
-            'A is_a Point\n  - B is_a Point',
-        ):
-            with pytest.raises(v1.SDKError) as failure:
-                v1.ask(goal, source=TINY)
-            assert failure.value.code == 'INVALID_PARAMS'
-
     def test_isolation(self: Self) -> None:
         """Keep independent requests isolated."""
         changed = TINY.replace('Point', 'Line')
@@ -140,9 +170,14 @@ class TestSDK:
 
     def test_file_import(self: Self) -> None:
         """Resolve imported files for SDK requests."""
-        assert v1.check(file=EXAMPLES / 'math/category.model')['valid']
-        with pytest.raises(v1.SDKError):
-            v1.check((EXAMPLES / 'math/category.model').read_text(encoding='utf8'))
+        path = EXAMPLES / 'math/category.model'
+        assert v1.check(file=path)['valid']
+        with pytest.raises(
+            v1.SDKError,
+            match='imports require an input file path',
+        ) as error:
+            v1.check(path.read_text(encoding='utf8'))
+        assert error.value.code == 'MODEL_ERROR'
 
 
 # !SECTION
