@@ -18,7 +18,7 @@ from urllib.request import url2pathname
 
 from .diagnostics import error, lint
 from .logic import ID
-from .modules import BUFFERS
+from .module_loading import BUFFERS
 from .syntax import document_level, parse
 from .validation import checked
 
