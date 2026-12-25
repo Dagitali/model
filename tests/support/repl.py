@@ -5,6 +5,7 @@ Isolate interactive workspaces and capture consecutive REPL turns.
 """
 
 from contextlib import redirect_stdout
+from functools import cached_property
 from io import StringIO
 from pathlib import Path
 from typing import Self
@@ -13,7 +14,7 @@ import pytest
 
 from modellang_core import Repl
 from tests import EXAMPLES
-from tests.support.cli import invoke
+from tests.support.cli import cli_output
 
 # SECTION: FUNCTIONS
 
@@ -39,9 +40,7 @@ def run_script(
     """
     script = EXAMPLES / 'repl' / f'{name}.repl'
     args = ('repl', ontology) if ontology is not None else ()
-    status, output, error = invoke(*args, source=script.read_text(encoding='utf-8'))
-    assert (status, error) == (0, ''), (script, error)
-    return output
+    return cli_output(*args, source=script.read_text(encoding='utf8'))
 
 
 # !SECTION
@@ -53,12 +52,17 @@ def run_script(
 class ReplSuite:
     """Share session setup across interactive command suites."""
 
-    shell: Repl
+    @cached_property
+    def shell(self: Self) -> Repl:
+        """
+        Create a session only when a test needs the default workspace.
 
-    @pytest.fixture(autouse=True)
-    def start_session(self: Self) -> None:
-        """Start each conversation with fresh facts and revision history."""
-        self.shell = Repl()
+        Returns
+        -------
+        Repl
+            Fresh facts and revision history for this test instance.
+        """
+        return Repl()
 
     def assert_rejected(
         self: Self,

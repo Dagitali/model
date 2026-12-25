@@ -13,6 +13,7 @@ import pytest
 
 from modellang_core.editor import Doc
 from modellang_core.server import Server
+from tests.support import checked_field
 
 # SECTION: TYPES
 
@@ -98,10 +99,27 @@ class EditorSuite:
         """
         self.root = tmp_path.resolve()
         self.path = self.root / self.filename
-        self.notes: list[dict[str, Any]] = []
+        self.notes = []
         self.server = Server(self.notes.append)
         self.server.handle('initialize', {'rootUri': self.root.as_uri()})
         self.doc = self.open(self.source)
+
+    @property
+    def diagnostics(self: Self) -> list[dict[str, Any]]:
+        """
+        Read the latest diagnostics for the primary buffer.
+
+        Returns
+        -------
+        list
+            Findings published for the active URI and revision.
+        """
+        for event in reversed(self.notes):
+            params = event['params']
+            if params['uri'] == self.doc['uri']:
+                assert params['version'] == self.doc['version']
+                return checked_field(params, 'diagnostics', list)
+        pytest.fail(f'No diagnostics for {self.doc}')
 
     def change(
         self: Self,
@@ -125,7 +143,7 @@ class EditorSuite:
             dict(textDocument=document, contentChanges=[dict(text=text)]),
         )
         if revision > self.doc['version']:
-            self.doc.update(document)
+            self.doc = document
 
     def open(
         self: Self,
