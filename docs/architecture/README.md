@@ -55,9 +55,9 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | `model prove` | `cli.main` calls `cli.run`, which checks the program and executes proof commands. The CLI translates outcomes into output and process status. |
 | `model sdk` | `protocol.serve` reads JSON Lines. `protocol.dispatch` calls the corresponding `v1` operation and preserves the request ID in the response. |
 | Python SDK | `v1.check` uses `validation.checked`. `v1.ask` and `v1.select` use `reasoning._logic` and `Repl.request`. `v1.infer` passes a `Request` to `reasoning.execute`. |
-| Editor | `server` delegates to `editor`. The editor supplies unsaved text through `modules.BUFFERS` so imports see open documents before disk contents. |
+| Editor | `server` delegates to `editor`. The editor supplies unsaved text through `module_loading.BUFFERS` so imports see open documents before disk contents. |
 | Parsing | `syntax.parse` selects the legacy parser, `compile_native` or `modules.link` based on the source. Controlled-language input goes through `language.compile_text`. |
-| Resolution | `modules.link` calls `load` to traverse imports. `split` uses `syntax.compile_native` for each module. Preserve the input path for relative imports and the origin of each declaration. |
+| Resolution | `modules.link` calls `module_loading.load` to traverse imports. The loader parses each source with `module_syntax.split` and calls `declarations.bind` after visiting its dependencies. |
 | Reasoning | `cli.run` and `validation.checked` share `validation.validate_theory`. Its `validated_closure` helper calls `logic.close`, `logic.verify` and `modules.validate` in that order. Programs with formulas also run `Prover.consistent`. |
 | Certificate replay | `certificates` uses `kernel.replay` to verify a serialized Horn proof. The standalone kernel imports only the Python standard library. |
 
@@ -66,9 +66,17 @@ formula, mathematics and modal parsers use `TreeParser` to build tuples.  The Le
 grouped MODEL text and rejects chained comparisons.  Each grammar supplies its own operand rules and
 diagnostics.
 
-`modules.split` retains the original source for formatting.  Its section map contains syntax nodes.
-The module stores fuzzy and probability proof requests separately in source order so each evaluator
-receives only its own claims.
+`source_syntax` reads headers, indentation, fields and atoms without opening imports.  Each `Node`
+retains its physical line.  `module_syntax.split` keeps the original text for formatting and blanks
+extension lines before calling `syntax.compile_native`.  This preserves line numbers even when a
+native fact follows an import block.  Fuzzy and probability proof requests remain in source order
+for their respective evaluators.
+
+`module_loading.load` resolves relative, standard and package imports.  A nested `SourceError` keeps
+the dependency's path and text as it travels back to the caller.  `declarations.bind` registers
+domain symbols, checks schema declarations against resolved imports and validates labels through
+`vocabulary.read_labels`.  Controlled-language translation uses the same label normalization.
+Existing imports from `syntax`, `modules` and `language` remain available.
 
 The CLI loads specialized commands from the fixed `_COMMAND_MODULES` registry in `cli.py`.
 Discovery and advanced language commands receive the original verb.  Other registered handlers
@@ -94,8 +102,11 @@ flowchart TD
     Bind --> Check
     Check --> Parse
     Parse --> Link["modules.link"]
-    Link --> Load["modules.load / split"]
-    Load --> Compile["syntax.compile_native"]
+    Link --> Load["module_loading.load"]
+    Load --> Split["module_syntax.split"]
+    Split --> Compile["syntax.compile_native"]
+    Load --> Declarations["declarations.bind"]
+    Declarations --> Labels["vocabulary.read_labels"]
     CLI --> Theory["validation.validate_theory"]
     Check --> Theory
     Theory --> Closure["validation.validated_closure"]
@@ -145,9 +156,9 @@ Several imports occur inside functions.  Moving them to module scope can expose 
 initialized modules.  Check these paths before extracting a function.
 
 - `syntax.parse` imports `modules.link` locally.  The linker already imports syntax helpers.
-- Loading labels can call `language.read_labels`, and `modules.link` can import
-  `certificates.derive`. Both `language` and `certificates` import `validation`, which in turn
-  imports `modules.validate`. Keep proof construction on the package side of the standalone kernel.
+- `modules.link` can import `certificates.derive`.  Certificates import `validation`, which in turn
+  imports `modules.validate`.  Keep proof construction on the package side of the standalone kernel.
+  Vocabulary validation has no dependency on the translation or proof machinery.
 - `reasoning.command` imports `v1.infer` locally.  The SDK imports its request and execution
   functions from `reasoning`.
 - The CLI starts the language server, which imports the editor.  The editor can call back into
@@ -220,7 +231,7 @@ package is built today.  The command names remain `model` and `model-lsp`.
 [design decisions]: ../../DESIGN.md
 [architecture overview]: ../../README.md#architecture
 [document index]: ../../modellang_core/editor.py
-[module resolver]: ../../modellang_core/modules.py
+[module resolver]: ../../modellang_core/module_loading.py
 [server]: ../../modellang_core/server.py
 [compatibility baseline]: ../../spec/compatibility-baseline.json
 [shared cases]: ../../spec/sdk-v1-cases.json

@@ -18,7 +18,7 @@ from .logic import Atom, Program
 from .syntax import SOURCE_VERSION, Facts, source_header, typed_facts
 
 if TYPE_CHECKING:
-    from .modules import Module
+    from .declarations import Module
 
 # SECTION: FUNCTIONS
 

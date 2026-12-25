@@ -44,8 +44,10 @@ flowchart LR
 
 | Boundary | Responsibility | Start reading |
 | --- | --- | --- |
-| Input | Parse text, track locations and report errors | [syntax], [diagnostics] |
-| Linking | Resolve names, imports, types and project dependencies | [modules], [packages] |
+| Input | Read source positions and compile native syntax | [source syntax], [syntax], [diagnostics] |
+| Module parsing | Separate native source from extension blocks | [module syntax] |
+| Declarations | Bind symbols, signatures and localized labels | [declarations], [vocabulary] |
+| Linking | Resolve names, imports, types and project dependencies | [module loading], [modules], [packages] |
 | Source provenance | Describe linked sources for database snapshots and certificate locks | [provenance] |
 | Package storage | Validate dependency locks and write project-local files | [package storage] |
 | Validation | Replay derived facts, enforce schema constraints and check premise consistency | [validation] |
@@ -135,10 +137,13 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [modellang_core]: modellang_core
 [certificates]: modellang_core/certificates.py
 [CLI]: modellang_core/cli.py
+[declarations]: modellang_core/declarations.py
 [diagnostics]: modellang_core/diagnostics.py
 [editor]: modellang_core/editor.py
 [kernel]: modellang_core/kernel.py
 [logic]: modellang_core/logic.py
+[module loading]: modellang_core/module_loading.py
+[module syntax]: modellang_core/module_syntax.py
 [modules]: modellang_core/modules.py
 [package storage]: modellang_core/package_storage.py
 [packages]: modellang_core/packages.py
@@ -146,10 +151,12 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [provenance]: modellang_core/provenance.py
 [prover]: modellang_core/prover.py
 [server]: modellang_core/server.py
+[source syntax]: modellang_core/source_syntax.py
 [strategies]: modellang_core/strategies.py
 [syntax]: modellang_core/syntax.py
 [Python v1]: modellang_core/v1.py
 [validation]: modellang_core/validation.py
+[vocabulary]: modellang_core/vocabulary.py
 [Node SDK]: sdk/node/README.md
 [specification]: spec/SPEC.md
 [test layout]: tests/README.md

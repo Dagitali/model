@@ -143,7 +143,7 @@ def signatures(
     ValueError
         If a declaration duplicates or conflicts with another signature.
     """
-    from .modules import Signature
+    from .declarations import Signature
 
     local = module.program[1]
     prefix = module.namespace + '.'

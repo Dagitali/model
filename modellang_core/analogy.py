@@ -248,7 +248,7 @@ class Theory:
         ValueError
             If the ontology lacks a supported first-order theory.
         """
-        from .modules import read_buffer
+        from .module_loading import read_buffer
 
         self.path = Path(path).resolve()
         text = read_buffer(self.path)
