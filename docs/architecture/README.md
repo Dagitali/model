@@ -15,6 +15,7 @@ Maintainer Notes
 # Architecture Notes
 
 - [Core Dependencies](#core-dependencies)
+  - [Validation and Replay](#validation-and-replay)
   - [Import Cycles](#import-cycles)
   - [Behavior Checks](#behavior-checks)
 - [Project Names](#project-names)
@@ -68,10 +69,6 @@ diagnostics.
 The module stores fuzzy and probability proof requests separately in source order so each evaluator
 receives only its own claims.
 
-The SDK and CLI reuse the same checks.  The CLI retains the proof, index and optional prover for
-command execution.  The SDK check returns the validated program to build a summary.  The original
-`certificates.checked` import remains available for callers.
-
 The CLI loads specialized commands from the fixed `_COMMAND_MODULES` registry in `cli.py`.
 Discovery and advanced language commands receive the original verb.  Other registered handlers
 receive the remaining arguments.  `commands.parse_arguments` returns parsed arguments or an exit
@@ -82,6 +79,43 @@ for calculation errors and status 2 for usage errors.
 `commands.file_operations` registers subcommands that take an ontology path first.  Each command
 declares its remaining operands in evaluation order and uses `validation.checked_file` to load the
 ontology.
+
+### Validation and Replay
+
+Arrows show calls along the validation and Horn proof paths.  The linker runs only for inputs that
+need it.  A client that already has a certificate can replay it without loading the ontology.
+
+```mermaid
+flowchart TD
+    CLI["cli.run"] --> Parse["syntax.parse"]
+    SDK["v1.check"] --> Check["validation.checked"]
+    Ask["v1.ask / v1.select"] --> Bind["Repl.request"]
+    Bind --> Check
+    Check --> Parse
+    Parse --> Link["modules.link"]
+    Link --> Load["modules.load / split"]
+    Load --> Compile["syntax.compile_native"]
+    CLI --> Theory["validation.validate_theory"]
+    Check --> Theory
+    Theory --> Closure["validation.validated_closure"]
+    Closure --> Close["1. logic.close"]
+    Closure --> Verify["2. logic.verify"]
+    Closure --> Validate["3. modules.validate"]
+    Theory --> Consistency["Prover.consistent for formulas"]
+    Pack["certificates.pack"] --> Replay["kernel.replay"]
+    VerifyFile["certificates.dispatch for verify"] --> Replay
+```
+
+Parsing returns the ontology name, facts, rules and commands.  Resolution must retain the source of
+each declaration so an error in an import points to that file.  The CLI keeps the verified proof,
+index and optional prover for command execution.  The SDK check builds its summary from the
+validated program.  After binding a request, `reasoning._logic` calls `conversation.answer` for a
+ground goal or projects query bindings for a selection.
+
+`logic.verify` checks the in-memory derivation against facts and rules.  `kernel.replay` checks
+serialized evidence both when the package creates a certificate and when a client verifies one.
+Keep parsing, name resolution and proof search outside the standalone kernel.  The original
+`certificates.checked` import remains available for callers.
 
 ### Import Cycles
 
@@ -104,12 +138,21 @@ Run `make conformance` before and after moving code.  The [conformance runner] c
 Compare verdicts even when the exit status is unchanged.  A refutation and an unanswered question
 can both return status 1.
 
-The [SDK tests] compare Python and wire results against [shared cases].  For malformed syntax and
-undeclared names, `test_diagnostic_location` checks the error payload and the CLI's status 2, source
-path, one-based line and column, and message.  Run the following focused checks alongside
-conformance to cover diagnostics, import buffers and standalone replay.
+Use the [SDK tests] to check individual requests across clients.  The following fixtures keep
+expected results independent of the implementation under test.
+
+| Fixture | Observable behavior |
+| --- | --- |
+| [Shared cases] | SDK v1 check summaries, ask statuses, ordered select results, inference payloads and error codes across Python and Node.js. |
+| `test_proof_outcome` | Python and JSON Lines return the full answer including the explanation. The CLI prints the same verdict and exits with 0 for `PROVED` or 1 for `DISPROVED` and `UNKNOWN`. |
+| `test_diagnostic_location` | Syntax and resolution failures preserve the source path, one-based line and column, and message for stdin and imported files. The CLI exits with 2 and writes the diagnostic to stderr. |
+
+Run these checks on both sides of a move.  Investigate any difference against the original
+fixture before changing expectations.  Include editor buffers and standalone replay because
+neither path is exercised by an SDK response alone.
 
 ```sh
+make conformance
 python -m pytest tests/integration/test_i_sdk.py tests/integration/test_i_editor.py \
     tests/unit/test_u_certificates.py tests/unit/test_u_kernel.py
 ```
