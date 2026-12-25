@@ -33,6 +33,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Keep probability calculations independent after symbolic proofs.  The `--digits` option now adds a
+  decimal approximation without duplicating evidence in the calculation trace.
 - Check discovery limits and probability variable names consistently during planning and execution.
   Report missing revision zero and reject revision numbers beyond SQLite's integer range.
 - Validate proposals against the original sentences even when a Python provider edits its input.

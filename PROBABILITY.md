@@ -103,8 +103,8 @@ Each named Bayesian model declares one binary hypothesis in `priors` and repeats
 distinct observations require `conditionally_independent: true`, an explicit assumption of
 conditional independence within each branch.  Duplicate or contradictory evidence and zero total
 likelihood are rejected.  The optional inline `source` records the origin of the inputs.  The
-calculation trace preserves the exact inputs and updates.  The digits option adds a decimal
-approximation for display.
+calculation trace preserves the exact inputs and updates.  With `--digits 6`, the command displays
+`0.279412` alongside the exact value `19/68`.  Both values share one update trace.
 
 ## English and Historical Queries
 
