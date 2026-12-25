@@ -13,16 +13,15 @@ from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, Self, TypedDict
+from typing import Literal, Self, TypedDict
 
 from .inference import _extend
 from .kernel import require
-from .logic import Atom, Proof
+from .logic import Atom as Atom
+from .logic import Proof
 from .modules import validate
+from .provenance import sources as sources
 from .syntax import Facts, dump_ir, parse
-
-if TYPE_CHECKING:
-    from .modules import Module
 
 # SECTION: CONSTANTS
 
@@ -121,49 +120,6 @@ def _inserted_id(
     if cursor.lastrowid is None:
         raise ValueError('missing revision identifier')
     return cursor.lastrowid
-
-
-def sources(
-    facts: dict[Atom, str],
-) -> dict[str, dict[str, Any]]:
-    """
-    Collect source text for the linked modules.
-
-    Parameters
-    ----------
-    facts : dict
-        Ground assertions and associated schema metadata.
-
-    Returns
-    -------
-    dict
-        Source metadata for each reachable module.
-    """
-    result = {}
-
-    def visit(
-        module: Module,
-    ) -> None:
-        """
-        Visit imported modules once while gathering source text.
-
-        Parameters
-        ----------
-        module : Module
-            Module whose declarations are in scope.
-        """
-        if module.namespace in result:
-            return
-        result[module.namespace] = dict(
-            source=module.source,
-            imports={a: m.namespace for a, m in module.imports.items()},
-        )
-        for m in module.imports.values():
-            visit(m)
-
-    if isinstance(facts, Facts) and hasattr(facts, 'module'):
-        visit(facts.module)
-    return result
 
 
 # !SECTION
