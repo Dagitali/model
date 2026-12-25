@@ -8,19 +8,27 @@ Notes
 Exercise nested parts, skipped ranks and imported names.
 """
 
+from collections.abc import Callable
+from functools import partial
 from typing import Self
 
 import pytest
 
-from modellang_core.biology import RANKS, describe
+from modellang_core import biology
+from modellang_core.biology import RANKS
 from modellang_core.certificates import checked
+from modellang_core.conversation import answer
+from modellang_core.logic import Program
 from tests import EXAMPLES
+from tests.support import InvalidInputSuite
 from tests.support.cli import cli_error, cli_output
-from tests.support.examples import ExampleSuite
+from tests.support.examples import ExampleSuite, InvalidDeclarationSuite
 from tests.support.repl import ReplSuite, run_script
 
 # SECTION: CONSTANTS
 
+
+describe: Callable[[Program, str, str], str] = biology.describe
 
 FILE = EXAMPLES / 'sciences/biology.model'
 SRC = FILE.read_text(encoding='utf8')
@@ -48,6 +56,47 @@ SMALL = (
 
 
 # SECTION: TESTS
+
+
+@InvalidInputSuite.cases(
+    [
+        ('Kit b.part_of Kit', 'CONTRADICTION'),
+        ('Kit b.part_of Wall', 'CONTRADICTION'),
+        ('Cats b.parent_taxon Cat', 'CONTRADICTION'),
+        ('Wall b.has_part Kit', 'CONTRADICTION'),
+        ('Cats is_a b.Genus', 'conflicting ranks'),
+        (
+            'Animals is_a b.Kingdom\n  - Cat b.parent_taxon Animals',
+            'incompatible values',
+        ),
+    ],
+)
+class TestInvalidRelationships(InvalidInputSuite):
+    """Detect cycles, conflicting ranks and multiple parents."""
+
+    prefix = SMALL + 'facts:\n  - '
+    parse_input = staticmethod(partial(checked, path=FILE))
+
+
+@InvalidDeclarationSuite.cases(
+    [
+        ('species in Cats', 'order in Cats', 'more specific rank'),
+        ('family', 'bogus', 'expected RANK'),
+        ('Heart', 'Unknown', 'expected an anatomical class'),
+        ('Kit: Cat', 'Kit: Wall', 'Sample.Wall violates range StdBiology.Taxon'),
+        (
+            'Cat: species',
+            'Cat: species in Missing\n    Extra: species',
+            'Missing: expected individual',
+        ),
+        ('Pump: Heart', 'Kit: Heart', 'duplicate biology name Kit'),
+        ('  b: std.biology', '  b: std.si', 'requires a direct import of std.biology'),
+    ],
+)
+class TestInvalidBiology(InvalidDeclarationSuite):
+    """Reject malformed biological declarations for the expected reason."""
+
+    example = SMALL, FILE
 
 
 class TestBiology(ExampleSuite):
@@ -108,79 +157,8 @@ class TestBiology(ExampleSuite):
         out = cli_output('prove', FILE)
         assert out.count('PROVED goal') == 10
         source = SMALL + 'prove:\n  - Wall b.direct_part_of Kit\n  - Kit is_a b.Heart\n'
-        from modellang_core.conversation import answer
-
         program = checked(source, FILE)
         assert answer(program, program[3][0])[0] == 'UNKNOWN'
-
-    def test_misordered_taxa(self: Self) -> None:
-        """Reject reversed rank order."""
-        with pytest.raises(ValueError, match='more specific rank'):
-            checked(SMALL.replace('species in Cats', 'order in Cats'), FILE)
-        with pytest.raises(ValueError, match='conflicting ranks'):
-            checked(SMALL + 'facts:\n  - Cats is_a b.Genus\n', FILE)
-
-    @pytest.mark.parametrize(
-        'edge',
-        (
-            'Kit b.part_of Kit',
-            'Kit b.part_of Wall',
-            'Cats b.parent_taxon Cat',
-            'Wall b.has_part Kit',
-        ),
-    )
-    def test_cycles(
-        self: Self,
-        edge: str,
-    ) -> None:
-        """
-        Detect cycles in biological relationships.
-
-        Parameters
-        ----------
-        edge : str
-            Input for this case.
-        """
-        with pytest.raises(ValueError, match='CONTRADICTION'):
-            checked(SMALL + 'facts:\n  - ' + edge + '\n', FILE)
-
-    @pytest.mark.parametrize(
-        'bad',
-        (
-            SMALL.replace('family', 'bogus'),
-            SMALL.replace('Heart', 'Unknown'),
-            SMALL.replace('Kit: Cat', 'Kit: Wall'),
-            SMALL.replace(
-                'Cat: species',
-                'Cat: species in Missing\n    Extra: species',
-            ),
-            SMALL.replace('Pump: Heart', 'Kit: Heart'),
-            SMALL.replace('  b: std.biology', '  b: std.si'),
-        ),
-    )
-    def test_invalid_declarations(
-        self: Self,
-        bad: str,
-    ) -> None:
-        """
-        Reject malformed biological declarations.
-
-        Parameters
-        ----------
-        bad : str
-            Input for this case.
-        """
-        with pytest.raises(ValueError):
-            checked(bad, FILE)
-
-    def test_multiple_parents(self: Self) -> None:
-        """Check multiple parent relationships."""
-        with pytest.raises(ValueError, match='incompatible values|cardinality'):
-            checked(
-                SMALL
-                + 'facts:\n  - Animals is_a b.Kingdom\n  - Cat b.parent_taxon Animals\n',
-                FILE,
-            )
 
     def test_inverse_uses_plain_facts(self: Self) -> None:
         """Infer inverse relationships from ordinary facts."""

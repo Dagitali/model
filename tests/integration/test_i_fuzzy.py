@@ -8,27 +8,42 @@ Notes
 Check threshold boundaries, operator precedence and separate domains.
 """
 
+from collections.abc import Callable
 from fractions import Fraction as F
 from itertools import product
 from typing import Any, ClassVar, Self
 
 import pytest
 
-from modellang_core import parse, v1
-from modellang_core.fuzzy import cut, degree, membership, result
+from modellang_core import fuzzy, parse, v1
 from tests import EXAMPLES
+from tests.support import InvalidInputSuite
 from tests.support.cli import cli_error, cli_output
 from tests.support.examples import InvalidParseSuite
 from tests.support.headers import compatibility_header
 from tests.support.repl import run_script
-from tests.support.workspace import FileSuite
+
+# SECTION: TYPE ALIASES
+
+
+type Spec = dict[str, Any]
+
+
+# !SECTION
+
 
 # SECTION: CONSTANTS
 
 
+membership: Callable[[Spec, str], F] = fuzzy.membership
+cut: Callable[[Spec, F], str] = fuzzy.cut
+degree: Callable[[dict[str, Spec], str, str, list[object]], F] = fuzzy.degree
+
+
 FILE = EXAMPLES / 'math/fuzzy.model'
 SRC = FILE.read_text(encoding='utf8')
-BASE = SRC.split('modal:')[0]
+BASE = SRC.partition('modal:')[0]
+EVALUATION = BASE + 'evaluate:\n  invalid: '
 
 
 # !SECTION
@@ -42,7 +57,7 @@ class TestFuzzy:
 
     schema: ClassVar[dict[str, Any]]
     data: ClassVar[dict[str, Any]]
-    sets: ClassVar[dict[str, Any]]
+    sets: ClassVar[dict[str, Spec]]
 
     @pytest.fixture(scope='class', autouse=True)
     @classmethod
@@ -145,34 +160,6 @@ class TestFuzzy:
         with pytest.raises(ValueError, match='separate expressions'):
             parse(SRC.replace(forecast, forecast + ' + degree(Warm, 24)'))
 
-    @pytest.mark.parametrize(
-        ('text', 'reason'),
-        [
-            ('degree(Unknown, 20)', 'unknown fuzzy set'),
-            ('degree(Warm and, 21)', 'incomplete fuzzy expression'),
-            ('degree((Warm, 10)', 'unclosed fuzzy expression'),
-            ('degree(Warm or Quiet, 19)', 'unlisted fuzzy member'),
-            ('degree(Warm Hot, 20)', 'unexpected token'),
-            ('degree(Hot, xyz)', 'exact rational number'),
-            ('degree(Hot, 1/0)', 'zero denominator'),
-        ],
-    )
-    def test_invalid_expressions(
-        self: Self,
-        text: str,
-        reason: str,
-    ) -> None:
-        """
-        Reject invalid membership expressions.
-
-        Parameters
-        ----------
-        text, reason : str
-            Input expression and expected diagnostic.
-        """
-        with pytest.raises(ValueError, match=reason):
-            result(self.sets, text)
-
     def test_standalone(self: Self) -> None:
         """Check standalone membership operations."""
         src = BASE + 'prove:\n  - 3/5 =\n      degree(Warm, 24)\n'
@@ -199,22 +186,37 @@ class TestFuzzy:
 
     def test_repl(self: Self) -> None:
         """Inspect membership interactively."""
+        assert 'expected report' in cli_error('repl', FILE, source=':fuzzy invalid\n')
         out = run_script('fuzzy', FILE)
         assert '3/5\n2/5\n3/5\n[15, 25]\n[Cafe, Library]' in out
-
-
-class TestFuzzyRefutation(FileSuite):
-    """Check CLI diagnostics for an isolated fuzzy ontology."""
-
-    filename = 'refuted.model'
 
     def test_refutation(self: Self) -> None:
         """Refute a false membership assertion."""
         source = BASE + 'prove:\n  - degree(Warm, 24) = 1\n'
-        self.path.write_text(source, encoding='utf8')
-        out = cli_output('prove', self.path, expected=1)
+        out = cli_output('prove', '-', source=source, expected=1)
         assert 'REFUTED goal' in out
         assert '"left": "3/5"' in out
+
+
+@InvalidInputSuite.cases(
+    [
+        (
+            'degree(Unknown, 20)',
+            f'line {len(EVALUATION.splitlines())}: unknown fuzzy set',
+        ),
+        ('degree(Warm and, 21)', 'incomplete fuzzy expression'),
+        ('degree((Warm, 10)', 'unclosed fuzzy expression'),
+        ('degree(Warm or Quiet, 19)', 'unlisted fuzzy member'),
+        ('degree(Warm Hot, 20)', 'unexpected token'),
+        ('degree(Hot, xyz)', 'exact rational number'),
+        ('degree(Hot, 1/0)', 'zero denominator'),
+    ],
+)
+class TestInvalidExpressions(InvalidInputSuite):
+    """Reject invalid membership expressions at the evaluation line."""
+
+    prefix = EVALUATION
+    parse_input = staticmethod(parse)
 
 
 @InvalidParseSuite.cases(
@@ -224,6 +226,7 @@ class TestFuzzyRefutation(FileSuite):
         ('9/10', '-1/10', 'membership degree must be in [0, 1]'),
         ('9/10', '1/0', 'zero denominator'),
         ('triangle', 'bell', 'expected triangle'),
+        ('10, 20, 30', '1/0, 20, 30', 'zero denominator'),
         ('10, 20, 30', '10, 10, 20', 'increasing breakpoints'),
         ('10, 20, 30', '10, 30', 'increasing breakpoints'),
         ('20, 30', '20, 10', 'increasing breakpoints'),
