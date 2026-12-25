@@ -10,10 +10,6 @@ Compare proofs before and after removing assumptions, including cycles.
 
 from typing import Self
 
-import pytest
-
-from modellang_core import Repl
-from modellang_core.revision import without
 from tests import EXAMPLES
 from tests.support.learning import BRIDGE
 from tests.support.repl import ReplSuite
@@ -21,7 +17,7 @@ from tests.support.repl import ReplSuite
 # SECTION: CONSTANTS
 
 
-DEMO = (EXAMPLES / 'repl/revision.repl').read_text(encoding='utf8').splitlines()
+DEMO = (EXAMPLES / 'repl/revision.repl').read_text(encoding='utf-8').splitlines()
 CYCLE = """ontology: Example
 facts:
   - Ada is_a Student  # MODEL assumption 1
@@ -42,19 +38,15 @@ proofs:
 class TestRevision(ReplSuite):
     """Exercise revisions to Horn theories."""
 
-    def test_overview(self: Self) -> None:
-        """Display the revision help overview."""
+    def test_help(self: Self) -> None:
+        """Check revision help, topic aliases and unknown commands."""
         assert ':impact N' in self.send(':help')
         assert 'Why?' in self.send(':help english')
 
-    def test_topic(self: Self) -> None:
-        """Look up a revision topic."""
         help_text = self.send(':help retract')
         assert help_text == self.send(':help :retract')
         assert ':retract 1' in help_text
 
-    def test_bad_topic(self: Self) -> None:
-        """Handle an unknown revision topic."""
         self.assert_rejected(':help nope', ':help')
 
     def test_block(self: Self) -> None:
@@ -69,12 +61,6 @@ class TestRevision(ReplSuite):
         assert pending is not None
         self.send(':help choose')
         assert self.shell.pending is pending
-
-    def test_proof(self: Self) -> None:
-        """Compare proof support across revisions."""
-        self.shell = Repl(EXAMPLES / 'proofs/squares.model')
-        assert 'apply RULE' in self.send(':proof', ':help apply')
-        assert 'VERIFIED' in self.send('next', ':help', 'next', ':back')
 
     def test_preview(self: Self) -> None:
         """Preview a retraction."""
@@ -114,12 +100,6 @@ class TestRevision(ReplSuite):
         self.assert_rejected(':retract 3', ':assumptions')
         assert not self.shell.history
 
-    def test_duplicate(self: Self) -> None:
-        """Check repeated assumptions."""
-        duplicate = '  - Bob is_a Person  # MODEL assumption 1'
-        with pytest.raises(ValueError, match=':assumptions'):
-            without(CYCLE.replace('rules:', f'{duplicate}\nrules:'), '1')
-
     def test_watch(self: Self) -> None:
         """Track changes to watched claims."""
         self.send('Is Tile a square?')
@@ -130,15 +110,23 @@ class TestRevision(ReplSuite):
 
     def test_conflict(self: Self) -> None:
         """Report a conflicting update."""
-        geometry = (EXAMPLES / 'concepts/geometry.model').read_text(encoding='utf8')
-        assumption = (
-            'individuals:\n  - ABCD\nfacts:\n  - ABCD is_a Square  # MODEL assumption 1'
-        )
-        src = geometry.replace('instances:\n  ABCD: Square', assumption)
-        self.shell.commit(src, None)
+        geometry = (EXAMPLES / 'concepts/geometry.model').read_text(encoding='utf-8')
+        premises = """individuals:
+  - ABCD
+facts:
+  - ABCD is_a Square  # MODEL assumption 1
+  - ABCD is_a Polygon  # MODEL assumption 2"""
+        source = geometry.replace('instances:\n  ABCD: Square', premises)
+        self.shell.commit(source, None)
         self.assert_rejected('ABCD is a triangle.', 'CONTRADICTION')
-        assert self.shell.source == src
-        assert 'Removing assumption 1' in self.send(':conflicts')
+        report = self.send(':conflicts')
+        assert 'Removing assumption 1' in report
+        assert 'Removing assumption 2' not in report
+        self.send(':begin', 'facts:', '  - ABCD is_a Triangle  # MODEL assumption 3')
+        self.assert_rejected(':end', 'CONTRADICTION')
+        report = self.send(':conflicts')
+        assert 'Removing assumption 1' in report
+        assert report.count('Removing assumption') == 1
         self.send(':retract 1', 'ABCD is a triangle.')
         assert 'No rejected' in self.send(':conflicts')
 

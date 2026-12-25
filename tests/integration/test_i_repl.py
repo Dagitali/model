@@ -111,7 +111,7 @@ class TestRepl(ReplSuite, FileSuite):
         """Save the conversation without persisting transient questions."""
         question = 'Is Tile a quadrilateral?'
         self.send(*SQUARES, question, f':save {self.path}')
-        assert 'proofs:' not in self.path.read_text(encoding='utf8')
+        assert 'proofs:' not in self.path.read_text(encoding='utf-8')
         self.shell = Repl(self.path)
         assert 'PROVED' in self.send(question)
 
@@ -165,14 +165,15 @@ class TestRepl(ReplSuite, FileSuite):
         out = self.path.with_suffix('.html')
         graph = f':graph {out}'
         self.send('Tile is_a Square', graph)
-        assert 'Tile' in out.read_text(encoding='utf8')
+        assert 'Tile' in out.read_text(encoding='utf-8')
         with pytest.raises(FileExistsError):
             self.send(graph)
 
     def test_proof(self: Self) -> None:
         """Inspect proof evidence."""
         self.shell = Repl(EXAMPLES / 'proofs/squares.model')
-        assert 'VERIFIED' in self.send(':proof', 'next', 'next', ':back')
+        assert 'apply RULE' in self.send(':proof', ':help apply')
+        assert 'VERIFIED' in self.send('next', ':help', 'next', ':back')
         assert self.shell.proof is None
         assert 'PROVED' in self.send(':prove')
 
@@ -186,7 +187,7 @@ class TestReplCommand:
 
     def test_script(self: Self) -> None:
         """Replay a geometry script and require a clean transcript."""
-        script = (EXAMPLES / 'repl/geometry.repl').read_text(encoding='utf8')
+        script = (EXAMPLES / 'repl/geometry.repl').read_text(encoding='utf-8')
         assert 'VERIFIED all' in cli_output('repl', source=script)
 
     def test_unfinished_block(self: Self) -> None:

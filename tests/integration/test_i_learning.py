@@ -25,18 +25,6 @@ from tests.support.repl import ReplSuite, run_script
 class TestLearning(ReplSuite):
     """Exercise proposed changes to Horn theories."""
 
-    def test_hypothetical(self: Self) -> None:
-        """Preview a hypothetical premise."""
-        self.send(*BRIDGE)
-        original = self.shell.source
-        with patch('modellang_core.certificates.replay', wraps=replay) as verifier:
-            report = self.send(':learn')
-            verifier.assert_called_once()
-        assert RHOMBUS_RULE in report
-        assert original == self.shell.source
-        assert 'do not establish' in self.send('Why?')
-        assert 'UNKNOWN' in self.send('Is it a rhombus?')
-
     def test_approved(self: Self) -> None:
         """Apply an approved proposal."""
         self.send(*BRIDGE, ':learn')
@@ -48,6 +36,21 @@ class TestLearning(ReplSuite):
         assert 'ASSUMPTION' not in self.send('Is it a rectangle?', 'Why?')
         self.assert_rejected(':approve 1', 'select a listed number')
 
+    def test_custom(self: Self) -> None:
+        """Evaluate a custom proposal."""
+        self.send('Every square is a rectangle.', 'Is every square a polygon?')
+        before = self.shell.source
+        for premise, reason in [
+            ('?z is_a Square ⇒ ?z is_a Polygon', 'requested implication'),
+            ('Tile is_a Person', 'no longer proves'),
+            ('?x is_a Rectangle ⇒ ?z is_a Polygon', 'Unbound variable'),
+            ('A is_a B ⇒ A is_a C ⇒ A is_a D', 'one Horn rule'),
+        ]:
+            self.assert_rejected(':propose ' + premise, reason)
+        self.send(':propose ?z is_a Rectangle ⇒ ?z is_a Polygon')
+        assert before == self.shell.source
+        assert 'PROVED' in self.send(':approve 1')
+
     def test_ground(self: Self) -> None:
         """Suggest a ground premise."""
         report = self.send(*FACT, ':learn')
@@ -56,6 +59,18 @@ class TestLearning(ReplSuite):
         assert 'ASSUMPTION 1' in self.send('Why?')
         assert '[ASSUMPTION 1]' in self.send('Does Tile have four equal sides?')
         assert 'UNKNOWN' in self.send('Block is a rectangle.', 'Is it a rhombus?')
+
+    def test_hypothetical(self: Self) -> None:
+        """Preview a hypothetical premise."""
+        self.send(*BRIDGE)
+        original = self.shell.source
+        with patch('modellang_core.certificates.replay', wraps=replay) as verifier:
+            report = self.send(':learn')
+            verifier.assert_called_once()
+        assert RHOMBUS_RULE in report
+        assert original == self.shell.source
+        assert 'do not establish' in self.send('Why?')
+        assert 'UNKNOWN' in self.send('Is it a rhombus?')
 
     def test_undo(self: Self) -> None:
         """Undo an approved change."""
@@ -106,20 +121,15 @@ class TestLearning(ReplSuite):
             self.assert_rejected(':approve ' + n, 'select a listed number')
         assert '# MODEL assumption' not in self.shell.source
 
-    def test_custom(self: Self) -> None:
-        """Evaluate a custom proposal."""
-        self.send('Every square is a rectangle.', 'Is every square a polygon?')
+    def test_proposal_limit(self: Self) -> None:
+        """Skip contradictory trials before counting five valid proposals."""
+        rules = [f':rule r{i}: ?x is_a A{i} ⇒ ?x is_a Goal' for i in range(7)]
+        self.send(*rules, '¬Tile is_a A0', 'Is Tile a goal?')
         before = self.shell.source
-        for premise, reason in [
-            ('?z is_a Square ⇒ ?z is_a Polygon', 'requested implication'),
-            ('Tile is_a Person', 'no longer proves'),
-            ('?x is_a Rectangle ⇒ ?z is_a Polygon', 'Unbound variable'),
-            ('A is_a B ⇒ A is_a C ⇒ A is_a D', 'one Horn rule'),
-        ]:
-            self.assert_rejected(':propose ' + premise, reason)
-        self.send(':propose ?z is_a Rectangle ⇒ ?z is_a Polygon')
-        assert before == self.shell.source
-        assert 'PROVED' in self.send(':approve 1')
+        self.send(':learn')
+        statements = [p.statement for p in self.shell.proposals]
+        assert statements == [f'Tile is_a A{i}' for i in range(1, 6)]
+        assert self.shell.source == before
 
     def test_recursive(self: Self) -> None:
         """Handle recursive rule dependencies."""
@@ -145,7 +155,7 @@ class TestLearning(ReplSuite):
 
     def test_no_evidence(self: Self) -> None:
         """Handle absent supporting evidence."""
-        self.send('Is Tile a circle?', ':learn')
+        self.send(SQUARES[0], 'Is Tile a circle?', ':learn')
         assert not self.shell.proposals
         self.assert_rejected(
             ':propose Tile is_a Circle',
