@@ -19,12 +19,13 @@ from typing import Any, Self
 
 from .kernel import require
 from .logic import Program
-from .resolver import FILES, NAME, Package, Resolver, local, matches, origin
+from .resolver import COMMIT, FILES, NAME, Package, Resolver, local, matches, origin
 
 # SECTION: CONSTANTS
 
 
 COMMANDS = ('init', 'lock', 'sync', 'tree', 'test', 'build', 'install', 'docs')
+_ARCHIVE_LIMIT = 32 * 1024 * 1024
 FORMAT = 'MODEL-packages/1'
 
 
@@ -163,10 +164,7 @@ def read_lock(
             re.fullmatch(NAME, name)
             and isinstance(item, dict)
             and isinstance(item.get('commit'), str)
-            and (
-                not item['commit']
-                or re.fullmatch('[a-f0-9]{40}|[a-f0-9]{64}', item['commit'])
-            ),
+            and (not item['commit'] or COMMIT.fullmatch(item['commit'])),
             'invalid lock record',
         )
         folder(item.get('sha256'))
@@ -207,7 +205,7 @@ class Project:
             n: (root if n == main.name else safe(root, folder(p.digest))) / FILES[1]
             for n, p in packages.items()
         }
-        names = {}
+        names: dict[str, str] = {}
         seen = set()
 
         def visit(
@@ -276,7 +274,7 @@ class Project:
 
     def files(self: Self) -> Iterator[tuple[str, bytes]]:
         """
-        Enumerate archive paths and their byte contents.
+        Yield the lock first, followed by the package files.
 
         Yields
         ------
@@ -328,10 +326,11 @@ class Project:
         root : Path
             Project or package directory.
         """
-        for name, data in self.files():
-            if name != 'model.lock':
-                write(root, name, data)
-        write(root, 'model.lock', encoded(self.lock()))
+        files = self.files()
+        lock = next(files)  # Publish the lock only after every file is written.
+        for name, data in files:
+            write(root, name, data)
+        write(root, *lock)
 
     def check(self: Self) -> Program:
         """
@@ -369,13 +368,18 @@ def installed(
     ----------
     root : Path
         Project or package directory.
-    restore : object, optional
+    restore : Resolver, optional
         Source of missing package contents, if available.
 
     Returns
     -------
     Project
         Verified project with local dependency paths.
+
+    Raises
+    ------
+    ValueError
+        If a locked package is absent or fails verification.
     """
     doc = read_lock(root)
     main = local(root)
@@ -386,41 +390,33 @@ def installed(
     )
     packages = {main.name: main}
 
-    def visit(
-        parent: Package,
-    ) -> None:
-        """
-        Visit the dependencies declared by a parent package.
-
-        Parameters
-        ----------
-        parent : Package
-            Package declaring the dependency.
-        """
-        for name, dep in parent.deps.items():
-            if name in packages:
-                continue
-            require(name in records, 'missing lock record ' + name)
-            record = records[name]
-            path = safe(root, folder(record['sha256']))
-            if path.exists():
-                pkg = local(path, record['commit'])
-                if restore and 'path' in dep:
-                    pkg.location = Path(origin(parent, dep)[1])
-            else:
-                require(restore, 'missing package ' + name + ', run model sync')
-                pkg = next(
-                    restore.candidates(origin(parent, dep), record['commit']),
-                    None,
-                )
-            require(
-                pkg and pkg.name == name and pkg.record() == record,
-                'integrity mismatch for ' + name,
+    # Preserve depth-first manifest order when restoring shared dependencies.
+    pending = [(main, name) for name in reversed(main.deps)]
+    while pending:
+        parent, name = pending.pop()
+        dep = parent.deps[name]
+        if name in packages:
+            continue
+        require(name in records, 'missing lock record ' + name)
+        record = records[name]
+        path = safe(root, folder(record['sha256']))
+        pkg: Package | None
+        if path.exists():
+            pkg = local(path, record['commit'])
+            if restore and 'path' in dep:
+                pkg.location = Path(origin(parent, dep)[1])
+        else:
+            if restore is None:
+                raise ValueError(f'missing package {name}, run model sync')
+            pkg = next(
+                restore.candidates(origin(parent, dep), record['commit']),
+                None,
             )
-            packages[name] = pkg
-            visit(pkg)
+        if pkg is None or pkg.name != name or pkg.record() != record:
+            raise ValueError(f'integrity mismatch for {name}')
+        packages[name] = pkg
+        pending.extend((pkg, child) for child in reversed(pkg.deps))
 
-    visit(main)
     project = Project(root, main, packages)
     require(doc == project.lock(), 'invalid project lock')
     return project
@@ -459,7 +455,9 @@ def sync(
         staging = temp / 'test'
         project.store(staging)
         installed(staging).check()
-        for name, data in project.files():
+        files = project.files()
+        lock = next(files)
+        for name, data in files:
             if name.startswith('.model/'):
                 dest = safe(root, name)
                 if dest.exists():
@@ -467,7 +465,7 @@ def sync(
                 else:
                     write(root, name, data)
         if update:
-            write(root, 'model.lock', encoded(project.lock()))
+            write(root, *lock)
     return installed(root)
 
 
@@ -494,7 +492,7 @@ def build(
             archive.writestr(info, data)
     name = f'dist/{project.main.name}-{project.main.version}.modelpkg'
     blob = stream.getvalue()
-    require(len(blob) <= 32 * 1024 * 1024, 'archive exceeds 32 MiB')
+    require(len(blob) <= _ARCHIVE_LIMIT, 'archive exceeds 32 MiB')
     write(project.root, name, blob)
     print(name, hashlib.sha256(blob).hexdigest())
 
@@ -513,14 +511,14 @@ def install(
         Package archive to install.
     target : Path
         Installation directory.
-    expected : object
-        Value required by the caller.
+    expected : str or None
+        Optional SHA-256 digest of the archive.
     """
     require(
         not target.exists() and not target.is_symlink(),
         'install target already exists',
     )
-    require(archive.stat().st_size <= 32 * 1024 * 1024, 'archive exceeds 32 MiB')
+    require(archive.stat().st_size <= _ARCHIVE_LIMIT, 'archive exceeds 32 MiB')
     if expected:
         require(
             hashlib.sha256(archive.read_bytes()).hexdigest() == expected,
@@ -532,7 +530,7 @@ def install(
         with zipfile.ZipFile(archive) as z:
             seen = set()
             require(
-                sum(i.file_size for i in z.infolist()) <= 32 * 1024 * 1024,
+                sum(i.file_size for i in z.infolist()) <= _ARCHIVE_LIMIT,
                 'expanded package exceeds 32 MiB',
             )
             for i in z.infolist():
@@ -568,54 +566,53 @@ def docs(
     ----------
     project : Project
         Checked project and its resolved dependencies.
+
+    Raises
+    ------
+    ValueError
+        If the project lacks ontology declarations.
     """
-    from .syntax import compact
+    from .syntax import Facts, compact
 
     _, facts, rules, goals = project.check()
+    if not isinstance(facts, Facts):
+        raise ValueError('package documentation requires native ontology declarations')
+    schema = facts.schema
     lines = [f'# {project.main.name} {project.main.version}', '', '## Packages', '']
-    for n, p in sorted(project.packages.items()):
+    for name, package in sorted(project.packages.items()):
+        deps = ', '.join(sorted(package.deps)) or 'none'
         lines.append(
-            f'- `{n}` {p.version} · namespace `{p.namespace}` · dependencies '
-            + (', '.join(sorted(p.deps)) or 'none'),
+            f'- `{name}` {package.version} · namespace `{package.namespace}` · dependencies {deps}',
         )
-    for section, rows in [
-        ('Classes', sorted(facts.declared)),
-        (
-            'Properties',
-            [
-                f'{n} : {s.domain} → {s.range}'
-                for n, s in sorted(facts.signatures.items())
-            ],
-        ),
-        ('Facts', [compact(a) for a in sorted(facts)]),
-        ('Individuals', sorted(facts.schema['individuals'])),
-        (
-            'Tentative memberships',
-            [
-                f'{mode} {x} is_a {y}'
-                for mode, x, y in facts.schema.get('uncertain', {}).values()
-            ],
-        ),
-        (
-            'Alignments',
-            [f'{x} ≡ {y}' for _, x, y in facts.schema.get('equivalent', [])],
-        ),
-        ('Rules', [str(r) for r in rules]),
-        (
-            'Named formulas',
-            [f'{kind} {name}' for kind, name, _ in facts.schema.get('formulas', [])],
-        ),
-        ('Mathematical definitions', sorted(facts.schema.get('mathematics', {}))),
-        (
-            'Requests',
-            [
-                f'{kind} {compact(arg) if kind == 'prove' else arg}'
-                for kind, arg in goals
-            ],
-        ),
-    ]:
+    sections = {
+        'Classes': sorted(facts.declared),
+        'Properties': [
+            f'{name} : {sig.domain} → {sig.range}'
+            for name, sig in sorted(facts.signatures.items())
+        ],
+        'Facts': list(map(compact, sorted(facts))),
+        'Individuals': sorted(schema['individuals']),
+        'Tentative memberships': [
+            f'{mode} {x} is_a {y}'
+            for mode, x, y in schema.get('uncertain', {}).values()
+        ],
+        'Alignments': [f'{x} ≡ {y}' for _, x, y in schema.get('equivalent', [])],
+        'Rules': list(map(str, rules)),
+        'Named formulas': [
+            f'{kind} {name}' for kind, name, _ in schema.get('formulas', [])
+        ],
+        'Mathematical definitions': sorted(schema.get('mathematics', {})),
+        'Requests': [
+            f'prove {compact(goal[1])}'
+            if goal[0] == 'prove'
+            else f'{goal[0]} {goal[1]}'
+            for goal in goals
+        ],
+    }
+    for section, rows in sections.items():
         if rows:
-            lines.extend(['', '## ' + section, '', *['- `' + r + '`' for r in rows]])
+            lines.extend(('', f'## {section}', ''))
+            lines.extend(f'- `{row}`' for row in rows)
     write(project.root, 'dist/ontology.md', ('\n'.join(lines) + '\n').encode())
     print('dist/ontology.md')
 

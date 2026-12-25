@@ -8,10 +8,12 @@ snapshots.
 from __future__ import annotations
 
 import hashlib
+import operator
 import os
 import re
 import subprocess
 import tomllib
+from collections import deque
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -25,6 +27,15 @@ from .kernel import require
 
 NAME = r'[a-z][a-z0-9_-]{0,62}'
 VERSION = r'(?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)'
+_CONSTRAINT = re.compile(rf'(>=|<=|>|<|=|\^|~)?\s*({VERSION})')
+_COMPARE = {
+    '=': operator.eq,
+    '<': operator.lt,
+    '>': operator.gt,
+    '>=': operator.ge,
+    '<=': operator.le,
+}
+COMMIT = re.compile(r'[a-f0-9]{40}|[a-f0-9]{64}')
 FILES = ('model.toml', 'src/main.model')
 
 
@@ -54,7 +65,8 @@ def version(
         isinstance(s, str) and re.fullmatch(VERSION, s),
         f'expected stable MAJOR.MINOR.PATCH, got {s!r}',
     )
-    return tuple(map(int, s.split('.')))
+    major, minor, patch = map(int, s.split('.'))
+    return major, minor, patch
 
 
 def matches(
@@ -66,29 +78,37 @@ def matches(
 
     Parameters
     ----------
-    v : object
+    v : str
         Version under consideration.
-    spec : object
+    spec : str
         Definition or constraint to apply.
 
     Returns
     -------
     bool
         Whether the version satisfies the constraints.
+
+    Raises
+    ------
+    ValueError
+        If the version or any constraint is malformed.
     """
-    v = version(v)
+    candidate = version(v)
     if spec == '*':
         return True
+    # Validate every clause even after a mismatch.
     ok = True
     for part in spec.split(','):
-        m = re.fullmatch(r'(>=|<=|>|<|=|\^|~)?\s*(' + VERSION + ')', part.strip())
-        require(m, f'invalid constraint {spec!r}')
-        op, w = m[1] or '=', version(m[2])
+        if not (match := _CONSTRAINT.fullmatch(part.strip())):
+            raise ValueError(f'invalid constraint {spec!r}')
+        op, bound = match[1] or '=', version(match[2])
         if op in ('^', '~'):
-            i = 1 if op == '~' else next((i for i, x in enumerate(w) if x), 2)
-            ok &= w <= v and v[: i + 1] == w[: i + 1]
+            width = 2
+            if op == '^':
+                width = next((i for i, value in enumerate(bound, 1) if value), 3)
+            ok &= candidate >= bound and candidate[:width] == bound[:width]
         else:
-            ok &= {'=': v == w, '<': v < w, '>': v > w, '>=': v >= w, '<=': v <= w}[op]
+            ok &= _COMPARE[op](candidate, bound)
     return ok
 
 
@@ -125,7 +145,7 @@ class Package:
         from .modules import split
 
         data = tomllib.loads(self.manifest.decode())
-        info = data.get('package')
+        info = data.get('package', {})
         require(
             set(data) <= {'package', 'dependencies'}
             and isinstance(info, dict)
@@ -139,7 +159,7 @@ class Package:
         )
         self.version = info['version']
         version(self.version)
-        self.deps = data.get('dependencies', {})
+        self.deps: dict[str, dict[str, str]] = data.get('dependencies', {})
         require(isinstance(self.deps, dict), 'expected [dependencies]')
         for name, d in self.deps.items():
             require(
@@ -232,7 +252,8 @@ def local(
         and all(p.is_file() and not p.is_symlink() for p in paths),
         f'incomplete or linked package at {folder}',
     )
-    return Package(*(p.read_bytes() for p in paths), folder, commit)
+    manifest, source = (path.read_bytes() for path in paths)
+    return Package(manifest, source, folder, commit)
 
 
 def git(
@@ -278,7 +299,7 @@ def git(
 
 def origin(
     parent: Package,
-    dep: dict[str, Any],
+    dep: dict[str, str],
 ) -> tuple[str, str]:
     """
     Resolve a dependency to its source kind and location.
@@ -294,9 +315,16 @@ def origin(
     -------
     tuple
         Source kind and repository location.
+
+    Raises
+    ------
+    ValueError
+        If a local dependency has no parent directory.
     """
     if 'git' in dep and dep['git'].startswith('https://'):
         return ('git', dep['git'])
+    if parent.location is None:
+        raise ValueError(f'{parent.name}: missing local package directory')
     kind = 'git' if 'git' in dep else 'path'
     return kind, str((parent.location / dep[kind]).resolve())
 
@@ -327,8 +355,8 @@ class Resolver:
         """
         self.tmp = tmp
         self.offline = offline
-        self.repos = {}
-        self.errors = []
+        self.repos: dict[str, Path] = {}
+        self.errors: deque[str] = deque(maxlen=6)
 
     def candidates(
         self: Self,
@@ -340,9 +368,9 @@ class Resolver:
 
         Parameters
         ----------
-        source : object
+        source : tuple[str, str]
             Source kind and repository or directory location.
-        pin : object, optional
+        pin : str, optional
             Locked revision or constraint to honor.
 
         Yields
@@ -360,49 +388,33 @@ class Resolver:
             require(Path(url).is_dir(), 'missing Git repository ' + url)
         if url not in self.repos:
             repo = self.tmp / str(len(self.repos))
-            git(
-                self.tmp,
-                'clone',
-                '--bare',
-                '--no-local',
-                '--quiet',
-                '--',
-                url,
-                str(repo),
-            )
+            flags = ('--bare', '--no-local', '--quiet', '--')
+            git(self.tmp, 'clone', *flags, url, str(repo))
             self.repos[url] = repo
         repo = self.repos[url]
         if pin:
-            require(
-                re.fullmatch(r'[a-f0-9]{40}|[a-f0-9]{64}', pin),
-                'invalid Git commit',
-            )
-            refs = [(None, pin)]
+            require(COMMIT.fullmatch(pin), 'invalid Git commit')
+            refs = [pin]
         else:
             tags = git(repo, 'tag', '--list').decode().splitlines()
             refs = sorted(
-                (
-                    (version(t.removeprefix('v')), t)
-                    for t in tags
-                    if re.fullmatch('v?' + VERSION, t)
-                ),
+                (tag for tag in tags if re.fullmatch('v?' + VERSION, tag)),
+                key=lambda tag: (version(tag.removeprefix('v')), tag),
                 reverse=True,
             )
-        for v, ref in refs:
+        for ref in refs:
             commit = git(repo, 'rev-parse', ref + '^{commit}').decode().strip()
             try:
-                p = Package(
-                    *(git(repo, 'show', commit + ':' + f) for f in FILES),
-                    commit=commit,
-                )
+                manifest, content = (git(repo, 'show', f'{commit}:{f}') for f in FILES)
+                package = Package(manifest, content, commit=commit)
                 require(
-                    v is None or version(p.version) == v,
+                    pin or package.version == ref.removeprefix('v'),
                     'tag and manifest versions disagree',
                 )
             except ValueError as exc:
                 self.errors.append(f'{ref}: {exc}')
                 continue
-            yield p
+            yield package
 
     def solve(
         self: Self,
@@ -420,12 +432,17 @@ class Resolver:
         -------
         dict
             Selected packages indexed by name.
+
+        Raises
+        ------
+        ValueError
+            If no compatible package set exists.
         """
 
         def search(
             chosen: dict[str, Package],
             origins: dict[str, tuple[str, str]],
-            edges: list[tuple[Package, str, dict[str, Any]]],
+            edges: list[tuple[Package, str]],
         ) -> dict[str, Package] | None:
             """
             Try compatible candidates and backtrack on dependency conflicts.
@@ -436,7 +453,7 @@ class Resolver:
                 Candidate packages selected so far.
             origins : dict
                 Known locations for each dependency.
-            edges : object
+            edges : list
                 Relationships in the dependency or ordering graph.
 
             Returns
@@ -446,7 +463,8 @@ class Resolver:
             """
             if not edges:
                 return chosen
-            parent, name, dep = edges[0]
+            parent, name = edges[0]
+            dep = parent.deps[name]
             source = origin(parent, dep)
             candidates = [chosen[name]] if name in chosen else self.candidates(source)
             for p in candidates:
@@ -456,7 +474,7 @@ class Resolver:
                     continue
                 if name in chosen:
                     return search(chosen, origins, edges[1:])
-                new = [(p, k, d) for k, d in sorted(p.deps.items())]
+                new = [(p, child) for child in sorted(p.deps)]
                 try:
                     result = search(
                         chosen | {name: p},
@@ -473,12 +491,14 @@ class Resolver:
             )
             return None
 
+        self.errors.clear()
         result = search(
             {root.name: root},
             {root.name: ('path', str(root.location))},
-            [(root, k, d) for k, d in sorted(root.deps.items())],
+            [(root, name) for name in sorted(root.deps)],
         )
-        require(result, 'no compatible package set: ' + ' / '.join(self.errors[-6:]))
+        if result is None:
+            raise ValueError('no compatible package set: ' + ' / '.join(self.errors))
         return result
 
 
