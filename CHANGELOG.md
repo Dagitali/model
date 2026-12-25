@@ -33,6 +33,7 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Show each proof step once in the graph explorer when the same goal is requested more than once.
 - Reject truncated language server messages and keep the editor session open after a JSON `null`
   request.  Reject missing and boolean proof choices before applying an editor action.
 - Keep package conflict reports specific to the current project when reusing a resolver.  Report a
