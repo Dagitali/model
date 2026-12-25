@@ -4,22 +4,36 @@
 Test retraction of numbered assumptions.
 """
 
-from typing import Self
-
-import pytest
+from functools import partial
 
 from modellang_core.revision import without
+from tests.support import InvalidInputSuite
 
 # SECTION: TESTS
 
 
-class TestPremiseRetraction:
-    """Exercise premise retraction."""
+@InvalidInputSuite.cases(
+    [
+        ('facts:\n  - Tile is_a Square', 'one approved premise'),
+        (
+            'facts:\n  - A is_a B  # MODEL assumption 1\n  - C is_a D  # MODEL assumption 1',
+            ':assumptions',
+        ),
+        (
+            'classes:\n  - Tile  # MODEL assumption 1',
+            'marked premise in facts or rules',
+        ),
+        (
+            'rules:\n  assumption_1:  # MODEL assumption 1\n    given: ?x is_a A\n    infer: ?x is_a B',
+            'single-line approved premises',
+        ),
+    ],
+    ids=['unmarked', 'duplicate', 'wrong-section', 'multiline'],
+)
+class TestPremiseRetraction(InvalidInputSuite):
+    """Retract only a single approved fact or rule with a unique number."""
 
-    def test_unknown_number(self: Self) -> None:
-        """Refuse to retract a premise without an approval marker."""
-        with pytest.raises(ValueError, match='one approved premise'):
-            without('facts:\n  - Tile is_a Square\n', '1')
+    parse_input = staticmethod(partial(without, number='1'))
 
 
 # !SECTION
