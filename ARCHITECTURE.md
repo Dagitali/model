@@ -46,6 +46,8 @@ flowchart LR
 | --- | --- | --- |
 | Input | Parse text, track locations and report errors | [syntax], [diagnostics] |
 | Linking | Resolve names, imports, types and project dependencies | [modules], [packages] |
+| Source provenance | Describe linked sources for database snapshots and certificate locks | [provenance] |
+| Package storage | Validate dependency locks and write project-local files | [package storage] |
 | Validation | Replay derived facts, enforce schema constraints and check premise consistency | [validation] |
 | Reasoning | Derive consequences and evaluate obligations | [logic], [prover], [strategies] |
 | Evidence | Encode certificates and independently check supported proofs | [certificates], [kernel] |
@@ -138,8 +140,10 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [kernel]: modellang_core/kernel.py
 [logic]: modellang_core/logic.py
 [modules]: modellang_core/modules.py
+[package storage]: modellang_core/package_storage.py
 [packages]: modellang_core/packages.py
 [protocol]: modellang_core/protocol.py
+[provenance]: modellang_core/provenance.py
 [prover]: modellang_core/prover.py
 [server]: modellang_core/server.py
 [strategies]: modellang_core/strategies.py
