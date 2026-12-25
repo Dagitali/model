@@ -187,3 +187,6 @@ print(translate(text, "en", "es"))
 
 The optional suggest(source, lang, provider, vocab=None) interface accepts a callable receiving the
 request dictionary and returning the response dictionary.  It applies the same checks as the CLI.
+The provider receives copies of the sentences and labels.  For example, if the input is
+`S is a square.`, changing the request in place to `S is a rectangle.` still fails the meaning
+check.  Translation and comparison read the vocabulary once per request.

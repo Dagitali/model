@@ -33,6 +33,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Validate proposals against the original sentences even when a Python provider edits its input.
+  Reuse one vocabulary snapshot for both sides of a translation or comparison.
 - Correct `model decode --help` and list all supported commands in the option errors for `--lang`,
   `--vocab` and `--format`.
 
