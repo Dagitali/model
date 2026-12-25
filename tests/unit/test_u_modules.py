@@ -12,7 +12,8 @@ from typing import Self
 
 import pytest
 
-from modellang_core.modules import split
+from modellang_core.editor import overlay
+from modellang_core.modules import read_buffer, split
 from modellang_core.syntax import Node, dump_ir, parse, serialize
 from tests import EXAMPLES
 from tests.support import InvalidInputSuite
@@ -151,6 +152,13 @@ class TestInvalidDeclarations(InvalidParseSuite):
 
 class TestModuleImports(ModuleSuite):
     """Check module resolution, scope and namespace isolation."""
+
+    def test_empty_buffer(self: Self) -> None:
+        """Prefer unsaved empty text until the editor overlay is removed."""
+        self.path.write_text('saved', encoding='utf-8')
+        with overlay({self.path.resolve(): ''}):
+            assert read_buffer(self.path) == ''
+        assert read_buffer(self.path) == 'saved'
 
     @pytest.mark.parametrize(
         ('header', 'relative', 'dependency', 'message'),
