@@ -153,6 +153,7 @@ follow_imports = "silent"
 # Keep this list aligned with tool.popo.python-source.include.
 files = [
   # Runtime and SDK modules
+  "modellang_core/commands.py",
   "modellang_core/contracts.py",
   "modellang_core/diagnostics.py",
   "modellang_core/kernel.py",
@@ -307,6 +308,7 @@ workflow-parser = "scoped"
 [tool.popo.python-source]
 include = [
   # Runtime and SDK modules
+  "modellang_core/commands.py",
   "modellang_core/contracts.py",
   "modellang_core/diagnostics.py",
   "modellang_core/kernel.py",
