@@ -16,6 +16,7 @@ Maintainer Notes
 
 - [Core Dependencies](#core-dependencies)
   - [Validation and Replay](#validation-and-replay)
+  - [Source Metadata and Package Storage](#source-metadata-and-package-storage)
   - [Import Cycles](#import-cycles)
   - [Behavior Checks](#behavior-checks)
 - [Project Names](#project-names)
@@ -116,6 +117,27 @@ ground goal or projects query bindings for a selection.
 serialized evidence both when the package creates a certificate and when a client verifies one.
 Keep parsing, name resolution and proof search outside the standalone kernel.  The original
 `certificates.checked` import remains available for callers.
+
+### Source Metadata and Package Storage
+
+Two kinds of locks serve different consumers.  Keep their dependencies separate.
+
+- `certificates.manifest` and `database.sources` re-export functions from `provenance`.  Both read
+  the linked module graph in depth-first declaration order, recording each namespace once and
+  retaining aliases on every parent.  The certificate lock (`MODEL-lock/1`) records versions and
+  source hashes.  Database snapshots retain the source text.  Neither operation reopens files.
+- `packages` delegates file access and dependency lock validation to `package_storage`.  The storage
+  module uses name and commit patterns from `resolver` and checks `MODEL-packages/1` records without
+  constructing a project.  The original storage helpers remain available from `packages`.  Archive
+  handling and project commands stay in `packages`.
+
+Run the focused tests after changing either boundary.
+
+```sh
+python -m pytest tests/unit/test_u_provenance.py tests/unit/test_u_package_storage.py \
+    tests/integration/test_i_certificates.py tests/integration/test_i_database.py \
+    tests/integration/test_i_packages.py
+```
 
 ### Import Cycles
 
