@@ -14,6 +14,9 @@ Maintainer Notes
 
 # Architecture Notes
 
+- [Core Dependencies](#core-dependencies)
+  - [Import Cycles](#import-cycles)
+  - [Behavior Checks](#behavior-checks)
 - [Project Names](#project-names)
   - [Possible Future Package Structure](#possible-future-package-structure)
 
@@ -38,6 +41,53 @@ on disk still defines `Box`.  The importing document's diagnostic clears and Go 
 
 ```sh
 python -m pytest tests/integration/test_i_editor.py::TestEditor::test_import_buffers
+```
+
+## Core Dependencies
+
+The table traces calls within `modellang_core`.  Start with the client that reproduces the issue.
+The CLI and SDK share parsing and proof operations, but they enter them through different functions.
+
+| Entry point | Calls and responsibilities |
+| --- | --- |
+| `model prove` | `cli.main` calls `cli.run`, which checks the program and executes proof commands. The CLI translates outcomes into output and process status. |
+| `model sdk` | `protocol.serve` reads JSON Lines. `protocol.dispatch` calls the corresponding `v1` operation and preserves the request ID in the response. |
+| Python SDK | `v1.check` uses `certificates.checked`. `v1.ask` and `v1.select` use `reasoning._logic` and `Repl.request`. `v1.infer` passes a `Request` to `reasoning.execute`. |
+| Editor | `server` delegates to `editor`. The editor supplies unsaved text through `modules.BUFFERS` so imports see open documents before disk contents. |
+| Parsing | `syntax.parse` selects the legacy parser, `compile_native` or `modules.link` based on the source. Controlled-language input goes through `language.compile_text`. |
+| Resolution | `modules.link` calls `load` to traverse imports. `split` uses `syntax.compile_native` for each module. Preserve the input path for relative imports and the origin of each declaration. |
+| Reasoning | Both `cli.run` and `certificates.checked` call `logic.close`, `logic.verify` and `modules.validate` in that order. Programs with formulas also run `Prover.consistent`. |
+| Certificate replay | `certificates` uses `kernel.replay` to verify a serialized Horn proof. The standalone kernel imports only the Python standard library. |
+
+### Import Cycles
+
+Several imports occur inside functions.  Moving them to module scope can expose partially
+initialized modules.  Check these paths before extracting a function.
+
+- `syntax.parse` imports `modules.link` locally.  The linker already imports syntax helpers.
+  Loading labels can also call `language.read_labels`, while `language` imports `modules.validate`.
+- `modules.link` can import `certificates.derive`.  In the other direction, `certificates` imports
+  `modules.validate`.  Keep proof construction on the package side of the standalone kernel.
+- `reasoning.command` imports `v1.infer` locally.  The SDK imports its request and execution
+  functions from `reasoning`.
+- The CLI starts the language server, which imports the editor.  The editor can call back into
+  `cli.run` for execution.  Check both saved and unsaved documents when changing this path.
+
+### Behavior Checks
+
+Run `make conformance` before and after moving code.  The [conformance runner] compares the
+[compatibility baseline] with SDK validation results, CLI exit statuses and counts by proof verdict.
+Compare verdicts even when the exit status is unchanged.  A refutation and an unanswered question
+can both return status 1.
+
+The [SDK tests] compare Python and wire results against [shared cases].  For malformed syntax and
+undeclared names, `test_diagnostic_location` checks the error payload and the CLI's status 2, source
+path, one-based line and column, and message.  Run the following focused checks alongside
+conformance to cover diagnostics, import buffers and standalone replay.
+
+```sh
+python -m pytest tests/integration/test_i_sdk.py tests/integration/test_i_editor.py \
+    tests/unit/test_u_certificates.py tests/unit/test_u_kernel.py
 ```
 
 ## Project Names
@@ -83,7 +133,11 @@ package is built today.  The command names remain `model` and `model-lsp`.
 [document index]: ../../modellang_core/editor.py
 [module resolver]: ../../modellang_core/modules.py
 [server]: ../../modellang_core/server.py
+[compatibility baseline]: ../../spec/compatibility-baseline.json
+[shared cases]: ../../spec/sdk-v1-cases.json
 [import buffer test]: ../../tests/integration/test_i_editor.py
+[SDK tests]: ../../tests/integration/test_i_sdk.py
+[conformance runner]: ../../tools/conformance.py
 [quality environment]: ../REPOSITORY_TOOLS.md
 [API guide]: ../api/README.md
 [shared procedures]: ../engineering.md#shared-procedures
