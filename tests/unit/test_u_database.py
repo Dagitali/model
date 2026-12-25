@@ -14,6 +14,37 @@ from modellang_core.database import Database
 # SECTION: TESTS
 
 
+class TestRevisionSelection:
+    """Check version boundaries before binding SQLite parameters."""
+
+    @pytest.mark.parametrize(
+        ('revision', 'message'),
+        [
+            (0, 'unknown ontology or revision: Demo 0'),
+            (2**63 - 1, f'unknown ontology or revision: Demo {2**63 - 1}'),
+            (2**63, 'revision exceeds SQLite integer range'),
+            (str(2**63), 'revision exceeds SQLite integer range'),
+        ],
+    )
+    def test_invalid_revision(
+        self: Self,
+        revision: int | str,
+        message: str,
+    ) -> None:
+        """
+        Preserve the requested version in lookup and range diagnostics.
+
+        Parameters
+        ----------
+        revision : int or str
+            Missing revision or a number beyond SQLite's integer range.
+        message : str
+            Expected validation diagnostic.
+        """
+        with Database(':memory:') as db, pytest.raises(ValueError, match=message):
+            db.revision('Demo', revision)
+
+
 class TestDatabaseTransactions:
     """Exercise database transactions."""
 

@@ -4,6 +4,8 @@
 Offline English document extraction, reproducible review and source tracing.
 """
 
+from __future__ import annotations
+
 import argparse
 import hashlib
 import io
@@ -11,11 +13,15 @@ import json
 import re
 import sys
 from collections import Counter, defaultdict
+from collections.abc import Iterator
+from functools import partial
 from pathlib import Path
+from typing import Any, TypedDict
 from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 
 from .advanced import concept
+from .kernel import require
 from .logic import ID
 from .syntax import tree
 
@@ -46,35 +52,26 @@ UNSAFE = r'\b(?:potential|alleged|possible|suspected|former|future|purported|pre
 # !SECTION
 
 
+# SECTION: CLASSES
+
+
+class _Citations(TypedDict):
+    """Associate a source document with its validated passage records."""
+
+    file: str
+    source: str
+    passages: dict[str, dict[str, str | int]]
+
+
+# !SECTION
+
+
 # SECTION: FUNCTIONS (1 of 2)
 
 
-def require(
-    ok,
-    msg,
-):
-    """
-    Enforce the condition using the supplied diagnostic.
-
-    Parameters
-    ----------
-    ok : bool
-        Condition required for the operation to proceed.
-    msg : str
-        Diagnostic to report when the check fails.
-
-    Raises
-    ------
-    ValueError
-        If the condition is false.
-    """
-    if not ok:
-        raise ValueError(msg)
-
-
 def data_file(
-    path,
-):
+    path: str | Path,
+) -> tuple[str, dict[str, Any]]:
     """
     Decode a document and capture its source metadata.
 
@@ -115,7 +112,8 @@ def data_file(
             )
             root = ET.fromstring(xml)
             body = root.find(W + 'body')
-            require(body is not None, 'missing document body')
+            if body is None:
+                raise ValueError('missing document body')
             require(
                 not any(
                     e.tag in (W + 'ins', W + 'del', W + 'moveFrom', W + 'moveTo')
@@ -126,12 +124,9 @@ def data_file(
             paras = []
             for p in body.iter(W + 'p'):
                 s = ''.join(
-                    e.text or ''
-                    if e.tag == W + 't'
-                    else ' '
-                    if e.tag in (W + 'tab', W + 'br')
-                    else ''
+                    (e.text or '') if e.tag == W + 't' else ' '
                     for e in p.iter()
+                    if e.tag in (W + 't', W + 'tab', W + 'br')
                 )
                 style = p.find(W + 'pPr/' + W + 'pStyle')
                 if style is not None and style.get(W + 'val', '').lower().startswith(
@@ -152,9 +147,9 @@ def data_file(
 
 
 def sentences(
-    text,
-    fmt,
-):
+    text: str,
+    fmt: str,
+) -> Iterator[dict[str, Any]]:
     """
     Iterate over sentences with paragraph and source offsets.
 
@@ -171,12 +166,12 @@ def sentences(
         Sentence record with source offsets.
     """
     heading = ''
-    fence = None
-    paragraph = 0
-    offset = 0
-    pending = []
+    markdown = fmt in ('md', 'markdown')
+    fence = ''
+    paragraph = offset = end = 0
+    start: int | None = None
 
-    def flush():
+    def flush() -> Iterator[dict[str, Any]]:
         """
         Emit the accumulated paragraph with its heading and offsets.
 
@@ -185,23 +180,22 @@ def sentences(
         dict
             Record for the current paragraph.
         """
-        nonlocal paragraph
-        if not pending:
+        nonlocal paragraph, start
+        if start is None:
             return
         paragraph += 1
-        start, end = pending[0][0], pending[-1][1]
-        pending.clear()
-        chunk = text[start:end]
+        base, start = start, None
+        chunk = text[base:end]
         pattern = r'\S[\s\S]*?(?:[.!?]+(?=\s|$)|\Z)'
-        if fmt in ('md', 'markdown') and chunk.startswith(('>', '    ')):
+        if markdown and chunk.startswith('>'):
             pattern = r'[\s\S]+'
         for m in re.finditer(pattern, chunk):
             quote = m[0].rstrip()
             yield dict(
                 paragraph=paragraph,
                 heading=heading,
-                start=start + m.start(),
-                end=start + m.start() + len(quote),
+                start=base + m.start(),
+                end=base + m.start() + len(quote),
                 quote=quote,
             )
 
@@ -209,14 +203,16 @@ def sentences(
         pos = offset
         offset += len(raw)
         s = raw.strip()
-        if fmt in ('md', 'markdown') and re.match(r'^(?:```|~~~)', s):
+        if markdown and re.match(r' {4}| {0,3}\t', raw):
             yield from flush()
-            if not fence:
-                fence = s[:3]
-            elif s.startswith(fence):
-                fence = None
             continue
         if fence:
+            if s.startswith(fence) and not s.lstrip(fence[0]):
+                fence = ''
+            continue
+        if markdown and (opening := re.match(r'`{3,}|~{3,}', s)):
+            yield from flush()
+            fence = opening[0]
             continue
         if not s or fmt != 'txt' and re.match(r'^#{1,6} ', s):
             yield from flush()
@@ -226,23 +222,24 @@ def sentences(
         if fmt == 'docx':
             paragraph = lineno // 2
         bullet = re.match(r'^(?:[-*+] |\d+[.)] )\s*', s)
-        if fmt in ('md', 'markdown') and raw.startswith(('    ', '\t')):
+        isolated = bool(bullet) or s.startswith('>')
+        if isolated:
             yield from flush()
-            continue
-        if bullet or s.startswith('>'):
-            yield from flush()
-        a = pos + len(raw) - len(raw.lstrip()) + (bullet.end() if bullet else 0)
-        pending.append((a, pos + len(raw.rstrip())))
-        if bullet or fmt == 'docx' or s.startswith('>'):
+        if start is None:
+            start = pos + len(raw) - len(raw.lstrip())
+            if bullet:
+                start += bullet.end()
+        end = pos + len(raw.rstrip())
+        if isolated or fmt == 'docx':
             yield from flush()
     require(not fence, 'unterminated Markdown code block')
     yield from flush()
 
 
 def noun(
-    raw,
-    plural=False,
-):
+    raw: str,
+    plural: bool = False,
+) -> str:
     """
     Normalize a noun phrase to a MODEL identifier.
 
@@ -287,8 +284,8 @@ def noun(
 
 
 def person(
-    text,
-):
+    text: str,
+) -> str:
     """
     Join the components of a person's name.
 
@@ -312,9 +309,9 @@ def person(
 
 
 def extract(
-    sentence,
-    heading='',
-):
+    sentence: str,
+    heading: str = '',
+) -> dict[str, Any]:
     """
     Extract a candidate statement from a sentence in context.
 
@@ -374,28 +371,12 @@ def extract(
         'name the referent explicitly',
     )
 
-    def match(
-        pattern,
-    ):
-        """
-        Match the entire phrase against the requested pattern.
-
-        Parameters
-        ----------
-        pattern : str
-            Regular expression for the accepted syntax.
-
-        Returns
-        -------
-        re.Match or None
-            Match groups, or None if the complete phrase does not match.
-        """
-        return re.fullmatch(pattern, s, re.I | re.ASCII)
+    match = partial(re.fullmatch, string=s, flags=re.I | re.ASCII)
 
     def row(
-        kind,
-        *terms,
-    ):
+        kind: str,
+        *terms: str,
+    ) -> dict[str, Any]:
         """
         Record a candidate's kind, terms and source evidence.
 
@@ -486,8 +467,8 @@ def extract(
 
 
 def _analyze(
-    path,
-):
+    path: str | Path,
+) -> dict[str, Any]:
     """
     Prepare a review report with source passages and proposals.
 
@@ -522,8 +503,8 @@ def _analyze(
 
 
 def quoted(
-    text,
-):
+    text: str,
+) -> str:
     """
     Quote a source value for inclusion in a citation.
 
@@ -541,8 +522,8 @@ def quoted(
 
 
 def citations(
-    source,
-):
+    source: str,
+) -> _Citations:
     """
     Read document references and their passage locations.
 
@@ -579,8 +560,8 @@ def citations(
     )
 
     def string(
-        text,
-    ):
+        text: str,
+    ) -> str:
         """
         Decode a quoted citation field.
 
@@ -600,7 +581,7 @@ def citations(
 
     uri = root['source'][0]
     require(re.fullmatch(r'urn:sha256:[0-9a-f]{64}', uri), 'invalid document digest')
-    records = {}
+    records: dict[str, dict[str, str | int]] = {}
     for key, _, node in root['passages'][1].mapping():
         fields = {k: v for k, v, n in node.mapping() if n.leaf()}
         node.check(
@@ -622,26 +603,26 @@ def citations(
         for k in ('quote', 'heading', 'replacement'):
             if k in fields:
                 fields[k] = string(fields[k])
-        for k in ('paragraph', 'start', 'end'):
-            node.check(
-                fields[k].isascii() and fields[k].isdigit(),
-                'invalid source location',
-            )
-            fields[k] = int(fields[k])
+        location = {k: fields[k] for k in ('paragraph', 'start', 'end')}
         node.check(
-            fields['paragraph'] > 0
-            and fields['end'] - fields['start'] == len(fields['quote']),
+            all(v.isascii() and v.isdigit() for v in location.values()),
+            'invalid source location',
+        )
+        span = {k: int(v) for k, v in location.items()}
+        node.check(
+            span['paragraph'] > 0
+            and span['end'] - span['start'] == len(fields['quote']),
             'invalid citation span',
         )
-        records[key] = fields
-    return dict(file=string(root['file'][0]), source=uri, passages=records)
+        records[key] = {**fields, **span}
+    return _Citations(file=string(root['file'][0]), source=uri, passages=records)
 
 
 def select_rows(
-    report,
-    review=None,
-    strict=False,
-):
+    report: dict[str, Any],
+    review: dict[str, Any] | None = None,
+    strict: bool = False,
+) -> tuple[list[dict[str, Any]], list[str]]:
     """
     Separate accepted rows from proposals held for review.
 
@@ -658,6 +639,11 @@ def select_rows(
     -------
     tuple
         Accepted rows and rows held back.
+
+    Raises
+    ------
+    ValueError
+        If the review is incomplete or inconsistent with the report.
     """
     if review is None:
         review = report
@@ -668,13 +654,11 @@ def select_rows(
         'review belongs to a different file or revision',
     )
     supplied = review.get('sentences')
-    require(
-        isinstance(supplied, list) and len(supplied) == len(report['sentences']),
-        'review must account for every sentence',
-    )
+    if not isinstance(supplied, list) or len(supplied) != len(report['sentences']):
+        raise ValueError('review must account for every sentence')
     accepted = []
     held = []
-    for orig, item in zip(report['sentences'], supplied, strict=False):
+    for orig, item in zip(report['sentences'], supplied, strict=True):
         require(
             isinstance(item, dict)
             and all(item.get(k) == v for k, v in orig.items() if k != 'decision')
@@ -694,13 +678,13 @@ def select_rows(
         )
         if decision == 'hold':
             held.append(orig['id'])
-        if decision == 'include':
+        elif decision == 'include':
             require(
                 orig['decision'] == 'include',
                 'unresolved sentence ' + orig['id'] + ' needs a replacement',
             )
             accepted.append(orig.copy())
-        if decision == 'replace':
+        elif decision == 'replace':
             text = item['replacement']
             require(isinstance(text, str) and text.strip(), 'missing replacement')
             accepted.append({**orig, **extract(text), 'replacement': text})
@@ -710,10 +694,10 @@ def select_rows(
 
 
 def render(
-    name,
-    source,
-    rows,
-):
+    name: str,
+    source: dict[str, Any],
+    rows: list[dict[str, Any]],
+) -> str:
     """
     Render accepted statements with their source citations.
 
@@ -742,14 +726,14 @@ def render(
     facts = set()
     sections = defaultdict(list)
     targets = {}
-    seen = {}
+    seen: dict[tuple[str, tuple[str, ...], bool], str] = {}
     provenance = []
     uri = 'urn:sha256:' + source['sha256']
 
     def add(
-        section,
-        statement,
-    ):
+        section: str,
+        statement: str,
+    ) -> str:
         """
         Append a statement and identify its section for later tracing.
 
@@ -774,7 +758,7 @@ def render(
         terms = row['terms']
         a, b = terms[:2]
         goal = row['role'] == 'conjecture'
-        signature = (kind, *terms, goal)
+        signature = (kind, tuple(terms), goal)
         if signature in seen:
             targets[i] = seen[signature]
             continue
@@ -792,11 +776,9 @@ def render(
             definitions[a] = (i, terms[1:])
         elif kind == 'rule':
             classes.update(terms)
-            proposition = (
-                '∀ ?x. '
-                + ' ∧ '.join(t + '(?x)' for t in terms[:-1])
-                + f' ⇒ {terms[-1]}(?x)'
-            )
+            if goal:
+                premises = ' ∧ '.join(f'{term}(?x)' for term in terms[:-1])
+                proposition = f'∀ ?x. {premises} ⇒ {terms[-1]}(?x)'
         else:
             c = terms[2]
             if kind == 'relation':
@@ -815,25 +797,16 @@ def render(
                     endpoints.add(a)
                 proposition = f'{b}({a}, {c})'
         if goal:
-            target = add('conjectures', f'{i}: {proposition}')
+            sections['conjectures'].append(f'{i}:\n    statement: {proposition}')
+            target = f'conjectures / {i}: {proposition}'
         elif kind in ('exclusion', 'negative'):
             target = add('axioms', f'{i}: {proposition}')
         elif kind == 'definition':
-            target = (
-                'definitions / '
-                + a
-                + '(?x): '
-                + ' ∧ '.join(t + '(?x)' for t in terms[1:])
-            )
+            body = ' ∧ '.join(f'{term}(?x)' for term in terms[1:])
+            target = f'definitions / {a}(?x): {body}'
         elif kind == 'rule':
-            target = add(
-                'rules',
-                i
-                + ': '
-                + ' ∧ '.join('?x is_a ' + t for t in terms[:-1])
-                + ' ⇒ ?x is_a '
-                + terms[-1],
-            )
+            premises = ' ∧ '.join(f'?x is_a {term}' for term in terms[:-1])
+            target = add('rules', f'{i}: {premises} ⇒ ?x is_a {terms[-1]}')
         elif kind == 'class_attribute':
             target = add('rules', f'{i}: ?x is_a {a} ⇒ ?x has_a {b} {c}')
         elif kind == 'subclass':
@@ -903,20 +876,16 @@ def render(
         'conjectures',
         'provenance',
     ):
-        if not sections[section]:
-            continue
-        lines.append(section + ':')
-        for item in sections[section]:
-            if section == 'conjectures':
-                item = item.replace(': ', ':\n    statement: ', 1)
-            lines.append('  ' + item)
+        if items := sections.get(section):
+            lines.append(f'{section}:')
+            lines.extend(f'  {item}' for item in items)
     lines.extend(
-        [
+        (
             'citations:',
             '  file: ' + quoted(source['file']),
             '  source: ' + uri,
             '  passages:',
-        ],
+        ),
     )
     for r in rows:
         lines.append('    ' + r['id'] + ':')
@@ -961,7 +930,7 @@ def build_document(
     ValueError
         If the decisions do not match the document or policy.
     """
-    from .certificates import checked
+    from .validation import checked
 
     report = _analyze(path)
     rows, held = select_rows(report, review, strict)
@@ -994,7 +963,7 @@ def trace_document(
     ValueError
         If citations are absent or the source differs.
     """
-    from .certificates import checked
+    from .validation import checked
 
     _, facts, _, _ = checked(source, None)
     schema = getattr(facts, 'schema', {})
@@ -1020,17 +989,12 @@ def trace_document(
                 and all(item.get(k, '') == v for k, v in spans[key].items()),
                 'source location differs for ' + key,
             )
-            replay.append(
-                dict(
-                    id=key,
-                    **spans[key],
-                    **(
-                        extract(item['replacement'])
-                        if 'replacement' in item
-                        else extract(item['quote'], spans[key]['heading'])
-                    ),
-                ),
+            claim = (
+                extract(item['replacement'])
+                if 'replacement' in item
+                else extract(item['quote'], spans[key]['heading'])
             )
+            replay.append({'id': key, **spans[key], **claim})
         expected = citations(render(schema['namespace'], meta, replay))
         for key, item in data['passages'].items():
             require(
@@ -1062,7 +1026,7 @@ def review_document(
     ValueError
         If the document format is unsupported.
     """
-    from .certificates import checked
+    from .validation import checked
 
     report = _analyze(path)
     report['summary'] = dict(Counter(row['decision'] for row in report['sentences']))
@@ -1081,8 +1045,8 @@ def review_document(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the document command.
 
@@ -1140,9 +1104,10 @@ def command(
                 review=decisions,
                 strict=args.strict,
             )
-            out = result['model']
-            if result['held']:
-                print('Held for review — ' + ', '.join(result['held']), file=sys.stderr)
+            out, held = result['model'], result['held']
+            assert isinstance(out, str) and isinstance(held, list)
+            if held:
+                print('Held for review — ' + ', '.join(held), file=sys.stderr)
         else:
             data = (
                 review_document(args.file)

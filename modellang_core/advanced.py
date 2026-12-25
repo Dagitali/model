@@ -4,15 +4,22 @@
 Deterministic English statements, provenance and bidirectional entailment.
 """
 
+from __future__ import annotations
+
 import re
 from collections import defaultdict
+from functools import partial
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
-from .logic import ID, close, verify
-from .modules import validate
+from .logic import ID
 from .prover import Prover
 from .symbolic import INT
 from .syntax import CURRENT_HEADERS, dump_ir, parse, source_level
+from .validation import validated_closure
+
+if TYPE_CHECKING:
+    import z3
 
 # SECTION: CONSTANTS
 
@@ -39,9 +46,9 @@ MATH = [
 
 
 def concept(
-    word,
-    plural=False,
-):
+    word: str,
+    plural: bool = False,
+) -> str:
     """
     Normalize a singular or plural noun to a class name.
 
@@ -84,8 +91,8 @@ def concept(
 
 
 def statement(
-    s,
-):
+    s: str,
+) -> tuple[str, str, str | tuple[str, str]]:
     """
     Classify a sentence and extract its logical operands.
 
@@ -105,23 +112,7 @@ def statement(
         If the sentence falls outside the supported English syntax.
     """
 
-    def match(
-        pattern,
-    ):
-        """
-        Match the entire phrase against the requested pattern.
-
-        Parameters
-        ----------
-        pattern : str
-            Regular expression for the accepted syntax.
-
-        Returns
-        -------
-        re.Match or None
-            Match groups, or None if the complete phrase does not match.
-        """
-        return re.fullmatch(pattern, s, re.I | re.ASCII)
+    match = partial(re.fullmatch, string=s, flags=re.I | re.ASCII)
 
     for pattern, template in MATH:
         if m := match(pattern):
@@ -180,8 +171,8 @@ def statement(
 
 
 def analyze(
-    text,
-):
+    text: str,
+) -> list[dict[str, Any]]:
     """
     Group the sentences and their evidence in reading order.
 
@@ -271,10 +262,10 @@ def analyze(
 
 
 def expression(
-    op,
-    a,
-    b,
-):
+    op: str,
+    a: str,
+    b: str | tuple[str, str],
+) -> str:
     """
     Translate a quantified relation into MODEL syntax.
 
@@ -310,9 +301,9 @@ def expression(
 
 
 def render(
-    records,
-    name,
-):
+    records: list[dict[str, Any]],
+    name: str,
+) -> str:
     """
     Assemble an ontology from the analyzed statements.
 
@@ -425,11 +416,8 @@ def compile_passage(
     records = analyze(text)
     source = render(records, name)
     _, facts, rules, _ = parse(source)
-    proof, _ = close(facts, rules)
-    verify(proof, facts, rules)
-    validate(facts, proof)
-    prover = Prover(facts, rules)
-    prover.consistent()
+    proof, _ = validated_closure(facts, rules)
+    Prover(facts, rules).consistent()
     derived = [
         dict(status='derived', atom=a, rule=r, premises=p)
         for a, (r, p) in proof.items()
@@ -467,8 +455,8 @@ def equivalent(
     types = {}
 
     def side(
-        text,
-    ):
+        text: str,
+    ) -> z3.BoolRef:
         """
         Compile one side of the equivalence check into a conjunction.
 
@@ -557,8 +545,8 @@ def equivalent(
 
 
 def short(
-    symbol,
-):
+    symbol: str,
+) -> str:
     """
     Strip the namespace from a symbol.
 
@@ -576,8 +564,8 @@ def short(
 
 
 def say(
-    tree,
-):
+    tree: tuple[Any, ...],
+) -> str:
     """
     Render a supported formula in controlled English.
 
@@ -684,10 +672,11 @@ def decode(
         except (IndexError, KeyError, TypeError, AttributeError):
             raise ValueError('outside advanced English') from None
         lines.append(('Prove that ' if kind == 'theorem' else '') + line)
-    for kind, a in commands:
-        if kind != 'prove' or a[0] != 'isa':
+    for cmd in commands:
+        if cmd[0] != 'prove' or cmd[1][0] != 'isa':
             raise ValueError('unsupported proof request')
-        lines.append(f'Prove that {short(a[1])} is a {short(a[2])}')
+        _, subject, concept = cmd[1]
+        lines.append(f'Prove that {short(subject)} is a {short(concept)}')
     english = '\n'.join(re.sub(r'\ba (?=[AEIOU])', 'an ', s) + '.' for s in lines)
     if dump_ir(parse(compile_passage(english, name)['model'])) != dump_ir(program):
         raise ValueError('advanced English cannot preserve this program')
@@ -695,8 +684,8 @@ def decode(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the controlled English command.
 
@@ -731,8 +720,8 @@ def command(
     args = parser.parse_args(argv[1:])
 
     def read(
-        p,
-    ):
+        p: Path,
+    ) -> str:
         """
         Read the selected file or standard input.
 

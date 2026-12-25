@@ -11,6 +11,7 @@ Encoding fixes the dates of relative time expressions.
 import re
 from collections import defaultdict
 from datetime import date
+from functools import partial
 from pathlib import Path
 
 from .logic import ID
@@ -31,8 +32,8 @@ ART = r'(?:(?:a|an) )?'
 
 
 def boundary(
-    s,
-):
+    s: str,
+) -> int:
     """
     Resolve a calendar year or date to its starting day.
 
@@ -106,30 +107,11 @@ def compile_time(
         ):
             raise ValueError('expected a named individual')
 
-        def match(
-            pattern,
-            phrase=phrase,
-        ):
-            """
-            Match the entire phrase against the requested pattern.
-
-            Parameters
-            ----------
-            pattern : str
-                Regular expression for the accepted syntax.
-            phrase : str, optional
-                Text to match against the pattern.
-
-            Returns
-            -------
-            re.Match or None
-                Match groups, or None if the complete phrase does not match.
-            """
-            return re.fullmatch(pattern, phrase, re.I | re.ASCII)
+        match = partial(re.fullmatch, string=phrase, flags=re.I | re.ASCII)
 
         def cls(
-            token,
-        ):
+            token: str,
+        ) -> str:
             """
             Capitalize a temporal class name.
 

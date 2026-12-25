@@ -4,14 +4,18 @@
 Controlled English for modal formula fragments, without inventing a frame.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import re
-import sys
 from pathlib import Path
+from typing import Any
 
-from .logic import ID
-from .modal import parse_formula, query, require
+from .commands import run_report
+from .kernel import require
+from .logic import ID, Program
+from .modal import parse_formula, query
 from .syntax import parse
 
 # SECTION: CONSTANTS
@@ -44,8 +48,8 @@ WEATHER = {
 
 
 def cap(
-    word,
-):
+    word: str,
+) -> str:
     """
     Capitalize the initial letter of a word.
 
@@ -85,8 +89,8 @@ def encode(
     """
 
     def clause(
-        s,
-    ):
+        s: str,
+    ) -> str:
         """
         Translate a controlled clause to a modal formula.
 
@@ -160,8 +164,8 @@ def decode(
     """
 
     def clause(
-        t,
-    ):
+        t: tuple[Any, ...],
+    ) -> str:
         """
         Express a modal formula as a controlled English clause.
 
@@ -233,9 +237,9 @@ def decode(
 
 
 def inspect_frame(
-    program,
-    args,
-):
+    program: Program,
+    args: list[str],
+) -> dict[str, Any]:
     """
     Inspect agent relations or evaluate a world query.
 
@@ -260,9 +264,44 @@ def inspect_frame(
     return query(frame, args[1], ' '.join(args[2:]))
 
 
+def _render_command(
+    args: argparse.Namespace,
+) -> str:
+    """
+    Translate a modal fragment or inspect a saved frame.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Parsed action and its text or ontology arguments.
+
+    Returns
+    -------
+    str
+        Translation or indented JSON for a structured result.
+    """
+    match args.action:
+        case 'encode':
+            return encode(args.text)
+        case 'decode':
+            return decode(args.text)
+        case 'roundtrip':
+            formula = encode(args.text)
+            result = dict(formula=formula, english=decode(formula), verified=True)
+        case _:
+            program = parse(args.file.read_text(encoding='utf8'), args.file)
+            request = (
+                ['agents']
+                if args.action == 'agents'
+                else ['ask', args.world, args.formula]
+            )
+            result = inspect_frame(program, request)
+    return json.dumps(result, ensure_ascii=False, indent=2)
+
+
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the modal command.
 
@@ -293,41 +332,7 @@ def command(
     ask.add_argument('file', type=Path)
     ask.add_argument('world')
     ask.add_argument('formula')
-    try:
-        args = parser.parse_args(argv)
-        if args.action in ('ask', 'agents'):
-            program = parse(args.file.read_text(encoding='utf8'), args.file)
-            request = (
-                ['agents']
-                if args.action == 'agents'
-                else ['ask', args.world, args.formula]
-            )
-            print(
-                json.dumps(
-                    inspect_frame(program, request),
-                    ensure_ascii=False,
-                    indent=2,
-                ),
-            )
-        elif args.action == 'encode':
-            print(encode(args.text))
-        elif args.action == 'decode':
-            print(decode(args.text))
-        else:
-            formula = encode(args.text)
-            print(
-                json.dumps(
-                    dict(formula=formula, english=decode(formula), verified=True),
-                    ensure_ascii=False,
-                    indent=2,
-                ),
-            )
-        return 0
-    except SystemExit as exc:
-        return exc.code
-    except (ValueError, OSError, RecursionError) as exc:
-        print(f'model modal: {exc}', file=sys.stderr)
-        return 2
+    return run_report(parser, argv, _render_command)
 
 
 # !SECTION

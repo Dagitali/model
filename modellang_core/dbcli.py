@@ -11,14 +11,13 @@ import sys
 from pathlib import Path
 
 from .database import Database
-from .query import why
 
 # SECTION: FUNCTIONS
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the database command.
 
@@ -32,6 +31,14 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
+    reports = {
+        'analogy': Database.analogy,
+        'citations': Database.citations,
+        'induction': Database.induction,
+        'search': Database.search,
+        'storage': Database.storage,
+    }
+    scoped = {*reports, 'export', 'modal', 'probability', 'revert', 'why'}
     cli = argparse.ArgumentParser(
         prog='model db',
         description='Command-line interface for MODEL knowledge databases.',
@@ -78,19 +85,7 @@ def command(
             sub.add_argument('destination', type=Path)
         if name in ('query', 'plan'):
             sub.add_argument('statement')
-        if name in (
-            'why',
-            'revert',
-            'history',
-            'export',
-            'storage',
-            'modal',
-            'search',
-            'analogy',
-            'citations',
-            'induction',
-            'probability',
-        ):
+        if name in scoped or name == 'history':
             sub.add_argument('scope', nargs='?' if name == 'history' else None)
         if name == 'probability':
             sub.add_argument('expression')
@@ -99,20 +94,7 @@ def command(
             sub.add_argument('formula')
         if name == 'why':
             sub.add_argument('fact')
-        if name in (
-            'query',
-            'plan',
-            'why',
-            'export',
-            'revert',
-            'storage',
-            'modal',
-            'search',
-            'analogy',
-            'citations',
-            'induction',
-            'probability',
-        ):
+        if name in scoped or name in ('query', 'plan'):
             sub.add_argument(
                 '--at',
                 required=name == 'revert',
@@ -148,26 +130,18 @@ def command(
                     result = dict(committed=not args.dry_run, revisions=revisions)
                 elif action == 'migrate':
                     result = db.migrate(args.destination, keep_order=args.keep_order)
-                elif action == 'storage':
-                    result = db.storage(args.scope, args.at)
+                elif action in reports:
+                    result = reports[action](db, args.scope, args.at)
                 elif action == 'history':
                     result = db.history(args.scope)
                 elif action in ('query', 'plan'):
                     result = db.query(args.statement, at=args.at, plan=action == 'plan')
-                elif action == 'search':
-                    result = db.search(args.scope, args.at)
-                elif action == 'analogy':
-                    result = db.analogy(args.scope, args.at)
-                elif action == 'citations':
-                    result = db.citations(args.scope, args.at)
-                elif action == 'induction':
-                    result = db.induction(args.scope, args.at)
                 elif action == 'probability':
                     result = db.probability(args.scope, args.expression, args.at)
                 elif action == 'modal':
                     result = db.modal(args.scope, args.world, args.formula, args.at)
                 elif action == 'why':
-                    result = why(db, args.scope, args.fact, args.at)
+                    result = db.why(args.scope, args.fact, args.at)
                 elif action == 'revert':
                     result = db.revert(args.scope, args.at)
                 elif action == 'export':

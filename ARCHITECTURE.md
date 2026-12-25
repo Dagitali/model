@@ -46,6 +46,7 @@ flowchart LR
 | --- | --- | --- |
 | Input | Parse text, track locations and report errors | [syntax], [diagnostics] |
 | Linking | Resolve names, imports, types and project dependencies | [modules], [packages] |
+| Validation | Replay derived facts, enforce schema constraints and check premise consistency | [validation] |
 | Reasoning | Derive consequences and evaluate obligations | [logic], [prover], [strategies] |
 | Evidence | Encode certificates and independently check supported proofs | [certificates], [kernel] |
 | Public interfaces | Dispatch commands and expose versioned results | [CLI], [Python v1], [Node SDK] |
@@ -144,6 +145,7 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [strategies]: modellang_core/strategies.py
 [syntax]: modellang_core/syntax.py
 [Python v1]: modellang_core/v1.py
+[validation]: modellang_core/validation.py
 [Node SDK]: sdk/node/README.md
 [specification]: spec/SPEC.md
 [test layout]: tests/README.md

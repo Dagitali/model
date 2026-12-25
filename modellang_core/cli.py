@@ -8,17 +8,28 @@ Notes
 Running ``model`` without arguments opens the interactive workspace.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import re
 import sys
+from collections.abc import Callable
 from dataclasses import asdict
+from functools import partial
+from importlib import import_module
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from .diagnostics import error, lint
 from .logic import (
     ID,
     TERM,
+    Atom,
+    Command,
+    Index,
+    Proof,
+    Rule,
     close,
     counterexample,
     explain,
@@ -37,6 +48,10 @@ from .syntax import (
     serialize,
     source_header,
 )
+from .validation import validate_theory
+
+if TYPE_CHECKING:
+    from .prover import Prover
 
 # SECTION: CONSTANTS
 
@@ -81,23 +96,14 @@ def run(
     ValueError
         If validation or execution fails.
     """
-    from .modules import validate
-
     name, facts, rules, commands = parse(source, path)
-    base, index = close(facts, rules)
-    verify(base, facts, rules)
-    validate(facts, base)
-    prover = None
-    if 'formulas' in getattr(facts, 'schema', {}):
-        from .prover import Prover
-
-        prover = Prover(facts, rules)
-        prover.consistent()
+    base, index, prover = validate_theory(facts, rules)
     print(
         f'{name} | {len(facts)} facts, {len(rules)} rules, {len(base) - len(facts)} inferred',
     )
+    schema = getattr(facts, 'schema', {})
     if prover:
-        print(f'First-order logic | {len(facts.schema['formulas'])} named formulas')
+        print(f'First-order logic | {len(schema['formulas'])} named formulas')
     for label, reading in getattr(facts, 'weather', {}).items():
         print(f'{label} — {reading.describe()}')
     for label, category in getattr(facts, 'categories', {}).items():
@@ -121,28 +127,21 @@ def run(
         [],
     )
     modal_results = getattr(facts, 'modal_results', [])
-    schema = getattr(facts, 'schema', {})
-    prob = schema.get('probability', {}).get(schema.get('namespace'), {})
-    fuzzy = schema.get('fuzzy', {}).get(schema.get('namespace'), {})
+    namespace = schema.get('namespace')
+    prob = schema.get('probability', {}).get(namespace, {})
+    fuzzy = schema.get('fuzzy', {}).get(namespace, {})
     obligations = prob.get('proofs', []) + fuzzy.get('proofs', [])
-    induction = (
-        schema.get('induction', {}).get(schema.get('namespace'), {}).get('proofs', [])
-    )
+    induction = schema.get('induction', {}).get(namespace, {}).get('proofs', [])
     analogy = schema.get('analogy')
     if prove_only:
-        commands = [(k, v) for k, v in commands if k != 'select']
-        if (
-            not commands
-            and not analogy
-            and not induction
-            and not obligations
-            and not modal_results
-            and not scoped
-            and not (prover and prover.goals)
+        commands = [cmd for cmd in commands if cmd[0] != 'select']
+        goals = prover.goals if prover else ()
+        if not any(
+            (commands, analogy, induction, obligations, modal_results, scoped, goals),
         ):
             raise ValueError('no proof obligations in entry file')
     else:
-        for label, value in getattr(facts, 'schema', {}).get('evaluate', []):
+        for label, value in schema.get('evaluate', []):
             print(f'{label} = {value}')
         for domain in (prob, fuzzy):
             for key, item in domain.get('evaluations', {}).items():
@@ -164,7 +163,7 @@ def run(
         from .analogy import display
 
         display(analogy)
-        ok = analogy['status'] == 'VERIFIED' and ok
+        ok = analogy['status'] == 'VERIFIED'
     for item in induction:
         print(f'{item['status']} {item['name']} [{item['method']}] {item['statement']}')
         for case in item['cases']:
@@ -202,27 +201,17 @@ def run(
     if prover:
         for goal in prover.goals:
             ok = prover.prove(*goal) and ok
-    return (
-        execute_commands(
-            facts=facts,
-            rules=rules,
-            commands=commands,
-            base=base,
-            index=index,
-            prover=prover,
-        )
-        and ok
-    )
+    return execute_commands(facts, rules, commands, base, index, prover) and ok
 
 
 def execute_commands(
-    facts,
-    rules,
-    commands,
-    base,
-    index,
-    prover,
-):
+    facts: dict[Atom, str],
+    rules: list[Rule],
+    commands: list[Command],
+    base: Proof,
+    index: Index,
+    prover: Prover | None,
+) -> bool:
     """
     Execute pending queries and proofs and track overall success.
 
@@ -247,10 +236,12 @@ def execute_commands(
         Whether the requested checks succeeded.
     """
     ok = True
-    for kind, arg in commands:
-        if kind == 'select':
-            if hasattr(arg, 'label'):
-                print(arg.label)
+    for command in commands:
+        if command[0] == 'select':
+            arg = command[1]
+            label = getattr(arg, 'label', None)
+            if label is not None:
+                print(label)
             cols, body = arg
             print(' | '.join(cols))
             rows = (
@@ -262,30 +253,33 @@ def execute_commands(
                 print(' | '.join(row))
             print(f'({len(rows)} rows)')
             continue
-        if prover:
-            if kind == 'theorem':
-                ok = prover.prove(kind, arg.name, prover.rule(arg)) and ok
-            else:
-                ok = prover.prove('goal', render(arg), prover.atom(arg, {})) and ok
-            continue
-        if kind == 'theorem':
+        if command[0] == 'theorem':
+            theorem = command[1]
+            if prover:
+                ok = prover.prove('theorem', theorem.name, prover.rule(theorem)) and ok
+                continue
             # @ cannot occur in source, so these constants are arbitrary and fresh.
-            fresh = {v: '@' + v[1:] for v in variables(arg.body)}
+            fresh = {v: '@' + v[1:] for v in variables(theorem.body)}
             local = facts.copy()
-            for a in arg.body:
+            for a in theorem.body:
                 local.setdefault(substitute(a, fresh), 'assumption')
             proof, _ = close(local, rules)
             verify(proof, local, rules)
-            goal, title = substitute(arg.head, fresh), str(arg)
+            goal, title = substitute(theorem.head, fresh), str(theorem)
         else:
-            proof, goal, title = base, arg, render(arg)
+            goal = command[1]
+            title = render(goal)
+            if prover:
+                ok = prover.prove('goal', title, prover.atom(goal, {})) and ok
+                continue
+            proof = base
         if goal in proof:
             print('PROVED', title)
             explain(goal, proof)
         else:
             witness = (
-                counterexample(index, arg)
-                if kind == 'theorem'
+                counterexample(index, command[1])
+                if command[0] == 'theorem'
                 else (opposite(goal),)
                 if opposite(goal) in base
                 else None
@@ -383,8 +377,8 @@ def decode(
         raise ValueError('typed schemas exceed the controlled English subset')
 
     def phrase(
-        atom,
-    ):
+        atom: Atom,
+    ) -> str:
         """
         Render an atomic predicate as an English verb phrase.
 
@@ -414,9 +408,10 @@ def decode(
         ):
             raise ValueError(f'{r.name} exceeds the English subset')
         lines.append(f'Every {y} {phrase(r.head)}.')
-    for kind, a in commands:
-        if kind != 'prove':
+    for command in commands:
+        if command[0] != 'prove':
             raise ValueError('only ground questions have English translations')
+        a = command[1]
         p, x, y = a
         lines.append(
             f'Is {x} {phrase(a)[3:]}?' if p == 'isa' else f'Does {x} have {p} {y}?',
@@ -436,7 +431,7 @@ FILE_HELP = {
         'Compile controlled text into MODEL.',
     ),
     'decode': (
-        'FILE [--lang en|es] [--vocab FILE] [--semantic | --concepts | --advanced]',
+        'FILE [--lang en|es] [--concepts | --advanced]',
         'Render an ontology as controlled text.',
     ),
     'format': ('FILE [--table]', 'Print canonical MODEL source.'),
@@ -482,7 +477,40 @@ HELP_TOPICS.update(
         for name, (args, detail) in FILE_HELP.items()
     },
 )
-SUBCOMMANDS = 'repl si physics chemistry biology geology meteorology astronomy computer-science category causal fuzzy information infer sdk self-test construct explore analogy document lean search discover conjecture refute probability modal understand equivalent db'.split()
+# Only import registered modules. Most handlers consume the command name here.
+COMMAND_MODULES = {
+    'repl': '.repl',
+    'si': '.si',
+    'physics': '.physics',
+    'chemistry': '.chemistry',
+    'biology': '.biology',
+    'geology': '.geology',
+    'meteorology': '.meteorology',
+    'astronomy': '.astronomy',
+    'computer-science': '.computer_science',
+    'category': '.category',
+    'causal': '.causal',
+    'fuzzy': '.fuzzy',
+    'information': '.information',
+    'infer': '.reasoning',
+    'sdk': '.protocol',
+    'self-test': '.selftest',
+    'construct': '.construct',
+    'explore': '.explorer',
+    'analogy': '.analogy',
+    'document': '.document',
+    'lean': '.lean',
+    'search': '.search',
+    'discover': '.discovery',
+    'conjecture': '.discovery',
+    'refute': '.discovery',
+    'probability': '.probability_language',
+    'modal': '.modal_language',
+    'understand': '.advanced',
+    'equivalent': '.advanced',
+    'db': '.dbcli',
+}
+SUBCOMMANDS = list(COMMAND_MODULES)
 
 
 # !SECTION
@@ -556,129 +584,20 @@ Project commands
         print(HELP_TOPICS[argv[0]])
         return 0
 
-    if argv[:1] == ['self-test']:
-        from .selftest import command as self_test
-
-        return self_test(argv[1:])
-    if argv[:1] == ['infer']:
-        from .reasoning import command as infer_command
-
-        return infer_command(argv[1:])
-    if argv[:1] == ['information']:
-        from .information import command as info_command
-
-        return info_command(argv[1:])
-    if argv[:1] == ['fuzzy']:
-        from .fuzzy import command as fuzzy_command
-
-        return fuzzy_command(argv[1:])
-    if argv[:1] == ['causal']:
-        from .causal import command as causal_command
-
-        return causal_command(argv[1:])
-    if argv[:1] == ['sdk']:
-        from .protocol import command as sdk_command
-
-        return sdk_command(argv[1:])
-    if argv[:1] == ['category']:
-        from .category import command as category_command
-
-        return category_command(argv[1:])
-    if argv[:1] == ['computer-science']:
-        from .computer_science import command as cs_command
-
-        return cs_command(argv[1:])
-    if argv[:1] == ['astronomy']:
-        from .astronomy import command as astronomy_command
-
-        return astronomy_command(argv[1:])
-    if argv[:1] == ['meteorology']:
-        from .meteorology import command as weather_command
-
-        return weather_command(argv[1:])
-    if argv[:1] == ['geology']:
-        from .geology import command as geology_command
-
-        return geology_command(argv[1:])
-    if argv[:1] == ['biology']:
-        from .biology import command as biology_command
-
-        return biology_command(argv[1:])
-
-    if argv[:1] == ['chemistry']:
-        from .chemistry import command as chemistry_command
-
-        return chemistry_command(argv[1:])
-
-    if argv[:1] == ['physics']:
-        from .physics import command as physics_command
-
-        return physics_command(argv[1:])
-
-    if argv[:1] == ['si']:
-        from .si import command as si_command
-
-        return si_command(argv[1:])
-
-    if argv[:1] == ['repl']:
-        from .repl import command as repl_command
-
-        return repl_command(argv[1:])
-
-    if argv[:1] == ['construct']:
-        from .construct import command as construct_command
-
-        return construct_command(argv[1:])
-
-    if argv[:1] == ['explore']:
-        from .explorer import command as explore_command
-
-        return explore_command(argv[1:])
-
-    if argv[:1] == ['analogy']:
-        from .analogy import command as analogy_command
-
-        return analogy_command(argv[1:])
-    if argv[:1] == ['document']:
-        from .document import command as document_command
-
-        return document_command(argv[1:])
-    if argv[:1] == ['lean']:
-        from .lean import command as lean_command
-
-        return lean_command(argv[1:])
-    if argv[:1] == ['search']:
-        from .search import command as search_command
-
-        return search_command(argv[1:])
-    if argv and argv[0] in ('discover', 'conjecture', 'refute'):
-        from .discovery import command
-
-        return command(argv)
-    if argv[:1] == ['probability']:
-        from .probability_language import command as probability_command
-
-        return probability_command(argv[1:])
-    if argv[:1] == ['modal']:
-        from .modal_language import command as modal_command
-
-        return modal_command(argv[1:])
-    if argv[:1] in (['understand'], ['equivalent']):
-        from .advanced import command as advanced_command
-
-        return advanced_command(argv)
-    if argv[:1] == ['db']:
-        from .dbcli import command
-
-        return command(argv[1:])
+    action = argv[0]
+    if module_name := COMMAND_MODULES.get(action):
+        handler = import_module(module_name, __package__).command
+        # Multi-command handlers use the original verb to select an operation.
+        return handler(argv if module_name in ('.advanced', '.discovery') else argv[1:])
     if argv == ['lsp']:
         from .server import serve
 
         return serve()
-    from .packages import command
+    if action in COMMANDS:
+        from .packages import command
 
-    if argv and argv[0] in COMMANDS:
         return command(argv)
+
     cli = argparse.ArgumentParser(
         prog='model',
         description=_DESCRIPTION
@@ -690,25 +609,14 @@ Project commands
         + ', '.join(COMMANDS)
         + '\nExamples\n  model\n  model repl --help\n  model analogy verify --help\n  model prove shapes.model',
     )
+    flag = partial(cli.add_argument, action='store_true')
     cli.add_argument('action', choices=ACTIONS)
     cli.add_argument('--version', action='version', version='MODEL 0.1.1')
-    cli.add_argument(
-        '--table',
-        action='store_true',
-        help='use tables in encode or format',
-    )
-    cli.add_argument(
-        '--legacy',
-        action='store_true',
-        help='encode period-terminated statements',
-    )
+    flag('--table', help='use tables in encode or format')
+    flag('--legacy', help='encode period-terminated statements')
     cli.add_argument('file', help='UTF-8 source or - for standard input')
     cli.add_argument('--name', default='Example', help='ontology name for encode')
-    cli.add_argument(
-        '--json',
-        action='store_true',
-        help='machine-readable lint diagnostics',
-    )
+    flag('--json', help='machine-readable lint diagnostics')
     cli.add_argument(
         '--lang',
         choices=('en', 'es'),
@@ -731,58 +639,33 @@ Project commands
         dest='fmt',
         help='graph formats, lean (export), text or latex (explain)',
     )
-    cli.add_argument(
-        '--project',
-        action='store_true',
-        help='omit unsupported premises from graph output',
-    )
+    flag('--project', help='omit unsupported premises from graph output')
     cli.add_argument(
         '--against',
         type=Path,
         help='compare certificate or lock against this source',
     )
-    cli.add_argument(
-        '--certificate',
-        action='store_true',
-        help='write a replayable .modelproof',
-    )
+    flag('--certificate', help='write a replayable .modelproof')
     cli.add_argument('--level', choices=['beginner', 'formal'])
-    cli.add_argument(
-        '--semantic',
-        action='store_true',
-        help='enable contextual translation',
-    )
+    flag('--semantic', help='enable contextual translation')
     cli.add_argument('--accept', help='numbered review selections, e.g. 1,3')
-    cli.add_argument(
-        '--concepts',
-        action='store_true',
-        help='encode or decode controlled English class descriptions',
-    )
-    cli.add_argument(
+    flag('--concepts', help='encode or decode controlled English class descriptions')
+    flag(
         '--advanced',
-        action='store_true',
         help='translate controlled English with quantifiers and mathematical constraints',
     )
     args = cli.parse_args(argv)
-    if args.advanced and (
+    if (args.advanced or args.concepts) and (
         args.action not in ('encode', 'decode')
-        or args.concepts
-        or args.vocab
-        or args.semantic
-        or args.legacy
-        or args.table
-        or args.lang not in (None, 'en')
-    ):
-        cli.error('--advanced requires plain English encode or decode')
-    if args.concepts and (
-        args.action not in ('encode', 'decode')
+        or (args.advanced and args.concepts)
         or args.lang not in (None, 'en')
         or args.vocab
         or args.semantic
         or args.table
         or args.legacy
     ):
-        cli.error('--concepts requires plain English encode or decode')
+        mode = '--advanced' if args.advanced else '--concepts'
+        cli.error(f'{mode} requires plain English encode or decode')
     if args.semantic and args.action not in ('encode', 'translate', 'suggest'):
         cli.error('--semantic requires encode, translate or suggest')
     if bool(args.accept) != (args.action == 'review'):
@@ -799,28 +682,22 @@ Project commands
         cli.error('Lean requires export without --project')
     if (args.action in ('compare', 'diff')) != bool(args.other):
         cli.error('compare and diff require a second file')
-    if args.fmt and args.action not in ('import', 'export', 'explain'):
-        cli.error('--format requires import or export')
-    if args.project and args.action not in ('export', 'graph'):
-        cli.error('--project requires export or graph')
-    if args.lang and args.action not in (
-        'encode',
-        'decode',
-        'translate',
-        'suggest',
-        'normalize',
-        'compare',
+    for option, value, allowed in (
+        ('format', args.fmt, ('import', 'export', 'explain')),
+        ('project', args.project, ('export', 'graph')),
+        (
+            'lang',
+            args.lang,
+            ('encode', 'decode', 'translate', 'suggest', 'normalize', 'compare'),
+        ),
+        (
+            'vocab',
+            args.vocab,
+            ('encode', 'translate', 'suggest', 'normalize', 'compare', 'review'),
+        ),
     ):
-        cli.error('--lang requires encode, decode, translate or suggest')
-    if args.vocab and args.action not in (
-        'encode',
-        'translate',
-        'suggest',
-        'normalize',
-        'compare',
-        'review',
-    ):
-        cli.error('--vocab requires encode, translate or suggest')
+        if value and args.action not in allowed:
+            cli.error(f'--{option} requires {', '.join(allowed[:-1])} or {allowed[-1]}')
     if args.action != 'compare' and bool(args.to) != (args.action == 'translate'):
         cli.error('translate requires --to, which applies only to translate')
     if bool(args.adapter) != (args.action == 'suggest'):
@@ -836,81 +713,65 @@ Project commands
     path = None if args.file == '-' else Path(args.file)
     src = ''
     try:
-        src = (
-            sys.stdin.read()
-            if args.file == '-'
-            else Path(args.file).read_text(encoding='utf8')
-        )
+        src = sys.stdin.read() if path is None else path.read_text(encoding='utf8')
         header = source_header(src)
         level = document_level(src)
         public = header in CURRENT_HEADERS and level >= 3
-        if args.action in ('roundtrip', 'decode') and (
-            level == 19 or public and re.search(r'(?m)^timeline *:', src)
-        ):
-            from .time_language import decode_time
+        if args.action == 'encode' and args.advanced:
+            from .advanced import compile_passage
 
-            english = decode_time(src, path)
-            print(
-                'VERIFIED semantic round trip'
-                if args.action == 'roundtrip'
-                else english,
-            )
+            print(compile_passage(src, args.name)['model'])
             return 0
-        if args.advanced or (
-            args.action in ('decode', 'roundtrip')
-            and args.lang in (None, 'en')
-            and not args.vocab
-            and (
-                level == 18
-                or public
-                and not re.search(r'(?m)^vocabulary *:', src)
-                and re.search(
-                    r'(?m)^(?:constraints|goals|axioms|uncertain|theorems) *:',
-                    src,
-                )
-            )
-        ):
-            from . import advanced
+        if args.action == 'encode' and args.concepts:
+            from .concept_language import encode as encode_concepts
 
-            if args.action == 'encode':
-                print(advanced.compile_passage(src, args.name)['model'])
-            else:
-                english = advanced.decode(src, path)
-                print(
-                    'VERIFIED semantic round trip'
-                    if args.action == 'roundtrip'
-                    else english,
-                )
+            print(encode_concepts(src, args.name))
             return 0
-        if (
-            args.concepts
-            or args.action in ('reason', 'roundtrip')
-            or (
-                args.action == 'decode'
-                and not args.vocab
-                and args.lang in (None, 'en')
+        if args.action == 'reason':
+            from .concept_language import reasons
+
+            print(reasons(src, path))
+            return 0
+        if args.action in ('decode', 'roundtrip'):
+            plain = args.lang in (None, 'en') and not args.vocab
+            implicit = public and not re.search(r'(?m)^vocabulary *:', src)
+            decoder: Callable[[str, Path | None], str] | None = None
+            if level == 19 or public and re.search(r'(?m)^timeline *:', src):
+                from . import time_language
+
+                decoder = time_language.decode_time
+            elif (
+                args.advanced
+                or plain
                 and (
-                    level == 17
-                    or public
-                    and not re.search(r'(?m)^vocabulary *:', src)
-                    and re.search(r'(?m)^classes *:', src)
+                    level == 18
+                    or implicit
+                    and re.search(
+                        r'(?m)^(?:constraints|goals|axioms|uncertain|theorems) *:',
+                        src,
+                    )
                 )
-            )
-        ):
-            from . import concept_language
+            ):
+                from . import advanced
 
-            if args.action == 'encode':
-                print(concept_language.encode(src, args.name))
-            elif args.action == 'reason':
-                print(concept_language.reasons(src, path))
-            else:
-                english = concept_language.decode(src, path)
+                decoder = advanced.decode
+            elif (
+                args.concepts
+                or args.action == 'roundtrip'
+                or plain
+                and (level == 17 or implicit and re.search(r'(?m)^classes *:', src))
+            ):
+                from . import concept_language
+
+                decoder = concept_language.decode
+            if decoder is not None:
+                english = decoder(src, path)
                 print(
                     'VERIFIED semantic round trip'
                     if args.action == 'roundtrip'
                     else english,
                 )
-            return 0
+                return 0
         if (
             args.action in ('verify', 'compile', 'explain')
             or args.certificate

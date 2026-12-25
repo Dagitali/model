@@ -4,16 +4,26 @@
 Context-local propositional and integer proof obligations.
 """
 
+from __future__ import annotations
+
 import re
+from collections.abc import Callable, Iterator
+from typing import TYPE_CHECKING, Any
 
 from .logic import ID
+from .parsing import COMPARISONS
+from .prover import check_claim, core_labels
+from .syntax import Node
+
+if TYPE_CHECKING:
+    import z3
 
 # SECTION: FUNCTIONS
 
 
 def bullets(
-    node,
-):
+    node: Node,
+) -> Iterator[str]:
     """
     Iterate over the text of indented list items.
 
@@ -33,8 +43,8 @@ def bullets(
 
 
 def collect(
-    blocks,
-):
+    blocks: dict[str, Node],
+) -> dict[str, dict[str, Any]]:
     """
     Read local claims and proof requests by context.
 
@@ -73,8 +83,8 @@ def collect(
 
 
 def evaluate(
-    contexts,
-):
+    contexts: dict[str, dict[str, Any]],
+) -> list[tuple[str, str, list[str]]]:
     """
     Check obligations against the premises of their own contexts.
 
@@ -106,14 +116,14 @@ def evaluate(
                 raise ValueError('cyclic context inheritance at ' + current)
             path.append(current)
             current = contexts[current]['parent']
-        types = {}
+        types: dict[str, Callable[[str], z3.ExprRef]] = {}
 
         def symbol(
-            s,
-            kind,
-            types=types,
-            name=name,
-        ):
+            s: str,
+            kind: Callable[[str], z3.ExprRef],
+            types: dict[str, Callable[[str], z3.ExprRef]] = types,
+            name: str = name,
+        ) -> z3.ExprRef:
             """
             Create a solver symbol with a consistent local type.
 
@@ -143,9 +153,9 @@ def evaluate(
             return kind('ctx:' + s)
 
         def atom(
-            text,
-            name=name,
-        ):
+            text: str,
+            name: str = name,
+        ) -> z3.BoolRef:
             """
             Parse a Boolean literal or an integer comparison.
 
@@ -171,20 +181,12 @@ def evaluate(
                 return z.Not(var) if m[1] else var
             if m := re.fullmatch(rf'({ID}) (=|>|<|≥|≤|≠) (-?[0-9]+)', text):
                 x = symbol(m[1], z.Int)
-                n = int(m[3])
-                return {
-                    '=': x == n,
-                    '>': x > n,
-                    '<': x < n,
-                    '≥': x >= n,
-                    '≤': x <= n,
-                    '≠': x != n,
-                }[m[2]]
+                return COMPARISONS[m[2]](x, int(m[3]))
             raise ValueError(f'{name}: invalid contextual expression {text}')
 
         def expr(
-            text,
-        ):
+            text: str,
+        ) -> z3.BoolRef:
             """
             Compile an atomic assertion or implication.
 
@@ -208,59 +210,22 @@ def evaluate(
 
         solver = z.Solver()
         solver.set(timeout=3000)
-        labels = {}
+        labels: dict[str, str] = {}
         for owner in reversed(path):
             for statement in contexts[owner]['assumes']:
                 key = f'assumption_{len(labels)}'
                 labels[key] = f'{owner} [{statement}]'
                 solver.assert_and_track(expr(statement), key)
 
-        def support(
-            labels=labels,
-            solver=solver,
-        ):
-            """
-            Collect the labels in the solver's unsatisfiable core.
-
-            Parameters
-            ----------
-            labels : dict, optional
-                Source labels assigned to solver assertions.
-            solver : z3.Solver, optional
-                Solver holding the current assertions.
-
-            Returns
-            -------
-            list
-                Source labels in deterministic order.
-            """
-            return sorted(
-                labels[str(k)] for k in solver.unsat_core() if str(k) in labels
-            )
-
-        if solver.check() != z.sat:
+        result = solver.check()
+        if result != z.sat:
+            reasons = core_labels(solver, labels) if result == z.unsat else []
             raise ValueError(
                 f'{name}: inconsistent or inconclusive assumptions '
-                + ', '.join(support()),
+                + ', '.join(reasons),
             )
         for goal in data['goals']:
-            g = expr(goal)
-            solver.push()
-            solver.add(z.Not(g))
-            outcome = solver.check()
-            reasons = support() if outcome == z.unsat else []
-            solver.pop()
-            if outcome == z.unsat:
-                status = 'PROVED'
-            else:
-                solver.push()
-                solver.add(g)
-                if solver.check() == z.unsat:
-                    status = 'REFUTED'
-                    reasons = support()
-                else:
-                    status = 'UNKNOWN'
-                solver.pop()
+            status, reasons = check_claim(solver, labels, expr(goal))
             results.append((status, f'{name} / {goal}', reasons))
     return results
 

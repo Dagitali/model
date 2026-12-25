@@ -33,7 +33,30 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
-No pending changes.
+- Report nonliteral RDF labels as import errors and preserve Unicode separators inside quoted TOON
+  cells.
+- Count a generated formula that matches a named conjecture only once at the 500-goal discovery
+  limit.
+- Keep Markdown code samples out of document claims and prevent indented headings from turning later
+  statements into conjectures.
+- Report the line of an indented Lean declaration that would otherwise be discarded with a proof.
+  Accept continued proofs when a tab separates the theorem or lemma keyword from its name.
+- Reject trailing line breaks in adapter proposals and saved review sentences.
+- Show each proof step once in the graph explorer when the same goal is requested more than once.
+- Reject truncated language server messages and keep the editor session open after a JSON `null`
+  request.  Reject missing and boolean proof choices before applying an editor action.
+- Keep package conflict reports specific to the current project when reusing a resolver.  Report a
+  missing parent directory for relative dependencies in detached snapshots.
+- Accept tabs as well as spaces between REPL commands and their arguments, including file paths and
+  clarification choices.
+- Keep probability calculations independent after symbolic proofs.  The `--digits` option now adds a
+  decimal approximation without duplicating evidence in the calculation trace.
+- Check discovery limits and probability variable names consistently during planning and execution.
+  Report missing revision zero and reject revision numbers beyond SQLite's integer range.
+- Validate proposals against the original sentences even when a Python provider edits its input.
+  Reuse one vocabulary snapshot for both sides of a translation or comparison.
+- Correct `model decode --help` and list all supported commands in the option errors for `--lang`,
+  `--vocab` and `--format`.
 
 ## [0.1.1] - 2026-12-25
 

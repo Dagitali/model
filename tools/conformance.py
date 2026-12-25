@@ -4,12 +4,15 @@
 Run portable contract cases against the installed MODEL implementation.
 """
 
+from __future__ import annotations
+
 import contextlib
 import io
 import json
 import re
 from collections import Counter
 from pathlib import Path
+from typing import Any
 
 from modellang_core import v1
 from modellang_core.cli import main
@@ -27,8 +30,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def grammar(
-    text,
-):
+    text: str,
+) -> int:
     """
     Check EBNF references and count the reachable productions.
 
@@ -83,8 +86,8 @@ def grammar(
 
 
 def run_case(
-    case,
-):
+    case: dict[str, Any],
+) -> None:
     """
     Check one portable case against its expected result or error.
 
@@ -122,7 +125,7 @@ def run_case(
             )
 
 
-def run():
+def run() -> dict[str, int]:
     """
     Run the compatibility, grammar and SDK checks and summarize outcomes.
 

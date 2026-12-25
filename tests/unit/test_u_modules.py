@@ -12,7 +12,9 @@ from typing import Self
 
 import pytest
 
-from modellang_core.syntax import dump_ir, parse, serialize
+from modellang_core.editor import overlay
+from modellang_core.modules import read_buffer, split
+from modellang_core.syntax import Node, dump_ir, parse, serialize
 from tests import EXAMPLES
 from tests.support import InvalidInputSuite
 from tests.support.cli import execute
@@ -105,6 +107,28 @@ class TestModule:
         assert formatted.splitlines()[1] == header
         assert dump_ir(parse(formatted)) == dump_ir(original)
 
+    def test_split_preserves_source(self: Self) -> None:
+        """Keep original line breaks when formatting an unlinked module."""
+        source = HEADER + 'prove:\n  - probability(Rain) =\n    1/2\n'
+        module, blocks = split(source)
+        assert module.format(False) == source.rstrip()
+        assert module.probability_proofs == ['probability(Rain) = 1/2']
+        assert set(blocks) == {'version'}
+
+    def test_split_routes_proofs(self: Self) -> None:
+        """Keep ordered fuzzy and probability requests out of syntax nodes."""
+        source = (EXAMPLES / 'math/fuzzy.model').read_text(encoding='utf8')
+        module, blocks = split(source)
+        assert all(isinstance(node, Node) for node in blocks.values())
+        assert module.probability_proofs == ['probability(Warm) = 1/4']
+        assert module.fuzzy_proofs == [
+            line.removeprefix('  - ')
+            for line in source.splitlines()
+            if line.startswith('  - degree(')
+        ]
+        other, _ = split(HEADER)
+        assert not other.probability_proofs and not other.fuzzy_proofs
+
 
 @InvalidParseSuite.cases(
     [
@@ -128,6 +152,13 @@ class TestInvalidDeclarations(InvalidParseSuite):
 
 class TestModuleImports(ModuleSuite):
     """Check module resolution, scope and namespace isolation."""
+
+    def test_empty_buffer(self: Self) -> None:
+        """Prefer unsaved empty text until the editor overlay is removed."""
+        self.path.write_text('saved', encoding='utf-8')
+        with overlay({self.path.resolve(): ''}):
+            assert read_buffer(self.path) == ''
+        assert read_buffer(self.path) == 'saved'
 
     @pytest.mark.parametrize(
         ('header', 'relative', 'dependency', 'message'),

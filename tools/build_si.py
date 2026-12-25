@@ -18,7 +18,7 @@ from modellang_core.si import BASE, CATALOG  # noqa: E402
 # SECTION: FUNCTIONS
 
 
-def ontology():
+def ontology() -> str:
     """
     Generate the standard unit ontology from the SI catalog.
 

@@ -4,18 +4,21 @@
 Incremental Horn closure using a work queue and bound argument indexes.
 """
 
-from collections import defaultdict, deque
+from __future__ import annotations
 
-from .logic import _verify_steps, substitute, verify
+from collections import defaultdict, deque
+from collections.abc import Iterable
+
+from .logic import Atom, Bindings, Proof, Rule, _verify_steps, substitute, verify
 
 # SECTION: FUNCTIONS
 
 
 def extend(
-    facts,
-    rules,
-    previous=None,
-):
+    facts: dict[Atom, str],
+    rules: list[Rule],
+    previous: Proof | None = None,
+) -> tuple[Proof, int]:
     """
     Extend a Horn closure from previously derived facts.
 
@@ -48,11 +51,11 @@ def extend(
 
 
 def _extend(
-    facts,
-    rules,
-    previous,
-    trusted,
-):
+    facts: dict[Atom, str],
+    rules: list[Rule],
+    previous: Proof | None,
+    trusted: bool,
+) -> tuple[Proof, int]:
     """
     Extend a verified proof prefix using only new facts to trigger joins.
 
@@ -79,8 +82,8 @@ def _extend(
     triggers = defaultdict(list)
 
     def index(
-        row,
-    ):
+        row: Atom,
+    ) -> None:
         """
         Index a derived fact by its bound argument positions.
 
@@ -94,9 +97,9 @@ def _extend(
             indexes[key].append(row)
 
     def candidates(
-        pattern,
-        env,
-    ):
+        pattern: Atom,
+        env: Bindings,
+    ) -> Iterable[Atom]:
         """
         Select proof rows compatible with the bound arguments.
 
@@ -120,10 +123,10 @@ def _extend(
         return indexes.get((p, x, y), ())
 
     def bind(
-        pattern,
-        row,
-        env,
-    ):
+        pattern: Atom,
+        row: Atom,
+        env: Bindings,
+    ) -> Bindings | None:
         """
         Extend a substitution with a matching ground fact.
 

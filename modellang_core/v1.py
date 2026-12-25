@@ -7,12 +7,12 @@ MODEL SDK v1 operations shared with the wire protocol.
 from pathlib import Path
 from typing import cast
 
-from .certificates import checked
 from .contracts import AskResult, CheckResult, InferResult, Operation, SelectResult
 from .diagnostics import error
 from .logic import close, verify
 from .reasoning import Request, SDKError, _logic, execute
 from .syntax import dump_ir, parse, serialize
+from .validation import checked
 
 # SECTION: EXPORTS / PACKAGE API
 

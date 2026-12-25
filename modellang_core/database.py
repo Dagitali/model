@@ -4,6 +4,8 @@
 SQLite snapshots of linked MODEL programs and verified Horn derivations.
 """
 
+from __future__ import annotations
+
 import json
 import sqlite3
 from collections import Counter
@@ -11,11 +13,16 @@ from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING, Any, Literal, Self
 
 from .inference import _extend
+from .kernel import require
 from .logic import Proof
 from .modules import validate
-from .syntax import dump_ir, parse
+from .syntax import Facts, dump_ir, parse
+
+if TYPE_CHECKING:
+    from .modules import Module
 
 # SECTION: CONSTANTS
 
@@ -45,6 +52,15 @@ CREATE INDEX by_time ON revisions(scope,created,id);
 COMMIT;
 """
 SUMMARY = 'id,scope,version,created,mode,asserted,derived,processed'
+# Query only the payloads needed by the caller, alongside the same revision.
+_PAYLOADS = {
+    'summary': '',
+    'model': ',source',
+    'ir': ',ir',
+    'bindings': ',bindings',
+    'query': ',bindings,ir',
+    'json': ',source,modules,ir,bindings',
+}
 
 
 # !SECTION
@@ -53,32 +69,9 @@ SUMMARY = 'id,scope,version,created,mode,asserted,derived,processed'
 # SECTION: FUNCTIONS
 
 
-def require(
-    ok,
-    msg,
-):
-    """
-    Enforce the condition using the supplied diagnostic.
-
-    Parameters
-    ----------
-    ok : bool
-        Condition required for the operation to proceed.
-    msg : str
-        Diagnostic to report when the check fails.
-
-    Raises
-    ------
-    ValueError
-        If the condition is false.
-    """
-    if not ok:
-        raise ValueError(msg)
-
-
 def sources(
-    facts,
-):
+    facts: Facts,
+) -> dict[str, dict[str, Any]]:
     """
     Collect source text for the linked modules.
 
@@ -95,8 +88,8 @@ def sources(
     result = {}
 
     def visit(
-        module,
-    ):
+        module: Module,
+    ) -> None:
         """
         Visit imported modules once while gathering source text.
 
@@ -129,7 +122,7 @@ class Database:
     """A revisioned SQLite store for ontologies and derivation evidence."""
 
     def __init__(
-        self,
+        self: Self,
         file: str | Path,
         *,
         create: bool = False,
@@ -184,13 +177,13 @@ class Database:
             self.close()
             raise
 
-    def close(self) -> None:
+    def close(self: Self) -> None:
         """
         Release the SQLite connection.
         """
         self.conn.close()
 
-    def __enter__(self) -> 'Database':
+    def __enter__(self: Self) -> Database:
         """
         Enter a database context.
 
@@ -202,7 +195,7 @@ class Database:
         return self
 
     def __exit__(
-        self,
+        self: Self,
         *exc: object,
     ) -> None:
         """
@@ -217,10 +210,10 @@ class Database:
 
     @contextmanager
     def transaction(
-        self,
+        self: Self,
         *,
         dry_run: bool = False,
-    ) -> Iterator['Database']:
+    ) -> Iterator[Database]:
         """
         Group writes into one immediate transaction.
 
@@ -254,7 +247,7 @@ class Database:
             raise
 
     def revision(
-        self,
+        self: Self,
         scope: str,
         at: int | str | None = None,
     ) -> dict[str, object]:
@@ -278,26 +271,88 @@ class Database:
         ValueError
             If the requested revision or data is unavailable.
         """
+        return dict(self._revision_row(scope, at, 'summary'))
+
+    def _revision_row(
+        self: Self,
+        scope: str,
+        at: int | str | None,
+        payload: str,
+    ) -> sqlite3.Row:
+        """
+        Select revision metadata and requested data in one SQLite read.
+
+        Parameters
+        ----------
+        scope : str
+            Ontology namespace.
+        at : int or str, optional
+            Version or timestamp, defaulting to the latest revision.
+        payload : str
+            Key into the fixed set of column projections.
+
+        Returns
+        -------
+        sqlite3.Row
+            Revision summary with the selected stored fields.
+
+        Raises
+        ------
+        ValueError
+            If no revision matches the request.
+        """
         where = 'scope=?'
-        args = [scope]
+        args: list[str | int] = [scope]
         if at is not None:
             if str(at).isdigit():
                 where += ' AND version=?'
-                args.append(int(at))
+                version = int(at)
+                require(version <= 2**63 - 1, 'revision exceeds SQLite integer range')
+                args.append(version)
             else:
                 instant = datetime.fromisoformat(str(at).replace('Z', '+00:00'))
                 require(instant.tzinfo is not None, 'time requires a UTC offset')
                 where += ' AND created<=?'
                 args.append(instant.astimezone(UTC).isoformat(timespec='microseconds'))
         row = self.conn.execute(
-            f'SELECT {SUMMARY} FROM revisions WHERE {where} ORDER BY version DESC LIMIT 1',
+            f'SELECT {SUMMARY}{_PAYLOADS[payload]} FROM revisions '
+            f'WHERE {where} ORDER BY version DESC LIMIT 1',
             args,
         ).fetchone()
-        require(row is not None, f'unknown ontology or revision: {scope} {at or ''}')
-        return dict(row)
+        if row is None:
+            target = scope if at is None else f'{scope} {at}'
+            raise ValueError(f'unknown ontology or revision: {target}')
+        return row
+
+    def _report(
+        self: Self,
+        scope: str,
+        at: int | str | None,
+        field: Literal['ir', 'bindings'] = 'ir',
+    ) -> tuple[dict[str, object], dict[str, object]]:
+        """
+        Read a stored report and its public revision metadata.
+
+        Parameters
+        ----------
+        scope : str
+            Ontology namespace.
+        at : int or str, optional
+            Revision number or timestamp.
+        field : str, optional
+            JSON payload containing the requested report.
+
+        Returns
+        -------
+        tuple
+            Report metadata and the decoded payload.
+        """
+        row = self._revision_row(scope, at, field)
+        metadata = dict(scope=scope, version=row['version'], recorded=row['created'])
+        return metadata, json.loads(row[field])
 
     def history(
-        self,
+        self: Self,
         scope: str | None = None,
     ) -> list[dict[str, object]]:
         """
@@ -321,9 +376,9 @@ class Database:
         return [dict(r) for r in rows]
 
     def _stamp(
-        self,
-        rid,
-    ):
+        self: Self,
+        rid: int,
+    ) -> tuple[int, int, int]:
         """
         Identify a revision and its connection state for cache invalidation.
 
@@ -344,10 +399,10 @@ class Database:
         )
 
     def _share(
-        self,
-        rid,
-        base,
-    ):
+        self: Self,
+        rid: int,
+        base: int,
+    ) -> None:
         """
         Share unchanged revision data with its base.
 
@@ -364,7 +419,7 @@ class Database:
         )
 
     def storage(
-        self,
+        self: Self,
         scope: str,
         at: int | str | None = None,
     ) -> dict[str, object]:
@@ -414,7 +469,7 @@ class Database:
         )
 
     def proof(
-        self,
+        self: Self,
         rid: int,
     ) -> Proof:
         """
@@ -442,7 +497,7 @@ class Database:
         return result
 
     def load(
-        self,
+        self: Self,
         source: str,
         path: Path | None = None,
         *,
@@ -568,7 +623,7 @@ class Database:
         return self.revision(scope, version)
 
     def revert(
-        self,
+        self: Self,
         scope: str,
         at: int | str,
     ) -> dict[str, object]:
@@ -615,7 +670,7 @@ class Database:
             return self.revision(scope, v)
 
     def export(
-        self,
+        self: Self,
         scope: str,
         at: int | str | None = None,
         fmt: str = 'model',
@@ -642,34 +697,28 @@ class Database:
         ValueError
             If the format or revision is unknown.
         """
-        rev = self.revision(scope, at)
-        row = self.conn.execute(
-            'SELECT source,modules,ir,bindings FROM revisions WHERE id=?',
-            (rev['id'],),
-        ).fetchone()
-        if fmt == 'model':
-            return row['source']
-        if fmt == 'ir':
-            return row['ir']
-        require(fmt == 'json', 'expected model, ir or json')
+        require(fmt in ('model', 'ir', 'json'), 'expected model, ir or json')
+        row = self._revision_row(scope, at, fmt)
+        if fmt != 'json':
+            return row['source' if fmt == 'model' else 'ir']
         return dict(
             **{
                 k: v
                 for k, v in json.loads(row['bindings']).items()
                 if k in ('discoveries', 'searches')
             },
-            revision=rev,
+            revision={key: row[key] for key in SUMMARY.split(',')},
             source=row['source'],
             modules=json.loads(row['modules']),
             ir=json.loads(row['ir']),
             edges=[
                 dict(atom=a, reason=r, parents=p)
-                for a, (r, p) in self.proof(rev['id']).items()
+                for a, (r, p) in self.proof(row['id']).items()
             ],
         )
 
     def query(
-        self,
+        self: Self,
         text: str,
         *,
         plan: bool = False,
@@ -702,7 +751,7 @@ class Database:
         return execute(self, text, plan=plan, at=at)
 
     def search(
-        self,
+        self: Self,
         scope: str,
         at: int | str | None = None,
     ) -> dict[str, object]:
@@ -726,22 +775,13 @@ class Database:
         ValueError
             If the requested revision or data is unavailable.
         """
-        rev = self.revision(scope, at)
-        raw = self.conn.execute(
-            'SELECT bindings FROM revisions WHERE id=?',
-            (rev['id'],),
-        ).fetchone()[0]
-        rows = json.loads(raw).get('searches')
+        metadata, bindings = self._report(scope, at, 'bindings')
+        rows = bindings.get('searches')
         require(rows is not None, 'no automatic proof searches stored for ' + scope)
-        return dict(
-            scope=scope,
-            version=rev['version'],
-            recorded=rev['created'],
-            reports=rows,
-        )
+        return dict(**metadata, reports=rows)
 
     def analogy(
-        self,
+        self: Self,
         scope: str,
         at: int | str | None = None,
     ) -> dict[str, object]:
@@ -765,18 +805,13 @@ class Database:
         ValueError
             If the requested revision or data is unavailable.
         """
-        rev = self.revision(scope, at)
-        data = json.loads(self.export(scope, rev['version'], 'ir')).get('analogy')
+        metadata, schema = self._report(scope, at)
+        data = schema.get('analogy')
         require(data, 'no analogy report for ' + scope)
-        return dict(
-            scope=scope,
-            version=rev['version'],
-            recorded=rev['created'],
-            **data,
-        )
+        return dict(**metadata, **data)
 
     def citations(
-        self,
+        self: Self,
         scope: str,
         at: int | str | None = None,
     ) -> dict[str, object]:
@@ -800,19 +835,13 @@ class Database:
         ValueError
             If the requested revision or data is unavailable.
         """
-        rev = self.revision(scope, at)
-        schema = json.loads(self.export(scope, rev['version'], 'ir'))
+        metadata, schema = self._report(scope, at)
         data = schema.get('citations', {}).get(scope)
         require(data, 'no document citations for ' + scope)
-        return dict(
-            scope=scope,
-            version=rev['version'],
-            recorded=rev['created'],
-            **data,
-        )
+        return dict(**metadata, **data)
 
     def induction(
-        self,
+        self: Self,
         scope: str,
         at: int | str | None = None,
     ) -> dict[str, object]:
@@ -836,19 +865,13 @@ class Database:
         ValueError
             If the requested revision or data is unavailable.
         """
-        rev = self.revision(scope, at)
-        schema = json.loads(self.export(scope, rev['version'], 'ir'))
+        metadata, schema = self._report(scope, at)
         data = schema.get('induction', {}).get(scope)
         require(data, 'no induction plan for ' + scope)
-        return dict(
-            scope=scope,
-            version=rev['version'],
-            recorded=rev['created'],
-            **data,
-        )
+        return dict(**metadata, **data)
 
     def probability(
-        self,
+        self: Self,
         scope: str,
         expression: str,
         at: int | str | None = None,
@@ -877,17 +900,12 @@ class Database:
         """
         from .probability import engine
 
-        rev = self.revision(scope, at)
-        calculator = engine(json.loads(self.export(scope, rev['version'], 'ir')), scope)
-        return dict(
-            scope=scope,
-            version=rev['version'],
-            recorded=rev['created'],
-            **calculator.result(expression),
-        )
+        metadata, schema = self._report(scope, at)
+        calculator = engine(schema, scope)
+        return dict(**metadata, **calculator.result(expression))
 
     def modal(
-        self,
+        self: Self,
         scope: str,
         world: str,
         statement: str,
@@ -919,19 +937,13 @@ class Database:
         """
         from .modal import query
 
-        rev = self.revision(scope, at)
-        ir = json.loads(self.export(scope, rev['version'], 'ir'))
+        metadata, ir = self._report(scope, at)
         frame = ir.get('modal', {}).get(scope)
         require(frame is not None, 'no modal frame in ' + scope)
-        return dict(
-            scope=scope,
-            version=rev['version'],
-            recorded=rev['created'],
-            **query(frame, world, statement),
-        )
+        return dict(**metadata, **query(frame, world, statement))
 
     def why(
-        self,
+        self: Self,
         scope: str,
         statement: str,
         at: int | str | None = None,
@@ -963,7 +975,7 @@ class Database:
         return why(self, scope, statement, at)
 
     def migrate(
-        self,
+        self: Self,
         destination: str | Path,
         *,
         keep_order: bool = False,
@@ -993,7 +1005,7 @@ class Database:
         return migrate(self, destination, keep_order=keep_order)
 
     def backup(
-        self,
+        self: Self,
         dest: str | Path,
     ) -> None:
         """

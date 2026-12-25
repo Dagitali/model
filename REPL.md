@@ -57,6 +57,9 @@ pending choices, proposals and unfinished source blocks.  Bare `help` remains a 
 prompt.  Exit with `:quit`.  Bare `model` also accepts redirected REPL commands without prompts.
 Use `model run FILE` for a .model source file.
 
+Separate a command from its argument with spaces or tabs.  For example, `:load my example.model`
+opens a file whose name contains a space.  The shell preserves indentation inside source blocks.
+
 ## A Conversation with MODEL
 
 ```text

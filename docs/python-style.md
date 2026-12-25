@@ -26,10 +26,10 @@ Target Python 3.13.  Use single-quoted strings, an 88-column code target and a 7
 limit.  Run `make format` to sort imports and format Python files with the locked Ruff version.
 Preserve examples, diagnostic literals and generated data.
 
-The [Python policy tests] check documentation across the package, tools, examples and tests.  For
-the files selected in [pyproject.toml], `popo check-python-source` parses Python syntax without
-importing or modifying the files.  It checks whether annotations are present.  Mypy checks how the
-code uses those types.  Validate external data at runtime.
+The [Python policy tests] check documentation and type hints across the package, tools, examples,
+launchers and tests.  For the files selected in [pyproject.toml], `popo check-python-source` parses
+Python syntax without importing or modifying the files.  It checks whether annotations are present.
+Mypy checks how the code uses those types.  Validate external data at runtime.
 
 ## Public Contracts
 
@@ -44,7 +44,9 @@ for data from users, files and external processes.
 
 Put each parameter and its default on a separate line with a trailing comma.  Include
 positional-only, keyword-only and variadic parameters.  A signature with no parameters or only
-`self` can stay on one line.  Popo still requires an annotation for `self` in the selected files.
+`self` can stay on one line.  Annotate every function and method, including nested helpers.  Use
+`self: Self` for instances, `cls: type[Self]` for class methods and `-> None` for functions that
+return no value.
 
 For example, the [SDK v1] signature for `check` makes `file` keyword-only.
 

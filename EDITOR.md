@@ -155,6 +155,12 @@ returns line, status, goal and detail records.  CodeLens invokes the VS Code cli
 The versioned request `model/graph` returns a standalone graph document.  `model/construct` supports
 open, focus, hint, apply, undo, reset and export actions.  Send textDocument with uri and version.
 Subsequent actions require the latest returned revision and numbered choices use one-based indices.
+For `focus` and `apply`, pass a number such as `1` or an unambiguous name in the `number` field.  A
+missing, null or boolean choice leaves the current revision available for a retry.
+
+The server counts UTF-8 bytes in each message body.  For example, a frame that declares three bytes
+but ends after `{}` is truncated and returns a parse error (`-32700`).  A complete `null` body
+returns an invalid request error (`-32600`) and the server continues reading requests.
 
 The index targets native hierarchical syntax.  Period-terminated statements, table rows and implicit
 declarations have limited navigation.  References operate on open documents and up to 500 .model

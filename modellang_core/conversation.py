@@ -5,11 +5,11 @@ One controlled-English sentence per turn, compiled into native MODEL.
 """
 
 import re
+from functools import partial
 
 from .advanced import concept, statement
 from .certificates import certificate
-from .kernel import require
-from .logic import ID, Program
+from .logic import ID, Command, Program
 from .presentation import explain
 
 # SECTION: CONSTANTS
@@ -38,8 +38,8 @@ Why?                                explain the last yes/no answer"""
 
 
 def translate(
-    line,
-):
+    line: str,
+) -> tuple[str, str]:
     """
     Translate a complete sentence to a REPL operation and argument.
 
@@ -60,23 +60,7 @@ def translate(
     """
     text = ' '.join(line.split())
 
-    def match(
-        pattern,
-    ):
-        """
-        Match the entire phrase against the requested pattern.
-
-        Parameters
-        ----------
-        pattern : str
-            Regular expression for the accepted syntax.
-
-        Returns
-        -------
-        re.Match or None
-            Match groups, or None if the complete phrase does not match.
-        """
-        return re.fullmatch(pattern, text, re.I | re.ASCII)
+    match = partial(re.fullmatch, string=text, flags=re.I | re.ASCII)
 
     if m := match(rf'How many ({ID}) does ({ID}) have\?'):
         return 'select', f'?value where {m[2]} has_a {m[1]} ?value'
@@ -113,7 +97,7 @@ def translate(
 
 def answer(
     program: Program,
-    request: tuple[str, object],
+    request: Command,
 ) -> tuple[str, str]:
     """
     Explain the verdict using replayed steps or solver evidence.
@@ -122,32 +106,40 @@ def answer(
     ----------
     program : Program
         Parsed ontology, facts, rules and commands.
-    request : tuple[str, object]
-        Operation and arguments to process.
+    request : Command
+        Ground goal or theorem to explain.
 
     Returns
     -------
     tuple[str, str]
         Verdict and human-readable explanation.
+
+    Raises
+    ------
+    ValueError
+        If the request selects rows instead of asking for a proof.
     """
     from .logic import close, counterexample, opposite, render
     from .prover import Prover
     from .search import solve
 
     name, facts, rules, _ = program
-    kind, arg = request
-    goal = arg.head if kind == 'theorem' else arg
-    given = arg.body if kind == 'theorem' else ()
+    if request[0] == 'select':
+        raise ValueError('expected a proof request')
+    if request[0] == 'theorem':
+        goal, given = request[1].head, request[1].body
+    else:
+        goal, given = request[1], ()
     schema = getattr(facts, 'schema', {})
     if not schema.get('formulas') and not schema.get('induction'):
-        closure, _ = close(dict.fromkeys([*facts, *given]), rules)
-        evidence = None
+        closure, _ = close(facts | dict.fromkeys(given, 'assumption'), rules)
+        evidence: list[Command] = []
         if goal in closure:
             evidence = [request]
         elif not given and opposite(goal) in closure:
             evidence = [('prove', opposite(goal))]
-        elif given:
-            witness = counterexample(close(facts, rules)[1], arg)
+        elif given and request[0] == 'theorem':
+            witness = counterexample(close(facts, rules)[1], request[1])
             if witness:
                 evidence = [('prove', literal) for literal in witness]
         if evidence:
@@ -159,8 +151,12 @@ def answer(
             return status, '\n'.join([*support(facts, doc['payload']), details])
     if 'formulas' in schema:
         prover = Prover(facts, rules)
-        expr = prover.rule(arg) if kind == 'theorem' else prover.atom(arg, {})
-        result = solve(prover, kind, '', expr)
+        expr = (
+            prover.rule(request[1])
+            if request[0] == 'theorem'
+            else prover.atom(goal, {})
+        )
+        result = solve(prover, request[0], '', expr)
         if result['status'] in ('PROVED', 'REFUTED'):
             return (
                 'DISPROVED' if result['status'] == 'REFUTED' else 'PROVED'
@@ -177,10 +173,10 @@ def answer(
 
 
 def temporary(
-    source,
-    kind,
-    arg,
-):
+    source: str,
+    kind: str,
+    arg: str,
+) -> str:
     """
     Build a temporary MODEL section for a conversational query.
 
@@ -197,6 +193,11 @@ def temporary(
     -------
     str
         Source fragment for the temporary operation.
+
+    Raises
+    ------
+    ValueError
+        If the temporary question is malformed.
     """
     label = 'repl_query'
     while label in source:
@@ -208,7 +209,8 @@ def temporary(
         given, goal = arg.split(' ⇒ ')
         arg = f'?x where {given} ∧ {goal}'
     match = re.fullmatch(r'(.+?)\s+where\s+(.+)', arg, re.I)
-    require(match, 'use :select ?x where ?x is_a Square')
+    if not match:
+        raise ValueError('use :select ?x where ?x is_a Square')
     return f'queries:\n  {label}:\n    select: {match[1]}\n    where: {match[2]}'
 
 

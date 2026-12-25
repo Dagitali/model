@@ -8,11 +8,16 @@ Notes
 See ``SI.md`` for unit conventions and sources.
 """
 
+from __future__ import annotations
+
 import argparse
 import re
 import sys
 from dataclasses import dataclass
 from fractions import Fraction
+from typing import Self
+
+from .commands import parse_arguments
 
 # SECTION: CONSTANTS (1 of 4)
 
@@ -115,10 +120,10 @@ class Unit:
     kind: str = ''
 
     def combine(
-        self,
-        other,
-        sign,
-    ):
+        self: Self,
+        other: Unit,
+        sign: int,
+    ) -> Unit:
         """
         Combine dimension exponents and scale factors.
 
@@ -143,9 +148,9 @@ class Unit:
         )
 
     def power(
-        self,
-        n,
-    ):
+        self: Self,
+        n: int,
+    ) -> Unit:
         """
         Raise the unit to an integer power.
 
@@ -178,9 +183,9 @@ UNITS = {'1': Unit(ZERO)}
 
 
 def _symbol(
-    token,
-    interval,
-):
+    token: str,
+    interval: bool,
+) -> Unit:
     """
     Resolve a prefixed unit symbol in the requested temperature mode.
 
@@ -230,10 +235,10 @@ def _symbol(
 
 
 def parse_unit(
-    expression,
+    expression: str,
     *,
-    interval=False,
-):
+    interval: bool = False,
+) -> Unit:
     """
     Parse a product or quotient of units with bounded integer powers.
 
@@ -260,7 +265,7 @@ def parse_unit(
     tokens = re.findall(r'[A-Za-zµΩ°]+|[+-]?\d+|\S', text)
     pos = 0
 
-    def peek():
+    def peek() -> str:
         """
         Inspect the next unit token.
 
@@ -271,7 +276,7 @@ def parse_unit(
         """
         return tokens[pos] if pos < len(tokens) else ''
 
-    def factor():
+    def factor() -> Unit:
         """
         Parse a symbol or parenthesized factor with an optional power.
 
@@ -313,7 +318,7 @@ def parse_unit(
             u = u.power(n)
         return u
 
-    def product():
+    def product() -> Unit:
         """
         Combine unit factors from left to right.
 
@@ -376,10 +381,10 @@ UNITS['g'] = Unit(UNITS['kg'].dimensions, Fraction(1, 1000), kind='Mass')
 
 
 def dimension(
-    expression,
+    expression: str,
     *,
-    interval=False,
-):
+    interval: bool = False,
+) -> str:
     """
     Render the base dimensions of a unit expression.
 
@@ -411,8 +416,8 @@ def dimension(
 
 
 def _number(
-    value,
-):
+    value: str | int | Fraction,
+) -> Fraction:
     """
     Convert a numeric literal to an exact rational value.
 
@@ -455,12 +460,12 @@ def _number(
 
 
 def convert(
-    value,
-    source,
-    target,
+    value: str | int | Fraction,
+    source: str,
+    target: str,
     *,
-    interval=False,
-):
+    interval: bool = False,
+) -> Fraction:
     """
     Convert a quantity between compatible units.
 
@@ -494,13 +499,13 @@ def convert(
 
 
 def add(
-    left,
-    source,
-    right,
-    other,
+    left: str | int | Fraction,
+    source: str,
+    right: str | int | Fraction,
+    other: str,
     *,
-    interval=False,
-):
+    interval: bool = False,
+) -> Fraction:
     """
     Express the sum of two quantities in the first unit.
 
@@ -533,8 +538,8 @@ def add(
 
 
 def display(
-    value,
-):
+    value: Fraction | int,
+) -> str:
     # Show terminating decimals exactly and leave recurring values rational.
     """
     Format a rational value without losing precision.
@@ -605,9 +610,9 @@ class UsageError(ValueError):
 
 
 def operands(
-    op,
-    args,
-):
+    op: str,
+    args: list[str],
+) -> list[str]:
     """
     Extract the required operands for a unit operation.
 
@@ -643,10 +648,10 @@ def operands(
 
 
 def evaluate(
-    op,
-    args,
-    interval=False,
-):
+    op: str,
+    args: list[str],
+    interval: bool = False,
+) -> str:
     """
     Evaluate a unit operation and format its result.
 
@@ -689,8 +694,8 @@ def evaluate(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the SI command.
 
@@ -738,17 +743,16 @@ def command(
             a for a in argv[1:] if a.startswith('-') and not re.match(r'^-[.0-9]', a)
         ]
         argv = [argv[0], *flags, '--', *(a for a in argv[1:] if a not in flags)]
+    args = parse_arguments(parser, argv)
+    if isinstance(args, int):
+        return args
     try:
-        ns = parser.parse_args(argv)
-    except SystemExit as exc:
-        return exc.code
-    try:
-        print(evaluate(ns.operation, ns.terms, ns.interval))
+        print(evaluate(args.operation, args.terms, args.interval))
     except UsageError as exc:
         print(f'model si: {exc}', file=sys.stderr)
         return 2
     except ValueError as exc:
-        print(f'model si {ns.operation}: {exc}', file=sys.stderr)
+        print(f'model si {args.operation}: {exc}', file=sys.stderr)
         return 1
     return 0
 

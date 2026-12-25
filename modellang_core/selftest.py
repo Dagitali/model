@@ -8,10 +8,12 @@ import argparse
 import json
 import sys
 
+from .commands import parse_arguments
+
 # SECTION: FUNCTIONS
 
 
-def check():
+def check() -> list[str]:
     """
     Exercise installed dependencies and list successful checks.
 
@@ -64,8 +66,8 @@ instances:
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the installation self-test command.
 
@@ -90,10 +92,9 @@ def command(
         action='store_true',
         help='emit machine-readable results',
     )
-    try:
-        args = parser.parse_args(argv)
-    except SystemExit as exc:
-        return exc.code
+    args = parse_arguments(parser, argv)
+    if isinstance(args, int):
+        return args
     try:
         passed = check()
     except (ImportError, ValueError, OSError, RuntimeError) as exc:

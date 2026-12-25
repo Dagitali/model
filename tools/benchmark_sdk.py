@@ -8,6 +8,8 @@ Notes
 Run the benchmark against an installed MODEL wheel.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import platform
@@ -15,6 +17,7 @@ import statistics
 import time
 from importlib.metadata import version
 from pathlib import Path
+from typing import Any
 
 from modellang_core import v1
 
@@ -31,8 +34,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def measure(
-    repeats,
-):
+    repeats: int,
+) -> dict[str, Any]:
     """
     Measure SDK operations and collect validated timing results.
 

@@ -4,19 +4,41 @@
 Structural suggestions and one-way, independently checked theory mappings.
 """
 
+from __future__ import annotations
+
 import argparse
 import hashlib
 import json
 import sys
 from collections import Counter
+from collections.abc import Iterator
 from pathlib import Path
+from typing import TYPE_CHECKING, Any, Literal, Self, cast
 
-from .certificates import checked
 from .contexts import bullets
+from .kernel import require
 from .logic import Rule
 from .prover import Prover
 from .search import solve
-from .syntax import tree
+from .syntax import Facts, Node, tree
+from .validation import checked
+
+if TYPE_CHECKING:
+    import z3
+
+# SECTION: TYPE ALIASES
+
+
+type Term = str | int | None | tuple[Term, ...]
+type Premise = (
+    tuple[Literal['signature'], str, tuple[str, str, str, int, int | None]]
+    | tuple[Literal['rule'], str, Rule]
+    | tuple[Literal['fact', 'axiom', 'definition'], str, tuple[Term, ...]]
+)
+
+
+# !SECTION
+
 
 # SECTION: CONSTANTS
 
@@ -32,32 +54,9 @@ ALLOWED = set(
 # SECTION: FUNCTIONS (1 of 2)
 
 
-def require(
-    test,
-    msg,
-):
-    """
-    Enforce the condition using the supplied diagnostic.
-
-    Parameters
-    ----------
-    test : bool
-        Condition required for the operation to proceed.
-    msg : str
-        Diagnostic to report when the check fails.
-
-    Raises
-    ------
-    ValueError
-        If the condition is false.
-    """
-    if not test:
-        raise ValueError(msg)
-
-
 def local(
-    name,
-):
+    name: str,
+) -> str:
     """
     Strip the module prefix from a name.
 
@@ -71,13 +70,36 @@ def local(
     str
         Unqualified identifier.
     """
-    return name.split('.')[-1]
+    return name.rpartition('.')[2]
 
 
-def replace(
-    t,
-    mapping,
-):
+def _symbols(
+    term: Term,
+) -> Iterator[str]:
+    """
+    Walk the string leaves of a nested term in source order.
+
+    Parameters
+    ----------
+    term : Term
+        Structural feature or premise to inspect.
+
+    Yields
+    ------
+    str
+        Candidate names for lookup in the caller's vocabulary.
+    """
+    if isinstance(term, tuple):
+        for child in term:
+            yield from _symbols(child)
+    elif isinstance(term, str):
+        yield term
+
+
+def replace[T: Term](
+    t: T,
+    mapping: dict[str, str],
+) -> T:
     """
     Substitute mapped symbols throughout a nested expression.
 
@@ -91,16 +113,19 @@ def replace(
     Returns
     -------
     object
-        Expression with the substitutions applied.
+        Expression with the same tuple shape and renamed string leaves.
     """
+    # Substitution preserves tuple positions and changes only strings.
     if isinstance(t, tuple):
-        return tuple(replace(a, mapping) for a in t)
-    return mapping.get(t, t)
+        return cast(T, tuple(replace(a, mapping) for a in t))
+    if isinstance(t, str):
+        return cast(T, mapping.get(t, t))
+    return t
 
 
 def normalized(
-    t,
-):
+    t: tuple[Any, ...],
+) -> tuple[Any, ...]:
     """
     Normalize bound names for structural comparison.
 
@@ -114,11 +139,11 @@ def normalized(
     object
         Expression suitable for structural matching.
     """
-    names = {}
+    names: dict[str, str] = {}
 
     def walk(
-        x,
-    ):
+        x: Term,
+    ) -> Term:
         """
         Rename variables consistently across nested terms.
 
@@ -138,13 +163,13 @@ def normalized(
             return names.setdefault(x, '?' + str(len(names)))
         return x
 
-    return walk(t)
+    return tuple(walk(item) for item in t)
 
 
 def formula(
-    t,
-    alias='',
-):
+    t: tuple[Any, ...],
+    alias: str = '',
+) -> str:
     """
     Render a formula with the requested import qualifier.
 
@@ -162,8 +187,8 @@ def formula(
     """
 
     def term(
-        x,
-    ):
+        x: str,
+    ) -> str:
         """
         Qualify a mapped term while preserving variables.
 
@@ -207,9 +232,9 @@ class Theory:
     """Index a theory's symbols and formulas for structural comparison."""
 
     def __init__(
-        self,
-        path,
-    ):
+        self: Self,
+        path: str | Path,
+    ) -> None:
         """
         Load the declarations and features of one theory.
 
@@ -217,20 +242,25 @@ class Theory:
         ----------
         path : Path
             Location of the source or artifact.
+
+        Raises
+        ------
+        ValueError
+            If the ontology lacks a supported first-order theory.
         """
-        from .modules import BUFFERS
+        from .modules import read_buffer
 
         self.path = Path(path).resolve()
-        text = BUFFERS.get().get(self.path)
-        if text is None:
-            text = self.path.read_text(encoding='utf8')
+        text = read_buffer(self.path)
         for header, _, node in tree(text).mapping():
             node.check(header in ALLOWED, 'unsupported analogy section ' + header)
         _, facts, rules, commands = checked(text, self.path)
-        require(
-            hasattr(facts, 'module') and facts.module.minor >= 4,
-            'analogy requires a first-order ontology',
-        )
+        if (
+            not isinstance(facts, Facts)
+            or not hasattr(facts, 'module')
+            or facts.module.minor < 4
+        ):
+            raise ValueError('analogy requires a first-order ontology')
         require(
             all(k == 'prove' for k, _ in commands),
             'use named first-order theorems for transfer',
@@ -251,9 +281,9 @@ class Theory:
                 facts.module.minor >= 17,
                 'attribute mappings require typed properties',
             )
-        self.features = set()
-        self.premises = []
-        self.goals = {}
+        self.features: set[tuple[Term, ...]] = set()
+        self.premises: list[Premise] = []
+        self.goals: dict[str, tuple[Term, ...]] = {}
         for k, s in sorted(facts.signatures.items()):
             data = (k, s.domain, s.range, s.minimum, s.maximum)
             self.features.add(('signature', *data))
@@ -276,9 +306,9 @@ class Theory:
                 self.goals[local(name)] = t
 
     def qualify(
-        self,
-        k,
-    ):
+        self: Self,
+        k: str,
+    ) -> str:
         """
         Resolve a symbol against the theory's namespace.
 
@@ -304,11 +334,11 @@ class Theory:
 
 
 def bind(
-    a,
-    b,
-    pairs,
-    complete,
-):
+    a: Theory,
+    b: Theory,
+    pairs: dict[str, str],
+    complete: bool,
+) -> dict[str, str]:
     """
     Complete the symbol mapping subject to the pinned pairs.
 
@@ -354,8 +384,8 @@ def bind(
 
 
 def profiles(
-    theory,
-):
+    theory: Theory,
+) -> tuple[dict[str, Counter[Term]], dict[tuple[Any, ...], set[str]]]:
     """
     Collect structural profiles and dependencies by symbol.
 
@@ -371,31 +401,9 @@ def profiles(
     """
     dependencies = {}
     # Include argument positions, repeated references and edge direction.
-    profiles = {x: Counter() for x in theory.types}
+    profiles: dict[str, Counter[Term]] = {x: Counter() for x in theory.types}
     for feature in sorted(theory.features, key=repr):
-        involved = set()
-
-        def visit(
-            t,
-            involved=involved,
-        ):
-            """
-            Accumulate dependencies between symbols in a formula.
-
-            Parameters
-            ----------
-            t : object
-                Term or expression subtree being processed.
-            involved : set, optional
-                Symbols already encountered during traversal.
-            """
-            if isinstance(t, tuple):
-                for child in t:
-                    visit(child)
-            elif t in theory.types:
-                involved.add(t)
-
-        visit(feature)
+        involved = theory.types.keys() & _symbols(feature)
         dependencies[feature] = involved
         for x in involved:
             profile = replace(
@@ -472,15 +480,15 @@ def suggest_analogies(
     }
     # A feature contributes once, when its last symbol is bound.
     position = {x: i for i, x in enumerate(orders)}
-    ready = {i: [] for i in range(-1, len(orders))}
+    ready: dict[int, list[tuple[Term, ...]]] = {i: [] for i in range(-1, len(orders))}
     for feature, symbols in dependencies.items():
         last = max((position.get(x, -1) for x in symbols), default=-1)
         ready[last].append(feature)
 
     def score(
-        stage,
-        mapping,
-    ):
+        stage: int,
+        mapping: dict[str, str],
+    ) -> int:
         """
         Count the translated features present in the target theory.
 
@@ -541,9 +549,9 @@ def suggest_analogies(
 
 
 def check(
-    prover,
-    expr,
-):
+    prover: Prover,
+    expr: z3.BoolRef,
+) -> dict[str, Any]:
     # The fresh replay in solve() uses only premises in this prover.
     """
     Retain the proof status and evidence for one mapping obligation.
@@ -565,9 +573,9 @@ def check(
 
 
 def nonvacuous(
-    prover,
-    expr,
-):
+    prover: Prover,
+    expr: z3.BoolRef,
+) -> str:
     """
     Classify whether the antecedent can hold.
 
@@ -641,32 +649,12 @@ def verify_analogy(
         'unknown or duplicate source theorem',
     )
 
-    def references(
-        term,
-    ):
-        """
-        Enumerate symbols referenced by a translated term.
-
-        Parameters
-        ----------
-        term : object
-            Term whose symbols are examined.
-
-        Yields
-        ------
-        str
-            One referenced symbol at a time.
-        """
-        if isinstance(term, tuple):
-            for child in term:
-                yield from references(child)
-        elif term in rename:
-            yield local(rename[term])
-
     obligations = []
-    for kind, label, t in a.premises:
-        if kind == 'signature':
-            key, domain, rng, lo, hi = replace(t, rename)
+    for premise in a.premises:
+        terms: tuple[Term, ...]
+        if premise[0] == 'signature':
+            terms = premise[2]
+            key, domain, rng, lo, hi = replace(premise[2], rename)
             sig = b.prover.signatures[key]
             same = (domain, rng, lo, hi) == (
                 sig.domain,
@@ -683,22 +671,24 @@ def verify_analogy(
             statement = (
                 f'{key} : {domain} → {rng} [{lo}..{hi if hi is not None else '*'}]'
             )
-        elif kind == 'rule':
-            r = Rule(t.name, replace(t.body, rename), replace(t.head, rename))
+        elif premise[0] == 'rule':
+            rule = premise[2]
+            terms = (rule.body, rule.head)
+            r = Rule(rule.name, replace(rule.body, rename), replace(rule.head, rename))
             statement = str(r).split(': ', 1)[1]
             result = check(b.prover, b.prover.rule(r))
         else:
-            translated = replace(t, rename)
+            terms = premise[2]
+            translated = replace(terms, rename)
             statement = formula(translated)
             result = check(b.prover, b.prover.formula(translated, {}))
+        involved = rename.keys() & _symbols(terms)
         obligations.append(
             dict(
-                kind=kind,
-                source=label,
+                kind=premise[0],
+                source=premise[1],
                 translated=statement,
-                symbols=sorted(
-                    set(references((t.body, t.head) if kind == 'rule' else t)),
-                ),
+                symbols=sorted({local(rename[key]) for key in involved}),
                 **result,
             ),
         )
@@ -749,9 +739,9 @@ def verify_analogy(
 
 
 def evaluate_plan(
-    node,
-    path,
-):
+    node: Node,
+    path: Path | None,
+) -> dict[str, Any]:
     """
     Resolve both endpoints and verify the proposed analogy.
 
@@ -759,15 +749,21 @@ def evaluate_plan(
     ----------
     node : Node
         Parsed declaration with its source location.
-    path : Path
+    path : Path or None
         Location of the source or artifact.
 
     Returns
     -------
     dict
         Report for the resolved source and target.
+
+    Raises
+    ------
+    ValueError
+        If the plan has no input file or its endpoints are invalid.
     """
-    require(path, 'analogy plans require an input file path')
+    if not path:
+        raise ValueError('analogy plans require an input file path')
     fields = {k: (v, n) for k, v, n in node.mapping()}
     require(
         {'source', 'target', 'map'}
@@ -777,8 +773,8 @@ def evaluate_plan(
     )
 
     def endpoint(
-        key,
-    ):
+        key: str,
+    ) -> Path:
         """
         Locate a plan endpoint relative to the source file.
 
@@ -810,8 +806,8 @@ def evaluate_plan(
 
 
 def display(
-    report,
-):
+    report: dict[str, Any],
+) -> None:
     """
     Print the mapping and its verification results.
 
@@ -832,9 +828,9 @@ def display(
 
 
 def relative(
-    file,
-    base,
-):
+    file: Path,
+    base: Path,
+) -> str:
     """
     Express an ontology path relative to the plan directory.
 
@@ -865,11 +861,11 @@ def relative(
 
 
 def plan_text(
-    source,
-    target,
-    mapping,
-    path,
-):
+    source: Path,
+    target: Path,
+    mapping: dict[str, str],
+    path: Path,
+) -> str:
     """
     Serialize a proposed mapping as a MODEL analogy plan.
 
@@ -903,8 +899,8 @@ def plan_text(
 
 
 def read_plan(
-    path,
-):
+    path: str | Path,
+) -> tuple[dict[str, Any], Path]:
     """
     Load a plan and locate the target ontology.
 
@@ -917,12 +913,18 @@ def read_plan(
     -------
     tuple
         Verification report and target path.
+
+    Raises
+    ------
+    ValueError
+        If the input is not a standalone analogy plan.
     """
     p = Path(path).resolve()
     text = p.read_text(encoding='utf8')
     _, facts, _, _ = checked(text, p)
     report = getattr(facts, 'schema', {}).get('analogy')
-    require(report, 'expected a standalone analogy plan')
+    if not report:
+        raise ValueError('expected a standalone analogy plan')
     block = next(n for k, _, n in tree(text).mapping() if k == 'analogy')
     target = next(v for k, v, _ in block.mapping() if k == 'target')
     return report, p.parent / target
@@ -985,8 +987,8 @@ def transfer_analogy(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the analogy command.
 
@@ -999,6 +1001,11 @@ def command(
     -------
     int
         Process exit status, with zero indicating success.
+
+    Raises
+    ------
+    ValueError
+        Handled locally for a rank outside the returned candidates.
     """
     parser = argparse.ArgumentParser(
         prog='model analogy',
@@ -1065,14 +1072,13 @@ def command(
                     'multiple best candidates. Choose --rank or supply a --pin',
                 )
                 rank = 1 if args.rank is None else args.rank
-                require(
-                    1 <= rank <= len(report['candidates']),
-                    'rank outside returned candidates',
-                )
+                candidates = report['candidates']
+                if not isinstance(candidates, list) or not 1 <= rank <= len(candidates):
+                    raise ValueError('rank outside returned candidates')
                 text = plan_text(
                     args.source,
                     args.target,
-                    report['candidates'][rank - 1]['map'],
+                    candidates[rank - 1]['map'],
                     args.output,
                 )
             else:

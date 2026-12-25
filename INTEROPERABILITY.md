@@ -112,11 +112,12 @@ from the extension, or uses Turtle for standard input.  Set `--format` explicitl
 
 Snapshot cardinalities are MODEL validation metadata.  Other RDF tools may ignore them.  MODEL uses
 its own typed semantics after import.  Use absolute named resources, explicit property signatures
-and a single ontology.  Import recognizes basic RDFS class edges and labels.  Untagged labels
-receive the undetermined language code und.  Names are normalized to legal identifiers and
-collisions receive numeric suffixes.  Extra triples, anonymous classes beyond the supported
-restrictions, and unsupported value types can cause import to fail.  XML document types and entity
-declarations are disabled.
+and a single ontology.  Import recognizes basic RDFS class edges and labels.  RDFS and SKOS labels
+must be literals.  For example, use `rdfs:label "Square"@en`.  Untagged labels receive the
+undetermined language code und.  Names are normalized to legal identifiers and collisions receive
+numeric suffixes.  Extra triples, anonymous classes beyond the supported restrictions, and
+unsupported value types can cause import to fail.  XML document types and entity declarations are
+disabled.
 
 Export links typed modules into one graph.  Import returns a flat MODEL document.
 Comments, module layout, original rule names, proof requests, queries, theorem goals and computation
@@ -131,8 +132,9 @@ The first table uses `terms[N]{kind,value,datatype,language}` with four JSON-quo
 row.  Kind is uri, blank or literal.  Unused cells are empty strings.  The second uses
 `triples[M]{s,p,o}` with zero-based integer references into terms.  Blank nodes are canonicalized
 before sorting.  Repeated identifiers are stored once.  The reader expects this exact table layout,
-including counts, column order and two-space row indentation.  Savings depend on the graph and
-tokenizer.
+including counts, column order and two-space row indentation.  LF, CRLF and CR delimit rows.
+Unicode separators such as U+2028 inside quoted cells remain part of the text.  Savings depend on
+the graph and tokenizer.
 
 ### Semantic Comparison
 

@@ -8,43 +8,123 @@ Notes
 World facts constrain valuations. Laws range over all admissible valuations.
 """
 
+from __future__ import annotations
+
 import re
+from collections.abc import Sequence
 from functools import lru_cache
+from types import ModuleType
+from typing import TYPE_CHECKING, Any, Self
 
 from .contexts import bullets
+from .kernel import require
 from .logic import ID
-from .syntax import fields
+from .parsing import COMPARISONS, CONNECTIVES, TreeParser
+from .prover import core_labels
+from .syntax import Facts, Node, fields
 from .temporal import day
+
+if TYPE_CHECKING:
+    import z3
+
+    from .modules import Module
 
 # SECTION: CONSTANTS
 
 
 ALIASES = {
+    **CONNECTIVES,
     'necessarily': '□',
     'possibly': '◇',
     'impossibly': 'impossible',
     'contingently': 'contingent',
     'actually': '@',
-    'not': '¬',
-    'and': '∧',
-    'or': '∨',
-    'implies': '⇒',
-    'iff': '⇔',
     '[]': '□',
     '<>': '◇',
     '!': '¬',
     '&': '∧',
     '|': '∨',
-    '->': '⇒',
-    '=>': '⇒',
-    '<->': '⇔',
-    '<=>': '⇔',
     'subset_of': '⊆',
 }
 PREFIX = {'□', '◇', 'impossible', 'contingent', '@', '¬'}
-PREC = {'⇔': 1, '⇒': 2, '∨': 3, '∧': 4}
 TOKEN = re.compile(rf'{ID}|-?[0-9]+|<->|<=>|->|=>|<>|\[\]|[□◇@¬∧∨⇒⇔⊆()!&|=><≥≤≠]')
 SECTIONS = {'worlds', 'accessibility', 'agents', 'modal', 'laws', 'counterfactuals'}
+
+
+# !SECTION
+
+
+# SECTION: CLASSES (1 of 2)
+
+
+class _ModalParser(TreeParser):
+    """Resolve modal prefixes, membership and comparisons within a frame."""
+
+    pattern = TOKEN
+    token_aliases = ALIASES
+    invalid_token = 'invalid modal expression {text}'
+    missing_token = 'incomplete modal expression {text}'
+    trailing_token = 'unexpected token in {text}'
+
+    def identifier(
+        self: Self,
+        token: str,
+    ) -> str:
+        """
+        Validate an identifier in a modal expression.
+
+        Parameters
+        ----------
+        token : str
+            Candidate identifier.
+
+        Returns
+        -------
+        str
+            Validated symbol name.
+        """
+        require(
+            re.fullmatch(ID, token) and token not in PREFIX,
+            'expected identifier in ' + self.text,
+        )
+        return token
+
+    def primary(self: Self) -> tuple[Any, ...]:
+        """
+        Parse a single modal operand.
+
+        Returns
+        -------
+        tuple
+            Modal operation or atomic proposition.
+        """
+        token = self.take()
+        if token == 'impossible':
+            return '¬', ('◇', self.expr(5))
+        if token in PREFIX:
+            return token, self.expr(5)
+        if token == '(':
+            body = self.expr()
+            require(self.take() == ')', 'unclosed parentheses in ' + self.text)
+            return body
+        name = self.identifier(token)
+        match self.peek():
+            case 'knows' | 'believes':
+                return self.take(), name, self.expr(5)
+            case '(':
+                self.take()
+                member = self.identifier(self.take())
+                require(self.take() == ')', 'expected unary membership')
+                return 'member', name, member
+            case '⊆':
+                self.take()
+                return 'subset', name, self.identifier(self.take())
+            case '=' | '<' | '>' | '≤' | '≥' | '≠':
+                op, value = self.take(), self.take()
+                require(re.fullmatch('-?[0-9]+', value), 'expected integer')
+                return 'compare', name, op, int(value)
+            case _:
+                return 'atom', name
 
 
 # !SECTION
@@ -53,33 +133,10 @@ SECTIONS = {'worlds', 'accessibility', 'agents', 'modal', 'laws', 'counterfactua
 # SECTION: FUNCTIONS (1 of 2)
 
 
-def require(
-    condition,
-    message,
-):
-    """
-    Enforce the condition using the supplied diagnostic.
-
-    Parameters
-    ----------
-    condition : bool
-        Condition required for the operation to proceed.
-    message : str
-        Diagnostic to report when the check fails.
-
-    Raises
-    ------
-    ValueError
-        If the condition is false.
-    """
-    if not condition:
-        raise ValueError(message)
-
-
 @lru_cache(maxsize=512)
 def parse_formula(
-    text,
-):
+    text: str,
+) -> tuple[Any, ...]:
     """
     Parse a modal formula with nested operators.
 
@@ -93,104 +150,12 @@ def parse_formula(
     tuple
         Tree of modal operations and operands.
     """
-    tokens = []
-    pos = 0
-    while pos < len(text):
-        if text[pos].isspace():
-            pos += 1
-            continue
-        m = TOKEN.match(text, pos)
-        require(m, 'invalid modal expression ' + text)
-        tokens.append(ALIASES.get(m[0], m[0]))
-        pos = m.end()
-    tokens.reverse()
-
-    def take():
-        """
-        Consume the next formula token.
-
-        Returns
-        -------
-        str
-            Next token from the formula.
-        """
-        require(tokens, 'incomplete modal expression ' + text)
-        return tokens.pop()
-
-    def identifier(
-        t,
-    ):
-        """
-        Validate an identifier in a modal expression.
-
-        Parameters
-        ----------
-        t : str
-            Token used as a modal identifier.
-
-        Returns
-        -------
-        str
-            Validated symbol name.
-        """
-        require(
-            re.fullmatch(ID, t) and t not in PREFIX,
-            'expected identifier in ' + text,
-        )
-        return t
-
-    def read(
-        level=0,
-    ):
-        """
-        Parse a modal expression at the specified precedence.
-
-        Parameters
-        ----------
-        level : int, optional
-            Nesting or precedence level.
-
-        Returns
-        -------
-        tuple
-            Subformula at the requested precedence.
-        """
-        t = take()
-        if t in PREFIX:
-            left = ('¬', ('◇', read(5))) if t == 'impossible' else (t, read(5))
-        elif t == '(':
-            left = read()
-            require(take() == ')', 'unclosed parentheses in ' + text)
-        else:
-            identifier(t)
-            if tokens and tokens[-1] in ('knows', 'believes'):
-                left = (take(), t, read(5))
-            elif tokens and tokens[-1] == '(':
-                take()
-                left = ('member', t, identifier(take()))
-                require(take() == ')', 'expected unary membership')
-            elif tokens and tokens[-1] == '⊆':
-                take()
-                left = ('subset', t, identifier(take()))
-            elif tokens and tokens[-1] in {'=', '<', '>', '≤', '≥', '≠'}:
-                op, value = take(), take()
-                require(re.fullmatch('-?[0-9]+', value), 'expected integer')
-                left = ('compare', t, op, int(value))
-            else:
-                left = ('atom', t)
-        while tokens and PREC.get(tokens[-1], -1) >= level:
-            op = take()
-            left = (op, left, read(PREC[op] + (op != '⇒')))
-        return left
-
-    result = read()
-    require(not tokens, 'unexpected token in ' + text)
-    return result
+    return _ModalParser(text).parse()
 
 
 def array(
-    value,
-):
+    value: str,
+) -> list[str]:
     """
     Read a list of distinct names.
 
@@ -214,8 +179,8 @@ def array(
 
 
 def validate_frame(
-    frame,
-):
+    frame: dict[str, Any],
+) -> None:
     """
     Check the declared worlds and accessibility relation.
 
@@ -248,9 +213,9 @@ def validate_frame(
 
 
 def collect_agents(
-    block,
-    worlds,
-):
+    block: Node,
+    worlds: dict[str, Any],
+) -> dict[str, dict[str, Any]]:
     """
     Validate knowledge partitions and belief relations by agent.
 
@@ -324,9 +289,9 @@ def collect_agents(
 
 
 def collect(
-    module,
-    facts,
-):
+    module: Module,
+    facts: Facts,
+) -> dict[str, Any]:
     """
     Compile world facts, accessibility and modal laws.
 
@@ -398,12 +363,12 @@ def collect(
         'Actual' if 'Actual' in worlds else next(iter(worlds)),
     )
     require(actual in worlds, 'unknown actual world ' + actual)
-    edges = {w: [] for w in worlds}
+    edges: dict[str, list[str]] = {w: [] for w in worlds}
     if 'accessibility' in blocks:
         for w, value, node in blocks['accessibility'].mapping():
             node.check(w in worlds, 'unknown world ' + w)
             edges[w] = array(value)
-    frame = dict(
+    frame: dict[str, Any] = dict(
         actual=actual,
         worlds=worlds,
         edges=edges,
@@ -450,7 +415,10 @@ def collect(
                 policy == 'accessible' or (policy is None and 'rules' in d),
                 'declare select: accessible or local rules',
             )
-            scenario = dict(origin=base, select=policy)
+            scenario: dict[str, str | list[str] | None] = dict(
+                origin=base,
+                select=policy,
+            )
             for k in ('assuming', 'infer', 'rules'):
                 scenario[k] = list(bullets(d[k][1])) if k in d else []
                 node.check(k not in d or scenario[k], 'expected nonempty ' + k)
@@ -461,7 +429,7 @@ def collect(
 # !SECTION
 
 
-# SECTION: CLASSES
+# SECTION: CLASSES (2 of 2)
 
 
 class Checker:
@@ -470,11 +438,11 @@ class Checker:
     """
 
     def __init__(
-        self,
-        frame,
+        self: Self,
+        frame: dict[str, Any],
         *,
-        law=False,
-    ):
+        law: bool = False,
+    ) -> None:
         """
         Initialize the solver cache for one frame and evaluation mode.
 
@@ -490,9 +458,9 @@ class Checker:
         self.z = z
         self.frame = frame
         self.law = law
-        self.vars = {}
-        self.sorts = {}
-        self.cache = {}
+        self.vars: dict[tuple[str, str], z3.ExprRef] = {}
+        self.sorts: dict[str, bool] = {}
+        self.cache: dict[tuple[str, tuple[Any, ...]], z3.BoolRef] = {}
         self.premises = []
         self.explicit = set()
         if not law:
@@ -512,8 +480,8 @@ class Checker:
 
     @staticmethod
     def key(
-        t,
-    ):
+        t: tuple[Any, ...],
+    ) -> str:
         """
         Identify a proposition or a comparison in the valuation.
 
@@ -530,11 +498,11 @@ class Checker:
         return t[1] if t[0] == 'atom' else f'{t[1]}({t[2]})'
 
     def var(
-        self,
-        w,
-        key,
-        integer=False,
-    ):
+        self: Self,
+        w: str,
+        key: str,
+        integer: bool = False,
+    ) -> z3.ExprRef:
         """
         Allocate a typed solver variable for a world and symbol.
 
@@ -563,9 +531,9 @@ class Checker:
         return self.vars[w, key]
 
     def relation(
-        self,
-        t,
-    ):
+        self: Self,
+        t: tuple[Any, ...],
+    ) -> dict[str, list[str]]:
         """
         Select the accessibility relation for an agent operator.
 
@@ -586,9 +554,9 @@ class Checker:
         return agents[t[1]][kind]
 
     def check_agents(
-        self,
-        t,
-    ):
+        self: Self,
+        t: tuple[Any, ...],
+    ) -> None:
         # Reject undeclared agents even under a box with no successors.
         """
         Validate all agent references in a formula.
@@ -605,10 +573,10 @@ class Checker:
                 self.check_agents(child)
 
     def eval(
-        self,
-        w,
-        t,
-    ):
+        self: Self,
+        w: str,
+        t: tuple[Any, ...],
+    ) -> z3.BoolRef:
         """
         Translate a formula at a world and cache the result.
 
@@ -642,16 +610,7 @@ class Checker:
                 ),
             )
         elif op == 'compare':
-            a = self.var(w, t[1], True)
-            b = t[3]
-            result = {
-                '=': a == b,
-                '<': a < b,
-                '>': a > b,
-                '≥': a >= b,
-                '≤': a <= b,
-                '≠': a != b,
-            }[t[2]]
+            result = COMPARISONS[t[2]](self.var(w, t[1], True), t[3])
         elif op in ('knows', 'believes'):
             result = z.And(*(self.eval(v, t[2]) for v in self.relation(t)[w]))
         elif op in ('□', '◇', 'contingent', 'impossible'):
@@ -677,9 +636,9 @@ class Checker:
         return result
 
     def solver(
-        self,
-        extra=(),
-    ):
+        self: Self,
+        extra: Sequence[tuple[str, z3.BoolRef]] = (),
+    ) -> tuple[z3.Solver, dict[str, str]]:
         """
         Create a solver and the labels for its assumptions.
 
@@ -710,10 +669,10 @@ class Checker:
         return solver, labels
 
     def check(
-        self,
-        claim,
-        extra=(),
-    ):
+        self: Self,
+        claim: z3.BoolRef,
+        extra: Sequence[tuple[str, z3.BoolRef]] = (),
+    ) -> dict[str, Any]:
         """
         Determine the verdict and extract support or a countermodel.
 
@@ -737,39 +696,34 @@ class Checker:
         z = self.z
         solver, labels = self.solver(extra)
 
-        def core():
-            """
-            Recover the labels in a proof's unsatisfiable core.
-
-            Returns
-            -------
-            list
-                Source labels in stable order.
-            """
-            return sorted(labels[str(k)] for k in solver.unsat_core())
-
         ok = solver.check()
         require(ok != z.unknown, 'inconclusive premise check')
         if ok == z.unsat:
-            raise ValueError('inconsistent modal premises: ' + ', '.join(core()))
-        solver.push()
-        solver.add(z.Not(claim))
-        result = solver.check()
-        if result == z.unsat:
-            return dict(
-                status='PROVED',
-                support=core() or ['frame and logical definitions'],
+            raise ValueError(
+                'inconsistent modal premises: '
+                + ', '.join(core_labels(solver, labels)),
             )
-        if result == z.unknown:
-            return dict(status='UNKNOWN', reason=solver.reason_unknown())
-        model = solver.model()
-        assignment = {w: {} for w in self.frame['worlds']}
+        with solver:
+            solver.add(z.Not(claim))
+            result = solver.check()
+            if result == z.unsat:
+                return dict(
+                    status='PROVED',
+                    support=core_labels(solver, labels)
+                    or ['frame and logical definitions'],
+                )
+            if result == z.unknown:
+                return dict(status='UNKNOWN', reason=solver.reason_unknown())
+            model = solver.model()
+        assignment: dict[str, dict[str, bool | int]] = {
+            w: {} for w in self.frame['worlds']
+        }
         for (w, p), var in sorted(self.vars.items()):
             value = model.eval(var, model_completion=True)
             assignment[w][p] = z.is_true(value) if z.is_bool(var) else value.as_long()
-        solver.pop()
-        solver.add(claim)
-        status = 'REFUTED' if self.law or solver.check() == z.unsat else 'UNKNOWN'
+        with solver:
+            solver.add(claim)
+            status = 'REFUTED' if self.law or solver.check() == z.unsat else 'UNKNOWN'
         return dict(
             status=status,
             countermodel=dict(
@@ -789,7 +743,7 @@ class Checker:
 
 
 def query(
-    frame: dict[str, object],
+    frame: dict[str, Any],
     world: str,
     text: str,
 ) -> dict[str, object]:
@@ -821,9 +775,9 @@ def query(
         visited = set()
 
         def walk(
-            w,
-            t,
-        ):
+            w: str,
+            t: tuple[Any, ...],
+        ) -> None:
             """
             Visit subformulas at the worlds needed for evaluation.
 
@@ -862,8 +816,8 @@ def query(
 
 
 def evaluate(
-    frame,
-):
+    frame: dict[str, Any],
+) -> list[dict[str, Any]]:
     """
     Evaluate the obligations attached to a frame.
 
@@ -910,11 +864,11 @@ def evaluate(
             z = c.z
 
             def conjunction(
-                w,
-                c=c,
-                s=s,
-                z=z,
-            ):
+                w: str,
+                c: Checker = c,
+                s: dict[str, Any] = s,
+                z: ModuleType = z,
+            ) -> z3.BoolRef:
                 """
                 Conjoin the local clauses at a world.
 

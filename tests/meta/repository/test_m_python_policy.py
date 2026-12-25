@@ -227,10 +227,10 @@ class TestPythonPolicy(SubtestSuite):
                 for name in entry.split(',')
             ]
             assert Counter(documented) == Counter(names), location
+            assert node.returns is not None, location
+            for param in params:
+                assert param.annotation is not None, (location, param.arg)
             if path.is_relative_to(ROOT / 'tests'):
-                assert node.returns is not None, location
-                for param in params:
-                    assert param.annotation is not None, (location, param.arg)
                 if len(params) <= 1:
                     continue
             elif path.parent.name not in ('modellang_core', 'tools'):

@@ -4,22 +4,27 @@
 Repack a consistent read snapshot into a checked, new schema-2 file.
 """
 
+from __future__ import annotations
+
 import json
 import os
 from collections import Counter
 from pathlib import Path
+from sqlite3 import Row
 from tempfile import TemporaryDirectory
+from typing import Any
 
-from .database import Database, require
+from .database import Database
 from .inference import extend
-from .logic import Rule, verify
+from .kernel import require
+from .logic import Proof, Rule, verify
 
 # SECTION: FUNCTIONS
 
 
 def integrity(
-    db,
-):
+    db: Database,
+) -> None:
     """
     Check SQLite integrity before accepting the database.
 
@@ -36,9 +41,9 @@ def integrity(
 
 
 def checked_proof(
-    db,
-    row,
-):
+    db: Database,
+    row: Row,
+) -> Proof:
     """
     Replay stored steps and recompute their consequences independently.
 
@@ -93,12 +98,12 @@ def checked_proof(
 
 
 def copy_revision(
-    target,
-    row,
-    proof,
-    base,
-    keep_order,
-):
+    target: Database,
+    row: Row,
+    proof: Proof,
+    base: int | None,
+    keep_order: bool,
+) -> int:
     """
     Copy a revision and report whether its proof changed.
 
@@ -157,11 +162,11 @@ def copy_revision(
 
 
 def migrate(
-    source,
-    destination,
+    source: Database,
+    destination: Path,
     *,
-    keep_order=False,
-):
+    keep_order: bool = False,
+) -> dict[str, Any]:
     """
     Rebuild a checked snapshot and report the migration counts.
 

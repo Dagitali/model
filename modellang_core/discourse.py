@@ -4,14 +4,30 @@
 Resolve controlled-English references before compiling a REPL turn.
 """
 
+from __future__ import annotations
+
 import re
+from collections.abc import Collection
 from dataclasses import dataclass, field
+from functools import partial
+from typing import Self
 
 from .advanced import concept
 from .conversation import translate
 from .kernel import require
 from .language import NUMBERS, key
-from .logic import ID
+from .logic import ID, Program
+
+# SECTION: TYPE ALIASES
+
+
+type Referent = tuple[str, str]
+type Bindings = dict[str, Referent]
+type Vocabulary = dict[tuple[str, str], set[str]]
+
+
+# !SECTION
+
 
 # SECTION: ERRORS
 
@@ -20,10 +36,10 @@ class Clarify(ValueError):
     """Signal that a reference has more than one possible interpretation."""
 
     def __init__(
-        self,
-        slot,
-        options,
-    ):
+        self: Self,
+        slot: str,
+        options: Collection[Referent],
+    ) -> None:
         """
         Record the unresolved reference and its possible interpretations.
 
@@ -36,14 +52,11 @@ class Clarify(ValueError):
         """
         self.slot = slot
         self.options = sorted(options)
+        choices = ', '.join(
+            f'{i}. {kind} {name}' for i, (kind, name) in enumerate(self.options, 1)
+        )
         super().__init__(
-            'Which meaning for '
-            + slot
-            + '? '
-            + ', '.join(
-                f'{i}. {kind} {name}' for i, (kind, name) in enumerate(self.options, 1)
-            )
-            + '. Use :choose N or :cancel.',
+            f'Which meaning for {slot}? {choices}. Use :choose N or :cancel.',
         )
 
 
@@ -66,10 +79,10 @@ class Context:
         Local names associated with their discourse referents.
     """
 
-    focus: tuple = ()
-    aliases: dict = field(default_factory=dict)
+    focus: tuple[Referent, ...] = ()
+    aliases: dict[str, set[str]] = field(default_factory=dict)
 
-    def describe(self):
+    def describe(self: Self) -> None:
         """Print the current discourse focus."""
         active = ', '.join(f'{k} {v}' for k, v in self.focus) or 'none'
         print('Current subject · ' + active)
@@ -77,9 +90,9 @@ class Context:
             print(label + ' → ' + ', '.join(sorted(names)))
 
     def alias(
-        self,
-        arg,
-    ):
+        self: Self,
+        arg: str,
+    ) -> None:
         """
         Register a user-supplied alias.
 
@@ -87,9 +100,15 @@ class Context:
         ----------
         arg : str
             Argument following the operation name.
+
+        Raises
+        ------
+        ValueError
+            If the alias lacks a label or an identifier.
         """
         m = re.fullmatch(rf'({ID}(?: {ID})*)\s*=\s*({ID})', arg)
-        require(m, 'use :alias quadrangle = Quadrilateral')
+        if not m:
+            raise ValueError('use :alias quadrangle = Quadrilateral')
         label, name = m[1].casefold(), m[2]
         self.aliases.setdefault(label, set()).add(name)
 
@@ -101,8 +120,8 @@ class Context:
 
 
 def vocabulary(
-    program,
-):
+    program: Program,
+) -> Vocabulary:
     """
     Index local English labels in the active namespace.
 
@@ -117,7 +136,7 @@ def vocabulary(
         English labels and their candidate identifiers.
     """
     module = getattr(program[1], 'module', None)
-    words = {}
+    words: Vocabulary = {}
     if module is None:
         # Scratch sources infer class names from uses as well as declarations.
         _, facts, rules, _ = program
@@ -136,13 +155,13 @@ def vocabulary(
             continue
         for label in [name, *getattr(module, 'labels', {}).get(name, {}).get('en', [])]:
             words.setdefault((kind, key(label, 'en', kind)), set()).add(name)
-    if getattr(program[1], 'has_biology', False):
+    if module is not None and getattr(program[1], 'has_biology', False):
         from .biology import STANDARD
 
         for alias, dep in module.imports.items():
             if dep.path != STANDARD:
                 continue
-            words[('namespace', 'biology')] = alias
+            words[('namespace', 'biology')] = {alias}
             for cls, kind in dep.symbols.items():
                 if kind == 'class':
                     for label in (cls, re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', cls)):
@@ -154,11 +173,11 @@ def vocabulary(
 
 
 def resolve(
-    line,
-    context,
-    words,
-    bindings,
-):
+    line: str,
+    context: Context,
+    words: Vocabulary,
+    bindings: Bindings,
+) -> tuple[str, str | tuple[str, str], tuple[Referent, ...]]:
     """
     Resolve a turn to an operation, argument and discourse focus.
 
@@ -177,32 +196,19 @@ def resolve(
     -------
     tuple
         Operation, translated statement and updated focus.
+
+    Raises
+    ------
+    ValueError
+        If a reference or statement cannot be resolved.
     """
     text = ' '.join(line.split())
     flags = re.I | re.ASCII
 
-    def match(
-        pattern,
-    ):
-        """
-        Match the entire phrase against the requested pattern.
-
-        Parameters
-        ----------
-        pattern : str
-            Regular expression for the accepted syntax.
-
-        Returns
-        -------
-        re.Match or None
-            Match groups, or None if the complete phrase does not match.
-        """
-        return re.fullmatch(pattern, text, flags)
-
     def choose(
-        slot,
-        options,
-    ):
+        slot: str,
+        options: set[Referent],
+    ) -> tuple[str, str]:
         """
         Select a unique interpretation or ask for clarification.
 
@@ -230,10 +236,10 @@ def resolve(
         raise Clarify(slot, options)
 
     def name(
-        label,
-        kind='class',
-        plural=False,
-    ):
+        label: str,
+        kind: str = 'class',
+        plural: bool = False,
+    ) -> str:
         """
         Resolve a noun phrase to a class or individual.
 
@@ -269,6 +275,7 @@ def resolve(
 
     # Only grammatical subjects can be pronouns. A class focus stays universal.
     pron = r'(?:it|he|she|they)'
+    match = partial(re.fullmatch, string=text, flags=flags)
     pair = match(rf'(?:Is|Are|Does|Do) ({pron}) (.+)\?') or match(rf'({pron}) (.+)\.')
     if pair:
         require(
@@ -283,19 +290,14 @@ def resolve(
             flags=flags,
         )
         if text.endswith('?'):
-            prop = tail.lower().startswith(('have ', 'not have '))
-            text = (
-                ('Does ' if prop else 'Is ')
-                + ('every ' if kind == 'class' else '')
-                + subject
-                + ' '
-                + tail
-                + '?'
-            )
+            if kind == 'class':
+                subject = 'every ' + subject
+            verb = 'Does' if tail.lower().startswith(('have ', 'not have ')) else 'Is'
+            text = f'{verb} {subject} {tail}?'
         else:
             tail = re.sub('^are ', 'is ', tail, flags=flags)
             tail = re.sub('^have ', 'has ', tail, flags=flags)
-            text = ('Every ' if kind == 'class' else '') + subject + ' ' + tail + '.'
+            text = f'{'Every ' if kind == 'class' else ''}{subject} {tail}.'
     elif m := match(rf'How many (.+) (?:does|do) ({pron}) have\?'):
         require(context.focus, 'State the subject explicitly.')
         kind, subject = choose(m[2].lower(), set(context.focus))
@@ -312,35 +314,11 @@ def resolve(
     )
     text = re.sub(r'\bequal sides(?=[.?]$)', 'equal_side_count', text, flags=flags)
 
-    def inclusion(
-        a,
-        b,
-        ask,
-    ):
-        """
-        Express class inclusion as a rule or proof request.
-
-        Parameters
-        ----------
-        a : str
-            Class in the premise of the implication.
-        b : str
-            Class in the conclusion of the implication.
-        ask : bool
-            Whether the sentence asks for a proof.
-
-        Returns
-        -------
-        tuple
-            Operation, implication and discourse focus.
-        """
-        return (
-            'theorem' if ask else 'rule',
-            f'?x is_a {a} ⇒ ?x is_a {b}',
-            (('class', a),),
-        )
-
-    if alias := words.get(('namespace', 'biology')):
+    asking = text.endswith('?')
+    operation = 'prove' if asking else 'fact'
+    match = partial(re.fullmatch, string=text, flags=flags)
+    if namespaces := words.get(('namespace', 'biology')):
+        (alias,) = namespaces
         for phrase, role in (
             ('part of', 'part_of'),
             ('a part of', 'part_of'),
@@ -354,7 +332,7 @@ def resolve(
             ):
                 a, b = name(m[1], 'individual'), name(m[2], 'individual')
                 return (
-                    'prove' if text.endswith('?') else 'fact',
+                    operation,
                     f'{a} {alias}.{role} {b}',
                     (('individual', a),),
                 )
@@ -364,39 +342,44 @@ def resolve(
             a, b = name(m[1], 'individual'), name(m[2], 'individual')
             role = 'has_part' if m[3].lower() == 'part' else 'has_component'
             return (
-                'prove' if text.endswith('?') else 'fact',
+                operation,
                 f'{a} has_a {alias}.{role} {b}',
                 (('individual', a),),
             )
     phrase = rf'{ID}(?: {ID})*'
-    if (
-        m := match(rf'No ({phrase}) is an? ({phrase})\.')
+    # Resolve class subjects before individual names, including negated claims.
+    negative = (
+        match(rf'No ({phrase}) is an? ({phrase})\.')
         or match(rf'(?:Every|Each|An?) ({phrase}) is not an? ({phrase})\.')
         or match(rf'Is every ({phrase}) not an? ({phrase})\?')
+    )
+    plural = match(rf'All ({phrase}) are ({phrase})\.')
+    if (
+        m := negative
+        or plural
+        or match(rf'(?:Every|Each|An?) ({phrase}) is an? ({phrase})\.')
+        or match(rf'Is every ({phrase}) an? ({phrase})\?')
     ):
-        op, arg, focus = inclusion(name(m[1]), name(m[2]), text.endswith('?'))
-        return op, arg.replace('⇒ ', '⇒ ¬'), focus
-    if m := match(rf'({ID}) is not an? ({phrase})\.') or match(
-        rf'Is ({ID}) not an? ({phrase})\?',
+        a, b = (name(label, plural=bool(plural)) for label in m.groups())
+        sign = '¬' if negative else ''
+        return (
+            'theorem' if asking else 'rule',
+            f'?x is_a {a} ⇒ {sign}?x is_a {b}',
+            (('class', a),),
+        )
+    if m := match(rf'({ID}) is (not )?an? ({phrase})\.') or match(
+        rf'Is ({ID}) (not )?an? ({phrase})\?',
     ):
         a = name(m[1], 'individual')
-        return (
-            'prove' if text.endswith('?') else 'fact',
-            f'¬{a} is_a {name(m[2])}',
-            (('individual', a),),
-        )
+        sign = '¬' if m[2] else ''
+        return operation, f'{sign}{a} is_a {name(m[3])}', (('individual', a),)
     if m := match(rf'({ID}) does not have (.+)\.') or match(
         rf'Does ({ID}) not have (.+)\?',
     ):
-        op, arg, focus = resolve(f'{m[1]} has {m[2]}.', context, words, bindings)
-        require(op == 'fact' and ' has_a ' in arg, 'Expected a property and value.')
-        return ('prove' if text.endswith('?') else 'fact', '¬' + arg, focus)
-    if m := match(rf'(?:Every|Each|An?) ({phrase}) is an? ({phrase})\.'):
-        return inclusion(name(m[1]), name(m[2]), False)
-    if m := match(rf'All ({phrase}) are ({phrase})\.'):
-        return inclusion(name(m[1], plural=True), name(m[2], plural=True), False)
-    if m := match(rf'Is every ({phrase}) an? ({phrase})\?'):
-        return inclusion(name(m[1]), name(m[2]), True)
+        op, statement, focus = resolve(f'{m[1]} has {m[2]}.', context, words, bindings)
+        if op != 'fact' or not isinstance(statement, str) or ' has_a ' not in statement:
+            raise ValueError('Expected a property and value.')
+        return (operation, '¬' + statement, focus)
     if m := match(rf'Which objects are ({phrase})\?'):
         return 'select', f'?x where ?x is_a {name(m[1], plural=True)}', ()
     if m := match(rf'({ID}) and ({ID}) are ({phrase})\.'):
@@ -407,15 +390,6 @@ def resolve(
             'pair',
             (f'{a} is_a {cls}', f'{b} is_a {cls}'),
             (('individual', a), ('individual', b)),
-        )
-    if m := match(rf'({ID}) is an? ({phrase})\.') or match(
-        rf'Is ({ID}) an? ({phrase})\?',
-    ):
-        a = name(m[1], 'individual')
-        return (
-            'prove' if text.endswith('?') else 'fact',
-            f'{a} is_a {name(m[2])}',
-            (('individual', a),),
         )
     if m := match(rf'Does every ({ID}) have (.+)\?'):
         a = name(m[1])

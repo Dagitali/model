@@ -4,17 +4,22 @@
 Offline directed graph projections of MODEL's checked reasoning.
 """
 
+from __future__ import annotations
+
 import argparse
 import hashlib
 import json
 import sys
+from collections.abc import Hashable
 from pathlib import Path
+from typing import Any, Self
 
 from .analogy import formula, local
-from .certificates import checked
-from .logic import close, render
+from .logic import Atom, Program, close, render
+from .modules import read_buffer
 from .search import run_search
 from .syntax import tree
+from .validation import checked
 
 # SECTION: CLASSES
 
@@ -23,9 +28,9 @@ class Graph:
     """Collect labeled nodes and directed edges for an explorer view."""
 
     def __init__(
-        self,
-        title,
-    ):
+        self: Self,
+        title: str,
+    ) -> None:
         """
         Initialize a titled graph with empty node and edge indexes.
 
@@ -35,24 +40,24 @@ class Graph:
             Heading to display.
         """
         self.title = title
-        self.nodes = {}
-        self.edges = {}
+        self.nodes: dict[Hashable, dict[str, Any]] = {}
+        self.edges: dict[tuple[int, int, str], dict[str, int | str]] = {}
 
     def node(
-        self,
-        key,
-        label,
-        kind,
-        detail='',
-        status='',
-        scope='',
-    ):
+        self: Self,
+        key: Hashable,
+        label: str,
+        kind: str,
+        detail: str = '',
+        status: str = '',
+        scope: str = '',
+    ) -> int:
         """
         Register a node and obtain its stable identifier.
 
         Parameters
         ----------
-        key : str
+        key : Hashable
             Lookup key in the current scope.
         label : str
             Name used to identify the statement in reports.
@@ -82,11 +87,11 @@ class Graph:
         return self.nodes[key]['id']
 
     def edge(
-        self,
-        a,
-        b,
-        label,
-    ):
+        self: Self,
+        a: int,
+        b: int,
+        label: str,
+    ) -> None:
         """
         Connect two nodes with a labeled edge.
 
@@ -101,7 +106,7 @@ class Graph:
         """
         self.edges[a, b, label] = dict(source=a, target=b, label=label)
 
-    def data(self):
+    def data(self: Self) -> dict[str, Any]:
         """
         Export the nodes and edges for rendering.
 
@@ -124,8 +129,8 @@ class Graph:
 
 
 def short(
-    atom,
-):
+    atom: Atom,
+) -> str:
     """
     Render an atom with short local names.
 
@@ -150,11 +155,11 @@ def short(
 
 
 def project(
-    program,
-    scope,
-    graphs,
-    search=True,
-):
+    program: Program,
+    scope: str,
+    graphs: list[Graph],
+    search: bool = True,
+) -> dict[str, int]:
     """
     Populate graph views and index their vocabulary.
 
@@ -164,7 +169,7 @@ def project(
         Parsed ontology, facts, rules and commands.
     scope : str
         Namespace or context that limits the operation.
-    graphs : tuple
+    graphs : list
         Ontology, inference and proof views to populate.
     search : bool, optional
         Whether to include proof search results.
@@ -178,13 +183,13 @@ def project(
     ontology, inference, proofs = graphs
     schema = getattr(facts, 'schema', {})
     signatures = getattr(facts, 'signatures', {})
-    classes = getattr(facts, 'declared', set())
+    classes: set[str] = getattr(facts, 'declared', set())
     vocabulary = {}
 
     def symbol(
-        name,
-        kind=None,
-    ):
+        name: str,
+        kind: str | None = None,
+    ) -> int:
         """
         Resolve a vocabulary symbol to its graph node.
 
@@ -267,8 +272,8 @@ def project(
     ):
         formulas = {}
         original = {}
-        if getattr(facts, 'original', ''):
-            for section, _, block in tree(facts.original).mapping():
+        if source := getattr(facts, 'original', ''):
+            for section, _, block in tree(source).mapping():
                 if section in ('lemmas', 'theorems', 'axioms'):
                     for key, value, _ in block.mapping():
                         original[schema['namespace'] + '.' + key] = value
@@ -288,27 +293,18 @@ def project(
                 row,
                 rules_by_name,
             )
-            for step in row.get('steps', []):
-                proofs.nodes[scope, row['kind'] + ' ' + row['name']]['detail'] += (
-                    '\n'
-                    + step.get('id', step.get('role', 'step'))
-                    + ' · '
-                    + step['claim']
-                    + ' ← '
-                    + ', '.join(step['using'])
-                )
     return vocabulary
 
 
 def add_goal(
-    graph,
-    scope,
-    name,
-    kind,
-    statement,
-    row,
-    rules,
-):
+    graph: Graph,
+    scope: str,
+    name: str,
+    kind: str,
+    statement: str,
+    row: dict[str, Any],
+    rules: dict[str, Any],
+) -> int:
     """
     Attach an obligation and its supporting evidence to the graph.
 
@@ -322,34 +318,29 @@ def add_goal(
         Identifier to look up or declare.
     kind : str
         Category of declaration or operation.
-    statement : object
+    statement : str
         Statement to inspect or render.
     row : dict
         Recorded verdict and evidence for the obligation.
-    rules : sequence
-        Horn clauses available for inference.
+    rules : dict
+        Rendered rules and formulas indexed by name.
 
     Returns
     -------
     int
         Identifier of the goal node.
     """
-    detail = '\n'.join(
-        filter(
-            None,
-            [
-                statement,
-                row['method'],
-                row['reason'],
-                row.get('antecedent') and 'Antecedent ' + row['antecedent'],
-            ],
-        ),
-    )
+    lines = [statement, row['method'], row['reason']]
+    if antecedent := row.get('antecedent'):
+        lines.append(f'Antecedent {antecedent}')
+    for step in row.get('steps', ()):
+        label = step.get('id', step.get('role', 'step'))
+        lines.append(f'{label} · {step['claim']} ← {', '.join(step['using'])}')
     goal = graph.node(
         (scope, kind + ' ' + name),
         local(name) if kind != 'goal' else name,
         kind.title(),
-        detail,
+        '\n'.join(filter(None, lines)),
         row['status'],
         scope,
     )
@@ -367,28 +358,6 @@ def add_goal(
             )
             graph.edge(premise, goal, 'supports')
     return goal
-
-
-def read_buffer(
-    path,
-):
-    """
-    Read a source buffer from a file or standard input.
-
-    Parameters
-    ----------
-    path : Path
-        Location of the source or artifact.
-
-    Returns
-    -------
-    str
-        Source text for graph generation.
-    """
-    from .modules import BUFFERS
-
-    text = BUFFERS.get().get(path.resolve())
-    return path.read_text(encoding='utf8') if text is None else text
 
 
 def explore(
@@ -429,82 +398,70 @@ def explore(
         block = next(n for k, _, n in tree(text).mapping() if k == 'analogy')
         fields = {k: v for k, v, _ in block.mapping()}
         maps = Graph('Analogies')
-        vocab = []
-        scopes = []
+        scopes = {}
+        ontology, _, proof = graphs
         for side in ('source', 'target'):
             endpoint = path.parent / fields[side]
-            source = read_buffer(endpoint)
-
-            if hashlib.sha256(source.encode()).hexdigest() != report[side]['sha256']:
+            content = read_buffer(endpoint)
+            info = report[side]
+            if hashlib.sha256(content.encode()).hexdigest() != info['sha256']:
                 raise ValueError('ontology changed during comparison')
-            scope = side.title() + ' · ' + report[side]['namespace']
-            scopes.append(scope)
-            vocab.append(project(checked(source, endpoint), scope, graphs, False))
-        symbols = list(graphs[0].nodes.values())
+            scopes[side] = f'{side.title()} · {info['namespace']}'
+            project(checked(content, endpoint), scopes[side], graphs, search=False)
         for left, right in report['map'].items():
-            ids = []
-            for i, key in enumerate((left, right)):
-                name = report[('source', 'target')[i]]['namespace'] + '.' + key
-                node = vocab[i].get(name)
-                kind = symbols[node]['kind'] if node is not None else 'Symbol'
-                ids.append(
-                    maps.node(
-                        (i, key),
-                        key,
-                        kind,
-                        name,
-                        report['mapping_status'],
-                        scopes[i],
-                    ),
+            for side, key in (('source', left), ('target', right)):
+                scope = scopes[side]
+                name = f'{report[side]['namespace']}.{key}'
+                symbol = ontology.nodes.get((scope, name))
+                maps.node(
+                    (side, key),
+                    key,
+                    symbol['kind'] if symbol else 'Symbol',
+                    name,
+                    report['mapping_status'],
+                    scope,
                 )
-            maps.edge(*ids, 'maps to')
+            maps.edge(
+                maps.nodes['source', left]['id'],
+                maps.nodes['target', right]['id'],
+                'maps to',
+            )
         for row in report['obligations']:
+            evidence = '\n'.join(row['selected'])
             item = maps.node(
                 ('obligation', len(maps.nodes)),
                 row['translated'],
                 row['kind'].title(),
-                str(row['source'])
-                + '\n'
-                + row['translated']
-                + '\n'
-                + row['reason']
-                + '\n'
-                + '\n'.join(row['selected']),
+                f'{row['source']}\n{row['translated']}\n{row['reason']}\n{evidence}',
                 row['status'],
                 'Mapping checks',
             )
             for key in row['symbols']:
-                maps.edge(maps.nodes[1, key]['id'], item, 'checked in')
+                maps.edge(maps.nodes['target', key]['id'], item, 'checked in')
         for row in report['transfers']:
-            proof = graphs[2]
-            pair = [
+            original, translation = (
                 add_goal(
                     proof,
-                    scopes[i],
+                    scopes[side],
                     row['name'],
                     'theorem',
                     row[field],
                     row[side + '_check'],
                     {},
                 )
-                for i, (side, field) in enumerate(
-                    (('source', 'statement'), ('target', 'translated')),
-                )
-            ]
+                for side, field in (('source', 'statement'), ('target', 'translated'))
+            )
             result = proof.node(
                 ('transfer', row['name']),
                 row['name'],
                 'Transfer',
-                row['statement']
-                + '\n→ '
-                + row['translated']
-                + '\n'
+                f'{row['statement']}\n→ {row['translated']}\n'
                 + '\n'.join(row['reasons']),
                 row['status'],
                 'Comparison',
             )
-            for i, n in enumerate(pair):
-                proof.edge(n, result, ('original', 'translation')[i])
+            proof.edge(original, result, 'original')
+            proof.edge(translation, result, 'translation')
         graphs.insert(0, maps)
     views = [g.data() for g in graphs if g.nodes]
     if not views:
@@ -533,8 +490,8 @@ def explorer_html(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the graph explorer command.
 

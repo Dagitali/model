@@ -10,8 +10,12 @@ Cover proof references, unresolved goals and escaping in exported views.
 
 from collections.abc import Mapping
 from typing import Any, Self
+from unittest.mock import patch
+
+import pytest
 
 from modellang_core import explore, explorer_html
+from modellang_core.validation import checked
 from tests import EXAMPLES
 from tests.support import checked_field
 from tests.support.cli import cli_error, cli_output, invoke_json
@@ -90,6 +94,22 @@ class TestExplorer:
         assert 'Natural' in g['nodes'][0]['detail']
         assert g['nodes'][0]['status'] == 'PROVED'
 
+    def test_changed_endpoint(self: Self) -> None:
+        """Reject a source edited after the comparison was verified."""
+        plan = PLAN.read_text(encoding='utf-8')
+        program = checked(plan, PLAN)
+        with (
+            patch('modellang_core.explorer.checked', return_value=program),
+            patch('modellang_core.explorer.read_buffer', return_value='changed'),
+            pytest.raises(ValueError, match='ontology changed during comparison'),
+        ):
+            explore(PLAN, source=plan)
+
+    def test_empty(self: Self) -> None:
+        """Reject an empty ontology without creating placeholder views."""
+        with pytest.raises(ValueError, match='no object relationships'):
+            explore('empty.model', source='ontology: Empty\nversion: 1\n')
+
     def test_escaping(self: Self) -> None:
         """Escape embedded graph data."""
         data = explore(PLAN)
@@ -147,6 +167,14 @@ class TestExplorer:
                 for e in g['edges']:
                     for k in ('source', 'target'):
                         assert e[k] in range(len(g['nodes']))
+
+    def test_repeated_goal(self: Self) -> None:
+        """Keep a shared goal's evidence identical across repeated requests."""
+        path = EXAMPLES / 'search/geometry.model'
+        goal = '  - Tile is_a Polygon\n'
+        source = path.read_text(encoding='utf-8') + 'proofs:\n' + goal
+        single = explore(path, source=source)
+        assert explore(path, source=source + goal) == single
 
     def test_transfer(self: Self) -> None:
         """Inspect transferred relationships."""

@@ -98,6 +98,8 @@ class TestGraphImport:
             ('<relative> a owl:Class.', 'absolute RDF identifier'),
             ('e:A a owl:Class; m:identifier "A", "B".', 'expected one'),
             ('e:A a owl:Class; rdfs:label " pad ".', 'unsupported literal'),
+            ('e:A a owl:Class; rdfs:label e:B.', 'unsupported literal'),
+            ('e:A a owl:Class; rdfs:label [].', 'unsupported literal'),
             ('e:A a owl:Class; rdfs:label "a|b".', 'invalid preferred label'),
             ('e:p a owl:ObjectProperty.', 'undeclared term'),
             (ATTRIBUTE + 'e:Custom.', 'unsupported datatype'),

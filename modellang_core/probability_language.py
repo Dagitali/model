@@ -12,10 +12,12 @@ import argparse
 import json
 import re
 import sys
+from functools import partial
 from pathlib import Path
 
+from .kernel import require
 from .logic import ID
-from .probability import NUMBER, engine, number, require
+from .probability import NUMBER, engine, number
 from .syntax import parse
 
 # SECTION: CONSTANTS
@@ -23,6 +25,7 @@ from .syntax import parse
 
 EVENT = rf'{ID}(?:\({ID}\))?'
 WEATHER = {'rain': 'Raining', 'snow': 'Snowing', 'cloudy': 'Cloudy'}
+WEATHER_TERMS = {event: word for word, event in WEATHER.items()}
 MODES = {
     'is': '{}',
     'must be': '□{}',
@@ -40,8 +43,8 @@ MODES = {
 
 
 def cap(
-    s,
-):
+    s: str,
+) -> str:
     """
     Capitalize the first character of a phrase.
 
@@ -59,8 +62,8 @@ def cap(
 
 
 def name(
-    s,
-):
+    s: str,
+) -> str:
     """
     Translate a controlled phrase into an event identifier.
 
@@ -82,8 +85,8 @@ def name(
 
 
 def say(
-    s,
-):
+    s: str,
+) -> str:
     """
     Render a probability event in controlled English.
 
@@ -100,7 +103,7 @@ def say(
     m = re.fullmatch(rf'({ID})\(({ID})\)', s)
     if m:
         return f'{m[2]} is a {m[1]}'
-    return {'Raining': 'rain', 'Snowing': 'snow', 'Cloudy': 'cloudy'}.get(s, s)
+    return WEATHER_TERMS.get(s, s)
 
 
 def encode(
@@ -126,23 +129,7 @@ def encode(
     """
     s = ' '.join(text.split()).removesuffix('.')
 
-    def match(
-        pattern,
-    ):
-        """
-        Match the entire phrase against the requested pattern.
-
-        Parameters
-        ----------
-        pattern : str
-            Regular expression for the accepted syntax.
-
-        Returns
-        -------
-        re.Match or None
-            Match groups, or None if the complete phrase does not match.
-        """
-        return re.fullmatch(pattern, s, re.I | re.ASCII)
+    match = partial(re.fullmatch, string=s, flags=re.I | re.ASCII)
 
     if m := match(
         rf'There is an? ({NUMBER})% (?:chance of|probability(?: that)?) (.+)',
@@ -166,7 +153,7 @@ def encode(
         tag = 'reported' if m[1].lower().startswith('a ') else 'believe'
         return f'{tag}({name(m[2])})'
     if m := match(
-        rf'({ID}) (is not known to be|is probably|is not|must be|might be|is) an? ({ID})',
+        rf'({ID}) ({'|'.join(MODES)}) an? ({ID})',
     ):
         return MODES[m[2].lower()].format(f'{cap(m[3])}({m[1]})')
     raise ValueError('outside controlled probability English')
@@ -194,23 +181,7 @@ def decode(
         If no supported wording preserves the expression.
     """
 
-    def match(
-        pattern,
-    ):
-        """
-        Match the entire phrase against the requested pattern.
-
-        Parameters
-        ----------
-        pattern : str
-            Regular expression for the accepted syntax.
-
-        Returns
-        -------
-        re.Match or None
-            Match groups, or None if the complete phrase does not match.
-        """
-        return re.fullmatch(pattern, formula)
+    match = partial(re.fullmatch, string=formula)
 
     if m := match(rf'probability\(({EVENT})\) = ({NUMBER})'):
         p = number(m[2], True)
@@ -237,8 +208,8 @@ def decode(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the probability command.
 
@@ -267,21 +238,15 @@ def command(
     sub.add_argument('expression')
     sub.add_argument('--digits', type=int)
     args = cli.parse_args(argv)
+    result: str | dict[str, object]
     try:
         if args.action == 'explain':
             _, facts, _, _ = parse(args.file.read_text(encoding='utf8'), args.file)
             schema = getattr(facts, 'schema', {})
-            calculator = engine(schema, schema.get('namespace'))
-            result = calculator.result(args.expression)
-            if args.digits is not None:
-                require(1 <= args.digits <= 100, 'choose 1..100 significant digits')
-                from sympy import N
-
-                result['approximation'] = dict(
-                    method='numerical approximation',
-                    significant_digits=args.digits,
-                    value=str(N(calculator.value(args.expression), args.digits)),
-                )
+            scope = schema.get('namespace', '')
+            require(scope, 'load a probability model')
+            calculator = engine(schema, scope)
+            result = dict(calculator.result(args.expression, digits=args.digits))
         elif args.action == 'encode':
             result = encode(args.text)
         else:

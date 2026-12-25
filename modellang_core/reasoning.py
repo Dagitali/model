@@ -14,13 +14,14 @@ from pathlib import Path
 from typing import NoReturn, cast
 
 from . import fuzzy, modal, probability
-from .certificates import checked
+from .commands import parse_arguments
 from .contracts import AskResult, InferResult, Operation, SelectResult
 from .conversation import answer
 from .diagnostics import error
 from .information import MEASURES
-from .logic import ID, Atom, close, matches
+from .logic import ID, close, matches
 from .repl import Repl
+from .validation import checked
 
 # SECTION: CONSTANTS
 
@@ -295,10 +296,10 @@ def _logic(
         path,
     )
     name, facts, rules, _ = program
-    if method == 'ask':
+    if request[0] != 'select':
         status, explanation = answer(program, request)
         return {'ontology': name, 'status': status, 'explanation': explanation}
-    cols, body = cast(tuple[tuple[str, ...], tuple[Atom, ...]], request[1])
+    cols, body = request[1]
     if 'formulas' in getattr(facts, 'schema', {}):
         from .prover import Prover
 
@@ -533,10 +534,9 @@ def command(
             action='store_true',
             help='write a structured result or diagnostic',
         )
-    try:
-        args = parser.parse_args(argv)
-    except SystemExit as exc:
-        return exc.code if isinstance(exc.code, int) else 2
+    args = parse_arguments(parser, argv)
+    if isinstance(args, int):
+        return args
     try:
         request = Request(
             args.operation,

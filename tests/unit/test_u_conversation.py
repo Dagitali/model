@@ -17,6 +17,11 @@ from modellang_core import conversation
 class TestConversationTranslation:
     """Exercise conversation translation."""
 
+    def test_answer_rejects_selection(self: Self) -> None:
+        """Keep tabular queries out of proof evaluation."""
+        with pytest.raises(ValueError, match='expected a proof request'):
+            conversation.answer(('Tiles', {}, [], []), ('select', (('?x',), ())))
+
     @pytest.mark.parametrize(
         ('sentence', 'operation', 'expression'),
         [

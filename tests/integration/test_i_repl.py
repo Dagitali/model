@@ -50,6 +50,15 @@ class TestRepl(ReplSuite, FileSuite):
         self.send(':undo')
         assert 'Tile' not in self.shell.source
 
+    def test_command_whitespace(self: Self) -> None:
+        """Accept tabs before arguments and preserve spaces in file names."""
+        self.send(':fact\tTile is_a Square', f':save\t{self.path}', ':new')
+        self.send(f':load\t{self.path}')
+        assert 'PROVED' in self.send(':ask\tTile is_a Square')
+        self.send(':alias\tfigure = Square', ':alias\tfigure = Rectangle')
+        assert ':choose' in self.send('Tile is a figure.')
+        assert 'Accepted' in self.send(':choose\t2')
+
     def test_existing_commands(self: Self) -> None:
         """Preserve existing command behavior."""
         self.shell = Repl(EXAMPLES / 'shapes.model')
@@ -68,6 +77,31 @@ class TestRepl(ReplSuite, FileSuite):
         assert 'Tile' in out.read_text(encoding='utf-8')
         with pytest.raises(FileExistsError):
             self.send(graph)
+
+    @pytest.mark.parametrize(
+        ('line', 'reason'),
+        [
+            ('Every does not have has 4 sides.', 'Expected a property and value'),
+            (':alias malformed', 'use :alias'),
+            (':learn', 'UNKNOWN answer first'),
+            (':reload', 'no loaded file'),
+            (':select missing', 'use :select'),
+        ],
+    )
+    def test_invalid_command(
+        self: Self,
+        line: str,
+        reason: str,
+    ) -> None:
+        """
+        Keep a scratch workspace intact after an invalid command.
+
+        Parameters
+        ----------
+        line, reason : str
+            Command and the expected diagnostic.
+        """
+        self.assert_rejected(line, reason)
 
     def test_missing_workspace(self: Self) -> None:
         """Report a missing startup file before processing commands."""

@@ -1,13 +1,17 @@
 """
 :mod:`tests.unit.test_u_learning` module.
 
-Test recovery of approved assumptions from source comments.
+Test assumption markers and learning requests.
 """
 
 from collections.abc import Callable, Iterator
 from typing import Self
 
+import pytest
+
 from modellang_core import learning
+from modellang_core.logic import Program, ProofRequest, Rule
+from modellang_core.syntax import Facts
 
 # SECTION: TESTS
 
@@ -30,6 +34,39 @@ rules:
             (2, '12', 'Tile is_a Square'),
             (4, '13', rule),
         ]
+
+
+class TestLearningRequests:
+    """Distinguish theorem goals from projected queries."""
+
+    def test_empty_premises(self: Self) -> None:
+        """Diagnose the conclusion even when the theorem has no premises."""
+        program: Program = ('Example', {}, [], [])
+        theorem = Rule('square', (), ('isa', 'Tile', 'Square'))
+        request: ProofRequest = ('theorem', theorem)
+        assert learning.diagnose(program, request) == (
+            'No matching rule concludes Tile is_a Square.'
+        )
+        assert not list(learning.propose(program, request))
+
+    def test_local_premise(self: Self) -> None:
+        """Suggest a local fact for a rule in the active namespace."""
+        facts = Facts()
+        facts.schema = {'namespace': 'Demo'}
+        rule = Rule(
+            'Demo.identify',
+            (('Demo.sides', '?x', '4'),),
+            ('isa', '?x', 'Demo.Square'),
+        )
+        program: Program = ('Demo', facts, [rule], [])
+        goal = ('isa', 'Demo.Tile', 'Demo.Square')
+        (proposal,) = learning.propose(program, ('prove', goal))
+        assert proposal.statement == 'Tile has_a sides 4'
+
+    def test_query(self: Self) -> None:
+        """Reject projected rows as learning goals."""
+        with pytest.raises(ValueError, match='expected a proof request'):
+            learning.diagnose(('Example', {}, [], []), ('select', (('?x',), ())))
 
 
 # !SECTION

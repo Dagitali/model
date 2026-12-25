@@ -21,6 +21,7 @@ from unittest.mock import patch
 
 import pytest
 
+from modellang_core.resolver import Resolver
 from tests import ROOT
 from tests.support.cli import cli_error, cli_output
 
@@ -80,7 +81,9 @@ class TestPackages:
         assert 'PROVED' in cli_output('prove', self.main)
         assert 'PROVED' in cli_output('test', self.app)
         cli_output('docs', self.app)
-        assert 'Foundation.Polygon' in (self.app / 'dist/ontology.md').read_text()
+        docs = (self.app / 'dist/ontology.md').read_text(encoding='utf-8')
+        assert 'Foundation.Polygon' in docs
+        assert '## Requests\n\n- `prove ' in docs
         assert 'base 1.2.0' in cli_output('tree', self.app)
 
     def test_frozen_recovery(self: Self) -> None:
@@ -88,6 +91,7 @@ class TestPackages:
         cli_output('lock', self.app)
         old = self.lock.read_bytes()
         shutil.rmtree(self.app / '.model')
+        assert 'run model sync' in cli_error('tree', self.app)
         cli_output('sync', self.app, '--offline', '--frozen')
         assert old == self.lock.read_bytes()
         shutil.rmtree(self.app / '.model')
@@ -243,6 +247,13 @@ class TestPackages:
         base = json.loads(original)['packages']['base']
         assert base['version'] == '1.2.0'
         assert base['commit'] == repository('rev-parse', 'v1.2.0')
+        # A pinned lookup can reuse the clone from tag discovery.
+        resolver = Resolver(self.root, offline=True)
+        source = ('git', str(self.base))
+        assert [p.version for p in resolver.candidates(source)] == ['1.9.0', '1.2.0']
+        pinned = next(resolver.candidates(source, base['commit']))
+        assert pinned.record() == base
+        assert len(resolver.repos) == 1
         # A moved tag invalidates fresh resolution but leaves the pin usable.
         repository('tag', '-f', 'v1.2.0', 'HEAD')
         error = cli_error('lock', self.app, '--offline')

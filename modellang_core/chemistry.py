@@ -4,16 +4,23 @@
 Neutral formulas, element conservation and SI stoichiometry.
 """
 
+from __future__ import annotations
+
 import argparse
 import csv
 import re
-import sys
 from collections import Counter
 from fractions import Fraction
 from math import gcd, lcm
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from . import si
+from .commands import run_report
+from .syntax import Node
+
+if TYPE_CHECKING:
+    from .modules import Module
 
 # SECTION: CONSTANTS (1 of 2)
 
@@ -38,8 +45,8 @@ SUBSCRIPTS = str.maketrans('₀₁₂₃₄₅₆₇₈₉', '0123456789')
 
 
 def _integer(
-    text,
-):
+    text: str,
+) -> int:
     """
     Parse a positive multiplier, defaulting to one.
 
@@ -72,8 +79,8 @@ def _integer(
 
 
 def composition(
-    formula,
-):
+    formula: str,
+) -> Counter[str]:
     """
     Count atoms across nested groups and hydrated components.
 
@@ -142,8 +149,8 @@ def composition(
 
 
 def molar_mass(
-    formula,
-):
+    formula: str,
+) -> Fraction:
     """
     Calculate the formula mass in grams per mole.
 
@@ -176,8 +183,8 @@ def molar_mass(
 
 
 def _unit(
-    unit,
-):
+    unit: str,
+) -> str:
     """
     Identify the base mass or amount unit.
 
@@ -206,10 +213,10 @@ def _unit(
 
 
 def _moles(
-    value,
-    unit,
-    formula,
-):
+    value: str,
+    unit: str,
+    formula: str,
+) -> Fraction:
     """
     Convert the input quantity to moles of the specified compound.
 
@@ -241,10 +248,10 @@ def _moles(
 
 
 def _output(
-    n,
-    unit,
-    formula,
-):
+    n: Fraction,
+    unit: str,
+    formula: str,
+) -> Fraction:
     """
     Express a molar amount in the requested output unit.
 
@@ -278,11 +285,11 @@ def _output(
 
 
 def convert(
-    value,
-    unit,
-    formula,
-    target,
-):
+    value: str,
+    unit: str,
+    formula: str,
+    target: str,
+) -> Fraction:
     """
     Convert mass or amount using the compound's molar mass.
 
@@ -322,10 +329,10 @@ def convert(
 
 
 def _equation(
-    text,
+    text: str,
     *,
-    solve=False,
-):
+    solve: bool = False,
+) -> list[dict[str, tuple[int, Counter[str]]]]:
     """
     Parse the two sides and their stoichiometric coefficients.
 
@@ -376,8 +383,8 @@ def _equation(
 
 
 def _totals(
-    side,
-):
+    side: dict[str, tuple[int, Counter[str]]],
+) -> Counter[str]:
     """
     Sum element counts across one side of a reaction.
 
@@ -399,8 +406,12 @@ def _totals(
 
 
 def _checked(
-    text,
-):
+    text: str,
+) -> tuple[
+    dict[str, tuple[int, Counter[str]]],
+    dict[str, tuple[int, Counter[str]]],
+    Counter[str],
+]:
     """
     Check conservation and return both sides with their totals.
 
@@ -434,8 +445,8 @@ def _checked(
 
 
 def balance(
-    text,
-):
+    text: str,
+) -> str:
     """
     Balance a reaction with the smallest positive integer ratio.
 
@@ -480,8 +491,8 @@ def balance(
     coeff = iter(n // divisor for n in nums)
 
     def term(
-        formula,
-    ):
+        formula: str,
+    ) -> str:
         """
         Format a compound with its balanced coefficient.
 
@@ -504,13 +515,13 @@ def balance(
 
 
 def stoich(
-    value,
-    unit,
-    reactant,
-    target,
-    product,
-    equation,
-):
+    value: str,
+    unit: str,
+    reactant: str,
+    target: str,
+    product: str,
+    equation: str,
+) -> Fraction:
     """
     Calculate the product quantity from the reactant amount.
 
@@ -549,8 +560,8 @@ def stoich(
 
 
 def describe(
-    counts,
-):
+    counts: Counter[str],
+) -> str:
     """
     Format elemental counts in symbol order.
 
@@ -590,9 +601,9 @@ USAGE = {
 
 
 def evaluate(
-    op,
-    line,
-):
+    op: str,
+    line: str,
+) -> str:
     """
     Evaluate a chemistry operation and format its result.
 
@@ -640,8 +651,8 @@ def evaluate(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the chemistry command.
 
@@ -663,21 +674,18 @@ def command(
     for name, usage in USAGE.items():
         sub = commands.add_parser(name, help=usage, usage='%(prog)s [-h] ' + usage)
         sub.add_argument('terms', nargs='+', metavar='ARG', help=usage)
-    try:
-        ns = parser.parse_args(argv)
-        print(evaluate(ns.operation, ' '.join(ns.terms)))
-    except SystemExit as exc:
-        return exc.code
-    except ValueError as exc:
-        print(f'model chemistry: {exc}', file=sys.stderr)
-        return 1
-    return 0
+    return run_report(
+        parser,
+        argv,
+        lambda args: evaluate(args.operation, ' '.join(args.terms)),
+        error_status=1,
+    )
 
 
 def read_block(
-    module,
-    node,
-):
+    module: Module,
+    node: Node,
+) -> dict[str, str]:
     """
     Validate named compounds and expose them through the imported ontology.
 
@@ -747,7 +755,7 @@ def read_block(
                             args = terms + sep + equations[ref]
                     results[label] = evaluate(op, args)
             except ValueError as exc:
-                row.check(False, f'{label}: {exc}')
+                row.fail(f'{label}: {exc}')
     return results
 
 

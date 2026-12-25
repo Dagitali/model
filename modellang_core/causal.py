@@ -4,25 +4,29 @@
 Finite binary causal DAGs with exact intervention and parent adjustment.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import re
-import sys
+from collections.abc import Iterator
 from fractions import Fraction
 from graphlib import CycleError, TopologicalSorter
 from itertools import product
-from pathlib import Path
+from typing import Any
 
+from .commands import file_operations, run_report
 from .kernel import require
-from .logic import ID
+from .logic import ID, Program
 from .probability import number
+from .syntax import Node
 
 # SECTION: FUNCTIONS
 
 
 def collect(
-    block,
-):
+    block: Node,
+) -> dict[str, dict[str, Any]]:
     """
     Parse binary causal graphs and conditional probabilities.
 
@@ -61,9 +65,9 @@ def collect(
             row.check(len(parents) < 12, 'at most 11 parents')
 
             def probability(
-                v,
-                line,
-            ):
+                v: str,
+                line: Node,
+            ) -> str:
                 """
                 Normalize a conditional probability to an exact string.
 
@@ -82,7 +86,7 @@ def collect(
                 try:
                     return str(number(v, True))
                 except ValueError as exc:
-                    line.check(False, str(exc))
+                    line.fail(str(exc))
 
             if parents:
                 table = {}
@@ -108,7 +112,7 @@ def collect(
         try:
             order = list(TopologicalSorter(dependencies).static_order())
         except CycleError as exc:
-            node.check(False, 'causal cycle ' + ' -> '.join(exc.args[1]))
+            node.fail('causal cycle ' + ' -> '.join(exc.args[1]))
         hidden = []
         if 'hidden' in fields:
             text, row = fields['hidden']
@@ -133,9 +137,9 @@ def collect(
 
 
 def worlds(
-    graph,
-    interventions,
-):
+    graph: dict[str, Any],
+    interventions: dict[str, int],
+) -> Iterator[tuple[dict[str, int], Fraction]]:
     """
     Enumerate assignments and masses after applying interventions.
 
@@ -174,11 +178,11 @@ def worlds(
 
 
 def distribution(
-    graph,
-    outcome,
-    observations,
-    interventions,
-):
+    graph: dict[str, Any],
+    outcome: str,
+    observations: dict[str, int],
+    interventions: dict[str, int],
+) -> tuple[Fraction, dict[str, Any]]:
     """
     Compute an outcome probability and its conditioning evidence.
 
@@ -219,11 +223,11 @@ def distribution(
 
 
 def adjust(
-    graph,
-    x,
-    y,
-    bit,
-):
+    graph: dict[str, Any],
+    x: str,
+    y: str,
+    bit: int,
+) -> tuple[Fraction, dict[str, Any]]:
     """
     Standardize over the measured parents of the treatment.
 
@@ -280,10 +284,10 @@ def adjust(
 
 
 def evaluate(
-    graphs,
-    fn,
-    arg,
-):
+    graphs: dict[str, dict[str, Any]],
+    fn: str,
+    arg: str,
+) -> tuple[Fraction, dict[str, Any]]:
     """
     Evaluate a causal query and collect its calculation trace.
 
@@ -310,8 +314,8 @@ def evaluate(
     graph = graphs[name]
 
     def variable(
-        x,
-    ):
+        x: str,
+    ) -> str:
         """
         Validate the name of a graph variable.
 
@@ -330,8 +334,8 @@ def evaluate(
         return x
 
     def literal(
-        s,
-    ):
+        s: str,
+    ) -> tuple[str, int]:
         """
         Split a signed observation into its variable and truth value.
 
@@ -388,9 +392,9 @@ def evaluate(
 
 
 def describe(
-    program,
-    args,
-):
+    program: Program,
+    args: list[str],
+) -> str:
     """
     Present causal graph details or a calculated result.
 
@@ -437,8 +441,8 @@ def describe(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the causal command.
 
@@ -452,39 +456,32 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
-    from .certificates import checked
+    from .validation import checked_file
 
     parser = argparse.ArgumentParser(
         prog='model causal',
         description='Inspect finite causal graphs and compute exact effects.',
     )
-    subs = parser.add_subparsers(dest='op', required=True)
-    for op, desc in (
-        ('report', 'list graph edges and evaluations'),
-        ('query', 'OUTCOME [given EVENT or do(EVENT)]'),
-        ('adjusted', 'OUTCOME given TREATMENT'),
-        ('effect', 'TREATMENT on OUTCOME'),
-    ):
-        child = subs.add_parser(op, help=desc, description=desc)
-        child.add_argument('file', type=Path)
-        if op != 'report':
-            child.add_argument('graph')
-            child.add_argument('expression', nargs='+')
-    try:
-        args = parser.parse_args(argv)
-        program = checked(args.file.read_text(encoding='utf8'), args.file)
-        request = (
-            ['report']
-            if args.op == 'report'
-            else [args.op, args.graph, *args.expression]
+    operations = file_operations(
+        parser,
+        report='list graph edges and evaluations',
+        query='OUTCOME [given EVENT or do(EVENT)]',
+        adjusted='OUTCOME given TREATMENT',
+        effect='TREATMENT on OUTCOME',
+    )
+    for name in ('query', 'adjusted', 'effect'):
+        operations[name].add_argument('terms', action='append', metavar='graph')
+        operations[name].add_argument(
+            'terms',
+            action='extend',
+            nargs='+',
+            metavar='expression',
         )
-        print(describe(program, request))
-    except SystemExit as exc:
-        return exc.code
-    except (ValueError, OSError, RecursionError) as exc:
-        print(f'model causal: {exc}', file=sys.stderr)
-        return 2
-    return 0
+    return run_report(
+        parser,
+        argv,
+        lambda args: describe(checked_file(args.file), [args.op, *args.terms]),
+    )
 
 
 # !SECTION

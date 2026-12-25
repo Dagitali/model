@@ -4,10 +4,17 @@
 Lower hierarchical class descriptions into typed Horn rules and exclusions.
 """
 
-import re
+from __future__ import annotations
 
-from .logic import ID, Rule
-from .syntax import REF, fields
+import re
+from collections.abc import Callable
+from typing import TYPE_CHECKING
+
+from .logic import ID, Atom, Proof, Rule, trace
+from .syntax import REF, Facts, Node, fields
+
+if TYPE_CHECKING:
+    from .modules import Module
 
 # SECTION: CONSTANTS
 
@@ -22,9 +29,9 @@ KEYS = {'is', 'has', 'where', 'iff', 'implies', 'equivalent_to', 'disjoint_with'
 
 
 def names(
-    value,
-    node,
-):
+    value: str,
+    node: Node,
+) -> list[str]:
     """
     Parse the class names in a declaration.
 
@@ -53,12 +60,12 @@ def names(
 
 
 def definition(
-    owner,
-    node,
-    facts,
-    inherit,
-    clause,
-):
+    owner: str,
+    node: Node,
+    facts: Facts,
+    inherit: Callable[[str, str], None],
+    clause: Callable[..., None],
+) -> None:
     """
     Expand a class definition into inheritance and logical clauses.
 
@@ -121,8 +128,8 @@ def definition(
 
 
 def signatures(
-    module,
-):
+    module: Module,
+) -> None:
     """
     Validate the signatures used by class descriptions.
 
@@ -180,8 +187,8 @@ def signatures(
 
 
 def exclusions(
-    module,
-):
+    module: Module,
+) -> None:
     """
     Compile exclusions between disjoint classes.
 
@@ -209,35 +216,9 @@ def exclusions(
             module.formulas.append(item)
 
 
-def trace(
-    proof,
-    goals,
-):
-    """
-    Trace the proof rows supporting a set of conclusions.
-
-    Parameters
-    ----------
-    proof : dict
-        Derived atoms and their supporting evidence.
-    goals : sequence
-        Conclusions whose supporting facts are needed.
-
-    Returns
-    -------
-    list
-        Relevant atoms in proof order.
-    """
-    needed = set(goals)
-    for a in reversed(proof):
-        if a in needed:
-            needed.update(proof[a][1])
-    return [a for a in proof if a in needed]
-
-
 def describe(
-    a,
-):
+    a: Atom,
+) -> str:
     """
     Express a ground relationship in English.
 
@@ -262,10 +243,10 @@ def describe(
 
 
 def conflict(
-    proof,
-    goals,
-    title,
-):
+    proof: Proof,
+    goals: list[Atom],
+    title: str,
+) -> str:
     """
     Explain the premises behind a class conflict.
 
@@ -295,9 +276,9 @@ def conflict(
 
 
 def check(
-    facts,
-    proof,
-):
+    facts: Facts,
+    proof: Proof,
+) -> None:
     """
     Reject incompatible memberships in the derived closure.
 

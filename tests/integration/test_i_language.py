@@ -24,6 +24,7 @@ from modellang_core import (
     suggest,
     translate,
 )
+from modellang_core.language import dictionary
 from tests import EXAMPLES
 from tests.support import InvalidInputSuite
 from tests.support.cli import cli_error, cli_output, invoke, invoke_json
@@ -68,6 +69,31 @@ class TestLanguage(SubtestSuite):
         with pytest.raises(ValueError, match='inconsistent premises'):
             suggest('A.\nB.', 'en', provider)
 
+    def test_adapter_mutation(self: Self) -> None:
+        """Reject a provider that overwrites its copy of the original."""
+
+        def overwrite(request: dict[str, object]) -> dict[str, object]:
+            """
+            Return an in-place change of meaning.
+
+            Parameters
+            ----------
+            request : dict
+                Provider input with a mutable sentence list.
+
+            Returns
+            -------
+            dict
+                Proposal reusing that same list.
+            """
+            sentences = request['sentences']
+            assert isinstance(sentences, list)
+            sentences[0] = 'S is a rectangle.'
+            return {'sentences': sentences}
+
+        with pytest.raises(ValueError, match='changed an already understood'):
+            suggest('S is a square.', 'en', overwrite)
+
     def test_aliases_and_order(self: Self) -> None:
         """Resolve aliases independently of declaration order."""
         assert compile_text(
@@ -104,6 +130,23 @@ class TestLanguage(SubtestSuite):
         assert 'version: 1' in basic
         assert ('isa', 'S', 'Square') in parse(basic)[1]
 
+    @pytest.mark.parametrize('semantic', [False, True])
+    def test_dictionary_snapshot(
+        self: Self,
+        semantic: bool,
+    ) -> None:
+        """
+        Resolve both languages against the same vocabulary file contents.
+
+        Parameters
+        ----------
+        semantic : bool
+            Whether discourse resolution is enabled.
+        """
+        with patch('modellang_core.language.dictionary', wraps=dictionary) as load:
+            assert translate('S is a square.', 'en', 'es', semantic=semantic)
+        load.assert_called_once_with(None, 'en')
+
     def test_existential_is_not_universal(self: Self) -> None:
         """Distinguish existential claims from universal ones."""
         src = 'Some squares are rectangles.\nIs every square a rectangle?'
@@ -115,6 +158,11 @@ class TestLanguage(SubtestSuite):
         """Detect inconsistent quantifiers."""
         with pytest.raises(ValueError, match='inconsistent'):
             compile_text('No student is a teacher.\nSome students are teachers.')
+
+    def test_invalid_name(self: Self) -> None:
+        """Keep invalid ontology names out of generated source."""
+        with pytest.raises(ValueError, match='invalid ontology name'):
+            compile_text('S is a square.', name='two words')
 
     def test_invalid_proposals(self: Self) -> None:
         """Reject altered meanings and malformed adapter proposals."""
@@ -129,6 +177,9 @@ class TestLanguage(SubtestSuite):
             ('Is this square?', square, 'changed question status'),
             ('S belongs to class 4.', square, 'numeric literals'),
             ('Example.', square + '\nS is a rectangle.', 'multiline proposal'),
+            ('Example.', square + '\n', 'multiline proposal'),
+            ('Example.', square + '\r\n', 'multiline proposal'),
+            ('Example.', square + '\u2028', 'multiline proposal'),
             ('Example.', 'ontology: Bad', 'one statement'),
             ('Example.', None, 'missing or multiline'),
         ]:
@@ -203,6 +254,39 @@ class TestLanguage(SubtestSuite):
         """Check a translated proof obligation."""
         output = cli_output('prove', '-', source=compile_text(EN))
         assert output.count('PROVED goal') == 2
+
+    @pytest.mark.parametrize(
+        ('source', 'reason'),
+        [
+            (
+                'ontology: Bare\nclasses:\n  - Square',
+                'expected an ontology with vocabulary',
+            ),
+            ('ontology: Empty\nversion: 1', 'no translatable statements'),
+            (
+                'ontology: Nested\nversion: 1\nclasses:\n  - Square\nrules:\n'
+                '  both: ?x is_a Square ∧ ?x is_a Square ⇒ ?x is_a Square',
+                'unsupported translation rule both',
+            ),
+        ],
+    )
+    def test_render_rejection(
+        self: Self,
+        source: str,
+        reason: str,
+    ) -> None:
+        """
+        Reject inputs that cannot be rendered as controlled sentences.
+
+        Parameters
+        ----------
+        source : str
+            Ontology outside the translation subset.
+        reason : str
+            Expected explanation.
+        """
+        with pytest.raises(ValueError, match=reason):
+            render_text(source)
 
     def test_round_trip(self: Self) -> None:
         """Round-trip typed statements."""
@@ -287,6 +371,13 @@ class TestLanguageFiles(WorkspaceSuite):
         )
         result = invoke_json(dict, 'suggest', '-', '--adapter', path, source=PROPOSAL)
         assert result['status'] == 'review_required'
+
+    def test_dictionary_without_labels(self: Self) -> None:
+        """Reject a declaration-only file without vocabulary labels."""
+        path = self.root / 'empty.model'
+        path.write_text('ontology: Empty\nversion: 1\n', encoding='utf-8')
+        with pytest.raises(ValueError, match='expected a vocabulary file'):
+            dictionary(path, 'en')
 
     def test_dictionary_cannot_add_premises(self: Self) -> None:
         """Prevent dictionaries from supplying premises."""

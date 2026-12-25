@@ -4,8 +4,16 @@
 Integer operations shared by exact calculations and quantified statements.
 """
 
+from __future__ import annotations
+
+from collections.abc import Sequence
 from fractions import Fraction
 from math import gcd, lcm
+from types import ModuleType
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import z3
 
 # SECTION: CONSTANTS
 
@@ -20,10 +28,10 @@ NAMES = {'gcf', 'gcd', 'lcm', 'divides', 'mod', 'congruent'}
 
 
 def compute(
-    name,
-    args,
-    z=None,
-):
+    name: str,
+    args: Sequence[Fraction | z3.ArithRef],
+    z: ModuleType | None = None,
+) -> Fraction | bool | z3.ExprRef:
     """
     Apply an integer operation to concrete or symbolic operands.
 

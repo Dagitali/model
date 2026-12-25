@@ -5,10 +5,15 @@ Normalize graph statements independently of source spelling and blank node
 IDs.
 """
 
-import json
+from __future__ import annotations
 
-from rdflib import OWL, RDF, RDFS, SKOS, BNode
+import json
+from collections.abc import Iterator
+from typing import Any
+
+from rdflib import OWL, RDF, RDFS, SKOS, BNode, Graph
 from rdflib.namespace import DCTERMS, PROV
+from rdflib.term import Node as RDFNode
 
 from .exchange import M
 
@@ -16,8 +21,8 @@ from .exchange import M
 
 
 def records(
-    g,
-):
+    g: Graph,
+) -> Iterator[tuple[RDFNode, RDFNode | None, RDFNode | None]]:
     """
     Enumerate normalized statements from the RDF graph.
 
@@ -41,8 +46,8 @@ def records(
 
 
 def evidence(
-    g,
-):
+    g: Graph,
+) -> Iterator[tuple[tuple[RDFNode | None, ...], tuple[str, ...]]]:
     """
     Enumerate provenance records for graph statements.
 
@@ -71,8 +76,8 @@ def evidence(
 
 
 def meaning(
-    g,
-):
+    g: Graph,
+) -> tuple[set[str], set[str]]:
     """
     Separate normalized graph content from its evidence.
 
@@ -134,9 +139,9 @@ def meaning(
 
 
 def diff(
-    before,
-    after,
-):
+    before: Graph,
+    after: Graph,
+) -> dict[str, Any]:
     """
     Compare graph meaning and list additions and removals.
 
@@ -164,8 +169,8 @@ def diff(
 
 
 def html(
-    g,
-):
+    g: Graph,
+) -> str:
     """
     Embed a graph in a self-contained HTML view.
 
@@ -189,8 +194,8 @@ def html(
     ids = {}
 
     def node(
-        s,
-    ):
+        s: RDFNode,
+    ) -> int:
         """
         Assign a display identifier to a graph resource.
 

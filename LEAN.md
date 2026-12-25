@@ -134,13 +134,22 @@ exporter declares modelInhabited to express nonemptiness.  Reserve Entity, model
 generated modelFact and modelEdge names for interchange.  Use distinct ASCII identifiers and avoid
 shadowing.  Binder names lose MODEL's question mark when exported.
 
-Use one declaration header per line.  A proof may continue on indented lines.  The importer accepts
-explicit typed binders, unary applications, quantified formulas, negation, conjunction, disjunction,
-implication, equivalence, equality, ordered comparisons, nonnegative literals, addition,
-multiplication, powers and positive literal divisors for divisibility.  Parenthesize nested
-applications and comparisons.  Keep object logic and arithmetic in separate formulas.  The importer
-is a restricted declaration reader and cannot validate arbitrary Lean syntax or the original proof
-script.
+Start each declaration at the left margin and keep its header on one line.  Indent proof tactics
+under the header.  For example, both theorems below become separate MODEL obligations.
+
+```lean
+theorem first (x : Nat) : x = x := by
+  rfl
+theorem second (y : Nat) : y = y := by
+  rfl
+```
+
+Indenting the second theorem produces an error on line 3.  The importer accepts explicit typed
+binders, unary applications, quantified formulas, negation, conjunction, disjunction, implication,
+equivalence, equality, ordered comparisons, nonnegative literals, addition, multiplication, powers
+and positive literal divisors for divisibility.  Parenthesize nested applications and comparisons.
+Keep object logic and arithmetic in separate formulas.  The importer is a restricted declaration
+reader and cannot validate arbitrary Lean syntax or the original proof script.
 
 Imports, arbitrary recursive definitions, custom tactics as declarations, general relations, finite
 tables, real-number arithmetic, specialized induction sections and arbitrary Lean libraries are
