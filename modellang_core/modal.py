@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Any, Self
 from .contexts import bullets
 from .kernel import require
 from .logic import ID
+from .parsing import CONNECTIVES, TreeParser
 from .syntax import Facts, Node, fields
 from .temporal import day
 
@@ -31,31 +32,98 @@ if TYPE_CHECKING:
 
 
 ALIASES = {
+    **CONNECTIVES,
     'necessarily': '□',
     'possibly': '◇',
     'impossibly': 'impossible',
     'contingently': 'contingent',
     'actually': '@',
-    'not': '¬',
-    'and': '∧',
-    'or': '∨',
-    'implies': '⇒',
-    'iff': '⇔',
     '[]': '□',
     '<>': '◇',
     '!': '¬',
     '&': '∧',
     '|': '∨',
-    '->': '⇒',
-    '=>': '⇒',
-    '<->': '⇔',
-    '<=>': '⇔',
     'subset_of': '⊆',
 }
 PREFIX = {'□', '◇', 'impossible', 'contingent', '@', '¬'}
-PREC = {'⇔': 1, '⇒': 2, '∨': 3, '∧': 4}
 TOKEN = re.compile(rf'{ID}|-?[0-9]+|<->|<=>|->|=>|<>|\[\]|[□◇@¬∧∨⇒⇔⊆()!&|=><≥≤≠]')
 SECTIONS = {'worlds', 'accessibility', 'agents', 'modal', 'laws', 'counterfactuals'}
+
+
+# !SECTION
+
+
+# SECTION: CLASSES (1 of 2)
+
+
+class _ModalParser(TreeParser):
+    """Resolve modal prefixes, membership and comparisons within a frame."""
+
+    pattern = TOKEN
+    token_aliases = ALIASES
+    invalid_token = 'invalid modal expression {text}'
+    missing_token = 'incomplete modal expression {text}'
+    trailing_token = 'unexpected token in {text}'
+
+    def identifier(
+        self: Self,
+        token: str,
+    ) -> str:
+        """
+        Validate an identifier in a modal expression.
+
+        Parameters
+        ----------
+        token : str
+            Candidate identifier.
+
+        Returns
+        -------
+        str
+            Validated symbol name.
+        """
+        require(
+            re.fullmatch(ID, token) and token not in PREFIX,
+            'expected identifier in ' + self.text,
+        )
+        return token
+
+    def primary(self: Self) -> tuple[Any, ...]:
+        """
+        Parse a single modal operand.
+
+        Returns
+        -------
+        tuple
+            Modal operation or atomic proposition.
+        """
+        token = self.take()
+        if token == 'impossible':
+            return '¬', ('◇', self.expr(5))
+        if token in PREFIX:
+            return token, self.expr(5)
+        if token == '(':
+            body = self.expr()
+            require(self.take() == ')', 'unclosed parentheses in ' + self.text)
+            return body
+        name = self.identifier(token)
+        match self.peek():
+            case 'knows' | 'believes':
+                return self.take(), name, self.expr(5)
+            case '(':
+                self.take()
+                member = self.identifier(self.take())
+                require(self.take() == ')', 'expected unary membership')
+                return 'member', name, member
+            case '⊆':
+                self.take()
+                return 'subset', name, self.identifier(self.take())
+            case '=' | '<' | '>' | '≤' | '≥' | '≠':
+                op, value = self.take(), self.take()
+                require(re.fullmatch('-?[0-9]+', value), 'expected integer')
+                return 'compare', name, op, int(value)
+            case _:
+                return 'atom', name
 
 
 # !SECTION
@@ -81,99 +149,7 @@ def parse_formula(
     tuple
         Tree of modal operations and operands.
     """
-    tokens = []
-    pos = 0
-    while pos < len(text):
-        if text[pos].isspace():
-            pos += 1
-            continue
-        m = TOKEN.match(text, pos)
-        require(m, 'invalid modal expression ' + text)
-        tokens.append(ALIASES.get(m[0], m[0]))
-        pos = m.end()
-    tokens.reverse()
-
-    def take() -> str:
-        """
-        Consume the next formula token.
-
-        Returns
-        -------
-        str
-            Next token from the formula.
-        """
-        require(tokens, 'incomplete modal expression ' + text)
-        return tokens.pop()
-
-    def identifier(
-        t: str,
-    ) -> str:
-        """
-        Validate an identifier in a modal expression.
-
-        Parameters
-        ----------
-        t : str
-            Token used as a modal identifier.
-
-        Returns
-        -------
-        str
-            Validated symbol name.
-        """
-        require(
-            re.fullmatch(ID, t) and t not in PREFIX,
-            'expected identifier in ' + text,
-        )
-        return t
-
-    def read(
-        level: int = 0,
-    ) -> tuple[Any, ...]:
-        """
-        Parse a modal expression at the specified precedence.
-
-        Parameters
-        ----------
-        level : int, optional
-            Nesting or precedence level.
-
-        Returns
-        -------
-        tuple
-            Subformula at the requested precedence.
-        """
-        t = take()
-        if t in PREFIX:
-            left = ('¬', ('◇', read(5))) if t == 'impossible' else (t, read(5))
-        elif t == '(':
-            left = read()
-            require(take() == ')', 'unclosed parentheses in ' + text)
-        else:
-            identifier(t)
-            if tokens and tokens[-1] in ('knows', 'believes'):
-                left = (take(), t, read(5))
-            elif tokens and tokens[-1] == '(':
-                take()
-                left = ('member', t, identifier(take()))
-                require(take() == ')', 'expected unary membership')
-            elif tokens and tokens[-1] == '⊆':
-                take()
-                left = ('subset', t, identifier(take()))
-            elif tokens and tokens[-1] in {'=', '<', '>', '≤', '≥', '≠'}:
-                op, value = take(), take()
-                require(re.fullmatch('-?[0-9]+', value), 'expected integer')
-                left = ('compare', t, op, int(value))
-            else:
-                left = ('atom', t)
-        while tokens and PREC.get(tokens[-1], -1) >= level:
-            op = take()
-            left = (op, left, read(PREC[op] + (op != '⇒')))
-        return left
-
-    result = read()
-    require(not tokens, 'unexpected token in ' + text)
-    return result
+    return _ModalParser(text).parse()
 
 
 def array(
@@ -449,7 +425,7 @@ def collect(
 # !SECTION
 
 
-# SECTION: CLASSES
+# SECTION: CLASSES (2 of 2)
 
 
 class Checker:

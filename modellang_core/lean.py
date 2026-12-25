@@ -21,6 +21,7 @@ from typing import Any, Self
 
 from .kernel import require
 from .logic import ID
+from .parsing import ExpressionParser
 from .validation import checked
 
 # SECTION: CONSTANTS (1 of 2)
@@ -344,8 +345,15 @@ ALIASES = {'->': '→', '<->': '↔', '<=': '≤', '>=': '≥', '!=': '≠'}
 # SECTION: CLASSES
 
 
-class Reader:
+class Reader(ExpressionParser[str]):
     """Translate the supported subset of Lean expressions into MODEL."""
+
+    pattern = TOKEN
+    invalid_token = 'unsupported Lean syntax near {rest:.30}'
+    trailing_token = 'trailing Lean tokens near {token}'
+    token_aliases = ALIASES
+    precedence = LEVEL
+    right_associative = frozenset({'→', '∧', '∨', '^'})
 
     def __init__(
         self: Self,
@@ -368,56 +376,10 @@ class Reader:
         variables : object
             Variable names or declarations available in this scope.
         """
-        self.tokens = []
-        pos = 0
-        while pos < len(text):
-            if text[pos].isspace():
-                pos += 1
-                continue
-            m = TOKEN.match(text, pos)
-            require(m, 'unsupported Lean syntax near ' + text[pos : pos + 30])
-            self.tokens.append(ALIASES.get(m[0], m[0]))
-            pos = m.end()
-        self.pos = 0
+        super().__init__(text)
         self.functions = functions
         self.individuals = individuals
         self.bound = set(variables)
-
-    def peek(self: Self) -> str:
-        """
-        Inspect the next token without advancing.
-
-        Returns
-        -------
-        str or None
-            Next token, or None at the end.
-        """
-        return self.tokens[self.pos] if self.pos < len(self.tokens) else ''
-
-    def take(
-        self: Self,
-        want: str | None = None,
-    ) -> str:
-        """
-        Consume the next token and verify its expected spelling.
-
-        Parameters
-        ----------
-        want : str, optional
-            Expected token spelling.
-
-        Returns
-        -------
-        str
-            Token removed from the stream.
-        """
-        token = self.peek()
-        require(
-            token and (not want or token == want),
-            'expected ' + (want or 'term') + ', found ' + (token or 'end'),
-        )
-        self.pos += 1
-        return token
 
     def primary(self: Self) -> str:
         """
@@ -456,49 +418,42 @@ class Reader:
         require(t in self.functions, 'unknown or unsupported Lean expression ' + t)
         return f'{t}({self.primary()})'
 
-    def expr(
+    def combine(
         self: Self,
-        minimum: int = 1,
+        op: str,
+        left: str,
+        right: str,
     ) -> str:
         """
-        Parse operators down to the requested precedence.
+        Render an explicitly grouped MODEL expression.
 
         Parameters
         ----------
-        minimum : int, optional
-            Lowest operator precedence accepted here.
+        op : str
+            Lean operator spelling.
+        left, right : str
+            Translated operands.
 
         Returns
         -------
         str
-            Expression with grouping preserved.
-        """
-        result = self.primary()
-        while LEVEL.get(self.peek(), 0) >= minimum:
-            op = self.take()
-            level = LEVEL[op]
-            right = self.expr(level if op in ('→', '∧', '∨', '^') else level + 1)
-            if level in (1, 5):
-                require(
-                    LEVEL.get(self.peek()) != level,
-                    'parenthesize chained comparisons or equivalences',
-                )
-            symbol = {'→': '⇒', '↔': '⇔'}.get(op, op)
-            result = f'({result} {symbol} {right})'
-        return result
+            MODEL expression with unambiguous grouping.
 
-    def read(self: Self) -> str:
+        Raises
+        ------
+        ValueError
+            If a comparison or equivalence is chained without grouping.
         """
-        Translate a complete expression and check for unused input.
+        level = LEVEL[op]
+        if level in (1, 5):
+            require(
+                LEVEL.get(self.peek()) != level,
+                'parenthesize chained comparisons or equivalences',
+            )
+        symbol = {'→': '⇒', '↔': '⇔'}.get(op, op)
+        return f'({left} {symbol} {right})'
 
-        Returns
-        -------
-        str
-            Translated expression text.
-        """
-        result = self.expr()
-        require(not self.peek(), 'trailing Lean tokens near ' + self.peek())
-        return result
+    read = ExpressionParser.parse
 
 
 # !SECTION

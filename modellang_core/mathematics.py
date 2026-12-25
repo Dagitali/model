@@ -15,9 +15,9 @@ from types import ModuleType
 from typing import TYPE_CHECKING, Any, Self
 
 from . import integers
-from .formulas import ALIASES, PREC
 from .kernel import require
 from .logic import ID
+from .parsing import LOGICAL_ALIASES, LOGICAL_PRECEDENCE, TreeParser
 from .syntax import Node
 
 if TYPE_CHECKING:
@@ -30,12 +30,11 @@ SECTIONS = {'numbers', 'sets', 'tuples', 'functions', 'binary_relations', 'evalu
 DOMAINS = {'ℕ': 'Natural', 'ℤ': 'Integer', 'ℚ': 'Rational', 'ℝ': 'Real'}
 TYPES = tuple(DOMAINS.values())
 OPS = {
-    **ALIASES,
+    **LOGICAL_ALIASES,
     'element_of': '∈',
     'subset_of': '⊆',
     'intersection': '∩',
     'divides': '∣',
-    'equivalent': '⇔',
     '<=': '≤',
     '>=': '≥',
     'in': '∈',
@@ -47,7 +46,7 @@ OPS = {
     '÷': '/',
 }
 LEVEL = {
-    **PREC,
+    **LOGICAL_PRECEDENCE,
     **dict.fromkeys(('∣', '=', '≠', '∈', '∉', '⊂', '⊆', '<', '≤', '>', '≥'), 5),
     '∪': 6,
     '∖': 6,
@@ -71,8 +70,14 @@ LIMIT = 10000
 # SECTION: CLASSES
 
 
-class Expression:
+class Expression(TreeParser):
     """Parse mathematical expressions with precedence and scoped names."""
+
+    pattern = TOKEN
+    invalid_token = 'invalid mathematical expression at {rest!r}'
+    operators = OPS
+    precedence = LEVEL
+    right_associative = frozenset({'^', '⇒'})
 
     def __init__(
         self: Self,
@@ -99,57 +104,9 @@ class Expression:
         """
         self.module = module
         self.bound = set(variables)
-        self.stream = []
-        i = 0
-        while i < len(text):
-            if text[i].isspace():
-                i += 1
-                continue
-            match = TOKEN.match(text, i)
-            if not match:
-                raise ValueError(f'invalid mathematical expression at {text[i:]!r}')
-            self.stream.append(match[0])
-            i = match.end()
-        self.i = 0
+        super().__init__(text)
 
-    def peek(self: Self) -> str:
-        """
-        Inspect the current token without consuming it.
-
-        Returns
-        -------
-        str or None
-            Token under the cursor, or None at the end.
-        """
-        return self.stream[self.i] if self.i < len(self.stream) else ''
-
-    def pop(
-        self: Self,
-        expected: str | None = None,
-    ) -> str:
-        """
-        Consume one token and check its expected value.
-
-        Parameters
-        ----------
-        expected : str, optional
-            Expected token spelling.
-
-        Returns
-        -------
-        str
-            Token consumed by the parser.
-
-        Raises
-        ------
-        ValueError
-            If the expected operand or delimiter is absent.
-        """
-        t = self.peek()
-        if not t or expected and expected != t:
-            raise ValueError(f'expected {expected or 'term'}, found {t or 'end'}')
-        self.i += 1
-        return t
+    pop = TreeParser.take
 
     def arguments(
         self: Self,
@@ -172,9 +129,9 @@ class Expression:
         if self.peek() != end:
             args.append(self.expr())
             while self.peek() == ',':
-                self.pop()
+                self.take()
                 args.append(self.expr())
-        self.pop(end)
+        self.take(end)
         return args
 
     def primary(self: Self) -> tuple[Any, ...]:
@@ -191,16 +148,16 @@ class Expression:
         ValueError
             If an operand or bound variable is invalid.
         """
-        t = self.pop()
+        t = self.take()
         op = OPS.get(t, t)
         if op in ('∀', '∃'):
-            v = self.pop()
+            v = self.take()
             if not v.startswith('?') or v in self.bound:
                 raise ValueError('expected a fresh quantified variable')
-            if self.pop() not in (':', '∈', 'in', 'element_of'):
+            if self.take() not in (':', '∈', 'in', 'element_of'):
                 raise ValueError('specify a numeric type or finite domain')
             domain = self.primary()
-            self.pop('.')
+            self.take('.')
             self.bound.add(v)
             body = self.expr()
             self.bound.remove(v)
@@ -233,13 +190,12 @@ class Expression:
         if (
             self.peek() == '.'
             and t in self.module.imports
-            and self.i + 1 < len(self.stream)
-            and re.fullmatch(ID, self.stream[self.i + 1])
+            and re.fullmatch(ID, self.peek(1))
         ):
-            self.pop()
-            t += '.' + self.pop()
+            self.take()
+            t += '.' + self.take()
         if self.peek() == '(':
-            self.pop()
+            self.take()
             args = self.arguments(')')
             if (
                 t in BUILTINS
@@ -255,32 +211,6 @@ class Expression:
             return ('symbol', t)
         return ('name', self.module.resolve(t, 'math'))
 
-    def expr(
-        self: Self,
-        minimum: int = 1,
-    ) -> tuple[Any, ...]:
-        """
-        Parse operators at or above the minimum precedence.
-
-        Parameters
-        ----------
-        minimum : int, optional
-            Lowest operator precedence accepted here.
-
-        Returns
-        -------
-        tuple
-            Subtree with operator precedence applied.
-        """
-        a = self.primary()
-        while True:
-            op = OPS.get(self.peek(), self.peek())
-            level = LEVEL.get(op, 0)
-            if level < minimum:
-                return a
-            self.pop()
-            a = (op, a, self.expr(level if op in ('^', '⇒') else level + 1))
-
     def parse(self: Self) -> tuple[Any, ...]:
         """
         Parse the complete expression and reject unused tokens.
@@ -295,9 +225,7 @@ class Expression:
         ValueError
             If the expression leaves unconsumed tokens.
         """
-        result = self.expr()
-        if self.peek():
-            raise ValueError(f'unexpected token {self.peek()}')
+        result = super().parse()
         if getattr(self.module, 'nat_functions', None):
             validate_calls(result, self.module.nat_functions, set())
         return result
@@ -814,7 +742,7 @@ def binary(
         """
         return isinstance(x, bool) or symbolic(x) and z.is_bool(x)
 
-    if op in PREC:
+    if op in LOGICAL_PRECEDENCE:
         require(boolean(a) and boolean(b), 'expected logical operands')
         if symbolic(a) or symbolic(b):
             return {'∧': z.And, '∨': z.Or, '⇒': z.Implies, '⇔': lambda x, y: x == y}[

@@ -10,6 +10,7 @@ import re
 from typing import TYPE_CHECKING, Any, Self
 
 from .logic import ID
+from .parsing import LOGICAL_ALIASES, TreeParser
 from .syntax import REF, Node
 
 if TYPE_CHECKING:
@@ -20,25 +21,6 @@ if TYPE_CHECKING:
 
 SECTIONS = {'axioms', 'definitions', 'lemmas', 'theorems'}
 TOKEN = re.compile(rf'<=>|<->|=>|->|!=|[≡∀∃¬∧∨⇒⇔↔→≠=(),.]|\?{ID}|{REF}|0|[1-9][0-9]*')
-ALIASES = {
-    'forall': '∀',
-    'exists': '∃',
-    'not': '¬',
-    'and': '∧',
-    'or': '∨',
-    'implies': '⇒',
-    '=>': '⇒',
-    '->': '⇒',
-    '→': '⇒',
-    'iff': '⇔',
-    'equivalent': '⇔',
-    '≡': '⇔',
-    '<=>': '⇔',
-    '<->': '⇔',
-    '↔': '⇔',
-    '!=': '≠',
-}
-PREC = {'⇔': 1, '⇒': 2, '∨': 3, '∧': 4}
 
 
 # !SECTION
@@ -47,8 +29,13 @@ PREC = {'⇔': 1, '⇒': 2, '∨': 3, '∧': 4}
 # SECTION: CLASSES
 
 
-class Parser:
+class Parser(TreeParser):
     """Parse first-order formulas against a module's typed vocabulary."""
+
+    pattern = TOKEN
+    invalid_token = 'unexpected text {rest!r}'
+    operand = 'expression'
+    operators = LOGICAL_ALIASES
 
     def __init__(
         self: Self,
@@ -75,58 +62,8 @@ class Parser:
         """
         self.module = module
         self.signatures = signatures
-        self.tokens = []
-        self.bound = set()
-        i = 0
-        while i < len(text):
-            if text[i].isspace():
-                i += 1
-                continue
-            m = TOKEN.match(text, i)
-            if not m:
-                raise ValueError(f'unexpected text {text[i:]!r}')
-            self.tokens.append(m[0])
-            i = m.end()
-        self.pos = 0
-
-    def peek(self: Self) -> str:
-        """
-        Inspect the next token without consuming it.
-
-        Returns
-        -------
-        str or None
-            Current token, or None at the end.
-        """
-        return self.tokens[self.pos] if self.pos < len(self.tokens) else ''
-
-    def take(
-        self: Self,
-        expected: str | None = None,
-    ) -> str:
-        """
-        Consume a token and check the expected spelling.
-
-        Parameters
-        ----------
-        expected : str, optional
-            Expected token spelling.
-
-        Returns
-        -------
-        str
-            Consumed token.
-
-        Raises
-        ------
-        ValueError
-            If the expected token is absent.
-        """
-        t = self.peek()
-        if not t or (expected and t != expected):
-            raise ValueError(f'expected {expected or 'expression'}, found {t or 'end'}')
-        self.pos += 1
-        return t
+        self.bound: set[str] = set()
+        super().__init__(text)
 
     def term(
         self: Self,
@@ -219,7 +156,7 @@ class Parser:
             If a binder or operand is invalid.
         """
         t = self.take()
-        op = ALIASES.get(t, t)
+        op = LOGICAL_ALIASES.get(t, t)
         if t == '(':
             a = self.expr()
             self.take(')')
@@ -261,51 +198,6 @@ class Parser:
         if p == 'has_a':
             p = self.take()
         return self.predicate(p, [t, self.take()])
-
-    def expr(
-        self: Self,
-        minimum: int = 1,
-    ) -> tuple[Any, ...]:
-        """
-        Parse a formula subject to a minimum operator precedence.
-
-        Parameters
-        ----------
-        minimum : int, optional
-            Lowest operator precedence accepted here.
-
-        Returns
-        -------
-        tuple
-            Tree with precedence and associativity applied.
-        """
-        a = self.primary()
-        while True:
-            op = ALIASES.get(self.peek(), self.peek())
-            prec = PREC.get(op, 0)
-            if prec < minimum:
-                return a
-            self.take()
-            a = (op, a, self.expr(prec if op == '⇒' else prec + 1))
-
-    def parse(self: Self) -> tuple[Any, ...]:
-        """
-        Parse a complete formula and reject trailing tokens.
-
-        Returns
-        -------
-        tuple
-            Resolved tree for the complete formula.
-
-        Raises
-        ------
-        ValueError
-            If tokens remain after the formula.
-        """
-        result = self.expr()
-        if self.peek():
-            raise ValueError(f'unexpected token {self.peek()}')
-        return result
 
 
 # !SECTION
