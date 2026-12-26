@@ -109,11 +109,12 @@ the configuration and inherit the routing decisions for the queued PRs.
 
 ### Release Record Gate
 
-Run `make records` to check the project version, changelog, roadmap, and release notes.  To require
-a dated changelog entry for a specific release, include its version as shown here.
+Run `make records` to check the project version, changelog, roadmap, and release notes.  To check
+the dated entry for the version reported by this checkout, run these commands in a POSIX shell.
 
 ```sh
-make release-changelog RELEASE_VERSION=0.1.3
+release=$(python -m modellang_core --version)
+make release-changelog RELEASE_VERSION="${release#MODEL }"
 ```
 
 The [PR workflow] also passes the source branch to the checker.  For a release or hotfix, the branch
