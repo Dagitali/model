@@ -44,6 +44,159 @@ run_logic = partial(execute, header=BASE)
 # SECTION: TESTS
 
 
+class TestPropositions:
+    """Exercise Boolean entailment without introducing any individuals."""
+
+    header = 'ontology: Logic\nversion: 1\npropositions:\n  - P\n  - Q\n'
+
+    @pytest.mark.parametrize('p', [False, True])
+    @pytest.mark.parametrize('q', [False, True])
+    def test_connectives(
+        self: Self,
+        p: bool,
+        q: bool,
+    ) -> None:
+        """
+        Compare each connective with its Python truth function.
+
+        Parameters
+        ----------
+        p, q : bool
+            Values fixed by the two independent premises.
+        """
+        premises = (
+            f'axioms:\n  left: P iff {str(p).lower()}\n  right: Q iff {str(q).lower()}'
+        )
+        expected = {
+            'not P': not p,
+            'P and Q': p and q,
+            'P or Q': p or q,
+            'P XOR Q': p != q,
+            'P ⊕ Q': p != q,
+            'P implies Q': not p or q,
+            'P equivalent Q': p == q,
+        }
+        goals = '\n'.join(
+            f'  case_{i}: ({expr}) ⇔ {str(value).lower()}'
+            for i, (expr, value) in enumerate(expected.items())
+        )
+        ok, out = execute(f'{self.header}{premises}\ntheorems:\n{goals}')
+        assert ok, out
+        assert out.count('PROVED theorem') == len(expected)
+
+    def test_converse(self: Self) -> None:
+        """Leave P open when Q and the implication alone are known."""
+        ok, out = execute(
+            self.header
+            + 'axioms:\n  given: Q ∧ (P → Q)\ntheorems:\n  converse: P\n  opposite: ¬Q',
+        )
+        assert not ok
+        assert 'UNKNOWN theorem Logic.converse' in out
+        assert 'REFUTED theorem Logic.opposite' in out
+
+    @pytest.mark.parametrize('premise', ['false', '¬Q', 'P xor Q'])
+    def test_inconsistent(
+        self: Self,
+        premise: str,
+    ) -> None:
+        """
+        Reject contradictions even before executing proof requests.
+
+        Parameters
+        ----------
+        premise : str
+            Assertion inconsistent with modus ponens.
+        """
+        with pytest.raises(ValueError, match='inconsistent premises'):
+            execute(
+                self.header + f'axioms:\n  p: P\n  rule: P -> Q\n  conflict: {premise}',
+                check=True,
+            )
+
+    @pytest.mark.parametrize(
+        ('body', 'error'),
+        [
+            ('  - P', 'duplicate declaration P'),
+            ('  - true', 'reserved proposition name true'),
+            ('  - xor', 'reserved proposition name xor'),
+            ('  R', 'use - Name'),
+            (
+                'axioms:\n  bad: P → R',
+                'line 7: R: expected proposition, found undeclared',
+            ),
+            (
+                'lemmas:\n  bad: not R',
+                'line 7: R: expected proposition, found undeclared',
+            ),
+            ('theorems:\n  bad: P xor', 'line 7: expected expression'),
+        ],
+    )
+    def test_invalid(
+        self: Self,
+        body: str,
+        error: str,
+    ) -> None:
+        """
+        Diagnose bad declarations and operands at their source.
+
+        Parameters
+        ----------
+        body : str
+            Additional declaration or invalid formula.
+        error : str
+            Expected diagnostic fragment.
+        """
+        with pytest.raises(ValueError, match=error):
+            parse(self.header + body)
+
+    def test_mixed(self: Self) -> None:
+        """Combine a proposition with a quantified first-order axiom."""
+        ok, out = run_logic("""propositions:
+  - P
+axioms:
+  condition: P
+  rule: P implies (forall ?x. A(?x))
+theorems:
+  result: A(a)
+""")
+        assert ok, out
+        assert 'PROVED theorem Logic.result' in out
+
+    @serialization_layouts
+    def test_modus_ponens(
+        self: Self,
+        table_layout: bool,
+    ) -> None:
+        """
+        Preserve named premises and prove Q after serialization.
+
+        Parameters
+        ----------
+        table_layout : bool
+            Serialize tables when true and blocks otherwise.
+        """
+        src = (EXAMPLES / 'logic/propositions.model').read_text(encoding='utf8')
+        original = parse(src)
+        formatted = serialize(original, table_layout)
+        assert dump_ir(parse(formatted)) == dump_ir(original)
+        ok, out = execute(formatted)
+        assert ok, out
+        assert 'PROVED theorem ModusPonens.conclusion' in out
+        assert 'axiom ModusPonens.premise' in out
+        assert 'axiom ModusPonens.implication' in out
+
+    def test_precedence(self: Self) -> None:
+        """Bind conjunction before XOR and XOR before inclusive OR."""
+        ok, out = execute(
+            self.header
+            + """theorems:
+  grouped: P or Q xor P and not Q iff (P ∨ (Q ⊕ (P ∧ ¬Q)))
+  conditional: P -> Q -> P
+""",
+        )
+        assert ok, out
+
+
 class TestFirstOrderLogic:
     """Exercise first-order entailment and counterexamples."""
 
@@ -208,6 +361,29 @@ theorems:
         assert not ok
         assert 'PROVED theorem Root.imported' in out
         assert 'UNKNOWN theorem Root.unsupported' in out
+
+    def test_proposition_imports(self: Self) -> None:
+        """Distinguish imported and local propositions with the same name."""
+        (self.root / 'lib.model').write_text(
+            'ontology: Lib\nversion: 1\npropositions:\n  - P\naxioms:\n  given: P\n',
+            encoding='utf8',
+        )
+        ok, out = execute(
+            """ontology: Root
+version: 1
+imports:
+  lib: lib.model
+propositions:
+  - P
+axioms:
+  local: not P
+theorems:
+  distinct: lib.P xor P
+""",
+            self.path,
+        )
+        assert ok, out
+        assert 'PROVED theorem Root.distinct' in out
 
 
 @InvalidInputSuite.cases(
