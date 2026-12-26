@@ -346,6 +346,7 @@ with tarfile.open(source) as archive:
         'tools/check_roadmap.py',
         'tools/prepare_release.py',
         'tools/release_policy.py',
+        'tools/release_records.py',
         'tools/release_version.py',
         'tools/test_dist.py',
         'tools/verify_distributions.py',
