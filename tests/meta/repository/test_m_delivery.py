@@ -26,9 +26,14 @@ from zipfile import ZipFile
 import pytest
 
 from tests.support.subtests import SubtestSuite
-from tools.prepare_release import CLIENTS, prepare
+from tools.prepare_release import prepare
 from tools.release_policy import development_version, main, records, select
-from tools.verify_distributions import verify_metadata, verify_payload
+from tools.release_version import CLIENTS
+from tools.verify_distributions import (
+    verify_client_version,
+    verify_metadata,
+    verify_payload,
+)
 
 from . import ROOT
 
@@ -49,6 +54,7 @@ class TestDelivery(SubtestSuite):
             ('source', None, None, 'PKG-INFO'),
             ('wheel', b'modellang-core', b'other', 'Name'),
             ('source', b'0.1.0.dev1230002', b'0.1.0', 'Version'),
+            ('wheel', b'0.1.0.dev1230002', b'0.1.0', 'Version'),
             ('source', b'Name:', b'Name: other\nName:', 'Name'),
             ('source', b'text/markdown', b'text/plain', 'Content-Type'),
             ('wheel', b'text/markdown', b'text/plain', 'Content-Type'),
@@ -123,8 +129,11 @@ class TestDelivery(SubtestSuite):
         if error is None:
             verify_metadata(wheel, source, version)
         else:
-            with pytest.raises(ValueError, match=error):
+            with pytest.raises(ValueError, match=error) as caught:
                 verify_metadata(wheel, source, version)
+            assert (wheel if target.startswith('wheel') else source).name in str(
+                caught.value,
+            )
 
     @pytest.mark.parametrize('artifact', ['wheel', 'source'])
     @pytest.mark.parametrize(
@@ -221,6 +230,47 @@ class TestDelivery(SubtestSuite):
         version = json.loads(package.read_bytes())['version']
         with ZipFile(tmp_path / f'dist/model-language-{version}.vsix') as archive:
             assert archive.read('extension/package.json') == package.read_bytes()
+
+    @pytest.mark.parametrize(
+        ('artifact', 'member', 'data'),
+        [
+            (
+                'dagitali-model-1.2.3.tgz',
+                'package/package.json',
+                b'{"version":"1.2.2"}',
+            ),
+            (
+                'model-language-1.2.3.vsix',
+                'extension/package.json',
+                b'{"version":"1.2.2"}',
+            ),
+            (
+                'model-language-1.2.3.vsix',
+                'extension.vsixmanifest',
+                b'<PackageManifest><Identity Version="1.2.2"/></PackageManifest>',
+            ),
+        ],
+    )
+    def test_client_drift(
+        self: Self,
+        artifact: str,
+        member: str,
+        data: bytes,
+    ) -> None:
+        """
+        Identify stale client metadata inside a correctly named package.
+
+        Parameters
+        ----------
+        artifact, member : str
+            Archive and internal manifest names.
+        data : bytes
+            Stale manifest payload.
+        """
+        with pytest.raises(ValueError) as caught:
+            verify_client_version(Path(artifact), member, data, '1.2.3')
+        assert f'{artifact}/{member}' in str(caught.value)
+        assert '1.2.2' in str(caught.value)
 
     @pytest.mark.parametrize(
         'event, ref, tag',
@@ -534,6 +584,7 @@ class TestDelivery(SubtestSuite):
         with (
             tempfile.TemporaryDirectory() as tmp,
             patch('tools.release_policy.render_records'),
+            patch('tools.release_policy.verify_manifests'),
         ):
             root = Path(tmp)
             directory = root / 'docs/releases'
