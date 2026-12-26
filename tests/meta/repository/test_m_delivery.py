@@ -8,14 +8,16 @@ Notes
 Create release tags only in temporary repositories.
 """
 
+import json
 import os
 import re
+import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 from collections.abc import Callable
-from contextlib import redirect_stdout
-from io import BytesIO, StringIO
+from io import BytesIO
 from pathlib import Path
 from typing import Self
 from unittest.mock import patch
@@ -24,7 +26,8 @@ from zipfile import ZipFile
 import pytest
 
 from tests.support.subtests import SubtestSuite
-from tools.release_policy import development_version, main, prepare, records, select
+from tools.prepare_release import CLIENTS, prepare
+from tools.release_policy import development_version, main, records, select
 from tools.verify_distributions import verify_metadata, verify_payload
 
 from . import ROOT
@@ -186,6 +189,39 @@ class TestDelivery(SubtestSuite):
             verify_payload(wheel, source, '1')
         assert (wheel if artifact == 'wheel' else source).name in str(caught.value)
 
+    def test_build_vsix_from_source_archive(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Package files with timestamps earlier than the ZIP epoch.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Extracted source tree with reproducible timestamps.
+        """
+        for name in (
+            'tools/build_vsix.py',
+            'editors/vscode/package.json',
+            'LICENSE',
+            'ROADMAP.md',
+        ):
+            path = tmp_path / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes((ROOT / name).read_bytes())
+            os.utime(path, (1, 1))
+        subprocess.run(
+            [sys.executable, 'tools/build_vsix.py'],
+            cwd=tmp_path,
+            env={**os.environ, 'PYTHON_DIST_DIR': 'dist'},
+            check=True,
+        )
+        package = tmp_path / 'editors/vscode/package.json'
+        version = json.loads(package.read_bytes())['version']
+        with ZipFile(tmp_path / f'dist/model-language-{version}.vsix') as archive:
+            assert archive.read('extension/package.json') == package.read_bytes()
+
     @pytest.mark.parametrize(
         'event, ref, tag',
         (
@@ -243,61 +279,155 @@ class TestDelivery(SubtestSuite):
         with pytest.raises(ValueError):
             development_version('0.1.0', 'bad', '1')
 
-    def test_prepare_candidate(
+    @pytest.mark.skipif(not shutil.which('uv'), reason='uv required for lock refresh')
+    @pytest.mark.parametrize(
+        ('args', 'distribution', 'client'),
+        [
+            (['--release-version', 'v0.2.0'], '0.2.0', '0.2.0'),
+            (['--release-version', '0.2.0-rc.2'], '0.2.0rc2', '0.2.0-rc.2'),
+            (['--development'], '0.1.0.dev1230002', '0.1.0-dev.1230002'),
+        ],
+    )
+    def test_prepare(
         self: Self,
         tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        args: list[str],
+        distribution: str,
+        client: str,
     ) -> None:
         """
-        Rewrite only the project version of a release candidate.
+        Compare preview, write, and repeat runs with a real offline uv lock.
 
         Parameters
         ----------
         tmp_path : Path
-            Disposable checkout with a matching tool version.
+            Disposable checkout without external dependencies.
+        monkeypatch : pytest.MonkeyPatch
+            Isolate workflow inputs and working directory.
+        capsys : pytest.CaptureFixture
+            Capture the manifest diff.
+        args : list of str
+            Preparation arguments.
+        distribution, client : str
+            Python and client version spellings.
         """
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setenv('UV_OFFLINE', '1')
+        monkeypatch.setenv('UV_CACHE_DIR', str(tmp_path / 'cache'))
+        monkeypatch.setenv('UV_FROZEN', '0')
+        monkeypatch.setenv('GITHUB_RUN_ID', '123')
+        monkeypatch.setenv('GITHUB_RUN_ATTEMPT', '2')
+        output = tmp_path / 'outputs'
+        monkeypatch.setenv('GITHUB_OUTPUT', str(output))
         project = tmp_path / 'pyproject.toml'
-        source = '[project]\nversion = "0.1.0rc2"\n[tool.demo]\nversion = "0.1.0rc2"\n'
+        source = (
+            '[project]\nname = "modellang-core"\nversion = "0.1.0rc2"\n'
+            'requires-python = ">=3.13"\n[tool.uv]\npackage = true\n'
+            '[tool.demo]\nversion = "0.1.0rc2"\n'
+        )
         project.write_text(source)
-        new = '0.1.0.dev1230001'
-        with pytest.raises(ValueError, match='Unexpected version'):
-            prepare(tmp_path, '0.1.0', new)
-        assert project.read_text() == source
-        prepare(tmp_path, '0.1.0-rc.2', new)
-        assert project.read_text() == source.replace('0.1.0rc2', new, 1)
-
-    def test_prepare_development_build(self: Self) -> None:
-        """Check workflow output and the disposable project version."""
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            (root / 'modellang_core').mkdir()
-            files = (
-                'pyproject.toml',
-                'modellang_core/cli.py',
-                'modellang_core/server.py',
-            )
+        subprocess.run(['uv', 'lock'], check=True)
+        monkeypatch.setenv('UV_FROZEN', '1')
+        for name in (*CLIENTS, 'modellang_core/cli.py', 'modellang_core/server.py'):
+            path = tmp_path / name
+            path.parent.mkdir(exist_ok=True, parents=True)
+            if name in CLIENTS:
+                path.write_text('{\n  "version": "0.1.0-rc.2"\n}\n')
+            else:
+                path.write_bytes((ROOT / name).read_bytes())
+        files = ['pyproject.toml', 'uv.lock', *CLIENTS]
+        before = {name: Path(name).read_bytes() for name in files}
+        argv = ['release_policy.py', 'prepare', *args]
+        monkeypatch.setattr('sys.argv', argv)
+        with patch('tools.release_policy.records', return_value='0.1.0-rc.2'):
+            main()
+            preview = capsys.readouterr().out
             for name in files:
-                (root / name).write_bytes((ROOT / name).read_bytes())
-            output = root / 'outputs'
-            env = {
-                'GITHUB_RUN_ID': '123',
-                'GITHUB_RUN_ATTEMPT': '2',
-                'GITHUB_OUTPUT': str(output),
-            }
-            version = records(ROOT)
-            expected = version.split('-')[0] + '.dev1230002'
-            with (
-                patch.dict(os.environ, env),
-                redirect_stdout(StringIO()) as log,
-                patch('sys.argv', ['release_policy.py', 'prepare']),
-                patch.object(Path, 'cwd', return_value=root),
-                patch('tools.release_policy.records', return_value=version),
-            ):
-                main()
-            assert log.getvalue().strip() == f'Development build {expected}'
-            assert output.read_text() == f'version={expected}\n'
-            assert expected in (root / 'pyproject.toml').read_text()
-            for name in files[1:]:
-                assert (root / name).read_bytes() == (ROOT / name).read_bytes()
+                assert f'+++ b/{name}' in preview
+                assert Path(name).read_bytes() == before[name]
+            assert not output.exists()
+            argv.append('--write')
+            main()
+            assert capsys.readouterr().out == preview
+            assert project.read_text() == source.replace('0.1.0rc2', distribution, 1)
+            assert Path('uv.lock').read_bytes() == before['uv.lock'].replace(
+                b'0.1.0rc2',
+                distribution.encode(),
+                1,
+            )
+            for name in CLIENTS:
+                assert json.loads(Path(name).read_bytes())['version'] == client
+            if '--development' in args:
+                assert output.read_text() == f'version={distribution}\n'
+            else:
+                assert not output.exists()
+            written = {name: Path(name).stat().st_mtime_ns for name in files}
+            main()
+            assert (
+                capsys.readouterr().out.strip()
+                == 'Release manifests already synchronized.'
+            )
+            assert written == {name: Path(name).stat().st_mtime_ns for name in files}
+        for name in ('modellang_core/cli.py', 'modellang_core/server.py'):
+            assert Path(name).read_bytes() == (ROOT / name).read_bytes()
+
+    def test_prepare_rejects_dependency_changes(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Reject a changed dependency before writing any manifest.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Temporary copy of the release files.
+        """
+        files = ['pyproject.toml', 'uv.lock', *CLIENTS]
+        for name in files:
+            path = tmp_path / name
+            path.parent.mkdir(exist_ok=True, parents=True)
+            path.write_bytes((ROOT / name).read_bytes())
+
+        def resolve(
+            command: list[str],
+            *,
+            cwd: Path,
+            **options: object,
+        ) -> None:
+            """
+            Simulate a successful resolution with an extra dependency.
+
+            Parameters
+            ----------
+            command : list of str
+                Expected uv invocation.
+            cwd : Path
+                Temporary lockfile directory.
+            **options : object
+                Additional subprocess settings.
+            """
+            assert command == ['uv', 'lock']
+            lock = cwd / 'uv.lock'
+            lock.write_text(
+                re.sub(
+                    r'(name = "modellang-core"\nversion = ")[^"]+',
+                    r'\g<1>0.2.0',
+                    lock.read_text(),
+                ),
+            )
+            with lock.open('a') as stream:
+                stream.write('\n[[package]]\nname = "unexpected"\nversion = "1"\n')
+
+        with (
+            patch('tools.prepare_release.subprocess.run', resolve),
+            pytest.raises(ValueError, match='uv.lock'),
+        ):
+            prepare(tmp_path, '0.2.0', write=True)
+        for name in files:
+            assert (tmp_path / name).read_bytes() == (ROOT / name).read_bytes()
 
     def test_published_wheel_verification(self: Self) -> None:
         """

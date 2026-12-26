@@ -35,6 +35,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Preview and apply release versions across Python, uv, Node.js, and VS Code with one command.
+  Preparation rejects dependency changes and leaves synchronized files untouched.
 - Report the running version consistently in CLI help, `model --version`, and language server
   initialization.  Source and editable runs follow the local project version even when an older
   distribution is installed.  Development builds no longer rewrite Python source files.

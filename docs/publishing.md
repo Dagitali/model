@@ -22,6 +22,7 @@ event can publish each build.
 - [Prepare the Accounts](#prepare-the-accounts)
 - [Configure GitHub](#configure-github)
 - [Delivery Alignment](#delivery-alignment)
+- [Prepare Release Manifests](#prepare-release-manifests)
 - [Publish Development Builds](#publish-development-builds)
   - [Rehearse on TestPyPI](#rehearse-on-testpypi)
 - [Publish Production Builds](#publish-production-builds)
@@ -102,6 +103,36 @@ flowchart TD
     V --> W["Compare wheel bytes, install and test the CLI and SDK import"]
 ```
 
+## Prepare Release Manifests
+
+From the repository root, activate the development environment and set the target once.  In a POSIX
+shell, enter a stable version or candidate when prompted.  The leading `v` is optional.
+
+```sh
+read -r target
+python -B tools/release_policy.py prepare --release-version "$target"
+```
+
+Review the diff before running the following command in the same shell.
+
+```sh
+python -B tools/release_policy.py prepare --release-version "$target" --write
+```
+
+Preparation sets `project.version` in `pyproject.toml`, refreshes `uv.lock` with `uv lock` in a
+temporary directory, and synchronizes `sdk/node/package.json` and `editors/vscode/package.json`.  A
+dependency change stops preparation before any file is written.  Omit `--release-version` to use the
+existing project version.  Repeat the preview to confirm that no changes remain.
+
+| Build | Python and uv | Node.js and VS Code | CLI and Server |
+| --- | --- | --- | --- |
+| Stable | `0.2.0` | `0.2.0` | `0.2.0` |
+| Candidate | `0.2.0rc2` | `0.2.0-rc.2` | `0.2.0-rc.2` |
+| Development | `0.2.0.dev1230002` | `0.2.0-dev.1230002` | `0.2.0.dev1230002` |
+
+These examples illustrate spelling only.  Update the dated release records separately and run
+`make records`.  Preparation does not commit, tag, or publish anything.
+
 ## Publish Development Builds
 
 Configure the TestPyPI publisher before merging into `develop`.  A manual CD run cannot publish to
@@ -112,10 +143,10 @@ A push to `develop` starts development delivery.  CD uses the major, minor, and 
 and a four-digit attempt number.  For example, run `123`, attempt `2` produces `0.1.0.dev1230002`
 for both `0.1.0` and `0.1.0rc2`.
 
-CD changes only `project.version` in the disposable checkout's `pyproject.toml`.  It keeps the
-declared patch number and never commits that edit or creates a tag.  The CLI and language server
-read the version from the running checkout or installed distribution.  Update the project version
-and release records explicitly when development moves to a new release.
+CD runs `python tools/release_policy.py prepare --development --write` in its disposable build
+checkout.  It reads `GITHUB_RUN_ID` and `GITHUB_RUN_ATTEMPT`, synchronizes the four files above,
+and reports the Python version to the build step.  Only the Python distributions are published
+for development builds.  Python source and release records stay unchanged.
 
 ### Rehearse on TestPyPI
 

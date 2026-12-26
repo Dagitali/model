@@ -173,6 +173,7 @@ files = [
 
   # Repository and release tooling
   "tools/check_roadmap.py",
+  "tools/prepare_release.py",
   "tools/release_policy.py",
   "tools/release_version.py",
   "tools/test_dist.py",
@@ -243,6 +244,7 @@ required = [
   # Testing and release tooling
   "tests/e2e/test_e_typed_client.py",
   "tools/conformance.py",
+  "tools/prepare_release.py",
   "tools/release_policy.py",
   "tools/release_version.py",
   "tools/verify_distributions.py",
@@ -337,6 +339,7 @@ include = [
 
   # Repository and release tooling
   "tools/check_roadmap.py",
+  "tools/prepare_release.py",
   "tools/release_policy.py",
   "tools/release_version.py",
   "tools/test_dist.py",
