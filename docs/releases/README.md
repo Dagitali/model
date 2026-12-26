@@ -44,9 +44,9 @@ changes and the versioned notes for compatibility, validation, and rollback guid
 
 ## Reading the Records
 
-Select the note for the release you are using.  For v0.1.3, both `model --version` and the Python
-package metadata report `0.1.3`.  The [version boundaries] explain how ontology headers and SDK
-versions are maintained independently.
+Run `model --version` and select the matching note above.  Each note includes installation and
+rollback guidance.  The [version boundaries] explain how ontology headers and SDK versions are
+maintained independently.
 
 ### Evidence Boundaries
 
@@ -91,9 +91,11 @@ headings and order below.
    the [artifact contracts].  Distinguish completed checks from pending or skipped checks.  Keep
    later migration advice separate from the original release results.  Include rollback steps, known
    limitations, and follow-up work.
-4. Link the note at the top of its series in this archive.  Label preparation dates explicitly.  At
-   release, verify the UTC tag date and update the changelog, its contents and inbound links, this
-   archive, and the versioned note together.  Remove any pending publication notices.
+4. Link the note at the top of its series in this archive.  Match the README release badge to the
+   first entry.  Keep pins, artifact filenames, and rollback commands in the dated note.  Label
+   preparation dates explicitly.  At release, verify the UTC tag date and update the changelog, its
+   contents and inbound links, this archive, and the versioned note together.  Remove any pending
+   publication notices.
 5. Run `make docs` and `make records` to check links, headings, and version consistency.  Run
    `make check` and `make check-release` in a clean checkout.  Check the SDK and editor tests.
    Review the [PyPI publication guide] separately before any tag or publication.

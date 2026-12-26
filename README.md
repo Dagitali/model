@@ -15,9 +15,9 @@ Maintainer Notes
 - Check the release version and installation instructions against package metadata.
 -->
 
-# MODEL 0.1.3
+# MODEL
 
-[![Release 0.1.3][release badge]][release notes]
+[![Release][release badge]][release notes archive]
 [![Python 3.13+][Python badge]][Python support]
 [![MIT License][license badge]][MIT License]
 [![CI workflow][CI badge]][CI workflow]
@@ -80,13 +80,13 @@ start with [Development](#development) and the [contributing guide].
 
 ## Release Status
 
-[MODEL v0.1.3][release notes] groups ten Python modules under `modellang_core.math`,
-`modellang_core.science`, and `modellang_core.tech`.  Update direct imports of these modules using
-the [migration policy].  Existing ontologies, proof certificates, CLI commands, and SDK v1 clients
-need no changes.  MODEL remains classified as Alpha.  See the [changelog] for details.
+MODEL is in Alpha.  The release badge identifies the release documented in this checkout.  Run
+`model --version` and select the matching entry in the [release notes archive] for exact
+installation commands, changes, and rollback steps.  See the [migration policy] before upgrading
+code that imports domain implementations directly.
 
-The release badge identifies the version described here.  See the [release report] for validation
-results and [PyPI Publication](#pypi-publication) for how development and stable builds are published.
+The [changelog] lists changes by release.  See the [release report] for validation results and
+[PyPI Publication](#pypi-publication) for how development and stable builds are published.
 
 ## Features
 
@@ -114,10 +114,10 @@ The quickstart works in any directory with MODEL installed.
 
 ## Installation
 
-Install this release from PyPI in an activated virtual environment.
+Install MODEL from PyPI in a fresh, activated virtual environment.
 
 ```sh
-python -m pip install modellang-core==0.1.3
+python -m pip install modellang-core
 ```
 
 For an isolated CLI from PyPI, use `uv tool install modellang-core`.  To try the current source,
@@ -131,7 +131,7 @@ model --version
 model self-test
 ```
 
-For this release, expect `MODEL 0.1.3` and a self-test result starting with `PASS`.  See the
+Check the reported version and look for a self-test result starting with `PASS`.  See the
 [installation guide] for Windows, macOS, Linux, and downloaded wheels.  If you use `uv sync` in a
 checkout, prefix commands with `uv run`, as in `uv run model self-test`.
 
@@ -372,7 +372,6 @@ discussions and report security concerns [privately].
 [TestPyPI rehearsal]: docs/publishing.md#rehearse-on-testpypi
 [release contracts]: docs/release-contracts.md
 [release notes archive]: docs/releases/README.md
-[release notes]: docs/releases/v0.1.3.md
 [repository safety]: docs/repository-safety.md
 [source inventory]: docs/source-inventory.md
 [first ontology tutorial]: docs/tutorials/first-ontology.md

@@ -27,9 +27,18 @@ dependencies.
 
 ## Installation
 
-Download the Python wheel and `dagitali-model-0.1.3.tgz` from the same [GitHub release].  Install
-the wheel first and keep the environment active so `model` is on `PATH`.  From your Node.js project,
-run `npm install ./dagitali-model-0.1.3.tgz`, adjusting the archive path as needed.
+Download the Python wheel and Node.js archive from one [GitHub release].  Put both files in an empty
+`dist/` directory under your Node.js project.  Activate a Python virtual environment and run these
+commands from your project in a POSIX shell.
+
+```sh
+python -m pip install ./dist/modellang_core-*.whl
+npm install ./dist/dagitali-model-*.tgz
+model --version
+```
+
+Keep the environment active so the client can find `model` on `PATH`.  For exact filenames and
+commands without wildcards, see the [release archive].
 
 ## Quickstart
 
@@ -45,9 +54,9 @@ console.log(model.ask("Tile is_a Square", {source}).status);
 
 ## Requests and Responses
 
-With MODEL 0.1.3, `model.infer("prove", "Tile is_a Square", {source, engine: "logic"})` returns a
-verdict with evidence.  Use `infer(operation, expression, input)` for `prove`, `select`, and
-`evaluate`.  The input accepts optional `engine` and `world` fields.
+With the quickstart source, `model.infer("prove", "Tile is_a Square", {source, engine: "logic"})`
+returns a verdict with evidence.  Use `infer(operation, expression, input)` for `prove`, `select`,
+and `evaluate`.  The input accepts optional `engine` and `world` fields.
 
 Use `check(input)`, `ask(goal, input)`, or `select(query, input)`.  Pass either `{file}` or
 `{source}` as input.  A failed request throws `SDKError` with `code` and `details`.  Use
@@ -62,4 +71,5 @@ current directory, and 60,000 ms. Each invocation appends `sdk` and blocks while
 Output is limited to 16 MiB per batch.  Use only trusted local models and paths.  See `SDK.md` in
 the MODEL distribution for the protocol and shared tests.
 
-[GitHub release]: https://github.com/Dagitali/model/releases/tag/v0.1.3
+[release archive]: https://github.com/Dagitali/model/blob/main/docs/releases/README.md
+[GitHub release]: https://github.com/Dagitali/model/releases

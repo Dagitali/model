@@ -109,8 +109,8 @@ TestPyPI.  To test a checkout without publishing, use the [disposable installati
 
 A push to `develop` starts development delivery.  CD uses the major, minor, and patch numbers from
 `pyproject.toml` and replaces any release candidate suffix with `.dev` followed by the GitHub run ID
-and a four-digit attempt number.  For example, run `123`, attempt `2` produces `0.1.3.dev1230002`
-for both `0.1.3` and `0.1.3rc2`.
+and a four-digit attempt number.  For example, run `123`, attempt `2` produces `0.1.0.dev1230002`
+for both `0.1.0` and `0.1.0rc2`.
 
 CD changes only `project.version` in the disposable checkout's `pyproject.toml`.  It keeps the
 declared patch number and never commits that edit or creates a tag.  The CLI and language server
