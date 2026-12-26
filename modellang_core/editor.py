@@ -27,7 +27,7 @@ from .validation import Prepared, prepare
 
 
 STD = Path(__file__).parent.resolve() / 'stdlib'
-SECTIONS = 'ontology version declarations namespace imports classes individuals attributes relations is_a has_a properties instances instance_of facts rules proofs prove theorems queries definitions axioms lemmas strategies vocabulary sets numbers tuples binary_relations functions evaluate symbols algebra base_uri uris equivalent provenance uncertain constraints goals timeline temporal intervals ordering contexts spatial modal worlds accessibility agents laws counterfactuals random_variables joint_distributions bayesian causal fuzzy claims sequences discover conjectures structures induction natural_functions citations analogy'.split()
+SECTIONS = 'ontology version declarations namespace imports classes individuals propositions attributes relations is_a has_a properties instances instance_of facts rules proofs prove theorems queries definitions axioms lemmas strategies vocabulary sets numbers tuples binary_relations functions evaluate symbols algebra base_uri uris equivalent provenance uncertain constraints goals timeline temporal intervals ordering contexts spatial modal worlds accessibility agents laws counterfactuals random_variables joint_distributions bayesian causal fuzzy claims sequences discover conjectures structures induction natural_functions citations analogy'.split()
 MATH = {
     'box': '□',
     'diamond': '◇',
@@ -85,6 +85,7 @@ KEYS = {
 TYPES = {
     'classes': 5,
     'individuals': 13,
+    'propositions': 17,
     'instances': 13,
     'attributes': 7,
     'relations': 7,

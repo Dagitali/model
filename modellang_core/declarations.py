@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self
 
-from .formulas import collect
+from .formulas import OPERATORS, collect
 from .logic import ID
 from .math import expressions
 from .source_syntax import SOURCE_VERSION, Node, source_level
@@ -290,6 +290,16 @@ class Module(_ModuleState):
         _, facts, _, _ = self.program
         for key in sorted(facts.declared):
             self.declare(key, 'class')
+        if 'propositions' in blocks:
+            for node in blocks['propositions'].children:
+                node.check(node.leaf().startswith('- '), 'use - Name for propositions')
+                name = node.text[2:]
+                node.check(name not in self.symbols, f'duplicate declaration {name}')
+                node.check(name not in OPERATORS, f'reserved proposition name {name}')
+                try:
+                    self.declare(name, 'proposition')
+                except ValueError as error:
+                    node.fail(str(error))
         if 'individuals' in blocks:
             for node in blocks['individuals'].children:
                 node.check(node.leaf().startswith('- '), 'use - Name for individuals')

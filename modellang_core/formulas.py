@@ -1,7 +1,7 @@
 """
 :mod:`modellang_core.formulas` module.
 
-Parse closed, first-order formulas into JSON-serializable, resolved trees.
+Resolve propositional and first-order formulas into serializable trees.
 """
 
 from __future__ import annotations
@@ -19,8 +19,9 @@ if TYPE_CHECKING:
 # SECTION: CONSTANTS
 
 
-SECTIONS = {'axioms', 'definitions', 'lemmas', 'theorems'}
-TOKEN = re.compile(rf'<=>|<->|=>|->|!=|[≡∀∃¬∧∨⇒⇔↔→≠=(),.]|\?{ID}|{REF}|0|[1-9][0-9]*')
+OPERATORS = {**LOGICAL_ALIASES, 'xor': '⊕', 'XOR': '⊕'}
+SECTIONS = {'propositions', 'axioms', 'definitions', 'lemmas', 'theorems'}
+TOKEN = re.compile(rf'<=>|<->|=>|->|!=|[≡∀∃¬∧∨⊕⇒⇔↔→≠=(),.]|\?{ID}|{REF}|0|[1-9][0-9]*')
 
 
 # !SECTION
@@ -35,7 +36,8 @@ class Parser(TreeParser):
     pattern = TOKEN
     invalid_token = 'unexpected text {rest!r}'
     operand = 'expression'
-    operators = LOGICAL_ALIASES
+    operators = OPERATORS
+    precedence = {**TreeParser.precedence, '⊕': 4, '∧': 5}
 
     def __init__(
         self: Self,
@@ -60,6 +62,7 @@ class Parser(TreeParser):
         ValueError
             If the text contains an unexpected token.
         """
+        self.propositional = False
         self.module = module
         self.signatures = signatures
         self.bound: set[str] = set()
@@ -156,7 +159,7 @@ class Parser(TreeParser):
             If a binder or operand is invalid.
         """
         t = self.take()
-        op = LOGICAL_ALIASES.get(t, t)
+        op = self.operators.get(t, t)
         if t == '(':
             a = self.expr()
             self.take(')')
@@ -186,6 +189,17 @@ class Parser(TreeParser):
                 args.append(self.take())
             self.take(')')
             return self.predicate(t, args)
+        following = self.peek()
+        if (
+            following in ('', ')')
+            or self.operators.get(following, following) in self.precedence
+        ):
+            if t in ('true', 'false'):
+                return ('bool', t == 'true')
+            if not re.fullmatch(REF, t):
+                raise ValueError(f'expected proposition, found {t}')
+            self.propositional = True
+            return ('proposition', self.module.resolve(t, 'proposition'))
         p = self.take()
         if p in ('=', '≠', '!='):
             x, left_sort = self.term(t)
@@ -204,6 +218,50 @@ class Parser(TreeParser):
 
 
 # SECTION: FUNCTIONS
+
+
+def parse_statement(
+    value: str,
+    module: Module,
+    signatures: dict[str, Signature],
+) -> tuple[Any, ...]:
+    """
+    Try closed logic before math, retaining errors for bare propositions.
+
+    Parameters
+    ----------
+    value : str
+        Single-line statement body.
+    module : Module
+        Local and imported names.
+    signatures : dict
+        Predicate signatures visible in this module.
+
+    Returns
+    -------
+    tuple
+        Resolved logical or mathematical expression.
+
+    Raises
+    ------
+    ValueError
+        If neither grammar accepts the statement.
+    """
+    parser = None
+    try:
+        parser = Parser(value, module, signatures)
+        return parser.parse()
+    except ValueError as error:
+        if module.minor < 5:
+            raise
+        from .math.expressions import Expression
+
+        try:
+            return ('math', Expression(value, module).parse())
+        except ValueError:
+            if parser and parser.propositional:
+                raise error from None
+            raise
 
 
 def prepare(
@@ -301,16 +359,9 @@ def collect(
             labels.add(key)
             node.check(value, 'expected a single-line closed formula')
             try:
-                try:
-                    expr = Parser(value, module, signatures).parse()
-                except ValueError:
-                    if module.minor < 5:
-                        raise
-                    from .math.expressions import Expression
-
-                    expr = ('math', Expression(value, module).parse())
-            except ValueError as e:
-                raise ValueError(f'line {node.line}: {e}') from None
+                expr = parse_statement(value, module, signatures)
+            except ValueError as error:
+                node.fail(str(error))
             module.formulas.append((section[:-1], module.namespace + '.' + key, expr))
 
 

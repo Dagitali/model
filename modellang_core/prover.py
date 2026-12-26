@@ -347,6 +347,10 @@ class Prover:
             if not z.is_bool(result):
                 raise ValueError('expected a mathematical proposition')
             return result
+        if op == 'proposition':
+            return z.Bool('proposition:' + t[1])
+        if op == 'bool':
+            return z.BoolVal(t[1])
         if op == 'atom':
             return self.atom(t[1:], env)
         if op in ('=', '≠'):
@@ -362,10 +366,13 @@ class Prover:
         if op == '¬':
             return z.Not(a)
         b = self.formula(t[2], env)
-        return {'∧': z.And, '∨': z.Or, '⇒': z.Implies, '⇔': lambda x, y: x == y}[op](
-            a,
-            b,
-        )
+        return {
+            '∧': z.And,
+            '∨': z.Or,
+            '⊕': z.Xor,
+            '⇒': z.Implies,
+            '⇔': lambda x, y: x == y,
+        }[op](a, b)
 
     def add(
         self: Self,
@@ -396,7 +403,7 @@ class Prover:
         str
             Comma-separated labels of supporting premises.
         """
-        return ', '.join(self.names[str(k)] for k in self.solver.unsat_core()) or (
+        return ', '.join(core_labels(self.solver, self.names)) or (
             'logic and mathematical definitions' if self.has_math else 'logic alone'
         )
 
@@ -533,6 +540,33 @@ class Prover:
                 return None, self.solver.reason_unknown()
             return False, ''
 
+    def verdict(
+        self: Self,
+        expr: z3.BoolRef,
+    ) -> tuple[str, str]:
+        """
+        Check both polarities against the same consistent premises.
+
+        Parameters
+        ----------
+        expr : z3.BoolRef
+            Resolved claim to decide.
+
+        Returns
+        -------
+        tuple of str
+            Verdict and supporting labels or reason for uncertainty.
+        """
+        proved, why = self.try_unsat(self.z.Not(expr))
+        if proved:
+            return 'PROVED', why
+        refuted, other = self.try_unsat(expr)
+        if refuted:
+            return 'REFUTED', other
+        if proved is None or refuted is None:
+            return 'INCONCLUSIVE', why or other
+        return 'UNKNOWN', 'Neither the claim nor its negation follows.'
+
     def prove(
         self: Self,
         kind: str,
@@ -569,21 +603,18 @@ class Prover:
             from . import strategies
 
             return strategies.verify(self, kind, label, expr, plan)
-        proved, why = self.try_unsat(self.z.Not(expr))
-        if proved:
-            print(f'PROVED {kind} {label}\n  support: {why}')
-            if kind == 'lemma':
+        status, detail = self.verdict(expr)
+        if status in ('PROVED', 'REFUTED'):
+            if status == 'REFUTED' and kind == 'goal':
+                status = 'DISPROVED'
+            print(f'{status} {kind} {label}\n  support: {detail}')
+            if status == 'PROVED' and kind == 'lemma':
                 self.add('lemma ' + label, expr)
-            return True
-        refuted, other = self.try_unsat(expr)
-        if refuted:
-            status = 'DISPROVED' if kind == 'goal' else 'REFUTED'
-            print(f'{status} {kind} {label}\n  support: {other}')
-        elif proved is None or refuted is None:
-            print(f'INCONCLUSIVE {kind} {label} ({why or other})')
+        elif status == 'INCONCLUSIVE':
+            print(f'INCONCLUSIVE {kind} {label} ({detail})')
         else:
             print(f'UNKNOWN {kind} {label}')
-        return False
+        return status == 'PROVED'
 
 
 # !SECTION

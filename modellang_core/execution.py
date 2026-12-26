@@ -238,7 +238,8 @@ def report(
     )
     schema = getattr(facts, 'schema', {})
     if prover:
-        print(f'First-order logic | {len(schema['formulas'])} named formulas')
+        label = 'Logic' if 'propositions' in schema else 'First-order logic'
+        print(f'{label} | {len(schema['formulas'])} named formulas')
     for label, reading in getattr(facts, 'weather', {}).items():
         print(f'{label} — {reading.describe()}')
     for label, category in getattr(facts, 'categories', {}).items():
