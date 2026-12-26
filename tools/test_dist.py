@@ -9,11 +9,14 @@ import os
 import re
 import subprocess
 import sys
-import tarfile
 import tempfile
-from email.parser import BytesHeaderParser
 from pathlib import Path
-from zipfile import ZipFile
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING or __package__:
+    from . import verify_distributions
+else:
+    import verify_distributions
 
 # SECTION: FUNCTIONS
 
@@ -36,7 +39,7 @@ def smoke(
     Raises
     ------
     ValueError
-        If the artifacts or CLI version disagree with metadata.
+        If an archive, installed version, or example result is incorrect.
     subprocess.CalledProcessError
         If installation, metadata validation, or a self-test fails.
     """
@@ -48,7 +51,9 @@ def smoke(
     if not match:
         raise ValueError('Missing distribution version')
     version = match[1]
-    client_source = Path('tests/e2e/test_e_typed_client.py').read_bytes()
+    client_source = (
+        Path(__file__).resolve().parents[1] / 'tests/e2e/test_e_typed_client.py'
+    ).read_bytes()
     wheels = list(folder.glob('*.whl'))
     sources = list(folder.glob('*.tar.gz'))
     prefix = f'modellang_core-{version}'
@@ -57,13 +62,19 @@ def smoke(
         prefix + '.tar.gz',
     ]:
         raise ValueError('Expected exactly one matching wheel and source distribution')
-    verify_metadata(wheels[0], sources[0], version)
+    verify_distributions.verify_metadata(wheels[0], sources[0], version)
+    fixtures = verify_distributions.verify_payload(wheels[0], sources[0], version)
     environment = os.environ.copy()
-    for key in ('PYTHONPATH', 'PYTHONHOME', 'VIRTUAL_ENV'):
+    environment['PYTHONIOENCODING'] = 'utf-8'
+    for key in ('PYTHONPATH', 'PYTHONHOME', 'VIRTUAL_ENV', 'MYPYPATH'):
         environment.pop(key, None)
     for package in wheels + sources:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
+            for name, data in fixtures.items():
+                target = root / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
             client = root / 'typed_client.py'
             client.write_bytes(client_source)
             bindir = root / 'env' / ('Scripts' if os.name == 'nt' else 'bin')
@@ -107,6 +118,16 @@ def smoke(
                     client,
                 )
             run(cli, 'self-test', '--json')
+            for stem, fragment in verify_distributions.EXAMPLES.items():
+                example = f'examples/{stem}.model'
+                output = subprocess.check_output(
+                    [cli, 'run', example],
+                    cwd=root,
+                    env=environment,
+                    encoding='utf-8',
+                )
+                if fragment not in output:
+                    raise ValueError(f'{package.name}: {example} expected {fragment!r}')
             expected = 'MODEL ' + version.replace('rc', '-rc.')
             for command in ((cli,), (python, '-I', '-m', 'modellang_core')):
                 result = subprocess.check_output(
@@ -125,87 +146,6 @@ def smoke(
                     check=True,
                 )
             print(package.name, expected)
-
-
-def verify_metadata(
-    wheel: Path,
-    source: Path,
-    version: str,
-) -> None:
-    """
-    Check both archives before installation can regenerate metadata.
-
-    Parameters
-    ----------
-    wheel : pathlib.Path
-        Built wheel.
-    source : pathlib.Path
-        Source distribution from the same build.
-    version : str
-        Expected Python package version from the project metadata.
-
-    Raises
-    ------
-    ValueError
-        If metadata is missing, ambiguous, or inconsistent with the project.
-    """
-    root = Path(__file__).resolve().parents[1]
-    license_text = (root / 'LICENSE').read_bytes()
-    if not license_text.strip():
-        raise ValueError('Empty project LICENSE')
-    prefix = f'modellang_core-{version}'
-    with ZipFile(wheel) as package:
-        names = [n for n in package.namelist() if n.endswith('.dist-info/METADATA')]
-        if names != [f'{prefix}.dist-info/METADATA']:
-            raise ValueError(f'Expected one matching METADATA in {wheel.name}')
-        wheel_data = package.read(names[0])
-        notice = f'{prefix}.dist-info/licenses/LICENSE'
-        if (
-            package.namelist().count(notice) != 1
-            or package.read(notice) != license_text
-        ):
-            raise ValueError(f'Expected one matching LICENSE in {wheel.name}')
-    with tarfile.open(source, 'r:gz') as archive:
-        entries = [
-            m
-            for m in archive
-            if m.name.count('/') == 1 and m.name.endswith('/PKG-INFO')
-        ]
-        if (
-            len(entries) != 1
-            or entries[0].name != f'{prefix}/PKG-INFO'
-            or not entries[0].isfile()
-        ):
-            raise ValueError(f'Expected one matching PKG-INFO in {source.name}')
-        stream = archive.extractfile(entries[0])
-        if stream is None:
-            raise ValueError(f'Unreadable PKG-INFO in {source.name}')
-        with stream:
-            source_data = stream.read()
-        notices = [m for m in archive if m.name == f'{prefix}/LICENSE']
-        if len(notices) != 1 or not notices[0].isfile():
-            raise ValueError(f'Expected one regular LICENSE in {source.name}')
-        stream = archive.extractfile(notices[0])
-        if stream is None:
-            raise ValueError(f'Unreadable LICENSE in {source.name}')
-        with stream:
-            if stream.read() != license_text:
-                raise ValueError(f'Incorrect LICENSE in {source.name}')
-    description = (root / 'docs/PYPI.md').read_text(encoding='utf8').strip()
-    for path, data in ((wheel, wheel_data), (source, source_data)):
-        metadata = BytesHeaderParser().parsebytes(data)
-        for field, expected in (
-            ('Name', 'modellang-core'),
-            ('Version', version),
-            ('Description-Content-Type', 'text/markdown'),
-            ('License-Expression', 'MIT'),
-            ('License-File', 'LICENSE'),
-        ):
-            if metadata.get_all(field) != [expected]:
-                raise ValueError(f'Expected {field}: {expected} in {path.name}')
-        body = data.decode('utf8').replace('\r\n', '\n').partition('\n\n')[2]
-        if body.strip() != description:
-            raise ValueError(f'Expected docs/PYPI.md as the description in {path.name}')
 
 
 # !SECTION
