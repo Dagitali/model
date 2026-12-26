@@ -76,13 +76,12 @@ class TestReleaseRecords:
     @pytest.mark.parametrize(
         ('name', 'line', 'error'),
         [
-            (CHANGELOG, re.compile(r'- \[\\\[\d'), 'Duplicate version'),
             (CHANGELOG, re.compile(r'## \[\d'), 'Duplicate version'),
             (ARCHIVE, re.compile(r'- \[MODEL v\d'), 'Duplicate version'),
             (ROADMAP, re.compile(r'\| \d'), 'Duplicate version'),
             (CHANGELOG, '## [9.3.0-rc.2] - 2030-02-04', 'Conflicting date'),
             (ARCHIVE, '- [MODEL v9.3.0-rc.2] — 2030-02-04.', 'Conflicting date'),
-            (README, '<!-- releases:summary -->', 'Invalid release markers'),
+            (README, '## Release Status', 'Expected one section'),
             ('docs/releases/v9.3.0-rc.2.md', '# MODEL v9.3.0-rc.2', 'Duplicate'),
         ],
     )
@@ -117,41 +116,107 @@ class TestReleaseRecords:
             render_records(checkout, '9.3.0-rc.2', write=True)
         assert all(p.read_bytes() == original for p, original in before.items())
 
-    @pytest.mark.parametrize(
-        ('name', 'key'),
-        [
-            (CHANGELOG, 'contents'),
-            (CHANGELOG, 'history'),
-            (ARCHIVE, 'series'),
-            (ARCHIVE, 'archive'),
-            (README, 'summary'),
-        ],
-    )
-    def test_lost_markers(
+    def test_duplicate_entries(
         self: Self,
         checkout: Path,
-        name: str,
-        key: str,
     ) -> None:
         """
-        Detect removed delimiters even when visible Markdown is unchanged.
+        Reject duplicate contents on check and repair them on explicit sync.
 
         Parameters
         ----------
         checkout : Path
             Disposable release tree.
-        name, key : str
-            Document and managed section to damage.
         """
         render_records(checkout, '9.3.0-rc.2', write=True)
-        path = checkout / name
-        text = path.read_bytes()
-        for prefix in ('', '/'):
-            text = text.replace(f'<!-- {prefix}releases:{key} -->'.encode(), b'')
-        path.write_bytes(text)
-        with pytest.raises(ValueError, match=f'Invalid release markers for {key}'):
+        path = checkout / CHANGELOG
+        clean = path.read_bytes()
+        links = re.search(rb'^- \[\\\[\d.*\n', clean, re.M)
+        assert links is not None
+        duplicate = clean.replace(links[0], links[0] * 2)
+        path.write_bytes(duplicate)
+        with pytest.raises(ValueError, match='Duplicate version'):
             render_records(checkout, '9.3.0-rc.2', check=True)
-        assert path.read_bytes() == text
+        render_records(checkout, '9.3.0-rc.2')
+        assert path.read_bytes() == duplicate
+        render_records(checkout, '9.3.0-rc.2', write=True)
+        assert path.read_bytes() == clean
+
+    @pytest.mark.parametrize('fence', ['````', '~~~'])
+    def test_fenced_examples(
+        self: Self,
+        checkout: Path,
+        fence: str,
+    ) -> None:
+        """
+        Ignore sample releases throughout synchronization and validation.
+
+        Parameters
+        ----------
+        checkout : Path
+            Disposable release tree.
+        fence : str
+            Markdown code fence delimiter.
+        """
+        example = (
+            f'{fence}markdown\n## Unreleased\n## Release Status\n'
+            '## Delivered Milestones\n## Planned Releases\n'
+            '## [9.3.0-rc.2] - 1999-01-01\n'
+            '- [MODEL v9.3.0-rc.2] — 1999-01-01.\n'
+            '| 9.3.0-rc.2 | Example | [MODEL v9.3.0-rc.2] |\n'
+            '[release badge]: sample\n# MODEL v1.2.3\n## Validation\n'
+            f'{fence}\n'
+        ).encode()
+        for name in (
+            CHANGELOG,
+            ARCHIVE,
+            README,
+            ROADMAP,
+            'docs/releases/v9.3.0-rc.2.md',
+        ):
+            path = checkout / name
+            path.write_bytes(example + path.read_bytes())
+        render_records(checkout, '9.3.0-rc.2', write=True)
+        assert records(checkout) == '9.3.0-rc.2'
+        for name in (CHANGELOG, ARCHIVE, README, ROADMAP):
+            assert (checkout / name).read_bytes().startswith(example)
+
+    @pytest.mark.parametrize(
+        ('name', 'heading'),
+        [
+            (CHANGELOG, 'Unreleased'),
+            (ARCHIVE, 'Reading the Records'),
+            (ROADMAP, 'Delivered Milestones'),
+            (README, 'Release Status'),
+        ],
+    )
+    @pytest.mark.parametrize('copies', [0, 2])
+    def test_invalid_sections(
+        self: Self,
+        checkout: Path,
+        name: str,
+        heading: str,
+        copies: int,
+    ) -> None:
+        """
+        Reject missing or ambiguous section boundaries before writing.
+
+        Parameters
+        ----------
+        checkout : Path
+            Disposable release tree.
+        name, heading : str
+            Document and heading to alter.
+        copies : int
+            Number of heading occurrences after editing.
+        """
+        path = checkout / name
+        title = f'## {heading}\n'.encode()
+        path.write_bytes(path.read_bytes().replace(title, title * copies))
+        before = {p: p.read_bytes() for p in checkout.rglob('*.md')}
+        with pytest.raises(ValueError, match=heading):
+            render_records(checkout, '9.3.0-rc.2', write=True)
+        assert all(p.read_bytes() == original for p, original in before.items())
 
     @pytest.mark.parametrize(
         'name',
@@ -215,6 +280,36 @@ class TestReleaseRecords:
         assert location in str(caught.value)
         assert '9.2.0' in str(caught.value)
 
+    def test_successive_releases(
+        self: Self,
+        checkout: Path,
+    ) -> None:
+        """
+        Keep candidate annotations when adding a stable release.
+
+        Parameters
+        ----------
+        checkout : Path
+            Disposable release tree.
+        """
+        render_records(checkout, '9.3.0-rc.2', write=True)
+        archive = checkout / ARCHIVE
+        link = b'[changes for v9.3.0-rc.2].\n'
+        annotated = link + b'  - Keep this candidate annotation.\n'
+        archive.write_bytes(archive.read_bytes().replace(link, annotated))
+        candidate = archive.with_name('v9.3.0-rc.2.md').read_bytes()
+        archive.with_name('v9.3.0.md').write_bytes(
+            candidate.replace(b'v9.3.0-rc.2', b'v9.3.0')
+            .replace(b'2030-02-03', b'2030-02-04')
+            .replace(b'Improve\nnavigation.', b'Improve search.'),
+        )
+
+        render_records(checkout, '9.3.0', write=True)
+        render_records(checkout, '9.3.0', check=True)
+        body = archive.read_bytes()
+        assert annotated in body
+        assert body.index(b'- [MODEL v9.3.0]') < body.index(b'- [MODEL v9.3.0-rc.2]')
+
     def test_sync(
         self: Self,
         checkout: Path,
@@ -263,11 +358,8 @@ class TestReleaseRecords:
             else:
                 assert path.read_bytes() == original
         assert b'Pending work.' in changelog.read_bytes()
-        historical = (
-            before[changelog]
-            .split(b'<!-- /releases:history -->')[1]
-            .split(b'[MIT License]:')[0]
-        )
+        history = before[changelog].split(b'[MIT License]:')[0]
+        historical = history[history.index(b'## [') :]
         assert historical in changelog.read_bytes()
         assert b'#930-rc2---2030-02-03' in changelog.read_bytes()
         assert b'release-9.3.0--rc.2-blue' in Path(README).read_bytes()
