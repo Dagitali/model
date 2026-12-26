@@ -4,6 +4,7 @@
 Exercise release record preparation in a disposable documentation tree.
 """
 
+import re
 import shutil
 from pathlib import Path
 from typing import Self
@@ -75,9 +76,10 @@ class TestReleaseRecords:
     @pytest.mark.parametrize(
         ('name', 'line', 'error'),
         [
-            (CHANGELOG, '## [0.1.3] - 2026-12-26', 'Duplicate version'),
-            (ARCHIVE, '- [MODEL v0.1.3] — 2026-12-26.', 'Duplicate version'),
-            (ROADMAP, '| 0.1.3 | Duplicate | Example |', 'Duplicate version'),
+            (CHANGELOG, re.compile(r'- \[\\\[\d'), 'Duplicate version'),
+            (CHANGELOG, re.compile(r'## \[\d'), 'Duplicate version'),
+            (ARCHIVE, re.compile(r'- \[MODEL v\d'), 'Duplicate version'),
+            (ROADMAP, re.compile(r'\| \d'), 'Duplicate version'),
             (CHANGELOG, '## [9.3.0-rc.2] - 2030-02-04', 'Conflicting date'),
             (ARCHIVE, '- [MODEL v9.3.0-rc.2] — 2030-02-04.', 'Conflicting date'),
             (README, '<!-- releases:summary -->', 'Invalid release markers'),
@@ -88,7 +90,7 @@ class TestReleaseRecords:
         self: Self,
         checkout: Path,
         name: str,
-        line: str,
+        line: str | re.Pattern[str],
         error: str,
     ) -> None:
         """
@@ -98,17 +100,58 @@ class TestReleaseRecords:
         ----------
         checkout : Path
             Prepared documentation tree.
-        name, line : str
-            File and conflicting text.
+        name : str
+            File to modify.
+        line : str or re.Pattern
+            Conflicting text or pattern selecting an existing row to duplicate.
         error : str
             Expected diagnostic.
         """
         path = checkout / name
+        if isinstance(line, re.Pattern):
+            rows = path.read_text(encoding='utf8').splitlines()
+            line = next(filter(line.match, rows))
         path.write_bytes(line.encode() + b'\n' + path.read_bytes())
         before = {p: p.read_bytes() for p in checkout.rglob('*.md')}
         with pytest.raises(ValueError, match=error):
             render_records(checkout, '9.3.0-rc.2', write=True)
         assert all(p.read_bytes() == original for p, original in before.items())
+
+    @pytest.mark.parametrize(
+        ('name', 'key'),
+        [
+            (CHANGELOG, 'contents'),
+            (CHANGELOG, 'history'),
+            (ARCHIVE, 'series'),
+            (ARCHIVE, 'archive'),
+            (README, 'summary'),
+        ],
+    )
+    def test_lost_markers(
+        self: Self,
+        checkout: Path,
+        name: str,
+        key: str,
+    ) -> None:
+        """
+        Detect removed delimiters even when visible Markdown is unchanged.
+
+        Parameters
+        ----------
+        checkout : Path
+            Disposable release tree.
+        name, key : str
+            Document and managed section to damage.
+        """
+        render_records(checkout, '9.3.0-rc.2', write=True)
+        path = checkout / name
+        text = path.read_bytes()
+        for prefix in ('', '/'):
+            text = text.replace(f'<!-- {prefix}releases:{key} -->'.encode(), b'')
+        path.write_bytes(text)
+        with pytest.raises(ValueError, match=f'Invalid release markers for {key}'):
+            render_records(checkout, '9.3.0-rc.2', check=True)
+        assert path.read_bytes() == text
 
     @pytest.mark.parametrize(
         'name',

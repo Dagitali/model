@@ -20,6 +20,8 @@ from urllib.parse import unquote
 import pytest
 
 from tests.support.subtests import SubtestSuite
+from tools.release_policy import read_version
+from tools.release_records import render_records
 
 from . import ROOT
 
@@ -260,6 +262,10 @@ class TestDocumentation(SubtestSuite):
         assert '[release notes archive]: docs/releases/README.md' in readme.splitlines()
         badge = f'https://img.shields.io/badge/release-{version}-blue.svg'
         assert f'[release badge]: {badge}' in readme.splitlines()
+
+    def test_release_indexes(self: Self) -> None:
+        """Check staged Markdown indexes against their dated release notes."""
+        render_records(ROOT, read_version(ROOT), check=True)
 
 
 # !SECTION
