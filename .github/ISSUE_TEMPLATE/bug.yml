@@ -31,7 +31,7 @@ body:
   - type: textarea
     id: environment
     attributes:
-      label: MODEL, Python and OS Versions
+      label: MODEL, Python, and OS Versions
       description: Include the command output of model --version and installation method.
     validations:
       required: true
