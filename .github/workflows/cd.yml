@@ -179,7 +179,7 @@ jobs:
       - name: Set an isolated development version
         id: development
         if: needs.select-release.outputs.mode == 'develop'
-        run: python tools/release_policy.py prepare
+        run: python tools/release_policy.py prepare --development --write
 
       - name: Set up Node.js for stable client packages
         if: needs.select-release.outputs.mode == 'release'
