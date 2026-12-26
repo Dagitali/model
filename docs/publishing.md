@@ -144,10 +144,12 @@ A push to `develop` starts development delivery.  CD uses the major, minor, and 
 and a four-digit attempt number.  For example, run `123`, attempt `2` produces `0.1.0.dev1230002`
 for both `0.1.0` and `0.1.0rc2`.
 
-CD runs `python tools/release_policy.py prepare --development --write` in its disposable build
-checkout.  It reads `GITHUB_RUN_ID` and `GITHUB_RUN_ATTEMPT`, synchronizes the four files above,
-and reports the Python version to the build step.  Only the Python distributions are published
-for development builds.  Python source and release records stay unchanged.
+CD copies the verified Git index into a fresh runner directory.  It runs
+`python tools/release_policy.py prepare --development --write` in that copy and builds, tests, and
+packages the development artifacts there.  Preparation reads `GITHUB_RUN_ID` and
+`GITHUB_RUN_ATTEMPT`, synchronizes the four files above, and reports the Python version to the build
+step.  Only the Python distributions are published for development builds.  Python source and
+release records stay unchanged.
 
 ### Rehearse on TestPyPI
 
