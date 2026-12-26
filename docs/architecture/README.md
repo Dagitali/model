@@ -255,6 +255,9 @@ flowchart TD
 
 ### Possible Future Package Structure
 
+The [domain subpackage map] proposes internal moves within `modellang_core`.  It records the
+existing imports, tests, and coverage to preserve when grouping related subjects.
+
 Today one Python distribution, `modellang-core`, includes all six capabilities.  The names below
 describe potential boundaries within this repository or across separate projects.  Only the core
 package is built today.  The command names remain `model` and `model-lsp`.
@@ -284,4 +287,5 @@ package is built today.  The command names remain `model` and `model-lsp`.
 [shared procedures]: ../engineering.md#shared-procedures
 [source inventory]: ../source-inventory.md#maintained-sources
 [change-impact map]: change-impact-map.md
+[domain subpackage map]: domain-subpackages.md
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md
