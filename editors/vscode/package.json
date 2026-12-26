@@ -2,7 +2,7 @@
   "name": "model-language",
   "displayName": "MODEL Language",
   "description": "MODEL live proof diagnostics, guided construction, interactive knowledge graphs and REPL.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "license": "MIT",
   "publisher": "dagitali",
   "engines": {

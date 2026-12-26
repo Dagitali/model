@@ -24,7 +24,7 @@ Maintainer Notes
 Follow the [installation guide] to install the CLI and Python language server from source or a
 release wheel.  Run `model --version` to confirm the installation.
 
-Download `model-language-0.1.1.vsix` from the [GitHub release] matching your CLI version.  For a
+Download `model-language-0.1.2.vsix` from the [GitHub release] matching your CLI version.  For a
 checkout, extract the `MODEL-distributions` artifact from the same CI revision or
 [build the distributions] locally.  Both place the VSIX in `dist/`.  The extension bundles its
 JavaScript dependencies, so you do not need Node.js to use it.
@@ -180,4 +180,4 @@ workspace.
 [squares.model]: examples/proofs/squares.model
 [strategies.model]: examples/proofs/strategies.model
 [campus.model]: examples/semantics/campus.model
-[GitHub release]: https://github.com/Dagitali/model/releases/tag/v0.1.1
+[GitHub release]: https://github.com/Dagitali/model/releases/tag/v0.1.2

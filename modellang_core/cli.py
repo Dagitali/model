@@ -36,7 +36,7 @@ from .syntax import (
 # SECTION: CONSTANTS
 
 
-_DESCRIPTION = 'MODEL 0.1.1 — ontology compiler, inference and proof checking.'
+_DESCRIPTION = 'MODEL 0.1.2 — ontology compiler, inference and proof checking.'
 
 
 # !SECTION
@@ -362,7 +362,7 @@ Project commands
     )
     flag = partial(cli.add_argument, action='store_true')
     cli.add_argument('action', choices=ACTIONS)
-    cli.add_argument('--version', action='version', version='MODEL 0.1.1')
+    cli.add_argument('--version', action='version', version='MODEL 0.1.2')
     flag('--table', help='use tables in encode or format')
     flag('--legacy', help='encode period-terminated statements')
     cli.add_argument('file', help='UTF-8 source or - for standard input')
