@@ -505,6 +505,18 @@
       "PROVED": 3
     }
   },
+  "examples/logic/propositions.model": {
+    "check": {
+      "ontology": "ModusPonens",
+      "valid": true,
+      "facts": 0,
+      "rules": 0
+    },
+    "exit": 0,
+    "verdicts": {
+      "PROVED": 5
+    }
+  },
   "examples/math/category.model": {
     "check": {
       "ontology": "Diagrams",

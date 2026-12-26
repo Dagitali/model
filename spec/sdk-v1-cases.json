@@ -1,6 +1,9 @@
 [
   {"method":"check","params":{"source":"ontology: Tiny\nversion: 1\ndeclarations: implicit\nfacts:\n  - A is_a Point\n"},"expected":{"ontology":"Tiny","valid":true,"facts":1,"rules":0}},
   {"method":"check","params":{"file":"examples/negation.model"},"expected":{"ontology":"Shapes","valid":true,"facts":2,"rules":2}},
+  {"method":"ask","params":{"file":"examples/logic/propositions.model","goal":"Q"},"expected":{"ontology":"ModusPonens","status":"PROVED"}},
+  {"method":"ask","params":{"file":"examples/logic/propositions.model","goal":"P xor Q"},"expected":{"ontology":"ModusPonens","status":"DISPROVED"}},
+  {"method":"ask","params":{"file":"examples/logic/propositions.model","goal":"P and R"},"error":"MODEL_ERROR"},
   {"method":"ask","params":{"file":"examples/negation.model","goal":"Tile is_a NonCircularSquare"},"expected":{"ontology":"Shapes","status":"PROVED"}},
   {"method":"ask","params":{"file":"examples/negation.model","goal":"Tile is_a Circle"},"expected":{"ontology":"Shapes","status":"DISPROVED"}},
   {"method":"ask","params":{"file":"examples/negation.model","goal":"Tile is_a Blue"},"expected":{"ontology":"Shapes","status":"UNKNOWN"}},
