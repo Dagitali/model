@@ -65,7 +65,7 @@ def records(
     release_version: str | None = None,
 ) -> str:
     """
-    Validate release notes, dates, roadmap and branch identity.
+    Validate release notes, dates, roadmap, and branch identity.
 
     Parameters
     ----------
@@ -174,7 +174,7 @@ def select(
     Raises
     ------
     ValueError
-        If the route, tag or commit is invalid.
+        If the route, tag, or commit is invalid.
     subprocess.CalledProcessError
         If Git cannot verify release ancestry.
     """
