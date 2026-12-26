@@ -39,6 +39,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Detect version drift across release records, manifests, runtime clients, and built artifacts.
+  Build development distributions in a temporary copy of the verified source.
 - Derive release summaries and links from dated notes and keep measured evidence with each note.
 - Preview and apply release versions across Python, uv, Node.js, and VS Code with one command.
   Preparation rejects dependency changes and leaves synchronized files untouched.
@@ -48,7 +50,7 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## [0.1.3] - 2026-12-26
 
-[MODEL v0.1.3] groups domain subpackages, mirrored test suites, updated documentation, and installed
+[MODEL v0.1.3] — Domain subpackages, mirrored test suites, updated documentation, and installed
 distribution checks.
 
 - Move astronomy, biology, chemistry, geology, meteorology, and physics to `modellang_core.science`.

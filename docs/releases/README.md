@@ -72,10 +72,10 @@ headings and order below.
 1. [Prepare release manifests].  Review [Unreleased] and the [roadmap] separately.  Pending changes
    stay in place until a maintainer decides which items belong in the release.
 2. Create `docs/releases/vVERSION.md` with the title `# MODEL vVERSION`.  Use public version
-   spelling, including `-rc.N` for a candidate.  After a blank line, write one plain-text line in
-   the form `YYYY-MM-DD — Short summary.` followed by a blank line.  Use the preparation date for a
-   candidate and verify the UTC tag date for a release.  Follow the [example note][MODEL v0.1.3] and
-   include the following sections in the contents list.
+   spelling, including `-rc.N` for a candidate.  After a blank line, write one plain-text paragraph
+   in the form `YYYY-MM-DD — Short summary.` followed by a blank line.  Use the preparation date for
+   a candidate and verify the UTC tag date for a release.  Follow the [example note][MODEL v0.1.3]
+   and include the following sections in the contents list.
 
    - Highlights
    - Change Scope

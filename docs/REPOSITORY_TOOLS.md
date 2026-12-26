@@ -109,7 +109,7 @@ and formatting targets.  [python.mk] manages the Python environment and runs too
 | `make type-audit` | Report outstanding typing problems across the full implementation |
 | `make check-python-source` | Verify selected signatures and NumPy docstrings |
 | `make check-file-headers` / `make check-required-files` | Check Python and Markdown headers or mandatory paths |
-| `make records` | Compare the project version with the changelog, roadmap, and release notes |
+| `make records` | Check branch, optional release tag, manifests, release records, CLI, and server versions |
 | `make release-changelog RELEASE_VERSION=x.y.z` | Run the record checks and require a dated entry for that version |
 | `make conformance` | Check grammar and language conformance cases |
 | `make test` | Run the full pytest suite without building distributions |

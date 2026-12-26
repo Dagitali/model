@@ -16,12 +16,24 @@ if TYPE_CHECKING or __package__:
     from .check_roadmap import validate
     from .prepare_release import prepare
     from .release_records import STABLE, VERSION, render_records
-    from .release_version import project_version, public_version
+    from .release_version import (
+        project_version,
+        public_version,
+        require_version,
+        verify_manifests,
+        verify_runtime,
+    )
 else:
     from check_roadmap import validate
     from prepare_release import prepare
     from release_records import STABLE, VERSION, render_records
-    from release_version import project_version, public_version
+    from release_version import (
+        project_version,
+        public_version,
+        require_version,
+        verify_manifests,
+        verify_runtime,
+    )
 
 # SECTION: FUNCTIONS
 
@@ -54,6 +66,8 @@ def records(
     root: Path,
     branch: str = '',
     release_version: str | None = None,
+    *,
+    tag: str = '',
 ) -> str:
     """
     Validate release notes, dates, roadmap, and branch identity.
@@ -66,6 +80,8 @@ def records(
         Source branch for GitFlow version matching.
     release_version : str, optional
         Additional stable or candidate version to require in the changelog.
+    tag : str, optional
+        Exact Git release tag supplied by the caller.
 
     Returns
     -------
@@ -77,7 +93,14 @@ def records(
     ValueError
         If records disagree or a release branch is invalid.
     """
-    current = read_version(root)
+    version = project_version(root)
+    current = public_version(version)
+    if not re.fullmatch(VERSION, current):
+        raise ValueError(f'pyproject.toml: invalid release version {version!r}')
+    require_version('pyproject.toml', version, current.replace('-rc.', 'rc'))
+    if tag:
+        require_version('Git tag', tag, 'v' + current)
+    verify_manifests(root, version)
     validate((root / 'ROADMAP.md').read_text(encoding='utf8'), current)
     seen = set()
     for line in (root / 'CHANGELOG.md').read_text(encoding='utf8').splitlines():
@@ -108,7 +131,7 @@ def records(
             candidate = candidate.removeprefix('prepare-')
         if candidate.removeprefix('v') != current or not re.fullmatch(STABLE, current):
             raise ValueError(
-                'Release or hotfix branch must match the stable project version',
+                f'Branch {branch!r} must match stable pyproject.toml version {current}',
             )
     return current
 
@@ -270,6 +293,9 @@ def main() -> None:
         choices=['records', 'delivery', 'prepare', 'sync-records'],
     )
     parser.add_argument('--branch', default='')
+    parser.add_argument('--tag', default='', help='Expected Git release tag')
+    parser.add_argument('--runtime', action='store_true', help='Probe CLI and server')
+
     parser.add_argument(
         '--release-version',
         help='Stable or candidate version to check or prepare',
@@ -285,6 +311,8 @@ def main() -> None:
         help='Apply the manifest or release record diff',
     )
     args = parser.parse_args()
+    if args.mode != 'records' and (args.runtime or args.tag):
+        parser.error('--runtime and --tag require records mode')
     if args.mode == 'sync-records':
         if args.development or args.release_version is not None or args.branch:
             parser.error(
@@ -336,8 +364,22 @@ def main() -> None:
         return
     if args.mode == 'records':
         try:
-            version = records(root, args.branch, args.release_version)
-        except ValueError as error:
+            branch = args.branch
+            tag = args.tag or env.get('RELEASE_TAG', '')
+            if args.runtime:
+                branch = branch or env.get('GITHUB_HEAD_REF', '')
+                ref = env.get('GITHUB_REF', '')
+                if ref.startswith('refs/tags/'):
+                    require_version('Git tag', tag or ref[10:], ref[10:])
+                    tag = ref[10:]
+                elif ref.startswith('refs/heads/'):
+                    branch = branch or ref.removeprefix('refs/heads/')
+                if not branch and (root / '.git').exists():
+                    branch = git('branch', '--show-current')
+            version = records(root, branch, args.release_version, tag=tag)
+            if args.runtime:
+                verify_runtime(root, version)
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
             parser.error(str(error))
         print('Validated release records for', args.release_version or version)
         return

@@ -34,6 +34,14 @@ Use the [release checklist] to update the records and [archive] together.  Run `
 preparing artifacts.  For release and hotfix branches, the [release record gate] also compares the
 source branch with the stable project version.  A release candidate does not authorize a stable tag.
 
+After `make setup`, run `make records` for a read-only check of the current branch, dated records,
+the editable project in `uv.lock`, and both client manifests against `pyproject.toml`.  It runs the
+checkout CLI and sends a language server initialization request.  To check an intended tag before
+creating it, set `RELEASE_TAG` to the full tag name and run
+`make records RELEASE_TAG="$RELEASE_TAG"`.  The pull request gate runs the static checks without
+installing MODEL.  CD separately verifies tag identity and ancestry.  No distribution directory is
+required for the source checks.
+
 CLI help, `model --version`, and the language server's `initialize` response share one version
 reader.  Source and editable runs use `project.version` beside the imported package.  Wheel and
 source archive installations use `modellang-core` distribution metadata.  A Python candidate such as
@@ -67,6 +75,10 @@ tools, and npm installed.  The [release verifier] inspects the archives before t
 | Python source archive | SDK types, `py.typed`, examples, tests, and a roadmap matching the checkout |
 | Node archive | The packaged client, manifest, and README match the files in `sdk/node/`. |
 | VSIX | Extension version, bundled client, license notices, commands, grammars, and snippets |
+
+The verifier rejects missing or additional builds of each package format.  It checks the versions
+inside the Node.js package, the VSIX JSON and XML manifests, and both Python metadata records.  The
+Python source archive must also carry the matching project version, lockfile, and client manifests.
 
 Both archives must contain one matching copy of each Python module, including nested package
 initializers, the `py.typed` marker, standard ontologies, `vocabulary.model`, `elements.csv`, and
