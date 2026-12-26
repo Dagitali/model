@@ -20,10 +20,6 @@ links each version to its compatibility guidance, validation evidence, and rollb
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
-<!-- releases:contents -->
-- [\[0.1.3\] - 2026-12-26](#013---2026-12-26)
-<!-- /releases:contents -->
-- [Unreleased](#unreleased)
 - [\[0.1.3\] - 2026-12-26](#013---2026-12-26)
 - [\[0.1.2\] - 2026-12-25](#012---2026-12-25)
 - [\[0.1.1\] - 2026-12-25](#011---2026-12-25)
@@ -39,6 +35,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Check release indexes during Markdown pre-commit validation.  Report both line numbers for
+  duplicate version entries and derive release records from Markdown headings, links, and rows.
 - Detect version drift across release records, manifests, runtime clients, and built artifacts.
   Build development distributions in a temporary copy of the verified source.
 - Derive release summaries and links from dated notes and keep measured evidence with each note.

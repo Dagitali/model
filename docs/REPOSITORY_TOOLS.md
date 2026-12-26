@@ -118,7 +118,7 @@ and formatting targets.  [python.mk] manages the Python environment and runs too
 | `make test-meta` | Check repository structure, automation, and API contracts |
 | `make coverage` | Measure the complete suite with [branch coverage] |
 | `make docs-markdown` | Run the shared Popo Markdown checks |
-| `make docs` | Check headers, links, contents labels, and Title Case, including GitHub-generated headings |
+| `make docs` | Check headers, links, contents labels, release indexes, and Title Case, including GitHub-generated headings |
 | `make workflows` | Check GitHub Actions with an installed actionlint |
 
 ## Explicit Operations
@@ -183,9 +183,12 @@ failure on those branches during a manual `pre-commit run --all-files`.  Use `ma
 validate a protected branch checkout and follow the [branch routing guide] for changes.
 
 The commit stage runs `make guardrails` and reports mixed line endings without rewriting files.
-Markdown changes trigger `make docs` to check links, headers, and contents labels.  Python source
-and stub changes trigger `make check-pre-commit` for lint, formatting, and type checks.  The
-pre-push hook runs `make check-pre-push`, which delegates to `make check`.
+Markdown changes trigger `make docs` to check links, headers, contents labels, and release indexes.
+Keep the release headings and versioned links intact.  When changing a dated note, review the output
+of `python tools/release_policy.py sync-records` before applying it with `--write`.  Include the
+note and its generated changes in the same commit.  Python source and stub changes trigger
+`make check-pre-commit` for lint, formatting, and type checks.  The pre-push hook runs
+`make check-pre-push`, which delegates to `make check`.
 
 Use a fresh output directory for release testing.  The default is `dist/`.  To keep existing
 artifacts, run `make check-release PYTHON_DIST_DIR="release output"` with an unused directory.  The

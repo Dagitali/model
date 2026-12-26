@@ -12,10 +12,10 @@ from textwrap import fill
 from typing import TYPE_CHECKING, Self
 
 if TYPE_CHECKING or __package__:
-    from .check_roadmap import number, validate
+    from .check_roadmap import number, validate, visible_markdown
     from .prepare_release import apply_changes
 else:
-    from check_roadmap import number, validate
+    from check_roadmap import number, validate, visible_markdown
     from prepare_release import apply_changes
 
 # SECTION: CONSTANTS
@@ -25,6 +25,7 @@ STABLE = rf'{NUMBER}\.{NUMBER}\.{NUMBER}'
 VERSION = rf'{STABLE}(?:-rc\.[1-9][0-9]*)?'
 
 DAY = r'[0-9]{4}-[0-9]{2}-[0-9]{2}'
+PROSE = r'[^\n]+(?:\n(?![-#|<\x00\[])[^\n]+)*'
 
 ARCHIVE = 'docs/releases/README.md'
 CHANGELOG = 'CHANGELOG.md'
@@ -90,7 +91,7 @@ def read_notes(
     for path in sorted((root / ARCHIVE).parent.glob('v*.md')):
         if not path.resolve().is_relative_to(root.resolve()):
             raise ValueError(f'Invalid release path {path.name}')
-        text = path.read_text(encoding='utf8')
+        text = visible_markdown(path.read_text(encoding='utf8'))
         titles = re.findall(rf'^# MODEL v({VERSION})$', text, re.M)
         if len(titles) != 1 or titles[0] in dates or path.name != f'v{titles[0]}.md':
             raise ValueError(f'Duplicate or invalid release version in {path.name}')
@@ -120,45 +121,373 @@ def read_notes(
     return sorted(notes, key=lambda note: number(note.version))
 
 
-def replace_block(
+def replace_one(
     text: str,
-    key: str,
-    content: str,
+    pattern: str,
+    replacement: str,
+    label: str,
 ) -> str:
     """
-    Replace one delimited Markdown block without touching its surroundings.
+    Replace a single recognizable summary or reference.
+
+    Parameters
+    ----------
+    text : str
+        Markdown document or section.
+    pattern : str
+        Pattern identifying the complete field.
+    replacement : str
+        New field value.
+    label : str
+        Diagnostic name.
+
+    Returns
+    -------
+    str
+        Text with one substitution.
+
+    Raises
+    ------
+    ValueError
+        If the expected field is absent or repeated.
+    """
+    matches = list(re.finditer(pattern, visible_markdown(text), re.M))
+    if len(matches) != 1:
+        raise ValueError(f'Expected one {label}')
+    match = matches[0]
+    return text[: match.start()] + replacement + text[match.end() :]
+
+
+def section(
+    text: str,
+    title: str,
+) -> tuple[int, int]:
+    """
+    Locate the body of a unique second-level heading.
 
     Parameters
     ----------
     text : str
         Markdown document.
-    key : str
-        Unique section identifier.
-    content : str
-        Generated Markdown.
+    title : str
+        Required heading text.
 
     Returns
     -------
-    str
-        Updated document.
+    tuple of int
+        Start and end offsets in the original document.
 
     Raises
     ------
     ValueError
-        If markers are missing, repeated, reversed, or nested.
+        If the heading is absent or ambiguous.
     """
-    start = f'<!-- releases:{key} -->\n'
-    end = f'<!-- /releases:{key} -->'
-    prefix, _, rest = text.partition(start)
-    old, sep, suffix = rest.partition(end)
-    if text.count(start) != 1 or text.count(end) != 1 or not sep or 'releases:' in old:
-        raise ValueError(f'Invalid release markers for {key}')
-    return prefix + start + content + '\n' + end + suffix
+    view = visible_markdown(text)
+    headings = list(re.finditer(rf'^## {re.escape(title)}[ \t]*$', view, re.M))
+    if len(headings) != 1:
+        raise ValueError(f'Expected one section titled {title}')
+    start = headings[0].end()
+    end = re.compile(r'^#{1,2} ', re.M).search(view, start)
+    return start, end.start() if end else len(text)
+
+
+def update_archive(
+    text: str,
+    notes: list[Note],
+) -> str:
+    """
+    Place dated entries under their matching major and minor series.
+
+    Parameters
+    ----------
+    text : str
+        Release archive.
+    notes : list of Note
+        Managed releases in ascending version order.
+
+    Returns
+    -------
+    str
+        Archive with updated navigation and summaries.
+
+    Raises
+    ------
+    ValueError
+        If an existing series has lost its heading or contents link.
+    """
+    series: dict[str, dict[str, str]] = {}
+    for note in reversed(notes):
+        group = note.version.partition('-')[0].rsplit('.', 1)[0]
+        series.setdefault(group, {})[note.version] = fill(
+            f'- [MODEL v{note.version}] — {note.day}.  {note.summary}  '
+            f'See [changes for v{note.version}].',
+            width=100,
+            subsequent_indent='  ',
+            break_long_words=False,
+            break_on_hyphens=False,
+        )
+    boundary, _ = section(text, 'Reading the Records')
+    index = text[:boundary]
+    for group, entries in reversed(series.items()):
+        title = f'{group} Series'
+        view = visible_markdown(index)
+        if f'## {title}' not in view.splitlines():
+            if f'- [{title}]' in view or f'- [MODEL v{group}.' in view:
+                raise ValueError(f'Missing {title} heading')
+            first = re.search(r'^## \d+\.\d+ Series$', view, re.M)
+            if not first:
+                raise ValueError('Missing archive series')
+            body = '\n'.join(entries.values())
+            index = (
+                index[: first.start()]
+                + f'## {title}\n\n{body}\n\n'
+                + index[first.start() :]
+            )
+        else:
+            start, end = section(index, title)
+            if f'- [{title}]' not in view[:start]:
+                raise ValueError(f'Missing {title} contents link')
+            body = update_entries(
+                index[start:end],
+                rf'^- \[MODEL v({VERSION})\] — {DAY}\. [^\n]*'
+                r'(?:\n  [^\n]*)*?\[changes\s+for\s+v\1\]\.$',
+                entries,
+                title,
+            )
+            index = index[:start] + body + index[end:]
+    contents = update_entries(
+        index,
+        r'^- \[(\d+\.\d+) Series\]\(#[^)\n]+\)$',
+        {
+            group: f'- [{group} Series](#{group.replace('.', '')}-series)'
+            for group in series
+        },
+        'archive contents',
+    )
+    return contents + text[boundary:]
+
+
+def update_changelog(
+    text: str,
+    notes: list[Note],
+) -> str:
+    """
+    Refresh the contents and dated introductions while retaining detail.
+
+    Parameters
+    ----------
+    text : str
+        Changelog including pending and historical changes.
+    notes : list of Note
+        Managed releases in ascending version order.
+
+    Returns
+    -------
+    str
+        Updated changelog.
+    """
+    start, end = section(text, 'Unreleased')
+    links = {'Unreleased': '- [Unreleased](#unreleased)'}
+    links.update(
+        {
+            n.version: f'- [\\[{n.version}\\] - {n.day}](#{n.anchor})'
+            for n in reversed(notes)
+        },
+    )
+    contents = update_entries(
+        text[:start],
+        rf'^- \[(?:\\\[)?(Unreleased|{VERSION})(?:\\\] - {DAY})?\]\(#[^) \n]+\)$',
+        links,
+        'changelog contents',
+    )
+    history = update_entries(
+        text[end:],
+        rf'^## \[({VERSION})\] - {DAY}\n\n\[MODEL v\1\] — {PROSE}',
+        {
+            n.version: f'## [{n.version}] - {n.day}\n\n'
+            + fill(
+                f'[MODEL v{n.version}] — {n.summary}',
+                width=100,
+                break_long_words=False,
+                break_on_hyphens=False,
+            )
+            for n in reversed(notes)
+        },
+        'changelog introductions',
+        separator='\n\n',
+    )
+    return contents + text[start:end] + history
+
+
+def update_entries(
+    text: str,
+    pattern: str,
+    entries: dict[str, str],
+    label: str,
+    *,
+    separator: str = '\n',
+) -> str:
+    """
+    Refresh keyed Markdown entries and insert new releases in order.
+
+    Parameters
+    ----------
+    text : str
+        Document or section to edit.
+    pattern : str
+        Structural pattern with the entry key in its first group.
+    entries : dict
+        Ordered generated entries keyed by version or label.
+    label : str
+        Diagnostic name of the index.
+    separator : str, optional
+        Delimiter for newly inserted entries.
+
+    Returns
+    -------
+    str
+        Updated text with intervening authored content preserved.
+
+    Raises
+    ------
+    ValueError
+        If no insertion point exists or existing entries are ambiguous.
+    """
+    keys = list(entries)
+    positions = {key: i for i, key in enumerate(keys)}
+    last = 0
+    edits: list[tuple[int, int, str]] = []
+    seen: dict[str, str] = {}
+    cursor = 0
+    for match in re.finditer(pattern, visible_markdown(text), re.M):
+        key = match[1]
+        if key not in entries:
+            continue
+        if key in seen:
+            if seen[key] != match[0] or match[0] != entries[key]:
+                raise ValueError(f'Duplicate version {key} in {label}')
+            end = match.end()
+            if text.startswith(separator, end):
+                end += len(separator)
+            edits.append((match.start(), end, ''))
+            continue
+        seen[key] = match[0]
+        index = positions[key]
+        if index < cursor:
+            raise ValueError(f'Unordered entries in {label}')
+        replacement = separator.join(entries[k] for k in keys[cursor : index + 1])
+        last = len(edits)
+        edits.append((match.start(), match.end(), replacement))
+        cursor = index + 1
+    if not seen:
+        raise ValueError(f'Missing {label}')
+    if cursor < len(keys):
+        start, end, value = edits[last]
+        extra = separator.join(entries[k] for k in keys[cursor:])
+        edits[last] = (start, end, value + separator + extra)
+    for start, end, value in reversed(edits):
+        text = text[:start] + value + text[end:]
+    return text
+
+
+def update_roadmap(
+    text: str,
+    notes: list[Note],
+) -> str:
+    """
+    Update the version table in Delivered Milestones only.
+
+    Parameters
+    ----------
+    text : str
+        Public roadmap.
+    notes : list of Note
+        Managed releases in ascending version order.
+
+    Returns
+    -------
+    str
+        Roadmap with updated milestones.
+
+    Raises
+    ------
+    ValueError
+        If the milestone table is absent or ambiguous.
+    """
+    start, end = section(text, 'Delivered Milestones')
+    tables = list(
+        re.finditer(
+            r'^\| Version \| Capability \| Reference \|\n(?:\|[^\n]+\|\n?)+',
+            visible_markdown(text[start:end]),
+            re.M,
+        ),
+    )
+    if len(tables) != 1:
+        raise ValueError('Expected one delivered milestone table')
+    table = tables[0]
+    rows = update_entries(
+        table[0],
+        rf'^\| ({VERSION}) \| [^|\n]+ \| \[MODEL v\1\] \|$',
+        {
+            n.version: f'| {n.version} | {n.summary} | [MODEL v{n.version}] |'
+            for n in notes
+        },
+        'delivered milestones',
+    )
+    return text[: start + table.start()] + rows + text[start + table.end() :]
+
+
+def update_readme(
+    text: str,
+    note: Note,
+) -> str:
+    """
+    Refresh the release summary, note link, and badge.
+
+    Parameters
+    ----------
+    text : str
+        Project README.
+    note : Note
+        Latest release.
+
+    Returns
+    -------
+    str
+        Updated README.
+    """
+    start, end = section(text, 'Release Status')
+    summary = replace_one(
+        text[start:end],
+        rf'^\[MODEL v{VERSION}\] — {DAY}\. {PROSE}',
+        fill(
+            f'[MODEL v{note.version}] — {note.day}.  {note.summary}',
+            width=100,
+            break_long_words=False,
+            break_on_hyphens=False,
+        ),
+        'README release summary',
+    )
+    text = replace_one(
+        text[:start] + summary + text[end:],
+        rf'^\[MODEL v{VERSION}\]: [^\n]+',
+        f'[MODEL v{note.version}]: docs/releases/v{note.version}.md',
+        'README release reference',
+    )
+    return replace_one(
+        text,
+        r'^\[release badge\]: [^\n]+',
+        '[release badge]: https://img.shields.io/badge/release-'
+        f'{note.version.replace('-', '--')}-blue.svg',
+        'release badge',
+    )
 
 
 def check_dates(
     pages: dict[str, str],
     dates: dict[str, str],
+    *,
+    repair: bool = False,
 ) -> None:
     """
     Check existing records and proposed changes against the dated notes.
@@ -169,27 +498,40 @@ def check_dates(
         Public Markdown indexes.
     dates : dict
         Authored date for each release.
+    repair : bool, optional
+        Defer duplicate checks until identical entries have been removed.
 
     Raises
     ------
     ValueError
         If an index repeats a version or disagrees with the note.
     """
+    pages = {name: visible_markdown(text) for name, text in pages.items()}
+    contents = pages[CHANGELOG].partition('\n## Unreleased')[0].splitlines()
+    if not repair and contents.count('- [Unreleased](#unreleased)') != 1:
+        raise ValueError('Expected one Unreleased link in CHANGELOG.md contents')
     for name, pattern in (
         (CHANGELOG, rf'^## \[v?({VERSION})\] - ({DAY})$'),
         (ARCHIVE, rf'^- \[MODEL v({VERSION})\] — ({DAY})\.'),
         (CHANGELOG, rf'^- \[\\\[({VERSION})\\\] - ({DAY})\]'),
         (README, rf'^\[MODEL v({VERSION})\] — ({DAY})\.'),
     ):
-        seen = set()
-        for version, day in re.findall(pattern, pages[name], re.M):
-            if version in seen:
-                raise ValueError(f'Duplicate version {version} in {name}')
+        seen: dict[str, int] = {}
+        for line, text in enumerate(pages[name].splitlines(), 1):
+            match = re.match(pattern, text)
+            if not match:
+                continue
+            version, day = match.groups()
+            if not repair and version in seen:
+                raise ValueError(
+                    f'Duplicate version {version} in {name} '
+                    f'at lines {seen[version]} and {line}',
+                )
             if dates.get(version) != day:
                 raise ValueError(
                     f'Conflicting date or missing note for {version} in {name}',
                 )
-            seen.add(version)
+            seen[version] = line
 
 
 def render_records(
@@ -227,120 +569,38 @@ def render_records(
     notes = read_notes(root, dates)
     if not notes or notes[-1].version != current:
         raise ValueError(f'Expected a dated note for latest project version {current}')
-    check_dates(pages, dates)
-    newest = notes[-1]
-    managed = '|'.join(re.escape(n.version) for n in notes)
-    descending = list(reversed(notes))
-    series: list[str] = []
-    entries = []
-    for note in descending:
-        group = note.version.partition('-')[0].rsplit('.', 1)[0]
-        if group not in series:
-            if series:
-                entries.append('')
-            series.append(group)
-            entries.append(f'## {group} Series\n')
-        entries.append(
-            fill(
-                f'- [MODEL v{note.version}] — {note.day}.  {note.summary}  '
-                f'See [changes for v{note.version}].',
-                width=100,
-                subsequent_indent='  ',
-                break_long_words=False,
-                break_on_hyphens=False,
-            ),
-        )
-    blocks = {
-        ARCHIVE: {
-            'series': '\n'.join(
-                f'- [{v} Series](#{v.replace('.', '')}-series)' for v in series
-            ),
-            'archive': '\n'.join(entries),
-            'changes': '\n'.join(
-                f'[changes for v{n.version}]: ../../CHANGELOG.md#{n.anchor}'
-                for n in sorted(notes, key=lambda n: n.anchor)
-            ),
-        },
-        CHANGELOG: {
-            'contents': '\n'.join(
-                f'- [\\[{n.version}\\] - {n.day}](#{n.anchor})' for n in descending
-            ),
-            'history': '\n\n'.join(
-                f'## [{n.version}] - {n.day}\n\n'
-                + fill(
-                    f'[MODEL v{n.version}] — {n.summary}',
-                    width=100,
-                    break_long_words=False,
-                    break_on_hyphens=False,
-                )
-                for n in descending
-            ),
-        },
-        README: {
-            'summary': fill(
-                f'[MODEL v{current}] — {newest.day}.  {newest.summary}',
-                width=100,
-                break_long_words=False,
-                break_on_hyphens=False,
-            ),
-            'badge': (
-                '[release badge]: https://img.shields.io/badge/release-'
-                f'{current.replace('-', '--')}-blue.svg'
-            ),
-        },
-        ROADMAP: {},
-    }
-    for name, sections in blocks.items():
+    check_dates(pages, dates, repair=not check)
+    pages[CHANGELOG] = update_changelog(pages[CHANGELOG], notes)
+    pages[ARCHIVE] = update_archive(pages[ARCHIVE], notes)
+    pages[README] = update_readme(pages[README], notes[-1])
+    pages[ROADMAP] = update_roadmap(pages[ROADMAP], notes)
+    for name in (ARCHIVE, CHANGELOG, ROADMAP):
         prefix = '' if name == ARCHIVE else 'docs/releases/'
-        sections['notes'] = '\n'.join(
-            f'[MODEL v{n.version}]: {prefix}v{n.version}.md'
-            for n in (
-                [newest]
-                if name == README
-                else sorted(notes, key=lambda n: f'v{n.version}.md')
-            )
+        pages[name] = update_entries(
+            pages[name],
+            rf'^\[MODEL v({VERSION})\]: [^\n]+',
+            {
+                n.version: f'[MODEL v{n.version}]: {prefix}v{n.version}.md'
+                for n in sorted(notes, key=lambda n: f'v{n.version}.md')
+            },
+            f'{name} release references',
         )
-        for key, content in sections.items():
-            if key in ('notes', 'changes', 'badge'):
-                # Reference definitions must form a contiguous Markdown footer.
-                label = {
-                    'notes': rf'MODEL v(?:{managed})',
-                    'changes': rf'changes for v(?:{managed})',
-                    'badge': 'release badge',
-                }[key]
-                labels = re.findall(rf'^\[({label})\]:', pages[name], re.M)
-                if len(labels) != len(set(labels)):
-                    raise ValueError(f'Duplicate {key} reference in {name}')
-                fields = rf'(?:^\[{label}\]: [^\n]+\n)+'
-                pages[name], count = re.subn(
-                    fields,
-                    content + '\n',
-                    pages[name],
-                    flags=re.M,
-                )
-                if count != 1:
-                    raise ValueError(f'Expected one {key} reference group in {name}')
-            else:
-                pages[name] = replace_block(pages[name], key, content)
-    # Keep the delivered table continuous. Only generated rows immediately
-    # above its end marker belong to the release index.
-    marker = '<!-- releases:milestones -->'
-    prefix, _, suffix = pages[ROADMAP].partition(marker)
-    versions = re.findall(rf'^\| ({VERSION}) \|', prefix, re.M)
+    pages[ARCHIVE] = update_entries(
+        pages[ARCHIVE],
+        rf'^\[changes for v({VERSION})\]: [^\n]+',
+        {
+            n.version: f'[changes for v{n.version}]: ../../CHANGELOG.md#{n.anchor}'
+            for n in sorted(notes, key=lambda n: n.anchor)
+        },
+        'archive changelog references',
+    )
+    versions = re.findall(
+        rf'^\| ({VERSION}) \|',
+        visible_markdown(pages[ROADMAP]),
+        re.M,
+    )
     if len(versions) != len(set(versions)):
         raise ValueError('Duplicate version in ROADMAP.md')
-    if pages[ROADMAP].count(marker) != 1:
-        raise ValueError('Expected one milestone marker in ROADMAP.md')
-    rows = ''.join(
-        f'| {n.version} | {n.summary} | [MODEL v{n.version}] |\n' for n in notes
-    )
-    prefix = re.sub(
-        rf'(?:^\| ({VERSION}) \| [^|\n]+ \| \[MODEL v\1\] \|\n)+\Z',
-        '',
-        prefix,
-        flags=re.M,
-    )
-    pages[ROADMAP] = prefix + rows + marker + suffix
     check_dates(pages, dates)
     validate(pages[ROADMAP], current)
     for name, text in before.items():

@@ -47,7 +47,6 @@ These milestones track implementation.  See the [release record checklist] for p
 | 0.1.1 | Pytest migration, broader regression coverage, and installed package checks | [First patch release] |
 | 0.1.2 | Shared request validation, isolated reasoning engines, and corrections to document and editor handling | [Second patch release] |
 | 0.1.3 | Domain subpackages, mirrored test suites, updated documentation, and installed distribution checks. | [MODEL v0.1.3] |
-<!-- releases:milestones -->
 
 ### Capability Guide
 

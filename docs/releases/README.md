@@ -94,10 +94,11 @@ headings and order below.
    limitations, and follow-up work.
 4. Preview the derived records with `python tools/release_policy.py sync-records`.  Review the diff,
    then run `python tools/release_policy.py sync-records --write`.  This refreshes the archive,
-   changelog, delivered milestones, README summary, and badge.  Keep hand-written text outside the
-   marked blocks and above the generated milestone rows.  Resolve duplicate versions or conflicting
-   dates before retrying.  The tool never writes the notes or infers validation or publication
-   status.
+   changelog, delivered milestones, README summary, and badge.  Keep hand-written details in
+   separate paragraphs below release summaries.  The tool uses headings, versioned links, and
+   milestone rows to locate entries.  It can remove identical generated duplicates.  Resolve
+   conflicting dates and ambiguous entries manually.  The tool never writes the notes or infers
+   validation or publication status.
 5. Run `make docs` and `make records` to check links, headings, and version consistency.  Run
    `make check` and `make check-release` in a clean checkout.  Check the SDK and editor tests.
    Review the [PyPI publication guide] separately before any tag or publication.
