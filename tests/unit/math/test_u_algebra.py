@@ -1,7 +1,7 @@
 """
 :mod:`tests.unit.math.test_u_algebra` module.
 
-Test exact algebra, integer arithmetic and induction.
+Test exact algebra, integer arithmetic, and induction.
 
 Notes
 -----
@@ -42,7 +42,7 @@ run_algebra = partial(execute, header=HEADER)
 
 
 class TestAlgebra:
-    """Exercise exact algebra, integer arithmetic and induction."""
+    """Exercise exact algebra, integer arithmetic, and induction."""
 
     def test_contradiction(self: Self) -> None:
         """Check proof by contradiction."""

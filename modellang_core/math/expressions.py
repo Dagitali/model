@@ -1,7 +1,7 @@
 """
 :mod:`modellang_core.math.expressions` module.
 
-Mathematical expression grammar and finite structures for MODEL.
+Parse mathematical expressions and evaluate them over finite structures.
 """
 
 from __future__ import annotations

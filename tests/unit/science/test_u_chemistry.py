@@ -1,7 +1,7 @@
 """
 :mod:`tests.unit.science.test_u_chemistry` module.
 
-Test chemical formulas, unit conversions and reaction stoichiometry.
+Test chemical formulas, unit conversions, and reaction stoichiometry.
 """
 
 from collections import Counter

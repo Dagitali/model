@@ -1,7 +1,7 @@
 """
 :mod:`modellang_core.science.chemistry` module.
 
-Neutral formulas, element conservation and SI stoichiometry.
+Check neutral formulas, element conservation, and SI stoichiometry.
 """
 
 from __future__ import annotations
