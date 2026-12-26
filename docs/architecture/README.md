@@ -255,8 +255,8 @@ flowchart TD
 
 ### Possible Future Package Structure
 
-The [domain subpackage map] proposes internal moves within `modellang_core`.  It records the
-existing imports, tests, and coverage to preserve when grouping related subjects.
+The [domain subpackage map] describes `modellang_core.science`, `modellang_core.math`, and
+`modellang_core.tech`.  It records the imports, tests, and coverage for each subject.
 
 Today one Python distribution, `modellang-core`, includes all six capabilities.  The names below
 describe potential boundaries within this repository or across separate projects.  Only the core

@@ -8,14 +8,15 @@ Proposed domain moves and the source baseline before migration.
 
 Maintainer Notes
 - Preserve the original measurements when adding comparisons.
-- Validate old imports against installed packages before moving another group.
+- Validate canonical imports against installed packages before moving another group.
 -->
 
 # Domain Subpackage Map
 
-This proposal uses revision `431f4355f013843d8a243d8e6f56126620961196` as the baseline.  The current
-package is flat.  Move the seven implementations below in three groups, with their behavioral tests.
-Keep the distribution name, commands, ontology imports, and SDK v1 unchanged.
+The natural sciences share `modellang_core.science`.  Algebra, category theory, and mathematical
+expressions share `modellang_core.math`.  Computer science lives in `modellang_core.tech`.  Each
+implementation has one Python import path.  The tables compare this layout with revision
+`431f4355f013843d8a243d8e6f56126620961196`.
 
 - [Move Inventory](#move-inventory)
 - [Dependencies and Compatibility](#dependencies-and-compatibility)
@@ -27,76 +28,86 @@ Keep the distribution name, commands, ontology imports, and SDK v1 unchanged.
 
 ## Move Inventory
 
-Start with the physical sciences because the three modules share SI quantities.  Then move the two
-Earth science modules that combine observations with units.  Group finite category checks and
-integer search under formal sciences because both validate finite structures by enumeration.
+The ten implementations moved with their dedicated suites.  Counts refer to baseline pytest cases.
+Algebra and expressions share integration scenarios at the integration root.
 
-Each group of three rows moves an implementation, its unit suite, and its integration suite.  Counts
-are collected pytest cases, including parameterized cases.
-
-| Current path | Proposed path | Cases |
+| Original path | Destination | Cases |
 | --- | --- | ---: |
-| `modellang_core/physics.py` | `modellang_core/physical_sciences/physics.py` | — |
-| `tests/unit/test_u_physics.py` | `tests/unit/physical_sciences/test_u_physics.py` | 30 |
-| `tests/integration/test_i_physics.py` | `tests/integration/physical_sciences/test_i_physics.py` | 10 |
-| `modellang_core/chemistry.py` | `modellang_core/physical_sciences/chemistry.py` | — |
-| `tests/unit/test_u_chemistry.py` | `tests/unit/physical_sciences/test_u_chemistry.py` | 36 |
-| `tests/integration/test_i_chemistry.py` | `tests/integration/physical_sciences/test_i_chemistry.py` | 10 |
-| `modellang_core/astronomy.py` | `modellang_core/physical_sciences/astronomy.py` | — |
-| `tests/unit/test_u_astronomy.py` | `tests/unit/physical_sciences/test_u_astronomy.py` | 1 |
-| `tests/integration/test_i_astronomy.py` | `tests/integration/physical_sciences/test_i_astronomy.py` | 22 |
-| `modellang_core/geology.py` | `modellang_core/earth_sciences/geology.py` | — |
-| `tests/unit/test_u_geology.py` | `tests/unit/earth_sciences/test_u_geology.py` | 1 |
-| `tests/integration/test_i_geology.py` | `tests/integration/earth_sciences/test_i_geology.py` | 18 |
-| `modellang_core/meteorology.py` | `modellang_core/earth_sciences/meteorology.py` | — |
-| `tests/unit/test_u_meteorology.py` | `tests/unit/earth_sciences/test_u_meteorology.py` | 5 |
-| `tests/integration/test_i_meteorology.py` | `tests/integration/earth_sciences/test_i_meteorology.py` | 23 |
-| `modellang_core/category.py` | `modellang_core/formal_sciences/category.py` | — |
-| `tests/unit/test_u_category.py` | `tests/unit/formal_sciences/test_u_category.py` | 1 |
-| `tests/integration/test_i_category.py` | `tests/integration/formal_sciences/test_i_category.py` | 21 |
-| `modellang_core/computer_science.py` | `modellang_core/formal_sciences/computer_science.py` | — |
-| `tests/unit/test_u_computer_science.py` | `tests/unit/formal_sciences/test_u_computer_science.py` | 1 |
-| `tests/integration/test_i_computer_science.py` | `tests/integration/formal_sciences/test_i_computer_science.py` | 26 |
+| `modellang_core/astronomy.py` | `modellang_core/science/astronomy.py` | — |
+| `tests/unit/test_u_astronomy.py` | `tests/unit/science/test_u_astronomy.py` | 1 |
+| `tests/integration/test_i_astronomy.py` | `tests/integration/science/test_i_astronomy.py` | 22 |
+| `modellang_core/biology.py` | `modellang_core/science/biology.py` | — |
+| `tests/unit/test_u_biology.py` | `tests/unit/science/test_u_biology.py` | 1 |
+| `tests/integration/test_i_biology.py` | `tests/integration/science/test_i_biology.py` | 25 |
+| `modellang_core/chemistry.py` | `modellang_core/science/chemistry.py` | — |
+| `tests/unit/test_u_chemistry.py` | `tests/unit/science/test_u_chemistry.py` | 36 |
+| `tests/integration/test_i_chemistry.py` | `tests/integration/science/test_i_chemistry.py` | 10 |
+| `modellang_core/geology.py` | `modellang_core/science/geology.py` | — |
+| `tests/unit/test_u_geology.py` | `tests/unit/science/test_u_geology.py` | 1 |
+| `tests/integration/test_i_geology.py` | `tests/integration/science/test_i_geology.py` | 18 |
+| `modellang_core/meteorology.py` | `modellang_core/science/meteorology.py` | — |
+| `tests/unit/test_u_meteorology.py` | `tests/unit/science/test_u_meteorology.py` | 5 |
+| `tests/integration/test_i_meteorology.py` | `tests/integration/science/test_i_meteorology.py` | 23 |
+| `modellang_core/physics.py` | `modellang_core/science/physics.py` | — |
+| `tests/unit/test_u_physics.py` | `tests/unit/science/test_u_physics.py` | 30 |
+| `tests/integration/test_i_physics.py` | `tests/integration/science/test_i_physics.py` | 10 |
+| `modellang_core/algebra.py` | `modellang_core/math/algebra.py` | — |
+| `tests/unit/test_u_algebra.py` | `tests/unit/math/test_u_algebra.py` | 23 |
+| `modellang_core/category.py` | `modellang_core/math/category.py` | — |
+| `tests/unit/test_u_category.py` | `tests/unit/math/test_u_category.py` | 1 |
+| `tests/integration/test_i_category.py` | `tests/integration/math/test_i_category.py` | 21 |
+| `modellang_core/mathematics.py` | `modellang_core/math/expressions.py` | — |
+| `tests/unit/test_u_mathematics.py` | `tests/unit/math/test_u_expressions.py` | 63 |
+| `modellang_core/computer_science.py` | `modellang_core/tech/computer_science.py` | — |
+| `tests/unit/test_u_computer_science.py` | `tests/unit/tech/test_u_computer_science.py` | 1 |
+| `tests/integration/test_i_computer_science.py` | `tests/integration/tech/test_i_computer_science.py` | 26 |
 
-Add a minimal `__init__.py` in each new package and matching test directories.  Give each new core
-initializer a mirrored `test_u_init.py`.  At each old implementation path, keep a thin compatibility
-module and retain a focused import test at the old unit path.  Run behavioral cases only at their
-new paths.  Keep shared helpers in `tests/support` and preserve fixture visibility from the existing
-`conftest.py` files.
+Give each package initializer a mirrored `test_u_init.py`.  Move behavioral suites with the
+implementation and retire the previous paths.  Keep shared helpers in `tests/support`.
 
 ## Dependencies and Compatibility
 
-The first column records existing imports to preserve.  The second gives a representative name used
-by a consumer.  Direct internal dependencies and reverse imports include function-local and
-type-only imports.  The CLI registry and resource files require separate checks.
+The first column records current imports.  The second gives a representative name used by a
+consumer.  Direct internal dependencies and reverse imports include function-local and type-only
+imports.  The CLI registry and resource files require separate checks.
 
 | Existing import | Example name | Imports | Imported by |
 | --- | --- | --- | --- |
-| `modellang_core.physics` | `SYMBOLS` | `commands`, `si`, `syntax` | `declarations`, `repl`, `syntax` |
-| `modellang_core.chemistry` | `ELEMENTS` | `commands`, `modules`, `si`, `syntax` | `declarations`, `repl` |
-| `modellang_core.astronomy` | `BODIES` | `commands`, `kernel`, `logic`, `modules`, `si`, `syntax`, `validation` | `declarations` |
-| `modellang_core.geology` | `KINDS` | `commands`, `kernel`, `logic`, `modules`, `si`, `syntax`, `validation` | `declarations`, `modules` |
-| `modellang_core.meteorology` | `Reading` | `commands`, `kernel`, `logic`, `modules`, `si`, `syntax`, `validation` | `declarations`, `syntax` |
-| `modellang_core.category` | `check_table` | `commands`, `kernel`, `logic`, `modules`, `syntax`, `validation` | `declarations`, `syntax` |
-| `modellang_core.computer_science` | `search` | `commands`, `kernel`, `logic`, `modules`, `syntax`, `validation` | `declarations`, `syntax` |
-| `modellang_core.biology` | `PHRASES` | `commands`, `kernel`, `logic`, `modules`, `syntax`, `validation` | `declarations`, `discourse`, `logic`, `modules`, `repl` |
+| `modellang_core.science.physics` | `SYMBOLS` | `commands`, `si`, `syntax` | `declarations`, `repl`, `syntax` |
+| `modellang_core.science.chemistry` | `ELEMENTS` | `commands`, `modules`, `si`, `syntax` | `declarations`, `repl` |
+| `modellang_core.science.astronomy` | `BODIES` | `commands`, `kernel`, `logic`, `modules`, `si`, `syntax`, `validation` | `declarations` |
+| `modellang_core.science.geology` | `KINDS` | `commands`, `kernel`, `logic`, `modules`, `si`, `syntax`, `validation` | `declarations`, `modules` |
+| `modellang_core.science.meteorology` | `Reading` | `commands`, `kernel`, `logic`, `modules`, `si`, `syntax`, `validation` | `declarations`, `syntax` |
+| `modellang_core.math.algebra` | `polynomial` | `expressions`, `kernel`, `logic`, `modules`, `parsing`, `syntax` | `declarations` |
+| `modellang_core.math.expressions` | `Expression` | `integers`, `kernel`, `logic`, `modules`, `parsing`, `routing`, `syntax` | `algebra`, `declarations`, `formulas`, `module_syntax`, `prover`, `strategies` |
+| `modellang_core.math.category` | `check_table` | `commands`, `kernel`, `logic`, `modules`, `syntax`, `validation` | `declarations`, `syntax` |
+| `modellang_core.tech.computer_science` | `search` | `commands`, `kernel`, `logic`, `modules`, `syntax`, `validation` | `declarations`, `syntax` |
+| `modellang_core.science.biology` | `PHRASES` | `commands`, `kernel`, `logic`, `modules`, `syntax`, `validation` | `declarations`, `discourse`, `logic`, `modules`, `repl` |
 | `modellang_core.si` | `parse_unit` | `commands` | `astronomy`, `chemistry`, `geology`, `meteorology`, `physics`, `repl`, `selftest` |
 
-- Preserve both `from modellang_core import physics` and direct symbol imports such as
-  `from modellang_core.physics import Quantity`.  Check identity against the new definitions,
-  including classes, functions, and shared tables.  Import each path first in a fresh interpreter to
-  expose initialization cycles.  Avoid wildcard exports and duplicate implementations.
+Update direct imports to use the qualified package names.  The pilot's `physical_sciences` directory
+is now `science`, and the former `mathematics.py` is `math/expressions.py`.  Use `import math` for
+Python's standard library.
+
+```python
+from modellang_core.math import algebra, category
+from modellang_core.math.expressions import Expression
+from modellang_core.science import astronomy, biology, chemistry, geology, meteorology, physics
+from modellang_core.science.physics import Quantity
+from modellang_core.tech.computer_science import search
+```
+
+The root package exports, SDK v1 calls, CLI commands, and ontology syntax remain unchanged.
+
 - Check `cli.COMMAND_MODULES` and REPL dispatch for each subject, including the hyphenated
   `computer-science` command.  Keep `std.*` imports and the existing examples unchanged.
 - Keep `elements.csv` and `stdlib/` under the package root.  Chemistry reads the CSV at import time
   and uses SymPy for balancing.  Preserve `tools/build_chemistry.py` and its import of `ELEMENTS`.
-  Replace assumptions about the directory containing `__file__` before moving chemistry, astronomy,
-  geology, meteorology, category, or computer science.  Check standard module identity and data
-  access from both installed archives outside the checkout.
-- Run the [architecture checks] after each move.  They trace dependencies through compatibility
-  modules and package initializers, check a representative symbol for object identity at both import
-  paths, and require the integration suite to move exactly once.  The [unit suite inventory]
-  requires a separate suite for each implementation, initializer, and compatibility module.
+  Resolve standard ontologies from the package root.  Check resource access from both installed
+  archives outside the checkout.
+- Run the [architecture checks] after each move.  They verify one import path per domain, check a
+  representative symbol, and require mirrored suites for each dedicated test layer.
+  The [unit suite inventory] also checks package initializers.
 
 ### Tool Discovery
 
@@ -104,7 +115,7 @@ type-only imports.  The CLI registry and resource files require separate checks.
 | --- | --- |
 | pytest | Keep suites below `tests/unit` and `tests/integration`. Collection is recursive, and the first directory under `tests` determines the suite marker. Keep the existing naming prefixes and use package initializers. |
 | Ruff and coverage.py | Ruff scans the repository recursively. Coverage measures `modellang_core`. Check discovery with `ruff check --show-files .` and compare coverage by implementation path. |
-| mypy and Popo | Both strict lists in `pyproject.toml` select explicit files. If a selected file becomes a compatibility module, add its implementation to both lists and keep the old path. The seven proposed moves are outside the current strict lists. Run the broader audit below as well. |
+| mypy and Popo | Both strict lists in `pyproject.toml` select explicit files. When moving a selected file, replace its path in both lists. The mapped modules are outside the current strict lists. Run the broader audit below as well. |
 | Source policy | The meta suite checks headers, docstrings, annotations, and parameter layout recursively. Match the qualified module name to its new path. |
 | Distributions | The build includes the package tree and `tests/**/*.py`. The release verifier requires every core Python file in both archives and every Python test file in the source archive. An integration suite may move with its matching implementation. |
 
@@ -116,16 +127,16 @@ mypy --config-file=/dev/null --ignore-missing-imports --disallow-untyped-defs mo
 
 ## Modules That Stay at the Top Level
 
-The following groups account for the remaining 82 modules.  Each keeps its exact import path under
-`modellang_core` and its `tests/unit/test_u_<name>.py` suite.  Use `init` and `main` for the two
-special filenames.  The last column identifies existing `tests/integration/test_i_<name>.py` suites
-by suffix.  A dash means there is no same-name integration suite.
+The following groups account for the 79 baseline modules that remain at the top level.  Each keeps
+its exact import path under `modellang_core` and its `tests/unit/test_u_<name>.py` suite.  Use
+`init` and `main` for the two special filenames.  The last column identifies existing
+`tests/integration/test_i_<name>.py` suites by suffix.  A dash means there is no same-name
+integration suite.
 
 | Reason to retain the group | Module stems | Integration suite suffixes |
 | --- | --- | --- |
-| Biology is the only life science implementation. Its phrases also feed the shared language parser. | `biology` | `biology` |
 | SI dimensions and conversions serve both physical and Earth sciences. | `si` | `si` |
-| Math syntax, integer operations, and symbolic constraints feed declarations, formulas, and proof search across subjects. | `algebra`, `induction`, `integers`, `mathematics`, `symbolic` | — |
+| Integer operations, induction, and symbolic constraints support proof search across subjects. | `induction`, `integers`, `symbolic` | — |
 | Spatial and temporal predicates, identity, and concepts participate in shared declaration and query handling. | `concept_language`, `concepts`, `identity`, `spatial`, `temporal`, `time_language` | `concepts`, `temporal` |
 | Causality and information use the probability engine. Keep engine dispatch, modal logic, and fuzzy reasoning independent of subject packages. | `causal`, `fuzzy`, `information`, `modal`, `modal_language`, `probability`, `probability_language` | `causal`, `fuzzy`, `information`, `modal`, `probability` |
 | Shared parsing, import resolution, validation, and diagnostics apply to every subject. | `declarations`, `diagnostics`, `module_loading`, `module_syntax`, `modules`, `parsing`, `source_syntax`, `syntax`, `validation` | — |
@@ -157,6 +168,8 @@ Combined coverage was 99.23%.
 | `astronomy` | 1 | 22 | 144/144 | 46/46 |
 | `geology` | 1 | 18 | 187/188 | 88/90 |
 | `meteorology` | 5 | 23 | 134/134 | 32/32 |
+| `algebra` | 23 | — | 92/93 | 34/36 |
+| `mathematics` (now `expressions`) | 63 | — | 462/464 | 246/248 |
 | `category` | 1 | 21 | 147/148 | 57/58 |
 | `computer_science` | 1 | 26 | 143/143 | 35/36 |
 | `biology` | 1 | 25 | 121/121 | 49/50 |
@@ -213,9 +226,9 @@ PYTHON_DIST_DIR="$out/dist" make check-release
    UTF-8 with one LF per ID.  The baseline SHA-256 is
    `e4b41020dd7a96366d3220e250953407094bb066cd75b025a97ef38cc02d6524`.  Map only the moved
    behavioral suites back to their original paths.  Account separately for new initializer and
-   compatibility tests.  Compare class, method, and parameter IDs.
+   inventory tests.  Compare class, method, and parameter IDs.
 2. Compare statements and branches for each implementation at its new path.  Review missing lines
-   and branches even if rounded totals agree.  Report compatibility coverage separately.
+   and branches even if rounded totals agree.
 3. Compare both export lists, `v1.API_VERSION` (1), callable signatures, and the imported objects in
    the table.  Check the [shared SDK cases], CLI results, diagnostic locations, and independent
    proof replay before accepting each group.
