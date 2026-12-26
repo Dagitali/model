@@ -9,6 +9,7 @@ import sys
 from collections import deque
 from collections.abc import Iterator
 from graphlib import CycleError, TopologicalSorter
+from importlib import import_module
 from importlib.util import resolve_name
 from pathlib import Path
 from typing import Self
@@ -33,6 +34,15 @@ ENGINES = {
     'modal',
     'probability',
     'execution',
+}
+DOMAINS = {
+    'earth_sciences': {'geology': 'KINDS', 'meteorology': 'Reading'},
+    'formal_sciences': {'category': 'check_table', 'computer_science': 'search'},
+    'physical_sciences': {
+        'astronomy': 'BODIES',
+        'chemistry': 'ELEMENTS',
+        'physics': 'Quantity',
+    },
 }
 type ImportSite = ast.Import | ast.ImportFrom | ast.Call
 type Graph = dict[str, set[str]]
@@ -170,20 +180,37 @@ def check_boundaries(root: Path) -> None:
     AssertionError
         A forbidden dependency path or a cycle in importer-first order.
     """
-    files = {
-        '.'.join(path.relative_to(root.parent).with_suffix('').parts).removesuffix(
-            '.__init__',
-        ): path
-        for path in sorted(root.rglob('*.py'))
-    }
+    files: dict[str, Path] = {}
+    for path in sorted(root.rglob('*.py')):
+        relative = path.relative_to(root.parent)
+        module = (
+            relative.parent if path.name == '__init__.py' else relative.with_suffix('')
+        )
+        name = '.'.join(module.parts)
+        assert name not in files, (
+            f'Ambiguous import: {name} maps to {files[name]} and {path}'
+        )
+        files[name] = path
     modules = set(files)
+    packages = {name for name, path in files.items() if path.name == '__init__.py'}
     graph: Graph = {name: set() for name in files}
     eager: Graph = {name: set() for name in files}
     for name, path in files.items():
         package = name if path.name == '__init__.py' else name.rpartition('.')[0]
         tree = ast.parse(path.read_bytes(), filename=str(path))
         for node, immediate in imports(tree, loaders(tree)):
-            for target in targets(node, package, modules):
+            dependencies = targets(node, package, modules)
+            # Entering a new package executes its initializer, even for an
+            # explicit leaf import. Already active ancestors are not reloaded.
+            initializers = {
+                parent
+                for target in dependencies
+                for parent in packages
+                if target.startswith(parent + '.')
+                and name != parent
+                and not name.startswith(parent + '.')
+            }
+            for target in sorted(dependencies | initializers):
                 if name == f'{root.name}.kernel':
                     assert target.partition('.')[0] in sys.stdlib_module_names, (
                         f'Kernel isolation: {name} -> {target}'
@@ -194,7 +221,10 @@ def check_boundaries(root: Path) -> None:
                         eager[name].add(target)
 
     queue: deque[tuple[str, ...]] = deque(
-        [(f'{root.name}.{engine}',) for engine in sorted(ENGINES)],
+        (name,)
+        for name in sorted(modules)
+        if name.rpartition('.')[2] in ENGINES
+        or name.removeprefix(root.name + '.').partition('.')[0] in DOMAINS
     )
     seen: set[str] = set()
     while queue:
@@ -203,7 +233,7 @@ def check_boundaries(root: Path) -> None:
         if current in seen:
             continue
         seen.add(current)
-        if current.removeprefix(root.name + '.').partition('.')[0] in CLIENTS:
+        if CLIENTS.intersection(current.split('.')[1:]):
             raise AssertionError('Reasoning imports client: ' + ' -> '.join(route))
         queue.extend((*route, dep) for dep in sorted(graph.get(current, ())))
 
@@ -225,12 +255,86 @@ def check_boundaries(root: Path) -> None:
 class TestArchitecture:
     """Exercise the production graph and deliberately broken packages."""
 
+    def test_compatibility_import(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Allow a flat module and package to re-export the same implementation.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Temporary package root.
+        """
+        root = tmp_path / 'modellang_core'
+        package = root / 'physical_sciences'
+        package.mkdir(parents=True)
+        (root / 'physics.py').write_text(
+            'from .physical_sciences.physics import Quantity as Quantity',
+            encoding='utf-8',
+        )
+        (package / '__init__.py').write_text(
+            'from .physics import Quantity as Quantity',
+            encoding='utf-8',
+        )
+        (package / 'physics.py').write_text(
+            'from ..si import Quantity',
+            encoding='utf-8',
+        )
+        (root / 'si.py').write_text('class Quantity: pass', encoding='utf-8')
+        check_boundaries(root)
+
     def test_core(self: Self) -> None:
         """Enforce the boundaries on the actual package."""
         root = ROOT / 'modellang_core'
         for module in ENGINES | CLIENTS | {'kernel'}:
             assert (root / f'{module}.py').is_file(), module
         check_boundaries(root)
+
+    @pytest.mark.parametrize(
+        ('domain', 'module', 'symbol'),
+        [
+            (domain, module, symbol)
+            for domain, modules in DOMAINS.items()
+            for module, symbol in modules.items()
+        ],
+    )
+    def test_domain_contract(
+        self: Self,
+        domain: str,
+        module: str,
+        symbol: str,
+    ) -> None:
+        """
+        Preserve legacy imports while moving each behavioral suite once.
+
+        Parameters
+        ----------
+        domain : str
+            Planned subpackage.
+        module : str
+            Existing public import stem.
+        symbol : str
+            Representative class, function, or shared table.
+        """
+        legacy = import_module(f'modellang_core.{module}')
+        original = getattr(legacy, symbol)
+        implementations = sorted(
+            (ROOT / 'modellang_core').glob(f'*/**/{module}.py'),
+        )
+        tests = ROOT / 'tests/integration'
+        suite = f'test_i_{module}.py'
+        expected = tests / suite
+        if implementations:
+            assert implementations == [
+                ROOT / 'modellang_core' / domain / f'{module}.py',
+            ]
+            moved = import_module(f'modellang_core.{domain}.{module}')
+            assert getattr(moved, symbol) is original
+            expected = tests / domain / suite
+            assert (expected.parent / '__init__.py').is_file()
+        assert sorted(tests.rglob(suite)) == [expected]
 
     @pytest.mark.parametrize(
         ('sources', 'expected'),
@@ -283,6 +387,64 @@ class TestArchitecture:
                 {'kernel': 'def replay(name):\n    __import__(name)'},
                 'Kernel isolation: modellang_core.kernel -> <dynamic import>',
             ),
+            (
+                {'science': '', 'science/__init__': ''},
+                'Ambiguous import: modellang_core.science',
+            ),
+            (
+                {
+                    'earth_sciences/__init__': '',
+                    'earth_sciences/geology': 'from .. import cli',
+                    'cli': '',
+                },
+                'Reasoning imports client: modellang_core.earth_sciences.geology -> '
+                'modellang_core.cli',
+            ),
+            (
+                {
+                    'engines/__init__': '',
+                    'engines/logic': 'from ..physics import Quantity',
+                    'physics': 'from .science.physics import Quantity as Quantity',
+                    'science/__init__': '',
+                    'science/physics': 'from ..clients import editor',
+                    'clients/__init__': '',
+                    'clients/editor': '',
+                },
+                'Reasoning imports client: modellang_core.engines.logic -> '
+                'modellang_core.physics -> modellang_core.science.physics -> '
+                'modellang_core.clients.editor',
+            ),
+            (
+                {
+                    'prover': 'from .science.physics import Quantity',
+                    'science/__init__': 'from ..cli import main',
+                    'science/physics': '',
+                    'cli': '',
+                },
+                'Reasoning imports client: modellang_core.prover -> '
+                'modellang_core.science -> modellang_core.cli',
+            ),
+            (
+                {
+                    'engines/__init__': 'from .logic import solve',
+                    'engines/logic': 'from .. import bridge',
+                    'bridge': 'from .engines import solve',
+                },
+                'Import cycle: modellang_core.bridge -> modellang_core.engines -> '
+                'modellang_core.engines.logic -> modellang_core.bridge',
+            ),
+            (
+                {
+                    'engines/__init__': '',
+                    'engines/logic': 'from ..science import Quantity',
+                    'science/__init__': 'from .physics import Quantity',
+                    'science/physics': 'from .. import editor',
+                    'editor': '',
+                },
+                'Reasoning imports client: modellang_core.engines.logic -> '
+                'modellang_core.science -> modellang_core.science.physics -> '
+                'modellang_core.editor',
+            ),
         ],
         ids=[
             'cycle',
@@ -294,6 +456,12 @@ class TestArchitecture:
             'dynamic-editor',
             'dynamic-kernel',
             'unknown-kernel',
+            'ambiguous-module',
+            'domain-client',
+            'nested-compatibility-export',
+            'implicit-initializer',
+            'initializer-cycle',
+            'package-export',
         ],
     )
     def test_forbidden_import(
@@ -317,7 +485,9 @@ class TestArchitecture:
         root = tmp_path / 'modellang_core'
         root.mkdir()
         for name, source in sources.items():
-            (root / f'{name}.py').write_text(source, encoding='utf-8')
+            path = root / f'{name}.py'
+            path.parent.mkdir(exist_ok=True, parents=True)
+            path.write_text(source, encoding='utf-8')
         with pytest.raises(AssertionError) as caught:
             check_boundaries(root)
         assert expected in str(caught.value)

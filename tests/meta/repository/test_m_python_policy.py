@@ -35,6 +35,42 @@ type PythonSource = tuple[Path, list[str], ast.Module]
 # SECTION: FUNCTIONS
 
 
+def check_unit_inventory(root: Path) -> None:
+    """
+    Require distinct mirrored suites for modules and package initializers.
+
+    Parameters
+    ----------
+    root : Path
+        Project containing the package and unit suite trees.
+
+    Raises
+    ------
+    AssertionError
+        A package initializer or mirrored suite is missing or ambiguous.
+    """
+    core = root / 'modellang_core'
+    unit = root / 'tests/unit'
+    suites: dict[Path, Path] = {}
+    for source in sorted(core.rglob('*.py')):
+        relative = source.relative_to(core)
+        for parent in relative.parents:
+            if parent == Path('.'):
+                continue
+            for tree in (core, unit):
+                init = tree / parent / '__init__.py'
+                assert init.is_file(), (
+                    f'Missing initializer: {init.relative_to(root).as_posix()}'
+                )
+        stem = source.stem.removeprefix('__').removesuffix('__')
+        filename = re.sub(r'_{2,}', '_', f'test_u_{stem}.py')
+        suite = unit / relative.with_name(filename)
+        assert suite not in suites, f'{relative} shares {suite} with {suites[suite]}'
+        suites[suite] = relative
+    missing = [p.relative_to(root).as_posix() for p in suites if not p.is_file()]
+    assert not missing, f'Missing unit suites: {missing}'
+
+
 def python_sources() -> list[Path]:
     """
     Locate maintained Python files outside hidden workspaces.
@@ -162,6 +198,49 @@ class TestPythonPolicy(SubtestSuite):
         for line in doc.splitlines():
             assert len(line) <= 79, line
 
+    @pytest.mark.parametrize(
+        'missing',
+        [
+            'tests/unit/domain/test_u_physics.py',
+            'tests/unit/domain/test_u_init.py',
+            'tests/unit/domain/__init__.py',
+            'modellang_core/domain/__init__.py',
+        ],
+    )
+    def test_nested_inventory(
+        self: Self,
+        tmp_path: Path,
+        missing: str,
+    ) -> None:
+        """
+        Keep flat compatibility suites distinct from nested behavior tests.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated repository root.
+        missing : str
+            Expected path in the inventory diagnostic.
+        """
+        for name in (
+            'modellang_core/physics.py',
+            'modellang_core/domain/__init__.py',
+            'modellang_core/domain/physics.py',
+            'tests/unit/test_u_physics.py',
+            'tests/unit/domain/__init__.py',
+            'tests/unit/domain/test_u_init.py',
+            'tests/unit/domain/test_u_physics.py',
+        ):
+            path = tmp_path / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if name != missing:
+                path.touch()
+        with pytest.raises(AssertionError) as caught:
+            check_unit_inventory(tmp_path)
+        assert missing in str(caught.value)
+        (tmp_path / missing).touch()
+        check_unit_inventory(tmp_path)
+
     def test_runtime_and_tool_dependencies_are_separate(self: Self) -> None:
         """Keep development tools out of runtime dependencies."""
         runtime = PROJECT['project']['dependencies']
@@ -233,7 +312,10 @@ class TestPythonPolicy(SubtestSuite):
             if path.is_relative_to(ROOT / 'tests'):
                 if len(params) <= 1:
                     continue
-            elif path.parent.name not in ('modellang_core', 'tools'):
+            elif (
+                not path.is_relative_to(ROOT / 'modellang_core')
+                and path.parent != ROOT / 'tools'
+            ):
                 continue
             if not params or (len(params) == 1 and params[0].arg == 'self'):
                 continue
@@ -250,6 +332,11 @@ class TestPythonPolicy(SubtestSuite):
         assert set(tools['mypy']['files']) == set(selection['include'])
         for key in ('annotations', 'parameter-docs', 'return-docs', 'raises-docs'):
             assert selection[key], key
+        # A selected compatibility file must not hide an unchecked implementation.
+        selected = set(selection['include'])
+        for nested in (ROOT / 'modellang_core').glob('*/**/*.py'):
+            if f'modellang_core/{nested.name}' in selected:
+                assert nested.relative_to(ROOT).as_posix() in selected, nested
         for path in selection['include']:
             source = ROOT / path
             assert source.is_file(), path
@@ -262,20 +349,7 @@ class TestPythonPolicy(SubtestSuite):
 
     def test_unit_suite_inventory(self: Self) -> None:
         """Require a matching unit test suite for every core module."""
-        core = ROOT / 'modellang_core'
-        unit = ROOT / 'tests/unit'
-        suites: dict[Path, Path] = {}
-        for source in sorted(core.rglob('*.py')):
-            relative = source.relative_to(core)
-            stem = source.stem.removeprefix('__').removesuffix('__')
-            filename = re.sub(r'_{2,}', '_', f'test_u_{stem}.py')
-            suite = unit / relative.with_name(filename)
-            assert suite not in suites, (
-                f'{relative} shares {suite} with {suites[suite]}'
-            )
-            suites[suite] = relative
-        missing = [p.relative_to(ROOT).as_posix() for p in suites if not p.is_file()]
-        assert not missing, f'Missing unit suites: {missing}'
+        check_unit_inventory(ROOT)
 
 
 # !SECTION
