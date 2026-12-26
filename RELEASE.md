@@ -10,10 +10,10 @@ Maintainer Notes
 - Record evidence for the specific build under review.
 -->
 
-# MODEL 0.1.1 Release Report
+# MODEL 0.1.2 Release Report
 
-MODEL v0.1.1 updates the test suite and release verification for Python 3.13 and later.  The
-[language specification] and SDK v1 remain compatible with v0.1.0.  See the [manual] for
+MODEL v0.1.2 corrects document extraction, probability calculations, and editor requests.  The
+[language specification] and SDK v1 remain compatible with v0.1.1.  See the [manual] for
 installation and the [compatibility policy] for upgrade guidance.
 
 - [Findings and Corrections](#findings-and-corrections)
@@ -24,12 +24,12 @@ installation and the [compatibility policy] for upgrade guidance.
 
 ## Findings and Corrections
 
-| Area | Change in v0.1.1 | Verification |
+| Area | Change in v0.1.2 | Verification |
 | --- | --- | --- |
-| Test runner | Run the source suites with pytest and isolate installation tests. | Run `make check` and `make test-e2e`. |
-| Regression coverage | Check proof verdicts, source locations, rejected edits and SDK v1 result fields. | Run `make coverage` with Lean 4 on PATH. |
-| Dependency checks | Install the test runner separately in CI environments with selected runtime versions. | Check the resolved dependencies before running pytest. |
-| Distribution | Check the reorganized test paths in the source archive. | Validate all four packages and run the typed client against both Python distributions. |
+| Documents and imports | Exclude Markdown code samples from claims and retain quoted TOON separators. | Check document extraction and exchange fixtures. |
+| Reasoning | Count duplicate goals once and keep decimal approximations from duplicating evidence. | Compare bounded results with a reference and replay proof certificates independently. |
+| Clients | Share request validation and reject malformed editor messages and invalid proof choices. | Check SDK v1 fields, CLI exit codes, and diagnostics for unsaved buffers. |
+| Architecture | Separate parsing, resolution, inference, and evidence formatting. | Run `make test-meta` to check import cycles, client dependencies, and kernel isolation. |
 
 ## How to Reproduce the Checks
 
@@ -41,7 +41,7 @@ make setup
 make check
 make coverage
 make check-release
-.venv/bin/python tools/verify_release.py v0.1.1
+.venv/bin/python tools/verify_release.py v0.1.2
 ```
 
 For installed packages, run `model self-test --json`.  The delivery workflow includes the wheel,
@@ -58,18 +58,25 @@ and balanced delimiters.  It does not certify grammar completeness or absence of
 source headers, malformed input and semantic distinctions.  [SDK cases] exercise the v1 contract.
 
 The [compatibility baseline] captures the expected validation summary, proof exit code and verdict
-counts for each of 100 examples.  The local v0.1.1 run matched all 100, with 334 PROVED, 3 REFUTED,
+counts for each of 100 examples.  The local v0.1.2 run matched all 100, with 334 PROVED, 3 REFUTED,
 5 UNKNOWN and 1 VERIFIED.  Sixteen files had no proof obligations.  Only checking for a successful
 process exit would lose these distinctions.  Matching counts cannot ensure every individual proof
 has identical content.
 
 ## Validation History
 
-The v0.1.1 release tree based on `8397eb1` passed local checks on macOS arm64 with Python
-3.13.15 and Lean 4.24.0.  All 2,240 source tests passed without skips.
+The v0.1.2 release tree based on `fef98a7` passed all 2,538 source tests without skips on macOS
+arm64 with Python 3.13.15 and Lean 4.24.0.  Coverage with branch measurement was 99%.  The wheel and
+source distribution passed isolated installation and typed SDK checks.  The Node.js client passed 21
+shared cases.  The editor client passed navigation, rename, proof, and export checks against the
+language server using an in-memory VS Code interface.
 
-The local v0.1.1 checks covered the Python wheel and source distribution in separate environments,
-including the typed SDK client.  The [benchmarks] retain the v0.1.0 measurements.
+The [benchmarks] compare v0.1.1 with an earlier development snapshot.  They do not measure the final
+v0.1.2 artifacts.
+
+The v0.1.1 release tree based on `8397eb1` passed all 2,240 source tests without skips on macOS
+arm64 with Python 3.13.15 and Lean 4.24.0.  Both Python distributions passed installed-client
+checks.
 
 Verify the supported platform matrix and the VS Code desktop integration on the release commit.
 Record registry uploads and GitHub releases separately.
