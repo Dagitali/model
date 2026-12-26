@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence, and rollb
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.1.4\] - 2026-12-26](#014---2026-12-26)
 - [\[0.1.3\] - 2026-12-26](#013---2026-12-26)
 - [\[0.1.2\] - 2026-12-25](#012---2026-12-25)
 - [\[0.1.1\] - 2026-12-25](#011---2026-12-25)
@@ -35,6 +36,11 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+## [0.1.4] - 2026-12-26
+
+[MODEL v0.1.4] — Consistent runtime versions, automated release preparation, and checks for drift
+across documentation and packages.
+
 - Check release indexes during Markdown pre-commit validation.  Report both line numbers for
   duplicate version entries and derive release records from Markdown headings, links, and rows.
 - Detect version drift across release records, manifests, runtime clients, and built artifacts.
@@ -45,6 +51,8 @@ Use the [reading guide] to check the evidence for a particular release.
 - Report the running version consistently in CLI help, `model --version`, and language server
   initialization.  Source and editable runs follow the local project version even when an older
   distribution is installed.  Development builds no longer rewrite Python source files.
+- Keep general guides independent of patch versions.  Put exact pins, artifact names, and rollback
+  instructions in dated release notes.
 
 ## [0.1.3] - 2026-12-26
 
@@ -218,4 +226,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.1.1]: docs/releases/v0.1.1.md
 [MODEL v0.1.2]: docs/releases/v0.1.2.md
 [MODEL v0.1.3]: docs/releases/v0.1.3.md
+[MODEL v0.1.4]: docs/releases/v0.1.4.md
 [tests overview]: tests/README.md

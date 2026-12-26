@@ -80,8 +80,8 @@ start with [Development](#development) and the [contributing guide].
 
 ## Release Status
 
-[MODEL v0.1.3] — 2026-12-26.  Domain subpackages, mirrored test suites, updated documentation, and
-installed distribution checks.
+[MODEL v0.1.4] — 2026-12-26.  Consistent runtime versions, automated release preparation, and checks
+for drift across documentation and packages.
 
 MODEL is in Alpha.  The release badge identifies the release documented in this checkout.  Run
 `model --version` and select the matching entry in the [release notes archive] for exact
@@ -375,7 +375,7 @@ discussions and report security concerns [privately].
 [TestPyPI rehearsal]: docs/publishing.md#rehearse-on-testpypi
 [release contracts]: docs/release-contracts.md
 [release notes archive]: docs/releases/README.md
-[MODEL v0.1.3]: docs/releases/v0.1.3.md
+[MODEL v0.1.4]: docs/releases/v0.1.4.md
 [repository safety]: docs/repository-safety.md
 [source inventory]: docs/source-inventory.md
 [first ontology tutorial]: docs/tutorials/first-ontology.md
@@ -392,6 +392,6 @@ discussions and report security concerns [privately].
 [PR gates badge]: https://img.shields.io/badge/PR%20Gates-workflow-2088FF.svg?logo=github
 [license badge]: https://img.shields.io/badge/license-MIT-green.svg
 [Python badge]: https://img.shields.io/badge/python-3.13%2B-blue.svg
-[release badge]: https://img.shields.io/badge/release-0.1.3-blue.svg
+[release badge]: https://img.shields.io/badge/release-0.1.4-blue.svg
 [language reference]: spec/SPEC.md
 [test layout]: tests/README.md

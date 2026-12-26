@@ -28,6 +28,8 @@ changes and the versioned notes for compatibility, validation, and rollback guid
 
 ## 0.1 Series
 
+- [MODEL v0.1.4] — 2026-12-26.  Consistent runtime versions, automated release preparation, and
+  checks for drift across documentation and packages.  See [changes for v0.1.4].
 - [MODEL v0.1.3] — 2026-12-26.  Domain subpackages, mirrored test suites, updated documentation, and
   installed distribution checks.  See [changes for v0.1.3].
 - [MODEL v0.1.2] — 2026-12-25.  Shared validation, reasoning corrections, and more reliable document
@@ -110,6 +112,7 @@ headings and order below.
 [patch changelog entry]: ../../CHANGELOG.md#011---2026-12-25
 [second patch changelog entry]: ../../CHANGELOG.md#012---2026-12-25
 [changes for v0.1.3]: ../../CHANGELOG.md#013---2026-12-26
+[changes for v0.1.4]: ../../CHANGELOG.md#014---2026-12-26
 [Unreleased]: ../../CHANGELOG.md#unreleased
 [version boundaries]: ../../COMPATIBILITY.md#version-boundaries
 [release policy]: ../../CONTRIBUTING.md#release-policy
@@ -126,3 +129,4 @@ headings and order below.
 [MODEL v0.1.1]: v0.1.1.md
 [MODEL v0.1.2]: v0.1.2.md
 [MODEL v0.1.3]: v0.1.3.md
+[MODEL v0.1.4]: v0.1.4.md
