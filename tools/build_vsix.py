@@ -38,7 +38,9 @@ for data in (manifest, types):
 dist = root / os.environ.get('PYTHON_DIST_DIR', 'dist')
 out = dist / f'model-language-{version}.vsix'
 dist.mkdir(parents=True, exist_ok=True)
-with ZipFile(out, 'w', compression=ZIP_DEFLATED) as archive:
+
+# Reproducible source archives can predate the ZIP epoch of 1980.
+with ZipFile(out, 'w', compression=ZIP_DEFLATED, strict_timestamps=False) as archive:
     archive.write(root / 'LICENSE', 'extension/LICENSE.txt')
     archive.write(root / 'ROADMAP.md', 'extension/ROADMAP.md')
     archive.writestr('extension.vsixmanifest', manifest)

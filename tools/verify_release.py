@@ -344,6 +344,7 @@ with tarfile.open(source) as archive:
         'tests/integration/science/test_i_chemistry.py',
         'tests/integration/science/test_i_physics.py',
         'tools/check_roadmap.py',
+        'tools/prepare_release.py',
         'tools/release_policy.py',
         'tools/release_version.py',
         'tools/test_dist.py',
