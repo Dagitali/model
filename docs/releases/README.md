@@ -16,7 +16,7 @@ Maintainer Notes
 # Release Notes Archive
 
 This archive lists releases and candidates newest first.  Use the [changelog] for a summary of
-changes and the versioned notes for compatibility, validation and rollback guidance.
+changes and the versioned notes for compatibility, validation, and rollback guidance.
 
 - [0.1 Series](#01-series)
 - [0.0 Series](#00-series)
@@ -88,11 +88,11 @@ headings and order below.
 3. State which versions and platforms the release supports.  Identify the tested revision and link
    the [artifact contracts].  Distinguish completed checks from pending or skipped checks.  Keep
    later migration advice separate from the original release results.  Include rollback steps, known
-   limitations and follow-up work.
+   limitations, and follow-up work.
 4. Link the note at the top of its series in this archive.  Label preparation dates explicitly.  At
    release, verify the UTC tag date and update the changelog, its contents and inbound links, this
-   archive and the versioned note together.  Remove any pending publication notices.
-5. Run `make docs` and `make records` to check links, headings and version consistency.  Run
+   archive, and the versioned note together.  Remove any pending publication notices.
+5. Run `make docs` and `make records` to check links, headings, and version consistency.  Run
    `make check` and `make check-release` in a clean checkout.  Check the SDK and editor tests.
    Review the [PyPI publication guide] separately before any tag or publication.
 
