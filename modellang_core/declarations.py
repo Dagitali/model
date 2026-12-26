@@ -102,7 +102,7 @@ class Module(_ModuleState):
     namespace : str
         Prefix used to qualify imported symbols.
     program : tuple
-        Parsed ontology, facts, rules and commands.
+        Parsed ontology, facts, rules, and commands.
     extensions : str
         Source blocks retained alongside the native program.
     version : str

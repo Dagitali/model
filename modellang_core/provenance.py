@@ -54,12 +54,12 @@ def manifest(
     program: Program,
 ) -> dict[str, Any]:
     """
-    Build a manifest of module versions, hashes and imports.
+    Build a manifest of module versions, hashes, and imports.
 
     Parameters
     ----------
     program : Program
-        Parsed ontology, facts, rules and commands.
+        Parsed ontology, facts, rules, and commands.
 
     Returns
     -------

@@ -133,7 +133,7 @@ def check_table(
     Raises
     ------
     ValueError
-        If an identity, composite or associativity check fails.
+        If an identity, composite, or associativity check fails.
     """
     table = dict(explicit)
     outgoing: dict[str, list[str]] = {x: [] for x in identities}
@@ -177,7 +177,7 @@ def parse_category(
     declare: Callable[[str, Node], None],
 ) -> Category:
     """
-    Parse objects, arrows and explicit composites.
+    Parse objects, arrows, and explicit composites.
 
     Parameters
     ----------
@@ -356,7 +356,7 @@ def evaluate(
     args : sequence
         Operands in the order supplied by the caller.
     program : Program
-        Parsed ontology, facts, rules and commands.
+        Parsed ontology, facts, rules, and commands.
 
     Returns
     -------

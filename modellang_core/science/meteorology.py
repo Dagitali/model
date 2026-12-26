@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
 
 STANDARD = Path(__file__).resolve().parents[1] / 'stdlib' / 'meteorology.model'
-# Class, canonical symbol and supported input units.
+# Class, canonical symbol, and supported input units.
 KINDS = {
     'pressure': ('StationPressure', 'Pa', ('Pa', 'hPa', 'kPa')),
     'sea_level_pressure': ('SeaLevelPressure', 'Pa', ('Pa', 'hPa', 'kPa')),
@@ -141,7 +141,7 @@ def parse_reading(
     source: str,
 ) -> Reading:
     """
-    Parse a measurement with its station, time and provenance.
+    Parse a measurement with its station, time, and provenance.
 
     Parameters
     ----------
@@ -337,7 +337,7 @@ def evaluate(
     args : sequence
         Operands in the order supplied by the caller.
     program : Program
-        Parsed ontology, facts, rules and commands.
+        Parsed ontology, facts, rules, and commands.
 
     Returns
     -------

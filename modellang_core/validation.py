@@ -112,7 +112,7 @@ def validate_theory(
     Returns
     -------
     tuple
-        Verified proof, predicate index and an optional consistent prover.
+        Verified proof, predicate index, and an optional consistent prover.
     """
     proof, index = validated_closure(facts, rules)
     prover = None
@@ -144,7 +144,7 @@ def checked(
     Raises
     ------
     ValueError
-        If parsing, proof replay or consistency checking fails.
+        If parsing, proof replay, or consistency checking fails.
     """
     return prepare(src, path).program
 

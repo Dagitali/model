@@ -281,7 +281,7 @@ def describe(
     Parameters
     ----------
     program : Program
-        Parsed ontology, facts, rules and commands.
+        Parsed ontology, facts, rules, and commands.
     args : sequence
         Operands in the order supplied by the caller.
 

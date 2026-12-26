@@ -113,7 +113,7 @@ class Graph:
         Returns
         -------
         dict
-            Graph title, nodes and edges.
+            Graph title, nodes, and edges.
         """
         return dict(
             title=self.title,
@@ -166,11 +166,11 @@ def project(
     Parameters
     ----------
     program : Program
-        Parsed ontology, facts, rules and commands.
+        Parsed ontology, facts, rules, and commands.
     scope : str
         Namespace or context that limits the operation.
     graphs : list
-        Ontology, inference and proof views to populate.
+        Ontology, inference, and proof views to populate.
     search : bool, optional
         Whether to include proof search results.
 
@@ -378,7 +378,7 @@ def explore(
     Returns
     -------
     dict[str, object]
-        Ontology metadata, status and graph views.
+        Ontology metadata, status, and graph views.
 
     Raises
     ------

@@ -551,7 +551,7 @@ def validate_program(
     Parameters
     ----------
     program : Program
-        Parsed ontology, facts, rules and commands.
+        Parsed ontology, facts, rules, and commands.
     """
     _, facts, rules, _ = program
     validated_closure(facts, rules)
@@ -656,7 +656,7 @@ def compile_passage(
     Raises
     ------
     ValueError
-        If the name, passage or generated ontology is invalid.
+        If the name, passage, or generated ontology is invalid.
     """
     from .semantics import read
 

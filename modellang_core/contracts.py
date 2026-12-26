@@ -203,7 +203,7 @@ class SDKError(ValueError):
         Returns
         -------
         dict
-            Code, message and available context.
+            Code, message, and available context.
         """
         return {'code': self.code, 'message': str(self), **self.details}
 

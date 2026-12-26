@@ -63,7 +63,7 @@ def scale() -> Iterator[
     Yields
     ------
     tuple
-        Rank, interval name and boundary measurements.
+        Rank, interval name, and boundary measurements.
     """
     for rank, entries in BOUNDS.items():
         start: Fraction | int = 0
@@ -398,7 +398,7 @@ def evaluate(
     args : sequence
         Operands in the order supplied by the caller.
     program : Program, optional
-        Parsed ontology, facts, rules and commands.
+        Parsed ontology, facts, rules, and commands.
 
     Returns
     -------

@@ -54,7 +54,7 @@ def measure(
     repeat: int = 5,
 ) -> dict[str, Any]:
     """
-    Measure storage, inference and query times across repeated runs.
+    Measure storage, inference, and query times across repeated runs.
 
     Parameters
     ----------
@@ -66,7 +66,7 @@ def measure(
     Returns
     -------
     dict
-        Run settings, timing measurements and validation counts.
+        Run settings, timing measurements, and validation counts.
     """
     require(
         3 <= nodes <= 300 and 1 <= repeat <= 30,

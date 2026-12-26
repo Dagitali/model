@@ -1,7 +1,7 @@
 """
 :mod:`modellang_core.probability` module.
 
-Exact distributions, evidence updates and universal finite-event identities.
+Exact distributions, evidence updates, and universal finite-event identities.
 """
 
 from __future__ import annotations
@@ -118,7 +118,7 @@ def bayes(
     node: Node,
 ) -> dict[str, Any]:
     """
-    Record the hypothesis, evidence and posterior calculation.
+    Record the hypothesis, evidence, and posterior calculation.
 
     Parameters
     ----------
@@ -218,7 +218,7 @@ def split(
     Returns
     -------
     tuple or None
-        Left operand, operator and right operand when a split exists.
+        Left operand, operator, and right operand when a split exists.
     """
     depth = 0
     choice: tuple[int, str] | None = None
@@ -365,7 +365,7 @@ class Engine:
         data : ProbabilityData
             Linked probability models and distributions.
         frame : dict[str, object] or None
-            Worlds, accessibility relations and local assertions.
+            Worlds, accessibility relations, and local assertions.
 
         Raises
         ------
@@ -558,7 +558,7 @@ class Engine:
         Returns
         -------
         bool, z3.BoolRef or None
-            Comparison result, symbolic constraint or undecidable order.
+            Comparison result, symbolic constraint, or undecidable order.
 
         Raises
         ------
@@ -764,12 +764,12 @@ def collect(
     module : Module
         Module whose declarations are in scope.
     frame : dict
-        Worlds, accessibility relations and local assertions.
+        Worlds, accessibility relations, and local assertions.
 
     Returns
     -------
     dict
-        Distributions, declarations and probability results.
+        Distributions, declarations, and probability results.
     """
     blocks = module.graph_blocks
     data: ProbabilityData = dict(
@@ -872,7 +872,7 @@ def select(
     Parameters
     ----------
     metadata : dict
-        Namespace, version and recording time of the selected revision.
+        Namespace, version, and recording time of the selected revision.
     ir : dict
         Stored intermediate representation of the same revision.
     fields : str

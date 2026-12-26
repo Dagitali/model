@@ -5,7 +5,7 @@ Parse period-terminated statements and apply Horn rules.
 
 Notes
 -----
-The shared operations include substitution, closure and proof replay.
+The shared operations include substitution, closure, and proof replay.
 """
 
 from __future__ import annotations
@@ -70,7 +70,7 @@ def substitute(
     Parameters
     ----------
     atom : Atom
-        Predicate, subject and object tokens.
+        Predicate, subject, and object tokens.
     env : mapping
         Replacement tokens keyed by variable.
 
@@ -92,7 +92,7 @@ def opposite(
     Parameters
     ----------
     atom : Atom
-        Predicate, subject and object tokens.
+        Predicate, subject, and object tokens.
 
     Returns
     -------
@@ -120,7 +120,7 @@ def verdict(
     Returns
     -------
     str
-        PROVED, DISPROVED or UNKNOWN.
+        PROVED, DISPROVED, or UNKNOWN.
     """
     if goal in proof:
         return 'PROVED'
@@ -251,7 +251,7 @@ def render(
     Parameters
     ----------
     atom : Atom
-        Predicate, subject and object tokens.
+        Predicate, subject, and object tokens.
 
     Returns
     -------
@@ -455,7 +455,7 @@ def legacy(
     Returns
     -------
     Program
-        Name, labeled facts, rules and pending commands.
+        Name, labeled facts, rules, and pending commands.
 
     Raises
     ------
@@ -646,7 +646,7 @@ def verify(
     Raises
     ------
     ValueError
-        If a premise, dependency or rule instance is invalid.
+        If a premise, dependency, or rule instance is invalid.
     """
     _verify_steps(proof.items(), facts, rules, set())
 

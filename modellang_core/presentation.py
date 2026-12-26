@@ -56,7 +56,7 @@ def lean(
             Parameters
             ----------
             a : tuple
-                Predicate, subject and object of the assertion.
+                Predicate, subject, and object of the assertion.
 
             Returns
             -------
@@ -75,7 +75,7 @@ def lean(
             Parameters
             ----------
             a : tuple
-                Predicate, subject and object of the assertion.
+                Predicate, subject, and object of the assertion.
 
             Returns
             -------
@@ -161,7 +161,7 @@ def lean(
             Parameters
             ----------
             a : tuple
-                Predicate, subject and object of the assertion.
+                Predicate, subject, and object of the assertion.
 
             Returns
             -------
@@ -254,7 +254,7 @@ def explain(
         Parameters
         ----------
         a : tuple
-            Predicate, subject and object of the assertion.
+            Predicate, subject, and object of the assertion.
 
         Returns
         -------

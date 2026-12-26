@@ -199,7 +199,7 @@ def _symbol(
     Returns
     -------
     Unit
-        Resolved dimensions, scale and offset.
+        Resolved dimensions, scale, and offset.
 
     Raises
     ------

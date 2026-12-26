@@ -390,7 +390,7 @@ def evaluate(
     Returns
     -------
     str
-        Requested law, symbol or equation report.
+        Requested law, symbol, or equation report.
 
     Raises
     ------

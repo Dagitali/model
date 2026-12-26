@@ -278,7 +278,7 @@ def code(
 
 
 class Doc:
-    """Index a source buffer for navigation, diagnostics and proof results."""
+    """Index a source buffer for navigation, diagnostics, and proof results."""
 
     def __init__(
         self: Self,
@@ -477,7 +477,7 @@ class Doc:
         Returns
         -------
         tuple
-            Line index, text and character offset.
+            Line index, text, and character offset.
         """
         i = pos['line']
         line = self.lines[i]
@@ -727,7 +727,7 @@ class Doc:
 
 
 class Workspace:
-    """Coordinate open documents, project files and cross-file edits."""
+    """Coordinate open documents, project files, and cross-file edits."""
 
     def __init__(self: Self) -> None:
         """Initialize the buffer and version registries."""

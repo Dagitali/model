@@ -644,7 +644,7 @@ def verify_lean(
     Raises
     ------
     ValueError
-        If translation, Lean execution or the axiom audit fails.
+        If translation, Lean execution, or the axiom audit fails.
     """
     code = export_lean(source, path)
     (ns,) = re.findall(r'^namespace (\w+)', code, re.M)

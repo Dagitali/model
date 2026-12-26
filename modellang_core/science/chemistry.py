@@ -99,7 +99,7 @@ def composition(
     Raises
     ------
     ValueError
-        If the formula contains invalid groups, symbols or counts.
+        If the formula contains invalid groups, symbols, or counts.
     """
     if not 1 <= len(formula) <= 256:
         raise ValueError('expected a formula of 1 to 256 characters')
@@ -432,7 +432,7 @@ def _checked(
     Returns
     -------
     tuple
-        Reactants, products and conserved element totals.
+        Reactants, products, and conserved element totals.
 
     Raises
     ------

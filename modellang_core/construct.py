@@ -121,7 +121,7 @@ class ProofSession:
         claim: dict[str, Any],
     ) -> list[Atom]:
         """
-        Collect base facts, assumptions and derived rows in proof order.
+        Collect base facts, assumptions, and derived rows in proof order.
 
         Parameters
         ----------
@@ -214,7 +214,7 @@ class ProofSession:
         Returns
         -------
         list[dict[str,object]]
-            Numbered facts, assumptions and conclusions.
+            Numbered facts, assumptions, and conclusions.
         """
         c = self._active
         labels = (
@@ -456,7 +456,7 @@ class ProofSession:
         Raises
         ------
         ValueError
-            If the lock, format or proof steps are invalid.
+            If the lock, format, or proof steps are invalid.
         """
         session = cls(path)
         doc = json.loads(Path(snapshot).read_text(encoding='utf8'))
