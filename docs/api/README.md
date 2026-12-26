@@ -8,7 +8,7 @@ Public Python interfaces, SDK operations, and structured results.
 
 Maintainer Notes
 - Keep package exports distinct from the versioned wire protocol.
-- Review CLI flags, configuration, diagnostics and exit codes for compatibility.
+- Review CLI flags, configuration, diagnostics, and exit codes for compatibility.
 - Check result fields and error behavior against the installed SDK client tests.
 -->
 
@@ -16,8 +16,8 @@ Maintainer Notes
 
 For structured Python calls, import `v1` from `modellang_core`.  The same operations are available
 over [JSON Lines] through `model sdk`.  The [package root] also exports compilers, translators,
-proof sessions and database helpers.  Its broader set of helpers does not define additional SDK wire
-methods.
+proof sessions, and database helpers.  Its broader set of helpers does not define additional SDK
+wire methods.
 
 Use the [CLI quickstart] to try a command and the [configuration reference] to check defaults and
 paths.  For the request and response format, see the [local protocol].
@@ -64,7 +64,7 @@ installed packages.  See the [Python policy] for the strict checking scope.
 
 ## Lower-Level Interfaces
 
-Use `parse` to obtain the program, `close` to derive ground facts and `verify` to replay the
+Use `parse` to obtain the program, `close` to derive ground facts, and `verify` to replay the
 resulting Horn proof.  `dump_ir` and `serialize` expose logical and source representations.  See
 [proofs] for the limits of certificate replay and [compatibility] before changing a public contract.
 
