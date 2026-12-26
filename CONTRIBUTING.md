@@ -182,10 +182,10 @@ covers candidate scope and artifact validation.
 
 ### Release Preparation
 
-Follow the [release checklist] to add a dated changelog entry, versioned notes, and a roadmap
-milestone.  Use the [Python package release notes] template for prompts and keep MODEL’s section
-titles and order.  Record the version, commit, artifact hashes, and validation results.  Check
-[hosted settings] separately before relying on environment approvals or publisher registrations.
+Follow the [release checklist] to write one dated note and generate the release indexes.  Use the
+[Python package release notes] template for prompts and keep MODEL’s section titles and order.
+Record the version, commit, artifact hashes, and validation results.  Check [hosted settings]
+separately before relying on environment approvals or publisher registrations.
 
 ### Release Policy
 
@@ -236,7 +236,7 @@ Search for other uses of the changed command or setting.  Link to the maintained
 several guides need the same detail.  Run examples with their documented headers and preserve
 the syntax needed by each example.  For public changes, update the [manual] or
 [API guide][public interfaces] and record the change in [Unreleased].  Follow the
-[release checklist] when preparing a versioned note and add it to the [release archive].
+[release checklist] to generate the [release archive] entry from the dated note.
 
 Run `make setup` and `make docs` from the repository root.  Check external links separately.
 

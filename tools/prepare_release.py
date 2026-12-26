@@ -28,43 +28,48 @@ CLIENTS = ('sdk/node/package.json', 'editors/vscode/package.json')
 # SECTION: FUNCTIONS
 
 
-def project_text(
-    text: str,
-    current: str,
-    target: str,
-) -> str:
+def apply_changes(
+    root: Path,
+    before: dict[str, str],
+    after: dict[str, str],
+    *,
+    write: bool,
+    label: str = 'manifests',
+) -> None:
     """
-    Replace only the static version field of the project table.
+    Print validated changes and optionally update only modified files.
 
     Parameters
     ----------
-    text : str
-        Original project TOML.
-    current : str
-        Existing distribution version.
-    target : str
-        New distribution version.
-
-    Returns
-    -------
-    str
-        Project text with unrelated fields preserved.
-
-    Raises
-    ------
-    ValueError
-        If the project version cannot be replaced unambiguously.
+    root : Path
+        Repository root.
+    before : dict
+        Original file contents by relative name.
+    after : dict
+        Updated file contents by relative name.
+    write : bool
+        Apply the displayed changes.
+    label : str, optional
+        Name of the synchronized file group.
     """
-    field = (
-        r'(?m)(^\[project\][^\n]*\n(?:^(?![ \t]*\[).*\n)*?'
-        r"""^[ \t]*version[ \t]*=[ \t]*["'])"""
-        + re.escape(current)
-        + r"""(["'][ \t]*(?:#.*)?\r?$)"""
-    )
-    updated, count = re.subn(field, rf'\g<1>{target}\g<2>', text)
-    if count != 1 or tomllib.loads(updated)['project']['version'] != target:
-        raise ValueError('Expected one project version in pyproject.toml')
-    return updated
+    changed = [name for name in before if before[name] != after[name]]
+    if not changed:
+        print(f'Release {label} already synchronized.')
+    for name in changed:
+        print(
+            ''.join(
+                unified_diff(
+                    before[name].splitlines(True),
+                    after[name].splitlines(True),
+                    fromfile=f'a/{name}',
+                    tofile=f'b/{name}',
+                ),
+            ),
+            end='',
+        )
+    if write:
+        for name in changed:
+            (root / name).write_bytes(after[name].encode('utf8'))
 
 
 def client_text(
@@ -103,6 +108,75 @@ def client_text(
     )
     if count != 1 or json.loads(updated) != manifest:
         raise ValueError(f'Expected one top-level version in {name}')
+    return updated
+
+
+def prepare(
+    root: Path,
+    target: str,
+    *,
+    write: bool = False,
+) -> None:
+    """
+    Show exact manifest diffs and optionally apply the validated changes.
+
+    Parameters
+    ----------
+    root : Path
+        Checkout containing the four release files.
+    target : str
+        Validated Python distribution version.
+    write : bool, optional
+        Apply changes only after all files have passed validation.
+    """
+    before = {
+        name: (root / name).read_bytes().decode('utf8')
+        for name in ('pyproject.toml', 'uv.lock', *CLIENTS)
+    }
+    client = public_version(target).replace('.dev', '-dev.')
+    after = {name: client_text(before[name], client, name) for name in CLIENTS}
+    project = project_text(before['pyproject.toml'], project_version(root), target)
+    after['pyproject.toml'] = project
+    after['uv.lock'] = refreshed_lock(project, before['uv.lock'], target)
+    apply_changes(root, before, after, write=write)
+
+
+def project_text(
+    text: str,
+    current: str,
+    target: str,
+) -> str:
+    """
+    Replace only the static version field of the project table.
+
+    Parameters
+    ----------
+    text : str
+        Original project TOML.
+    current : str
+        Existing distribution version.
+    target : str
+        New distribution version.
+
+    Returns
+    -------
+    str
+        Project text with unrelated fields preserved.
+
+    Raises
+    ------
+    ValueError
+        If the project version cannot be replaced unambiguously.
+    """
+    field = (
+        r'(?m)(^\[project\][^\n]*\n(?:^(?![ \t]*\[).*\n)*?'
+        r"""^[ \t]*version[ \t]*=[ \t]*["'])"""
+        + re.escape(current)
+        + r"""(["'][ \t]*(?:#.*)?\r?$)"""
+    )
+    updated, count = re.subn(field, rf'\g<1>{target}\g<2>', text)
+    if count != 1 or tomllib.loads(updated)['project']['version'] != target:
+        raise ValueError('Expected one project version in pyproject.toml')
     return updated
 
 
@@ -162,53 +236,6 @@ def refreshed_lock(
             'uv.lock changed beyond the MODEL version. Review dependencies separately.',
         )
     return updated.replace('\n', '\r\n') if '\r\n' in lock else updated
-
-
-def prepare(
-    root: Path,
-    target: str,
-    *,
-    write: bool = False,
-) -> None:
-    """
-    Show exact manifest diffs and optionally apply the validated changes.
-
-    Parameters
-    ----------
-    root : Path
-        Checkout containing the four release files.
-    target : str
-        Validated Python distribution version.
-    write : bool, optional
-        Apply changes only after all files have passed validation.
-    """
-    before = {
-        name: (root / name).read_bytes().decode('utf8')
-        for name in ('pyproject.toml', 'uv.lock', *CLIENTS)
-    }
-    client = public_version(target).replace('.dev', '-dev.')
-    after = {name: client_text(before[name], client, name) for name in CLIENTS}
-    project = project_text(before['pyproject.toml'], project_version(root), target)
-    after['pyproject.toml'] = project
-    after['uv.lock'] = refreshed_lock(project, before['uv.lock'], target)
-    changed = [name for name in before if before[name] != after[name]]
-    if not changed:
-        print('Release manifests already synchronized.')
-    for name in changed:
-        print(
-            ''.join(
-                unified_diff(
-                    before[name].splitlines(True),
-                    after[name].splitlines(True),
-                    fromfile=f'a/{name}',
-                    tofile=f'b/{name}',
-                ),
-            ),
-            end='',
-        )
-    if write:
-        for name in changed:
-            (root / name).write_bytes(after[name].encode('utf8'))
 
 
 # !SECTION

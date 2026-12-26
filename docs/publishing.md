@@ -130,8 +130,9 @@ existing project version.  Repeat the preview to confirm that no changes remain.
 | Candidate | `0.2.0rc2` | `0.2.0-rc.2` | `0.2.0-rc.2` |
 | Development | `0.2.0.dev1230002` | `0.2.0-dev.1230002` | `0.2.0.dev1230002` |
 
-These examples illustrate spelling only.  Update the dated release records separately and run
-`make records`.  Preparation does not commit, tag, or publish anything.
+These examples illustrate spelling only.  Author the dated note, then follow the [release checklist]
+to preview and synchronize the indexes.  Run `make records` to check them.  Preparation does not
+commit, tag, or publish anything.
 
 ## Publish Development Builds
 
@@ -286,4 +287,5 @@ version and artifacts from the successful build.
 [TestPyPI]: https://test.pypi.org/
 [TestPyPI publishing]: https://test.pypi.org/manage/account/publishing/
 [release notes]: releases/README.md
+[release checklist]: releases/README.md#release-checklist
 [delivery runbook]: runbooks/README.md

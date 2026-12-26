@@ -15,6 +15,26 @@ else:
 # SECTION: FUNCTIONS
 
 
+def number(
+    label: str,
+) -> tuple[int, ...]:
+    """
+    Order candidates before the corresponding stable version.
+
+    Parameters
+    ----------
+    label : str
+        Public milestone version.
+
+    Returns
+    -------
+    tuple of int
+        Numeric sort key.
+    """
+    base, _, candidate = label.partition('-rc.')
+    return (*map(int, base.split('.')), 0 if candidate else 1, int(candidate or 0))
+
+
 def validate(
     text: str,
     version: str,
@@ -35,25 +55,6 @@ def validate(
         If a milestone is stale, duplicated, missing, or out of order.
     """
     version = public_version(version)
-
-    def number(
-        label: str,
-    ) -> tuple[int, ...]:
-        """
-        Order candidates before the corresponding stable version.
-
-        Parameters
-        ----------
-        label : str
-            Public milestone version.
-
-        Returns
-        -------
-        tuple of int
-            Numeric sort key.
-        """
-        base, _, candidate = label.partition('-rc.')
-        return (*map(int, base.split('.')), 0 if candidate else 1, int(candidate or 0))
 
     sections = re.split(r'^## Planned Releases[ \t]*$', text, flags=re.I | re.M)
     if len(sections) != 2 or not re.search(

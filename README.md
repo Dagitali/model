@@ -80,12 +80,15 @@ start with [Development](#development) and the [contributing guide].
 
 ## Release Status
 
+[MODEL v0.1.3] — 2026-12-26.  Domain subpackages, mirrored test suites, updated documentation, and
+installed distribution checks.
+
 MODEL is in Alpha.  The release badge identifies the release documented in this checkout.  Run
 `model --version` and select the matching entry in the [release notes archive] for exact
 installation commands, changes, and rollback steps.  See the [migration policy] before upgrading
 code that imports domain implementations directly.
 
-The [changelog] lists changes by release.  See the [release report] for validation results and
+The [changelog] lists changes by release.  See the [release report] for reproduction instructions and
 [PyPI Publication](#pypi-publication) for how development and stable builds are published.
 
 ## Features
@@ -372,6 +375,7 @@ discussions and report security concerns [privately].
 [TestPyPI rehearsal]: docs/publishing.md#rehearse-on-testpypi
 [release contracts]: docs/release-contracts.md
 [release notes archive]: docs/releases/README.md
+[MODEL v0.1.3]: docs/releases/v0.1.3.md
 [repository safety]: docs/repository-safety.md
 [source inventory]: docs/source-inventory.md
 [first ontology tutorial]: docs/tutorials/first-ontology.md

@@ -15,22 +15,13 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING or __package__:
     from .check_roadmap import validate
     from .prepare_release import prepare
+    from .release_records import STABLE, VERSION, render_records
     from .release_version import project_version, public_version
 else:
     from check_roadmap import validate
     from prepare_release import prepare
+    from release_records import STABLE, VERSION, render_records
     from release_version import project_version, public_version
-
-# SECTION: CONSTANTS
-
-
-NUMBER = r'(?:0|[1-9][0-9]*)'
-STABLE = rf'{NUMBER}\.{NUMBER}\.{NUMBER}'
-VERSION = rf'{STABLE}(?:-rc\.[1-9][0-9]*)?'
-
-
-# !SECTION
-
 
 # SECTION: FUNCTIONS
 
@@ -106,6 +97,7 @@ def records(
         ):
             raise ValueError(f'Missing or invalid {record}')
         seen.add(version)
+    render_records(root, current, check=True)
     if current not in seen:
         raise ValueError(f'Missing dated section for {current}')
     if release_version is not None and release_version.removeprefix('v') not in seen:
@@ -273,7 +265,10 @@ def main() -> None:
             'Prepare MODEL manifests, validate records, and select a GitFlow delivery.'
         ),
     )
-    parser.add_argument('mode', choices=['records', 'delivery', 'prepare'])
+    parser.add_argument(
+        'mode',
+        choices=['records', 'delivery', 'prepare', 'sync-records'],
+    )
     parser.add_argument('--branch', default='')
     parser.add_argument(
         '--release-version',
@@ -287,9 +282,19 @@ def main() -> None:
     parser.add_argument(
         '--write',
         action='store_true',
-        help='Apply the preparation diff',
+        help='Apply the manifest or release record diff',
     )
     args = parser.parse_args()
+    if args.mode == 'sync-records':
+        if args.development or args.release_version is not None or args.branch:
+            parser.error(
+                'sync-records reads the project version and accepts only --write',
+            )
+        try:
+            render_records(Path.cwd(), read_version(Path.cwd()), write=args.write)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
+        return
     if args.mode != 'prepare' and (args.write or args.development):
         parser.error('--write and --development require prepare mode')
     if args.release_version is not None and (
