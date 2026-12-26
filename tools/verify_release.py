@@ -12,10 +12,15 @@ import tarfile
 import tomllib
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from typing import TYPE_CHECKING
 from zipfile import ZipFile
 
-from check_roadmap import validate
-from test_dist import verify_metadata
+if TYPE_CHECKING or __package__:
+    from .check_roadmap import validate
+    from .verify_distributions import verify_metadata, verify_payload
+else:
+    from check_roadmap import validate
+    from verify_distributions import verify_metadata, verify_payload
 
 # SECTION: FUNCTIONS
 
@@ -69,12 +74,8 @@ validate(roadmap.decode('utf8'), version)
 wheel = dist / f'modellang_core-{version}-py3-none-any.whl'
 source = dist / f'modellang_core-{version}.tar.gz'
 verify_metadata(wheel, source, version)
+verify_payload(wheel, source, version)
 
-# Compare recursive source paths as well as the required entry points.
-core_paths = {
-    path.relative_to(root).as_posix()
-    for path in (root / 'modellang_core').rglob('*.py')
-}
 test_paths = {
     path.relative_to(root).as_posix() for path in (root / 'tests').rglob('*.py')
 }
@@ -93,8 +94,6 @@ for path in sorted((root / 'modellang_core').glob('*/**/*.py')):
         moved_suites[old] = nested
 
 with ZipFile(wheel) as whl:
-    missing = core_paths.difference(whl.namelist())
-    assert not missing, f'Missing wheel modules: {sorted(missing)}'
     prefix = f'modellang_core-{version}.dist-info/'
     assert 'modellang_core/py.typed' in whl.namelist()
     assert 'modellang_core/contracts.py' in whl.namelist()
@@ -217,7 +216,7 @@ with tarfile.open(source) as archive:
         for item in archive.getnames()
         if item.startswith(prefix)
     }
-    missing = (core_paths | test_paths) - members
+    missing = test_paths - members
     assert not missing, f'Missing Python sources: {sorted(missing)}'
     package = json.loads(
         read_member(archive, f'modellang_core-{version}/sdk/node/package.json'),
@@ -348,6 +347,7 @@ with tarfile.open(source) as archive:
         'tools/check_roadmap.py',
         'tools/release_policy.py',
         'tools/test_dist.py',
+        'tools/verify_distributions.py',
         'tests/meta/repository/test_m_delivery.py',
         'CI-CD-WORKFLOWS.md',
         'CHANGELOG.md',
