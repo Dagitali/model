@@ -69,7 +69,32 @@ validate(roadmap.decode('utf8'), version)
 wheel = dist / f'modellang_core-{version}-py3-none-any.whl'
 source = dist / f'modellang_core-{version}.tar.gz'
 verify_metadata(wheel, source, version)
+
+# Compare recursive source paths as well as the required legacy entry points.
+core_paths = {
+    path.relative_to(root).as_posix()
+    for path in (root / 'modellang_core').rglob('*.py')
+}
+test_paths = {
+    path.relative_to(root).as_posix() for path in (root / 'tests').rglob('*.py')
+}
+
+# Accept a moved suite only alongside its corresponding nested implementation.
+moved_suites: dict[str, str] = {}
+for path in sorted((root / 'modellang_core').glob('*/**/*.py')):
+    if path.name == '__init__.py':
+        continue
+    domain = path.parent.relative_to(root / 'modellang_core')
+    filename = f'test_i_{path.name}'
+    nested = (Path('tests/integration') / domain / filename).as_posix()
+    if nested in test_paths:
+        old = f'tests/integration/{filename}'
+        assert old not in moved_suites and old not in test_paths, old
+        moved_suites[old] = nested
+
 with ZipFile(wheel) as whl:
+    missing = core_paths.difference(whl.namelist())
+    assert not missing, f'Missing wheel modules: {sorted(missing)}'
     prefix = f'modellang_core-{version}.dist-info/'
     assert 'modellang_core/py.typed' in whl.namelist()
     assert 'modellang_core/contracts.py' in whl.namelist()
@@ -184,6 +209,14 @@ with ZipFile(wheel) as whl:
     assert b'/*DATA*/' in whl.read('modellang_core/explorer.html')
     assert whl.testzip() is None
 with tarfile.open(source) as archive:
+    prefix = f'modellang_core-{version}/'
+    members = {
+        item.removeprefix(prefix)
+        for item in archive.getnames()
+        if item.startswith(prefix)
+    }
+    missing = (core_paths | test_paths) - members
+    assert not missing, f'Missing Python sources: {sorted(missing)}'
     package = json.loads(
         read_member(archive, f'modellang_core-{version}/sdk/node/package.json'),
     )
@@ -427,7 +460,7 @@ with tarfile.open(source) as archive:
         'tests/integration/test_i_release.py',
         'editors/vscode/package.json',
     ]:
-        assert archive.getmember(f'modellang_core-{version}/' + name)
+        assert archive.getmember(prefix + moved_suites.get(name, name))
     if read_member(archive, f'modellang_core-{version}/ROADMAP.md') != roadmap:
         raise SystemExit('Stale ROADMAP.md in source archive')
 with ZipFile(dist / f'model-language-{public}.vsix') as vsix:
