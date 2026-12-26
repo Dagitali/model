@@ -140,6 +140,10 @@ flowchart TD
     Load --> Split["module_syntax.split"]
     Split --> Compile["syntax.compile_native"]
     Load --> Declarations["declarations.bind"]
+    Declarations --> Math["math.expressions.setup and math.algebra.setup"]
+    Declarations --> Category["math.category.read_block"]
+    Declarations --> Science["science subject readers"]
+    Declarations --> Tech["tech.computer_science.read_block"]
     Declarations --> Labels["vocabulary.read_labels"]
     Prepare --> Theory["validation.validate_theory"]
     Theory --> Closure["validation.validated_closure"]
@@ -253,10 +257,10 @@ flowchart TD
     P --> V["Python SDK v1"]
 ```
 
-### Possible Future Package Structure
-
 The [domain subpackage map] describes `modellang_core.science`, `modellang_core.math`, and
 `modellang_core.tech`.  It records the imports, tests, and coverage for each subject.
+
+### Possible Future Package Structure
 
 Today one Python distribution, `modellang-core`, includes all six capabilities.  The names below
 describe potential boundaries within this repository or across separate projects.  Only the core

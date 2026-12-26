@@ -161,10 +161,13 @@ GitHub build does not reserve a registry name.  Never install the unrelated dist
 
 ## Python Quality Checks
 
-Run `make help` for focused commands.  See the [test layout] for discovery and fixture examples.
-The [Python guide] distinguishes the enforced strict set from the full-package audit.  Use
-`make coverage` to find missed branches and `make test-meta` for offline repository checks.  See
-[coverage summaries] to read the report or display a single module as Markdown.
+Run `make help` for focused commands.  The [domain suites] pair each package with its unit and
+integration tests.  For example, after activating the environment, run
+`python -m pytest tests/unit/science tests/integration/science` for the natural sciences.  See the
+[test layout] for discovery and fixture examples.  The [Python guide] distinguishes the enforced
+strict set from the full-package audit.  Use `make coverage` to find missed branches and
+`make test-meta` for offline repository checks.  See [coverage summaries] to read the report or
+display a single module as Markdown.
 
 For a release, run `make check-release` after `make setup`.  This builds the artifacts and checks a
 typed client against each installed Python distribution.  Use `make check-all` to include workflow
@@ -181,4 +184,5 @@ validation and the full suite.
 [Trusted Publishing]: docs/publishing.md
 [Python guide]: docs/python-style.md
 [test layout]: tests/README.md
+[domain suites]: tests/README.md#domain-suites
 [Lean tests]: tests/integration/test_i_lean.py

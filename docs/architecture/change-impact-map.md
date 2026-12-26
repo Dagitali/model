@@ -51,6 +51,9 @@ in `integration/test_i_release.py`.
 | --- | --- | --- | --- |
 | CLI commands and flags | `modellang_core/cli.py`, `tests/integration/test_i_release.py` | `python -m pytest tests/integration/test_i_release.py` | [Command reference] and [CLI quickstart] |
 | Parsing and diagnostics | `modellang_core/syntax.py`, `modellang_core/diagnostics.py` | `python -m pytest tests/integration/test_i_release.py tests/unit/test_u_syntax.py` | [Specification] and grammar fixtures |
+| Mathematical domains | `math/expressions.py`, `math/algebra.py`, `math/category.py` under `modellang_core/` | [Math suites][domain suites] and `make test-integration` for shared scenarios | [Domain imports] |
+| Natural sciences | `modellang_core/science/`, `si.py`, and `elements.csv` at the package root | [Science suites][domain suites] and `python -m pytest tests/unit/test_u_si.py tests/integration/test_i_si.py` for conversions | [Domain implementations] |
+| Computer science | `modellang_core/tech/computer_science.py` and `cli.COMMAND_MODULES` | [Tech suites][domain suites] including command dispatch | [Domain imports] |
 | Proofs and verdicts | `modellang_core/logic.py`, `modellang_core/prover.py`, `modellang_core/kernel.py` | `model prove examples/standard.model` and the standalone kernel command in [design] | [Proofs] and regression cases |
 | Import and package resolution | `modellang_core/module_loading.py`, `modellang_core/modules.py`, `modellang_core/packages.py` | `python -m pytest tests/integration/test_i_packages.py` and `model sync projects/lesson --frozen --offline` | [Packages] and lesson locks |
 | SDK v1 | `modellang_core/v1.py`, `modellang_core/protocol.py`, `modellang_core/contracts.py` | `python tools/conformance.py` and `node sdk/node/test.mjs` | [SDK] and compatibility cases |
@@ -100,10 +103,12 @@ rebuilding the bundle.  Preserve existing ontology headers during migration test
 [SDK]: ../../SDK.md
 [Specification]: ../../spec/SPEC.md
 [Tests overview]: ../../tests/README.md
+[domain suites]: ../../tests/README.md#domain-suites
 [configuration reference]: ../CONFIGURATION.md
 [documentation index]: ../README.md
 [quality environment]: ../REPOSITORY_TOOLS.md
 [API guide]: ../api/README.md
+[Domain imports]: ../api/README.md#domain-imports
 [shared procedures]: ../engineering.md#shared-procedures
 [File policies]: ../file-policies.md
 [guardrails guide]: ../guardrails.md
@@ -112,6 +117,7 @@ rebuilding the bundle.  Preserve existing ontology headers during migration test
 [publishing]: ../publishing.md
 [Python style]: ../python-style.md
 [Release records]: ../releases/README.md
+[Domain implementations]: ../source-inventory.md#domain-implementations
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md
 [Release playbook]: https://github.com/Dagitali/engineering/blob/main/playbooks/release.md
 [Python testing guide]: https://github.com/Dagitali/engineering/blob/main/testing/python.md

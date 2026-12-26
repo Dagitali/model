@@ -167,6 +167,11 @@ Use pytest fixtures and assertions.  Keep test packages importable on Python 3.1
 dependency installations for the explicit release checks.  See the [test layout] for discovery
 rules, shared fixtures and focused commands.
 
+When moving a domain module, mirror its directory under `tests/unit` and move any dedicated
+integration suite under `tests/integration`.  Update the qualified `:mod:` names in the module
+docstrings and the directory in each moved Markdown header.  Run the [domain suites] for the
+affected package, then `make docs test-meta` to check navigation and package boundaries.
+
 ### Distribution Validation
 
 Run `make check-release` for packaging or typing changes.  This builds the artifacts and tests the
@@ -291,3 +296,4 @@ report for the [issue forms].  Remove credentials, private paths and confidentia
 [issue forms]: https://github.com/Dagitali/model/issues/new/choose
 [Language specification]: spec/SPEC.md
 [test layout]: tests/README.md
+[domain suites]: tests/README.md#domain-suites

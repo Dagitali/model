@@ -21,6 +21,7 @@ and hashes from a selected Git commit without running package manifests or chang
 The report covers committed sources.  It does not establish licensing or release approval.
 
 - [Maintained Sources](#maintained-sources)
+  - [Domain Implementations](#domain-implementations)
 - [Invocation](#invocation)
 - [Revision and File Semantics](#revision-and-file-semantics)
 - [Output Contracts](#output-contracts)
@@ -39,6 +40,19 @@ The report covers committed sources.  It does not establish licensing or release
 | [Release verification] | Packaged metadata and contents | `make check-release` |
 
 Use the [change impact map] to select additional tests.
+
+### Domain Implementations
+
+[Declaration binding] connects ontology blocks to the implementations below.  Use the
+[move inventory] to find a renamed module and the [domain suites] to run its tests.
+
+| Package | Implementation files |
+| --- | --- |
+| `modellang_core.math` | [algebra.py], [category.py], [expressions.py] |
+| `modellang_core.science` | [astronomy.py], [biology.py], [chemistry.py], [geology.py], [meteorology.py], [physics.py] |
+| `modellang_core.tech` | [computer_science.py] |
+
+Shared [SI conversions], [element data], and [standard ontologies] remain at the package root.
 
 ## Invocation
 
@@ -93,12 +107,28 @@ built archives and test installed clients separately.
 [Client checks]: ../DEVELOPMENT.md
 [Editor]: ../editors/vscode/README.md
 [Package exports]: ../modellang_core/__init__.py
+[Declaration binding]: ../modellang_core/declarations.py
+[element data]: ../modellang_core/elements.csv
 [Proof kernel]: ../modellang_core/kernel.py
+[algebra.py]: ../modellang_core/math/algebra.py
+[category.py]: ../modellang_core/math/category.py
+[expressions.py]: ../modellang_core/math/expressions.py
 [wire protocol]: ../modellang_core/protocol.py
+[astronomy.py]: ../modellang_core/science/astronomy.py
+[biology.py]: ../modellang_core/science/biology.py
+[chemistry.py]: ../modellang_core/science/chemistry.py
+[geology.py]: ../modellang_core/science/geology.py
+[meteorology.py]: ../modellang_core/science/meteorology.py
+[physics.py]: ../modellang_core/science/physics.py
+[SI conversions]: ../modellang_core/si.py
+[standard ontologies]: ../modellang_core/stdlib
+[computer_science.py]: ../modellang_core/tech/computer_science.py
 [SDK]: ../modellang_core/v1.py
 [Node client]: ../sdk/node/README.md
 [Language specification]: ../spec/SPEC.md
+[domain suites]: ../tests/README.md#domain-suites
 [Release verification]: ../tools/verify_release.py
 [setting up the environment]: REPOSITORY_TOOLS.md
 [change impact map]: architecture/change-impact-map.md
+[move inventory]: architecture/domain-subpackages.md#move-inventory
 [release contracts]: release-contracts.md
