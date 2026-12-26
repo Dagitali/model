@@ -175,21 +175,31 @@ def check_dates(
     ValueError
         If an index repeats a version or disagrees with the note.
     """
+    contents = pages[CHANGELOG].partition('\n## Unreleased')[0].splitlines()
+    if contents.count('- [Unreleased](#unreleased)') != 1:
+        raise ValueError('Expected one Unreleased link in CHANGELOG.md contents')
     for name, pattern in (
         (CHANGELOG, rf'^## \[v?({VERSION})\] - ({DAY})$'),
         (ARCHIVE, rf'^- \[MODEL v({VERSION})\] — ({DAY})\.'),
         (CHANGELOG, rf'^- \[\\\[({VERSION})\\\] - ({DAY})\]'),
         (README, rf'^\[MODEL v({VERSION})\] — ({DAY})\.'),
     ):
-        seen = set()
-        for version, day in re.findall(pattern, pages[name], re.M):
+        seen: dict[str, int] = {}
+        for line, text in enumerate(pages[name].splitlines(), 1):
+            match = re.match(pattern, text)
+            if not match:
+                continue
+            version, day = match.groups()
             if version in seen:
-                raise ValueError(f'Duplicate version {version} in {name}')
+                raise ValueError(
+                    f'Duplicate version {version} in {name} '
+                    f'at lines {seen[version]} and {line}',
+                )
             if dates.get(version) != day:
                 raise ValueError(
                     f'Conflicting date or missing note for {version} in {name}',
                 )
-            seen.add(version)
+            seen[version] = line
 
 
 def render_records(
