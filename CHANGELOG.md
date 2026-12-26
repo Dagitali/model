@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence and rollba
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.1.2\] - 2026-12-25](#012---2026-12-25)
 - [\[0.1.1\] - 2026-12-25](#011---2026-12-25)
 - [\[0.1.0\] - 2026-12-23](#010---2026-12-23)
   - [Python Package and SDK](#python-package-and-sdk)
@@ -33,6 +34,15 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+## [0.1.2] - 2026-12-25
+
+[MODEL v0.1.2] corrects input handling, calculations, and diagnostics.  Existing ontologies, proof
+certificates, and SDK v1 clients require no migration.
+
+- Separate parsing from import resolution and engine selection from inference.  Share request
+  validation across clients and reuse the validated program within each request.
+- Check import boundaries, compare bounded reasoning with independent results, and replay saved
+  certificates with the standalone kernel.  Add installed-wheel timing and memory benchmarks.
 - Report nonliteral RDF labels as import errors and preserve Unicode separators inside quoted TOON
   cells.
 - Count a generated formula that matches a named conjecture only once at the 500-goal discovery
@@ -173,4 +183,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.0.0]: docs/releases/v0.0.0.md
 [MODEL v0.1.0]: docs/releases/v0.1.0.md
 [MODEL v0.1.1]: docs/releases/v0.1.1.md
+[MODEL v0.1.2]: docs/releases/v0.1.2.md
 [tests overview]: tests/README.md
