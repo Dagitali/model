@@ -93,7 +93,10 @@ relative to `modellang_core/` unless a different directory is shown.
 | --- | --- |
 | Command dispatch and controlled-English adapter | `cli.py` |
 | Parsing, linking and ontology checks | `syntax.py`, `logic.py` and `modules.py` |
-| Mathematical reasoning | `formulas.py`, `mathematics.py`, `algebra.py`, `integers.py`, `prover.py` and `strategies.py` |
+| Natural sciences | `science/` and shared SI conversions in `si.py` |
+| Mathematical domains | `math/algebra.py`, `math/category.py`, and `math/expressions.py` |
+| Mathematical reasoning | `formulas.py`, `integers.py`, `prover.py`, and `strategies.py` |
+| Computer science | `tech/computer_science.py` |
 | Controlled-language translation | `language.py` and `vocabulary.model` |
 | Diagnostics and built-in vocabularies | `diagnostics.py` and `stdlib/` |
 | Optional local chat adapter | `tools/local_chat_adapter.py` |

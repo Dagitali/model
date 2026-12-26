@@ -114,8 +114,12 @@ species and conversion inputs.  Use `model check` to validate files without proo
 ## Maintenance
 
 Regenerate the standard ontology with `python tools/build_chemistry.py` after reviewing any change
-to the element table.  Run `python -m pytest tests/integration/test_i_chemistry.py` to check the
-generated file, formula parser, mass conversions, stoichiometry and solver behavior.
+to the element table.  Run the following command to check the generated file, formula parser, mass
+conversions, stoichiometry, and solver behavior.
+
+```sh
+python -m pytest tests/integration/science/test_i_chemistry.py
+```
 
 [lesson]: examples/sciences/chemistry.model
 [CIAAW abridged standard atomic weights table]: https://ciaaw.org/abridged-atomic-weights.htm
