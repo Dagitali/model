@@ -71,6 +71,7 @@ PROJECT_TOOLS_COMMAND ?= popo
 SELF_CHECK_COMMAND ?= $(PROJECT_TOOLS_COMMAND) check-all --profile guardrails
 TESTS_DIR ?= tests
 RELEASE_VERSION ?=
+export RELEASE_TAG
 HOSTED_AUDIT_ARGS ?=
 NPM ?= npm
 PRE_COMMIT_CHECK_TARGETS ?= lint typecheck
@@ -204,8 +205,8 @@ docs: docs-markdown ## Check Markdown links, headers and contents labels
 	$(PYTEST) tests/meta/repository/test_m_documentation.py
 
 .PHONY: records
-records: ## Verify release records
-	$(PYTHON) tools/release_policy.py records
+records: ## Check release records, source versions and optional RELEASE_TAG
+	$(PYTHON) -B tools/release_policy.py records --runtime
 
 .PHONY: conformance
 conformance: ## Verify grammar, compatibility and SDK conformance
