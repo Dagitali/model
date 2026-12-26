@@ -12,7 +12,7 @@ Maintainer Notes
 
 # MODEL Language Reference
 
-- [Normative Contract for Implementation 0.1.2](#normative-contract-for-implementation-012)
+- [Normative Contract for Implementation 0.1.3](#normative-contract-for-implementation-013)
 - [Source and Compatibility](#source-and-compatibility)
 - [Validation and Execution Order](#validation-and-execution-order)
 - [Static Requirements](#static-requirements)
@@ -34,89 +34,89 @@ Maintainer Notes
 - [Information Theory](#information-theory)
 - [Unified Reasoning Requests](#unified-reasoning-requests)
 
-## Normative Contract for Implementation 0.1.2
+## Normative Contract for Implementation 0.1.3
 
 Every new `.model` file MUST declare `version: 1` exactly once.  This identifies the file format
 independently of the software release.  Native blocks and tables use strict declarations by default.
 Use `declarations: implicit` to introduce names as they occur.  Readers also accept earlier headers
-and headerless basic files.  Readers MUST honor the file header, reject unknown values and reject
+and headerless basic files.  Readers MUST honor the file header, reject unknown values, and reject
 unsupported sections.  Readers MUST NOT infer a header from the installed package.  The words MUST
 and MUST NOT identify requirements.  SHOULD identifies a recommended practice.
 
 Use the EBNF for canonical structure after layout processing.  This specification controls context
-restrictions, precedence and outcomes.  Linked domain references supply the unit tables, operators
+restrictions, precedence, and outcomes.  Linked domain references supply the unit tables, operators,
 and constraints they define.  Examples and the [contract cases] illustrate those requirements.  A
 mismatch is a defect to investigate.  An implementation MUST reject a malformed declaration before
 reporting a successful result based on it.
 
-[Consolidated EBNF] defines the surface forms.  This document specifies layout, restrictions and
-execution.  The linked feature references below give operator tables, examples and detailed checks.
+[Consolidated EBNF] defines the surface forms.  This document specifies layout, restrictions, and
+execution.  The linked feature references below give operator tables, examples, and detailed checks.
 The grammar is descriptive EBNF, not an executable parser generator.  Context determines the type of
-a map entry, table cell or predicate argument.
+a map entry, table cell, or predicate argument.
 
 ## Source and Compatibility
 
 Files use UTF-8 and the .model suffix.  Remove comments from # outside angle-bracketed URIs to end
-of line, discard empty lines and normalize line boundaries before parsing.  Core tokens are
+of line, discard empty lines, and normalize line boundaries before parsing.  Core tokens are
 unquoted.  Citation fields explicitly marked `citationString` use JSON string syntax.  Escape a
-number sign there as `\u0023`.  Use two spaces per indentation level, no tabs and at most 64 nested
+number sign there as `\u0023`.  Use two spaces per indentation level, no tabs, and at most 64 nested
 levels.  Close outstanding blocks at end of input.  The native format requires one ontology name.
 Keys in each mapping and section names within a file are unique.  A block contains at least one
 entry.  Identifiers are case sensitive.  A logical line holds a complete expression.  In a
 probability or fuzzy `prove` bullet ending in `=`, a single child line may supply the right operand.
-Join it with one space before parsing the comparison.  The native punctuation, indentation and table
-headers are MODEL syntax.
+Join it with one space before parsing the comparison.  The native punctuation, indentation, and
+table headers are MODEL syntax.
 
-Use the following references for syntax, validation rules and worked examples.
+Use the following references for syntax, validation rules, and worked examples.
 
 | Reference | Features |
 | --- | --- |
-| [Period-terminated statements] | Period-terminated statements use `is a`, `has`, ASCII `and` and unqualified names. Place `version: 1` after the ontology name. |
-| [Native grammar] | Implicit declarations, Horn rules, signed literals and tables. |
-| [Modules] | Explicit classes, data signatures, local imports and validation. |
+| [Period-terminated statements] | Period-terminated statements use `is a`, `has`, ASCII `and`, and unqualified names. Place `version: 1` after the ontology name. |
+| [Native grammar] | Implicit declarations, Horn rules, signed literals, and tables. |
+| [Modules] | Explicit classes, data signatures, local imports, and validation. |
 | [Logic] | Closed logical formulas and first-order entailment. |
-| [Mathematics] | Exact finite data, functions and quantified numeric expressions. |
-| [Algebra] | Algebra, integer operations and proof plans. |
+| [Mathematics] | Exact finite data, functions, and quantified numeric expressions. |
+| [Algebra] | Algebra, integer operations, and proof plans. |
 | [Linking and Standard Vocabulary](#linking-and-standard-vocabulary) | Packaged standard imports. |
-| [Natural language] | Typed vocabulary, synonyms and normalized statement translation. |
-| [Graph exchange] | Persistent identifiers, equivalence and statement evidence. |
-| [Proofs] | Explicit proofs, additional strategies and finite mathematics. |
+| [Natural language] | Typed vocabulary, synonyms, and normalized statement translation. |
+| [Graph exchange] | Persistent identifiers, equivalence, and statement evidence. |
+| [Proofs] | Explicit proofs, additional strategies, and finite mathematics. |
 | [Semantic normalization] | Contextual translation and non-asserted membership records. |
 | [Packages] | Locked project imports via pkg.NAME. |
 | [Editing] | Project syntax with editor and language server support. |
 | [Databases] | Project syntax with separate database queries. |
 | [Storage] | Database storage can share verified proof rows across revisions. |
 | [Migration] | Database migration with proof replay. |
-| [Semantic rules and English] | Class descriptions, sufficient conditions, typed properties and disjoint classes. |
-| [Advanced English] | Typed symbolic constraints and goals, English normalization and solver-backed comparison. |
-| [Time and context] | Civil-day histories, interval proofs, isolated assumptions, spatial relations and valid-time queries. |
-| [Modal semantics] | Finite possible worlds, modal laws and hypothetical reasoning. |
-| [Probability semantics] | Weighted worlds, discrete variables, binary Bayesian inference, probability proofs and quoted claims. |
-| [Discovery] | Scoped conjectures, sequence patterns, formal checks and revision queries. |
-| [Induction] | Recurrence proofs, discovered polynomials and structural induction over constructor measures. |
-| [Proof search] | Automatic proof strategies, premise selection, local lemmas and solver replay. |
-| [Lean interchange] | Unary natural functions, Lean declaration import, export and kernel verification. |
-| [Documents] | Document extraction, sentence review, source citations and revision tracing. |
-| [Analogies] | Structural suggestions, verified one-way ontology mappings and theorem transfer. |
+| [Semantic rules and English] | Class descriptions, sufficient conditions, typed properties, and disjoint classes. |
+| [Advanced English] | Typed symbolic constraints and goals, English normalization, and solver-backed comparison. |
+| [Time and context] | Civil-day histories, interval proofs, isolated assumptions, spatial relations, and valid-time queries. |
+| [Modal semantics] | Finite possible worlds, modal laws, and hypothetical reasoning. |
+| [Probability semantics] | Weighted worlds, discrete variables, binary Bayesian inference, probability proofs, and quoted claims. |
+| [Discovery] | Scoped conjectures, sequence patterns, formal checks, and revision queries. |
+| [Induction] | Recurrence proofs, discovered polynomials, and structural induction over constructor measures. |
+| [Proof search] | Automatic proof strategies, premise selection, local lemmas, and solver replay. |
+| [Lean interchange] | Unary natural functions, Lean declaration import, export, and kernel verification. |
+| [Documents] | Document extraction, sentence review, source citations, and revision tracing. |
+| [Analogies] | Structural suggestions, verified one-way ontology mappings, and theorem transfer. |
 
 See [Period-terminated statements] for basic controlled English input.  Encoding without language
 options produces indented blocks.  Vocabulary entries label declared classes, individuals,
-attributes and relations.
+attributes, and relations.
 Labels do not assert facts.  The first label per language is preferred and later entries are
 aliases.  A collision within one kind requires disambiguation when used.  The statement grammar and
 normalized meanings are specified in NATURAL_LANGUAGE.md.
 
 ## Validation and Execution Order
 
-1. A reader MUST normalize layout, parse the source and report invalid declarations.  In
-   typed modules it MUST resolve imports, names and types before using the affected rules.
+1. A reader MUST normalize layout, parse the source, and report invalid declarations.  In typed
+   modules it MUST resolve imports, names, and types before using the affected rules.
 2. It MUST validate the premises and their derived consequences for consistency.  A contradiction is
    a model error.  A failed goal is a verdict.  A proof request MUST NOT add its conclusion as a
    premise.
 3. For ground Horn reasoning, start with the declared signed facts.  Repeatedly add each
    instantiated rule head whose complete body holds until the set stops growing.  Conjunction shares
    one substitution.  For projection, keep satisfying substitutions, remove duplicate projected
-   tuples and return SDK rows in lexical token order.
+   tuples, and return SDK rows in lexical token order.
 4. A positive ground claim requires supporting evidence.  Failure to derive it MUST NOT imply its
    negation.  Apply the explicit negative and solver rules below.  In particular a countermodel to
    an open modal claim need not establish its opposite.
@@ -130,14 +130,14 @@ normalized meanings are specified in NATURAL_LANGUAGE.md.
   parents.  An instances scalar maps an entity to a class.  For a list, the key is the class and the
   list contains members.  Properties assert ground values and has_a asserts a common value for each
   member.  An undeclared name in a typed file is invalid unless that construct declares it.
-- Signatures require domain and range once each.  Cardinality is optional, defaults to 0..* and uses
-  inclusive integer bounds.  Relations target classes and attributes target Natural, PositiveInteger
-  or Boolean.  Properties with distinct values accumulate.
+- Signatures require domain and range once each.  Cardinality is optional, defaults to 0..*, and
+  uses inclusive integer bounds.  Relations target classes and attributes target Natural,
+  PositiveInteger, or Boolean.  Properties with distinct values accumulate.
 - Facts and proofs are ground.  Head variables and projected variables must occur in the body.  A
   rule uses given/infer or if/then, a structured theorem uses given/prove or if/then, and a query
   uses select/where.  Lists of conditions are conjunctions.  Multiple rule conclusions expand to
   distinct clauses.  Theorems have one conclusion.  Tables have the exact headers in the native
-  reference.  Width, optional row counts and unique columns are checked.  No quoting or escaped
+  reference.  Width, optional row counts, and unique columns are checked.  No quoting or escaped
   commas.
 - A formula block uses a closed expression per entry.  A single-line theorem is a formula
   with explicit binders.  Use a structured or tabular theorem for implicit Horn variables.  A
@@ -147,7 +147,7 @@ normalized meanings are specified in NATURAL_LANGUAGE.md.
   per expression.  The usual ASCII aliases are given in the logic and mathematics references.  Use
   parentheses instead of chained comparisons.  Mathematical binders scope to the right.
   Comma-separated terms in parentheses construct tuples.  Other parentheses group expressions.
-- Finite functions require a domain, codomain and exactly one graph or rule.  Binary relations may
+- Finite functions require a domain, codomain, and exactly one graph or rule.  Binary relations may
   replace both sets by on.  Operations in algebra require an expression, plus the target symbol for
   solve only.  Symbols are local to the module.  A strategy names a local formula obligation.  Each
   optional step is itself a claim requiring verification.
@@ -161,24 +161,24 @@ network lookup occurs.  Only the following exact standard names resolve to bundl
 
 | Import | Namespace | Exports and semantics |
 | --- | --- | --- |
-| std.logic | StdLogic | Proposition, TrueStatement and FalseStatement. Classical bivalence and exclusion apply to these classes. |
-| std.sets | StdSets | Set, Element, member_of and subset_of. Includes reflexivity, transitivity and membership transfer. No extensionality axiom. |
-| std.numbers | StdNumbers | Integer, NaturalNumber, PositiveWhole, Even, Odd and the finite Digits, EvenDigits and OddDigits sets. Named classes do not automatically classify numeric literals. |
-| std.algebra | StdAlgebra | Group, AbelianGroup, Ring, CommutativeRing, Field, Inputs, Outputs and the finite square function over −2 through 2. |
-| std.geometry | StdGeometry | Polygon, Quadrilateral, Rectangle, Rhombus, Square and the sides attribute. A square inherits both parent classes. |
+| std.logic | StdLogic | Proposition, TrueStatement, and FalseStatement. Classical bivalence and exclusion apply to these classes. |
+| std.sets | StdSets | Set, Element, member_of, and subset_of. Includes reflexivity, transitivity, and membership transfer. No extensionality axiom. |
+| std.numbers | StdNumbers | Integer, NaturalNumber, PositiveWhole, Even, Odd, and the finite Digits, EvenDigits, and OddDigits sets. Named classes do not automatically classify numeric literals. |
+| std.algebra | StdAlgebra | Group, AbelianGroup, Ring, CommutativeRing, Field, Inputs, Outputs, and the finite square function over −2 through 2. |
+| std.geometry | StdGeometry | Polygon, Quadrilateral, Rectangle, Rhombus, Square, and the sides attribute. A square inherits both parent classes. |
 | std.relations | StdRelations | Digit ordering le and parity equivalence |
 | std.functions | StdFunctions | Successor and predecessor modulo ten |
-| std.number_theory | StdNumberTheory | PrimeDigits, CompositeDigits and divisor relation |
+| std.number_theory | StdNumberTheory | PrimeDigits, CompositeDigits, and divisor relation |
 | std.probability | StdProbability | Fair die and even event |
-| std.category | StdCategory | Finite categories, objects, morphisms, composition, laws and isomorphisms. See [Category theory]. |
-| std.computer_science | StdComputerScience | Algorithms, data structures and verified search runs. See [Computer science]. |
-| std.astronomy | StdAstronomy | Celestial bodies, primary orbits, system membership, distance and period. See [Astronomy]. |
-| std.meteorology | StdMeteorology | Weather records, provenance and measurement comparisons. See [Meteorology]. |
-| std.geology | StdGeology | Rock types, mineral components, age intervals and stratigraphy. See [Geology]. |
-| std.biology | StdBiology | Organisms, eight taxonomic ranks, cells, tissues, organs, organ systems and containment. See [Biology]. |
-| std.chemistry | StdChemistry | Element identities and atomic numbers, chemical substances, compounds and formula relationships. See [Chemistry]. |
-| std.physics | StdPhysics | Scalar and vector quantities, SI measurements and conditions for Newton’s second law. See [Physics]. |
-| std.si | StdSI | Seven base units, 22 named derived units and quantity classes. See [SI]. |
+| std.category | StdCategory | Finite categories, objects, morphisms, composition, laws, and isomorphisms. See [Category theory]. |
+| std.computer_science | StdComputerScience | Algorithms, data structures, and verified search runs. See [Computer science]. |
+| std.astronomy | StdAstronomy | Celestial bodies, primary orbits, system membership, distance, and period. See [Astronomy]. |
+| std.meteorology | StdMeteorology | Weather records, provenance, and measurement comparisons. See [Meteorology]. |
+| std.geology | StdGeology | Rock types, mineral components, age intervals, and stratigraphy. See [Geology]. |
+| std.biology | StdBiology | Organisms, eight taxonomic ranks, cells, tissues, organs, organ systems, and containment. See [Biology]. |
+| std.chemistry | StdChemistry | Element identities and atomic numbers, chemical substances, compounds, and formula relationships. See [Chemistry]. |
+| std.physics | StdPhysics | Scalar and vector quantities, SI measurements, and conditions for Newton’s second law. See [Physics]. |
+| std.si | StdSI | Seven base units, 22 named derived units, and quantity classes. See [SI]. |
 | std.statistics | StdStatistics | Sample tuple and exact moments for a die and tuple |
 
 The standard files are small, inspectable ontologies.  Importing a module contributes its premises
@@ -188,7 +188,7 @@ even if no alias occurs in the entry body.  Imported proof requests do not run. 
 ## Execution and Results
 
 1. Parse, resolve imports, check names and types, and compile to linked facts, Horn clauses,
-   mathematical data, formulas and commands.  Finite calculations may run during this phase.
+   mathematical data, formulas, and commands.  Finite calculations may run during this phase.
 2. Compute the finite signed closure and replay each step.  Validate the known snapshot including
    derived properties.  Cardinality restricts this snapshot only.
 3. For first-order formulas, use Z3 to check premise consistency.  Open-world quantification permits
@@ -208,8 +208,8 @@ accompany the specification.
 ## Explicit Negation and Three Outcomes
 
 Native atoms accept one prefix, either `¬` or ASCII `not `.  It applies to the immediately following
-atom in facts, rule bodies and heads, queries and proof requests.  The writer emits `¬`.  The writer preserves
-the source header.
+atom in facts, rule bodies and heads, queries, and proof requests.  The writer emits `¬`.  The
+writer preserves the source header.
 
 A signed Horn condition requires a derivation with exactly that sign.  Missing information carries
 no sign.  Reject a closure containing both signs of one atom.  A universal claim needs a
@@ -224,68 +224,65 @@ reasoning can establish the existence of a counterexample logically.
 
 The REPL and native ground claims use these outcomes.  Solver exhaustion can yield INCONCLUSIVE.
 Specialized search reports and named first-order theorem checks retain REFUTED.  Batch proof
-requests exit with 0 when proved, 1 for an unmet obligation and 2 for invalid input.
+requests exit with 0 when proved, 1 for an unmet obligation, and 2 for invalid input.
 
 Signed Horn certificates require a checker that supports explicit negation.  RDF graph exchange
 rejects explicitly signed facts and rules.  See [negation.model].
 
 ## Physical Equations
 
-An ontology may include one physics block.  It validates dimensions and scalar or vector
-types during linking.  A failed equation rejects the file.  Logical inference does not take
-equations as axioms.  The [physics guide] defines quantity declarations, equation syntax, operator
-typing and examples.
+An ontology may include one physics block.  It validates dimensions and scalar or vector types
+during linking.  A failed equation rejects the file.  Logical inference does not take equations as
+axioms.  The [physics guide] defines quantity declarations, equation syntax, operator typing, and
+examples.
 
 ## Chemical Formulas and Equations
 
-MODEL supports a chemistry block.  Each subsection may appear once.
-Labels are unique within the block.  Formula entries are neutral chemical formulas.  Equation
-entries are atom-conservation checks.  Calculations use the [chemistry command grammar] and can
-refer to a named equation.  Invalid formulas, inconsistent counts and unbalanced equations reject
-the document.  A direct std.chemistry import enables logical facts from named formulas.  Calculation
-results are separate from logical proof obligations.
+MODEL supports a chemistry block.  Each subsection may appear once.  Labels are unique within the
+block.  Formula entries are neutral chemical formulas.  Equation entries are atom-conservation
+checks.  Calculations use the [chemistry command grammar] and can refer to a named equation.
+Invalid formulas, inconsistent counts, and unbalanced equations reject the document.  A direct
+std.chemistry import enables logical facts from named formulas.  Calculation results are separate
+from logical proof obligations.
 
 ## Biological Classification and Anatomy
 
-MODEL accepts one biology block in a module that directly
-imports std.biology.  Each nonempty subsection may appear once.  Names must be unique across the
-block.  Declarations compile to ordinary typed facts.  Ranked subtaxa must have a more specific rank
-than their ancestors.  The hierarchy permits skipped ranks.  Direct taxonomic parents and primary
-classifications each have maximum cardinality one.  Proper anatomical containment and taxonomic
-ancestry are separate, transitive and irreflexive.  The [biology guide] defines the
-shorthand, relationships and examples.
+MODEL accepts one biology block in a module that directly imports std.biology.  Each nonempty
+subsection may appear once.  Names must be unique across the block.  Declarations compile to
+ordinary typed facts.  Ranked subtaxa must have a more specific rank than their ancestors.  The
+hierarchy permits skipped ranks.  Direct taxonomic parents and primary classifications each have
+maximum cardinality one.  Proper anatomical containment and taxonomic ancestry are separate,
+transitive, and irreflexive.  The [biology guide] defines the shorthand, relationships, and
+examples.
 
 ## Geological Observations
 
-MODEL accepts one `geology` block with a direct import of
-`std.geology`.  Its nonempty subsections can occur once each in any order.  Ages, thicknesses and
-section members refer to local entries under `rocks`.  Section lists contain at least two distinct
-layers in bottom-to-top order.  An upright section asserts decreasing age, an overturned section
-increasing age, and an unknown orientation asserts only position.  Numerical comparisons use strict
-separation of closed bounds.  The [geology guide] defines the units, supported vocabulary, boundary
-handling and proof rules.
+MODEL accepts one `geology` block with a direct import of `std.geology`.  Its nonempty subsections
+can occur once each in any order.  Ages, thicknesses, and section members refer to local entries
+under `rocks`.  Section lists contain at least two distinct layers in bottom-to-top order.  An
+upright section asserts decreasing age, an overturned section increasing age, and an unknown
+orientation asserts only position.  Numerical comparisons use strict separation of closed bounds.
+The [geology guide] defines the units, supported vocabulary, boundary handling, and proof rules.
 
 ## Meteorological Observations
 
-MODEL supports one `meteorology` block with a direct import of
-`std.meteorology`.  Each report requires `at`, `time`, `from` and `readings` once each in any order.
-Report and reading names are unique within the block.  Station and source identifiers can recur in
-their own roles.  Each instant becomes a UTC individual named `UTC_YYYYMMDDhhmmss`.  Only distinct
-readings in the same block that share quantity, station, UTC instant and duration are compared
-automatically.  Exact equality after normalization implies agreement.  Unequal comparable values
-imply difference.  Neither relation follows from a context mismatch.  See the [meteorology guide]
-for the vocabulary, units and bounds.
+MODEL supports one `meteorology` block with a direct import of `std.meteorology`.  Each report
+requires `at`, `time`, `from`, and `readings` once each in any order.  Report and reading names are
+unique within the block.  Station and source identifiers can recur in their own roles.  Each instant
+becomes a UTC individual named `UTC_YYYYMMDDhhmmss`.  Only distinct readings in the same block that
+share quantity, station, UTC instant, and duration are compared automatically.  Exact equality after
+normalization implies agreement.  Unequal comparable values imply difference.  Neither relation
+follows from a context mismatch.  See the [meteorology guide] for the vocabulary, units, and bounds.
 
 ## Astronomical Systems
 
-MODEL supports one `astronomy` block with a direct import of
-`std.astronomy`.  Each subsection may occur once, in any order.  The required `bodies` mapping names
-local bodies.  A primary must be another body in that mapping.  A body has at most one direct
-primary and cycles are invalid.  `in_system_of` includes every primary reached by following one or
-more direct orbits.  The optional `mean_distances` and `periods` mappings require positive
-measurements for bodies with a declared primary.  MODEL compares the supplied values only among
-bodies sharing a direct primary.  The [astronomy guide] defines the classes, measurement identifiers
-and units.
+MODEL supports one `astronomy` block with a direct import of `std.astronomy`.  Each subsection may
+occur once, in any order.  The required `bodies` mapping names local bodies.  A primary must be
+another body in that mapping.  A body has at most one direct primary and cycles are invalid.
+`in_system_of` includes every primary reached by following one or more direct orbits.  The optional
+`mean_distances` and `periods` mappings require positive measurements for bodies with a declared
+primary.  MODEL compares the supplied values only among bodies sharing a direct primary.  The
+[astronomy guide] defines the classes, measurement identifiers, and units.
 
 ## Computer Science
 
@@ -300,19 +297,19 @@ trace.  The [computer science guide] defines the checks and the scope of `Verifi
 
 ## Finite Categories
 
-MODEL accepts one `categories` block with a direct import of
-`std.category`.  Each named category has exactly one `objects` section and at most one each of
-`morphisms` and `composition`, in any order.  The object mapping declares one named identity arrow
-per object.  `objects: []` declares the empty category.  Each additional arrow must have both
-endpoints in its own category.  Names for categories, objects, morphisms and generated composition
-individuals must be distinct across the block.
+MODEL accepts one `categories` block with a direct import of `std.category`.  Each named category
+has exactly one `objects` section and at most one each of `morphisms` and `composition`, in any
+order.  The object mapping declares one named identity arrow per object.  `objects: []` declares the
+empty category.  Each additional arrow must have both endpoints in its own category.  Names for
+categories, objects, morphisms, and generated composition individuals must be distinct across the
+block.
 
 For `f: A -> B` and `g: B -> C` the entry `f then g: h` specifies the composite from A to C.
 Exactly one result must exist for every composable pair and none for incompatible pairs.  MODEL
 supplies compositions involving identity arrows, checks explicit entries against both identity laws,
 and compares both parenthesizations of every composable triple by arrow name.  Failure rejects the
 declaration.  For each composable pair `f_then_g` denotes its composition record.  The
-[category guide] defines verification scope, law facts and inverses.
+[category guide] defines verification scope, law facts, and inverses.
 
 ## SDK Interface
 
@@ -328,7 +325,7 @@ binary variables are supported per graph.  The graph must be acyclic.  A root de
 probability of being true.  A conditional table must supply exactly one probability of truth per
 parent bit string in declared parent order.  Graphs are local to their declaring module.
 
-The probability engine evaluates `causal`, `adjusted` and `effect` calls as exact rational
+The probability engine evaluates `causal`, `adjusted`, and `effect` calls as exact rational
 expressions in `evaluate` and `prove`.  Observations condition the post-intervention distribution.
 Each intervened variable has its incoming factor removed and its value fixed.  Parent adjustment
 requires measured parents and positive treatment support in each positive-mass stratum.  `effect`
@@ -348,7 +345,7 @@ declared.  For each belief edge from w to v, the successor sets at w and v must 
 the evaluation world.  Bind each prefix to the following unary formula.  Operators nest from right
 to left.  Unknown agents and missing relations are errors.  These relations are independent of one
 another and of the global accessibility graph.  The [agent guide] defines the law checks, valuation
-conventions and query traces.
+conventions, and query traces.
 
 ## Fuzzy Logic
 
@@ -381,9 +378,9 @@ the sign cannot be determined.  See [Information theory].
 
 ## Unified Reasoning Requests
 
-SDK v1 `infer` accepts a single-line expression and one operation from `prove`, `evaluate` and
+SDK v1 `infer` accepts a single-line expression and one operation from `prove`, `evaluate`, and
 `select`.  A request is read-only.  The [routing and evidence contract] and [wire schema] define
-engine selection, result shapes and errors.  Requests preserve the file's source header and proof
+engine selection, result shapes, and errors.  Requests preserve the file's source header and proof
 rules.  Routing never retries a failed proof under another semantics.
 
 [Advanced English]: ../ADVANCED.md

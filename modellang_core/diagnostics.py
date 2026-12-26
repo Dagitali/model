@@ -47,7 +47,7 @@ class Diagnostic:
         self: 'Diagnostic',
     ) -> str:
         """
-        Format the location, message and optional source caret.
+        Format the location, message, and optional source caret.
 
         Returns
         -------

@@ -1,7 +1,7 @@
 """
 :mod:`modellang_core.reasoning` module.
 
-Execute routed inference requests for the CLI, REPL and SDK v1.
+Execute routed inference requests for the CLI, REPL, and SDK v1.
 """
 
 import argparse
@@ -106,7 +106,7 @@ def execute(
     Parameters
     ----------
     request : Request
-        Operation, expression and engine constraints.
+        Operation, expression, and engine constraints.
     text : str
         Ontology contents.
     path : Path, optional
@@ -120,7 +120,7 @@ def execute(
     Raises
     ------
     SDKError
-        If routing, validation or evaluation fails.
+        If routing, validation, or evaluation fails.
     """
     engines = request.route()
     op, s = request.operation, request.expression.strip()

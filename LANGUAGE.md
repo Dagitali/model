@@ -23,15 +23,15 @@ declarations and imports and the [language specification] for the complete MODEL
 
 ## File Structure
 
-Use UTF-8, two spaces per level and one entry per line.  No periods terminate statements.  Blank
+Use UTF-8, two spaces per level, and one entry per line.  No periods terminate statements.  Blank
 lines and text after # are ignored.  Tabs are invalid in source.  A file requires one ontology
-header and `version: 1`.  Add `declarations: implicit` for the syntax in this guide.
-All other sections are optional
-and nonempty when present.  Each section occurs once, as a block or a table.  Different sections may
-use different layouts.  Mapping keys are unique within each block.  Maximum indentation depth is 64.
+header and `version: 1`.  Add `declarations: implicit` for the syntax in this guide.  All other
+sections are optional and nonempty when present.  Each section occurs once, as a block or a table.
+Different sections may use different layouts.  Mapping keys are unique within each block.  Maximum
+indentation depth is 64.
 
 MODEL borrows indentation and table headers from YAML and TOON.  It has its own grammar.  Quotes,
-escaping, YAML type conversion, anchors and multiline values are unsupported.  Use underscores for
+escaping, YAML type conversion, anchors, and multiline values are unsupported.  Use underscores for
 spaces in names.  No external schema or parser is needed.
 
 ### Core Grammar
@@ -65,9 +65,9 @@ nonzero    = "1" … "9" ;
 
 Scalar and cell types depend on the section below.  A cell holds a single nonempty value without
 commas.  A role is an identifier other than isa.  Infix relations additionally reserve is_a, has_a,
-is and has.  The alternative atom operators “is a” and “has” are accepted.  Names are case sensitive.  Use ∧
-for conjunction to avoid ambiguity with identifiers named and.  Numbers are opaque nonnegative
-integer symbols.  No arithmetic is performed.
+is, and has.  The alternative atom operators “is a” and “has” are accepted.  Names are case
+sensitive.  Use ∧ for conjunction to avoid ambiguity with identifiers named and.  Numbers are opaque
+nonnegative integer symbols.  No arithmetic is performed.
 
 ## Sections
 
@@ -91,7 +91,7 @@ without overriding inherited values.  There is no uniqueness constraint.  “Eve
 E1” means all cars share E1.  It cannot express the existence of a distinct engine per car.
 
 Rules and theorems also accept if/then field pairs or a single implication after the name.
-Conditions may be one atom, a conjunction or a dash list.  Multiple rule heads expand to separate
+Conditions may be one atom, a conjunction, or a dash list.  Multiple rule heads expand to separate
 rules.  Theorems require exactly one conclusion.  Variables in a conclusion must occur in its body.
 Labels are unique across rules and theorems.  Queries select distinct bound variables separated by
 commas.  Their where field uses the same body syntax.  Repeated variables implement equality of
@@ -125,7 +125,7 @@ interact with is_a.
 
 ## Tables
 
-An optional row count appears before the braces.  The compiler validates the count, field names and
+An optional row count appears before the braces.  The compiler validates the count, field names, and
 row widths.  Blank lines and comments do not count.
 
 | Header | Rows |
@@ -161,10 +161,10 @@ Each theorem substitutes fresh constants for its variables, adds temporary hypot
 inference in isolation.  No input can mention a fresh constant.  Substitution therefore generalizes
 the derivation.  The verifier checks each step against already established premises.  A trace shows
 one valid derivation.  UNKNOWN means no derivation was found.  There is no closed-world negation,
-contradiction detection, induction, general existential reasoning or external proof certification.
+contradiction detection, induction, general existential reasoning, or external proof certification.
 
 Only the documented sections are implemented.  Imports, type checking, external serialization
-standards and unrestricted natural-language translation are outside this subset.  Each file is
+standards, and unrestricted natural-language translation are outside this subset.  Each file is
 self-contained.
 
 [modules]: MODULES.md

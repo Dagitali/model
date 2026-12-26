@@ -65,9 +65,9 @@ Use these settings to trace a finding to its source.
 
 | Table under `tool.popo` | What it controls |
 | --- | --- |
-| `docs-style` | Title Case, preserved names and reference footers |
+| `docs-style` | Title Case, preserved names, and reference footers |
 | `files` | Required repository paths |
-| `guardrails` | Make, pre-commit and CI entry points checked for parity |
+| `guardrails` | Make, pre-commit, and CI entry points checked for parity |
 | `profiles.guardrails` | Ordered list of checks run by `make guardrails` |
 | `python-policy` | Supported Python versions and tool targets |
 | `python-source` | Modules checked for annotations and documentation conventions |
@@ -85,7 +85,7 @@ settings from the local hook and CI step to the profile selected by Make.
 | `makefile`, `target`, `profile` | [Makefile], `guardrails`, `guardrails` | The recipe runs `popo check-all --profile guardrails`. |
 
 Run `popo check-guardrail-parity` after renaming an entry point.  See the [guardrail guide] for the
-limits of this static check.  Run `make docs` separately to check Markdown headers, contents labels
+limits of this static check.  Run `make docs` separately to check Markdown headers, contents labels,
 and GitHub-generated headings.
 
 ## Output and Explanation
@@ -98,7 +98,7 @@ popo explain --profile guardrails
 popo check-all --profile guardrails --format json
 ```
 
-`explain` prints the configuration path, selection reason and ordered check names without running
+`explain` prints the configuration path, selection reason, and ordered check names without running
 the checks.  Add `--format json` to see the resolved root and `configuration_exists` flag as well.
 If a check is missing, verify the path and review [Check Selection](#check-selection).
 
@@ -146,9 +146,9 @@ accepted fields and the built-in restriction on `main`.
 ## File Policy Settings
 
 The `docs-style` table enables Title Case and sorted reference definitions at the end of each
-document.  Its `brands` list preserves `rc`, `v1`, `npm` and the generated project name `lesson`.
+document.  Its `brands` list preserves `rc`, `v1`, `npm`, and the generated project name `lesson`.
 The `files.required` list names exact repository paths.  See [file policies] for Markdown header
-requirements and the exceptions for generated files, fixtures and templates.
+requirements and the exceptions for generated files, fixtures, and templates.
 
 ## Repository Safety Settings
 
@@ -161,7 +161,7 @@ cover and when to run the client tests.
 The `tool.popo.hosted` table declares expectations for `Dagitali/model`.  Run
 `make audit-github-settings` with an authenticated GitHub CLI to compare them with the live
 repository.  The [Hosted Settings Audit] explains missing and inaccessible findings and the separate
-checks for environments, tag rules and publisher registrations.  Ordinary local checks do not
+checks for environments, tag rules, and publisher registrations.  Ordinary local checks do not
 contact GitHub to verify hosted settings.
 
 ## Command Boundaries
@@ -179,7 +179,7 @@ checks on built artifacts.
 
 ## Validation Rules
 
-Use TOML booleans for `title-case`, `reference-order` and `reference-footer` under
+Use TOML booleans for `title-case`, `reference-order`, and `reference-footer` under
 `tool.popo.docs-style`.  For example, `true` enables a check and the string `"true"` fails
 validation.  The `brands` setting takes an array of strings.  Popo rejects unknown keys in this
 table.

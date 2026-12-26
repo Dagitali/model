@@ -14,7 +14,7 @@ Maintainer Notes
 # CI/CD Workflow Map
 
 The [workflow files] define how MODEL tests and publishes changes.  Use the [hosted settings audit]
-to verify branch rules, environment reviewers and publisher settings in GitHub and on each index.
+to verify branch rules, environment reviewers, and publisher settings in GitHub and on each index.
 
 - [Workflow Overview](#workflow-overview)
 - [PR Gates and CI](#pr-gates-and-ci)
@@ -33,12 +33,12 @@ to verify branch rules, environment reviewers and publisher settings in GitHub a
 
 | Workflow | Trigger | Responsibility |
 | --- | --- | --- |
-| [PR Gates] | GitFlow pushes, integration PRs and merge groups | Check routing, release records, source quality and coverage. |
-| [CI] | Integration PRs and merge groups, pushes to `develop`, `main`, release and hotfix branches, version tags or manual dispatch | Test dependencies, platforms, clients and distributions. |
+| [PR Gates] | GitFlow pushes, integration PRs, and merge groups | Check routing, release records, source quality, and coverage. |
+| [CI] | Integration PRs and merge groups, pushes to `develop`, `main`, release, and hotfix branches, version tags, or manual dispatch | Test dependencies, platforms, clients, and distributions. |
 | [Security] | Monday at 07:23 UTC or manual dispatch | Audit runtime and quality dependencies. |
 | [SBOM] | Pushes and PRs targeting `main` or `develop`, or manual dispatch | Generate a validated dependency inventory. |
 | [Installation] | Manual dispatch | Test clean installations across platforms. |
-| [CD] | Push to `develop`, `main` or a release tag, or dispatch on `main` | Validate releases and publish eligible builds. |
+| [CD] | Push to `develop`, `main`, or a release tag, or dispatch on `main` | Validate releases and publish eligible builds. |
 
 Python jobs that use uv call the local [Python setup action].  It selects the interpreter for uv and
 installs from the frozen lockfile unless the caller skips installation.  Jobs that need development
@@ -51,7 +51,7 @@ persistence.
 
 ### PR Gates
 
-Pushes to `main`, `develop` and the feature, bugfix, release, hotfix, chore, ci and docs branch
+Pushes to `main`, `develop`, and the feature, bugfix, release, hotfix, chore, ci, and docs branch
 families run source and release record checks.  PRs and merge groups targeting `main` or `develop`
 run the same checks plus the routing guard.
 
@@ -61,18 +61,18 @@ tighten exact-target rules using a full-match `head_pattern` and optional Boolea
 See [configurable PR routing] for defaults and an example.  The queue inherits routing from PRs.
 The guard uses no checkout.  Updating this workflow does not change GitHub branch protection.
 
-`Validate release records` checks the [changelog], dated version records and [roadmap].  The
+`Validate release records` checks the [changelog], dated version records, and [roadmap].  The
 changelog accepts release candidates.  Release and hotfix branches must match a stable package
 version.  A new release needs a dated heading and `docs/releases/vX.Y.Z.md` with a matching MODEL
 heading.
 
-Source checks run Ruff, repository guardrails, type checks, SDK conformance and [branch coverage] on
-both Python 3.13 and 3.14.
+Source checks run Ruff, repository guardrails, type checks, SDK conformance, and [branch coverage]
+on both Python 3.13 and 3.14.
 
 ### CI
 
-CI runs Popo guardrails, Ruff, actionlint, repository meta-tests and strict typing for the SDK and
-selected tools.  The locked matrix covers Python 3.13 and 3.14 on Linux, macOS and Windows.
+CI runs Popo guardrails, Ruff, actionlint, repository meta-tests, and strict typing for the SDK and
+selected tools.  The locked matrix covers Python 3.13 and 3.14 on Linux, macOS, and Windows.
 
 A separate Linux matrix tests the newest allowed dependencies and the lowest direct dependencies on
 each interpreter.  Each job reports the installed versions and runs the suite in a fresh
@@ -85,7 +85,7 @@ must declare `modellang-core` and the version in the build's `pyproject.toml`.  
 must report the expected version and run `--help` through both `model` and
 `python -m modellang_core`.  The Linux artifact job also tests typed clients against both formats.
 CI exercises the desktop VS Code extension and Node.js clients, then uploads the Python packages,
-SDK, VSIX and roadmap.
+SDK, VSIX, and roadmap.
 
 ## Security and Inventory
 
@@ -106,14 +106,14 @@ a report is available, GitHub retains it for 14 days even if the audit fails.
 The inventory job installs MODEL in non-editable mode from the lockfile and runs CycloneDX in an
 isolated environment.  It validates the JSON before upload.  CD installs the built wheel in a fresh
 environment and checks its dependencies before generating the release inventory.  The delivery
-artifact contains the wheel, source archive, `python-sbom.json` and `SHA256SUMS`.  Stable builds
+artifact contains the wheel, source archive, `python-sbom.json`, and `SHA256SUMS`.  Stable builds
 also include the VSIX and Node.js SDK archive.  The SBOM covers the Python runtime.
 
 ## Disposable Installation Test
 
-The manual workflow builds the selected checkout, validates metadata with Twine and tests both
+The manual workflow builds the selected checkout, validates metadata with Twine, and tests both
 distribution formats in temporary environments outside the checkout.  It covers all six platform and
-interpreter combinations.  It has no publication permissions, deploys no cloud resources and leaves
+interpreter combinations.  It has no publication permissions, deploys no cloud resources, and leaves
 published packages untouched.
 
 ## Release Validation and Publication
@@ -126,13 +126,13 @@ must succeed before the production upload through `pypi`.
 
 ### Review and Permissions
 
-The build job records the artifact name, validated version and manifest digest.  Release, upload and
-verification jobs use these outputs even when retried in a later attempt of the same run.  Only CD
-upload jobs may request an OIDC token.  All three publishers and the registry verification job check
-the manifest digest and require exactly one wheel and one source archive matching the build version.
-They reproduce the manifest from the expected files for each delivery route and reject missing,
-extra or altered files.  Stable builds test the packaged Node.js SDK against the installed wheel
-before attaching the six files to the GitHub release.
+The build job records the artifact name, validated version, and manifest digest.  Release, upload,
+and verification jobs use these outputs even when retried in a later attempt of the same run.  Only
+CD upload jobs may request an OIDC token.  All three publishers and the registry verification job
+check the manifest digest and require exactly one wheel and one source archive matching the build
+version.  They reproduce the manifest from the expected files for each delivery route and reject
+missing, extra, or altered files.  Stable builds test the packaged Node.js SDK against the installed
+wheel before attaching the six files to the GitHub release.
 
 The index jobs stage only the wheel and source archive in `packages/`.  They skip checkout.  The
 PyPI job uses read access to check the annotated tag again immediately before upload, including on
@@ -143,10 +143,10 @@ reviewing workflow changes.
 ## How the Workflows Interact
 
 PR Gates and CI run independently.  A merge to `develop` triggers TestPyPI delivery.  CD keeps the
-major, minor and patch numbers from `pyproject.toml` and appends a development serial based on the
+major, minor, and patch numbers from `pyproject.toml` and appends a development serial based on the
 workflow run and attempt.  It validates the build and checks both published digests.  After either
 index upload, a job with no token permissions downloads the wheel, checks its bytes against the
-build and tests the installed CLI and SDK import.  A successful CI run does not authorize
+build, and tests the installed CLI and SDK import.  A successful CI run does not authorize
 publication.
 
 For a pull request into develop or main, follow the arrows to see which CI checks must finish before

@@ -5,7 +5,7 @@ Check GitHub Actions workflow boundaries.
 
 Notes
 -----
-Inspect triggers, installation steps and publication permissions offline.
+Inspect triggers, installation steps, and publication permissions offline.
 """
 
 import re
@@ -304,7 +304,7 @@ class TestWorkflow(SubtestSuite):
             assert f'make {target}' in commands
 
     def test_stable_client_artifacts(self: Self) -> None:
-        """Check client builds, smoke tests and GitHub release assets."""
+        """Check client builds, smoke tests, and GitHub release assets."""
         jobs = workflow('cd')['jobs']
         steps = jobs['build']['steps']
         build = next(s for s in steps if s.get('id') == 'distributions')

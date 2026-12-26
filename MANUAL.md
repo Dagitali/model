@@ -31,7 +31,7 @@ package cache.  Choose one installation method.
 | Stable release on PyPI, once published | `python -m pip install modellang-core` in a virtual environment |
 | Isolated CLI from PyPI, once published | `uv tool install modellang-core` |
 | Local checkout or extracted source archive | `python -m pip install .` from the project root in a virtual environment |
-| Downloaded wheel | `uv tool install ./modellang_core-0.1.2-py3-none-any.whl` from the download directory |
+| Downloaded wheel | `uv tool install ./modellang_core-0.1.3-py3-none-any.whl` from the download directory |
 
 For an isolated CLI from a checkout or extracted source ZIP, run these commands at its root.
 
@@ -57,13 +57,13 @@ model self-test --json
 
 On Windows use `py -m venv .model-env` and run `.model-env\Scripts\python.exe -m pip install .`.
 Use `.model-env\Scripts\model.exe` for the commands below.  The self-test checks dependency loading,
-standard library reasoning, SI dimensions and symbolic probability.  If the shell finds an earlier
+standard library reasoning, SI dimensions, and symbolic probability.  If the shell finds an earlier
 executable, check `command -v model` or `Get-Command model` and the active environment.
 
 ## Build a Small Ontology
 
 Save this UTF-8 text as `tiles.model`.  Use two spaces per indentation level.  The file declares an
-individual tile, a rule about squares and a rule about rectangles.  The question about the tile
+individual tile, a rule about squares, and a rule about rectangles.  The question about the tile
 follows from both rules.
 
 ```model
@@ -129,9 +129,9 @@ Inspect the vocabulary and the statements before treating a translation as knowl
 
 | Task | Reference |
 | --- | --- |
-| Write rules, compact tables or typed modules | [Native grammar] and [modules] |
-| Understand syntax, scope, precedence and results | [Language reference] and [EBNF] |
-| Compare numeric, modal and logical claims | [Unified reasoning] |
+| Write rules, compact tables, or typed modules | [Native grammar] and [modules] |
+| Understand syntax, scope, precedence, and results | [Language reference] and [EBNF] |
+| Compare numeric, modal, and logical claims | [Unified reasoning] |
 | Explore measurements or a scientific ontology | [SI] and [science examples] |
 | Inspect proofs or exchange with Lean | [Proofs] and [Lean] |
 | Automate queries or use VS Code | [SDK] and [editor] |
@@ -140,9 +140,9 @@ Inspect the vocabulary and the statements before treating a translation as knowl
 To render an ontology in Spanish, run `model decode FILE --lang es`.  The decoder reads vocabulary
 from the ontology.  Use `--vocab` when encoding text with a separate vocabulary file.
 
-For help use `model --help`, `model prove --help` or `:help` inside the REPL.  When a command fails,
-inspect the reported source line first.  Check indentation, header version, spelling, variable
-bindings and import paths.  Use a file for imports so the resolver has a base directory.
+For help use `model --help`, `model prove --help`, or `:help` inside the REPL.  When a command
+fails, inspect the reported source line first.  Check indentation, header version, spelling,
+variable bindings, and import paths.  Use a file for imports so the resolver has a base directory.
 
 [Compatibility and migration]: COMPATIBILITY.md
 [document review]: DOCUMENTS.md

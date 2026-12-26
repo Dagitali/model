@@ -225,7 +225,7 @@ def describe(
     Parameters
     ----------
     a : tuple
-        Predicate, subject and object of the assertion.
+        Predicate, subject, and object of the assertion.
 
     Returns
     -------

@@ -16,8 +16,8 @@ Maintainer Notes
 
 # Hosted Settings Audit
 
-Use this checklist to compare MODEL’s intended settings with GitHub, TestPyPI and PyPI before
-changing visibility, changing required checks or publishing a release.  The [hosted audit settings]
+Use this checklist to compare MODEL’s intended settings with GitHub, TestPyPI, and PyPI before
+changing visibility, changing required checks, or publishing a release.  The [hosted audit settings]
 describe expected protections.  Run the live audit separately from `make guardrails` and
 `make check`.
 
@@ -38,14 +38,14 @@ popo audit-github-settings --root . --format json
 ```
 
 Popo checks the default branch’s CODEOWNERS file, private vulnerability reporting, secret scanning,
-push protection and the required checks on both integration branches.  It only reads settings.
-A nonzero result requires review.  Separate missing controls from evidence that the current account
+push protection, and the required checks on both integration branches.  It only reads settings.  A
+nonzero result requires review.  Separate missing controls from evidence that the current account
 cannot access.  Review the remaining settings manually.
 
 ## Public Repository Checklist
 
 - Review the [public history checklist] before changing visibility.  Verify the default branch
-  contains the intended README, license, security policy, issue forms and ownership file.
+  contains the intended README, license, security policy, issue forms, and ownership file.
 - Require pull requests and passing checks on `main` and `develop`.  Require conversation resolution,
   block force pushes and deletion, and review bypass permissions.  Protect `v*.*.*` tags against
   replacement and deletion.  Verify an authorized maintainer can still create a release tag.
@@ -66,13 +66,14 @@ cannot access.  Review the remaining settings manually.
    `develop`.  Both production environments (`release` and `pypi`) need to allow `main` and stable
    version tags.  Allowing only `main` would block a production tag push.
 3. Check the `modellang-core` publisher registration on each index against the [account settings].
-   Verify the owner, repository, workflow filename and environment separately for TestPyPI and PyPI.
+   Verify the owner, repository, workflow filename, and environment separately for TestPyPI and
+   PyPI.
 
 ## Evidence and Access
 
-Record the UTC observation time, commit, setting, expected value, observed value and a reference to
+Record the UTC observation time, commit, setting, expected value, observed value, and a reference to
 the evidence.  A link to a settings page can change over time, so include what you observed.  Omit
-credentials, private tokens and unredacted logs.
+credentials, private tokens, and unredacted logs.
 
 Use Popo’s status names to distinguish the results of a manual review.
 
@@ -80,7 +81,7 @@ Use Popo’s status names to distinguish the results of a manual review.
 | --- | --- |
 | `verified` | The observed value matches the expectation.  Check the workflow run separately for execution results. |
 | `missing` | The available evidence confirms a required setting is absent or differs from the expectation. |
-| `inaccessible` | Permissions, an omitted field or an ambiguous response leave the setting unverified. |
+| `inaccessible` | Permissions, an omitted field, or an ambiguous response leave the setting unverified. |
 | `excepted` | A confirmed difference has a current approval covering that exact scope. |
 
 For example, a check can appear in a PR run even if you cannot read the branch rules.  In that case,
@@ -93,8 +94,8 @@ no live observations.
 ## Approved Exceptions
 
 For a confirmed difference, record the affected rule, scope, owner, reason, approver, approval
-reference and expiry date alongside the observed setting.  Verify that the approval is still current
-and applies to that rule.  An exception cannot resolve missing access.
+reference, and expiry date alongside the observed setting.  Verify that the approval is still
+current and applies to that rule.  An exception cannot resolve missing access.
 
 Flag differences without supporting evidence for review.  For a missing or renamed check, follow the
 [required-check runbook].

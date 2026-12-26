@@ -1,7 +1,7 @@
 """
 :mod:`modellang_core.advanced` module.
 
-Deterministic English statements, provenance and bidirectional entailment.
+Deterministic English statements, provenance, and bidirectional entailment.
 """
 
 from __future__ import annotations
@@ -444,7 +444,7 @@ def equivalent(
     Returns
     -------
     dict[str, object]
-        Comparison result, explanation and individual checks.
+        Comparison result, explanation, and individual checks.
 
     Raises
     ------

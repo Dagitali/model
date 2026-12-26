@@ -5,7 +5,7 @@ Test modal laws on finite frames.
 
 Notes
 -----
-Exercise frame conditions, countermodels and worlds without successors.
+Exercise frame conditions, countermodels, and worlds without successors.
 """
 
 from collections.abc import Callable

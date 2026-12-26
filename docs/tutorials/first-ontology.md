@@ -24,7 +24,7 @@ same evidence leaves a question about rectangles open.
 ## Write the Ontology
 
 Save the following as `negation.model` in UTF-8.  This is also the [negation example] in the
-repository.  Keep the indentation and the symbols for negation (`¬`), conjunction (`∧`) and
+repository.  Keep the indentation and the symbols for negation (`¬`), conjunction (`∧`), and
 implication (`⇒`).
 
 ```model

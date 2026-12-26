@@ -27,7 +27,7 @@ model run examples/sciences/chemistry.model
 model < examples/repl/chemistry.repl
 ```
 
-The first command checks an equation, evaluates three calculations, proves seven claims and lists
+The first command checks an equation, evaluates three calculations, proves seven claims, and lists
 the elements of water.  The second runs the calculator interactively from a script.  Use
 `model chemistry --help` in a shell or `:help chemistry` at the MODEL prompt.
 
@@ -45,7 +45,7 @@ the elements of water.  The second runs the calculator interactively from a scri
 Quote parentheses and reaction arrows in a shell.  At the MODEL prompt use `:chemistry` in place of
 `model chemistry` and omit the quotes.  Calculator commands leave the ontology unchanged.
 
-The conversion grammar is `convert VALUE UNIT of FORMULA to UNIT`.  Use g, kg, mol or SI-prefixed
+The conversion grammar is `convert VALUE UNIT of FORMULA to UNIT`.  Use g, kg, mol, or SI-prefixed
 grams and moles such as mg and mmol.  Numerical values can be fractions or decimals.  Values must be
 nonnegative.  The calculator treats one formula as one entity and uses its molar mass for
 conversions between mass and amount.
@@ -53,7 +53,7 @@ conversions between mass and amount.
 The reaction grammar is `stoich VALUE UNIT of REACTANT to UNIT of PRODUCT in EQUATION`.  In the
 example, the product-to-reactant ratio is 2/4.  Multiplying four moles by that ratio gives two moles
 of product.  The calculation assumes complete conversion of the specified reactant, enough of the
-other reactants and no competing reactions.  It reports a theoretical amount.  A balanced equation
+other reactants, and no competing reactions.  It reports a theoretical amount.  A balanced equation
 alone establishes neither reaction feasibility nor experimental yield.
 
 ## Store and Prove a Formula
@@ -93,13 +93,13 @@ species and conversion inputs.  Use `model check` to validate files without proo
 ## Syntax and Limits
 
 - Symbols are case sensitive.  Co is cobalt and CO contains carbon and oxygen.  Use positive integer
-  subscripts, nested parentheses or square brackets, and a middle dot for hydrates such as
-  CuSO4·5H2O.  Unicode subscripts are accepted.  Ions, electrons, isotope labels and phase
+  subscripts, nested parentheses, or square brackets, and a middle dot for hydrates such as
+  CuSO4·5H2O.  Unicode subscripts are accepted.  Ions, electrons, isotope labels, and phase
   annotations are outside this grammar.
 - Use + between species and -> or → between sides.  A check accepts integer coefficients and reports
   differing element totals.  A balance request takes formulas without coefficients and solves the
   element conservation matrix over rational numbers.  It requires a unique strictly positive ratio,
-  reduces it to the smallest whole numbers and checks it again.  Write each species once in a net
+  reduces it to the smallest whole numbers, and checks it again.  Write each species once in a net
   equation.
 - The input limits are 256 characters per formula, 12 levels of grouping, six digits per explicit
   count or coefficient, and 32 species and 2,048 characters per equation.
@@ -114,8 +114,12 @@ species and conversion inputs.  Use `model check` to validate files without proo
 ## Maintenance
 
 Regenerate the standard ontology with `python tools/build_chemistry.py` after reviewing any change
-to the element table.  Run `python -m pytest tests/integration/test_i_chemistry.py` to check the
-generated file, formula parser, mass conversions, stoichiometry and solver behavior.
+to the element table.  Run the following command to check the generated file, formula parser, mass
+conversions, stoichiometry, and solver behavior.
+
+```sh
+python -m pytest tests/integration/science/test_i_chemistry.py
+```
 
 [lesson]: examples/sciences/chemistry.model
 [CIAAW abridged standard atomic weights table]: https://ciaaw.org/abridged-atomic-weights.htm

@@ -5,7 +5,7 @@ Test the public SDK and JSON Lines transport.
 
 Notes
 -----
-Run shared cases and check framing, error envelopes and request isolation.
+Run shared cases and check framing, error envelopes, and request isolation.
 """
 
 import io
@@ -114,7 +114,7 @@ class TestSDK:
         message: str,
     ) -> None:
         """
-        Preserve diagnostics across Python, JSON Lines and the CLI.
+        Preserve diagnostics across Python, JSON Lines, and the CLI.
 
         Parameters
         ----------
@@ -248,7 +248,7 @@ class TestSDK:
         explanation: str,
     ) -> None:
         """
-        Compare the same ground goal across Python, JSON Lines and the CLI.
+        Compare the same ground goal across Python, JSON Lines, and the CLI.
 
         Parameters
         ----------
@@ -304,7 +304,7 @@ class TestSDK:
         Parameters
         ----------
         case : dict
-            Method, parameters and expected result or diagnostic.
+            Method, parameters, and expected result or diagnostic.
         """
         params = case['params'].copy()
         if 'file' in params:

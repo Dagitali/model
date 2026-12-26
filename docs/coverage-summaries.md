@@ -7,7 +7,7 @@ Copyright © 2026 Dagitali LLC.  All rights reserved.
 Branch coverage reports and guidance for reviewing missed paths.
 
 Maintainer Notes
-- Keep report settings aligned with the Makefile, pyproject.toml and PR workflow.
+- Keep report settings aligned with the Makefile, pyproject.toml, and PR workflow.
 - Verify report examples with the locked version of coverage.py.
 -->
 
@@ -49,7 +49,7 @@ explains which tests pytest discovers and which installed-client checks run sepa
 
 By default, the report hides empty and fully covered modules and lists missing lines and branch
 destinations.  Hidden fully covered modules still contribute to the total.  Using `--include` limits
-the total to matching files.  Compare runs with the same file selection, interpreter and optional
+the total to matching files.  Compare runs with the same file selection, interpreter, and optional
 toolchain.
 
 ## Output and Failures

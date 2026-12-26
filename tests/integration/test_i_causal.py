@@ -5,7 +5,7 @@ Test conditioning and intervention in causal models.
 
 Notes
 -----
-Cover confounding, hidden variables and evidence with zero support.
+Cover confounding, hidden variables, and evidence with zero support.
 """
 
 from collections.abc import Callable, Iterator

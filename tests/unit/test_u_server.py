@@ -96,7 +96,7 @@ class TestMessageFraming:
         length: bytes,
     ) -> None:
         """
-        Reject missing, negative and oversized lengths before reading data.
+        Reject missing, negative, and oversized lengths before reading data.
 
         Parameters
         ----------

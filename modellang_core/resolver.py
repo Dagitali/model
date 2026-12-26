@@ -205,7 +205,7 @@ class Package:
         Returns
         -------
         dict
-            Version, identity and origin metadata.
+            Version, identity, and origin metadata.
         """
         return dict(
             version=self.version,

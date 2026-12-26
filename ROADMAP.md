@@ -32,9 +32,9 @@ compare the roadmap with the project version and changelog.
 
 The [science previews] are runnable examples.  The standard library now includes `std.si`,
 `std.physics`, `std.chemistry`, `std.biology`, `std.geology`, `std.meteorology`, `std.astronomy`,
-`std.computer_science` and `std.category`.  The versioned SDK supports validation, ground questions,
-projected queries and unified reasoning.  Lean and RDF exchange remain available.  The graph
-explorer displays relationships interactively.
+`std.computer_science`, and `std.category`.  The versioned SDK supports validation, ground
+questions, projected queries, and unified reasoning.  Lean and RDF exchange remain available.  The
+graph explorer displays relationships interactively.
 
 ## Delivered Milestones
 
@@ -45,7 +45,8 @@ These milestones track implementation.  See the [release record checklist] for p
 | 0.0.0 | Initial release of the language tools, standard library, SDKs, and editor | [Initial release] |
 | 0.1.0 | Typed Python package, Windows portability fixes, and expanded delivery checks | [First minor release] |
 | 0.1.1 | Pytest migration, broader regression coverage, and installed package checks | [First patch release] |
-| 0.1.2 | Shared request validation, isolated reasoning engines, and corrections to document and editor handling | [Release report] |
+| 0.1.2 | Shared request validation, isolated reasoning engines, and corrections to document and editor handling | [Second patch release] |
+| 0.1.3 | Domain subpackages, mirrored tests, clearer documentation, and installed distribution checks | [Release report] |
 
 ### Capability Guide
 
@@ -56,43 +57,42 @@ These milestones track implementation.  See the [release record checklist] for p
 | Automated conjecture generation and theorem discovery | [Discovery] |
 | Recurrences and structural induction | [Induction] |
 | Automatic proof search | [Search] |
-| Lean import, export and verification | [Lean] |
+| Lean import, export, and verification | [Lean] |
 | Document extraction and provenance | [Documents] |
 | Ontology mappings and theorem transfer | [Analogy] |
 | Interactive knowledge graph visualization | [Explorer] |
 | Guided proof construction | [Construction] |
-| REPL, controlled English and conversational context | [REPL] |
+| REPL, controlled English, and conversational context | [REPL] |
 | Reviewed learning and CLI help conventions | [Learning] |
 | Truth maintenance and belief revision | [Revision] |
 | Explicit negation and three entailment outcomes | [Semantics] |
 | SI units and dimensional analysis | [SI] |
 | Classical mechanics, vector and dimension checks, and revised measurement commands | [Physics] and [SI] |
-| Chemical formulas, molar quantities, equation balancing and stoichiometry | [Chemistry] |
-| Biological classification, taxonomic ranks and anatomical part relationships | [Biology] |
-| Rock and mineral composition, geological time, stratigraphy and dating with uncertainty | [Geology] |
-| Weather observations, SI conversions and comparison by place, time and duration with source attribution | [Meteorology] |
-| Celestial bodies, orbital systems, astronomical distances and light travel time | [Astronomy] |
-| Computer science, binary and linear search traces, preconditions, outcomes and probe bounds | [Computer science] |
-| Finite categories, composition, identity and associativity checks, and isomorphisms | [Category theory] |
-| Public Python SDK v1, JSON Lines protocol and Node.js client with shared conformance tests | [SDK] |
-| Causal inference on binary graphs, conditioning, interventions and parent adjustment | [Causal inference] |
+| Chemical formulas, molar quantities, equation balancing, and stoichiometry | [Chemistry] |
+| Biological classification, taxonomic ranks, and anatomical part relationships | [Biology] |
+| Rock and mineral composition, geological time, stratigraphy, and dating with uncertainty | [Geology] |
+| Weather observations, SI conversions, and comparison by place, time, and duration with source attribution | [Meteorology] |
+| Celestial bodies, orbital systems, astronomical distances, and light travel time | [Astronomy] |
+| Computer science, binary and linear search traces, preconditions, outcomes, and probe bounds | [Computer science] |
+| Finite categories, composition, identity, and associativity checks, and isomorphisms | [Category theory] |
+| Public Python SDK v1, JSON Lines protocol, and Node.js client with shared conformance tests | [SDK] |
+| Causal inference on binary graphs, conditioning, interventions, and parent adjustment | [Causal inference] |
 | Epistemic and doxastic logic, nested knowledge and belief, and agent-specific alternatives | [Knowledge and belief] |
-| Fuzzy sets, graded membership, logical connectives and inclusive alpha cuts | [Fuzzy logic] |
-| Shannon entropy, joint and conditional entropy, mutual information and expected information gain | [Information theory] |
-| Unified reasoning architecture with typed requests, engine selection, shared evidence and diagnostics across CLI, REPL and SDKs | [Unified reasoning] |
+| Fuzzy sets, graded membership, logical connectives, and inclusive alpha cuts | [Fuzzy logic] |
+| Shannon entropy, joint and conditional entropy, mutual information, and expected information gain | [Information theory] |
+| Unified reasoning architecture with typed requests, engine selection, shared evidence, and diagnostics across CLI, REPL, and SDKs | [Unified reasoning] |
 
 ## Planned Releases
 
 | Target | Primary focus | Acceptance example |
 | --- | --- | --- |
-| Unscheduled | Stable language specification and reference implementation | Verify the implementation across the supported platform matrix, resolve blocking regressions and ratify the language and SDK contracts. |
+| Unscheduled | Stable language specification and reference implementation | Verify the implementation across the supported platform matrix, resolve blocking regressions, and ratify the language and SDK contracts. |
 
 ## Near-Term Review
 
-Check the [release status].  Compare the proposed stable revision with the
-[compatibility contract].  Run `make conformance` and review any differences in proof outcomes,
-diagnostics and SDK results.  Use the [release report] to identify which revisions and platforms the
-existing results cover.
+Check the [release status].  Compare the proposed stable revision with the [compatibility contract].
+Run `make conformance` and review any differences in proof outcomes, diagnostics, and SDK results.
+Use the [release report] to identify which revisions and platforms the existing results cover.
 
 ## Before Broader Publication
 
@@ -103,7 +103,7 @@ the outcome.  Follow the [release policy] before tagging or publishing.
 
 ## Future Opportunities
 
-For a proposed language or SDK extension, provide a small example, the expected result and a case
+For a proposed language or SDK extension, provide a small example, the expected result, and a case
 that should fail or remain inconclusive.  Use the [change impact map] to identify affected clients
 and tests before assigning a target version.  Review the [design guidance] and [interface checklist]
 for compatibility constraints.  For changes to shared repository checks, follow the
@@ -151,5 +151,6 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [Initial release]: docs/releases/v0.0.0.md
 [First minor release]: docs/releases/v0.1.0.md
 [First patch release]: docs/releases/v0.1.1.md
+[Second patch release]: docs/releases/v0.1.2.md
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md
 [Semantics]: spec/SPEC.md#explicit-negation-and-three-outcomes

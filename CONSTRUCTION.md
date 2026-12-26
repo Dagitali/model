@@ -86,14 +86,14 @@ uv run model construct "$d/geometry.model" --check resumed.modelproof
 uv run model verify resumed.modelproof
 ```
 
-The session file records the focus, the source manifest digest and each goal's steps.  Resume
-reloads the source and imported modules, checks the digest and reconstructs each step from available
-applications.  Even a comment edit changes the manifest.  A session is a draft.  Export requires all
-claims to pass the standalone Horn checker.
+The session file records the focus, the source manifest digest, and each goal's steps.  Resume
+reloads the source and imported modules, checks the digest, and reconstructs each step from
+available applications.  Even a comment edit changes the manifest.  A session is a draft.  Export
+requires all claims to pass the standalone Horn checker.
 
 | Command | What it checks |
 | --- | --- |
-| `model construct SOURCE --check PROOF` | Independent replay plus the same source manifest, rules, facts and complete ordered list of claims and assumptions. Alternative valid derivations are accepted. |
+| `model construct SOURCE --check PROOF` | Independent replay plus the same source manifest, rules, facts, and complete ordered list of claims and assumptions. Alternative valid derivations are accepted. |
 | `model verify PROOF` | Replay using the embedded premises. |
 | `model verify PROOF --against SOURCE` | Exact match to the regenerated certificate, including the chosen steps. The example's alternative rhombus proof differs from the default rectangle derivation. |
 
@@ -101,11 +101,11 @@ claims to pass the standalone Horn checker.
 
 | Input | Action |
 | --- | --- |
-| `goals`, `focus NAME` or `focus N` | Inspect open and completed obligations or change the active one. |
-| `context` | Show numbered facts, assumptions and prior conclusions. |
+| `goals`, `focus NAME`, or `focus N` | Inspect open and completed obligations or change the active one. |
+| `context` | Show numbered facts, assumptions, and prior conclusions. |
 | `choices` | List each rule and distinct new conclusion with supporting row numbers. |
 | `apply NAME` or `apply N` | Apply a uniquely identified rule or select the current application number. The list changes after each step. |
-| `hint` | Find a completion by forward chaining, replay it and display only its first step. |
+| `hint` | Find a completion by forward chaining, replay it, and display only its first step. |
 | `next` | Apply one verified hint. |
 | `undo`, `reset` | Remove one step or clear the active goal's derivation. |
 | `save PATH`, `export PATH` | Write a draft or a completed certificate. |
@@ -116,7 +116,7 @@ the same rule yield the same conclusion, MODEL shows one witness.  When several 
 possible, select by number.  Try `uv run model construct examples/sets.model` and type choices.
 
 An interactive session or a batch of repeated --do commands exits with 0 when complete, 1 when goals
-remain open and 2 for a batch or file error.  A successful save of an unfinished draft still leaves
+remain open, and 2 for a batch or file error.  A successful save of an unfinished draft still leaves
 goals open.  Interactive errors leave the prompt available for corrections.
 
 ## Python
@@ -142,7 +142,7 @@ ground proof requests.  MODEL validates source scripts on load.  Construction st
 including for scripted claims.  The session uses only explicit Horn rules and initial rows.  Each
 applied step is replayed before acceptance.  A hint is one verified path, with no guarantee of
 minimal length.  Full closure can be expensive on large ontologies.  An unreachable goal stays open.
-This does not establish its negation.  For quantified formulas, induction and specialized solvers,
+This does not establish its negation.  For quantified formulas, induction, and specialized solvers,
 use model prove.
 
 [portable positive Horn fragment]: PROOFS.md

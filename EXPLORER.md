@@ -21,7 +21,7 @@ Maintainer Notes
 ## Explore the Offline Examples
 
 Open any of these files in a browser directly from the extracted project.  The HTML contains the
-graph, styles and controls.  It works offline.
+graph, styles, and controls.  It works offline.
 
 | File | Try this |
 | --- | --- |
@@ -48,10 +48,10 @@ supplied with -o.
 ## Reading the Graph
 
 Arrows run from supporting information toward consequences in the reasoning views.  Select a node by
-clicking or using Tab and Enter.  The inspector shows its full text, status and links.  Following an
-inspector link clears the search and scope filters to reveal its destination.  Search checks names,
-kinds, scopes, statuses and evidence text.  Scope and search filter nodes before tracing, so clear
-them to follow a complete path.  Neighbors shows one hop in either direction.  Upstream and
+clicking or using Tab and Enter.  The inspector shows its full text, status, and links.  Following
+an inspector link clears the search and scope filters to reveal its destination.  Search checks
+names, kinds, scopes, statuses, and evidence text.  Scope and search filter nodes before tracing, so
+clear them to follow a complete path.  Neighbors shows one hop in either direction.  Upstream and
 downstream follow every reachable link in the chosen direction.  Drag the background to pan.  Use
 the wheel or zoom buttons for detail.  Fit recenters the visible graph and Reset clears filters.
 
@@ -65,12 +65,12 @@ the wheel or zoom buttons for detail.  Fit recenters the visible graph and Reset
 Repeated requests for the same goal share one proof node and one set of steps.  For example, listing
 `Tile is_a Polygon` twice under `proofs` in the geometry example shows one goal in the Proofs view.
 
-Empty views are omitted.  The explorer covers object relationships, Horn closure, proof-search goals
-and analogy plans.  It does not visualize every specialized solver or enumerate alternative proofs.
-The layout is intended for small and medium graphs.  Cycles and dense graphs can have overlapping
-links.  Use the inspector for every labeled connection.
+Empty views are omitted.  The explorer covers object relationships, Horn closure, proof-search
+goals, and analogy plans.  It does not visualize every specialized solver or enumerate alternative
+proofs.  The layout is intended for small and medium graphs.  Cycles and dense graphs can have
+overlapping links.  Use the inspector for every labeled connection.
 
-Snapshots embed ontology names, statements and proof details.  Regenerate after edits and review
+Snapshots embed ontology names, statements, and proof details.  Regenerate after edits and review
 before sharing.  The older model graph command remains available for RDF and provenance browsing.
 The explorer reads the source header when loading an ontology.
 

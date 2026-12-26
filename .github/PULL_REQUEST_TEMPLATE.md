@@ -23,7 +23,7 @@ Maintainer Notes
 
 <!--
 Report suspected vulnerabilities through SECURITY.md.  Remove credentials, private paths,
-personal data and confidential inputs from examples, logs and screenshots before posting.
+personal data, and confidential inputs from examples, logs, and screenshots before posting.
 -->
 
 ## Summary
@@ -117,5 +117,5 @@ production upload.
 - [ ] I kept secrets and confidential evidence out of the change and PR description.
 - [ ] The base is `develop` for ordinary work. Only same-repository release or hotfix
       branches target `main`.
-- [ ] I checked the effect on ontology syntax, proof outcomes, the CLI and SDK v1.
+- [ ] I checked the effect on ontology syntax, proof outcomes, the CLI, and SDK v1.
 - [ ] I updated the relevant MODEL release records.

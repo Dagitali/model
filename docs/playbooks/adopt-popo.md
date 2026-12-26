@@ -9,7 +9,7 @@ Adoption and upgrade checks for MODEL's shared Popo guardrails.
 Maintainer Notes
 - Preserve existing policy until behavioral differences are explicitly reviewed.
 - Verify equivalent behavior before replacing MODEL-specific checks.
-- Keep the selected profile aligned with Make, Git hooks and CI.
+- Keep the selected profile aligned with Make, Git hooks, and CI.
 - Verify the expected diagnostics against the first-check tutorial.
 -->
 
@@ -31,7 +31,7 @@ exercise in reading a diagnostic, try the [first-check tutorial].
 | --- | --- |
 | Upgrade Popo | Review the proposed Git revision and the checks currently selected in [pyproject.toml]. |
 | Enable a check | Run it individually against MODEL and compare its findings with existing tests. |
-| Replace a local check | Identify which inputs, failure cases and callers depend on its current behavior. |
+| Replace a local check | Identify which inputs, failure cases, and callers depend on its current behavior. |
 
 ## Prepare the Consumer
 
@@ -41,8 +41,8 @@ Keep Popo in the quality group when updating the Python 3.13 runtime dependencie
 
 ## Capture the Existing Baseline
 
-Before editing the configuration, record the MODEL commit, interpreter and Popo versions,
-configuration source, selected checks and exit statuses.  Note any local edits that affect the
+Before editing the configuration, record the MODEL commit, interpreter, and Popo versions,
+configuration source, selected checks, and exit statuses.  Note any local edits that affect the
 inputs so you can repeat the comparison on the same files.
 
 ```sh
@@ -71,9 +71,9 @@ changed before treating it as a fix.
 
 For an upgrade, change the full Git revision in `tool.uv.sources`, run `uv lock` and review the
 [lockfile] diff.  For a policy change, review the [check selection] and the corresponding settings.
-Run `make setup` again, then repeat the baseline checks and run `make check`.
+Run `make setup` again, then repeat the baseline checks, and run `make check`.
 
-If a caller changes, compare the [Make target], [pre-commit hook] and [CI step].  Run
+If a caller changes, compare the [Make target], [pre-commit hook], and [CI step].  Run
 `popo check-guardrail-parity` to check their commands and `pre-commit run popo --all-files` to
 exercise the hook.  Review the [PR workflow] separately.  If a required job changes names, follow
 the [required-check runbook] to compare the reported result with GitHub’s branch rules.  See the
@@ -81,15 +81,15 @@ the [required-check runbook] to compare the reported result with GitHub’s bran
 
 ## Retain Migration Safeguards
 
-Keep the [documentation tests] for header paths, contents labels and GitHub-generated headings.  The
-[release policy] also checks candidate versions, dated entries, release notes and the roadmap.
+Keep the [documentation tests] for header paths, contents labels, and GitHub-generated headings.
+The [release policy] also checks candidate versions, dated entries, release notes, and the roadmap.
 Verify these cases before removing any local check.  If an upgrade fails, restore the previous pin
 and lockfile together, reinstall with `make setup` and repeat the baseline.
 
 ## Feed Evidence Back
 
 In the review, include a minimal example, the expected and observed results, and any intentional
-differences.  Remove private paths, credentials and project data.  Follow the [security policy] for
+differences.  Remove private paths, credentials, and project data.  Follow the [security policy] for
 sensitive findings.
 
 Use the [interface checklist] for proposed changes to Popo’s CLI or configuration.  Start with the

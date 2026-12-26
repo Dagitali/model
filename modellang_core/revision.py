@@ -77,7 +77,7 @@ def affected(
     Parameters
     ----------
     program : Program
-        Parsed ontology, facts, rules and commands.
+        Parsed ontology, facts, rules, and commands.
     number : str
         Identifier of the assumption to inspect.
 
@@ -125,7 +125,7 @@ class Snapshot:
     Attributes
     ----------
     program : tuple
-        Parsed ontology, facts, rules and commands.
+        Parsed ontology, facts, rules, and commands.
     ground : dict
         Ground consequences indexed by atom.
     claims : dict
@@ -147,7 +147,7 @@ class Snapshot:
         Parameters
         ----------
         program : Program
-            Parsed ontology, facts, rules and commands.
+            Parsed ontology, facts, rules, and commands.
 
         Returns
         -------

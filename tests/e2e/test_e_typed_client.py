@@ -8,19 +8,72 @@ Notes
 The distribution checks run this example outside the source checkout.
 """
 
+import json
+import subprocess
+import sys
 from importlib.metadata import version
 from importlib.resources import files
-from sys import argv
+from importlib.util import find_spec
+from pathlib import Path
 
 from modellang_core import v1
 from modellang_core.contracts import AskResult, CheckResult, InferResult, SelectResult
+from modellang_core.math import algebra, category, expressions
+from modellang_core.math.expressions import Expression
+from modellang_core.science import (
+    astronomy,
+    biology,
+    chemistry,
+    geology,
+    meteorology,
+    physics,
+)
+from modellang_core.science.physics import Quantity
+from modellang_core.tech import computer_science
+from modellang_core.tech.computer_science import search
 
 # SECTION: TESTS
 
 
-assert version('modellang-core') == argv[1]
-assert files('modellang_core').joinpath('py.typed').is_file()
+assert version('modellang-core') == sys.argv[1]
+package = Path(str(files('modellang_core'))).resolve()
+assert package.is_relative_to(Path(sys.prefix).resolve())
+assert (package / 'py.typed').is_file()
+assert Expression is expressions.Expression
+assert Quantity is physics.Quantity
+assert search is computer_science.search
+for domain in (
+    'astronomy',
+    'biology',
+    'chemistry',
+    'computer_science',
+    'geology',
+    'meteorology',
+    'physics',
+    'mathematics',
+    'category',
+    'algebra',
+    'physical_sciences',
+):
+    assert find_spec(f'modellang_core.{domain}') is None
+for standard in (
+    astronomy.STANDARD,
+    biology.STANDARD,
+    category.STANDARD,
+    computer_science.STANDARD,
+    geology.STANDARD,
+    meteorology.STANDARD,
+):
+    assert standard.is_file()
+assert computer_science.search([2, 3, 5], 3, 'BinarySearch', 'Primes').result == 1
+assert callable(algebra.polynomial)
+assert callable(expressions.Expression)
+assert astronomy.meters('au') == 149597870700
+assert chemistry.ELEMENTS['O'][0] == 8
+assert isinstance(physics.check('F = m*a'), physics.Quantity)
 assert v1.API_VERSION == 1
+lesson = v1.check(file=Path('examples/sciences/chemistry.model'))
+assert lesson['valid'] and lesson['ontology'] == 'ChemistryLesson'
 source = 'ontology: Sample\nclasses:\n  - Shape\ninstances:\n  A: Shape\n'
 check: CheckResult = v1.check(source)
 answer: AskResult = v1.ask('A is_a Shape', source=source)
@@ -28,6 +81,18 @@ rows: SelectResult = v1.select('?x where ?x is_a Shape', source=source)
 result: InferResult = v1.infer('prove', 'A is_a Shape', source=source)
 assert check['valid'] and answer['status'] == result['status'] == 'PROVED'
 assert rows['rows'] == [['A']]
+
+
+# Replay the installed file without site packages or checkout imports.
+certificates = sorted(Path('examples').rglob('*.modelproof'))
+assert certificates
+for certificate in certificates:
+    claims = json.loads(certificate.read_text(encoding='utf-8'))['payload']['claims']
+    replay = subprocess.check_output(
+        [sys.executable, '-IS', package / 'kernel.py', certificate],
+        text=True,
+    )
+    assert replay.startswith(f'VERIFIED {len(claims)} claim(s) '), certificate
 
 
 # !SECTION

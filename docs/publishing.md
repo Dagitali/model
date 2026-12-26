@@ -15,7 +15,7 @@ Maintainer Notes
 # PyPI Publication
 
 The [delivery workflow] uses Trusted Publishing to upload development builds to TestPyPI and stable
-releases to PyPI.  The distribution is `modellang-core`, the Python namespace is `modellang_core`
+releases to PyPI.  The distribution is `modellang-core`, the Python namespace is `modellang_core`,
 and the executable is `model`.  See [Delivery Alignment](#delivery-alignment) to identify which
 event can publish each build.
 
@@ -107,12 +107,12 @@ flowchart TD
 Configure the TestPyPI publisher before merging into `develop`.  A manual CD run cannot publish to
 TestPyPI.  To test a checkout without publishing, use the [disposable installation test].
 
-A push to `develop` starts development delivery.  CD uses the major, minor and patch numbers from
+A push to `develop` starts development delivery.  CD uses the major, minor, and patch numbers from
 `pyproject.toml` and replaces any release candidate suffix with `.dev` followed by the GitHub run ID
-and a four-digit attempt number.  For example, run `123`, attempt `2` produces `0.1.2.dev1230002`
-for both `0.1.2` and `0.1.2rc2`.
+and a four-digit attempt number.  For example, run `123`, attempt `2` produces `0.1.3.dev1230002`
+for both `0.1.3` and `0.1.3rc2`.
 
-The build updates the Python package, CLI and server versions in a disposable checkout.  It never
+The build updates the Python package, CLI, and server versions in a disposable checkout.  It never
 commits these edits or creates a tag.  When development moves to a new release, update the project
 version and release records explicitly.  CD keeps the declared patch number.
 
@@ -120,7 +120,7 @@ version and release records explicitly.  CD keeps the declared patch number.
 
 This rehearsal uploads a real development build.  Before an approved merge into `develop`, confirm
 the [TestPyPI publisher][publisher setup] and review the [hosted settings].  Use the normal feature
-PR process.  No release branch, version bump or tag is needed.
+PR process.  No release branch, version bump, or tag is needed.
 
 After the merge, open **Continuous Delivery (CD)** for the resulting `develop` commit.  Compare the
 jobs in the [delivery workflow] with the run.
@@ -132,15 +132,15 @@ jobs in the [delivery workflow] with the run.
 | `release`, `pypi` | Skip GitHub release creation and production publication |
 | `verify-index` | Compare both registry hashes and test the downloaded development wheel |
 
-Record the run URL, source commit, exact development version and verification result.  If the upload
-succeeded but verification failed, follow the [retry instructions](#retrying-a-delivery-job) before
-starting another build.
+Record the run URL, source commit, exact development version, and verification result.  If the
+upload succeeded but verification failed, follow the [retry instructions](#retrying-a-delivery-job)
+before starting another build.
 
 ## Publish Production Builds
 
 Stable builds use `make build` to package all four distributions.  The GitHub release includes the
 wheel, source archive, `model-language-VERSION.vsix`, `dagitali-model-VERSION.tgz`,
-`python-sbom.json` and `SHA256SUMS`.  Only the wheel and source archive go to PyPI.  The workflow
+`python-sbom.json`, and `SHA256SUMS`.  Only the wheel and source archive go to PyPI.  The workflow
 leaves npm and the VS Code Marketplace untouched.
 
 Before a stable release, check the distributions against the [MIT License] and review
@@ -151,8 +151,8 @@ GitHub release creation separately from the PyPI upload.
 ### Publish to PyPI
 
 A stable tag or tagged `main` push can create a GitHub release and upload to PyPI.  CD requires an
-annotated `vX.Y.Z` tag pointing to the event commit, reachability from `main` and matching project
-metadata, roadmap and dated release records.  Push the approved `main` commit before its annotated
+annotated `vX.Y.Z` tag pointing to the event commit, reachability from `main`, and matching project
+metadata, roadmap, and dated release records.  Push the approved `main` commit before its annotated
 tag.  Do not create or move tags solely to test CD.
 
 If both pushes select the same tag, the later run skips delivery when the GitHub release already
@@ -177,7 +177,7 @@ changes repository visibility.
 
 ## Verification and Recovery
 
-The isolated builds verify metadata, install both formats and create a CycloneDX inventory and
+The isolated builds verify metadata, install both formats, and create a CycloneDX inventory and
 SHA-256 manifest.  After upload, CD compares both registry digests with the build.
 
 ### Published Wheel Verification
@@ -194,13 +194,13 @@ imports `v1` from `modellang_core` and runs `model self-test --json`.
 
 The workflow summary links the source commit and package page and lists the verified version.  If
 verification failed and installation was skipped, inspect the artifact download, manifest, registry
-digests and Python setup before retrying.  A failed check does not undo an upload.
+digests, and Python setup before retrying.  A failed check does not undo an upload.
 
 ### Verify Installation
 
 After [development setup], run `make check-release` from a clean checkout with an empty `dist/`
 directory.  The [distribution harness] installs each local package in a fresh environment outside
-the checkout.  It checks dependencies, exercises the typed client and runs the CLI self-test.
+the checkout.  It checks dependencies, exercises the typed client, and runs the CLI self-test.
 
 Both archives must embed the [package description] as Markdown.  Use absolute GitHub links to files
 on `main` there so PyPI and TestPyPI can resolve them.  Keep checkout-relative links in the
@@ -216,7 +216,7 @@ production environments separate.
 ### Evidence and Recovery
 
 Record the triggering SHA, tag when applicable, workflow run and attempt, destination, artifact
-filenames and SHA-256 digests.  Compare the downloaded artifacts against the build manifest and
+filenames, and SHA-256 digests.  Compare the downloaded artifacts against the build manifest and
 confirm the intended project version before promotion.  For an interrupted publication, follow the
 [delivery runbook] and check the destination before retrying.  Retain the [release notes] and
 validation results with the review.
@@ -227,7 +227,7 @@ validation results with the review.
 | --- | --- |
 | Development build failed | Rerun all jobs for a fresh attempt version. |
 | Upload failed and the registry confirms no files were published | Check the publisher binding and retry the failed job against the same build. |
-| Only verification failed | Rerun verification with the successful build's artifact name, version and manifest digest. |
+| Only verification failed | Rerun verification with the successful build's artifact name, version, and manifest digest. |
 | Partial upload or missing artifact | Stop and reconcile the original run with the registry before taking further action. |
 
 The workflow requests 14 days of artifact retention.  Retrying a downstream job alone keeps the

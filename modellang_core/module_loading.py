@@ -1,7 +1,7 @@
 """
 :mod:`modellang_core.module_loading` module.
 
-Resolve imports, cache dependencies and retain source locations.
+Resolve imports, cache dependencies, and retain source locations.
 """
 
 from __future__ import annotations

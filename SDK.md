@@ -15,7 +15,7 @@ Maintainer Notes
 See the [typed Python API] for result fields and client examples.
 
 Use Python in process or call the same engine from Node.js and other languages over standard input
-and output.  The SDK version is 1.  The package version is 0.1.2.  Existing MODEL files retain their
+and output.  The SDK version is 1.  The package version is 0.1.3.  Existing MODEL files retain their
 own source headers.
 
 - [Install from the Extracted Project](#install-from-the-extracted-project)
@@ -36,11 +36,11 @@ model --version
 npm install ./sdk/node
 ```
 
-For packaged clients, download the wheel and `dagitali-model-0.1.2.tgz` from the same
+For packaged clients, download the wheel and `dagitali-model-0.1.3.tgz` from the same
 [GitHub release] into `dist/`.  You can also extract the `MODEL-distributions` CI artifact or
 [build the distributions] locally.  Run
-`python -m pip install ./dist/modellang_core-0.1.2-py3-none-any.whl` and
-`npm install ./dist/dagitali-model-0.1.2.tgz` from the directory containing `dist/`.
+`python -m pip install ./dist/modellang_core-0.1.3-py3-none-any.whl` and
+`npm install ./dist/dagitali-model-0.1.3.tgz` from the directory containing `dist/`.
 
 The Node.js client launches the local `model` executable.  Keep the Python environment active or
 specify the executable path in the client constructor.  Run the examples from the source tree.
@@ -85,7 +85,7 @@ structured result.  See [Unified reasoning] for the operation contract.
 
 | Operation | Additional parameter | Successful result |
 | --- | --- | --- |
-| `infer` | `operation` and `expression`, optional `engine` and `world` | `ontology`, `operation`, `expression`, `engines`, `method`, `status`, `evidence` and operation-specific fields |
+| `infer` | `operation` and `expression`, optional `engine` and `world` | `ontology`, `operation`, `expression`, `engines`, `method`, `status`, `evidence`, and operation-specific fields |
 | `check` | None | `ontology`, `valid: true`, counts of compiled `facts` and `rules` |
 | `ask` | `goal`, one ground atom | `ontology`, `status`, `explanation` |
 | `select` | `query`, projected variables followed by `where` and a condition | `ontology`, `columns`, `rows` |
@@ -99,11 +99,11 @@ follows, and `INCONCLUSIVE` when the solver cannot decide.  These are successful
 rows contain string tokens in projection order, with duplicates removed and rows sorted
 lexicographically.  Qualified names retain their namespace.
 
-Python callers can also import `parse`, `close`, `verify`, `serialize` and `dump_ir` from
+Python callers can also import `parse`, `close`, `verify`, `serialize`, and `dump_ir` from
 `modellang_core.v1`.  These expose the existing engine functions and Python-specific objects.  The
 current package also exports these functions at its root.  The portable contract covers four
-operations — `check`, `ask`, `select` and `infer`.  Use result fields and error codes in programs.
-Explanations, diagnostic text and internal Python object layouts may evolve.  Incompatible changes
+operations — `check`, `ask`, `select`, and `infer`.  Use result fields and error codes in programs.
+Explanations, diagnostic text, and internal Python object layouts may evolve.  Incompatible changes
 to the portable interface require a new API version.
 
 ## Local Protocol
@@ -122,9 +122,9 @@ printf '%s\n' '{"version":1,"id":"q1","method":"check","params":{"source":"ontol
 ```
 
 The [JSON Schema] covers both envelopes.  Each request must contain exactly `version` (integer 1),
-`id` (nonempty string), `method` and `params`.  In `params`, include `file` or `source` and the
-parameters for that method.  Duplicate JSON keys, invalid UTF-8 and nonfinite numbers are rejected.
-A response carries version 1, the request ID and exactly one of `result` or `error`.  An unreadable
+`id` (nonempty string), `method`, and `params`.  In `params`, include `file` or `source` and the
+parameters for that method.  Duplicate JSON keys, invalid UTF-8, and nonfinite numbers are rejected.
+A response carries version 1, the request ID, and exactly one of `result` or `error`.  An unreadable
 or missing ID is returned as null.
 
 ```json
@@ -137,11 +137,11 @@ or missing ID is returned as null.
 | `INVALID_REQUEST` | The envelope or ID is invalid |
 | `UNSUPPORTED_VERSION` | The requested API version is unavailable |
 | `UNKNOWN_METHOD` | The operation is unavailable |
-| `INVALID_PARAMS` | A field is missing, extra or invalid |
-| `ENGINE_MISMATCH` | Incompatible engine, operation or world selection |
+| `INVALID_PARAMS` | A field is missing, extra, or invalid |
+| `ENGINE_MISMATCH` | Incompatible engine, operation, or world selection |
 | `MISSING_CONTEXT` | The ontology lacks a required reasoning context |
 | `FILE_ERROR` | The entry file could not be read |
-| `MODEL_ERROR` | Parsing, validation or evaluation failed. Inspect `path`, `line` and `column` for a diagnostic location |
+| `MODEL_ERROR` | Parsing, validation, or evaluation failed. Inspect `path`, `line`, and `column` for a diagnostic location |
 | `INTERNAL_ERROR` | The engine encountered an unexpected failure |
 
 Positions start at one.  A temporary query can refer to a line added to the model in memory.
@@ -187,8 +187,8 @@ node sdk/node/test.mjs
 ```
 
 Both clients use [the same cases].  The suite includes explicit negation, unknown claims, empty
-results, qualified imports, invalid files and inconsistent premises.  The Python tests also check
-malformed lines, request isolation and version rejection.  The Node.js tests check process failures
+results, qualified imports, invalid files, and inconsistent premises.  The Python tests also check
+malformed lines, request isolation, and version rejection.  The Node.js tests check process failures
 and batch framing.  See [graph exchange] for RDF workflows.
 
 [build the distributions]: DEVELOPMENT.md#build-the-distributions
@@ -196,7 +196,7 @@ and batch framing.  See [graph exchange] for RDF workflows.
 [Unified reasoning]: REASONING.md
 [typed Python API]: docs/api/README.md
 [example file]: examples/negation.model
-[GitHub release]: https://github.com/Dagitali/model/releases/tag/v0.1.2
+[GitHub release]: https://github.com/Dagitali/model/releases/tag/v0.1.3
 [Node.js client]: sdk/node/README.md
 [the same cases]: spec/sdk-v1-cases.json
 [JSON Schema]: spec/sdk-v1.json

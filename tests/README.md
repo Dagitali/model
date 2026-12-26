@@ -19,6 +19,7 @@ run `make check` before review.  See the [testing guide] for suite selection and
 
 - [Current Layout](#current-layout)
 - [Discovery and Selection](#discovery-and-selection)
+  - [Domain Suites](#domain-suites)
 - [Dependency Prerequisites](#dependency-prerequisites)
 - [Shared Fixtures](#shared-fixtures)
 - [Suite Design](#suite-design)
@@ -28,15 +29,15 @@ run `make check` before review.  See the [testing guide] for suite selection and
 
 | Path | Scope | Example |
 | --- | --- | --- |
-| `tests/unit/test_u_*.py` | Language operations and proof rules | [Horn proof replay] |
-| `tests/integration/test_i_*.py` | Interfaces and domain examples | [SDK transport] and [CLI tests] |
-| `tests/meta/repository/test_m_*.py` | Policies, conformance and delivery | [Documentation checks], [API checks] and [delivery tests] |
+| `tests/unit/**/test_u_*.py` | Language operations and proof rules | [Horn proof replay] |
+| `tests/integration/**/test_i_*.py` | Interfaces and domain examples | [SDK transport] and [CLI tests] |
+| `tests/meta/repository/test_m_*.py` | Policies, conformance, and delivery | [Documentation checks], [API checks], and [delivery tests] |
 | `tests/e2e/test_e_*.py` | Isolated installation checks | [Installation test] and [typed client] |
 
 ## Discovery and Selection
 
 Run `make setup` and activate the development environment.  The default `make test` runs pytest over
-unit, integration and meta tests.  The collection hook in [conftest] marks each item by directory,
+unit, integration, and meta tests.  The collection hook in [conftest] marks each item by directory,
 so path selection and marker selection cover the same suites.
 
 ```sh
@@ -51,6 +52,22 @@ Use `make test-e2e` to build fresh artifacts and exercise the installed clients.
 artifacts already built, run `pytest tests/e2e -m e2e`.  The harness reads `PYTHON_DIST_DIR`
 (default `dist`).  The typed client runs as a separate script without pytest in its environment.
 
+### Domain Suites
+
+Choose the directory that mirrors the implementation under `modellang_core/`.  Each command runs the
+package's unit tests, including `test_u_init.py`, and its dedicated integration tests.
+
+| Package | Dedicated integration coverage | Command |
+| --- | --- | --- |
+| `math` | Finite categories | `python -m pytest tests/unit/math tests/integration/math` |
+| `science` | Astronomy, biology, chemistry, geology, meteorology, and physics | `python -m pytest tests/unit/science tests/integration/science` |
+| `tech` | Computer science search contracts | `python -m pytest tests/unit/tech tests/integration/tech` |
+
+For one module, pair the matching filenames from the [move inventory].  For example, run
+`python -m pytest tests/unit/science/test_u_physics.py tests/integration/science/test_i_physics.py`.
+Algebra and expressions have dedicated unit tests and share integration scenarios at the suite root.
+Run `make test-integration` to include those scenarios and other cross-domain checks.
+
 ## Dependency Prerequisites
 
 Run `make setup` with Python 3.13 or 3.14 for the locked quality tools.  For source tests alone,
@@ -63,14 +80,14 @@ editor and distribution toolchains.
 The [language cases] and [SDK cases] specify requests and expected results for `make conformance`.
 The [compatibility baseline] records expected outcomes.  Preserve the original source header
 when reducing a failing example.  The [example index] lists commands and expected results.  The
-`invoke` helper in [CLI support] captures the exit code, standard output and standard error
+`invoke` helper in [CLI support] captures the exit code, standard output, and standard error
 separately.
 
-The [core invariants] use Hypothesis to generate 64 deterministic examples per property.
-Unary programs use two individuals, four classes and up to six Horn rules with one or two
-premises.  Because rules bind one individual at a time, the reference can enumerate all 16 class
-assignments per individual independently.  It intersects the satisfying assignments to obtain the
-exact memberships that must follow.  It never calls MODEL to derive expectations.
+The [core invariants] use Hypothesis to generate 64 deterministic examples per property.  Unary
+programs use two individuals, four classes, and up to six Horn rules with one or two premises.
+Because rules bind one individual at a time, the reference can enumerate all 16 class assignments
+per individual independently.  It intersects the satisfying assignments to obtain the exact
+memberships that must follow.  It never calls MODEL to derive expectations.
 
 For binary relations, an independent traversal follows directed edges among four vertices.
 A vertex can reach itself only through a loop or cycle.  The suite compares ordered SDK rows
@@ -78,8 +95,8 @@ against the traversal in both serialization layouts, including queries that bind
 variable twice.  An absent path leaves both signs unknown until explicit evidence is supplied.
 
 The suite replays JSON certificates and checks that the kernel rejects a changed goal or rule
-conclusion even after the test recomputes the checksum.
-Separate cases distinguish counterexamples, missing evidence and solver timeouts.
+conclusion even after the test recomputes the checksum.  Separate cases distinguish counterexamples,
+missing evidence, and solver timeouts.
 
 ```sh
 python -m pytest tests/integration/test_i_invariants.py --hypothesis-show-statistics
@@ -89,7 +106,7 @@ When Hypothesis shrinks a failure, copy the final arguments into an `@example` o
 property.  Keep the expected behavior independent of the implementation and rerun the focused
 command.  The saved examples include minimal witnesses against evaluating rules just once and
 combining premises from different individuals.  Graph examples cover a two-node cycle, disconnected
-self-loops and a two-hop path.  These fixtures run without a local example cache.
+self-loops, and a two-hop path.  These fixtures run without a local example cache.
 
 ## Suite Design
 
@@ -109,20 +126,20 @@ result with the wire response, including empty collections and absent fields.
 
 The [typed client] is an executable fixture.  `make typecheck` checks it against the checkout.  The
 [distribution harness] installs the wheel and source archive in separate environments and runs the
-client outside the checkout.  This catches missing package data and typing metadata that a source
-import can hide.
+client outside the checkout.  Run `make check-release` to verify [artifact contracts], including the
+nested imports, CLI example results, SDK resource loading, and standalone certificate replay.
 
 ## Common Commands
 
 | Command | What it checks |
 | --- | --- |
-| `make test` | Unit, integration and meta suites |
+| `make test` | Unit, integration, and meta suites |
 | `make test-host` | Source tests with optional path and argument overrides |
 | `pytest --cov=modellang_core --cov-branch` | Run the source suite with pytest and report branch coverage |
-| `make test-unit` | Language, syntax, formula and proof tests |
-| `make test-integration` | Interface, domain, database and package tests |
-| `make test-meta` / `make test-repository` | Repository policy, public interfaces and delivery rules |
-| `make docs` | Markdown links, headers, Title Case and contents labels |
+| `make test-unit` | Language, syntax, formula, and proof tests |
+| `make test-integration` | Interface, domain, database, and package tests |
+| `make test-meta` / `make test-repository` | Repository policy, public interfaces, and delivery rules |
+| `make docs` | Markdown links, headers, Title Case, and contents labels |
 | `make coverage` | Source suites with [branch coverage] |
 | `make test-distribution` | Contents and metadata of the built artifacts |
 | `make test-e2e` / `make test-installation` | Built distributions and the installed client, including type checking |
@@ -133,7 +150,9 @@ import can hide.
 [development setup]: ../DEVELOPMENT.md
 [Makefile]: ../Makefile
 [change-impact map]: ../docs/architecture/change-impact-map.md
+[move inventory]: ../docs/architecture/domain-subpackages.md#move-inventory
 [branch coverage]: ../docs/coverage-summaries.md
+[artifact contracts]: ../docs/release-contracts.md#artifact-contracts
 [example index]: ../examples/README.md
 [compatibility baseline]: ../spec/compatibility-baseline.json
 [language cases]: ../spec/conformance.json

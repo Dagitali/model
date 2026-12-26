@@ -25,7 +25,7 @@ import pytest
 
 from tests.support.subtests import SubtestSuite
 from tools.release_policy import development_version, main, records, select
-from tools.test_dist import verify_metadata
+from tools.verify_distributions import verify_metadata, verify_payload
 
 from . import ROOT
 
@@ -67,7 +67,7 @@ class TestDelivery(SubtestSuite):
         Validate both archives even when their filenames are correct.
 
         Reject missing or changed license notices, inconsistent identities,
-        ambiguous fields and invalid package descriptions.
+        ambiguous fields, and invalid package descriptions.
 
         Parameters
         ----------
@@ -78,7 +78,7 @@ class TestDelivery(SubtestSuite):
         original : bytes or None
             Field fragment to replace, or None for an entire member.
         replacement : bytes or None
-            Replacement field, description or notice. None omits a member.
+            Replacement field, description, or notice. None omits a member.
         error : str or None
             Expected diagnostic fragment, or None for valid metadata.
         """
@@ -122,6 +122,69 @@ class TestDelivery(SubtestSuite):
         else:
             with pytest.raises(ValueError, match=error):
                 verify_metadata(wheel, source, version)
+
+    @pytest.mark.parametrize('artifact', ['wheel', 'source'])
+    @pytest.mark.parametrize(
+        'member, replacement',
+        [
+            ('science/__init__.py', None),
+            ('math/expressions.py', b'# stale module'),
+            ('tech/computer_science.py', None),
+            ('py.typed', None),
+            ('stdlib/category.model', b'# stale ontology'),
+            ('elements.csv', b''),
+        ],
+    )
+    def test_archive_payload(
+        self: Self,
+        tmp_path: Path,
+        artifact: str,
+        member: str,
+        replacement: bytes | None,
+    ) -> None:
+        """
+        Reject a broken package even when the other archive is intact.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Directory for the temporary archives.
+        artifact : str
+            Archive to damage.
+        member : str
+            Target path relative to the package.
+        replacement : bytes or None
+            Stale content or None to omit the member.
+        """
+        wheel = tmp_path / 'test.whl'
+        source = tmp_path / 'test.tar.gz'
+        target = f'modellang_core/{member}'
+        marker = 'modellang_core/py.typed'
+        files = {target: b'original', marker: b''}
+        for name, data in files.items():
+            path = tmp_path / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        damaged = files.copy()
+        if replacement is None:
+            del damaged[target]
+        else:
+            damaged[target] = replacement
+        with ZipFile(wheel, 'w') as whl:
+            for name, data in (damaged if artifact == 'wheel' else files).items():
+                whl.writestr(name, data)
+        with tarfile.open(source, 'w:gz') as archive:
+            for name, data in (damaged if artifact == 'source' else files).items():
+                info = tarfile.TarInfo(f'modellang_core-1/{name}')
+                info.size = len(data)
+                archive.addfile(info, BytesIO(data))
+        with (
+            patch('tools.verify_distributions.ROOT', tmp_path),
+            patch.dict('tools.verify_distributions.EXAMPLES', clear=True),
+            pytest.raises(ValueError, match=re.escape(target)) as caught,
+        ):
+            verify_payload(wheel, source, '1')
+        assert (wheel if artifact == 'wheel' else source).name in str(caught.value)
 
     @pytest.mark.parametrize(
         'event, ref, tag',

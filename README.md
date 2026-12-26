@@ -15,9 +15,9 @@ Maintainer Notes
 - Check the release version and installation instructions against package metadata.
 -->
 
-# MODEL 0.1.2
+# MODEL 0.1.3
 
-[![Release 0.1.2][release badge]][release notes]
+[![Release 0.1.3][release badge]][release notes]
 [![Python 3.13+][Python badge]][Python support]
 [![MIT License][license badge]][MIT License]
 [![CI workflow][CI badge]][CI workflow]
@@ -26,8 +26,8 @@ Maintainer Notes
 **Mathematical Ontology Decoder/Encoder Language**
 
 MODEL lets you describe relationships and ask what follows from them.  Give it two rules about
-shapes and one fact about a tile.  It can show you why the tile has to be a quadrilateral and
-which questions the rules leave open.
+shapes and one fact about a tile.  It can show you why the tile has to be a quadrilateral and which
+questions the rules leave open.
 
 - [Getting Started](#getting-started)
 - [At a Glance](#at-a-glance)
@@ -80,10 +80,10 @@ start with [Development](#development) and the [contributing guide].
 
 ## Release Status
 
-[MODEL v0.1.2][release notes] fixes document extraction, probability calculations, and editor
-requests.  The CLI, SDK, and editor now share validation and inference code.  Existing ontologies,
-proof certificates, and SDK v1 clients need no changes.  MODEL remains classified as Alpha.  See the
-[changelog] and [migration policy] for details.
+[MODEL v0.1.3][release notes] groups ten Python modules under `modellang_core.math`,
+`modellang_core.science`, and `modellang_core.tech`.  Update direct imports of these modules using
+the [migration policy].  Existing ontologies, proof certificates, CLI commands, and SDK v1 clients
+need no changes.  MODEL remains classified as Alpha.  See the [changelog] for details.
 
 The release badge identifies the version described here.  See the [release report] for validation
 results and [PyPI Publication](#pypi-publication) for how development and stable builds are published.
@@ -92,19 +92,19 @@ results and [PyPI Publication](#pypi-publication) for how development and stable
 
 - Write facts and rules in controlled English or in `.model` files.
 - Trace a conclusion to its premises and replay supported proof certificates.
-- Query a knowledge graph, solve equations and check physical units.  Browse the [worked examples].
-- Use the CLI, [Python and Node.js SDKs][SDK guide] or [VS Code extension][VS Code setup].
+- Query a knowledge graph, solve equations, and check physical units.  Browse the [worked examples].
+- Use the CLI, [Python and Node.js SDKs][SDK guide], or [VS Code extension][VS Code setup].
 
 ## Architecture
 
-The CLI, Python SDK and editor share a language engine.  It parses an ontology, resolves imports and
-checks declarations before evaluating queries or proving claims.  The Node.js client calls
+The CLI, Python SDK, and editor share a language engine.  It parses an ontology, resolves imports,
+and checks declarations before evaluating queries or proving claims.  The Node.js client calls
 `model sdk` over JSON Lines.  VS Code sends editor requests to `model lsp`.  See the
 [architecture map] to trace a request through the implementation.
 
 ### Project Names
 
-Install `modellang-core`, import `modellang_core` and run `model` or `model-lsp`.  The package
+Install `modellang-core`, import `modellang_core`, and run `model` or `model-lsp`.  The package
 named `model` on PyPI belongs to a different project.  See the [package diagram] for entry points.
 
 ## Requirements
@@ -117,7 +117,7 @@ The quickstart works in any directory with MODEL installed.
 Install this release from PyPI in an activated virtual environment.
 
 ```sh
-python -m pip install modellang-core==0.1.2
+python -m pip install modellang-core==0.1.3
 ```
 
 For an isolated CLI from PyPI, use `uv tool install modellang-core`.  To try the current source,
@@ -131,8 +131,8 @@ model --version
 model self-test
 ```
 
-For this release, expect `MODEL 0.1.2` and a self-test result starting with `PASS`.  See the
-[installation guide] for Windows, macOS, Linux and downloaded wheels.  If you use `uv sync` in a
+For this release, expect `MODEL 0.1.3` and a self-test result starting with `PASS`.  See the
+[installation guide] for Windows, macOS, Linux, and downloaded wheels.  If you use `uv sync` in a
 checkout, prefix commands with `uv run`, as in `uv run model self-test`.
 
 ## Quickstart
@@ -208,7 +208,7 @@ and reload the window.  See the [VS Code guide] for proof exploration and diagno
 
 ### Worked Examples
 
-The [worked examples] include algebra, logic, scientific ontologies, knowledge graphs and file
+The [worked examples] include algebra, logic, scientific ontologies, knowledge graphs, and file
 conversion.  The [example index] pairs files with commands and expected results.  To verify five
 claims using the standard library, run these commands from the checkout root.
 
@@ -220,7 +220,7 @@ uv run model prove examples/standard.model
 ### Command Reference
 
 Use `model --help` to list commands and `model prove --help` for proof options.
-See the [command reference] for validation, conversion, diagnostics and exit codes.
+See the [command reference] for validation, conversion, diagnostics, and exit codes.
 
 ## Configuration
 
@@ -231,7 +231,7 @@ See the [command reference] for validation, conversion, diagnostics and exit cod
 | The executable VS Code starts | `model.serverPath` in User Settings. See [VS Code setup]. |
 
 Installing a newer CLI leaves existing ontology headers intact.  The [configuration reference] also
-covers Python dependencies, repository checks and automation.
+covers Python dependencies, repository checks, and automation.
 
 ### Automation Contracts
 
@@ -265,29 +265,29 @@ make check
 ```
 
 Make selects the managed environment for `make test` and `make check` without requiring activation.
-For Markdown changes, run `make docs` to check links, headers, headings and contents labels.  See
+For Markdown changes, run `make docs` to check links, headers, headings, and contents labels.  See
 [repository tools] for Python version and environment overrides and [development setup] for the
 editor and optional Lean checks.
 
 ## Support MODEL
 
-Help reproduce a bug by sharing the smallest ontology that demonstrates it, the exact command and
+Help reproduce a bug by sharing the smallest ontology that demonstrates it, the exact command, and
 the output of `model --version`.  For proof issues, include the assumptions and expected verdict.
 Review [what to include] before posting to the [issue forms].
 
 For a feature request, check the [roadmap] and include an example of the behavior you want.  See
-[ways to contribute] to submit a test, example or documentation fix.
+[ways to contribute] to submit a test, example, or documentation fix.
 
 ### Security
 
-Report suspected vulnerabilities [privately].  Treat unfamiliar projects and executable adapters
-as untrusted.  See the [repository safety] guide for precautions.
+Report suspected vulnerabilities [privately].  Treat unfamiliar projects and executable adapters as
+untrusted.  See the [repository safety] guide for precautions.
 
 ## PyPI Publication
 
-A push to `develop` triggers a [TestPyPI rehearsal] that publishes and verifies a development
-build.  Stable releases go to GitHub before PyPI.  See the [PyPI publication guide] for
-publisher setup, eligible tags and recovery after a partial upload.
+A push to `develop` triggers a [TestPyPI rehearsal] that publishes and verifies a development build.
+Stable releases go to GitHub before PyPI.  See the [PyPI publication guide] for publisher setup,
+eligible tags, and recovery after a partial upload.
 
 ## License
 
@@ -372,7 +372,7 @@ discussions and report security concerns [privately].
 [TestPyPI rehearsal]: docs/publishing.md#rehearse-on-testpypi
 [release contracts]: docs/release-contracts.md
 [release notes archive]: docs/releases/README.md
-[release notes]: docs/releases/v0.1.2.md
+[release notes]: docs/releases/v0.1.3.md
 [repository safety]: docs/repository-safety.md
 [source inventory]: docs/source-inventory.md
 [first ontology tutorial]: docs/tutorials/first-ontology.md
@@ -389,6 +389,6 @@ discussions and report security concerns [privately].
 [PR gates badge]: https://img.shields.io/badge/PR%20Gates-workflow-2088FF.svg?logo=github
 [license badge]: https://img.shields.io/badge/license-MIT-green.svg
 [Python badge]: https://img.shields.io/badge/python-3.13%2B-blue.svg
-[release badge]: https://img.shields.io/badge/release-0.1.2-blue.svg
+[release badge]: https://img.shields.io/badge/release-0.1.3-blue.svg
 [language reference]: spec/SPEC.md
 [test layout]: tests/README.md

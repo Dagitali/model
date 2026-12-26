@@ -21,6 +21,7 @@ and hashes from a selected Git commit without running package manifests or chang
 The report covers committed sources.  It does not establish licensing or release approval.
 
 - [Maintained Sources](#maintained-sources)
+  - [Domain Implementations](#domain-implementations)
 - [Invocation](#invocation)
 - [Revision and File Semantics](#revision-and-file-semantics)
 - [Output Contracts](#output-contracts)
@@ -33,12 +34,25 @@ The report covers committed sources.  It does not establish licensing or release
 | --- | --- | --- |
 | [Package exports] | Python helpers and session types | `make test-meta` |
 | [SDK] and [wire protocol] | Four structured operations | `make test-integration` |
-| [Language specification] | Syntax, semantics and compatibility | `make conformance` |
+| [Language specification] | Syntax, semantics, and compatibility | `make conformance` |
 | [Proof kernel] | Standalone Horn replay | `python -IS modellang_core/kernel.py examples/proofs/squares.modelproof` |
 | [Editor] and [Node client] | Editor integration and SDK transport | [Client checks] |
 | [Release verification] | Packaged metadata and contents | `make check-release` |
 
 Use the [change impact map] to select additional tests.
+
+### Domain Implementations
+
+[Declaration binding] connects ontology blocks to the implementations below.  Use the
+[move inventory] to find a renamed module and the [domain suites] to run its tests.
+
+| Package | Implementation files |
+| --- | --- |
+| `modellang_core.math` | [algebra.py], [category.py], [expressions.py] |
+| `modellang_core.science` | [astronomy.py], [biology.py], [chemistry.py], [geology.py], [meteorology.py], [physics.py] |
+| `modellang_core.tech` | [computer_science.py] |
+
+Shared [SI conversions], [element data], and [standard ontologies] remain at the package root.
 
 ## Invocation
 
@@ -58,7 +72,7 @@ cannot change the inputs.
 ## Revision and File Semantics
 
 Popo resolves a revision or tag to a commit and reads the Git blobs in that commit.  Staged edits,
-unstaged changes and untracked files have no effect on the inventory.  Popo records symlink targets
+unstaged changes, and untracked files have no effect on the inventory.  Popo records symlink targets
 as text and Git LFS pointers as stored in Git.  It does not follow links or fetch LFS payloads.
 
 ## Output Contracts
@@ -66,7 +80,7 @@ as text and Git LFS pointers as stored in Git.  It does not follow links or fetc
 | Format | Contents | Comparison |
 | --- | --- | --- |
 | Default JSON | Resolved commit ID and sorted paths with Git modes and SHA-256 hashes | Compare entire reports for the same name and commit. |
-| SPDX 2.3 JSON | Source package, file relationships and checksums | Compare file entries.  The namespace and creation time vary between runs. |
+| SPDX 2.3 JSON | Source package, file relationships, and checksums | Compare file entries.  The namespace and creation time vary between runs. |
 
 Check `revision` in the default report against the commit in the SPDX document’s `comment`.  For
 each JSON `path`, find the SPDX `fileName` with the leading `./` and compare the JSON `sha256` with
@@ -80,7 +94,7 @@ the `SHA256` entry in `checksums`.  SPDX also includes a `SHA1` entry.
 | `1` | Collection or rendering failed.  Read standard error for the diagnostic. |
 | `2` | Invalid command arguments, such as omitting `--revision` |
 
-An unavailable Git object, a revision that cannot resolve to a commit or a submodule entry prevents
+An unavailable Git object, a revision that cannot resolve to a commit, or a submodule entry prevents
 a complete inventory.  Check the exit status before using redirected output.  The shell can create
 an empty file even when the command fails.  Review paths and hashes before sharing a report.
 
@@ -93,12 +107,28 @@ built archives and test installed clients separately.
 [Client checks]: ../DEVELOPMENT.md
 [Editor]: ../editors/vscode/README.md
 [Package exports]: ../modellang_core/__init__.py
+[Declaration binding]: ../modellang_core/declarations.py
+[element data]: ../modellang_core/elements.csv
 [Proof kernel]: ../modellang_core/kernel.py
+[algebra.py]: ../modellang_core/math/algebra.py
+[category.py]: ../modellang_core/math/category.py
+[expressions.py]: ../modellang_core/math/expressions.py
 [wire protocol]: ../modellang_core/protocol.py
+[astronomy.py]: ../modellang_core/science/astronomy.py
+[biology.py]: ../modellang_core/science/biology.py
+[chemistry.py]: ../modellang_core/science/chemistry.py
+[geology.py]: ../modellang_core/science/geology.py
+[meteorology.py]: ../modellang_core/science/meteorology.py
+[physics.py]: ../modellang_core/science/physics.py
+[SI conversions]: ../modellang_core/si.py
+[standard ontologies]: ../modellang_core/stdlib
+[computer_science.py]: ../modellang_core/tech/computer_science.py
 [SDK]: ../modellang_core/v1.py
 [Node client]: ../sdk/node/README.md
 [Language specification]: ../spec/SPEC.md
+[domain suites]: ../tests/README.md#domain-suites
 [Release verification]: ../tools/verify_release.py
 [setting up the environment]: REPOSITORY_TOOLS.md
 [change impact map]: architecture/change-impact-map.md
+[move inventory]: architecture/domain-subpackages.md#move-inventory
 [release contracts]: release-contracts.md

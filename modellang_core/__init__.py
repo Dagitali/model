@@ -5,7 +5,7 @@ Expose the public Python API for MODEL.
 
 Notes
 -----
-The package exports the parser, reasoning tools and proof sessions. Use
+The package exports the parser, reasoning tools, and proof sessions. Use
 :mod:`modellang_core.v1` for the versioned SDK.
 """
 

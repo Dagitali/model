@@ -101,7 +101,7 @@ discard the temporary directory after the exercise.
 ## Choose the Next Check
 
 Run `make docs` in MODEL to check the actual guides.  Compare the [file policy settings] with the
-temporary folder, which used Popo’s defaults.  MODEL also checks [file headers], Title Case and the
+temporary folder, which used Popo’s defaults.  MODEL also checks [file headers], Title Case, and the
 visible text of contents entries.  A heading inside a fenced example creates no anchor.  If the
 pre-commit hook still fails, run `make guardrails` and follow the [diagnostic steps].
 

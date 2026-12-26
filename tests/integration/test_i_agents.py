@@ -5,7 +5,7 @@ Test knowledge and belief in finite models.
 
 Notes
 -----
-Exercise nested queries, missing relations and invalid frames.
+Exercise nested queries, missing relations, and invalid frames.
 """
 
 from collections.abc import Callable

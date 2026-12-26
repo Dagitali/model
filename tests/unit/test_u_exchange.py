@@ -1,7 +1,7 @@
 """
 :mod:`tests.unit.test_u_exchange` module.
 
-Test graph decoding, identifier recovery and RDF profile validation.
+Test graph decoding, identifier recovery, and RDF profile validation.
 """
 
 from collections.abc import Callable
@@ -77,14 +77,14 @@ class TestGraphImport:
         diagnostic: str,
     ) -> None:
         """
-        Reject malformed Turtle, XML declarations and nested JSON-LD.
+        Reject malformed Turtle, XML declarations, and nested JSON-LD.
 
-        Check TOON table structure, term metadata and triple references.
+        Check TOON table structure, term metadata, and triple references.
 
         Parameters
         ----------
         rdf_format, source, diagnostic : str
-            Decoder, invalid input and expected diagnostic.
+            Decoder, invalid input, and expected diagnostic.
         """
         with pytest.raises(ValueError, match=diagnostic):
             read_graph(source, rdf_format)

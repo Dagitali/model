@@ -22,7 +22,7 @@ Maintainer Notes
 
 The baseline is the v0.1.1 tag (`ba60246`).  The candidate is the development snapshot `c38199b`.
 Both wheels identify as 0.1.1.  The [recorded comparison] includes full commits, input and runner
-SHA-256 hashes, dependency versions and every sample.  Both builds ran on the same macOS 27.3 arm64
+SHA-256 hashes, dependency versions, and every sample.  Both builds ran on the same macOS 27.3 arm64
 host with CPython 3.13.15 and `PYTHONHASHSEED=0`.
 
 Each column reports the median of ten process medians.  Positive time changes mean slower execution.
@@ -70,15 +70,15 @@ answer outside the measurement.  Process startup and reading the primary input a
   is the full cost of parsing with imports.
 - `verify` replays the decoded `proofs/squares.modelproof` with the standalone kernel, including
   checksum and derivation checks.
-- The seven SDK cases call `v1.infer` with the recorded operation, expression and source.  They
-  include parsing, validation, reasoning and evidence construction.
+- The seven SDK cases call `v1.infer` with the recorded operation, expression, and source.  They
+  include parsing, validation, reasoning, and evidence construction.
 
 ## Reproduce the Measurements
 
 Use two clean environments with the same interpreter and locked runtime dependencies.  Install one
 non-editable wheel in each.  Set `BASE_PY` and `CANDIDATE_PY` to their Python executables and
 `BASE_REV` and `CANDIDATE_REV` to the full source commits used to build those wheels.  The runner
-relies on the caller for revision provenance.  Keep the checkout, host and power settings fixed.
+relies on the caller for revision provenance.  Keep the checkout, host, and power settings fixed.
 Run this Bash example from the repository root.
 
 ```bash

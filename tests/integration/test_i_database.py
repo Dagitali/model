@@ -5,7 +5,7 @@ Test persistent snapshots and incremental inference.
 
 Notes
 -----
-Compare results across revisions, rollbacks and query plans.
+Compare results across revisions, rollbacks, and query plans.
 """
 
 import json
@@ -110,7 +110,7 @@ class TestDatabase(routes.RouteStoreSuite, SubtestSuite):
         cli_output('db', 'revert', path, 'Routes', '--at', '1')
 
     def test_cli_snapshots(self: Self) -> None:
-        """Preserve query results through CLI backup, restore and migration."""
+        """Keep query results through CLI backup, restore, and migration."""
         source = self.file.with_suffix('.new.modeldb')
         assert invoke_json(dict, 'db', 'init', source) == {'created': str(source)}
         cli_output('db', 'import', source, routes.ROUTES_PATH)

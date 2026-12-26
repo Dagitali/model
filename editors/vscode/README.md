@@ -25,7 +25,7 @@ JavaScript client.  It does not install a Python interpreter or fetch ontology p
 
 ## Installation
 
-Download the `modellang-core` 0.1.2 wheel and `model-language-0.1.2.vsix` from the same
+Download the `modellang-core` 0.1.3 wheel and `model-language-0.1.3.vsix` from the same
 [GitHub release].  Install the wheel, then select the VSIX using **Extensions → … → Install from
 VSIX**.  Open a `.model` file in a trusted workspace.  If needed, select MODEL with the language
 mode picker.
@@ -38,7 +38,7 @@ workspace, install the CLI on the host running the extension.
 
 ## Features
 
-- Choose **MODEL: Construct Proof** to select a goal, apply rules, ask for a verified hint and
+- Choose **MODEL: Construct Proof** to select a goal, apply rules, ask for a verified hint, and
   export a completed positive Horn proof.  Dismiss and reopen the picker to continue on unchanged
   source.
 - Choose **MODEL: Open Knowledge Graph** for an interactive view beside the editor.  Graphs follow
@@ -47,18 +47,18 @@ workspace, install the CLI on the host running the extension.
   `Every square is a rectangle.` in an empty session.  Type `:help` for shell commands or `:proof`
   for guided construction.
 - Inspect proof warnings and refutations in Problems as you edit.
-- Type a backslash followed by `forall`, `exists`, `implies` or `nat` for mathematical completion.
-- Use Go to Definition, Find All References and Rename Symbol on hierarchical declarations.  Rename
+- Type a backslash followed by `forall`, `exists`, `implies`, or `nat` for mathematical completion.
+- Use Go to Definition, Find All References, and Rename Symbol on hierarchical declarations.  Rename
   excludes installed dependencies and tables.
 - Choose Format Document, or enable `editor.formatOnSave` for `model-lang`.
 - Click a proof link above a goal or run **MODEL: Explore Proofs**.  Choose a derivation, jump to
-  the goal or return to the list of goals.
+  the goal, or return to the list of goals.
 - Run `model sync` for projects with locked dependencies.  Use `model lock` after intentional project
   changes.
 
 ## Documentation
 
-Read `EDITOR.md` in the release archive for the full tutorial, supported refactorings and
+Read `EDITOR.md` in the release archive for the full tutorial, supported refactorings, and
 limitations.  `THIRD_PARTY.md` contains the bundled client licenses.
 
-[GitHub release]: https://github.com/Dagitali/model/releases/tag/v0.1.2
+[GitHub release]: https://github.com/Dagitali/model/releases/tag/v0.1.3

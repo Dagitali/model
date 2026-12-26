@@ -62,7 +62,7 @@ def _execute(
     Parameters
     ----------
     method : str
-        One of check, ask and select.
+        One of check, ask, and select.
     source : str, optional
         Ontology text. Supply exactly one of source and file.
     file : str or Path, optional
@@ -78,7 +78,7 @@ def _execute(
     Raises
     ------
     SDKError
-        If input selection, file access or MODEL validation fails.
+        If input selection, file access, or MODEL validation fails.
     """
     text, path = _input(source, file)
     with sdk_errors(text, path):
@@ -122,12 +122,12 @@ def check(
     Returns
     -------
     CheckResult
-        Ontology name, validity and counts of input facts and rules.
+        Ontology name, validity, and counts of input facts and rules.
 
     Raises
     ------
     SDKError
-        If input selection, file access or MODEL validation fails.
+        If input selection, file access, or MODEL validation fails.
     """
     return cast(CheckResult, _execute('check', source, file))
 
@@ -153,7 +153,7 @@ def ask(
     Returns
     -------
     AskResult
-        Ontology, verdict and explanation. UNKNOWN is a valid result.
+        Ontology, verdict, and explanation. UNKNOWN is a valid result.
 
     Raises
     ------
@@ -209,9 +209,9 @@ def infer(
     Parameters
     ----------
     operation : str
-        Choose prove, select or evaluate.
+        Choose prove, select, or evaluate.
     expression : str
-        Single claim, projection or numeric expression.
+        Single claim, projection, or numeric expression.
     engine : str, optional
         Use auto for discovery or require a particular engine.
     world : str, optional
@@ -224,12 +224,12 @@ def infer(
     Returns
     -------
     InferResult
-        Status, method and evidence plus applicable values or rows.
+        Status, method, and evidence plus applicable values or rows.
 
     Raises
     ------
     SDKError
-        If the input, context or selected engine is incompatible.
+        If the input, context, or selected engine is incompatible.
     """
     text, path = _input(source, file)
     return execute(Request(operation, expression, engine, world), text, path).export()

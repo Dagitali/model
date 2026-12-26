@@ -5,7 +5,7 @@ Test MODEL execution and line-oriented syntax.
 
 Notes
 -----
-Cover rule scope, cyclic inference and forged proof steps.
+Cover rule scope, cyclic inference, and forged proof steps.
 """
 
 from functools import partial

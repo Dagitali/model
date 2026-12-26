@@ -16,10 +16,11 @@ Maintainer Notes
 # Changelog
 
 This changelog groups pending changes by the part of MODEL they affect.  The [release notes archive]
-links each version to its compatibility guidance, validation evidence and rollback instructions.
+links each version to its compatibility guidance, validation evidence, and rollback instructions.
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.1.3\] - 2026-12-26](#013---2026-12-26)
 - [\[0.1.2\] - 2026-12-25](#012---2026-12-25)
 - [\[0.1.1\] - 2026-12-25](#011---2026-12-25)
 - [\[0.1.0\] - 2026-12-23](#010---2026-12-23)
@@ -33,6 +34,25 @@ Use the [reading guide] to check the evidence for a particular release.
   - [Developer Tools](#developer-tools)
 
 ## Unreleased
+
+## [0.1.3] - 2026-12-26
+
+[MODEL v0.1.3] groups domain implementations with their corresponding test suites and documents the
+new Python import paths.
+
+- Move astronomy, biology, chemistry, geology, meteorology, and physics to `modellang_core.science`.
+  Update direct imports such as `from modellang_core.science.physics import Quantity`.
+- Move algebra and category theory to `modellang_core.math`.  Import `Expression` from
+  `modellang_core.math.expressions` instead of `modellang_core.mathematics`.
+- Move computer science to `modellang_core.tech.computer_science`.  Update Python imports to
+  `from modellang_core.tech.computer_science import search`.  The root API, SDK v1, CLI commands,
+  and ontology imports are unchanged.
+- Map domain dependencies and mirror the package layout in unit and dedicated integration suites.
+  Check nested imports, initializers, and dependency boundaries in the architecture tests.
+- Update architecture diagrams, API references, test commands, and module descriptions.  Standardize
+  Oxford commas in documentation, docstrings, and comments.
+- Verify nested modules, typing markers, and package data in both Python distributions.  Run domain
+  examples and replay saved certificates with each installed distribution outside the checkout.
 
 ## [0.1.2] - 2026-12-25
 
@@ -66,17 +86,17 @@ certificates, and SDK v1 clients require no migration.
 - Validate proposals against the original sentences even when a Python provider edits its input.
   Reuse one vocabulary snapshot for both sides of a translation or comparison.
 - Correct `model decode --help` and list all supported commands in the option errors for `--lang`,
-  `--vocab` and `--format`.
+  `--vocab`, and `--format`.
 
 ## [0.1.1] - 2026-12-25
 
-[MODEL v0.1.1] updates the test and release tooling.  The CLI, SDK v1, ontology format and proof
+[MODEL v0.1.1] updates the test and release tooling.  The CLI, SDK v1, ontology format, and proof
 semantics remain compatible with v0.1.0.
 
-- Run unit, integration and repository tests with pytest 9.2 or later in the 9.x series.  Use shared
-  fixtures and parameterized cases to report failures independently.
+- Run unit, integration, and repository tests with pytest 9.2 or later in the 9.x series.  Use
+  shared fixtures and parameterized cases to report failures independently.
 - Expand regression coverage for proof outcomes, diagnostic locations, document provenance,
-  numerical calculations and rejected interactive edits.
+  numerical calculations, and rejected interactive edits.
 - Keep pytest in the development environment.  Run clean installation checks separately with
   `make test-e2e`, including the typed SDK client against both Python archives.
 - Check the new test layout in the source archive and exercise the dependency matrix in CI without
@@ -99,18 +119,19 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 - Ship inline Python typing information and structured SDK result types.  Document exported
   functions and constructors with NumPy-style parameter and return contracts.
 - Verify SDK clients against installed Python archives and check source conventions, repository
-  policies and coverage through shared Make targets.
+  policies, and coverage through shared Make targets.
 
 ### Repository Guardrails
 
 - Add opt-in GitHub settings and Git history audits.  Check pull request workflow permissions.
 - Direct sensitive reports to the security policy and exclude local credentials from Git.
 - Accept an unnumbered roadmap target when it includes a focus and an acceptance example.
-- Add locked Popo checks, local Make targets, optional Git hooks and a documentation index.
+- Add locked Popo checks, local Make targets, optional Git hooks, and a documentation index.
 - Align Python formatting and lint rules with Popo and type-check release tooling.
-- Check Markdown headings, GitHub release categories and issue form labels for Title Case with Popo.
+- Check Markdown headings, GitHub release categories, and issue form labels for Title Case with
+  Popo.
 - Check each contents entry against its target heading in `make docs`, including capitalization.
-- Check GitFlow triggers, installation matrices and delivery permissions directly in workflow YAML.
+- Check GitFlow triggers, installation matrices, and delivery permissions directly in workflow YAML.
 - Run repository guardrails and type checks on both Python 3.13 and 3.14 in PR Gates.
 - Check dependency compatibility after installing the locked quality tools in `make setup`.
 - Add pytest and pytest-cov to the quality group for migration testing.  Make and CI continue to run
@@ -136,9 +157,9 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 - Attach the VS Code extension and Node.js SDK to stable GitHub releases with SHA-256 checksums.
 - Test the packaged Node.js client against the installed Python wheel before publication.
 - Verify MIT metadata and license contents in both Python archives and check the VSIX notices.
-- Install the verified wheel from PyPI or TestPyPI and check the CLI, SDK import and self-test.
+- Install the verified wheel from PyPI or TestPyPI and check the CLI, SDK import, and self-test.
 - License MODEL under the [MIT License].
-- Add GitFlow pull request checks, isolated installation tests, dependency auditing, SBOMs and
+- Add GitFlow pull request checks, isolated installation tests, dependency auditing, SBOMs, and
   environment-scoped Trusted Publishing.
 - Check the release runtime before generating its SBOM and include checksums for all release files.
 - Run the full quality checks before delivery and use a separate GitHub release environment.  Keep
@@ -146,7 +167,8 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 - Skip duplicate automatic GitHub releases and recheck the annotated tag before GitHub release
   creation and each PyPI upload attempt.
 - Reuse the validated artifact name and package version when retrying delivery jobs.
-- Reject missing, extra or incorrectly named distributions before GitHub, TestPyPI and PyPI uploads.
+- Reject missing, extra, or incorrectly named distributions before GitHub, TestPyPI, and PyPI
+  uploads.
 - Verify the complete checksum manifest before publication and when checking published files.
 - Require an explicit tag for manual delivery and reserve automatic tag selection for pushes.
 
@@ -154,7 +176,7 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 
 - Preserve the declared package version when adding the development build suffix.
 - Verify the downloaded TestPyPI wheel against the build and run the installed CLI self-test.
-- Isolate TestPyPI download attempts, limit their duration and reject unexpected wheels.
+- Isolate TestPyPI download attempts, limit their duration, and reject unexpected wheels.
 - Test version and help commands through both `model` and `python -m modellang_core` before
   publication and after downloading the TestPyPI wheel.
 - Report the development version and overall TestPyPI verification result even when installation is
@@ -166,7 +188,7 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 
 ### Language and Reasoning
 
-- Read indented ontology blocks, tables and period-terminated statements.
+- Read indented ontology blocks, tables, and period-terminated statements.
 - Query relationships, search for proofs, and construct and replay proof certificates.
 - Support fuzzy comparisons in proofs and probability expressions spanning multiple lines.
 
@@ -184,4 +206,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.1.0]: docs/releases/v0.1.0.md
 [MODEL v0.1.1]: docs/releases/v0.1.1.md
 [MODEL v0.1.2]: docs/releases/v0.1.2.md
+[MODEL v0.1.3]: docs/releases/v0.1.3.md
 [tests overview]: tests/README.md

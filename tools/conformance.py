@@ -49,7 +49,7 @@ def grammar(
     Raises
     ------
     ValueError
-        If a production is invalid, missing or unreachable.
+        If a production is invalid, missing, or unreachable.
     """
     clean = re.sub(r'\(\*.*?\*\)|"[^"]*"|\?[^?]*\?', ' ', text, flags=re.S)
     graph = {}
@@ -129,7 +129,7 @@ def run_case(
 
 def run() -> dict[str, int | dict[str, int]]:
     """
-    Run the compatibility, grammar and SDK checks and summarize outcomes.
+    Run the compatibility, grammar, and SDK checks and summarize outcomes.
 
     Returns
     -------

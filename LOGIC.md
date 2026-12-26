@@ -59,8 +59,8 @@ theorems:
 
 A definition D(?x) with body F expands to ∀ ?x.  D(?x) ⇔ F.  Its parameter is bound implicitly.
 Refer to base classes and earlier definitions only.  Do not predeclare D under classes.  Definitions
-cannot refer to themselves.  Axioms, lemmas and theorems require closed formulas with no free
-variables.  Give each statement one line.  The order of evaluation is definitions, axioms, lemmas
+cannot refer to themselves.  Axioms, lemmas, and theorems require closed formulas with no free
+variables.  Give each statement one line.  The order of evaluation is definitions, axioms, lemmas,
 and then theorems, regardless of section order.
 
 ## Operators
@@ -80,7 +80,7 @@ and then theorems, regardless of section order.
 Use ?x, ?y after a quantifier to bind multiple variables.  The scope extends as far right as
 possible within the current parentheses.  Nested binders must use fresh names.  Parenthesize a
 quantified operand when its scope should end before the next operator.  Precedence from tightest to
-loosest is atomic comparisons, negation, conjunction, disjunction, implication and biconditional.
+loosest is atomic comparisons, negation, conjunction, disjunction, implication, and biconditional.
 Implication associates right.  Other binary connectives associate left.
 
 Predicate calls use C(a) for class membership and R(a,b) for relationships or attributes.  Native
@@ -106,9 +106,9 @@ variable    = "?", identifier ;
 name        = identifier, [ ".", identifier ] ;
 ```
 
-Identifiers, imports, numeric syntax and relationship declarations follow MODULES.md.  Quantified
+Identifiers, imports, numeric syntax, and relationship declarations follow MODULES.md.  Quantified
 variables range over individuals.  Compare like sorts.  Attribute values can be literal Booleans or
-numerals.  General scalar quantifiers, arithmetic expressions and functions are outside this
+numerals.  General scalar quantifiers, arithmetic expressions, and functions are outside this
 version.
 
 ## Meaning of a Result
@@ -162,21 +162,22 @@ existentially quantified.
 
 ## Interaction with Existing Features
 
-- Imports require typed modules.  The linker checks declarations before proving claims.
-  Imported definitions and axioms contribute to the shared theory.  Imported lemmas, theorems and
-  commands are never assumed or executed by the entry file.
+- Imports require typed modules.  The linker checks declarations before proving claims.  Imported
+  definitions and axioms contribute to the shared theory.  Imported lemmas, theorems, and commands
+  are never assumed or executed by the entry file.
 - Snapshot validation still runs on the materialized facts and Horn closure before classical
   reasoning.  Counts refer to distinct stored values.  Axiom-only consequences and equality aliases
   do not change snapshot cardinalities.  Cardinalities do not become logical axioms.  Domain and
   range signatures do constrain the classical theory.
 - Facts and Horn rules are also passed to the solver.  The initial inferred count describes the Horn
   closure alone.  The check command verifies the snapshot and consistency.  The run command
-  additionally attempts obligations, ground proofs and queries.
-- Queries return entailed rows, projecting only named individuals, known numeric literals and
+  additionally attempts obligations, ground proofs, and queries.
+- Queries return entailed rows, projecting only named individuals, known numeric literals, and
   Boolean values.  They do not enumerate unnamed witnesses.  At most 10,000 candidate tuples per
   projection are accepted.  Each may require a solver check.  Use small examples.
 - The ir command exports the linked formula trees without solving.  The format command preserves
   formula sections and can convert eligible data sections to tables.  Keep the output beside the
   input when relative imports are present.
 - Exit status 0 means success.  Status 1 indicates unproved obligations.  Status 2 indicates an
-  input, schema, dependency, consistency or query error.  Basic controlled English covers a subset of MODEL.
+  input, schema, dependency, consistency, or query error.  Basic controlled English covers a subset
+  of MODEL.

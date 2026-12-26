@@ -29,7 +29,7 @@ The [guardrails profile] includes `check-repository-safety`.  To run just this c
 popo check-repository-safety --root .
 ```
 
-Popo reads local files without running workflows, installing packages or changing settings.  Run
+Popo reads local files without running workflows, installing packages, or changing settings.  Run
 `make guardrails` to include remote action pins and the other checks in the [guardrails guide].  See
 [automation contracts] for workflow syntax checks.
 
@@ -49,8 +49,8 @@ symlinks.
 ## Workflow Trust Boundaries
 
 Popo rejects `pull_request_target` and `workflow_run` by default.  MODEL declares no exceptions.
-When reviewing a trigger change, check which revision the job checks out, who controls its artifacts
-and which secrets the job can access.
+When reviewing a trigger change, check which revision the job checks out, who controls its
+artifacts, and which secrets the job can access.
 
 Review every permission change and the code behind a new action revision.  Keep publisher
 credentials out of PR jobs.  Compare changes to the [delivery workflow] with the
@@ -67,16 +67,16 @@ Review the [visibility guidance] and work from a private, up-to-date clone with 
 tags available.  A clean checkout covers only one revision.
 
 1. Inventory local and remote-tracking branches and tags with `git branch -a` and `git tag --list`.
-   Review commit messages, author metadata, historical files and release snapshots for private
+   Review commit messages, author metadata, historical files, and release snapshots for private
    information and obsolete release labels.  Check binary fixtures and packaged examples separately.
 2. With Gitleaks 8.30.1 on PATH, run `make audit-secrets` in a trusted checkout.  It scans the
    staged diff first, then Git history across local refs, including merge diffs.  Both commands
    redact matches.  Review unstaged and untracked files separately.  Keep reports private and revoke
    or rotate exposed credentials before coordinating cleanup.  Ignore rules only affect untracked
    files.  A later deletion leaves earlier revisions intact.
-3. Review issues, pull requests, attachments, Actions logs, artifacts and release assets separately.
-   Confirm what can become visible outside the repository.  Obtain maintainer approval before
-   changing history, deleting records or switching visibility.
+3. Review issues, pull requests, attachments, Actions logs, artifacts, and release assets
+   separately.  Confirm what can become visible outside the repository.  Obtain maintainer approval
+   before changing history, deleting records, or switching visibility.
 4. Complete the [hosted settings review] and record any controls that require another check
    immediately after the visibility change.
 
@@ -84,7 +84,7 @@ tags available.  A clean checkout covers only one revision.
 
 Popo accepts npm lockfile versions 2 and 3.  MODEL uses version 3.  Compare the [client manifest]
 with the root entry (`packages[""]`) in the [lockfile].  Popo checks `name`, `version`,
-`dependencies`, `devDependencies` and `optionalDependencies`.
+`dependencies`, `devDependencies`, and `optionalDependencies`.
 
 MODEL uses caret ranges for `esbuild` and `vscode-languageclient`.  The range text must agree in
 both files.  For an exact pin, Popo also checks the version in the top-level `node_modules` entry.
@@ -93,7 +93,7 @@ If Popo reports `root dependencies differs`, compare the two `dependencies` obje
 changed package.  The diagnostic names the file pair and dependency group.
 
 Popo does not resolve ranges or install dependencies.  Follow the [client checks] to run
-`npm ci --ignore-scripts`, rebuild the bundle and exercise it against the language server.
+`npm ci --ignore-scripts`, rebuild the bundle, and exercise it against the language server.
 
 [delivery workflow]: ../.github/workflows/cd.yml
 [client checks]: ../DEVELOPMENT.md#language-server-and-client

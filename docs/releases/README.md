@@ -16,7 +16,7 @@ Maintainer Notes
 # Release Notes Archive
 
 This archive lists releases and candidates newest first.  Use the [changelog] for a summary of
-changes and the versioned notes for compatibility, validation and rollback guidance.
+changes and the versioned notes for compatibility, validation, and rollback guidance.
 
 - [0.1 Series](#01-series)
 - [0.0 Series](#00-series)
@@ -28,6 +28,8 @@ changes and the versioned notes for compatibility, validation and rollback guida
 
 ## 0.1 Series
 
+- [MODEL v0.1.3] — 2026-12-26.  Domain subpackages, mirrored test suites, updated documentation, and
+  installed distribution checks.  See the [third patch changelog entry].
 - [MODEL v0.1.2] — 2026-12-25.  Shared validation, reasoning corrections, and more reliable document
   and editor handling.  See the [second patch changelog entry].
 - [MODEL v0.1.1] — 2026-12-25.  Pytest migration, expanded regression coverage, and updated source
@@ -42,8 +44,8 @@ changes and the versioned notes for compatibility, validation and rollback guida
 
 ## Reading the Records
 
-Select the note for the release you are using.  For v0.1.2, both `model --version` and the Python
-package metadata report `0.1.2`.  The [version boundaries] explain how ontology headers and SDK
+Select the note for the release you are using.  For v0.1.3, both `model --version` and the Python
+package metadata report `0.1.3`.  The [version boundaries] explain how ontology headers and SDK
 versions are maintained independently.
 
 ### Evidence Boundaries
@@ -88,11 +90,11 @@ headings and order below.
 3. State which versions and platforms the release supports.  Identify the tested revision and link
    the [artifact contracts].  Distinguish completed checks from pending or skipped checks.  Keep
    later migration advice separate from the original release results.  Include rollback steps, known
-   limitations and follow-up work.
+   limitations, and follow-up work.
 4. Link the note at the top of its series in this archive.  Label preparation dates explicitly.  At
    release, verify the UTC tag date and update the changelog, its contents and inbound links, this
-   archive and the versioned note together.  Remove any pending publication notices.
-5. Run `make docs` and `make records` to check links, headings and version consistency.  Run
+   archive, and the versioned note together.  Remove any pending publication notices.
+5. Run `make docs` and `make records` to check links, headings, and version consistency.  Run
    `make check` and `make check-release` in a clean checkout.  Check the SDK and editor tests.
    Review the [PyPI publication guide] separately before any tag or publication.
 
@@ -102,6 +104,7 @@ headings and order below.
 [dated changelog entry]: ../../CHANGELOG.md#010---2026-12-23
 [patch changelog entry]: ../../CHANGELOG.md#011---2026-12-25
 [second patch changelog entry]: ../../CHANGELOG.md#012---2026-12-25
+[third patch changelog entry]: ../../CHANGELOG.md#013---2026-12-26
 [Unreleased]: ../../CHANGELOG.md#unreleased
 [version boundaries]: ../../COMPATIBILITY.md#version-boundaries
 [release policy]: ../../CONTRIBUTING.md#release-policy
@@ -116,3 +119,4 @@ headings and order below.
 [MODEL v0.1.0]: v0.1.0.md
 [MODEL v0.1.1]: v0.1.1.md
 [MODEL v0.1.2]: v0.1.2.md
+[MODEL v0.1.3]: v0.1.3.md

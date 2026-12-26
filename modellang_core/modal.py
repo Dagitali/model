@@ -58,7 +58,7 @@ SECTIONS = {'worlds', 'accessibility', 'agents', 'modal', 'laws', 'counterfactua
 
 
 class _ModalParser(TreeParser):
-    """Resolve modal prefixes, membership and comparisons within a frame."""
+    """Resolve modal prefixes, membership, and comparisons within a frame."""
 
     pattern = TOKEN
     token_aliases = ALIASES
@@ -187,7 +187,7 @@ def validate_frame(
     Parameters
     ----------
     frame : dict
-        Worlds, accessibility relations and local assertions.
+        Worlds, accessibility relations, and local assertions.
     """
     edges = frame['edges']
     system = frame['system']
@@ -293,7 +293,7 @@ def collect(
     facts: Facts,
 ) -> dict[str, Any]:
     """
-    Compile world facts, accessibility and modal laws.
+    Compile world facts, accessibility, and modal laws.
 
     Parameters
     ----------
@@ -449,7 +449,7 @@ class Checker:
         Parameters
         ----------
         frame : dict
-            Worlds, accessibility relations and local assertions.
+            Worlds, accessibility relations, and local assertions.
         law : bool, optional
             Whether to check the formula across all valuations.
         """
@@ -686,7 +686,7 @@ class Checker:
         Returns
         -------
         dict
-            Proof support, countermodel or reason for uncertainty.
+            Proof support, countermodel, or reason for uncertainty.
 
         Raises
         ------
@@ -753,7 +753,7 @@ def query(
     Parameters
     ----------
     frame : dict[str, object]
-        Worlds, accessibility relations and local assertions.
+        Worlds, accessibility relations, and local assertions.
     world : str
         World in which to evaluate the formula.
     text : str
@@ -824,7 +824,7 @@ def evaluate(
     Parameters
     ----------
     frame : dict
-        Worlds, accessibility relations and local assertions.
+        Worlds, accessibility relations, and local assertions.
 
     Returns
     -------

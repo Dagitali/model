@@ -24,7 +24,7 @@ Maintainer Notes
   - [Possible Future Package Structure](#possible-future-package-structure)
 
 Start with the [architecture overview], then use the [component map] to trace requests from the CLI,
-SDK or editor to the language engines.  The [design decisions] explain the compatibility
+SDK, or editor to the language engines.  The [design decisions] explain the compatibility
 constraints.  Before changing a public interface, use the [change-impact map] to select tests and
 the [interface checklist] to review the effect on existing clients.  The [shared procedures] index
 links each checklist to the corresponding MODEL policy.
@@ -57,27 +57,27 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | `model sdk` | `protocol.serve` reads JSON Lines. `protocol.dispatch` calls the corresponding `v1` operation and preserves the request ID in the response. |
 | Python SDK | `v1.check` uses `validation.checked`. `v1.ask` and `v1.select` use `reasoning._logic` and `execution.bind`. `v1.infer` passes a `Request` to `reasoning.execute`. |
 | Editor | `server` delegates to `editor`. The editor supplies unsaved text through `module_loading.BUFFERS` so imports see open documents before disk contents. |
-| Parsing | `syntax.parse` selects the legacy parser, `compile_native` or `modules.link` based on the source. Controlled-language input goes through `language.compile_text`. |
+| Parsing | `syntax.parse` selects the legacy parser, `compile_native`, or `modules.link` based on the source. Controlled-language input goes through `language.compile_text`. |
 | Resolution | `modules.link` calls `module_loading.load` to traverse imports. The loader parses each source with `module_syntax.split` and calls `declarations.bind` after visiting its dependencies. |
-| Reasoning | `validation.prepare` parses the source and calls `validation.validate_theory`. Its `validated_closure` helper calls `logic.close`, `logic.verify` and `modules.validate` in that order. Programs with formulas also run `Prover.consistent`. |
+| Reasoning | `validation.prepare` parses the source and calls `validation.validate_theory`. Its `validated_closure` helper calls `logic.close`, `logic.verify`, and `modules.validate` in that order. Programs with formulas also run `Prover.consistent`. |
 | Certificate replay | `certificates` uses `kernel.replay` to verify a serialized Horn proof. The standalone kernel imports only the Python standard library. |
 
 `parsing.ExpressionParser` scans tokens and groups operators by precedence and associativity.  The
-formula, mathematics and modal parsers use `TreeParser` to build tuples.  The Lean reader renders
+formula, mathematics, and modal parsers use `TreeParser` to build tuples.  The Lean reader renders
 grouped MODEL text and rejects chained comparisons.  Each grammar supplies its own operand rules and
 diagnostics.
 
-`source_syntax` reads headers, indentation, fields and atoms without opening imports.  Each `Node`
+`source_syntax` reads headers, indentation, fields, and atoms without opening imports.  Each `Node`
 retains its physical line.  `module_syntax.split` keeps the original text for formatting and blanks
 extension lines before calling `syntax.compile_native`.  This preserves line numbers even when a
 native fact follows an import block.  Fuzzy and probability proof requests remain in source order
 for their respective evaluators.
 
-`module_loading.load` resolves relative, standard and package imports.  A nested `SourceError` keeps
-the dependency's path and text as it travels back to the caller.  `declarations.bind` registers
-domain symbols, checks schema declarations against resolved imports and validates labels through
-`vocabulary.read_labels`.  Controlled-language translation uses the same label normalization.
-Existing imports from `syntax`, `modules` and `language` remain available.
+`module_loading.load` resolves relative, standard, and package imports.  A nested `SourceError`
+keeps the dependency's path and text as it travels back to the caller.  `declarations.bind`
+registers domain symbols, checks schema declarations against resolved imports, and validates labels
+through `vocabulary.read_labels`.  Controlled-language translation uses the same label
+normalization.  Existing imports from `syntax`, `modules`, and `language` remain available.
 
 The CLI loads specialized commands from the fixed `_COMMAND_MODULES` registry in `cli.py`.
 Discovery and advanced language commands receive the original verb.  Other registered handlers
@@ -92,20 +92,20 @@ ontology.
 
 The SDK and `model infer` use `client_requests.resolve_input` for source or file input and
 `client_requests.sdk_errors` to translate located failures.  The REPL supplies its live text and
-path directly.  Each request retains its own program, proof, index and optional solver.  The editor
+path directly.  Each request retains its own program, proof, index, and optional solver.  The editor
 reuses that state for diagnostics and proofs within one request.  A later request checks the current
 buffer and imports again.
 
-`execution.bind` adds a temporary question without editing the document.  The CLI, SDK and REPL use
+`execution.bind` adds a temporary question without editing the document.  The CLI, SDK, and REPL use
 `execution.project` to return distinct rows in the same order.  The editor converts one-based source
-diagnostics to zero-based UTF-16 ranges.  SDK errors retain the original path, line and column,
+diagnostics to zero-based UTF-16 ranges.  SDK errors retain the original path, line, and column,
 including the location of a failure inside an import.
 
 ### Engine Selection and Evidence
 
 For `v1.infer`, trace the request through three steps.
 
-1. `routing.Request.route` checks the operation, expression, engine constraint and optional world
+1. `routing.Request.route` checks the operation, expression, engine constraint, and optional world
    before loading the ontology.  A combined expression lists each engine once in first-use order.
    The parser uses the same numeric function names to recognize embedded expressions.
 2. `reasoning.execute` obtains the required context and invokes the selected engine.  Ground
@@ -140,6 +140,10 @@ flowchart TD
     Load --> Split["module_syntax.split"]
     Split --> Compile["syntax.compile_native"]
     Load --> Declarations["declarations.bind"]
+    Declarations --> Math["math.expressions.setup and math.algebra.setup"]
+    Declarations --> Category["math.category.read_block"]
+    Declarations --> Science["science subject readers"]
+    Declarations --> Tech["tech.computer_science.read_block"]
     Declarations --> Labels["vocabulary.read_labels"]
     Prepare --> Theory["validation.validate_theory"]
     Theory --> Closure["validation.validated_closure"]
@@ -151,15 +155,15 @@ flowchart TD
     VerifyFile["certificates.dispatch for verify"] --> Replay
 ```
 
-Parsing returns the ontology name, facts, rules and commands.  Resolution must retain the source of
+Parsing returns the ontology name, facts, rules, and commands.  Resolution must retain the source of
 each declaration so an error in an import points to that file.  The CLI keeps the verified proof,
-index and optional prover for command execution.  The SDK check builds its summary from the
+index, and optional prover for command execution.  The SDK check builds its summary from the
 validated program.  After binding a request, `reasoning._logic` calls `conversation.answer` for a
 ground goal or projects query bindings for a selection.
 
 `logic.verify` checks the in-memory derivation against facts and rules.  `kernel.replay` checks
 serialized evidence both when the package creates a certificate and when a client verifies one.
-Keep parsing, name resolution and proof search outside the standalone kernel.  The original
+Keep parsing, name resolution, and proof search outside the standalone kernel.  The original
 `certificates.checked` import remains available for callers.
 
 ### Source Metadata and Package Storage
@@ -187,7 +191,7 @@ python -m pytest tests/unit/test_u_provenance.py tests/unit/test_u_package_stora
 
 Run `make test-meta` to check the import graph in `tests/meta/repository/test_m_architecture.py`.
 The check rejects cycles among imports that run during module initialization.  It also follows
-function-local and type-only imports when tracing paths from reasoning engines to the CLI, REPL and
+function-local and type-only imports when tracing paths from reasoning engines to the CLI, REPL, and
 editor.  Inference reads session data through a protocol so it can run without importing the REPL.
 The standalone kernel may import only standard-library modules.  The checker reads import statements
 and literal `importlib.import_module` and `__import__` calls without executing them.  Computed
@@ -208,16 +212,16 @@ initialized modules.  Check these paths before extracting a function.
 ### Behavior Checks
 
 Run `make conformance` before and after moving code.  The [conformance runner] compares the
-[compatibility baseline] with SDK validation results, CLI exit statuses and counts by proof verdict.
-Compare verdicts even when the exit status is unchanged.  A refutation and an unanswered question
-can both return status 1.
+[compatibility baseline] with SDK validation results, CLI exit statuses, and counts by proof
+verdict.  Compare verdicts even when the exit status is unchanged.  A refutation and an unanswered
+question can both return status 1.
 
 Use the [SDK tests] to check individual requests across clients.  The following fixtures keep
 expected results independent of the implementation under test.
 
 | Fixture | Observable behavior |
 | --- | --- |
-| [Shared cases] | SDK v1 check summaries, ask statuses, ordered select results, inference payloads and error codes across Python and Node.js. |
+| [Shared cases] | SDK v1 check summaries, ask statuses, ordered select results, inference payloads, and error codes across Python and Node.js. |
 | `test_proof_outcome` | Python and JSON Lines return the full answer including the explanation. The CLI prints the same verdict and exits with 0 for `PROVED` or 1 for `DISPROVED` and `UNKNOWN`. |
 | `test_diagnostic_location` | Syntax and resolution failures preserve the source path, one-based line and column, and message for stdin and imported files. The CLI exits with 2 and writes the diagnostic to stderr. |
 
@@ -253,6 +257,9 @@ flowchart TD
     P --> V["Python SDK v1"]
 ```
 
+The [domain subpackage map] describes `modellang_core.science`, `modellang_core.math`, and
+`modellang_core.tech`.  It records the imports, tests, and coverage for each subject.
+
 ### Possible Future Package Structure
 
 Today one Python distribution, `modellang-core`, includes all six capabilities.  The names below
@@ -284,4 +291,5 @@ package is built today.  The command names remain `model` and `model-lsp`.
 [shared procedures]: ../engineering.md#shared-procedures
 [source inventory]: ../source-inventory.md#maintained-sources
 [change-impact map]: change-impact-map.md
+[domain subpackage map]: domain-subpackages.md
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md

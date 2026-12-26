@@ -1,7 +1,7 @@
 """
 :mod:`tests.unit.test_u_logic` module.
 
-Test line-oriented parsing, rendering and typed Horn proof replay.
+Test line-oriented parsing, rendering, and typed Horn proof replay.
 
 Notes
 -----

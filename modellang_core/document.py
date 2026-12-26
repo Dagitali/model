@@ -1,7 +1,7 @@
 """
 :mod:`modellang_core.document` module.
 
-Offline English document extraction, reproducible review and source tracing.
+Offline English document extraction, reproducible review, and source tracing.
 """
 
 from __future__ import annotations
@@ -378,7 +378,7 @@ def extract(
         *terms: str,
     ) -> dict[str, Any]:
         """
-        Record a candidate's kind, terms and source evidence.
+        Record a candidate's kind, terms, and source evidence.
 
         Parameters
         ----------
@@ -923,7 +923,7 @@ def build_document(
     Returns
     -------
     dict[str, object]
-        Generated MODEL, included sentence IDs and held sentences.
+        Generated MODEL, included sentence IDs, and held sentences.
 
     Raises
     ------
@@ -1019,7 +1019,7 @@ def review_document(
     Returns
     -------
     dict[str, object]
-        Source metadata, sentence decisions and preview information.
+        Source metadata, sentence decisions, and preview information.
 
     Raises
     ------

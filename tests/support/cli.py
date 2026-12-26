@@ -85,7 +85,7 @@ def execute(
     path : Path, optional
         Source location for resolving relative imports.
     header : str, optional
-        Ontology prefix for algebra, math or line-oriented examples.
+        Ontology prefix for algebra, math, or line-oriented examples.
     check : bool, optional
         Validate without executing commands.
     prove_only : bool, optional
@@ -123,7 +123,7 @@ def invoke(
     Returns
     -------
     tuple
-        Exit status, standard output and diagnostics, including help
+        Exit status, standard output, and diagnostics, including help
         printed by commands that exit through the argument parser.
 
     Raises
@@ -170,7 +170,7 @@ def invoke_json[T: (dict[str, Any], list[Any])](
     Returns
     -------
     T
-        Decoded result after checking status, diagnostics and shape.
+        Decoded result after checking status, diagnostics, and shape.
     """
     result = json.loads(cli_output(*args, source=source, expected=expected))
     assert isinstance(result, container), result

@@ -1,7 +1,7 @@
 """
 :mod:`modellang_core.identity` module.
 
-Bind persistent identities, explicit class/property equivalences and
+Bind persistent identities, explicit class/property equivalences, and
 evidence.
 """
 

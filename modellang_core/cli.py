@@ -1,7 +1,7 @@
 """
 :mod:`modellang_core.cli` module.
 
-Dispatch MODEL commands for compilation, inference and proof checking.
+Dispatch MODEL commands for compilation, inference, and proof checking.
 
 Notes
 -----
@@ -36,7 +36,7 @@ from .syntax import (
 # SECTION: CONSTANTS
 
 
-_DESCRIPTION = 'MODEL 0.1.2 — ontology compiler, inference and proof checking.'
+_DESCRIPTION = 'MODEL 0.1.3 — ontology compiler, inference and proof checking.'
 
 
 # !SECTION
@@ -50,7 +50,7 @@ def encode(
     name: str,
 ) -> str:
     """
-    Compile simple English facts, rules and questions.
+    Compile simple English facts, rules, and questions.
 
     Parameters
     ----------
@@ -136,7 +136,7 @@ def decode(
         Parameters
         ----------
         atom : tuple
-            Predicate, subject and object of the assertion.
+            Predicate, subject, and object of the assertion.
 
         Returns
         -------
@@ -232,14 +232,14 @@ HELP_TOPICS.update(
 COMMAND_MODULES = {
     'repl': '.repl',
     'si': '.si',
-    'physics': '.physics',
-    'chemistry': '.chemistry',
-    'biology': '.biology',
-    'geology': '.geology',
-    'meteorology': '.meteorology',
-    'astronomy': '.astronomy',
-    'computer-science': '.computer_science',
-    'category': '.category',
+    'physics': '.science.physics',
+    'chemistry': '.science.chemistry',
+    'biology': '.science.biology',
+    'geology': '.science.geology',
+    'meteorology': '.science.meteorology',
+    'astronomy': '.science.astronomy',
+    'computer-science': '.tech.computer_science',
+    'category': '.math.category',
     'causal': '.causal',
     'fuzzy': '.fuzzy',
     'information': '.information',
@@ -362,7 +362,7 @@ Project commands
     )
     flag = partial(cli.add_argument, action='store_true')
     cli.add_argument('action', choices=ACTIONS)
-    cli.add_argument('--version', action='version', version='MODEL 0.1.2')
+    cli.add_argument('--version', action='version', version='MODEL 0.1.3')
     flag('--table', help='use tables in encode or format')
     flag('--legacy', help='encode period-terminated statements')
     cli.add_argument('file', help='UTF-8 source or - for standard input')

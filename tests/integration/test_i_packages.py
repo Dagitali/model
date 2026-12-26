@@ -5,7 +5,7 @@ Test offline package resolution and installation.
 
 Notes
 -----
-Exercise frozen installs, dependency conflicts and cyclic imports.
+Exercise frozen installs, dependency conflicts, and cyclic imports.
 """
 
 import hashlib
@@ -198,12 +198,12 @@ class TestPackages:
         reason: str,
     ) -> None:
         """
-        Reject conflicting sources, versions, namespaces and bad imports.
+        Reject conflicting sources, versions, namespaces, and bad imports.
 
         Parameters
         ----------
         relative, original, replacement, reason : str
-            Fixture path, source edit and expected lock diagnostic.
+            Fixture path, source edit, and expected lock diagnostic.
         """
         path = self.root / relative
         source = path.read_text(encoding='utf-8')

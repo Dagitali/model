@@ -42,7 +42,7 @@ def bindings(
     Parameters
     ----------
     config : dict
-        Stored names, aliases and counts for one revision.
+        Stored names, aliases, and counts for one revision.
 
     Returns
     -------
@@ -92,12 +92,12 @@ def bindings(
         Returns
         -------
         tuple
-            Predicate, arguments and polarity.
+            Predicate, arguments, and polarity.
 
         Raises
         ------
         ValueError
-            If the text is not a subject, predicate and object pattern.
+            If the text is not a subject, predicate, and object pattern.
         """
         m = re.fullmatch(rf'({TERM}) (?:has_a )?({REF})([+]?) ({TERM})', text)
         if not m:

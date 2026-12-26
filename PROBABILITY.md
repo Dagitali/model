@@ -31,7 +31,7 @@ distributions or weighted events.
 
 ## Which Worlds Count?
 
-[Weather] gives sunny, cloudy and rainy worlds weights 0.50, 0.30 and 0.20.  Both cloudy and rainy
+[Weather] gives sunny, cloudy, and rainy worlds weights 0.50, 0.30, and 0.20.  Both cloudy and rainy
 worlds are overcast.  Conditioning on overcast leaves 0.50 of the original mass, of which 0.20
 represents rain.  The conditional probability is therefore 2/5.
 
@@ -41,11 +41,11 @@ uv run model probability explain examples/probability/weather.model 'probability
 ```
 
 Weights define one distribution over all declared worlds, independent of which modal edges are
-accessible.  Once any world has a weight, every world must have one.  Use integers, finite decimals
+accessible.  Once any world has a weight, every world must have one.  Use integers, finite decimals,
 or fractions in [0,1] summing exactly to one.  Zero-weight worlds still participate in modal
 reasoning.  Probability one can therefore differ from necessity.
 
-An event can combine atoms and membership tests with parentheses, `not`, `and`, `or`, implication
+An event can combine atoms and membership tests with parentheses, `not`, `and`, `or`, implication,
 and equivalence.  Positive-weight worlds must determine the events being measured.  With open
 valuations, supply explicit negative facts where needed.  Use `modal.valuation` set to `complete`
 when omitted atoms are false by design.  A condition of mass zero is an error.
@@ -53,8 +53,8 @@ when omitted atoms are false by design.  A condition of mass zero is an error.
 ## Calculations and Proofs
 
 Use named expressions under `evaluate` and bullet assertions under `prove`.  Arithmetic supports
-parentheses, addition, subtraction and multiplication.  Use a fraction literal such as `1/3` for a
-rational constant.  Comparisons include equality, inequality and ordered comparisons.  The
+parentheses, addition, subtraction, and multiplication.  Use a fraction literal such as `1/3` for a
+rational constant.  Comparisons include equality, inequality, and ordered comparisons.  The
 standalone proposition `independent(A, B)` tests whether the joint mass equals the product of the
 marginals.
 
@@ -69,7 +69,7 @@ prove:
 ```
 
 For 1–10 distinct Boolean atoms, MODEL assigns a nonnegative real mass to each truth assignment,
-requires total mass one and asks Z3 whether the negated claim is satisfiable.  A satisfying
+requires total mass one, and asks Z3 whether the negated claim is satisfiable.  A satisfying
 assignment supplies a counterexample.  An unsatisfiable result establishes the identity.  An
 inconclusive solver result yields UNKNOWN.  No independence or background ontology constraints are
 assumed in this mode.  Conditional probabilities require concrete weights.
@@ -114,18 +114,18 @@ uv run model db probability examples/probability/examples.modeldb Weather 'proba
 uv run model db query examples/probability/examples.modeldb 'SELECT ?event FROM Weather WHERE probability(?event) >= 0.50 ORDER BY probability(?event) DESC'
 ```
 
-The controlled English commands `encode`, `decode` and `roundtrip` use templates.  [Claims] stores
+The controlled English commands `encode`, `decode`, and `roundtrip` use templates.  [Claims] stores
 canonical expressions for review.  Even a plain statement in this section remains quoted.  Reports,
-beliefs, qualitative likelihoods and lack of knowledge supply no facts or numerical weights.
+beliefs, qualitative likelihoods, and lack of knowledge supply no facts or numerical weights.
 
 The earlier weather revision gives 1/5 for rain given overcast.  Omit `--at 1` to obtain 2/5.  The
-current ranked query returns Warm (4/5), Clear (1/2) and Overcast (1/2).  Use the same
+current ranked query returns Warm (4/5), Clear (1/2), and Overcast (1/2).  Use the same
 `probability(?event given Overcast)` in the filter and sort to rank conditional probabilities.
 Variable names are case-sensitive.  For example, `SELECT ?event` requires `?event` in the filter and
 sort.  Both `plan` and `query` reject `?Event` in its place.
 
 This release covers finite models.  Continuous distributions, sampling, fitting probabilities from
-observations and general Bayesian networks are outside its scope.
+observations, and general Bayesian networks are outside its scope.
 
 [Causal inference]: CAUSAL.md
 [Fuzzy logic]: FUZZY.md

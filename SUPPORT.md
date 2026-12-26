@@ -26,7 +26,7 @@ Maintainer Notes
 
 See the [manual] for the CLI, the [API guide] for Python calls and the [SDK guide] for the versioned
 protocol.  Use documented result fields and status codes for automation.  The [compatibility policy]
-covers source syntax, proof outcomes and SDK contracts.  Private helpers, exact diagnostic wording
+covers source syntax, proof outcomes, and SDK contracts.  Private helpers, exact diagnostic wording,
 and proof step order can change.
 
 ### Supported Versions
@@ -47,30 +47,30 @@ The [package metadata] declares the supported Python versions and dependency ran
 - Follow the [security policy] for suspected vulnerabilities.
 - Follow the [Code of Conduct] in community spaces.
 
-Before posting, remove credentials, personal information, private paths and confidential inputs from
-examples, diagnostics and logs.
+Before posting, remove credentials, personal information, private paths, and confidential inputs
+from examples, diagnostics, and logs.
 
 ## What to Include
 
-Choose **MODEL Defect** from the [issue forms].  State whether you used a checkout, wheel or source
+Choose **MODEL Defect** from the [issue forms].  State whether you used a checkout, wheel, or source
 distribution.  For a checkout, include the commit.
 
 | Field | Details to include |
 | --- | --- |
-| MODEL, Python and OS Versions | Output of `model --version`, Python version, operating system and installation method |
-| Minimal Ontology and Reproduction Steps | Smallest shareable input, source header, relevant imports and exact commands |
-| Expected and Actual Results | Expected outcome and actual output or diagnostic.  For proofs, include assumptions, expected verdict and proof output. |
+| MODEL, Python, and OS Versions | Output of `model --version`, Python version, operating system, and installation method |
+| Minimal Ontology and Reproduction Steps | Smallest shareable input, source header, relevant imports, and exact commands |
+| Expected and Actual Results | Expected outcome and actual output or diagnostic.  For proofs, include assumptions, expected verdict, and proof output. |
 
 For installation or editor issues, use the [configuration reference] to identify the active
 interpreter and CLI.  Compare the executable selected by the [editor settings] with the one in your
 shell.  Report the versions and whether the problem also occurs with a saved file in the CLI.
 
 For a feature request, choose **MODEL Enhancement**.  Give an example command or syntax, the result
-you expect and how the change would affect existing ontologies, CLI users and SDK callers.
+you expect, and how the change would affect existing ontologies, CLI users, and SDK callers.
 
 ## Maintenance Expectations
 
-The [version boundaries] describe compatibility for MODEL 0.1.2, its language features, and the SDK.
+The [version boundaries] describe compatibility for MODEL 0.1.3, its language features, and the SDK.
 Review the [release policy] for the steps between validation and publication.  See
 [maintenance and disclosure] for security reports.
 

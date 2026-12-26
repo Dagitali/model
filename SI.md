@@ -47,7 +47,7 @@ functions keep their existing signatures.
 | `model si convert 0 °C to K` | 273.15 K |
 | `model si convert 5 °C to K --interval` | 5 K |
 
-Use `model si list` to see symbols, ontology names, quantity kinds and expansions.  Use
+Use `model si list` to see symbols, ontology names, quantity kinds, and expansions.  Use
 `model si --help` or `model si convert --help`.  Inside MODEL use `:help si` and replace `model si`
 with `:si`.  Calculations leave the active ontology unchanged.  Run `model < examples/repl/si.repl`
 for a demonstration.
@@ -72,12 +72,12 @@ project dependencies too.
 
 ## Semantics and Scope
 
-- Expressions use case-sensitive symbols, * or ·, /, parentheses and ^ with integer powers from −12
+- Expressions use case-sensitive symbols, * or ·, /, parentheses, and ^ with integer powers from −12
   through 12.  Quote expressions containing shell metacharacters.  Products and quotients associate
   left to right.  Use parentheses around a compound denominator.
 - All 24 decimal SI prefixes are supported.  Prefix grams for mass, as in mg.  Use µ or μ for micro.
   The dimensionless identity is 1.  Non-SI units such as hours are outside this catalogue.
-- Input values may be integers, decimals, fractions or scientific notation.  Arithmetic uses exact
+- Input values may be integers, decimals, fractions, or scientific notation.  Arithmetic uses exact
   rational numbers.  Output uses a terminating decimal when possible and a fraction otherwise.
   Significant figures and measurement uncertainty are not tracked.
 - Celsius readings use an exact offset of 273.15 K.  Use --interval for differences and for compound
@@ -90,7 +90,7 @@ project dependencies too.
 - Successful operations exit with 0.  Invalid quantities or incompatible dimensions exit with 1.
   CLI usage errors exit with 2.
 
-Python callers can import convert, add, dimension and parse_unit from modellang_core.si.  Pass
+Python callers can import convert, add, dimension, and parse_unit from modellang_core.si.  Pass
 decimal strings to convert and add.  Both return fractions.Fraction.  Regenerate the ontology with
 `python tools/build_si.py` after editing the catalogue.
 

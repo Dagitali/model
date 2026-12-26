@@ -60,7 +60,7 @@ model prove examples/sciences/meteorology.model
 model repl examples/sciences/meteorology.model < examples/repl/meteorology.repl
 ```
 
-Or type `model`, then `:load examples/sciences/meteorology.model` and `:help meteorology`.
+Or type `model`, then `:load examples/sciences/meteorology.model`, and `:help meteorology`.
 
 | REPL comparison | Result | Evidence |
 | --- | --- | --- |
@@ -76,9 +76,9 @@ unless additional premises supply evidence.
 
 ## Record Conventions
 
-Each report groups readings under a station identifier, a timestamp and a source identifier.  Use
+Each report groups readings under a station identifier, a timestamp, and a source identifier.  Use
 separate reports for different sources or times.  The station identifier must refer to the same
-measurement site and exposure wherever reused.  The source can identify an instrument, observer or
+measurement site and exposure wherever reused.  The source can identify an instrument, observer, or
 dataset.  Use a full calendar date, hours and minutes, optional seconds, and a UTC designator or
 numeric offset.  MODEL uses the UTC instant as the observation time or the end of the specified
 interval.
@@ -94,7 +94,7 @@ interval.
 | `wind_direction` | ° | Direction from which wind blows, clockwise from north. 360 and 0 both denote north. Omit when undefined. |
 
 Separate numbers and units with spaces.  Append `over 10 min` or another positive duration using
-`s`, `min` or `h`.  For example, `Rain: precipitation 5 mm over 1 h` and
+`s`, `min`, or `h`.  For example, `Rain: precipitation 5 mm over 1 h` and
 `OtherRain: precipitation 0.5 cm over 60 min` give the same depth and duration.  An omitted duration
 matches only another omitted duration.
 
@@ -102,9 +102,9 @@ matches only another omitted duration.
 
 Comparisons use exact rational values and ignore source identity when deciding equality.  They
 neither average readings nor infer which sensor is accurate.  There is no rounding tolerance,
-calibration model, interpolation or forecast.  The report command displays the original quantity
+calibration model, interpolation, or forecast.  The report command displays the original quantity
 expression and its canonical value.  The logical model records classes, report links, location, UTC
-instant, source and comparison results.  The `normalized_unit` relation exposes Pascal, Kelvin and
+instant, source, and comparison results.  The `normalized_unit` relation exposes Pascal, Kelvin, and
 Meter for the corresponding SI quantities.  Comparison commands operate on the entry file's local
 readings.
 

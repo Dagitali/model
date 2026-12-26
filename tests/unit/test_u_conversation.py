@@ -50,7 +50,7 @@ class TestConversationTranslation:
         Parameters
         ----------
         sentence, operation, expression : str
-            English input, expected REPL operation and MODEL argument.
+            English input, expected REPL operation, and MODEL argument.
         """
         translate: Callable[[str], tuple[str, str]] = conversation.translate
         assert translate(sentence) == (operation, expression)

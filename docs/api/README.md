@@ -8,7 +8,7 @@ Public Python interfaces, SDK operations, and structured results.
 
 Maintainer Notes
 - Keep package exports distinct from the versioned wire protocol.
-- Review CLI flags, configuration, diagnostics and exit codes for compatibility.
+- Review CLI flags, configuration, diagnostics, and exit codes for compatibility.
 - Check result fields and error behavior against the installed SDK client tests.
 -->
 
@@ -16,8 +16,8 @@ Maintainer Notes
 
 For structured Python calls, import `v1` from `modellang_core`.  The same operations are available
 over [JSON Lines] through `model sdk`.  The [package root] also exports compilers, translators,
-proof sessions and database helpers.  Its broader set of helpers does not define additional SDK wire
-methods.
+proof sessions, and database helpers.  Its broader set of helpers does not define additional SDK
+wire methods.
 
 Use the [CLI quickstart] to try a command and the [configuration reference] to check defaults and
 paths.  For the request and response format, see the [local protocol].
@@ -25,6 +25,7 @@ paths.  For the request and response format, see the [local protocol].
 - [SDK Operations](#sdk-operations)
 - [Typed Clients](#typed-clients)
 - [Lower-Level Interfaces](#lower-level-interfaces)
+  - [Domain Imports](#domain-imports)
 
 ## SDK Operations
 
@@ -63,13 +64,27 @@ installed packages.  See the [Python policy] for the strict checking scope.
 
 ## Lower-Level Interfaces
 
-Use `parse` to obtain the program, `close` to derive ground facts and `verify` to replay the
+Use `parse` to obtain the program, `close` to derive ground facts, and `verify` to replay the
 resulting Horn proof.  `dump_ir` and `serialize` expose logical and source representations.  See
 [proofs] for the limits of certificate replay and [compatibility] before changing a public contract.
 
 Before changing an operation, review the [public API guidance] and the [interface checklist].
 Compare the Python result with the corresponding [JSON Lines] response and check the installed
 client against both Python distribution formats.
+
+### Domain Imports
+
+Code that imports domain implementations directly must use the nested paths.  For example, the
+former `mathematics` module is now `math.expressions`.  The [move inventory] lists all ten moves.
+
+```python
+from modellang_core.math.expressions import Expression
+from modellang_core.science.physics import Quantity
+from modellang_core.tech.computer_science import search
+```
+
+These imports are implementation details.  The package exports and SDK v1 operations are unchanged.
+Use `computer-science` on the command line and `std.computer_science` in ontology imports.
 
 [compatibility]: ../../COMPATIBILITY.md
 [public API guidance]: ../../CONTRIBUTING.md#public-api-and-type-checking
@@ -84,5 +99,6 @@ client against both Python distribution formats.
 [consumer test]: ../../tests/e2e/test_e_typed_client.py
 [configuration reference]: ../CONFIGURATION.md
 [dependency settings]: ../CONFIGURATION.md#dependency-settings
+[move inventory]: ../architecture/domain-subpackages.md#move-inventory
 [Python policy]: ../python-style.md
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md

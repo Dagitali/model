@@ -128,7 +128,7 @@ def vocabulary(
     Parameters
     ----------
     program : Program
-        Parsed ontology, facts, rules and commands.
+        Parsed ontology, facts, rules, and commands.
 
     Returns
     -------
@@ -156,7 +156,7 @@ def vocabulary(
         for label in [name, *getattr(module, 'labels', {}).get(name, {}).get('en', [])]:
             words.setdefault((kind, key(label, 'en', kind)), set()).add(name)
     if module is not None and getattr(program[1], 'has_biology', False):
-        from .biology import STANDARD
+        from .science.biology import STANDARD
 
         for alias, dep in module.imports.items():
             if dep.path != STANDARD:
@@ -179,7 +179,7 @@ def resolve(
     bindings: Bindings,
 ) -> tuple[str, str | tuple[str, str], tuple[Referent, ...]]:
     """
-    Resolve a turn to an operation, argument and discourse focus.
+    Resolve a turn to an operation, argument, and discourse focus.
 
     Parameters
     ----------
@@ -195,7 +195,7 @@ def resolve(
     Returns
     -------
     tuple
-        Operation, translated statement and updated focus.
+        Operation, translated statement, and updated focus.
 
     Raises
     ------

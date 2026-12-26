@@ -1,7 +1,7 @@
 """
 :mod:`modellang_core.temporal` module.
 
-Civil-day intervals, temporal proof obligations and dated Horn snapshots.
+Civil-day intervals, temporal proof obligations, and dated Horn snapshots.
 """
 
 from __future__ import annotations
@@ -123,7 +123,7 @@ def install(
     blocks: dict[str, Node],
 ) -> None:
     """
-    Register timelines, interval constraints and dated statements.
+    Register timelines, interval constraints, and dated statements.
 
     Parameters
     ----------

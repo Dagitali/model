@@ -5,7 +5,7 @@ Test reference resolution across REPL turns.
 
 Notes
 -----
-Cover ambiguous subjects, missing context and conflicting aliases.
+Cover ambiguous subjects, missing context, and conflicting aliases.
 """
 
 from typing import Self

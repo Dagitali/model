@@ -18,7 +18,7 @@ See [Knowledge and belief] for agent-specific alternatives and nested claims.
 - [Valuations and Results](#valuations-and-results)
 - [Formula Reference](#formula-reference)
 - [Frame Validity and Countermodels](#frame-validity-and-countermodels)
-- [Context, Time and Mathematics](#context-time-and-mathematics)
+- [Context, Time, and Mathematics](#context-time-and-mathematics)
 - [Hypothetical Scenarios](#hypothetical-scenarios)
 - [Controlled English](#controlled-english)
 
@@ -91,7 +91,7 @@ uv run model db modal "$db" Weather Actual 'impossibly Sunny' --at 2
 Revision 1 returns UNKNOWN.  Revision 2 returns PROVED.  The same API in Python is
 `db.modal("Weather", "Actual", "impossibly Sunny", at=2)`.  A revision number or timestamp selects
 the stored frame.  Local facts stay out of timeless database rows.  The query evaluates its formula
-against the saved frame.  Use model prove to run all declared goals, laws and scenarios.  The ask
+against the saved frame.  Use model prove to run all declared goals, laws, and scenarios.  The ask
 and db modal commands report query results as JSON.  The prove command exits with 1 if any
 obligation is unresolved or refuted.
 
@@ -113,7 +113,7 @@ successor.  Contingency then fails because no single assignment gives that succe
 values.
 
 Prefix operators bind most tightly, followed by ∧, ∨, ⇒, ⇔.  Implication associates to the right.
-Use parentheses to make nesting clear.  ASCII forms include not, and, or, implies, iff, !, &, |, ->
+Use parentheses to make nesting clear.  ASCII forms include not, and, or, implies, iff, !, &, |, ->,
 and <->.  Atoms are Boolean names, unary membership such as Teacher(Alice), class inclusion such as
 Square ⊆ Rectangle, or comparisons between a named integer and a literal.  Use subset_of for ASCII
 inclusion.  Names are case-sensitive.
@@ -127,7 +127,7 @@ inclusion.  Names are case-sensitive.
 | T | Every world reaches itself |
 | B | Reflexive and symmetric |
 | S4 | Reflexive and transitive |
-| S5 | Reflexive, symmetric and transitive |
+| S5 | Reflexive, symmetric, and transitive |
 
 A laws list checks each expression at **every world under every valuation on the supplied finite
 frame**.  This deliberately ignores the world's asserted facts and complete defaults.  A single
@@ -141,11 +141,11 @@ uv run model prove examples/modal/nontransitive.model
 This [negative example] exits with 1.  The T graph contains A → B and B → C but lacks A → C.  All
 worlds reach themselves.  Assign P true at A and B and false at C.  At A, □P is true while □□P is
 false.  Changing only the system to S4 makes the frame invalid.  The diagnostic identifies the
-missing edge.  Countermodels show relevant assignments, edges, actual world and domain.  Unused
+missing edge.  Countermodels show relevant assignments, edges, actual world, and domain.  Unused
 atoms may be omitted.  Solver support lists are explanations rather than portable proof
 certificates.
 
-## Context, Time and Mathematics
+## Context, Time, and Mathematics
 
 - [structures.model] uses context to import local assumptions and all their ancestors into one
   world.  Sibling assumptions remain isolated.  A context and world must have different names.  The
@@ -185,7 +185,7 @@ uv run model modal roundtrip 'If it rains, the ground must be wet.'
 These commands translate one formula fragment.  Supply the frame and domain in the ontology where
 the formula is used.  The round trip verifies the normalized syntax tree.  In Python use
 encode_modal and decode_modal from modellang_core.  Supported phrases include “Alice might be a
-teacher”, “Alice must be a person”, “Alice cannot be a student”, modal prefixes and the
+teacher”, “Alice must be a person”, “Alice cannot be a student”, modal prefixes, and the
 rain/wet-ground conditional.  Probability expressions and arbitrary prose are outside this grammar.
 Use model modal explicitly because the earlier general English translator treats “might” as
 tentative evidence.

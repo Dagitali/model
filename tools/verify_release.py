@@ -12,10 +12,15 @@ import tarfile
 import tomllib
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from typing import TYPE_CHECKING
 from zipfile import ZipFile
 
-from check_roadmap import validate
-from test_dist import verify_metadata
+if TYPE_CHECKING or __package__:
+    from .check_roadmap import validate
+    from .verify_distributions import verify_metadata, verify_payload
+else:
+    from check_roadmap import validate
+    from verify_distributions import verify_metadata, verify_payload
 
 # SECTION: FUNCTIONS
 
@@ -69,6 +74,25 @@ validate(roadmap.decode('utf8'), version)
 wheel = dist / f'modellang_core-{version}-py3-none-any.whl'
 source = dist / f'modellang_core-{version}.tar.gz'
 verify_metadata(wheel, source, version)
+verify_payload(wheel, source, version)
+
+test_paths = {
+    path.relative_to(root).as_posix() for path in (root / 'tests').rglob('*.py')
+}
+
+# Accept a moved suite only alongside its corresponding nested implementation.
+moved_suites: dict[str, str] = {}
+for path in sorted((root / 'modellang_core').glob('*/**/*.py')):
+    if path.name == '__init__.py':
+        continue
+    domain = path.parent.relative_to(root / 'modellang_core')
+    filename = f'test_i_{path.name}'
+    nested = (Path('tests/integration') / domain / filename).as_posix()
+    if nested in test_paths:
+        old = f'tests/integration/{filename}'
+        assert old not in moved_suites and old not in test_paths, old
+        moved_suites[old] = nested
+
 with ZipFile(wheel) as whl:
     prefix = f'modellang_core-{version}.dist-info/'
     assert 'modellang_core/py.typed' in whl.namelist()
@@ -157,14 +181,16 @@ with ZipFile(wheel) as whl:
         'discourse',
         'learning',
         'si',
-        'physics',
-        'chemistry',
-        'biology',
-        'geology',
-        'meteorology',
-        'astronomy',
-        'computer_science',
-        'category',
+        'science/physics',
+        'science/chemistry',
+        'science/biology',
+        'science/geology',
+        'science/meteorology',
+        'science/astronomy',
+        'tech/computer_science',
+        'math/algebra',
+        'math/category',
+        'math/expressions',
         'revision',
         'repl_help',
         'workbench',
@@ -184,6 +210,14 @@ with ZipFile(wheel) as whl:
     assert b'/*DATA*/' in whl.read('modellang_core/explorer.html')
     assert whl.testzip() is None
 with tarfile.open(source) as archive:
+    prefix = f'modellang_core-{version}/'
+    members = {
+        item.removeprefix(prefix)
+        for item in archive.getnames()
+        if item.startswith(prefix)
+    }
+    missing = test_paths - members
+    assert not missing, f'Missing Python sources: {sorted(missing)}'
     package = json.loads(
         read_member(archive, f'modellang_core-{version}/sdk/node/package.json'),
     )
@@ -288,31 +322,32 @@ with tarfile.open(source) as archive:
         'CATEGORY.md',
         'examples/math/category.model',
         'examples/repl/category.repl',
-        'tests/integration/test_i_category.py',
+        'tests/integration/math/test_i_category.py',
         'examples/sciences/computer_science.model',
         'examples/repl/computer_science.repl',
-        'tests/integration/test_i_computer_science.py',
+        'tests/integration/tech/test_i_computer_science.py',
         'examples/sciences/astronomy.model',
         'examples/repl/astronomy.repl',
-        'tests/integration/test_i_astronomy.py',
+        'tests/integration/science/test_i_astronomy.py',
         'examples/sciences/meteorology.model',
         'examples/repl/meteorology.repl',
-        'tests/integration/test_i_meteorology.py',
+        'tests/integration/science/test_i_meteorology.py',
         'examples/sciences/geology.model',
         'examples/repl/geology.repl',
-        'tests/integration/test_i_geology.py',
+        'tests/integration/science/test_i_geology.py',
         'examples/sciences/biology.model',
         'examples/repl/biology.repl',
-        'tests/integration/test_i_biology.py',
+        'tests/integration/science/test_i_biology.py',
         'modellang_core/elements.csv',
         'tools/build_chemistry.py',
         'examples/sciences/chemistry.model',
         'examples/repl/chemistry.repl',
-        'tests/integration/test_i_chemistry.py',
-        'tests/integration/test_i_physics.py',
+        'tests/integration/science/test_i_chemistry.py',
+        'tests/integration/science/test_i_physics.py',
         'tools/check_roadmap.py',
         'tools/release_policy.py',
         'tools/test_dist.py',
+        'tools/verify_distributions.py',
         'tests/meta/repository/test_m_delivery.py',
         'CI-CD-WORKFLOWS.md',
         'CHANGELOG.md',
@@ -427,7 +462,7 @@ with tarfile.open(source) as archive:
         'tests/integration/test_i_release.py',
         'editors/vscode/package.json',
     ]:
-        assert archive.getmember(f'modellang_core-{version}/' + name)
+        assert archive.getmember(prefix + moved_suites.get(name, name))
     if read_member(archive, f'modellang_core-{version}/ROADMAP.md') != roadmap:
         raise SystemExit('Stale ROADMAP.md in source archive')
 with ZipFile(dist / f'model-language-{public}.vsix') as vsix:

@@ -23,29 +23,29 @@ Maintainer Notes
 
 Use GitHub’s [private reporting form] when available.  If you cannot access the form, ask a
 maintainer for a private channel.  A public request should say only that you need a confidential way
-to contact the maintainers.  Keep the affected component, reproduction steps and evidence out of
-public issues, pull requests and workflow logs.
+to contact the maintainers.  Keep the affected component, reproduction steps, and evidence out of
+public issues, pull requests, and workflow logs.
 
 If a credential was exposed, revoke or rotate it through its provider.  Omit the value from your
 report.  Use the [support guide] for routine troubleshooting with sanitized examples.
 
 ## What to Include
 
-Include the affected version or revision, operating system, exact command, impact and a sanitized
-minimal example.  Describe relevant settings, which inputs the process could access and any known
-mitigation.  Remove credentials, proprietary ontologies, private paths and identifying information.
+Include the affected version or revision, operating system, exact command, impact, and a sanitized
+minimal example.  Describe relevant settings, which inputs the process could access, and any known
+mitigation.  Remove credentials, proprietary ontologies, private paths, and identifying information.
 Share sensitive evidence only through the agreed private channel.
 
 ## Security Model
 
 A proof result describes a claim under stated assumptions.  It provides no assurance about the
 safety of an executable adapter or dependency.  See [trust boundaries] for the scope of proof
-verification and the [workflow map] for dependency audits, package inventories and publication
+verification and the [workflow map] for dependency audits, package inventories, and publication
 permissions.
 
 ## Consumer Responsibilities
 
-Treat third-party projects, adapters, solver inputs and editor workspaces as untrusted.  Review
+Treat third-party projects, adapters, solver inputs, and editor workspaces as untrusted.  Review
 dependencies before installation.  Run unfamiliar inputs with limited permissions and resource
 limits.
 

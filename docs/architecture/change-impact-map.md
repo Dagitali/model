@@ -30,11 +30,11 @@ Use these paths to decide which contracts to test before moving code in `modella
 
 | Entry point | Calls and responsibilities | Regression tests under `tests/` |
 | --- | --- | --- |
-| `syntax.parse` | Read the header with `source_syntax` and dispatch to native, legacy or linked parsing. `module_syntax.split` compiles a single source without following imports. | `unit/test_u_source_syntax.py`, `unit/test_u_syntax.py`, `unit/test_u_module_syntax.py` |
+| `syntax.parse` | Read the header with `source_syntax` and dispatch to native, legacy, or linked parsing. `module_syntax.split` compiles a single source without following imports. | `unit/test_u_source_syntax.py`, `unit/test_u_syntax.py`, `unit/test_u_module_syntax.py` |
 | `modules.link` | `module_loading.load` resolves dependencies before `declarations.bind` validates local declarations and `vocabulary.read_labels` checks localized names. | `unit/test_u_module_loading.py`, `unit/test_u_declarations.py`, `unit/test_u_vocabulary.py`, `unit/test_u_modules.py` |
 | `execution.run` | The CLI and editor share `execution.report`. SDK and REPL questions use `execution.bind`. Each request gets its own validated state. | `unit/test_u_execution.py`, `integration/test_i_editor.py`, `integration/test_i_repl.py` |
 | `client_requests.resolve_input` | Read a file or accept source text. Preserve SDK errors and translate model failures with `client_requests.sdk_errors`. | `unit/test_u_client_requests.py`, `integration/test_i_sdk.py` |
-| `validation.prepare` | Parse the program, derive facts with `logic.close`, verify the derivation and validate the linked constraints. Programs with formulas also go through `Prover.consistent`. | `unit/test_u_validation.py`, `unit/test_u_prover.py`, `integration/test_i_release.py` |
+| `validation.prepare` | Parse the program, derive facts with `logic.close`, verify the derivation, and validate the linked constraints. Programs with formulas also go through `Prover.consistent`. | `unit/test_u_validation.py`, `unit/test_u_prover.py`, `integration/test_i_release.py` |
 | `certificates.pack` | Call `kernel.replay` on the assembled certificate. Keep the standalone kernel independent of the parser and solver. | `integration/test_i_certificates.py`, `unit/test_u_kernel.py` |
 | `reasoning.execute` | `routing.Request.route` selects engines. After execution, `evidence` prepares the SDK result and terminal report. | `unit/test_u_routing.py`, `unit/test_u_evidence.py`, `integration/test_i_reasoning.py`, `integration/test_i_invariants.py` |
 | `protocol.dispatch` | Forward SDK requests to `v1`. The check operation uses `validation.checked`, ask and select use `reasoning._logic`, and infer sends a request to `reasoning.execute`. | `integration/test_i_sdk_transport.py`, `meta/repository/test_m_public_api.py` |
@@ -51,13 +51,16 @@ in `integration/test_i_release.py`.
 | --- | --- | --- | --- |
 | CLI commands and flags | `modellang_core/cli.py`, `tests/integration/test_i_release.py` | `python -m pytest tests/integration/test_i_release.py` | [Command reference] and [CLI quickstart] |
 | Parsing and diagnostics | `modellang_core/syntax.py`, `modellang_core/diagnostics.py` | `python -m pytest tests/integration/test_i_release.py tests/unit/test_u_syntax.py` | [Specification] and grammar fixtures |
+| Mathematical domains | `math/expressions.py`, `math/algebra.py`, `math/category.py` under `modellang_core/` | [Math suites][domain suites] and `make test-integration` for shared scenarios | [Domain imports] |
+| Natural sciences | `modellang_core/science/`, `si.py`, and `elements.csv` at the package root | [Science suites][domain suites] and `python -m pytest tests/unit/test_u_si.py tests/integration/test_i_si.py` for conversions | [Domain implementations] |
+| Computer science | `modellang_core/tech/computer_science.py` and `cli.COMMAND_MODULES` | [Tech suites][domain suites] including command dispatch | [Domain imports] |
 | Proofs and verdicts | `modellang_core/logic.py`, `modellang_core/prover.py`, `modellang_core/kernel.py` | `model prove examples/standard.model` and the standalone kernel command in [design] | [Proofs] and regression cases |
 | Import and package resolution | `modellang_core/module_loading.py`, `modellang_core/modules.py`, `modellang_core/packages.py` | `python -m pytest tests/integration/test_i_packages.py` and `model sync projects/lesson --frozen --offline` | [Packages] and lesson locks |
 | SDK v1 | `modellang_core/v1.py`, `modellang_core/protocol.py`, `modellang_core/contracts.py` | `python tools/conformance.py` and `node sdk/node/test.mjs` | [SDK] and compatibility cases |
 | Editor and language server | `modellang_core/server.py`, `modellang_core/editor.py`, `editors/vscode/client.js` | `python -m pytest tests/integration/test_i_editor.py` and the [client checks] | [Editor] and generated bundle |
 | Python exports and type hints | `modellang_core/__init__.py`, `modellang_core/py.typed`, `tests/e2e/test_e_typed_client.py` | `make typecheck test-meta` and `make check-release` | [API guide] and [Python style] |
 | Runtime dependencies | `pyproject.toml`, `requirements.txt`, `uv.lock` | `make setup check` after refreshing the lock | [Dependency playbook] and [configuration reference] |
-| Packaging and versioning | `tools/release_policy.py`, `tools/verify_release.py`, `tools/test_dist.py` | `make check-release` including the isolated typed client | [Release records] and [publishing] |
+| Packaging and versioning | `tools/release_policy.py`, `tools/verify_distributions.py`, `tools/verify_release.py`, `tools/test_dist.py` | `make check-release` including the isolated typed client | [Release records] and [publishing] |
 | Make targets and test selection | `Makefile`, `tests/`, `.github/workflows/` | Run the affected test target and compare with `make test` | [Tests overview] and [testing guide] |
 | Guardrail configuration | `pyproject.toml`, `.pre-commit-config.yaml`, `Makefile`, `.github/workflows/ci.yml` | `popo explain --profile guardrails` and `make guardrails` | [Configuration reference] and [guardrails guide] |
 | Markdown guides and examples | `tests/meta/repository/test_m_documentation.py`, `pyproject.toml` | `make docs` and the affected example commands | [File policies] and [documentation index] |
@@ -65,19 +68,19 @@ in `integration/test_i_release.py`.
 
 ## Review Lenses
 
-For CLI changes, compare defaults, path resolution, diagnostics and exit codes for valid and
+For CLI changes, compare defaults, path resolution, diagnostics, and exit codes for valid and
 malformed inputs.  Review the [interface checklist] before changing a public contract.  See
 [shared procedures] for the MODEL policies that apply to each review.
 
 For parser changes, compare diagnostic locations as well as accepted syntax.  For reasoning changes,
-exercise a proved claim, a counterexample and a case with insufficient evidence.  Compare SDK output
-and CLI verdicts for the same input when a change affects both.
+exercise a proved claim, a counterexample, and a case with insufficient evidence.  Compare SDK
+output and CLI verdicts for the same input when a change affects both.
 
 For dependency changes, compare the supported Python versions and runtime requirements with the
 [CI dependency matrix].  Keep constraints used only in CI separate from published version ranges.
 
 For delivery changes, check the triggering event, job permissions, pinned actions, required check
-names, selected version and artifact hashes.  Use the [release playbook] to plan validation and the
+names, selected version, and artifact hashes.  Use the [release playbook] to plan validation and the
 [hosted settings audit] to verify approvals separately.
 
 ## Boundary Rules
@@ -100,10 +103,12 @@ rebuilding the bundle.  Preserve existing ontology headers during migration test
 [SDK]: ../../SDK.md
 [Specification]: ../../spec/SPEC.md
 [Tests overview]: ../../tests/README.md
+[domain suites]: ../../tests/README.md#domain-suites
 [configuration reference]: ../CONFIGURATION.md
 [documentation index]: ../README.md
 [quality environment]: ../REPOSITORY_TOOLS.md
 [API guide]: ../api/README.md
+[Domain imports]: ../api/README.md#domain-imports
 [shared procedures]: ../engineering.md#shared-procedures
 [File policies]: ../file-policies.md
 [guardrails guide]: ../guardrails.md
@@ -112,6 +117,7 @@ rebuilding the bundle.  Preserve existing ontology headers during migration test
 [publishing]: ../publishing.md
 [Python style]: ../python-style.md
 [Release records]: ../releases/README.md
+[Domain implementations]: ../source-inventory.md#domain-implementations
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md
 [Release playbook]: https://github.com/Dagitali/engineering/blob/main/playbooks/release.md
 [Python testing guide]: https://github.com/Dagitali/engineering/blob/main/testing/python.md

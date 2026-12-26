@@ -1,7 +1,7 @@
 """
 :mod:`modellang_core.exchange` module.
 
-RDF graph profile shared by the serializers, graph view and semantic diff.
+RDF graph profile shared by the serializers, graph view, and semantic diff.
 """
 
 from __future__ import annotations
@@ -179,12 +179,12 @@ def build(
         Parameters
         ----------
         a : tuple
-            Predicate, subject and object of the assertion.
+            Predicate, subject, and object of the assertion.
 
         Returns
         -------
         tuple
-            Subject, predicate and object.
+            Subject, predicate, and object.
         """
         p, x, y = a
         if p in ('isa', 'subclass'):

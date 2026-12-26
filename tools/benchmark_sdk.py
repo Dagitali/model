@@ -55,12 +55,12 @@ def compare(
     Returns
     -------
     dict
-        Matched settings, raw measurements and non-overlapping increases.
+        Matched settings, raw measurements, and non-overlapping increases.
 
     Raises
     ------
     ValueError
-        If runs differ in inputs, environment or build within a group.
+        If runs differ in inputs, environment, or build within a group.
     """
     if len(pairs) < 2:
         raise ValueError('At least two pairs are required to estimate variation')
@@ -124,7 +124,7 @@ def measure(
     Returns
     -------
     dict
-        Environment, input fingerprints and validated samples.
+        Environment, input fingerprints, and validated samples.
 
     Raises
     ------

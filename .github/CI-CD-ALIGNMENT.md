@@ -14,7 +14,7 @@ Maintainer Notes
 # CI/CD Alignment
 
 MODEL follows [Popo] v0.25.1 for GitFlow review and delivery.  See the [workflow map] for triggers,
-required checks and local verification.
+required checks, and local verification.
 
 - [Workflow Changes](#workflow-changes)
 - [Repository Settings](#repository-settings)
@@ -27,15 +27,15 @@ required checks and local verification.
 
 | Area | Alignment | Preserved Difference |
 | --- | --- | --- |
-| [Python Setup] | Pin external actions, validate inputs, report versions and check dependency compatibility after installation. | Select Python for uv, install the frozen runtime and verify the locked quality group through `make setup`. Build-only jobs can skip installation. |
-| [PR Gates] | Check branch routing, release records and source changes. | Require same-repository release or hotfix branches into main. Check release candidates and roadmap milestones. |
-| [Workflow Tests] | Parse workflow YAML with string-valued scalars and check triggers, job permissions and publication order. | Use pytest and keep the parser in the quality group. |
+| [Python Setup] | Pin external actions, validate inputs, report versions, and check dependency compatibility after installation. | Select Python for uv, install the frozen runtime, and verify the locked quality group through `make setup`. Build-only jobs can skip installation. |
+| [PR Gates] | Check branch routing, release records, and source changes. | Require same-repository release or hotfix branches into main. Check release candidates and roadmap milestones. |
+| [Workflow Tests] | Parse workflow YAML with string-valued scalars and check triggers, job permissions, and publication order. | Use pytest and keep the parser in the quality group. |
 | [CI] | Check both distributions with Twine on each supported interpreter and test installations outside the checkout. | Run pytest on three operating systems with Python 3.13 and 3.14. Test clean installs on each operating system. Check the typed SDK client against both package formats and exercise the desktop editor and Node.js clients. |
 | [Disposable Installation] | Build and test the wheel and source distribution on demand. | Run all six platform and interpreter combinations without publishing. |
 | [Security] | Keep audit tools separate and retain findings on failure. | Audit a non-editable runtime installation and the quality group separately. Review Popo by Git revision and audit its registry dependencies. |
-| [Documentation] | Check Markdown headings for Title Case and sort reference footers. | Match each contents label to its linked heading. Apply the same title rules to GitHub release categories, issue form labels and embedded Markdown headings. Preserve release identifiers and the generated lesson name. |
-| [SBOM] | Check installed dependencies before generating the CycloneDX inventory. Include the VSIX and Node.js SDK in stable GitHub releases alongside the Python packages, inventory and checksums. | Inventory a non-editable install from the lockfile in CI and the installed wheel in delivery. Validate the JSON structure with jq. |
-| [CD] | Verify wheel and source metadata, reuse the validated build on retries, skip duplicate automatic releases, recheck annotated tag identity and verify the installed wheel from either index. | Change the static version only for temporary development builds. Verify published hashes against the original artifacts. |
+| [Documentation] | Check Markdown headings for Title Case and sort reference footers. | Match each contents label to its linked heading. Apply the same title rules to GitHub release categories, issue form labels, and embedded Markdown headings. Preserve release identifiers and the generated lesson name. |
+| [SBOM] | Check installed dependencies before generating the CycloneDX inventory. Include the VSIX and Node.js SDK in stable GitHub releases alongside the Python packages, inventory, and checksums. | Inventory a non-editable install from the lockfile in CI and the installed wheel in delivery. Validate the JSON structure with jq. |
+| [CD] | Verify wheel and source metadata, reuse the validated build on retries, skip duplicate automatic releases, recheck annotated tag identity, and verify the installed wheel from either index. | Change the static version only for temporary development builds. Verify published hashes against the original artifacts. |
 
 ## Repository Settings
 
@@ -50,17 +50,17 @@ configured in GitHub.
 | Check | Purpose |
 | --- | --- |
 | `Guard pull request target` | Enforce branch routing on PRs and validate routing rules in the merge queue. |
-| `Validate release records` | Check the package version, changelog, release notes and roadmap. |
-| `Source checks (3.13)` | Run lint, conformance, coverage, guardrails and type checks. |
-| `Source checks (3.14)` | Run lint, conformance, coverage, guardrails and type checks. |
+| `Validate release records` | Check the package version, changelog, release notes, and roadmap. |
+| `Source checks (3.13)` | Run lint, conformance, coverage, guardrails, and type checks. |
+| `Source checks (3.14)` | Run lint, conformance, coverage, guardrails, and type checks. |
 
 MODEL enforces the same-repository release or hotfix rule for `main` even when `PR_TARGET_RULES`
 is unset.  Use the variable only for additional restrictions.
 
-- [Dependabot] targets `develop` for Actions, uv, pre-commit and the bundled npm editor client.
+- [Dependabot] targets `develop` for Actions, uv, pre-commit, and the bundled npm editor client.
   Review changes against the lockfiles.
 - [Release categories] and [ownership] follow Popo.
-- The [issue forms] and [PR template] ask for reproduction steps, proof outcomes and compatibility
+- The [issue forms] and [PR template] ask for reproduction steps, proof outcomes, and compatibility
   evidence.
 
 ## Publisher Setup
@@ -92,8 +92,8 @@ these constraints.  Passing CI does not establish compatibility with the exclude
 
 ## Validation and Integration
 
-Run `make setup`, `make check` and `make workflows` before review.  The [guardrails profile] runs
-Popo from the locked quality group through the same Make target locally, in pre-commit and in both
+Run `make setup`, `make check`, and `make workflows` before review.  The [guardrails profile] runs
+Popo from the locked quality group through the same Make target locally, in pre-commit, and in both
 review workflows.  The [source policy] introduces strict typing in stages.  See the
 [Python testing guide] for choosing regression cases across the supported interpreters.
 

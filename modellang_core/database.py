@@ -129,7 +129,7 @@ def _inserted_id(
 
 
 class Revision(TypedDict):
-    """Describe the persisted summary shared by load, history and revert."""
+    """Describe the persisted summary shared by load, history, and revert."""
 
     id: int
     scope: str
@@ -467,7 +467,7 @@ class Database:
         Returns
         -------
         dict[str,object]
-            Written, shared and logical edge counts.
+            Written, shared, and logical edge counts.
 
         Raises
         ------
@@ -717,7 +717,7 @@ class Database:
         fmt: str = 'model',
     ) -> str | dict[str, object]:
         """
-        Export the stored source, IR or structured evidence.
+        Export the stored source, IR, or structured evidence.
 
         Parameters
         ----------
@@ -726,7 +726,7 @@ class Database:
         at : int or str, optional
             Revision number or timestamp with a UTC offset.
         fmt : str, optional
-            Choose model, ir or json.
+            Choose model, ir, or json.
 
         Returns
         -------

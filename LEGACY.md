@@ -19,7 +19,7 @@ Maintainer Notes
 
 The canonical ontology source is a UTF-8 .model file without a byte order mark.  The first
 significant line declares a name.  Its scope is this file.  No imports or external lookups occur.
-Store source facts and rules, optional proof obligations and queries together.  Derived facts are
+Store source facts and rules, optional proof obligations, and queries together.  Derived facts are
 recomputed.  A .txt file is optional controlled English input.
 
 Remove text from # through the end of each line.  Discard blank lines and collapse whitespace runs
@@ -44,7 +44,7 @@ digit       = "0" … "9" ;
 ```
 
 Identifiers are case sensitive.  Numerals are opaque identifiers for nonnegative integers, with no
-arithmetic interpretation.  Class, individual and role positions have separate meanings.  Class and
+arithmetic interpretation.  Class, individual, and role positions have separate meanings.  Class and
 role positions are fixed names.  The implementation represents unary C(x) as (isa,x,C) and binary
 p(x,y) as (p,x,y).
 
@@ -71,8 +71,8 @@ N is the input line number.  The ontology name comes from --name and defaults to
 universal property sentence Y is the same named value for every member of C.  Use underscores inside
 multiword symbols.  Keep class spelling consistent across sentences.
 
-Decoding preserves the logical content of this subset.  It groups facts, rules and questions, drops
-labels, comments and the header, and chooses an article by initial vowel letter.  It rejects
+Decoding preserves the logical content of this subset.  It groups facts, rules, and questions, drops
+labels, comments, and the header, and chooses an article by initial vowel letter.  It rejects
 unsupported structures including SELECT and theorem.  Encoding rejects unsupported sentence forms.
 A syntactically valid symbol carries only the meaning assigned by the ontology.  No pronoun
-resolution, synonym inference, unit conversion or word sense disambiguation is performed.
+resolution, synonym inference, unit conversion, or word sense disambiguation is performed.

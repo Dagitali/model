@@ -5,7 +5,7 @@ Test structural mappings between theories.
 
 Notes
 -----
-Check tied suggestions, pinned mappings and the generated transfer overlay.
+Check tied suggestions, pinned mappings, and the generated transfer overlay.
 """
 
 from collections.abc import Callable

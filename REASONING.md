@@ -12,7 +12,10 @@ Maintainer Notes
 
 # Unified Reasoning
 
-Use `infer` for a single question about an ontology. The CLI, REPL, Python SDK and Node.js client share the same operations, engine selection and evidence. Existing commands remain available. In particular, `model reason FILE` explains class membership and `model prove FILE` checks the file's declared proof obligations.
+Use `infer` for a single question about an ontology.  The CLI, REPL, Python SDK, and Node.js client
+share the same operations, engine selection, and evidence.  Existing commands remain available.  In
+particular, `model reason FILE` explains class membership and `model prove FILE` checks the file's
+declared proof obligations.
 
 - [Ask a Question](#ask-a-question)
 - [Select an Engine](#select-an-engine)
@@ -78,11 +81,11 @@ fact.  The latter uses the actual world.  Modal operators and agent formulas als
 engine automatically.  Projected queries use logic.  Domain facts exposed as logical predicates,
 including standard library facts, are available through that route.
 
-Auto mode combines the numeric functions of the probability, causal and information engines using
+Auto mode combines the numeric functions of the probability, causal, and information engines using
 their existing arithmetic.  Each must have the premises it needs.  The engine names appear once in
 expression order.  Fuzzy membership remains separate.  This interface does not convert grades into
 probabilities, derive new bridge rules between domains, or run arbitrary domain-specific commands.
-Use the dedicated tools for conversions, exploration and certificate export.
+Use the dedicated tools for conversions, exploration, and certificate export.
 
 ## Call an SDK
 
@@ -118,10 +121,10 @@ The corresponding result inside the SDK envelope is also the CLI output with `--
 
 ## Interpret a Result
 
-Every result identifies the ontology, operation, expression, engines, method, status and ordered
-evidence.  Evidence preserves native details such as explanations, countermodels, probability masses
-and comparison operands.  These traces are explanations.  Independently checkable certificates use
-the existing certificate workflow.
+Every result identifies the ontology, operation, expression, engines, method, status, and ordered
+evidence.  Evidence preserves native details such as explanations, countermodels, probability
+masses, and comparison operands.  These traces are explanations.  Independently checkable
+certificates use the existing certificate workflow.
 
 | Operation | Status and extra fields |
 | --- | --- |
@@ -129,7 +132,7 @@ the existing certificate workflow.
 | `evaluate` | EVALUATED with a string `value` that retains exact fractions or symbolic expressions |
 | `select` | ANSWERED with `columns` and sorted `rows`. Zero matches give an empty array. |
 
-CLI exit codes are 0 for success, 1 for any proof verdict other than PROVED and 2 for an invalid
+CLI exit codes are 0 for success, 1 for any proof verdict other than PROVED, and 2 for an invalid
 request or model.  With `--json`, a diagnostic goes to standard error under `error`.  SDK clients
 raise `SDKError`.  Check `code` before handling `message`.  For example, ENGINE_MISMATCH indicates
 incompatible engine selection and MISSING_CONTEXT indicates missing model data.  See the

@@ -12,9 +12,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self
 
-from . import mathematics
 from .formulas import collect
 from .logic import ID
+from .math import expressions
 from .source_syntax import SOURCE_VERSION, Node, source_level
 from .syntax import DomainResults, serialize
 from .vocabulary import read_labels
@@ -102,7 +102,7 @@ class Module(_ModuleState):
     namespace : str
         Prefix used to qualify imported symbols.
     program : tuple
-        Parsed ontology, facts, rules and commands.
+        Parsed ontology, facts, rules, and commands.
     extensions : str
         Source blocks retained alongside the native program.
     version : str
@@ -361,35 +361,35 @@ def bind(
     vocabulary labels last so they see the completed symbol table.
     """
     if 'categories' in blocks:
-        from .category import read_block as read_categories
+        from .math.category import read_block as read_categories
 
         module.categories = read_categories(module, blocks['categories'])
     if 'computer_science' in blocks:
-        from .computer_science import read_block as read_searches
+        from .tech.computer_science import read_block as read_searches
 
         module.search_runs = read_searches(module, blocks['computer_science'])
     if 'astronomy' in blocks:
-        from .astronomy import read_block as read_astronomy
+        from .science.astronomy import read_block as read_astronomy
 
         module.astronomy = read_astronomy(module, blocks['astronomy'])
     if 'meteorology' in blocks:
-        from .meteorology import read_block as read_weather
+        from .science.meteorology import read_block as read_weather
 
         module.weather = read_weather(module, blocks['meteorology'])
     if 'geology' in blocks:
-        from .geology import read_block as read_geology
+        from .science.geology import read_block as read_geology
 
         module.geology_results = read_geology(module, blocks['geology'])
     if 'biology' in blocks:
-        from .biology import read_block as read_biology
+        from .science.biology import read_block as read_biology
 
         read_biology(module, blocks['biology'])
     if 'chemistry' in blocks:
-        from .chemistry import read_block as read_chemistry
+        from .science.chemistry import read_block as read_chemistry
 
         module.chemistry_results = read_chemistry(module, blocks['chemistry'])
     if 'physics' in blocks:
-        from .physics import read_block
+        from .science.physics import read_block
 
         module.physics_symbols, module.physics_results = read_block(
             blocks['physics'],
@@ -408,9 +408,9 @@ def bind(
         if 'spatial' in blocks:
             spatial.install(module, blocks['spatial'])
     if module.minor >= 5:
-        mathematics.setup(module, blocks)
+        expressions.setup(module, blocks)
     if module.minor >= 6:
-        from . import algebra
+        from .math import algebra
 
         algebra.setup(module, blocks)
     if module.minor >= 4:

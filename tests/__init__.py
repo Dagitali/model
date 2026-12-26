@@ -1,7 +1,7 @@
 """
 :mod:`tests` package.
 
-Collect the language, interface and repository tests for MODEL.
+Collect the language, interface, and repository tests for MODEL.
 """
 
 from pathlib import Path

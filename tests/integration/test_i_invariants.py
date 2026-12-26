@@ -168,7 +168,7 @@ def routes(
 
 
 class TestCoreInvariants:
-    """Preserve public behavior across parsing, reasoning and replay."""
+    """Preserve public behavior across parsing, reasoning, and replay."""
 
     @CASES
     @given(facts=FACTS, rules=RULES)
@@ -278,7 +278,7 @@ class TestCoreInvariants:
         document = json.loads(json.dumps(certificate(checked(source, None))))
         claim = replay(document)['claims'][0]
         assert claim['goal'] == ['reachable', start, end]
-        # Keep the rule, premises and requested goal intact.
+        # Keep the rule, premises, and requested goal intact.
         payload = document['payload']
         payload['claims'][0]['steps'][-1][2][2] = 'Absent'
         document['sha256'] = digest(payload)
