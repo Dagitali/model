@@ -13,7 +13,7 @@
 #
 # Maintainer Notes
 # - Treat this file as the canonical source for packaging metadata.
-# - Reusable tool defaults may be shared. Package metadata, discovery paths
+# - Reusable tool defaults may be shared. Package metadata, discovery paths,
 #   and native consumer policy must remain explicit per repository.
 # - Keep the explicit project version in sync with release records and tags.
 # - Mirror runtime requirements in requirements.txt and refresh uv.lock.
