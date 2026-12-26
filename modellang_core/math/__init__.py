@@ -1,5 +1,5 @@
 """
 :mod:`modellang_core.math` package.
 
-Implement mathematical domains.
+Support expression evaluation, exact algebra, and finite category checks.
 """

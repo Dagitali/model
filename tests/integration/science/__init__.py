@@ -1,5 +1,5 @@
 """
 :mod:`tests.integration.science` package.
 
-Test interactions between natural science domains.
+Exercise scientific declarations and diagnostics through MODEL clients.
 """

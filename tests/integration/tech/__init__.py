@@ -1,5 +1,5 @@
 """
 :mod:`tests.integration.tech` package.
 
-Exercise algorithms and computing tools through MODEL clients.
+Check search results and contracts through MODEL clients.
 """
