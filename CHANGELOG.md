@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence, and rollb
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.1.3\] - 2026-12-26](#013---2026-12-26)
 - [\[0.1.2\] - 2026-12-25](#012---2026-12-25)
 - [\[0.1.1\] - 2026-12-25](#011---2026-12-25)
 - [\[0.1.0\] - 2026-12-23](#010---2026-12-23)
@@ -34,6 +35,11 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+## [0.1.3] - 2026-12-26
+
+[MODEL v0.1.3] groups domain implementations with their corresponding test suites and documents the
+new Python import paths.
+
 - Move astronomy, biology, chemistry, geology, meteorology, and physics to `modellang_core.science`.
   Update direct imports such as `from modellang_core.science.physics import Quantity`.
 - Move algebra and category theory to `modellang_core.math`.  Import `Expression` from
@@ -41,6 +47,10 @@ Use the [reading guide] to check the evidence for a particular release.
 - Move computer science to `modellang_core.tech.computer_science`.  Update Python imports to
   `from modellang_core.tech.computer_science import search`.  The root API, SDK v1, CLI commands,
   and ontology imports are unchanged.
+- Map domain dependencies and mirror the package layout in unit and dedicated integration suites.
+  Check nested imports, initializers, and dependency boundaries in the architecture tests.
+- Update architecture diagrams, API references, test commands, and module descriptions.  Standardize
+  Oxford commas in documentation, docstrings, and comments.
 - Verify nested modules, typing markers, and package data in both Python distributions.  Run domain
   examples and replay saved certificates with each installed distribution outside the checkout.
 
@@ -196,4 +206,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.1.0]: docs/releases/v0.1.0.md
 [MODEL v0.1.1]: docs/releases/v0.1.1.md
 [MODEL v0.1.2]: docs/releases/v0.1.2.md
+[MODEL v0.1.3]: docs/releases/v0.1.3.md
 [tests overview]: tests/README.md
