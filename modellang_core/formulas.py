@@ -306,7 +306,7 @@ def collect(
                 except ValueError:
                     if module.minor < 5:
                         raise
-                    from .mathematics import Expression
+                    from .math.expressions import Expression
 
                     expr = ('math', Expression(value, module).parse())
             except ValueError as e:

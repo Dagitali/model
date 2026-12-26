@@ -34,6 +34,14 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Move astronomy, biology, chemistry, geology, meteorology, and physics to `modellang_core.science`.
+  Update direct imports such as `from modellang_core.science.physics import Quantity`.
+- Move algebra and category theory to `modellang_core.math`.  Import `Expression` from
+  `modellang_core.math.expressions` instead of `modellang_core.mathematics`.
+- Move computer science to `modellang_core.tech.computer_science`.  Update Python imports to
+  `from modellang_core.tech.computer_science import search`.  The root API, SDK v1, CLI commands,
+  and ontology imports are unchanged.
+
 ## [0.1.2] - 2026-12-25
 
 [MODEL v0.1.2] corrects input handling, calculations, and diagnostics.  Existing ontologies, proof

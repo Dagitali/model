@@ -671,7 +671,7 @@ class Repl:
             infer_command(arg.split(), self)
             return None
         if op == ':biology':
-            from .biology import describe
+            from .science.biology import describe
 
             terms = arg.split()
             require(len(terms) == 2, 'Use :help biology for commands.')
@@ -680,12 +680,12 @@ class Repl:
         if op in (':chemistry', ':physics'):
             terms = arg.split(maxsplit=1)
             if op == ':chemistry':
-                from .chemistry import evaluate as chemistry_evaluate
+                from .science.chemistry import evaluate as chemistry_evaluate
 
                 require(len(terms) == 2, 'Use :help chemistry for commands.')
                 print(chemistry_evaluate(*terms))
             else:
-                from .physics import evaluate as physics_evaluate
+                from .science.physics import evaluate as physics_evaluate
 
                 require(terms, 'Use :help physics for commands.')
                 symbols = getattr(self.snapshot.program[1], 'physics_symbols', None)

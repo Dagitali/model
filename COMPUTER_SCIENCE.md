@@ -45,6 +45,9 @@ prove:
 
 ## Inspect the Search
 
+Python callers can import `search` from `modellang_core.tech.computer_science`.  The command remains
+`model computer-science`, and MODEL files still import `std.computer_science`.
+
 Use the [complete example] from the extracted project root.
 
 ```sh

@@ -35,11 +35,11 @@ from .source_syntax import source_level as source_level
 from .source_syntax import tree as tree
 
 if TYPE_CHECKING:
-    from .category import Category
-    from .computer_science import Run
     from .declarations import Module, Signature
-    from .meteorology import Reading
-    from .physics import Quantity
+    from .math.category import Category
+    from .science.meteorology import Reading
+    from .science.physics import Quantity
+    from .tech.computer_science import Run
 
 # SECTION: CLASSES
 

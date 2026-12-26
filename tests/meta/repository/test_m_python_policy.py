@@ -213,7 +213,7 @@ class TestPythonPolicy(SubtestSuite):
         missing: str,
     ) -> None:
         """
-        Keep flat compatibility suites distinct from nested behavior tests.
+        Reject missing nested files even when a flat suite has the same name.
 
         Parameters
         ----------
@@ -223,7 +223,6 @@ class TestPythonPolicy(SubtestSuite):
             Expected path in the inventory diagnostic.
         """
         for name in (
-            'modellang_core/physics.py',
             'modellang_core/domain/__init__.py',
             'modellang_core/domain/physics.py',
             'tests/unit/test_u_physics.py',
@@ -332,7 +331,7 @@ class TestPythonPolicy(SubtestSuite):
         assert set(tools['mypy']['files']) == set(selection['include'])
         for key in ('annotations', 'parameter-docs', 'return-docs', 'raises-docs'):
             assert selection[key], key
-        # A selected compatibility file must not hide an unchecked implementation.
+        # A selected flat file must not hide an unchecked nested namesake.
         selected = set(selection['include'])
         for nested in (ROOT / 'modellang_core').glob('*/**/*.py'):
             if f'modellang_core/{nested.name}' in selected:

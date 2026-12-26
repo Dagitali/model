@@ -339,7 +339,7 @@ class Prover:
 
             return formula(t, z)
         if op == 'math':
-            from .mathematics import evaluate
+            from .math.expressions import evaluate
 
             result = evaluate(t[1], self.math_values, z=z)
             if isinstance(result, bool):

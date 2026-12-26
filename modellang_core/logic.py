@@ -261,7 +261,7 @@ def render(
     if verbs := SCIENCE_VERBS.get(atom[0].removeprefix('¬')):
         return f'{atom[1]} {verbs[atom[0].startswith('¬')]} {atom[2]}'
     if atom[0].removeprefix('¬').startswith('StdBiology.'):
-        from .biology import PHRASES, sentence
+        from .science.biology import PHRASES, sentence
 
         predicate = atom[0].removeprefix('¬')
         if predicate.split('.')[-1] in PHRASES:
