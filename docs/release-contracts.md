@@ -62,8 +62,24 @@ tools, and npm installed.  The [release verifier] inspects the archives before t
 | Node archive | The packaged client, manifest, and README match the files in `sdk/node/`. |
 | VSIX | Extension version, bundled client, license notices, commands, grammars, and snippets |
 
-The installation tests run the client outside the checkout against each Python distribution.  The
-`--check-types` option used by `make check-release` also checks the client with mypy.
+Both archives must contain one matching copy of each Python module, including nested package
+initializers, the `py.typed` marker, standard ontologies, `vocabulary.model`, `elements.csv`, and
+`explorer.html`.  The [release verifier] and [installation tests] share the [Python archive checks].
+These checks compare the files byte for byte with the checkout and verify the selected
+[worked examples] and saved certificates in the source archive before installation.
+
+Each distribution gets its own temporary environment outside the checkout.  The [typed client] uses
+the [domain imports] and loads the chemistry example through SDK v1.  The CLI runs the same set of
+math, science, and tech examples from the source archive against each installation and checks their
+results.  The `--check-types` option used by `make check-release` also runs strict mypy against each
+installed client.
+
+The client runs the installed `kernel.py` directly with `python -IS` for every saved certificate and
+checks the number of verified claims.  To replay one certificate from the checkout, run
+
+```sh
+python -IS modellang_core/kernel.py examples/proofs/squares.modelproof
+```
 
 The [release verifier] and [installation tests] require both Python archives to declare
 `License-Expression: MIT` and `License-File: LICENSE`.  Each archive must contain one copy of the
@@ -100,10 +116,13 @@ differs, follow the [retry instructions] before attempting another upload.
 [release record gate]: ../CONTRIBUTING.md#release-record-gate
 [MIT License]: ../LICENSE
 [bundled client licenses]: ../editors/vscode/THIRD_PARTY.md
+[typed client]: ../tests/e2e/test_e_typed_client.py
 [release policy]: ../tools/release_policy.py
 [installation tests]: ../tools/test_dist.py
+[Python archive checks]: ../tools/verify_distributions.py
 [release verifier]: ../tools/verify_release.py
 [quality environment]: REPOSITORY_TOOLS.md
+[domain imports]: api/README.md#domain-imports
 [publishing]: publishing.md
 [published wheel verification]: publishing.md#published-wheel-verification
 [retry instructions]: publishing.md#retrying-a-delivery-job
@@ -112,3 +131,4 @@ differs, follow the [retry instructions] before attempting another upload.
 [recovery]: runbooks/README.md
 [source inventory]: source-inventory.md#invocation
 [inventory output contracts]: source-inventory.md#output-contracts
+[worked examples]: worked-examples.md
