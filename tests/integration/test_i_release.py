@@ -17,6 +17,7 @@ import pytest
 
 from modellang_core.cli import ACTIONS, SUBCOMMANDS, main
 from modellang_core.packages import COMMANDS
+from modellang_core.server import Server
 from modellang_core.syntax import dump_ir, parse, serialize
 from tests import EXAMPLES, ROOT
 from tests.support.cli import cli_error, cli_output, invoke_json
@@ -121,6 +122,11 @@ class TestRelease:
             main(['--version'])
         assert exit_.value.code == 0
         assert capsys.readouterr() == (f'MODEL {version}\n', '')
+        assert main(['--help']) == 0
+        assert capsys.readouterr().out.startswith(f'MODEL {version} —')
+        response = Server(lambda _: None).handle('initialize', {})
+        assert isinstance(response, dict)
+        assert response['serverInfo'] == {'name': 'MODEL', 'version': version}
 
     def test_english_formats(self: Self) -> None:
         """Round-trip a fact through line-oriented and concept syntax."""
