@@ -20,6 +20,10 @@ links each version to its compatibility guidance, validation evidence, and rollb
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+<!-- releases:contents -->
+- [\[0.1.3\] - 2026-12-26](#013---2026-12-26)
+<!-- /releases:contents -->
+- [Unreleased](#unreleased)
 - [\[0.1.3\] - 2026-12-26](#013---2026-12-26)
 - [\[0.1.2\] - 2026-12-25](#012---2026-12-25)
 - [\[0.1.1\] - 2026-12-25](#011---2026-12-25)
@@ -35,6 +39,7 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Derive release summaries and links from dated notes and keep measured evidence with each note.
 - Preview and apply release versions across Python, uv, Node.js, and VS Code with one command.
   Preparation rejects dependency changes and leaves synchronized files untouched.
 - Report the running version consistently in CLI help, `model --version`, and language server
@@ -43,8 +48,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## [0.1.3] - 2026-12-26
 
-[MODEL v0.1.3] groups domain implementations with their corresponding test suites and documents the
-new Python import paths.
+[MODEL v0.1.3] groups domain subpackages, mirrored test suites, updated documentation, and installed
+distribution checks.
 
 - Move astronomy, biology, chemistry, geology, meteorology, and physics to `modellang_core.science`.
   Update direct imports such as `from modellang_core.science.physics import Quantity`.
