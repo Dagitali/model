@@ -164,3 +164,48 @@ class InferResult(_Inference, total=False):
 
 
 # !SECTION
+
+
+# SECTION: ERRORS
+
+
+class SDKError(ValueError):
+    """A request or model diagnostic with a stable machine-readable code."""
+
+    def __init__(
+        self: 'SDKError',
+        code: str,
+        message: str,
+        **details: object,
+    ) -> None:
+        """
+        Preserve a machine-readable failure with its context.
+
+        Parameters
+        ----------
+        code : str
+            Stable SDK diagnostic identifier.
+        message : str
+            Readable failure description.
+        **details : object
+            Additional fields such as source coordinates.
+        """
+        super().__init__(message)
+        self.code = code
+        self.details = details
+
+    def as_dict(
+        self: 'SDKError',
+    ) -> dict[str, object]:
+        """
+        Serialize the diagnostic for the wire protocol.
+
+        Returns
+        -------
+        dict
+            Code, message and available context.
+        """
+        return {'code': self.code, 'message': str(self), **self.details}
+
+
+# !SECTION

@@ -9,17 +9,28 @@ The evaluator accepts a restricted expression tree and never executes source
 text.
 """
 
+from __future__ import annotations
+
 import re
 from fractions import Fraction
+from types import ModuleType
+from typing import TYPE_CHECKING, Any
 
+from .kernel import require
 from .logic import ID
-from .mathematics import BUILTINS, DOMAINS, OPS, TYPES, Expression, require
+from .mathematics import BUILTINS, DOMAINS, OPS, TYPES, Expression
+from .parsing import COMPARISONS
+from .syntax import Node
+
+if TYPE_CHECKING:
+    import sympy as sp
+
+    from .modules import Module
 
 # SECTION: CONSTANTS
 
 
 OPERATIONS = {'expand', 'factor', 'simplify', 'solve'}
-COMPARISONS = {'=', '≠', '<', '≤', '>', '≥'}
 
 
 # !SECTION
@@ -29,10 +40,10 @@ COMPARISONS = {'=', '≠', '<', '≤', '>', '≥'}
 
 
 def polynomial(
-    tree,
-    module,
-    sp,
-):
+    tree: tuple[Any, ...],
+    module: Module,
+    sp: ModuleType,
+) -> sp.Expr:
     """
     Convert a restricted expression tree to a SymPy polynomial.
 
@@ -93,11 +104,11 @@ def polynomial(
 
 
 def solve(
-    tree,
-    variable,
-    module,
-    sp,
-):
+    tree: tuple[Any, ...],
+    variable: tuple[Any, ...],
+    module: Module,
+    sp: ModuleType,
+) -> sp.Set:
     """
     Intersect the solution set with the variable's declared domain.
 
@@ -151,9 +162,9 @@ def solve(
 
 
 def setup(
-    module,
-    blocks,
-):
+    module: Module,
+    blocks: dict[str, Node],
+) -> None:
     """
     Register symbolic variables and algebraic operations.
 

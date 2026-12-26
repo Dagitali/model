@@ -19,7 +19,7 @@ from rdflib.compare import isomorphic
 from modellang_core import exchange, graphview
 from tests import EXAMPLES
 from tests.support import InvalidInputSuite, checked_field
-from tests.support.cli import cli_output, invoke_json
+from tests.support.cli import cli_output, invoke, invoke_json
 
 # SECTION: CONSTANTS
 
@@ -161,6 +161,16 @@ class TestExchange:
         src = restore(graph)
         cli_output('prove', '-', source=src + '\nproofs:\n  - x is_a B')
 
+    def test_nonliteral_label(self: Self) -> None:
+        """Report a nonliteral SKOS label through the CLI diagnostic path."""
+        source = (
+            '<urn:A> a <http://www.w3.org/2002/07/owl#Class>; '
+            '<http://www.w3.org/2004/02/skos/core#prefLabel> <urn:B> .'
+        )
+        code, output, error = invoke('import', '-', '--format', 'ttl', source=source)
+        assert (code, output) == (2, '')
+        assert 'E001 unsupported literal' in error
+
     def test_property(self: Self) -> None:
         """Preserve property statements."""
         src = """ontology: People
@@ -187,6 +197,23 @@ proofs:
         cli_output('prove', '-', source=src)
         graph, _ = build(src)
         assert isomorphic(graph, build(restore(graph))[0])
+
+    @pytest.mark.parametrize('ending', ['\n', '\r\n', '\r'], ids=['lf', 'crlf', 'cr'])
+    def test_toon_unicode_separators(
+        self: Self,
+        ending: str,
+    ) -> None:
+        """
+        Preserve Unicode separators in quoted cells across line endings.
+
+        Parameters
+        ----------
+        ending : str
+            Physical row delimiter for both TOON tables.
+        """
+        graph = read_graph(r'<urn:s> <urn:p> "a\u0085b\u2028c\u2029d"@en .', 'nt')
+        encoded = encode(graph, 'toon').replace('\n', ending)
+        assert isomorphic(graph, read_graph(encoded + ending, 'toon'))
 
     def test_unsupported(self: Self) -> None:
         """Identify unsupported exchange features."""

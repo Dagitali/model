@@ -1,12 +1,13 @@
 """
 :mod:`tests.unit.test_u_packages` module.
 
-Test containment of project-local package paths.
+Test package documentation and project-local path containment.
 """
 
 from collections.abc import Callable
 from pathlib import Path
 from typing import Self
+from unittest.mock import create_autospec
 
 import pytest
 
@@ -14,6 +15,17 @@ from modellang_core import packages
 from tests.support.workspace import WorkspaceSuite
 
 # SECTION: TESTS
+
+
+class TestPackageDocs:
+    """Check the documentation generator's input contract."""
+
+    def test_plain_facts(self: Self) -> None:
+        """Report missing declaration metadata before writing documentation."""
+        project = create_autospec(packages.Project, instance=True)
+        project.check.return_value = ('Lesson', {}, [], [])
+        with pytest.raises(ValueError, match='native ontology declarations'):
+            packages.docs(project)
 
 
 class TestPackagePaths(WorkspaceSuite):

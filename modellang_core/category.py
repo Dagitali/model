@@ -9,14 +9,22 @@ Composition follows diagram order. The first arrow is applied before the
 second.
 """
 
+from __future__ import annotations
+
 import argparse
 import re
-import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING, Self
 
+from .commands import file_operations, run_report
 from .kernel import require
-from .logic import ID
+from .logic import ID, Program
+from .syntax import Node
+
+if TYPE_CHECKING:
+    from .modules import Module
 
 # SECTION: CONSTANTS
 
@@ -52,7 +60,7 @@ class Category:
     table: dict
     triples: int
 
-    def summary(self):
+    def summary(self: Self) -> str:
         """
         Summarize the size and verified laws of the category.
 
@@ -71,10 +79,10 @@ class Category:
         return sizes + ' — identity and associativity checks passed'
 
     def compose(
-        self,
-        f,
-        g,
-    ):
+        self: Self,
+        f: str,
+        g: str,
+    ) -> str:
         """
         Look up the arrow obtained by following the first with the second.
 
@@ -101,10 +109,10 @@ class Category:
 
 
 def check_table(
-    identities,
-    arrows,
-    explicit,
-):
+    identities: dict[str, str],
+    arrows: dict[str, tuple[str, str]],
+    explicit: dict[tuple[str, str], str],
+) -> Category:
     """
     Complete the composition table and check the category laws.
 
@@ -128,7 +136,7 @@ def check_table(
         If an identity, composite or associativity check fails.
     """
     table = dict(explicit)
-    outgoing = {x: [] for x in identities}
+    outgoing: dict[str, list[str]] = {x: [] for x in identities}
     for f, (x, _y) in arrows.items():
         outgoing[x].append(f)
     for (f, g), result in explicit.items():
@@ -165,9 +173,9 @@ def check_table(
 
 
 def parse_category(
-    node,
-    declare,
-):
+    node: Node,
+    declare: Callable[[str, Node], None],
+) -> Category:
     """
     Parse objects, arrows and explicit composites.
 
@@ -205,27 +213,29 @@ def parse_category(
         for name, value, row in sections['morphisms'][1].mapping():
             declare(name, row)
             m = re.fullmatch(rf'({ID})\s*(?:->|→)\s*({ID})', value)
-            row.check(m, 'expected SOURCE -> TARGET')
+            if not m:
+                row.fail('expected SOURCE -> TARGET')
             row.check(
                 all(x in identities for x in m.groups()),
                 'undeclared endpoint for ' + name,
             )
-            arrows[name] = m.groups()
+            arrows[name] = m[1], m[2]
     if 'composition' in sections:
         for pair, result, row in sections['composition'][1].mapping():
             m = re.fullmatch(rf'({ID}) then ({ID})', pair)
-            row.check(m and result, 'expected FIRST then SECOND: RESULT')
-            table[m.groups()] = result
+            if not m or not result:
+                row.fail('expected FIRST then SECOND: RESULT')
+            table[m[1], m[2]] = result
     try:
         return check_table(identities, arrows, table)
     except ValueError as exc:
-        node.check(False, str(exc))
+        node.fail(str(exc))
 
 
 def read_block(
-    module,
-    block,
-):
+    module: Module,
+    block: Node,
+) -> dict[str, Category]:
     """
     Register finite categories and their derived relationships.
 
@@ -241,17 +251,15 @@ def read_block(
     dict
         Checked categories indexed by name.
     """
-    alias = next((k for k, v in module.imports.items() if v.path == STANDARD), None)
-    block.check(alias, 'categories requires a direct import of std.category')
-    prefix = alias + '.'
+    prefix = module.import_prefix(STANDARD, block)
     facts = module.program[1]
     categories = {}
     names = set()
 
     def declare(
-        name,
-        row,
-    ):
+        name: str,
+        row: Node,
+    ) -> None:
         """
         Register an object or arrow at its source location.
 
@@ -274,12 +282,12 @@ def read_block(
         categories[name] = category
 
         def add(
-            role,
-            x,
-            y,
-            node=node,
-            name=name,
-        ):
+            role: str,
+            x: str,
+            y: str,
+            node: Node = node,
+            name: str = name,
+        ) -> None:
             """
             Record a category relationship with its supporting declaration.
 
@@ -337,9 +345,9 @@ def read_block(
 
 
 def evaluate(
-    args,
-    program,
-):
+    args: list[str],
+    program: Program,
+) -> str:
     """
     Inspect a category or evaluate a composite arrow.
 
@@ -382,8 +390,8 @@ def evaluate(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the category command.
 
@@ -397,41 +405,28 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
-    from .certificates import checked
+    from .validation import checked_file
 
     parser = argparse.ArgumentParser(
         prog='model category',
         description='Check finite categories and inspect composition.',
     )
-    sub = parser.add_subparsers(dest='op', required=True)
-    for op, desc in (
-        ('report', 'show exhaustive law checks'),
-        ('table', 'list all defined composites'),
-        ('compose', 'apply the first morphism then the second'),
-    ):
-        p = sub.add_parser(op, help=desc, description=desc)
-        p.add_argument('file', type=Path)
-        if op == 'table':
-            p.add_argument('name')
-        if op == 'compose':
-            p.add_argument('first')
-            p.add_argument('link', choices=['then'], metavar='then')
-            p.add_argument('second')
-    try:
-        args = parser.parse_args(argv)
-        program = checked(args.file.read_text(encoding='utf8'), args.file)
-        request = [args.op]
-        if args.op == 'table':
-            request.append(args.name)
-        if args.op == 'compose':
-            request.extend([args.first, 'then', args.second])
-        print(evaluate(request, program))
-    except SystemExit as exc:
-        return exc.code
-    except (ValueError, OSError, RecursionError) as exc:
-        print(f'model category: {exc}', file=sys.stderr)
-        return 2
-    return 0
+    operations = file_operations(
+        parser,
+        report='show exhaustive law checks',
+        table='list all defined composites',
+        compose='apply the first morphism then the second',
+    )
+    operations['table'].add_argument('terms', action='append', metavar='name')
+    compose = operations['compose']
+    compose.add_argument('terms', action='append', metavar='first')
+    compose.add_argument('terms', action='append', choices=['then'], metavar='then')
+    compose.add_argument('terms', action='append', metavar='second')
+    return run_report(
+        parser,
+        argv,
+        lambda args: evaluate([args.op, *args.terms], checked_file(args.file)),
+    )
 
 
 # !SECTION

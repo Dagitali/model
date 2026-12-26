@@ -108,6 +108,27 @@ class TestWorkbench(EditorSuite):
         with pytest.raises(ValueError, match='document changed'):
             self.request('model/graph', document=stale)
 
+    @pytest.mark.parametrize(('op', 'number'), [('focus', None), ('apply', False)])
+    def test_invalid_choice(
+        self: Self,
+        op: str,
+        number: int | None,
+    ) -> None:
+        """
+        Reject missing or boolean choices without consuming the revision.
+
+        Parameters
+        ----------
+        op : str
+            Action requiring a choice.
+        number : int or None
+            Invalid selection supplied by the client.
+        """
+        initial = self.action()
+        with pytest.raises(ValueError, match='choice number or name'):
+            self.action(op, initial, number)
+        assert self.action('hint', initial)['context'] == initial['context']
+
     def test_overlay_analogy(self: Self) -> None:
         """Use buffer overlays in analogy requests."""
         directory = EXAMPLES / 'analogy'

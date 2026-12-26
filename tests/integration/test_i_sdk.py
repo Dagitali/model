@@ -10,6 +10,7 @@ Run shared cases and check framing, error envelopes and request isolation.
 
 import io
 import json
+from pathlib import Path
 from typing import Any, Self
 
 import pytest
@@ -19,7 +20,7 @@ from modellang_core import v1
 from modellang_core.protocol import dispatch, serve
 from tests import EXAMPLES, ROOT
 from tests.support import checked_field
-from tests.support.cli import cli_error, cli_output, invoke_json
+from tests.support.cli import cli_error, cli_output, invoke, invoke_json
 
 # SECTION: CONSTANTS
 
@@ -86,6 +87,84 @@ class TestSDK:
         assert 'usage: model sdk' in cli_output('sdk', '--help')
         cli_error('help', 'sdk')
 
+    @pytest.mark.parametrize(
+        ('fact', 'column', 'message'),
+        [
+            pytest.param(
+                '???',
+                5,
+                "line 4: invalid atom '???' (isa is reserved)",
+                id='syntax',
+            ),
+            pytest.param(
+                'A is_a Point',
+                12,
+                'Tiny: Point: expected class, found undeclared name',
+                id='resolution',
+            ),
+        ],
+    )
+    @pytest.mark.parametrize('imported', [False, True], ids=['stdin', 'import'])
+    def test_diagnostic_location(
+        self: Self,
+        tmp_path: Path,
+        imported: bool,
+        fact: str,
+        column: int,
+        message: str,
+    ) -> None:
+        """
+        Preserve diagnostics across Python, JSON Lines and the CLI.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Directory for the importing document and its dependency.
+        imported : bool
+            Whether the invalid declaration originates in a dependency.
+        fact : str
+            Malformed fact or reference to an undeclared class.
+        column : int
+            One-based position of the offending token on line four.
+        message : str
+            Expected explanation before CLI formatting.
+        """
+        source = f'ontology: Tiny\nversion: 1\nfacts:\n  - {fact}\n'
+        origin = '<stdin>'
+        entry = '-'
+        if imported:
+            dependency = tmp_path / 'tiny.model'
+            dependency.write_text(source, encoding='utf8')
+            origin = str(dependency.resolve())
+            root = tmp_path / 'root.model'
+            root.write_text(
+                'ontology: Root\nversion: 1\nimports:\n  tiny: tiny.model\n',
+                encoding='utf8',
+            )
+            entry = str(root)
+        params = {'file': entry} if imported else {'source': source}
+        expected = {
+            'code': 'MODEL_ERROR',
+            'message': message,
+            'path': origin,
+            'line': 4,
+            'column': column,
+        }
+        with pytest.raises(v1.SDKError) as failure:
+            v1.check(**params)
+        assert failure.value.as_dict() == expected
+
+        request = CHECK | {'params': params}
+        response = invoke_json(dict, 'sdk', source=json.dumps(request) + '\n')
+        assert response == {'version': 1, 'id': 'α', 'error': expected}
+        status, output, diagnostic = invoke(
+            'prove',
+            entry,
+            source='' if imported else source,
+        )
+        assert (status, output) == (2, '')
+        assert diagnostic.splitlines()[0] == f'{origin}:4:{column}: E001 {message}'
+
     def test_envelope(self: Self) -> None:
         """Validate the request and response envelopes."""
         cases: list[tuple[dict[str, object], str]] = [
@@ -131,6 +210,75 @@ class TestSDK:
         changed = TINY.replace('Point', 'Line')
         assert v1.ask('A is_a Point', source=TINY)['status'] == 'PROVED'
         assert v1.ask('A is_a Point', source=changed)['status'] == 'UNKNOWN'
+
+    @pytest.mark.parametrize(
+        ('target', 'verdict', 'exit_code', 'explanation'),
+        [
+            pytest.param(
+                'Square',
+                'PROVED',
+                0,
+                'Goal — Tile is a square\n1. Given Tile is a square.\n'
+                'Therefore Tile is a square.',
+                id='fact',
+            ),
+            pytest.param(
+                'Circle',
+                'DISPROVED',
+                1,
+                'Goal — Tile is not a circle\n1. Given Tile is not a circle.\n'
+                'Therefore Tile is not a circle.',
+                id='explicit-negation',
+            ),
+            pytest.param(
+                'Blue',
+                'UNKNOWN',
+                1,
+                'The available facts and rules do not establish Tile is a Blue. '
+                'The opposite has not been proved either.',
+                id='missing-evidence',
+            ),
+        ],
+    )
+    def test_proof_outcome(
+        self: Self,
+        target: str,
+        verdict: str,
+        exit_code: int,
+        explanation: str,
+    ) -> None:
+        """
+        Compare the same ground goal across Python, JSON Lines and the CLI.
+
+        Parameters
+        ----------
+        target : str
+            Class queried for the tile.
+        verdict : str
+            Expected SDK status and CLI verdict.
+        exit_code : int
+            Process status for the single proof obligation.
+        explanation : str
+            Complete SDK explanation for the goal.
+        """
+        source = (
+            'ontology: Shapes\nversion: 1\ndeclarations: implicit\nfacts:\n'
+            '  - Tile is_a Square\n  - ¬Tile is_a Circle\n'
+        )
+        goal = f'Tile is_a {target}'
+        expected = {'ontology': 'Shapes', 'status': verdict, 'explanation': explanation}
+        assert v1.ask(goal, source=source) == expected
+        request = CHECK | {'method': 'ask', 'params': {'goal': goal, 'source': source}}
+        response = invoke_json(dict, 'sdk', source=json.dumps(request) + '\n')
+        assert response == {'version': 1, 'id': 'α', 'result': expected}
+
+        output = cli_output(
+            'prove',
+            '-',
+            source=f'{source}proofs:\n  - {goal}\n',
+            expected=exit_code,
+        )
+        assert output.splitlines()[1] == f'{verdict} Tile is a {target}'
 
     def test_public_api(self: Self) -> None:
         """Check the public SDK surface."""

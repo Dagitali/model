@@ -62,6 +62,9 @@ the wheel or zoom buttons for detail.  Fit recenters the visible graph and Reset
 | Proofs | First-order proof search with selected supports, including prior lemmas when used. Steps appear in the inspector when available. Open or refuted goals have no incoming proof supports. In comparison plans, the original and translated checks feed a transfer decision. Its two incoming arrows are checks, even when the transfer is blocked. |
 | Analogies | Correspondences from a plan and their target obligations. The status on a mapped symbol describes the entire mapping. A checked-in link identifies a symbol mentioned in the obligation. Inspect the obligation for the selected evidence. |
 
+Repeated requests for the same goal share one proof node and one set of steps.  For example, listing
+`Tile is_a Polygon` twice under `proofs` in the geometry example shows one goal in the Proofs view.
+
 Empty views are omitted.  The explorer covers object relationships, Horn closure, proof-search goals
 and analogy plans.  It does not visualize every specialized solver or enumerate alternative proofs.
 The layout is intended for small and medium graphs.  Cycles and dense graphs can have overlapping

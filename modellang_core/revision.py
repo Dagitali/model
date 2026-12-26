@@ -4,20 +4,25 @@
 Recompute finite Horn consequences and compare independent proof snapshots.
 """
 
+from __future__ import annotations
+
+from collections import defaultdict
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Self
 
 from .kernel import require
 from .learning import assumptions
-from .logic import close, counterexample, matches, substitute, verdict
+from .logic import Atom, Program, Proof, close, counterexample, verdict
 from .syntax import compact, tree
 
 # SECTION: FUNCTIONS (1 of 2)
 
 
 def without(
-    source,
-    number,
-):
+    source: str,
+    number: str,
+) -> str:
     """
     Remove a marked premise while reserving its assumption number.
 
@@ -25,7 +30,7 @@ def without(
     ----------
     source : str
         Source text to interpret.
-    number : int
+    number : str
         Identifier of the assumption to inspect.
 
     Returns
@@ -63,9 +68,9 @@ def without(
 
 
 def affected(
-    program,
-    number,
-):
+    program: Program,
+    number: str,
+) -> set[Atom]:
     """
     Trace ground consequences reachable from the selected assumption.
 
@@ -73,7 +78,7 @@ def affected(
     ----------
     program : Program
         Parsed ontology, facts, rules and commands.
-    number : int
+    number : str
         Identifier of the assumption to inspect.
 
     Returns
@@ -83,20 +88,20 @@ def affected(
     """
     _, facts, rules, _ = program
     prefix = getattr(facts, 'schema', {}).get('namespace', '')
-    line = next(i for i, n, _ in assumptions(facts.original) if n == number)
+    source = getattr(facts, 'original', '')
+    line = next(i for i, n, _ in assumptions(source) if n == number)
     touched = {
         a for a, label in facts.items() if label == f'{prefix} fact line {line}'.strip()
     }
     label = (prefix + '.' if prefix else '') + f'assumption_{number}'
     _, index = close(facts, rules)
-    edges = {}
+    edges: defaultdict[Atom, set[Atom]] = defaultdict(set)
     for rule in rules:
-        for env, parents in matches(rule.body, index):
-            result = substitute(rule.head, env)
+        for result, parents in rule.conclusions(index):
             if rule.name == label:
                 touched.add(result)
             for parent in parents:
-                edges.setdefault(parent, set()).add(result)
+                edges[parent].add(result)
     pending = list(touched)
     while pending:
         for child in edges.get(pending.pop(), ()):
@@ -127,15 +132,15 @@ class Snapshot:
         Proof outcomes indexed by claim.
     """
 
-    program: tuple
-    ground: dict
-    claims: dict
+    program: Program
+    ground: Proof
+    claims: dict[str, str]
 
     @classmethod
     def build(
-        cls,
-        program,
-    ):
+        cls: type[Self],
+        program: Program,
+    ) -> Snapshot:
         """
         Capture the current facts and claim outcomes for comparison.
 
@@ -152,9 +157,10 @@ class Snapshot:
         _, facts, rules, commands = program
         ground, index = close(facts, rules)
         claims = {}
-        for kind, arg in commands:
-            if kind == 'theorem':
-                proof, _ = close(dict.fromkeys([*facts, *arg.body]), rules)
+        for cmd in commands:
+            if cmd[0] == 'theorem':
+                arg = cmd[1]
+                proof, _ = close(facts | dict.fromkeys(arg.body, 'assumption'), rules)
                 claims[arg.name] = (
                     'PROVED'
                     if arg.head in proof
@@ -162,11 +168,11 @@ class Snapshot:
                     if counterexample(index, arg)
                     else 'UNKNOWN'
                 )
-            elif kind == 'prove':
-                claims[compact(arg)] = verdict(ground, arg)
-        if 'formulas' in getattr(facts, 'schema', {}) and (
-            claims
-            or any(k in ('lemma', 'theorem') for k, _, _ in facts.schema['formulas'])
+            elif cmd[0] == 'prove':
+                claims[compact(cmd[1])] = verdict(ground, cmd[1])
+        schema = getattr(facts, 'schema', {})
+        if 'formulas' in schema and (
+            claims or any(k in ('lemma', 'theorem') for k, _, _ in schema['formulas'])
         ):
             from .search import run_search
 
@@ -177,10 +183,10 @@ class Snapshot:
         return cls(program, ground, claims)
 
     def report(
-        self,
-        after,
-        number=None,
-    ):
+        self: Self,
+        after: Snapshot,
+        number: str | None = None,
+    ) -> list[str]:
         """
         Report changes in support and verdicts after a retraction.
 
@@ -188,7 +194,7 @@ class Snapshot:
         ----------
         after : Snapshot
             Theory state after the proposed change.
-        number : int, optional
+        number : str, optional
             Identifier of the assumption to inspect.
 
         Returns
@@ -222,11 +228,11 @@ class Snapshot:
 
 
 def conflict_report(
-    text,
-    path,
-    error,
-    active,
-):
+    text: str,
+    path: Path | None,
+    error: ValueError,
+    active: str,
+) -> str:
     """
     Explain which individual retractions would resolve the conflict.
 
@@ -246,7 +252,7 @@ def conflict_report(
     str
         Explanation of candidate retractions.
     """
-    from .certificates import checked
+    from .validation import checked
 
     lines = ['Rejected edit · ' + str(error)]
     current = {(n, body) for _, n, body in assumptions(active)}

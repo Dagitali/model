@@ -70,7 +70,7 @@ you expect and how the change would affect existing ontologies, CLI users and SD
 
 ## Maintenance Expectations
 
-The [version boundaries] describe compatibility for MODEL 0.1.1, its language features, and the SDK.
+The [version boundaries] describe compatibility for MODEL 0.1.2, its language features, and the SDK.
 Review the [release policy] for the steps between validation and publication.  See
 [maintenance and disclosure] for security reports.
 

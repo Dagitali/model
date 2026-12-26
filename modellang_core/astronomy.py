@@ -4,17 +4,24 @@
 Simple orbital hierarchies, mean distances and vacuum light travel times.
 """
 
+from __future__ import annotations
+
 import argparse
 import re
-import sys
 from decimal import Decimal, localcontext
 from fractions import Fraction
 from itertools import combinations
 from pathlib import Path
+from typing import TYPE_CHECKING
 
+from .commands import run_report
 from .kernel import require
-from .logic import ID, close
+from .logic import ID, Program, close
 from .si import _number, convert, display
+from .syntax import Node, typed_facts
+
+if TYPE_CHECKING:
+    from .modules import Module
 
 # SECTION: CONSTANTS
 
@@ -39,8 +46,8 @@ BODIES = set(
 
 
 def meters(
-    unit,
-):
+    unit: str,
+) -> Fraction | int:
     """
     Convert a unit of astronomical length to meters.
 
@@ -60,8 +67,8 @@ def meters(
 
 
 def light_time(
-    distance,
-):
+    distance: Fraction,
+) -> str:
     """
     Format the vacuum travel time for the specified distance.
 
@@ -89,9 +96,9 @@ def light_time(
 
 
 def read_block(
-    module,
-    block,
-):
+    module: Module,
+    block: Node,
+) -> dict[str, str]:
     """
     Compile orbital relationships and measurements into facts.
 
@@ -107,9 +114,7 @@ def read_block(
     dict
         Orbital data and measurements by body.
     """
-    alias = next((k for k, v in module.imports.items() if v.path == STANDARD), None)
-    block.check(alias, 'astronomy requires a direct import of std.astronomy')
-    prefix = alias + '.'
+    prefix = module.import_prefix(STANDARD, block)
     facts = module.program[1]
     sections = {}
     for key, _, part in block.mapping():
@@ -124,11 +129,11 @@ def read_block(
     report = {}
 
     def add(
-        p,
-        x,
-        y,
-        row,
-    ):
+        p: str,
+        x: str,
+        y: str,
+        row: Node,
+    ) -> None:
         """
         Record a relationship with its source location.
 
@@ -165,12 +170,13 @@ def read_block(
         ('periods', 'OrbitalPeriod', 'orbital_period', 'shorter_period_than'),
     ):
         values = {}
-        groups = {}
+        groups: dict[str, list[str]] = {}
         for name, (value, row) in sections.get(key, {}).items():
             row.check(name in parents, 'measurement requires an orbiting body')
             tokens = value.split()
             row.check(len(tokens) == 2, 'expected VALUE UNIT')
             number, unit = tokens
+            factor: Fraction | int
             try:
                 if key == 'periods':
                     require(unit in TIMES, 'expected s, min, h, d or a')
@@ -181,7 +187,7 @@ def read_block(
                     symbol = 'm'
                 amount = _number(number) * factor
             except ValueError as exc:
-                row.check(False, str(exc))
+                row.fail(str(exc))
             row.check(amount > 0, 'orbital measurements must be positive')
             ident = name + '_' + rel
             row.check(ident not in bodies, 'reserved measurement name ' + ident)
@@ -204,9 +210,9 @@ def read_block(
 
 
 def orbit(
-    program,
-    name,
-):
+    program: Program,
+    name: str,
+) -> str:
     """
     Trace the chain of primary bodies from a named object.
 
@@ -223,7 +229,7 @@ def orbit(
         Description of the recorded orbit chain.
     """
     _, facts, rules, _ = program
-    require(hasattr(facts, 'module'), 'load an astronomy ontology')
+    facts = typed_facts(facts, 'load an astronomy ontology')
     subject = facts.module.resolve(name, 'individual')
     proof, _ = close(facts, rules)
     require(
@@ -243,9 +249,9 @@ def orbit(
 
 
 def evaluate(
-    args,
-    program=None,
-):
+    args: list[str],
+    program: Program | None = None,
+) -> str:
     """
     Evaluate a distance, light time or orbit request.
 
@@ -283,9 +289,40 @@ def evaluate(
     )
 
 
+def _render_command(
+    args: argparse.Namespace,
+) -> str:
+    """
+    Inspect a saved system or calculate a distance or light time.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Orbit, report or conversion operands.
+
+    Returns
+    -------
+    str
+        Formatted astronomy result.
+    """
+    from .validation import checked_file
+
+    program = None
+    request = [args.op]
+    if args.op in ('orbit', 'report'):
+        program = checked_file(args.file)
+        if args.op == 'orbit':
+            request.append(args.body)
+    else:
+        request.extend([args.value, args.unit])
+        if args.op == 'convert':
+            request.extend(['to', args.target])
+    return evaluate(request, program)
+
+
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the astronomy command.
 
@@ -299,8 +336,6 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
-    from .certificates import checked
-
     parser = argparse.ArgumentParser(
         prog='model astronomy',
         description='Inspect orbits and convert astronomical distances.',
@@ -323,25 +358,7 @@ def command(
             if op == 'convert':
                 p.add_argument('link', choices=['to'], metavar='to')
                 p.add_argument('target')
-    try:
-        args = parser.parse_args(argv)
-        program = None
-        request = [args.op]
-        if args.op in ('orbit', 'report'):
-            program = checked(args.file.read_text(encoding='utf8'), args.file)
-            if args.op == 'orbit':
-                request.append(args.body)
-        else:
-            request.extend([args.value, args.unit])
-            if args.op == 'convert':
-                request.extend(['to', args.target])
-        print(evaluate(request, program))
-    except SystemExit as exc:
-        return exc.code
-    except (ValueError, OSError, RecursionError) as exc:
-        print(f'model astronomy: {exc}', file=sys.stderr)
-        return 2
-    return 0
+    return run_report(parser, argv, _render_command)
 
 
 # !SECTION

@@ -4,17 +4,25 @@
 Geological time intervals and compilation of field observations.
 """
 
+from __future__ import annotations
+
 import argparse
 import re
-import sys
+from collections.abc import Iterator
 from decimal import Decimal, localcontext
 from fractions import Fraction
-from itertools import combinations
+from itertools import combinations, pairwise
 from pathlib import Path
+from typing import TYPE_CHECKING
 
+from .commands import run_report
 from .kernel import require
-from .logic import ID, close
+from .logic import ID, Program, Proof, close
 from .si import _number, convert, display
+from .syntax import Node, typed_facts
+
+if TYPE_CHECKING:
+    from .modules import Module
 
 # SECTION: CONSTANTS
 
@@ -32,7 +40,12 @@ ROCKS = {
     'MetamorphicRock': 'Marble Gneiss Quartzite Slate',
 }
 KINDS = {'Rock', *ROCKS, *(n for group in ROCKS.values() for n in group.split())}
-UNITS = {'a': Fraction(1, 10**6), 'ka': Fraction(1, 1000), 'Ma': 1, 'Ga': 1000}
+UNITS: dict[str, Fraction | int] = {
+    'a': Fraction(1, 10**6),
+    'ka': Fraction(1, 1000),
+    'Ma': 1,
+    'Ga': 1000,
+}
 
 
 # !SECTION
@@ -41,7 +54,9 @@ UNITS = {'a': Fraction(1, 10**6), 'ka': Fraction(1, 1000), 'Ma': 1, 'Ga': 1000}
 # SECTION: FUNCTIONS
 
 
-def scale():
+def scale() -> Iterator[
+    tuple[str, str, Fraction | int, Fraction | int, Fraction, Fraction | int]
+]:
     """
     Enumerate the geological time scale with boundary uncertainties.
 
@@ -51,18 +66,19 @@ def scale():
         Rank, interval name and boundary measurements.
     """
     for rank, entries in BOUNDS.items():
-        start = delta = 0
+        start: Fraction | int = 0
+        delta: Fraction | int = 0
         for item in entries.split():
-            name, end, *errors = item.split(':')
-            end = Fraction(end)
+            name, boundary, *errors = item.split(':')
+            end = Fraction(boundary)
             error = Fraction(errors[0]) if errors else 0
             yield rank, name, start, delta, end, error
             start, delta = end, error
 
 
 def intervals(
-    bounds,
-):
+    bounds: tuple[Fraction, Fraction],
+) -> Iterator[tuple[str, str, bool]]:
     """
     Enumerate time intervals that overlap the measured bounds.
 
@@ -83,9 +99,9 @@ def intervals(
 
 
 def measurement(
-    value,
-    length=False,
-):
+    value: str,
+    length: bool = False,
+) -> tuple[Fraction, Fraction]:
     """
     Normalize a measurement to lower and upper limits.
 
@@ -100,11 +116,18 @@ def measurement(
     -------
     tuple
         Normalized lower and upper bounds.
+
+    Raises
+    ------
+    ValueError
+        If the measurement does not include a value and unit.
     """
     m = re.fullmatch(r'(\S+?)(?:\s*(?:±|\+/-)\s*(\S+))?\s+(\S+)', value.strip())
-    require(m, 'expected VALUE [± ERROR] UNIT')
+    if not m:
+        raise ValueError('expected VALUE [± ERROR] UNIT')
     center, width = _number(m[1]), _number(m[2] or '0')
     require(center >= width >= 0, 'negative measurement, error or lower endpoint')
+    factor: Fraction | int
     if length:
         factor = convert(1, m[3], 'm')
     else:
@@ -114,9 +137,9 @@ def measurement(
 
 
 def compare(
-    a,
-    b,
-):
+    a: tuple[Fraction, Fraction],
+    b: tuple[Fraction, Fraction],
+) -> str:
     """
     Compare the ages of two possibly overlapping intervals.
 
@@ -142,9 +165,9 @@ def compare(
 
 
 def report(
-    bounds,
-    length=False,
-):
+    bounds: tuple[Fraction, Fraction],
+    length: bool = False,
+) -> str:
     """
     Format a measurement range with applicable time labels.
 
@@ -171,9 +194,9 @@ def report(
 
 
 def date(
-    fraction,
-    half_life,
-):
+    fraction: str,
+    half_life: str,
+) -> str:
     """
     Estimate elapsed time from the remaining fraction and half-life.
 
@@ -195,14 +218,14 @@ def date(
     require(lo > 0, 'half-life must be positive')
     d = f.denominator
     if f.numerator == 1 and d & (d - 1) == 0:
-        cycles = d.bit_length() - 1
-        return report((lo * cycles, hi * cycles))
+        whole_cycles = d.bit_length() - 1
+        return report((lo * whole_cycles, hi * whole_cycles))
     with localcontext() as ctx:
         ctx.prec = 36
 
         def decimal(
-            q,
-        ):
+            q: Fraction,
+        ) -> Decimal:
             """
             Convert a rational value to decimal for display.
 
@@ -223,9 +246,9 @@ def date(
 
 
 def read_block(
-    module,
-    block,
-):
+    module: Module,
+    block: Node,
+) -> dict[str, str]:
     """
     Compile field observations and their measured ranges.
 
@@ -241,11 +264,9 @@ def read_block(
     dict
         Compiled observations by identifier.
     """
-    alias = next((k for k, v in module.imports.items() if v.path == STANDARD), None)
-    block.check(alias, 'geology requires a direct import of std.geology')
-    prefix = alias + '.'
+    prefix = module.import_prefix(STANDARD, block)
     facts = module.program[1]
-    parts = {}
+    parts: dict[str, dict[str, tuple[str, Node]]] = {}
     for section, _, part in block.mapping():
         part.check(
             section in ('rocks', 'sections', 'ages', 'thicknesses'),
@@ -263,11 +284,11 @@ def read_block(
     results = {}
 
     def add(
-        p,
-        x,
-        y,
-        row,
-    ):
+        p: str,
+        x: str,
+        y: str,
+        row: Node,
+    ) -> None:
         """
         Record a field relationship with its source location.
 
@@ -300,7 +321,7 @@ def read_block(
             try:
                 bounds = measurement(value, length)
             except ValueError as exc:
-                row.check(False, str(exc))
+                row.fail(str(exc))
             results[name + ' ' + ('thickness' if length else 'age')] = report(
                 bounds,
                 length,
@@ -322,7 +343,8 @@ def read_block(
             add(prefix + 'older_than', x, y, parts['ages'][x][1])
     for _name, (value, row) in parts.get('sections', {}).items():
         m = re.fullmatch(r'(upright|overturned|unknown) \[([^\]]+)\]', value)
-        row.check(m, 'expected orientation [bottom, ..., top]')
+        if not m:
+            row.fail('expected orientation [bottom, ..., top]')
         layers = [v.strip() for v in m[2].split(',')]
         row.check(
             len(layers) >= 2
@@ -332,7 +354,7 @@ def read_block(
         )
         for layer in layers:
             add('isa', layer, prefix + 'Stratum', row)
-        for x, y in zip(layers, layers[1:], strict=False):
+        for x, y in pairwise(layers):
             add(prefix + 'below', x, y, row)
             if m[1] != 'unknown':
                 if m[1] == 'overturned':
@@ -343,9 +365,9 @@ def read_block(
 
 
 def validate(
-    ages,
-    proof,
-):
+    ages: dict[str, tuple[Fraction, Fraction]],
+    proof: Proof,
+) -> None:
     """
     Check inferred age relationships against recorded measurements.
 
@@ -365,9 +387,9 @@ def validate(
 
 
 def evaluate(
-    args,
-    program=None,
-):
+    args: list[str],
+    program: Program | None = None,
+) -> str:
     """
     Evaluate a geological comparison or dating request.
 
@@ -390,8 +412,8 @@ def evaluate(
     """
 
     def age(
-        value,
-    ):
+        value: str,
+    ) -> tuple[Fraction, Fraction]:
         """
         Look up a named age or parse an explicit range.
 
@@ -407,7 +429,7 @@ def evaluate(
         """
         if program and re.fullmatch(ID, value):
             facts = program[1]
-            require(hasattr(facts, 'geology_ages'), 'load a geological ontology')
+            facts = typed_facts(facts, 'load a geological ontology', 'geology_ages')
             key = facts.module.resolve(value, 'individual')
             require(key in facts.geology_ages, 'no age for ' + value)
             return facts.geology_ages[key]
@@ -433,7 +455,7 @@ def evaluate(
         a, b = ' '.join(args[1:i]), ' '.join(args[i + 1 :])
         if program and all(re.fullmatch(ID, v) for v in (a, b)):
             _, facts, rules, _ = program
-            require(hasattr(facts, 'geology_ages'), 'load a geological ontology')
+            facts = typed_facts(facts, 'load a geological ontology', 'geology_ages')
             x, y = (facts.module.resolve(v, 'individual') for v in (a, b))
             proof, _ = close(facts, rules)
             require(
@@ -454,8 +476,8 @@ def evaluate(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the geology command.
 
@@ -469,6 +491,8 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
+    from .validation import checked_file
+
     parser = argparse.ArgumentParser(
         prog='model geology',
         description='Compare geological ages and inspect field observations.',
@@ -484,21 +508,15 @@ def command(
         child = sub.add_parser(op, help=desc, description=desc)
         if op != 'scale':
             child.add_argument('values', nargs=1 if op == 'report' else '+')
-    try:
-        args = parser.parse_args(argv)
-        if args.op == 'report':
-            from .certificates import checked
-
-            path = Path(args.values[0])
-            print(evaluate(['report'], checked(path.read_text(encoding='utf8'), path)))
-        else:
-            print(evaluate([args.op, *getattr(args, 'values', [])]))
-    except SystemExit as exc:
-        return exc.code
-    except (ValueError, OSError, RecursionError) as exc:
-        print(f'model geology: {exc}', file=sys.stderr)
-        return 2
-    return 0
+    return run_report(
+        parser,
+        argv,
+        lambda args: (
+            evaluate(['report'], checked_file(Path(args.values[0])))
+            if args.op == 'report'
+            else evaluate([args.op, *getattr(args, 'values', [])])
+        ),
+    )
 
 
 # !SECTION

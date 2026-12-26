@@ -14,6 +14,37 @@ from modellang_core.database import Database
 # SECTION: TESTS
 
 
+class TestRevisionSelection:
+    """Check version boundaries before binding SQLite parameters."""
+
+    @pytest.mark.parametrize(
+        ('revision', 'message'),
+        [
+            (0, 'unknown ontology or revision: Demo 0'),
+            (2**63 - 1, f'unknown ontology or revision: Demo {2**63 - 1}'),
+            (2**63, 'revision exceeds SQLite integer range'),
+            (str(2**63), 'revision exceeds SQLite integer range'),
+        ],
+    )
+    def test_invalid_revision(
+        self: Self,
+        revision: int | str,
+        message: str,
+    ) -> None:
+        """
+        Preserve the requested version in lookup and range diagnostics.
+
+        Parameters
+        ----------
+        revision : int or str
+            Missing revision or a number beyond SQLite's integer range.
+        message : str
+            Expected validation diagnostic.
+        """
+        with Database(':memory:') as db, pytest.raises(ValueError, match=message):
+            db.revision('Demo', revision)
+
+
 class TestDatabaseTransactions:
     """Exercise database transactions."""
 
@@ -47,6 +78,25 @@ class TestDatabaseTransactions:
             assert (
                 restored.conn.execute('SELECT parent_id FROM child').fetchone()[0] == 1
             )
+
+    def test_invalid_report(self: Self) -> None:
+        """Reject a stored array where a revision requires an object."""
+        with Database(':memory:') as db:
+            db.load('ontology: Demo\nversion: 1\n')
+            db.conn.execute("UPDATE revisions SET ir = '[]'")
+            with pytest.raises(ValueError, match='invalid revision ir'):
+                db.induction('Demo')
+
+    def test_revision_summary(self: Self) -> None:
+        """Return the same summary through load, lookup, revert and history."""
+        with Database(':memory:') as db:
+            first = db.load('ontology: Demo\nversion: 1\n')
+            second = db.revert('Demo', 1)
+            assert first == db.revision('Demo', 1)
+            assert second == db.revision('Demo')
+            assert db.history('Demo') == [first, second]
+            assert second['id'] != first['id']
+            assert second['version'] == first['version'] + 1
 
     def test_rollback(self: Self) -> None:
         """Discard a failed transaction without closing the database."""

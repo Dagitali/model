@@ -4,9 +4,17 @@
 Versioned editor requests for the same checked sessions used by the CLI.
 """
 
+from __future__ import annotations
+
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Self
+
 from .construct import ProofSession
 from .explorer import explore, explorer_html
 from .kernel import require
+
+if TYPE_CHECKING:
+    from .editor import Doc
 
 # SECTION: CLASSES
 
@@ -14,18 +22,18 @@ from .kernel import require
 class Workbench:
     """Manage interactive proof sessions and versioned editor actions."""
 
-    def __init__(self):
+    def __init__(self: Self) -> None:
         """Initialize the session registry and revision counter."""
-        self.sessions = {}
+        self.sessions: dict[Path, tuple[int, ProofSession]] = {}
         self.serial = 0
 
     def request(
-        self,
-        action,
-        doc,
-        params,
-        version,
-    ):
+        self: Self,
+        action: str,
+        doc: Doc,
+        params: dict[str, Any],
+        version: int | None,
+    ) -> dict[str, Any] | str:
         """
         Handle an editor action against the specified document revision.
 
@@ -37,8 +45,8 @@ class Workbench:
             Source buffer and its symbol index.
         params : dict
             Arguments supplied by the language client.
-        version : int
-            Editor document revision.
+        version : int or None
+            Editor revision, or None when the file is not open.
 
         Returns
         -------
@@ -66,15 +74,15 @@ class Workbench:
         if op == 'open':
             session = previous[1] if previous else fresh
         else:
-            require(
-                previous and params.get('revision') == previous[0],
-                'Proof context changed. Reopen Construct Proof.',
-            )
+            if previous is None or params.get('revision') != previous[0]:
+                raise ValueError('Proof context changed. Reopen Construct Proof.')
             session = previous[1]
-            if op == 'apply':
-                session.apply(params.get('number'))
-            elif op == 'focus':
-                session.focus(params.get('number'))
+            if op in ('apply', 'focus'):
+                number = params.get('number')
+                if isinstance(number, bool) or not isinstance(number, (int, str)):
+                    raise ValueError(f'{op} requires a choice number or name')
+                select = session.apply if op == 'apply' else session.focus
+                select(number)
             elif op == 'undo':
                 session.undo()
             elif op == 'reset':

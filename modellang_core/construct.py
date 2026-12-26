@@ -4,23 +4,27 @@
 Construct positive Horn proofs interactively and replay them independently.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import sys
 from copy import deepcopy
 from pathlib import Path
+from typing import Any, Self
 
-from .certificates import checked, completion, horn_payload, pack
+from .certificates import ProofStep, completion, horn_payload, pack
 from .kernel import replay, require
-from .logic import matches, render, substitute
+from .logic import Atom, predicate_index, render
+from .validation import checked
 
 # SECTION: FUNCTIONS (1 of 3)
 
 
 def save_new(
-    path,
-    data,
-):
+    path: str | Path,
+    data: dict[str, Any],
+) -> None:
     """
     Write a new session file without overwriting an existing file.
 
@@ -55,7 +59,7 @@ class ProofSession:
     """
 
     def __init__(
-        self,
+        self: Self,
         path: str | Path,
         *,
         source: str | None = None,
@@ -89,7 +93,7 @@ class ProofSession:
         )
 
     @property
-    def lock(self) -> str:
+    def lock(self: Self) -> str:
         """
         Identify the underlying proof inputs.
 
@@ -101,7 +105,7 @@ class ProofSession:
         return self._base['lock']
 
     @property
-    def _active(self):
+    def _active(self: Self) -> dict[str, Any]:
         """
         Locate the obligation currently in focus.
 
@@ -113,9 +117,9 @@ class ProofSession:
         return self._claims[self.current - 1]
 
     def _rows(
-        self,
-        claim,
-    ):
+        self: Self,
+        claim: dict[str, Any],
+    ) -> list[Atom]:
         """
         Collect base facts, assumptions and derived rows in proof order.
 
@@ -132,9 +136,9 @@ class ProofSession:
         return [*self._base['facts'], *claim['given'], *(s[2] for s in claim['steps'])]
 
     def _done(
-        self,
-        claim,
-    ):
+        self: Self,
+        claim: dict[str, Any],
+    ) -> bool:
         """
         Check whether the target is present among the available rows.
 
@@ -151,7 +155,7 @@ class ProofSession:
         return claim['goal'] in self._rows(claim)
 
     @property
-    def complete(self) -> bool:
+    def complete(self: Self) -> bool:
         """
         Check all proof obligations.
 
@@ -162,7 +166,7 @@ class ProofSession:
         """
         return all(map(self._done, self._claims))
 
-    def goals(self) -> list[dict[str, object]]:
+    def goals(self: Self) -> list[dict[str, object]]:
         """
         List the proof obligations.
 
@@ -183,7 +187,7 @@ class ProofSession:
         ]
 
     def focus(
-        self,
+        self: Self,
         key: int | str,
     ) -> None:
         """
@@ -203,7 +207,7 @@ class ProofSession:
         i = select(key, names, 'goal')
         self.current = i + 1
 
-    def context(self) -> list[dict[str, object]]:
+    def context(self: Self) -> list[dict[str, object]]:
         """
         Inspect available premises for the active goal.
 
@@ -223,7 +227,7 @@ class ProofSession:
             for i, (a, label) in enumerate(zip(self._rows(c), labels, strict=False), 1)
         ]
 
-    def _options(self):
+    def _options(self: Self) -> list[tuple[str, list[int], Atom]]:
         """
         Enumerate distinct applicable steps for the current obligation.
 
@@ -236,21 +240,18 @@ class ProofSession:
             return []
         rows = self._rows(self._active)
         ids = {a: i for i, a in enumerate(rows)}
-        index = {}
-        for atom in ids:
-            index.setdefault(atom[0], []).append(atom)
-        options = {}
+        index = predicate_index(ids)
+        options: dict[tuple[str, Atom], tuple[str, list[int], Atom]] = {}
         for rule in self._rules:
-            for env, parents in matches(rule.body, index):
-                result = substitute(rule.head, env)
+            for result, parents in rule.conclusions(index):
                 if result not in ids:
                     options.setdefault(
                         (rule.name, result),
-                        [rule.name, [ids[p] for p in parents], result],
+                        (rule.name, [ids[p] for p in parents], result),
                     )
         return list(options.values())
 
-    def choices(self) -> list[dict[str, object]]:
+    def choices(self: Self) -> list[dict[str, object]]:
         """
         List applicable rule instances.
 
@@ -270,10 +271,10 @@ class ProofSession:
         ]
 
     def _replay(
-        self,
-        steps,
-        goal,
-    ):
+        self: Self,
+        steps: list[ProofStep],
+        goal: Atom,
+    ) -> None:
         """
         Replay the selected steps against the specified goal.
 
@@ -288,7 +289,7 @@ class ProofSession:
         pack(dict(self._base, claims=[claim]))
 
     def apply(
-        self,
+        self: Self,
         key: int | str,
     ) -> str:
         """
@@ -311,13 +312,14 @@ class ProofSession:
         """
         options = self._options()
         i = select(key, [s[0] for s in options], 'application')
-        step = options[i]
+        rule, references, conclusion = options[i]
+        step: ProofStep = [rule, references, conclusion]
         steps = self._active['steps']
-        self._replay(steps + [step], step[2])
+        self._replay(steps + [step], conclusion)
         steps.append(step)
-        return render(step[2])
+        return render(conclusion)
 
-    def hint(self) -> dict[str, object] | None:
+    def hint(self: Self) -> dict[str, object] | None:
         """
         Replay a possible completion without changing the proof.
 
@@ -338,15 +340,17 @@ class ProofSession:
         if tail is None:
             return None
         self._replay(c['steps'] + tail, c['goal'])
+        conclusion = tail[0][2]
+        assert isinstance(conclusion, tuple)
         for option in self.choices():
             if (option['rule'], option['conclusion']) == (
                 tail[0][0],
-                render(tail[0][2]),
+                render(conclusion),
             ):
                 return dict(option, remaining=len(tail))
         raise ValueError('replayed step unavailable')
 
-    def undo(self) -> None:
+    def undo(self: Self) -> None:
         """
         Remove the latest step of the active proof.
 
@@ -358,13 +362,13 @@ class ProofSession:
         require(self._active['steps'], 'no step to undo')
         self._active['steps'].pop()
 
-    def reset(self) -> None:
+    def reset(self: Self) -> None:
         """
         Discard steps for the active goal only.
         """
         self._active['steps'].clear()
 
-    def certificate(self) -> dict[str, object]:
+    def certificate(self: Self) -> dict[str, object]:
         """
         Package and replay the finished proof.
 
@@ -382,7 +386,7 @@ class ProofSession:
         return pack(dict(self._base, claims=self._claims))
 
     def verify(
-        self,
+        self: Self,
         doc: dict[str, object],
     ) -> None:
         """
@@ -407,7 +411,7 @@ class ProofSession:
         )
 
     def save(
-        self,
+        self: Self,
         path: str | Path,
     ) -> None:
         """
@@ -430,10 +434,10 @@ class ProofSession:
 
     @classmethod
     def resume(
-        cls,
+        cls: type[Self],
         path: str | Path,
         snapshot: str | Path,
-    ) -> 'ProofSession':
+    ) -> ProofSession:
         """
         Restore a session after checking the source lock.
 
@@ -490,10 +494,10 @@ class ProofSession:
 
 
 def select(
-    key,
-    names,
-    what,
-):
+    key: int | str,
+    names: list[str],
+    what: str,
+) -> int:
     """
     Resolve a name or one-based selection to a zero-based index.
 
@@ -551,8 +555,8 @@ quit               leave the session"""
 
 
 def show(
-    session,
-):
+    session: ProofSession,
+) -> None:
     """
     Print the active goal and available proof steps.
 
@@ -576,8 +580,8 @@ def show(
 
 
 def describe(
-    o,
-):
+    o: dict[str, Any],
+) -> str:
     """
     Format a numbered rule application and its premises.
 
@@ -595,9 +599,9 @@ def describe(
 
 
 def execute(
-    session,
-    line,
-):
+    session: ProofSession,
+    line: str,
+) -> None:
     """
     Apply an interactive command to the current proof session.
 
@@ -640,7 +644,9 @@ def execute(
         else:
             print(describe(option), '· verified path length', option['remaining'])
             if op == 'next':
-                session.apply(option['number'])
+                number = option['number']
+                assert isinstance(number, int)
+                session.apply(number)
                 show(session)
     elif op in ('goals', 'focus', 'undo', 'reset', 'apply'):
         if op == 'focus':
@@ -663,8 +669,8 @@ def execute(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the proof construction command.
 

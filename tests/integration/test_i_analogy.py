@@ -21,6 +21,7 @@ from modellang_core.analogy import (
     verify_analogy,
 )
 from modellang_core.database import Database
+from modellang_core.syntax import parse
 from tests import EXAMPLES
 from tests.support import checked_field
 from tests.support.cli import cli_error, cli_output, invoke_json
@@ -110,11 +111,21 @@ class TestAnalogy(FileSuite, SubtestSuite):
                     verify_analogy(ECOLOGY, EDUCATION, mapping)
                 assert reason in str(error.value)
 
+    def test_bad_plan(self: Self) -> None:
+        """Reject an ordinary ontology where a comparison plan is required."""
+        with pytest.raises(ValueError, match='expected a standalone analogy plan'):
+            read_plan(ECOLOGY)
+
     def test_bad_selection(self: Self) -> None:
         """Reject an invalid claim selection."""
         for names in [['missing'], ['rooted', 'rooted']]:
             with pytest.raises(ValueError, match='unknown or duplicate source theorem'):
                 verify_analogy(ECOLOGY, EDUCATION, MAPPING, theorems=names)
+
+    def test_baseless_plan(self: Self) -> None:
+        """Require a location for resolving relative plan endpoints."""
+        with pytest.raises(ValueError, match='require an input file path'):
+            parse(PLAN_TEXT)
 
     def test_best(self: Self) -> None:
         """Rank structural matches."""
@@ -160,6 +171,15 @@ class TestAnalogy(FileSuite, SubtestSuite):
         self.path.write_text(PLAN_TEXT, encoding='utf-8')
         with pytest.raises(ValueError, match='inside the plan directory'):
             read_plan(self.path)
+
+    def test_first_order_requirement(self: Self) -> None:
+        """Reject an endpoint without first-order formula support."""
+        self.path.write_text(
+            f'ontology: Simple\n{compatibility_header(3)}\nclasses:\n  - A\n',
+            encoding='utf-8',
+        )
+        with pytest.raises(ValueError, match='requires a first-order ontology'):
+            suggest_analogies(self.path, EDUCATION)
 
     def test_gate(self: Self) -> None:
         """Enforce analogy prerequisites."""

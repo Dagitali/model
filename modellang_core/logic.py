@@ -11,8 +11,9 @@ The shared operations include substitution, closure and proof replay.
 from __future__ import annotations
 
 import re
-from collections.abc import Collection, Iterable, Mapping
+from collections.abc import Collection, Hashable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
+from typing import Literal
 
 # SECTION: CONSTANTS (1 of 2)
 
@@ -370,6 +371,26 @@ class Rule:
         premises = ' and '.join(map(render, self.body))
         return f'{self.name}: if {premises} then {render(self.head)}'
 
+    def conclusions(
+        self: Rule,
+        index: Index,
+    ) -> Iterator[tuple[Atom, tuple[Atom, ...]]]:
+        """
+        Instantiate each conclusion in premise match order.
+
+        Parameters
+        ----------
+        index : Index
+            Available facts grouped by predicate.
+
+        Yields
+        ------
+        tuple
+            Ground conclusion and its ordered supporting facts.
+        """
+        for bindings, parents in matches(self.body, index):
+            yield substitute(self.head, bindings), parents
+
 
 # !SECTION
 
@@ -377,7 +398,10 @@ class Rule:
 # SECTION: TYPE ALIASES (2 of 2)
 
 
-Program = tuple[str, dict[Atom, str], list[Rule], list[tuple[str, object]]]
+type Query = tuple[tuple[str, ...], tuple[Atom, ...]]
+type ProofRequest = tuple[Literal['prove'], Atom] | tuple[Literal['theorem'], Rule]
+type Command = ProofRequest | tuple[Literal['select'], Query]
+Program = tuple[str, dict[Atom, str], list[Rule], list[Command]]
 
 
 # !SECTION
@@ -442,7 +466,7 @@ def legacy(
     allow_version = False
     facts: dict[Atom, str] = {}
     rules: dict[str, Rule] = {}
-    commands: list[tuple[str, object]] = []
+    commands: list[Command] = []
     labels = set()
     for n, raw in enumerate(source.splitlines(), 1):
         line = ' '.join(raw.partition('#')[0].split())
@@ -540,6 +564,28 @@ def matches(
     return rows
 
 
+def predicate_index(
+    atoms: Iterable[Atom],
+) -> Index:
+    """
+    Group facts by predicate in their original proof order.
+
+    Parameters
+    ----------
+    atoms : iterable of Atom
+        Ground facts available for matching.
+
+    Returns
+    -------
+    Index
+        Candidate facts for each predicate.
+    """
+    index: Index = {}
+    for atom in atoms:
+        index.setdefault(atom[0], []).append(atom)
+    return index
+
+
 def close(
     facts: Mapping[Atom, str],
     rules: Collection[Rule],
@@ -567,12 +613,10 @@ def close(
     proof: Proof = {a: (label, ()) for a, label in facts.items()}
     while True:
         size = len(proof)
-        index: Index = {}
-        for a in proof:
-            index.setdefault(a[0], []).append(a)
+        index = predicate_index(proof)
         for rule in rules:
-            for env, parents in matches(rule.body, index):
-                proof.setdefault(substitute(rule.head, env), (rule.name, parents))
+            for result, parents in rule.conclusions(index):
+                proof.setdefault(result, (rule.name, parents))
         if len(proof) == size:
             for a in proof:
                 if a[0].startswith('¬') and opposite(a) in proof:
@@ -665,6 +709,58 @@ def _verify_steps(
 # SECTION: FUNCTIONS (4 of 4)
 
 
+def required_steps[T: Hashable](
+    goals: Iterable[T],
+    reverse_dependencies: Iterable[tuple[T, Iterable[T]]],
+) -> set[T]:
+    """
+    Collect the steps supporting the selected conclusions.
+
+    Parameters
+    ----------
+    goals : iterable
+        Requested atoms or search step identifiers.
+    reverse_dependencies : iterable
+        Pairs of a step and its premises, with dependents before premises.
+
+    Returns
+    -------
+    set
+        Goals and their transitive prerequisites.
+    """
+    needed = set(goals)
+    for step, parents in reverse_dependencies:
+        if step in needed:
+            needed.update(parents)
+    return needed
+
+
+def trace(
+    proof: Proof,
+    goals: Iterable[Atom],
+) -> list[Atom]:
+    """
+    Trace the proof rows supporting a set of conclusions.
+
+    Parameters
+    ----------
+    proof : dict
+        Derived atoms and their supporting evidence.
+    goals : iterable
+        Conclusions whose supporting facts are needed.
+
+    Returns
+    -------
+    list
+        Relevant atoms in proof order.
+    """
+    needed = required_steps(
+        goals,
+        ((atom, parents) for atom, (_, parents) in reversed(proof.items())),
+    )
+    return [atom for atom in proof if atom in needed]
+
+
 def explain(
     goal: Atom,
     proof: Proof,
@@ -679,16 +775,12 @@ def explain(
     proof : Proof
         Derivation steps in insertion order.
     """
-    needed = {goal}
-    for a in reversed(proof):
-        if a in needed:
-            needed.update(proof[a][1])
     ids: dict[Atom, str] = {}
-    for a, (label, parents) in proof.items():
-        if a in needed:
-            ids[a] = str(len(ids) + 1)
-            refs = ' from ' + ', '.join(ids[p] for p in parents) if parents else ''
-            print(f'  {ids[a]}. {render(a)}  [{label}{refs}]')
+    for atom in trace(proof, [goal]):
+        label, parents = proof[atom]
+        ids[atom] = str(len(ids) + 1)
+        refs = ' from ' + ', '.join(ids[p] for p in parents) if parents else ''
+        print(f'  {ids[atom]}. {render(atom)}  [{label}{refs}]')
 
 
 # !SECTION

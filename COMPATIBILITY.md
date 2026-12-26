@@ -33,13 +33,13 @@ import.  Standard help uses `model --help`, `model COMMAND --help` or `:help` in
 
 | Surface | Current Version | Compatibility Policy |
 | --- | --- | --- |
-| Executable | 0.1.1 | Minor releases add features. Patches correct defects. Document any change to proof outcomes. |
-| Python distribution | 0.1.1 | Keep the `model` and `model-lsp` entry points. |
+| Executable | 0.1.2 | Minor releases add features. Patches correct defects. Document any change to proof outcomes. |
+| Python distribution | 0.1.2 | Keep the `model` and `model-lsp` entry points. |
 | MODEL language | Initial release | Preserve source headers, statement syntax and proof semantics. Convert files only on request. |
 | Python and Node.js SDK | v1 | Preserve documented methods, required fields, verdicts and diagnostic codes. Version incompatible protocol changes separately. |
-| VS Code extension | 0.1.1 | Install the matching VSIX from CI or a local build. |
+| VS Code extension | 0.1.2 | Install the matching VSIX from CI or a local build. |
 
-MODEL 0.1.1 is in active development.  Once an interface is declared stable, removing a feature
+MODEL 0.1.2 is in active development.  Once an interface is declared stable, removing a feature
 requires a documented replacement, a deprecation notice in a prior minor version and a major
 release.  Soundness fixes may change previously incorrect results.  Such fixes require a regression
 case and release note.  Private helpers, exact diagnostic prose, timing, proof step ordering and
@@ -59,15 +59,15 @@ virtual environment, or remove the old distribution before installing the new on
 distributions install the same `model` and `model-lsp` executable names.  Run `model self-test`
 afterwards.  Existing ontology files, the SDK protocol and the Node.js package name are unchanged.
 
-For VS Code, install `model-language-0.1.1.vsix` and point `model.serverPath` at the new
+For VS Code, install `model-language-0.1.2.vsix` and point `model.serverPath` at the new
 environment's `model` executable.  Save the old setting so you can restore it if you roll back.
 
 ## Check an Upgrade
 
 1. Keep your existing environment and a backup of source files, lockfiles, databases and proof
    certificates.  Record important proof outcomes and query rows with your current installation.
-2. Install MODEL 0.1.1 into a separate environment as shown in the [manual].  Run `model --version` and
-   `model self-test`.
+2. Install MODEL 0.1.2 into a separate environment as shown in the [manual].  Run `model --version`
+   and `model self-test`.
 3. Keep current headers, import roots and lockfiles.  Run `model check FILE`, `model prove FILE` on
    files with obligations, and `model run FILE` for evaluations and queries.  Compare negative and
    unknown outcomes as carefully as successful ones.

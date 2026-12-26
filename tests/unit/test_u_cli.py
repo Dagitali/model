@@ -4,15 +4,64 @@
 Test command-line diagnostics and exit codes.
 """
 
+from io import StringIO
 from typing import Self
+from unittest.mock import patch
 
-from tests.support.cli import invoke
+import pytest
+
+from modellang_core.cli import main
+from tests.support.cli import cli_output, invoke
 
 # SECTION: TESTS
 
 
 class TestCommandLine:
     """Exercise the command line."""
+
+    def test_decode_help(self: Self) -> None:
+        """Advertise only options accepted by the decoder."""
+        status, output, error = invoke('decode', '--help')
+        assert (status, error) == (0, '')
+        assert '--lang' in output
+        assert '--concepts' in output and '--advanced' in output
+        assert '--semantic' not in output and '--vocab' not in output
+
+    def test_modal_timeout(self: Self) -> None:
+        """Keep the solver's explanation when a proof is inconclusive."""
+        source = (
+            'ontology: Weather\nversion: 1\nmodal:\n  system: S4\n  actual: Here\n'
+            'worlds:\n  Here:\n    facts: [Rain]\naccessibility:\n  Here: [Here]\n'
+            'prove:\n  Here:\n    - necessarily Rain\n'
+        )
+        with patch(
+            'modellang_core.modal.Checker.check',
+            return_value={'status': 'UNKNOWN', 'reason': 'timeout'},
+        ):
+            output = cli_output('prove', '-', source=source, expected=1)
+        assert 'UNKNOWN' in output
+        assert '  timeout' in output.splitlines()
+
+    def test_nesting_limit(
+        self: Self,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """
+        Report a nesting error without exposing a traceback.
+
+        Parameters
+        ----------
+        capsys : pytest.CaptureFixture
+            Captured parser diagnostics.
+        """
+        with (
+            patch('modellang_core.validation.parse', side_effect=RecursionError),
+            patch('sys.stdin', StringIO()),
+            pytest.raises(SystemExit) as failure,
+        ):
+            main(['check', '-'])
+        assert failure.value.code == 2
+        assert 'nesting exceeds supported depth' in capsys.readouterr().err
 
     def test_unknown_help_command(self: Self) -> None:
         """Direct unsupported help requests to the documented option."""

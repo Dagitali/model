@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence and rollba
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.1.2\] - 2026-12-25](#012---2026-12-25)
 - [\[0.1.1\] - 2026-12-25](#011---2026-12-25)
 - [\[0.1.0\] - 2026-12-23](#010---2026-12-23)
   - [Python Package and SDK](#python-package-and-sdk)
@@ -33,7 +34,39 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
-No pending changes.
+## [0.1.2] - 2026-12-25
+
+[MODEL v0.1.2] corrects input handling, calculations, and diagnostics.  Existing ontologies, proof
+certificates, and SDK v1 clients require no migration.
+
+- Separate parsing from import resolution and engine selection from inference.  Share request
+  validation across clients and reuse the validated program within each request.
+- Check import boundaries, compare bounded reasoning with independent results, and replay saved
+  certificates with the standalone kernel.  Add installed-wheel timing and memory benchmarks.
+- Report nonliteral RDF labels as import errors and preserve Unicode separators inside quoted TOON
+  cells.
+- Count a generated formula that matches a named conjecture only once at the 500-goal discovery
+  limit.
+- Keep Markdown code samples out of document claims and prevent indented headings from turning later
+  statements into conjectures.
+- Report the line of an indented Lean declaration that would otherwise be discarded with a proof.
+  Accept continued proofs when a tab separates the theorem or lemma keyword from its name.
+- Reject trailing line breaks in adapter proposals and saved review sentences.
+- Show each proof step once in the graph explorer when the same goal is requested more than once.
+- Reject truncated language server messages and keep the editor session open after a JSON `null`
+  request.  Reject missing and boolean proof choices before applying an editor action.
+- Keep package conflict reports specific to the current project when reusing a resolver.  Report a
+  missing parent directory for relative dependencies in detached snapshots.
+- Accept tabs as well as spaces between REPL commands and their arguments, including file paths and
+  clarification choices.
+- Keep probability calculations independent after symbolic proofs.  The `--digits` option now adds a
+  decimal approximation without duplicating evidence in the calculation trace.
+- Check discovery limits and probability variable names consistently during planning and execution.
+  Report missing revision zero and reject revision numbers beyond SQLite's integer range.
+- Validate proposals against the original sentences even when a Python provider edits its input.
+  Reuse one vocabulary snapshot for both sides of a translation or comparison.
+- Correct `model decode --help` and list all supported commands in the option errors for `--lang`,
+  `--vocab` and `--format`.
 
 ## [0.1.1] - 2026-12-25
 
@@ -150,4 +183,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.0.0]: docs/releases/v0.0.0.md
 [MODEL v0.1.0]: docs/releases/v0.1.0.md
 [MODEL v0.1.1]: docs/releases/v0.1.1.md
+[MODEL v0.1.2]: docs/releases/v0.1.2.md
 [tests overview]: tests/README.md

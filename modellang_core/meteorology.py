@@ -4,18 +4,25 @@
 Compile grouped weather records and compare like measurements exactly.
 """
 
+from __future__ import annotations
+
 import argparse
 import re
-import sys
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from fractions import Fraction
 from itertools import combinations
 from pathlib import Path
+from typing import TYPE_CHECKING, Self
 
+from .commands import file_operations, run_report
 from .kernel import require
-from .logic import ID
+from .logic import ID, Program
 from .si import _number, convert, display
+from .syntax import Node
+
+if TYPE_CHECKING:
+    from .modules import Module
 
 # SECTION: CONSTANTS (1 of 2)
 
@@ -71,7 +78,7 @@ class Reading:
     value: Fraction
     duration: Fraction | None
 
-    def describe(self):
+    def describe(self: Self) -> str:
         """
         Display the original measurement alongside its conversion.
 
@@ -93,8 +100,8 @@ class Reading:
 
 
 def timestamp(
-    value,
-):
+    value: str,
+) -> str:
     """
     Normalize a timestamp with an explicit offset to UTC.
 
@@ -128,11 +135,11 @@ def timestamp(
 
 
 def parse_reading(
-    text,
-    station,
-    instant,
-    source,
-):
+    text: str,
+    station: str,
+    instant: str,
+    source: str,
+) -> Reading:
     """
     Parse a measurement with its station, time and provenance.
 
@@ -202,9 +209,9 @@ CONTEXT = ('kind', 'station', 'instant', 'duration')
 
 
 def compare(
-    a,
-    b,
-):
+    a: Reading,
+    b: Reading,
+) -> str:
     """
     Compare observations after checking that their contexts match.
 
@@ -227,9 +234,9 @@ def compare(
 
 
 def read_block(
-    module,
-    block,
-):
+    module: Module,
+    block: Node,
+) -> dict[str, Reading]:
     """
     Compile weather records and their normalized quantities.
 
@@ -245,21 +252,16 @@ def read_block(
     dict
         Observations indexed by declaration name.
     """
-    alias = next(
-        (key for key, dep in module.imports.items() if dep.path == STANDARD),
-        None,
-    )
-    block.check(alias, 'meteorology requires a direct import of std.meteorology')
-    prefix = alias + '.'
+    prefix = module.import_prefix(STANDARD, block)
     facts = module.program[1]
     records = {}
-    roles = {}
+    roles: dict[str, str] = {}
 
     def declare(
-        name,
-        kind,
-        row,
-    ):
+        name: str,
+        kind: str,
+        row: Node,
+    ) -> None:
         """
         Declare a weather symbol at its source row.
 
@@ -291,7 +293,7 @@ def read_block(
         try:
             instant = timestamp(when)
         except ValueError as exc:
-            fields['time'][1].check(False, str(exc))
+            fields['time'][1].fail(str(exc))
         instant_id = 'UTC_' + re.sub(r'\D', '', instant)
         declare(group, 'Report', part)
         declare(station, 'Station', fields['at'][1])
@@ -307,11 +309,11 @@ def read_block(
             try:
                 reading = parse_reading(text, station, instant, source)
             except ValueError as exc:
-                row.check(False, str(exc))
+                row.fail(str(exc))
             declare(name, KINDS[reading.kind][0], row)
             records[name] = reading
             facts[prefix + 'reported_in', name, group] = f'meteorology line {row.line}'
-    groups = {}
+    groups: dict[tuple[str, ...], list[str]] = {}
     for name, reading in records.items():
         context = tuple(getattr(reading, field) for field in CONTEXT)
         groups.setdefault(context, []).append(name)
@@ -324,9 +326,9 @@ def read_block(
 
 
 def evaluate(
-    args,
-    program,
-):
+    args: list[str],
+    program: Program,
+) -> str:
     """
     Format the requested observations or comparison.
 
@@ -362,8 +364,8 @@ def evaluate(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the meteorology command.
 
@@ -377,38 +379,26 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
-    from .certificates import checked
+    from .validation import checked_file
 
     parser = argparse.ArgumentParser(
         prog='model meteorology',
         description='Inspect weather records and reconcile observations.',
     )
-    sub = parser.add_subparsers(dest='op', required=True)
-    for op, desc in (
-        ('report', 'show original and normalized readings'),
-        ('compare', 'compare two readings in a file'),
-    ):
-        p = sub.add_parser(op, help=desc, description=desc)
-        p.add_argument('file', type=Path)
-        if op == 'compare':
-            p.add_argument('first')
-            p.add_argument('link', choices=['with'], metavar='with')
-            p.add_argument('second')
-    try:
-        args = parser.parse_args(argv)
-        program = checked(args.file.read_text(encoding='utf8'), args.file)
-        request = (
-            ['report']
-            if args.op == 'report'
-            else ['compare', args.first, 'with', args.second]
-        )
-        print(evaluate(request, program))
-    except SystemExit as exc:
-        return exc.code
-    except (ValueError, OSError, RecursionError) as exc:
-        print(f'model meteorology: {exc}', file=sys.stderr)
-        return 2
-    return 0
+    operations = file_operations(
+        parser,
+        report='show original and normalized readings',
+        compare='compare two readings in a file',
+    )
+    compare = operations['compare']
+    compare.add_argument('terms', action='append', metavar='first')
+    compare.add_argument('terms', action='append', choices=['with'], metavar='with')
+    compare.add_argument('terms', action='append', metavar='second')
+    return run_report(
+        parser,
+        argv,
+        lambda args: evaluate([args.op, *args.terms], checked_file(args.file)),
+    )
 
 
 # !SECTION

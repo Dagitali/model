@@ -1,7 +1,7 @@
 """
 :mod:`tests.unit.test_u_lean` module.
 
-Test validation of generated Lean identifiers.
+Test Lean identifiers and expression rendering.
 """
 
 from collections.abc import Callable
@@ -12,6 +12,23 @@ import pytest
 from modellang_core import lean
 
 # SECTION: TESTS
+
+
+class TestLeanExpressions:
+    """Exercise individual expression forms at the renderer boundary."""
+
+    def test_divisibility(self: Self) -> None:
+        """Allow a positive literal divisor and reject zero."""
+        variable = ('var', '?n')
+        assert lean.render(('∣', ('literal', '3'), variable)) == '(3 ∣ n)'
+        with pytest.raises(ValueError, match='positive literal divisor'):
+            lean.render(('∣', ('literal', '0'), variable))
+
+    def test_power(self: Self) -> None:
+        """Require a literal exponent even for a named base."""
+        assert lean.render(('^', 'Example.n', ('literal', '2'))) == '(n ^ 2)'
+        with pytest.raises(ValueError, match='literal exponent'):
+            lean.render(('^', 'Example.n', ('var', '?m')))
 
 
 class TestLeanNames:

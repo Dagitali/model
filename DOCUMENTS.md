@@ -162,12 +162,16 @@ files contain source excerpts.  Review them before sharing.
 ## Input Limits and Python API
 
 Text offsets refer to decoded UTF-8 without a leading byte-order mark.  Markdown headings and simple
-list items are recognized.  Fenced and four-space-indented code is skipped.  DOCX extraction reads
-main-body paragraphs, including table cells, joins text runs and separates paragraphs with two
-newlines.  Word title and heading styles provide context.  Resolve tracked changes first.  Headers,
-footnotes, comments, images and PDFs are outside this reader.  Paragraph and character offsets for
-Word refer to extracted text.  Limits are 8 MiB per input and uncompressed Word body, 3,000
-sentences and 500 normalized characters per automatically interpreted sentence.
+list items are recognized.  MODEL skips code indented by four spaces or a tab.  Fenced code is
+skipped until a line containing only the same fence character repeated at least as many times, with
+up to three leading spaces and optional trailing whitespace.  For example, inside a block opened
+with `~~~~text`, both `~~~` and `~~~~text` are code.  A line with `~~~~` ends the block.
+
+DOCX extraction reads main-body paragraphs, including table cells, joins text runs and separates
+paragraphs with two newlines.  Word title and heading styles provide context.  Resolve tracked
+changes first.  Headers, footnotes, comments, images and PDFs are outside this reader.  Paragraph
+and character offsets for Word refer to extracted text.  Limits are 8 MiB per input and uncompressed
+Word body, 3,000 sentences and 500 normalized characters per automatically interpreted sentence.
 
 ```python
 from modellang_core import review_document, build_document, trace_document

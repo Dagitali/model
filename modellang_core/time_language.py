@@ -11,10 +11,11 @@ Encoding fixes the dates of relative time expressions.
 import re
 from collections import defaultdict
 from datetime import date
+from functools import partial
 from pathlib import Path
 
 from .logic import ID
-from .syntax import CURRENT_HEADERS, dump_ir, parse
+from .syntax import CURRENT_HEADERS, dump_ir, parse, typed_facts
 from .temporal import END, day, iso
 
 # SECTION: CONSTANTS
@@ -31,8 +32,8 @@ ART = r'(?:(?:a|an) )?'
 
 
 def boundary(
-    s,
-):
+    s: str,
+) -> int:
     """
     Resolve a calendar year or date to its starting day.
 
@@ -81,7 +82,7 @@ def compile_time(
     now = day(today or date.today().isoformat())
     if not text.strip().endswith('.'):
         raise ValueError('expected a period')
-    roles = defaultdict(dict)
+    roles: defaultdict[str, dict[str, tuple[int, int] | None]] = defaultdict(dict)
     order = set()
     records = []
     for i, raw in enumerate(text.strip()[:-1].split('.'), 1):
@@ -106,30 +107,11 @@ def compile_time(
         ):
             raise ValueError('expected a named individual')
 
-        def match(
-            pattern,
-            phrase=phrase,
-        ):
-            """
-            Match the entire phrase against the requested pattern.
-
-            Parameters
-            ----------
-            pattern : str
-                Regular expression for the accepted syntax.
-            phrase : str, optional
-                Text to match against the pattern.
-
-            Returns
-            -------
-            re.Match or None
-                Match groups, or None if the complete phrase does not match.
-            """
-            return re.fullmatch(pattern, phrase, re.I | re.ASCII)
+        match = partial(re.fullmatch, string=phrase, flags=re.I | re.ASCII)
 
         def cls(
-            token,
-        ):
+            token: str,
+        ) -> str:
             """
             Capitalize a temporal class name.
 
@@ -239,7 +221,7 @@ def decode_time(
         If the source cannot be rendered without loss.
     """
     program = parse(source, path)
-    module = program[1].module
+    module = typed_facts(program[1], 'expected a temporal ontology').module
     if (
         module.version not in CURRENT_HEADERS and module.minor != 19
     ) or not module.events:
@@ -263,9 +245,8 @@ def decode_time(
                 raise ValueError('English ordering needs one subject')
             lines.append(f'{who} was a {first} before becoming a {second}.')
     result = '\n'.join(lines)
-    if not result or dump_ir(
-        parse(compile_time(result, program[0])['model']),
-    ) != dump_ir(program):
+    model = compile_time(result, program[0])['model'] if result else None
+    if not isinstance(model, str) or dump_ir(parse(model)) != dump_ir(program):
         raise ValueError('temporal English cannot preserve this program')
     return result
 

@@ -1,129 +1,62 @@
 """
 :mod:`modellang_core.certificates` module.
 
-Construct explicit proofs, source manifests and portable artifacts.
+Construct explicit proofs and portable artifacts.
 """
 
-import hashlib
+from __future__ import annotations
+
 import json
+from argparse import Namespace
 from pathlib import Path
+from typing import Any, TypedDict
 
 from .kernel import digest, replay, require
-from .logic import Program, close, matches, substitute, verify
-from .modules import validate
-from .syntax import SOURCE_VERSION, dump_ir, parse, source_header, source_level
+from .logic import Atom, Program, Rule, close, predicate_index, trace
+from .provenance import manifest as manifest
+from .syntax import SOURCE_VERSION as SOURCE_VERSION
+from .syntax import Facts, dump_ir, source_level
+from .syntax import source_header as source_header
+from .syntax import typed_facts as typed_facts
+from .validation import checked as checked
+from .validation import checked_file
+
+# SECTION: TYPES
+
+
+# The portable proof format uses a JSON array for each application.
+type ProofStep = list[str | list[int] | Atom]
+
+
+# !SECTION
+
+
+# SECTION: CLASSES
+
+
+class _Claim(TypedDict):
+    """Pair a Horn goal with its assumptions and replayable derivation."""
+
+    name: str
+    given: tuple[Atom, ...]
+    goal: Atom
+    steps: list[ProofStep]
+
+
+# !SECTION
+
 
 # SECTION: FUNCTIONS
 
 
-def manifest(
-    program,
-):
-    """
-    Build a manifest of module versions, hashes and imports.
-
-    Parameters
-    ----------
-    program : Program
-        Parsed ontology, facts, rules and commands.
-
-    Returns
-    -------
-    dict
-        Entry identity and source hashes for the import graph.
-    """
-    entry = getattr(program[1], 'module', None)
-    if not entry:
-        name, facts, _, _ = program
-        require(
-            hasattr(facts, 'original'),
-            'use a native MODEL file with an ontology: header',
-        )
-        header = source_header(facts.original)
-        return {
-            'format': 'MODEL-lock/1',
-            'entry': name,
-            'modules': {
-                name: dict(
-                    version=header.removesuffix('.0') if header else SOURCE_VERSION,
-                    sha256=hashlib.sha256(facts.original.encode()).hexdigest(),
-                    imports={},
-                ),
-            },
-        }
-    modules = {}
-
-    def visit(
-        m,
-    ):
-        """
-        Add one imported module and its dependencies to the manifest.
-
-        Parameters
-        ----------
-        m : Module
-            Module that owns the declarations.
-        """
-        if m.namespace in modules:
-            return
-        modules[m.namespace] = dict(
-            version=m.version,
-            sha256=hashlib.sha256(m.source.encode()).hexdigest(),
-            imports={k: d.namespace for k, d in m.imports.items()},
-        )
-        for dep in m.imports.values():
-            visit(dep)
-
-    visit(entry)
-    return dict(format='MODEL-lock/1', entry=entry.namespace, modules=modules)
-
-
-def checked(
-    src: str,
-    path: Path | None,
-) -> Program:
-    """
-    Validate consistency and replay the derived proof.
-
-    Parameters
-    ----------
-    src : str
-        Ontology source.
-    path : Path, optional
-        Source location for import resolution.
-
-    Returns
-    -------
-    Program
-        Parsed program with checked assumptions.
-
-    Raises
-    ------
-    ValueError
-        If parsing, proof replay or consistency checking fails.
-    """
-    program = parse(src, path)
-    _, facts, rules, _ = program
-    if hasattr(facts, 'declared'):
-        facts.original = src
-    proof, _ = close(facts, rules)
-    verify(proof, facts, rules)
-    validate(facts, proof)
-    if 'formulas' in getattr(facts, 'schema', {}):
-        from .prover import Prover
-
-        Prover(facts, rules).consistent()
-    return program
-
-
 def derive(
-    facts,
-    rules,
-    given,
-    goal,
-    script,
-    namespace,
-):
+    facts: dict[Atom, str],
+    rules: list[Rule],
+    given: tuple[Atom, ...],
+    goal: Atom,
+    script: list[str] | None,
+    namespace: str,
+) -> list[ProofStep]:
     """
     Replay a proof script against the available facts and rules.
 
@@ -146,44 +79,46 @@ def derive(
     -------
     list
         Verified rule applications in replay order.
+
+    Raises
+    ------
+    ValueError
+        If the goal cannot be derived from the available facts.
     """
-    known = dict.fromkeys([*sorted(facts), *given], 'initial')
-    ids = {a: i for i, a in enumerate([*sorted(facts), *given])}
-    steps = []
+    rows = [*sorted(facts), *given]
     if script is not None:
+        ids = {atom: i for i, atom in enumerate(rows)}
+        steps: list[ProofStep] = []
         lookup = {r.name: r for r in rules}
         for name in script:
             full = name if '.' in name else namespace + '.' + name
             require(full in lookup, 'unknown proof rule ' + full)
-            r = lookup[full]
-            index = {}
-            for a in known:
-                index.setdefault(a[0], []).append(a)
             choices = {
-                substitute(r.head, env): parents
-                for env, parents in matches(r.body, index)
-                if substitute(r.head, env) not in known
+                result: parents
+                for result, parents in lookup[full].conclusions(predicate_index(ids))
+                if result not in ids
             }
             require(len(choices) == 1, 'apply requires one new conclusion for ' + full)
-            a, parents = next(iter(choices.items()))
-            known[a] = full
-            ids[a] = len(facts) + len(given) + len(steps)
-            steps.append([full, [ids[p] for p in parents], a])
+            result, parents = choices.popitem()
+            ids[result] = len(rows) + len(steps)
+            steps.append([full, [ids[p] for p in parents], result])
         require(
-            goal in known and (not steps or steps[-1][2] == goal),
+            goal in ids and (not steps or steps[-1][2] == goal),
             'qed does not establish the requested goal',
         )
     else:
-        steps = completion([*sorted(facts), *given], rules, goal)
-        require(steps is not None, 'goal outside Horn closure: ' + ' '.join(goal))
+        tail = completion(rows, rules, goal)
+        if tail is None:
+            raise ValueError('goal outside Horn closure: ' + ' '.join(goal))
+        return tail
     return steps
 
 
 def completion(
-    rows,
-    rules,
-    goal,
-):
+    rows: list[Atom],
+    rules: list[Rule],
+    goal: Atom,
+) -> list[ProofStep] | None:
     """
     Find the remaining steps needed to derive the requested goal.
 
@@ -201,25 +136,22 @@ def completion(
     list or None
         Required suffix, or None if the goal is unreachable.
     """
-    proof, _ = close(dict.fromkeys(rows), rules)
+    proof, _ = close(dict.fromkeys(rows, 'given'), rules)
     if goal not in proof:
         return None
-    needed = {goal}
-    for atom, (_, parents) in reversed(list(proof.items())):
-        if atom in needed:
-            needed.update(parents)
     ids = {a: i for i, a in enumerate(rows)}
-    tail = []
-    for atom, (label, parents) in proof.items():
-        if atom in needed and parents:
+    tail: list[ProofStep] = []
+    for atom in trace(proof, [goal]):
+        label, parents = proof[atom]
+        if parents:
             ids[atom] = len(rows) + len(tail)
             tail.append([label, [ids[p] for p in parents], atom])
     return tail
 
 
 def horn_payload(
-    program,
-):
+    program: Program,
+) -> dict[str, Any]:
     """
     Assemble the Horn obligations and source digest for replay.
 
@@ -240,16 +172,16 @@ def horn_payload(
         and not getattr(facts, 'schema', {}).get('induction'),
         'portable proofs support positive Horn goals only; use prove for formulas',
     )
-    claims = []
-    for kind, arg in commands:
-        if kind == 'select':
+    claims: list[_Claim] = []
+    for cmd in commands:
+        if cmd[0] == 'select':
             continue
-        name, given, goal = (
-            (arg.name, arg.body, arg.head)
-            if kind == 'theorem'
-            else (f'goal_{len(claims) + 1}', (), arg)
-        )
-        claims.append(dict(name=name, given=given, goal=goal, steps=[]))
+        if cmd[0] == 'theorem':
+            rule = cmd[1]
+            name, given, goal = rule.name, rule.body, rule.head
+        else:
+            name, given, goal = f'goal_{len(claims) + 1}', (), cmd[1]
+        claims.append(_Claim(name=name, given=given, goal=goal, steps=[]))
     require(claims, 'no proof obligations')
     return dict(
         lock=digest(lock),
@@ -260,8 +192,8 @@ def horn_payload(
 
 
 def pack(
-    payload,
-):
+    payload: dict[str, Any],
+) -> dict[str, Any]:
     """
     Wrap the proof payload with its format and integrity digest.
 
@@ -285,8 +217,8 @@ def pack(
 
 
 def certificate(
-    program,
-):
+    program: Program,
+) -> dict[str, Any]:
     """
     Produce a portable certificate for the program's obligations.
 
@@ -322,10 +254,10 @@ def certificate(
 
 
 def output(
-    path,
-    ext,
-    data,
-):
+    path: Path | None,
+    ext: str,
+    data: dict[str, Any] | str,
+) -> None:
     """
     Write a proof artifact beside the source file.
 
@@ -345,7 +277,8 @@ def output(
     OSError
         If the output cannot be written.
     """
-    require(path is not None, 'artifact generation needs a source file path')
+    if path is None:
+        raise ValueError('artifact generation needs a source file path')
     dest = path.with_suffix(ext)
     require(
         dest.resolve() != path.resolve() and not dest.is_symlink(),
@@ -361,10 +294,10 @@ def output(
 
 
 def dispatch(
-    args,
-    src,
-    path,
-):
+    args: Namespace,
+    src: str,
+    path: Path | None,
+) -> None:
     """
     Run the requested compilation or certificate operation.
 
@@ -380,7 +313,7 @@ def dispatch(
     if args.action == 'verify':
         doc = json.loads(src)
         if args.against:
-            ref = checked(args.against.read_text(encoding='utf8'), args.against)
+            ref = checked_file(args.against)
         if isinstance(doc, dict) and doc.get('format') == 'MODEL-lock/1':
             require(
                 args.against and doc == manifest(ref),
@@ -409,6 +342,7 @@ def dispatch(
         return
     if (
         args.action == 'export'
+        and isinstance(program[1], Facts)
         and source_level(getattr(program[1], 'schema', {}).get('version')) >= 25
         and (
             program[1].schema.get('formulas')

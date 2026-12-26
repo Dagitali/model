@@ -134,12 +134,67 @@ class TestDocuments(WorkspaceSuite):
         assert out.name in error
         assert out.read_bytes() == original
 
+    def test_cli_review_and_trace(self: Self) -> None:
+        """Verify the reviewed CLI export against its original document."""
+        code, report, error = invoke('document', 'review', G)
+        assert (code, error) == (0, '')
+        assert json.loads(report) == review_document(G)
+        out = self.root / 'reviewed.model'
+        assert invoke(
+            'document',
+            'build',
+            G,
+            '--review',
+            D / 'geometry.decisions.json',
+            '--strict',
+            '-o',
+            out,
+        ) == (0, '', '')
+        code, trace, error = invoke('document', 'trace', out, '--against', G)
+        assert (code, error) == (0, '')
+        assert json.loads(trace) == {
+            **trace_document(out.read_text(encoding='utf8')),
+            'verified': True,
+        }
+
     def test_conflict_review(self: Self) -> None:
         """Review contradictory proposals."""
         path = self.source('Alice is a teacher. Alice is not a teacher.')
         review = review_document(path)
         checked_field(review, 'sentences', list)[1]['decision'] = 'exclude'
         assert build_document(path, review=review, strict=True)['included'] == ['s0001']
+
+    @pytest.mark.parametrize(
+        ('claim', 'statement'),
+        [
+            (
+                'If someone is a researcher, then they are a scholar.',
+                '∀ ?x. Researcher(?x) ⇒ Scholar(?x)',
+            ),
+            ('Bob teaches Alice.', 'teaches(Bob, Alice)'),
+            ('Club has twelve members.', 'members(Club, 12)'),
+        ],
+    )
+    def test_conjecture_targets(
+        self: Self,
+        claim: str,
+        statement: str,
+    ) -> None:
+        """
+        Trace a proposed statement without asserting facts about its terms.
+
+        Parameters
+        ----------
+        claim : str
+            Controlled prose under review.
+        statement : str
+            Expected conjecture in the generated ontology.
+        """
+        path = self.source(f'Conjecture: {claim}')
+        model = model_source(path)
+        assert 'facts:' not in model
+        passages = checked_field(trace_document(model, path), 'passages', dict)
+        assert passages['s0001']['target'] == f'conjectures / s0001: {statement}'
 
     def test_conjectures(self: Self) -> None:
         """Keep conjectures separate from accepted facts."""
@@ -189,6 +244,14 @@ class TestDocuments(WorkspaceSuite):
             'People',
         )
 
+    def test_docx_missing_body(self: Self) -> None:
+        """Reject a Word package without the main document body."""
+        path = self.root / 'empty.docx'
+        with ZipFile(path, 'w') as archive:
+            archive.writestr('word/document.xml', '<document/>')
+        with pytest.raises(ValueError, match='missing document body'):
+            review_document(path)
+
     def test_duplicates(self: Self) -> None:
         """Handle repeated source passages."""
         path = self.source('Alice is a teacher. Alice is a teacher.')
@@ -204,6 +267,20 @@ class TestDocuments(WorkspaceSuite):
         assert discover(model, prove=True)[0]['status'] == 'UNKNOWN'
         assert trace_document(model, path)['verified']
 
+    def test_if_and_only_if(self: Self) -> None:
+        """Preserve both conditions of a biconditional definition."""
+        path = self.source(
+            'Something is a square if and only if it is a rectangle and a rhombus.',
+        )
+        assert 'Square(?x): Rectangle(?x) ∧ Rhombus(?x)' in model_source(path)
+
+    def test_incomplete_review(self: Self) -> None:
+        """Reject omitted decisions before applying the remaining decisions."""
+        report = review_document(G)
+        checked_field(report, 'sentences', list).pop()
+        with pytest.raises(ValueError, match='account for every sentence'):
+            build_document(G, review=report)
+
     def test_markdown(self: Self) -> None:
         """Preserve Markdown passage context."""
         p = self.source(
@@ -214,6 +291,48 @@ class TestDocuments(WorkspaceSuite):
         assert len(checked_field(r, 'included', list)) == 2
         trace = trace_document(checked_field(r, 'model', str), p)
         assert checked_field(trace, 'passages', dict)['s0001']['heading'] == 'Text #1'
+
+    @pytest.mark.parametrize(
+        'code',
+        [
+            '~~~~text\n~~~\nAlice is a teacher.\n~~~\n~~~~',
+            '````text\n```\nAlice is a teacher.\n```\n````',
+            '~~~\n~~~text\nAlice is a teacher.\n~~~~ ',
+            '```\n~~~\nAlice is a teacher.\n   ```',
+            '~~~\n    ~~~\nAlice is a teacher.\n~~~',
+            '    # Conjectures',
+            '  \t# Conjectures',
+            '\t```',
+        ],
+    )
+    def test_markdown_code(
+        self: Self,
+        code: str,
+    ) -> None:
+        """
+        Keep code out of premises and preserve decoded citation offsets.
+
+        Parameters
+        ----------
+        code : str
+            Code block preceding the only claim.
+        """
+        text = f'# Café\n{code}\nBob is a student.'.replace('\n', '\r\n')
+        path = self.root / 'notes.markdown'
+        path.write_bytes(text.encode())
+        model = model_source(path)
+        assert 'Bob is_a Student' in model
+        passages = checked_field(trace_document(model, path), 'passages', dict)
+        assert list(passages) == ['s0001']
+        row = passages['s0001']
+        assert (row['heading'], row['quote']) == ('Café', 'Bob is a student.')
+        assert (row['start'], row['end']) == (text.index('Bob'), len(text))
+
+    def test_markdown_unclosed_fence(self: Self) -> None:
+        """Reject a closing fence shorter than its opener."""
+        path = self.source('~~~~\nAlice is a teacher.\n~~~', 'notes.md')
+        with pytest.raises(ValueError, match='unterminated Markdown code block'):
+            review_document(path)
 
     def test_named_relations(self: Self) -> None:
         """Extract named relationships."""

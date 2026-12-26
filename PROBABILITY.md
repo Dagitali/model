@@ -103,8 +103,8 @@ Each named Bayesian model declares one binary hypothesis in `priors` and repeats
 distinct observations require `conditionally_independent: true`, an explicit assumption of
 conditional independence within each branch.  Duplicate or contradictory evidence and zero total
 likelihood are rejected.  The optional inline `source` records the origin of the inputs.  The
-calculation trace preserves the exact inputs and updates.  The digits option adds a decimal
-approximation for display.
+calculation trace preserves the exact inputs and updates.  With `--digits 6`, the command displays
+`0.279412` alongside the exact value `19/68`.  Both values share one update trace.
 
 ## English and Historical Queries
 
@@ -121,6 +121,8 @@ beliefs, qualitative likelihoods and lack of knowledge supply no facts or numeri
 The earlier weather revision gives 1/5 for rain given overcast.  Omit `--at 1` to obtain 2/5.  The
 current ranked query returns Warm (4/5), Clear (1/2) and Overcast (1/2).  Use the same
 `probability(?event given Overcast)` in the filter and sort to rank conditional probabilities.
+Variable names are case-sensitive.  For example, `SELECT ?event` requires `?event` in the filter and
+sort.  Both `plan` and `query` reject `?Event` in its place.
 
 This release covers finite models.  Continuous distributions, sampling, fitting probabilities from
 observations and general Bayesian networks are outside its scope.

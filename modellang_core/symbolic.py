@@ -4,9 +4,19 @@
 Typed open mathematical constraints and propositions in MODEL.
 """
 
+from __future__ import annotations
+
 import re
+from types import ModuleType
+from typing import TYPE_CHECKING, Any
 
 from .logic import ID
+from .syntax import Node
+
+if TYPE_CHECKING:
+    import z3
+
+    from .modules import Module
 
 # SECTION: CONSTANTS
 
@@ -32,9 +42,9 @@ PATTERNS = {
 
 
 def collect(
-    module,
-    blocks,
-):
+    module: Module,
+    blocks: dict[str, Node],
+) -> None:
     """
     Collect symbolic declarations and validate their constraints.
 
@@ -50,7 +60,7 @@ def collect(
     ValueError
         If a constraint is unsupported or ill-typed.
     """
-    types = {}
+    types: dict[str, str] = {}
     labels = {r[1] for r in module.formulas} | {
         module.namespace + '.' + r.name for r in module.program[2]
     }
@@ -83,9 +93,9 @@ def collect(
 
 
 def formula(
-    tree,
-    z,
-):
+    tree: tuple[Any, ...],
+    z: ModuleType,
+) -> z3.BoolRef:
     """
     Translate a symbolic formula into a solver expression.
 
@@ -104,9 +114,9 @@ def formula(
     _, op, *names = tree
 
     def term(
-        t,
-        sort,
-    ):
+        t: str,
+        sort: str,
+    ) -> z3.ExprRef:
         """
         Resolve a literal or variable at the requested sort.
 

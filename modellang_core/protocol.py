@@ -15,6 +15,7 @@ from collections.abc import Callable, Iterable
 from typing import NoReturn, TextIO
 
 from . import v1
+from .commands import parse_arguments
 
 # SECTION: CONSTANTS
 
@@ -237,10 +238,9 @@ def command(
         'Methods: check, ask, select, infer.',
         epilog='Use trusted input only. File requests can read local MODEL files.',
     )
-    try:
-        parser.parse_args(argv)
-    except SystemExit as exc:
-        return exc.code if isinstance(exc.code, int) else 2
+    args = parse_arguments(parser, argv)
+    if isinstance(args, int):
+        return args
     serve(getattr(sys.stdin, 'buffer', sys.stdin), sys.stdout)
     return 0
 

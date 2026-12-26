@@ -24,7 +24,7 @@ Maintainer Notes
 Follow the [installation guide] to install the CLI and Python language server from source or a
 release wheel.  Run `model --version` to confirm the installation.
 
-Download `model-language-0.1.1.vsix` from the [GitHub release] matching your CLI version.  For a
+Download `model-language-0.1.2.vsix` from the [GitHub release] matching your CLI version.  For a
 checkout, extract the `MODEL-distributions` artifact from the same CI revision or
 [build the distributions] locally.  Both place the VSIX in `dist/`.  The extension bundles its
 JavaScript dependencies, so you do not need Node.js to use it.
@@ -155,6 +155,12 @@ returns line, status, goal and detail records.  CodeLens invokes the VS Code cli
 The versioned request `model/graph` returns a standalone graph document.  `model/construct` supports
 open, focus, hint, apply, undo, reset and export actions.  Send textDocument with uri and version.
 Subsequent actions require the latest returned revision and numbered choices use one-based indices.
+For `focus` and `apply`, pass a number such as `1` or an unambiguous name in the `number` field.  A
+missing, null or boolean choice leaves the current revision available for a retry.
+
+The server counts UTF-8 bytes in each message body.  For example, a frame that declares three bytes
+but ends after `{}` is truncated and returns a parse error (`-32700`).  A complete `null` body
+returns an invalid request error (`-32600`) and the server continues reading requests.
 
 The index targets native hierarchical syntax.  Period-terminated statements, table rows and implicit
 declarations have limited navigation.  References operate on open documents and up to 500 .model
@@ -174,4 +180,4 @@ workspace.
 [squares.model]: examples/proofs/squares.model
 [strategies.model]: examples/proofs/strategies.model
 [campus.model]: examples/semantics/campus.model
-[GitHub release]: https://github.com/Dagitali/model/releases/tag/v0.1.1
+[GitHub release]: https://github.com/Dagitali/model/releases/tag/v0.1.2

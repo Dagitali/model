@@ -4,18 +4,24 @@
 SQLite snapshots of linked MODEL programs and verified Horn derivations.
 """
 
+from __future__ import annotations
+
 import json
 import sqlite3
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import closing, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Literal, Self, TypedDict
 
 from .inference import _extend
+from .kernel import require
+from .logic import Atom as Atom
 from .logic import Proof
 from .modules import validate
-from .syntax import dump_ir, parse
+from .provenance import sources as sources
+from .syntax import Facts, dump_ir, parse
 
 # SECTION: CONSTANTS
 
@@ -45,6 +51,15 @@ CREATE INDEX by_time ON revisions(scope,created,id);
 COMMIT;
 """
 SUMMARY = 'id,scope,version,created,mode,asserted,derived,processed'
+# Query only the payloads needed by the caller, alongside the same revision.
+_PAYLOADS = {
+    'summary': '',
+    'model': ',source',
+    'ir': ',ir',
+    'bindings': ',bindings',
+    'query': ',bindings,ir',
+    'json': ',source,modules,ir,bindings',
+}
 
 
 # !SECTION
@@ -53,70 +68,58 @@ SUMMARY = 'id,scope,version,created,mode,asserted,derived,processed'
 # SECTION: FUNCTIONS
 
 
-def require(
-    ok,
-    msg,
-):
+def _summary(
+    row: sqlite3.Row,
+) -> Revision:
     """
-    Enforce the condition using the supplied diagnostic.
+    Project the shared revision fields from a SQLite result.
 
     Parameters
     ----------
-    ok : bool
-        Condition required for the operation to proceed.
-    msg : str
-        Diagnostic to report when the check fails.
+    row : sqlite3.Row
+        Stored revision with the summary columns.
+
+    Returns
+    -------
+    Revision
+        Public summary without internal payloads.
+    """
+    return Revision(
+        id=row['id'],
+        scope=row['scope'],
+        version=row['version'],
+        created=row['created'],
+        mode=row['mode'],
+        asserted=row['asserted'],
+        derived=row['derived'],
+        processed=row['processed'],
+    )
+
+
+def _inserted_id(
+    cursor: sqlite3.Cursor,
+) -> int:
+    """
+    Read the identifier assigned to a newly inserted revision.
+
+    Parameters
+    ----------
+    cursor : sqlite3.Cursor
+        Result of inserting a revision.
+
+    Returns
+    -------
+    int
+        Revision identifier used by edges and segments.
 
     Raises
     ------
     ValueError
-        If the condition is false.
+        If SQLite returned no identifier.
     """
-    if not ok:
-        raise ValueError(msg)
-
-
-def sources(
-    facts,
-):
-    """
-    Collect source text for the linked modules.
-
-    Parameters
-    ----------
-    facts : dict
-        Ground assertions and associated schema metadata.
-
-    Returns
-    -------
-    dict
-        Source metadata for each reachable module.
-    """
-    result = {}
-
-    def visit(
-        module,
-    ):
-        """
-        Visit imported modules once while gathering source text.
-
-        Parameters
-        ----------
-        module : Module
-            Module whose declarations are in scope.
-        """
-        if module.namespace in result:
-            return
-        result[module.namespace] = dict(
-            source=module.source,
-            imports={a: m.namespace for a, m in module.imports.items()},
-        )
-        for m in module.imports.values():
-            visit(m)
-
-    if hasattr(facts, 'module'):
-        visit(facts.module)
-    return result
+    if cursor.lastrowid is None:
+        raise ValueError('missing revision identifier')
+    return cursor.lastrowid
 
 
 # !SECTION
@@ -125,11 +128,24 @@ def sources(
 # SECTION: CLASSES
 
 
+class Revision(TypedDict):
+    """Describe the persisted summary shared by load, history and revert."""
+
+    id: int
+    scope: str
+    version: int
+    created: str
+    mode: str
+    asserted: int
+    derived: int
+    processed: int
+
+
 class Database:
     """A revisioned SQLite store for ontologies and derivation evidence."""
 
     def __init__(
-        self,
+        self: Self,
         file: str | Path,
         *,
         create: bool = False,
@@ -169,7 +185,7 @@ class Database:
             self.conn.execute('PRAGMA trusted_schema=OFF')
             if create:
                 self.conn.executescript(SCHEMA)
-            self._cache = None
+            self._cache: tuple[tuple[int, int, int], Proof] | None = None
             self.schema = self.conn.execute('PRAGMA user_version').fetchone()[0]
             require(
                 self.conn.execute('PRAGMA application_id').fetchone()[0] == APP_ID
@@ -184,13 +200,13 @@ class Database:
             self.close()
             raise
 
-    def close(self) -> None:
+    def close(self: Self) -> None:
         """
         Release the SQLite connection.
         """
         self.conn.close()
 
-    def __enter__(self) -> 'Database':
+    def __enter__(self: Self) -> Database:
         """
         Enter a database context.
 
@@ -202,7 +218,7 @@ class Database:
         return self
 
     def __exit__(
-        self,
+        self: Self,
         *exc: object,
     ) -> None:
         """
@@ -217,10 +233,10 @@ class Database:
 
     @contextmanager
     def transaction(
-        self,
+        self: Self,
         *,
         dry_run: bool = False,
-    ) -> Iterator['Database']:
+    ) -> Generator[Database]:
         """
         Group writes into one immediate transaction.
 
@@ -254,10 +270,10 @@ class Database:
             raise
 
     def revision(
-        self,
+        self: Self,
         scope: str,
         at: int | str | None = None,
-    ) -> dict[str, object]:
+    ) -> Revision:
         """
         Look up a revision for a namespace.
 
@@ -270,7 +286,7 @@ class Database:
 
         Returns
         -------
-        dict[str,object]
+        Revision
             Latest matching revision summary.
 
         Raises
@@ -278,28 +294,98 @@ class Database:
         ValueError
             If the requested revision or data is unavailable.
         """
+        return _summary(self._revision_row(scope, at, 'summary'))
+
+    def _revision_row(
+        self: Self,
+        scope: str,
+        at: int | str | None,
+        payload: str,
+    ) -> sqlite3.Row:
+        """
+        Select revision metadata and requested data in one SQLite read.
+
+        Parameters
+        ----------
+        scope : str
+            Ontology namespace.
+        at : int or str, optional
+            Version or timestamp, defaulting to the latest revision.
+        payload : str
+            Key into the fixed set of column projections.
+
+        Returns
+        -------
+        sqlite3.Row
+            Revision summary with the selected stored fields.
+
+        Raises
+        ------
+        ValueError
+            If no revision matches the request.
+        """
         where = 'scope=?'
-        args = [scope]
+        args: list[str | int] = [scope]
         if at is not None:
             if str(at).isdigit():
                 where += ' AND version=?'
-                args.append(int(at))
+                version = int(at)
+                require(version <= 2**63 - 1, 'revision exceeds SQLite integer range')
+                args.append(version)
             else:
                 instant = datetime.fromisoformat(str(at).replace('Z', '+00:00'))
                 require(instant.tzinfo is not None, 'time requires a UTC offset')
                 where += ' AND created<=?'
                 args.append(instant.astimezone(UTC).isoformat(timespec='microseconds'))
         row = self.conn.execute(
-            f'SELECT {SUMMARY} FROM revisions WHERE {where} ORDER BY version DESC LIMIT 1',
+            f'SELECT {SUMMARY}{_PAYLOADS[payload]} FROM revisions '
+            f'WHERE {where} ORDER BY version DESC LIMIT 1',
             args,
         ).fetchone()
-        require(row is not None, f'unknown ontology or revision: {scope} {at or ''}')
-        return dict(row)
+        if row is None:
+            target = scope if at is None else f'{scope} {at}'
+            raise ValueError(f'unknown ontology or revision: {target}')
+        return row
+
+    def _report(
+        self: Self,
+        scope: str,
+        at: int | str | None,
+        field: Literal['ir', 'bindings'] = 'ir',
+    ) -> tuple[dict[str, object], dict[str, object]]:
+        """
+        Read a stored report and its public revision metadata.
+
+        Parameters
+        ----------
+        scope : str
+            Ontology namespace.
+        at : int or str, optional
+            Revision number or timestamp.
+        field : str, optional
+            JSON payload containing the requested report.
+
+        Returns
+        -------
+        tuple
+            Report metadata and the decoded payload.
+
+        Raises
+        ------
+        ValueError
+            If the requested revision or stored report is invalid.
+        """
+        row = self._revision_row(scope, at, field)
+        metadata = dict(scope=scope, version=row['version'], recorded=row['created'])
+        payload = json.loads(row[field])
+        if not isinstance(payload, dict):
+            raise ValueError(f'invalid revision {field}')
+        return metadata, payload
 
     def history(
-        self,
+        self: Self,
         scope: str | None = None,
-    ) -> list[dict[str, object]]:
+    ) -> list[Revision]:
         """
         List revision summaries in insertion order.
 
@@ -310,7 +396,7 @@ class Database:
 
         Returns
         -------
-        list[dict[str,object]]
+        list[Revision]
             Matching revisions.
         """
         sql = f'SELECT {SUMMARY} FROM revisions'
@@ -318,12 +404,12 @@ class Database:
             sql + (' WHERE scope=?' if scope else '') + ' ORDER BY id',
             (scope,) if scope else (),
         )
-        return [dict(r) for r in rows]
+        return [_summary(row) for row in rows]
 
     def _stamp(
-        self,
-        rid,
-    ):
+        self: Self,
+        rid: int,
+    ) -> tuple[int, int, int]:
         """
         Identify a revision and its connection state for cache invalidation.
 
@@ -344,10 +430,10 @@ class Database:
         )
 
     def _share(
-        self,
-        rid,
-        base,
-    ):
+        self: Self,
+        rid: int,
+        base: int,
+    ) -> None:
         """
         Share unchanged revision data with its base.
 
@@ -364,7 +450,7 @@ class Database:
         )
 
     def storage(
-        self,
+        self: Self,
         scope: str,
         at: int | str | None = None,
     ) -> dict[str, object]:
@@ -414,7 +500,7 @@ class Database:
         )
 
     def proof(
-        self,
+        self: Self,
         rid: int,
     ) -> Proof:
         """
@@ -442,12 +528,12 @@ class Database:
         return result
 
     def load(
-        self,
+        self: Self,
         source: str,
         path: Path | None = None,
         *,
         rebuild: bool = False,
-    ) -> dict[str, object]:
+    ) -> Revision:
         """
         Validate and store a revision atomically.
 
@@ -462,7 +548,7 @@ class Database:
 
         Returns
         -------
-        dict[str,object]
+        Revision
             Summary of the stored revision.
 
         Raises
@@ -488,8 +574,11 @@ class Database:
             if prior['rules'] == json.loads(ir)['rules'] and all(
                 tuple(a) in facts for a in prior['facts']
             ):
-                trusted = bool(self._cache and self._cache[0] == self._stamp(old['id']))
-                previous = self._cache[1] if trusted else self.proof(old['id'])
+                if self._cache is not None and self._cache[0] == self._stamp(old['id']):
+                    previous = self._cache[1]
+                    trusted = True
+                else:
+                    previous = self.proof(old['id'])
                 # A moved premise or promoted conclusion changes its support.
                 if any(
                     a in previous and previous[a] != (label, ())
@@ -507,7 +596,7 @@ class Database:
         mode = 'incremental' if previous is not None else 'rebuild'
         created = datetime.now(UTC).isoformat(timespec='microseconds')
         bindings = {}
-        if hasattr(facts, 'module'):
+        if isinstance(facts, Facts) and hasattr(facts, 'module'):
             bindings = {
                 'root': scope,
                 'version': facts.module.version,
@@ -516,7 +605,10 @@ class Database:
                     p for p, sig in facts.signatures.items() if sig.kind == 'relation'
                 ),
             }
-        if scope in getattr(facts, 'schema', {}).get('discovery', {}):
+        if isinstance(facts, Facts) and scope in getattr(facts, 'schema', {}).get(
+            'discovery',
+            {},
+        ):
             from .discovery import discover
 
             bindings['discoveries'] = discover(facts, rules, proof, prove=True)
@@ -528,22 +620,24 @@ class Database:
 
             bindings['searches'] = run_search(program)
         bindings['counts'] = dict(Counter(a[0] for a in proof))
-        rid = self.conn.execute(
-            'INSERT INTO revisions VALUES(NULL,?,?,?,?,?,?,?,?,?,?,?)',
-            (
-                scope,
-                version,
-                created,
-                mode,
-                len(facts),
-                len(proof) - len(facts),
-                processed,
-                source,
-                json.dumps(sources(facts), ensure_ascii=False),
-                ir,
-                json.dumps(bindings),
+        rid = _inserted_id(
+            self.conn.execute(
+                'INSERT INTO revisions VALUES(NULL,?,?,?,?,?,?,?,?,?,?,?)',
+                (
+                    scope,
+                    version,
+                    created,
+                    mode,
+                    len(facts),
+                    len(proof) - len(facts),
+                    processed,
+                    source,
+                    json.dumps(sources(facts), ensure_ascii=False),
+                    ir,
+                    json.dumps(bindings),
+                ),
             ),
-        ).lastrowid
+        )
         skip = 0
         if self.schema == 2:
             if previous is not None:
@@ -568,10 +662,10 @@ class Database:
         return self.revision(scope, version)
 
     def revert(
-        self,
+        self: Self,
         scope: str,
         at: int | str,
-    ) -> dict[str, object]:
+    ) -> Revision:
         """
         Restore an earlier revision as a new version.
 
@@ -584,7 +678,7 @@ class Database:
 
         Returns
         -------
-        dict[str,object]
+        Revision
             New revision summary.
 
         Raises
@@ -595,16 +689,18 @@ class Database:
         with self.transaction():
             old = self.revision(scope, at)
             v = self.revision(scope)['version'] + 1
-            rid = self.conn.execute(
-                """INSERT INTO revisions
+            rid = _inserted_id(
+                self.conn.execute(
+                    """INSERT INTO revisions
             SELECT NULL,scope,?,?,?,asserted,derived,0,source,modules,ir,bindings FROM revisions WHERE id=?""",
-                (
-                    v,
-                    datetime.now(UTC).isoformat(timespec='microseconds'),
-                    f'revert:{old['version']}',
-                    old['id'],
+                    (
+                        v,
+                        datetime.now(UTC).isoformat(timespec='microseconds'),
+                        f'revert:{old['version']}',
+                        old['id'],
+                    ),
                 ),
-            ).lastrowid
+            )
             if self.schema == 2:
                 self._share(rid, old['id'])
             else:
@@ -615,7 +711,7 @@ class Database:
             return self.revision(scope, v)
 
     def export(
-        self,
+        self: Self,
         scope: str,
         at: int | str | None = None,
         fmt: str = 'model',
@@ -642,34 +738,28 @@ class Database:
         ValueError
             If the format or revision is unknown.
         """
-        rev = self.revision(scope, at)
-        row = self.conn.execute(
-            'SELECT source,modules,ir,bindings FROM revisions WHERE id=?',
-            (rev['id'],),
-        ).fetchone()
-        if fmt == 'model':
-            return row['source']
-        if fmt == 'ir':
-            return row['ir']
-        require(fmt == 'json', 'expected model, ir or json')
+        require(fmt in ('model', 'ir', 'json'), 'expected model, ir or json')
+        row = self._revision_row(scope, at, fmt)
+        if fmt != 'json':
+            return row['source' if fmt == 'model' else 'ir']
         return dict(
             **{
                 k: v
                 for k, v in json.loads(row['bindings']).items()
                 if k in ('discoveries', 'searches')
             },
-            revision=rev,
+            revision={key: row[key] for key in SUMMARY.split(',')},
             source=row['source'],
             modules=json.loads(row['modules']),
             ir=json.loads(row['ir']),
             edges=[
                 dict(atom=a, reason=r, parents=p)
-                for a, (r, p) in self.proof(rev['id']).items()
+                for a, (r, p) in self.proof(row['id']).items()
             ],
         )
 
     def query(
-        self,
+        self: Self,
         text: str,
         *,
         plan: bool = False,
@@ -702,7 +792,7 @@ class Database:
         return execute(self, text, plan=plan, at=at)
 
     def search(
-        self,
+        self: Self,
         scope: str,
         at: int | str | None = None,
     ) -> dict[str, object]:
@@ -726,22 +816,13 @@ class Database:
         ValueError
             If the requested revision or data is unavailable.
         """
-        rev = self.revision(scope, at)
-        raw = self.conn.execute(
-            'SELECT bindings FROM revisions WHERE id=?',
-            (rev['id'],),
-        ).fetchone()[0]
-        rows = json.loads(raw).get('searches')
+        metadata, bindings = self._report(scope, at, 'bindings')
+        rows = bindings.get('searches')
         require(rows is not None, 'no automatic proof searches stored for ' + scope)
-        return dict(
-            scope=scope,
-            version=rev['version'],
-            recorded=rev['created'],
-            reports=rows,
-        )
+        return dict(**metadata, reports=rows)
 
     def analogy(
-        self,
+        self: Self,
         scope: str,
         at: int | str | None = None,
     ) -> dict[str, object]:
@@ -765,18 +846,14 @@ class Database:
         ValueError
             If the requested revision or data is unavailable.
         """
-        rev = self.revision(scope, at)
-        data = json.loads(self.export(scope, rev['version'], 'ir')).get('analogy')
-        require(data, 'no analogy report for ' + scope)
-        return dict(
-            scope=scope,
-            version=rev['version'],
-            recorded=rev['created'],
-            **data,
-        )
+        metadata, schema = self._report(scope, at)
+        data = schema.get('analogy')
+        if not isinstance(data, dict) or not data:
+            raise ValueError('no analogy report for ' + scope)
+        return dict(**metadata, **data)
 
     def citations(
-        self,
+        self: Self,
         scope: str,
         at: int | str | None = None,
     ) -> dict[str, object]:
@@ -800,19 +877,15 @@ class Database:
         ValueError
             If the requested revision or data is unavailable.
         """
-        rev = self.revision(scope, at)
-        schema = json.loads(self.export(scope, rev['version'], 'ir'))
-        data = schema.get('citations', {}).get(scope)
-        require(data, 'no document citations for ' + scope)
-        return dict(
-            scope=scope,
-            version=rev['version'],
-            recorded=rev['created'],
-            **data,
-        )
+        metadata, schema = self._report(scope, at)
+        reports = schema.get('citations')
+        data = reports.get(scope) if isinstance(reports, dict) else None
+        if not isinstance(data, dict) or not data:
+            raise ValueError('no document citations for ' + scope)
+        return dict(**metadata, **data)
 
     def induction(
-        self,
+        self: Self,
         scope: str,
         at: int | str | None = None,
     ) -> dict[str, object]:
@@ -836,19 +909,15 @@ class Database:
         ValueError
             If the requested revision or data is unavailable.
         """
-        rev = self.revision(scope, at)
-        schema = json.loads(self.export(scope, rev['version'], 'ir'))
-        data = schema.get('induction', {}).get(scope)
-        require(data, 'no induction plan for ' + scope)
-        return dict(
-            scope=scope,
-            version=rev['version'],
-            recorded=rev['created'],
-            **data,
-        )
+        metadata, schema = self._report(scope, at)
+        reports = schema.get('induction')
+        data = reports.get(scope) if isinstance(reports, dict) else None
+        if not isinstance(data, dict) or not data:
+            raise ValueError('no induction plan for ' + scope)
+        return dict(**metadata, **data)
 
     def probability(
-        self,
+        self: Self,
         scope: str,
         expression: str,
         at: int | str | None = None,
@@ -877,17 +946,12 @@ class Database:
         """
         from .probability import engine
 
-        rev = self.revision(scope, at)
-        calculator = engine(json.loads(self.export(scope, rev['version'], 'ir')), scope)
-        return dict(
-            scope=scope,
-            version=rev['version'],
-            recorded=rev['created'],
-            **calculator.result(expression),
-        )
+        metadata, schema = self._report(scope, at)
+        calculator = engine(schema, scope)
+        return dict(**metadata, **calculator.result(expression))
 
     def modal(
-        self,
+        self: Self,
         scope: str,
         world: str,
         statement: str,
@@ -919,19 +983,15 @@ class Database:
         """
         from .modal import query
 
-        rev = self.revision(scope, at)
-        ir = json.loads(self.export(scope, rev['version'], 'ir'))
-        frame = ir.get('modal', {}).get(scope)
-        require(frame is not None, 'no modal frame in ' + scope)
-        return dict(
-            scope=scope,
-            version=rev['version'],
-            recorded=rev['created'],
-            **query(frame, world, statement),
-        )
+        metadata, ir = self._report(scope, at)
+        frames = ir.get('modal')
+        frame = frames.get(scope) if isinstance(frames, dict) else None
+        if not isinstance(frame, dict):
+            raise ValueError('no modal frame in ' + scope)
+        return dict(**metadata, **query(frame, world, statement))
 
     def why(
-        self,
+        self: Self,
         scope: str,
         statement: str,
         at: int | str | None = None,
@@ -963,7 +1023,7 @@ class Database:
         return why(self, scope, statement, at)
 
     def migrate(
-        self,
+        self: Self,
         destination: str | Path,
         *,
         keep_order: bool = False,
@@ -993,7 +1053,7 @@ class Database:
         return migrate(self, destination, keep_order=keep_order)
 
     def backup(
-        self,
+        self: Self,
         dest: str | Path,
     ) -> None:
         """

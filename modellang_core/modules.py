@@ -1,7 +1,7 @@
 """
 :mod:`modellang_core.modules` module.
 
-Link MODEL modules and validate their declarations.
+Link resolved declarations and check program-wide constraints.
 
 Notes
 -----
@@ -9,689 +9,48 @@ Imports bind names in the importing module and retain the origin of each
 declaration.
 """
 
+from __future__ import annotations
+
 import re
-from contextvars import ContextVar
-from dataclasses import asdict, dataclass, field
+from collections import defaultdict
+from collections.abc import Iterable
+from dataclasses import asdict
 from pathlib import Path
-from types import MappingProxyType
+from typing import cast
 
-from . import mathematics
+from . import mathematics as mathematics
+from .declarations import SCALARS as SCALARS
+from .declarations import Module as Module
+from .declarations import Signature as Signature
+from .declarations import _ModuleState as _ModuleState
 from .diagnostics import SourceError
-from .formulas import SECTIONS, collect
-from .logic import ID, Rule
-from .syntax import (
-    CURRENT_HEADERS,
-    SOURCE_VERSION,
-    Facts,
-    Selection,
-    compile_native,
-    serialize,
-    source_header,
-    source_level,
-    tree,
-)
-
-# SECTION: CONSTANTS
-
-
-# Original parser level of each bundled module for compatibility imports.
-STANDARD_LEVELS = {
-    'std.logic': 7,
-    'std.sets': 7,
-    'std.numbers': 7,
-    'std.algebra': 7,
-    'std.geometry': 7,
-    'std.functions': 10,
-    'std.relations': 10,
-    'std.statistics': 10,
-    'std.probability': 10,
-    'std.number_theory': 10,
-    'std.si': 27,
-    'std.physics': 27,
-    'std.chemistry': 27,
-    'std.biology': 27,
-    'std.geology': 27,
-    'std.meteorology': 27,
-    'std.astronomy': 27,
-    'std.computer_science': 27,
-    'std.category': 27,
-}
-BUFFERS = ContextVar('editor_buffers', default=MappingProxyType({}))
-SCALARS = {'Natural', 'PositiveInteger', 'Boolean'}
-EXTRA = {'namespace', 'imports', 'individuals', 'attributes', 'relations'}
-
-
-# !SECTION
-
-
-# SECTION: DATA CLASSES
-
-
-@dataclass(frozen=True)
-class Signature:
-    """
-    Describe the types and cardinality bounds of a predicate.
-
-    Attributes
-    ----------
-    kind : str
-        Classification of the declared predicate.
-    domain : str
-        Type required for the first argument.
-    range : str
-        Type required for the second argument.
-    minimum : int
-        Minimum number of distinct values per subject.
-    maximum : int or None
-        Maximum number of values, or None for no upper bound.
-    """
-
-    kind: str
-    domain: str
-    range: str
-    minimum: int = 0
-    maximum: int | None = None
-
-
-@dataclass
-class Module:
-    """
-    Hold an ontology's local program and linked declarations.
-
-    Attributes
-    ----------
-    namespace : str
-        Prefix used to qualify imported symbols.
-    program : tuple
-        Parsed ontology, facts, rules and commands.
-    extensions : str
-        Source blocks retained alongside the native program.
-    version : str
-        Source format declared by the module.
-    formulas : list
-        Logical expressions attached to this module.
-    imports : dict
-        Imported modules indexed by local alias.
-    symbols : dict
-        Declaration kind for each local name.
-    signatures : dict
-        Type and cardinality requirements by predicate.
-    """
-
-    namespace: str
-    program: tuple
-    extensions: str
-    version: str = SOURCE_VERSION
-    formulas: list = field(default_factory=list)
-    imports: dict = field(default_factory=dict)
-    symbols: dict = field(default_factory=dict)
-    signatures: dict = field(default_factory=dict)
-
-    @property
-    def minor(self):
-        """
-        Map the declared header to its parser feature level.
-
-        Returns
-        -------
-        int
-            Internal feature level for this source.
-        """
-        return source_level(self.version)
-
-    def format(
-        self,
-        table,
-    ):
-        """
-        Serialize this module with its extension blocks.
-
-        Parameters
-        ----------
-        table : bool
-            Whether to use tabular serialization where available.
-
-        Returns
-        -------
-        str
-            Formatted source including retained extensions.
-        """
-        if self.minor >= 17:
-            return self.source.rstrip()
-        source = serialize(
-            self.program,
-            table,
-            structured=self.minor >= 4,
-            implicit=False,
-        )
-        header, _, body = source.partition('\n')
-        return header + f'\nversion: {self.version}\n' + self.extensions + body
-
-    def declare(
-        self,
-        key,
-        kind,
-    ):
-        """
-        Reserve a symbol and reject conflicting declarations.
-
-        Parameters
-        ----------
-        key : str
-            Lookup key in the current scope.
-        kind : str
-            Category of declaration or operation.
-
-        Raises
-        ------
-        ValueError
-            If the identifier is reserved or conflicts with another
-            declaration.
-        """
-        if not re.fullmatch(ID, key) or key in SCALARS | {'true', 'false', 'isa'}:
-            raise ValueError(f'invalid or reserved {kind} name {key}')
-        previous = self.symbols.setdefault(key, kind)
-        if previous != kind:
-            raise ValueError(
-                f'{key} already denotes a {previous}, cannot declare {kind}',
-            )
-
-    def resolve(
-        self,
-        token,
-        kind,
-    ):
-        """
-        Qualify a symbol after checking its declaration kind.
-
-        Parameters
-        ----------
-        token : str
-            Source token to interpret.
-        kind : str
-            Category of declaration or operation.
-
-        Returns
-        -------
-        str
-            Fully qualified identifier.
-
-        Raises
-        ------
-        ValueError
-            If the name is unknown or has the wrong kind.
-        """
-        module = self
-        if '.' in token:
-            alias, key = token.split('.', 1)
-            if alias not in self.imports:
-                raise ValueError(f'unknown import alias {alias}')
-            module = self.imports[alias]
-        else:
-            key = token
-        actual = module.symbols.get(key)
-        if actual != kind:
-            raise ValueError(
-                f'{token}: expected {kind}, found {actual or 'undeclared name'}',
-            )
-        return f'{module.namespace}.{key}'
-
-    def read_schema(
-        self,
-        blocks,
-    ):
-        """
-        Register the types and predicates in the schema blocks.
-
-        Parameters
-        ----------
-        blocks : dict
-            Source sections indexed by header.
-        """
-        _, facts, _, _ = self.program
-        for key in sorted(facts.declared):
-            self.declare(key, 'class')
-        if 'individuals' in blocks:
-            for node in blocks['individuals'].children:
-                node.check(node.leaf().startswith('- '), 'use - Name for individuals')
-                self.declare(node.text[2:], 'individual')
-        for p, x, _ in facts:
-            if p.removeprefix('¬') == 'isa' and '.' not in x:
-                self.declare(x, 'individual')
-        for section in ('attributes', 'relations'):
-            if section not in blocks:
-                continue
-            for key, _, node in blocks[section].mapping():
-                node.check(
-                    self.minor < 17 or key != 'instance_of',
-                    'reserved membership predicate',
-                )
-                self.declare(key, 'predicate')
-                spec = {k: v for k, v, _ in node.mapping()}
-                node.check(
-                    {'domain', 'range'}
-                    <= spec.keys()
-                    <= {'domain', 'range', 'cardinality'},
-                    f'{key} requires domain, range and optional cardinality',
-                )
-                domain = self.resolve(spec['domain'], 'class')
-                target = spec['range']
-                if section == 'attributes':
-                    node.check(target in SCALARS, f'unknown scalar type {target}')
-                else:
-                    target = self.resolve(target, 'class')
-                bounds = spec.get('cardinality', '0..*')
-                m = re.fullmatch(r'([0-9]+)(?:\.\.([0-9]+|\*))?', bounds)
-                node.check(m, f'invalid cardinality {bounds}')
-                lo = int(m[1])
-                hi = None if m[2] == '*' else int(m[2] or m[1])
-                node.check(hi is None or hi >= lo, f'reversed cardinality {bounds}')
-                self.signatures[f'{self.namespace}.{key}'] = Signature(
-                    section[:-1],
-                    domain,
-                    target,
-                    lo,
-                    hi,
-                )
-
-
-# !SECTION
-
+from .formulas import SECTIONS as SECTIONS
+from .formulas import collect as collect
+from .logic import ID, Atom, Command, Program, Proof, Rule
+from .module_loading import BUFFERS as BUFFERS
+from .module_loading import STANDARD_LEVELS as STANDARD_LEVELS
+from .module_loading import load as load
+from .module_loading import read_buffer as read_buffer
+from .module_syntax import SECTION_LEVELS as SECTION_LEVELS
+from .module_syntax import split as split
+from .source_syntax import CURRENT_HEADERS as CURRENT_HEADERS
+from .source_syntax import SOURCE_VERSION as SOURCE_VERSION
+from .source_syntax import Node as Node
+from .source_syntax import source_header as source_header
+from .source_syntax import source_level as source_level
+from .source_syntax import tree as tree
+from .syntax import DomainResults as DomainResults
+from .syntax import Facts, Selection
+from .syntax import compile_native as compile_native
+from .syntax import serialize as serialize
 
 # SECTION: FUNCTIONS
 
 
-def split(
-    source,
-):
-    """
-    Separate declarations from the native program and its extensions.
-
-    Parameters
-    ----------
-    source : str
-        Source text to interpret.
-
-    Returns
-    -------
-    tuple
-        Module and its remaining declaration blocks.
-
-    Raises
-    ------
-    ValueError
-        If the source lacks a valid module header or declaration.
-    """
-    if source_level(source_header(source)) >= 21:
-        # Also accept a continuation aligned under the text after a list bullet.
-        source = re.sub(r'(?m)^(  - [^\n]*= *)\n      (?=\S)', r'\1\n    ', source)
-    lines = source.splitlines()
-    blocks = {}
-    extensions = []
-    root = tree(source)
-    entries = list(root.mapping())
-    version = next((v for k, v, _ in entries if k == 'version'), '')
-    extra = EXTRA.copy()
-    minor = source_level(version)
-    if minor >= 27:
-        extra.update(
-            {
-                'analogy',
-                'physics',
-                'chemistry',
-                'biology',
-                'geology',
-                'meteorology',
-                'astronomy',
-                'computer_science',
-                'categories',
-                'causal',
-                'fuzzy',
-                'joint_distributions',
-            },
-        )
-    if minor >= 26:
-        extra.add('citations')
-    if minor >= 25:
-        extra.add('natural_functions')
-    if minor >= 23:
-        extra.update({'structures', 'induction'})
-    if minor >= 22:
-        extra.update({'discover', 'sequences', 'conjectures'})
-    if minor >= 21:
-        from .fuzzy import relevant as fuzzy_expression
-        from .probability import relevant
-
-        has_fuzzy = minor >= 27 and any(k == 'fuzzy' for k, _, _ in entries)
-
-        extra.update({'random_variables', 'bayesian', 'claims'})
-        for header, _, section in entries:
-            if header != 'prove' or not all(
-                c.text.startswith('- ') for c in section.children
-            ):
-                continue
-            retained = []
-            for item in section.children:
-                full_text = ' '.join(
-                    [item.text, *(child.text for child in item.children)],
-                )
-                fuzzy_goal = has_fuzzy and fuzzy_expression(full_text)
-                if not fuzzy_goal and not relevant(full_text):
-                    retained.append(item)
-                    continue
-                text = item.text[2:]
-                lines[item.line - 1] = ''
-                if item.children:
-                    item.check(
-                        len(item.children) == 1 and text.endswith('='),
-                        'expected one continuation after =',
-                    )
-                    text += ' ' + item.children[0].leaf()
-                    lines[item.children[0].line - 1] = ''
-                key = '_fuzzy_proofs' if fuzzy_goal else '_probability_proofs'
-                blocks.setdefault(key, []).append(text)
-            section.children = retained
-            if not retained:
-                lines[section.line - 1] = ''
-    if minor >= 20:
-        from .modal import SECTIONS as MODAL
-
-        extra.update(MODAL)
-    if minor >= 19:
-        extra.update(
-            {'timeline', 'temporal', 'intervals', 'ordering', 'contexts', 'spatial'},
-        )
-        if any(
-            k == 'prove' and any(c.children for c in n.children) for k, _, n in entries
-        ):
-            extra.add('prove')
-    if minor >= 18:
-        extra.update({'constraints', 'goals'})
-    if minor >= 11:
-        extra.add('uncertain')
-    if minor >= 9:
-        extra.update({'base_uri', 'uris', 'equivalent', 'provenance'})
-    if minor >= 8:
-        extra.add('vocabulary')
-    if minor >= 6:
-        extra.update({'algebra', 'symbols', 'strategies'})
-    if minor >= 5:
-        extra.update(mathematics.SECTIONS)
-    if minor >= 4:
-        extra.update(SECTIONS)
-        if any(
-            k == 'theorems' and any(c.children for c in n.children)
-            for k, _, n in entries
-        ):
-            extra.discard('theorems')
-    for i, (key, value, node) in enumerate(entries):
-        if key != 'version' and key not in extra:
-            continue
-        if key == 'version':
-            node.check(source_level(value) >= 3, 'imports require version: 1')
-        elif key == 'base_uri':
-            node.check(value, 'expected an absolute URI')
-        elif key == 'namespace':
-            node.check(re.fullmatch(ID, value), 'expected namespace identifier')
-        else:
-            node.check(node.children, f'{key} requires an indented block')
-        blocks[key] = node
-        end = (
-            root.children[i + 1].line - 1 if i + 1 < len(root.children) else len(lines)
-        )
-        start = node.line - 1
-        if key != 'version':
-            extensions.append('\n'.join(lines[start:end]).rstrip())
-        lines[start:end] = [''] * (end - start)
-    if 'version' not in blocks:
-        raise ValueError('imported module must declare version: 1')
-    program = compile_native(
-        '\n'.join(lines),
-        scripts=minor >= 10,
-        concepts=minor >= 17,
-    )
-    namespace = (
-        blocks['namespace'].text.split(':', 1)[1].strip()
-        if 'namespace' in blocks
-        else program[0]
-    )
-    return Module(
-        namespace,
-        program,
-        '\n'.join(extensions),
-        version.removesuffix('.0') if version not in CURRENT_HEADERS else version,
-    ), blocks
-
-
-def load(
-    source,
-    path,
-):
-    """
-    Load the entry module and its transitive dependencies.
-
-    Parameters
-    ----------
-    source : str
-        Source text to interpret.
-    path : Path
-        Location of the source or artifact.
-
-    Returns
-    -------
-    tuple
-        Entry module and all loaded modules.
-    """
-    cache, namespaces, active = {}, {}, []
-    root = path.parent if path else None
-    project = None
-
-    def visit(
-        text,
-        file,
-    ):
-        """
-        Load a dependency once and detect import cycles.
-
-        Parameters
-        ----------
-        text : str
-            Source text to interpret.
-        file : Path
-            Source file to inspect.
-
-        Returns
-        -------
-        Module
-            Cached or newly parsed dependency.
-
-        Raises
-        ------
-        ValueError
-            If an import is cyclic or the dependency is invalid.
-        SourceError
-            If a dependency fails validation at its own source location.
-        """
-        nonlocal project
-        if file in active:
-            raise ValueError(
-                'import cycle: ' + ' -> '.join(f.name for f in active + [file]),
-            )
-        if file in cache:
-            return cache[file]
-        if len(active) >= 64:
-            raise ValueError('import depth exceeds 64')
-        active.append(file)
-        try:
-            module, blocks = split(text)
-            module.path, module.source = file, text
-            if 'analogy' in blocks:
-                blocks['analogy'].check(
-                    len(active) == 1
-                    and {k for k, _, _ in tree(text).mapping()}
-                    == {'ontology', 'version', 'analogy'},
-                    'analogy plans must be standalone',
-                )
-            ns = module.namespace
-            if ns in namespaces:
-                raise ValueError(f'duplicate namespace {ns}')
-            namespaces[ns] = file
-            if 'imports' in blocks:
-                if file is None:
-                    raise ValueError('imports require an input file path')
-                for alias, rel, node in blocks['imports'].mapping():
-                    node.check(
-                        re.fullmatch(ID, alias) and rel,
-                        'expected alias: relative/path.model',
-                    )
-                    if rel.startswith('pkg.') and not rel.endswith('.model'):
-                        from .packages import installed
-
-                        node.check(
-                            module.minor >= 12 and root.name == 'src',
-                            'package imports require a typed entry under src/',
-                        )
-                        if project is None:
-                            project = installed(root.parent)
-                        dest = project.resolve(file, rel[4:])
-                    elif rel.startswith('std.') and not rel.endswith('.model'):
-                        node.check(
-                            module.minor >= 7 and rel in STANDARD_LEVELS,
-                            f'unknown standard module {rel}',
-                        )
-                        dest = (
-                            Path(__file__).resolve().parent
-                            / 'stdlib'
-                            / (rel[4:] + '.model')
-                        )
-                    else:
-                        node.check(
-                            rel.endswith('.model') and not Path(rel).is_absolute(),
-                            'expected alias: relative/path.model',
-                        )
-                        dest = (file.parent / rel).resolve()
-                        node.check(
-                            file.is_relative_to(root)
-                            and dest.is_relative_to(root)
-                            and dest.suffix == '.model',
-                            'import outside project directory',
-                        )
-                    editable = not rel.startswith(('std.', 'pkg.')) or rel.endswith(
-                        '.model',
-                    )
-                    buffered = BUFFERS.get().get(dest) if editable else None
-                    node.check(
-                        buffered is not None or dest.is_file(),
-                        f'missing module {rel}',
-                    )
-                    imported = (
-                        buffered
-                        if buffered is not None
-                        else dest.read_text(encoding='utf8')
-                    )
-                    # Keep the original standard-library source and proof hashes for
-                    # callers using compatibility headers.
-                    if (
-                        rel.startswith('std.')
-                        and not editable
-                        and module.version not in CURRENT_HEADERS
-                    ):
-                        level = STANDARD_LEVELS[rel]
-                        imported = imported.replace(
-                            'version: 1',
-                            f'version: 0.{level}',
-                            1,
-                        )
-                    module.imports[alias] = visit(imported, dest)
-            if any(d.minor > module.minor for d in module.imports.values()):
-                raise ValueError('cannot import a newer language version')
-            if 'categories' in blocks:
-                from .category import read_block as read_categories
-
-                module.categories = read_categories(module, blocks['categories'])
-            if 'computer_science' in blocks:
-                from .computer_science import read_block as read_searches
-
-                module.search_runs = read_searches(module, blocks['computer_science'])
-            if 'astronomy' in blocks:
-                from .astronomy import read_block as read_astronomy
-
-                module.astronomy = read_astronomy(module, blocks['astronomy'])
-            if 'meteorology' in blocks:
-                from .meteorology import read_block as read_weather
-
-                module.weather = read_weather(module, blocks['meteorology'])
-            if 'geology' in blocks:
-                from .geology import read_block as read_geology
-
-                module.geology_results = read_geology(module, blocks['geology'])
-            if 'biology' in blocks:
-                from .biology import read_block as read_biology
-
-                read_biology(module, blocks['biology'])
-            if 'chemistry' in blocks:
-                from .chemistry import read_block as read_chemistry
-
-                module.chemistry_results = read_chemistry(module, blocks['chemistry'])
-            if 'physics' in blocks:
-                from .physics import read_block
-
-                module.physics_symbols, module.physics_results = read_block(
-                    blocks['physics'],
-                )
-            module.read_schema(blocks)
-            if module.minor >= 17:
-                from . import concepts
-
-                concepts.signatures(module)
-            if module.minor >= 19:
-                from . import contexts, spatial, temporal
-
-                module.contexts = contexts.collect(blocks)
-                module.context_results = contexts.evaluate(module.contexts)
-                temporal.install(module, blocks)
-                if 'spatial' in blocks:
-                    spatial.install(module, blocks['spatial'])
-            if module.minor >= 5:
-                mathematics.setup(module, blocks)
-            if module.minor >= 6:
-                from . import algebra
-
-                algebra.setup(module, blocks)
-            if module.minor >= 4:
-                collect(module, blocks)
-                if module.minor >= 17:
-                    concepts.exclusions(module)
-                if module.minor >= 18:
-                    from . import symbolic
-
-                    symbolic.collect(module, blocks)
-            if module.minor >= 6:
-                from . import strategies
-
-                strategies.collect(module, blocks)
-            if module.minor >= 8:
-                from .language import read_labels
-
-                module.labels = read_labels(module, blocks.get('vocabulary'))
-            module.graph_blocks = blocks
-            cache[file] = module
-            return module
-        except SourceError:
-            raise
-        except ValueError as e:
-            raise SourceError(file, text, str(e)) from None
-        finally:
-            active.pop()
-
-    entry = visit(source, path)
-    return entry, list(cache.values())
-
-
 def scalar(
-    value,
-    target,
-):
+    value: str,
+    target: str,
+) -> bool:
     """
     Check whether a literal belongs to the requested scalar type.
 
@@ -713,9 +72,9 @@ def scalar(
 
 
 def link(
-    source,
-    path=None,
-):
+    source: str,
+    path: Path | None = None,
+) -> Program:
     """
     Resolve imports and assemble a single checked program.
 
@@ -737,7 +96,9 @@ def link(
         If a dependency fails validation at its own source location.
     """
     entry, modules = load(source, Path(path).resolve() if path else None)
-    facts, rules, commands = Facts(), [], []
+    facts = Facts()
+    rules: list[Rule] = []
+    commands: list[Command] = []
     facts.module = entry
     facts.categories = getattr(entry, 'categories', {})
     facts.search_runs = getattr(entry, 'search_runs', {})
@@ -773,9 +134,9 @@ def link(
         facts.declared.update(m.resolve(c, 'class') for c in local.declared)
 
         def bind(
-            group,
-            m=m,
-        ):
+            group: Iterable[Atom],
+            m: Module = m,
+        ) -> tuple[Atom, ...]:
             """
             Bind the atoms of a group in the owning namespace.
 
@@ -791,12 +152,12 @@ def link(
             tuple
                 Resolved atoms in source order.
             """
-            sorts = {}
+            sorts: dict[str, str] = {}
 
             def term(
-                value,
-                target,
-            ):
+                value: str,
+                target: str | None,
+            ) -> str:
                 """
                 Resolve an individual or validate a scalar literal.
 
@@ -849,9 +210,9 @@ def link(
             return tuple(result)
 
         def rule(
-            r,
-            m=m,
-        ):
+            r: Rule,
+            m: Module = m,
+        ) -> Rule:
             """
             Qualify a rule and its references in the owning module.
 
@@ -874,15 +235,16 @@ def link(
             for a, label in local.items():
                 facts.setdefault(bind([a])[0], f'{m.namespace} {label}')
             rules.extend(rule(r) for r in clauses)
+            command: Command
             for kind, arg in requests:
                 if kind == 'theorem':
-                    item = rule(arg)
+                    command = ('theorem', rule(arg))
                 elif kind == 'prove':
-                    item = bind([arg])[0]
+                    command = ('prove', bind([arg])[0])
                 else:
-                    item = Selection(arg[0], bind(arg[1]), arg.label)
+                    command = ('select', Selection(arg[0], bind(arg[1]), arg.label))
                 if m is entry:
-                    commands.append((kind, item))
+                    commands.append(command)
         except ValueError as exc:
             raise SourceError(m.path, m.source, f'{m.namespace}: {exc}') from None
     if entry.minor >= 8:
@@ -923,14 +285,15 @@ def link(
         if scripts:
             from .certificates import derive
 
-            for k, arg in commands:
-                if k == 'theorem' and arg.name in scripts:
+            for command in commands:
+                if command[0] == 'theorem' and command[1].name in scripts:
+                    theorem = command[1]
                     derive(
                         facts,
                         rules,
-                        arg.body,
-                        arg.head,
-                        scripts[arg.name],
+                        theorem.body,
+                        theorem.head,
+                        scripts[theorem.name],
                         entry.namespace,
                     )
     if entry.minor >= 11:
@@ -943,10 +306,10 @@ def link(
                         rf'(possible|likely) ({ID}) is_a ({ID})',
                         value,
                     )
-                    node.check(
-                        re.fullmatch(ID, k) and match,
-                        'expected possible or likely followed by a named membership',
-                    )
+                    if not match or not re.fullmatch(ID, k):
+                        node.fail(
+                            'expected possible or likely followed by a named membership',
+                        )
                     pending[m.namespace + '.' + k] = (
                         match[1],
                         m.resolve(match[2], 'individual'),
@@ -986,6 +349,7 @@ def link(
             if 'fuzzy' in m.graph_blocks:
                 facts.schema.setdefault('fuzzy', {})[m.namespace] = collect_fuzzy(
                     m.graph_blocks,
+                    m.fuzzy_proofs,
                 )
     if entry.minor >= 22:
         from .discovery import prepare
@@ -1029,9 +393,9 @@ def link(
 
 
 def check_heads(
-    rules,
-    signatures,
-):
+    rules: list[Rule],
+    signatures: dict[str, Signature],
+) -> None:
     """
     Check rule variables even when the current facts yield no matches.
 
@@ -1056,15 +420,15 @@ def check_heads(
                 parents.setdefault(child, set()).add(cls)
 
     def covered(
-        types,
-        expected,
-    ):
+        types: set[str],
+        expected: str,
+    ) -> bool:
         """
         Check whether the available types cover the required type.
 
         Parameters
         ----------
-        types : dict
+        types : set of str
             Type declarations in the current scope.
         expected : object
             Value required by the caller.
@@ -1089,27 +453,27 @@ def check_heads(
         p, x, y = r.head
         if p.removeprefix('¬') == 'isa':
             continue
-        known = {}
+        known: defaultdict[str, set[str]] = defaultdict(set)
         for op, a, b in r.body:
             if op.startswith('¬'):
                 continue
             if op == 'isa':
-                known.setdefault(a, set()).add(b)
+                known[a].add(b)
             else:
-                known.setdefault(a, set()).add(signatures[op].domain)
-                known.setdefault(b, set()).add(signatures[op].range)
+                known[a].add(signatures[op].domain)
+                known[b].add(signatures[op].range)
         sig = signatures[p.removeprefix('¬')]
         for token, expected in [(x, sig.domain), (y, sig.range)]:
-            if token.startswith('?') and not covered(known.get(token, ()), expected):
+            if token.startswith('?') and not covered(known[token], expected):
                 raise ValueError(
                     f'{r.name}: body does not establish {expected} for {token}',
                 )
 
 
 def validate(
-    facts,
-    proof,
-):
+    facts: dict[Atom, str],
+    proof: Proof,
+) -> None:
     """
     Validate cardinality and type constraints after inference.
 
@@ -1130,29 +494,32 @@ def validate(
     if semantic:
         from .concepts import check, conflict
 
-        check(facts, proof)
-        if facts.schema.get('spatial'):
+        # Linked snapshots carry a schema, while legacy programs use a dict.
+        linked = cast(Facts, facts)
+        check(linked, proof)
+        if linked.schema.get('spatial'):
             from . import spatial
 
-            spatial.check(facts, proof)
-    if getattr(facts, 'geology_ages', None):
+            spatial.check(linked, proof)
+    if ages := getattr(facts, 'geology_ages', None):
         from .geology import validate as validate_geology
 
-        validate_geology(facts.geology_ages, proof)
+        validate_geology(ages, proof)
     if getattr(facts, 'has_biology', False):
         from .biology import validate as validate_biology
 
         validate_biology(proof)
     if not signatures:
         return
-    members, values = {}, {}
+    members: defaultdict[str, set[str]] = defaultdict(set)
+    values: defaultdict[tuple[str, str], set[str]] = defaultdict(set)
     for p, x, y in proof:
         if p.startswith('¬'):
             continue
         if p == 'isa':
-            members.setdefault(y, set()).add(x)
+            members[y].add(x)
         else:
-            values.setdefault((p, x), set()).add(y)
+            values[p, x].add(y)
     errors = []
     for (p, x), ys in sorted(values.items()):
         sig = signatures[p]

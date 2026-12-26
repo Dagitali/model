@@ -12,10 +12,10 @@ import json
 import re
 import sys
 from collections.abc import Callable
-from typing import BinaryIO
+from pathlib import Path
+from typing import Any, BinaryIO, Self
 
 from .editor import (
-    EDITABLE,
     KEYS,
     TYPES,
     Doc,
@@ -66,7 +66,7 @@ def format_edits(
     list of dict
         Replacement text with UTF-16 ranges for changed lines.
     """
-    result = []
+    result: list[dict[str, object]] = []
     for i, raw in enumerate(doc.lines):
         line = raw.removesuffix('\r')
         clean = line.rstrip()
@@ -83,11 +83,15 @@ def format_edits(
 # SECTION: CLASSES
 
 
+class _InvalidRequest(ValueError):
+    """Distinguish a non-object JSON payload from a malformed frame."""
+
+
 class Server(Workspace):
     """Dispatch editor requests while retaining open document state."""
 
     def __init__(
-        self,
+        self: Self,
         send: Callable[[dict[str, object]], None],
     ) -> None:
         """
@@ -101,38 +105,31 @@ class Server(Workspace):
         super().__init__()
         self.send = send
         self.stopping = False
-        self.uris = {}
+        self.uris: dict[Path, str] = {}
         self.workbench = Workbench()
 
-    def publish(self) -> None:
+    def publish(self: Self) -> None:
         """Publish diagnostics for the current in-memory versions."""
-        for path, _text in self.buffers.items():
-            try:
-                findings = self.doc(path).diagnostics()
-            except Exception as e:
-                findings = [
-                    dict(
-                        range=span(0, '', 0, 0),
-                        severity=1,
-                        source='MODEL',
-                        message=str(e),
-                    ),
-                ]
-            self.send(
-                dict(
-                    method='textDocument/publishDiagnostics',
-                    params=dict(
-                        uri=self.uris[path],
-                        version=self.versions[path],
-                        diagnostics=findings,
-                    ),
-                ),
-            )
+        with overlay(self.buffers):
+            for path in self.buffers:
+                try:
+                    findings = self.doc(path).diagnostics()
+                except Exception as exc:
+                    start = span(0, '', 0, 0)
+                    findings = [
+                        dict(range=start, severity=1, source='MODEL', message=str(exc)),
+                    ]
+                params = dict(
+                    uri=self.uris[path],
+                    version=self.versions[path],
+                    diagnostics=findings,
+                )
+                self.send(dict(method='textDocument/publishDiagnostics', params=params))
 
     def handle(
-        self,
+        self: Self,
         method: str,
-        p: dict[str, object],
+        p: dict[str, Any],
     ) -> object:
         """
         Dispatch a language server request against the active workspace.
@@ -141,8 +138,8 @@ class Server(Workspace):
         ----------
         method : str
             Operation selected by the caller.
-        p : dict[str, object]
-            Predicate or property identifier.
+        p : dict[str, Any]
+            Request parameters decoded from the language client.
 
         Returns
         -------
@@ -161,22 +158,21 @@ class Server(Workspace):
             ]
             return {
                 'capabilities': CAPS,
-                'serverInfo': {'name': 'MODEL', 'version': '0.1.1'},
+                'serverInfo': {'name': 'MODEL', 'version': '0.1.2'},
             }
         if method == 'shutdown':
             self.stopping = True
-            return
+            return None
         if method in (
             'initialized',
             '$/cancelRequest',
             '$/setTrace',
             'workspace/didChangeConfiguration',
         ):
-            return
+            return None
         if method == 'workspace/didChangeWatchedFiles':
-            with overlay(self.buffers):
-                self.publish()
-            return
+            self.publish()
+            return None
         if not (
             method.startswith('textDocument/')
             or method in ('model/proofs', 'model/graph', 'model/construct')
@@ -185,22 +181,18 @@ class Server(Workspace):
         td = p['textDocument']
         uri = td['uri']
         path = path_of(uri)
-        action = method.split('/')[-1]
+        action = method.rpartition('/')[2]
         if action in ('didOpen', 'didSave', 'didChange', 'didClose'):
             if action == 'didClose':
                 self.workbench.sessions.pop(path, None)
                 for mapping in (self.buffers, self.versions, self.uris):
                     mapping.pop(path, None)
-                self.send(
-                    dict(
-                        method='textDocument/publishDiagnostics',
-                        params=dict(uri=uri, diagnostics=[]),
-                    ),
-                )
+                params = dict(uri=uri, diagnostics=[])
+                self.send(dict(method='textDocument/publishDiagnostics', params=params))
             else:
                 if action == 'didChange':
                     if td['version'] <= self.versions.get(path, -1):
-                        return
+                        return None
                     text = p['contentChanges'][-1]['text']
                 elif action == 'didOpen':
                     text = td['text']
@@ -209,9 +201,8 @@ class Server(Workspace):
                 self.buffers[path] = text
                 self.uris[path] = uri
                 self.versions[path] = td.get('version', self.versions.get(path, 0))
-            with overlay(self.buffers):
-                self.publish()
-            return
+            self.publish()
+            return None
         with overlay(self.buffers):
             d = self.doc(path)
             if method in ('model/graph', 'model/construct'):
@@ -243,7 +234,7 @@ class Server(Workspace):
                 return self.complete(d, pos)
             owner, name = self.target(d, pos)
             if action == 'hover':
-                if owner:
+                if owner and name:
                     kind, n, _, _ = owner.symbols[name]
                     detail = owner.lines[n].strip()
                     if kind in ('attributes', 'relations'):
@@ -259,9 +250,7 @@ class Server(Workspace):
                         },
                     }
                 token = d.word(pos)[1]
-                if token in KEYS:
-                    return {'contents': KEYS[token]}
-                return None
+                return {'contents': KEYS[token]} if token and token in KEYS else None
             if action == 'definition':
                 i, _, _ = d.position(pos)
                 if d.sections[i] == 'imports':
@@ -272,26 +261,14 @@ class Server(Workspace):
                             and (dest.is_file() or dest in self.buffers)
                         ):
                             return dict(uri=dest.as_uri(), range=span(0, '', 0, 0))
-                return owner.declaration(name) if owner else None
+                return owner.declaration(name) if owner and name else None
             if action == 'references':
-                return (
-                    list(
-                        self.occurrences(
-                            owner,
-                            name,
-                            p['context']['includeDeclaration'],
-                        ),
-                    )
-                    if owner
-                    else []
-                )
+                if not owner or not name:
+                    return []
+                include = p['context']['includeDeclaration']
+                return list(self.occurrences(owner, name, include))
             if action == 'prepareRename':
-                if (
-                    not owner
-                    or owner.symbols[name][0] not in EDITABLE
-                    or protected(owner.path)
-                    or owner.table
-                ):
+                if not owner or not name or not owner.can_rename(name):
                     return None
                 i, line, col = d.position(pos)
                 for m in re.finditer(r'\w+', line):
@@ -311,7 +288,7 @@ class Server(Workspace):
 
 def receive(
     stream: BinaryIO,
-) -> object:
+) -> dict[str, Any] | None:
     """
     Read one length-prefixed language server message.
 
@@ -322,13 +299,15 @@ def receive(
 
     Returns
     -------
-    object
-        Decoded JSON or None at end of stream.
+    dict or None
+        Decoded message or None at end of stream.
 
     Raises
     ------
     ValueError
-        If the length or JSON body is invalid.
+        If the length is invalid or the body is incomplete or malformed.
+    _InvalidRequest
+        If the decoded message is not a JSON object.
     """
     length = None
     while True:
@@ -342,7 +321,13 @@ def receive(
             length = int(value)
     if length is None or not 0 <= length <= 32 * 1024 * 1024:
         raise ValueError('invalid Content-Length')
-    return json.loads(stream.read(length))
+    body = stream.read(length)
+    if len(body) != length:
+        raise ValueError('truncated message body')
+    message = json.loads(body)
+    if not isinstance(message, dict):
+        raise _InvalidRequest('invalid request')
+    return message
 
 
 def serve() -> int:
@@ -381,12 +366,13 @@ def serve() -> int:
     while True:
         try:
             msg = receive(sys.stdin.buffer)
-        except (ValueError, UnicodeError) as e:
-            send(dict(id=None, error=dict(code=-32700, message=str(e))))
+        except ValueError as e:
+            code = -32600 if isinstance(e, _InvalidRequest) else -32700
+            send(dict(id=None, error=dict(code=code, message=str(e))))
             continue
         if msg is None:
             return 0
-        if not isinstance(msg, dict) or not isinstance(msg.get('method'), str):
+        if not isinstance(msg.get('method'), str):
             send(dict(id=None, error=dict(code=-32600, message='invalid request')))
             continue
         if msg['method'] == 'exit':
@@ -399,17 +385,8 @@ def serve() -> int:
                 send(dict(id=msg['id'], result=result))
         except Exception as exc:
             if 'id' in msg:
-                send(
-                    dict(
-                        id=msg['id'],
-                        error=dict(
-                            code=-32601
-                            if isinstance(exc, NotImplementedError)
-                            else -32602,
-                            message=str(exc),
-                        ),
-                    ),
-                )
+                code = -32601 if isinstance(exc, NotImplementedError) else -32602
+                send(dict(id=msg['id'], error=dict(code=code, message=str(exc))))
             else:
                 print(str(exc), file=sys.stderr)
 

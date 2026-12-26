@@ -4,15 +4,22 @@
 Deterministic English statements, provenance and bidirectional entailment.
 """
 
+from __future__ import annotations
+
 import re
 from collections import defaultdict
+from functools import partial
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
-from .logic import ID, close, verify
-from .modules import validate
+from .logic import ID
 from .prover import Prover
 from .symbolic import INT
-from .syntax import CURRENT_HEADERS, dump_ir, parse, source_level
+from .syntax import CURRENT_HEADERS, dump_ir, parse, source_level, typed_facts
+from .validation import validated_closure
+
+if TYPE_CHECKING:
+    import z3
 
 # SECTION: CONSTANTS
 
@@ -39,9 +46,9 @@ MATH = [
 
 
 def concept(
-    word,
-    plural=False,
-):
+    word: str,
+    plural: bool = False,
+) -> str:
     """
     Normalize a singular or plural noun to a class name.
 
@@ -84,8 +91,8 @@ def concept(
 
 
 def statement(
-    s,
-):
+    s: str,
+) -> tuple[str, str, str | tuple[str, str]]:
     """
     Classify a sentence and extract its logical operands.
 
@@ -105,23 +112,7 @@ def statement(
         If the sentence falls outside the supported English syntax.
     """
 
-    def match(
-        pattern,
-    ):
-        """
-        Match the entire phrase against the requested pattern.
-
-        Parameters
-        ----------
-        pattern : str
-            Regular expression for the accepted syntax.
-
-        Returns
-        -------
-        re.Match or None
-            Match groups, or None if the complete phrase does not match.
-        """
-        return re.fullmatch(pattern, s, re.I | re.ASCII)
+    match = partial(re.fullmatch, string=s, flags=re.I | re.ASCII)
 
     for pattern, template in MATH:
         if m := match(pattern):
@@ -147,7 +138,8 @@ def statement(
         if m[2].lower() == 'if':
             a, b = b, a
         if m[2].lower() == 'if and only if':
-            return 'iff', *sorted((a, b))
+            left, right = sorted((a, b))
+            return 'iff', left, right
         return 'all', a, b
     if m := match(
         rf'({ID}) (?:is|has been) (?:either )?{ART}({ID}) or {ART}({ID})(,? but not both)?',
@@ -180,8 +172,8 @@ def statement(
 
 
 def analyze(
-    text,
-):
+    text: str,
+) -> list[dict[str, Any]]:
     """
     Group the sentences and their evidence in reading order.
 
@@ -202,7 +194,7 @@ def analyze(
     """
     if not text.strip().endswith('.'):
         raise ValueError('end each statement with a period')
-    named = set()
+    named: set[str] = set()
     records = []
     for number, raw in enumerate(text.strip()[:-1].split('.'), 1):
         s = ' '.join(raw.split())
@@ -271,10 +263,10 @@ def analyze(
 
 
 def expression(
-    op,
-    a,
-    b,
-):
+    op: str,
+    a: str,
+    b: str | tuple[str, str],
+) -> str:
     """
     Translate a quantified relation into MODEL syntax.
 
@@ -310,9 +302,9 @@ def expression(
 
 
 def render(
-    records,
-    name,
-):
+    records: list[dict[str, Any]],
+    name: str,
+) -> str:
     """
     Assemble an ontology from the analyzed statements.
 
@@ -335,7 +327,7 @@ def render(
     """
     if not re.fullmatch(ID, name):
         raise ValueError('invalid ontology name')
-    parents = defaultdict(set)
+    parents: defaultdict[str, set[str]] = defaultdict(set)
     individuals = set()
     blocks = defaultdict(list)
     for goal, (op, a, b) in sorted(
@@ -425,11 +417,8 @@ def compile_passage(
     records = analyze(text)
     source = render(records, name)
     _, facts, rules, _ = parse(source)
-    proof, _ = close(facts, rules)
-    verify(proof, facts, rules)
-    validate(facts, proof)
-    prover = Prover(facts, rules)
-    prover.consistent()
+    proof, _ = validated_closure(facts, rules)
+    Prover(facts, rules).consistent()
     derived = [
         dict(status='derived', atom=a, rule=r, premises=p)
         for a, (r, p) in proof.items()
@@ -464,11 +453,11 @@ def equivalent(
     """
     import z3
 
-    types = {}
+    types: dict[str, str] = {}
 
     def side(
-        text,
-    ):
+        text: str,
+    ) -> z3.BoolRef:
         """
         Compile one side of the equivalence check into a conjunction.
 
@@ -493,6 +482,7 @@ def equivalent(
                 'comparison requires assertions without tentative statements or goals',
             )
         _, facts, rules, _ = parse(render(records, 'Comparison'))
+        facts = typed_facts(facts, 'expected a typed ontology')
         p = Prover(facts, rules)
         for symbol, kind in facts.module.symbols.items():
             if types.setdefault(symbol, kind) != kind:
@@ -557,8 +547,8 @@ def equivalent(
 
 
 def short(
-    symbol,
-):
+    symbol: str,
+) -> str:
     """
     Strip the namespace from a symbol.
 
@@ -576,8 +566,8 @@ def short(
 
 
 def say(
-    tree,
-):
+    tree: tuple[Any, ...],
+) -> str:
     """
     Render a supported formula in controlled English.
 
@@ -662,7 +652,8 @@ def decode(
     """
     program = parse(source, path)
     name, facts, rules, commands = program
-    header = getattr(facts, 'schema', {}).get('version')
+    facts = typed_facts(facts, 'expected a typed ontology', 'schema')
+    header = facts.schema.get('version')
     if header not in CURRENT_HEADERS and source_level(header) != 18:
         raise ValueError('expected a typed ontology')
     lines = []
@@ -684,19 +675,21 @@ def decode(
         except (IndexError, KeyError, TypeError, AttributeError):
             raise ValueError('outside advanced English') from None
         lines.append(('Prove that ' if kind == 'theorem' else '') + line)
-    for kind, a in commands:
-        if kind != 'prove' or a[0] != 'isa':
+    for cmd in commands:
+        if cmd[0] != 'prove' or cmd[1][0] != 'isa':
             raise ValueError('unsupported proof request')
-        lines.append(f'Prove that {short(a[1])} is a {short(a[2])}')
+        _, subject, concept = cmd[1]
+        lines.append(f'Prove that {short(subject)} is a {short(concept)}')
     english = '\n'.join(re.sub(r'\ba (?=[AEIOU])', 'an ', s) + '.' for s in lines)
-    if dump_ir(parse(compile_passage(english, name)['model'])) != dump_ir(program):
+    model = compile_passage(english, name)['model']
+    if not isinstance(model, str) or dump_ir(parse(model)) != dump_ir(program):
         raise ValueError('advanced English cannot preserve this program')
     return english
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the controlled English command.
 
@@ -731,8 +724,8 @@ def command(
     args = parser.parse_args(argv[1:])
 
     def read(
-        p,
-    ):
+        p: Path,
+    ) -> str:
         """
         Read the selected file or standard input.
 
@@ -748,6 +741,7 @@ def command(
         """
         return sys.stdin.read() if str(p) == '-' else p.read_text(encoding='utf8')
 
+    result: object
     try:
         if compare:
             if str(args.file) == str(args.other) == '-':

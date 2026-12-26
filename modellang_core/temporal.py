@@ -4,14 +4,25 @@
 Civil-day intervals, temporal proof obligations and dated Horn snapshots.
 """
 
+from __future__ import annotations
+
 import re
+from collections.abc import Callable
 from copy import copy
 from datetime import date
+from itertools import pairwise
+from typing import TYPE_CHECKING
 
 from .contexts import bullets
-from .logic import ID, close, verify
+from .logic import ID, Rule, close, verify
 from .modules import validate
-from .prover import Prover
+from .prover import Prover, check_claim, core_labels
+from .syntax import Facts, Node
+
+if TYPE_CHECKING:
+    import z3
+
+    from .modules import Module
 
 # SECTION: CONSTANTS
 
@@ -36,8 +47,8 @@ RELATIONS = {
 
 
 def day(
-    s,
-):
+    s: str,
+) -> int:
     """
     Convert an ISO calendar date to an ordinal.
 
@@ -62,8 +73,8 @@ def day(
 
 
 def iso(
-    i,
-):
+    i: int,
+) -> str:
     """
     Format an ordinal or the open-ended present boundary.
 
@@ -81,8 +92,8 @@ def iso(
 
 
 def interval(
-    node,
-):
+    node: Node,
+) -> tuple[int, int]:
     """
     Read a date or half-open interval as ordinal bounds.
 
@@ -101,16 +112,16 @@ def interval(
         start = day(data['at'])
         return start, start + 1
     node.check(set(data) == {'from', 'until'}, 'expected at or from and until')
-    a, b = day(data['from']), data['until']
-    b = END if b == 'present' else day(b)
-    node.check(a < b, 'empty or reversed interval')
-    return a, b
+    start = day(data['from'])
+    end = END if data['until'] == 'present' else day(data['until'])
+    node.check(start < end, 'empty or reversed interval')
+    return start, end
 
 
 def install(
-    module,
-    blocks,
-):
+    module: Module,
+    blocks: dict[str, Node],
+) -> None:
     """
     Register timelines, interval constraints and dated statements.
 
@@ -137,13 +148,12 @@ def install(
                 if len(node.children) == 1 and node.children[0].text == 'undated':
                     module.events[label] = None
                 else:
-                    module.events[label] = interval(node)
-                    module.periods[label] = module.events[label]
+                    module.events[label] = module.periods[label] = interval(node)
 
 
 def ordering(
-    m,
-):
+    m: Module,
+) -> list[tuple[str, str]]:
     """
     Validate and order the temporal relationships.
 
@@ -179,9 +189,9 @@ def ordering(
 
 
 def temporal_theory(
-    module,
-    edges,
-):
+    module: Module,
+    edges: list[tuple[str, str]],
+) -> Callable[[str, str, str], tuple[str, list[str]]]:
     """
     Prepare a prover for the module's temporal relationships.
 
@@ -207,12 +217,12 @@ def temporal_theory(
     solver = z.Solver()
     solver.set(timeout=3000)
     spans = {}
-    labels = {}
+    labels: dict[str, str] = {}
 
     def add(
-        expression,
-        label,
-    ):
+        expression: z3.BoolRef,
+        label: str,
+    ) -> None:
         """
         Assert a temporal constraint with a supporting label.
 
@@ -239,27 +249,18 @@ def temporal_theory(
     for x, y in edges:
         add(spans[x][1] < spans[y][0], f'{x} before {y}')
 
-    def support():
-        """
-        Collect the labels supporting the current temporal result.
-
-        Returns
-        -------
-        list
-            Source labels in the unsatisfiable core.
-        """
-        return sorted(labels[str(item)] for item in solver.unsat_core())
-
-    if solver.check() != z.sat:
+    result = solver.check()
+    if result != z.sat:
+        reasons = core_labels(solver, labels) if result == z.unsat else []
         raise ValueError(
-            'inconsistent or inconclusive temporal order ' + ', '.join(support()),
+            'inconsistent or inconclusive temporal order ' + ', '.join(reasons),
         )
 
     def prove(
-        x,
-        op,
-        y,
-    ):
+        x: str,
+        op: str,
+        y: str,
+    ) -> tuple[str, list[str]]:
         """
         Check an ordering claim and report its verdict and support.
 
@@ -296,25 +297,17 @@ def temporal_theory(
             'finishes': z.And(u < a, b == v),
             'equals': z.And(a == u, b == v),
         }[op]
-        for condition, status in ((z.Not(claim), 'PROVED'), (claim, 'REFUTED')):
-            solver.push()
-            solver.add(condition)
-            answer = solver.check()
-            reasons = support() if answer == z.unsat else []
-            solver.pop()
-            if answer == z.unsat:
-                return status, reasons
-        return 'UNKNOWN', []
+        return check_claim(solver, labels, claim)
 
     return prove
 
 
 def link(
-    entry,
-    modules,
-    facts,
-    rules,
-):
+    entry: Module,
+    modules: list[Module],
+    facts: Facts,
+    rules: list[Rule],
+) -> None:
     """
     Link dated facts and compute the affected snapshots.
 
@@ -336,7 +329,7 @@ def link(
     """
     events = []
     meta = {}
-    spatial = []
+    spatial: list[str] = []
     for m in modules:
         if m.minor < 19:
             continue
@@ -382,7 +375,7 @@ def link(
         return
     cuts = sorted({1, END} | {i for bounds, _, _ in events for i in bounds})
     slices = []
-    for a, b in zip(cuts, cuts[1:], strict=False):
+    for a, b in pairwise(cuts):
         local = copy(facts)
         for (start, end), atom, label in events:
             if start <= a < end:

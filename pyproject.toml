@@ -39,7 +39,7 @@ build-backend = "uv_build"
 [project]
 # Package identity and description
 name = "modellang-core"
-version = "0.1.1"
+version = "0.1.2"
 description = "Mathematical Ontology Decoder/Encoder Language"
 readme = {file = "docs/PYPI.md", content-type = "text/markdown"}
 
@@ -106,7 +106,10 @@ quality = [
 ]
 
 # Run source tests without installing the full quality toolchain.
-test = ["pytest>=9.2.0,<10"]
+test = [
+  "hypothesis>=6,<7",
+  "pytest>=9.2.0,<10",
+]
 
 [project.scripts]
 # Keep the installed commands aligned with the CLI and LSP entry points.
@@ -153,13 +156,19 @@ follow_imports = "silent"
 # Keep this list aligned with tool.popo.python-source.include.
 files = [
   # Runtime and SDK modules
+  "modellang_core/client_requests.py",
+  "modellang_core/commands.py",
   "modellang_core/contracts.py",
   "modellang_core/diagnostics.py",
+  "modellang_core/evidence.py",
+  "modellang_core/execution.py",
   "modellang_core/kernel.py",
   "modellang_core/logic.py",
   "modellang_core/protocol.py",
   "modellang_core/reasoning.py",
+  "modellang_core/routing.py",
   "modellang_core/v1.py",
+  "modellang_core/validation.py",
 
   # Repository and release tooling
   "tools/check_roadmap.py",
@@ -306,13 +315,19 @@ workflow-parser = "scoped"
 [tool.popo.python-source]
 include = [
   # Runtime and SDK modules
+  "modellang_core/client_requests.py",
+  "modellang_core/commands.py",
   "modellang_core/contracts.py",
   "modellang_core/diagnostics.py",
+  "modellang_core/evidence.py",
+  "modellang_core/execution.py",
   "modellang_core/kernel.py",
   "modellang_core/logic.py",
   "modellang_core/protocol.py",
   "modellang_core/reasoning.py",
+  "modellang_core/routing.py",
   "modellang_core/v1.py",
+  "modellang_core/validation.py",
 
   # Repository and release tooling
   "tools/check_roadmap.py",
@@ -369,8 +384,8 @@ testpaths = [
 # Source tests do not depend on an editable-install .pth file being processed.
 pythonpath = ["."]
 
-# Clean-install tests are opt-in. Reserve support directories for fixtures.
-norecursedirs = ["e2e", "support"]
+# Skip the Hypothesis cache, opt-in installation tests and fixture helpers.
+norecursedirs = [".hypothesis", "e2e", "support"]
 
 # RDFLib 7.6.0 uses ConjunctiveGraph internally when parsing JSON-LD.
 # Remove this filter once the locked parser stops using that deprecated API.

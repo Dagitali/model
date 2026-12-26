@@ -51,6 +51,7 @@ class TestMessageFraming:
         """
         frames = [
             b'Content-Length: 1\r\n\r\n{',
+            b'Content-Length: 4\r\n\r\nnull',
             frame(method=False),
             frame(method='initialized'),
             frame(method='unknown'),
@@ -67,6 +68,7 @@ class TestMessageFraming:
         for ident, code in [
             (None, -32700),
             (None, -32600),
+            (None, -32600),
             ('🚀', -32601),
             (2, None),
             (3, -32602),
@@ -79,6 +81,11 @@ class TestMessageFraming:
             else:
                 assert reply['error']['code'] == code
         assert not stream.read()
+
+    def test_truncated_body(self: Self) -> None:
+        """Reject a short frame even when the available bytes form JSON."""
+        with pytest.raises(ValueError, match='truncated'):
+            receive(BytesIO(b'Content-Length: 3\r\n\r\n{}'))
 
     @pytest.mark.parametrize(
         'length',

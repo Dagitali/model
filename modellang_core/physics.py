@@ -4,13 +4,17 @@
 Dimension and scalar/vector checks for classical mechanics expressions.
 """
 
+from __future__ import annotations
+
 import argparse
 import ast
 import re
-import sys
 from dataclasses import dataclass
+from typing import Self
 
+from .commands import run_report
 from .si import BASE, ZERO, parse_unit
+from .syntax import Node
 
 # SECTION: CONSTANTS (1 of 2)
 
@@ -69,7 +73,7 @@ class Quantity:
     dims: tuple[int, ...]
     vector: bool = False
 
-    def __str__(self):
+    def __str__(self: Self) -> str:
         """
         Describe the dimensions and scalar or vector form.
 
@@ -89,9 +93,9 @@ class Quantity:
         return ('vector ' if self.vector else 'scalar ') + units
 
     def match(
-        self,
-        other,
-    ):
+        self: Self,
+        other: Quantity,
+    ) -> Quantity:
         """
         Check that two quantities have compatible types.
 
@@ -117,12 +121,12 @@ class Quantity:
         return self
 
     def product(
-        self,
-        other,
-        sign=1,
+        self: Self,
+        other: Quantity,
+        sign: int = 1,
         *,
-        vector=False,
-    ):
+        vector: bool = False,
+    ) -> Quantity:
         """
         Combine dimension powers for a product or quotient.
 
@@ -165,9 +169,9 @@ DEFAULTS = {
 
 
 def _infer(
-    node,
-    variables,
-):
+    node: ast.AST,
+    variables: dict[str, Quantity],
+) -> Quantity:
     """
     Infer dimensions and scalar or vector form from an expression.
 
@@ -211,8 +215,9 @@ def _infer(
         left = _infer(node.left, variables)
         if isinstance(node.op, ast.Pow):
             power = node.right
-            negative = isinstance(power, ast.UnaryOp) and isinstance(power.op, ast.USub)
-            if negative:
+            negative = False
+            if isinstance(power, ast.UnaryOp) and isinstance(power.op, ast.USub):
+                negative = True
                 power = power.operand
             if (
                 left.vector
@@ -248,9 +253,9 @@ def _infer(
 
 
 def check(
-    equation,
-    variables=None,
-):
+    equation: str,
+    variables: dict[str, Quantity] | None = None,
+) -> Quantity:
     """
     Compare the two sides of an equation without executing source.
 
@@ -279,8 +284,8 @@ def check(
         raise ValueError('expected one equation, e.g. F = m*a')
 
     def side(
-        text,
-    ):
+        text: str,
+    ) -> Quantity:
         """
         Parse and infer the type of one side of an equation.
 
@@ -310,8 +315,8 @@ def check(
 
 
 def read_block(
-    node,
-):
+    node: Node,
+) -> tuple[dict[str, Quantity], dict[str, str]]:
     """
     Collect quantity declarations and equation checks.
 
@@ -347,10 +352,11 @@ def read_block(
             try:
                 unit = parse_unit(fields[1])
             except ValueError as exc:
-                row.check(False, str(exc))
+                row.fail(str(exc))
             row.check(not unit.offset, 'use K for temperature')
             variables[name] = Quantity(unit.dimensions, fields[0] == 'vector')
-    node.check(equations is not None, 'physics requires equations')
+    if equations is None:
+        node.fail('physics requires equations')
     results = {}
     for label, equation, row in equations.mapping():
         row.check(
@@ -360,15 +366,15 @@ def read_block(
         try:
             results[label] = f'{equation} · {check(equation, variables or DEFAULTS)}'
         except ValueError as exc:
-            row.check(False, f'{label}: {exc}')
+            row.fail(f'{label}: {exc}')
     return variables or DEFAULTS, results
 
 
 def evaluate(
-    op,
-    expression='',
-    variables=None,
-):
+    op: str,
+    expression: str = '',
+    variables: dict[str, Quantity] | None = None,
+) -> str:
     """
     Format a mechanics calculation or dimensional check.
 
@@ -408,8 +414,8 @@ def evaluate(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the physics command.
 
@@ -436,15 +442,12 @@ def command(
     p.add_argument('equation')
     commands.add_parser('symbols', help='list mechanics quantities')
     commands.add_parser('laws', help='show equations and their physical assumptions')
-    try:
-        ns = parser.parse_args(argv)
-        print(evaluate(ns.operation, getattr(ns, 'equation', '')))
-    except SystemExit as exc:
-        return exc.code
-    except ValueError as exc:
-        print(f'model physics: {exc}', file=sys.stderr)
-        return 1
-    return 0
+    return run_report(
+        parser,
+        argv,
+        lambda args: evaluate(args.operation, getattr(args, 'equation', '')),
+        error_status=1,
+    )
 
 
 # !SECTION

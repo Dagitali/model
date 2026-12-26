@@ -4,22 +4,27 @@
 Repack a consistent read snapshot into a checked, new schema-2 file.
 """
 
+from __future__ import annotations
+
 import json
 import os
 from collections import Counter
 from pathlib import Path
+from sqlite3 import Row
 from tempfile import TemporaryDirectory
+from typing import Any
 
-from .database import Database, require
+from .database import Database
 from .inference import extend
-from .logic import Rule, verify
+from .kernel import require
+from .logic import Atom, Proof, Rule, verify
 
 # SECTION: FUNCTIONS
 
 
 def integrity(
-    db,
-):
+    db: Database,
+) -> None:
     """
     Check SQLite integrity before accepting the database.
 
@@ -36,9 +41,9 @@ def integrity(
 
 
 def checked_proof(
-    db,
-    row,
-):
+    db: Database,
+    row: Row,
+) -> Proof:
     """
     Replay stored steps and recompute their consequences independently.
 
@@ -55,7 +60,8 @@ def checked_proof(
         Recomputed proof indexed by ground fact.
     """
     ir = json.loads(row['ir'])
-    facts = {tuple(a): None for a in ir['facts']}
+    declared = {tuple(a) for a in ir['facts']}
+    facts: dict[Atom, str] = {}
     rules = [
         Rule(r['name'], tuple(map(tuple, r['body'])), tuple(r['head']))
         for r in ir['rules']
@@ -71,8 +77,8 @@ def checked_proof(
         label, parents = proof[a]
         require(
             ordinal == i
-            and asserted == int(a in facts)
-            and bool(parents) == (a not in facts),
+            and asserted == int(a in declared)
+            and bool(parents) == (a not in declared),
             'invalid proof row',
         )
         if asserted:
@@ -80,6 +86,7 @@ def checked_proof(
         count += 1
     require(
         count == len(proof) == row['asserted'] + row['derived']
+        and facts.keys() == declared
         and len(facts) == row['asserted'],
         'invalid revision counts',
     )
@@ -93,12 +100,12 @@ def checked_proof(
 
 
 def copy_revision(
-    target,
-    row,
-    proof,
-    base,
-    keep_order,
-):
+    target: Database,
+    row: Row,
+    proof: Proof,
+    base: int | None,
+    keep_order: bool,
+) -> int:
     """
     Copy a revision and report whether its proof changed.
 
@@ -157,11 +164,11 @@ def copy_revision(
 
 
 def migrate(
-    source,
-    destination,
+    source: Database,
+    destination: Path | str,
     *,
-    keep_order=False,
-):
+    keep_order: bool = False,
+) -> dict[str, Any]:
     """
     Rebuild a checked snapshot and report the migration counts.
 
@@ -190,8 +197,8 @@ def migrate(
     dest = Path(destination).absolute()
     if os.path.lexists(dest):
         raise FileExistsError(f'destination already exists: {dest}')
-    previous = {}
-    versions = {}
+    previous: dict[str, int] = {}
+    versions: dict[tuple[str, int], int] = {}
     changed = logical = 0
     with TemporaryDirectory(dir=dest.parent) as folder:
         file = Path(folder) / 'upgrade.modeldb'

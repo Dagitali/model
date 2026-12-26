@@ -4,38 +4,34 @@
 Shannon information from finite distributions or weighted Boolean events.
 """
 
+from __future__ import annotations
+
 import argparse
 import re
-import sys
 from collections import defaultdict
-from fractions import Fraction as F
+from collections.abc import Iterable
+from fractions import Fraction
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from .logic import ID
-from .modal import require
+from .commands import run_report
+from .kernel import require
+from .logic import ID, Program
+from .routing import MEASURES as MEASURES
+from .syntax import Node
 
-# SECTION: CONSTANTS
+if TYPE_CHECKING:
+    import sympy as sp
 
-
-MEASURES = (
-    'entropy',
-    'joint_entropy',
-    'conditional_entropy',
-    'mutual_information',
-    'information_gain',
-)
-
-
-# !SECTION
-
+    from .probability import Engine, ProbabilityData
 
 # SECTION: FUNCTIONS
 
 
 def collect(
-    block,
-    data,
-):
+    block: Node,
+    data: ProbabilityData,
+) -> None:
     """
     Register finite distributions and information requests.
 
@@ -43,8 +39,8 @@ def collect(
     ----------
     block : Node
         Root of the indented declarations to read.
-    data : object
-        Content supplied for this operation.
+    data : ProbabilityData
+        Linked distributions to extend with the joint table and marginals.
     """
     from .probability import number
 
@@ -60,17 +56,16 @@ def collect(
             rf'distribution\[(\d+)\]\{{({ID}),({ID}),probability\}}',
             header,
         )
-        table.check(
-            match and int(match[1]) == len(table.children) > 0,
-            'expected distribution[N]{X,Y,probability} with N rows',
-        )
+        if not match or not table.children or int(match[1]) != len(table.children):
+            table.fail('expected distribution[N]{X,Y,probability} with N rows')
         a, b = match[2], match[3]
         node.check(
             a != b and all(k not in data['variables'] for k in (a, b)),
             'joint variables require distinct unused names',
         )
         rows = {}
-        left, right = defaultdict(F), defaultdict(F)
+        left = defaultdict[Fraction, Fraction](Fraction)
+        right = defaultdict[Fraction, Fraction](Fraction)
         for row in table.children:
             cols = row.leaf().split(',')
             row.check(len(cols) == 3, 'expected two numeric outcomes and a probability')
@@ -89,8 +84,8 @@ def collect(
 
 
 def entropy(
-    masses,
-):
+    masses: Iterable[Fraction],
+) -> sp.Expr:
     """
     Compute entropy in bits from exact probability masses.
 
@@ -107,8 +102,8 @@ def entropy(
     from sympy import S, log
 
     def bits(
-        n,
-    ):
+        n: int,
+    ) -> sp.Expr:
         """
         Express a base-two logarithm using its power-of-two factor.
 
@@ -132,10 +127,10 @@ def entropy(
 
 
 def evaluate(
-    engine,
-    fn,
-    arg,
-):
+    engine: Engine,
+    fn: str,
+    arg: str,
+) -> sp.Expr:
     """
     Evaluate an information measure against the probability model.
 
@@ -152,6 +147,11 @@ def evaluate(
     -------
     sympy.Expr
         Requested information quantity.
+
+    Raises
+    ------
+    ValueError
+        If the arguments lack a shared distribution or weighted events.
     """
     from .probability import event
 
@@ -164,7 +164,7 @@ def evaluate(
     a, b = args[0], args[-1]
     variables = engine.data['variables']
     if a == b and a in variables:
-        masses = [F(v) for v in variables[a].values()]
+        masses = [Fraction(v) for v in variables[a].values()]
         x = y = joint = entropy(masses)
     elif a in variables or b in variables:
         pair = next(
@@ -175,12 +175,16 @@ def evaluate(
             ),
             None,
         )
-        require(pair, 'a shared joint distribution is required')
-        masses = [F(row[2]) for row in pair['rows']]
-        x, y = (entropy(map(F, variables[k].values())) for k in (a, b))
+        if pair is None:
+            raise ValueError('a shared joint distribution is required')
+        masses = [Fraction(row[2]) for row in pair['rows']]
+        x, y = (entropy(map(Fraction, variables[k].values())) for k in (a, b))
         # Exact independence avoids uncancelled logarithms for non-dyadic tables.
         left, right = (variables[key] for key in pair['names'])
-        independent = all(F(p) == F(left[i]) * F(right[j]) for i, j, p in pair['rows'])
+        independent = all(
+            Fraction(p) == Fraction(left[i]) * Fraction(right[j])
+            for i, j, p in pair['rows']
+        )
         joint = x + y if independent else entropy(masses)
     else:
         require(engine.weights, 'expected a declared variable or weighted event')
@@ -211,10 +215,10 @@ def evaluate(
 
 
 def compare(
-    x,
-    op,
-    y,
-):
+    x: Fraction | sp.Expr,
+    op: str,
+    y: Fraction | sp.Expr,
+) -> bool | None:
     """
     Compare two symbolic quantities when their order is known.
 
@@ -249,8 +253,8 @@ def compare(
 
 
 def unit(
-    value,
-):
+    value: sp.Expr,
+) -> str:
     """
     Choose the singular or plural unit for a bit count.
 
@@ -268,9 +272,9 @@ def unit(
 
 
 def describe(
-    program,
-    args,
-):
+    program: Program,
+    args: list[str],
+) -> str:
     """
     Format the available measures or a requested calculation.
 
@@ -324,8 +328,8 @@ def describe(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the information command.
 
@@ -339,7 +343,7 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
-    from .certificates import checked
+    from .validation import checked_file
 
     parser = argparse.ArgumentParser(
         prog='model information',
@@ -362,20 +366,14 @@ def command(
         sub.add_argument('file', type=Path)
         if usage:
             sub.add_argument('terms', nargs='+')
-    try:
-        args = parser.parse_args(argv)
-        print(
-            describe(
-                checked(args.file.read_text(encoding='utf8'), args.file),
-                [args.op, *getattr(args, 'terms', [])],
-            ),
-        )
-    except SystemExit as exc:
-        return exc.code
-    except (ValueError, OSError, RecursionError) as exc:
-        print(f'model information: {exc}', file=sys.stderr)
-        return 2
-    return 0
+    return run_report(
+        parser,
+        argv,
+        lambda args: describe(
+            checked_file(args.file),
+            [args.op, *getattr(args, 'terms', [])],
+        ),
+    )
 
 
 # !SECTION

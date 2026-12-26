@@ -147,6 +147,16 @@ class TestEditor(EditorSuite):
         alias = self.request('definition', 5, 5, document=doc)
         assert alias['range']['start'] == dict(line=3, character=2)
         assert self.request('definition', 5, 8, document=doc) is None
+        assert (
+            self.request(
+                'references',
+                5,
+                8,
+                document=doc,
+                context={'includeDeclaration': True},
+            )
+            == []
+        )
         assert self.request('definition', 2, 0, document=doc) is None
         for target in ('../outside.model', 'unknown', ''):
             self.change(
@@ -163,9 +173,21 @@ class TestEditor(EditorSuite):
         assert error['range']['start'] == dict(line=3, character=0)
         assert 'lib.model:4:' in error['message']
 
+    def test_import_table_rename(self: Self) -> None:
+        """Keep a library intact when a table references its declaration."""
+        dep = self.root / 'lib.model'
+        dep.write_text(LIBRARY, encoding='utf-8')
+        self.change(IMPORT + '\ninstances{entity,class}:\n  S,g.Box')
+        with pytest.raises(ValueError, match='managed or table'):
+            self.request('rename', 5, 7, newName='Tile')
+        assert dep.read_text(encoding='utf-8') == LIBRARY
+
     def test_lenses(self: Self) -> None:
         """Display proof outcomes above their declarations."""
-        with patch('modellang_core.cli.run', side_effect=ValueError('invalid proof')):
+        with patch(
+            'modellang_core.editor.report',
+            side_effect=ValueError('invalid proof'),
+        ):
             assert self.request('codeLens') == []
         lens = self.request('codeLens')[0]
         declaration = LINES.index('  square_is_quadrilateral:')
@@ -177,6 +199,36 @@ class TestEditor(EditorSuite):
         self.change((EXAMPLES / 'semantics/campus.model').read_text(encoding='utf-8'))
         titles = [row['command']['title'] for row in self.request('codeLens')]
         assert [title.split()[0] for title in titles] == ['PROVED', 'UNKNOWN']
+
+    def test_lens_order(self: Self) -> None:
+        """Match named and anonymous goals and ignore surplus solver output."""
+        self.change(
+            SOURCE + 'individuals:\n  - Tile\nproofs:\n  - Tile is_a Rectangle\n',
+        )
+        transcript = (
+            'MODEL\nUNKNOWN Tile is_a Rectangle\n'
+            'PROVED square_is_quadrilateral\nUNKNOWN Extra'
+        )
+        with (
+            patch('modellang_core.editor.report'),
+            patch(
+                'modellang_core.editor.io.StringIO',
+                return_value=io.StringIO(transcript),
+            ),
+        ):
+            results = self.request('model/proofs')
+        assert [row['goal'] for row in results] == [
+            'square_is_quadrilateral',
+            'Tile is_a Rectangle',
+        ]
+        assert results[0]['line'] < results[1]['line']
+
+    def test_mixed_declarations(self: Self) -> None:
+        """Keep list-valued instance entries out of the symbol index."""
+        self.change(LIBRARY + '\ninstances:\n  Crate: [A, B]')
+        symbols = self.request('documentSymbol')
+        assert [item['name'] for item in symbols] == ['Box']
+        assert symbols[0]['location']['range']['start']['line'] == 3
 
     def test_navigation(self: Self) -> None:
         """Resolve definitions and references at the cursor."""

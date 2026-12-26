@@ -15,9 +15,9 @@ Maintainer Notes
 - Check the release version and installation instructions against package metadata.
 -->
 
-# MODEL 0.1.1
+# MODEL 0.1.2
 
-[![Release 0.1.1][release badge]][release notes]
+[![Release 0.1.2][release badge]][release notes]
 [![Python 3.13+][Python badge]][Python support]
 [![MIT License][license badge]][MIT License]
 [![CI workflow][CI badge]][CI workflow]
@@ -80,9 +80,10 @@ start with [Development](#development) and the [contributing guide].
 
 ## Release Status
 
-[MODEL v0.1.1][release notes] moves the Python test suite to pytest and expands regression coverage.
-Existing ontologies, proof certificates, and SDK v1 clients need no changes.  MODEL remains
-classified as Alpha.  See the [changelog] and [migration policy] for details.
+[MODEL v0.1.2][release notes] fixes document extraction, probability calculations, and editor
+requests.  The CLI, SDK, and editor now share validation and inference code.  Existing ontologies,
+proof certificates, and SDK v1 clients need no changes.  MODEL remains classified as Alpha.  See the
+[changelog] and [migration policy] for details.
 
 The release badge identifies the version described here.  See the [release report] for validation
 results and [PyPI Publication](#pypi-publication) for how development and stable builds are published.
@@ -116,7 +117,7 @@ The quickstart works in any directory with MODEL installed.
 Install this release from PyPI in an activated virtual environment.
 
 ```sh
-python -m pip install modellang-core==0.1.1
+python -m pip install modellang-core==0.1.2
 ```
 
 For an isolated CLI from PyPI, use `uv tool install modellang-core`.  To try the current source,
@@ -130,7 +131,7 @@ model --version
 model self-test
 ```
 
-For this release, expect `MODEL 0.1.1` and a self-test result starting with `PASS`.  See the
+For this release, expect `MODEL 0.1.2` and a self-test result starting with `PASS`.  See the
 [installation guide] for Windows, macOS, Linux and downloaded wheels.  If you use `uv sync` in a
 checkout, prefix commands with `uv run`, as in `uv run model self-test`.
 
@@ -371,7 +372,7 @@ discussions and report security concerns [privately].
 [TestPyPI rehearsal]: docs/publishing.md#rehearse-on-testpypi
 [release contracts]: docs/release-contracts.md
 [release notes archive]: docs/releases/README.md
-[release notes]: docs/releases/v0.1.1.md
+[release notes]: docs/releases/v0.1.2.md
 [repository safety]: docs/repository-safety.md
 [source inventory]: docs/source-inventory.md
 [first ontology tutorial]: docs/tutorials/first-ontology.md
@@ -388,6 +389,6 @@ discussions and report security concerns [privately].
 [PR gates badge]: https://img.shields.io/badge/PR%20Gates-workflow-2088FF.svg?logo=github
 [license badge]: https://img.shields.io/badge/license-MIT-green.svg
 [Python badge]: https://img.shields.io/badge/python-3.13%2B-blue.svg
-[release badge]: https://img.shields.io/badge/release-0.1.1-blue.svg
+[release badge]: https://img.shields.io/badge/release-0.1.2-blue.svg
 [language reference]: spec/SPEC.md
 [test layout]: tests/README.md

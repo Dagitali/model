@@ -8,372 +8,91 @@ Notes
 Block and table layouts compile to the same atoms and Horn clauses.
 """
 
+from __future__ import annotations
+
 import json
 import re
-from dataclasses import dataclass, field
+from collections import defaultdict
+from fractions import Fraction
+from functools import partial
 from pathlib import Path
-
-from .logic import ID, Program, Rule, legacy, variables
-from .logic import parse_atom as read_atom
-
-# SECTION: CONSTANTS
-
-
-REF = rf'{ID}(?:\.{ID})?'
-TERM = rf'(?:\?{ID}|{REF}|0|[1-9][0-9]*)'
-
-
-SOURCE_VERSION = '1'
-CURRENT_HEADERS = (SOURCE_VERSION, '0.1.0')
-
-
-# !SECTION
-
-
-# SECTION: FUNCTIONS (1 of 3)
-
-
-def source_level(
-    version: str | None,
-) -> int:
-    """
-    Map a supported source header to its parser feature level.
-
-    Parameters
-    ----------
-    version : str or None
-        Version token, or None when the header is absent.
-
-    Returns
-    -------
-    int
-        Parser level, or zero for an unrecognized header.
-    """
-    if version in CURRENT_HEADERS:
-        return 27
-    if version and re.fullmatch(r'0[.](?:[2-9]|1[0-9]|2[0-7])(?:[.]0)?', version):
-        return int(version.split('.')[1])
-    return 0
-
-
-def source_header(
-    source: str,
-) -> str | None:
-    """
-    Read the version header without shifting source positions.
-
-    Parameters
-    ----------
-    source : str
-        Source text to interpret.
-
-    Returns
-    -------
-    str or None
-        Header value, or None if the declaration is absent.
-    """
-    match = re.search(r'(?m)^version *: *([^ #\n]+) *(?:#.*)?$', source)
-    return match[1] if match else None
-
-
-def document_level(
-    source: str,
-) -> int:
-    """
-    Select the parser for the document's declaration mode.
-
-    Parameters
-    ----------
-    source : str
-        Source text to interpret.
-
-    Returns
-    -------
-    int
-        Parser level appropriate to this document.
-    """
-    header = source_header(source)
-    if header == SOURCE_VERSION and re.search(
-        r'(?m)^(?:declarations *: *implicit *(?:#.*)?$|ontology +\w+ *\.)',
-        source,
-    ):
-        return 2
-    return source_level(header)
-
-
-def parse_atom(
-    text,
-):
-    """
-    Read an atom with MODEL references and terms.
-
-    Parameters
-    ----------
-    text : str
-        Source text to interpret.
-
-    Returns
-    -------
-    tuple
-        Predicate, subject and object.
-    """
-    return read_atom(text, REF, TERM)
-
-
-# !SECTION
-
-
-# SECTION: DATA CLASSES
-
-
-@dataclass
-class Node:
-    """
-    Preserve a source line and its nested declarations during parsing.
-
-    Attributes
-    ----------
-    line : int
-        One-based source line number.
-    text : str
-        Content at this indentation level.
-    children : list
-        Nested declarations in source order.
-    """
-
-    line: int
-    text: str
-    children: list = field(default_factory=list)
-
-    def check(
-        self,
-        condition,
-        message,
-    ):
-        """
-        Report a failed syntax condition at this node's source line.
-
-        Parameters
-        ----------
-        condition : bool
-            Condition required for the operation to proceed.
-        message : str
-            Diagnostic to report when the check fails.
-
-        Raises
-        ------
-        ValueError
-            If the supplied condition is false.
-        """
-        if not condition:
-            raise ValueError(f'line {self.line}: {message}')
-
-    def leaf(self):
-        """
-        Require a node without children and read its text.
-
-        Returns
-        -------
-        str
-            Text of the validated leaf.
-
-        Raises
-        ------
-        ValueError
-            If this node contains indented children.
-        """
-        self.check(not self.children, 'unexpected nested block')
-        return self.text
-
-    def mapping(self):
-        """
-        Iterate over keys, inline values and child nodes.
-
-        Yields
-        ------
-        tuple
-            Field name, inline value and source node.
-
-        Raises
-        ------
-        ValueError
-            If the block is empty or a field is repeated or malformed.
-        """
-        seen = set()
-        self.check(self.children, 'expected a nonempty block')
-        for child in self.children:
-            key, sep, value = child.text.partition(':')
-            key, value = key.strip(), value.strip()
-            child.check(
-                sep and key and bool(value) != bool(child.children),
-                'expected key: value or key: followed by a block',
-            )
-            child.check(key not in seen, f'duplicate key {key}')
-            seen.add(key)
-            yield key, value, child
-
-
-# !SECTION
-
-
-# SECTION: FUNCTIONS (2 of 3)
-
-
-def tree(
-    source,
-):
-    """
-    Build an indentation tree with original source line numbers.
-
-    Parameters
-    ----------
-    source : str
-        Source text to interpret.
-
-    Returns
-    -------
-    Node
-        Root node containing all top-level declarations.
-    """
-    root = Node(1, '')
-    stack = [root]
-    for line, raw in enumerate(source.splitlines(), 1):
-        # A URI in angle brackets can contain a fragment identifier.
-        raw = re.sub(
-            r'<[A-Za-z][A-Za-z0-9+.\-]*:[^<>\s]*>|#.*',
-            lambda m: '' if m[0].startswith('#') else m[0],
-            raw,
-        ).rstrip()
-        if not raw:
-            continue
-        n = Node(line, raw.strip())
-        spaces = len(raw) - len(raw.lstrip(' '))
-        depth = spaces // 2
-        n.check(
-            '\t' not in raw and spaces % 2 == 0 and depth < len(stack),
-            'use two spaces per level, without tabs or skipped levels',
-        )
-        n.check(depth <= 64, 'nesting exceeds 64 levels')
-        stack = stack[: depth + 1]
-        stack[-1].children.append(n)
-        stack.append(n)
-    return root
-
-
-def fields(
-    text,
-):
-    """
-    Split a table header into trimmed field names.
-
-    Parameters
-    ----------
-    text : str
-        Source text to interpret.
-
-    Returns
-    -------
-    list
-        Column names in source order.
-    """
-    return [s.strip() for s in text.split(',')]
-
-
-def atom(
-    text,
-):
-    """
-    Parse a signed atom and validate its negation.
-
-    Parameters
-    ----------
-    text : str
-        Source text to interpret.
-
-    Returns
-    -------
-    tuple
-        Atom with the requested polarity.
-
-    Raises
-    ------
-    ValueError
-        If the literal has invalid negation syntax.
-    """
-    text = ' '.join(text.split())
-    if text.startswith(('¬', 'not ')):
-        from .logic import opposite
-
-        body = text.removeprefix('¬').strip() if text.startswith('¬') else text[4:]
-        if body.startswith(('¬', 'not ')):
-            raise ValueError('expected one negation per literal')
-        return opposite(atom(body))
-    if m := re.fullmatch(rf'({TERM}) is_a ({REF})', text):
-        return ('isa', *m.groups())
-    if m := re.fullmatch(rf'({TERM}) has_a ({REF}) ({TERM})', text):
-        return parse_atom(f'{m[1]} has {m[2]} {m[3]}')
-    if m := re.fullmatch(rf'({TERM}) ({REF}|⊆|∈) ({TERM})', text):
-        x, p, y = m.groups()
-        if p not in {'isa', 'has_a', 'is_a', 'has', 'is'}:
-            return ({'⊆': 'subset_of', '∈': 'member_of'}.get(p, p), x, y)
-    return parse_atom(text)
-
-
-def atoms(
-    text,
-    node,
-):
-    """
-    Read a group of atoms from inline or nested syntax.
-
-    Parameters
-    ----------
-    text : str
-        Source text to interpret.
-    node : Node
-        Parsed declaration with its source location.
-
-    Returns
-    -------
-    tuple
-        Atoms in statement order.
-    """
-    if text:
-        return tuple(atom(s) for s in re.split(r'\s+and\s+|∧', text))
-    result = []
-    for child in node.children:
-        child.check(child.leaf().startswith('- '), 'expected - followed by an atom')
-        result.append(atom(child.text[2:]))
-    node.check(result, 'missing atom')
-    return tuple(result)
-
-
-# !SECTION
-
+from typing import TYPE_CHECKING, Any, Self
+
+from .logic import ID, Atom, Command, Program, Rule, legacy, variables
+from .source_syntax import CURRENT_HEADERS as CURRENT_HEADERS
+from .source_syntax import REF as REF
+from .source_syntax import SOURCE_VERSION as SOURCE_VERSION
+from .source_syntax import TERM as TERM
+from .source_syntax import Node as Node
+from .source_syntax import atom as atom
+from .source_syntax import atoms as atoms
+from .source_syntax import document_level as document_level
+from .source_syntax import fields as fields
+from .source_syntax import parse_atom as parse_atom
+from .source_syntax import read_atom as read_atom
+from .source_syntax import source_header as source_header
+from .source_syntax import source_level as source_level
+from .source_syntax import tree as tree
+
+if TYPE_CHECKING:
+    from .category import Category
+    from .computer_science import Run
+    from .declarations import Module, Signature
+    from .meteorology import Reading
+    from .physics import Quantity
 
 # SECTION: CLASSES
 
 
-class Facts(dict):
+class DomainResults:
+    """Describe optional domain outputs shared by modules and linked facts."""
+
+    categories: dict[str, Category]
+    search_runs: dict[str, Run]
+    astronomy: dict[str, str]
+    weather: dict[str, Reading]
+    geology_results: dict[str, str]
+    geology_ages: dict[str, tuple[Fraction, Fraction]]
+    chemistry_results: dict[str, str]
+    physics_symbols: dict[str, Quantity] | None
+    physics_results: dict[str, str]
+
+
+class Facts(dict[Atom, str], DomainResults):
     """
     Keep declarations alongside the ground facts without asserting existence.
     """
 
-    def __init__(self):
+    original: str
+    module: Module
+    schema: dict[str, Any]
+    signatures: dict[str, Signature]
+    scripts: dict[str, list[str]]
+    slots: dict[str, tuple[str, str]]
+    fixed: list[tuple[str, str, str]]
+    exclusions: list[tuple[str, str]]
+    has_biology: bool
+    math_values: dict[str, Any]
+    temporal_results: list[tuple[str, str, list[str]]]
+    modal_results: list[dict[str, Any]]
+
+    def __init__(self: Self) -> None:
         """Initialize the fact mapping and its source metadata."""
         super().__init__()
-        self.declared = set()
+        self.declared: set[str] = set()
 
 
-class Selection(tuple):
+class Selection(tuple[tuple[str, ...], tuple[Atom, ...]]):
     """Pair a projected query with its optional source label."""
 
+    label: str
+
     def __new__(
-        cls,
-        cols,
-        body,
-        label,
-    ):
+        cls: type[Self],
+        cols: tuple[str, ...],
+        body: tuple[Atom, ...],
+        label: str,
+    ) -> Self:
         """
         Attach a query label to the projected columns and body.
 
@@ -399,15 +118,15 @@ class Selection(tuple):
 # !SECTION
 
 
-# SECTION: FUNCTIONS (3 of 3)
+# SECTION: FUNCTIONS
 
 
 def compile_native(
-    source,
+    source: str,
     *,
-    scripts=False,
-    concepts=False,
-):
+    scripts: bool = False,
+    concepts: bool = False,
+) -> Program:
     """
     Compile native declarations, facts, rules and pending commands.
 
@@ -430,14 +149,19 @@ def compile_native(
     ValueError
         If a header, section or statement is malformed.
     """
-    facts, rules, commands, labels, sections = Facts(), [], [], set(), set()
+    n = tree(source)
+    facts = Facts()
+    rules: list[Rule] = []
+    commands: list[Command] = []
+    labels: set[str] = set()
+    sections: set[str] = set()
     facts.scripts = {}
     facts.slots, facts.fixed, facts.exclusions = {}, [], []
     name = None
 
     def fact(
-        a,
-    ):
+        a: Atom,
+    ) -> None:
         """
         Register a ground assertion at the current source line.
 
@@ -450,11 +174,11 @@ def compile_native(
         facts.setdefault(a, f'fact line {n.line}')
 
     def clause(
-        label,
-        body,
-        head,
-        theorem=False,
-    ):
+        label: str,
+        body: tuple[Atom, ...],
+        head: Atom,
+        theorem: bool = False,
+    ) -> None:
         """
         Append a named rule or theorem with its premises.
 
@@ -482,9 +206,9 @@ def compile_native(
             rules.append(r)
 
     def inheritance(
-        child,
-        parent,
-    ):
+        child: str,
+        parent: str,
+    ) -> None:
         """
         Record a subclass relationship.
 
@@ -501,10 +225,10 @@ def compile_native(
             clause(label, (('isa', '?x', child),), ('isa', '?x', parent))
 
     def prop(
-        owner,
-        key,
-        value,
-    ):
+        owner: str,
+        key: str,
+        value: str,
+    ) -> None:
         """
         Associate a property value with its owner.
 
@@ -533,10 +257,10 @@ def compile_native(
             fact(parse_atom(f'{owner} has {key} {value}'))
 
     def named(
-        label,
-        body,
-        heads,
-    ):
+        label: str,
+        body: tuple[Atom, ...],
+        heads: tuple[Atom, ...],
+    ) -> None:
         """
         Expand a named declaration with multiple conclusions.
 
@@ -563,9 +287,9 @@ def compile_native(
             )
 
     def classes(
-        node,
-        parent=None,
-    ):
+        node: Node,
+        parent: str | None = None,
+    ) -> None:
         """
         Compile nested class declarations and their relationships.
 
@@ -601,7 +325,6 @@ def compile_native(
 
     if concepts:
         from . import concepts as concept
-    n = tree(source)
     try:
         for header, value, block in n.mapping():
             n = block
@@ -725,14 +448,14 @@ def compile_native(
                             data.keys() == {'select', 'where'},
                             'expected select and where',
                         )
-                        cols = tuple(fields(data['select'][0]))
+                        projection = tuple(fields(data['select'][0]))
                         body = atoms(*data['where'])
                         n.check(
-                            len(set(cols)) == len(cols)
-                            and set(cols) <= variables(body),
+                            len(set(projection)) == len(projection)
+                            and set(projection) <= variables(body),
                             'expected distinct bound variables',
                         )
-                        commands.append(('select', Selection(cols, body, label)))
+                        commands.append(('select', Selection(projection, body, label)))
                     else:
                         if scripts and section == 'theorems' and 'proof' in data:
                             proof = data.pop('proof')[1]
@@ -764,6 +487,38 @@ def compile_native(
     if name is None:
         raise ValueError('missing ontology: NAME')
     return name, facts, rules, commands
+
+
+def typed_facts(
+    facts: dict[Atom, str],
+    message: str,
+    attribute: str = 'module',
+) -> Facts:
+    """
+    Require parsed facts with the metadata needed by a command.
+
+    Parameters
+    ----------
+    facts : dict
+        Ground facts from a parsed program.
+    message : str
+        Diagnostic for a program missing the required metadata.
+    attribute : str, optional
+        Metadata field required by the caller.
+
+    Returns
+    -------
+    Facts
+        Original facts with the required field.
+
+    Raises
+    ------
+    ValueError
+        If the program lacks the required metadata.
+    """
+    if not isinstance(facts, Facts) or not hasattr(facts, attribute):
+        raise ValueError(message)
+    return facts
 
 
 def parse(
@@ -830,8 +585,8 @@ def dump_ir(
     name, facts, rules, commands = program
 
     def encode(
-        obj,
-    ):
+        obj: object,
+    ) -> object:
         """
         Convert a logical record to its JSON representation.
 
@@ -863,8 +618,8 @@ def dump_ir(
 
 
 def compact(
-    a,
-):
+    a: Atom,
+) -> str:
     """
     Render an atom in compact MODEL syntax.
 
@@ -884,6 +639,27 @@ def compact(
         return '¬' + compact(opposite(a))
     p, x, y = a
     return f'{x} is_a {y}' if p == 'isa' else f'{x} has_a {p} {y}'
+
+
+def append_section(
+    out: list[str],
+    title: str,
+    rows: list[str],
+) -> None:
+    """
+    Append a section and its indented rows.
+
+    Parameters
+    ----------
+    out : list of str
+        Source lines accumulated so far.
+    title : str
+        Heading to display.
+    rows : sequence
+        Records in the order in which they are processed.
+    """
+    if rows:
+        out.extend(['', title + ':', *('  ' + row for row in rows)])
 
 
 def serialize(
@@ -919,28 +695,13 @@ def serialize(
     if implicit:
         out.extend(['version: 1', 'declarations: implicit'])
 
-    def section(
-        title,
-        rows,
-    ):
-        """
-        Append a section and its indented rows.
-
-        Parameters
-        ----------
-        title : str
-            Heading to display.
-        rows : sequence
-            Records in the order in which they are processed.
-        """
-        if rows:
-            out.extend(['', title + ':', *('  ' + row for row in rows)])
+    section = partial(append_section, out)
 
     def mapping(
-        title,
-        columns,
-        pairs,
-    ):
+        title: str,
+        columns: str,
+        pairs: list[tuple[str, str]],
+    ) -> None:
         """
         Emit a mapping in block or tabular form.
 
@@ -961,9 +722,9 @@ def serialize(
         if table:
             section(title + '{' + columns + '}', [f'{x},{y}' for x, y in pairs])
         else:
-            groups = {}
+            groups: defaultdict[str, list[str]] = defaultdict(list)
             for x, y in pairs:
-                groups.setdefault(x, []).append(y)
+                groups[x].append(y)
             section(
                 title,
                 [
@@ -996,33 +757,31 @@ def serialize(
         else:
             explicit.append(r)
     mapping('is_a', 'subclass,superclass', list(dict.fromkeys(edges)))
-    groups = {}
+    properties = dict.fromkeys(props)
     extra = []
-    for cls, key, val in dict.fromkeys(props):
-        sub = groups.setdefault(cls, {})
-        if key in sub:
-            extra.append((cls, key, val))
-        else:
-            sub[key] = val
     if table:
+        section('has_a{class,property,value}', [','.join(row) for row in properties])
+    else:
+        groups: defaultdict[str, dict[str, str]] = defaultdict(dict)
+        for cls, key, val in properties:
+            if key in groups[cls]:
+                extra.append((cls, key, val))
+            else:
+                groups[cls][key] = val
         section(
-            'has_a{class,property,value}',
-            [','.join(row) for row in dict.fromkeys(props)],
+            'has_a',
+            [
+                line
+                for cls, sub in groups.items()
+                for line in [cls + ':', *(f'  {k}: {v}' for k, v in sub.items())]
+            ],
         )
-        groups, extra = {}, []
-    section(
-        'has_a',
-        [
-            line
-            for cls, sub in groups.items()
-            for line in [cls + ':', *(f'  {k}: {v}' for k, v in sub.items())]
-        ],
-    )
-    labels = {r.name for r in rules} | {a.name for k, a in commands if k == 'theorem'}
+    theorems = [cmd[1] for cmd in commands if cmd[0] == 'theorem']
+    labels = {r.name for r in rules} | {r.name for r in theorems}
 
     def unique(
-        i,
-    ):
+        i: int,
+    ) -> str:
         """
         Choose an unused label for a serialized command.
 
@@ -1048,15 +807,12 @@ def serialize(
     if table or len({x for x, _ in memberships}) == len(memberships):
         mapping('instances', 'entity,class', memberships)
     else:
-        grouped = {}
+        grouped: defaultdict[str, list[str]] = defaultdict(list)
         for x, y in memberships:
-            grouped.setdefault(y, []).append(x)
+            grouped[y].append(x)
         section('instances', [f'{c}: [{', '.join(xs)}]' for c, xs in grouped.items()])
     section('facts', ['- ' + compact(a) for a in facts if a[0] != 'isa'])
-    for kind, items in [
-        ('rules', explicit),
-        ('theorems', [a for k, a in commands if k == 'theorem']),
-    ]:
+    for kind, items in [('rules', explicit), ('theorems', theorems)]:
         rows = []
         plans = getattr(facts, 'scripts', {}) if kind == 'theorems' else {}
         tabular = table and not plans
@@ -1079,13 +835,13 @@ def serialize(
             else:
                 rows.append(f'{label}: {body} ⇒ {head}')
         section(kind + ('{name,if,then}' if tabular else ''), rows)
-    section('proofs', ['- ' + compact(a) for k, a in commands if k == 'prove'])
+    section('proofs', ['- ' + compact(cmd[1]) for cmd in commands if cmd[0] == 'prove'])
     rows = []
-    for i, query in enumerate(a for k, a in commands if k == 'select'):
-        cols, body = query
+    for i, query in enumerate(cmd[1] for cmd in commands if cmd[0] == 'select'):
+        cols, conditions = query
         label = getattr(query, 'label', f'query_{i + 1}')
         rows.extend([f'{label}:', '  select: ' + ', '.join(cols), '  where:'])
-        rows.extend('    - ' + compact(a) for a in body)
+        rows.extend('    - ' + compact(a) for a in conditions)
     section('queries', rows)
     result = '\n'.join(out)
     compile_native(result, scripts=True)

@@ -14,7 +14,7 @@ from modellang_core.chemistry import ELEMENTS  # noqa: E402
 # SECTION: FUNCTIONS
 
 
-def ontology():
+def ontology() -> str:
     """
     Generate the standard chemistry ontology from the element table.
 

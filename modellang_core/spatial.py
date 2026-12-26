@@ -4,9 +4,16 @@
 Opt-in spatial algebra on a homogeneous domain.
 """
 
-from .logic import Rule
-from .modules import Signature
-from .syntax import fields
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from .declarations import Signature
+from .logic import Proof, Rule
+from .syntax import Facts, Node, fields
+
+if TYPE_CHECKING:
+    from .modules import Module
 
 # SECTION: CONSTANTS
 
@@ -26,9 +33,9 @@ INVERSE = (
 
 
 def install(
-    module,
-    block,
-):
+    module: Module,
+    block: Node,
+) -> None:
     """
     Register spatial relations and their closure rules.
 
@@ -71,9 +78,9 @@ def install(
 
 
 def check(
-    facts,
-    proof,
-):
+    facts: Facts,
+    proof: Proof,
+) -> None:
     """
     Reject incompatible spatial relationships in the closure.
 

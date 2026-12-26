@@ -4,14 +4,21 @@
 Compile ranked taxa and anatomical components to ordinary typed facts.
 """
 
+from __future__ import annotations
+
 import argparse
 import re
-import sys
 from collections import defaultdict, deque
 from pathlib import Path
+from typing import TYPE_CHECKING
 
+from .commands import run_report
 from .kernel import require
-from .logic import ID, close
+from .logic import ID, Program, Proof, close
+from .syntax import Node, typed_facts
+
+if TYPE_CHECKING:
+    from .modules import Module
 
 # SECTION: CONSTANTS (1 of 2)
 
@@ -102,9 +109,9 @@ REF = rf'{ID}(?:\.{ID})?'
 
 
 def read_block(
-    module,
-    block,
-):
+    module: Module,
+    block: Node,
+) -> None:
     """
     Compile taxonomic and anatomical declarations into facts.
 
@@ -115,12 +122,7 @@ def read_block(
     block : Node
         Root of the indented declarations to read.
     """
-    alias = next(
-        (key for key, dep in module.imports.items() if dep.path == STANDARD),
-        None,
-    )
-    block.check(alias, 'biology requires a direct import of std.biology')
-    prefix = alias + '.'
+    prefix = module.import_prefix(STANDARD, block)
     facts = module.program[1]
     seen = set()
     for section, _, part in block.mapping():
@@ -138,10 +140,8 @@ def read_block(
             relation = target = None
             if section == 'taxonomy':
                 match = re.fullmatch(rf'({ID})(?: in ({REF}))?', value)
-                row.check(
-                    match and match[1].capitalize() in RANKS,
-                    'expected RANK or RANK in PARENT',
-                )
+                if not match or match[1].capitalize() not in RANKS:
+                    row.fail('expected RANK or RANK in PARENT')
                 kind = match[1].capitalize()
                 relation, target = 'parent_taxon', match[2]
             elif section == 'organisms':
@@ -149,10 +149,10 @@ def read_block(
                 kind, relation, target = 'Organism', 'classified_as', value
             else:
                 match = re.fullmatch(rf'({ID})(?: part_of ({REF}))?', value)
-                row.check(
-                    match and match[1] in STRUCTURES,
-                    'expected an anatomical class optionally followed by part_of WHOLE',
-                )
+                if not match or match[1] not in STRUCTURES:
+                    row.fail(
+                        'expected an anatomical class optionally followed by part_of WHOLE',
+                    )
                 kind, relation, target = match[1], 'direct_part_of', match[2]
             label = f'biology line {row.line}'
             facts.setdefault(('isa', name, prefix + kind), label)
@@ -161,8 +161,8 @@ def read_block(
 
 
 def ranks(
-    proof,
-):
+    proof: Proof,
+) -> dict[str, str]:
     """
     Index known taxa by rank.
 
@@ -176,7 +176,7 @@ def ranks(
     dict
         Rank assigned to each known taxon.
     """
-    result = {}
+    result: dict[str, str] = {}
     for p, x, y in proof:
         if p == 'isa' and y.startswith(NS) and y[len(NS) :] in RANKS:
             rank = y[len(NS) :]
@@ -188,8 +188,8 @@ def ranks(
 
 
 def validate(
-    proof,
-):
+    proof: Proof,
+) -> None:
     """
     Check direct and inferred rank order across the linked ontology.
 
@@ -208,10 +208,10 @@ def validate(
 
 
 def describe(
-    program,
-    op,
-    name,
-):
+    program: Program,
+    op: str,
+    name: str,
+) -> str:
     """
     Describe the lineage or components of an entity.
 
@@ -230,16 +230,15 @@ def describe(
         Ordered lineage or list of related parts.
     """
     _, facts, rules, _ = program
-    require(
-        getattr(facts, 'has_biology', False),
-        'load an ontology importing std.biology',
-    )
+    message = 'load an ontology importing std.biology'
+    facts = typed_facts(facts, message, 'has_biology')
+    require(facts.has_biology, message)
     subject = facts.module.resolve(name, 'individual')
     proof, _ = close(facts, rules)
 
     def related(
-        role,
-    ):
+        role: str,
+    ) -> set[str]:
         """
         Collect objects linked by the requested relation.
 
@@ -256,8 +255,8 @@ def describe(
         return {y for p, x, y in proof if p == NS + role and x == subject}
 
     def local(
-        token,
-    ):
+        token: str,
+    ) -> str:
         """
         Remove the current ontology's namespace prefix.
 
@@ -285,8 +284,8 @@ def describe(
             items = related('in_taxon')
 
         def order(
-            item,
-        ):
+            item: str,
+        ) -> tuple[int, str]:
             """
             Sort taxa by rank and then by name.
 
@@ -323,7 +322,7 @@ def describe(
     for rel, x, y in proof:
         if rel == NS + immediate:
             edges[x].add(y)
-    paths = {subject: ()}
+    paths: dict[str, tuple[str, ...]] = {subject: ()}
     pending = deque([subject])
     while pending:
         parent = pending.popleft()
@@ -350,8 +349,8 @@ def describe(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the biology command.
 
@@ -365,7 +364,7 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
-    from .certificates import checked
+    from .validation import checked_file
 
     parser = argparse.ArgumentParser(
         prog='model biology',
@@ -380,16 +379,11 @@ def command(
         child = sub.add_parser(op, help=desc)
         child.add_argument('file', type=Path)
         child.add_argument('name')
-    try:
-        args = parser.parse_args(argv)
-        program = checked(args.file.read_text(encoding='utf8'), args.file)
-        print(describe(program, args.operation, args.name))
-    except SystemExit as exc:
-        return exc.code
-    except (ValueError, OSError, RecursionError) as exc:
-        print(f'model biology: {exc}', file=sys.stderr)
-        return 2
-    return 0
+    return run_report(
+        parser,
+        argv,
+        lambda args: describe(checked_file(args.file), args.operation, args.name),
+    )
 
 
 # !SECTION

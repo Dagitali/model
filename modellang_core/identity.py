@@ -5,18 +5,24 @@ Bind persistent identities, explicit class/property equivalences and
 evidence.
 """
 
+from __future__ import annotations
+
 import re
+from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
-from .logic import ID, Rule
-from .syntax import atom
+from .logic import ID, Atom, Rule
+from .syntax import Facts, atom
+
+if TYPE_CHECKING:
+    from .modules import Module
 
 # SECTION: FUNCTIONS
 
 
 def uri(
-    value,
-):
+    value: str,
+) -> str:
     """
     Validate a resource identifier for graph exchange.
 
@@ -49,8 +55,8 @@ def uri(
 
 
 def edge(
-    rule,
-):
+    rule: Rule,
+) -> Atom | None:
     """
     Recognize a rule encoding a relationship between symbols.
 
@@ -74,11 +80,11 @@ def edge(
 
 
 def align(
-    entry,
-    modules,
-    facts,
-    rules,
-):
+    entry: Module,
+    modules: list[Module],
+    facts: Facts,
+    rules: list[Rule],
+) -> None:
     """
     Link explicit equivalences and evidence across modules.
 

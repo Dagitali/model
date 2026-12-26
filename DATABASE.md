@@ -76,7 +76,8 @@ an atomic batch.  An error rolls back the batch.  A dry run computes the propose
 them back.  Reverting creates a new revision, so version 2 remains available in the copy as well.
 Use the per-scope version from history for AS OF or --at.  The global id can differ.  The --at
 option also accepts a timestamp with an offset, such as 2026-12-21T04:00:00+00:00, selecting the
-latest qualifying revision.
+latest qualifying revision.  Revisions start at 1.  For example, `--at 0` reports a missing
+revision.  Values above 9,223,372,036,854,775,807 exceed SQLite's signed integer range.
 
 The default export returns the original root source.  Keep its dependencies available when importing
 that file.  Use --format ir for linked intermediate representation or --format json for an

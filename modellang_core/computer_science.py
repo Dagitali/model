@@ -4,14 +4,23 @@
 Replay finite integer searches and expose their contract checks as facts.
 """
 
+from __future__ import annotations
+
 import argparse
 import re
-import sys
+from collections.abc import Sequence
 from dataclasses import dataclass
+from itertools import pairwise
 from pathlib import Path
+from typing import TYPE_CHECKING, Self
 
+from .commands import file_operations, run_report
 from .kernel import require
-from .logic import ID
+from .logic import ID, Program
+from .syntax import Node
+
+if TYPE_CHECKING:
+    from .modules import Module
 
 # SECTION: CONSTANTS
 
@@ -27,8 +36,8 @@ INTEGER = r'[+-]?[0-9]+'
 
 
 def integers(
-    text,
-):
+    text: str,
+) -> tuple[int, ...]:
     """
     Read a sequence of integers in input order.
 
@@ -91,7 +100,7 @@ class Run:
     bound: int
     supplied: bool
 
-    def summary(self):
+    def summary(self: Self) -> str:
         """
         Summarize the algorithm, target and outcome.
 
@@ -103,7 +112,7 @@ class Run:
         outcome = 'absent' if self.result is None else f'index {self.result}'
         return f'{self.algorithm} for {self.target} in {self.array} — {outcome} · {len(self.steps)}/{self.bound} probes · {'checked' if self.supplied else 'generated'} trace'
 
-    def trace(self):
+    def trace(self: Self) -> str:
         """
         Render the sequence of search steps.
 
@@ -128,13 +137,13 @@ class Run:
 
 
 def search(
-    values,
-    target,
-    algorithm,
-    array,
-    trace=None,
-    expect=None,
-):
+    values: Sequence[int],
+    target: int,
+    algorithm: str,
+    array: str,
+    trace: tuple[int, ...] | None = None,
+    expect: str | None = None,
+) -> Run:
     """
     Replay the search and verify its expected trace and outcome.
 
@@ -169,7 +178,7 @@ def search(
             )
     bound = n.bit_length() if binary else n
     lo, hi = 0, n
-    steps = []
+    steps: list[tuple[int, int, int, int]] = []
     result = None
     while lo < hi:
         mid = (lo + hi) // 2 if binary else lo
@@ -212,9 +221,9 @@ def search(
 
 
 def read_block(
-    module,
-    block,
-):
+    module: Module,
+    block: Node,
+) -> dict[str, Run]:
     """
     Compile named searches and their contract facts.
 
@@ -230,28 +239,23 @@ def read_block(
     dict
         Search records keyed by their declaration names.
     """
-    alias = next((k for k, v in module.imports.items() if v.path == STANDARD), None)
-    block.check(
-        alias,
-        'computer_science requires a direct import of std.computer_science',
-    )
-    prefix = alias + '.'
+    prefix = module.import_prefix(STANDARD, block)
     parts = {k: n for k, _, n in block.mapping()}
     block.check(
         'arrays' in parts and parts.keys() <= {'arrays', 'searches'},
         'expected arrays and optional searches',
     )
     arrays = {}
-    runs = {}
+    runs: dict[str, Run] = {}
     facts = module.program[1]
     for name, text, row in parts['arrays'].mapping():
         row.check(re.fullmatch(ID, name), 'expected array name')
         try:
             values = integers(text)
         except ValueError as exc:
-            row.check(False, str(exc))
+            row.fail(str(exc))
         arrays[name] = values
-        sorted_input = all(a <= b for a, b in zip(values, values[1:], strict=False))
+        sorted_input = all(a <= b for a, b in pairwise(values))
         label = f'computer_science line {row.line}'
         facts['isa', name, prefix + 'Array'] = label
         facts[prefix + 'length', name, str(len(values))] = label
@@ -273,7 +277,8 @@ def read_block(
             rf'({INTEGER}) in ({ID}) using (BinarySearch|LinearSearch)',
             text,
         )
-        source.check(m, 'expected INTEGER in ARRAY using BinarySearch or LinearSearch')
+        if not m:
+            source.fail('expected INTEGER in ARRAY using BinarySearch or LinearSearch')
         number, array, algorithm = m.groups()
         source.check(array in arrays, 'unknown array ' + array)
         trace = None
@@ -281,14 +286,14 @@ def read_block(
             try:
                 trace = integers(fields['trace'][0])
             except ValueError as exc:
-                fields['trace'][1].check(False, str(exc))
+                fields['trace'][1].fail(str(exc))
         expect = fields.get('expect', (None, None))[0]
         if 'expect' in fields:
             fields['expect'][1].check(expect, 'expected absent or index N')
         try:
             run = search(arrays[array], int(number), algorithm, array, trace, expect)
         except ValueError as exc:
-            row.check(False, str(exc))
+            row.fail(str(exc))
         runs[name] = run
         label = f'computer_science line {row.line}'
         facts[prefix + 'uses', name, prefix + algorithm] = label
@@ -308,9 +313,9 @@ def read_block(
 
 
 def evaluate(
-    args,
-    program,
-):
+    args: list[str],
+    program: Program,
+) -> str:
     """
     Display a search summary or a step trace.
 
@@ -336,8 +341,8 @@ def evaluate(
 
 
 def command(
-    argv,
-):
+    argv: list[str],
+) -> int:
     """
     Run the computer_science command.
 
@@ -351,36 +356,23 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
-    from .certificates import checked
+    from .validation import checked_file
 
     parser = argparse.ArgumentParser(
         prog='model computer-science',
         description='Check finite binary and linear search traces.',
     )
-    sub = parser.add_subparsers(dest='op', required=True)
-    for op, desc in (
-        ('report', 'show results and probe bounds'),
-        ('trace', 'show the interval and index for every probe'),
-    ):
-        p = sub.add_parser(op, help=desc, description=desc)
-        p.add_argument('file', type=Path)
-        if op == 'trace':
-            p.add_argument('name')
-    try:
-        args = parser.parse_args(argv)
-        program = checked(args.file.read_text(encoding='utf8'), args.file)
-        print(
-            evaluate(
-                ['trace', args.name] if args.op == 'trace' else ['report'],
-                program,
-            ),
-        )
-    except SystemExit as exc:
-        return exc.code
-    except (ValueError, OSError, RecursionError) as exc:
-        print(f'model computer-science: {exc}', file=sys.stderr)
-        return 2
-    return 0
+    operations = file_operations(
+        parser,
+        report='show results and probe bounds',
+        trace='show the interval and index for every probe',
+    )
+    operations['trace'].add_argument('terms', action='append', metavar='name')
+    return run_report(
+        parser,
+        argv,
+        lambda args: evaluate([args.op, *args.terms], checked_file(args.file)),
+    )
 
 
 # !SECTION

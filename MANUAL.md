@@ -31,7 +31,7 @@ package cache.  Choose one installation method.
 | Stable release on PyPI, once published | `python -m pip install modellang-core` in a virtual environment |
 | Isolated CLI from PyPI, once published | `uv tool install modellang-core` |
 | Local checkout or extracted source archive | `python -m pip install .` from the project root in a virtual environment |
-| Downloaded wheel | `uv tool install ./modellang_core-0.1.1-py3-none-any.whl` from the download directory |
+| Downloaded wheel | `uv tool install ./modellang_core-0.1.2-py3-none-any.whl` from the download directory |
 
 For an isolated CLI from a checkout or extracted source ZIP, run these commands at its root.
 
@@ -136,6 +136,9 @@ Inspect the vocabulary and the statements before treating a translation as knowl
 | Inspect proofs or exchange with Lean | [Proofs] and [Lean] |
 | Automate queries or use VS Code | [SDK] and [editor] |
 | Move an existing project | [Compatibility and migration] |
+
+To render an ontology in Spanish, run `model decode FILE --lang es`.  The decoder reads vocabulary
+from the ontology.  Use `--vocab` when encoding text with a separate vocabulary file.
 
 For help use `model --help`, `model prove --help` or `:help` inside the REPL.  When a command fails,
 inspect the reported source line first.  Check indentation, header version, spelling, variable

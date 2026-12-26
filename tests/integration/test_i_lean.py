@@ -114,6 +114,31 @@ class TestInterchange:
         assert 'axioms:' not in source
         assert not execute(source, prove_only=True)[0]
 
+    @pytest.mark.parametrize(
+        'declaration',
+        [
+            'axiom assumption : 0 = 1',
+            'def twice (x : Nat) : Nat := x + x',
+            'lemma lost : 0 = 1 := by rfl',
+            'theorem lost : 0 = 1 := by rfl',
+        ],
+    )
+    def test_indented_declaration(
+        self: Self,
+        declaration: str,
+    ) -> None:
+        """
+        Reject a declaration that would disappear into discarded proof text.
+
+        Parameters
+        ----------
+        declaration : str
+            Misplaced top-level declaration after a tactic.
+        """
+        source = f'theorem first : 1 = 1 := by\n  rfl\n  -- comment\n  {declaration}'
+        with pytest.raises(ValueError, match='line 4: unexpected indentation'):
+            import_lean(source)
+
     def test_lean_precedence(self: Self) -> None:
         """Preserve Lean operator precedence."""
         from modellang_core.lean import Reader
@@ -132,6 +157,11 @@ class TestInterchange:
         assert '∀ ?x: Natural.' in src
         assert '∀ ?y: Natural.' in src
         assert execute(src, prove_only=True)[0]
+
+    def test_proof_continuation(self: Self) -> None:
+        """Read a continued proof with whitespace between header tokens."""
+        source = 'lemma\tidentityClaim (x : Nat) : x = x := by\n  -- note\n  rfl'
+        assert 'identityClaim: (∀ ?x: Natural. (?x = ?x))' in import_lean(source)
 
     def test_reject_lean_input(self: Self) -> None:
         """Require MODEL input for direct export and verification."""
@@ -184,6 +214,33 @@ class TestInterchange:
             (import_lean, 'theorem test : 1 = 2 := by', 'missing proof body'),
             (import_lean, 'def bad (n : Nat) : Nat := n - 1', 'Lean syntax'),
             (import_lean, 'def bad (n : Real) : Real := n', 'typed binder'),
+            (
+                import_lean,
+                'def bad (n : Int) : Nat := 0',
+                'unsupported definition type',
+            ),
+            (import_lean, 'axiom bad (x x : Nat) : x = x', 'duplicate binder'),
+            (import_lean, 'axiom modelFact1 : 1 = 1', 'invalid generated membership'),
+            (
+                import_lean,
+                'axiom modelEdge1 : 1 = 1',
+                'invalid generated class inclusion',
+            ),
+            (
+                import_lean,
+                '  theorem t : 1 = 1 := by rfl',
+                'line 1: unexpected indentation',
+            ),
+            (
+                import_lean,
+                'lemma t : 1 = 1 := by\n  sorry',
+                'line 2: proof placeholder',
+            ),
+            (
+                export_lean,
+                'ontology: Bare\nclasses:\n  - A',
+                'linked first-order ontology',
+            ),
             (import_lean, 'namespace Foo\n' + COUNTING, 'one namespace'),
             (import_lean, '#eval 3+4', 'expected an axiom'),
             (import_lean, 'axiom X : Entity → Prop', 'declare Entity first'),

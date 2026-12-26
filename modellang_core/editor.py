@@ -4,19 +4,24 @@
 Position-aware MODEL source index shared by language server requests.
 """
 
+from __future__ import annotations
+
 import io
 import os
 import re
+from collections.abc import Generator, Iterator
 from contextlib import contextmanager, redirect_stdout
 from pathlib import Path
+from typing import Any, Self
 from urllib.parse import urlsplit
 from urllib.request import url2pathname
 
-from .certificates import checked
 from .diagnostics import error, lint
+from .execution import report
 from .logic import ID
-from .modules import BUFFERS
+from .module_loading import BUFFERS
 from .syntax import document_level, parse
+from .validation import Prepared, prepare
 
 # SECTION: CONSTANTS
 
@@ -106,8 +111,8 @@ EDITABLE = {'classes', 'individuals', 'instances', 'attributes', 'relations'}
 
 
 def path_of(
-    uri,
-):
+    uri: str,
+) -> Path:
     """
     Decode a local file URI to an absolute path.
 
@@ -133,9 +138,9 @@ def path_of(
 
 
 def point(
-    n,
-    s,
-):
+    n: int,
+    s: str,
+) -> dict[str, int]:
     """
     Count UTF-16 code units up to a source position.
 
@@ -155,11 +160,11 @@ def point(
 
 
 def span(
-    n,
-    line,
-    a,
-    b,
-):
+    n: int,
+    line: str,
+    a: int,
+    b: int,
+) -> dict[str, dict[str, int]]:
     """
     Convert a source span to a language server range.
 
@@ -183,9 +188,9 @@ def span(
 
 
 def offset(
-    line,
-    units,
-):
+    line: str,
+    units: int,
+) -> int:
     """
     Convert a UTF-16 column to a Python string index.
 
@@ -205,8 +210,8 @@ def offset(
 
 
 def protected(
-    p,
-):
+    p: Path,
+) -> bool:
     """
     Identify standard library and installed package files.
 
@@ -225,8 +230,8 @@ def protected(
 
 @contextmanager
 def overlay(
-    sources,
-):
+    sources: dict[Path, str],
+) -> Generator[None]:
     """
     Apply unsaved source buffers for the duration of a request.
 
@@ -248,8 +253,8 @@ def overlay(
 
 
 def code(
-    line,
-):
+    line: str,
+) -> str:
     """
     Mask comments and URI literals while preserving offsets.
 
@@ -276,10 +281,10 @@ class Doc:
     """Index a source buffer for navigation, diagnostics and proof results."""
 
     def __init__(
-        self,
-        path,
-        text,
-    ):
+        self: Self,
+        path: Path,
+        text: str,
+    ) -> None:
         """
         Index the current contents of a source document.
 
@@ -292,11 +297,11 @@ class Doc:
         """
         self.path, self.text = path, text
         self.lines = text.split('\n')
-        self.symbols = {}
+        self.symbols: dict[str, tuple[str, int, int, int]] = {}
         self.imports = {}
         self.sections = []
         self.tokens = []
-        self.goals = []
+        self.goals: list[tuple[int, str | None]] = []
         self.table = False
         section = ''
         self.level = document_level(text)
@@ -390,12 +395,35 @@ class Doc:
                     continue
                 self.tokens.append((t[1], t[2], i, t.start(2), t.end(2)))
 
+    def can_rename(
+        self: Self,
+        name: str,
+    ) -> bool:
+        """
+        Check whether a declared symbol permits workspace renaming.
+
+        Parameters
+        ----------
+        name : str
+            Local declaration name.
+
+        Returns
+        -------
+        bool
+            Whether the declaration is editable in this source.
+        """
+        return (
+            not self.table
+            and self.symbols[name][0] in EDITABLE
+            and not protected(self.path)
+        )
+
     def loc(
-        self,
-        i,
-        a,
-        b,
-    ):
+        self: Self,
+        i: int,
+        a: int,
+        b: int,
+    ) -> dict[str, Any]:
         """
         Build a location for a span in this document.
 
@@ -416,9 +444,9 @@ class Doc:
         return dict(uri=self.path.as_uri(), range=span(i, self.lines[i], a, b))
 
     def declaration(
-        self,
-        name,
-    ):
+        self: Self,
+        name: str,
+    ) -> dict[str, Any]:
         """
         Locate the declaration of a local symbol.
 
@@ -435,9 +463,9 @@ class Doc:
         return self.loc(*self.symbols[name][1:])
 
     def position(
-        self,
-        pos,
-    ):
+        self: Self,
+        pos: dict[str, int],
+    ) -> tuple[int, str, int]:
         """
         Resolve a protocol position to its line and offset.
 
@@ -456,9 +484,9 @@ class Doc:
         return i, line, offset(line, pos['character'])
 
     def word(
-        self,
-        pos,
-    ):
+        self: Self,
+        pos: dict[str, int],
+    ) -> tuple[str | None, str | None]:
         """
         Identify the import alias and word at the cursor.
 
@@ -482,9 +510,9 @@ class Doc:
         return None, None
 
     def target(
-        self,
-        alias,
-    ):
+        self: Self,
+        alias: str,
+    ) -> Path | None:
         """
         Locate the file associated with an import.
 
@@ -516,7 +544,7 @@ class Doc:
                 pass
         return None
 
-    def diagnostics(self):
+    def diagnostics(self: Self) -> list[dict[str, Any]]:
         """
         Collect diagnostics for this document.
 
@@ -525,10 +553,11 @@ class Doc:
         list
             Diagnostics for the current document contents.
         """
+        prepared = None
         comparison = None
         try:
-            program = checked(self.text, self.path)
-            comparison = getattr(program[1], 'schema', {}).get('analogy')
+            prepared = prepare(self.text, self.path)
+            comparison = getattr(prepared.program[1], 'schema', {}).get('analogy')
             findings = lint(self.text, self.path)
         except (ValueError, OSError, RecursionError) as exc:
             findings = [error(exc, self.text, self.path)]
@@ -557,7 +586,7 @@ class Doc:
                     message=msg,
                 ),
             )
-        if not any(item['severity'] == 1 for item in result):
+        if prepared is not None and not any(item['severity'] == 1 for item in result):
             if comparison and comparison['status'] == 'BLOCKED':
                 line = (
                     self.sections.index('analogy') if 'analogy' in self.sections else 0
@@ -577,7 +606,7 @@ class Doc:
                         + (', '.join(blocked) or 'unverified mapping'),
                     ),
                 )
-            for proof in self.proofs():
+            for proof in self._proofs(prepared):
                 status = proof['status']
                 if status == 'PROVED':
                     continue
@@ -593,7 +622,7 @@ class Doc:
                 )
         return result
 
-    def proofs(self):
+    def proofs(self: Self) -> list[dict[str, Any]]:
         """
         Order proof results by source location.
 
@@ -602,18 +631,41 @@ class Doc:
         list
             Proof summaries ordered by source line.
         """
-        from .cli import run
+        if not self.goals:
+            return []
+        try:
+            prepared = prepare(self.text, self.path)
+        except (ValueError, OSError, RecursionError):
+            return []
+        return self._proofs(prepared)
 
+    def _proofs(
+        self: Self,
+        prepared: Prepared,
+    ) -> list[dict[str, Any]]:
+        """
+        Match the shared execution report to goals in this buffer.
+
+        Parameters
+        ----------
+        prepared : Prepared
+            Program validated against the current editor overlay.
+
+        Returns
+        -------
+        list
+            Located verdicts and supporting details.
+        """
         if not self.goals:
             return []
         buf = io.StringIO()
         try:
             with redirect_stdout(buf):
-                run(self.text, self.path, prove_only=True)
+                report(prepared, prove_only=True)
         except (ValueError, OSError, RecursionError):
             return []
-        results = []
-        pending = list(self.goals)
+        results: list[dict[str, Any]] = []
+        pending = self.goals.copy()
         current = []
         for line in buf.getvalue().splitlines()[1:]:
             if line.startswith('First-order logic'):
@@ -629,13 +681,15 @@ class Doc:
                     if ' induction]' in match[2]
                     else match[2].split()[-1].split('.')[-1]
                 )
-                item = next((v for v in pending if v[1] and v[1] == target), None)
-                if not item:
-                    item = next((v for v in pending if v[1] is None), None)
-                if not item and pending:
-                    item = pending[0]
-                if not item:
+                if not pending:
                     continue
+                # Prefer a matching name, then an unnamed goal, then source order.
+                item = next((goal for goal in pending if goal[1] == target), None)
+                if item is None:
+                    item = next(
+                        (goal for goal in pending if goal[1] is None),
+                        pending[0],
+                    )
                 pending.remove(item)
                 results.append(
                     dict(
@@ -646,18 +700,20 @@ class Doc:
                     ),
                 )
                 current = []
-            elif (
-                results and line.startswith(('  support:', '  ')) and len(current) == 1
-            ):
+            elif results and line.startswith('  ') and len(current) == 1:
                 results[-1]['detail'] += '\n' + line
                 current = []
         # When possible, give the learner a checked step-by-step trace as well.
-        if results and all(r['status'] == 'PROVED' for r in results):
+        if (
+            results
+            and hasattr(prepared.program[1], 'module')
+            and all(r['status'] == 'PROVED' for r in results)
+        ):
             from .certificates import certificate
             from .presentation import explain
 
             try:
-                data = certificate(parse(self.text, self.path))['payload']
+                data = certificate(prepared.program)['payload']
                 if len(data['claims']) == len(results):
                     for row, claim in zip(results, data['claims'], strict=False):
                         row['detail'] += '\n\n' + explain(
@@ -673,16 +729,16 @@ class Doc:
 class Workspace:
     """Coordinate open documents, project files and cross-file edits."""
 
-    def __init__(self):
+    def __init__(self: Self) -> None:
         """Initialize the buffer and version registries."""
-        self.buffers = {}
-        self.roots = []
-        self.versions = {}
+        self.buffers: dict[Path, str] = {}
+        self.roots: list[Path] = []
+        self.versions: dict[Path, int] = {}
 
     def doc(
-        self,
-        path,
-    ):
+        self: Self,
+        path: Path,
+    ) -> Doc:
         """
         Read a document, preferring its open buffer.
 
@@ -704,9 +760,9 @@ class Workspace:
         )
 
     def files(
-        self,
-        path,
-    ):
+        self: Self,
+        path: Path,
+    ) -> list[Path]:
         """
         Collect the source files participating in a workspace request.
 
@@ -747,10 +803,10 @@ class Workspace:
         return sorted(paths)
 
     def target(
-        self,
-        doc,
-        pos,
-    ):
+        self: Self,
+        doc: Doc,
+        pos: dict[str, int],
+    ) -> tuple[Doc | None, str | None]:
         """
         Resolve a reference to its owner and declared name.
 
@@ -783,11 +839,11 @@ class Workspace:
         return (dest, name) if name in dest.symbols else (None, None)
 
     def occurrences(
-        self,
-        owner,
-        name,
-        include=True,
-    ):
+        self: Self,
+        owner: Doc,
+        name: str,
+        include: bool = True,
+    ) -> Iterator[dict[str, Any]]:
         """
         Enumerate matching source locations across the workspace.
 
@@ -823,19 +879,19 @@ class Workspace:
             yield decl
 
     def rename(
-        self,
-        owner,
-        name,
-        new,
-    ):
+        self: Self,
+        owner: Doc | None,
+        name: str | None,
+        new: str,
+    ) -> dict[str, Any]:
         """
         Prepare workspace edits for a validated rename.
 
         Parameters
         ----------
-        owner : Doc
+        owner : Doc or None
             Document containing the declaration.
-        name : str
+        name : str or None
             Identifier to look up or declare.
         new : str
             Replacement identifier.
@@ -850,12 +906,7 @@ class Workspace:
         ValueError
             If the symbol is protected or the new name conflicts.
         """
-        if (
-            not owner
-            or protected(owner.path)
-            or owner.symbols[name][0] not in EDITABLE
-            or owner.table
-        ):
+        if not owner or not name or not owner.can_rename(name):
             raise ValueError(
                 'Rename requires an editable class, individual or property in hierarchical syntax',
             )
@@ -866,7 +917,7 @@ class Workspace:
             or new in KEYS
         ):
             raise ValueError('Invalid or conflicting name')
-        edits = {}
+        edits: dict[str, list[dict[str, Any]]] = {}
         for loc in self.occurrences(owner, name):
             edits.setdefault(loc['uri'], []).append(
                 {'range': loc['range'], 'newText': new},
@@ -899,10 +950,10 @@ class Workspace:
         return {'changes': edits}
 
     def complete(
-        self,
-        doc,
-        pos,
-    ):
+        self: Self,
+        doc: Doc,
+        pos: dict[str, int],
+    ) -> list[dict[str, Any]]:
         """
         Suggest completions in the current syntactic context.
 
@@ -924,11 +975,11 @@ class Workspace:
         options = {}
 
         def add(
-            label,
-            kind=6,
-            desc='MODEL symbol',
-            value=None,
-        ):
+            label: str,
+            kind: int = 6,
+            desc: str = 'MODEL symbol',
+            value: str | None = None,
+        ) -> None:
             """
             Register a completion item and its replacement text.
 
@@ -996,10 +1047,10 @@ class Workspace:
         else:
             owner = doc
             if alias:
-                path = doc.target(alias[1])
-                if not path or not (path.exists() or path in self.buffers):
+                target = doc.target(alias[1])
+                if not target or not (target.exists() or target in self.buffers):
                     return []
-                owner = self.doc(path)
+                owner = self.doc(target)
             else:
                 if section == 'classes' and head.startswith('    ') and doc.level >= 17:
                     from .concepts import KEYS as CLASS_FIELDS
