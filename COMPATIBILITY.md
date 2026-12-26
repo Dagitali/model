@@ -21,13 +21,14 @@ Maintainer Notes
 ## Compatibility Contract
 
 The [language specification] governs syntax and semantics together with the [EBNF].  The
-[SDK v1 schema] and [reasoning contract] govern structured requests, evidence and results.  The
+[SDK v1 schema] and [reasoning contract] govern structured requests, evidence, and results.  The
 [conformance cases] and [SDK cases] exercise the contract.  Preserve prior expected results when
-adding cases.  Document a corrected expectation with the defect, rationale and affected constructs.
+adding cases.  Document a corrected expectation with the defect, rationale, and affected constructs.
 
 The CLI remains `model`.  The Python distribution is `modellang-core` with the `modellang_core`
-import.  Standard help uses `model --help`, `model COMMAND --help` or `:help` in the REPL.  Running
-`model` opens the REPL.  Installation and repository names do not determine how source files are parsed.
+import.  Standard help uses `model --help`, `model COMMAND --help`, or `:help` in the REPL.  Running
+`model` opens the REPL.  Installation and repository names do not determine how source files are
+parsed.
 
 ## Version Boundaries
 
@@ -35,14 +36,14 @@ import.  Standard help uses `model --help`, `model COMMAND --help` or `:help` in
 | --- | --- | --- |
 | Executable | 0.1.2 | Minor releases add features. Patches correct defects. Document any change to proof outcomes. |
 | Python distribution | 0.1.2 | Keep the `model` and `model-lsp` entry points. |
-| MODEL language | Initial release | Preserve source headers, statement syntax and proof semantics. Convert files only on request. |
-| Python and Node.js SDK | v1 | Preserve documented methods, required fields, verdicts and diagnostic codes. Version incompatible protocol changes separately. |
+| MODEL language | Initial release | Preserve source headers, statement syntax, and proof semantics. Convert files only on request. |
+| Python and Node.js SDK | v1 | Preserve documented methods, required fields, verdicts, and diagnostic codes. Version incompatible protocol changes separately. |
 | VS Code extension | 0.1.2 | Install the matching VSIX from CI or a local build. |
 
 MODEL 0.1.2 is in active development.  Once an interface is declared stable, removing a feature
 requires a documented replacement, a deprecation notice in a prior minor version and a major
 release.  Soundness fixes may change previously incorrect results.  Such fixes require a regression
-case and release note.  Private helpers, exact diagnostic prose, timing, proof step ordering and
+case and release note.  Private helpers, exact diagnostic prose, timing, proof step ordering, and
 experimental workflows are outside the stable interface.  Use the documented SDK fields and status
 codes for automation.
 
@@ -57,18 +58,18 @@ The Python distribution moved from `dagitali-model` to `modellang-core` in v0.1.
 There is no old-name import shim because another distribution uses that namespace.  Use a fresh
 virtual environment, or remove the old distribution before installing the new one.  Both
 distributions install the same `model` and `model-lsp` executable names.  Run `model self-test`
-afterwards.  Existing ontology files, the SDK protocol and the Node.js package name are unchanged.
+afterwards.  Existing ontology files, the SDK protocol, and the Node.js package name are unchanged.
 
 For VS Code, install `model-language-0.1.2.vsix` and point `model.serverPath` at the new
 environment's `model` executable.  Save the old setting so you can restore it if you roll back.
 
 ## Check an Upgrade
 
-1. Keep your existing environment and a backup of source files, lockfiles, databases and proof
+1. Keep your existing environment and a backup of source files, lockfiles, databases, and proof
    certificates.  Record important proof outcomes and query rows with your current installation.
 2. Install MODEL 0.1.2 into a separate environment as shown in the [manual].  Run `model --version`
    and `model self-test`.
-3. Keep current headers, import roots and lockfiles.  Run `model check FILE`, `model prove FILE` on
+3. Keep current headers, import roots, and lockfiles.  Run `model check FILE`, `model prove FILE` on
    files with obligations, and `model run FILE` for evaluations and queries.  Compare negative and
    unknown outcomes as carefully as successful ones.
 4. Verify saved certificates using `model verify FILE.modelproof`.  Follow the
@@ -95,9 +96,9 @@ model check geometry-native.model
 model prove geometry-native.model
 ```
 
-The converted file uses indented blocks.  Both files prove the same two claims.  Formatting can discard
-comments or alter layout.  Review the result before adopting it.  When moving to a typed module,
-declare classes, instances, signatures and imports explicitly.  See [typed modules].
+The converted file uses indented blocks.  Both files prove the same two claims.  Formatting can
+discard comments or alter layout.  Review the result before adopting it.  When moving to a typed
+module, declare classes, instances, signatures, and imports explicitly.  See [typed modules].
 
 [database migration guide]: DATABASE.md
 [manual]: MANUAL.md

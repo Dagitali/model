@@ -13,7 +13,7 @@ Maintainer Notes
 # From Controlled Language to Meaning
 
 MODEL uses a contextual grammar for English and Spanish.  Use one complete sentence per line.  Names
-such as Ada, Bea and Desk are case-sensitive identifiers.  Labels such as pupil and student are
+such as Ada, Bea, and Desk are case-sensitive identifiers.  Labels such as pupil and student are
 interchangeable when the dictionary maps them to the same class.  Use the same dictionary on both
 sides of a comparison.
 
@@ -43,9 +43,9 @@ statements unique to each side.  Exit code zero means the comparison ran success
 equivalent Boolean for the result.
 
 Normalization resolves references in input order, canonicalizes inverse expressions and symmetric
-membership statements, includes required spatial and temporal types, removes duplicates and sorts
-rows.  Each row contains the mode, subject, predicate and object.  For example, “Bea is a pupil” and
-“Bea es un estudiante” both yield the following row.
+membership statements, includes required spatial and temporal types, removes duplicates, and sorts
+rows.  Each row contains the mode, subject, predicate, and object.  For example, “Bea is a pupil”
+and “Bea es un estudiante” both yield the following row.
 
 ```json
 ["fact", "Bea", "isa", "Student"]
@@ -56,9 +56,9 @@ has mode except:Bea.  Some A are B and some B are A have the same existential me
 also permits reversal.  All A are B and some A are not B preserve direction.
 
 Compare checks equality of normalized statements within the selected vocabulary.  It does not search
-for arbitrary logical equivalence, infer synonyms from unlabeled text or compare arbitrary theories.
-For example, adding a logically redundant assertion can change the comparison.  Use diff for
-ontology graphs within the graph exchange profile.
+for arbitrary logical equivalence, infer synonyms from unlabeled text, or compare arbitrary
+theories.  For example, adding a logically redundant assertion can change the comparison.  Use diff
+for ontology graphs within the graph exchange profile.
 
 ## Resolve References Deliberately
 
@@ -107,9 +107,9 @@ The second answer changes to REFUTED because Bea must now be the counterexample.
 
 Event ordering is transitive and irreflexive.  The compiler emits the corresponding rule and axiom.
 A cycle fails consistency checking.  Spatial facts are directional and use one shared frame of
-reference.  Spatial transitivity, coordinates, dates, durations and time zones are outside this
+reference.  Spatial transitivity, coordinates, dates, durations, and time zones are outside this
 grammar.  Positive facts type their two arguments as Event or Object.  Questions and denials do not
-assert those memberships.  Reserve before, inside and leftOf for these meanings in custom
+assert those memberships.  Reserve before, inside, and leftOf for these meanings in custom
 dictionaries.
 
 ## Uncertainty
@@ -140,20 +140,20 @@ uv run model review proposals.json --accept 2 > selected.model
 uv run model decode selected.model --lang es
 ```
 
-Inspect the original text, proposed sentence and normalized row before accepting.  Numbers are
+Inspect the original text, proposed sentence, and normalized row before accepting.  Numbers are
 one-based.  Use --accept 1,2 for both proposals.  The second proposal alone produces a pending
 statement about Bea.  Unselected rows are excluded.  Review re-parses selected sentences, compares
-their normalized rows, reapplies the suggestion checks and validates the combined ontology.  It
+their normalized rows, reapplies the suggestion checks, and validates the combined ontology.  It
 never runs the provider.  The report is editable and carries no authentication.  Preserve the
 original materials.  For prose the parser cannot recognize, a human must check whether the proposed
 paraphrase is faithful.  Proposals should be self-contained and use explicit names.
 
 ## Compatibility and Python API
 
-Use --semantic on encode, translate and suggest.  Normalize, compare and review already use the new
-grammar.  Decode reads the source header.  Existing controlled encodings without the flag
-retain their older output versions.  Python callers can use compile_text(text, semantic=True),
-translate(text, "en", "es", semantic=True), normalize(text), compare(left, right, "en", "es") and
+Use --semantic on encode, translate, and suggest.  Normalize, compare, and review already use the
+new grammar.  Decode reads the source header.  Existing controlled encodings without the flag retain
+their older output versions.  Python callers can use compile_text(text, semantic=True),
+translate(text, "en", "es", semantic=True), normalize(text), compare(left, right, "en", "es"), and
 review(report_json, "2", "Example").
 
 [the local adapter instructions]: NATURAL_LANGUAGE.md

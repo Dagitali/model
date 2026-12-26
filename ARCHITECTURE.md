@@ -14,7 +14,7 @@ Maintainer Notes
 
 # Architecture
 
-This guide maps MODEL's public interfaces to the code that parses ontologies, proves claims and
+This guide maps MODEL's public interfaces to the code that parses ontologies, proves claims, and
 checks evidence.  The [design guidance] explains the compatibility constraints on these components.
 
 - [System Context](#system-context)
@@ -27,7 +27,7 @@ checks evidence.  The [design guidance] explains the compatibility constraints o
 
 ## System Context
 
-MODEL exposes the same language through a command line, a Python API and an editor service.  The
+MODEL exposes the same language through a command line, a Python API, and an editor service.  The
 Python package lives in [modellang_core].  The [specification] and [compatibility policy] define
 observable behavior.
 
@@ -46,17 +46,17 @@ flowchart LR
 | --- | --- | --- |
 | Input | Read source positions and compile native syntax | [source syntax], [syntax], [diagnostics] |
 | Module parsing | Separate native source from extension blocks | [module syntax] |
-| Declarations | Bind symbols, signatures and localized labels | [declarations], [vocabulary] |
+| Declarations | Bind symbols, signatures, and localized labels | [declarations], [vocabulary] |
 | Domain declarations | Interpret mathematical expressions, scientific observations, and search runs | [domain implementations] |
-| Linking | Resolve names, imports, types and project dependencies | [module loading], [modules], [packages] |
+| Linking | Resolve names, imports, types, and project dependencies | [module loading], [modules], [packages] |
 | Source provenance | Describe linked sources for database snapshots and certificate locks | [provenance] |
 | Package storage | Validate dependency locks and write project-local files | [package storage] |
-| Validation | Replay derived facts, enforce schema constraints and check premise consistency | [validation] |
+| Validation | Replay derived facts, enforce schema constraints, and check premise consistency | [validation] |
 | Engine selection | Validate requests and select compatible engines | [routing] |
 | Reasoning | Execute requests and evaluate proof obligations | [reasoning], [logic], [prover], [strategies] |
-| Evidence | Adapt engine results for the SDK, CLI and REPL | [evidence] |
+| Evidence | Adapt engine results for the SDK, CLI, and REPL | [evidence] |
 | Proof verification | Encode certificates and independently check supported proofs | [certificates], [kernel] |
-| Request handling | Validate client inputs, bind questions and execute checked programs | [client requests], [execution] |
+| Request handling | Validate client inputs, bind questions, and execute checked programs | [client requests], [execution] |
 | Public interfaces | Dispatch commands and expose versioned results | [CLI], [Python v1], [Node SDK] |
 | Editing | Track open documents and answer language service requests | [server], [editor], [extension] |
 
@@ -88,7 +88,7 @@ Run `model prove examples/standard.model` from the repository root.
 3. The [logic] engine derives facts from the rules.  The CLI validates the result and the [prover]
    checks consistency before attempting the theorems.
 4. The command reports `PROVED` with supporting evidence for `truth`, `inclusion`, `digits`,
-   `values` and `geometry`, then exits with status `0`.
+   `values`, and `geometry`, then exits with status `0`.
 
 Compare these results with [the release tests].  For changes spanning interfaces, use the
 [architecture guide].
@@ -108,7 +108,7 @@ The [shared guardrails] run through Make in local hooks and GitHub Actions.  Use
 [configuration reference] to trace a check to its settings and the [adoption playbook] to compare
 results when upgrading Popo.
 
-The [workflow map] shows which jobs check source, test installations and validate release records.
+The [workflow map] shows which jobs check source, test installations, and validate release records.
 The delivery workflow passes the validated wheel and source archive to the upload jobs.  See the
 [release contracts] for how each job verifies the files against the original build.
 

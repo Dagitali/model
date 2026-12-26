@@ -76,21 +76,21 @@ propose a different premise by typing `:propose` followed by one native fact or 
 | --- | --- |
 | `:learn` | Search for sufficient changes to explain the last unresolved yes/no question. |
 | `:propose FACT_OR_RULE` | Test a user-supplied premise in isolation. Direct restatements of the requested fact or implication are rejected. |
-| `:approve N` | Recheck the selected change, add it to the current source and report the conditional result. |
+| `:approve N` | Recheck the selected change, add it to the current source, and report the conditional result. |
 | `:reject` | Dismiss the whole proposal list without editing the source. |
 | `:assumptions` | List premises marked by interactive learning. |
 | `Why?` | Show approved premises used in the current derivation, followed by its proof. |
 | `:undo` | Revert the last committed edit, including an approval. |
 | `:save learned.model` | Write a new source file. The original file remains unchanged. |
 
-A new question, accepted edit, alias change, source load or undo invalidates outstanding approvals.
+A new question, accepted edit, alias change, source load, or undo invalidates outstanding approvals.
 Approval numbers refer only to the current list.  An ordinary assertion or `:rule` is still an
 explicit source edit.  Learning suggestions always require approval, including in redirected
 scripts.
 
 ## Search Behavior and Limits
 
-- Learning targets standalone positive Horn ontologies.  General quantified formulas, induction and
+- Learning targets standalone positive Horn ontologies.  General quantified formulas, induction, and
   cross-module inference are outside this search.  An undeclared symbol in a typed ontology must be
   declared before it can be queried.
 - MODEL works backward through matching rules and tries to fill one missing premise at a time,

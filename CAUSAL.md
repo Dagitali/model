@@ -131,7 +131,7 @@ Start `model` to use the REPL. Shell quoting is unnecessary inside the REPL.
   variables.
 - The graph describes assumed causal mechanisms.  Exact rational enumeration covers up to 12 binary
   variables, or 4,096 assignments before interventions.  Input tables must be complete and
-  probabilities must lie in [0, 1].  MODEL rejects cycles, unknown parents and conditioning on
+  probabilities must lie in [0, 1].  MODEL rejects cycles, unknown parents, and conditioning on
   zero-mass evidence.
 - Model unobserved variables with `hidden: [Demand]` beside `variables`. Hidden variables are marginalized. They cannot be queried or directly assigned. When a treatment parent is hidden, MODEL declines parent adjustment. It also declines an adjusted estimate if the requested treatment level has no observational support in a positive-mass parent group. These failures concern this adjustment method. Other identification strategies may exist.
 - To try the hidden-parent case, keep only the graph from the example and add `hidden: [Demand]`.

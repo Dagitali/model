@@ -41,8 +41,8 @@ on the host running the extension.
 Open [geometry.model] in the editor.  Three editor title buttons are also available in the Command
 Palette.
 
-1. **MODEL: Construct Proof** lists goals, numbered context rows and applicable rules.  Choose
-   as_rhombus and then Suggest a verified step.  Accept or decline the suggestion, undo a step or
+1. **MODEL: Construct Proof** lists goals, numbered context rows, and applicable rules.  Choose
+   as_rhombus and then Suggest a verified step.  Accept or decline the suggestion, undo a step, or
    select another goal.  Finish both goals to export a new .modelproof file.  The [proof guide]
    covers the positive Horn fragment and source verification.
 2. **MODEL: Open Knowledge Graph** opens the [explorer] beside the file.  The graph reflects open
@@ -54,7 +54,7 @@ Palette.
    :reload to read subsequent saves.
 
 Proof construction uses current buffers.  Dismissing the picker retains steps until the document
-closes, the linked source changes or the server stops.  The server rejects stale actions.  Save the
+closes, the linked source changes, or the server stops.  The server rejects stale actions.  Save the
 same source and dependencies before checking an exported certificate against disk.  The editor never
 inserts derived claims into your source.
 
@@ -81,15 +81,15 @@ proof preview is an unsaved snapshot.
 
 | Action | Behavior |
 | --- | --- |
-| Problems | Current syntax, type, import, consistency and lint diagnostics. Refuted goals are errors. Unresolved goals and blocked analogy transfers are warnings. An invalid dependency points back to the import. |
-| Trigger Suggest | Section names, keywords and declarations from the current file. A period after an import alias lists symbols in the imported file. |
-| Type a backslash | Complete mathematical symbols such as \forall, \exists, \implies, \iff, \in, \subseteq, \nat, \real and \divides. |
-| Hover | See a declaration, property signature or keyword description. |
+| Problems | Current syntax, type, import, consistency, and lint diagnostics. Refuted goals are errors. Unresolved goals and blocked analogy transfers are warnings. An invalid dependency points back to the import. |
+| Trigger Suggest | Section names, keywords, and declarations from the current file. A period after an import alias lists symbols in the imported file. |
+| Type a backslash | Complete mathematical symbols such as \forall, \exists, \implies, \iff, \in, \subseteq, \nat, \real, and \divides. |
+| Hover | See a declaration, property signature, or keyword description. |
 | Go to Definition | Navigate to a declaration or open the file behind an import. |
 | Find All References | Inspect references by source file and import alias. |
-| Rename Symbol | Preview coordinated edits to classes, individuals and properties. The server parses the affected sources with proposed edits before returning a workspace edit. |
+| Rename Symbol | Preview coordinated edits to classes, individuals, and properties. The server parses the affected sources with proposed edits before returning a workspace edit. |
 | Go to Symbol in Editor | List hierarchical declarations and named claims. |
-| Format Document | Normalize key spacing and trailing whitespace without flattening hierarchies, reordering statements or deleting comments. |
+| Format Document | Normalize key spacing and trailing whitespace without flattening hierarchies, reordering statements, or deleting comments. |
 
 To enable automatic formatting when you save, merge these language-specific settings into your user
 settings.
@@ -136,37 +136,37 @@ local declaration.  Local imports see open, unsaved buffers.  Standard modules a
 sources are resolved from disk.  For the project example, run
 `model sync projects/lesson --frozen --offline` from the extracted directory before opening
 projects/lesson/src/main.model.  Use `model lock` after intentional edits to a locked project.  The
-server does not change locks, fetch packages or invoke AI adapters.
+server does not change locks, fetch packages, or invoke AI adapters.
 
-Rename is limited to hierarchical declarations.  It excludes managed dependencies, standard modules
-and table sources.  Variables, rule names, aliases and arbitrary strings are outside rename support.
-Rename checks syntax and binding, not meaning.  Review the preview and rerun proofs, especially for
-public names.  Generated concept URIs change with names unless pinned.  Labels and comments stay
-untouched.  To preserve a public URI, assign the old URI to the new symbol explicitly.
+Rename is limited to hierarchical declarations.  It excludes managed dependencies, standard modules,
+and table sources.  Variables, rule names, aliases, and arbitrary strings are outside rename
+support.  Rename checks syntax and binding, not meaning.  Review the preview and rerun proofs,
+especially for public names.  Generated concept URIs change with names unless pinned.  Labels and
+comments stay untouched.  To preserve a public URI, assign the old URI to the new symbol explicitly.
 
 ## Other LSP Clients and Scope
 
 Launch `model lsp` or `model-lsp` with stdin and stdout connected to the editor.  The server uses
-Content-Length framing, JSON-RPC 2.0, local file URIs, UTF-16 positions, full-text synchronization
+Content-Length framing, JSON-RPC 2.0, local file URIs, UTF-16 positions, full-text synchronization,
 and push diagnostics.  The custom request `model/proofs` accepts a textDocument identifier and
-returns line, status, goal and detail records.  CodeLens invokes the VS Code client command
+returns line, status, goal, and detail records.  CodeLens invokes the VS Code client command
 `model.explore`.
 
 The versioned request `model/graph` returns a standalone graph document.  `model/construct` supports
-open, focus, hint, apply, undo, reset and export actions.  Send textDocument with uri and version.
+open, focus, hint, apply, undo, reset, and export actions.  Send textDocument with uri and version.
 Subsequent actions require the latest returned revision and numbered choices use one-based indices.
 For `focus` and `apply`, pass a number such as `1` or an unambiguous name in the `number` field.  A
-missing, null or boolean choice leaves the current revision available for a retry.
+missing, null, or boolean choice leaves the current revision available for a retry.
 
 The server counts UTF-8 bytes in each message body.  For example, a frame that declares three bytes
 but ends after `{}` is truncated and returns a parse error (`-32700`).  A complete `null` body
 returns an invalid request error (`-32600`) and the server continues reading requests.
 
-The index targets native hierarchical syntax.  Period-terminated statements, table rows and implicit
-declarations have limited navigation.  References operate on open documents and up to 500 .model
-files under relevant workspace folders, skipping hidden folders, virtual environments and generated
-directories.  Analysis runs serially, so large ontologies and slow proof searches can delay
-feedback.  The server has no background package installer.  Choose a trusted interpreter and
+The index targets native hierarchical syntax.  Period-terminated statements, table rows, and
+implicit declarations have limited navigation.  References operate on open documents and up to 500
+.model files under relevant workspace folders, skipping hidden folders, virtual environments, and
+generated directories.  Analysis runs serially, so large ontologies and slow proof searches can
+delay feedback.  The server has no background package installer.  Choose a trusted interpreter and
 workspace.
 
 [proof guide]: CONSTRUCTION.md

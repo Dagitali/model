@@ -12,7 +12,9 @@ Maintainer Notes
 
 # Discovery
 
-Start in the extracted MODEL directory and run `uv sync`. The examples use local data and deterministic candidate generation. Discovery never appends a theorem, premise or fact to your ontology.
+Start in the extracted MODEL directory and run `uv sync`.  The examples use local data and
+deterministic candidate generation.  Discovery never appends a theorem, premise, or fact to your
+ontology.
 
 - [Replay a Refutation](#replay-a-refutation)
 - [Select the Search](#select-the-search)
@@ -119,7 +121,7 @@ fit a finite prefix.
 Provide at least two integers under each named sequence's `values`.  The optional
 `discover.sequences` mapping selects sequences and methods.  By default all three methods run.
 Finite differences require at least two identical entries across a constant level, up to degree six.
-Recurrences include polynomial increments, geometric ratios and sums of two preceding terms.
+Recurrences include polynomial increments, geometric ratios, and sums of two preceding terms.
 Unsupported patterns produce no rows.
 
 ## Query Historical Discoveries
@@ -133,14 +135,15 @@ uv run model db query examples/discovery/examples.modeldb 'DISCOVER ALL FROM Pat
 
 Database import runs formal checks for the entry plan and stores the results in the same transaction
 as the ontology revision.  Results include observations, statements, attempts, supporting premise
-labels and available witnesses.  Queries identify the revision and recording time.  JSON exports
+labels, and available witnesses.  Queries identify the revision and recording time.  JSON exports
 include discoveries.  Reverting copies the original evidence into a new revision.
 
-Select ALL, CONJECTURES (explicitly named claims), IMPLICATIONS, EQUIVALENCES, INHERITANCE, SYMMETRY
-or TRANSITIVITY.  Optional clauses in order are AS OF revision, WHERE confidence >= decimal, ORDER
-BY support or confidence with ASC or DESC, and LIMIT count.  Both planning and execution accept
-limits from 1 to 1,000,000.  For example, `LIMIT 2` requests at most two discoveries.  A confidence
-threshold excludes undefined values.  A threshold of 0.95 can still return UNKNOWN claims.
+Select ALL, CONJECTURES (explicitly named claims), IMPLICATIONS, EQUIVALENCES, INHERITANCE,
+SYMMETRY, or TRANSITIVITY.  Optional clauses in order are AS OF revision, WHERE confidence >=
+decimal, ORDER BY support or confidence with ASC or DESC, and LIMIT count.  Both planning and
+execution accept limits from 1 to 1,000,000.  For example, `LIMIT 2` requests at most two
+discoveries.  A confidence threshold excludes undefined values.  A threshold of 0.95 can still
+return UNKNOWN claims.
 
 [second revision]: examples/discovery/geometry.model
 [first revision]: examples/discovery/initial.model

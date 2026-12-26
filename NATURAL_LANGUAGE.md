@@ -14,7 +14,7 @@ Maintainer Notes
 
 The translator maps English and Spanish statements to one typed program.  It recognizes a bounded
 vocabulary and sentence grammar.  Its deterministic path uses no external service.  Use one sentence
-per line, a period for statements and a question mark for questions.  The examples below assume the
+per line, a period for statements, and a question mark for questions.  The examples below assume the
 installed model command.  In a source checkout, prefix it with uv run.
 
 - [Verify the Bilingual Example](#verify-the-bilingual-example)
@@ -35,7 +35,7 @@ model prove english.model
 model decode english.model --lang es
 ```
 
-The two text files use different synonyms, inflections and number words.  Both generate the same
+The two text files use different synonyms, inflections, and number words.  Both generate the same
 UTF-8 program when the name and formatting options match.  The program proves that S is a rectangle
 and that it has four sides.  Its negative axiom rules out membership in Circle for any square.
 Neither the dictionary nor the translator supplies the geometric premises.
@@ -82,11 +82,12 @@ examples/language/people.en.txt.
 
 ## Normalization and Ambiguity
 
-- Vocabulary matching uses NFC Unicode normalization, whitespace folding and case folding.  Articles
-  on class labels are normalized.  Plurals and synonyms must be declared.  Number words zero through
-  twelve map to digits.  Natural values and Boolean literals true and false are accepted.
-- Every statement becomes a tuple of mode, subject, predicate and object.  Modes are all, some,
-  none, fact, deny, ask and ask_all.  Statements are sorted and duplicates removed before
+- Vocabulary matching uses NFC Unicode normalization, whitespace folding, and case folding.
+  Articles on class labels are normalized.  Plurals and synonyms must be declared.  Number words
+  zero through twelve map to digits.  Natural values and Boolean literals true and false are
+  accepted.
+- Every statement becomes a tuple of mode, subject, predicate, and object.  Modes are all, some,
+  none, fact, deny, ask, and ask_all.  Statements are sorted and duplicates removed before
   compilation.  This canonicalizes supported paraphrases without deciding equivalence of arbitrary
   logical formulas.
 - New proper names use a single uppercase-initial ASCII identifier, for example Ada or S.  Declared
@@ -126,19 +127,19 @@ The first label is preferred for output.  Supply a Spanish article for noun gend
 article explicitly if the initial-letter heuristic is wrong.  Labels may be shared across concepts,
 but input then requires an explicit choice within the expected kind.  The optional --vocab file
 replaces the bundled dictionary.  It may contain only a name, version, flat classes, individuals,
-attributes, relations and vocabulary.  Premises or imports in dictionary files are rejected.  This
+attributes, relations, and vocabulary.  Premises or imports in dictionary files are rejected.  This
 prevents a vocabulary file from silently asserting facts.
 
 The bundled dictionary is modellang_core/vocabulary.model.  Encoded files include the selected
-declarations, relevant labels and role signatures.  The decoder renders statements and questions,
-not metadata, unused declarations or constraints.  Retain the original dictionary when re-encoding.
-Decoding rejects unsupported formulas, queries, imports and computations instead of silently
+declarations, relevant labels, and role signatures.  The decoder renders statements and questions,
+not metadata, unused declarations, or constraints.  Retain the original dictionary when re-encoding.
+Decoding rejects unsupported formulas, queries, imports, and computations instead of silently
 omitting their meaning.  Omit language options for basic English input.
 
 ## Validation and Review
 
 The encoder parses and links generated MODEL, checks types, replays Horn inferences, checks
-cardinalities and tests premise consistency with Z3 before writing output.  Use model prove to
+cardinalities, and tests premise consistency with Z3 before writing output.  Use model prove to
 answer the questions.  Satisfiable input is not necessarily true in the world.  Translation checks
 that the target text returns to the same normalized statements under the same dictionary.
 
@@ -154,10 +155,10 @@ export MODEL_LOCAL_PORT=8080
 model suggest examples/language/freeform.en.txt --lang en --adapter tools/local_chat_adapter.py
 ```
 
-The adapter gets the source sentences, templates, selected labels and concept kinds.  It receives no
-authority to add declarations to MODEL.  The CLI invokes an explicitly selected executable or Python
-script.  Use only trusted adapters because they run with your permissions and can transmit the
-input.  Ordinary encode, decode and translate commands do not invoke an adapter.
+The adapter gets the source sentences, templates, selected labels, and concept kinds.  It receives
+no authority to add declarations to MODEL.  The CLI invokes an explicitly selected executable or
+Python script.  Use only trusted adapters because they run with your permissions and can transmit
+the input.  Ordinary encode, decode, and translate commands do not invoke an adapter.
 
 An adapter reads one UTF-8 JSON request from stdin and returns a single object containing a
 sentences array, with exactly one controlled sentence per input, in order.  The provided freeform
@@ -175,7 +176,7 @@ MODEL rejects malformed or multiline proposals, count mismatches, changed parses
 understood input, detected ambiguity, changed question status, lost explicit negation, altered
 explicit numeric literals, and inconsistent or ill-typed output.  Rejections are atomic.  Unknown
 prose can still be mistranslated.  The returned review_required report shows originals, proposed
-sentences and normalized tuples.  Review them and pass only approved sentences to encode.  No
+sentences, and normalized tuples.  Review them and pass only approved sentences to encode.  No
 suggestion is automatically inserted into an ontology.  A server or model is not bundled.
 
 ## Python Interface

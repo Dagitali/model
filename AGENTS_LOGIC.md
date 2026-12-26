@@ -96,7 +96,7 @@ In the REPL use `:help modal`, or try the [recorded commands].
 :modal ask Actual Bob believes (Alice knows not Raining)
 ```
 
-An `alternatives` entry records the evaluation world, agent, operator and worlds checked.  Each
+An `alternatives` entry records the evaluation world, agent, operator, and worlds checked.  Each
 nested expression starts at the outer operator's alternative.  For the last example, Bob moves from
 Actual to Dry, then Alice checks Dry from Dry.  The `actually` operator returns to the designated
 actual world.  For example, `Bob believes (actually Raining)` is true in this model.
@@ -110,7 +110,7 @@ solver check is inconclusive.  A countermodel includes the agent relations.  The
 ## Choose the Alternatives
 
 **Knowledge (S5).** Each list under `knowledge` groups worlds that the agent cannot distinguish.
-Every world must occur exactly once.  The relation is reflexive, symmetric and transitive.
+Every world must occur exactly once.  The relation is reflexive, symmetric, and transitive.
 Knowledge therefore implies truth at the world where it is evaluated.
 
 **Belief (KD45).** Every world must have at least one belief alternative.  A single list such as
@@ -123,15 +123,22 @@ belief:
   Dry: [Dry]
 ```
 
-The relation must be serial, transitive and Euclidean. MODEL checks that a world and each of its belief alternatives have the same set of belief alternatives. A belief can be false at its origin. Both systems support positive and negative introspection. These are idealized reasoning assumptions.
+The relation must be serial, transitive, and Euclidean.  MODEL checks that a world and each of its
+belief alternatives have the same set of belief alternatives.  A belief can be false at its origin.
+Both systems support positive and negative introspection.  These are idealized reasoning
+assumptions.
 
 The two relations are independent. MODEL imposes no rule that an agent must believe everything it knows. A missing relation is an error when queried. Global `accessibility` and `modal.system` still govern ordinary necessity and possibility.
 
 ## Scope and Laws
 
 - `not (Bob knows P)` denies knowledge of P. `Bob knows not P` asserts knowledge of its negation.
-- `Alice knows P and Q` means `(Alice knows P) and Q`. Use `Alice knows (P and Q)` to put both facts within her knowledge.
-- A goal uses the world's premises. A `laws` entry ignores those premises and checks every world under all permitted valuations on the declared frame. The example verifies knowledge factivity, belief consistency and introspection. Adding `- Bob believes P implies P` under `laws` produces a countermodel at Actual.
+- `Alice knows P and Q` means `(Alice knows P) and Q`.  Use `Alice knows (P and Q)` to put both
+  facts within her knowledge.
+- A goal uses the world's premises.  A `laws` entry ignores those premises and checks every world
+  under all permitted valuations on the declared frame.  The example verifies knowledge factivity,
+  belief consistency, and introspection.  Adding `- Bob believes P implies P` under `laws` produces
+  a countermodel at Actual.
 - The checker handles finite frames with explicit alternatives. It does not infer an agent's mental state from text or update beliefs after announcements. The controlled-English translator accepts nested `knows that` and `believes that` clauses within its reversible fragment.
 
 For background, see [Epistemic Logic in the Stanford Encyclopedia of Philosophy].

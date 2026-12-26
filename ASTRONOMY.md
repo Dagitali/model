@@ -76,10 +76,10 @@ loading the example.
 ## Model a System
 
 Declare bodies using `CelestialBody`, `Star`, `Planet`, `TerrestrialPlanet`, `GiantPlanet`,
-`GasGiant`, `IceGiant`, `DwarfPlanet`, `NaturalSatellite`, `Asteroid` or `Comet`.  A primary can be
-declared later in the same mapping.  Cycles, self-orbits and multiple direct primaries are invalid.
+`GasGiant`, `IceGiant`, `DwarfPlanet`, `NaturalSatellite`, `Asteroid`, or `Comet`.  A primary can be
+declared later in the same mapping.  Cycles, self-orbits, and multiple direct primaries are invalid.
 Omit the primary if it is unknown.  This simplified hierarchy does not compute barycenters,
-positions, trajectories or gravitational interactions.
+positions, trajectories, or gravitational interactions.
 
 Use `mean_distances` for the supplied average separation from each direct primary.  Use `periods`
 for orbital periods measured on a consistent basis.  Both mappings are optional.  Their values are
@@ -88,17 +88,17 @@ individuals are `Earth_mean_distance` and `Earth_orbital_period`.  These are ins
 `astro.MeanDistance` and `astro.OrbitalPeriod`, which specialize `ph.Distance` and `ph.Time` from
 [physics].
 
-Comparisons compile to `closer_on_average_than` and `shorter_period_than`.  Ties, missing values and
-different primaries yield no strict ordering.  Earth and Mars are comparable in the example.  The
-Moon's distance is measured from Earth, so MODEL leaves its ordering relative to Mars open.
+Comparisons compile to `closer_on_average_than` and `shorter_period_than`.  Ties, missing values,
+and different primaries yield no strict ordering.  Earth and Mars are comparable in the example.
+The Moon's distance is measured from Earth, so MODEL leaves its ordering relative to Mars open.
 
 ## Distances and Time
 
-Distances accept SI lengths, `au` and `ly`.  Periods accept `s`, `min`, `h`, `d` and `a`.  A day is
-86,400 seconds and a Julian year is 365.25 days.  One astronomical unit is exactly 149,597,870,700
-m.  One light-year is the distance light travels in vacuum during a Julian year.  Conversions use
-rational arithmetic.  One-way light time divides the specified distance by 299,792,458 m/s and
-displays up to 12 significant digits.  The ≈ sign flags rounding.
+Distances accept SI lengths, `au`, and `ly`.  Periods accept `s`, `min`, `h`, `d`, and `a`.  A day
+is 86,400 seconds and a Julian year is 365.25 days.  One astronomical unit is exactly
+149,597,870,700 m.  One light-year is the distance light travels in vacuum during a Julian year.
+Conversions use rational arithmetic.  One-way light time divides the specified distance by
+299,792,458 m/s and displays up to 12 significant digits.  The ≈ sign flags rounding.
 
 The example uses rounded teaching values.  An astronomical unit is a fixed length.  The Earth–Sun
 distance changes during the orbit.  The example cannot predict the signal delay at a particular
@@ -108,9 +108,7 @@ date.
 
 - [NASA JPL, Astrodynamic Parameters] gives the
   astronomical unit and speed of light.
-- [NASA, Earth Facts],
-  [Moon Facts] and
-  [Mars Facts] supply the rounded distances and periods.
+- [NASA, Earth Facts], [Moon Facts], and [Mars Facts] supply the rounded distances and periods.
 
 [Standard ontology] · [SI conversions] ·
 [Roadmap]

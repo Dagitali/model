@@ -21,7 +21,7 @@ Maintainer Notes
 ## From a Passage to a Proof
 
 The [Socrates passage] contains two asserted memberships, a universal rule, a tentative
-interpretation and a goal.  From the extracted project root, run these commands after `uv sync`.
+interpretation, and a goal.  From the extracted project root, run these commands after `uv sync`.
 
 ```sh
 uv run model understand examples/advanced/socrates.txt --report
@@ -33,8 +33,8 @@ uv run model roundtrip philosophy.model
 
 MODEL resolves He to Socrates and derives that Socrates is mortal.  The musician claim stays in
 uncertain.  The goal contributes no premise.  The report retains sentence numbers, wording,
-referents and status.  Derived Horn facts list the rule and premises.  Use prove for first-order and
-mathematical goals.  The report does not enumerate arbitrary solver consequences.
+referents, and status.  Derived Horn facts list the rule and premises.  Use prove for first-order
+and mathematical goals.  The report does not enumerate arbitrary solver consequences.
 
 Use `model encode --advanced` as an alternative to understand.  Pass a hyphen for standard input.
 In Python, `modellang_core.compile_passage(text, name="Example")` returns the report dictionary,
@@ -56,7 +56,7 @@ Each of these sentences produces the same program when the ontology name is held
 - A square is a kind of rectangle.
 - If something is a square, then it is a rectangle.
 
-The compiler resolves references before sorting and deduplicating statements.  For He, She or It,
+The compiler resolves references before sorting and deduplicating statements.  For He, She, or It,
 exactly one previously mentioned named subject must be available.  MODEL uses no gender guesses.
 Multiple candidates or an unresolved pronoun stop compilation and identify the sentence to rewrite.
 Repeat the intended name.  Plural They is unsupported.  A tentative mention is still a potential
@@ -129,7 +129,7 @@ Witnesses use Z3 notation and can omit irrelevant symbols.
 | IMPLIED_BY | Only the right entails the left. |
 | CONTRADICTORY | Each side is satisfiable separately and the conjunction is impossible. |
 | INDEPENDENT | Both can hold together and neither entails the other. |
-| UNKNOWN | An input is unsupported, ambiguous, tentative, a goal, ill-typed or inconsistent, or the solver was inconclusive. |
+| UNKNOWN | An input is unsupported, ambiguous, tentative, a goal, ill-typed, or inconsistent, or the solver was inconclusive. |
 
 Every A is B and No A is B can both hold if A is empty. Some A is B supplies an existence claim. The solver checks are evidence, not independent proof certificates. Comparison uses a three-second timeout per check.
 
@@ -137,8 +137,8 @@ Every A is B and No A is B can both hold if A is empty. Some A is B supplies an 
 
 Roundtrip decodes the generated fragment and re-encodes it under the same ontology name.  It
 verifies identical compiled representations.  It preserves logical content, including uncertainty
-and goals.  Wording, sentence order, repeated assertions and original pronouns can change.  Keep
---report for those details.  Arbitrary hand-written MODEL programs, imports, nested English clauses
+and goals.  Wording, sentence order, repeated assertions, and original pronouns can change.  Keep
+--report for those details.  Arbitrary hand-written MODEL programs, imports, nested English clauses,
 and unrestricted prose are outside this grammar.  Database queries materialize positive Horn facts
 only.  General quantified claims and symbolic constraints are checked by the solver.
 

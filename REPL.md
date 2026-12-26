@@ -12,12 +12,14 @@ Maintainer Notes
 
 # MODEL Interactive Shell
 
-A read–evaluate–print loop (REPL) keeps an ontology in memory between commands. Use it to try a rule, check a consequence and inspect a proof before saving a new .model file. The terminal command and VS Code use the same shell.
+A read–evaluate–print loop (REPL) keeps an ontology in memory between commands.  Use it to try a
+rule, check a consequence, and inspect a proof before saving a new .model file.  The terminal
+command and VS Code use the same shell.
 
 - [Start and Get Help](#start-and-get-help)
 - [A Conversation with MODEL](#a-conversation-with-model)
   - [Controlled English](#controlled-english)
-- [Context, Pronouns and Synonyms](#context-pronouns-and-synonyms)
+- [Context, Pronouns, and Synonyms](#context-pronouns-and-synonyms)
   - [Resolve Ambiguity Before Committing](#resolve-ambiguity-before-committing)
 - [Review Missing Premises](#review-missing-premises)
 - [Unified Reasoning](#unified-reasoning)
@@ -53,9 +55,9 @@ A read–evaluate–print loop (REPL) keeps an ontology in memory between comman
 
 Type `:help` at the MODEL prompt.  Use `:help english` for sample sentences or `:help retract` for a
 command.  The command colon is optional in a topic, so `:help :retract` works too.  Help preserves
-pending choices, proposals and unfinished source blocks.  Bare `help` remains a shortcut at the main
-prompt.  Exit with `:quit`.  Bare `model` also accepts redirected REPL commands without prompts.
-Use `model run FILE` for a .model source file.
+pending choices, proposals, and unfinished source blocks.  Bare `help` remains a shortcut at the
+main prompt.  Exit with `:quit`.  Bare `model` also accepts redirected REPL commands without
+prompts.  Use `model run FILE` for a .model source file.
 
 Separate a command from its argument with spaces or tabs.  For example, `:load my example.model`
 opens a file whose name contains a space.  The shell preserves indentation inside source blocks.
@@ -106,10 +108,10 @@ safest choice.  Plural handling uses the existing English inflection rules.
 Horn answers use the independent certificate checker before presenting a derivation.  For
 first-order reasoning, MODEL identifies solver evidence separately.  DISPROVED indicates evidence
 for the negation.  UNKNOWN leaves both directions open.  INCONCLUSIVE indicates an unresolved solver
-check.  A new question, edit, load or undo clears the previous explanation.  Use `:show` to inspect
+check.  A new question, edit, load, or undo clears the previous explanation.  Use `:show` to inspect
 the native source.  Temporary questions never become facts or proof obligations.
 
-## Context, Pronouns and Synonyms
+## Context, Pronouns, and Synonyms
 
 MODEL tracks the subject of the last successful English turn.  A generic class and an individual
 have different meanings.  Try these lines in a fresh shell.
@@ -130,7 +132,7 @@ PROVED.  The shell recognizes number words zero through twelve in property value
 sides maps to the property equal_side_count.  The shorter property sides remains distinct.
 
 For an individual, `Tile is a square.` followed by `It has four sides.` asserts a property of Tile
-alone.  The subject pronouns it, he, she and they use the active subject.  They carry no gender
+alone.  The subject pronouns it, he, she, and they use the active subject.  They carry no gender
 inference.  A subjectless pronoun prompts you to state a subject explicitly.  Check the active
 subject with `:context`.
 
@@ -154,12 +156,12 @@ multiple meanings.  A script that ends with an outstanding choice returns status
 Use `:alias PHRASE = ClassName` for session-local class synonyms.  Aliases resolve to canonical
 identifiers before checking and add no logical premise.  The saved source contains the resolved
 facts and rules.  To keep names across sessions, use the English vocabulary section of a typed
-ontology.  Try `model repl examples/language/campus.model`, then `Joseph is a pupil.` and
+ontology.  Try `model repl examples/language/campus.model`, then `Joseph is a pupil.`, and
 `Is he a student?`.  The ontology maps Joseph to Jose and both pupil and student to Learner.
 
-Native edits clear the subject.  Starting over, loading, reloading or replacing a source also clears
-session aliases.  Undo restores the preceding source, subject and aliases.  Questions never become
-assumptions.  The controlled grammar does not infer arbitrary omitted premises or interpret
+Native edits clear the subject.  Starting over, loading, reloading, or replacing a source also
+clears session aliases.  Undo restores the preceding source, subject, and aliases.  Questions never
+become assumptions.  The controlled grammar does not infer arbitrary omitted premises or interpret
 free-form prose.  For additional language forms see `model understand --help` and
 `model document --help`.
 
@@ -168,8 +170,8 @@ free-form prose.  For additional language forms see `model understand --help` an
 For a standalone Horn question that returns UNKNOWN, use `:learn` to request possible premises.  You
 can also test your own with `:propose ?x is_a Rectangle ⇒ ?x is_a Polygon`.  Review the exact
 proposed fact or rule before typing `:approve N`.  Use `:reject` to discard all suggestions or
-`:assumptions` to inspect approved entries.  See [Interactive learning] for limits, examples and how
-proof dependencies are displayed.
+`:assumptions` to inspect approved entries.  See [Interactive learning] for limits, examples, and
+how proof dependencies are displayed.
 
 ## Unified Reasoning
 
@@ -184,7 +186,7 @@ its imports and leave it unchanged.
 :infer evaluate degree(Warm, 24) --json
 ```
 
-See [Unified reasoning] for result fields, status and engine selection.
+See [Unified reasoning] for result fields, status, and engine selection.
 
 ## Information Theory
 
@@ -227,7 +229,7 @@ Use `:load examples/probability/causal.model` and `:help causal`.  Compare
 
 ## Category Theory
 
-Enter `:load examples/math/category.model`, then `:category compose f then g` and
+Enter `:load examples/math/category.model`, then `:category compose f then g`, and
 `:category table Toggle`.  Ask `:ask Chain is_a cat.VerifiedCategory` to inspect the proof.  See
 `:help category` and [Category theory].
 
@@ -239,7 +241,7 @@ trace checks and bounds.
 
 ## Astronomy
 
-Use `:load examples/sciences/astronomy.model`, then `:astronomy orbit Moon` and
+Use `:load examples/sciences/astronomy.model`, then `:astronomy orbit Moon`, and
 `:ask Moon astro.in_system_of Sun`.  The commands `:astronomy convert 1 au to km` and
 `:astronomy light-time 1 au` also work before loading a file.  See `:help astronomy` and the
 [astronomy guide].
@@ -247,7 +249,7 @@ Use `:load examples/sciences/astronomy.model`, then `:astronomy orbit Moon` and
 ## Meteorology
 
 Use `:load examples/sciences/meteorology.model` and `:meteorology report`.  Try
-`:meteorology compare Local with Reference`, `:ask Local met.provided_by Sensor` and
+`:meteorology compare Local with Reference`, `:ask Local met.provided_by Sensor`, and
 `:help meteorology`.  The [guide] explains when MODEL can compare two readings.
 
 ## Geology
@@ -260,7 +262,7 @@ with `:geology compare Base with Cap`.  The second command uses the recorded ori
 ## Biology
 
 Load the cat example with `:load examples/sciences/biology.model`.  Try `:biology lineage Luna`,
-`:biology parts Luna` and `:biology containers MuscleCell`.  Ask `Is Luna in Felidae?` or
+`:biology parts Luna`, and `:biology containers MuscleCell`.  Ask `Is Luna in Felidae?` or
 `Does Luna have MuscleCell as a part?` and type `Why?` for the derivation.  See `:help biology` and
 the [biology guide].
 
@@ -275,7 +277,7 @@ These commands leave the current source unchanged.  Type `:help chemistry` or se
 
 Use `:si convert 1 km to m`, `:si add 25 cm to 1 m`, or `:si subtract 25 cm from 1 m`.  The
 receiving quantity sets the result unit.  Use `:physics check F = m*a` to check scalar and vector
-types as well as dimensions.  See `:help si`, `:help physics`, the [SI guide] and
+types as well as dimensions.  See `:help si`, `:help physics`, the [SI guide], and
 [mechanics guide].
 
 ## Explicit Negation
@@ -310,7 +312,7 @@ establish the claim.
 
 MODEL recomputes ground consequences and rechecks proof goals and previous yes/no questions.
 `:impact` previews the result without editing.  `:changes` repeats the most recent committed
-difference.  `:beliefs` lists current facts, derivations and claims.  Watched questions live in the
+difference.  `:beliefs` lists current facts, derivations, and claims.  Watched questions live in the
 session and reset on `:new` or `:load`.
 
 A rejected contradiction leaves the active ontology intact.  Use `:conflicts` to review the
@@ -389,8 +391,8 @@ stateDiagram-v2
 ## Work with an Existing Ontology
 
 Start `model repl examples/construct/geometry.model`.  Type `:proof` to switch to the guided
-`proof>` prompt.  Use `choices`, `apply as_rhombus`, `hint`, `next` and `goals`.  Inside proof mode,
-`:help` lists proof commands and `:help apply` explains a single action.  Use
+`proof>` prompt.  Use `choices`, `apply as_rhombus`, `hint`, `next`, and `goals`.  Inside proof
+mode, `:help` lists proof commands and `:help apply` explains a single action.  Use
 `save draft.modelsession` before leaving to keep the draft.  Type `:back` to discard the in-memory
 proof session and return to the unchanged ontology.  See [proof construction] for resume and replay.
 
@@ -400,10 +402,10 @@ proof session and return to the unchanged ontology.  See [proof construction] fo
 | :rule NAME: BODY ⇒ HEAD | Append a named rule. Use ∧ for multiple premises. |
 | :ask ATOM | Check a temporary ground claim. UNKNOWN means the premises do not settle the question. |
 | :select ?x, ?y where BODY | Run one temporary native query. |
-| :begin, :replace, :end, :cancel | Extend sections, start a replacement, commit a block or discard it. |
-| :check, :run, :prove | Validate the ontology, execute its commands or check its proof obligations. |
+| :begin, :replace, :end, :cancel | Extend sections, start a replacement, commit a block, or discard it. |
+| :check, :run, :prove | Validate the ontology, execute its commands, or check its proof obligations. |
 | :show, :undo | Print the current source or restore the previous accepted version. |
-| :new, :load FILE, :reload | Start a scratch ontology, load a file or reread the last loaded path. |
+| :new, :load FILE, :reload | Start a scratch ontology, load a file, or reread the last loaded path. |
 | :save FILE.model, :graph FILE.html | Write a new source copy or a standalone graph. Existing files are protected. |
 | :proof | Start a fresh positive Horn proof session. |
 | :help [TOPIC], :quit | List commands or leave without automatic saving. |
@@ -411,10 +413,10 @@ proof session and return to the unchanged ontology.  See [proof construction] fo
 ## Design and Limits
 
 - In a scratch session you can introduce predicates without declaring them first.
-  Loaded files keep their headers, checks and import rules.  Incremental editing targets
-  hierarchical native sections.  Use a full replacement for table syntax, headers and
+  Loaded files keep their headers, checks, and import rules.  Incremental editing targets
+  hierarchical native sections.  Use a full replacement for table syntax, headers, and
   structural changes.  Shortcuts must be valid for the loaded file.
-- The source text is authoritative.  Edits are parsed, linked and checked before commit.  Temporary
+- The source text is authoritative.  Edits are parsed, linked, and checked before commit.  Temporary
   requests compile against the current source and execute only the requested command.  Saving writes
   a checked copy and leaves the original import base unchanged.  Keep copies alongside their
   dependencies.
@@ -424,7 +426,7 @@ proof session and return to the unchanged ontology.  See [proof construction] fo
 - A .repl file is a stream of shell commands, including potential file operations.  Review scripts
   before running them.  A .model file stores an ontology.  To embed a session in Python, create
   `modellang_core.Repl()` and pass one line per `feed(line)` call.  Output goes to stdout, invalid
-  edits raise exceptions and `:quit` returns False.
+  edits raise exceptions, and `:quit` returns False.
 
 [knowledge and belief guide]: AGENTS_LOGIC.md
 [astronomy guide]: ASTRONOMY.md

@@ -45,21 +45,21 @@ make check-release
 ```
 
 For installed packages, run `model self-test --json`.  The delivery workflow includes the wheel,
-source archive, Python runtime inventory and `SHA256SUMS` in its artifact.  Stable releases also
+source archive, Python runtime inventory, and `SHA256SUMS` in its artifact.  Stable releases also
 include the VSIX and Node.js archive.  Download all six assets together.  On macOS, verify them with
 `shasum -a 256 -c SHA256SUMS` in the downloaded artifact directory.  These hashes detect changes.
 They do not authenticate the publisher.
 
 ## Audit Results and Limits
 
-The structural grammar check traverses 285 reachable productions, checking references, unique names
+The structural grammar check traverses 285 reachable productions, checking references, unique names,
 and balanced delimiters.  It does not certify grammar completeness or absence of ambiguity.  The
 [portable cases] specify request parameters and required result fields or diagnostic codes, covering
-source headers, malformed input and semantic distinctions.  [SDK cases] exercise the v1 contract.
+source headers, malformed input, and semantic distinctions.  [SDK cases] exercise the v1 contract.
 
-The [compatibility baseline] captures the expected validation summary, proof exit code and verdict
+The [compatibility baseline] captures the expected validation summary, proof exit code, and verdict
 counts for each of 100 examples.  The local v0.1.2 run matched all 100, with 334 PROVED, 3 REFUTED,
-5 UNKNOWN and 1 VERIFIED.  Sixteen files had no proof obligations.  Only checking for a successful
+5 UNKNOWN, and 1 VERIFIED.  Sixteen files had no proof obligations.  Only checking for a successful
 process exit would lose these distinctions.  Matching counts cannot ensure every individual proof
 has identical content.
 
@@ -84,7 +84,7 @@ Record registry uploads and GitHub releases separately.
 ## Rechecking the Release
 
 Follow the [release checklist] against the exact proposed commit.  Keep the commit ID, workflow run,
-compatibility results and artifact digests with the review.  For a partial upload or digest
+compatibility results, and artifact digests with the review.  For a partial upload or digest
 mismatch, follow the [delivery runbook].
 
 [benchmarks]: BENCHMARKS.md

@@ -54,7 +54,7 @@ end Arithmetic
 ```
 
 A natural function takes exactly one argument.  Its definition accepts the parameter, nonnegative
-integer literals, addition, multiplication, parentheses and powers with literal exponents from 0 to
+integer literals, addition, multiplication, parentheses, and powers with literal exponents from 0 to
 1000.  Definitions cannot call other functions.  Calls in a theorem or evaluation may be nested.
        Arguments must be expressions known to be natural, such as a natural variable or a sum of
        natural terms.  Subtraction is excluded because natural subtraction in Lean can truncate at
@@ -110,7 +110,7 @@ flowchart TD
 - Roundtrip compares canonical generated declarations after reimport and re-export, then invokes the
   same verification.  A Lean input goes through statement import first.  This comparison covers
   declarations in the supported fragment.  It does not preserve comments, tactics, formatting, proof
-  search traces or the distinction between an exported lemma and a theorem.
+  search traces, or the distinction between an exported lemma and a theorem.
 - The [negative example] asserts that each natural number equals its successor.  Running
   `uv run model lean verify examples/lean/false.model` should fail.  For other inputs, tactic
   failure alone does not establish that a claim is false.
@@ -130,7 +130,7 @@ flowchart TD
 | Natural and Integer quantifiers | Nat and Int quantifiers |
 
 Entity is an abstract type for the object domain.  When that domain has no named individual, the
-exporter declares modelInhabited to express nonemptiness.  Reserve Entity, modelInhabited and the
+exporter declares modelInhabited to express nonemptiness.  Reserve Entity, modelInhabited, and the
 generated modelFact and modelEdge names for interchange.  Use distinct ASCII identifiers and avoid
 shadowing.  Binder names lose MODEL's question mark when exported.
 
@@ -146,13 +146,13 @@ theorem second (y : Nat) : y = y := by
 
 Indenting the second theorem produces an error on line 3.  The importer accepts explicit typed
 binders, unary applications, quantified formulas, negation, conjunction, disjunction, implication,
-equivalence, equality, ordered comparisons, nonnegative literals, addition, multiplication, powers
+equivalence, equality, ordered comparisons, nonnegative literals, addition, multiplication, powers,
 and positive literal divisors for divisibility.  Parenthesize nested applications and comparisons.
 Keep object logic and arithmetic in separate formulas.  The importer is a restricted declaration
 reader and cannot validate arbitrary Lean syntax or the original proof script.
 
 Imports, arbitrary recursive definitions, custom tactics as declarations, general relations, finite
-tables, real-number arithmetic, specialized induction sections and arbitrary Lean libraries are
+tables, real-number arithmetic, specialized induction sections, and arbitrary Lean libraries are
 outside this interchange fragment.  Use the existing `model export FILE --format lean` for checked
 Horn derivations.  For formula files, that command uses the Lean exporter.
 

@@ -33,12 +33,12 @@ the right dimensions for force, but its right side is a scalar.
 
 A successful check establishes agreement in dimensions and scalar or vector type.  For example,
 `F = 2*m*a` also matches.  The checker cannot determine a numerical coefficient, prove a physical
-law or establish that the physical assumptions hold.
+law, or establish that the physical assumptions hold.
 
 Use `model physics symbols` to see the built-in symbols, including the distinction between velocity
 v and scalar speed.  Use `model physics laws` to see the assumptions for force, momentum, velocity
-under constant acceleration, kinetic energy, work, power and torque.  Inside the REPL use
-`:help physics`, `:physics laws` and `:physics check F = m*a`.  The shell requires quoting most
+under constant acceleration, kinetic energy, work, power, and torque.  Inside the REPL use
+`:help physics`, `:physics laws`, and `:physics check F = m*a`.  The shell requires quoting most
 equations.  The REPL accepts them directly.
 
 ## Check a File
@@ -63,7 +63,7 @@ for this file and its REPL session.  Each symbol has a shape and an [SI unit exp
 that mapping the built-in symbols apply.  The checker uses dimension exponents and ignores scale.
 Convert numerical values to a common unit before performing arithmetic.
 
-Use case-sensitive identifiers, decimal constants, parentheses, unary signs, +, -, *, / and integer
+Use case-sensitive identifiers, decimal constants, parentheses, unary signs, +, -, *, /, and integer
 powers written with ^.  Use explicit multiplication.  Addition and subtraction require matching
 dimensions and shapes.  Scalar factors may multiply vectors.  Divisors must be scalars.  Exponents
 from −12 to 12 apply to scalars.  Use dot(v,v) for a scalar product and cross(r,F) for a
@@ -71,7 +71,7 @@ three-dimensional vector product.  Each equation has one equals sign.
 
 `model physics check` returns 0 for a match and 1 for a rejected equation.  A malformed or
 incompatible equation in a file is a validation error with status 2.  Checking runs when loading,
-editing or validating the ontology.  Failed edits leave the active REPL source intact.  Equations
+editing, or validating the ontology.  Failed edits leave the active REPL source intact.  Equations
 are checks, so they do not create logical facts or portable proof obligations.
 
 ## Prove the Assumptions Separately

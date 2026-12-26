@@ -80,18 +80,18 @@ The last interval is empty.  MODEL also checks absence against the original arra
 ## Write a Contract
 
 Declare each array once.  Values can be negative or repeated.  An empty array uses `[]`.  Each
-search names a target, an array and an algorithm.
+search names a target, an array, and an algorithm.
 
 - `find` is required.  Binary search checks for the first adjacent inversion before probing.  Linear
   search accepts any order.
 - `trace` lists zero-based indices.  Omitting it requests a generated trace.  Supplying `[]` asserts
-  that no probes occur.  MODEL rejects a wrong, missing or extra probe.  To see the diagnostic,
+  that no probes occur.  MODEL rejects a wrong, missing, or extra probe.  To see the diagnostic,
   change `[3, 5]` to `[3, 4]` in a copy of the example.
 - `expect` asserts `index N` or `absent`.  When omitted, the checker still verifies that a returned
   index contains the target or that the target is absent.
-- Binary search starts with `[0, n)`, probes `floor((lo + hi) / 2)` and updates `lo` to `mid + 1` or
-  `hi` to `mid`.  It stops on equality.  On duplicates this may return any matching index selected
-  by the midpoint policy.  Linear search returns the leftmost match.
+- Binary search starts with `[0, n)`, probes `floor((lo + hi) / 2)`, and updates `lo` to `mid + 1`
+  or `hi` to `mid`.  It stops on equality.  On duplicates this may return any matching index
+  selected by the midpoint policy.  Linear search returns the leftmost match.
 
 ## What the Proof Covers
 
@@ -104,13 +104,13 @@ Both use zero probes for empty input.  A probe is one inspected array position. 
 validation and the independent absence check can each scan the entire array.  The table counts
 search probes only.  The checker stores a trace for display.
 
-The [standard ontology] classifies algorithms, arrays, stacks, queues, trees and graphs.  It retains
-MergeSort and CountingSort as classification examples.  Executable trace checking covers binary and
-linear search on finite integer arrays.
+The [standard ontology] classifies algorithms, arrays, stacks, queues, trees, and graphs.  It
+retains MergeSort and CountingSort as classification examples.  Executable trace checking covers
+binary and linear search on finite integer arrays.
 
-The compiler records `length`, `probes`, `probe_limit` and a `result_index` for a hit.  It emits
-`Found` or `Absent` and checks `ValidTrace`, `Postcondition` and `ProbeBound`.  The ontology derives
-`Precondition` from the algorithm and array facts and combines all four conditions to derive
+The compiler records `length`, `probes`, `probe_limit`, and a `result_index` for a hit.  It emits
+`Found` or `Absent` and checks `ValidTrace`, `Postcondition`, and `ProbeBound`.  The ontology
+derives `Precondition` from the algorithm and array facts and combines all four conditions to derive
 `VerifiedRun`.
 
 A certificate replays logical deductions from the embedded premises.  Regenerate it from the source
