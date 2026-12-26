@@ -112,9 +112,10 @@ A push to `develop` starts development delivery.  CD uses the major, minor, and 
 and a four-digit attempt number.  For example, run `123`, attempt `2` produces `0.1.3.dev1230002`
 for both `0.1.3` and `0.1.3rc2`.
 
-The build updates the Python package, CLI, and server versions in a disposable checkout.  It never
-commits these edits or creates a tag.  When development moves to a new release, update the project
-version and release records explicitly.  CD keeps the declared patch number.
+CD changes only `project.version` in the disposable checkout's `pyproject.toml`.  It keeps the
+declared patch number and never commits that edit or creates a tag.  The CLI and language server
+read the version from the running checkout or installed distribution.  Update the project version
+and release records explicitly when development moves to a new release.
 
 ### Rehearse on TestPyPI
 

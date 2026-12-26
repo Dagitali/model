@@ -34,6 +34,12 @@ Use the [release checklist] to update the records and [archive] together.  Run `
 preparing artifacts.  For release and hotfix branches, the [release record gate] also compares the
 source branch with the stable project version.  A release candidate does not authorize a stable tag.
 
+CLI help, `model --version`, and the language server's `initialize` response share one version
+reader.  Source and editable runs use `project.version` beside the imported package.  Wheel and
+source archive installations use `modellang-core` distribution metadata.  A Python candidate such as
+`0.1.0rc2` appears as `0.1.0-rc.2` in the CLI, server, and release records.  Development builds
+retain their `.dev` suffix.  The SDK protocol and ontology header versions remain independent.
+
 ## Source Fingerprints
 
 From the repository root in the [quality environment], capture the full commit ID once and use it
