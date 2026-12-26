@@ -16,7 +16,7 @@ Maintainer Notes
 
 Run `make setup` then `make check` from a checkout.  The quality group in [pyproject.toml] requires
 Python 3.13 or 3.14.  The runtime requires Python 3.13 or later.  The lock selects Popo v0.25.1 by
-Git commit and keeps quality tools out of the default runtime, audit and SBOM environments.
+Git commit and keeps quality tools out of the default runtime, audit, and SBOM environments.
 
 - [Consumer Policy](#consumer-policy)
 - [Make Target](#make-target)
@@ -35,17 +35,17 @@ The `tool.popo.profiles.guardrails` table in [pyproject.toml] selects the checks
 local hook and CI use the same Make target to run that profile.  The [configuration reference] lists
 the settings behind each check.
 
-- Check local Markdown references, required files and immutable remote action pins.
+- Check local Markdown references, required files, and immutable remote action pins.
 - Use Title Case for Markdown headings and inline code for case-sensitive identifiers.  The
-  `docs-style` settings preserve release and SDK identifiers, the generated lesson name and the
+  `docs-style` settings preserve release and SDK identifiers, the generated lesson name, and the
   lowercase spelling of npm.
 - Keep link reference definitions together at the end of the document, sorted by destination and
   then by label.  Inline links remain supported.
-- Check workflow contracts, privileged triggers and the editor client's npm lock pairing.
+- Check workflow contracts, privileged triggers, and the editor client's npm lock pairing.
 - Compare runtime requirements with package metadata.  Verify the default interpreter, supported
-  versions, Ruff target and mypy target.
-- Check annotations, parameter layout, documentation width and NumPy-style contracts for the SDK,
-  proof kernel, logic, diagnostics, inference, protocol and selected release tools.  Strict mypy
+  versions, Ruff target, and mypy target.
+- Check annotations, parameter layout, documentation width, and NumPy-style contracts for the SDK,
+  proof kernel, logic, diagnostics, inference, protocol, and selected release tools.  Strict mypy
   covers the same files.  Expand both lists together following the [Python guide].
 
 ## Make Target
@@ -94,7 +94,7 @@ To isolate a failure, run the relevant command in the [quality environment].
 | Command | What to check |
 | --- | --- |
 | `popo explain --profile guardrails` | Confirm the configuration path and selected checks without running them. |
-| `popo check-guardrail-parity` | Compare the Make recipe, hook and CI step with the [configured entry points]. |
+| `popo check-guardrail-parity` | Compare the Make recipe, hook, and CI step with the [configured entry points]. |
 | `popo check-all --profile guardrails --format json` | Find the failed check and its diagnostics in the [JSON report]. |
 
 For a Markdown anchor failure, compare the reported fragment with the target heading.  Check whether
@@ -105,7 +105,7 @@ link, run `make docs` and then `make guardrails`.
 
 ## Boundaries
 
-The parity check reads the Makefile, hook configuration and CI workflow without executing them.
+The parity check reads the Makefile, hook configuration, and CI workflow without executing them.
 Matching commands can still run in different environments, and a workflow condition can skip a job
 entirely.  Run the [pre-commit hook] locally and check the job result for the proposed merge on
 GitHub.  If a required result is missing, follow the [runbooks].
@@ -114,21 +114,21 @@ GitHub.  If a required result is missing, follow the [runbooks].
 
 ### Python Style
 
-`make lint` applies Ruff's B, E, F, I, UP and W rules.  Formatting targets 88 columns and single
+`make lint` applies Ruff's B, E, F, I, UP, and W rules.  Formatting targets 88 columns and single
 quotes.  E501 is excluded because embedded MODEL programs and diagnostics can exceed the formatter
 width.  Review changes to solver behavior separately from style fixes.
 
 ### Documentation and Workflows
 
-Run `make docs` for Popo's Markdown checks and MODEL's tests for [file headers], contents labels and
-GitHub-generated titles.  Each local link in the opening contents list must match the visible text
-and capitalization of its target heading.  For repeated headings, use the numbered anchor for the
-intended occurrence and keep the number out of the label.  Links in later sections can use
+Run `make docs` for Popo's Markdown checks and MODEL's tests for [file headers], contents labels,
+and GitHub-generated titles.  Each local link in the opening contents list must match the visible
+text and capitalization of its target heading.  For repeated headings, use the numbered anchor for
+the intended occurrence and keep the number out of the label.  Links in later sections can use
 descriptive text.
 
-After `make setup`, run `make test-meta` to check GitFlow triggers, installation platforms and
+After `make setup`, run `make test-meta` to check GitFlow triggers, installation platforms, and
 publisher permissions.  The tests read workflow YAML without running any steps.  They also apply
-Popo's Title Case rules to release categories, issue form labels and Markdown inside issue forms.
+Popo's Title Case rules to release categories, issue form labels, and Markdown inside issue forms.
 Runtime-only environments skip checks that need quality tools.
 
 `make workflows` requires actionlint on PATH.  CI installs 1.7.12 for this step.  `make records`

@@ -4,7 +4,7 @@ model/docs
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-Worked examples, command reference and reasoning techniques.
+Worked examples, command reference, and reasoning techniques.
 
 Maintainer Notes
 - Order examples by prerequisite knowledge within each subject.
@@ -23,8 +23,8 @@ The [example index] pairs runnable files with commands and expected results, inc
 the available evidence leaves a question open.
 
 Follow the sections in order or start with a familiar subject.  The first examples use everyday
-relationships and measurements.  Later examples ask you to choose assumptions, compare models
-and verify general claims.
+relationships and measurements.  Later examples ask you to choose assumptions, compare models, and
+verify general claims.
 
 - [Foundations](#foundations)
   - [Geometry and Everyday Reasoning](#geometry-and-everyday-reasoning)
@@ -93,7 +93,7 @@ and verify general claims.
 
 ## Foundations
 
-Start with a single fact or measurement.  Predict the result, run the command and compare your
+Start with a single fact or measurement.  Predict the result, run the command, and compare your
 prediction with the evidence MODEL reports.
 
 ### Geometry and Everyday Reasoning
@@ -210,7 +210,7 @@ comes from Rhombus.
 Try `model run examples/sciences/biology.model` or
 `model biology lineage examples/sciences/biology.model Luna`.  In the REPL, load the file and ask
 `Is MuscleCell part of LunaHeart?` followed by `Why?`.  See [Biology] for taxonomic ranks, direct
-components and nested anatomical relationships.
+components, and nested anatomical relationships.
 
 #### Geology
 
@@ -228,13 +228,13 @@ two sources express the same station pressure in different units and time zones 
 
 #### SI Units and Dimensional Analysis
 
-Try `model si convert 1 km to m`, `model si check N against 'kg*m/s^2'` and
+Try `model si convert 1 km to m`, `model si check N against 'kg*m/s^2'`, and
 `model run examples/sciences/si.model`.  Inside the REPL type `:help si`.  Read the [SI guide] and
 the [release roadmap][roadmap].  For measurement scripts, see the [new command grammar].
 
 #### Classical Mechanics
 
-Try `model physics check 'F = m*a'`, `model physics laws` or
+Try `model physics check 'F = m*a'`, `model physics laws`, or
 `model run examples/sciences/physics.model`.  In the REPL use `:help physics`.  The [physics guide]
 explains the difference between dimensional checks and proof obligations.  See the [roadmap] for
 delivered and planned releases.
@@ -247,9 +247,9 @@ Trace the Moon's orbit with `model astronomy orbit examples/sciences/astronomy.m
 
 #### Chemistry
 
-Try `model chemistry count 'Ca(OH)2'`, `model chemistry balance 'Fe + O2 -> Fe2O3'` or
+Try `model chemistry count 'Ca(OH)2'`, `model chemistry balance 'Fe + O2 -> Fe2O3'`, or
 `model run examples/sciences/chemistry.model`.  Inside MODEL use `:help chemistry`.  See the
-[chemistry guide] for formula-based proofs, mass conversions and stoichiometry.
+[chemistry guide] for formula-based proofs, mass conversions, and stoichiometry.
 
 ### Algebra and Algorithms
 
@@ -267,7 +267,7 @@ python3 model.py run examples/algebra/induction.model
 ```
 
 [ALGEBRA.md] covers symbolic calculations, exact solution sets, integer operations, four proof
-methods and examples of unsuccessful proofs.  Try changing the induction example to a false
+methods, and examples of unsuccessful proofs.  Try changing the induction example to a false
 assertion.  Use run to test each proof.  The check command checks inputs and consistency only.
 
 #### Trace a Binary Search
@@ -278,14 +278,14 @@ the outcome of a particular search.
 
 ## Applied Reasoning
 
-These examples use variables, sets, relations and probability.  Follow a proof step by step,
-then try changing a premise or a piece of evidence.
+These examples use variables, sets, relations, and probability.  Follow a proof step by step, then
+try changing a premise or a piece of evidence.
 
 ### Mathematics and Logic
 
 #### Mathematical Structures
 
-Run these examples after installing Z3.  They build from finite sets to functions, relations and
+Run these examples after installing Z3.  They build from finite sets to functions, relations, and
 quantified arithmetic.
 
 ```sh
@@ -307,7 +307,7 @@ python3 model.py run examples/logic/geometry.model
 python3 model.py run examples/logic/mentors.model
 ```
 
-[LOGIC.md] explains quantifiers, equality, connectives, definitions, axioms, lemmas, theorems and
+[LOGIC.md] explains quantifiers, equality, connectives, definitions, axioms, lemmas, theorems, and
 solver outcomes.  Try removing one axiom from the geometry example and see which conclusions still
 follow.  The first-order examples use Z3 locally.
 
@@ -317,8 +317,8 @@ follow.  The first-order examples use Z3 locally.
 uv run model construct examples/construct/geometry.model
 ```
 
-Try `choices`, `apply as_rhombus` and `hint`.  Use `next` to take one verified step or `undo` to try
-another path.  The [guided proof tutorial] covers all goals, saved sessions and replayable
+Try `choices`, `apply as_rhombus`, and `hint`.  Use `next` to take one verified step or `undo` to
+try another path.  The [guided proof tutorial] covers all goals, saved sessions, and replayable
 certificates.
 
 #### Check a Proof
@@ -331,7 +331,7 @@ uv run model prove examples/proofs/foundations.model
 ```
 
 See [Proof construction and replay] for explicit scripts, the standalone kernel, portable artifacts,
-Lean 4 export and the limits of each proof method.
+Lean 4 export, and the limits of each proof method.
 
 #### Prove Formulas by Induction
 
@@ -351,11 +351,11 @@ uv run model db induction examples/induction/examples.modeldb Triangular --at 1
 
 Run `model fuzzy degree examples/math/fuzzy.model Warm at 24` to measure how well 24°C fits the
 example's definition of warmth.  The [fuzzy logic guide] covers membership functions, logical
-operators and alpha cuts.
+operators, and alpha cuts.
 
 #### Reason About Uncertainty
 
-[Probability reasoning] computes exact probabilities, updates a binary hypothesis from evidence and
+[Probability reasoning] computes exact probabilities, updates a binary hypothesis from evidence, and
 checks probability identities across all distributions over up to ten Boolean events.
 
 ```sh
@@ -377,11 +377,11 @@ uv run model translate examples/language/people.en.txt --lang en --to es
 ```
 
 Both encodings produce the same program.  Read [Natural language] for supported sentence forms,
-custom dictionaries, ambiguity handling and the optional local chat adapter.
+custom dictionaries, ambiguity handling, and the optional local chat adapter.
 
 #### Translate and Compare English Statements
 
-The [advanced English guide] covers paraphrases, quantifiers, references, mathematical constraints
+The [advanced English guide] covers paraphrases, quantifiers, references, mathematical constraints,
 and counterexamples.
 
 ```sh
@@ -400,11 +400,11 @@ uv run model decode scene.model --lang es
 ```
 
 Read [From controlled language to meaning] for pronouns, word senses, temporal and spatial
-statements, exceptions, uncertain claims and the review workflow.
+statements, exceptions, uncertain claims, and the review workflow.
 
 #### Build an Ontology from a Document
 
-[Document processing] reads English text, Markdown and Word documents.  Review proposed statements,
+[Document processing] reads English text, Markdown, and Word documents.  Review proposed statements,
 then check the evidence behind an inferred fact.
 
 ```sh
@@ -426,7 +426,7 @@ uv run model explore examples/search/geometry.model -o geometry.html
 ```
 
 Select a fact or theorem and trace its premises.  The [explorer guide] covers navigation, proof
-statuses, comparisons and JSON export.  MODEL extends native atoms with explicit negation while
+statuses, comparisons, and JSON export.  MODEL extends native atoms with explicit negation while
 retaining existing version headers.
 
 #### Query an Ontology
@@ -435,7 +435,7 @@ MODEL can upgrade an existing database to shared proof storage.  Run
 `uv run model db migrate examples/database/routes.modeldb upgraded.modeldb` to try it on the bundled
 schema 1 example.  Add `--keep-order` to preserve exact proof step numbers.
 
-The [database guide] walks through two stored revisions, a recursive route query and the proof of a
+The [database guide] walks through two stored revisions, a recursive route query, and the proof of a
 newly reachable destination.
 
 ```sh
@@ -455,7 +455,7 @@ uv run model understand examples/temporal/alice.txt --report
 
 #### Unified Reasoning
 
-Use `model infer` to prove a claim, compute a value or select rows.  For example,
+Use `model infer` to prove a claim, compute a value, or select rows.  For example,
 `model infer prove examples/reasoning.model Sunny --world Clear` returns the supporting world fact.
 Add `--json` to use the same result as the Python and Node.js SDKs.  See [Unified reasoning] for
 supported engines and cross-domain examples.
@@ -474,8 +474,8 @@ uv run model diff examples/interop/geometry.model copy.model
 uv run model graph copy.model > geometry.html
 ```
 
-[Graph exchange] covers persistent URIs, equivalence, evidence, comparison and the supported RDF,
-OWL, JSON-LD and TOON representations.
+[Graph exchange] covers persistent URIs, equivalence, evidence, comparison, and the supported RDF,
+OWL, JSON-LD, and TOON representations.
 
 ## Advanced Topics
 
@@ -488,7 +488,7 @@ for the premises that make a result hold and test what happens when one changes.
 
 Run `model information report examples/probability/information.model` to see how a partial
 observation reduces uncertainty about a fair bit.  The [information theory guide] covers paired
-distributions, Boolean events and exact proofs.
+distributions, Boolean events, and exact proofs.
 
 #### Causal Inference
 
@@ -522,11 +522,11 @@ explains why a belief can be false.
 
 Run `model category compose examples/math/category.model f then g` and
 `model category report examples/math/category.model`.  The [category theory guide] shows how MODEL
-checks both identity laws, tests every composable triple and recognizes isomorphisms.
+checks both identity laws, tests every composable triple, and recognizes isomorphisms.
 
 #### Discover and Test Conjectures
 
-[Conjecture discovery] generates candidates from a class hierarchy, binary relations or integer
+[Conjecture discovery] generates candidates from a class hierarchy, binary relations, or integer
 sequences.  Compare what the observations suggest with what the premises entail.
 
 ```sh
@@ -538,8 +538,8 @@ uv run model db query examples/discovery/examples.modeldb 'DISCOVER CONJECTURES 
 
 #### Find a Proof
 
-[Proof search] selects premises, constructs intermediate lemmas and rechecks each successful step in
-a fresh solver.  Add `automatic` under `strategies` for a named goal, or use the search command
+[Proof search] selects premises, constructs intermediate lemmas, and rechecks each successful step
+in a fresh solver.  Add `automatic` under `strategies` for a named goal, or use the search command
 directly.
 
 ```sh
@@ -573,7 +573,7 @@ uv run model lean verify examples/lean/arithmetic.model
 
 ## Language Tools
 
-MODEL v0.1.2 provides one language for packages, meaning comparisons, proofs and knowledge graphs.
+MODEL v0.1.2 provides one language for packages, meaning comparisons, proofs, and knowledge graphs.
 Use `version: 1` in every `.model` file.  The number identifies the file format independently of the
 MODEL release.  Declarations are strict by default.  Add `declarations: implicit` for basic blocks
 and tables that introduce names as they use them.
@@ -582,7 +582,7 @@ and tables that introduce names as they use them.
 
 Follow the [VS Code guide] to install the CLI and matching VSIX.  Open
 `examples/proofs/squares.model` and click the proof link above the theorem to review the derivation.
-The guide also covers diagnostics, Unicode completion, formatting, navigation, refactoring and the
+The guide also covers diagnostics, Unicode completion, formatting, navigation, refactoring, and the
 stdio server.
 
 ### Converting Files
@@ -601,7 +601,7 @@ Use a different output path from the input.  Shell redirection truncates the des
 period-terminated statements or `--table` for tables.  The Python function `modellang_core.encode`
 returns period-terminated statements that the CLI converts to blocks by default.
 
-`model format` drops comments, flattens class trees and groups commands by purpose.  It can change
+`model format` drops comments, flattens class trees, and groups commands by purpose.  It can change
 proof order and generated rule labels.  It preserves user-named rules except for reserved
 `english_N` labels on simple English patterns.  With `--table`, it uses tables for eligible blocks.
 
@@ -611,8 +611,8 @@ This is an output format only.
 ### Public SDK
 
 Use `from modellang_core import v1` in Python or install the bundled Node.js client.  Both expose
-`check`, `ask` and `select`.  See the [SDK guide] for examples, the `model sdk` JSON Lines protocol
-and conformance tests.
+`check`, `ask`, and `select`.  See the [SDK guide] for examples, the `model sdk` JSON Lines
+protocol, and conformance tests.
 
 ### Typed Modules
 
@@ -627,7 +627,7 @@ python3 model.py ir examples/modules/gallery.model
 The gallery imports a geometry vocabulary and a catalog.  It checks a required positive side count
 for every polygon and at least one polygon per collection.  A proof uses both modules and the final
 query lists the two exhibits.  See [MODULES.md] for the syntax, import boundaries, verification
-stages and declaration rules.
+stages, and declaration rules.
 
 ### Resolve and Build a Package
 
@@ -639,7 +639,7 @@ uv run model build projects/lesson
 ```
 
 [Ontology packages] explains how the example shares a dependency between two packages, resolves
-versions, checks integrity and installs a portable archive.
+versions, checks integrity, and installs a portable archive.
 
 ### Core Examples and Regression Suite
 
@@ -655,22 +655,22 @@ python3 -m pytest -v
 
 | Command | Result |
 | --- | --- |
-| `model run FILE` | Validate and execute calculations, proofs and queries. |
-| `model prove FILE` | Verify entry-file lemmas, theorems and ground proof requests. Skip calculations in the output and skip queries. No proof obligations is an input error. |
+| `model run FILE` | Validate and execute calculations, proofs, and queries. |
+| `model prove FILE` | Verify entry-file lemmas, theorems, and ground proof requests. Skip calculations in the output and skip queries. No proof obligations is an input error. |
 | `model check FILE` | Check the snapshot and premise consistency without attempting requested proofs. |
-| `model lint FILE [--json]` | Parse, link and check declarations. Report the first input error or all entry-file style warnings. Does not run solver checks. Finite calculations may be evaluated during compilation. |
+| `model lint FILE [--json]` | Parse, link, and check declarations. Report the first input error or all entry-file style warnings. Does not run solver checks. Finite calculations may be evaluated during compilation. |
 | `model format FILE [--table]` | Emit normalized source to stdout. Use a different output filename. |
 | `model ir FILE` | Print the linked intermediate representation as JSON. |
 | `model encode FILE [--name NAME]` | Use `--lang en` or `--lang es` for typed output. Omit language options for basic English input. |
-| `model translate FILE --lang en --to es` | Validate, translate and verify statement recovery. |
+| `model translate FILE --lang en --to es` | Validate, translate, and verify statement recovery. |
 | `model suggest FILE --adapter PATH` | Request a review-only JSON proposal from a trusted adapter. |
 | `model decode FILE` | Render typed statements with `--lang en` or `--lang es`. Basic statements decode to English. |
 
 Use `-` for standard input without imports.  Exit codes are 0 for success, 1 for warnings or
-unproved goals and 2 for invalid input, missing dependencies or consistency failures.  Diagnostics
+unproved goals, and 2 for invalid input, missing dependencies, or consistency failures.  Diagnostics
 use one-based Unicode columns.  E001 identifies errors.  When no precise token is available, the
 location points to the affected declaration or the start of the file for a global error.  W001 flags
-trailing spaces, W002 an alias with no direct reference, W003 self-inclusion and W004 a repeated
+trailing spaces, W002 an alias with no direct reference, W003 self-inclusion, and W004 a repeated
 fact.  An unreferenced import can still contribute premises.
 
 ## Design Boundaries

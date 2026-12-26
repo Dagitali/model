@@ -27,7 +27,7 @@ artifacts.
 ## Release Evidence
 
 The [release policy] checks the static project version against the delivered roadmap and the dated
-changelog entries.  Each dated entry needs a valid calendar date, a unique version and a matching
+changelog entries.  Each dated entry needs a valid calendar date, a unique version, and a matching
 `docs/releases/vVERSION.md` file with the title `# MODEL vVERSION`.
 
 Use the [release checklist] to update the records and [archive] together.  Run `make records` before
@@ -46,21 +46,21 @@ popo source-inventory --revision "$revision" --name MODEL --format spdx
 ```
 
 Compare the commit and file checksums using the [inventory output contracts].  Both commands read
-committed Git objects.  A build from a modified checkout can include staged, unstaged or untracked
+committed Git objects.  A build from a modified checkout can include staged, unstaged, or untracked
 files that these reports omit.  Keep the build's own artifact hashes with the review.
 
 ## Artifact Contracts
 
-Run `make check-release` from a clean checkout with a fresh `dist/` directory, the development tools
-and npm installed.  The [release verifier] inspects the archives before the [installation tests]
-exercise the Python clients.
+Run `make check-release` from a clean checkout with a fresh `dist/` directory, the development
+tools, and npm installed.  The [release verifier] inspects the archives before the
+[installation tests] exercise the Python clients.
 
 | Artifact | What to verify |
 | --- | --- |
-| Python wheel | Distribution name and version, CLI entry points, SDK types, `py.typed` and bundled resources |
-| Python source archive | SDK types, `py.typed`, examples, tests and a roadmap matching the checkout |
-| Node archive | The packaged client, manifest and README match the files in `sdk/node/`. |
-| VSIX | Extension version, bundled client, license notices, commands, grammars and snippets |
+| Python wheel | Distribution name and version, CLI entry points, SDK types, `py.typed`, and bundled resources |
+| Python source archive | SDK types, `py.typed`, examples, tests, and a roadmap matching the checkout |
+| Node archive | The packaged client, manifest, and README match the files in `sdk/node/`. |
+| VSIX | Extension version, bundled client, license notices, commands, grammars, and snippets |
 
 The installation tests run the client outside the checkout against each Python distribution.  The
 `--check-types` option used by `make check-release` also checks the client with mypy.
@@ -73,7 +73,7 @@ dependencies change.
 
 ## Delivery Verification
 
-The [delivery workflow] records SHA-256 hashes for the wheel, source archive and Python CycloneDX
+The [delivery workflow] records SHA-256 hashes for the wheel, source archive, and Python CycloneDX
 inventory in `SHA256SUMS`.  Stable builds also hash the VSIX and Node.js archive.  Both clients
 include the project license.  Keep `sdk/node/LICENSE` identical to the root `LICENSE`.  The stable
 build installs the Node.js archive offline and uses the installed Python CLI to prove a sample
@@ -84,10 +84,10 @@ The registry receives only the wheel and source archive.  After upload, the work
 both registry hashes with the build.
 
 For both indexes, [published wheel verification] downloads the exact wheel, compares its bytes with
-the build and installs it in a fresh environment.  It checks dependencies, the installed version,
-both CLI entry points, the SDK v1 import and the self-test.
+the build, and installs it in a fresh environment.  It checks dependencies, the installed version,
+both CLI entry points, the SDK v1 import, and the self-test.
 
-Keep the source revision, artifact hashes and validation output with the review.  See [publishing]
+Keep the source revision, artifact hashes, and validation output with the review.  See [publishing]
 for promotion and [recovery] if evidence differs.
 
 ## Adoption and Verification Boundaries

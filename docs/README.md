@@ -53,8 +53,8 @@ make docs
 ```
 
 `make docs-markdown` runs Popo's Markdown checks, including local links and anchors.  `make docs`
-also runs MODEL's tests for file headers, Title Case and contents labels.  Review external links and
-verify examples separately.  See [file policies] for header conventions and [guardrails] for the
+also runs MODEL's tests for file headers, Title Case, and contents labels.  Review external links
+and verify examples separately.  See [file policies] for header conventions and [guardrails] for the
 checks MODEL adds to Popo.  The [first repository tutorial] shows how to reproduce and fix a broken
 anchor in a temporary guide.
 
@@ -85,20 +85,20 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 
 | Index | What You Can Find |
 | --- | --- |
-| [Tutorials] | A first proof, package imports, interactive proof construction and Markdown checks |
-| [Examples] | Runnable files, expected verdicts and an example that returns `UNKNOWN` |
-| [Public API] | SDK operations, typed clients and lower-level Python interfaces |
+| [Tutorials] | A first proof, package imports, interactive proof construction, and Markdown checks |
+| [Examples] | Runnable files, expected verdicts, and an example that returns `UNKNOWN` |
+| [Public API] | SDK operations, typed clients, and lower-level Python interfaces |
 | [Architecture] | Component ownership and a path for tracing editor issues |
-| [Tests Overview] | Suite selection, shared fixtures and installed-client checks |
+| [Tests Overview] | Suite selection, shared fixtures, and installed-client checks |
 | [Development documentation] | Shared Dagitali development practices and onboarding |
-| [Playbooks] | Steps for changing language features, runtime dependencies and Popo guardrails |
+| [Playbooks] | Steps for changing language features, runtime dependencies, and Popo guardrails |
 | [Runbooks] | Recovery procedures for failed checks and interrupted publication |
 | [Releases] | Versioned notes and the release checklist |
 
 ## Related Repository Documents
 
 - [Design decisions] and [Change-impact map]
-- [Changelog], [roadmap] and [release report]
+- [Changelog], [roadmap], and [release report]
 - [Agent instructions] and [Code of Conduct]
 - [MIT License]
 

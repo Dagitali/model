@@ -34,7 +34,7 @@ The report covers committed sources.  It does not establish licensing or release
 | --- | --- | --- |
 | [Package exports] | Python helpers and session types | `make test-meta` |
 | [SDK] and [wire protocol] | Four structured operations | `make test-integration` |
-| [Language specification] | Syntax, semantics and compatibility | `make conformance` |
+| [Language specification] | Syntax, semantics, and compatibility | `make conformance` |
 | [Proof kernel] | Standalone Horn replay | `python -IS modellang_core/kernel.py examples/proofs/squares.modelproof` |
 | [Editor] and [Node client] | Editor integration and SDK transport | [Client checks] |
 | [Release verification] | Packaged metadata and contents | `make check-release` |
@@ -72,7 +72,7 @@ cannot change the inputs.
 ## Revision and File Semantics
 
 Popo resolves a revision or tag to a commit and reads the Git blobs in that commit.  Staged edits,
-unstaged changes and untracked files have no effect on the inventory.  Popo records symlink targets
+unstaged changes, and untracked files have no effect on the inventory.  Popo records symlink targets
 as text and Git LFS pointers as stored in Git.  It does not follow links or fetch LFS payloads.
 
 ## Output Contracts
@@ -80,7 +80,7 @@ as text and Git LFS pointers as stored in Git.  It does not follow links or fetc
 | Format | Contents | Comparison |
 | --- | --- | --- |
 | Default JSON | Resolved commit ID and sorted paths with Git modes and SHA-256 hashes | Compare entire reports for the same name and commit. |
-| SPDX 2.3 JSON | Source package, file relationships and checksums | Compare file entries.  The namespace and creation time vary between runs. |
+| SPDX 2.3 JSON | Source package, file relationships, and checksums | Compare file entries.  The namespace and creation time vary between runs. |
 
 Check `revision` in the default report against the commit in the SPDX document’s `comment`.  For
 each JSON `path`, find the SPDX `fileName` with the leading `./` and compare the JSON `sha256` with
@@ -94,7 +94,7 @@ the `SHA256` entry in `checksums`.  SPDX also includes a `SHA1` entry.
 | `1` | Collection or rendering failed.  Read standard error for the diagnostic. |
 | `2` | Invalid command arguments, such as omitting `--revision` |
 
-An unavailable Git object, a revision that cannot resolve to a commit or a submodule entry prevents
+An unavailable Git object, a revision that cannot resolve to a commit, or a submodule entry prevents
 a complete inventory.  Check the exit status before using redirected output.  The shell can create
 an empty file even when the command fails.  Review paths and hashes before sharing a report.
 
