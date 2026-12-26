@@ -9,11 +9,20 @@ The release verifier and installation harness share these checks. The
 harness runs the verified examples against each installed distribution.
 """
 
+import json
 import tarfile
+import tomllib
+import xml.etree.ElementTree as ET
 from collections import Counter
 from email.parser import BytesHeaderParser
 from pathlib import Path
+from typing import TYPE_CHECKING
 from zipfile import ZipFile
+
+if TYPE_CHECKING or __package__:
+    from .release_version import CLIENTS, require_version
+else:
+    from release_version import CLIENTS, require_version
 
 # SECTION: CONSTANTS
 
@@ -42,6 +51,76 @@ EXAMPLES = {
 
 
 # SECTION: FUNCTIONS
+
+
+def release_artifact(
+    folder: Path,
+    expected: str,
+    suffix: str,
+) -> Path:
+    """
+    Reject stale or ambiguous distribution filenames.
+
+    Parameters
+    ----------
+    folder : Path
+        Distribution output directory.
+    expected : str
+        Versioned artifact filename.
+    suffix : str
+        File extension for the package format.
+
+    Returns
+    -------
+    Path
+        Unique release artifact.
+
+    Raises
+    ------
+    ValueError
+        If the expected file is missing or another build is present.
+    """
+    names = sorted(p.name for p in folder.glob('*' + suffix) if p.is_file())
+    if names != [expected]:
+        raise ValueError(f'{folder}: expected only {expected}, found {names}')
+    return folder / expected
+
+
+def verify_client_version(
+    artifact: Path,
+    member: str,
+    data: bytes,
+    expected: str,
+) -> None:
+    """
+    Compare a bundled JSON or VSIX manifest with its intended release.
+
+    Parameters
+    ----------
+    artifact : Path
+        Client package being verified.
+    member : str
+        Path in the archive.
+    data : bytes
+        Manifest contents.
+    expected : str
+        Client version in SemVer notation.
+
+    Raises
+    ------
+    ValueError
+        If the version is missing, malformed, or stale.
+    """
+    location = f'{artifact.name}/{member}'
+    try:
+        if member.endswith('.vsixmanifest'):
+            identity = ET.fromstring(data).find('.//{*}Identity')
+            actual = identity.get('Version') if identity is not None else None
+        else:
+            actual = json.loads(data).get('version')
+    except (ET.ParseError, ValueError, AttributeError) as error:
+        raise ValueError(f'{location}: invalid manifest') from error
+    require_version(location, actual, expected)
 
 
 def verify_metadata(
@@ -171,7 +250,7 @@ def verify_payload(
     with ZipFile(wheel) as whl, tarfile.open(source, 'r:gz') as archive:
         wheel_counts = Counter(whl.namelist())
         source_counts = Counter(archive.getnames())
-        for name in sorted(paths | fixtures):
+        for name in [*sorted(paths | fixtures), 'pyproject.toml', 'uv.lock', *CLIENTS]:
             expected = (ROOT / name).read_bytes()
             if name in paths and (
                 wheel_counts[name] != 1 or whl.read(name) != expected
@@ -185,7 +264,14 @@ def verify_payload(
                 raise ValueError(f'{source.name}: unreadable {name}')
             with stream:
                 data = stream.read()
-            if data != expected:
+            if name == 'pyproject.toml':
+                project = tomllib.loads(data.decode())['project']
+                require_version(
+                    f'{source.name}/{name}',
+                    project.get('version'),
+                    version,
+                )
+            elif data != expected:
                 raise ValueError(f'{source.name}: stale {name}')
             if name in fixtures:
                 examples[name] = data

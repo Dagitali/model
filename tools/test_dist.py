@@ -6,7 +6,6 @@ Test MODEL installations independently outside the checkout.
 
 import argparse
 import os
-import re
 import subprocess
 import sys
 import tempfile
@@ -15,8 +14,10 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or __package__:
     from . import verify_distributions
+    from .release_version import project_version, public_version, verify_manifests
 else:
     import verify_distributions
+    from release_version import project_version, public_version, verify_manifests
 
 # SECTION: FUNCTIONS
 
@@ -43,32 +44,30 @@ def smoke(
     subprocess.CalledProcessError
         If installation, metadata validation, or a self-test fails.
     """
-    match = re.search(
-        r'^version = "([^"]+)"$',
-        Path('pyproject.toml').read_text(encoding='utf8'),
-        re.M,
-    )
-    if not match:
-        raise ValueError('Missing distribution version')
-    version = match[1]
+    version = project_version(Path.cwd())
+    public = public_version(version)
+    verify_manifests(Path.cwd(), version)
     client_source = (
         Path(__file__).resolve().parents[1] / 'tests/e2e/test_e_typed_client.py'
     ).read_bytes()
-    wheels = list(folder.glob('*.whl'))
-    sources = list(folder.glob('*.tar.gz'))
     prefix = f'modellang_core-{version}'
-    if [p.name for p in wheels + sources] != [
+    wheel = verify_distributions.release_artifact(
+        folder,
         prefix + '-py3-none-any.whl',
+        '.whl',
+    )
+    source = verify_distributions.release_artifact(
+        folder,
         prefix + '.tar.gz',
-    ]:
-        raise ValueError('Expected exactly one matching wheel and source distribution')
-    verify_distributions.verify_metadata(wheels[0], sources[0], version)
-    fixtures = verify_distributions.verify_payload(wheels[0], sources[0], version)
+        '.tar.gz',
+    )
+    verify_distributions.verify_metadata(wheel, source, version)
+    fixtures = verify_distributions.verify_payload(wheel, source, version)
     environment = os.environ.copy()
     environment['PYTHONIOENCODING'] = 'utf-8'
     for key in ('PYTHONPATH', 'PYTHONHOME', 'VIRTUAL_ENV', 'MYPYPATH'):
         environment.pop(key, None)
-    for package in wheels + sources:
+    for package in (wheel, source):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             for name, data in fixtures.items():
@@ -105,7 +104,10 @@ def smoke(
             cli = bindir / ('model.exe' if os.name == 'nt' else 'model')
             run('uv', 'pip', 'install', '--python', python, package.resolve())
             run('uv', 'pip', 'check', '--python', python)
-            run(python, '-I', client, version)
+            try:
+                run(python, '-I', client, version, public)
+            except subprocess.CalledProcessError as error:
+                raise ValueError(f'{package.name}: installed client failed') from error
             if check_types:
                 run(
                     sys.executable,
@@ -128,7 +130,7 @@ def smoke(
                 )
                 if fragment not in output:
                     raise ValueError(f'{package.name}: {example} expected {fragment!r}')
-            expected = 'MODEL ' + version.replace('rc', '-rc.')
+            expected = 'MODEL ' + public
             for command in ((cli,), (python, '-I', '-m', 'modellang_core')):
                 result = subprocess.check_output(
                     [*command, '--version'],
@@ -137,14 +139,19 @@ def smoke(
                     text=True,
                 ).strip()
                 if result != expected:
-                    raise ValueError(f'Unexpected version from {command}: {result}')
-                subprocess.run(
+                    raise ValueError(
+                        f'{package.name}: expected {expected!r} from {command}, '
+                        f'got {result!r}',
+                    )
+                help_text = subprocess.check_output(
                     [*command, '--help'],
                     cwd=root,
                     env=environment,
-                    stdout=subprocess.DEVNULL,
-                    check=True,
                 )
+                if not help_text.startswith(expected.encode('ascii') + b' '):
+                    raise ValueError(
+                        f'{package.name}: unexpected help version from {command}',
+                    )
             print(package.name, expected)
 
 

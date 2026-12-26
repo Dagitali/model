@@ -243,15 +243,17 @@ class TestWorkflow(SubtestSuite):
         upload = next(
             s for s in steps if s.get('uses', '').startswith('actions/upload-artifact@')
         )
+        work = '${{ steps.development.outputs.source || github.workspace }}'
         assert Counter(upload['with']['path'].splitlines()) == Counter(
-            [
+            work + '/' + path
+            for path in [
                 'dist/*.tar.gz',
                 'dist/*.whl',
                 'dist/*.vsix',
                 'dist/*.tgz',
                 'dist/python-sbom.json',
                 'dist/SHA256SUMS',
-            ],
+            ]
         )
         commands = '\n'.join(s.get('run', '') for s in steps[: steps.index(upload)])
         runtime = '"$RUNNER_TEMP/runtime/bin/python"'
@@ -314,6 +316,15 @@ class TestWorkflow(SubtestSuite):
             assert 'if [[ "$MODE" == release ]]; then' in step['run']
         assert 'make build' in build['run']
         assert 'uv build' in build['run']
+        development = next(s for s in steps if s.get('id') == 'development')
+        script = development['run']
+        assert script.index('git checkout-index') < script.index('cd "$source_dir"')
+        assert script.index('cd "$source_dir"') < script.index('prepare --development')
+        assert 'git -C "$GITHUB_WORKSPACE" diff --exit-code HEAD' in build['run']
+        for step in (build, bundle):
+            assert step['working-directory'] == (
+                '${{ steps.development.outputs.source || github.workspace }}'
+            )
         assert 'check --strict dist/*.whl dist/*.tar.gz' in build['run']
         smoke = next(s for s in steps if '@dagitali/model/v1' in s.get('run', ''))
         assert smoke['if'] == "needs.select-release.outputs.mode == 'release'"

@@ -109,11 +109,12 @@ the configuration and inherit the routing decisions for the queued PRs.
 
 ### Release Record Gate
 
-Run `make records` to check the project version, changelog, roadmap, and release notes.  To require
-a dated changelog entry for a specific release, include its version as shown here.
+Run `make records` to check the project version, changelog, roadmap, and release notes.  To check
+the dated entry for the version reported by this checkout, run these commands in a POSIX shell.
 
 ```sh
-make release-changelog RELEASE_VERSION=0.1.3
+release=$(python -m modellang_core --version)
+make release-changelog RELEASE_VERSION="${release#MODEL }"
 ```
 
 The [PR workflow] also passes the source branch to the checker.  For a release or hotfix, the branch
@@ -181,10 +182,10 @@ covers candidate scope and artifact validation.
 
 ### Release Preparation
 
-Follow the [release checklist] to add a dated changelog entry, versioned notes, and a roadmap
-milestone.  Use the [Python package release notes] template for prompts and keep MODEL’s section
-titles and order.  Record the version, commit, artifact hashes, and validation results.  Check
-[hosted settings] separately before relying on environment approvals or publisher registrations.
+Follow the [release checklist] to write one dated note and generate the release indexes.  Use the
+[Python package release notes] template for prompts and keep MODEL’s section titles and order.
+Record the version, commit, artifact hashes, and validation results.  Check [hosted settings]
+separately before relying on environment approvals or publisher registrations.
 
 ### Release Policy
 
@@ -235,7 +236,7 @@ Search for other uses of the changed command or setting.  Link to the maintained
 several guides need the same detail.  Run examples with their documented headers and preserve
 the syntax needed by each example.  For public changes, update the [manual] or
 [API guide][public interfaces] and record the change in [Unreleased].  Follow the
-[release checklist] when preparing a versioned note and add it to the [release archive].
+[release checklist] to generate the [release archive] entry from the dated note.
 
 Run `make setup` and `make docs` from the repository root.  Check external links separately.
 

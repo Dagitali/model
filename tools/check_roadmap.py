@@ -5,8 +5,34 @@ Fail the release when the roadmap still describes the previous version.
 """
 
 import re
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING or __package__:
+    from .release_version import public_version
+else:
+    from release_version import public_version
 
 # SECTION: FUNCTIONS
+
+
+def number(
+    label: str,
+) -> tuple[int, ...]:
+    """
+    Order candidates before the corresponding stable version.
+
+    Parameters
+    ----------
+    label : str
+        Public milestone version.
+
+    Returns
+    -------
+    tuple of int
+        Numeric sort key.
+    """
+    base, _, candidate = label.partition('-rc.')
+    return (*map(int, base.split('.')), 0 if candidate else 1, int(candidate or 0))
 
 
 def validate(
@@ -28,27 +54,9 @@ def validate(
     ValueError
         If a milestone is stale, duplicated, missing, or out of order.
     """
-    version = re.sub(r'rc([0-9]+)$', r'-rc.\1', version)
+    version = public_version(version)
 
-    def number(
-        label: str,
-    ) -> tuple[int, ...]:
-        """
-        Order candidates before the corresponding stable version.
-
-        Parameters
-        ----------
-        label : str
-            Public milestone version.
-
-        Returns
-        -------
-        tuple of int
-            Numeric sort key.
-        """
-        base, _, candidate = label.partition('-rc.')
-        return (*map(int, base.split('.')), 0 if candidate else 1, int(candidate or 0))
-
+    text = visible_markdown(text)
     sections = re.split(r'^## Planned Releases[ \t]*$', text, flags=re.I | re.M)
     if len(sections) != 2 or not re.search(
         r'^## Delivered Milestones[ \t]*$',
@@ -89,6 +97,39 @@ def validate(
     )
     if number(version)[0] == 0 and not future and not unscheduled:
         raise ValueError('Keep upcoming milestones in ROADMAP.md')
+
+
+def visible_markdown(
+    text: str,
+) -> str:
+    """
+    Mask fenced examples while preserving offsets and line numbers.
+
+    Parameters
+    ----------
+    text : str
+        Markdown with normalized newlines.
+
+    Returns
+    -------
+    str
+        Structural view with backtick and tilde fences obscured.
+    """
+    fence = ''
+    lines = text.split('\n')
+    for index, line in enumerate(lines):
+        if fence:
+            if re.fullmatch(
+                r' {0,3}' + fence[0] + '{' + str(len(fence)) + r',}[ \t]*',
+                line,
+            ):
+                fence = ''
+        elif opening := re.match(r' {0,3}(\x60{3,}|~{3,})', line):
+            fence = opening[1]
+        else:
+            continue
+        lines[index] = '\0' * len(line)
+    return '\n'.join(lines)
 
 
 # !SECTION

@@ -46,7 +46,8 @@ These milestones track implementation.  See the [release record checklist] for p
 | 0.1.0 | Typed Python package, Windows portability fixes, and expanded delivery checks | [First minor release] |
 | 0.1.1 | Pytest migration, broader regression coverage, and installed package checks | [First patch release] |
 | 0.1.2 | Shared request validation, isolated reasoning engines, and corrections to document and editor handling | [Second patch release] |
-| 0.1.3 | Domain subpackages, mirrored tests, clearer documentation, and installed distribution checks | [Release report] |
+| 0.1.3 | Domain subpackages, mirrored test suites, updated documentation, and installed distribution checks. | [MODEL v0.1.3] |
+| 0.1.4 | Consistent runtime versions, automated release preparation, and checks for drift across documentation and packages. | [MODEL v0.1.4] |
 
 ### Capability Guide
 
@@ -92,7 +93,7 @@ These milestones track implementation.  See the [release record checklist] for p
 
 Check the [release status].  Compare the proposed stable revision with the [compatibility contract].
 Run `make conformance` and review any differences in proof outcomes, diagnostics, and SDK results.
-Use the [release report] to identify which revisions and platforms the existing results cover.
+Use the [release report] to reproduce checks recorded in the dated release notes.
 
 ## Before Broader Publication
 
@@ -152,5 +153,7 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [First minor release]: docs/releases/v0.1.0.md
 [First patch release]: docs/releases/v0.1.1.md
 [Second patch release]: docs/releases/v0.1.2.md
+[MODEL v0.1.3]: docs/releases/v0.1.3.md
+[MODEL v0.1.4]: docs/releases/v0.1.4.md
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md
 [Semantics]: spec/SPEC.md#explicit-negation-and-three-outcomes

@@ -20,6 +20,8 @@ from urllib.parse import unquote
 import pytest
 
 from tests.support.subtests import SubtestSuite
+from tools.release_policy import read_version
+from tools.release_records import render_records
 
 from . import ROOT
 
@@ -248,6 +250,22 @@ class TestDocumentation(SubtestSuite):
                 assert target.startswith(prefix)
                 path = unquote(target.removeprefix(prefix).partition('#')[0])
                 assert (ROOT / path).is_file(), path
+
+    def test_release_badge(self: Self) -> None:
+        """Match the README badge to the first documented release."""
+        readme = (ROOT / 'README.md').read_text(encoding='utf8')
+        archive = (ROOT / 'docs/releases/README.md').read_text(encoding='utf8')
+        latest = re.search(r'^- \[MODEL v([^\]]+)\]', archive, re.MULTILINE)
+        assert latest is not None
+        version = latest[1].replace('-', '--')
+        assert '[![Release][release badge]][release notes archive]' in readme
+        assert '[release notes archive]: docs/releases/README.md' in readme.splitlines()
+        badge = f'https://img.shields.io/badge/release-{version}-blue.svg'
+        assert f'[release badge]: {badge}' in readme.splitlines()
+
+    def test_release_indexes(self: Self) -> None:
+        """Check staged Markdown indexes against their dated release notes."""
+        render_records(ROOT, read_version(ROOT), check=True)
 
 
 # !SECTION

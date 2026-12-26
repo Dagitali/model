@@ -573,8 +573,8 @@ uv run model lean verify examples/lean/arithmetic.model
 
 ## Language Tools
 
-MODEL v0.1.3 provides one language for packages, meaning comparisons, proofs, and knowledge graphs.
-Use `version: 1` in every `.model` file.  The number identifies the file format independently of the
+MODEL provides one language for packages, meaning comparisons, proofs, and knowledge graphs.  Use
+`version: 1` in every `.model` file.  The number identifies the file format independently of the
 MODEL release.  Declarations are strict by default.  Add `declarations: implicit` for basic blocks
 and tables that introduce names as they use them.
 

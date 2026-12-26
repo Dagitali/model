@@ -25,6 +25,7 @@ from .editor import (
     protected,
     span,
 )
+from .version import runtime_version
 from .workbench import Workbench
 
 # SECTION: CONSTANTS
@@ -158,7 +159,7 @@ class Server(Workspace):
             ]
             return {
                 'capabilities': CAPS,
-                'serverInfo': {'name': 'MODEL', 'version': '0.1.3'},
+                'serverInfo': {'name': 'MODEL', 'version': runtime_version()},
             }
         if method == 'shutdown':
             self.stopping = True

@@ -25,10 +25,10 @@ JavaScript client.  It does not install a Python interpreter or fetch ontology p
 
 ## Installation
 
-Download the `modellang-core` 0.1.3 wheel and `model-language-0.1.3.vsix` from the same
-[GitHub release].  Install the wheel, then select the VSIX using **Extensions → … → Install from
-VSIX**.  Open a `.model` file in a trusted workspace.  If needed, select MODEL with the language
-mode picker.
+Download the `modellang-core` wheel and VSIX from the same [GitHub release].  Follow the matching
+[release archive] entry to install the wheel.  Confirm the version with `model --version`, then
+select the VSIX using **Extensions → … → Install from VSIX**.  Open a `.model` file in a trusted
+workspace.  If needed, select MODEL with the language mode picker.
 
 ## Configuration
 
@@ -61,4 +61,5 @@ workspace, install the CLI on the host running the extension.
 Read `EDITOR.md` in the release archive for the full tutorial, supported refactorings, and
 limitations.  `THIRD_PARTY.md` contains the bundled client licenses.
 
-[GitHub release]: https://github.com/Dagitali/model/releases/tag/v0.1.3
+[release archive]: https://github.com/Dagitali/model/blob/main/docs/releases/README.md
+[GitHub release]: https://github.com/Dagitali/model/releases

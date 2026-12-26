@@ -1,7 +1,7 @@
 """
 :mod:`tools.release_policy` module.
 
-Validate MODEL release records and select an immutable GitFlow delivery.
+Prepare MODEL manifests, validate records, and select a GitFlow delivery.
 """
 
 import argparse
@@ -13,20 +13,27 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or __package__:
-    from .check_roadmap import validate
+    from .check_roadmap import validate, visible_markdown
+    from .prepare_release import prepare
+    from .release_records import STABLE, VERSION, render_records
+    from .release_version import (
+        project_version,
+        public_version,
+        require_version,
+        verify_manifests,
+        verify_runtime,
+    )
 else:
-    from check_roadmap import validate
-
-# SECTION: CONSTANTS
-
-
-NUMBER = r'(?:0|[1-9][0-9]*)'
-STABLE = rf'{NUMBER}\.{NUMBER}\.{NUMBER}'
-VERSION = rf'{STABLE}(?:-rc\.[1-9][0-9]*)?'
-
-
-# !SECTION
-
+    from check_roadmap import validate, visible_markdown
+    from prepare_release import prepare
+    from release_records import STABLE, VERSION, render_records
+    from release_version import (
+        project_version,
+        public_version,
+        require_version,
+        verify_manifests,
+        verify_runtime,
+    )
 
 # SECTION: FUNCTIONS
 
@@ -52,17 +59,15 @@ def read_version(
     ValueError
         If the project version is missing.
     """
-    text = (root / 'pyproject.toml').read_text(encoding='utf8')
-    m = re.search(r'^version = "([^"]+)"$', text, re.M)
-    if not m:
-        raise ValueError('Missing package version')
-    return re.sub(r'rc([0-9]+)$', r'-rc.\1', m[1])
+    return public_version(project_version(root))
 
 
 def records(
     root: Path,
     branch: str = '',
     release_version: str | None = None,
+    *,
+    tag: str = '',
 ) -> str:
     """
     Validate release notes, dates, roadmap, and branch identity.
@@ -75,6 +80,8 @@ def records(
         Source branch for GitFlow version matching.
     release_version : str, optional
         Additional stable or candidate version to require in the changelog.
+    tag : str, optional
+        Exact Git release tag supplied by the caller.
 
     Returns
     -------
@@ -86,10 +93,18 @@ def records(
     ValueError
         If records disagree or a release branch is invalid.
     """
-    current = read_version(root)
+    version = project_version(root)
+    current = public_version(version)
+    if not re.fullmatch(VERSION, current):
+        raise ValueError(f'pyproject.toml: invalid release version {version!r}')
+    require_version('pyproject.toml', version, current.replace('-rc.', 'rc'))
+    if tag:
+        require_version('Git tag', tag, 'v' + current)
+    verify_manifests(root, version)
     validate((root / 'ROADMAP.md').read_text(encoding='utf8'), current)
     seen = set()
-    for line in (root / 'CHANGELOG.md').read_text(encoding='utf8').splitlines():
+    changelog = (root / 'CHANGELOG.md').read_text(encoding='utf8')
+    for line in visible_markdown(changelog).splitlines():
         if not line.startswith('## [') or line == '## [Unreleased]':
             continue
         match = re.fullmatch(rf'## \[v?({VERSION})\] - (\d{{4}}-\d{{2}}-\d{{2}})', line)
@@ -106,6 +121,7 @@ def records(
         ):
             raise ValueError(f'Missing or invalid {record}')
         seen.add(version)
+    render_records(root, current, check=True)
     if current not in seen:
         raise ValueError(f'Missing dated section for {current}')
     if release_version is not None and release_version.removeprefix('v') not in seen:
@@ -116,7 +132,7 @@ def records(
             candidate = candidate.removeprefix('prepare-')
         if candidate.removeprefix('v') != current or not re.fullmatch(STABLE, current):
             raise ValueError(
-                'Release or hotfix branch must match the stable project version',
+                f'Branch {branch!r} must match stable pyproject.toml version {current}',
             )
     return current
 
@@ -258,44 +274,9 @@ def development_version(
     return f'{target}.dev{run}{int(attempt):04d}'
 
 
-def prepare(
-    root: Path,
-    version: str,
-    new: str,
-) -> None:
-    """
-    Update version literals in a disposable delivery checkout.
-
-    Parameters
-    ----------
-    root : Path
-        Repository root.
-    version : str
-        Current public version.
-    new : str
-        Version for the development build.
-
-    Raises
-    ------
-    ValueError
-        If a required version literal cannot be found.
-    """
-    py = version.replace('-rc.', 'rc')
-    for name, before, after in [
-        ('pyproject.toml', f'version = "{py}"', f'version = "{new}"'),
-        ('modellang_core/cli.py', 'MODEL ' + version, 'MODEL ' + new),
-        ('modellang_core/server.py', f"'version': '{version}'", f"'version': '{new}'"),
-    ]:
-        path = root / name
-        text = path.read_text(encoding='utf8')
-        if before not in text:
-            raise ValueError('Unexpected version in ' + name)
-        path.write_text(text.replace(before, after), encoding='utf8')
-
-
 def main() -> None:
     """
-    Validate records or route the current delivery event.
+    Prepare manifests, validate records, or route the delivery event.
 
     Raises
     ------
@@ -303,38 +284,107 @@ def main() -> None:
         If validation fails or event metadata disagrees with Git.
     """
     parser = argparse.ArgumentParser(
+        allow_abbrev=False,
         description=(
-            'Validate MODEL release records and select an immutable GitFlow delivery.'
+            'Prepare MODEL manifests, validate records, and select a GitFlow delivery.'
         ),
     )
-    parser.add_argument('mode', choices=['records', 'delivery', 'prepare'])
+    parser.add_argument(
+        'mode',
+        choices=['records', 'delivery', 'prepare', 'sync-records'],
+    )
     parser.add_argument('--branch', default='')
-    parser.add_argument('--release-version', help='Require a dated changelog section')
+    parser.add_argument('--tag', default='', help='Expected Git release tag')
+    parser.add_argument('--runtime', action='store_true', help='Probe CLI and server')
+
+    parser.add_argument(
+        '--release-version',
+        help='Stable or candidate version to check or prepare',
+    )
+    parser.add_argument(
+        '--development',
+        action='store_true',
+        help='Use GitHub run identity in a disposable checkout',
+    )
+    parser.add_argument(
+        '--write',
+        action='store_true',
+        help='Apply the manifest or release record diff',
+    )
     args = parser.parse_args()
-    if args.release_version is not None and args.mode != 'records':
-        parser.error('--release-version requires records mode')
+    if args.mode != 'records' and (args.runtime or args.tag):
+        parser.error('--runtime and --tag require records mode')
+    if args.mode == 'sync-records':
+        if args.development or args.release_version is not None or args.branch:
+            parser.error(
+                'sync-records reads the project version and accepts only --write',
+            )
+        try:
+            render_records(Path.cwd(), read_version(Path.cwd()), write=args.write)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
+        return
+    if args.mode != 'prepare' and (args.write or args.development):
+        parser.error('--write and --development require prepare mode')
+    if args.release_version is not None and (
+        args.mode == 'delivery' or args.development
+    ):
+        parser.error(
+            '--release-version requires records or non-development preparation',
+        )
     root = Path.cwd()
+    env = os.environ
+    if args.mode == 'prepare':
+        try:
+            if args.development:
+                current = read_version(root)
+                base = re.sub(r'\.dev[0-9]+$', '', current)
+                if current == base:
+                    records(root, args.branch)
+                new = development_version(
+                    base,
+                    env.get('GITHUB_RUN_ID', ''),
+                    env.get('GITHUB_RUN_ATTEMPT', ''),
+                )
+            else:
+                requested = (
+                    args.release_version
+                    if args.release_version is not None
+                    else read_version(root)
+                )
+                version = public_version(requested.removeprefix('v'))
+                if not re.fullmatch(VERSION, version):
+                    raise ValueError('Expected MAJOR.MINOR.PATCH with optional -rc.N')
+                new = version.replace('-rc.', 'rc')
+            prepare(root, new, write=args.write)
+        except (ValueError, OSError, subprocess.CalledProcessError) as error:
+            parser.error(str(error))
+        if args.development and args.write and (output := env.get('GITHUB_OUTPUT')):
+            with open(output, 'a', encoding='utf8') as out:
+                print(f'version={new}', file=out)
+        return
     if args.mode == 'records':
         try:
-            version = records(root, args.branch, args.release_version)
-        except ValueError as error:
+            branch = args.branch
+            tag = args.tag or env.get('RELEASE_TAG', '')
+            if args.runtime:
+                branch = branch or env.get('GITHUB_HEAD_REF', '')
+                ref = env.get('GITHUB_REF', '')
+                if ref.startswith('refs/tags/'):
+                    require_version('Git tag', tag or ref[10:], ref[10:])
+                    tag = ref[10:]
+                elif ref.startswith('refs/heads/'):
+                    branch = branch or ref.removeprefix('refs/heads/')
+                if not branch and (root / '.git').exists():
+                    branch = git('branch', '--show-current')
+            version = records(root, branch, args.release_version, tag=tag)
+            if args.runtime:
+                verify_runtime(root, version)
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
             parser.error(str(error))
         print('Validated release records for', args.release_version or version)
         return
     version = records(root, args.branch)
-    env = os.environ
-    if args.mode == 'prepare':
-        new = development_version(
-            version,
-            env['GITHUB_RUN_ID'],
-            env['GITHUB_RUN_ATTEMPT'],
-        )
-        prepare(root, version, new)
-        if output := env.get('GITHUB_OUTPUT'):
-            with open(output, 'a', encoding='utf8') as out:
-                print(f'version={new}', file=out)
-        print('Development build', new)
-        return
     ref = env['GITHUB_REF']
     sha = env['GITHUB_SHA']
     if git('rev-parse', 'HEAD') != sha:

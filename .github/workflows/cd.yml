@@ -174,12 +174,19 @@ jobs:
         run: make setup
 
       - name: Validate source and public contract
+        env:
+          RELEASE_TAG: ${{ needs.select-release.outputs.tag }}
         run: make check
 
       - name: Set an isolated development version
         id: development
         if: needs.select-release.outputs.mode == 'develop'
-        run: python tools/release_policy.py prepare
+        run: |
+          source_dir=$(mktemp -d "$RUNNER_TEMP/model-source.XXXXXX")
+          git checkout-index --all --prefix="$source_dir/"
+          echo "source=$source_dir" >> "$GITHUB_OUTPUT"
+          cd "$source_dir"
+          python -B tools/release_policy.py prepare --development --write
 
       - name: Set up Node.js for stable client packages
         if: needs.select-release.outputs.mode == 'release'
@@ -189,6 +196,7 @@ jobs:
           package-manager-cache: false
 
       - name: Build distributions and test disposable Python installations
+        working-directory: ${{ steps.development.outputs.source || github.workspace }}
         id: distributions
         env:
           VERSION: ${{ steps.development.outputs.version || needs.select-release.outputs.version }}
@@ -203,9 +211,11 @@ jobs:
           test -f "dist/modellang_core-$VERSION.tar.gz"
           uvx twine@6.2.0 check --strict dist/*.whl dist/*.tar.gz
           python tools/test_dist.py dist
+          git -C "$GITHUB_WORKSPACE" diff --exit-code HEAD
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Generate and validate release SBOM
+        working-directory: ${{ steps.development.outputs.source || github.workspace }}
         run: |
           uv venv "$RUNNER_TEMP/runtime"
           uv pip install --python "$RUNNER_TEMP/runtime/bin/python" dist/*.whl
@@ -231,6 +241,7 @@ jobs:
           JS
 
       - name: Validate Python SBOM
+        working-directory: ${{ steps.development.outputs.source || github.workspace }}
         run: |
           jq -e '
             .bomFormat == "CycloneDX" and
@@ -239,6 +250,7 @@ jobs:
           ' dist/python-sbom.json > /dev/null
 
       - name: Generate checksums
+        working-directory: ${{ steps.development.outputs.source || github.workspace }}
         id: bundle
         env:
           MODE: ${{ needs.select-release.outputs.mode }}
@@ -259,12 +271,12 @@ jobs:
         with:
           name: ${{ steps.bundle.outputs.artifact_name }}
           path: |
-            dist/*.tar.gz
-            dist/*.whl
-            dist/*.vsix
-            dist/*.tgz
-            dist/python-sbom.json
-            dist/SHA256SUMS
+            ${{ steps.development.outputs.source || github.workspace }}/dist/*.tar.gz
+            ${{ steps.development.outputs.source || github.workspace }}/dist/*.whl
+            ${{ steps.development.outputs.source || github.workspace }}/dist/*.vsix
+            ${{ steps.development.outputs.source || github.workspace }}/dist/*.tgz
+            ${{ steps.development.outputs.source || github.workspace }}/dist/python-sbom.json
+            ${{ steps.development.outputs.source || github.workspace }}/dist/SHA256SUMS
           if-no-files-found: error
           retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
 

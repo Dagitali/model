@@ -15,8 +15,8 @@ Maintainer Notes
 See the [typed Python API] for result fields and client examples.
 
 Use Python in process or call the same engine from Node.js and other languages over standard input
-and output.  The SDK version is 1.  The package version is 0.1.3.  Existing MODEL files retain their
-own source headers.
+and output.  The SDK protocol uses version 1 independently of the installed package version and
+MODEL source headers.
 
 - [Install from the Extracted Project](#install-from-the-extracted-project)
 - [Ask the Same Question in Two Languages](#ask-the-same-question-in-two-languages)
@@ -36,11 +36,19 @@ model --version
 npm install ./sdk/node
 ```
 
-For packaged clients, download the wheel and `dagitali-model-0.1.3.tgz` from the same
-[GitHub release] into `dist/`.  You can also extract the `MODEL-distributions` CI artifact or
-[build the distributions] locally.  Run
-`python -m pip install ./dist/modellang_core-0.1.3-py3-none-any.whl` and
-`npm install ./dist/dagitali-model-0.1.3.tgz` from the directory containing `dist/`.
+For packaged clients, put the Python wheel and Node.js archive from one [GitHub release] in an empty
+`dist/` directory.  You can also extract the `MODEL-distributions` CI artifact or
+[build the distributions] locally.  In a POSIX shell, run these commands from the project root with
+exactly one matching file per pattern.
+
+```sh
+python -m pip install ./dist/modellang_core-*.whl
+npm install ./dist/dagitali-model-*.tgz
+model --version
+```
+
+For explicit filenames or shells without wildcard expansion, use the matching entry in the
+[release archive].
 
 The Node.js client launches the local `model` executable.  Keep the Python environment active or
 specify the executable path in the client constructor.  Run the examples from the source tree.
@@ -195,8 +203,9 @@ and batch framing.  See [graph exchange] for RDF workflows.
 [graph exchange]: INTEROPERABILITY.md
 [Unified reasoning]: REASONING.md
 [typed Python API]: docs/api/README.md
+[release archive]: docs/releases/README.md
 [example file]: examples/negation.model
-[GitHub release]: https://github.com/Dagitali/model/releases/tag/v0.1.3
+[GitHub release]: https://github.com/Dagitali/model/releases
 [Node.js client]: sdk/node/README.md
 [the same cases]: spec/sdk-v1-cases.json
 [JSON Schema]: spec/sdk-v1.json
