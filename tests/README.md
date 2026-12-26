@@ -51,6 +51,10 @@ Use `make test-e2e` to build fresh artifacts and exercise the installed clients.
 artifacts already built, run `pytest tests/e2e -m e2e`.  The harness reads `PYTHON_DIST_DIR`
 (default `dist`).  The typed client runs as a separate script without pytest in its environment.
 
+The `math`, `science`, and `tech` directories mirror the domain packages.  Run a subject's dedicated
+suites together, for example with `python -m pytest tests/unit/tech tests/integration/tech`.
+Keep cross-domain tests at the suite root.
+
 ## Dependency Prerequisites
 
 Run `make setup` with Python 3.13 or 3.14 for the locked quality tools.  For source tests alone,

@@ -18,7 +18,6 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import cast
 
-from . import mathematics as mathematics
 from .declarations import SCALARS as SCALARS
 from .declarations import Module as Module
 from .declarations import Signature as Signature
@@ -108,7 +107,7 @@ def link(
     facts.geology_ages = {
         k: v for m in modules for k, v in getattr(m, 'geology_ages', {}).items()
     }
-    from .biology import STANDARD
+    from .science.biology import STANDARD
 
     facts.has_biology = any(m.path == STANDARD for m in modules)
     facts.chemistry_results = getattr(entry, 'chemistry_results', {})
@@ -502,11 +501,11 @@ def validate(
 
             spatial.check(linked, proof)
     if ages := getattr(facts, 'geology_ages', None):
-        from .geology import validate as validate_geology
+        from .science.geology import validate as validate_geology
 
         validate_geology(ages, proof)
     if getattr(facts, 'has_biology', False):
-        from .biology import validate as validate_biology
+        from .science.biology import validate as validate_biology
 
         validate_biology(proof)
     if not signatures:

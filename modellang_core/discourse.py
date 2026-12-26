@@ -156,7 +156,7 @@ def vocabulary(
         for label in [name, *getattr(module, 'labels', {}).get(name, {}).get('en', [])]:
             words.setdefault((kind, key(label, 'en', kind)), set()).add(name)
     if module is not None and getattr(program[1], 'has_biology', False):
-        from .biology import STANDARD
+        from .science.biology import STANDARD
 
         for alias, dep in module.imports.items():
             if dep.path != STANDARD:

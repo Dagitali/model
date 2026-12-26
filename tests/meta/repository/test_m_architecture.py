@@ -36,13 +36,20 @@ ENGINES = {
     'execution',
 }
 DOMAINS = {
-    'earth_sciences': {'geology': 'KINDS', 'meteorology': 'Reading'},
-    'formal_sciences': {'category': 'check_table', 'computer_science': 'search'},
-    'physical_sciences': {
+    'math': {
+        'algebra': 'polynomial',
+        'category': 'check_table',
+        'expressions': 'Expression',
+    },
+    'science': {
         'astronomy': 'BODIES',
+        'biology': 'PHRASES',
         'chemistry': 'ELEMENTS',
+        'geology': 'KINDS',
+        'meteorology': 'Reading',
         'physics': 'Quantity',
     },
+    'tech': {'computer_science': 'search'},
 }
 type ImportSite = ast.Import | ast.ImportFrom | ast.Call
 type Graph = dict[str, set[str]]
@@ -255,12 +262,12 @@ def check_boundaries(root: Path) -> None:
 class TestArchitecture:
     """Exercise the production graph and deliberately broken packages."""
 
-    def test_compatibility_import(
+    def test_package_export(
         self: Self,
         tmp_path: Path,
     ) -> None:
         """
-        Allow a flat module and package to re-export the same implementation.
+        Allow a package initializer to expose a nested implementation.
 
         Parameters
         ----------
@@ -268,12 +275,8 @@ class TestArchitecture:
             Temporary package root.
         """
         root = tmp_path / 'modellang_core'
-        package = root / 'physical_sciences'
+        package = root / 'science'
         package.mkdir(parents=True)
-        (root / 'physics.py').write_text(
-            'from .physical_sciences.physics import Quantity as Quantity',
-            encoding='utf-8',
-        )
         (package / '__init__.py').write_text(
             'from .physics import Quantity as Quantity',
             encoding='utf-8',
@@ -307,34 +310,31 @@ class TestArchitecture:
         symbol: str,
     ) -> None:
         """
-        Preserve legacy imports while moving each behavioral suite once.
+        Require canonical domain imports and mirrored behavioral suites.
 
         Parameters
         ----------
         domain : str
-            Planned subpackage.
+            Domain subpackage.
         module : str
             Existing public import stem.
         symbol : str
             Representative class, function, or shared table.
         """
-        legacy = import_module(f'modellang_core.{module}')
-        original = getattr(legacy, symbol)
-        implementations = sorted(
-            (ROOT / 'modellang_core').glob(f'*/**/{module}.py'),
-        )
-        tests = ROOT / 'tests/integration'
-        suite = f'test_i_{module}.py'
-        expected = tests / suite
-        if implementations:
-            assert implementations == [
-                ROOT / 'modellang_core' / domain / f'{module}.py',
-            ]
-            moved = import_module(f'modellang_core.{domain}.{module}')
-            assert getattr(moved, symbol) is original
-            expected = tests / domain / suite
-            assert (expected.parent / '__init__.py').is_file()
-        assert sorted(tests.rglob(suite)) == [expected]
+        core = ROOT / 'modellang_core'
+        relative = Path(domain)
+        expected = core / relative / f'{module}.py'
+        assert sorted(core.rglob(f'{module}.py')) == [expected]
+        name = f'modellang_core.{domain}.{module}'
+        assert hasattr(import_module(name), symbol), name
+        for layer, prefix in (('unit', 'u'), ('integration', 'i')):
+            # Algebra and expressions share cross-domain integration tests.
+            if layer == 'integration' and module in {'algebra', 'expressions'}:
+                continue
+            tests = ROOT / 'tests' / layer
+            suite = f'test_{prefix}_{module}.py'
+            assert (tests / relative / '__init__.py').is_file()
+            assert sorted(tests.rglob(suite)) == [tests / relative / suite]
 
     @pytest.mark.parametrize(
         ('sources', 'expected'),
@@ -393,36 +393,36 @@ class TestArchitecture:
             ),
             (
                 {
-                    'earth_sciences/__init__': '',
-                    'earth_sciences/geology': 'from .. import cli',
+                    'science/__init__': '',
+                    'science/geology': 'from .. import cli',
                     'cli': '',
                 },
-                'Reasoning imports client: modellang_core.earth_sciences.geology -> '
+                'Reasoning imports client: modellang_core.science.geology -> '
                 'modellang_core.cli',
             ),
             (
                 {
                     'engines/__init__': '',
                     'engines/logic': 'from ..physics import Quantity',
-                    'physics': 'from .science.physics import Quantity as Quantity',
-                    'science/__init__': '',
-                    'science/physics': 'from ..clients import editor',
+                    'physics': 'from .shared.physics import Quantity as Quantity',
+                    'shared/__init__': '',
+                    'shared/physics': 'from ..clients import editor',
                     'clients/__init__': '',
                     'clients/editor': '',
                 },
                 'Reasoning imports client: modellang_core.engines.logic -> '
-                'modellang_core.physics -> modellang_core.science.physics -> '
+                'modellang_core.physics -> modellang_core.shared.physics -> '
                 'modellang_core.clients.editor',
             ),
             (
                 {
-                    'prover': 'from .science.physics import Quantity',
-                    'science/__init__': 'from ..cli import main',
-                    'science/physics': '',
+                    'prover': 'from .shared.physics import Quantity',
+                    'shared/__init__': 'from ..cli import main',
+                    'shared/physics': '',
                     'cli': '',
                 },
                 'Reasoning imports client: modellang_core.prover -> '
-                'modellang_core.science -> modellang_core.cli',
+                'modellang_core.shared -> modellang_core.cli',
             ),
             (
                 {
@@ -436,13 +436,13 @@ class TestArchitecture:
             (
                 {
                     'engines/__init__': '',
-                    'engines/logic': 'from ..science import Quantity',
-                    'science/__init__': 'from .physics import Quantity',
-                    'science/physics': 'from .. import editor',
+                    'engines/logic': 'from ..shared import Quantity',
+                    'shared/__init__': 'from .physics import Quantity',
+                    'shared/physics': 'from .. import editor',
                     'editor': '',
                 },
                 'Reasoning imports client: modellang_core.engines.logic -> '
-                'modellang_core.science -> modellang_core.science.physics -> '
+                'modellang_core.shared -> modellang_core.shared.physics -> '
                 'modellang_core.editor',
             ),
         ],
