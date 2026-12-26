@@ -531,7 +531,10 @@ class TestDelivery(SubtestSuite):
 
     def test_records_and_branch(self: Self) -> None:
         """Check release records against branch selection."""
-        with tempfile.TemporaryDirectory() as tmp:
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch('tools.release_policy.render_records'),
+        ):
             root = Path(tmp)
             directory = root / 'docs/releases'
             directory.mkdir(parents=True)
