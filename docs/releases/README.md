@@ -29,7 +29,7 @@ changes and the versioned notes for compatibility, validation, and rollback guid
 ## 0.1 Series
 
 - [MODEL v0.1.3] — 2026-12-26.  Domain subpackages, mirrored test suites, updated documentation, and
-  installed distribution checks.  See the [third patch changelog entry].
+  installed distribution checks.  See [changes for v0.1.3].
 - [MODEL v0.1.2] — 2026-12-25.  Shared validation, reasoning corrections, and more reliable document
   and editor handling.  See the [second patch changelog entry].
 - [MODEL v0.1.1] — 2026-12-25.  Pytest migration, expanded regression coverage, and updated source
@@ -50,9 +50,9 @@ maintained independently.
 
 ### Evidence Boundaries
 
-Check Git tags and registry listings separately from the dated release notes.  See the
-[validation history] for the revisions and platforms tested.  For a particular build, compare the
-commit, workflow run, and artifact hashes with the [delivery evidence].
+Check Git tags and registry listings separately from the dated release notes.  Read the matching
+note for tested revisions and platforms.  See the [validation history] guidance before recording
+results.  Compare the commit, workflow run, and artifact hashes with the [delivery evidence].
 
 ### Release Operations
 
@@ -69,13 +69,13 @@ headings and order below.
 
 ### Release Checklist
 
-1. [Prepare release manifests] and reconcile the release scope with the [changelog].  Add a
-   dated heading in the form
-   `## [VERSION] - YYYY-MM-DD` and update the latest delivered [roadmap] milestone.  Use the public
-   version spelling, including the `-rc.N` suffix for a candidate.
-2. Create `docs/releases/vVERSION.md` with the title `# MODEL vVERSION`.  Use the
-   [v0.1.0 release note][MODEL v0.1.0] as a template.  Keep the main sections in this order and
-   include every section and subsection in the contents list.
+1. [Prepare release manifests].  Review [Unreleased] and the [roadmap] separately.  Pending changes
+   stay in place until a maintainer decides which items belong in the release.
+2. Create `docs/releases/vVERSION.md` with the title `# MODEL vVERSION`.  Use public version
+   spelling, including `-rc.N` for a candidate.  After a blank line, write one plain-text line in
+   the form `YYYY-MM-DD — Short summary.` followed by a blank line.  Use the preparation date for a
+   candidate and verify the UTC tag date for a release.  Follow the [example note][MODEL v0.1.3] and
+   include the following sections in the contents list.
 
    - Highlights
    - Change Scope
@@ -92,11 +92,12 @@ headings and order below.
    the [artifact contracts].  Distinguish completed checks from pending or skipped checks.  Keep
    later migration advice separate from the original release results.  Include rollback steps, known
    limitations, and follow-up work.
-4. Link the note at the top of its series in this archive.  Match the README release badge to the
-   first entry.  Keep pins, artifact filenames, and rollback commands in the dated note.  Label
-   preparation dates explicitly.  At release, verify the UTC tag date and update the changelog, its
-   contents and inbound links, this archive, and the versioned note together.  Remove any pending
-   publication notices.
+4. Preview the derived records with `python tools/release_policy.py sync-records`.  Review the diff,
+   then run `python tools/release_policy.py sync-records --write`.  This refreshes the archive,
+   changelog, delivered milestones, README summary, and badge.  Keep hand-written text outside the
+   marked blocks and above the generated milestone rows.  Resolve duplicate versions or conflicting
+   dates before retrying.  The tool never writes the notes or infers validation or publication
+   status.
 5. Run `make docs` and `make records` to check links, headings, and version consistency.  Run
    `make check` and `make check-release` in a clean checkout.  Check the SDK and editor tests.
    Review the [PyPI publication guide] separately before any tag or publication.
@@ -107,7 +108,7 @@ headings and order below.
 [dated changelog entry]: ../../CHANGELOG.md#010---2026-12-23
 [patch changelog entry]: ../../CHANGELOG.md#011---2026-12-25
 [second patch changelog entry]: ../../CHANGELOG.md#012---2026-12-25
-[third patch changelog entry]: ../../CHANGELOG.md#013---2026-12-26
+[changes for v0.1.3]: ../../CHANGELOG.md#013---2026-12-26
 [Unreleased]: ../../CHANGELOG.md#unreleased
 [version boundaries]: ../../COMPATIBILITY.md#version-boundaries
 [release policy]: ../../CONTRIBUTING.md#release-policy
