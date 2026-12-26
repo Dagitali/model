@@ -6,10 +6,8 @@ Validate release contents and versions without publishing.
 
 import json
 import os
-import re
 import sys
 import tarfile
-import tomllib
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -17,9 +15,11 @@ from zipfile import ZipFile
 
 if TYPE_CHECKING or __package__:
     from .check_roadmap import validate
+    from .release_version import project_version, public_version
     from .verify_distributions import verify_metadata, verify_payload
 else:
     from check_roadmap import validate
+    from release_version import project_version, public_version
     from verify_distributions import verify_metadata, verify_payload
 
 # SECTION: FUNCTIONS
@@ -64,9 +64,8 @@ def read_member(
 
 root = Path(__file__).resolve().parents[1]
 dist = root / os.environ.get('PYTHON_DIST_DIR', 'dist')
-with (root / 'pyproject.toml').open('rb') as project:
-    version = tomllib.load(project)['project']['version']
-public = re.sub(r'rc([0-9]+)$', r'-rc.\1', version)
+version = project_version(root)
+public = public_version(version)
 if len(sys.argv) > 1 and sys.argv[1] != 'v' + public:
     raise SystemExit('Git tag must match pyproject.toml')
 roadmap = (root / 'ROADMAP.md').read_bytes()
@@ -346,6 +345,7 @@ with tarfile.open(source) as archive:
         'tests/integration/science/test_i_physics.py',
         'tools/check_roadmap.py',
         'tools/release_policy.py',
+        'tools/release_version.py',
         'tools/test_dist.py',
         'tools/verify_distributions.py',
         'tests/meta/repository/test_m_delivery.py',

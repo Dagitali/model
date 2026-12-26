@@ -8,14 +8,17 @@ import argparse
 import os
 import re
 import subprocess
+import tomllib
 from datetime import date
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or __package__:
     from .check_roadmap import validate
+    from .release_version import project_version, public_version
 else:
     from check_roadmap import validate
+    from release_version import project_version, public_version
 
 # SECTION: CONSTANTS
 
@@ -52,11 +55,7 @@ def read_version(
     ValueError
         If the project version is missing.
     """
-    text = (root / 'pyproject.toml').read_text(encoding='utf8')
-    m = re.search(r'^version = "([^"]+)"$', text, re.M)
-    if not m:
-        raise ValueError('Missing package version')
-    return re.sub(r'rc([0-9]+)$', r'-rc.\1', m[1])
+    return public_version(project_version(root))
 
 
 def records(
@@ -264,7 +263,7 @@ def prepare(
     new: str,
 ) -> None:
     """
-    Update version literals in a disposable delivery checkout.
+    Set the project version in a disposable delivery checkout.
 
     Parameters
     ----------
@@ -278,19 +277,24 @@ def prepare(
     Raises
     ------
     ValueError
-        If a required version literal cannot be found.
+        If the version differs or the project field cannot be updated.
     """
-    py = version.replace('-rc.', 'rc')
-    for name, before, after in [
-        ('pyproject.toml', f'version = "{py}"', f'version = "{new}"'),
-        ('modellang_core/cli.py', 'MODEL ' + version, 'MODEL ' + new),
-        ('modellang_core/server.py', f"'version': '{version}'", f"'version': '{new}'"),
-    ]:
-        path = root / name
-        text = path.read_text(encoding='utf8')
-        if before not in text:
-            raise ValueError('Unexpected version in ' + name)
-        path.write_text(text.replace(before, after), encoding='utf8')
+    current = project_version(root)
+    if public_version(current) != version:
+        raise ValueError('Unexpected version in pyproject.toml')
+    path = root / 'pyproject.toml'
+    text = path.read_text(encoding='utf8')
+    # Restrict the edit to the project table, even for repeated values.
+    field = (
+        r'(?m)(^\[project\][^\n]*\n(?:^(?![ \t]*\[).*\n)*?'
+        r"""^[ \t]*version[ \t]*=[ \t]*["'])"""
+        + re.escape(current)
+        + r"""(["'][ \t]*(?:#.*)?$)"""
+    )
+    updated, count = re.subn(field, rf'\g<1>{new}\g<2>', text)
+    if count != 1 or tomllib.loads(updated)['project']['version'] != new:
+        raise ValueError('Expected one project version in pyproject.toml')
+    path.write_text(updated, encoding='utf8')
 
 
 def main() -> None:

@@ -5,6 +5,12 @@ Fail the release when the roadmap still describes the previous version.
 """
 
 import re
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING or __package__:
+    from .release_version import public_version
+else:
+    from release_version import public_version
 
 # SECTION: FUNCTIONS
 
@@ -28,7 +34,7 @@ def validate(
     ValueError
         If a milestone is stale, duplicated, missing, or out of order.
     """
-    version = re.sub(r'rc([0-9]+)$', r'-rc.\1', version)
+    version = public_version(version)
 
     def number(
         label: str,
