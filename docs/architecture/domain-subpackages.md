@@ -19,6 +19,7 @@ Keep the distribution name, commands, ontology imports, and SDK v1 unchanged.
 
 - [Move Inventory](#move-inventory)
 - [Dependencies and Compatibility](#dependencies-and-compatibility)
+  - [Tool Discovery](#tool-discovery)
 - [Modules That Stay at the Top Level](#modules-that-stay-at-the-top-level)
 - [Test and Coverage Baseline](#test-and-coverage-baseline)
 - [Public Exports](#public-exports)
@@ -92,10 +93,26 @@ type-only imports.  The CLI registry and resource files require separate checks.
   Replace assumptions about the directory containing `__file__` before moving chemistry, astronomy,
   geology, meteorology, category, or computer science.  Check standard module identity and data
   access from both installed archives outside the checkout.
-- Extend the [architecture checks] to recognize nested engines and compatibility modules before
-  moving code.  Keep imports pointing toward shared infrastructure.  Verify that the
-  [unit suite inventory] still finds exactly one mirrored suite per source file, including
-  compatibility files.
+- Run the [architecture checks] after each move.  They trace dependencies through compatibility
+  modules and package initializers, check a representative symbol for object identity at both import
+  paths, and require the integration suite to move exactly once.  The [unit suite inventory]
+  requires a separate suite for each implementation, initializer, and compatibility module.
+
+### Tool Discovery
+
+| Check | How to Preserve Coverage |
+| --- | --- |
+| pytest | Keep suites below `tests/unit` and `tests/integration`. Collection is recursive, and the first directory under `tests` determines the suite marker. Keep the existing naming prefixes and use package initializers. |
+| Ruff and coverage.py | Ruff scans the repository recursively. Coverage measures `modellang_core`. Check discovery with `ruff check --show-files .` and compare coverage by implementation path. |
+| mypy and Popo | Both strict lists in `pyproject.toml` select explicit files. If a selected file becomes a compatibility module, add its implementation to both lists and keep the old path. The seven proposed moves are outside the current strict lists. Run the broader audit below as well. |
+| Source policy | The meta suite checks headers, docstrings, annotations, and parameter layout recursively. Match the qualified module name to its new path. |
+| Distributions | The build includes the package tree and `tests/**/*.py`. The release verifier requires every core Python file in both archives and every Python test file in the source archive. An integration suite may move with its matching implementation. |
+
+Run the broader type audit from the repository root with the quality environment active.
+
+```sh
+mypy --config-file=/dev/null --ignore-missing-imports --disallow-untyped-defs modellang_core tools
+```
 
 ## Modules That Stay at the Top Level
 
