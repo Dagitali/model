@@ -69,7 +69,8 @@ headings and order below.
 
 ### Release Checklist
 
-1. Reconcile the release scope with the [changelog].  Add a dated heading in the form
+1. [Prepare release manifests] and reconcile the release scope with the [changelog].  Add a
+   dated heading in the form
    `## [VERSION] - YYYY-MM-DD` and update the latest delivered [roadmap] milestone.  Use the public
    version spelling, including the `-rc.N` suffix for a candidate.
 2. Create `docs/releases/vVERSION.md` with the title `# MODEL vVERSION`.  Use the
@@ -114,6 +115,7 @@ headings and order below.
 [roadmap]: ../../ROADMAP.md
 [PyPI publication guide]: ../publishing.md
 [delivery evidence]: ../publishing.md#evidence-and-recovery
+[Prepare release manifests]: ../publishing.md#prepare-release-manifests
 [artifact contracts]: ../release-contracts.md#artifact-contracts
 [Release playbook]: https://github.com/Dagitali/engineering/blob/main/playbooks/release.md
 [Python package release notes]: https://github.com/Dagitali/engineering/blob/main/templates/releases/python-package.md
