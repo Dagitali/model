@@ -17,7 +17,7 @@
 # - Use the locked uv environment even when Git runs outside an active shell.
 # - Support POSIX and Windows virtual environments. Recipes use sh and awk.
 # - Preserve the default setup target and combined lint/format validation.
-# - Distribution tests use the same Python, Node and VSIX artifacts built
+# - Distribution tests use the same Python, Node, and VSIX artifacts built
 #   in PYTHON_DIST_DIR (dist/ by default).
 # - No target publishes packages, deploys resources, or deletes build output.
 # - Environment setup is explicit. Never replace an existing environment.
