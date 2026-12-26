@@ -15,15 +15,14 @@ from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or __package__:
-    from .release_version import project_version, public_version
+    from .release_version import (
+        CLIENTS,
+        client_version,
+        locked_project,
+        project_version,
+    )
 else:
-    from release_version import project_version, public_version
-
-# SECTION: CONSTANTS
-
-CLIENTS = ('sdk/node/package.json', 'editors/vscode/package.json')
-
-# !SECTION
+    from release_version import CLIENTS, client_version, locked_project, project_version
 
 # SECTION: FUNCTIONS
 
@@ -133,7 +132,7 @@ def prepare(
         name: (root / name).read_bytes().decode('utf8')
         for name in ('pyproject.toml', 'uv.lock', *CLIENTS)
     }
-    client = public_version(target).replace('.dev', '-dev.')
+    client = client_version(target)
     after = {name: client_text(before[name], client, name) for name in CLIENTS}
     project = project_text(before['pyproject.toml'], project_version(root), target)
     after['pyproject.toml'] = project
@@ -209,15 +208,8 @@ def refreshed_lock(
     subprocess.CalledProcessError
         If uv cannot resolve the project.
     """
-    expected = tomllib.loads(lock)
-    local = [
-        item
-        for item in expected['package']
-        if item['name'] == 'modellang-core' and item['source'].get('editable') == '.'
-    ]
-    if len(local) != 1:
-        raise ValueError('Expected one editable modellang-core in uv.lock')
-    local[0]['version'] = target
+    expected, local = locked_project(lock)
+    local['version'] = target
     with TemporaryDirectory() as directory:
         root = Path(directory)
         (root / 'pyproject.toml').write_text(project, encoding='utf8', newline='')

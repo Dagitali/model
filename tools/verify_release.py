@@ -8,19 +8,38 @@ import json
 import os
 import sys
 import tarfile
-import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import TYPE_CHECKING
 from zipfile import ZipFile
 
 if TYPE_CHECKING or __package__:
     from .check_roadmap import validate
-    from .release_version import project_version, public_version
-    from .verify_distributions import verify_metadata, verify_payload
+    from .release_version import (
+        project_version,
+        public_version,
+        require_version,
+        verify_manifests,
+    )
+    from .verify_distributions import (
+        release_artifact,
+        verify_client_version,
+        verify_metadata,
+        verify_payload,
+    )
 else:
     from check_roadmap import validate
-    from release_version import project_version, public_version
-    from verify_distributions import verify_metadata, verify_payload
+    from release_version import (
+        project_version,
+        public_version,
+        require_version,
+        verify_manifests,
+    )
+    from verify_distributions import (
+        release_artifact,
+        verify_client_version,
+        verify_metadata,
+        verify_payload,
+    )
 
 # SECTION: FUNCTIONS
 
@@ -66,12 +85,15 @@ root = Path(__file__).resolve().parents[1]
 dist = root / os.environ.get('PYTHON_DIST_DIR', 'dist')
 version = project_version(root)
 public = public_version(version)
-if len(sys.argv) > 1 and sys.argv[1] != 'v' + public:
-    raise SystemExit('Git tag must match pyproject.toml')
+if len(sys.argv) > 1:
+    require_version('Git tag', sys.argv[1], 'v' + public)
+verify_manifests(root, version)
 roadmap = (root / 'ROADMAP.md').read_bytes()
 validate(roadmap.decode('utf8'), version)
-wheel = dist / f'modellang_core-{version}-py3-none-any.whl'
-source = dist / f'modellang_core-{version}.tar.gz'
+wheel = release_artifact(dist, f'modellang_core-{version}-py3-none-any.whl', '.whl')
+node = release_artifact(dist, f'dagitali-model-{public}.tgz', '.tgz')
+editor = release_artifact(dist, f'model-language-{public}.vsix', '.vsix')
+source = release_artifact(dist, f'modellang_core-{version}.tar.gz', '.tar.gz')
 verify_metadata(wheel, source, version)
 verify_payload(wheel, source, version)
 
@@ -467,11 +489,14 @@ with tarfile.open(source) as archive:
         assert archive.getmember(prefix + moved_suites.get(name, name))
     if read_member(archive, f'modellang_core-{version}/ROADMAP.md') != roadmap:
         raise SystemExit('Stale ROADMAP.md in source archive')
-with ZipFile(dist / f'model-language-{public}.vsix') as vsix:
+with ZipFile(editor) as vsix:
     if vsix.read('extension/ROADMAP.md') != roadmap:
         raise SystemExit('Stale ROADMAP.md in VSIX')
     meta = json.loads(vsix.read('extension/package.json'))
-    assert meta['version'] == public
+    for member in ('extension/package.json', 'extension.vsixmanifest'):
+        if vsix.namelist().count(member) != 1:
+            raise ValueError(f'{editor.name}: expected one {member}')
+        verify_client_version(editor, member, vsix.read(member), public)
     assert meta['name'] == 'model-language' and meta['license'] == 'MIT'
     if vsix.read('extension/LICENSE.txt') != license_text:
         raise SystemExit('Stale MIT license in VSIX')
@@ -493,12 +518,17 @@ with ZipFile(dist / f'model-language-{public}.vsix') as vsix:
     ):
         raise SystemExit('Missing or stale third-party notices in VSIX')
     assert 'model.explore' in {c['command'] for c in meta['contributes']['commands']}
-    manifest = ET.fromstring(vsix.read('extension.vsixmanifest'))
-    identity = manifest.find('.//{*}Identity')
-    assert identity is not None and identity.get('Version') == public
     for item in meta['contributes']['grammars'] + meta['contributes']['snippets']:
         json.loads(vsix.read('extension/' + item['path'].removeprefix('./')))
-with tarfile.open(dist / f'dagitali-model-{public}.tgz') as node_package:
+with tarfile.open(node) as node_package:
+    if node_package.getnames().count('package/package.json') != 1:
+        raise ValueError(f'{node.name}: expected one package/package.json')
+    verify_client_version(
+        node,
+        'package/package.json',
+        read_member(node_package, 'package/package.json'),
+        public,
+    )
     if read_member(node_package, 'package/LICENSE') != license_text:
         raise SystemExit('Stale MIT license in Node.js SDK')
     for item in ('index.mjs', 'package.json', 'README.md'):
