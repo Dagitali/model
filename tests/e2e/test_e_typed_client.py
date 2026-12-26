@@ -29,6 +29,7 @@ from modellang_core.science import (
     physics,
 )
 from modellang_core.science.physics import Quantity
+from modellang_core.server import Server
 from modellang_core.tech import computer_science
 from modellang_core.tech.computer_science import search
 
@@ -36,6 +37,9 @@ from modellang_core.tech.computer_science import search
 
 
 assert version('modellang-core') == sys.argv[1]
+response = Server(lambda _: None).handle('initialize', {})
+assert isinstance(response, dict)
+assert response['serverInfo'] == {'name': 'MODEL', 'version': sys.argv[2]}
 package = Path(str(files('modellang_core'))).resolve()
 assert package.is_relative_to(Path(sys.prefix).resolve())
 assert (package / 'py.typed').is_file()

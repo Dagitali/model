@@ -24,7 +24,7 @@ from zipfile import ZipFile
 import pytest
 
 from tests.support.subtests import SubtestSuite
-from tools.release_policy import development_version, main, records, select
+from tools.release_policy import development_version, main, prepare, records, select
 from tools.verify_distributions import verify_metadata, verify_payload
 
 from . import ROOT
@@ -243,8 +243,30 @@ class TestDelivery(SubtestSuite):
         with pytest.raises(ValueError):
             development_version('0.1.0', 'bad', '1')
 
+    def test_prepare_candidate(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Rewrite only the project version of a release candidate.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Disposable checkout with a matching tool version.
+        """
+        project = tmp_path / 'pyproject.toml'
+        source = '[project]\nversion = "0.1.0rc2"\n[tool.demo]\nversion = "0.1.0rc2"\n'
+        project.write_text(source)
+        new = '0.1.0.dev1230001'
+        with pytest.raises(ValueError, match='Unexpected version'):
+            prepare(tmp_path, '0.1.0', new)
+        assert project.read_text() == source
+        prepare(tmp_path, '0.1.0-rc.2', new)
+        assert project.read_text() == source.replace('0.1.0rc2', new, 1)
+
     def test_prepare_development_build(self: Self) -> None:
-        """Check the workflow output and all three package version literals."""
+        """Check workflow output and the disposable project version."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / 'modellang_core').mkdir()
@@ -273,8 +295,9 @@ class TestDelivery(SubtestSuite):
                 main()
             assert log.getvalue().strip() == f'Development build {expected}'
             assert output.read_text() == f'version={expected}\n'
-            for name in files:
-                assert expected in (root / name).read_text()
+            assert expected in (root / 'pyproject.toml').read_text()
+            for name in files[1:]:
+                assert (root / name).read_bytes() == (ROOT / name).read_bytes()
 
     def test_published_wheel_verification(self: Self) -> None:
         """
@@ -382,7 +405,7 @@ class TestDelivery(SubtestSuite):
             root = Path(tmp)
             directory = root / 'docs/releases'
             directory.mkdir(parents=True)
-            (root / 'pyproject.toml').write_text('version = "0.1.0"\n')
+            (root / 'pyproject.toml').write_text('[project]\nversion = "0.1.0"\n')
             (root / 'ROADMAP.md').write_text(
                 '## Delivered Milestones\n| 0.1.0 | Release | Guide |\n'
                 '## Planned Releases\n| Unscheduled | Compatibility | Verify the SDK |\n',

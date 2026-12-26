@@ -35,6 +35,10 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Report the running version consistently in CLI help, `model --version`, and language server
+  initialization.  Source and editable runs follow the local project version even when an older
+  distribution is installed.  Development builds no longer rewrite Python source files.
+
 ## [0.1.3] - 2026-12-26
 
 [MODEL v0.1.3] groups domain implementations with their corresponding test suites and documents the

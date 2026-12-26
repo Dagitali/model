@@ -6,7 +6,6 @@ Test MODEL installations independently outside the checkout.
 
 import argparse
 import os
-import re
 import subprocess
 import sys
 import tempfile
@@ -15,8 +14,10 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or __package__:
     from . import verify_distributions
+    from .release_version import project_version, public_version
 else:
     import verify_distributions
+    from release_version import project_version, public_version
 
 # SECTION: FUNCTIONS
 
@@ -43,14 +44,8 @@ def smoke(
     subprocess.CalledProcessError
         If installation, metadata validation, or a self-test fails.
     """
-    match = re.search(
-        r'^version = "([^"]+)"$',
-        Path('pyproject.toml').read_text(encoding='utf8'),
-        re.M,
-    )
-    if not match:
-        raise ValueError('Missing distribution version')
-    version = match[1]
+    version = project_version(Path.cwd())
+    public = public_version(version)
     client_source = (
         Path(__file__).resolve().parents[1] / 'tests/e2e/test_e_typed_client.py'
     ).read_bytes()
@@ -105,7 +100,7 @@ def smoke(
             cli = bindir / ('model.exe' if os.name == 'nt' else 'model')
             run('uv', 'pip', 'install', '--python', python, package.resolve())
             run('uv', 'pip', 'check', '--python', python)
-            run(python, '-I', client, version)
+            run(python, '-I', client, version, public)
             if check_types:
                 run(
                     sys.executable,
@@ -128,7 +123,7 @@ def smoke(
                 )
                 if fragment not in output:
                     raise ValueError(f'{package.name}: {example} expected {fragment!r}')
-            expected = 'MODEL ' + version.replace('rc', '-rc.')
+            expected = 'MODEL ' + public
             for command in ((cli,), (python, '-I', '-m', 'modellang_core')):
                 result = subprocess.check_output(
                     [*command, '--version'],
@@ -138,13 +133,13 @@ def smoke(
                 ).strip()
                 if result != expected:
                     raise ValueError(f'Unexpected version from {command}: {result}')
-                subprocess.run(
+                help_text = subprocess.check_output(
                     [*command, '--help'],
                     cwd=root,
                     env=environment,
-                    stdout=subprocess.DEVNULL,
-                    check=True,
                 )
+                if not help_text.startswith(expected.encode('ascii') + b' '):
+                    raise ValueError(f'Unexpected help version from {command}')
             print(package.name, expected)
 
 
