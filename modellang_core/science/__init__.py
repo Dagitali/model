@@ -1,5 +1,5 @@
 """
 :mod:`modellang_core.science` package.
 
-Implement natural science domains.
+Support astronomy, biology, chemistry, geology, meteorology, and physics.
 """

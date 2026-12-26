@@ -1,7 +1,7 @@
 """
 :mod:`modellang_core.science.astronomy` module.
 
-Simple orbital hierarchies, mean distances and vacuum light travel times.
+Model orbital hierarchies, mean distances, and vacuum light travel times.
 """
 
 from __future__ import annotations

@@ -47,6 +47,7 @@ flowchart LR
 | Input | Read source positions and compile native syntax | [source syntax], [syntax], [diagnostics] |
 | Module parsing | Separate native source from extension blocks | [module syntax] |
 | Declarations | Bind symbols, signatures and localized labels | [declarations], [vocabulary] |
+| Domain declarations | Interpret mathematical expressions, scientific observations, and search runs | [domain implementations] |
 | Linking | Resolve names, imports, types and project dependencies | [module loading], [modules], [packages] |
 | Source provenance | Describe linked sources for database snapshots and certificate locks | [provenance] |
 | Package storage | Validate dependency locks and write project-local files | [package storage] |
@@ -67,7 +68,8 @@ receives.  The inspection file from `compile` is optional when running `prove` o
 ```mermaid
 flowchart TD
     A["MODEL source"] --> B["Parse declarations and resolve imports"]
-    B --> C["Resolve names and check types"]
+    B --> K["Bind declarations with math, science, and tech as needed"]
+    K --> C["Resolve names and check types"]
     C --> D["Linked program"]
     D -->|compile| E["Inspection IR and module manifest"]
     D --> F["Derive facts and validate constraints"]
@@ -135,6 +137,7 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [adoption playbook]: docs/playbooks/adopt-popo.md
 [release contracts]: docs/release-contracts.md
 [source inventory]: docs/source-inventory.md
+[domain implementations]: docs/source-inventory.md#domain-implementations
 [extension]: editors/vscode/README.md
 [standard example]: examples/standard.model
 [modellang_core]: modellang_core

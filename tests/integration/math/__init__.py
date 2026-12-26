@@ -1,5 +1,5 @@
 """
 :mod:`tests.integration.math` package.
 
-Test interactions between mathematical domains.
+Check finite categories through MODEL programs and clients.
 """

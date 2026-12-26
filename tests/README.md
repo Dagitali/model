@@ -19,6 +19,7 @@ run `make check` before review.  See the [testing guide] for suite selection and
 
 - [Current Layout](#current-layout)
 - [Discovery and Selection](#discovery-and-selection)
+  - [Domain Suites](#domain-suites)
 - [Dependency Prerequisites](#dependency-prerequisites)
 - [Shared Fixtures](#shared-fixtures)
 - [Suite Design](#suite-design)
@@ -28,8 +29,8 @@ run `make check` before review.  See the [testing guide] for suite selection and
 
 | Path | Scope | Example |
 | --- | --- | --- |
-| `tests/unit/test_u_*.py` | Language operations and proof rules | [Horn proof replay] |
-| `tests/integration/test_i_*.py` | Interfaces and domain examples | [SDK transport] and [CLI tests] |
+| `tests/unit/**/test_u_*.py` | Language operations and proof rules | [Horn proof replay] |
+| `tests/integration/**/test_i_*.py` | Interfaces and domain examples | [SDK transport] and [CLI tests] |
 | `tests/meta/repository/test_m_*.py` | Policies, conformance and delivery | [Documentation checks], [API checks] and [delivery tests] |
 | `tests/e2e/test_e_*.py` | Isolated installation checks | [Installation test] and [typed client] |
 
@@ -51,9 +52,21 @@ Use `make test-e2e` to build fresh artifacts and exercise the installed clients.
 artifacts already built, run `pytest tests/e2e -m e2e`.  The harness reads `PYTHON_DIST_DIR`
 (default `dist`).  The typed client runs as a separate script without pytest in its environment.
 
-The `math`, `science`, and `tech` directories mirror the domain packages.  Run a subject's dedicated
-suites together, for example with `python -m pytest tests/unit/tech tests/integration/tech`.
-Keep cross-domain tests at the suite root.
+### Domain Suites
+
+Choose the directory that mirrors the implementation under `modellang_core/`.  Each command runs the
+package's unit tests, including `test_u_init.py`, and its dedicated integration tests.
+
+| Package | Dedicated integration coverage | Command |
+| --- | --- | --- |
+| `math` | Finite categories | `python -m pytest tests/unit/math tests/integration/math` |
+| `science` | Astronomy, biology, chemistry, geology, meteorology, and physics | `python -m pytest tests/unit/science tests/integration/science` |
+| `tech` | Computer science search contracts | `python -m pytest tests/unit/tech tests/integration/tech` |
+
+For one module, pair the matching filenames from the [move inventory].  For example, run
+`python -m pytest tests/unit/science/test_u_physics.py tests/integration/science/test_i_physics.py`.
+Algebra and expressions have dedicated unit tests and share integration scenarios at the suite root.
+Run `make test-integration` to include those scenarios and other cross-domain checks.
 
 ## Dependency Prerequisites
 
@@ -137,6 +150,7 @@ import can hide.
 [development setup]: ../DEVELOPMENT.md
 [Makefile]: ../Makefile
 [change-impact map]: ../docs/architecture/change-impact-map.md
+[move inventory]: ../docs/architecture/domain-subpackages.md#move-inventory
 [branch coverage]: ../docs/coverage-summaries.md
 [example index]: ../examples/README.md
 [compatibility baseline]: ../spec/compatibility-baseline.json

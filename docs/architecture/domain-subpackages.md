@@ -4,7 +4,7 @@ model/docs/architecture
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-Proposed domain moves and the source baseline before migration.
+Current domain imports, mirrored test suites, and the pre-move baseline.
 
 Maintainer Notes
 - Preserve the original measurements when adding comparisons.
@@ -62,8 +62,8 @@ Algebra and expressions share integration scenarios at the integration root.
 | `tests/unit/test_u_computer_science.py` | `tests/unit/tech/test_u_computer_science.py` | 1 |
 | `tests/integration/test_i_computer_science.py` | `tests/integration/tech/test_i_computer_science.py` | 26 |
 
-Give each package initializer a mirrored `test_u_init.py`.  Move behavioral suites with the
-implementation and retire the previous paths.  Keep shared helpers in `tests/support`.
+Each package initializer has a mirrored `test_u_init.py`.  See the [domain suites] for commands that
+run the destination paths together.  Shared helpers remain in `tests/support`.
 
 ## Dependencies and Compatibility
 
@@ -234,6 +234,7 @@ PYTHON_DIST_DIR="$out/dist" make check-release
    proof replay before accepting each group.
 
 [shared SDK cases]: ../../spec/sdk-v1-cases.json
+[domain suites]: ../../tests/README.md#domain-suites
 [architecture checks]: ../../tests/meta/repository/test_m_architecture.py
 [API tests]: ../../tests/meta/repository/test_m_public_api.py
 [unit suite inventory]: ../../tests/meta/repository/test_m_python_policy.py

@@ -1,5 +1,5 @@
 """
 :mod:`tests.unit.science` package.
 
-Test individual natural science domains.
+Test scientific calculations and observations in isolation.
 """
