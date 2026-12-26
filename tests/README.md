@@ -126,8 +126,8 @@ result with the wire response, including empty collections and absent fields.
 
 The [typed client] is an executable fixture.  `make typecheck` checks it against the checkout.  The
 [distribution harness] installs the wheel and source archive in separate environments and runs the
-client outside the checkout.  This catches missing package data and typing metadata that a source
-import can hide.
+client outside the checkout.  Run `make check-release` to verify [artifact contracts], including the
+nested imports, CLI example results, SDK resource loading, and standalone certificate replay.
 
 ## Common Commands
 
@@ -152,6 +152,7 @@ import can hide.
 [change-impact map]: ../docs/architecture/change-impact-map.md
 [move inventory]: ../docs/architecture/domain-subpackages.md#move-inventory
 [branch coverage]: ../docs/coverage-summaries.md
+[artifact contracts]: ../docs/release-contracts.md#artifact-contracts
 [example index]: ../examples/README.md
 [compatibility baseline]: ../spec/compatibility-baseline.json
 [language cases]: ../spec/conformance.json

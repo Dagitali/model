@@ -60,7 +60,7 @@ in `integration/test_i_release.py`.
 | Editor and language server | `modellang_core/server.py`, `modellang_core/editor.py`, `editors/vscode/client.js` | `python -m pytest tests/integration/test_i_editor.py` and the [client checks] | [Editor] and generated bundle |
 | Python exports and type hints | `modellang_core/__init__.py`, `modellang_core/py.typed`, `tests/e2e/test_e_typed_client.py` | `make typecheck test-meta` and `make check-release` | [API guide] and [Python style] |
 | Runtime dependencies | `pyproject.toml`, `requirements.txt`, `uv.lock` | `make setup check` after refreshing the lock | [Dependency playbook] and [configuration reference] |
-| Packaging and versioning | `tools/release_policy.py`, `tools/verify_release.py`, `tools/test_dist.py` | `make check-release` including the isolated typed client | [Release records] and [publishing] |
+| Packaging and versioning | `tools/release_policy.py`, `tools/verify_distributions.py`, `tools/verify_release.py`, `tools/test_dist.py` | `make check-release` including the isolated typed client | [Release records] and [publishing] |
 | Make targets and test selection | `Makefile`, `tests/`, `.github/workflows/` | Run the affected test target and compare with `make test` | [Tests overview] and [testing guide] |
 | Guardrail configuration | `pyproject.toml`, `.pre-commit-config.yaml`, `Makefile`, `.github/workflows/ci.yml` | `popo explain --profile guardrails` and `make guardrails` | [Configuration reference] and [guardrails guide] |
 | Markdown guides and examples | `tests/meta/repository/test_m_documentation.py`, `pyproject.toml` | `make docs` and the affected example commands | [File policies] and [documentation index] |

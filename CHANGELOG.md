@@ -41,6 +41,8 @@ Use the [reading guide] to check the evidence for a particular release.
 - Move computer science to `modellang_core.tech.computer_science`.  Update Python imports to
   `from modellang_core.tech.computer_science import search`.  The root API, SDK v1, CLI commands,
   and ontology imports are unchanged.
+- Verify nested modules, typing markers, and package data in both Python distributions.  Run domain
+  examples and replay saved certificates with each installed distribution outside the checkout.
 
 ## [0.1.2] - 2026-12-25
 
