@@ -56,6 +56,7 @@ def validate(
     """
     version = public_version(version)
 
+    text = visible_markdown(text)
     sections = re.split(r'^## Planned Releases[ \t]*$', text, flags=re.I | re.M)
     if len(sections) != 2 or not re.search(
         r'^## Delivered Milestones[ \t]*$',
@@ -96,6 +97,39 @@ def validate(
     )
     if number(version)[0] == 0 and not future and not unscheduled:
         raise ValueError('Keep upcoming milestones in ROADMAP.md')
+
+
+def visible_markdown(
+    text: str,
+) -> str:
+    """
+    Mask fenced examples while preserving offsets and line numbers.
+
+    Parameters
+    ----------
+    text : str
+        Markdown with normalized newlines.
+
+    Returns
+    -------
+    str
+        Structural view with backtick and tilde fences obscured.
+    """
+    fence = ''
+    lines = text.split('\n')
+    for index, line in enumerate(lines):
+        if fence:
+            if re.fullmatch(
+                r' {0,3}' + fence[0] + '{' + str(len(fence)) + r',}[ \t]*',
+                line,
+            ):
+                fence = ''
+        elif opening := re.match(r' {0,3}(\x60{3,}|~{3,})', line):
+            fence = opening[1]
+        else:
+            continue
+        lines[index] = '\0' * len(line)
+    return '\n'.join(lines)
 
 
 # !SECTION

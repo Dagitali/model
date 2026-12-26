@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or __package__:
-    from .check_roadmap import validate
+    from .check_roadmap import validate, visible_markdown
     from .prepare_release import prepare
     from .release_records import STABLE, VERSION, render_records
     from .release_version import (
@@ -24,7 +24,7 @@ if TYPE_CHECKING or __package__:
         verify_runtime,
     )
 else:
-    from check_roadmap import validate
+    from check_roadmap import validate, visible_markdown
     from prepare_release import prepare
     from release_records import STABLE, VERSION, render_records
     from release_version import (
@@ -103,7 +103,8 @@ def records(
     verify_manifests(root, version)
     validate((root / 'ROADMAP.md').read_text(encoding='utf8'), current)
     seen = set()
-    for line in (root / 'CHANGELOG.md').read_text(encoding='utf8').splitlines():
+    changelog = (root / 'CHANGELOG.md').read_text(encoding='utf8')
+    for line in visible_markdown(changelog).splitlines():
         if not line.startswith('## [') or line == '## [Unreleased]':
             continue
         match = re.fullmatch(rf'## \[v?({VERSION})\] - (\d{{4}}-\d{{2}}-\d{{2}})', line)
