@@ -32,15 +32,7 @@ from .syntax import (
     serialize,
     source_header,
 )
-
-# SECTION: CONSTANTS
-
-
-_DESCRIPTION = 'MODEL 0.1.3 — ontology compiler, inference and proof checking.'
-
-
-# !SECTION
-
+from .version import runtime_version
 
 # SECTION: FUNCTIONS (1 of 2)
 
@@ -302,8 +294,10 @@ def main(
             file=sys.stderr,
         )
         return 2
+    release = f'MODEL {runtime_version()}'
+    description = f'{release} — ontology compiler, inference and proof checking.'
     if argv in (['-h'], ['--help']):
-        print(_DESCRIPTION)
+        print(description)
         print(
             """usage: model [COMMAND [OPTIONS] ...]
   model                     Start the conversational REPL
@@ -351,7 +345,7 @@ Project commands
 
     cli = argparse.ArgumentParser(
         prog='model',
-        description=_DESCRIPTION
+        description=description
         + '\nRun model without arguments to start the REPL. Use model COMMAND --help for a topic.',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog='Interactive and specialized commands\n  '
@@ -362,7 +356,7 @@ Project commands
     )
     flag = partial(cli.add_argument, action='store_true')
     cli.add_argument('action', choices=ACTIONS)
-    cli.add_argument('--version', action='version', version='MODEL 0.1.3')
+    cli.add_argument('--version', action='version', version=release)
     flag('--table', help='use tables in encode or format')
     flag('--legacy', help='encode period-terminated statements')
     cli.add_argument('file', help='UTF-8 source or - for standard input')
