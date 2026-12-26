@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.algebra` module.
+:mod:`modellang_core.math.algebra` module.
 
 Compute exact algebraic results from MODEL expressions.
 
@@ -16,16 +16,16 @@ from fractions import Fraction
 from types import ModuleType
 from typing import TYPE_CHECKING, Any
 
-from .kernel import require
-from .logic import ID
-from .mathematics import BUILTINS, DOMAINS, OPS, TYPES, Expression
-from .parsing import COMPARISONS
-from .syntax import Node
+from ..kernel import require
+from ..logic import ID
+from ..parsing import COMPARISONS
+from ..syntax import Node
+from .expressions import BUILTINS, DOMAINS, OPS, TYPES, Expression
 
 if TYPE_CHECKING:
     import sympy as sp
 
-    from .modules import Module
+    from ..modules import Module
 
 # SECTION: CONSTANTS
 
