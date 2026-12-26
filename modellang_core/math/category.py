@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.category` module.
+:mod:`modellang_core.math.category` module.
 
 Check finite categories by exhaustive enumeration.
 
@@ -18,18 +18,18 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
-from .commands import file_operations, run_report
-from .kernel import require
-from .logic import ID, Program
-from .syntax import Node
+from ..commands import file_operations, run_report
+from ..kernel import require
+from ..logic import ID, Program
+from ..syntax import Node
 
 if TYPE_CHECKING:
-    from .modules import Module
+    from ..modules import Module
 
 # SECTION: CONSTANTS
 
 
-STANDARD = Path(__file__).resolve().parent / 'stdlib' / 'category.model'
+STANDARD = Path(__file__).resolve().parents[1] / 'stdlib' / 'category.model'
 
 
 # !SECTION
@@ -405,7 +405,7 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
-    from .validation import checked_file
+    from ..validation import checked_file
 
     parser = argparse.ArgumentParser(
         prog='model category',
