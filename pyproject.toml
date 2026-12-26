@@ -169,10 +169,12 @@ files = [
   "modellang_core/routing.py",
   "modellang_core/v1.py",
   "modellang_core/validation.py",
+  "modellang_core/version.py",
 
   # Repository and release tooling
   "tools/check_roadmap.py",
   "tools/release_policy.py",
+  "tools/release_version.py",
   "tools/test_dist.py",
   "tools/verify_distributions.py",
 ]
@@ -242,6 +244,7 @@ required = [
   "tests/e2e/test_e_typed_client.py",
   "tools/conformance.py",
   "tools/release_policy.py",
+  "tools/release_version.py",
   "tools/verify_distributions.py",
   "tools/verify_release.py",
 ]
@@ -330,10 +333,12 @@ include = [
   "modellang_core/routing.py",
   "modellang_core/v1.py",
   "modellang_core/validation.py",
+  "modellang_core/version.py",
 
   # Repository and release tooling
   "tools/check_roadmap.py",
   "tools/release_policy.py",
+  "tools/release_version.py",
   "tools/test_dist.py",
   "tools/verify_distributions.py",
 ]
