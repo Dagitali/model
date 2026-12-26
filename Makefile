@@ -39,7 +39,7 @@
 # $ make test
 # $ make test-host
 # $ make docs-markdown
-# $ make release-changelog RELEASE_VERSION=0.1.1
+# $ make release-changelog RELEASE_VERSION=0.1.2
 # $ make test-distribution
 # $ make check-release
 
