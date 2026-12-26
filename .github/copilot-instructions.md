@@ -20,7 +20,7 @@ Maintainer Notes
 
 Follow the [agent instructions] and [contributing guide].  Use the [change impact map] to select
 tests and the [validation commands] to check your changes.  Preserve proof verdicts, diagnostic
-locations and SDK v1 output.
+locations, and SDK v1 output.
 
 Follow the [Python source conventions] and [documentation obligations].  Limit documentation to 79
 columns.  Read the [delivery rules] before changing automation.
