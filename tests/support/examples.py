@@ -102,7 +102,7 @@ def modal_frame(src: str) -> dict[str, Any]:
     Returns
     -------
     dict
-        Worlds, agents and relations for the active namespace.
+        Worlds, agents, and relations for the active namespace.
     """
     name, facts, _, _ = parse(src)
     assert hasattr(facts, 'schema')
@@ -165,7 +165,7 @@ def relations[T: Hashable](
     Yields
     ------
     tuple
-        Successor lists, seriality and transitivity of each relation.
+        Successor lists, seriality, and transitivity of each relation.
     """
     subsets = [row for n in range(len(worlds) + 1) for row in combinations(worlds, n)]
     for rows in product(subsets, repeat=len(worlds)):

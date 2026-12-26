@@ -1,7 +1,7 @@
 """
 :mod:`tests.meta.repository.test_m_conformance` module.
 
-Test language, compatibility and release contracts.
+Test language, compatibility, and release contracts.
 
 Notes
 -----
@@ -32,7 +32,7 @@ from . import ROOT
 
 
 class TestConformance(SubtestSuite):
-    """Exercise language, compatibility and release contracts."""
+    """Exercise language, compatibility, and release contracts."""
 
     def test_cli(self: Self) -> None:
         """Run the conformance interface."""

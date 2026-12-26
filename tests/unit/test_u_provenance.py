@@ -17,7 +17,7 @@ from modellang_core.validation import checked, checked_file
 
 
 class TestProvenance:
-    """Check source identity, import aliases and traversal order."""
+    """Check source identity, import aliases, and traversal order."""
 
     def test_implicit(self: Self) -> None:
         """Hash the original standalone text without inventing imports."""

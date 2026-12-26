@@ -5,7 +5,7 @@ Test graph projections of reasoning results.
 
 Notes
 -----
-Cover proof references, unresolved goals and escaping in exported views.
+Cover proof references, unresolved goals, and escaping in exported views.
 """
 
 from collections.abc import Mapping

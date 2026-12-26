@@ -5,7 +5,7 @@ Test the shared reasoning request contract.
 
 Notes
 -----
-Compare outcomes across engines, command interfaces and SDK v1.
+Compare outcomes across engines, command interfaces, and SDK v1.
 """
 
 import json

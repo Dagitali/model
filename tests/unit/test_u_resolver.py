@@ -79,7 +79,7 @@ base = { version = "*", path = "../base" }
             )
 
     def test_invalid_constraints(self: Self) -> None:
-        """Reject incomplete, unstable and malformed ranges."""
+        """Reject incomplete, unstable, and malformed ranges."""
         for spec in ('^1', '1.0.0-beta', '>=01.0.0', '1.2.x', '', '>2.0.0, bad'):
             with (
                 self.subtests.test(spec=spec),

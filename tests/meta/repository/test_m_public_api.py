@@ -24,7 +24,7 @@ class TestPublicAPI(SubtestSuite):
     """Check the documented Python API and wire types."""
 
     def test_exported_contracts(self: Self) -> None:
-        """Verify exported types, signatures and documentation."""
+        """Verify exported types, signatures, and documentation."""
         for module in (modellang_core, v1):
             assert len(module.__all__) == len(set(module.__all__))
             for name in module.__all__:

@@ -5,7 +5,7 @@ Test astronomical distances and orbital relationships.
 
 Notes
 -----
-Cover unit conversions, equal distances and conflicting primary bodies.
+Cover unit conversions, equal distances, and conflicting primary bodies.
 """
 
 from collections.abc import Callable

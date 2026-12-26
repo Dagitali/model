@@ -78,7 +78,7 @@ def python_sources() -> list[Path]:
     Returns
     -------
     list of Path
-        Launchers, examples, package modules, tools and tests.
+        Launchers, examples, package modules, tools, and tests.
     """
     paths = list(ROOT.glob('*.py'))
     for area in ('examples', 'modellang_core', 'tests', 'tools'):
@@ -152,7 +152,7 @@ def python_source_fixture(request: pytest.FixtureRequest) -> PythonSource:
     Returns
     -------
     tuple
-        Absolute path, original source lines and parsed syntax tree.
+        Absolute path, original source lines, and parsed syntax tree.
     """
     path: Path = request.param
     source = path.read_text(encoding='utf-8')
@@ -263,12 +263,12 @@ class TestPythonPolicy(SubtestSuite):
         python_source: PythonSource,
     ) -> None:
         """
-        Check declaration docs, NumPy sections and source layout.
+        Check declaration docs, NumPy sections, and source layout.
 
         Parameters
         ----------
         python_source : tuple
-            Module path, source lines and syntax tree for this case.
+            Module path, source lines, and syntax tree for this case.
         """
         path, lines, tree = python_source
         for node in ast.walk(tree):

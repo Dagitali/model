@@ -67,7 +67,7 @@ class TestDelivery(SubtestSuite):
         Validate both archives even when their filenames are correct.
 
         Reject missing or changed license notices, inconsistent identities,
-        ambiguous fields and invalid package descriptions.
+        ambiguous fields, and invalid package descriptions.
 
         Parameters
         ----------
@@ -78,7 +78,7 @@ class TestDelivery(SubtestSuite):
         original : bytes or None
             Field fragment to replace, or None for an entire member.
         replacement : bytes or None
-            Replacement field, description or notice. None omits a member.
+            Replacement field, description, or notice. None omits a member.
         error : str or None
             Expected diagnostic fragment, or None for valid metadata.
         """

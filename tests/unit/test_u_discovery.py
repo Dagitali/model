@@ -42,7 +42,7 @@ class TestDiscoveryChoices:
         items: tuple[str, ...],
     ) -> None:
         """
-        Reject empty, unknown or repeated discovery options at their source.
+        Reject empty, unknown, or repeated discovery options at their source.
 
         Parameters
         ----------

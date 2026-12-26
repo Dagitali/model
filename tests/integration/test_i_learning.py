@@ -5,7 +5,7 @@ Test proposed changes to Horn theories.
 
 Notes
 -----
-Exercise approval, rejection, undo and stale proposals.
+Exercise approval, rejection, undo, and stale proposals.
 """
 
 from typing import Self

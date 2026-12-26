@@ -1,7 +1,7 @@
 """
 :mod:`tests.unit.test_u_si` module.
 
-Test SI dimensions, prefixes, exact conversions and temperature offsets.
+Test SI dimensions, prefixes, exact conversions, and temperature offsets.
 """
 
 from collections.abc import Callable
@@ -139,7 +139,7 @@ class TestUnitConversions:
     ],
 )
 class TestInvalidValues(InvalidInputSuite):
-    """Reject zero denominators, nonfinite numbers and huge exponents."""
+    """Reject zero denominators, nonfinite numbers, and huge exponents."""
 
     parse_input = staticmethod(partial(si.convert, source='m', target='m'))
 

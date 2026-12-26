@@ -5,7 +5,7 @@ Test interactive commands and workspace edits.
 
 Notes
 -----
-Verify cancellation, atomic updates and save and reload behavior.
+Verify cancellation, atomic updates, and save and reload behavior.
 """
 
 from typing import Self

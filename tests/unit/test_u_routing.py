@@ -16,7 +16,7 @@ from modellang_core.routing import Request
 
 
 class TestRouting:
-    """Check precedence, stable order and explicit constraints."""
+    """Check precedence, stable order, and explicit constraints."""
 
     @pytest.mark.parametrize(
         ('request_data', 'engines'),

@@ -1,7 +1,7 @@
 """
 :mod:`tests.unit.test_u_database` module.
 
-Test transaction rollback, connection reuse and failed backup cleanup.
+Test transaction rollback, connection reuse, and failed backup cleanup.
 """
 
 from pathlib import Path
@@ -88,7 +88,7 @@ class TestDatabaseTransactions:
                 db.induction('Demo')
 
     def test_revision_summary(self: Self) -> None:
-        """Return the same summary through load, lookup, revert and history."""
+        """Return the same summary for load, lookup, revert, and history."""
         with Database(':memory:') as db:
             first = db.load('ontology: Demo\nversion: 1\n')
             second = db.revert('Demo', 1)

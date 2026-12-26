@@ -5,7 +5,7 @@ Test finite searches and their contracts.
 
 Notes
 -----
-Check duplicate handling, preconditions and invalid execution traces.
+Check duplicate handling, preconditions, and invalid execution traces.
 """
 
 from collections.abc import Callable, Sequence
@@ -168,7 +168,7 @@ class TestSearch:
     ],
 )
 class TestInvalidSearchDeclarations(InvalidDeclarationSuite):
-    """Reject invalid search declarations, traces and expected outcomes."""
+    """Reject invalid search declarations, traces, and expected outcomes."""
 
     example = SRC, FILE
 

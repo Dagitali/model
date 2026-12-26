@@ -175,7 +175,7 @@ def targets(
 
 def check_boundaries(root: Path) -> None:
     """
-    Check initialization cycles, client dependencies and kernel isolation.
+    Check initialization cycles, client dependencies, and kernel isolation.
 
     Parameters
     ----------

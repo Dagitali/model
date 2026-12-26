@@ -5,7 +5,7 @@ Test exact membership functions and fuzzy set operations.
 
 Notes
 -----
-Check threshold boundaries, operator precedence and separate domains.
+Check threshold boundaries, operator precedence, and separate domains.
 """
 
 from collections.abc import Callable
