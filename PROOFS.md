@@ -65,7 +65,7 @@ tree for checking the intended assumptions.
 ## Logical Contract
 
 The portable fragment is positive, function-free Horn logic.  An atom is a triple of predicate,
-subject and object.  Class membership uses isa as its predicate and the class name as its last
+subject, and object.  Class membership uses isa as its predicate and the class name as its last
 component.  Ground facts contain no variables.  Rules have a nonempty conjunction of atoms as
 premises and one conclusion.  Every variable in the conclusion must occur in the premises.
 
@@ -86,11 +86,11 @@ The formatter keeps scripted theorems hierarchical even with --table.  Theorems 
 
 | Command | What success establishes |
 | --- | --- |
-| check | Well-formed input, script validation and the applicable consistency checks |
+| check | Well-formed input, script validation, and the applicable consistency checks |
 | prove | The requested obligations succeeded using the native engine and, for typed formulas, Z3 |
 | prove --certificate | Each goal has a replayable positive Horn derivation |
 | verify | The embedded claims follow from the embedded premises |
-| verify --against | In addition, the regenerated source manifest, premises, claims and derivations match |
+| verify --against | In addition, the regenerated source manifest, premises, claims, and derivations match |
 | compile | The source passed input checks and MODEL wrote an inspection IR and module manifest |
 
 For a supported positive Horn proof, choose the check according to the evidence available.  A
@@ -109,15 +109,15 @@ flowchart TD
 ```
 
 Standalone replay checks logical consequence.  It does not validate the truth, authorship,
-consistency or provenance of the premises.  A checksum detects accidental changes.  Anyone can
+consistency, or provenance of the premises.  A checksum detects accidental changes.  Anyone can
 change the premises and recompute it.  Use --against with a trusted source.  Recompiling after
 editing even a comment changes the manifest.  The manifest covers decoded UTF-8 source with
-normalized line endings, source headers, namespaces and transitive imports, including bundled
+normalized line endings, source headers, namespaces, and transitive imports, including bundled
 modules.  The separate uv.lock pins Python dependencies.
 
-The proof, explanation and Lean commands use indented Horn sources.  They reject programs with
+The proof, explanation, and Lean commands use indented Horn sources.  They reject programs with
 first-order formulas, including imported axioms, and goals that require facts beyond explicit Horn
-closure.  Queries are outside the certificate.  Numeric computations, type constraints and
+closure.  Queries are outside the certificate.  Numeric computations, type constraints, and
 validation checks are outside replay.  Use ordinary prove for the broader solver fragment.  A failed
 generation can leave artifacts from an earlier run, so check exit status before consumption.
 
@@ -127,16 +127,16 @@ All files use UTF-8.  The three generated artifacts are JSON.
 
 | Suffix | Meaning |
 | --- | --- |
-| .model | Editable ontology, proof requests and optional scripts |
-| .modelir | Linked inspection form identical to model ir, with statements, rules, commands and metadata |
-| .modellock | MODEL-lock/1 records module identities, versions, normalized source digests and import edges |
-| .modelproof | MODEL-Horn/1 carries facts, rules, claims, lock digest and a SHA-256 payload checksum |
+| .model | Editable ontology, proof requests, and optional scripts |
+| .modelir | Linked inspection form identical to model ir, with statements, rules, commands, and metadata |
+| .modellock | MODEL-lock/1 records module identities, versions, normalized source digests, and import edges |
+| .modelproof | MODEL-Horn/1 carries facts, rules, claims, lock digest, and a SHA-256 payload checksum |
 
-Each claim contains a name, given atoms, a goal and a list of steps.  A step is a three-element
-array containing the rule key, a list of zero-based row indices and the conclusion.  Number global
+Each claim contains a name, given atoms, a goal, and a list of steps.  A step is a three-element
+array containing the rule key, a list of zero-based row indices, and the conclusion.  Number global
 facts first, then this claim's assumptions, then its derived rows.  A rule value pairs its premise
-array with its head.  The checksum covers compact Python JSON with sorted keys, ASCII escapes and no
-separator whitespace.  See the bundled [certificate].
+array with its head.  The checksum covers compact Python JSON with sorted keys, ASCII escapes, and
+no separator whitespace.  See the bundled [certificate].
 
 ## Lean 4
 
@@ -148,7 +148,7 @@ lean Proof.lean
 The [generated theorem] quantifies over an arbitrary type D.  Classes are unary predicates and
 properties are binary predicates.  Each used premise is an explicit parameter.  Each step is a Lean
 application with a typed intermediate result.  The output requires no Mathlib, placeholders,
-external axioms or custom tactics.  Constants, including numbers, are abstract elements of D.  This
+external axioms, or custom tactics.  Constants, including numbers, are abstract elements of D.  This
 validates the logical chain without assigning arithmetic meaning to its constants.  Lean is optional
 and runs separately.
 

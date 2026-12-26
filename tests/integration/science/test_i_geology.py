@@ -5,7 +5,7 @@ Test geological observations and time intervals.
 
 Notes
 -----
-Cover uncertain boundaries, unit conversions and relative ages.
+Cover uncertain boundaries, unit conversions, and relative ages.
 """
 
 from collections.abc import Callable, Iterator

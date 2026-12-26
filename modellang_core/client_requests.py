@@ -37,7 +37,7 @@ def resolve_input(
     Raises
     ------
     SDKError
-        If input selection, file access or MODEL validation fails.
+        If input selection, file access, or MODEL validation fails.
     """
     if (source is None) == (file is None):
         raise SDKError(

@@ -65,7 +65,7 @@ INVALID_INPUTS = [
 
 @InvalidInputSuite.cases(INVALID_INPUTS, ids=[reason for _, reason in INVALID_INPUTS])
 class TestInvalidProbabilities(InvalidInputSuite):
-    """Reject malformed distributions, world weights and Bayesian inputs."""
+    """Reject malformed distributions, world weights, and Bayesian inputs."""
 
 
 class TestProbability:

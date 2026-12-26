@@ -29,15 +29,15 @@ results as the language evolves.  [Architecture] describes the components and ex
 
 ## Goals and Non-Goals
 
-MODEL lets a reader state assumptions, ask a question and inspect the evidence for the answer.  A
+MODEL lets a reader state assumptions, ask a question, and inspect the evidence for the answer.  A
 proof establishes a consequence of those assumptions.  It cannot establish that the assumptions
 accurately describe the world.
 
 ## Public Interface
 
 The [API guide] distinguishes Python package exports from the four SDK v1 operations.  Compare
-result fields, verdicts and errors across SDK clients.  For the CLI, check option defaults, exit
-status and diagnostic locations.
+result fields, verdicts, and errors across SDK clients.  For the CLI, check option defaults, exit
+status, and diagnostic locations.
 
 Stricter validation can reject a previously valid ontology even when the command line stays the
 same.  Use the [interface checklist] to review accepted inputs and migration requirements for each
@@ -53,14 +53,14 @@ files and commands for checking each choice independently.
 
 The implementation version and the language header evolve independently.  Keep existing files
 readable when introducing syntax.  Preserve their meaning and explain any required migration in
-[compatibility].  Check parsing, serialization and diagnostics together so a round trip preserves
+[compatibility].  Check parsing, serialization, and diagnostics together so a round trip preserves
 meaning and errors point to the right source.
 
 ## Preserve Uncertainty
 
-Failure to derive a claim can mean insufficient evidence.  Keep PROVED, REFUTED and UNKNOWN distinct
-through the CLI, editor and SDK.  Test a positive example, an explicit contradiction and an
-underdetermined input.  See [semantics] and [proofs].
+Failure to derive a claim can mean insufficient evidence.  Keep PROVED, REFUTED, and UNKNOWN
+distinct through the CLI, editor, and SDK.  Test a positive example, an explicit contradiction, and
+an underdetermined input.  See [semantics] and [proofs].
 
 ## Keep Verification Independent
 
@@ -85,8 +85,8 @@ covers deterministic fixtures.  For toolchain differences, see
 ## Decision Recording and Evolution
 
 Use the [interface checklist] to identify affected callers.  Document a changed guarantee in
-[compatibility] and describe its migration path.  Follow the
-[documentation synchronization guide] to update affected examples, tests and release notes.
+[compatibility] and describe its migration path.  Follow the [documentation synchronization guide]
+to update affected examples, tests, and release notes.
 
 [Architecture]: ARCHITECTURE.md
 [compatibility]: COMPATIBILITY.md

@@ -5,7 +5,7 @@ Test finite categories and the facts derived from them.
 
 Notes
 -----
-Check identities, inverses and witnesses to failures of associativity.
+Check identities, inverses, and witnesses to failures of associativity.
 """
 
 from collections.abc import Callable, Mapping

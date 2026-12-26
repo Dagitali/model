@@ -1,7 +1,7 @@
 """
 :mod:`modellang_core.source_syntax` module.
 
-Read source headers, indentation, table fields and signed atoms.
+Read source headers, indentation, table fields, and signed atoms.
 """
 
 from __future__ import annotations
@@ -113,7 +113,7 @@ def parse_atom(
     Returns
     -------
     tuple
-        Predicate, subject and object.
+        Predicate, subject, and object.
     """
     return read_atom(text, REF, TERM)
 
@@ -204,12 +204,12 @@ class Node:
 
     def mapping(self: Self) -> Iterator[tuple[str, str, Node]]:
         """
-        Iterate over keys, inline values and child nodes.
+        Iterate over keys, inline values, and child nodes.
 
         Yields
         ------
         tuple
-            Field name, inline value and source node.
+            Field name, inline value, and source node.
 
         Raises
         ------

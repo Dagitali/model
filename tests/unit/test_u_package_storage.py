@@ -1,7 +1,7 @@
 """
 :mod:`tests.unit.test_u_package_storage` module.
 
-Check stable lock bytes, storage paths and invalid package metadata.
+Check stable lock bytes, storage paths, and invalid package metadata.
 """
 
 from pathlib import Path
@@ -19,7 +19,7 @@ class TestPackageStorage:
     """Preserve the on-disk project layout across storage changes."""
 
     def test_encoding(self: Self) -> None:
-        """Keep sorted keys, UTF-8 text and the final newline."""
+        """Keep sorted keys, UTF-8 text, and the final newline."""
         assert encoded({'z': 'π', 'a': 1}) == '{\n  "a": 1,\n  "z": "π"\n}\n'.encode()
 
     def test_imports(self: Self) -> None:

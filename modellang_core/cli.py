@@ -1,7 +1,7 @@
 """
 :mod:`modellang_core.cli` module.
 
-Dispatch MODEL commands for compilation, inference and proof checking.
+Dispatch MODEL commands for compilation, inference, and proof checking.
 
 Notes
 -----
@@ -50,7 +50,7 @@ def encode(
     name: str,
 ) -> str:
     """
-    Compile simple English facts, rules and questions.
+    Compile simple English facts, rules, and questions.
 
     Parameters
     ----------
@@ -136,7 +136,7 @@ def decode(
         Parameters
         ----------
         atom : tuple
-            Predicate, subject and object of the assertion.
+            Predicate, subject, and object of the assertion.
 
         Returns
         -------

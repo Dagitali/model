@@ -595,7 +595,7 @@ class Repl:
         Parameters
         ----------
         line : str
-            Command, sentence or block fragment.
+            Command, sentence, or block fragment.
 
         Returns
         -------

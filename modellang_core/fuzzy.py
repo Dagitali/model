@@ -1,7 +1,7 @@
 """
 :mod:`modellang_core.fuzzy` module.
 
-Exact fuzzy membership, set operations and inclusive alpha cuts.
+Exact fuzzy membership, set operations, and inclusive alpha cuts.
 """
 
 from __future__ import annotations
@@ -362,7 +362,7 @@ def collect(
     Returns
     -------
     dict
-        Definitions, evaluations and proofs.
+        Definitions, evaluations, and proofs.
     """
     sets = definitions(blocks['fuzzy'])
     evaluations: dict[str, Evaluation] = {}
@@ -391,14 +391,14 @@ def describe(
     Parameters
     ----------
     program : Program
-        Parsed ontology, facts, rules and commands.
+        Parsed ontology, facts, rules, and commands.
     args : sequence
         Operands in the order supplied by the caller.
 
     Returns
     -------
     str
-        Formatted members, grades or cuts.
+        Formatted members, grades, or cuts.
 
     Raises
     ------

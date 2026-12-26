@@ -22,7 +22,7 @@ from tests.support import InvalidInputSuite
     ],
 )
 class TestInvalidTimes(InvalidInputSuite):
-    """Reject invalid dates, offsets and UTC rollover before year one."""
+    """Reject invalid dates, offsets, and UTC rollover before year one."""
 
     parse_input = staticmethod(meteorology.timestamp)
 

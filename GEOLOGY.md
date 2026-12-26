@@ -87,7 +87,7 @@ terminal.
 | SedimentaryRock | Sandstone, Limestone, Shale, Conglomerate |
 | MetamorphicRock | Marble, Gneiss, Quartzite, Slate |
 
-The supplied minerals are Quartz, Calcite, Halite, Hematite, Gypsum and Magnetite.  Use ordinary
+The supplied minerals are Quartz, Calcite, Halite, Hematite, Gypsum, and Magnetite.  Use ordinary
 typed facts for additional mineral individuals.
 
 ## Time and Uncertainty
@@ -99,13 +99,13 @@ model geology compare 1000 ka with 1 Ma
 model geology date 1/4 remaining with half-life 50 Ma
 ```
 
-Ages increase into the past.  Units `a`, `ka`, `Ma` and `Ga` represent years, thousands, millions
+Ages increase into the past.  Units `a`, `ka`, `Ma`, and `Ga` represent years, thousands, millions,
 and billions of years.  A value with `±` or `+/-` denotes a closed interval with a nonnegative
 half-width.  MODEL uses exact rational endpoints.  Equal point ages compare EQUAL.  Touching or
 overlapping intervals compare UNKNOWN unless separate evidence determines the order.  These bounds
 carry no probability distribution.
 
-The scale lists older boundaries for four eons, ten eras and twelve Phanerozoic periods.  At 143.1
+The scale lists older boundaries for four eons, ten eras, and twelve Phanerozoic periods.  At 143.1
 Ma both Cretaceous and Jurassic carry a question mark.  Only the enclosing Mesozoic and Phanerozoic
 are certain.  MODEL treats published boundary errors as conservative margins for this lookup.  An
 unquoted error is represented by zero.  Numerical estimates support approximate placement and cannot

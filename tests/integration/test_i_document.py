@@ -1,7 +1,7 @@
 """
 :mod:`tests.integration.test_i_document` module.
 
-Test document extraction, review and source tracing.
+Test document extraction, review, and source tracing.
 
 Notes
 -----
@@ -73,7 +73,7 @@ def model_source(
 
 
 class TestDocuments(WorkspaceSuite):
-    """Exercise document extraction, review and source tracing."""
+    """Exercise document extraction, review, and source tracing."""
 
     def source(
         self: Self,

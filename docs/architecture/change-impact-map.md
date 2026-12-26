@@ -30,11 +30,11 @@ Use these paths to decide which contracts to test before moving code in `modella
 
 | Entry point | Calls and responsibilities | Regression tests under `tests/` |
 | --- | --- | --- |
-| `syntax.parse` | Read the header with `source_syntax` and dispatch to native, legacy or linked parsing. `module_syntax.split` compiles a single source without following imports. | `unit/test_u_source_syntax.py`, `unit/test_u_syntax.py`, `unit/test_u_module_syntax.py` |
+| `syntax.parse` | Read the header with `source_syntax` and dispatch to native, legacy, or linked parsing. `module_syntax.split` compiles a single source without following imports. | `unit/test_u_source_syntax.py`, `unit/test_u_syntax.py`, `unit/test_u_module_syntax.py` |
 | `modules.link` | `module_loading.load` resolves dependencies before `declarations.bind` validates local declarations and `vocabulary.read_labels` checks localized names. | `unit/test_u_module_loading.py`, `unit/test_u_declarations.py`, `unit/test_u_vocabulary.py`, `unit/test_u_modules.py` |
 | `execution.run` | The CLI and editor share `execution.report`. SDK and REPL questions use `execution.bind`. Each request gets its own validated state. | `unit/test_u_execution.py`, `integration/test_i_editor.py`, `integration/test_i_repl.py` |
 | `client_requests.resolve_input` | Read a file or accept source text. Preserve SDK errors and translate model failures with `client_requests.sdk_errors`. | `unit/test_u_client_requests.py`, `integration/test_i_sdk.py` |
-| `validation.prepare` | Parse the program, derive facts with `logic.close`, verify the derivation and validate the linked constraints. Programs with formulas also go through `Prover.consistent`. | `unit/test_u_validation.py`, `unit/test_u_prover.py`, `integration/test_i_release.py` |
+| `validation.prepare` | Parse the program, derive facts with `logic.close`, verify the derivation, and validate the linked constraints. Programs with formulas also go through `Prover.consistent`. | `unit/test_u_validation.py`, `unit/test_u_prover.py`, `integration/test_i_release.py` |
 | `certificates.pack` | Call `kernel.replay` on the assembled certificate. Keep the standalone kernel independent of the parser and solver. | `integration/test_i_certificates.py`, `unit/test_u_kernel.py` |
 | `reasoning.execute` | `routing.Request.route` selects engines. After execution, `evidence` prepares the SDK result and terminal report. | `unit/test_u_routing.py`, `unit/test_u_evidence.py`, `integration/test_i_reasoning.py`, `integration/test_i_invariants.py` |
 | `protocol.dispatch` | Forward SDK requests to `v1`. The check operation uses `validation.checked`, ask and select use `reasoning._logic`, and infer sends a request to `reasoning.execute`. | `integration/test_i_sdk_transport.py`, `meta/repository/test_m_public_api.py` |
@@ -68,19 +68,19 @@ in `integration/test_i_release.py`.
 
 ## Review Lenses
 
-For CLI changes, compare defaults, path resolution, diagnostics and exit codes for valid and
+For CLI changes, compare defaults, path resolution, diagnostics, and exit codes for valid and
 malformed inputs.  Review the [interface checklist] before changing a public contract.  See
 [shared procedures] for the MODEL policies that apply to each review.
 
 For parser changes, compare diagnostic locations as well as accepted syntax.  For reasoning changes,
-exercise a proved claim, a counterexample and a case with insufficient evidence.  Compare SDK output
-and CLI verdicts for the same input when a change affects both.
+exercise a proved claim, a counterexample, and a case with insufficient evidence.  Compare SDK
+output and CLI verdicts for the same input when a change affects both.
 
 For dependency changes, compare the supported Python versions and runtime requirements with the
 [CI dependency matrix].  Keep constraints used only in CI separate from published version ranges.
 
 For delivery changes, check the triggering event, job permissions, pinned actions, required check
-names, selected version and artifact hashes.  Use the [release playbook] to plan validation and the
+names, selected version, and artifact hashes.  Use the [release playbook] to plan validation and the
 [hosted settings audit] to verify approvals separately.
 
 ## Boundary Rules

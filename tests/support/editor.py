@@ -196,7 +196,7 @@ class EditorSuite(FileSuite):
         Returns
         -------
         object
-            Method-specific result, such as a location, list or null.
+            Method-specific result, such as a location, list, or null.
         """
         params = dict(textDocument=document or self.doc, **extras)
         if '/' not in method:

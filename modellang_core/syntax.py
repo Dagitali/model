@@ -128,7 +128,7 @@ def compile_native(
     concepts: bool = False,
 ) -> Program:
     """
-    Compile native declarations, facts, rules and pending commands.
+    Compile native declarations, facts, rules, and pending commands.
 
     Parameters
     ----------
@@ -142,12 +142,12 @@ def compile_native(
     Returns
     -------
     Program
-        Ontology name, ground facts, rules and commands.
+        Ontology name, ground facts, rules, and commands.
 
     Raises
     ------
     ValueError
-        If a header, section or statement is malformed.
+        If a header, section, or statement is malformed.
     """
     n = tree(source)
     facts = Facts()
@@ -168,7 +168,7 @@ def compile_native(
         Parameters
         ----------
         a : tuple
-            Predicate, subject and object of the assertion.
+            Predicate, subject, and object of the assertion.
         """
         n.check(not variables([a]), 'expected a ground fact')
         facts.setdefault(a, f'fact line {n.line}')
@@ -538,7 +538,7 @@ def parse(
     Returns
     -------
     Program
-        Name, ground facts, rules and pending commands.
+        Name, ground facts, rules, and pending commands.
 
     Raises
     ------
@@ -626,7 +626,7 @@ def compact(
     Parameters
     ----------
     a : tuple
-        Predicate, subject and object of the assertion.
+        Predicate, subject, and object of the assertion.
 
     Returns
     -------

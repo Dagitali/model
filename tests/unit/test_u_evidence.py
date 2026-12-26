@@ -12,7 +12,7 @@ from modellang_core import evidence, reasoning
 
 
 class TestEvidence:
-    """Preserve status, trace order and optional SDK fields."""
+    """Preserve status, trace order, and optional SDK fields."""
 
     def test_empty_projection(self: Self) -> None:
         """Keep zero matches distinct from an omitted projection."""

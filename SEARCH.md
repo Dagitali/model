@@ -80,10 +80,10 @@ uv run model search examples/search/arithmetic.model
 uv run model search examples/search/geometry.model --budget 1
 ```
 
-The standalone command runs automatic search on first-order formula goals, Horn theorems and ground
-proof requests in linked first-order MODEL files.  It does not require a strategies
-section.  Source validation still applies.  Use `model prove` for dedicated probability, modal and
-recursive induction sections or to check a supplied strategy.
+The standalone command runs automatic search on first-order formula goals, Horn theorems, and ground
+proof requests in linked first-order MODEL files.  It does not require a strategies section.  Source
+validation still applies.  Use `model prove` for dedicated probability, modal, and recursive
+induction sections or to check a supplied strategy.
 
 With no filter, search visits goals in compiler order.  It may reuse earlier successful lemmas and
 theorems.  A focused search accepts a unique short or qualified goal name.  It tries earlier goals
@@ -101,7 +101,7 @@ unproved goal never supplies evidence.  Cycles in the rules cannot prove a fact 
 | Atomic membership or relation | Backward chaining with local lemmas |
 | Other goals | Direct entailment |
 
-[Logic] demonstrates lemma reuse, contraposition and conjunction.  [Arithmetic] includes a proof
+[Logic] demonstrates lemma reuse, contraposition, and conjunction.  [Arithmetic] includes a proof
 that the product of consecutive natural numbers is even.
 
 ## How MODEL Checks the Result
@@ -134,7 +134,7 @@ Each search call has a 1.5-second timeout.  Validation and initial consistency c
 A focused search may also spend a budget on each earlier candidate.  Exit codes are 0 for all
 requested goals proved, 1 for an unresolved or refuted goal, and 2 for invalid input.  JSON includes
 the methods attempted, number of checks, selected premise labels, assumptions, intermediate claims,
-dependencies and any reason for an unresolved result.
+dependencies, and any reason for an unresolved result.
 
 ## Python and Database History
 

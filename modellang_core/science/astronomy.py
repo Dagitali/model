@@ -232,7 +232,7 @@ def orbit(
     Parameters
     ----------
     program : Program
-        Parsed ontology, facts, rules and commands.
+        Parsed ontology, facts, rules, and commands.
     name : str
         Identifier to look up or declare.
 
@@ -266,14 +266,14 @@ def evaluate(
     program: Program | None = None,
 ) -> str:
     """
-    Evaluate a distance, light time or orbit request.
+    Evaluate a distance, light time, or orbit request.
 
     Parameters
     ----------
     args : sequence
         Operands in the order supplied by the caller.
     program : Program, optional
-        Parsed ontology, facts, rules and commands.
+        Parsed ontology, facts, rules, and commands.
 
     Returns
     -------
@@ -311,7 +311,7 @@ def _render_command(
     Parameters
     ----------
     args : argparse.Namespace
-        Orbit, report or conversion operands.
+        Orbit, report, or conversion operands.
 
     Returns
     -------

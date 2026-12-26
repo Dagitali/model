@@ -46,7 +46,7 @@ class TestMakeEnvironment(SubtestSuite):
     """
 
     def test_environment_paths(self: Self) -> None:
-        """Keep drive letters, network shares and spaces intact in PATH."""
+        """Keep drive letters, network shares, and spaces intact in PATH."""
         cases = (
             ('Windows_NT', r'C:\Dev Tools\env', 'C:/Dev Tools/env/Scripts', ';'),
             ('Windows_NT', r'\\host\dev\env', '//host/dev/env/Scripts', ';'),
@@ -219,7 +219,7 @@ class TestMakeEnvironment(SubtestSuite):
         directory: str,
     ) -> None:
         """
-        Reject empty paths, the checkout and filesystem roots before uv.
+        Reject empty paths, the checkout, and filesystem roots before uv.
 
         Parameters
         ----------

@@ -5,7 +5,7 @@ Launch MODEL from a source checkout.
 
 Notes
 -----
-The wrapper also exposes the original parsing, inference and proof functions.
+The wrapper also exposes the original parsing, inference, and proof functions.
 """
 
 from modellang_core import close, decode, encode, parse, run, verify

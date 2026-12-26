@@ -31,7 +31,7 @@ selection.
 
 ## Local Checks
 
-Use Git, uv and GNU Make from the repository root.  Python 3.13 is the development default.  The
+Use Git, uv, and GNU Make from the repository root.  Python 3.13 is the development default.  The
 runtime and quality checks run on Python 3.13 and 3.14.  The optional quality group installs Popo
 from a pinned Git revision.
 
@@ -61,7 +61,7 @@ node tools/test_grammar.cjs
 Edit the root `ROADMAP.md` when bumping the package version.  Move the current release from planned
 to delivered, describe what shipped, and link its guide.  Keep unfinished work under a later target
 and retain prior history.  Review the next milestone.  The release verifier rejects stale versions,
-duplicates and out-of-order rows.  It compares the source distribution and VS Code copy byte for
+duplicates, and out-of-order rows.  It compares the source distribution and VS Code copy byte for
 byte with the root file.  CI also publishes the standalone roadmap with the build artifacts.
 
 ## Build the Distributions
@@ -75,13 +75,13 @@ uv run python tools/verify_release.py
 ```
 
 The verifier checks the wheel metadata, command entry point, packaged ontologies, source archive,
-extension manifest and optional tag argument.  To test the resulting installation, install the wheel
-in a separate environment, change to a directory outside the source tree and run `model prove` on a
-copy of `examples/standard.model`.
+extension manifest, and optional tag argument.  To test the resulting installation, install the
+wheel in a separate environment, change to a directory outside the source tree and run `model prove`
+on a copy of `examples/standard.model`.
 
 ## Automation
 
-See [CI and delivery] for triggers, permissions, compatibility checks and artifact handling.  Read
+See [CI and delivery] for triggers, permissions, compatibility checks, and artifact handling.  Read
 [Trusted Publishing] before merging to `develop` or preparing an annotated release tag.
 
 ## Components
@@ -92,7 +92,7 @@ relative to `modellang_core/` unless a different directory is shown.
 | Component | Where to Look |
 | --- | --- |
 | Command dispatch and controlled-English adapter | `cli.py` |
-| Parsing, linking and ontology checks | `syntax.py`, `logic.py` and `modules.py` |
+| Parsing, linking, and ontology checks | `syntax.py`, `logic.py`, and `modules.py` |
 | Natural sciences | `science/` and shared SI conversions in `si.py` |
 | Mathematical domains | `math/algebra.py`, `math/category.py`, and `math/expressions.py` |
 | Mathematical reasoning | `formulas.py`, `integers.py`, `prover.py`, and `strategies.py` |
@@ -109,20 +109,21 @@ relative to `modellang_core/` unless a different directory is shown.
 Run the standalone verifier with
 `python3 -IS modellang_core/kernel.py examples/proofs/squares.modelproof`.
 
-With Lean 4 on PATH, the [Lean tests] also exercise generated proofs, rejection of an invalid proof
+With Lean 4 on PATH, the [Lean tests] also exercise generated proofs, rejection of an invalid proof,
 and round trips between MODEL and Lean.  The reference toolchain is Lean 4.24.0.  See
 [Lean interchange] for the supported declarations.
 
 ### Ontology Packages
 
 Package tests use temporary local projects and a local Git repository.  Install Git to exercise tag
-backtracking.  After editing a bundled project, refresh its lock, rebuild its archive and regenerate
-the Markdown in `projects/artifacts`.  Run `model sync projects/lesson --frozen --offline` to check
-the published example.  See the [package guide] for the three-package lesson.
+backtracking.  After editing a bundled project, refresh its lock, rebuild its archive, and
+regenerate the Markdown in `projects/artifacts`.  Run
+`model sync projects/lesson --frozen --offline` to check the published example.  See the
+[package guide] for the three-package lesson.
 
 ## Language Server and Client
 
-The stdio server lives in `modellang_core/server.py`.  The document index, completion and proof
+The stdio server lives in `modellang_core/server.py`.  The document index, completion, and proof
 analysis are in `modellang_core/editor.py`.  Run
 `python -m pytest tests/integration/test_i_editor.py` to exercise the server.
 
@@ -139,7 +140,7 @@ python tools/build_vsix.py
 The client test connects a real JSON-RPC stream to `model lsp` and supplies in-memory VS Code UI
 functions.  The optional `tools/test_editor.cjs` script is for the desktop VS Code extension test
 host.  Give that host an isolated profile and a disposable workspace containing a copy of
-`examples/proofs/squares.model`.  It edits a test buffer, reverts it and writes `result.txt`.  Keep
+`examples/proofs/squares.model`.  It edits a test buffer, reverts it, and writes `result.txt`.  Keep
 the generated `node_modules` out of the release archive.
 
 ## Distribution Readiness

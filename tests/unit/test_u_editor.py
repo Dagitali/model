@@ -1,7 +1,7 @@
 """
 :mod:`tests.unit.test_u_editor` module.
 
-Test editor cursor offsets, local file URIs and workspace limits.
+Test editor cursor offsets, local file URIs, and workspace limits.
 """
 
 from collections.abc import Callable

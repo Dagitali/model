@@ -49,9 +49,9 @@ square-root problems.  The real domain admits two solutions while the integer do
 
 | Feature | Meaning |
 | --- | --- |
-| symbols | Module-local algebraic indeterminates. Use Natural, Integer, Rational or Real, or ℕ, ℤ, ℚ or ℝ. Naturals include zero. |
+| symbols | Module-local algebraic indeterminates. Use Natural, Integer, Rational, or Real, or ℕ, ℤ, ℚ, or ℝ. Naturals include zero. |
 | expand, simplify, factor | Transform polynomials in one or more symbols with exact rational coefficients. MODEL compares the expanded difference to zero before displaying the result. |
-| solve | Solve a univariate polynomial comparison over the selected symbol's domain. Use =, ≠, <, ≤, > or ≥. |
+| solve | Solve a univariate polynomial comparison over the selected symbol's domain. Use =, ≠, <, ≤, >, or ≥. |
 | algebra | Named output calculations. Refer to declared symbols and numeric constants. Output labels are not variables or logical premises. |
 
 Use explicit multiplication.  Polynomial powers must have integer exponents from 0 through 100.
@@ -124,7 +124,7 @@ induction hypothesis becomes available.  For the example, the product at the nex
 the current product by 2(n+1), an even number.  Thus adding it preserves evenness.  The interpreter
 applies the induction principle after Z3 establishes both obligations.
 
-Use an outer universal binder over Natural, Integer or Real for user-written steps.  A step can
+Use an outer universal binder over Natural, Integer, or Real for user-written steps.  A step can
 reference that bound variable.  Induction requires Natural.  The other methods also support
 automatic checks without intermediate steps.  Contraposition requires an implication.  A strategy
 attaches to a named formula goal in the current module.  Algebra symbols such as x do not bind
@@ -148,7 +148,7 @@ certificate.  In a contradiction argument, a solver may establish inconsistency 
 PROVED means the plan succeeded.  A failed obligation is marked NOT ESTABLISHED or INCONCLUSIVE.  If
 the premises entail the negation of the original goal, the result is REFUTED.  Otherwise a failed
 plan is UNPROVED.  The run command returns exit code 1 for unsuccessful proofs and 2 for invalid
-input.  The check command validates declarations, plan shapes and premise consistency without
+input.  The check command validates declarations, plan shapes, and premise consistency without
 attempting the proof steps.
 
 ## Compatibility

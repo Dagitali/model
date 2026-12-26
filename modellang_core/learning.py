@@ -53,7 +53,7 @@ def assumptions(
     Yields
     ------
     tuple
-        Assumption number, section and statement.
+        Assumption number, section, and statement.
     """
     for i, line in enumerate(text.splitlines(), 1):
         if m := MARKER.fullmatch(line):
@@ -267,7 +267,7 @@ def _trial(
     Returns
     -------
     tuple
-        Goal, temporary premises, closure and predicate index.
+        Goal, temporary premises, closure, and predicate index.
 
     Raises
     ------
@@ -294,7 +294,7 @@ def diagnose(
     Parameters
     ----------
     program : Program
-        Parsed ontology, facts, rules and commands.
+        Parsed ontology, facts, rules, and commands.
     request : object
         Operation and arguments to process.
 
@@ -332,7 +332,7 @@ def propose(
     Parameters
     ----------
     program : Program
-        Parsed ontology, facts, rules and commands.
+        Parsed ontology, facts, rules, and commands.
     request : object
         Operation and arguments to process.
     custom : object, optional

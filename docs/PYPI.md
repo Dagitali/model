@@ -15,7 +15,7 @@ Maintainer Notes
 
 **Mathematical Ontology Decoder/Encoder Language**
 
-MODEL lets you describe relationships, derive facts and check mathematical claims.  Use the
+MODEL lets you describe relationships, derive facts, and check mathematical claims.  Use the
 interactive shell to explore a question, the command line to check an ontology, or the [Python SDK]
 to integrate reasoning into an application.
 
@@ -49,7 +49,7 @@ MODEL reports `PROVED Tile is_a Quadrilateral`.  The explanation shows how each 
 ## Documentation
 
 Follow the [first ontology tutorial] to write a file, or browse the [user manual],
-[language reference] and [documentation index].  The [project overview] covers the available
+[language reference], and [documentation index].  The [project overview] covers the available
 reasoning engines and examples.  See the [release notes] for compatibility changes and the
 [support guide] for help.
 

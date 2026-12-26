@@ -91,15 +91,15 @@ flowchart TD
 1. **Suggest** searches for a one-way mapping of every source symbol to a distinct target symbol of
    the same kind.  Attributes must share a scalar type.  Extra target symbols are allowed.  Each
    candidate earns one point per matching explicit feature, including directed facts, subclass
-   edges, signatures, rules and premise formulas.  Variable names are normalized.  Overlap in the
+   edges, signatures, rules, and premise formulas.  Variable names are normalized.  Overlap in the
    local structure of unpinned symbols breaks score ties.  Theorems contribute no points.
 2. **Review** the JSON and edit the plan.  The search keeps up to 64 partial mappings at each step
    and accepts up to 32 source and 64 target symbols.  When pruned is true, a better mapping may
    have been discarded. best_ties counts surviving leaders before the output limit.  Supply repeated
    --pin options or choose --rank 1 or another displayed rank when leaders tie.  A plausible analogy
    still needs human interpretation.
-3. **Verify** checks both inputs independently.  Signatures must match mapped domains, ranges and
-   cardinalities.  The target must entail every translated fact, rule, axiom and definition.
+3. **Verify** checks both inputs independently.  Signatures must match mapped domains, ranges, and
+   cardinalities.  The target must entail every translated fact, rule, axiom, and definition.
    Indirect proofs count even if the structural score was low.  A VERIFIED mapping establishes
    preservation in this direction only.  It says nothing about real-world identity or the converse.
 4. **Transfer** requires a verified mapping and proofs of each selected claim in the source and its
@@ -111,15 +111,16 @@ flowchart TD
 
 ## Files and Diagnostics
 
-A plan contains only ontology, version and analogy.  Use local symbol names.  Both .model paths must
-resolve inside the plan directory or its descendants.  Keep the export in a directory containing the
-target or one of its ancestors.  Use two distinct standalone first-order object ontologies.
-Attributes, imported theories, specialized mathematical and modal sections, and structured proof
-scripts are outside this release's comparison fragment.  Unnamed prove commands do not transfer.
+A plan contains only ontology, version, and analogy.  Use local symbol names.  Both .model paths
+must resolve inside the plan directory or its descendants.  Keep the export in a directory
+containing the target or one of its ancestors.  Use two distinct standalone first-order object
+ontologies.  Attributes, imported theories, specialized mathematical and modal sections, and
+structured proof scripts are outside this release's comparison fragment.  Unnamed prove commands do
+not transfer.
 
 Use `model analogy verify PLAN --json` for the mapping status, individual obligations, selected
-premises, input text hashes and reasons for blocked transfers.  Exit codes are 0 for success, 1 for
-blocked verification and 2 for invalid input or file errors.  A blocked export is an error.
+premises, input text hashes, and reasons for blocked transfers.  Exit codes are 0 for success, 1 for
+blocked verification, and 2 for invalid input or file errors.  A blocked export is an error.
 Verification reads the current inputs.  Database reports capture the comparison at import time.
 
 ```sh

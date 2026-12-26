@@ -72,7 +72,7 @@ def integers(
 @dataclass(frozen=True)
 class Run:
     """
-    Record a finite search, its trace and its verified outcome.
+    Record a finite search, its trace, and its verified outcome.
 
     Attributes
     ----------
@@ -102,12 +102,12 @@ class Run:
 
     def summary(self: Self) -> str:
         """
-        Summarize the algorithm, target and outcome.
+        Summarize the algorithm, target, and outcome.
 
         Returns
         -------
         str
-            Algorithm, target and search outcome.
+            Algorithm, target, and search outcome.
         """
         outcome = 'absent' if self.result is None else f'index {self.result}'
         return f'{self.algorithm} for {self.target} in {self.array} — {outcome} · {len(self.steps)}/{self.bound} probes · {'checked' if self.supplied else 'generated'} trace'
@@ -165,7 +165,7 @@ def search(
     Returns
     -------
     Run
-        Verified trace, result and step bound.
+        Verified trace, result, and step bound.
     """
     binary = algorithm == 'BinarySearch'
     require(binary or algorithm == 'LinearSearch', 'unknown search algorithm')
@@ -324,7 +324,7 @@ def evaluate(
     args : sequence
         Operands in the order supplied by the caller.
     program : Program
-        Parsed ontology, facts, rules and commands.
+        Parsed ontology, facts, rules, and commands.
 
     Returns
     -------

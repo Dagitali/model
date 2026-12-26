@@ -57,7 +57,7 @@ def _numeric_claim(
     Returns
     -------
     tuple or None
-        Bound variable, numeric domain and predicate when applicable.
+        Bound variable, numeric domain, and predicate when applicable.
     """
     match tree:
         case 'math', ('∀', variable, ('type', domain), predicate) if domain in (
@@ -155,7 +155,7 @@ def build(
     Returns
     -------
     tuple
-        Method, initial context, assumptions and obligations.
+        Method, initial context, assumptions, and obligations.
     """
     z = prover.z
     method = plan['method']

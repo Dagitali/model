@@ -5,7 +5,7 @@ Test taxonomic membership and anatomical composition.
 
 Notes
 -----
-Exercise nested parts, skipped ranks and imported names.
+Exercise nested parts, skipped ranks, and imported names.
 """
 
 from collections.abc import Callable
@@ -72,7 +72,7 @@ SMALL = (
     ],
 )
 class TestInvalidRelationships(InvalidInputSuite):
-    """Detect cycles, conflicting ranks and multiple parents."""
+    """Detect cycles, conflicting ranks, and multiple parents."""
 
     prefix = SMALL + 'facts:\n  - '
     parse_input = staticmethod(partial(checked, path=FILE))

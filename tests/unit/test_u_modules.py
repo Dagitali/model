@@ -151,7 +151,7 @@ class TestInvalidDeclarations(InvalidParseSuite):
 
 
 class TestModuleImports(ModuleSuite):
-    """Check module resolution, scope and namespace isolation."""
+    """Check module resolution, scope, and namespace isolation."""
 
     def test_empty_buffer(self: Self) -> None:
         """Prefer unsaved empty text until the editor overlay is removed."""
@@ -247,7 +247,7 @@ class TestModuleImports(ModuleSuite):
     ids=['no-path', 'zero', 'variable-type', 'rule-domain', 'rule-range'],
 )
 class TestInvalidModules(InvalidInputSuite):
-    """Reject pathless imports, nonpositive values and mistyped rules."""
+    """Reject pathless imports, nonpositive values, and mistyped rules."""
 
 
 @InvalidInputSuite.cases(

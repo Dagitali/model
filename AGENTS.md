@@ -31,33 +31,33 @@ system-level instructions take precedence.
 
 ## Repository Boundaries
 
-- Preserve language headers, proof outcomes, diagnostic locations and runtime validation.  Keep SDK
+- Preserve language headers, proof outcomes, diagnostic locations, and runtime validation.  Keep SDK
   v1 output compatible, including error fields.
 - Keep the standalone proof kernel independent of the installed package.  Treat solver uncertainty
   as uncertainty.  Add a counterexample or an inconclusive case for reasoning changes.
-- Keep the distribution name `modellang-core`, import `modellang_core` and CLI `model` distinct.
+- Keep the distribution name `modellang-core`, import `modellang_core`, and CLI `model` distinct.
 
 ## Agent Operating Model
 
 Read [CONTRIBUTING.md] and inspect `git status --short` before editing.  Preserve unrelated work.
-Do not stage, commit, push, tag or publish without authorization.
+Do not stage, commit, push, tag, or publish without authorization.
 
 ## Repository Map
 
-Use the [architecture map] to trace a command from the CLI through the parser, reasoning engines and
-proof verifier.  The [source inventory] links public contracts to their implementations.  Follow
+Use the [architecture map] to trace a command from the CLI through the parser, reasoning engines,
+and proof verifier.  The [source inventory] links public contracts to their implementations.  Follow
 [the change impact map] to select tests across affected components.  The [test layout] maps each
 suite to its Make target.
 
 Shared references include the [agent workflow] and [task templates] for planning, the
-[Python testing guide] for selecting cases and [Python and repository tooling lessons] for
+[Python testing guide] for selecting cases, and [Python and repository tooling lessons] for
 troubleshooting.  The [release playbook] covers release planning.  MODEL’s validation commands and
 authorization boundaries apply throughout.
 
 ## Development Policy
 
-- Edit runtime ranges in `pyproject.toml`, mirror them in `requirements.txt` and refresh `uv.lock`.
-- Keep generated bundles, archives and locks in sync with their sources.  Edit
+- Edit runtime ranges in `pyproject.toml`, mirror them in `requirements.txt`, and refresh `uv.lock`.
+- Keep generated bundles, archives, and locks in sync with their sources.  Edit
   `editors/vscode/client.js` before regenerating the extension bundle.
 - Include a minimal regression test and a matching example for behavior changes.
 
@@ -65,18 +65,18 @@ authorization boundaries apply throughout.
 
 Preserve Python 3.13 support.  Use the locked Ruff configuration for import order and formatting.
 Follow [Python source conventions] for NumPy-style docstrings, 79-column documentation, precise
-boundary types and one parameter per line.  Preserve the distinction between raised errors and
+boundary types, and one parameter per line.  Preserve the distinction between raised errors and
 returned diagnostics.  Keep declaration dependencies intact when grouping functions.  Keep the
 public contract tests and [API guide] synchronized with exports.
 
 ## Documentation Obligations
 
 Follow the [file policies] for Markdown headers.  Use Title Case for headings, GitHub release
-categories and issue form labels.  Match the wording and capitalization of each contents entry to
+categories, and issue form labels.  Match the wording and capitalization of each contents entry to
 its heading.  Group reference definitions at the end of the file, sorted by destination and then by
 label.
 
-Follow the [documentation synchronization guide] to update examples, public documentation and the
+Follow the [documentation synchronization guide] to update examples, public documentation, and the
 [unreleased changelog] when behavior changes.
 
 ## Validation Commands
@@ -93,7 +93,7 @@ Follow the [documentation synchronization guide] to update examples, public docu
 
 Use the [branch routing guide] for pull requests.  Read the [delivery rules] before changing
 automation.  Keep CI actions pinned to full SHAs and publication credentials confined to CD upload
-jobs.  Never put credentials, private inputs or unredacted logs in examples or reports.
+jobs.  Never put credentials, private inputs, or unredacted logs in examples or reports.
 
 ## Release Readiness
 
@@ -107,7 +107,7 @@ Run `make setup` and `make check` from the repository root.
 
 ## Completion Report
 
-Summarize the change, checks run, skipped checks and remaining compatibility risks.  Distinguish
+Summarize the change, checks run, skipped checks, and remaining compatibility risks.  Distinguish
 local results from hosted workflow and publication results.
 
 [architecture map]: ARCHITECTURE.md

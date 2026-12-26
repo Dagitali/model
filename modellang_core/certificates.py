@@ -158,12 +158,12 @@ def horn_payload(
     Parameters
     ----------
     program : Program
-        Parsed ontology, facts, rules and commands.
+        Parsed ontology, facts, rules, and commands.
 
     Returns
     -------
     dict
-        Ground facts, rules, claims and source lock.
+        Ground facts, rules, claims, and source lock.
     """
     _, facts, rules, commands = program
     lock = manifest(program)
@@ -225,7 +225,7 @@ def certificate(
     Parameters
     ----------
     program : Program
-        Parsed ontology, facts, rules and commands.
+        Parsed ontology, facts, rules, and commands.
 
     Returns
     -------

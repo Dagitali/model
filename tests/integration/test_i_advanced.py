@@ -250,7 +250,7 @@ class TestAdvanced(SubtestSuite):
         verdict: str,
     ) -> None:
         """
-        Check quantifier scope, implication direction and mathematical claims.
+        Check quantifier scope, implication direction, and mathematical claims.
 
         Parameters
         ----------

@@ -87,7 +87,7 @@ class ReplSuite:
         *lines: str,
     ) -> str:
         """
-        Feed statements, queries and commands to the current workspace.
+        Feed statements, queries, and commands to the current workspace.
 
         Parameters
         ----------

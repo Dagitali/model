@@ -151,7 +151,7 @@ class Expression(TreeParser):
 
     def primary(self: Self) -> tuple[Any, ...]:
         """
-        Parse a literal, reference, call or binding expression.
+        Parse a literal, reference, call, or binding expression.
 
         Returns
         -------

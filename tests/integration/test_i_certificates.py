@@ -100,7 +100,7 @@ strategies:
         assert out.count('PROVED theorem') == 15
 
     def test_invalid_envelopes(self: Self) -> None:
-        """Reject empty, malformed and incomplete certificates."""
+        """Reject empty, malformed, and incomplete certificates."""
         assert 'Expecting value' in cli_error('verify', '-', source='')
         for invalid in ('null', '[]', '{"format":"MODEL-Horn/1"}'):
             assert 'malformed certificate' in cli_error('verify', '-', source=invalid)

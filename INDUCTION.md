@@ -142,16 +142,16 @@ successful proof.
 - PROVED requires all cases.  REFUTED requires a concrete disagreement.  UNKNOWN indicates an
   unresolved structural claim.  OPEN identifies a case without a completed proof.
 - Arithmetic supports integer literals, parentheses, unary signs, addition, subtraction,
-  multiplication, division by nonzero rational constants and powers written with ^ or **.
+  multiplication, division by nonzero rational constants, and powers written with ^ or **.
   Expressions use exact rational coefficients.  A recurrence step may be at most linear in
   `previous`, with polynomial coefficients in n.
-- Each expression is limited to 512 characters, literal integer exponents from 0 through 12 and
+- Each expression is limited to 512 characters, literal integer exponents from 0 through 12, and
   intermediate polynomial degree at most 16.  Expansion and coefficient limits also apply.  Sequence
   discovery retains its degree-six limit.
 - The checker covers first-order recurrences and finite, single-type constructor trees.  It does not
-  implement mutual recursion, arbitrary recursive functions or general inequality proofs.  Induction
-  traces are stored in the linked IR.  Portable .modelproof certificates remain limited to positive
-  Horn goals.
+  implement mutual recursion, arbitrary recursive functions, or general inequality proofs.
+  Induction traces are stored in the linked IR.  Portable .modelproof certificates remain limited to
+  positive Horn goals.
 
 [altered recurrence]: examples/induction/divergent.model
 [Lists]: examples/induction/lists.model

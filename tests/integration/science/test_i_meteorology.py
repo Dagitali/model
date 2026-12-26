@@ -5,7 +5,7 @@ Test comparisons of weather observations.
 
 Notes
 -----
-Check station, time, duration and unit compatibility.
+Check station, time, duration, and unit compatibility.
 """
 
 from collections.abc import Callable

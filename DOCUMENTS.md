@@ -12,10 +12,10 @@ Maintainer Notes
 
 # Building an Ontology from English Documents
 
-MODEL reads UTF-8 text, Markdown and Word .docx files locally.  A deterministic English grammar
+MODEL reads UTF-8 text, Markdown, and Word .docx files locally.  A deterministic English grammar
 proposes statements.  It can recognize several forms of the same idea, but it can miss a
 qualification or misclassify an unfamiliar phrase.  Review the proposed meanings before relying on
-the ontology.  No language model, network service or API key is needed.
+the ontology.  No language model, network service, or API key is needed.
 
 - [Try the Geometry Example](#try-the-geometry-example)
 - [Review Your Own Document](#review-your-own-document)
@@ -75,7 +75,7 @@ uv run model document build notes.docx --name Lesson --review notes.review.json 
 uv run model document trace lesson.model --against notes.docx
 ```
 
-Review each sentence's quote, role, normalized terms and proposal.  A consistent preview means the
+Review each sentence's quote, role, normalized terms, and proposal.  A consistent preview means the
 included premises passed MODEL's validation.  It does not establish their truth.  A blocked preview
 includes a diagnostic.  Revise or exclude the conflicting rows and rebuild.
 
@@ -99,9 +99,9 @@ For example, change the decision in the existing sentence row and add the second
 }
 ```
 
-The default build includes recognized statements, omits held ones and prints their IDs to standard
+The default build includes recognized statements, omits held ones, and prints their IDs to standard
 error.  Use `--strict` to reject any outstanding hold.  Either mode rejects inconsistent premises,
-conflicting functional values, duplicate definitions, definition cycles, invalid names and empty
+conflicting functional values, duplicate definitions, definition cycles, invalid names, and empty
 results.  Commands print to standard output unless `-o` names a new file.  They do not overwrite
 existing files.
 
@@ -123,14 +123,14 @@ existing files.
 Names use up to three capitalized ASCII words.  Class phrases use up to three words and simple
 plural normalization.  Numeric quantities accept digits or zero through twelve.  Numeric properties
 are single-valued natural counts.  Named relations include part of, depends on, contains, owns,
-teaches, member of, works for and located in.  A generated DocumentEntity class types relation
+teaches, member of, works for, and located in.  A generated DocumentEntity class types relation
 endpoints and property owners without inferring a more specific occupation or category.  Definitions
 participate in first-order reasoning.  Explicit Horn rules also contribute to the stored
 materialized facts.
 
 The [school document] and [its ontology] show named people and relations.  The reader holds
-unsupported wording, pronouns, alternatives, qualified claims and suspected identity statements.
-Recognized question, exercise, theorem and conjecture headings mark potential goals.  Quotation and
+unsupported wording, pronouns, alternatives, qualified claims, and suspected identity statements.
+Recognized question, exercise, theorem, and conjecture headings mark potential goals.  Quotation and
 speculation headings trigger review.  Unsupported questions stay on hold.  A replacement is
 interpreted as a standalone sentence, so explicitly mark conjectures in replacements.
 
@@ -147,17 +147,17 @@ rectangle is a quadrilateral.  Every quadrilateral has four sides.  Revision 1 c
 extraction.  Revision 2 contains the sample decisions.  The database also stores the School
 ontology.
 
-The native `citations` block stores a filename, a SHA-256 source URI and a passage map.  Each
-passage has a one-based paragraph, optional heading, zero-based start and exclusive end in Unicode
-characters, original quote, optional replacement and normalized target.  Targets use a section name,
-a slash surrounded by spaces and the selected statement.  Subclass targets use child is_a parent.
-Named conjecture targets use the label and statement.  Duplicate sentences retain separate citations
-to a single statement.  Existing fact and subclass provenance links remain available.
+The native `citations` block stores a filename, a SHA-256 source URI, and a passage map.  Each
+passage has a one-based paragraph, optional heading, zero-based start, and exclusive end in Unicode
+characters, original quote, optional replacement, and normalized target.  Targets use a section
+name, a slash surrounded by spaces, and the selected statement.  Subclass targets use child is_a
+parent.  Named conjecture targets use the label and statement.  Duplicate sentences retain separate
+citations to a single statement.  Existing fact and subclass provenance links remain available.
 
-`trace --against` checks the original byte digest, sentence spans, headings, quotations and replayed
-targets for the cited passages.  It cannot authenticate authorship, establish that a replacement was
-authorized or guarantee that an edited ontology has no additional uncited statements.  Generated
-files contain source excerpts.  Review them before sharing.
+`trace --against` checks the original byte digest, sentence spans, headings, quotations, and
+replayed targets for the cited passages.  It cannot authenticate authorship, establish that a
+replacement was authorized or guarantee that an edited ontology has no additional uncited
+statements.  Generated files contain source excerpts.  Review them before sharing.
 
 ## Input Limits and Python API
 
@@ -167,11 +167,11 @@ skipped until a line containing only the same fence character repeated at least 
 up to three leading spaces and optional trailing whitespace.  For example, inside a block opened
 with `~~~~text`, both `~~~` and `~~~~text` are code.  A line with `~~~~` ends the block.
 
-DOCX extraction reads main-body paragraphs, including table cells, joins text runs and separates
+DOCX extraction reads main-body paragraphs, including table cells, joins text runs, and separates
 paragraphs with two newlines.  Word title and heading styles provide context.  Resolve tracked
-changes first.  Headers, footnotes, comments, images and PDFs are outside this reader.  Paragraph
+changes first.  Headers, footnotes, comments, images, and PDFs are outside this reader.  Paragraph
 and character offsets for Word refer to extracted text.  Limits are 8 MiB per input and uncompressed
-Word body, 3,000 sentences and 500 normalized characters per automatically interpreted sentence.
+Word body, 3,000 sentences, and 500 normalized characters per automatically interpreted sentence.
 
 ```python
 from modellang_core import review_document, build_document, trace_document

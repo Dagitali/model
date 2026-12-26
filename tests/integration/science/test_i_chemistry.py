@@ -5,7 +5,7 @@ Test molecular formulas and stoichiometry.
 
 Notes
 -----
-Check the generated element table, declarations and interactive edits.
+Check the generated element table, declarations, and interactive edits.
 """
 
 from collections.abc import Callable

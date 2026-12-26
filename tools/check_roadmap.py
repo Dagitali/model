@@ -26,7 +26,7 @@ def validate(
     Raises
     ------
     ValueError
-        If a milestone is stale, duplicated, missing or out of order.
+        If a milestone is stale, duplicated, missing, or out of order.
     """
     version = re.sub(r'rc([0-9]+)$', r'-rc.\1', version)
 

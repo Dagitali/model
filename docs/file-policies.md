@@ -30,8 +30,8 @@ Maintainer Notes
 ## Required Files
 
 The `tool.popo.files.required` list in [pyproject.toml] names exact paths relative to the repository
-root.  For example, these three entries cover contributor guidance, documentation and the Python
-typing marker.  The full list also covers release tools, tests and other project files.
+root.  For example, these three entries cover contributor guidance, documentation, and the Python
+typing marker.  The full list also covers release tools, tests, and other project files.
 
 ```toml
 [tool.popo.files]
@@ -57,7 +57,7 @@ reference-footer = true
 brands = ["rc", "v1", "lesson", "npm"]
 ```
 
-The `brands` list preserves the spelling of release and SDK identifiers, the generated lesson name
+The `brands` list preserves the spelling of release and SDK identifiers, the generated lesson name,
 and npm.  See the [validation rules] for accepted setting types and common errors.
 
 ## Markdown Headers and Titles
@@ -66,12 +66,12 @@ Start the header comment with the filename and repository directory on separate 
 copyright notice with a short purpose statement and at least one bullet under `Maintainer Notes`.
 Use the [guide template](#rules-and-templates) for spacing and field order.
 
-Use Title Case for headings.  Preserve package names, version identifiers and code spelling.  Place
+Use Title Case for headings.  Preserve package names, version identifiers, and code spelling.  Place
 the contents list before the first section.  Link each section with its visible heading text and
 indent subsections by two spaces.  Keep reference definitions at the end of the document, sorted by
 destination and then by label.  Compare both strings case-sensitively.  Preserve the original path,
-fragment and URL encoding when sorting.  Put each definition on one line so Popo can check its order
-and placement.
+fragment, and URL encoding when sorting.  Put each definition on one line so Popo can check its
+order and placement.
 
 For example, changing `## First proof` to `## First Proof` preserves the anchor `#first-proof`.
 Update the contents label to `First Proof` as well.  If two headings produce the same anchor, the
@@ -82,7 +82,7 @@ to catch missing sections and incorrect nesting.
 
 ## Rules and Templates
 
-Use this template for `docs/example-guide.md`.  Replace the filename, directory, purpose and
+Use this template for `docs/example-guide.md`.  Replace the filename, directory, purpose, and
 maintainer notes for each guide.  Use `model` for the repository root and include the full directory
 for nested guides, such as `model/docs/tutorials`.
 
@@ -133,8 +133,8 @@ and Markdown style.  MODEL's tests check the file headers and contents labels.
 
 | Check | Files inspected |
 | --- | --- |
-| Local links and anchors | `*.md` files under the repository root, including untracked guides. Popo skips directories such as `build/`, `dist/` and `.venv/`. |
-| Title Case, reference order and footer placement | Git-tracked `*.md` files |
+| Local links and anchors | `*.md` files under the repository root, including untracked guides. Popo skips directories such as `build/`, `dist/`, and `.venv/`. |
+| Title Case, reference order, and footer placement | Git-tracked `*.md` files |
 | Contents labels and file headers | Git-tracked `*.md` files, with the four exceptions below applying only to headers |
 
 For a new guide, repeat `make docs` once Git tracks the file.  Use the [repository tutorial] to
@@ -154,7 +154,7 @@ The [Markdown header check] excludes four files.
 ### Preservation
 
 [EditorConfig] supplies indentation and whitespace defaults.  [Git attributes] preserve binary
-artifacts.  Keep byte-sensitive examples, source offsets and ontology headers stable.  Never run a
+artifacts.  Keep byte-sensitive examples, source offsets, and ontology headers stable.  Never run a
 blanket whitespace rewrite across fixtures.  Update the source before rebuilding any
 [generated client].
 
@@ -169,7 +169,7 @@ Run these checks from the repository root after `make setup`.
 | `make docs` | `popo check-docs` checks links and style, then MODEL runs its documentation tests. |
 
 MODEL has no `[tool.popo.headers]` policy.  Before moving header checks to Popo, compare the results
-for the [guide template](#rules-and-templates), front matter and every
+for the [guide template](#rules-and-templates), front matter, and every
 [header exception](#header-exceptions).  Follow the [adoption playbook] to verify the locked version
 against the existing tests.
 

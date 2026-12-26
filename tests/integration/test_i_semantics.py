@@ -5,7 +5,7 @@ Test meaning across controlled language inputs.
 
 Notes
 -----
-Cover disambiguation, inverse relations and the scope of negation.
+Cover disambiguation, inverse relations, and the scope of negation.
 """
 
 import json

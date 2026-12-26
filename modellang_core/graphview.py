@@ -65,7 +65,7 @@ def records(
     Yields
     ------
     tuple
-        Normalized subject, predicate and object.
+        Normalized subject, predicate, and object.
     """
     for s, p, o in g:
         if isinstance(s, BNode) or p == M.identifier or o == OWL.Ontology:

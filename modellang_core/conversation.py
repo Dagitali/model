@@ -105,7 +105,7 @@ def answer(
     Parameters
     ----------
     program : Program
-        Parsed ontology, facts, rules and commands.
+        Parsed ontology, facts, rules, and commands.
     request : Command
         Ground goal or theorem to explain.
 

@@ -5,7 +5,7 @@ Test mechanics expressions and measurement syntax.
 
 Notes
 -----
-Check forces, unit products and the limits of dimensional analysis.
+Check forces, unit products, and the limits of dimensional analysis.
 """
 
 from typing import Self

@@ -57,7 +57,7 @@ flowchart LR
 
 ## Build and Recover a Database
 
-Use new filenames for initialization, backup and restore.
+Use new filenames for initialization, backup, and restore.
 
 ```sh
 uv run model db init demo.modeldb
@@ -97,7 +97,7 @@ pattern = term, [ "has_a" ], predicate, [ "+" ], term ;
 
 For valid-time semantics and revision selection together see [Time and context].
 
-Variables begin with ?.  A repeated variable requires equality.  Use local names, import aliases or
+Variables begin with ?.  A repeated variable requires equality.  Use local names, import aliases, or
 qualified names for constants.  Typed results retain namespace qualifiers.  Use is_a for class
 membership and has_a before an attribute.  A relation with + follows one or more edges.  A cycle may
 reach its starting point.  Recursive SQL uses UNION to discard repeated pairs.  Unknown facts give
@@ -110,8 +110,8 @@ SELECT COUNT(*) FROM Routes WHERE A reachable ?end
 ```
 
 Projection removes duplicates.  COUNT(*) counts distinct complete bindings.  Ordering is lexical.  A
-query covers one linked scope, up to 32 patterns and an explicit limit up to 1,000,000.  The
-interface accepts only the MODEL SELECT fragment.  The planner considers bound terms, recursion and
+query covers one linked scope, up to 32 patterns, and an explicit limit up to 1,000,000.  The
+interface accepts only the MODEL SELECT fragment.  The planner considers bound terms, recursion, and
 predicate counts.  The plan command exposes the parameterized statement and SQLite access plan.
 Indexes support both subject and object lookups within a revision and predicate.
 
@@ -150,7 +150,7 @@ counts rows, so a smaller count need not imply a smaller SQLite file.
 
 MODEL reads a consistent snapshot of schema 1 or 2 and builds a separate schema 2 file.  Every scope
 retains its source, module snapshots, linked intermediate representation, bindings, revision
-metadata and proof dependencies.  Each revision can share unchanged steps with the preceding
+metadata, and proof dependencies.  Each revision can share unchanged steps with the preceding
 revision of that scope or a revert target.  The default can renumber independent steps to place
 shared steps first.  Use `--keep-order` for exact ordinals and JSON export order.  This can reduce
 sharing.  Backup remains the way to preserve the original schema.
@@ -165,7 +165,7 @@ journal modes a long read can delay writers.
 Migration checks SQLite integrity and foreign keys, replays stored Horn derivations, recomputes
 closure from stored facts and rules, and compares revision records and proof dependencies before
 publishing.  It trusts the stored intermediate representation and premise labels.  It does not
-recompile source, resolve external imports or repeat solver proofs.  Large histories can take time
+recompile source, resolve external imports, or repeat solver proofs.  Large histories can take time
 because every revision is checked.
 
 ## Shared Proof Storage
@@ -178,10 +178,10 @@ Backup and restore preserve the schema.  Use `migrate` to upgrade a copy.  Clien
 only schema 1 cannot open schema 2 databases.
 
 The database stores assertions and their positive Horn closure.  Tentative statements and arbitrary
-solver consequences remain outside that closure.  When rules, prior assertions and their support
+solver consequences remain outside that closure.  When rules, prior assertions, and their support
 labels remain unchanged, each new fact triggers inference.  Removing facts, changing rules, moving
-premise labels or promoting conclusions to assertions can trigger a rebuild.  Use --rebuild to force
-one.
+premise labels, or promoting conclusions to assertions can trigger a rebuild.  Use --rebuild to
+force one.
 
 Within one open Database connection, MODEL caches the last checked proof.  If the revision and
 SQLite change counters still match, it verifies only the added steps against the checked prefix.
@@ -191,7 +191,7 @@ reuse checked steps.
 
 Each revision references up to 32 groups of proof rows.  At the limit the next import writes a
 complete proof to bound lookup cost.  Reverting references the earlier groups directly.  Source,
-linked modules, intermediate representation and bindings are still saved per revision.  Shared row
+linked modules, intermediate representation, and bindings are still saved per revision.  Shared row
 counts measure proof reuse, not the percentage of disk bytes saved.
 
 ## Reproduce the Measurements
@@ -209,7 +209,7 @@ reopened and cached proofs matched and that the rebuilt closure contained the sa
 | Recursive traversal | 0.330 ms |
 
 The append wrote 64 of 2,079 proof rows and reused 2,015.  Timings exclude process startup and
-opening the connection.  Results depend on graph shape, hardware and cache state.
+opening the connection.  Results depend on graph shape, hardware, and cache state.
 
 [Time and context]: TEMPORAL.md
 [recorded run]: examples/database/benchmark.json

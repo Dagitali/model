@@ -77,7 +77,7 @@ guessed from a name.
 ### Taxonomy
 
 The supported ranks, from broadest to most specific, are domain, kingdom, phylum, class, order,
-family, genus and species.  An entry can begin at any rank.  A parent names the next broader taxon
+family, genus, and species.  An entry can begin at any rank.  A parent names the next broader taxon
 recorded in this file, so intermediate ranks may be omitted.  The shortened example skips order.
 The full example includes Carnivora.
 
@@ -90,13 +90,13 @@ The full example includes Carnivora.
 | `Luna bio.in_taxon Felidae` | Luna belongs to this broader taxon by inheritance. |
 
 The model supports one primary classification per organism and one parent per taxon.  It rejects
-cycles, conflicting ranks and reversed rank order.  Unranked taxa can be declared with ordinary
+cycles, conflicting ranks, and reversed rank order.  Unranked taxa can be declared with ordinary
 facts.  The eight ranks are a simplified teaching scheme.  The library does not include a global
 species catalogue or infer evolutionary distances.
 
 ### Anatomy
 
-The anatomy block accepts Cell, Tissue, Organ, OrganSystem, Heart, MuscleTissue, CardiacMuscleCell
+The anatomy block accepts Cell, Tissue, Organ, OrganSystem, Heart, MuscleTissue, CardiacMuscleCell,
 and CardiovascularSystem.  A bare class declares a structure.  Adding part_of records a direct
 connection within the model.  This shorthand compiles to bio.direct_part_of.  Use a regular fact
 with bio.part_of for containment when the intermediate structures are unspecified.
@@ -114,10 +114,10 @@ bio.has_component and bio.has_part determine whether direct or general containme
 shorter form `Luna bio.has_part MuscleCell` has exactly the same meaning.  Nested parts never
 acquire the class or taxonomic membership of their containing structure through containment alone.
 
-The ontology explicitly excludes organ membership for cells, tissues and organ systems, and excludes
-organism membership for organs.  A cell may itself be an organism.  These are modeling choices for
-this teaching ontology.  Unrecorded relationships remain unknown unless the ontology proves their
-negations.
+The ontology explicitly excludes organ membership for cells, tissues, and organ systems, and
+excludes organism membership for organs.  A cell may itself be an organism.  These are modeling
+choices for this teaching ontology.  Unrecorded relationships remain unknown unless the ontology
+proves their negations.
 
 ## Ask Questions
 

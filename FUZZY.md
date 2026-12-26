@@ -58,8 +58,9 @@ is [15, 25], including both endpoints.  At 1 the interval shrinks to [20, 20].  
 input qualifies.  A cut on a rising or falling shoulder can extend to infinity.  A table cut lists
 matching identifiers in sorted order.  Use one named set per cut.
 
-For an interactive session, run `model`, enter `:help fuzzy`, then `:load examples/math/fuzzy.model`
-and try `:fuzzy degree Warm and Hot at 24`.  See the [REPL example].
+For an interactive session, run `model`, enter `:help fuzzy`, then
+`:load examples/math/fuzzy.model`, and try `:fuzzy degree Warm and Hot at 24`.  See the
+[REPL example].
 
 ## Define a Set
 
@@ -72,7 +73,7 @@ and try `:fuzzy degree Warm and Hot at 24`.  See the [REPL example].
 | Indented table | One explicit grade per named member |
 
 Numeric shapes interpolate linearly between strictly increasing breakpoints.  Triangles and
-trapezoids are zero beyond their endpoints.  Use integers, decimals or fractions for exact
+trapezoids are zero beyond their endpoints.  Use integers, decimals, or fractions for exact
 arithmetic.  Grades and thresholds must lie in [0, 1].  Every set in an expression receives the same
 input.  An absent table entry is an error.
 

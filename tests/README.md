@@ -31,13 +31,13 @@ run `make check` before review.  See the [testing guide] for suite selection and
 | --- | --- | --- |
 | `tests/unit/**/test_u_*.py` | Language operations and proof rules | [Horn proof replay] |
 | `tests/integration/**/test_i_*.py` | Interfaces and domain examples | [SDK transport] and [CLI tests] |
-| `tests/meta/repository/test_m_*.py` | Policies, conformance and delivery | [Documentation checks], [API checks] and [delivery tests] |
+| `tests/meta/repository/test_m_*.py` | Policies, conformance, and delivery | [Documentation checks], [API checks], and [delivery tests] |
 | `tests/e2e/test_e_*.py` | Isolated installation checks | [Installation test] and [typed client] |
 
 ## Discovery and Selection
 
 Run `make setup` and activate the development environment.  The default `make test` runs pytest over
-unit, integration and meta tests.  The collection hook in [conftest] marks each item by directory,
+unit, integration, and meta tests.  The collection hook in [conftest] marks each item by directory,
 so path selection and marker selection cover the same suites.
 
 ```sh
@@ -80,14 +80,14 @@ editor and distribution toolchains.
 The [language cases] and [SDK cases] specify requests and expected results for `make conformance`.
 The [compatibility baseline] records expected outcomes.  Preserve the original source header
 when reducing a failing example.  The [example index] lists commands and expected results.  The
-`invoke` helper in [CLI support] captures the exit code, standard output and standard error
+`invoke` helper in [CLI support] captures the exit code, standard output, and standard error
 separately.
 
-The [core invariants] use Hypothesis to generate 64 deterministic examples per property.
-Unary programs use two individuals, four classes and up to six Horn rules with one or two
-premises.  Because rules bind one individual at a time, the reference can enumerate all 16 class
-assignments per individual independently.  It intersects the satisfying assignments to obtain the
-exact memberships that must follow.  It never calls MODEL to derive expectations.
+The [core invariants] use Hypothesis to generate 64 deterministic examples per property.  Unary
+programs use two individuals, four classes, and up to six Horn rules with one or two premises.
+Because rules bind one individual at a time, the reference can enumerate all 16 class assignments
+per individual independently.  It intersects the satisfying assignments to obtain the exact
+memberships that must follow.  It never calls MODEL to derive expectations.
 
 For binary relations, an independent traversal follows directed edges among four vertices.
 A vertex can reach itself only through a loop or cycle.  The suite compares ordered SDK rows
@@ -95,8 +95,8 @@ against the traversal in both serialization layouts, including queries that bind
 variable twice.  An absent path leaves both signs unknown until explicit evidence is supplied.
 
 The suite replays JSON certificates and checks that the kernel rejects a changed goal or rule
-conclusion even after the test recomputes the checksum.
-Separate cases distinguish counterexamples, missing evidence and solver timeouts.
+conclusion even after the test recomputes the checksum.  Separate cases distinguish counterexamples,
+missing evidence, and solver timeouts.
 
 ```sh
 python -m pytest tests/integration/test_i_invariants.py --hypothesis-show-statistics
@@ -106,7 +106,7 @@ When Hypothesis shrinks a failure, copy the final arguments into an `@example` o
 property.  Keep the expected behavior independent of the implementation and rerun the focused
 command.  The saved examples include minimal witnesses against evaluating rules just once and
 combining premises from different individuals.  Graph examples cover a two-node cycle, disconnected
-self-loops and a two-hop path.  These fixtures run without a local example cache.
+self-loops, and a two-hop path.  These fixtures run without a local example cache.
 
 ## Suite Design
 
@@ -133,13 +133,13 @@ import can hide.
 
 | Command | What it checks |
 | --- | --- |
-| `make test` | Unit, integration and meta suites |
+| `make test` | Unit, integration, and meta suites |
 | `make test-host` | Source tests with optional path and argument overrides |
 | `pytest --cov=modellang_core --cov-branch` | Run the source suite with pytest and report branch coverage |
-| `make test-unit` | Language, syntax, formula and proof tests |
-| `make test-integration` | Interface, domain, database and package tests |
-| `make test-meta` / `make test-repository` | Repository policy, public interfaces and delivery rules |
-| `make docs` | Markdown links, headers, Title Case and contents labels |
+| `make test-unit` | Language, syntax, formula, and proof tests |
+| `make test-integration` | Interface, domain, database, and package tests |
+| `make test-meta` / `make test-repository` | Repository policy, public interfaces, and delivery rules |
+| `make docs` | Markdown links, headers, Title Case, and contents labels |
 | `make coverage` | Source suites with [branch coverage] |
 | `make test-distribution` | Contents and metadata of the built artifacts |
 | `make test-e2e` / `make test-installation` | Built distributions and the installed client, including type checking |

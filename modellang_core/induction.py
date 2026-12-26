@@ -232,7 +232,7 @@ def case(
     Returns
     -------
     dict
-        Case label, outcome and supporting detail.
+        Case label, outcome, and supporting detail.
     """
     return dict(case=label, status='PROVED' if zero else 'OPEN', detail=detail)
 

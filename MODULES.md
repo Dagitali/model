@@ -12,8 +12,8 @@ Maintainer Notes
 
 # Modules and Typed Ontologies
 
-Format `version: 1` uses strict declarations by default.  This guide covers
-blocks, tables and proofs with explicit names, typed properties and imports.
+Format `version: 1` uses strict declarations by default.  This guide covers blocks, tables, and
+proofs with explicit names, typed properties, and imports.
 
 - [Start with One File](#start-with-one-file)
 - [Names and Imports](#names-and-imports)
@@ -69,7 +69,7 @@ proofs after the checks succeed.
 ## Names and Imports
 
 An ontology name supplies the default namespace.  Override it with an identifier such as
-`namespace: Geo`.  The namespace is the stable prefix used in the linked program, diagnostics and
+`namespace: Geo`.  The namespace is the stable prefix used in the linked program, diagnostics, and
 results.  Each importing file chooses its own short aliases.
 
 ```text
@@ -90,17 +90,17 @@ flowchart TD
 ```
 
 Use geo.Square to reference the exported Square class.  Use cat.Sample cat.contains S to link an
-imported individual to a local one.  Every declared class, individual, attribute and relation is
+imported individual to a local one.  Every declared class, individual, attribute, and relation is
 exported.  Only direct imports are addressable.  No implicit search across imports takes place.
 Names without a prefix are local.  A reference contains at most one dot.  Rule names and query
 labels are local to a module.
 
-These examples use UTF-8 `.model` files with `version: 1`.  Paths are relative to the importing file.  The
-entry file's directory bounds the entire project, including resolved symlinks.  Absolute paths,
-network imports, missing files, cycles, more than 64 active modules and distinct files claiming the
-same namespace are rejected.  A shared dependency loads once per resolved path.  Use a filename when
-imports are present.  In Python pass the corresponding file path to parse(source, path) or
-run(source, path).
+These examples use UTF-8 `.model` files with `version: 1`.  Paths are relative to the importing
+file.  The entry file's directory bounds the entire project, including resolved symlinks.  Absolute
+paths, network imports, missing files, cycles, more than 64 active modules, and distinct files
+claiming the same namespace are rejected.  A shared dependency loads once per resolved path.  Use a
+filename when imports are present.  In Python pass the corresponding file path to parse(source,
+path) or run(source, path).
 
 Imported facts and rules participate in a single closure.  Imported commands are linked and checked
 for valid references, but only the entry file's queries and proof requests run.  For example,
@@ -119,12 +119,12 @@ and the query returns Gallery.R and Gallery.S with four sides each.
 | properties / facts | Assert individual values or links using declared predicates. |
 | has_a | Assert a fixed value or link for every member of a class. |
 
-Names are case-sensitive.  The same local symbol cannot be a class, individual and predicate.
-Attributes and relations also cannot share a name.  Natural, PositiveInteger, Boolean, true, false
+Names are case-sensitive.  The same local symbol cannot be a class, individual, and predicate.
+Attributes and relations also cannot share a name.  Natural, PositiveInteger, Boolean, true, false,
 and isa are reserved as local data names.  Natural accepts decimal numerals from zero.
 PositiveInteger starts at one.  Boolean accepts true and false.  Numerals have no leading zeros
-except zero itself.  For a numeric individual in a basic file, use a name such as N2 and store 2 as an
-attribute.
+except zero itself.  For a numeric individual in a basic file, use a name such as N2 and store 2 as
+an attribute.
 
 Use one dash entry per unclassified individual.
 
@@ -139,11 +139,11 @@ no implicit disjointness.
 
 ## When Checks Happen
 
-1. Parsing and linking check declarations, resolve names, check scalar literals, validate bounds and
-   reject variables used across incompatible scalar and individual positions.  Rule heads assigning
-   variables to a predicate must establish its expected types from the body.  The checker uses
-   explicit membership, signatures, single-premise class inclusions and PositiveInteger as a subtype
-   of Natural.  For more complex implications, add the relevant class condition explicitly.
+1. Parsing and linking check declarations, resolve names, check scalar literals, validate bounds,
+   and reject variables used across incompatible scalar and individual positions.  Rule heads
+   assigning variables to a predicate must establish its expected types from the body.  The checker
+   uses explicit membership, signatures, single-premise class inclusions, and PositiveInteger as a
+   subtype of Natural.  For more complex implications, add the relevant class condition explicitly.
 2. The engine computes the combined closure and verifies derivations.  For each actual relationship,
    it checks domain and range.  The checks cover inferred facts as well as direct assertions.  A
    rule with a constant endpoint may require a runtime check when it fires.
@@ -168,9 +168,9 @@ UNKNOWN.
 
 ## Commands and Compatibility
 
-- check parses, links, derives and validates the snapshot.  It skips proof and query execution.
+- check parses, links, derives, and validates the snapshot.  It skips proof and query execution.
 - run performs the same checks and executes the entry commands.
-- ir emits linked JSON including schemas, individuals and canonical names.  It does not compute
+- ir emits linked JSON including schemas, individuals, and canonical names.  It does not compute
   closure.
 - `model format FILE` prints canonical source to standard output, preserving the schema and imports.
   Use `--table` to convert eligible data blocks.  Redirect output to a different file in the same
@@ -179,6 +179,6 @@ UNKNOWN.
 - `encode` defaults to implicit declarations because basic English supplies no complete schema.
   `decode` rejects unsupported declarations to avoid silently dropping schema information.
 
-Exit codes are 0 for success, 1 for unknown proof obligations and 2 for invalid input or schema
+Exit codes are 0 for success, 1 for unknown proof obligations, and 2 for invalid input or schema
 violations.  The implementation is for small trusted files.  It does not perform general theorem
 proving about schema consistency.

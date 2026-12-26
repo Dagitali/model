@@ -5,7 +5,7 @@ Test temporal reasoning and spatial closure.
 
 Notes
 -----
-Check interval boundaries, provenance and conflicting observations.
+Check interval boundaries, provenance, and conflicting observations.
 """
 
 from collections.abc import Callable, Iterator
@@ -193,7 +193,7 @@ class TestTemporal:
 
 
 class TestTemporalExamples(SubtestSuite):
-    """Check temporal commands, context isolation and language round trips."""
+    """Check temporal commands, context isolation, and language round trips."""
 
     def test_cli(self: Self) -> None:
         """Run temporal commands."""
@@ -232,7 +232,7 @@ class TestTemporalExamples(SubtestSuite):
                 parse(s.replace('version: 1', compatibility_header(18)))
 
     def test_invalid_intervals(self: Self) -> None:
-        """Distinguish bad orderings, invalid goals and missing events."""
+        """Distinguish bad orderings, invalid goals, and missing events."""
         source = checked_field(compile_time(ORDERED), 'model', str)
         goal = source + '\ntemporal:\n  - Alice.Student '
         for text, message in (

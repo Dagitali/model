@@ -5,7 +5,7 @@ Test exact calculations and finite structures.
 
 Notes
 -----
-Check operator precedence, domain constraints and invalid functions.
+Check operator precedence, domain constraints, and invalid functions.
 """
 
 from functools import partial
@@ -70,7 +70,7 @@ class TestMathematics:
         claim: str,
     ) -> None:
         """
-        Check precedence, associativity, domain membership and vacuous truth.
+        Check precedence, associativity, domain membership, and vacuous truth.
 
         Parameters
         ----------
@@ -194,7 +194,7 @@ class TestMathImports(ModuleSuite):
     ],
 )
 class TestInvalidMathClaims(InvalidInputSuite):
-    """Reject invalid declarations, proof plans and premises."""
+    """Reject invalid declarations, proof plans, and premises."""
 
     parse_input = staticmethod(run_math)
 

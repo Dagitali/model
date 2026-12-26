@@ -218,7 +218,7 @@ def describe(
     Parameters
     ----------
     program : Program
-        Parsed ontology, facts, rules and commands.
+        Parsed ontology, facts, rules, and commands.
     op : str
         Operation or operator to apply.
     name : str

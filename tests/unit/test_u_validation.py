@@ -1,7 +1,7 @@
 """
 :mod:`tests.unit.test_u_validation` module.
 
-Check proof evidence, solver selection and source preservation.
+Check proof evidence, solver selection, and source preservation.
 """
 
 from typing import Self

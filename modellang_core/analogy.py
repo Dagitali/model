@@ -400,7 +400,7 @@ def profiles(
         Feature profiles and their symbol dependencies.
     """
     dependencies = {}
-    # Include argument positions, repeated references and edge direction.
+    # Include argument positions, repeated references, and edge direction.
     profiles: dict[str, Counter[Term]] = {x: Counter() for x in theory.types}
     for feature in sorted(theory.features, key=repr):
         involved = theory.types.keys() & _symbols(feature)
@@ -443,7 +443,7 @@ def suggest_analogies(
     Raises
     ------
     ValueError
-        If the theories, pins or search limits are incompatible.
+        If the theories, pins, or search limits are incompatible.
     """
     a, b = Theory(source), Theory(target)
     require(1 <= limit <= 20, 'limit must be 1 through 20')

@@ -58,7 +58,7 @@ class TestTimeBoundaries:
     ],
 )
 class TestInvalidTimelines(InvalidInputSuite):
-    """Reject ambiguous subjects, malformed sentences and invalid periods."""
+    """Reject ambiguous subjects, malformed sentences, and invalid periods."""
 
     parse_input = staticmethod(compile_time)
 

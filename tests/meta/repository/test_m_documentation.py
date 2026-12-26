@@ -118,7 +118,7 @@ class TestMarkdownHeader(SubtestSuite):
     reason='Heading checks require the quality group',
 )
 class TestDocumentation(SubtestSuite):
-    """Check heading anchors, link targets and contents entries."""
+    """Check heading anchors, link targets, and contents entries."""
 
     @pytest.mark.skipif(
         not ((ROOT / '.git').exists()),

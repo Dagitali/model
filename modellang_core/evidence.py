@@ -108,7 +108,7 @@ def logical(
     Parameters
     ----------
     header : Header
-        Ontology, operation, expression and ordered engines.
+        Ontology, operation, expression, and ordered engines.
     answer : AskResult or SelectResult
         Ground answer or projected bindings.
 
@@ -145,9 +145,9 @@ def modal(
     Parameters
     ----------
     header : Header
-        Ontology, operation, expression and ordered engines.
+        Ontology, operation, expression, and ordered engines.
     answer : dict
-        Modal result with support, countermodel or uncertainty reason.
+        Modal result with support, countermodel, or uncertainty reason.
 
     Returns
     -------
@@ -168,7 +168,7 @@ def numeric(
     Parameters
     ----------
     header : Header
-        Ontology, operation, expression and ordered engines.
+        Ontology, operation, expression, and ordered engines.
     answer : Evaluation
         Numeric comparison or evaluation returned by an engine.
 
@@ -201,7 +201,7 @@ def render(
     Returns
     -------
     str
-        Status, answer, method and trace in display order.
+        Status, answer, method, and trace in display order.
     """
     label = result['status'] + ' [' + ', '.join(result['engines']) + ']'
     lines = [label + ' ' + result['expression']]

@@ -25,9 +25,9 @@ Run `model prove examples/sciences/si.model` from the extracted project.  Look f
 
 ## Examples by Subject
 
-SI, physics, chemistry, geology, meteorology and astronomy
-use the bundled [std.si] module.  See the [release sequence].  The chemistry example includes a
-mass-to-amount conversion and checks an equation before calculating its product amount.
+SI, physics, chemistry, geology, meteorology, and astronomy use the bundled [std.si] module.  See
+the [release sequence].  The chemistry example includes a mass-to-amount conversion and checks an
+equation before calculating its product amount.
 
 | Example | Library scope |
 | --- | --- |
@@ -43,7 +43,7 @@ mass-to-amount conversion and checks an equation before calculating its product 
 ## Standard Module Guidelines
 
 Keep example individuals outside future standard modules so imports do not introduce observations.
-Each module should include sources, positive and negative cases, unknown cases, contradictions and
+Each module should include sources, positive and negative cases, unknown cases, contradictions, and
 cross-module proofs.
 
 [std.astronomy and model astronomy]: ASTRONOMY.md

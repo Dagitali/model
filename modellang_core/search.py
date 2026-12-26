@@ -158,7 +158,7 @@ class Limit(Exception):
 
 
 class _SearchStep(TypedDict):
-    """Record a checked claim, its premises and local assumptions."""
+    """Record a checked claim, its premises, and local assumptions."""
 
     role: str
     claim: str
@@ -177,7 +177,7 @@ class Search:
         budget: int,
     ) -> None:
         """
-        Initialize the search goal, solver and resource budget.
+        Initialize the search goal, solver, and resource budget.
 
         Parameters
         ----------
@@ -672,7 +672,7 @@ def run_search(
     Parameters
     ----------
     program : Program
-        Parsed ontology, facts, rules and commands.
+        Parsed ontology, facts, rules, and commands.
     goal : str, optional
         Name of the requested proof obligation.
     budget : int, optional
@@ -775,7 +775,7 @@ def search_proofs(
     Raises
     ------
     ValueError
-        If goals are missing, ambiguous or unsupported.
+        If goals are missing, ambiguous, or unsupported.
     """
     from .validation import checked
 

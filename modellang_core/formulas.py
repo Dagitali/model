@@ -143,7 +143,7 @@ class Parser(TreeParser):
 
     def primary(self: Self) -> tuple[Any, ...]:
         """
-        Parse an atomic formula, binder or parenthesized expression.
+        Parse an atomic formula, binder, or parenthesized expression.
 
         Returns
         -------

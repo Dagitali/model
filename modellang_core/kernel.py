@@ -179,7 +179,7 @@ def replay(
     Returns
     -------
     Payload
-        Checked rules, facts, claims and source lock.
+        Checked rules, facts, claims, and source lock.
 
     Raises
     ------

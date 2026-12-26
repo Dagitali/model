@@ -5,7 +5,7 @@ Test editor requests and language server framing.
 
 Notes
 -----
-Exercise navigation, diagnostics and rename operations on open buffers.
+Exercise navigation, diagnostics, and rename operations on open buffers.
 """
 
 import io
@@ -58,7 +58,7 @@ class TestEditor(EditorSuite):
         assert option['textEdit']['range']['start']['character'] == 11
 
     def test_concept_attributes(self: Self) -> None:
-        """Check concept diagnostics, proofs, symbols and completions."""
+        """Check concept diagnostics, proofs, symbols, and completions."""
         self.change((EXAMPLES / 'concepts/geometry.model').read_text(encoding='utf-8'))
         assert self.diagnostics == []
         assert len(self.request('model/proofs')) == 3

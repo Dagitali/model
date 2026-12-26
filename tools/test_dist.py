@@ -38,7 +38,7 @@ def smoke(
     ValueError
         If the artifacts or CLI version disagree with metadata.
     subprocess.CalledProcessError
-        If installation, metadata validation or a self-test fails.
+        If installation, metadata validation, or a self-test fails.
     """
     match = re.search(
         r'^version = "([^"]+)"$',
@@ -147,7 +147,7 @@ def verify_metadata(
     Raises
     ------
     ValueError
-        If metadata is missing, ambiguous or inconsistent with the project.
+        If metadata is missing, ambiguous, or inconsistent with the project.
     """
     root = Path(__file__).resolve().parents[1]
     license_text = (root / 'LICENSE').read_bytes()

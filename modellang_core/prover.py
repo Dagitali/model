@@ -85,7 +85,7 @@ def core_labels(
 
 
 class Prover:
-    """Check consistency, entailment and projected queries with Z3."""
+    """Check consistency, entailment, and projected queries with Z3."""
 
     def __init__(
         self: Self,
@@ -226,7 +226,7 @@ class Prover:
         Parameters
         ----------
         t : str
-            Variable name, literal or declared constant.
+            Variable name, literal, or declared constant.
         env : dict
             Current bindings for variables.
 
@@ -256,7 +256,7 @@ class Prover:
         Parameters
         ----------
         a : tuple
-            Predicate, subject and object of the assertion.
+            Predicate, subject, and object of the assertion.
         env : dict
             Current bindings for variables.
 

@@ -14,7 +14,7 @@ Maintainer Notes
 
 # Runbooks
 
-For a CI or delivery failure, record the revision, workflow run and attempt before retrying a job.
+For a CI or delivery failure, record the revision, workflow run, and attempt before retrying a job.
 Keep credentials and private logs out of shared reports.  Use the [incident response guide] for
 failures that span multiple jobs or repositories.
 
@@ -31,23 +31,23 @@ compare the profile and diagnostics with the [recorded baseline].
 | Symptom | What to compare |
 | --- | --- |
 | Missing Markdown anchor | The fragment at the reported line and the heading in the destination file, outside code fences |
-| Guardrail parity failure | The Make recipe, hook ID, CI job and step ID |
-| Python policy failure | The workflow matrix, interpreter file and tool targets |
-| Release record mismatch | The project version, changelog, roadmap and [release records] |
+| Guardrail parity failure | The Make recipe, hook ID, CI job, and step ID |
+| Python policy failure | The workflow matrix, interpreter file, and tool targets |
+| Release record mismatch | The project version, changelog, roadmap, and [release records] |
 
 Rerun the focused check, then `make check`.  Confirm the affected job passes on the corrected
 revision before closing the incident.
 
 ## A Required Check Is Missing
 
-Check [PR routing] for the target branch.  Compare the event, base branch and commit with the
+Check [PR routing] for the target branch.  Compare the event, base branch, and commit with the
 [workflow map].  For a queued change, look for the merge group run as well as the pull request run.
 If the job ran under a different name, compare its reported name with the required check in the
 [hosted settings audit].  Follow the [required-check procedure] before changing any branch rule.
 
 ## A Publication Fails
 
-Record the run ID, commit, tag, destination, artifact names and checksums.  Check the
+Record the run ID, commit, tag, destination, artifact names, and checksums.  Check the
 [publishing route] and whether the destination already has that version.  Stop if artifacts or
 digests disagree.  Preserve evidence without credentials and escalate to a maintainer before
 retrying.  Never move a release tag or replace a published artifact to repair an inconsistent

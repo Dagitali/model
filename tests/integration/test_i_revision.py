@@ -82,7 +82,7 @@ facts:
         assert 'NO LONGER DERIVED' in self.send(':changes')
 
     def test_help(self: Self) -> None:
-        """Check revision help, topic aliases and unknown commands."""
+        """Check revision help, topic aliases, and unknown commands."""
         assert ':impact N' in self.send(':help')
         assert 'Why?' in self.send(':help english')
 

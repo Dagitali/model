@@ -10,7 +10,7 @@ Maintainer Notes
 - Verify generated statements against the source passage.
 -->
 
-# Classes, Properties and Explanations
+# Classes, Properties, and Explanations
 
 - [Start with an Argument](#start-with-an-argument)
 - [Define Properties Once](#define-properties-once)
@@ -73,7 +73,7 @@ class block accepts the following fields.  List entries are conjunctive.  Each f
 | Form | Meaning |
 | --- | --- |
 | `is: [A, B]` | Every member belongs to both A and B. This is multiple inheritance. |
-| `has: ` followed by typed slots | Each slot is an optional, single-valued attribute on this class. Supported ranges are Natural, PositiveInteger and Boolean. |
+| `has: ` followed by typed slots | Each slot is an optional, single-valued attribute on this class. Supported ranges are Natural, PositiveInteger, and Boolean. |
 | `where:` followed by values | Membership entails all the stated attribute values. A child cannot override an inherited value. |
 | `iff: true` | All conditions from is and where together also imply membership. At least one condition is required. |
 | `implies: B` | Membership entails B. This consequence stays outside the reverse test. |
@@ -82,7 +82,7 @@ class block accepts the following fields.  List entries are conjunctive.  Each f
 
 The existing is_a mapping expresses class inclusion.  Within a fact or proof, is_a and instance_of
 both express membership.  The instance_of section aliases instances, and prove aliases proofs.  Use
-one spelling per section.  In a class description is, implies, equivalent_to and disjoint_with
+one spelling per section.  In a class description is, implies, equivalent_to, and disjoint_with
 accept one class or a bracketed list.  Imported classes use alias.Name.  Keep nested child
 declarations and definition fields in separate class blocks.
 
@@ -122,7 +122,10 @@ facts:
   - ABCD has_a sides 3
 ```
 
-The diagnostic cites the asserted value 3, the asserted Square membership, the two inheritance steps and the required value 4. The same check runs during database imports. A failed import rolls back its transaction. Disjointness rejects an actual common member. An uninhabited class can have impossible requirements without making the entire ontology inconsistent.
+The diagnostic cites the asserted value 3, the asserted Square membership, the two inheritance
+steps, and the required value 4.  The same check runs during database imports.  A failed import
+rolls back its transaction.  Disjointness rejects an actual common member.  An uninhabited class can
+have impossible requirements without making the entire ontology inconsistent.
 
 ## Controlled English and Round Trips
 
@@ -144,9 +147,18 @@ Use these sentence patterns, ending each sentence with a period. Use single iden
 | Edges | Hub is part of Wheel. Controller depends on Battery. |
 | Goal | Prove that ABCD is a Polygon. |
 
-Decoding a supported class description regenerates English and re-encodes it using the original ontology name. The compiled representations must match, including rules, facts, signatures, exclusions and proof requests. This checks preservation of the supported representation. It does not decide general logical equivalence or verify that goals hold. Use the same --name when manually re-encoding. Imports, arbitrary rules, solver formulas and unsupported sections are rejected by this English fragment. Use vocabulary-based translation for labeled terms.
+Decoding a supported class description regenerates English and re-encodes it using the original
+ontology name.  The compiled representations must match, including rules, facts, signatures,
+exclusions, and proof requests.  This checks preservation of the supported representation.  It does
+not decide general logical equivalence or verify that goals hold.  Use the same --name when manually
+re-encoding.  Imports, arbitrary rules, solver formulas, and unsupported sections are rejected by
+this English fragment.  Use vocabulary-based translation for labeled terms.
 
-In Python use `modellang_core.encode_concepts(text, name)`, `modellang_core.decode_concepts(source)` and `modellang_core.reasons(source)`. In VS Code open geometry.model for class-field completion, diagnostics and proof links. Formatting a class description retains the authored layout, including class blocks, even when table formatting is requested.
+In Python use `modellang_core.encode_concepts(text, name)`,
+`modellang_core.decode_concepts(source)`, and `modellang_core.reasons(source)`.  In VS Code open
+geometry.model for class-field completion, diagnostics, and proof links.  Formatting a class
+description retains the authored layout, including class blocks, even when table formatting is
+requested.
 
 [classification.model]: examples/concepts/classification.model
 [components.model]: examples/concepts/components.model

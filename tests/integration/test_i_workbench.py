@@ -5,7 +5,7 @@ Test editor sessions for interactive proofs.
 
 Notes
 -----
-Exercise stale requests, unsaved buffers and export of incomplete proofs.
+Exercise stale requests, unsaved buffers, and export of incomplete proofs.
 """
 
 from collections.abc import Mapping

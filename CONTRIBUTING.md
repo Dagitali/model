@@ -13,7 +13,7 @@ Maintainer Notes
 
 # Contributing Guidelines
 
-MODEL welcomes contributions to the language, tests, documentation and repository automation.  The
+MODEL welcomes contributions to the language, tests, documentation, and repository automation.  The
 project uses the [MIT License].  Use the [issue forms] for reproducible bugs and proposed changes.
 For security concerns, follow the [private reporting process].
 
@@ -39,7 +39,7 @@ For security concerns, follow the [private reporting process].
 ## Ways to Contribute
 
 For a language defect, include a minimal ontology with its original source header, the command you
-ran and the expected verdict or diagnostic.  For a documentation fix, identify the affected guide
+ran, and the expected verdict or diagnostic.  For a documentation fix, identify the affected guide
 and check the example against the documented version.  The [playbooks] cover language changes and
 dependency updates.
 
@@ -47,7 +47,7 @@ dependency updates.
 
 Start from an up-to-date `develop` branch.  Use `git flow feature start NAME` or
 `git switch -c feature/NAME develop`.  Push only the feature branch.  Open a draft PR into `develop`
-using the [template].  Document tests, compatibility and rollback before marking it ready.  Leave
+using the [template].  Document tests, compatibility, and rollback before marking it ready.  Leave
 integration to reviewed pull requests.  Do not finish locally into a protected branch.
 
 ### Development Setup
@@ -70,7 +70,7 @@ preparation and `hotfix/X.Y.Z` from `main` for urgent stable fixes.  Omit the le
 names.  Submit release or hotfix PRs to `main` and bring their changes back into `develop` through
 review.  Use annotated `vX.Y.Z` tags only for approved stable releases.
 
-Read [development setup], the [workflow map] and [compatibility policy].  Update tests for each
+Read [development setup], the [workflow map], and [compatibility policy].  Update tests for each
 behavioral change.  Keep pending [changelog] entries under [Unreleased].  Review the
 [PyPI publication guide] before merging delivery changes.
 
@@ -104,13 +104,13 @@ accepting any nonempty source branch name.
 {"develop": {"head_pattern": ".+", "same_repository": true}}
 ```
 
-The guard rejects malformed JSON, invalid patterns and unknown rule fields.  Merge groups validate
+The guard rejects malformed JSON, invalid patterns, and unknown rule fields.  Merge groups validate
 the configuration and inherit the routing decisions for the queued PRs.
 
 ### Release Record Gate
 
-Run `make records` to check the project version, changelog, roadmap and release notes.  To require a
-dated changelog entry for a specific release, include its version as shown here.
+Run `make records` to check the project version, changelog, roadmap, and release notes.  To require
+a dated changelog entry for a specific release, include its version as shown here.
 
 ```sh
 make release-changelog RELEASE_VERSION=0.1.2
@@ -132,8 +132,8 @@ missing, check the event and target branch before requesting a rule change.  Use
 
 ## Public API and Type Checking
 
-Treat package exports, SDK results, CLI exit codes and diagnostic locations as compatibility
-surfaces.  Give new public callables precise [type hints], [NumPy docstrings] and regression cases.
+Treat package exports, SDK results, CLI exit codes, and diagnostic locations as compatibility
+surfaces.  Give new public callables precise [type hints], [NumPy docstrings], and regression cases.
 Follow the [Python guide] and keep examples on supported [public interfaces].
 
 ## Local Quality Gates
@@ -144,28 +144,28 @@ changes when possible.
 Run `make setup` and `make check`.  Use `make format` for import order and Python formatting.
 Maintain Python 3.13 compatibility and add type annotations to new release tooling.  For workflow
 edits run `make workflows` with actionlint installed.  The [impact map] lists focused tests and
-documentation by component.  Include results, skips and migration risks in the PR.
+documentation by component.  Include results, skips, and migration risks in the PR.
 
 ### GitHub Automation
 
-[Dependabot] targets `develop` for GitHub Actions, uv, pre-commit and the npm editor client.  Review
-the manifest and lockfile together for dependency changes.  The [dependency playbook] covers runtime
-requirements and the [client checks] cover changes under `tools/client/`.
+[Dependabot] targets `develop` for GitHub Actions, uv, pre-commit, and the npm editor client.
+Review the manifest and lockfile together for dependency changes.  The [dependency playbook] covers
+runtime requirements and the [client checks] cover changes under `tools/client/`.
 
-For workflow changes, compare triggers, job permissions and check names with the [workflow map].
+For workflow changes, compare triggers, job permissions, and check names with the [workflow map].
 Keep external actions pinned to full commit SHAs.  Run `make test-meta` to check routing,
-installation matrices and publisher permissions locally.  For pull requests and merge groups, use
-read-only jobs, disable persisted checkout credentials and keep secrets and deployment environments
+installation matrices, and publisher permissions locally.  For pull requests and merge groups, use
+read-only jobs, disable persisted checkout credentials, and keep secrets and deployment environments
 out of the workflow.  Maintainers can run `make audit-github-settings` separately to compare the
 live repository with the declared protections.
 
 ## Testing
 
 Run `make typecheck test-meta` before review.  Keep isolated tests in `tests/unit`, interface tests
-in `tests/integration`, policy tests in `tests/meta` and installed-client fixtures in `tests/e2e`.
+in `tests/integration`, policy tests in `tests/meta`, and installed-client fixtures in `tests/e2e`.
 Use pytest fixtures and assertions.  Keep test packages importable on Python 3.13.  Reserve
 dependency installations for the explicit release checks.  See the [test layout] for discovery
-rules, shared fixtures and focused commands.
+rules, shared fixtures, and focused commands.
 
 When moving a domain module, mirror its directory under `tests/unit` and move any dedicated
 integration suite under `tests/integration`.  Update the qualified `:mod:` names in the module
@@ -181,9 +181,9 @@ covers candidate scope and artifact validation.
 
 ### Release Preparation
 
-Follow the [release checklist] to add a dated changelog entry, versioned notes and a roadmap
+Follow the [release checklist] to add a dated changelog entry, versioned notes, and a roadmap
 milestone.  Use the [Python package release notes] template for prompts and keep MODEL’s section
-titles and order.  Record the version, commit, artifact hashes and validation results.  Check
+titles and order.  Record the version, commit, artifact hashes, and validation results.  Check
 [hosted settings] separately before relying on environment approvals or publisher registrations.
 
 ### Release Policy
@@ -201,16 +201,16 @@ investigating a partial upload.  For failures spanning multiple jobs, see the
 
 ## Documentation
 
-Describe what users can do, what inputs they need and how to interpret the result.  Put commands,
-filenames and identifiers in backticks.  Follow the [file policies] for the Markdown header,
+Describe what users can do, what inputs they need, and how to interpret the result.  Put commands,
+filenames, and identifiers in backticks.  Follow the [file policies] for the Markdown header,
 including the filename and directory when moving a guide.
 
-Use Title Case for section headings, GitHub release categories and issue form labels.  Preserve the
+Use Title Case for section headings, GitHub release categories, and issue form labels.  Preserve the
 official spelling of products and tools.  Copy each heading’s visible text into the contents list.
 When renaming a section, update its contents entry and check incoming links.
 
 Use descriptive, repository-relative links for local guides.  Link to primary sources for external
-technical references.  Keep private notes, machine-specific paths and generated build output out of
+technical references.  Keep private notes, machine-specific paths, and generated build output out of
 public links.  Keep contents links inline and use reference links for shared destinations.  Group
 definitions at the end of the file.  Sort by destination exactly as written, then by label for ties.
 Both comparisons are case-sensitive.
@@ -224,11 +224,11 @@ Check each claim against the source for the revision you are documenting.  Use t
 | --- | --- | --- |
 | Installation and supported Python versions | `pyproject.toml`, `requirements.txt`, `.python-version` | [README], [development setup] |
 | Contributor commands and test selection | `Makefile`, `tests/` | [Repository tools], [test layout], [agent instructions] |
-| CLI options, diagnostics and exit codes | `modellang_core/cli.py`, `tests/integration/test_i_release.py` | [Command reference], [manual] |
+| CLI options, diagnostics, and exit codes | `modellang_core/cli.py`, `tests/integration/test_i_release.py` | [Command reference], [manual] |
 | Ontology syntax and semantics | `spec/model.ebnf`, `spec/conformance.json`, `modellang_core/syntax.py` | [Language specification], [compatibility policy], [examples] |
 | SDK v1 requests and results | `spec/sdk-v1.json`, `spec/sdk-v1-cases.json`, `modellang_core/v1.py` | [SDK guide], [API guide][public interfaces] |
 | Markdown headers and generated headings | `pyproject.toml`, `tests/meta/repository/test_m_documentation.py` | [File policies], [guardrails guide] |
-| Workflow triggers, checks and permissions | `.github/workflows/`, `.github/actions/` | [Workflow map], [hosted settings] |
+| Workflow triggers, checks, and permissions | `.github/workflows/`, `.github/actions/` | [Workflow map], [hosted settings] |
 | Release versions and delivery | `pyproject.toml`, `tools/release_policy.py`, `.github/workflows/cd.yml` | [Changelog], [release archive], [PyPI publication guide] |
 
 Search for other uses of the changed command or setting.  Link to the maintained explanation where
@@ -242,7 +242,7 @@ Run `make setup` and `make docs` from the repository root.  Check external links
 ## Community Standards
 
 Follow the [Code of Conduct] in project spaces.  Use the [support guide] to prepare a reproducible
-report for the [issue forms].  Remove credentials, private paths and confidential inputs.  Use the
+report for the [issue forms].  Remove credentials, private paths, and confidential inputs.  Use the
 [private reporting process] for suspected vulnerabilities.
 
 [template]: .github/PULL_REQUEST_TEMPLATE.md

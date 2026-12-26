@@ -5,7 +5,7 @@ Test controlled language translation and rendering.
 
 Notes
 -----
-Check round trips, Unicode names and ambiguous input.
+Check round trips, Unicode names, and ambiguous input.
 """
 
 import json
@@ -232,7 +232,7 @@ class TestLanguage(SubtestSuite):
             render_text(source)
 
     def test_negative_unknown_and_contradiction(self: Self) -> None:
-        """Separate negative claims, uncertainty and contradiction."""
+        """Separate negative claims, uncertainty, and contradiction."""
         for phrase, expected in [
             ('S is not a square.', 'DISPROVED'),
             ('S is a rectangle.', 'UNKNOWN'),
