@@ -128,6 +128,41 @@ class TestModal(FileSuite):
         with pytest.raises(ValueError, match='seriality'):
             parse(SELECT.replace('system: K', 'system: D'))
 
+    def test_dead_end_membership(self: Self) -> None:
+        """Keep vacuous necessity for valid individuals in a finite domain."""
+        frame = modal_frame(SELECT.replace('system: K', 'domain: [Alice]'))
+        assert query(frame, 'Dry', 'necessarily Teacher(Alice)')['status'] == 'PROVED'
+        with pytest.raises(ValueError, match='nonempty modal domain'):
+            query(modal_frame(SELECT), 'Dry', 'necessarily (Square ⊆ Rectangle)')
+
+    @pytest.mark.parametrize(
+        ('formula', 'reason'),
+        [
+            ('necessarily Teacher(Bob)', 'individual outside modal domain'),
+            ('possibly (P and Teacher(Bob))', 'individual outside modal domain'),
+            ('impossibly (P and P = 1)', 'mixed Boolean and integer use'),
+            ('contingently (Bob knows P)', 'unknown agent Bob'),
+        ],
+    )
+    def test_dead_end_references(
+        self: Self,
+        formula: str,
+        reason: str,
+    ) -> None:
+        """
+        Validate nested references even when no world is reached.
+
+        Parameters
+        ----------
+        formula : str
+            Modal expression with an invalid operand.
+        reason : str
+            Expected validation diagnostic.
+        """
+        frame = modal_frame(SELECT.replace('system: K', 'domain: [Alice]'))
+        with pytest.raises(ValueError, match=reason):
+            query(frame, 'Dry', formula)
+
     def test_distribution_and_four(self: Self) -> None:
         """Check distribution and the transitivity axiom."""
         for system in ('K', 'S4', 'S5'):
