@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING
 from ..commands import run_report
 from ..kernel import require
 from ..logic.horn import ID, Program
+from ..numeric_syntax import split
 from ..routing import MEASURES as MEASURES
 from ..syntax import Node
 
@@ -253,15 +254,15 @@ def compare(
 
 
 def unit(
-    value: sp.Expr,
+    value: sp.Expr | str,
 ) -> str:
     """
     Choose the singular or plural unit for a bit count.
 
     Parameters
     ----------
-    value : object
-        Value to check or convert.
+    value : sympy.Expr or str
+        Exact value or its rendered form.
 
     Returns
     -------
@@ -282,13 +283,18 @@ def describe(
     ----------
     program : Program
         Parsed ontology, facts, rules, and commands.
-    args : sequence
+    args : list of str
         Operands in the order supplied by the caller.
 
     Returns
     -------
     str
         Formatted result with its unit.
+
+    Raises
+    ------
+    ValueError
+        If the measure, operands, or distribution are invalid.
     """
     from .probability import engine
 
@@ -314,8 +320,14 @@ def describe(
         'information_gain': 'from',
     }.get(fn)
     if link:
-        left, sep, right = ' '.join(args[1:]).partition(' ' + link + ' ')
-        require(sep, f'expected X {link} Y')
+        if len(args) == 4 and args[2] == link:
+            # Keep a shell-quoted event intact even when it contains "and".
+            left, right = args[1], args[3]
+        else:
+            parts = split(' '.join(args[1:]), (f' {link} ',), first=True)
+            if parts is None:
+                raise ValueError(f'expected X {link} Y')
+            left, _, right = parts
         arg = left + (' given ' if link in ('given', 'from') else ',') + right
     else:
         arg = ' '.join(args[1:])
