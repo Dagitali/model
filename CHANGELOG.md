@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Reject malformed probability conditions when planning database queries.  Reject zero-probability
+  evidence during execution even when there are no candidate events.
 - Allow database queries, plans, and fact explanations to use a relation named `at` without treating
   its object as a date.
 - Accept `-` for standard input in `model infer` and `model search`.  Use a file path for ontologies

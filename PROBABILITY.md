@@ -119,8 +119,22 @@ canonical expressions for review.  Even a plain statement in this section remain
 beliefs, qualitative likelihoods, and lack of knowledge supply no facts or numerical weights.
 
 The earlier weather revision gives 1/5 for rain given overcast.  Omit `--at 1` to obtain 2/5.  The
-current ranked query returns Warm (4/5), Clear (1/2), and Overcast (1/2).  Use the same
-`probability(?event given Overcast)` in the filter and sort to rank conditional probabilities.
+current ranked query returns Warm (4/5), Clear (1/2), and Overcast (1/2).  Ties sort by event name.
+To rank conditional probabilities, repeat the same expression in the filter and sort.
+
+```sh
+uv run model db query examples/probability/examples.modeldb 'SELECT ?event FROM Weather WHERE probability(?event given Overcast) >= 0.50 ORDER BY probability(?event given Overcast) DESC'
+```
+
+Only Overcast (1) and Warm (3/5) meet this threshold.  Raining (2/5) falls below it.  The query
+considers atoms and membership tests listed as positive or negative world facts.  A negative fact
+adds the event name to the candidates.  The score measures the positive event.
+
+`model db plan` checks the condition's syntax and lists candidate events without computing their
+probabilities.  `model db query` also checks that the condition has positive mass, even when the
+candidate list is empty.  For example, `given Clear and Overcast` is invalid for this distribution.
+
+
 Variable names are case-sensitive.  For example, `SELECT ?event` requires `?event` in the filter and
 sort.  Both `plan` and `query` reject `?Event` in its place.
 
