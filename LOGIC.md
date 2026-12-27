@@ -18,6 +18,8 @@ run without Z3.  Run `python3 model.py run examples/logic/geometry.model` for a 
 
 - [Named Propositions](#named-propositions)
 - [Truth Tables](#truth-tables)
+  - [Validity, Satisfiability, and Equivalence](#validity-satisfiability-and-equivalence)
+  - [Normal Forms](#normal-forms)
 - [Four Kinds of Statement](#four-kinds-of-statement)
 - [Operators](#operators)
   - [Compact Grammar](#compact-grammar)
@@ -81,6 +83,46 @@ Each additional proposition doubles the row count.  The default limit of 1,024 r
 distinct propositions.  Use `--max-rows N` to set a positive limit for one command.  If the table
 would exceed it, MODEL reports the required size and limit before generating any rows.  Reduce the
 number of inputs or raise the limit if you have enough memory for the full table.
+
+### Validity, Satisfiability, and Equivalence
+
+A formula is **valid** if every assignment makes it true and **satisfiable** if at least one
+assignment makes it true.  Two formulas are **equivalent** if they agree on every assignment to the
+propositions used by either formula.  These checks use the same declarations and row limit as the
+truth table.
+
+```sh
+model truth-table examples/logic/propositions.model 'P → Q' --analyze
+model truth-table examples/logic/propositions.model 'P → Q' --equivalent-to '¬P ∨ Q' --json
+```
+
+The second command reports `{"valid": false, "satisfiable": true, "equivalent": true}`.  The first
+two fields describe the input formula.  Both expressions are false only when P is true and Q is
+false.  Comparing with `Q → P` instead returns `equivalent: false` and the first counterexample in
+row order, `{"P": false, "Q": true}`.
+
+### Normal Forms
+
+Use `--cnf` for conjunctive normal form and `--dnf` for disjunctive normal form.  Either flag or
+`--equivalent-to` implies `--analyze`.  Conversion applies only to the first formula.
+
+```sh
+model truth-table examples/logic/propositions.model 'P → Q' --cnf --dnf --max-terms 3
+```
+
+```text
+Valid: false
+Satisfiable: true
+CNF: ¬P ∨ Q
+DNF: (¬P ∧ ¬Q) ∨ (¬P ∧ Q) ∨ (P ∧ Q)
+```
+
+Each false row contributes one CNF clause.  Each true row contributes one DNF term.  Tautologies and
+contradictions reduce to `true` and `false`.  Other formulas can have shorter equivalent forms.  The
+default limit is 256 clauses or terms per form.  Set a positive `--max-terms N` to adjust it.  For
+example, `--max-terms 2` rejects the DNF above and reports that three terms are required.  An
+exceeded limit returns exit code 2 without a partial report.  A completed analysis returns exit code
+0 even if the formula is unsatisfiable or the comparison finds a counterexample.
 
 ## Four Kinds of Statement
 

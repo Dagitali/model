@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Check propositional validity, satisfiability, and equivalence with `model truth-table`.  Report a
+  counterexample when formulas differ and generate bounded CNF and DNF expressions.
 - Group Horn inference, formulas, proof strategies, search, contexts, modal logic, and fuzzy logic
   under `modellang_core.logic`.  Update direct imports of these implementation modules.  The public
   `close`, `verify`, `search_proofs`, `encode_modal`, and `decode_modal` imports remain unchanged.
