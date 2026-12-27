@@ -75,9 +75,11 @@ client against both Python distribution formats.
 ### Domain Imports
 
 Code that imports domain implementations directly must use the nested paths.  For example, the
-former `mathematics` module is now `math.expressions`.  The [move inventory] lists all ten moves.
+former `mathematics` module is now `math.expressions`.  Use the [move inventory] to translate older
+imports and the [domain implementations] to find current modules.
 
 ```python
+from modellang_core.logic.horn import Rule
 from modellang_core.math.expressions import Expression
 from modellang_core.science.physics import Quantity
 from modellang_core.tech.computer_science import search
@@ -101,4 +103,5 @@ Use `computer-science` on the command line and `std.computer_science` in ontolog
 [dependency settings]: ../CONFIGURATION.md#dependency-settings
 [move inventory]: ../architecture/domain-subpackages.md#move-inventory
 [Python policy]: ../python-style.md
+[domain implementations]: ../source-inventory.md#domain-implementations
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md

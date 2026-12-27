@@ -140,6 +140,7 @@ flowchart TD
     Load --> Split["module_syntax.split"]
     Split --> Compile["syntax.compile_native"]
     Load --> Declarations["declarations.bind"]
+    Declarations --> Logic["logic.formulas.collect and logic.contexts.collect"]
     Declarations --> Math["math.expressions.setup and math.algebra.setup"]
     Declarations --> Category["math.category.read_block"]
     Declarations --> Science["science subject readers"]
@@ -257,8 +258,9 @@ flowchart TD
     P --> V["Python SDK v1"]
 ```
 
-The [domain subpackage map] describes `modellang_core.science`, `modellang_core.math`, and
-`modellang_core.tech`.  It records the imports, tests, and coverage for each subject.
+The [domain subpackage map] covers `modellang_core.logic`, `modellang_core.math`,
+`modellang_core.science`, and `modellang_core.tech`.  It lists current imports and test locations
+alongside the original coverage baseline.
 
 ### Possible Future Package Structure
 

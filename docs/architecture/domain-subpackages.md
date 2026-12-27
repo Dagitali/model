@@ -80,16 +80,17 @@ Each math row has a matching `tests/unit/math/test_u_<stem>.py` and
 `tests/integration/math/test_i_<stem>.py`.  Discovery and induction share candidate generation.
 Induction checks the base and successor independently of the observed terms.
 
-The logic package groups Horn inference, formulas, truth tables, proof strategies, and search with
-context, modal, and fuzzy reasoning.  The modal language adapter calls the frame evaluator.
-Probability and fuzzy logic share exact numeric parsing in `numeric_syntax.py`.  List readers use
-`source_syntax.bullets` without importing the context evaluator.  `execution.prove` selects a proof
-plan and reports its outcome.  Search uses the prover without a reverse import.
+The logic package groups Horn inference, formulas, truth tables, argument explanations, proof
+strategies, and search with context, modal, and fuzzy reasoning.  The modal language adapter calls
+the frame evaluator.  Probability and fuzzy logic share exact numeric parsing in
+`numeric_syntax.py`.  List readers use `source_syntax.bullets` without importing the context
+evaluator.  `execution.prove` selects a proof plan and reports its outcome.  Search uses the prover
+without a reverse import.
 
-Move `modellang_core/revision.py` to `modellang_core/logic/revision.py` for Horn snapshot comparisons.
-Each logic module has a matching suite under both `tests/unit/logic/` and
-`tests/integration/logic/`.  Use `from modellang_core import close, verify` for the public Horn
-operations.  Import implementation types directly, for example
+Horn snapshot comparisons moved from `modellang_core/revision.py` to
+`modellang_core/logic/revision.py`.  Each logic module has a matching suite under both
+`tests/unit/logic/` and `tests/integration/logic/`.  Use `from modellang_core import close, verify`
+for the public Horn operations.  Import implementation types directly, for example
 `from modellang_core.logic.horn import Rule`.
 
 Each package initializer has a mirrored `test_u_init.py`.  See the [domain suites] for commands that
@@ -197,6 +198,7 @@ integration suite.
 | Controlled language, document review, and vocabulary services share text and source locations. | `advanced`, `conversation`, `discourse`, `document`, `language`, `semantics`, `vocabulary` | `advanced`, `conversation`, `discourse`, `document`, `language`, `semantics` |
 | Learning, discovery, and analogy operate on programs from multiple subjects. | `analogy`, `discovery`, `learning` | `analogy`, `discovery`, `learning` |
 | Persistence, graph exchange, and package management use shared storage and provenance contracts. | `database`, `exchange`, `explorer`, `graphview`, `migration`, `package_storage`, `packages`, `provenance`, `query`, `resolver` | `database`, `explorer`, `migration`, `packages` |
+| The CLI and language server share the runtime version reader. Release tools load it before installation. | `version` | — |
 | Installation checks and benchmarks exercise the whole distribution. | `benchmark`, `selftest` | — |
 
 Keep the seven additional integration suites at the integration root.  `agents` covers modal agents,

@@ -21,6 +21,7 @@ and hashes from a selected Git commit without running package manifests or chang
 The report covers committed sources.  It does not establish licensing or release approval.
 
 - [Maintained Sources](#maintained-sources)
+  - [Shared Infrastructure](#shared-infrastructure)
   - [Domain Implementations](#domain-implementations)
 - [Invocation](#invocation)
 - [Revision and File Semantics](#revision-and-file-semantics)
@@ -42,13 +43,24 @@ The report covers committed sources.  It does not establish licensing or release
 [Distribution checks] verify the [typing marker] and package contents.  The [installation harness]
 runs the [typed client] against the wheel and source distribution outside the checkout.
 
-Use the [change impact map] to select additional tests.
+Use the [change impact map] to select additional tests.  Run `make docs` for the [inventory checks]
+and `make test-meta` for the [architecture checks] and [unit suite inventory].
+
+### Shared Infrastructure
+
+| Responsibility | Sources and consumers |
+| --- | --- |
+| Identify the running version | The CLI and language server use [version.py] to identify the checkout or installed distribution. |
+| Read source text | [source_syntax.py] reads headers, indentation, and lists for loaders and domain readers. [parsing.py] supplies expression parsing and precedence rules. |
+| Parse exact values | [numeric_syntax.py] handles rational values and comparisons shared by fuzzy logic and probability. |
+| Link declarations | [Module loading] resolves imports. [Declaration binding] binds symbols and invokes domain handlers. [Module preparation] registers induction and probability declarations. |
+| Validate and route requests | [validation.py] checks programs and derived facts. [routing.py] selects an engine for [reasoning.py] to invoke. |
+| Verify evidence | [certificates.py] assembles certificates and calls the [Proof kernel] to replay them. The kernel also runs independently with the command above. |
 
 ### Domain Implementations
 
-[Declaration binding] connects ontology blocks to domain handlers.  [Module preparation] also
-registers induction and probability declarations.  Expressions use integer operations, while
-[discovery] and induction share sequence patterns.  Theory revision compares Horn snapshots.
+Expressions use integer operations.  [Discovery] and induction share sequence patterns.  Theory
+revision compares Horn snapshots.
 
 Use the [move inventory] to find a renamed module and the [domain suites] to run its tests.
 For math and logic together, run
@@ -60,6 +72,11 @@ For math and logic together, run
 | [`modellang_core.math`][math package] | [algebra.py], [category.py], [expressions.py], [induction.py], [information.py], [integers.py], [probability.py], [sequences.py], [symbolic.py] |
 | [`modellang_core.science`][science package] | [astronomy.py], [biology.py], [chemistry.py], [geology.py], [meteorology.py], [physics.py] |
 | [`modellang_core.tech`][tech package] | [computer_science.py] |
+
+List each package once in alphabetical order and link its initializer.  Sort direct implementations
+by filename.  For deeper packages, use a qualified label such as
+`[parser.py][math.expressions.parser.py]` to distinguish repeated filenames.  Use an em dash for a
+package with only an initializer.
 
 Shared [SI conversions], [element data], and [standard ontologies] remain at the package root.
 
@@ -116,8 +133,9 @@ built archives and test installed clients separately.
 [Client checks]: ../DEVELOPMENT.md
 [Editor]: ../editors/vscode/README.md
 [Package exports]: ../modellang_core/__init__.py
+[certificates.py]: ../modellang_core/certificates.py
 [Declaration binding]: ../modellang_core/declarations.py
-[discovery]: ../modellang_core/discovery.py
+[Discovery]: ../modellang_core/discovery.py
 [element data]: ../modellang_core/elements.csv
 [Proof kernel]: ../modellang_core/kernel.py
 [logic package]: ../modellang_core/logic/__init__.py
@@ -144,9 +162,14 @@ built archives and test installed clients separately.
 [probability.py]: ../modellang_core/math/probability.py
 [sequences.py]: ../modellang_core/math/sequences.py
 [symbolic.py]: ../modellang_core/math/symbolic.py
+[Module loading]: ../modellang_core/module_loading.py
 [Module preparation]: ../modellang_core/modules.py
+[numeric_syntax.py]: ../modellang_core/numeric_syntax.py
+[parsing.py]: ../modellang_core/parsing.py
 [wire protocol]: ../modellang_core/protocol.py
 [typing marker]: ../modellang_core/py.typed
+[reasoning.py]: ../modellang_core/reasoning.py
+[routing.py]: ../modellang_core/routing.py
 [science package]: ../modellang_core/science/__init__.py
 [astronomy.py]: ../modellang_core/science/astronomy.py
 [biology.py]: ../modellang_core/science/biology.py
@@ -155,14 +178,20 @@ built archives and test installed clients separately.
 [meteorology.py]: ../modellang_core/science/meteorology.py
 [physics.py]: ../modellang_core/science/physics.py
 [SI conversions]: ../modellang_core/si.py
+[source_syntax.py]: ../modellang_core/source_syntax.py
 [standard ontologies]: ../modellang_core/stdlib
 [tech package]: ../modellang_core/tech/__init__.py
 [computer_science.py]: ../modellang_core/tech/computer_science.py
 [SDK]: ../modellang_core/v1.py
+[validation.py]: ../modellang_core/validation.py
+[version.py]: ../modellang_core/version.py
 [Node client]: ../sdk/node/README.md
 [Language specification]: ../spec/SPEC.md
 [domain suites]: ../tests/README.md#domain-suites
 [typed client]: ../tests/e2e/test_e_typed_client.py
+[architecture checks]: ../tests/meta/repository/test_m_architecture.py
+[inventory checks]: ../tests/meta/repository/test_m_documentation.py
+[unit suite inventory]: ../tests/meta/repository/test_m_python_policy.py
 [installation harness]: ../tools/test_dist.py
 [Distribution checks]: ../tools/verify_distributions.py
 [Release verification]: ../tools/verify_release.py
