@@ -24,6 +24,7 @@ COMMANDS = """:help [TOPIC]  list commands or explain a topic, e.g. :help retrac
 :chemistry OPERATION  count atoms, balance equations and convert quantities
 :physics OPERATION  check dimensions and scalar/vector types, e.g. :physics check F = m*a
 :si OPERATION  calculate with SI units, e.g. :si convert 1 km to m
+:help propositions  check Boolean formulas and compare proof outcomes
 :help negation  explain negative facts and the three answers
 :help english  show examples of controlled English
 :context  show subjects and aliases
@@ -63,66 +64,76 @@ COMMANDS = """:help [TOPIC]  list commands or explain a topic, e.g. :help retrac
 :quit  exit without automatic saving"""
 
 TOPICS = {
-    'negation': """Tile is not a circle.       assert ¬Tile is_a Circle
-:ask not Tile is_a Circle   check the negative literal
-PROVED establishes the claim. DISPROVED establishes its opposite.
-UNKNOWN means neither side follows. Use Why? for evidence.""",
-    'modal': """Use :load examples/modal/agents.model and try
+    'propositions': """:load examples/logic/propositions.model
+:infer prove Q
+:infer prove P xor Q
+:load examples/logic/affirming-the-consequent.model
+:infer prove P""",
+    'negation': """Tile is not a circle.
+# PROVED establishes the claim. Use Why? for evidence.
+:ask not Tile is_a Circle
+Why?
+# DISPROVED establishes its opposite.
+:ask Tile is_a Circle
+# UNKNOWN means neither side follows.
+:ask Tile is_a Square""",
+    'modal': """:load examples/modal/agents.model
 :modal agents
 :modal ask Actual Alice knows Raining
 :modal ask Actual Bob believes not Raining
 :modal ask Actual Alice knows (Bob believes not Raining)""",
-    'infer': """Use :load examples/reasoning.model and try
+    'infer': """:load examples/reasoning.model
 :infer prove Sunny --world Clear
 :infer evaluate entropy(Sunny) --engine information
 :infer prove entropy(Sunny) = 2 * probability(Sunny)
 :infer evaluate degree(Warm, 24) --json
-Use :infer select ?x where ?x is_a Square with examples/negation.model.""",
-    'information': """Use :load examples/probability/information.model and try
+:load examples/negation.model
+:infer select ?x where ?x is_a Square""",
+    'information': """:load examples/probability/information.model
 :information report
 :information entropy X
 :information joint-entropy X and Y
 :information conditional-entropy X given Y
 :information mutual-information X and Y
 :information information-gain X from Y""",
-    'fuzzy': """Use :load examples/math/fuzzy.model and try
+    'fuzzy': """:load examples/math/fuzzy.model
 :fuzzy report
 :fuzzy degree Warm at 24
 :fuzzy degree Warm and not Hot at 24
 :fuzzy cut Warm at 1/2""",
-    'causal': """Use :load examples/probability/causal.model and try
+    'causal': """:load examples/probability/causal.model
 :causal report
 :causal query Shop Sale given Promotion
 :causal query Shop Sale given do(Promotion)
 :causal adjusted Shop Sale given Promotion
 :causal effect Shop Promotion on Sale""",
-    'category': """Use :load examples/math/category.model and try
+    'category': """:load examples/math/category.model
 :category report
 :category table Chain
 :category compose f then g
 :ask Chain is_a cat.VerifiedCategory""",
-    'computer-science': """Use :load examples/sciences/computer_science.model and try
+    'computer-science': """:load examples/sciences/computer_science.model
 :computer-science report
 :computer-science trace Lookup
 :ask Lookup is_a cs.VerifiedRun""",
-    'astronomy': """Use :load examples/sciences/astronomy.model and try
+    'astronomy': """:load examples/sciences/astronomy.model
 :astronomy report
 :astronomy orbit Moon
 :astronomy convert 1 au to km
 :astronomy light-time 1 au
 :ask Moon astro.in_system_of Sun""",
-    'meteorology': """Use :load examples/sciences/meteorology.model and try
+    'meteorology': """:load examples/sciences/meteorology.model
 :meteorology report
 :meteorology compare Local with Reference
 :ask Local met.provided_by Sensor""",
-    'geology': """Use :load examples/sciences/geology.model and try
+    'geology': """:load examples/sciences/geology.model
 :geology report
 :geology time Base
 :geology compare Base with Cap
 :geology date 1/4 remaining with half-life 50 Ma
 :geology scale
 :ask Base geo.contains_element chem.Silicon""",
-    'biology': """Use :load examples/sciences/biology.model and try
+    'biology': """:load examples/sciences/biology.model
 :biology lineage Luna
 :biology parts Luna
 :biology containers MuscleCell
@@ -140,7 +151,7 @@ Is Luna in Felidae?
 :physics laws
 :physics check F = m*a
 :physics check W = dot(F,r)
-MATCH checks dimensions and shape only.""",
+# MATCH checks dimensions and shape only.""",
     'si': """:si list
 :si convert 1 km to m
 :si dimension Pa
@@ -148,7 +159,7 @@ MATCH checks dimensions and shape only.""",
 :si add 25 cm to 1 m
 :si subtract 25 cm from 1 m
 :si convert 5 °C to K --interval
-Use * for products and ^ for powers. Symbols are case-sensitive.""",
+# Use * for products and ^ for powers. Symbols are case-sensitive.""",
     'english': ENGLISH_HELP,
 }
 
@@ -156,7 +167,7 @@ HELP = (
     COMMANDS
     + '\n\n'
     + ENGLISH_HELP
-    + '\nA square is a rectangle.            set a class subject\nIt has four equal sides.            continue with that subject'
+    + '\n# Set a class subject and continue with it.\nA square is a rectangle.\nIt has four equal sides.'
 )
 
 
@@ -177,7 +188,7 @@ def lookup(
     ----------
     topic : str
         Help topic selected by the user.
-    commands : sequence, optional
+    commands : str, optional
         Project commands available for help lookup.
 
     Returns
