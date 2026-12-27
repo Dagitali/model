@@ -681,6 +681,7 @@ uv run --group test python -m pytest -v
 | `model prove FILE` | Verify entry-file lemmas, theorems, and ground proof requests. Skip calculations in the output and skip queries. No proof obligations is an input error. |
 | `model prove FILE --certificate` | Write a replayable certificate for a supported positive Horn derivation. |
 | `model verify PROOF [--against SOURCE]` | Replay the certificate. Supply the source to check that its premises and claims match. |
+| `model search FILE [--goal NAME] [--budget N] [--json]` | Run [Proof search] with a solver budget per goal. A refuted or unresolved goal exits with 1. |
 | `model infer OPERATION FILE EXPRESSION` | Use `prove`, `select`, or `evaluate` for a single request. See [Unified reasoning] for engine selection and result fields. |
 | `model explain FILE` | Show Horn proof steps or check propositional arguments. Use `--level formal` for formal output, `--format latex` for Horn proofs, or `--max-rows N` to bound propositional enumeration. |
 | `model truth-table FILE EXPRESSION [--max-rows N] [--json]` | List every assignment and classify a quoted propositional formula. The default limit is 1,024 rows. |

@@ -40,6 +40,13 @@ its entropy is one bit.  The last request compares the numerical bit count with 
 probability.  This equality depends on the example's weights.  It is not a general identity.
 Inspect the evidence for the four joint masses, the matching world, and the exact comparison.
 
+For a self-contained ontology, use `-` in place of the filename to read standard input.  This
+example returns PROVED for `Q`.  Supply a file path when the ontology imports other files.
+
+```sh
+model infer prove - Q --json < examples/logic/propositions.model
+```
+
 Start `model` and use `:help infer`, or run the [sample session] from the repository root.
 
 ```sh

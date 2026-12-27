@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Accept `-` for standard input in `model infer` and `model search`.  Use a file path for ontologies
+  with imports.
 - Make REPL help examples replayable from the repository root and add `:help propositions` for
   Boolean proof outcomes.
 - Preserve open document URIs in language server navigation and rename edits when filesystem paths

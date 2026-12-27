@@ -80,6 +80,13 @@ uv run model search examples/search/arithmetic.model
 uv run model search examples/search/geometry.model --budget 1
 ```
 
+Use `-` to read a self-contained ontology from standard input.  Supply a path for imports.  This
+example reports UNKNOWN and exits with 1 because the premises leave the goal open.
+
+```sh
+uv run model search - --goal bird_animal --json < examples/search/open.model
+```
+
 The standalone command runs automatic search on first-order formula goals, Horn theorems, and ground
 proof requests in linked first-order MODEL files.  It does not require a strategies section.  Source
 validation still applies.  Use `model prove` for dedicated probability, modal, and recursive
@@ -120,7 +127,7 @@ premises.  The report is an explanation of solver checks, not a portable kernel 
 
 When a specialized strategy fails, search can try direct entailment and the full premise set within
 the remaining budget.  A refutation requires the premises to entail the negation.  If the budget
-runs out before replay completes, the goal stays UNKNOWN.  The final command above intentionally
+runs out before replay completes, the goal stays UNKNOWN.  The geometry search with `--budget 1`
 exercises this case.
 
 | Result | Interpretation |
@@ -134,7 +141,9 @@ Each search call has a 1.5-second timeout.  Validation and initial consistency c
 A focused search may also spend a budget on each earlier candidate.  Exit codes are 0 for all
 requested goals proved, 1 for an unresolved or refuted goal, and 2 for invalid input.  JSON includes
 the methods attempted, number of checks, selected premise labels, assumptions, intermediate claims,
-dependencies, and any reason for an unresolved result.
+dependencies, and any reason for an unresolved result.  With `--goal`, the JSON array contains one
+report with the earlier proofs it used under `prerequisites`.  Text output prints those proofs
+before the requested result.
 
 ## Python and Database History
 
