@@ -83,8 +83,7 @@
                   "type": "string"
                 },
                 "goal": {
-                  "type": "string",
-                  "minLength": 1
+                  "$ref": "#/$defs/expression"
                 }
               },
               "required": [
@@ -101,8 +100,7 @@
                   "minLength": 1
                 },
                 "goal": {
-                  "type": "string",
-                  "minLength": 1
+                  "$ref": "#/$defs/expression"
                 }
               },
               "required": [
@@ -144,8 +142,7 @@
                   "type": "string"
                 },
                 "query": {
-                  "type": "string",
-                  "minLength": 1
+                  "$ref": "#/$defs/expression"
                 }
               },
               "required": [
@@ -162,8 +159,7 @@
                   "minLength": 1
                 },
                 "query": {
-                  "type": "string",
-                  "minLength": 1
+                  "$ref": "#/$defs/expression"
                 }
               },
               "required": [
@@ -301,11 +297,11 @@
         },
         "line": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 1
         },
         "column": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 1
         },
         "path": {
           "type": "string"
@@ -412,8 +408,7 @@
                   ]
                 },
                 "expression": {
-                  "type": "string",
-                  "minLength": 1
+                  "$ref": "#/$defs/expression"
                 },
                 "engine": {
                   "enum": [
@@ -427,8 +422,7 @@
                   ]
                 },
                 "world": {
-                  "type": "string",
-                  "minLength": 1
+                  "$ref": "#/$defs/world"
                 }
               },
               "required": [
@@ -453,8 +447,7 @@
                   ]
                 },
                 "expression": {
-                  "type": "string",
-                  "minLength": 1
+                  "$ref": "#/$defs/expression"
                 },
                 "engine": {
                   "enum": [
@@ -468,8 +461,7 @@
                   ]
                 },
                 "world": {
-                  "type": "string",
-                  "minLength": 1
+                  "$ref": "#/$defs/world"
                 }
               },
               "required": [
@@ -568,8 +560,6 @@
               "type": "array",
               "items": {
                 "enum": [
-                  "logic",
-                  "modal",
                   "fuzzy",
                   "probability",
                   "information",
@@ -624,19 +614,9 @@
               "minLength": 1
             },
             "engines": {
-              "type": "array",
-              "items": {
-                "enum": [
-                  "logic",
-                  "modal",
-                  "fuzzy",
-                  "probability",
-                  "information",
-                  "causal"
-                ]
-              },
-              "minItems": 1,
-              "uniqueItems": true
+              "const": [
+                "logic"
+              ]
             },
             "status": {
               "enum": [
@@ -683,6 +663,20 @@
           "additionalProperties": false
         }
       ]
+    },
+    "expression": {
+      "type": "string",
+      "pattern": "\\S",
+      "not": {
+        "pattern": "[#\\r\\n\\u000b\\u000c\\u001c-\\u001e\\u0085\\u2028\\u2029]"
+      }
+    },
+    "world": {
+      "type": "string",
+      "pattern": "^[A-Za-z_]",
+      "not": {
+        "pattern": "[^A-Za-z_0-9]"
+      }
     }
   }
 }
