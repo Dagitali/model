@@ -95,7 +95,7 @@ structured result.  See [Unified reasoning] for the operation contract.
 | --- | --- | --- |
 | `infer` | `operation` and `expression`, optional `engine` and `world` | `ontology`, `operation`, `expression`, `engines`, `method`, `status`, `evidence`, and operation-specific fields |
 | `check` | None | `ontology`, `valid: true`, counts of compiled `facts` and `rules` |
-| `ask` | `goal`, one ground atom | `ontology`, `status`, `explanation` |
+| `ask` | `goal`, one ground atom or propositional formula | `ontology`, `status`, `explanation` |
 | `select` | `query`, projected variables followed by `where` and a condition | `ontology`, `columns`, `rows` |
 
 Checking validates the declarations and premise consistency.  Use `model prove FILE` to discharge

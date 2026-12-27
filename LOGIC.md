@@ -4,7 +4,7 @@ model
 
 Copyright © 2026 Dagitali LLC.  All rights reserved.
 
-First-order logic declarations and inference examples.
+Propositional and first-order logic declarations and inference examples.
 
 Maintainer Notes
 - Keep conclusions consistent with the stated premises.
@@ -16,12 +16,40 @@ Use Python 3.13+ and the Z3 Python bindings.  Install the dependency with
 `python3 -m pip install -r requirements.txt` in a virtual environment.  Basic Horn rules can
 run without Z3.  Run `python3 model.py run examples/logic/geometry.model` for a complete example.
 
+- [Named Propositions](#named-propositions)
 - [Four Kinds of Statement](#four-kinds-of-statement)
 - [Operators](#operators)
   - [Compact Grammar](#compact-grammar)
 - [Meaning of a Result](#meaning-of-a-result)
 - [Try a Missing Premise](#try-a-missing-premise)
 - [Interaction with Existing Features](#interaction-with-existing-features)
+
+## Named Propositions
+
+Run `model prove examples/logic/propositions.model` to try modus ponens.  The first result uses both
+named axioms to prove `Q`.  To ask for just that conclusion, run
+`model infer prove examples/logic/propositions.model Q`.
+
+```text
+ontology: ModusPonens
+version: 1
+
+propositions:
+  - P
+  - Q
+
+axioms:
+  premise: P
+  implication: P → Q
+
+theorems:
+  conclusion: Q
+```
+
+Declaring a proposition leaves its truth value open.  Remove `premise` and the conclusion becomes
+`UNKNOWN`.  Restore it and add `conflict: not Q` under `axioms` to see the consistency check reject
+the premises.  Each proposition needs a unique name.  Use `lib.P` for a proposition declared by an
+imported module with alias `lib`.  The constants `true` and `false` need no declaration.
 
 ## Four Kinds of Statement
 
@@ -73,6 +101,7 @@ and then theorems, regardless of section order.
 | Unequal | ≠ | != |
 | Negation | ¬ | not |
 | Conjunction | ∧ | and |
+| Exclusive disjunction | ⊕ | xor, XOR |
 | Disjunction, inclusive | ∨ | or |
 | Implication | ⇒ | →, ->, =>, implies |
 | Biconditional | ⇔ | ↔, <->, <=>, iff |
@@ -80,8 +109,9 @@ and then theorems, regardless of section order.
 Use ?x, ?y after a quantifier to bind multiple variables.  The scope extends as far right as
 possible within the current parentheses.  Nested binders must use fresh names.  Parenthesize a
 quantified operand when its scope should end before the next operator.  Precedence from tightest to
-loosest is atomic comparisons, negation, conjunction, disjunction, implication, and biconditional.
-Implication associates right.  Other binary connectives associate left.
+loosest is atomic comparisons, negation, conjunction, exclusive disjunction, inclusive disjunction,
+implication, and biconditional.  Implication associates right.  Other binary connectives associate
+left.  `P xor Q` holds when exactly one operand is true.  `P iff Q` holds when both agree.
 
 Predicate calls use C(a) for class membership and R(a,b) for relationships or attributes.  Native
 forms such as a is_a C and a has_a R b are also accepted.  Use explicit quantifiers in single-line
@@ -94,11 +124,13 @@ formula block.  Avoid operator words as identifiers in formulas.
 ```ebnf
 formula     = implication, { "⇔", implication } ;
 implication = disjunction, [ "⇒", implication ] ;
-disjunction = conjunction, { "∨", conjunction } ;
+disjunction = exclusive, { "∨", exclusive } ;
+exclusive   = conjunction, { "⊕", conjunction } ;
 conjunction = primary, { "∧", primary } ;
 primary     = atom | "(", formula, ")" | "¬", primary
             | ("∀" | "∃"), variable, { ",", variable }, ".", formula ;
-atom        = name, "(", term, [ ",", term ], ")"
+atom        = name | "true" | "false"
+            | name, "(", term, [ ",", term ], ")"
             | term, ("=" | "≠"), term
             | term, "is_a", name | term, [ "has_a" ], name, term ;
 term        = variable | name | numeral | "true" | "false" ;
