@@ -234,7 +234,7 @@ COMMAND_MODULES = {
     'category': '.math.category',
     'causal': '.causal',
     'fuzzy': '.logic.fuzzy',
-    'information': '.information',
+    'information': '.math.information',
     'infer': '.reasoning',
     'truth-table': '.logic.truth_tables',
     'sdk': '.protocol',

@@ -343,7 +343,7 @@ def link(
         if frames:
             facts.schema['modal'] = frames
         if entry.minor >= 21:
-            from .probability import collect as probabilities
+            from .math.probability import collect as probabilities
 
             for m in modules:
                 if m.minor >= 21:

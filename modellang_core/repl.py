@@ -19,8 +19,8 @@ from .execution import merge as merge
 from .kernel import require
 from .learning import Proposal, assumptions, diagnose, propose, supported
 from .logic.horn import Command, Program
+from .logic.revision import Snapshot, conflict_report, without
 from .repl_help import HELP, lookup
-from .revision import Snapshot, conflict_report, without
 from .syntax import compact
 from .validation import checked
 

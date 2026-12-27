@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_information` module.
+:mod:`tests.unit.math.test_u_information` module.
 
 Test exact entropy calculations for finite distributions.
 """
@@ -8,7 +8,7 @@ from collections.abc import Callable
 from fractions import Fraction
 from typing import Self
 
-from modellang_core import information
+from modellang_core.math import information
 
 # SECTION: TESTS
 

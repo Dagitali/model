@@ -15,7 +15,7 @@ import pytest
 from modellang_core import certificates, parse
 from modellang_core.certificates import checked
 from modellang_core.logic.horn import Program, Proof, close
-from modellang_core.probability import Engine, engine
+from modellang_core.math.probability import Engine, engine
 
 # SECTION: CONSTANTS
 

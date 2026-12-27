@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.revision` module.
+:mod:`modellang_core.logic.revision` module.
 
 Recompute finite Horn consequences and compare independent proof snapshots.
 """
@@ -11,10 +11,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Self
 
-from .kernel import require
-from .learning import assumptions
-from .logic.horn import Atom, Program, Proof, close, counterexample, verdict
-from .syntax import compact, tree
+from ..kernel import require
+from ..learning import assumptions
+from ..syntax import compact, tree
+from .horn import Atom, Program, Proof, close, counterexample, verdict
 
 # SECTION: FUNCTIONS (1 of 2)
 
@@ -174,7 +174,7 @@ class Snapshot:
         if 'formulas' in schema and (
             claims or any(k in ('lemma', 'theorem') for k, _, _ in schema['formulas'])
         ):
-            from .logic.search import run_search
+            from .search import run_search
 
             claims = {
                 r['name']: ('DISPROVED' if r['status'] == 'REFUTED' else r['status'])
@@ -252,7 +252,7 @@ def conflict_report(
     str
         Explanation of candidate retractions.
     """
-    from .validation import checked
+    from ..validation import checked
 
     lines = ['Rejected edit · ' + str(error)]
     current = {(n, body) for _, n, body in assumptions(active)}

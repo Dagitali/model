@@ -1082,7 +1082,7 @@ class Workspace:
                 if section == 'strategies' and doc.level >= 24:
                     add('automatic', 14, KEYS['automatic'])
                 if section in ('proofs', 'evaluate') and doc.level >= 21:
-                    from .probability import FUNCTIONS
+                    from .math.probability import FUNCTIONS
 
                     if section in ('proofs', 'evaluate') and re.search(
                         r'(?m)^fuzzy *:',

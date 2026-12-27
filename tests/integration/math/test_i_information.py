@@ -1,5 +1,5 @@
 """
-:mod:`tests.integration.test_i_information` module.
+:mod:`tests.integration.math.test_i_information` module.
 
 Test information measures on finite distributions.
 
@@ -15,7 +15,8 @@ from typing import Self, SupportsFloat
 
 import pytest
 
-from modellang_core import information, v1
+from modellang_core import v1
+from modellang_core.math import information
 from tests import EXAMPLES
 from tests.support import InvalidInputSuite, checked_field
 from tests.support.cli import cli_error, cli_output

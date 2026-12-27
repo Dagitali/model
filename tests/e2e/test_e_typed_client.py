@@ -27,6 +27,7 @@ from modellang_core.logic import (
     modal,
     modal_language,
     prover,
+    revision,
     strategies,
     truth_tables,
 )
@@ -39,7 +40,9 @@ from modellang_core.math import (
     category,
     expressions,
     induction,
+    information,
     integers,
+    probability,
     sequences,
     symbolic,
 )
@@ -87,7 +90,10 @@ for domain in (
     'physics',
     'mathematics',
     'induction',
+    'information',
     'integers',
+    'probability',
+    'revision',
     'sequences',
     'symbolic',
     'category',
@@ -117,6 +123,8 @@ for standard in (
 assert computer_science.search([2, 3, 5], 3, 'BinarySearch', 'Primes').result == 1
 assert callable(algebra.polynomial)
 assert callable(expressions.Expression)
+assert callable(revision.Snapshot)
+assert callable(information.entropy) and callable(probability.Engine)
 assert callable(induction.collect) and callable(integers.compute)
 assert callable(sequences.patterns) and callable(symbolic.formula)
 assert astronomy.meters('au') == 149597870700
