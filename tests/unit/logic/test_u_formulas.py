@@ -13,6 +13,7 @@ from typing import Self
 
 import pytest
 
+from modellang_core.logic.formulas import normalized
 from modellang_core.syntax import dump_ir, parse, serialize
 from tests import EXAMPLES
 from tests.support import InvalidInputSuite
@@ -198,6 +199,15 @@ theorems:
 
 class TestFirstOrderLogic:
     """Exercise first-order entailment and counterexamples."""
+
+    def test_bound_variable_scope(self: Self) -> None:
+        """Distinguish binder references while allowing sibling name reuse."""
+        left = ('∀', ('?x',), ('atom', 'isa', '?x', 'A'))
+        right = ('∀', ('?y',), ('atom', 'isa', '?y', 'A'))
+        assert normalized(('∧', left, left)) == normalized(('∧', left, right))
+        same = ('∀', ('?x', '?y'), ('atom', 'edge', '?x', '?x'))
+        distinct = ('∀', ('?x', '?y'), ('atom', 'edge', '?x', '?y'))
+        assert normalized(same) != normalized(distinct)
 
     def test_contradiction(self: Self) -> None:
         """Reject contradictory premises."""
