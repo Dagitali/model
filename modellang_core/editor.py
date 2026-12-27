@@ -27,7 +27,18 @@ from .validation import Prepared, prepare
 
 
 STD = Path(__file__).parent.resolve() / 'stdlib'
-SECTIONS = 'ontology version declarations namespace imports classes individuals propositions attributes relations is_a has_a properties instances instance_of facts rules proofs prove theorems queries definitions axioms lemmas strategies vocabulary sets numbers tuples binary_relations functions evaluate symbols algebra base_uri uris equivalent provenance uncertain constraints goals timeline temporal intervals ordering contexts spatial modal worlds accessibility agents laws counterfactuals random_variables joint_distributions bayesian causal fuzzy claims sequences discover conjectures structures induction natural_functions citations analogy'.split()
+SECTIONS = """
+ontology version declarations namespace imports classes individuals propositions
+attributes relations is_a has_a properties instances instance_of facts rules
+proofs prove theorems queries definitions axioms lemmas strategies vocabulary
+sets numbers tuples binary_relations functions evaluate symbols algebra base_uri
+uris equivalent provenance uncertain constraints goals timeline temporal
+intervals ordering contexts spatial modal worlds accessibility agents laws
+counterfactuals random_variables joint_distributions bayesian causal fuzzy claims
+sequences discover conjectures structures induction natural_functions citations
+analogy physics chemistry biology geology meteorology astronomy computer_science
+categories
+""".split()
 MATH = {
     'box': '□',
     'diamond': '◇',
@@ -35,6 +46,7 @@ MATH = {
     'exists': '∃',
     'and': '∧',
     'or': '∨',
+    'xor': '⊕',
     'not': '¬',
     'implies': '⇒',
     'iff': '⇔',
@@ -67,7 +79,8 @@ KEYS = {
     'temporal': 'Relations to prove between named intervals.',
     'contexts': 'Independent assumption sets with optional parent inheritance.',
     'spatial': 'Opt-in inverse, symmetric and transitive spatial relations.',
-    'instance_of': 'Membership of a named individual in a class.',
+    'instance_of': 'Class membership in typed facts and proofs, a relation in implicit mode.',
+    'propositions': 'Declare Boolean names without assigning truth values.',
     'equivalent_to': 'Mutual class inclusion.',
     'disjoint_with': 'No individual may belong to both classes.',
     'is_a': 'Membership or subclass relationship.',
@@ -285,6 +298,7 @@ class Doc:
         self: Self,
         path: Path,
         text: str,
+        uri: str | None = None,
     ) -> None:
         """
         Index the current contents of a source document.
@@ -295,7 +309,10 @@ class Doc:
             Location of the source or artifact.
         text : str
             Source text to interpret.
+        uri : str, optional
+            Original client URI for an open document.
         """
+        self.uri = uri
         self.path, self.text = path, text
         self.lines = text.split('\n')
         self.symbols: dict[str, tuple[str, int, int, int]] = {}
@@ -442,7 +459,10 @@ class Doc:
         dict
             Document URI and source range.
         """
-        return dict(uri=self.path.as_uri(), range=span(i, self.lines[i], a, b))
+        return dict(
+            uri=self.uri or self.path.as_uri(),
+            range=span(i, self.lines[i], a, b),
+        )
 
     def declaration(
         self: Self,
@@ -615,7 +635,7 @@ class Doc:
                 result.append(
                     dict(
                         range=span(i, self.lines[i], 0, len(self.lines[i].rstrip())),
-                        severity=1 if status == 'REFUTED' else 2,
+                        severity=1 if status in ('DISPROVED', 'REFUTED') else 2,
                         source='MODEL',
                         code='proof-' + status.lower(),
                         message=status + ' · ' + proof['goal'],
@@ -669,11 +689,11 @@ class Doc:
         pending = self.goals.copy()
         current = []
         for line in buf.getvalue().splitlines()[1:]:
-            if line.startswith('First-order logic'):
+            if line.startswith(('First-order logic |', 'Logic |')):
                 continue
             current.append(line)
             match = re.match(
-                r'^(PROVED|UNKNOWN|REFUTED|UNPROVED|INCONCLUSIVE) (.+)',
+                r'^(PROVED|DISPROVED|UNKNOWN|REFUTED|UNPROVED|INCONCLUSIVE) (.+)',
                 line,
             )
             if match:
@@ -735,6 +755,7 @@ class Workspace:
         self.buffers: dict[Path, str] = {}
         self.roots: list[Path] = []
         self.versions: dict[Path, int] = {}
+        self.uris: dict[Path, str] = {}
 
     def doc(
         self: Self,
@@ -758,6 +779,7 @@ class Workspace:
             self.buffers[path]
             if path in self.buffers
             else path.read_text(encoding='utf8'),
+            uri=self.uris.get(path),
         )
 
     def files(
