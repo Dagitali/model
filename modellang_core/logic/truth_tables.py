@@ -42,6 +42,7 @@ type Predicate = Callable[[dict[str, bool]], bool]
 
 # !SECTION
 
+
 # SECTION: TYPED DICTIONARIES
 
 

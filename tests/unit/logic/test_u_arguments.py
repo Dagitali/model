@@ -17,6 +17,7 @@ HEADER = 'ontology: Test\nversion: 1\npropositions:\n  - P\n  - Q\n  - R\n'
 
 # !SECTION
 
+
 # SECTION: FUNCTIONS
 
 
@@ -42,6 +43,7 @@ def explain(
 
 
 # !SECTION
+
 
 # SECTION: TESTS
 

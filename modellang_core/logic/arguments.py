@@ -17,6 +17,7 @@ type Premises = list[tuple[str, Formula]]
 
 # !SECTION
 
+
 # SECTION: PROTECTED FUNCTIONS
 
 
@@ -179,6 +180,7 @@ def _show(
 
 
 # !SECTION
+
 
 # SECTION: FUNCTIONS
 
