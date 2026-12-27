@@ -121,7 +121,7 @@ def answer(
     """
     from .logic.horn import close, counterexample, opposite, render
     from .logic.prover import Prover
-    from .search import solve
+    from .logic.search import solve
 
     name, facts, rules, _ = program
     if request[0] == 'select':

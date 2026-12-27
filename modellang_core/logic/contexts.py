@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.contexts` module.
+:mod:`modellang_core.logic.contexts` module.
 
 Context-local propositional and integer proof obligations.
 """
@@ -7,39 +7,18 @@ Context-local propositional and integer proof obligations.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from .logic.horn import ID
-from .logic.prover import check_claim, core_labels
-from .parsing import COMPARISONS
-from .syntax import Node
+from ..parsing import COMPARISONS
+from ..source_syntax import Node, bullets
+from .horn import ID
+from .prover import check_claim, core_labels
 
 if TYPE_CHECKING:
     import z3
 
 # SECTION: FUNCTIONS
-
-
-def bullets(
-    node: Node,
-) -> Iterator[str]:
-    """
-    Iterate over the text of indented list items.
-
-    Parameters
-    ----------
-    node : Node
-        Parsed declaration with its source location.
-
-    Yields
-    ------
-    str
-        List entry without its leading bullet.
-    """
-    for item in node.children:
-        item.check(item.leaf().startswith('- '), 'expected a list item')
-        yield item.text[2:].strip()
 
 
 def collect(

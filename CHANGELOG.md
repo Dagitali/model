@@ -36,9 +36,9 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
-- Group Horn rules, formula parsing, incremental inference, proving, and proof strategies under
-  `modellang_core.logic`.  The public `modellang_core.close` and `modellang_core.verify` imports
-  remain unchanged.
+- Group Horn inference, formulas, proof strategies, search, contexts, modal logic, and fuzzy logic
+  under `modellang_core.logic`.  Update direct imports of these implementation modules.  The public
+  `close`, `verify`, `search_proofs`, `encode_modal`, and `decode_modal` imports remain unchanged.
 - Generate deterministic truth tables with `model truth-table`.  Classify formulas as tautologies,
   contradictions, or contingencies and set a row limit with `--max-rows`.
 - Declare named propositions and combine them with Boolean constants, negation, conjunction,

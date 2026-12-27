@@ -1,0 +1,44 @@
+"""
+:mod:`tests.unit.test_u_numeric_syntax` module.
+
+Check exact numeric literals and top-level comparisons.
+"""
+
+from fractions import Fraction
+from typing import Self
+
+import pytest
+
+from modellang_core.numeric_syntax import COMPARISON_TOKENS, number, split
+
+# SECTION: TESTS
+
+
+class TestNumericSyntax:
+    """Check shared syntax independently of the evaluation engine."""
+
+    @pytest.mark.parametrize('operator', ['<=', '>=', '!=', '≤', '≥', '≠'])
+    def test_comparison(
+        self: Self,
+        operator: str,
+    ) -> None:
+        """
+        Ignore nested comparisons and consume the full operator.
+
+        Parameters
+        ----------
+        operator : str
+            Comparison token between operands.
+        """
+        assert split(f'f(x < y) {operator} -1/2', COMPARISON_TOKENS) == (
+            'f(x < y)',
+            operator,
+            '-1/2',
+        )
+
+    def test_exact_decimal(self: Self) -> None:
+        """Parse decimal probabilities without floating point rounding."""
+        assert number('0.125', True) == Fraction(1, 8)
+
+
+# !SECTION

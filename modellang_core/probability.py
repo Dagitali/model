@@ -7,21 +7,19 @@ Exact distributions, evidence updates, and universal finite-event identities.
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
 from fractions import Fraction
 from itertools import product
-from operator import ge, le, ne
 from typing import TYPE_CHECKING, Any, NamedTuple, NotRequired, Self, TypedDict
 
 from . import information
-from .contexts import bullets
 from .contracts import Evaluation
 from .kernel import require
 from .logic.horn import ID
-from .modal import Checker, parse_formula
-from .parsing import COMPARISONS
+from .logic.modal import Checker, parse_formula
+from .numeric_syntax import COMPARISON_TOKENS, NUMBER, OPS, number, split
 from .routing import FUNCTIONS as FUNCTIONS
 from .routing import is_probabilistic as relevant
+from .source_syntax import bullets
 from .syntax import Node
 
 if TYPE_CHECKING:
@@ -30,52 +28,7 @@ if TYPE_CHECKING:
 
     from .modules import Module
 
-# SECTION: CONSTANTS
-
-
-NUMBER = r'-?(?:[0-9]+/[0-9]+|[0-9]+(?:\.[0-9]+)?)'
-OPS = {**COMPARISONS, '!=': ne, '<=': le, '>=': ge}
-# Match multi-character operators before their single-character prefixes.
-COMPARISON_TOKENS = tuple(sorted(OPS, key=len, reverse=True))
-
-
-# !SECTION
-
-
 # SECTION: FUNCTIONS (1 of 2)
-
-
-def number(
-    text: str,
-    prob: bool = False,
-) -> Fraction:
-    """
-    Parse an exact number and enforce probability bounds when required.
-
-    Parameters
-    ----------
-    text : str
-        Source text to interpret.
-    prob : bool, optional
-        Whether to enforce the closed unit interval.
-
-    Returns
-    -------
-    Fraction
-        Exact rational value.
-
-    Raises
-    ------
-    ValueError
-        If the denominator is zero or the probability is out of range.
-    """
-    require(re.fullmatch(NUMBER, text), 'expected an exact rational number: ' + text)
-    try:
-        value = Fraction(text)
-    except ZeroDivisionError:
-        raise ValueError('zero denominator') from None
-    require(not prob or 0 <= value <= 1, 'probability outside [0,1]: ' + text)
-    return value
 
 
 def distribution(
@@ -199,49 +152,6 @@ def bayes(
         steps=steps,
         value=str(p),
     )
-
-
-def split(
-    text: str,
-    ops: Sequence[str],
-) -> tuple[str, str, str] | None:
-    """
-    Locate the operator that divides the current expression.
-
-    Parameters
-    ----------
-    text : str
-        Source text to interpret.
-    ops : sequence
-        Operators eligible for splitting the expression.
-
-    Returns
-    -------
-    tuple or None
-        Left operand, operator, and right operand when a split exists.
-    """
-    depth = 0
-    choice: tuple[int, str] | None = None
-    i = 0
-    while i < len(text):
-        c = text[i]
-        if c == '(':
-            depth += 1
-        elif c == ')':
-            depth -= 1
-        elif not depth and i:
-            op = next((s for s in ops if text.startswith(s, i)), None)
-            if op and not (op == '-' and text[:i].rstrip().endswith(('+', '-', '*'))):
-                choice = i, op
-                i += len(op)
-                continue
-        require(depth >= 0, 'unmatched parenthesis')
-        i += 1
-    require(depth == 0, 'unmatched parenthesis')
-    if choice is None:
-        return None
-    index, op = choice
-    return text[:index].strip(), op, text[index + len(op) :].strip()
 
 
 def event(

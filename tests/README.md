@@ -59,7 +59,7 @@ package's unit tests, including `test_u_init.py`, and its dedicated integration 
 
 | Package | Dedicated integration coverage | Command |
 | --- | --- | --- |
-| `logic` | Horn proofs, formula imports, inference, proof strategies, and truth tables | `python -m pytest tests/unit/logic tests/integration/logic` |
+| `logic` | Horn inference, formulas, truth tables, proof strategies, search, contexts, modal logic, and fuzzy grades | `python -m pytest tests/unit/logic tests/integration/logic` |
 | `math` | Finite categories | `python -m pytest tests/unit/math tests/integration/math` |
 | `science` | Astronomy, biology, chemistry, geology, meteorology, and physics | `python -m pytest tests/unit/science tests/integration/science` |
 | `tech` | Computer science search contracts | `python -m pytest tests/unit/tech tests/integration/tech` |

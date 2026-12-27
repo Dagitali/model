@@ -17,10 +17,10 @@ from itertools import combinations, pairwise, permutations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypedDict
 
-from .contexts import bullets
 from .logic.formulas import Parser
 from .logic.horn import ID, Proof, Rule
 from .logic.prover import Prover
+from .source_syntax import bullets
 from .syntax import Facts, Node
 
 if TYPE_CHECKING:

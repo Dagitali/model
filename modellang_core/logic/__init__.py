@@ -1,5 +1,5 @@
 """
 :mod:`modellang_core.logic` package.
 
-Group Horn inference, formula parsing, truth tables, and proof strategies.
+Group logical inference, contexts, modal and fuzzy reasoning, and proof search.
 """

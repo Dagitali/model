@@ -127,7 +127,7 @@ def split(
             if not retained:
                 lines[section.line - 1] = ''
     if minor >= 20:
-        from .modal import SECTIONS as MODAL
+        from .logic.modal import SECTIONS as MODAL
 
         extra.update(MODAL)
     nested = {key for key, _, node in entries if any(c.children for c in node.children)}

@@ -174,7 +174,7 @@ class Snapshot:
         if 'formulas' in schema and (
             claims or any(k in ('lemma', 'theorem') for k, _, _ in schema['formulas'])
         ):
-            from .search import run_search
+            from .logic.search import run_search
 
             claims = {
                 r['name']: ('DISPROVED' if r['status'] == 'REFUTED' else r['status'])

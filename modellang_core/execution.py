@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from .conversation import temporary
 from .kernel import require
@@ -32,6 +32,8 @@ from .source_syntax import tree
 from .validation import Prepared, prepare
 
 if TYPE_CHECKING:
+    import z3  # type: ignore[import-untyped]
+
     from .logic.prover import Prover
 
 # SECTION: FUNCTIONS
@@ -202,6 +204,114 @@ def run(
     return report(prepare(source, path), check_only=check_only, prove_only=prove_only)
 
 
+def display_search(
+    row: dict[str, Any],
+) -> None:
+    """
+    Print the search status and supporting steps.
+
+    Parameters
+    ----------
+    row : dict
+        Outcome and steps for one search goal.
+    """
+    print(f'{row['status']} {row['kind']} {row['name']}')
+    print(
+        f'  Search — {row['method']}, {row['checks']} solver checks, '
+        f'{len(row['selected'])} of {row['available']} premises used',
+    )
+    if row['reason']:
+        print('  ' + row['reason'])
+
+    def readable(
+        text: str,
+    ) -> str:
+        """
+        Rewrite solver syntax for readable proof output.
+
+        Parameters
+        ----------
+        text : str
+            Source text to interpret.
+
+        Returns
+        -------
+        str
+            Readable form of the solver expression.
+        """
+        for prefix in ('class:', 'predicate:', 'individual:'):
+            text = text.replace(prefix, '')
+        return text
+
+    previous: list[str] = []
+    for step in row['steps']:
+        if step.get('assumptions') and step['assumptions'] != previous:
+            print('  Assume ' + readable(', '.join(step['assumptions'])))
+        previous = step.get('assumptions', [])
+        print(
+            '  '
+            + (step['id'] + ' ' if 'id' in step else '')
+            + step['role']
+            + ' — '
+            + readable(step['claim']),
+        )
+        print('    Using ' + (', '.join(step['using']) or 'logic and arithmetic'))
+
+
+def prove(
+    prover: Prover,
+    kind: str,
+    label: str,
+    expr: z3.BoolRef,
+) -> bool:
+    """
+    Report the proof outcome and indicate whether the claim holds.
+
+    Parameters
+    ----------
+    prover : Prover
+        Solver and proof plans for this program.
+    kind : str
+        Category of declaration or operation.
+    label : str
+        Name used to identify the statement in reports.
+    expr : z3.BoolRef
+        Solver expression for the current obligation.
+
+    Returns
+    -------
+    bool
+        Whether the solver established the claim.
+    """
+    plan = prover.plans.get(label)
+    if plan == 'automatic':
+        from .logic.search import solve
+
+        report = solve(prover, kind, label, expr)
+        display_search(report)
+        if report['status'] != 'PROVED':
+            return False
+        if kind in ('lemma', 'theorem'):
+            prover.add(kind + ' ' + label, expr)
+        return True
+    if plan is not None:
+        from .logic import strategies
+
+        return strategies.verify(prover, kind, label, expr, plan)
+    status, detail = prover.verdict(expr)
+    if status in ('PROVED', 'REFUTED'):
+        if status == 'REFUTED' and kind == 'goal':
+            status = 'DISPROVED'
+        print(f'{status} {kind} {label}\n  support: {detail}')
+        if status == 'PROVED' and kind == 'lemma':
+            prover.add('lemma ' + label, expr)
+    elif status == 'INCONCLUSIVE':
+        print(f'INCONCLUSIVE {kind} {label} ({detail})')
+    else:
+        print(f'UNKNOWN {kind} {label}')
+    return status == 'PROVED'
+
+
 def report(
     prepared: Prepared,
     *,
@@ -341,7 +451,7 @@ def report(
         ok = ok and item['status'] == 'PROVED'
     if prover:
         for goal in prover.goals:
-            ok = prover.prove(*goal) and ok
+            ok = prove(prover, *goal) and ok
     return execute_commands(facts, rules, commands, base, index, prover) and ok
 
 
@@ -393,7 +503,7 @@ def execute_commands(
         if command[0] == 'theorem':
             theorem = command[1]
             if prover:
-                ok = prover.prove('theorem', theorem.name, prover.rule(theorem)) and ok
+                ok = prove(prover, 'theorem', theorem.name, prover.rule(theorem)) and ok
                 continue
             # @ cannot occur in source, so these constants are arbitrary and fresh.
             fresh = {v: '@' + v[1:] for v in variables(theorem.body)}
@@ -407,7 +517,7 @@ def execute_commands(
             goal = command[1]
             title = render(goal)
             if prover:
-                ok = prover.prove('goal', title, prover.atom(goal, {})) and ok
+                ok = prove(prover, 'goal', title, prover.atom(goal, {})) and ok
                 continue
             proof = base
         if goal in proof:

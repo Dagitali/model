@@ -16,15 +16,22 @@ from importlib.resources import files
 from importlib.util import find_spec
 from pathlib import Path
 
-from modellang_core import close, v1, verify
+from modellang_core import close, decode_modal, encode_modal, search_proofs, v1, verify
 from modellang_core.contracts import AskResult, CheckResult, InferResult, SelectResult
 from modellang_core.logic import (
+    contexts,
     formulas,
+    fuzzy,
     horn,
     inference,
+    modal,
+    modal_language,
     prover,
     strategies,
     truth_tables,
+)
+from modellang_core.logic import (
+    search as proof_search,
 )
 from modellang_core.logic.truth_tables import truth_table
 from modellang_core.math import algebra, category, expressions
@@ -55,6 +62,9 @@ assert (package / 'py.typed').is_file()
 assert close is horn.close and verify is horn.verify
 assert callable(formulas.Parser) and callable(prover.Prover)
 assert callable(inference.extend) and callable(strategies.build)
+assert callable(contexts.evaluate) and callable(fuzzy.grade) and callable(modal.Checker)
+assert encode_modal is modal_language.encode and decode_modal is modal_language.decode
+assert search_proofs is proof_search.search_proofs
 assert truth_table is truth_tables.truth_table
 assert Expression is expressions.Expression
 assert Quantity is physics.Quantity
@@ -71,6 +81,11 @@ for domain in (
     'category',
     'algebra',
     'physical_sciences',
+    'contexts',
+    'fuzzy',
+    'modal',
+    'modal_language',
+    'search',
     'formulas',
     'inference',
     'prover',

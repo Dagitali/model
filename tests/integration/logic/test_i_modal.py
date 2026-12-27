@@ -1,5 +1,5 @@
 """
-:mod:`tests.integration.test_i_modal` module.
+:mod:`tests.integration.logic.test_i_modal` module.
 
 Test modal laws on finite frames.
 
@@ -17,9 +17,10 @@ from typing import Self
 
 import pytest
 
-from modellang_core import Database, decode_modal, encode_modal, modal, parse
+from modellang_core import Database, parse
 from modellang_core.editor import Doc, Workspace
-from modellang_core.modal import Checker, parse_formula, query
+from modellang_core.logic import modal
+from modellang_core.logic.modal import Checker, parse_formula, query
 from tests import EXAMPLES
 from tests.support.cli import cli_output, invoke_json
 from tests.support.examples import (
@@ -156,14 +157,6 @@ class TestModal(FileSuite):
         }
         assert len(proofs()) == 7
 
-    def test_english(self: Self) -> None:
-        """Translate controlled modal sentences."""
-        assert encode_modal('Alice might be a teacher.') == '◇Teacher(Alice)'
-        with pytest.raises(ValueError, match='outside modal English'):
-            encode_modal('Alice is probably a teacher.')
-        with pytest.raises(ValueError, match='outside the reversible'):
-            decode_modal('P ∧ Q')
-
     def test_frame_conditions(self: Self) -> None:
         """Verify the declared frame properties."""
         for edges, serial, trans in relations('ABC'):
@@ -184,17 +177,6 @@ class TestModal(FileSuite):
         """Test laws independently of the current valuation."""
         s = WEATHER.split('laws:')[0] + 'laws:\n  - Cloudy\n'
         assert modal_results(s)[-1]['status'] == 'REFUTED'
-
-    def test_modal_translation(self: Self) -> None:
-        """Preserve negation of a named proposition across all CLI forms."""
-        text = 'It is not the case that Cloudy.'
-        assert cli_output('modal', 'encode', text) == '¬Cloudy\n'
-        assert cli_output('modal', 'decode', '¬Cloudy') == text + '\n'
-        assert invoke_json(dict, 'modal', 'roundtrip', text) == {
-            'formula': '¬Cloudy',
-            'english': text,
-            'verified': True,
-        }
 
     def test_nontransitive(self: Self) -> None:
         """Find a witness to nontransitivity."""

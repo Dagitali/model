@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_search` module.
+:mod:`tests.unit.logic.test_u_search` module.
 
 Test decomposition of logical conjunctions during proof search.
 """
@@ -10,7 +10,7 @@ from typing import Self
 
 import z3  # type: ignore[import-untyped]
 
-from modellang_core import search
+from modellang_core.logic import search
 
 # SECTION: TESTS
 

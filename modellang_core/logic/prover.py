@@ -567,54 +567,5 @@ class Prover:
             return 'INCONCLUSIVE', why or other
         return 'UNKNOWN', 'Neither the claim nor its negation follows.'
 
-    def prove(
-        self: Self,
-        kind: str,
-        label: str,
-        expr: z3.BoolRef,
-    ) -> bool:
-        """
-        Report the proof outcome and indicate whether the claim holds.
-
-        Parameters
-        ----------
-        kind : str
-            Category of declaration or operation.
-        label : str
-            Name used to identify the statement in reports.
-        expr : z3.ExprRef
-            Solver expression for the current obligation.
-
-        Returns
-        -------
-        bool
-            Whether the solver established the claim.
-        """
-        plan = self.plans.get(label)
-        if plan == 'automatic':
-            from ..search import display, solve
-
-            report = solve(self, kind, label, expr)
-            display(report)
-            if report['status'] == 'PROVED' and kind in ('lemma', 'theorem'):
-                self.add(kind + ' ' + label, expr)
-            return report['status'] == 'PROVED'
-        if plan is not None:
-            from . import strategies
-
-            return strategies.verify(self, kind, label, expr, plan)
-        status, detail = self.verdict(expr)
-        if status in ('PROVED', 'REFUTED'):
-            if status == 'REFUTED' and kind == 'goal':
-                status = 'DISPROVED'
-            print(f'{status} {kind} {label}\n  support: {detail}')
-            if status == 'PROVED' and kind == 'lemma':
-                self.add('lemma ' + label, expr)
-        elif status == 'INCONCLUSIVE':
-            print(f'INCONCLUSIVE {kind} {label} ({detail})')
-        else:
-            print(f'UNKNOWN {kind} {label}')
-        return status == 'PROVED'
-
 
 # !SECTION

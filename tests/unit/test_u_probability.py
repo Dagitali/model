@@ -4,7 +4,6 @@
 Test exact probability values and isolation between calculations.
 """
 
-from collections.abc import Callable
 from fractions import Fraction
 from typing import Self
 
@@ -32,11 +31,6 @@ class TestProbabilityValues:
             dict(weights={}, variables={'Coin': {'0': '1/2', '1': '1/2'}}, bayesian={}),
             None,
         )
-
-    def test_exact_decimal(self: Self) -> None:
-        """Parse decimal probabilities without floating point rounding."""
-        number: Callable[[str, bool], Fraction] = probability.number
-        assert number('0.125', True) == Fraction(1, 8)
 
     @pytest.mark.parametrize(
         ('expression', 'proof', 'diagnostic'),

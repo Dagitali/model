@@ -13,10 +13,10 @@ from datetime import date
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
-from .contexts import bullets
 from .logic.horn import ID, Rule, close, verify
 from .logic.prover import Prover, check_claim, core_labels
 from .modules import validate
+from .source_syntax import bullets
 from .syntax import Facts, Node
 
 if TYPE_CHECKING:

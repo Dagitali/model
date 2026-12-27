@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.search` module.
+:mod:`modellang_core.logic.search` module.
 
 Search for proofs within explicit bounds.
 
@@ -10,20 +10,17 @@ Generated steps leave the input ontology unchanged.
 
 from __future__ import annotations
 
-import argparse
-import json
-import sys
 from collections.abc import Sequence
 from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, Any, NotRequired, Self, TypedDict
 
-from .logic.horn import Program, render, required_steps
+from .horn import Program, render, required_steps
 
 if TYPE_CHECKING:
     import z3
 
-    from .logic.prover import Prover
+    from .prover import Prover
 
 # SECTION: FUNCTIONS (1 of 2)
 
@@ -425,7 +422,7 @@ class Search:
             and tree[1][0] == '∀'
             and tree[1][2] == ('type', 'Natural')
         ):
-            from .logic.strategies import build
+            from .strategies import build
 
             _, base, _, assumptions, _, claim = build(
                 prover,
@@ -608,59 +605,6 @@ def solve(
     )
 
 
-def display(
-    row: dict[str, Any],
-) -> None:
-    """
-    Print the search status and supporting steps.
-
-    Parameters
-    ----------
-    row : dict
-        Outcome and steps for one search goal.
-    """
-    print(f'{row['status']} {row['kind']} {row['name']}')
-    print(
-        f'  Search — {row['method']}, {row['checks']} solver checks, {len(row['selected'])} of {row['available']} premises used',
-    )
-    if row['reason']:
-        print('  ' + row['reason'])
-
-    def readable(
-        text: str,
-    ) -> str:
-        """
-        Rewrite solver syntax for readable proof output.
-
-        Parameters
-        ----------
-        text : str
-            Source text to interpret.
-
-        Returns
-        -------
-        str
-            Readable form of the solver expression.
-        """
-        for prefix in ('class:', 'predicate:', 'individual:'):
-            text = text.replace(prefix, '')
-        return text
-
-    previous: list[str] = []
-    for step in row['steps']:
-        if step.get('assumptions') and step['assumptions'] != previous:
-            print('  Assume ' + readable(', '.join(step['assumptions'])))
-        previous = step.get('assumptions', [])
-        print(
-            '  '
-            + (step['id'] + ' ' if 'id' in step else '')
-            + step['role']
-            + ' — '
-            + readable(step['claim']),
-        )
-        print('    Using ' + (', '.join(step['using']) or 'logic and arithmetic'))
-
-
 def run_search(
     program: Program,
     goal: str | None = None,
@@ -688,7 +632,7 @@ def run_search(
     ValueError
         If the program or goal cannot be searched.
     """
-    from .logic.prover import Prover
+    from .prover import Prover
 
     _, facts, rules, commands = program
     if 'formulas' not in getattr(facts, 'schema', {}):
@@ -777,63 +721,9 @@ def search_proofs(
     ValueError
         If goals are missing, ambiguous, or unsupported.
     """
-    from .validation import checked
+    from ..validation import checked
 
     return run_search(checked(source, path), goal, budget)
-
-
-def command(
-    argv: list[str],
-) -> int:
-    """
-    Run the search command.
-
-    Parameters
-    ----------
-    argv : list[str]
-        Command-line arguments following the command name.
-
-    Returns
-    -------
-    int
-        Process exit status, with zero indicating success.
-    """
-    parser = argparse.ArgumentParser(
-        prog='model search',
-        description=(
-            'Bounded automatic proof search. Generated steps never modify the ontology.'
-        ),
-    )
-    parser.add_argument('file', type=Path)
-    parser.add_argument('--goal', help='named goal, optionally namespace-qualified')
-    parser.add_argument(
-        '--budget',
-        type=int,
-        default=64,
-        help='solver calls per goal including replay (1-512)',
-    )
-    parser.add_argument('--json', action='store_true')
-    args = parser.parse_args(argv)
-    try:
-        rows = search_proofs(
-            args.file.read_text(encoding='utf8'),
-            args.file,
-            goal=args.goal,
-            budget=args.budget,
-        )
-        if args.json:
-            print(json.dumps(rows, ensure_ascii=False, indent=2))
-        else:
-            for row in rows:
-                prerequisites = row.get('prerequisites', [])
-                assert isinstance(prerequisites, list)
-                for prior in prerequisites:
-                    display(prior)
-                display(row)
-        return 0 if all(r['status'] == 'PROVED' for r in rows) else 1
-    except (OSError, ValueError, RecursionError) as exc:
-        print(str(exc), file=sys.stderr)
-        return 2
 
 
 # !SECTION

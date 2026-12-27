@@ -616,7 +616,7 @@ class Database:
             cfg['method'] == 'automatic'
             for cfg in getattr(facts, 'schema', {}).get('strategies', {}).values()
         ):
-            from .search import run_search
+            from .logic.search import run_search
 
             bindings['searches'] = run_search(program)
         bindings['counts'] = dict(Counter(a[0] for a in proof))
@@ -981,7 +981,7 @@ class Database:
         ValueError
             If the world or statement is invalid.
         """
-        from .modal import query
+        from .logic.modal import query
 
         metadata, ir = self._report(scope, at)
         frames = ir.get('modal')
