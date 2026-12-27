@@ -292,6 +292,36 @@ class Engine:
         self.trace: list[dict[str, object]] = []
         self._rows: list[tuple[dict[str, bool], z3.ArithRef]] = []
 
+    def _evidence_mass(
+        self: Self,
+        condition: tuple[Any, ...],
+    ) -> Fraction:
+        """
+        Compute the denominator for a conditional probability.
+
+        Parameters
+        ----------
+        condition : tuple
+            Parsed Boolean evidence in a weighted frame.
+
+        Returns
+        -------
+        Fraction
+            Positive mass of the conditioning event.
+
+        Raises
+        ------
+        ValueError
+            If the evidence is undetermined or has zero probability.
+        """
+        total = self.mass(condition)
+        assert isinstance(total, Fraction)
+        require(
+            total > 0,
+            'conditional probability undefined for zero-probability evidence',
+        )
+        return total
+
     def mass(
         self: Self,
         tree: tuple[Any, ...],
@@ -402,11 +432,7 @@ class Engine:
                 'conditional proofs require a distribution with positive evidence',
             )
             cond = event(b)
-            denominator = self.mass(cond)
-            require(
-                denominator > 0,
-                'conditional probability undefined for zero-probability evidence',
-            )
+            denominator = self._evidence_mass(cond)
             joint = ('∧', tree, cond)
             numerator = self.mass(joint)
             self.trace.append(
@@ -821,19 +847,20 @@ def select(
             'expected probability(?event) >= threshold with optional matching ORDER BY',
         )
     argument, op, value, direction = m.groups()
-    suffix = argument.removeprefix(fields)
+    _, given, evidence = argument.partition(' given ')
+    condition = event(evidence) if given else None
     threshold = number(value, True)
     calculator = engine(ir, metadata['scope'])
     if calculator.frame is None or not calculator.weights:
         raise ValueError('event queries require weighted worlds')
-    events = set()
+    events = {}
     for facts in calculator.frame['worlds'].values():
         for _, text in facts:
             tree = parse_formula(text)
             if tree[0] == '¬':
                 tree = tree[1]
             if tree[0] in ('atom', 'member'):
-                events.add(Checker.key(tree))
+                events[Checker.key(tree)] = tree
     result = dict(**metadata, method='exact finite enumeration')
     if plan:
         return dict(
@@ -845,9 +872,11 @@ def select(
             ],
             events=sorted(events),
         )
+    denominator = calculator._evidence_mass(condition) if condition else Fraction(1)
     rows = []
-    for name in sorted(events):
-        score = calculator.value(f'probability({name}{suffix})')
+    for name, tree in sorted(events.items()):
+        numerator = calculator.mass(('∧', tree, condition) if condition else tree)
+        score = numerator / denominator
         if OPS[op](score, threshold):
             rows.append((name, score))
     if ' ORDER BY ' in body.upper():
