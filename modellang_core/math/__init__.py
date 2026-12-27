@@ -1,6 +1,6 @@
 """
 :mod:`modellang_core.math` package.
 
-Evaluate expressions, integer arithmetic, algebra, and finite categories.
-Translate symbolic constraints and check sequence and structural induction.
+Support exact integer arithmetic, expressions, algebra, finite categories,
+symbolic constraints, pattern discovery, and induction on sequences and trees.
 """
