@@ -21,7 +21,7 @@ class TestSearchCommand:
 
     @pytest.mark.parametrize(
         ('status', 'expected'),
-        [('PROVED', 0), ('INCONCLUSIVE', 1)],
+        [('PROVED', 0), ('UNKNOWN', 1), ('REFUTED', 1)],
     )
     def test_json(
         self: Self,
