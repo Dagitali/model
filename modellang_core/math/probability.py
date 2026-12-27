@@ -753,10 +753,14 @@ def collect(
         data['causal'] = collect_causal(blocks['causal'])
     engine = Engine(data, frame)
     if 'evaluate' in blocks:
-        for key, text, _node in blocks['evaluate'].mapping():
+        for key, text, node in blocks['evaluate'].mapping():
             if relevant(text):
-                data['evaluations'][key] = engine.result(text)
-    data['proofs'] = [engine.result(claim, True) for claim in module.probability_proofs]
+                with node.locate_errors():
+                    data['evaluations'][key] = engine.result(text)
+    data['proofs'] = []
+    for claim in module.probability_proofs:
+        with claim.locate_errors():
+            data['proofs'].append(engine.result(claim.text, True))
     return data
 
 
