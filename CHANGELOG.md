@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Generate deterministic truth tables with `model truth-table`.  Classify formulas as tautologies,
+  contradictions, or contingencies and set a row limit with `--max-rows`.
 - Declare named propositions and combine them with Boolean constants, negation, conjunction,
   disjunction, XOR, implication, and equivalence.  Reject undeclared propositions and inconsistent
   premises before proving claims.
