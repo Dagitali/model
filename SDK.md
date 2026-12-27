@@ -81,7 +81,8 @@ console.log(model.select("?x where ¬?x is_a Circle", input).rows);
 
 For an in-memory model, use `v1.check(source=text)` or `model.check({source: text})`.  Exactly one
 input is required.  Use `file` for imports so that the engine can resolve dependencies relative to
-the entry file.  File paths are resolved from the process working directory.  Data files use UTF-8.
+the entry file.  Relative paths use the MODEL process working directory.  In Node.js, set
+`new Client({cwd: projectRoot})` to resolve paths from a different directory.  Data files use UTF-8.
 
 ## Unified Reasoning
 
@@ -133,7 +134,12 @@ printf '%s\n' '{"version":1,"id":"q1","method":"check","params":{"source":"ontol
 {"version":1,"id":"q1","result":{"ontology":"Tiny","valid":true,"facts":1,"rules":0}}
 ```
 
-The [JSON Schema] covers both envelopes.  Each request must contain exactly `version` (integer 1),
+The [JSON Schema] describes request and response structure.  The runtime also checks MODEL syntax,
+engine compatibility, and the available reasoning context.  For example, `select` always uses
+`logic`, and `world` applies only to modal proofs.  A world name starts with an ASCII letter or
+underscore and continues with ASCII letters, digits, or underscores.
+
+Each request must contain exactly `version` (integer 1),
 `id` (nonempty string), `method`, and `params`.  In `params`, include `file` or `source` and the
 parameters for that method.  Duplicate JSON keys, invalid UTF-8, and nonfinite numbers are rejected.
 A response carries version 1, the request ID, and exactly one of `result` or `error`.  An unreadable
@@ -156,7 +162,8 @@ or missing ID is returned as null.
 | `MODEL_ERROR` | Parsing, validation, or evaluation failed. Inspect `path`, `line`, and `column` for a diagnostic location |
 | `INTERNAL_ERROR` | The engine encountered an unexpected failure |
 
-Positions start at one.  A temporary query can refer to a line added to the model in memory.
+Lines and columns start at one.  For inline source, `path` is `<stdin>`.  A diagnostic in an
+imported file identifies that file.  A temporary query can refer to a line added in memory.
 Per-request failures leave the stream open.  A normal EOF returns exit code 0 even after errors.
 Invalid command options exit with code 2.
 
@@ -191,17 +198,20 @@ sequenceDiagram
 
 ## Check Interoperability
 
-Run these commands from the project directory with the installed command on PATH.
+From a checkout or extracted source distribution, use uv to install the test group and put the
+local `model` command on PATH for the Node.js client.  The runtime installation alone does not
+include pytest or the JSON Schema validator.
 
 ```sh
-python -m pytest tests/integration/test_i_sdk.py
-node sdk/node/test.mjs
+uv run --group test python -m pytest tests/integration/test_i_sdk.py tests/integration/test_i_sdk_transport.py
+uv run --no-sync node sdk/node/test.mjs
 ```
 
 Both clients use [the same cases].  The suite includes explicit negation, unknown claims, empty
-results, qualified imports, invalid files, and inconsistent premises.  The Python tests also check
-malformed lines, request isolation, and version rejection.  The Node.js tests check process failures
-and batch framing.  See [graph exchange] for RDF workflows.
+results, qualified imports, invalid files, and inconsistent premises.  The Python tests validate
+wire envelopes against the schema and check malformed lines, request isolation, and version
+rejection.  The Node.js tests check process failures and batch framing.
+See [graph exchange] for RDF workflows.
 
 [build the distributions]: DEVELOPMENT.md#build-the-distributions
 [graph exchange]: INTEROPERABILITY.md

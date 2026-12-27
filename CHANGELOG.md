@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Align the SDK v1 JSON Schema with single-line expressions, world identifiers, one-based
+  diagnostics, and the engines reported by selection and numeric evaluation.
 - Clarify `model explain --help` so users can distinguish Horn and propositional options and
   interpret the exit code when an argument has a counterexample.
 - Move `integers`, `symbolic`, `induction`, `probability`, and `information` into

@@ -58,7 +58,7 @@ in `integration/test_i_release.py`.
 | Context inheritance, modal frames, fuzzy grades, theory revision, and proof search | `modellang_core/logic/`, `numeric_syntax.py`, `execution.py`, `search_cli.py` | `python -m pytest tests/unit/logic tests/integration/logic tests/integration/math/test_i_probability.py` | Preserve exact grades, countermodels, and inconclusive outcomes |
 | Proofs and verdicts | `modellang_core/logic/horn.py`, `modellang_core/logic/prover.py`, `modellang_core/kernel.py` | `model prove examples/standard.model` and the standalone kernel command in [design] | [Proofs] and regression cases |
 | Import and package resolution | `modellang_core/module_loading.py`, `modellang_core/modules.py`, `modellang_core/packages.py` | `python -m pytest tests/integration/test_i_packages.py` and `model sync projects/lesson --frozen --offline` | [Packages] and lesson locks |
-| SDK v1 | `modellang_core/v1.py`, `modellang_core/protocol.py`, `modellang_core/contracts.py` | `python tools/conformance.py` and `node sdk/node/test.mjs` | [SDK] and compatibility cases |
+| SDK v1 | `modellang_core/v1.py`, `modellang_core/protocol.py`, `modellang_core/contracts.py`, `spec/sdk-v1.json` | [SDK interoperability checks] and `python tools/conformance.py` | [SDK] and `spec/sdk-v1-cases.json` |
 | Editor and language server | `modellang_core/server.py`, `modellang_core/editor.py`, `editors/vscode/client.js` | `python -m pytest tests/integration/test_i_editor.py` and the [client checks] | [Editor] and generated bundle |
 | Python exports and type hints | `modellang_core/__init__.py`, `modellang_core/py.typed`, `tests/e2e/test_e_typed_client.py` | `make typecheck test-meta` and `make check-release` | [API guide] and [Python style] |
 | Runtime dependencies | `pyproject.toml`, `requirements.txt`, `uv.lock` | `make setup check` after refreshing the lock | [Dependency playbook] and [configuration reference] |
@@ -103,6 +103,7 @@ rebuilding the bundle.  Preserve existing ontology headers during migration test
 [Command reference]: ../../README.md#command-reference
 [CLI quickstart]: ../../README.md#quickstart
 [SDK]: ../../SDK.md
+[SDK interoperability checks]: ../../SDK.md#check-interoperability
 [Specification]: ../../spec/SPEC.md
 [Tests overview]: ../../tests/README.md
 [domain suites]: ../../tests/README.md#domain-suites

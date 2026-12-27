@@ -43,7 +43,8 @@ its negation follows.  `INCONCLUSIVE` means the solver could not decide.
 
 ## Typed Clients
 
-Follow the [installation guide] before running the example.  For file-based calls with project
+Follow the [installation guide] and run the example from the root of a checkout or extracted source
+distribution.  The wheel does not install the examples directory.  For file-based calls with project
 imports, see [dependency settings] for the role of the manifest and lockfile.
 
 The wheel includes `py.typed` and [result definitions].  The following example uses the
