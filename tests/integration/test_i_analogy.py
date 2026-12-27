@@ -96,6 +96,18 @@ class TestAnalogy(FileSuite, SubtestSuite):
         with pytest.raises(ValueError, match='incompatible attribute types'):
             verify_analogy(a, b, IDENTITY | {'size': 'size'})
 
+    def test_attribute_transfer(self: Self) -> None:
+        """Match typed attributes and preserve Boolean property values."""
+        source = (
+            'attributes:\n  active:\n    domain: A\n    range: Boolean\n'
+            'instances:\n  Ada: A\nproperties:\n  Ada:\n    active: true\n'
+        )
+        a, b = self.pair(source, source.replace('active', 'enrolled'))
+        result = suggest_analogies(a, b, pins=IDENTITY)
+        mapping = checked_field(result, 'candidates', list)[0]['map']
+        assert mapping['active'] == 'enrolled'
+        assert verify_analogy(a, b, mapping)['status'] == 'VERIFIED'
+
     def test_bad_mapping(self: Self) -> None:
         """Reject incompatible mappings."""
         for mapping, reason in [
@@ -134,6 +146,24 @@ class TestAnalogy(FileSuite, SubtestSuite):
         best = checked_field(result, 'candidates', list)[0]
         assert best['map'] == MAPPING
         assert (best['matched'], best['features']) == (6, 6)
+
+    def test_boolean_transfer(self: Self) -> None:
+        """Recheck XOR and Boolean literals after exporting a renamed claim."""
+        a, b = self.pair('theorems:\n  flip: ∀ ?x. (A(?x) ⊕ true) ⇔ (¬A(?x) ∨ false)\n')
+        mapping = {'A': 'B', 'B': 'A'}
+        plan = analogy.plan_text(a, b, mapping, self.path)
+        self.path.write_text(plan, encoding='utf-8')
+        text = transfer_analogy(self.path)
+        assert 'domain.B(?x) ⊕ true' in text
+        assert '¬domain.B(?x) ∨ false' in text
+
+    def test_boolean_transfer_blocked(self: Self) -> None:
+        """Keep a refuted exclusive disjunction out of the export."""
+        pair = self.pair('theorems:\n  wrong: ∀ ?x. A(?x) ⊕ A(?x)\n')
+        report = verify_analogy(*pair, IDENTITY)
+        assert report['status'] == 'BLOCKED'
+        (claim,) = checked_field(report, 'transfers', list)
+        assert claim['target_check']['status'] == 'REFUTED'
 
     def test_contradiction(self: Self) -> None:
         """Detect contradictory assumptions."""
@@ -205,6 +235,12 @@ class TestAnalogy(FileSuite, SubtestSuite):
         assert chain != TARGET
         self.path.write_text(chain, encoding='utf-8')
         assert verify_analogy(ECOLOGY, self.path, MAPPING)['status'] == 'VERIFIED'
+
+    def test_limit(self: Self) -> None:
+        """Reject invalid limits before slicing the search results."""
+        for limit in (True, 0, 21):
+            with pytest.raises(ValueError, match='limit must be 1 through 20'):
+                suggest_analogies(ECOLOGY, EDUCATION, limit=limit)
 
     def test_missing(self: Self) -> None:
         """Handle missing mapping entries."""
