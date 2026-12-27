@@ -55,7 +55,7 @@ discover:
     - transitivity
 conjectures:
   rectangle_is_square:
-    statement: ∀ ?x. Rectangle(?x) ⇒ Square(?x)
+    statement: ∀ ?shape. Rectangle(?shape) ⇒ Square(?shape)
     strategy: automatic
 ```
 
@@ -67,9 +67,13 @@ common child.  Inheritance restricts the search to reachable ancestors.  When bo
 inheritance are selected, a single row carries the inheritance flag.  [Connections] tests symmetry
 and transitivity for local binary relations with the same domain and range inside the scope.
 
-Named conjectures accept closed first-order formulas and the optional automatic strategy.  A
-matching generated formula inherits the name.  To keep searches bounded, each plan allows up to 500
-logical goals.  For example, 22 classes generate 462 ordered implications.  Naming one of those
+Named conjectures accept closed first-order formulas and the optional `automatic` strategy.  MODEL
+compares parsed formulas by structure, ignoring the spelling of bound variables.  The conjecture
+above matches the generated implication with `?x` in place of `?shape`.  The single result carries
+the name `rectangle_is_square` and the observed support.  In the second revision, one of the two
+observed rectangles is a square.  Naming the same formula twice is an error.
+
+Each plan allows up to 500 distinct logical goals.  For example, 22 classes generate 462 ordered implications.  Naming one of those
 implications still leaves room for 38 additional goals.  Narrow the scope or select fewer kinds for
 larger ontologies.
 
@@ -81,7 +85,8 @@ uv run model discover examples/discovery/relations.model --prove --json
 The English template accepts “between” or “among” and a list of local class names with optional
 regular plural endings.  It filters generated class candidates and invokes the prover.  Unknown and
 ambiguous names produce errors.  Use `--json` for structured output.  The Python equivalent is
-`modellang_core.discover(source, path=None, prove=True, question=None)`.
+`modellang_core.discover(source, question=question)`.  Without a question, proof checking defaults
+to off.  Pass `prove=True` to check all candidates in the plan.
 
 ## Read the Evidence
 
@@ -116,7 +121,9 @@ uv run model conjecture examples/discovery/sequences.model --explain
 [Triangular numbers] start at index 1.  The seven supplied terms have constant second difference 1.
 The inferred recurrence adds n to the preceding term, and the polynomial is n(n + 1)/2.  Both
 predict 36.  All three patterns remain SUPPORTED even with `--prove`.  Infinitely many continuations
-fit a finite prefix.
+fit a finite prefix.  The [induction example] supplies a base case and recurrence for the same
+sequence.  Run `uv run model discover examples/induction/triangular.model --prove --explain` to see
+the polynomial proved by induction while the other two patterns remain SUPPORTED.
 
 Provide at least two integers under each named sequence's `values`.  The optional
 `discover.sequences` mapping selects sequences and methods.  By default all three methods run.
@@ -149,3 +156,4 @@ return UNKNOWN claims.
 [first revision]: examples/discovery/initial.model
 [Connections]: examples/discovery/relations.model
 [Triangular numbers]: examples/discovery/sequences.model
+[induction example]: examples/induction/triangular.model

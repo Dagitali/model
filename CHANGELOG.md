@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Match named discovery conjectures to generated goals across bound variable renames.  Count each
+  goal once, retain its observations, and report duplicate claims at the repeated statement.
 - Preserve XOR and Boolean constants when verifying and exporting first-order analogies.  Reject
   noninteger suggestion limits and document typed attribute mappings and candidate selection.
 - Locate spatial declaration errors on the affected domain row and identify unknown or repeated
