@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Point modal diagnostics to invalid knowledge cells and belief rows.  When a frame lacks `worlds`,
+  identify the first modal section that requires it.
 - Validate modal formulas even at worlds without successors.  Preserve solver uncertainty when
   checking scenario compatibility and include timeout reasons with available countermodels.
 - Locate causal graph errors at the affected declarations and document mixed observations and
