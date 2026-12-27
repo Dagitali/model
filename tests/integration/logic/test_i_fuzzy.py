@@ -81,6 +81,9 @@ class TestFuzzy:
         }.items():
             assert cut(self.sets[shape], F(1, 2)) == expected
         assert cut(self.sets['Warm'], F(1)) == '[20, 20]'
+        assert cut(self.sets['Warm'], F(1, 3)) == '[40/3, 80/3]'
+        for endpoint in ('40/3', '80/3'):
+            assert membership(self.sets['Warm'], endpoint) == F(1, 3)
         assert cut(self.sets['Comfortable'], F(1)) == '[19, 23]'
         assert cut(self.sets['Warm'], F(0)) == '(-∞, ∞)'
         assert cut(self.sets['Quiet'], F(1)) == '[]'
@@ -164,6 +167,43 @@ class TestFuzzy:
         assert 'expected report' in cli_error('repl', FILE, source=':fuzzy invalid\n')
         out = run_script('fuzzy', FILE)
         assert '3/5\n2/5\n3/5\n[15, 25]\n[Cafe, Library]' in out
+
+    @pytest.mark.parametrize(
+        ('expression', 'engine', 'decimal', 'exact'),
+        [
+            ('degree(Warm, 24)', 'fuzzy', '0.6', '3/5'),
+            ('probability(Warm)', 'probability', '0.25', '1/4'),
+        ],
+    )
+    def test_sdk_selection(
+        self: Self,
+        expression: str,
+        engine: str,
+        decimal: str,
+        exact: str,
+    ) -> None:
+        """
+        Distinguish membership from event probability for the same name.
+
+        Parameters
+        ----------
+        expression : str
+            Request using Warm in the shared ontology.
+        engine : str
+            Expected SDK engine.
+        decimal : str
+            Exact threshold written as a decimal.
+        exact : str
+            Expected reduced fraction.
+        """
+        result = v1.infer('evaluate', expression, file=FILE)
+        assert result == v1.infer('evaluate', expression, file=FILE, engine=engine)
+        assert result['engines'] == [engine]
+        assert result['value'] == exact
+        for operator, status in [('≥', 'PROVED'), ('>', 'REFUTED')]:
+            claim = v1.infer('prove', f'{expression} {operator} {decimal}', file=FILE)
+            assert claim['engines'] == [engine]
+            assert claim['status'] == status
 
     def test_separate_engines(self: Self) -> None:
         """Keep membership and probability engines separate."""

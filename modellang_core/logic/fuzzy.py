@@ -16,7 +16,7 @@ from typing import Any
 from ..commands import file_operations, run_report
 from ..contracts import Evaluation
 from ..kernel import require
-from ..numeric_syntax import COMPARISON_TOKENS, NUMBER, OPS, number, split
+from ..numeric_syntax import NUMBER, OPS, comparison, number
 from ..routing import is_fuzzy as relevant
 from ..routing import is_probabilistic as probabilistic
 from ..syntax import Node
@@ -333,10 +333,10 @@ def result(
 
     record: Evaluation = dict(method=METHOD, expression=text, trace=trace)
     if proof:
-        parts = split(text, COMPARISON_TOKENS)
-        if parts is None:
-            raise ValueError('expected a comparison of membership degrees')
-        left, op, right = parts
+        left, op, right = comparison(
+            text,
+            missing='expected a comparison of membership degrees',
+        )
         a, b = term(left), term(right)
         trace.append(dict(left=str(a), operator=op, right=str(b)))
         record['status'] = 'PROVED' if OPS[op](a, b) else 'REFUTED'

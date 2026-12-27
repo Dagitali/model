@@ -16,7 +16,7 @@ from .contracts import Evaluation
 from .kernel import require
 from .logic.horn import ID
 from .logic.modal import Checker, parse_formula
-from .numeric_syntax import COMPARISON_TOKENS, NUMBER, OPS, number, split
+from .numeric_syntax import NUMBER, OPS, comparison, number, split
 from .routing import FUNCTIONS as FUNCTIONS
 from .routing import is_probabilistic as relevant
 from .source_syntax import bullets
@@ -481,10 +481,7 @@ class Engine:
                 raise ValueError('independent expects two events')
             a, _, b = args
             s = f'probability(({a}) and ({b})) = probability({a}) * probability({b})'
-        parts = split(s, COMPARISON_TOKENS)
-        if not parts:
-            raise ValueError('expected a probability comparison')
-        a, op, b = parts
+        a, op, b = comparison(s, missing='expected a probability comparison')
         start = len(self.trace)
         x, y = self.value(a), self.value(b)
         if not self._rows:
