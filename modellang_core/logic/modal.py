@@ -161,8 +161,8 @@ def array(
 
     Parameters
     ----------
-    value : object
-        Value to check or convert.
+    value : str
+        Bracketed list of identifiers.
 
     Returns
     -------
@@ -223,7 +223,7 @@ def collect_agents(
     ----------
     block : Node
         Root of the indented declarations to read.
-    worlds : object
+    worlds : dict
         Worlds declared in the frame.
 
     Returns
@@ -244,42 +244,49 @@ def collect_agents(
                 'expected knowledge or belief',
             )
             edges = {}
+            origins: dict[str, Node] = {}
             if kind == 'knowledge':
                 section.check(not value, 'expected a list of knowledge cells')
-                for text in bullets(section):
-                    cell = array(text)
-                    section.check(cell, 'empty knowledge cell for ' + name)
+                for row, text in zip(section.children, bullets(section), strict=True):
+                    with row.locate_errors():
+                        cell = array(text)
+                    row.check(cell, 'empty knowledge cell for ' + name)
                     for w in cell:
-                        section.check(w in worlds, 'unknown knowledge world ' + w)
-                        section.check(
+                        row.check(w in worlds, 'unknown knowledge world ' + w)
+                        row.check(
                             w not in edges,
                             'overlapping knowledge cells at ' + w,
                         )
                         edges[w] = cell
             else:
                 if value:
-                    targets = array(value)
+                    with section.locate_errors():
+                        targets = array(value)
                     edges = dict.fromkeys(worlds, targets)
                 else:
                     for w, text, row in section.mapping():
                         row.check(w in worlds, 'unknown belief world ' + w)
-                        edges[w] = array(text)
+                        origins[w] = row
+                        with row.locate_errors():
+                            edges[w] = array(text)
                 for w, targets in edges.items():
-                    section.check(targets, f'{name} needs a nonempty belief set at {w}')
+                    row = origins.get(w, section)
+                    row.check(targets, f'{name} needs a nonempty belief set at {w}')
                     for v in targets:
-                        section.check(v in worlds, 'unknown belief target ' + v)
+                        row.check(v in worlds, 'unknown belief target ' + v)
             missing = worlds.keys() - edges.keys()
             section.check(
                 not missing,
                 f'{name} missing {kind} worlds: ' + ', '.join(sorted(missing)),
             )
-            if kind == 'belief':
+            if origins:
+                # A uniform belief list already satisfies KD45.
                 # Serial + transitive + Euclidean iff each successor shares
                 # its origin's nonempty successor set.
                 sets = {w: frozenset(targets) for w, targets in edges.items()}
                 for w, targets in edges.items():
                     for v in targets:
-                        section.check(
+                        origins[w].check(
                             sets[w] == sets[v],
                             f'KD45 requires identical belief sets for {name} at {w} and accessible {v}',
                         )
@@ -308,7 +315,9 @@ def collect(
         Frame with its world constraints and laws.
     """
     blocks = module.graph_blocks
-    require('worlds' in blocks, 'modal sections require worlds')
+    if 'worlds' not in blocks:
+        first = next(node for key, node in blocks.items() if key in SECTIONS)
+        first.fail('modal sections require worlds')
     options = (
         {k: v for k, v, _ in blocks['modal'].mapping()} if 'modal' in blocks else {}
     )
