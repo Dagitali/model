@@ -9,7 +9,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core.numeric_syntax import comparison, number
+from modellang_core.numeric_syntax import comparison, number, split
 
 # SECTION: TESTS
 
@@ -44,6 +44,17 @@ class TestNumericSyntax:
         """Report the caller's diagnostic for a nested operator alone."""
         with pytest.raises(ValueError, match='^missing operator$'):
             comparison('f(x >= y)', missing='missing operator')
+
+    def test_split_direction(self: Self) -> None:
+        """Ignore nested separators and keep arithmetic left-associative."""
+        assert split('a - b - c', ('-',)) == ('a - b', '-', 'c')
+        assert split('(A and B) and C and D', (' and ',), first=True) == (
+            '(A and B)',
+            ' and ',
+            'C and D',
+        )
+        with pytest.raises(ValueError, match='unmatched parenthesis'):
+            split('A and (B', (' and ',), first=True)
 
 
 # !SECTION
