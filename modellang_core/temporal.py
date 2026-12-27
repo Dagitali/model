@@ -14,9 +14,9 @@ from itertools import pairwise
 from typing import TYPE_CHECKING
 
 from .contexts import bullets
-from .logic import ID, Rule, close, verify
+from .logic.horn import ID, Rule, close, verify
+from .logic.prover import Prover, check_claim, core_labels
 from .modules import validate
-from .prover import Prover, check_claim, core_labels
 from .syntax import Facts, Node
 
 if TYPE_CHECKING:

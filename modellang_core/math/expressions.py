@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any, Self
 
 from .. import integers
 from ..kernel import require
-from ..logic import ID
+from ..logic.horn import ID
 from ..parsing import COMPARISONS, LOGICAL_ALIASES, LOGICAL_PRECEDENCE, TreeParser
 from ..routing import is_fuzzy, is_probabilistic
 from ..syntax import Node

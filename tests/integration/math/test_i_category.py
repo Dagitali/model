@@ -15,7 +15,7 @@ from typing import Self
 import pytest
 
 from modellang_core.certificates import checked
-from modellang_core.logic import Program, close
+from modellang_core.logic.horn import Program, close
 from modellang_core.math import category
 from tests import EXAMPLES
 from tests.support.cli import cli_error, cli_output

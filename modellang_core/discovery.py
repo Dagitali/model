@@ -18,9 +18,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypedDict
 
 from .contexts import bullets
-from .formulas import Parser
-from .logic import ID, Proof, Rule
-from .prover import Prover
+from .logic.formulas import Parser
+from .logic.horn import ID, Proof, Rule
+from .logic.prover import Prover
 from .syntax import Facts, Node
 
 if TYPE_CHECKING:

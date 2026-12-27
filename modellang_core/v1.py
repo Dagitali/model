@@ -11,7 +11,7 @@ from .client_requests import resolve_input as _input
 from .client_requests import sdk_errors, valid_expression
 from .contracts import AskResult, CheckResult, InferResult, Operation, SelectResult
 from .contracts import SDKError as SDKError
-from .logic import close, verify
+from .logic.horn import close, verify
 from .reasoning import _logic, execute
 from .routing import Request
 from .syntax import dump_ir, parse, serialize

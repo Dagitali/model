@@ -18,7 +18,7 @@ from .execution import bind, execute_commands
 from .execution import merge as merge
 from .kernel import require
 from .learning import Proposal, assumptions, diagnose, propose, supported
-from .logic import Command, Program
+from .logic.horn import Command, Program
 from .repl_help import HELP, lookup
 from .revision import Snapshot, conflict_report, without
 from .syntax import compact

@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.prover` module.
+:mod:`modellang_core.logic.prover` module.
 
 Classical first-order entailment for MODEL using the Z3 Python bindings.
 """
@@ -11,14 +11,14 @@ from itertools import product
 from math import prod
 from typing import TYPE_CHECKING, Any, Literal, Self, cast
 
-from .logic import Atom, Rule, render, variables
-from .syntax import source_level
+from ..syntax import source_level
+from .horn import Atom, Rule, render, variables
 
 if TYPE_CHECKING:
     import z3
 
+    from ..syntax import Facts
     from .strategies import Plan
-    from .syntax import Facts
 
 # SECTION: FUNCTIONS
 
@@ -335,11 +335,11 @@ class Prover:
         z = self.z
         op = t[0]
         if op == 'symbolic':
-            from .symbolic import formula
+            from ..symbolic import formula
 
             return formula(t, z)
         if op == 'math':
-            from .math.expressions import evaluate
+            from ..math.expressions import evaluate
 
             result = evaluate(t[1], self.math_values, z=z)
             if isinstance(result, bool):
@@ -592,7 +592,7 @@ class Prover:
         """
         plan = self.plans.get(label)
         if plan == 'automatic':
-            from .search import display, solve
+            from ..search import display, solve
 
             report = solve(self, kind, label, expr)
             display(report)

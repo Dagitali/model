@@ -11,7 +11,7 @@ from pathlib import Path
 
 from .concepts import describe, names
 from .language import validate_program
-from .logic import ID, trace
+from .logic.horn import ID, trace
 from .syntax import (
     CURRENT_HEADERS,
     compact,

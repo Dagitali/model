@@ -18,9 +18,9 @@ from typing import TYPE_CHECKING, Any, Self
 
 from .contexts import bullets
 from .kernel import require
-from .logic import ID
+from .logic.horn import ID
+from .logic.prover import core_labels
 from .parsing import COMPARISONS, CONNECTIVES, TreeParser
-from .prover import core_labels
 from .syntax import Facts, Node, fields
 from .temporal import day
 

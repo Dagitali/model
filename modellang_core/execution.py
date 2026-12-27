@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from .conversation import temporary
 from .kernel import require
-from .logic import (
+from .logic.horn import (
     Atom,
     Command,
     Index,
@@ -32,7 +32,7 @@ from .source_syntax import tree
 from .validation import Prepared, prepare
 
 if TYPE_CHECKING:
-    from .prover import Prover
+    from .logic.prover import Prover
 
 # SECTION: FUNCTIONS
 

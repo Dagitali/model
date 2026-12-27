@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, Self
 
 from .analogy import formula, local
-from .logic import Atom, Program, close, render
+from .logic.horn import Atom, Program, close, render
 from .module_loading import read_buffer
 from .search import run_search
 from .syntax import tree

@@ -9,7 +9,7 @@ from functools import partial
 
 from .advanced import concept, statement
 from .certificates import certificate
-from .logic import ID, Command, Program
+from .logic.horn import ID, Command, Program
 from .presentation import explain
 
 # SECTION: CONSTANTS
@@ -119,8 +119,8 @@ def answer(
     ValueError
         If the request selects rows instead of asking for a proof.
     """
-    from .logic import close, counterexample, opposite, render
-    from .prover import Prover
+    from .logic.horn import close, counterexample, opposite, render
+    from .logic.prover import Prover
     from .search import solve
 
     name, facts, rules, _ = program

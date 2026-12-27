@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Any, Self
 
 from .kernel import require
-from .logic import (
+from .logic.horn import (
     Atom,
     Command,
     Index,

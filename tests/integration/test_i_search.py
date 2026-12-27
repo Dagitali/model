@@ -112,17 +112,6 @@ class TestSearch:
             == 'UNKNOWN'
         )
 
-    def test_horn(self: Self) -> None:
-        """Search for Horn derivations."""
-        f = EXAMPLES / 'proofs' / 'squares.model'
-        assert (
-            search_proofs(f.read_text(encoding='utf-8'), f)[0]['method']
-            == 'backward chaining'
-        )
-        assert (
-            search_proofs(HEADER + 'prove:\n  - Item is_a A\n')[0]['status'] == 'PROVED'
-        )
-
     def test_inconsistent_input(self: Self) -> None:
         """Detect inconsistent search premises."""
         with pytest.raises(ValueError, match='inconsistent'):

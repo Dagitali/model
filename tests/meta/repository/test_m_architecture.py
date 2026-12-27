@@ -25,18 +25,22 @@ ENGINES = {
     'reasoning',
     'routing',
     'evidence',
-    'inference',
     'logic',
-    'prover',
     'search',
-    'strategies',
     'fuzzy',
     'modal',
     'probability',
     'execution',
 }
 DOMAINS = {
-    'logic': {'truth_tables': 'truth_table'},
+    'logic': {
+        'formulas': 'Parser',
+        'horn': 'close',
+        'inference': 'extend',
+        'prover': 'Prover',
+        'strategies': 'build',
+        'truth_tables': 'truth_table',
+    },
     'math': {
         'algebra': 'polynomial',
         'category': 'check_table',
@@ -228,10 +232,11 @@ def check_boundaries(root: Path) -> None:
                     if immediate:
                         eager[name].add(target)
 
+    engines = ENGINES.union(DOMAINS['logic'])
     queue: deque[tuple[str, ...]] = deque(
         (name,)
         for name in sorted(modules)
-        if name.rpartition('.')[2] in ENGINES
+        if name.rpartition('.')[2] in engines
         or name.removeprefix(root.name + '.').partition('.')[0] in DOMAINS
     )
     seen: set[str] = set()
@@ -421,12 +426,13 @@ class TestArchitecture:
             ),
             (
                 {
-                    'prover': 'from .shared.physics import Quantity',
+                    'logic/__init__': '',
+                    'logic/prover': 'from ..shared.physics import Quantity',
                     'shared/__init__': 'from ..cli import main',
                     'shared/physics': '',
                     'cli': '',
                 },
-                'Reasoning imports client: modellang_core.prover -> '
+                'Reasoning imports client: modellang_core.logic.prover -> '
                 'modellang_core.shared -> modellang_core.cli',
             ),
             (

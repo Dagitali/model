@@ -22,7 +22,7 @@ from zipfile import BadZipFile, ZipFile
 
 from .advanced import concept
 from .kernel import require
-from .logic import ID
+from .logic.horn import ID
 from .syntax import tree
 
 # SECTION: CONSTANTS

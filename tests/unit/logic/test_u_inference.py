@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_inference` module.
+:mod:`tests.unit.logic.test_u_inference` module.
 
 Test proof initialization during incremental inference.
 """
@@ -7,8 +7,8 @@ Test proof initialization during incremental inference.
 from collections.abc import Callable
 from typing import Self
 
-from modellang_core import inference
-from modellang_core.logic import Atom, Proof, Rule
+from modellang_core.logic import inference
+from modellang_core.logic.horn import Atom, Proof, Rule
 
 # SECTION: TESTS
 

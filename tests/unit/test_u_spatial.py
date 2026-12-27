@@ -11,7 +11,7 @@ from typing import Self
 import pytest
 
 from modellang_core import spatial
-from modellang_core.logic import Atom
+from modellang_core.logic.horn import Atom
 
 # SECTION: TESTS
 

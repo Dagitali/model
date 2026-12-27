@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.formulas` module.
+:mod:`modellang_core.logic.formulas` module.
 
 Resolve propositional and first-order formulas into serializable trees.
 """
@@ -9,12 +9,12 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any, Self
 
-from .logic import ID
-from .parsing import LOGICAL_ALIASES, TreeParser
-from .syntax import REF, Node
+from ..parsing import LOGICAL_ALIASES, TreeParser
+from ..syntax import REF, Node
+from .horn import ID
 
 if TYPE_CHECKING:
-    from .modules import Module, Signature
+    from ..modules import Module, Signature
 
 # SECTION: CONSTANTS
 
@@ -254,7 +254,7 @@ def parse_statement(
     except ValueError as error:
         if module.minor < 5:
             raise
-        from .math.expressions import Expression
+        from ..math.expressions import Expression
 
         try:
             return ('math', Expression(value, module).parse())

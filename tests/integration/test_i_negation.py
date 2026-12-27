@@ -16,7 +16,7 @@ import pytest
 from modellang_core import Repl, exchange, presentation, syntax
 from modellang_core.certificates import checked
 from modellang_core.kernel import Payload, replay
-from modellang_core.logic import Atom
+from modellang_core.logic.horn import Atom
 from tests import EXAMPLES
 from tests.support import checked_field
 from tests.support.cli import cli_output

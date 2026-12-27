@@ -22,8 +22,8 @@ from .conversation import answer
 from .evidence import Result as Result
 from .evidence import render as render
 from .execution import bind, project
-from .formulas import Parser
-from .logic import ID as ID
+from .logic.formulas import Parser
+from .logic.horn import ID as ID
 from .routing import ENGINES as ENGINES
 from .routing import MEASURES as MEASURES
 from .routing import OPERATIONS as OPERATIONS

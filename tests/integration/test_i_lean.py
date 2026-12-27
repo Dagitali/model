@@ -24,7 +24,7 @@ from modellang_core import (
     parse,
     verify_lean,
 )
-from modellang_core.logic import close
+from modellang_core.logic.horn import close
 from tests import EXAMPLES
 from tests.support import checked_field
 from tests.support.cli import cli_output, execute, invoke, invoke_json

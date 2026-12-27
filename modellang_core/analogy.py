@@ -17,8 +17,8 @@ from typing import TYPE_CHECKING, Any, Literal, Self, cast
 
 from .contexts import bullets
 from .kernel import require
-from .logic import Rule
-from .prover import Prover
+from .logic.horn import Rule
+from .logic.prover import Prover
 from .search import solve
 from .syntax import Facts, Node, tree
 from .validation import checked

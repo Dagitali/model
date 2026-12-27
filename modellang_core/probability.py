@@ -17,7 +17,7 @@ from . import information
 from .contexts import bullets
 from .contracts import Evaluation
 from .kernel import require
-from .logic import ID
+from .logic.horn import ID
 from .modal import Checker, parse_formula
 from .parsing import COMPARISONS
 from .routing import FUNCTIONS as FUNCTIONS

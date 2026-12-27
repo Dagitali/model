@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, TypedDict
 
 from .kernel import digest, replay, require
-from .logic import Atom, Program, Rule, close, predicate_index, trace
+from .logic.horn import Atom, Program, Rule, close, predicate_index, trace
 from .provenance import manifest as manifest
 from .syntax import SOURCE_VERSION as SOURCE_VERSION
 from .syntax import Facts, dump_ir, source_level

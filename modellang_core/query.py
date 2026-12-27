@@ -12,7 +12,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from .kernel import require
-from .logic import ID, trace
+from .logic.horn import ID, trace
 from .syntax import REF, TERM, source_level
 
 if TYPE_CHECKING:

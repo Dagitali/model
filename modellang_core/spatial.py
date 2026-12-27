@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from .declarations import Signature
-from .logic import Proof, Rule
+from .logic.horn import Proof, Rule
 from .syntax import Facts, Node, fields
 
 if TYPE_CHECKING:

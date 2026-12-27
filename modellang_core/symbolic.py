@@ -10,7 +10,7 @@ import re
 from types import ModuleType
 from typing import TYPE_CHECKING, Any
 
-from .logic import ID
+from .logic.horn import ID
 from .syntax import Node
 
 if TYPE_CHECKING:

@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Self
 
 from ..commands import file_operations, run_report
 from ..kernel import require
-from ..logic import ID, Program
+from ..logic.horn import ID, Program
 from ..si import _number, convert, display
 from ..syntax import Node
 

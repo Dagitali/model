@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_prover` module.
+:mod:`tests.unit.logic.test_u_prover` module.
 
 Test handling of inconclusive premise checks.
 """
@@ -11,7 +11,7 @@ from unittest.mock import Mock, patch
 import pytest
 import z3  # type: ignore[import-untyped]
 
-from modellang_core.prover import Prover, check_claim
+from modellang_core.logic.prover import Prover, check_claim
 from modellang_core.syntax import parse
 
 # SECTION: TESTS

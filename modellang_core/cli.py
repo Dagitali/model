@@ -23,7 +23,7 @@ from pathlib import Path
 from .diagnostics import error, lint
 from .execution import execute_commands as execute_commands
 from .execution import run as run
-from .logic import ID, TERM, Atom
+from .logic.horn import ID, TERM, Atom
 from .syntax import (
     CURRENT_HEADERS,
     document_level,

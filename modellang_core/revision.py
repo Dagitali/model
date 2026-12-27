@@ -13,7 +13,7 @@ from typing import Self
 
 from .kernel import require
 from .learning import assumptions
-from .logic import Atom, Program, Proof, close, counterexample, verdict
+from .logic.horn import Atom, Program, Proof, close, counterexample, verdict
 from .syntax import compact, tree
 
 # SECTION: FUNCTIONS (1 of 2)

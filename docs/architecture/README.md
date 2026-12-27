@@ -59,7 +59,7 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | Editor | `server` delegates to `editor`. The editor supplies unsaved text through `module_loading.BUFFERS` so imports see open documents before disk contents. |
 | Parsing | `syntax.parse` selects the legacy parser, `compile_native`, or `modules.link` based on the source. Controlled-language input goes through `language.compile_text`. |
 | Resolution | `modules.link` calls `module_loading.load` to traverse imports. The loader parses each source with `module_syntax.split` and calls `declarations.bind` after visiting its dependencies. |
-| Reasoning | `validation.prepare` parses the source and calls `validation.validate_theory`. Its `validated_closure` helper calls `logic.close`, `logic.verify`, and `modules.validate` in that order. Programs with formulas also run `Prover.consistent`. |
+| Reasoning | `validation.prepare` parses the source and calls `validation.validate_theory`. Its `validated_closure` helper calls `logic.horn.close`, `logic.horn.verify`, and `modules.validate` in that order. Programs with formulas also run `Prover.consistent`. |
 | Certificate replay | `certificates` uses `kernel.replay` to verify a serialized Horn proof. The standalone kernel imports only the Python standard library. |
 
 `parsing.ExpressionParser` scans tokens and groups operators by precedence and associativity.  The
@@ -147,8 +147,8 @@ flowchart TD
     Declarations --> Labels["vocabulary.read_labels"]
     Prepare --> Theory["validation.validate_theory"]
     Theory --> Closure["validation.validated_closure"]
-    Closure --> Close["1. logic.close"]
-    Closure --> Verify["2. logic.verify"]
+    Closure --> Close["1. logic.horn.close"]
+    Closure --> Verify["2. logic.horn.verify"]
     Closure --> Validate["3. modules.validate"]
     Theory --> Consistency["Prover.consistent for formulas"]
     Pack["certificates.pack"] --> Replay["kernel.replay"]
@@ -161,7 +161,7 @@ index, and optional prover for command execution.  The SDK check builds its summ
 validated program.  After binding a request, `reasoning._logic` calls `conversation.answer` for a
 ground goal or projects query bindings for a selection.
 
-`logic.verify` checks the in-memory derivation against facts and rules.  `kernel.replay` checks
+`logic.horn.verify` checks the in-memory derivation against facts and rules.  `kernel.replay` checks
 serialized evidence both when the package creates a certificate and when a client verifies one.
 Keep parsing, name resolution, and proof search outside the standalone kernel.  The original
 `certificates.checked` import remains available for callers.

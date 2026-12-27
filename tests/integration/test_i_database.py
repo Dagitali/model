@@ -9,16 +9,12 @@ Compare results across revisions, rollbacks, and query plans.
 """
 
 import json
-import random
 import sqlite3
-from collections.abc import Callable
 from typing import Self
 
 import pytest
 
-from modellang_core import Database, close, parse
-from modellang_core.inference import extend
-from modellang_core.logic import Atom, Proof, Rule
+from modellang_core import Database
 from tests import EXAMPLES
 from tests.support import checked_field, routes
 from tests.support.cli import cli_error, cli_output, invoke, invoke_json
@@ -133,28 +129,6 @@ class TestDatabase(routes.RouteStoreSuite, SubtestSuite):
         assert self.db.query('SELECT COUNT(*) FROM Routes WHERE ?x direct+ ?x')[
             'rows'
         ] == [[3]]
-
-    def test_differential(self: Self) -> None:
-        """Compare incremental and full inference."""
-        infer: Callable[
-            [dict[Atom, str], list[Rule], Proof | None],
-            tuple[Proof, int],
-        ] = extend
-        examples = sorted(EXAMPLES.rglob('*.model'))
-        assert examples
-        for p in examples:
-            with self.subtests.test(file=p):
-                _, facts, rules, _ = parse(p.read_text(encoding='utf-8'), p)
-                assert set(infer(facts, rules, None)[0]) == set(close(facts, rules)[0])
-        rng = random.Random(14)
-        _, _, rules, _ = parse(ROUTES)
-        previous = None
-        facts = {}
-        for _ in range(30):
-            start, end = rng.randrange(7), rng.randrange(7)
-            facts['Routes.direct', str(start), str(end)] = 'input'
-            previous, _ = infer(facts, rules, previous)
-            assert set(previous) == set(close(facts, rules)[0])
 
     def test_explanation(self: Self) -> None:
         """Trace the support for a stored conclusion."""

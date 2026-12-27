@@ -37,7 +37,7 @@ from rdflib.namespace import PROV
 from rdflib.term import Node as RDFNode
 
 from .identity import edge, uri
-from .logic import Atom
+from .logic.horn import Atom
 from .syntax import Facts, parse
 from .validation import validate_theory
 

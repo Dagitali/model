@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from ..commands import run_report
 from ..kernel import require
-from ..logic import ID, Program, Proof, close
+from ..logic.horn import ID, Program, Proof, close
 from ..syntax import Node, typed_facts
 
 if TYPE_CHECKING:
