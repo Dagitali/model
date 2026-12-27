@@ -36,6 +36,9 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Include qualified proposition names in `model docs` and use Title Case for generated headings.
+- Reject empty or malformed `model install --sha256` values.  Accept either hexadecimal case and
+  install the exact archive bytes checked against the supplied digest.
 - Align the SDK v1 JSON Schema with single-line expressions, world identifiers, one-based
   diagnostics, and the engines reported by selection and numeric evaluation.
 - Clarify `model explain --help` so users can distinguish Horn and propositional options and

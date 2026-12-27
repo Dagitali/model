@@ -54,6 +54,7 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 | Read source text | [source_syntax.py] reads headers, indentation, and lists for loaders and domain readers. [parsing.py] supplies expression parsing and precedence rules. |
 | Parse exact values | [numeric_syntax.py] handles rational values and comparisons shared by fuzzy logic and probability. |
 | Link declarations | [Module loading] resolves imports. [Declaration binding] binds symbols and invokes domain handlers. [Module preparation] registers induction and probability declarations. |
+| Resolve ontology packages | [resolver.py] selects dependency versions. [package_storage.py] reads locks and stores snapshots. [packages.py] handles project commands, documentation, and archives. |
 | Validate and route requests | [validation.py] checks programs and derived facts. [routing.py] selects an engine for [reasoning.py] to invoke. |
 | Verify evidence | [certificates.py] assembles certificates and calls the [Proof kernel] to replay them. The kernel also runs independently with the command above. |
 
@@ -167,10 +168,13 @@ built archives and test installed clients separately.
 [Module loading]: ../modellang_core/module_loading.py
 [Module preparation]: ../modellang_core/modules.py
 [numeric_syntax.py]: ../modellang_core/numeric_syntax.py
+[package_storage.py]: ../modellang_core/package_storage.py
+[packages.py]: ../modellang_core/packages.py
 [parsing.py]: ../modellang_core/parsing.py
 [wire protocol]: ../modellang_core/protocol.py
 [typing marker]: ../modellang_core/py.typed
 [reasoning.py]: ../modellang_core/reasoning.py
+[resolver.py]: ../modellang_core/resolver.py
 [routing.py]: ../modellang_core/routing.py
 [science package]: ../modellang_core/science/__init__.py
 [astronomy.py]: ../modellang_core/science/astronomy.py

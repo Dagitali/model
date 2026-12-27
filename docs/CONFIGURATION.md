@@ -42,8 +42,8 @@ In that file, `[profiles.guardrails]` corresponds to `[tool.popo.profiles.guardr
 | Supported Python versions and distribution dependencies | [pyproject.toml] | `make guardrails` |
 | Default development interpreter | [.python-version] | `uv run python --version` |
 | Resolved development environment | [uv.lock] and the quality group | `make setup` |
-| Ontology package and dependency requirements | [model.toml] | `model tree projects/lesson` |
-| Resolved ontology dependencies | [model.lock] | `model sync projects/lesson --frozen --offline` |
+| Ontology package and dependency requirements | [model.toml] | `model sync projects/lesson --frozen --offline` |
+| Resolved ontology dependencies | [model.lock] | After synchronization, run `model tree projects/lesson`. |
 | VS Code command path | `model.serverPath` in the [extension settings] | Check the editor output and `model --version` |
 | Source policies and quality gates | [Makefile] and [guardrail guide] | `make check` |
 
