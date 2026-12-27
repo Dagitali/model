@@ -42,9 +42,6 @@ The report covers committed sources.  It does not establish licensing or release
 [Distribution checks] verify the [typing marker] and package contents.  The [installation harness]
 runs the [typed client] against the wheel and source distribution outside the checkout.
 
-[Distribution checks] verify the [typing marker] and package contents.  The [installation harness]
-runs the [typed client] against the wheel and source distribution outside the checkout.
-
 Use the [change impact map] to select additional tests.
 
 ### Domain Implementations
@@ -56,20 +53,9 @@ registers induction and probability declarations.  Expressions use integer opera
 Use the [move inventory] to find a renamed module and the [domain suites] to run its tests.
 For math and logic together, run
 `python -m pytest tests/unit/math tests/integration/math tests/unit/logic tests/integration/logic`.
-[Declaration binding] connects ontology blocks to domain handlers.  [Module preparation] also
-registers induction and probability declarations.  Expressions use integer operations, while
-[discovery] and induction share sequence patterns.  Theory revision compares Horn snapshots.
-
-Use the [move inventory] to find a renamed module and the [domain suites] to run its tests.
-For math and logic together, run
-`python -m pytest tests/unit/math tests/integration/math tests/unit/logic tests/integration/logic`.
 
 | Package | Implementation files |
 | --- | --- |
-| [`modellang_core.logic`][logic package] | [contexts.py], [formulas.py], [fuzzy.py], [horn.py], [inference.py], [modal.py], [modal_language.py], [prover.py], [revision.py], [search.py], [strategies.py], [truth_tables.py] |
-| [`modellang_core.math`][math package] | [algebra.py], [category.py], [expressions.py], [induction.py], [information.py], [integers.py], [probability.py], [sequences.py], [symbolic.py] |
-| [`modellang_core.science`][science package] | [astronomy.py], [biology.py], [chemistry.py], [geology.py], [meteorology.py], [physics.py] |
-| [`modellang_core.tech`][tech package] | [computer_science.py] |
 | [`modellang_core.logic`][logic package] | [arguments.py], [contexts.py], [formulas.py], [fuzzy.py], [horn.py], [inference.py], [modal.py], [modal_language.py], [prover.py], [revision.py], [search.py], [strategies.py], [truth_tables.py] |
 | [`modellang_core.math`][math package] | [algebra.py], [category.py], [expressions.py], [induction.py], [information.py], [integers.py], [probability.py], [sequences.py], [symbolic.py] |
 | [`modellang_core.science`][science package] | [astronomy.py], [biology.py], [chemistry.py], [geology.py], [meteorology.py], [physics.py] |
@@ -132,9 +118,10 @@ built archives and test installed clients separately.
 [Package exports]: ../modellang_core/__init__.py
 [Declaration binding]: ../modellang_core/declarations.py
 [discovery]: ../modellang_core/discovery.py
-[discovery]: ../modellang_core/discovery.py
 [element data]: ../modellang_core/elements.csv
 [Proof kernel]: ../modellang_core/kernel.py
+[logic package]: ../modellang_core/logic/__init__.py
+[arguments.py]: ../modellang_core/logic/arguments.py
 [contexts.py]: ../modellang_core/logic/contexts.py
 [formulas.py]: ../modellang_core/logic/formulas.py
 [fuzzy.py]: ../modellang_core/logic/fuzzy.py
@@ -143,7 +130,6 @@ built archives and test installed clients separately.
 [modal.py]: ../modellang_core/logic/modal.py
 [modal_language.py]: ../modellang_core/logic/modal_language.py
 [prover.py]: ../modellang_core/logic/prover.py
-[revision.py]: ../modellang_core/logic/revision.py
 [revision.py]: ../modellang_core/logic/revision.py
 [search.py]: ../modellang_core/logic/search.py
 [strategies.py]: ../modellang_core/logic/strategies.py
@@ -159,16 +145,7 @@ built archives and test installed clients separately.
 [sequences.py]: ../modellang_core/math/sequences.py
 [symbolic.py]: ../modellang_core/math/symbolic.py
 [Module preparation]: ../modellang_core/modules.py
-[induction.py]: ../modellang_core/math/induction.py
-[information.py]: ../modellang_core/math/information.py
-[integers.py]: ../modellang_core/math/integers.py
-[probability.py]: ../modellang_core/math/probability.py
-[sequences.py]: ../modellang_core/math/sequences.py
-[symbolic.py]: ../modellang_core/math/symbolic.py
-[Module preparation]: ../modellang_core/modules.py
 [wire protocol]: ../modellang_core/protocol.py
-[typing marker]: ../modellang_core/py.typed
-[science package]: ../modellang_core/science/__init__.py
 [typing marker]: ../modellang_core/py.typed
 [science package]: ../modellang_core/science/__init__.py
 [astronomy.py]: ../modellang_core/science/astronomy.py
@@ -180,15 +157,11 @@ built archives and test installed clients separately.
 [SI conversions]: ../modellang_core/si.py
 [standard ontologies]: ../modellang_core/stdlib
 [tech package]: ../modellang_core/tech/__init__.py
-[tech package]: ../modellang_core/tech/__init__.py
 [computer_science.py]: ../modellang_core/tech/computer_science.py
 [SDK]: ../modellang_core/v1.py
 [Node client]: ../sdk/node/README.md
 [Language specification]: ../spec/SPEC.md
 [domain suites]: ../tests/README.md#domain-suites
-[typed client]: ../tests/e2e/test_e_typed_client.py
-[installation harness]: ../tools/test_dist.py
-[Distribution checks]: ../tools/verify_distributions.py
 [typed client]: ../tests/e2e/test_e_typed_client.py
 [installation harness]: ../tools/test_dist.py
 [Distribution checks]: ../tools/verify_distributions.py

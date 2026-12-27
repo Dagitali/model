@@ -43,9 +43,6 @@ Use the [reading guide] to check the evidence for a particular release.
   tollens steps, or inspect a counterexample when the conclusion does not follow.
 - Check propositional validity, satisfiability, and equivalence with `model truth-table`.  Report a
   counterexample when formulas differ and generate bounded CNF and DNF expressions.
-- Move `integers`, `symbolic`, `induction`, `probability`, and `information` into
-  `modellang_core.math` and `revision` into `modellang_core.logic`.  Update direct imports of these
-  modules.  Discovery and induction now share `modellang_core.math.sequences`.
 - Group Horn inference, formulas, proof strategies, search, contexts, modal logic, and fuzzy logic
   under `modellang_core.logic`.  Update direct imports of these implementation modules.  The public
   `close`, `verify`, `search_proofs`, `encode_modal`, and `decode_modal` imports remain unchanged.
