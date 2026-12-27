@@ -1,5 +1,5 @@
 """
-:mod:`tests.integration.test_i_revision` module.
+:mod:`tests.integration.logic.test_i_revision` module.
 
 Test revisions to Horn theories.
 

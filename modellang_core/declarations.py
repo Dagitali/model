@@ -429,7 +429,7 @@ def bind(
         if module.minor >= 17:
             concepts.exclusions(module)
         if module.minor >= 18:
-            from . import symbolic
+            from .math import symbolic
 
             symbolic.collect(module, blocks)
     if module.minor >= 6:

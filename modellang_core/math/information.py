@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.information` module.
+:mod:`modellang_core.math.information` module.
 
 Shannon information from finite distributions or weighted Boolean events.
 """
@@ -14,11 +14,11 @@ from fractions import Fraction
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .commands import run_report
-from .kernel import require
-from .logic.horn import ID, Program
-from .routing import MEASURES as MEASURES
-from .syntax import Node
+from ..commands import run_report
+from ..kernel import require
+from ..logic.horn import ID, Program
+from ..routing import MEASURES as MEASURES
+from ..syntax import Node
 
 if TYPE_CHECKING:
     import sympy as sp
@@ -42,7 +42,7 @@ def collect(
     data : ProbabilityData
         Linked distributions to extend with the joint table and marginals.
     """
-    from .numeric_syntax import number
+    from ..numeric_syntax import number
 
     pairs = data['pairs'] = {}
     for name, _, node in block.mapping():
@@ -343,7 +343,7 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
-    from .validation import checked_file
+    from ..validation import checked_file
 
     parser = argparse.ArgumentParser(
         prog='model information',

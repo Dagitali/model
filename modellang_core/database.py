@@ -944,7 +944,7 @@ class Database:
         ValueError
             If the model or expression is invalid.
         """
-        from .probability import engine
+        from .math.probability import engine
 
         metadata, schema = self._report(scope, at)
         calculator = engine(schema, scope)

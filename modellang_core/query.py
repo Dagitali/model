@@ -241,7 +241,7 @@ def execute(
     revision = v if v is not None else at
     limit = row_limit(limit)
     if body.lower().startswith('probability('):
-        from .probability import select
+        from .math.probability import select
 
         metadata, ir = db._report(scope, revision)
         return select(metadata, ir, fields, body, order, limit, plan)

@@ -188,6 +188,26 @@ class TestDocumentation(SubtestSuite):
                         assert anchor in headings
                         assert visible(token) == headings[anchor]
 
+    def test_domain_inventory(self: Self) -> None:
+        """Match each domain row and its links to the sorted package files."""
+        text = (ROOT / 'docs/source-inventory.md').read_text(encoding='utf-8')
+        section = text.split('### Domain Implementations\n', 1)[1].split('\n## ', 1)[0]
+        rows = [line for line in section.splitlines() if line.startswith('| ')][2:]
+        definitions = re.findall(r'(?m)^\[([^\]]+)\]:\s+(\S+)', text)
+        packages = sorted((ROOT / 'modellang_core').glob('*/__init__.py'))
+        assert len(rows) == len(packages)
+        for row, init in zip(rows, packages, strict=True):
+            domain = init.parent.name
+            label = f'{domain} package'
+            files = sorted(path for path in init.parent.glob('*.py') if path != init)
+            links = ', '.join(f'[{path.name}]' for path in files)
+            assert row == f'| [`modellang_core.{domain}`][{label}] | {links} |'
+            for path in [init, *files]:
+                name = label if path == init else path.name
+                target = path.relative_to(ROOT).as_posix()
+                links_for_name = [url for key, url in definitions if key == name]
+                assert links_for_name == [f'../{target}'], name
+
     def test_duplicate_heading_targets(self: Self) -> None:
         """Preserve punctuation in labels and skip occupied suffixes."""
         assert heading_targets(['CI/CD', 'CICD-1', 'CI/CD?', 'Build & Test']) == {

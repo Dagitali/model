@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_induction` module.
+:mod:`tests.integration.math.test_i_induction` module.
 
 Test induction over recurrences and constructor trees.
 

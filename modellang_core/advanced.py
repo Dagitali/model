@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 
 from .logic.horn import ID
 from .logic.prover import Prover
-from .symbolic import INT
+from .math.symbolic import INT
 from .syntax import CURRENT_HEADERS, dump_ir, parse, source_level, typed_facts
 from .validation import validated_closure
 
@@ -487,7 +487,7 @@ def equivalent(
         for symbol, kind in facts.module.symbols.items():
             if types.setdefault(symbol, kind) != kind:
                 raise ValueError('incompatible symbol types')
-        from .symbolic import PATTERNS
+        from .math.symbolic import PATTERNS
 
         for _, _, expr in facts.schema['formulas']:
             if expr[0] == 'symbolic':

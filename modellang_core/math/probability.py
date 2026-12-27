@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.probability` module.
+:mod:`modellang_core.math.probability` module.
 
 Exact distributions, evidence updates, and universal finite-event identities.
 """
@@ -11,6 +11,15 @@ from fractions import Fraction
 from itertools import product
 from typing import TYPE_CHECKING, Any, NamedTuple, NotRequired, Self, TypedDict
 
+from ..contracts import Evaluation
+from ..kernel import require
+from ..logic.horn import ID
+from ..logic.modal import Checker, parse_formula
+from ..numeric_syntax import NUMBER, OPS, number, split
+from ..routing import FUNCTIONS as FUNCTIONS
+from ..routing import is_probabilistic as relevant
+from ..source_syntax import bullets
+from ..syntax import Node
 from . import information
 from .contracts import Evaluation
 from .kernel import require
@@ -26,7 +35,7 @@ if TYPE_CHECKING:
     import sympy as sp
     import z3
 
-    from .modules import Module
+    from ..modules import Module
 
 # SECTION: FUNCTIONS (1 of 2)
 
@@ -422,7 +431,7 @@ class Engine:
             return numerator / denominator
         require(not self._rows, 'missing distribution')
         if fn in ('causal', 'effect', 'adjusted'):
-            from . import causal
+            from .. import causal
 
             value, trace = causal.evaluate(self.data.get('causal', {}), fn, arg)
             self.trace.append(trace)
@@ -686,7 +695,7 @@ def collect(
         evaluations={},
     )
     if 'claims' in blocks:
-        from .probability_language import decode, encode
+        from ..probability_language import decode, encode
 
         data['claims'] = {}
         for k, v, node in blocks['claims'].mapping():
@@ -722,7 +731,7 @@ def collect(
 
         collect_joint(blocks['joint_distributions'], data)
     if 'causal' in blocks:
-        from .causal import collect as collect_causal
+        from ..causal import collect as collect_causal
 
         data['causal'] = collect_causal(blocks['causal'])
     engine = Engine(data, frame)

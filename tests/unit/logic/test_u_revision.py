@@ -1,12 +1,12 @@
 """
-:mod:`tests.unit.test_u_revision` module.
+:mod:`tests.unit.logic.test_u_revision` module.
 
 Test retraction of numbered assumptions.
 """
 
 from functools import partial
 
-from modellang_core.revision import without
+from modellang_core.logic.revision import without
 from tests.support import InvalidInputSuite
 
 # SECTION: TESTS

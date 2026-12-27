@@ -343,7 +343,7 @@ def link(
         if frames:
             facts.schema['modal'] = frames
         if entry.minor >= 21:
-            from .probability import collect as probabilities
+            from .math.probability import collect as probabilities
 
             for m in modules:
                 if m.minor >= 21:
@@ -373,7 +373,7 @@ def link(
                     rules,
                 )
     if entry.minor >= 23:
-        from .induction import collect as induct
+        from .math.induction import collect as induct
 
         for m in modules:
             if m.minor >= 23 and {'structures', 'induction'} & m.graph_blocks.keys():

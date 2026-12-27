@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_symbolic` module.
+:mod:`tests.unit.math.test_u_symbolic` module.
 
 Test encoding of parity in symbolic predicates.
 """
@@ -11,7 +11,7 @@ from typing import Self
 import pytest
 import z3  # type: ignore[import-untyped]
 
-from modellang_core import symbolic
+from modellang_core.math import symbolic
 from modellang_core.syntax import parse
 
 # SECTION: TESTS

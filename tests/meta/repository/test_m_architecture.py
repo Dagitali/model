@@ -35,7 +35,7 @@ ENGINES = {
     'routing',
     'evidence',
     'logic',
-    'probability',
+    'math',
     'execution',
 }
 DOMAINS = {
@@ -49,6 +49,7 @@ DOMAINS = {
         'modal': 'Checker',
         'modal_language': 'encode',
         'prover': 'Prover',
+        'revision': 'Snapshot',
         'search': 'search_proofs',
         'strategies': 'build',
         'truth_tables': 'truth_table',
@@ -57,6 +58,12 @@ DOMAINS = {
         'algebra': 'polynomial',
         'category': 'check_table',
         'expressions': 'Expression',
+        'induction': 'collect',
+        'information': 'entropy',
+        'integers': 'compute',
+        'probability': 'Engine',
+        'sequences': 'patterns',
+        'symbolic': 'formula',
     },
     'science': {
         'astronomy': 'BODIES',

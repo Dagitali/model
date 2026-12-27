@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_integers` module.
+:mod:`tests.unit.math.test_u_integers` module.
 
 Test operand validation for integer arithmetic.
 """
@@ -10,7 +10,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core import integers
+from modellang_core.math import integers
 
 # SECTION: TESTS
 

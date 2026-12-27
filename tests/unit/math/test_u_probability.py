@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_probability` module.
+:mod:`tests.unit.math.test_u_probability` module.
 
 Test exact probability values and isolation between calculations.
 """
@@ -9,7 +9,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core import probability
+from modellang_core.math import probability
 
 # SECTION: TESTS
 

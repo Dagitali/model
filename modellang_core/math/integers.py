@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.integers` module.
+:mod:`modellang_core.math.integers` module.
 
 Integer operations shared by exact calculations and quantified statements.
 """

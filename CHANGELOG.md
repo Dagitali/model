@@ -36,6 +36,9 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Move `integers`, `symbolic`, `induction`, `probability`, and `information` into
+  `modellang_core.math` and `revision` into `modellang_core.logic`.  Update direct imports of these
+  modules.  Discovery and induction now share `modellang_core.math.sequences`.
 - Explain propositional arguments with `model explain`.  Follow numbered modus ponens and modus
   tollens steps, or inspect a counterexample when the conclusion does not follow.
 - Check propositional validity, satisfiability, and equivalence with `model truth-table`.  Report a

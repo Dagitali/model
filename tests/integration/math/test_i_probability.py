@@ -1,5 +1,5 @@
 """
-:mod:`tests.integration.test_i_probability` module.
+:mod:`tests.integration.math.test_i_probability` module.
 
 Test finite probability and symbolic event identities.
 

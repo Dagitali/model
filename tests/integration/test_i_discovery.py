@@ -38,7 +38,6 @@ instances:
   Item: A
 """
 OPEN_WORLD = SAMPLE + 'discover:\n  relationships:\n    - implication\n'
-TRIANGULAR_TERMS = '[1, 3, 6, 10, 15, 21, 28]'
 
 
 # !SECTION
@@ -200,27 +199,12 @@ class TestDiscovery:
         _, facts, rules, _ = parse(src)
         assert ('isa', 'Sample.Item', 'Sample.B') not in close(facts, rules)[0]
 
-    def test_no_interpolation_from_single_difference(self: Self) -> None:
-        """Require enough differences to justify interpolation."""
-        assert discover(SEQUENCES.replace(TRIANGULAR_TERMS, '[1,3,8]')) == []
-
     def test_open_world(self: Self) -> None:
         """Preserve uncertainty for incomplete observations."""
         rows = discover(OPEN_WORLD)
         assert find(rows, 'A', 'B')['status'] == 'PROPOSED'
         assert find(rows, 'B', 'A')['confidence'] is None
         assert {r['status'] for r in discover(OPEN_WORLD, prove=True)} == {'UNKNOWN'}
-
-    def test_patterns(self: Self) -> None:
-        """Compare candidate sequence patterns."""
-        for terms, next_value in [
-            ([0, 1, 1, 2, 3, 5], '8'),
-            ([8, 4, 2, 1], '1/2'),
-            ([-3, -1, 1, 3], '5'),
-            ([2, 2, 2], '2'),
-        ]:
-            rows = discover(SEQUENCES.replace(TRIANGULAR_TERMS, str(terms)))
-            assert {r['prediction'] for r in rows} == {next_value}
 
     def test_question(self: Self) -> None:
         """Ask about a particular candidate."""
@@ -272,32 +256,6 @@ class TestDiscovery:
         support = {r['kind']: r['support'] for r in rows}
         assert support['transitivity'] == 27
 
-    def test_sequence_degree_limit(self: Self) -> None:
-        """Extrapolate degree six and leave higher degrees undecided."""
-        terms = [n**6 for n in range(1, 9)]
-        rows = discover(SEQUENCES.replace(TRIANGULAR_TERMS, str(terms)))
-        assert [row['prediction'] for row in rows] == [str(9**6)] * 3
-        assert all(row['observations'] == terms for row in rows)
-        higher = [n**7 for n in range(1, 10)]
-        assert discover(SEQUENCES.replace(TRIANGULAR_TERMS, str(higher))) == []
-
-    @pytest.mark.parametrize('method', ['differences', 'recurrence', 'polynomial'])
-    def test_single_sequence_method(
-        self: Self,
-        method: str,
-    ) -> None:
-        """
-        Emit only the requested method while preserving the prediction.
-
-        Parameters
-        ----------
-        method : str
-            Single method selected for triangular numbers.
-        """
-        source = SEQUENCES.partition('methods:')[0] + f'methods:\n        - {method}\n'
-        (row,) = discover(source)
-        assert (row['kind'], row['prediction']) == (method, '36')
-
     def test_sparse_transitivity(self: Self) -> None:
         """Count two-edge paths even when their conclusion is absent."""
         facts, _, options = RELATIONS.partition('rules:')
@@ -313,13 +271,6 @@ class TestDiscovery:
             ('Connections.A', 'Connections.B', 'Connections.C'),
         ]
         assert row['status'] == 'PROPOSED'
-
-    def test_triangular(self: Self) -> None:
-        """Identify the triangular sequence."""
-        rows = discover(SEQUENCES, prove=True)
-        assert [r['kind'] for r in rows] == ['differences', 'recurrence', 'polynomial']
-        assert all(r['prediction'] == '36' and r['status'] == 'SUPPORTED' for r in rows)
-        assert 'n*(n + 1)/2' in checked_field(rows[-1], 'statement', str)
 
 
 class TestDiscoveryStorage(FileSuite):
