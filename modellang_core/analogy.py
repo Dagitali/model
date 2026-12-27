@@ -207,6 +207,8 @@ def formula(
         return x
 
     op, *args = t
+    if op == 'bool':
+        return 'true' if args[0] else 'false'
     if op == 'atom':
         pred, x, y = args
         if pred == 'isa':
@@ -218,7 +220,7 @@ def formula(
         return '¬' + formula(args[0], alias)
     if op in ('=', '≠'):
         return f'({term(args[0])} {op} {term(args[1])})'
-    require(op in ('⇒', '⇔', '∧', '∨'), 'unsupported theorem operator ' + op)
+    require(op in ('⇒', '⇔', '∧', '∨', '⊕'), 'unsupported theorem operator ' + op)
     return f'({formula(args[0], alias)} {op} {formula(args[1], alias)})'
 
 
@@ -445,8 +447,11 @@ def suggest_analogies(
     ValueError
         If the theories, pins, or search limits are incompatible.
     """
+    require(
+        isinstance(limit, int) and not isinstance(limit, bool) and 1 <= limit <= 20,
+        'limit must be 1 through 20',
+    )
     a, b = Theory(source), Theory(target)
-    require(1 <= limit <= 20, 'limit must be 1 through 20')
     require(
         len(a.types) <= 32 and len(b.types) <= 64,
         'suggestion limit is 32 source and 64 target symbols',
@@ -1021,11 +1026,16 @@ def command(
     propose.add_argument('source', type=Path)
     propose.add_argument('target', type=Path)
     propose.add_argument('--pin', action='append', default=[], metavar='SOURCE=TARGET')
-    propose.add_argument('--limit', type=int, default=5)
+    propose.add_argument(
+        '--limit',
+        type=int,
+        default=5,
+        help='maximum candidates to return, 1 to 20 (default: %(default)s)',
+    )
     propose.add_argument(
         '--rank',
         type=int,
-        help='rank to save as a plan, starting at 1',
+        help='rank to save with --output, starting at 1 within the returned candidates',
     )
     propose.add_argument(
         '-o',
