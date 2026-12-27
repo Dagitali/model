@@ -71,7 +71,9 @@ diagnostics.
 retains its physical line.  `module_syntax.split` keeps the original text for formatting and blanks
 extension lines before calling `syntax.compile_native`.  This preserves line numbers even when a
 native fact follows an import block.  Fuzzy and probability proof requests remain in source order
-for their respective evaluators.
+for their respective evaluators.  Each request retains its original bullet line even when the
+expression continues on a second line.  Evaluator errors point to that bullet or to the named entry
+in an `evaluate` block.
 
 `module_loading.load` resolves relative, standard, and package imports.  A nested `SourceError`
 keeps the dependency's path and text as it travels back to the caller.  `declarations.bind`

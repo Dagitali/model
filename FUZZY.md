@@ -43,7 +43,7 @@ prove:
 
 ## Try It
 
-From the release root, use the [complete example].
+From the repository root, use the [complete example].
 
 ```sh
 model fuzzy --help
@@ -58,9 +58,15 @@ is [15, 25], including both endpoints.  At 1 the interval shrinks to [20, 20].  
 input qualifies.  A cut on a rising or falling shoulder can extend to infinity.  A table cut lists
 matching identifiers in sorted order.  Use one named set per cut.
 
+At 24°C, `Warm and not Hot` has grade 3/5.  The [complete example] contains nine membership proofs
+and one probability proof.  To replay the [REPL example] with its sets loaded, run
+
+```sh
+model repl examples/math/fuzzy.model < examples/repl/fuzzy.repl
+```
+
 For an interactive session, run `model`, enter `:help fuzzy`, then
-`:load examples/math/fuzzy.model`, and try `:fuzzy degree Warm and Hot at 24`.  See the
-[REPL example].
+`:load examples/math/fuzzy.model`, and try `:fuzzy degree Warm and Hot at 24`.
 
 ## Define a Set
 
@@ -75,7 +81,9 @@ For an interactive session, run `model`, enter `:help fuzzy`, then
 Numeric shapes interpolate linearly between strictly increasing breakpoints.  Triangles and
 trapezoids are zero beyond their endpoints.  Use integers, decimals, or fractions for exact
 arithmetic.  Grades and thresholds must lie in [0, 1].  Every set in an expression receives the same
-input.  An absent table entry is an error.
+input.  An absent table entry is an error.  For example, replace `Cafe` with `Home` in the proof of
+`degree(Quiet, Cafe) >= 1/2`.  Running `model lint FILE --json` reports `E001` on the proof bullet
+with the message `unlisted fuzzy member Home`.  A grade of zero requires an explicit table entry.
 
 ## Combine Grades
 

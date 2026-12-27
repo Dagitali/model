@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Report invalid fuzzy and probability proofs at the original proof bullet and invalid probability
+  calculations at the named evaluation.
 - Respect parentheses in joint entropy and mutual information requests.  The CLI also preserves a
   quoted conjunction supplied as one event.
 - Reject malformed probability conditions when planning database queries.  Reject zero-probability
