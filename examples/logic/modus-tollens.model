@@ -1,0 +1,13 @@
+ontology: ModusTollens
+version: 1
+
+propositions:
+  - P
+  - Q
+
+axioms:
+  denied: ¬Q
+  implication: P → Q
+
+theorems:
+  conclusion: ¬P

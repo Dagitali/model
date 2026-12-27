@@ -111,48 +111,6 @@ def _classify(
     return TruthTable(variables=variables, rows=rows, classification=classification)
 
 
-def _compile(
-    tree: object,
-    names: set[str],
-) -> Predicate:
-    """
-    Validate a resolved formula and collect variables before enumeration.
-
-    Parameters
-    ----------
-    tree : object
-        Resolved expression from the formula parser.
-    names : set of str
-        Qualified names encountered in the expression.
-
-    Returns
-    -------
-    callable
-        Boolean evaluator for a complete assignment.
-
-    Raises
-    ------
-    ValueError
-        If the formula contains a non-propositional operand.
-    """
-    match tree:
-        case ('bool', bool(value)):
-            return lambda _: value
-        case ('proposition', str(name)):
-            names.add(name)
-            return operator.itemgetter(name)
-        case ('¬', child):
-            operand = _compile(child, names)
-            return lambda values: not operand(values)
-        case (str(op), left, right) if op in BINARY:
-            combine = BINARY[op]
-            lhs = _compile(left, names)
-            rhs = _compile(right, names)
-            return lambda values: combine(lhs(values), rhs(values))
-        case _:
-            raise ValueError('truth tables require a propositional formula')
-
-
 def _normal_form(
     table: TruthTable,
     *,
@@ -285,21 +243,10 @@ def _rows(
     ValueError
         If the row budget is invalid or insufficient.
     """
-    if max_rows < 1:
-        raise ValueError('--max-rows must be a positive integer')
     module = facts.module
     names: set[str] = set()
-    evaluate = _compile(tree, names)
-    count = len(names)
-    size = 1 << count
-    if size > max_rows:
-        required = str(size) if count < 64 else f'2^{count}'
-        noun = 'proposition' if count == 1 else 'propositions'
-        raise ValueError(
-            f'{count} {noun}: {required} rows required, exceeding the limit '
-            f'of {max_rows}. Reduce the formula or increase --max-rows.',
-        )
-
+    evaluate = compile_predicate(tree, names)
+    values_by_row = assignments(len(names), max_rows)
     prefixes = {dep.namespace: alias + '.' for alias, dep in module.imports.items()}
     prefixes[module.namespace] = ''
     columns = {}
@@ -310,7 +257,7 @@ def _rows(
     keys = [columns[key] for key in variables]
     rows = (
         (*values, evaluate(dict(zip(keys, values, strict=True))))
-        for values in product((False, True), repeat=count)
+        for values in values_by_row
     )
     return variables, rows
 
@@ -394,6 +341,43 @@ def analyze(
     return result
 
 
+def assignments(
+    count: int,
+    max_rows: int,
+) -> Iterator[tuple[bool, ...]]:
+    """
+    Check the assignment budget before generating any rows.
+
+    Parameters
+    ----------
+    count : int
+        Number of distinct propositions.
+    max_rows : int
+        Maximum number of assignments.
+
+    Returns
+    -------
+    iterator of tuples
+        False-first Boolean combinations.
+
+    Raises
+    ------
+    ValueError
+        If the budget is invalid or insufficient.
+    """
+    if max_rows < 1:
+        raise ValueError('--max-rows must be a positive integer')
+    size = 1 << count
+    if size > max_rows:
+        required = str(size) if count < 64 else f'2^{count}'
+        noun = 'proposition' if count == 1 else 'propositions'
+        raise ValueError(
+            f'{count} {noun}: {required} rows required, exceeding the limit '
+            f'of {max_rows}. Reduce the formula or increase --max-rows.',
+        )
+    return product((False, True), repeat=count)
+
+
 def command(
     argv: list[str],
 ) -> int:
@@ -445,6 +429,48 @@ def command(
     )
     parser.add_argument('--json', action='store_true', help='emit the report as JSON')
     return run_report(parser, argv, _render)
+
+
+def compile_predicate(
+    tree: object,
+    names: set[str],
+) -> Predicate:
+    """
+    Validate a resolved formula and collect variables before enumeration.
+
+    Parameters
+    ----------
+    tree : object
+        Resolved expression from the formula parser.
+    names : set of str
+        Qualified names encountered in the expression.
+
+    Returns
+    -------
+    callable
+        Boolean evaluator for a complete assignment.
+
+    Raises
+    ------
+    ValueError
+        If the formula contains a non-propositional operand.
+    """
+    match tree:
+        case ('bool', bool(value)):
+            return lambda _: value
+        case ('proposition', str(name)):
+            names.add(name)
+            return operator.itemgetter(name)
+        case ('¬', child):
+            operand = compile_predicate(child, names)
+            return lambda values: not operand(values)
+        case (str(op), left, right) if op in BINARY:
+            combine = BINARY[op]
+            lhs = compile_predicate(left, names)
+            rhs = compile_predicate(right, names)
+            return lambda values: combine(lhs(values), rhs(values))
+        case _:
+            raise ValueError('truth tables require a propositional formula')
 
 
 def truth_table(

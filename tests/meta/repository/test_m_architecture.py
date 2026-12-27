@@ -40,6 +40,7 @@ ENGINES = {
 }
 DOMAINS = {
     'logic': {
+        'arguments': 'explain_arguments',
         'contexts': 'evaluate',
         'formulas': 'Parser',
         'fuzzy': 'grade',

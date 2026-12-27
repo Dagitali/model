@@ -1,0 +1,13 @@
+ontology: AffirmingTheConsequent
+version: 1
+
+propositions:
+  - P
+  - Q
+
+axioms:
+  observed: Q
+  implication: P → Q
+
+theorems:
+  converse: P
