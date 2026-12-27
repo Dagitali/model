@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import re
 import sys
 import tempfile
@@ -343,8 +344,6 @@ def build(
     project : Project
         Checked project and its resolved dependencies.
     """
-    import io
-
     project.check()
     stream = io.BytesIO()
     with zipfile.ZipFile(stream, 'w') as archive:
@@ -375,22 +374,30 @@ def install(
     target : Path
         Installation directory.
     expected : str or None
-        Optional SHA-256 digest of the archive.
+        Optional SHA-256 digest as 64 hexadecimal digits.
     """
     require(
         not target.exists() and not target.is_symlink(),
         'install target already exists',
     )
-    require(archive.stat().st_size <= _ARCHIVE_LIMIT, 'archive exceeds 32 MiB')
-    if expected:
+    if expected is not None:
         require(
-            hashlib.sha256(archive.read_bytes()).hexdigest() == expected,
+            re.fullmatch(r'[0-9a-fA-F]{64}', expected),
+            'expected 64 hexadecimal digits for --sha256',
+        )
+    # Unpack exactly the bytes checked, even if the archive path changes.
+    with archive.open('rb') as stream:
+        blob = stream.read(_ARCHIVE_LIMIT + 1)
+    require(len(blob) <= _ARCHIVE_LIMIT, 'archive exceeds 32 MiB')
+    if expected is not None:
+        require(
+            hashlib.sha256(blob).hexdigest() == expected.lower(),
             'archive digest mismatch',
         )
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=target.parent) as temp:
         root = Path(temp) / 'project'
-        with zipfile.ZipFile(archive) as z:
+        with zipfile.ZipFile(io.BytesIO(blob)) as z:
             seen = set()
             require(
                 sum(i.file_size for i in z.infolist()) <= _ARCHIVE_LIMIT,
@@ -455,16 +462,17 @@ def docs(
         ],
         'Facts': list(map(compact, sorted(facts))),
         'Individuals': sorted(schema['individuals']),
-        'Tentative memberships': [
+        'Propositions': schema.get('propositions', []),
+        'Tentative Memberships': [
             f'{mode} {x} is_a {y}'
             for mode, x, y in schema.get('uncertain', {}).values()
         ],
         'Alignments': [f'{x} ≡ {y}' for _, x, y in schema.get('equivalent', [])],
         'Rules': list(map(str, rules)),
-        'Named formulas': [
+        'Named Formulas': [
             f'{kind} {name}' for kind, name, _ in schema.get('formulas', [])
         ],
-        'Mathematical definitions': sorted(schema.get('mathematics', {})),
+        'Mathematical Definitions': sorted(schema.get('mathematics', {})),
         'Requests': [
             f'prove {compact(goal[1])}'
             if goal[0] == 'prove'
@@ -501,15 +509,27 @@ def command(
     if action == 'install':
         cli.add_argument('archive', type=Path)
         cli.add_argument('--target', type=Path, required=True)
-        cli.add_argument('--sha256')
+        cli.add_argument(
+            '--sha256',
+            metavar='HEX',
+            help='require the archive SHA-256 digest to match 64 hexadecimal digits',
+        )
     else:
         cli.add_argument('directory', nargs='?', type=Path, default=Path.cwd())
     if action == 'init':
         cli.add_argument('--name')
     if action in ('sync', 'lock'):
-        cli.add_argument('--offline', action='store_true')
+        cli.add_argument(
+            '--offline',
+            action='store_true',
+            help='do not fetch dependencies from HTTPS Git repositories',
+        )
     if action == 'sync':
-        cli.add_argument('--frozen', action='store_true')
+        cli.add_argument(
+            '--frozen',
+            action='store_true',
+            help='require an existing lock without changing it',
+        )
     a = cli.parse_args(argv[1:])
     try:
         if action == 'install':
