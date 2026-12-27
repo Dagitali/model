@@ -55,6 +55,7 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 | Parse exact values | [numeric_syntax.py] handles rational values and comparisons shared by fuzzy logic and probability. |
 | Link declarations | [Module loading] resolves imports. [Declaration binding] binds symbols and invokes domain handlers. [Module preparation] registers induction and probability declarations. |
 | Resolve ontology packages | [resolver.py] selects dependency versions. [package_storage.py] reads locks and stores snapshots. [packages.py] handles project commands, documentation, and archives. |
+| Run interactive sessions | [repl.py] handles commands and edits. [conversation.py] translates controlled English. [repl_help.py] supplies command help and examples. |
 | Validate and route requests | [validation.py] checks programs and derived facts. [routing.py] selects an engine for [reasoning.py] to invoke. |
 | Verify evidence | [certificates.py] assembles certificates and calls the [Proof kernel] to replay them. The kernel also runs independently with the command above. |
 
@@ -137,6 +138,7 @@ built archives and test installed clients separately.
 [Editor]: ../editors/vscode/README.md
 [Package exports]: ../modellang_core/__init__.py
 [certificates.py]: ../modellang_core/certificates.py
+[conversation.py]: ../modellang_core/conversation.py
 [Declaration binding]: ../modellang_core/declarations.py
 [Discovery]: ../modellang_core/discovery.py
 [element data]: ../modellang_core/elements.csv
@@ -174,6 +176,8 @@ built archives and test installed clients separately.
 [wire protocol]: ../modellang_core/protocol.py
 [typing marker]: ../modellang_core/py.typed
 [reasoning.py]: ../modellang_core/reasoning.py
+[repl.py]: ../modellang_core/repl.py
+[repl_help.py]: ../modellang_core/repl_help.py
 [resolver.py]: ../modellang_core/resolver.py
 [routing.py]: ../modellang_core/routing.py
 [science package]: ../modellang_core/science/__init__.py

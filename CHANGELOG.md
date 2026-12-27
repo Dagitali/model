@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Make REPL help examples replayable from the repository root and add `:help propositions` for
+  Boolean proof outcomes.
 - Preserve open document URIs in language server navigation and rename edits when filesystem paths
   resolve through symbolic links.
 - Keep disproved goals, diagnostics, and proof links on the correct editor lines.  Complete domain

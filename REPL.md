@@ -59,6 +59,10 @@ pending choices, proposals, and unfinished source blocks.  Bare `help` remains a
 main prompt.  Exit with `:quit`.  Bare `model` also accepts redirected REPL commands without
 prompts.  Use `model run FILE` for a .model source file.
 
+To replay a help example, start a fresh session from the repository root and paste the topic's
+output at the prompt.  Lines starting with `#` are comments.  Displaying help leaves your work
+intact, but running an example's `:load` command replaces the current ontology.
+
 Separate a command from its argument with spaces or tabs.  For example, `:load my example.model`
 opens a file whose name contains a space.  The shell preserves indentation inside source blocks.
 
@@ -175,8 +179,14 @@ how proof dependencies are displayed.
 
 ## Unified Reasoning
 
-Use `:help infer` or try this [session][reasoning session].  Requests use the current source with
-its imports and leave it unchanged.
+Use `:help infer` for examples.  Requests use the current source and its imports without changing
+them.  Run the [sample session][reasoning session] from the repository root with its starting file.
+
+```sh
+model repl examples/reasoning.model < examples/repl/reasoning.repl
+```
+
+At the prompt, load the same file before asking questions.
 
 ```text
 :load examples/reasoning.model
@@ -186,11 +196,22 @@ its imports and leave it unchanged.
 :infer evaluate degree(Warm, 24) --json
 ```
 
+Use `:ask` for a ground atom and `:infer prove` for a Boolean formula.  Enter the formula without
+shell quotes.  In `:help propositions`, the first two requests return PROVED for `Q` and DISPROVED
+for `P xor Q` because both propositions follow.  The second file gives only `Q` and `P → Q`, so
+`P` can be true or false.  The final request returns UNKNOWN.
+
 See [Unified reasoning] for result fields, status, and engine selection.
 
 ## Information Theory
 
-Enter `:help information` for syntax or try the [sample session].
+Use `:help information` for syntax.  Run the [sample session] from the repository root.
+
+```sh
+model repl examples/probability/information.model < examples/repl/information.repl
+```
+
+To try individual commands at the prompt, load the ontology first.
 
 ```text
 :load examples/probability/information.model
@@ -203,7 +224,13 @@ Here observing Y reduces the expected uncertainty about X from one bit to half a
 
 ## Fuzzy Logic
 
-Use `:help fuzzy` for syntax.  Try this [session][fuzzy session] or enter the following commands.
+Use `:help fuzzy` for syntax.  Run the [sample session][fuzzy session] from the repository root.
+
+```sh
+model repl examples/math/fuzzy.model < examples/repl/fuzzy.repl
+```
+
+To try individual commands at the prompt, load the ontology first.
 
 ```text
 :load examples/math/fuzzy.model
@@ -401,6 +428,8 @@ proof session and return to the unchanged ontology.  See [proof construction] fo
 | Ground atom, or :fact ATOM | Append an assertion to facts. |
 | :rule NAME: BODY ⇒ HEAD | Append a named rule. Use ∧ for multiple premises. |
 | :ask ATOM | Check a temporary ground claim. UNKNOWN means the premises do not settle the question. |
+| :why, Why? | Show the explanation for the preceding yes/no answer. |
+| :infer OPERATION | Prove, evaluate, or select using the current ontology. Read the evidence in the result. |
 | :select ?x, ?y where BODY | Run one temporary native query. |
 | :begin, :replace, :end, :cancel | Extend sections, start a replacement, commit a block, or discard it. |
 | :check, :run, :prove | Validate the ontology, execute its commands, or check its proof obligations. |
@@ -421,8 +450,11 @@ proof session and return to the unchanged ontology.  See [proof construction] fo
   a checked copy and leaves the original import base unchanged.  Keep copies alongside their
   dependencies.
 - Session history lives in memory.  Ctrl+C cancels a block.  End of input exits.  A redirected
-  command stream returns 2 on invalid input or an unfinished block.  An UNKNOWN answer is a valid
-  result.  Use `model prove` for a proof pass/fail gate.
+  command stream returns 2 for rejected edits, unknown commands, or an unfinished block or
+  unresolved clarification at end of input.  An UNKNOWN answer is a valid result.
+- `:infer` reports request errors on standard error and continues the session.  Its diagnostic or
+  proof verdict alone does not change the session exit code.  Use `model infer` directly when a
+  script needs the request's exit code.
 - A .repl file is a stream of shell commands, including potential file operations.  Review scripts
   before running them.  A .model file stores an ontology.  To embed a session in Python, create
   `modellang_core.Repl()` and pass one line per `feed(line)` call.  Output goes to stdout, invalid

@@ -40,7 +40,12 @@ its entropy is one bit.  The last request compares the numerical bit count with 
 probability.  This equality depends on the example's weights.  It is not a general identity.
 Inspect the evidence for the four joint masses, the matching world, and the exact comparison.
 
-Start `model` and use `:help infer` or run the [sample session].
+Start `model` and use `:help infer`, or run the [sample session] from the repository root.
+
+```sh
+model repl examples/reasoning.model < examples/repl/reasoning.repl
+```
+
 After `:load examples/reasoning.model`, enter `:infer prove Sunny --world Overcast` to see the
 countermodel.  Omit the shell quotes in the REPL.
 
@@ -132,7 +137,7 @@ certificates use the existing certificate workflow.
 | `evaluate` | EVALUATED with a string `value` that retains exact fractions or symbolic expressions |
 | `select` | ANSWERED with `columns` and sorted `rows`. Zero matches give an empty array. |
 
-CLI exit codes are 0 for success, 1 for any proof verdict other than PROVED, and 2 for an invalid
+`model infer` exit codes are 0 for success, 1 for any proof verdict other than PROVED, and 2 for an invalid
 request or model.  With `--json`, a diagnostic goes to standard error under `error`.  SDK clients
 raise `SDKError`.  Check `code` before handling `message`.  For example, ENGINE_MISMATCH indicates
 incompatible engine selection and MISSING_CONTEXT indicates missing model data.  See the
