@@ -18,6 +18,8 @@ from pathlib import Path
 
 from modellang_core import v1
 from modellang_core.contracts import AskResult, CheckResult, InferResult, SelectResult
+from modellang_core.logic import truth_tables
+from modellang_core.logic.truth_tables import truth_table
 from modellang_core.math import algebra, category, expressions
 from modellang_core.math.expressions import Expression
 from modellang_core.science import (
@@ -43,6 +45,7 @@ assert response['serverInfo'] == {'name': 'MODEL', 'version': sys.argv[2]}
 package = Path(str(files('modellang_core'))).resolve()
 assert package.is_relative_to(Path(sys.prefix).resolve())
 assert (package / 'py.typed').is_file()
+assert truth_table is truth_tables.truth_table
 assert Expression is expressions.Expression
 assert Quantity is physics.Quantity
 assert search is computer_science.search
@@ -58,6 +61,7 @@ for domain in (
     'category',
     'algebra',
     'physical_sciences',
+    'truth_tables',
 ):
     assert find_spec(f'modellang_core.{domain}') is None
 for standard in (

@@ -17,6 +17,7 @@ Use Python 3.13+ and the Z3 Python bindings.  Install the dependency with
 run without Z3.  Run `python3 model.py run examples/logic/geometry.model` for a complete example.
 
 - [Named Propositions](#named-propositions)
+- [Truth Tables](#truth-tables)
 - [Four Kinds of Statement](#four-kinds-of-statement)
 - [Operators](#operators)
   - [Compact Grammar](#compact-grammar)
@@ -50,6 +51,36 @@ Declaring a proposition leaves its truth value open.  Remove `premise` and the c
 `UNKNOWN`.  Restore it and add `conflict: not Q` under `axioms` to see the consistency check reject
 the premises.  Each proposition needs a unique name.  Use `lib.P` for a proposition declared by an
 imported module with alias `lib`.  The constants `true` and `false` need no declaration.
+
+## Truth Tables
+
+Use `model truth-table` to evaluate a propositional formula under every assignment.  MODEL checks
+the file for consistency first.  The table includes assignments that disagree with its axioms.  For
+example, the axioms above prove `Q`, but `P → Q` is false when `P` is true and `Q` is false.
+
+```sh
+model truth-table examples/logic/propositions.model 'P → Q' --max-rows 4
+```
+
+| P | Q | P → Q |
+| --- | --- | --- |
+| false | false | true |
+| false | true | true |
+| true | false | false |
+| true | true | true |
+
+The result is a **contingency** because both truth values occur.  A **tautology** such as
+`P or not P` is always true.  A **contradiction** such as `P and not P` is always false.
+
+Columns list the distinct propositions used in the expression in case-sensitive lexical order.  Rows
+start with all values false.  The rightmost input changes fastest.  A constant has one row and no
+input columns.  Add `--json` for `variables`, `rows`, and `classification`.  Each row ends with the
+formula result after the input values.
+
+Each additional proposition doubles the row count.  The default limit of 1,024 rows allows ten
+distinct propositions.  Use `--max-rows N` to set a positive limit for one command.  If the table
+would exceed it, MODEL reports the required size and limit before generating any rows.  Reduce the
+number of inputs or raise the limit if you have enough memory for the full table.
 
 ## Four Kinds of Statement
 

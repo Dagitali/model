@@ -236,6 +236,7 @@ COMMAND_MODULES = {
     'fuzzy': '.fuzzy',
     'information': '.information',
     'infer': '.reasoning',
+    'truth-table': '.logic.truth_tables',
     'sdk': '.protocol',
     'self-test': '.selftest',
     'construct': '.construct',
@@ -307,7 +308,7 @@ def main(
   model --version           Print the installed version
 
 Proofs and exploration
-  construct  explore  search  discover  conjecture  refute  analogy
+  construct  explore  search  truth-table  discover  conjecture  refute  analogy
 Language and data
   si  physics  chemistry  biology  geology  meteorology  astronomy  computer-science
   category  causal  fuzzy  information  infer  sdk  self-test

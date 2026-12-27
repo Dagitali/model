@@ -59,6 +59,7 @@ package's unit tests, including `test_u_init.py`, and its dedicated integration 
 
 | Package | Dedicated integration coverage | Command |
 | --- | --- | --- |
+| `logic` | Truth tables and proposition imports | `python -m pytest tests/unit/logic tests/integration/logic` |
 | `math` | Finite categories | `python -m pytest tests/unit/math tests/integration/math` |
 | `science` | Astronomy, biology, chemistry, geology, meteorology, and physics | `python -m pytest tests/unit/science tests/integration/science` |
 | `tech` | Computer science search contracts | `python -m pytest tests/unit/tech tests/integration/tech` |
@@ -168,4 +169,4 @@ nested imports, CLI example results, SDK resource loading, and standalone certif
 [Documentation checks]: meta/repository/test_m_documentation.py
 [API checks]: meta/repository/test_m_public_api.py
 [CLI support]: support/cli.py
-[Horn proof replay]: unit/test_u_logic.py
+[Horn proof replay]: unit/logic/test_u_init.py
