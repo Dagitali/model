@@ -84,6 +84,7 @@ imports.  The CLI registry and resource files require separate checks.
 
 | Existing import | Example name | Imports | Imported by |
 | --- | --- | --- | --- |
+| `modellang_core.logic.arguments` | `explain_arguments` | `syntax`, `truth_tables` | `certificates` |
 | `modellang_core.logic.contexts` | `evaluate` | `horn`, `parsing`, `prover`, `source_syntax` | `declarations` |
 | `modellang_core.logic.formulas` | `Parser` | `expressions`, `horn`, `modules`, `parsing`, `syntax` | `declarations`, `discovery`, `module_syntax`, `modules`, `reasoning`, `truth_tables` |
 | `modellang_core.logic.fuzzy` | `grade` | `commands`, `contracts`, `horn`, `kernel`, `numeric_syntax`, `routing`, `syntax`, `validation` | `modules`, `reasoning`, CLI registry |
@@ -94,7 +95,7 @@ imports.  The CLI registry and resource files require separate checks.
 | `modellang_core.logic.prover` | `Prover` | `expressions`, `horn`, `strategies`, `symbolic`, `syntax` | Validation, execution, and proof consumers |
 | `modellang_core.logic.search` | `search_proofs` | `horn`, `prover`, `strategies`, `validation` | Package exports, `analogy`, `conversation`, `database`, `execution`, `explorer`, `revision`, `search_cli` |
 | `modellang_core.logic.strategies` | `build` | `expressions`, `kernel`, `modules`, `prover`, `syntax` | `declarations`, `execution`, `prover`, `search` |
-| `modellang_core.logic.truth_tables` | `truth_table` | `commands`, `formulas`, `syntax`, `validation` | CLI registry |
+| `modellang_core.logic.truth_tables` | `truth_table` | `commands`, `formulas`, `syntax`, `validation` | `arguments`, `certificates`, CLI registry |
 | `modellang_core.science.physics` | `SYMBOLS` | `commands`, `si`, `syntax` | `declarations`, `repl`, `syntax` |
 | `modellang_core.science.chemistry` | `ELEMENTS` | `commands`, `modules`, `si`, `syntax` | `declarations`, `repl` |
 | `modellang_core.science.astronomy` | `BODIES` | `commands`, `kernel`, `horn`, `modules`, `si`, `syntax`, `validation` | `declarations` |

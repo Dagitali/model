@@ -17,6 +17,7 @@ Use Python 3.13+ and the Z3 Python bindings.  Install the dependency with
 run without Z3.  Run `python3 model.py run examples/logic/geometry.model` for a complete example.
 
 - [Named Propositions](#named-propositions)
+- [Explaining Arguments](#explaining-arguments)
 - [Truth Tables](#truth-tables)
   - [Validity, Satisfiability, and Equivalence](#validity-satisfiability-and-equivalence)
   - [Normal Forms](#normal-forms)
@@ -53,6 +54,39 @@ Declaring a proposition leaves its truth value open.  Remove `premise` and the c
 `UNKNOWN`.  Restore it and add `conflict: not Q` under `axioms` to see the consistency check reject
 the premises.  Each proposition needs a unique name.  Use `lib.P` for a proposition declared by an
 imported module with alias `lib`.  The constants `true` and `false` need no declaration.
+
+## Explaining Arguments
+
+Run `model explain` on a propositional file to see how each lemma or theorem follows from the
+axioms, or to find an assignment that makes every axiom true and the conclusion false.
+
+```sh
+model explain examples/logic/propositions.model
+model explain examples/logic/modus-tollens.model
+model explain examples/logic/affirming-the-consequent.model
+```
+
+| Argument | Step 1 | Step 2 | Conclusion | Why |
+| --- | --- | --- | --- | --- |
+| Modus ponens | P | P → Q | Q | P is true, so the implication requires Q to be true. |
+| Modus tollens | ¬Q | P → Q | ¬P | If P were true, Q would have to be true, contradicting step 1. |
+| Affirming the consequent | Q | P → Q | P does not follow | Q can be true even when P is false. |
+
+For the last argument, the first counterexample is **P = false, Q = true**.  Both premises hold.
+The only way to falsify P → Q is to make P true and Q false.  The assignment P = true, Q = true also
+satisfies the premises, so neither P nor ¬P follows.  This is why `model prove` reports `UNKNOWN`
+for P while `model explain` calls the argument `INVALID`.
+
+Each numbered deduction cites its supporting steps.  A truth-table check covers conclusions outside
+the named rules.  MODEL checks each claim independently against the axioms, including imported
+axioms.  A proposed lemma is never assumed.  Inconsistent premises are rejected.  Use
+`--level formal` for qualified names and `--max-rows N` to change the default limit of 1,024
+assignments per argument.  The limit counts all distinct propositions in the axioms and the current
+conclusion before filtering assignments.
+
+A completed explanation returns exit code 0 even when it shows a counterexample.  Invalid input or
+an exceeded limit returns 2.  Propositional explanations use text output.  LaTeX explanations and
+portable certificates remain available for supported Horn proofs.
 
 ## Truth Tables
 

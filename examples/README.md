@@ -33,6 +33,8 @@ supporting rules.  The [worked examples] walk through interactive sessions and l
 
 | Example | Command | Expected result |
 | --- | --- | --- |
+| [Modus tollens] | `model explain examples/logic/modus-tollens.model` | Derive ¬P from ¬Q and P → Q |
+| [Affirming the consequent] | `model explain examples/logic/affirming-the-consequent.model` | P can be false while Q and P → Q are true |
 | [Modus ponens] | `model prove examples/logic/propositions.model` | Five proofs, including Q from P and P → Q |
 | [Explicit negation] | `model prove examples/negation.model` | Two proofs, including the claim that Tile is not a circle |
 | [Local imports] | `model run examples/modules/gallery.model` | Three proofs using imported declarations |
@@ -63,6 +65,8 @@ open whether `R` is a square.  Expect two `UNKNOWN` results and exit status 1.  
 [worked examples]: ../README.md#worked-examples
 [science guides]: ../SCIENCES.md
 [counterexample]: legacy/unknown.model
+[Affirming the consequent]: logic/affirming-the-consequent.model
+[Modus tollens]: logic/modus-tollens.model
 [Modus ponens]: logic/propositions.model
 [Local imports]: modules/gallery.model
 [Explicit negation]: negation.model

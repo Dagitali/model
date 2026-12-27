@@ -211,7 +211,7 @@ HELP_TOPICS = {
     'check': 'usage: model check FILE\nValidate syntax and premises without requiring every goal to hold.',
     'lint': 'usage: model lint FILE [--json]\nReport problems and warnings in a source file.',
     'verify': 'usage: model verify PROOF [--against SOURCE]\nReplay a certificate or check it against the original source.',
-    'explain': 'usage: model explain FILE [--level beginner|formal] [--format text|latex]\nShow the steps of a Horn proof.',
+    'explain': 'usage: model explain FILE [--max-rows N] [--level beginner|formal] [--format text|latex]\nShow Horn proof steps or explain propositional arguments and counterexamples.',
 }
 ACTIONS = [name for name in HELP_TOPICS if name != 'lsp'] + list(FILE_HELP)
 HELP_TOPICS.update(
@@ -220,6 +220,7 @@ HELP_TOPICS.update(
         for name, (args, detail) in FILE_HELP.items()
     },
 )
+
 # Only import registered modules. Most handlers consume the command name here.
 COMMAND_MODULES = {
     'repl': '.repl',
@@ -392,6 +393,7 @@ Project commands
         help='compare certificate or lock against this source',
     )
     flag('--certificate', help='write a replayable .modelproof')
+    cli.add_argument('--max-rows', type=int, help='propositional explanation row limit')
     cli.add_argument('--level', choices=['beginner', 'formal'])
     flag('--semantic', help='enable contextual translation')
     cli.add_argument('--accept', help='numbered review selections, e.g. 1,3')
@@ -420,6 +422,8 @@ Project commands
         cli.error('--certificate requires prove')
     if args.against and args.action != 'verify':
         cli.error('--against requires verify')
+    if args.max_rows is not None and args.action != 'explain':
+        cli.error('--max-rows requires explain')
     if args.level and args.action != 'explain':
         cli.error('--level requires explain')
     if args.action == 'explain' and args.fmt not in (None, 'latex', 'text'):

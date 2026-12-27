@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Explain propositional arguments with `model explain`.  Follow numbered modus ponens and modus
+  tollens steps, or inspect a counterexample when the conclusion does not follow.
 - Check propositional validity, satisfiability, and equivalence with `model truth-table`.  Report a
   counterexample when formulas differ and generate bounded CNF and DNF expressions.
 - Group Horn inference, formulas, proof strategies, search, contexts, modal logic, and fuzzy logic
