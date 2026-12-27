@@ -115,8 +115,8 @@ class Module(_ModuleState):
         Declaration kind for each local name.
     signatures : dict
         Type and cardinality requirements by predicate.
-    fuzzy_proofs, probability_proofs : list of str
-        Claims in source order for the corresponding evaluator.
+    fuzzy_proofs, probability_proofs : list of Node
+        Normalized claims in source order with their original bullet lines.
     """
 
     namespace: str
@@ -127,13 +127,13 @@ class Module(_ModuleState):
     imports: dict[str, Module] = field(default_factory=dict)
     symbols: dict[str, str] = field(default_factory=dict)
     signatures: dict[str, Signature] = field(default_factory=dict)
-    fuzzy_proofs: list[str] = field(
+    fuzzy_proofs: list[Node] = field(
         default_factory=list,
         repr=False,
         compare=False,
         kw_only=True,
     )
-    probability_proofs: list[str] = field(
+    probability_proofs: list[Node] = field(
         default_factory=list,
         repr=False,
         compare=False,

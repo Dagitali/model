@@ -7,7 +7,8 @@ Read source headers, indentation, table fields, and signed atoms.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Never, Self
 
@@ -201,6 +202,26 @@ class Node:
         """
         self.check(not self.children, 'unexpected nested block')
         return self.text
+
+    @contextmanager
+    def locate_errors(self: Self) -> Generator[None]:
+        """
+        Attach this declaration's line to an evaluator diagnostic.
+
+        Yields
+        ------
+        None
+            Control while the expression is evaluated.
+
+        Raises
+        ------
+        ValueError
+            If the evaluator rejects the expression.
+        """
+        try:
+            yield
+        except ValueError as exc:
+            self.fail(str(exc))
 
     def mapping(self: Self) -> Iterator[tuple[str, str, Node]]:
         """

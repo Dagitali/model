@@ -85,8 +85,8 @@ def split(
         source = re.sub(r'(?m)^(  - [^\n]*= *)\n      (?=\S)', r'\1\n    ', source)
     lines = source.splitlines()
     blocks: dict[str, Node] = {}
-    fuzzy_proofs: list[str] = []
-    probability_proofs: list[str] = []
+    fuzzy_proofs: list[Node] = []
+    probability_proofs: list[Node] = []
     extensions = []
     root = tree(source)
     entries = list(root.mapping())
@@ -122,7 +122,7 @@ def split(
                     text += ' ' + item.children[0].leaf()
                     lines[item.children[0].line - 1] = ''
                 proofs = fuzzy_proofs if fuzzy_goal else probability_proofs
-                proofs.append(text)
+                proofs.append(Node(item.line, text))
             section.children = retained
             if not retained:
                 lines[section.line - 1] = ''
