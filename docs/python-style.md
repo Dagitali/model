@@ -149,7 +149,7 @@ See [SDK v1] and [logic] for examples.
 
 [CheckResult]: ../modellang_core/contracts.py
 [diagnostics module]: ../modellang_core/diagnostics.py
-[logic]: ../modellang_core/logic.py
+[logic]: ../modellang_core/logic/__init__.py
 [SDK v1]: ../modellang_core/v1.py
 [pyproject.toml]: ../pyproject.toml
 [Python policy tests]: ../tests/meta/repository/test_m_python_policy.py

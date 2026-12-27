@@ -150,7 +150,7 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [evidence]: modellang_core/evidence.py
 [execution]: modellang_core/execution.py
 [kernel]: modellang_core/kernel.py
-[logic]: modellang_core/logic.py
+[logic]: modellang_core/logic/__init__.py
 [module loading]: modellang_core/module_loading.py
 [module syntax]: modellang_core/module_syntax.py
 [modules]: modellang_core/modules.py
