@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any, Self
 
 from .kernel import require
-from .logic import ID
+from .logic.horn import ID
 from .parsing import ExpressionParser
 from .syntax import Facts, tree
 from .validation import checked

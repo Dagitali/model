@@ -14,7 +14,7 @@ from typing import Any
 
 from .commands import run_report
 from .kernel import require
-from .logic import ID, Program
+from .logic.horn import ID, Program
 from .modal import parse_formula, query
 from .syntax import parse
 

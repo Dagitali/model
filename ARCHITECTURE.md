@@ -150,7 +150,9 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [evidence]: modellang_core/evidence.py
 [execution]: modellang_core/execution.py
 [kernel]: modellang_core/kernel.py
-[logic]: modellang_core/logic/__init__.py
+[logic]: modellang_core/logic/horn.py
+[prover]: modellang_core/logic/prover.py
+[strategies]: modellang_core/logic/strategies.py
 [module loading]: modellang_core/module_loading.py
 [module syntax]: modellang_core/module_syntax.py
 [modules]: modellang_core/modules.py
@@ -158,12 +160,10 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [packages]: modellang_core/packages.py
 [protocol]: modellang_core/protocol.py
 [provenance]: modellang_core/provenance.py
-[prover]: modellang_core/prover.py
 [reasoning]: modellang_core/reasoning.py
 [routing]: modellang_core/routing.py
 [server]: modellang_core/server.py
 [source syntax]: modellang_core/source_syntax.py
-[strategies]: modellang_core/strategies.py
 [syntax]: modellang_core/syntax.py
 [Python v1]: modellang_core/v1.py
 [validation]: modellang_core/validation.py

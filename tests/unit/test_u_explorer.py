@@ -8,7 +8,7 @@ from collections.abc import Callable
 from typing import Self
 
 from modellang_core import explorer
-from modellang_core.logic import Atom
+from modellang_core.logic.horn import Atom
 from modellang_core.syntax import parse
 from tests import EXAMPLES
 

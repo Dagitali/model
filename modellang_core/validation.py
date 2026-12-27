@@ -7,9 +7,9 @@ Validate parsed programs before clients execute commands or export evidence.
 from dataclasses import dataclass
 from pathlib import Path
 
-from .logic import Atom, Index, Program, Proof, Rule, close, verify
+from .logic.horn import Atom, Index, Program, Proof, Rule, close, verify
+from .logic.prover import Prover
 from .modules import validate
-from .prover import Prover
 from .syntax import Facts, parse
 
 # SECTION: DATA CLASSES

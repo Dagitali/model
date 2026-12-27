@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.inference` module.
+:mod:`modellang_core.logic.inference` module.
 
 Incremental Horn closure using a work queue and bound argument indexes.
 """
@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections import defaultdict, deque
 from collections.abc import Sequence
 
-from .logic import Atom, Bindings, Proof, Rule, _verify_steps, substitute, verify
+from .horn import Atom, Bindings, Proof, Rule, _verify_steps, substitute, verify
 
 # SECTION: FUNCTIONS
 

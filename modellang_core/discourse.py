@@ -16,7 +16,7 @@ from .advanced import concept
 from .conversation import translate
 from .kernel import require
 from .language import NUMBERS, key
-from .logic import ID, Program
+from .logic.horn import ID, Program
 
 # SECTION: TYPE ALIASES
 

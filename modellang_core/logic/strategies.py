@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.strategies` module.
+:mod:`modellang_core.logic.strategies` module.
 
 Compile proof plans and verify local obligations against the linked theory.
 """
@@ -8,14 +8,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from .kernel import require
-from .math.expressions import Expression, evaluate
-from .syntax import Node
+from ..kernel import require
+from ..math.expressions import Expression, evaluate
+from ..syntax import Node
 
 if TYPE_CHECKING:
     import z3
 
-    from .modules import Module
+    from ..modules import Module
     from .prover import Prover
 
 # SECTION: TYPE ALIASES

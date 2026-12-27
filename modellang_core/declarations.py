@@ -12,8 +12,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self
 
-from .formulas import OPERATORS, collect
-from .logic import ID
+from .logic.formulas import OPERATORS, collect
+from .logic.horn import ID
 from .math import expressions
 from .source_syntax import SOURCE_VERSION, Node, source_level
 from .syntax import DomainResults, serialize
@@ -432,7 +432,7 @@ def bind(
 
             symbolic.collect(module, blocks)
     if module.minor >= 6:
-        from . import strategies
+        from .logic import strategies
 
         strategies.collect(module, blocks)
     if module.minor >= 8:

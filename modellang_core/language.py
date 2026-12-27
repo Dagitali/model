@@ -12,8 +12,8 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self, TypedDict, TypeGuard
 
-from .logic import ID, Program
-from .prover import Prover
+from .logic.horn import ID, Program
+from .logic.prover import Prover
 from .source_syntax import CURRENT_HEADERS, tree
 from .source_syntax import Node as Node
 from .syntax import Facts, append_section, parse, serialize

@@ -16,7 +16,7 @@ from typing import Any
 from .commands import file_operations, run_report
 from .contracts import Evaluation
 from .kernel import require
-from .logic import ID, Program
+from .logic.horn import ID, Program
 from .probability import COMPARISON_TOKENS, NUMBER, OPS, number, split
 from .routing import is_fuzzy as relevant
 from .routing import is_probabilistic as probabilistic

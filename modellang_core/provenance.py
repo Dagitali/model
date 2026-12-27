@@ -14,7 +14,7 @@ import hashlib
 from collections.abc import Iterator
 from typing import TYPE_CHECKING, Any
 
-from .logic import Atom, Program
+from .logic.horn import Atom, Program
 from .syntax import SOURCE_VERSION, Facts, source_header, typed_facts
 
 if TYPE_CHECKING:

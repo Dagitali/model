@@ -15,10 +15,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal, Self, TypedDict
 
-from .inference import _extend
 from .kernel import require
-from .logic import Atom as Atom
-from .logic import Proof
+from .logic.horn import Atom as Atom
+from .logic.horn import Proof
+from .logic.inference import _extend
 from .modules import validate
 from .provenance import sources as sources
 from .syntax import Facts, dump_ir, parse
@@ -589,7 +589,7 @@ class Database:
         proof, processed = _extend(facts, rules, previous, trusted)
         validate(facts, proof)
         if 'formulas' in getattr(facts, 'schema', {}):
-            from .prover import Prover
+            from .logic.prover import Prover
 
             Prover(facts, rules).consistent()
         version = old['version'] + 1 if old else 1

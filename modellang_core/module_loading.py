@@ -14,7 +14,7 @@ from types import MappingProxyType
 
 from .declarations import Module, bind
 from .diagnostics import SourceError
-from .logic import ID
+from .logic.horn import ID
 from .module_syntax import split
 from .source_syntax import CURRENT_HEADERS, tree
 

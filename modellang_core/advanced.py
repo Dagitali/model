@@ -12,8 +12,8 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from .logic import ID
-from .prover import Prover
+from .logic.horn import ID
+from .logic.prover import Prover
 from .symbolic import INT
 from .syntax import CURRENT_HEADERS, dump_ir, parse, source_level, typed_facts
 from .validation import validated_closure

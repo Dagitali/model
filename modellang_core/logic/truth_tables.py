@@ -14,9 +14,9 @@ from pathlib import Path
 from typing import TypedDict
 
 from ..commands import run_report
-from ..formulas import Parser
 from ..syntax import Facts
 from ..validation import checked, checked_file
+from .formulas import Parser
 
 # SECTION: CONSTANTS
 

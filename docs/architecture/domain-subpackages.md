@@ -62,9 +62,11 @@ Algebra and expressions share integration scenarios at the integration root.
 | `tests/unit/test_u_computer_science.py` | `tests/unit/tech/test_u_computer_science.py` | 1 |
 | `tests/integration/test_i_computer_science.py` | `tests/integration/tech/test_i_computer_science.py` | 26 |
 
-The later conversion of `modellang_core/logic.py` to `modellang_core/logic/__init__.py` preserves
-the Horn API.  Truth tables live in `modellang_core/logic/truth_tables.py`.  Their suites are
-`tests/unit/logic/test_u_truth_tables.py` and `tests/integration/logic/test_i_truth_tables.py`.
+The logic package groups `horn.py`, `formulas.py`, `inference.py`, `prover.py`, `strategies.py`, and
+`truth_tables.py`.  Each module has a matching suite under both `tests/unit/logic/` and
+`tests/integration/logic/`.  Use `from modellang_core import close, verify` for the public Horn
+operations.  Import implementation types directly, for example
+`from modellang_core.logic.horn import Rule`.
 
 Each package initializer has a mirrored `test_u_init.py`.  See the [domain suites] for commands that
 run the destination paths together.  Shared helpers remain in `tests/support`.
@@ -77,17 +79,22 @@ imports.  The CLI registry and resource files require separate checks.
 
 | Existing import | Example name | Imports | Imported by |
 | --- | --- | --- | --- |
+| `modellang_core.logic.formulas` | `Parser` | `expressions`, `horn`, `modules`, `parsing`, `syntax` | `declarations`, `discovery`, `module_syntax`, `modules`, `reasoning`, `truth_tables` |
+| `modellang_core.logic.horn` | `close` | `biology` (local import) | Package exports, domain modules, and shared engines |
+| `modellang_core.logic.inference` | `extend` | `horn` | `database`, `migration` |
+| `modellang_core.logic.prover` | `Prover` | `expressions`, `horn`, `search`, `strategies`, `symbolic`, `syntax` | Validation, execution, and proof consumers |
+| `modellang_core.logic.strategies` | `build` | `expressions`, `kernel`, `modules`, `prover`, `syntax` | `declarations`, `prover`, `search` |
 | `modellang_core.logic.truth_tables` | `truth_table` | `commands`, `formulas`, `syntax`, `validation` | CLI registry |
 | `modellang_core.science.physics` | `SYMBOLS` | `commands`, `si`, `syntax` | `declarations`, `repl`, `syntax` |
 | `modellang_core.science.chemistry` | `ELEMENTS` | `commands`, `modules`, `si`, `syntax` | `declarations`, `repl` |
-| `modellang_core.science.astronomy` | `BODIES` | `commands`, `kernel`, `logic`, `modules`, `si`, `syntax`, `validation` | `declarations` |
-| `modellang_core.science.geology` | `KINDS` | `commands`, `kernel`, `logic`, `modules`, `si`, `syntax`, `validation` | `declarations`, `modules` |
-| `modellang_core.science.meteorology` | `Reading` | `commands`, `kernel`, `logic`, `modules`, `si`, `syntax`, `validation` | `declarations`, `syntax` |
-| `modellang_core.math.algebra` | `polynomial` | `expressions`, `kernel`, `logic`, `modules`, `parsing`, `syntax` | `declarations` |
-| `modellang_core.math.expressions` | `Expression` | `integers`, `kernel`, `logic`, `modules`, `parsing`, `routing`, `syntax` | `algebra`, `declarations`, `formulas`, `module_syntax`, `prover`, `strategies` |
-| `modellang_core.math.category` | `check_table` | `commands`, `kernel`, `logic`, `modules`, `syntax`, `validation` | `declarations`, `syntax` |
-| `modellang_core.tech.computer_science` | `search` | `commands`, `kernel`, `logic`, `modules`, `syntax`, `validation` | `declarations`, `syntax` |
-| `modellang_core.science.biology` | `PHRASES` | `commands`, `kernel`, `logic`, `modules`, `syntax`, `validation` | `declarations`, `discourse`, `logic`, `modules`, `repl` |
+| `modellang_core.science.astronomy` | `BODIES` | `commands`, `kernel`, `horn`, `modules`, `si`, `syntax`, `validation` | `declarations` |
+| `modellang_core.science.geology` | `KINDS` | `commands`, `kernel`, `horn`, `modules`, `si`, `syntax`, `validation` | `declarations`, `modules` |
+| `modellang_core.science.meteorology` | `Reading` | `commands`, `kernel`, `horn`, `modules`, `si`, `syntax`, `validation` | `declarations`, `syntax` |
+| `modellang_core.math.algebra` | `polynomial` | `expressions`, `kernel`, `horn`, `modules`, `parsing`, `syntax` | `declarations` |
+| `modellang_core.math.expressions` | `Expression` | `integers`, `kernel`, `horn`, `modules`, `parsing`, `routing`, `syntax` | `algebra`, `declarations`, `formulas`, `module_syntax`, `prover`, `strategies` |
+| `modellang_core.math.category` | `check_table` | `commands`, `kernel`, `horn`, `modules`, `syntax`, `validation` | `declarations`, `syntax` |
+| `modellang_core.tech.computer_science` | `search` | `commands`, `kernel`, `horn`, `modules`, `syntax`, `validation` | `declarations`, `syntax` |
+| `modellang_core.science.biology` | `PHRASES` | `commands`, `kernel`, `horn`, `modules`, `syntax`, `validation` | `declarations`, `discourse`, `horn`, `modules`, `repl` |
 | `modellang_core.si` | `parse_unit` | `commands` | `astronomy`, `chemistry`, `geology`, `meteorology`, `physics`, `repl`, `selftest` |
 
 Update direct imports to use the qualified package names.  The pilot's `physical_sciences` directory
@@ -145,7 +152,7 @@ integration suite.
 | Spatial and temporal predicates, identity, and concepts participate in shared declaration and query handling. | `concept_language`, `concepts`, `identity`, `spatial`, `temporal`, `time_language` | `concepts`, `temporal` |
 | Causality and information use the probability engine. Keep engine dispatch, modal logic, and fuzzy reasoning independent of subject packages. | `causal`, `fuzzy`, `information`, `modal`, `modal_language`, `probability`, `probability_language` | `causal`, `fuzzy`, `information`, `modal`, `probability` |
 | Shared parsing, import resolution, validation, and diagnostics apply to every subject. | `declarations`, `diagnostics`, `module_loading`, `module_syntax`, `modules`, `parsing`, `source_syntax`, `syntax`, `validation` | — |
-| Keep proof production and search common to all domains. The kernel must still run as a standalone file. | `certificates`, `construct`, `contexts`, `formulas`, `inference`, `kernel`, `lean`, `presentation`, `prover`, `search`, `strategies` | `certificates`, `construct`, `lean`, `search` |
+| Keep proof production and search common to all domains. The kernel must still run as a standalone file. | `certificates`, `construct`, `contexts`, `kernel`, `lean`, `presentation`, `search` | `certificates`, `construct`, `lean`, `search` |
 | The package entry points, public SDK contracts, and request execution must stay importable by every client. | `__init__`, `__main__`, `client_requests`, `contracts`, `evidence`, `execution`, `protocol`, `reasoning`, `routing`, `v1` | `reasoning` |
 | Command dispatch, editor services, and interactive sessions span domains. | `cli`, `commands`, `dbcli`, `editor`, `repl`, `repl_help`, `server`, `workbench` | `editor`, `repl`, `workbench` |
 | Controlled language, document review, and vocabulary services share text and source locations. | `advanced`, `conversation`, `discourse`, `document`, `language`, `semantics`, `vocabulary` | `advanced`, `conversation`, `discourse`, `document`, `language`, `semantics` |

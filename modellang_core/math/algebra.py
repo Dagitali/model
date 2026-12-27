@@ -17,7 +17,7 @@ from types import ModuleType
 from typing import TYPE_CHECKING, Any
 
 from ..kernel import require
-from ..logic import ID
+from ..logic.horn import ID
 from ..parsing import COMPARISONS
 from ..syntax import Node
 from .expressions import BUILTINS, DOMAINS, OPS, TYPES, Expression

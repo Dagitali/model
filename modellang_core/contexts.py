@@ -10,9 +10,9 @@ import re
 from collections.abc import Callable, Iterator
 from typing import TYPE_CHECKING, Any
 
-from .logic import ID
+from .logic.horn import ID
+from .logic.prover import check_claim, core_labels
 from .parsing import COMPARISONS
-from .prover import check_claim, core_labels
 from .syntax import Node
 
 if TYPE_CHECKING:

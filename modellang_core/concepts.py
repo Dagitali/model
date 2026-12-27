@@ -10,7 +10,7 @@ import re
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
-from .logic import ID, Atom, Proof, Rule, trace
+from .logic.horn import ID, Atom, Proof, Rule, trace
 from .syntax import REF, Facts, Node, fields
 
 if TYPE_CHECKING:

@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_strategies` module.
+:mod:`tests.unit.logic.test_u_strategies` module.
 
 Test resolution of proof strategy targets.
 """
@@ -9,7 +9,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core import strategies
+from modellang_core.logic import strategies
 from modellang_core.modules import Module
 from modellang_core.syntax import Node
 

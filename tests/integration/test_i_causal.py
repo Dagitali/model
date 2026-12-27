@@ -16,7 +16,7 @@ from typing import Self
 import pytest
 
 from modellang_core import causal, parse
-from modellang_core.logic import Program
+from modellang_core.logic.horn import Program
 from tests import EXAMPLES
 from tests.support import checked_field
 from tests.support.cli import cli_error, cli_output

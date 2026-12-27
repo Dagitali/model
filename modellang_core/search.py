@@ -18,12 +18,12 @@ from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, Any, NotRequired, Self, TypedDict
 
-from .logic import Program, render, required_steps
+from .logic.horn import Program, render, required_steps
 
 if TYPE_CHECKING:
     import z3
 
-    from .prover import Prover
+    from .logic.prover import Prover
 
 # SECTION: FUNCTIONS (1 of 2)
 
@@ -425,7 +425,7 @@ class Search:
             and tree[1][0] == '∀'
             and tree[1][2] == ('type', 'Natural')
         ):
-            from .strategies import build
+            from .logic.strategies import build
 
             _, base, _, assumptions, _, claim = build(
                 prover,
@@ -688,7 +688,7 @@ def run_search(
     ValueError
         If the program or goal cannot be searched.
     """
-    from .prover import Prover
+    from .logic.prover import Prover
 
     _, facts, rules, commands = program
     if 'formulas' not in getattr(facts, 'schema', {}):

@@ -18,7 +18,7 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self
 
-from .logic import ID, Atom, Command, Program, Rule, legacy, variables
+from .logic.horn import ID, Atom, Command, Program, Rule, legacy, variables
 from .source_syntax import CURRENT_HEADERS as CURRENT_HEADERS
 from .source_syntax import REF as REF
 from .source_syntax import SOURCE_VERSION as SOURCE_VERSION
@@ -634,7 +634,7 @@ def compact(
         Inline spelling of the signed atom.
     """
     if a[0].startswith('¬'):
-        from .logic import opposite
+        from .logic.horn import opposite
 
         return '¬' + compact(opposite(a))
     p, x, y = a

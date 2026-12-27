@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, Self
 
 from .kernel import require
-from .logic import Program
+from .logic.horn import Program
 from .package_storage import FORMAT as FORMAT
 from .package_storage import encoded as encoded
 from .package_storage import folder as folder

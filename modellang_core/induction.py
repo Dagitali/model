@@ -12,7 +12,7 @@ from math import comb
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from .kernel import require
-from .logic import ID
+from .logic.horn import ID
 from .syntax import Node
 
 if TYPE_CHECKING:

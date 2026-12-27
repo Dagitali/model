@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_formulas` module.
+:mod:`tests.unit.logic.test_u_formulas` module.
 
 Test first-order entailment and counterexamples.
 
@@ -18,7 +18,6 @@ from tests import EXAMPLES
 from tests.support import InvalidInputSuite
 from tests.support.cli import execute
 from tests.support.headers import compatibility_header
-from tests.support.workspace import ModuleSuite
 from tests.unit import serialization_layouts
 
 # SECTION: CONSTANTS
@@ -292,14 +291,6 @@ theorems:
 """)
         assert ok
 
-    def test_unnamed_witness(self: Self) -> None:
-        """Allow an unnamed existential witness."""
-        path = EXAMPLES / 'logic/mentors.model'
-        ok, out = execute(path.read_text(encoding='utf-8'))
-        assert ok
-        assert 'PROVED theorem Mentors.two_people' in out
-        assert '?s\nMentors.Ada' in out
-
     def test_validation_mode(self: Self) -> None:
         """Separate validation from proving."""
         ok, out = run_logic('theorems:\n  missing: A(a)', check=True)
@@ -330,60 +321,6 @@ theorems:
         formatted = serialize(original, table_layout)
         assert dump_ir(original) == dump_ir(parse(formatted))
         assert execute(formatted)[0]
-
-
-class TestFormulaImports(ModuleSuite):
-    """Resolve first-order formulas across module boundaries."""
-
-    def test_imports(self: Self) -> None:
-        """Resolve imported formula symbols."""
-        (self.root / 'lib.model').write_text(
-            f"""{BASE}definitions:
-  D(?x): A(?x) ∨ B(?x)
-axioms:
-  one: A(a)
-lemmas:
-  unproved: A(b)
-""",
-            encoding='utf-8',
-        )
-        ok, out = execute(
-            """ontology: Root
-version: 1
-imports:
-  lib: lib.model
-theorems:
-  imported: lib.D(lib.a)
-  unsupported: lib.A(lib.b)
-""",
-            self.path,
-        )
-        assert not ok
-        assert 'PROVED theorem Root.imported' in out
-        assert 'UNKNOWN theorem Root.unsupported' in out
-
-    def test_proposition_imports(self: Self) -> None:
-        """Distinguish imported and local propositions with the same name."""
-        (self.root / 'lib.model').write_text(
-            'ontology: Lib\nversion: 1\npropositions:\n  - P\naxioms:\n  given: P\n',
-            encoding='utf8',
-        )
-        ok, out = execute(
-            """ontology: Root
-version: 1
-imports:
-  lib: lib.model
-propositions:
-  - P
-axioms:
-  local: not P
-theorems:
-  distinct: lib.P xor P
-""",
-            self.path,
-        )
-        assert ok, out
-        assert 'PROVED theorem Root.distinct' in out
 
 
 @InvalidInputSuite.cases(

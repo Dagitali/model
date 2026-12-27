@@ -14,7 +14,7 @@ from unittest.mock import patch
 import pytest
 
 from modellang_core import Database
-from modellang_core.logic import Atom
+from modellang_core.logic.horn import Atom
 from tests import EXAMPLES
 from tests.support import checked_field, routes
 from tests.support.cli import invoke_json

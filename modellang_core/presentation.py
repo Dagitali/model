@@ -273,7 +273,7 @@ def explain(
                 'StdChemistry.containsElement',
             ),
         ):
-            from .logic import render
+            from .logic.horn import render
 
             return render(
                 (

@@ -11,8 +11,8 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Never, Self
 
-from .logic import ID, Atom
-from .logic import parse_atom as read_atom
+from .logic.horn import ID, Atom
+from .logic.horn import parse_atom as read_atom
 
 # SECTION: CONSTANTS
 
@@ -319,7 +319,7 @@ def atom(
     """
     text = ' '.join(text.split())
     if text.startswith(('¬', 'not ')):
-        from .logic import opposite
+        from .logic.horn import opposite
 
         body = text.removeprefix('¬').strip() if text.startswith('¬') else text[4:]
         if body.startswith(('¬', 'not ')):
