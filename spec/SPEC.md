@@ -74,7 +74,7 @@ Use the following references for syntax, validation rules, and worked examples.
 | [Period-terminated statements] | Period-terminated statements use `is a`, `has`, ASCII `and`, and unqualified names. Place `version: 1` after the ontology name. |
 | [Native grammar] | Implicit declarations, Horn rules, signed literals, and tables. |
 | [Modules] | Explicit classes, data signatures, local imports, and validation. |
-| [Logic] | Closed logical formulas and first-order entailment. |
+| [Logic] | Propositional and first-order entailment. |
 | [Mathematics] | Exact finite data, functions, and quantified numeric expressions. |
 | [Algebra] | Algebra, integer operations, and proof plans. |
 | [Linking and Standard Vocabulary](#linking-and-standard-vocabulary) | Packaged standard imports. |
@@ -139,6 +139,11 @@ normalized meanings are specified in NATURAL_LANGUAGE.md.
   distinct clauses.  Theorems have one conclusion.  Tables have the exact headers in the native
   reference.  Width, optional row counts, and unique columns are checked.  No quoting or escaped
   commas.
+- Declare each proposition once as a list item under `propositions`.  A bare name denotes a Boolean
+  variable, including a qualified name from a direct import.  Declarations assign no truth value.
+  Reject undeclared names, conflicting declarations, and inconsistent premises.  The constants are
+  `true` and `false`.  From highest to lowest precedence, the connectives are `¬`, `∧`, `⊕` (exactly
+  one operand is true), `∨`, `⇒`, and `⇔`.  Implication associates right.
 - A formula block uses a closed expression per entry.  A single-line theorem is a formula
   with explicit binders.  Use a structured or tabular theorem for implicit Horn variables.  A
   definition binds its parameter and introduces a fresh class.  Qualified references have one direct
