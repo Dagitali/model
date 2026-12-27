@@ -220,6 +220,55 @@ class Parser(TreeParser):
 # SECTION: FUNCTIONS
 
 
+def normalized(
+    t: tuple[Any, ...],
+) -> tuple[Any, ...]:
+    """
+    Normalize variable names for structural comparison of formulas and rules.
+
+    Parameters
+    ----------
+    t : tuple
+        Parsed formula or rule, optionally wrapped in a feature tuple.
+
+    Returns
+    -------
+    tuple
+        Tree with variables numbered in binding or first occurrence order.
+    """
+
+    def walk(
+        term: object,
+        names: dict[str, str],
+    ) -> object:
+        """
+        Rename variables within the current scope.
+
+        Parameters
+        ----------
+        term : object
+            Nested tuple or leaf to visit.
+        names : dict
+            Variable names visible at this point in the tree.
+
+        Returns
+        -------
+        object
+            Renamed term with the original structure.
+        """
+        if isinstance(term, tuple):
+            if term and term[0] in ('∀', '∃'):
+                # Sibling quantifiers may independently reuse a variable name.
+                names = names.copy()
+            return tuple(walk(item, names) for item in term)
+        if isinstance(term, str) and term.startswith('?'):
+            return names.setdefault(term, '?' + str(len(names)))
+        return term
+
+    names: dict[str, str] = {}
+    return tuple(walk(item, names) for item in t)
+
+
 def parse_statement(
     value: str,
     module: Module,
