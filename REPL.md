@@ -220,7 +220,9 @@ To try individual commands at the prompt, load the ontology first.
 :information information-gain X from Y
 ```
 
-Here observing Y reduces the expected uncertainty about X from one bit to half a bit.
+Here observing Y reduces the expected uncertainty about X from one bit to half a bit.  For weighted
+worlds, [group Boolean events] with parentheses to distinguish a conjunction inside an event from
+the `and` between two events.
 
 ## Fuzzy Logic
 
@@ -470,6 +472,7 @@ proof session and return to the unchanged ontology.  See [proof construction] fo
 [proof construction]: CONSTRUCTION.md
 [inclusive cut]: FUZZY.md
 [geology guide]: GEOLOGY.md
+[group Boolean events]: INFORMATION.md#group-boolean-events
 [Interactive learning]: LEARNING.md
 [guide]: METEOROLOGY.md
 [mechanics guide]: PHYSICS.md

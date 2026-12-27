@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Respect parentheses in joint entropy and mutual information requests.  The CLI also preserves a
+  quoted conjunction supplied as one event.
 - Reject malformed probability conditions when planning database queries.  Reject zero-probability
   evidence during execution even when there are no candidate events.
 - Allow database queries, plans, and fact explanations to use a relation named `at` without treating
