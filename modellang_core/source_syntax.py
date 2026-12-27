@@ -236,6 +236,27 @@ class Node:
 # SECTION: FUNCTIONS (2 of 2)
 
 
+def bullets(
+    node: Node,
+) -> Iterator[str]:
+    """
+    Iterate over the text of indented list items.
+
+    Parameters
+    ----------
+    node : Node
+        Parsed declaration with its source location.
+
+    Yields
+    ------
+    str
+        List entry without its leading bullet.
+    """
+    for item in node.children:
+        item.check(item.leaf().startswith('- '), 'expected a list item')
+        yield item.text[2:].strip()
+
+
 def tree(
     source: str,
 ) -> Node:

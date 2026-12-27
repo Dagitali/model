@@ -1,5 +1,5 @@
 """
-:mod:`tests.integration.test_i_search` module.
+:mod:`tests.integration.logic.test_i_search` module.
 
 Test bounded proof search.
 

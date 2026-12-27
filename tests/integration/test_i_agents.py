@@ -14,8 +14,9 @@ from typing import Self
 
 import pytest
 
-from modellang_core import Database, decode_modal, encode_modal, modal, syntax
-from modellang_core.modal import parse_formula, query
+from modellang_core import Database, decode_modal, encode_modal, syntax
+from modellang_core.logic import modal
+from modellang_core.logic.modal import parse_formula, query
 from tests import EXAMPLES
 from tests.support import checked_field
 from tests.support.cli import cli_error, cli_output, invoke_json

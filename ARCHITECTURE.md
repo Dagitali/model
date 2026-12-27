@@ -53,7 +53,7 @@ flowchart LR
 | Package storage | Validate dependency locks and write project-local files | [package storage] |
 | Validation | Replay derived facts, enforce schema constraints, and check premise consistency | [validation] |
 | Engine selection | Validate requests and select compatible engines | [routing] |
-| Reasoning | Execute requests and evaluate proof obligations | [reasoning], [logic], [prover], [strategies] |
+| Reasoning | Execute requests and evaluate proof obligations | [reasoning], [logic], [prover], [proof search], [strategies] |
 | Evidence | Adapt engine results for the SDK, CLI, and REPL | [evidence] |
 | Proof verification | Encode certificates and independently check supported proofs | [certificates], [kernel] |
 | Request handling | Validate client inputs, bind questions, and execute checked programs | [client requests], [execution] |
@@ -152,6 +152,7 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [kernel]: modellang_core/kernel.py
 [logic]: modellang_core/logic/horn.py
 [prover]: modellang_core/logic/prover.py
+[proof search]: modellang_core/logic/search.py
 [strategies]: modellang_core/logic/strategies.py
 [module loading]: modellang_core/module_loading.py
 [module syntax]: modellang_core/module_syntax.py

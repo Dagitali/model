@@ -16,6 +16,14 @@ from modellang_core import source_syntax, syntax
 class TestSourceSyntax:
     """Preserve the syntax API and the input's physical line numbers."""
 
+    def test_bullets(self: Self) -> None:
+        """Retain the line of a malformed item after valid entries."""
+        (section,) = source_syntax.tree('items:\n  - First\n  Second\n').children
+        items = source_syntax.bullets(section)
+        assert next(items) == 'First'
+        with pytest.raises(ValueError, match='line 3: expected a list item'):
+            next(items)
+
     def test_indentation(self: Self) -> None:
         """Count blank lines and comments before malformed indentation."""
         with pytest.raises(ValueError, match='line 4: use two spaces'):

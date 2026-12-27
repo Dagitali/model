@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_modal` module.
+:mod:`tests.unit.logic.test_u_modal` module.
 
 Test world identifiers in finite modal frames.
 """
@@ -9,7 +9,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core import modal
+from modellang_core.logic import modal
 
 # SECTION: TESTS
 

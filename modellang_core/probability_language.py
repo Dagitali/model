@@ -17,7 +17,8 @@ from pathlib import Path
 
 from .kernel import require
 from .logic.horn import ID
-from .probability import NUMBER, engine, number
+from .numeric_syntax import NUMBER, number
+from .probability import engine
 from .syntax import parse
 
 # SECTION: CONSTANTS

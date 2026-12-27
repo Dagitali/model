@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.modal_language` module.
+:mod:`modellang_core.logic.modal_language` module.
 
 Controlled English for modal formula fragments, without inventing a frame.
 """
@@ -12,11 +12,11 @@ import re
 from pathlib import Path
 from typing import Any
 
-from .commands import run_report
-from .kernel import require
-from .logic.horn import ID, Program
+from ..commands import run_report
+from ..kernel import require
+from ..syntax import parse
+from .horn import ID, Program
 from .modal import parse_formula, query
-from .syntax import parse
 
 # SECTION: CONSTANTS
 

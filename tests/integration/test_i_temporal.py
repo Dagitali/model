@@ -18,7 +18,6 @@ from modellang_core import Database, compile_time, decode_time, parse
 from tests import EXAMPLES
 from tests.support import checked_field
 from tests.support.cli import cli_output
-from tests.support.examples import InvalidParseSuite
 from tests.support.headers import compatibility_header
 from tests.support.subtests import SubtestSuite
 
@@ -193,22 +192,13 @@ class TestTemporal:
 
 
 class TestTemporalExamples(SubtestSuite):
-    """Check temporal commands, context isolation, and language round trips."""
+    """Check temporal commands and language round trips."""
 
     def test_cli(self: Self) -> None:
         """Run temporal commands."""
         out = cli_output('understand', ROOT / 'alice.txt', '--name', 'AliceHistory')
         assert out == (ROOT / 'alice.model').read_text(encoding='utf8')
         cli_output('roundtrip', '-', source=out)
-
-    def test_context_assumptions(self: Self) -> None:
-        """Limit assumptions to their context."""
-        out = cli_output('prove', '-', source=GEOMETRY)
-        first, second = out.split('PROVED goal Spherical')
-        assert 'Euclidean [ParallelPostulate]' in first
-        assert 'PositiveCurvature' not in first
-        assert 'Spherical [PositiveCurvature]' in second
-        assert 'ParallelPostulate' not in second
 
     def test_examples(self: Self) -> None:
         """Run the temporal examples."""
@@ -300,21 +290,6 @@ class TestTemporalExamples(SubtestSuite):
             if 'currently' in text:
                 assert '2026-12-21' in s
 
-    def test_sibling_isolation(self: Self) -> None:
-        """Isolate sibling contexts."""
-        s = GEOMETRY.replace(
-            '  Euclidean:\n    - TriangleAngleSum = 180',
-            '  Euclidean:\n    - PositiveCurvature',
-        )
-        out = cli_output('prove', '-', source=s, expected=1)
-        assert 'REFUTED goal Euclidean / PositiveCurvature' in out
-        s = s.replace(
-            '    - PositiveCurvature\nprove:',
-            '    - PositiveCurvature\n      - Globe\nprove:',
-        ).replace('    - PositiveCurvature\n  Spherical:', '    - Globe\n  Spherical:')
-        out = cli_output('prove', '-', source=s, expected=1)
-        assert 'UNKNOWN goal Euclidean / Globe' in out
-
     def test_undated_chain(self: Self) -> None:
         """Handle a chain of undated facts."""
         story = f'{ORDERED} Alice was a teacher before becoming a principal.'
@@ -325,29 +300,6 @@ class TestTemporalExamples(SubtestSuite):
         assert 'Alice.Student before Alice.Teacher' in out
         with pytest.raises(ValueError, match='inconsistent or inconclusive'):
             compile_time(f'Alice became a student in 2024. {ORDERED}')
-
-
-@InvalidParseSuite.cases(
-    [
-        ('extends: Geometry', 'extends: Missing', 'unknown parent context'),
-        ('extends: Geometry', 'extends: Euclidean', 'cyclic context'),
-        (
-            'ParallelPostulate\n  Spherical:',
-            'ParallelPostulate\n      - ¬MetricSpace\n  Spherical:',
-            'inconsistent or inconclusive assumptions',
-        ),
-        ('prove:', '      - PositiveCurvature = 1\nprove:', 'incompatible type'),
-        (
-            'prove:',
-            '      - PositiveCurvature + 1\nprove:',
-            'invalid contextual expression',
-        ),
-    ],
-)
-class TestInvalidContexts(InvalidParseSuite):
-    """Reject invalid context declarations."""
-
-    example = GEOMETRY, ROOT / 'geometry.model'
 
 
 # !SECTION

@@ -410,7 +410,8 @@ def bind(
 
         concepts.signatures(module)
     if module.minor >= 19:
-        from . import contexts, spatial, temporal
+        from . import spatial, temporal
+        from .logic import contexts
 
         module.contexts = contexts.collect(blocks)
         module.context_results = contexts.evaluate(module.contexts)

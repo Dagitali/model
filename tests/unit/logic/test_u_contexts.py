@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_contexts` module.
+:mod:`tests.unit.logic.test_u_contexts` module.
 
 Test inheritance cycles in local reasoning contexts.
 """
@@ -8,7 +8,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core.contexts import evaluate
+from modellang_core.logic.contexts import evaluate
 
 # SECTION: TESTS
 

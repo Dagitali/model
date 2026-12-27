@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_fuzzy` module.
+:mod:`tests.unit.logic.test_u_fuzzy` module.
 
 Test bounds on fuzzy membership grades.
 """
@@ -10,7 +10,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core import fuzzy
+from modellang_core.logic import fuzzy
 
 # SECTION: TESTS
 

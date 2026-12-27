@@ -1,0 +1,72 @@
+"""
+:mod:`modellang_core.search_cli` module.
+
+Handle proof search arguments, terminal output, and exit codes.
+"""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from .execution import display_search
+from .logic.search import search_proofs
+
+# SECTION: FUNCTIONS
+
+
+def command(
+    argv: list[str],
+) -> int:
+    """
+    Run the search command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
+    parser = argparse.ArgumentParser(
+        prog='model search',
+        description=(
+            'Bounded automatic proof search. Generated steps never modify the ontology.'
+        ),
+    )
+    parser.add_argument('file', type=Path)
+    parser.add_argument('--goal', help='named goal, optionally namespace-qualified')
+    parser.add_argument(
+        '--budget',
+        type=int,
+        default=64,
+        help='solver calls per goal including replay (1-512)',
+    )
+    parser.add_argument('--json', action='store_true')
+    args = parser.parse_args(argv)
+    try:
+        rows = search_proofs(
+            args.file.read_text(encoding='utf8'),
+            args.file,
+            goal=args.goal,
+            budget=args.budget,
+        )
+        if args.json:
+            print(json.dumps(rows, ensure_ascii=False, indent=2))
+        else:
+            for row in rows:
+                prerequisites = row.get('prerequisites', [])
+                assert isinstance(prerequisites, list)
+                for prior in prerequisites:
+                    display_search(prior)
+                display_search(row)
+        return 0 if all(r['status'] == 'PROVED' for r in rows) else 1
+    except (OSError, ValueError, RecursionError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+
+
+# !SECTION

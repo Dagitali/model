@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.modal` module.
+:mod:`modellang_core.logic.modal` module.
 
 Evaluate modal formulas on finite Kripke frames.
 
@@ -16,18 +16,18 @@ from functools import lru_cache
 from types import ModuleType
 from typing import TYPE_CHECKING, Any, Self
 
-from .contexts import bullets
-from .kernel import require
-from .logic.horn import ID
-from .logic.prover import core_labels
-from .parsing import COMPARISONS, CONNECTIVES, TreeParser
-from .syntax import Facts, Node, fields
-from .temporal import day
+from ..kernel import require
+from ..parsing import COMPARISONS, CONNECTIVES, TreeParser
+from ..source_syntax import bullets
+from ..syntax import Facts, Node, fields
+from ..temporal import day
+from .horn import ID
+from .prover import core_labels
 
 if TYPE_CHECKING:
     import z3
 
-    from .modules import Module
+    from ..modules import Module
 
 # SECTION: CONSTANTS
 

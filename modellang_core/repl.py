@@ -660,7 +660,7 @@ class Repl:
         if op == ':modal':
             import json
 
-            from .modal_language import inspect_frame
+            from .logic.modal_language import inspect_frame
 
             result = inspect_frame(self.snapshot.program, arg.split())
             print(json.dumps(result, ensure_ascii=False, indent=2))

@@ -1,5 +1,5 @@
 """
-:mod:`tests.integration.test_i_fuzzy` module.
+:mod:`tests.integration.logic.test_i_fuzzy` module.
 
 Test exact membership functions and fuzzy set operations.
 
@@ -15,7 +15,8 @@ from typing import Any, ClassVar, Self
 
 import pytest
 
-from modellang_core import fuzzy, parse, v1
+from modellang_core import parse, v1
+from modellang_core.logic import fuzzy
 from tests import EXAMPLES
 from tests.support import InvalidInputSuite
 from tests.support.cli import cli_error, cli_output

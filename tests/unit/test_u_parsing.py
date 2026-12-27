@@ -10,8 +10,8 @@ import pytest
 
 from modellang_core.lean import Reader
 from modellang_core.logic.formulas import Parser
+from modellang_core.logic.modal import parse_formula
 from modellang_core.math.expressions import Expression
-from modellang_core.modal import parse_formula
 from modellang_core.modules import Module
 
 # SECTION: TESTS

@@ -31,8 +31,9 @@ from .language import compile_text, render_text, suggest, translate
 from .lean import export_lean, import_lean, verify_lean
 from .lean import roundtrip as lean_roundtrip
 from .logic.horn import close, verify
-from .modal_language import decode as decode_modal
-from .modal_language import encode as encode_modal
+from .logic.modal_language import decode as decode_modal
+from .logic.modal_language import encode as encode_modal
+from .logic.search import search_proofs
 from .probability_language import (
     decode as decode_probability,
 )
@@ -40,7 +41,6 @@ from .probability_language import (
     encode as encode_probability,
 )
 from .repl import Repl
-from .search import search_proofs
 from .semantics import compare, normalize, review
 from .syntax import dump_ir, parse, serialize
 from .time_language import compile_time, decode_time

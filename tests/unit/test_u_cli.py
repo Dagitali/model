@@ -35,7 +35,7 @@ class TestCommandLine:
             'prove:\n  Here:\n    - necessarily Rain\n'
         )
         with patch(
-            'modellang_core.modal.Checker.check',
+            'modellang_core.logic.modal.Checker.check',
             return_value={'status': 'UNKNOWN', 'reason': 'timeout'},
         ):
             output = cli_output('prove', '-', source=source, expected=1)

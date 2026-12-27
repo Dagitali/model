@@ -20,24 +20,35 @@ from . import ROOT
 
 # SECTION: CONSTANTS
 
-CLIENTS = {'cli', '__main__', 'dbcli', 'editor', 'server', 'repl', 'workbench'}
+CLIENTS = {
+    'cli',
+    '__main__',
+    'dbcli',
+    'search_cli',
+    'editor',
+    'server',
+    'repl',
+    'workbench',
+}
 ENGINES = {
     'reasoning',
     'routing',
     'evidence',
     'logic',
-    'search',
-    'fuzzy',
-    'modal',
     'probability',
     'execution',
 }
 DOMAINS = {
     'logic': {
+        'contexts': 'evaluate',
         'formulas': 'Parser',
+        'fuzzy': 'grade',
         'horn': 'close',
         'inference': 'extend',
+        'modal': 'Checker',
+        'modal_language': 'encode',
         'prover': 'Prover',
+        'search': 'search_proofs',
         'strategies': 'build',
         'truth_tables': 'truth_table',
     },

@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 from typing import NoReturn, Protocol
 
-from . import evidence, fuzzy, modal, probability
+from . import evidence, probability
 from .client_requests import resolve_input, sdk_errors
 from .commands import parse_arguments
 from .contracts import AskResult, SelectResult
@@ -22,6 +22,7 @@ from .conversation import answer
 from .evidence import Result as Result
 from .evidence import render as render
 from .execution import bind, project
+from .logic import fuzzy, modal
 from .logic.formulas import Parser
 from .logic.horn import ID as ID
 from .routing import ENGINES as ENGINES

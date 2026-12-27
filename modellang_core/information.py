@@ -42,7 +42,7 @@ def collect(
     data : ProbabilityData
         Linked distributions to extend with the joint table and marginals.
     """
-    from .probability import number
+    from .numeric_syntax import number
 
     pairs = data['pairs'] = {}
     for name, _, node in block.mapping():

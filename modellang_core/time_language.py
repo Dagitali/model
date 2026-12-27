@@ -235,7 +235,7 @@ def decode_time(
         tail = f'on {iso(a)}' if b == a + 1 else f'from {iso(a)} until {iso(b)}'
         lines.append(f'{who} was a {role} {tail}.')
     if 'ordering' in module.graph_blocks:
-        from .contexts import bullets
+        from .source_syntax import bullets
 
         for row in bullets(module.graph_blocks['ordering']):
             x, _, y = row.split()

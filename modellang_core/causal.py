@@ -18,7 +18,7 @@ from typing import Any, TypedDict
 from .commands import file_operations, run_report
 from .kernel import require
 from .logic.horn import ID, Program
-from .probability import number
+from .numeric_syntax import number
 from .syntax import Node
 
 # SECTION: CLASSES

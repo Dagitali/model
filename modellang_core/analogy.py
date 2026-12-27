@@ -15,11 +15,11 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, Self, cast
 
-from .contexts import bullets
 from .kernel import require
 from .logic.horn import Rule
 from .logic.prover import Prover
-from .search import solve
+from .logic.search import solve
+from .source_syntax import bullets
 from .syntax import Facts, Node, tree
 from .validation import checked
 
@@ -954,7 +954,7 @@ def transfer_analogy(
     ValueError
         If verification fails or the plan transfers no goals.
     """
-    from .search import run_search
+    from .logic.search import run_search
 
     report, target = read_plan(plan)
     require(

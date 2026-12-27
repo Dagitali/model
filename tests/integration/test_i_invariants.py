@@ -396,7 +396,7 @@ class TestEvidence:
         path = tmp_path / 'timeout.model'
         path.write_text(source, encoding='utf8')
         timeout = {'status': 'UNKNOWN', 'reason': 'timeout'}
-        with patch('modellang_core.search.solve', return_value=timeout):
+        with patch('modellang_core.logic.search.solve', return_value=timeout):
             answer = v1.ask(goal, source=source)
             result = v1.infer('prove', goal, source=source)
             report = cli_output('infer', 'prove', path, goal, expected=1)

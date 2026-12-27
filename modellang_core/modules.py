@@ -330,7 +330,7 @@ def link(
 
         temporal.link(entry, modules, facts, rules)
     if entry.minor >= 20:
-        from . import modal
+        from .logic import modal
 
         frames = {}
         for m in modules:
@@ -351,7 +351,7 @@ def link(
                     if any(data.values()):
                         facts.schema.setdefault('probability', {})[m.namespace] = data
     if entry.minor >= 27:
-        from .fuzzy import collect as collect_fuzzy
+        from .logic.fuzzy import collect as collect_fuzzy
 
         for m in modules:
             if 'fuzzy' in m.graph_blocks:

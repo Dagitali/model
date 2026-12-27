@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.fuzzy` module.
+:mod:`modellang_core.logic.fuzzy` module.
 
 Exact fuzzy membership, set operations, and inclusive alpha cuts.
 """
@@ -13,14 +13,14 @@ from fractions import Fraction
 from itertools import pairwise
 from typing import Any
 
-from .commands import file_operations, run_report
-from .contracts import Evaluation
-from .kernel import require
-from .logic.horn import ID, Program
-from .probability import COMPARISON_TOKENS, NUMBER, OPS, number, split
-from .routing import is_fuzzy as relevant
-from .routing import is_probabilistic as probabilistic
-from .syntax import Node
+from ..commands import file_operations, run_report
+from ..contracts import Evaluation
+from ..kernel import require
+from ..numeric_syntax import COMPARISON_TOKENS, NUMBER, OPS, number, split
+from ..routing import is_fuzzy as relevant
+from ..routing import is_probabilistic as probabilistic
+from ..syntax import Node
+from .horn import ID, Program
 
 # SECTION: CONSTANTS
 
@@ -445,7 +445,7 @@ def command(
     int
         Process exit status, with zero indicating success.
     """
-    from .validation import checked_file
+    from ..validation import checked_file
 
     parser = argparse.ArgumentParser(
         prog='model fuzzy',
