@@ -16,11 +16,10 @@ from types import ModuleType
 from typing import TYPE_CHECKING, Any, NotRequired, Self, TypedDict
 
 from .horn import Program, render, required_steps
+from .prover import Prover
 
 if TYPE_CHECKING:
     import z3
-
-    from .prover import Prover
 
 # SECTION: FUNCTIONS (1 of 2)
 
@@ -632,8 +631,6 @@ def run_search(
     ValueError
         If the program or goal cannot be searched.
     """
-    from .prover import Prover
-
     _, facts, rules, commands = program
     if 'formulas' not in getattr(facts, 'schema', {}):
         raise ValueError(

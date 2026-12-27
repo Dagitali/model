@@ -11,7 +11,7 @@ from itertools import product
 from math import prod
 from typing import TYPE_CHECKING, Any, Literal, Self, cast
 
-from ..syntax import source_level
+from ..source_syntax import source_level
 from .horn import Atom, Rule, render, variables
 
 if TYPE_CHECKING:

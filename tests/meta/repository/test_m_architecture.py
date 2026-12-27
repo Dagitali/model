@@ -150,6 +150,18 @@ def check_boundaries(root: Path) -> None:
                 'Modal evaluator imports adapter: ' + ' -> '.join(route),
             )
 
+    # Follow even deferred imports within logic. Outside it, the ontology
+    # loader legitimately reaches search through analogy declarations.
+    logic = f'{root.name}.logic'
+    internal = {
+        name: deps
+        for name, deps in graph.items()
+        if name == logic or name.startswith(logic + '.')
+    }
+    for route in dependency_paths(internal, [f'{logic}.prover']):
+        if route[-1] == f'{logic}.search':
+            raise AssertionError('Prover imports search: ' + ' -> '.join(route))
+
     try:
         TopologicalSorter(
             {name: sorted(deps) for name, deps in eager.items()},
@@ -417,6 +429,16 @@ class TestArchitecture:
                 'modellang_core.logic.helper -> modellang_core.logic.modal_language',
             ),
             (
+                {
+                    'logic/__init__': '',
+                    'logic/prover': 'from . import strategies',
+                    'logic/strategies': 'def plan():\n    from .search import solve',
+                    'logic/search': 'from .prover import Prover',
+                },
+                'Prover imports search: modellang_core.logic.prover -> '
+                'modellang_core.logic.strategies -> modellang_core.logic.search',
+            ),
+            (
                 {'prover': 'from .cli import main', 'cli': ''},
                 'Reasoning imports client: modellang_core.prover -> modellang_core.cli',
             ),
@@ -515,6 +537,7 @@ class TestArchitecture:
             'cycle',
             'indirect-editor',
             'indirect-modal-adapter',
+            'indirect-proof-search',
             'cli',
             'kernel-core',
             'kernel-third-party',
