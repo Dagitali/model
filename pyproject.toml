@@ -108,6 +108,7 @@ quality = [
 # Run source tests without installing the full quality toolchain.
 test = [
   "hypothesis>=6,<7",
+  "jsonschema>=4.26.0,<5",
   "pytest>=9.2.0,<10",
 ]
 
