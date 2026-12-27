@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, Self, cast
 
 from .kernel import require
+from .logic.formulas import normalized as normalized
 from .logic.horn import Rule
 from .logic.prover import Prover
 from .logic.search import solve
@@ -121,49 +122,6 @@ def replace[T: Term](
     if isinstance(t, str):
         return cast(T, mapping.get(t, t))
     return t
-
-
-def normalized(
-    t: tuple[Any, ...],
-) -> tuple[Any, ...]:
-    """
-    Normalize bound names for structural comparison.
-
-    Parameters
-    ----------
-    t : object
-        Term or expression subtree being processed.
-
-    Returns
-    -------
-    object
-        Expression suitable for structural matching.
-    """
-    names: dict[str, str] = {}
-
-    def walk(
-        x: Term,
-    ) -> Term:
-        """
-        Rename variables consistently across nested terms.
-
-        Parameters
-        ----------
-        x : object
-            Left operand or item under consideration.
-
-        Returns
-        -------
-        object
-            Subtree with normalized variable names.
-        """
-        if isinstance(x, tuple):
-            return tuple(walk(a) for a in x)
-        if isinstance(x, str) and x.startswith('?'):
-            return names.setdefault(x, '?' + str(len(names)))
-        return x
-
-    return tuple(walk(item) for item in t)
 
 
 def formula(
