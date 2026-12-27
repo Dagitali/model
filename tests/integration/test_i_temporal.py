@@ -17,7 +17,7 @@ import pytest
 from modellang_core import Database, compile_time, decode_time, parse
 from tests import EXAMPLES
 from tests.support import checked_field
-from tests.support.cli import cli_output
+from tests.support.cli import cli_output, invoke_json
 from tests.support.headers import compatibility_header
 from tests.support.subtests import SubtestSuite
 
@@ -85,6 +85,35 @@ class TestTemporal:
         ]:
             assert self.db.query(f'{STUDENTS} AT {day}')['rows'] == expected, day
         assert self.db.query(STUDENTS)['rows'] == []
+
+    @pytest.mark.parametrize(
+        'declaration',
+        [
+            'at: 2023-02-29',
+            'from: 2023-02-29\n      until: present',
+            'until: 2023-02-29\n      from: 2020-01-01',
+        ],
+    )
+    def test_invalid_date_location(
+        self: Self,
+        declaration: str,
+    ) -> None:
+        """
+        Report the invalid date at its field in a timeline.
+
+        Parameters
+        ----------
+        declaration : str
+            Single day or interval beginning with an invalid date field.
+        """
+        source = EDUCATION.replace(
+            'from: 2018-09-01\n      until: 2022-06-01',
+            declaration,
+        )
+        (error,) = invoke_json(list, 'lint', '-', '--json', source=source, expected=2)
+        assert error['code'] == 'E001'
+        line = source.splitlines()[error['line'] - 1]
+        assert line[error['column'] - 1 :] == declaration.splitlines()[0]
 
     def test_interval_overlap_conflict(self: Self) -> None:
         """Detect conflicting overlapping intervals."""
@@ -232,7 +261,10 @@ class TestTemporalExamples(SubtestSuite):
         ):
             with (
                 self.subtests.test(reason=message),
-                pytest.raises(ValueError, match=message),
+                pytest.raises(
+                    ValueError,
+                    match=rf'^line {len(text.splitlines())}: {message}',
+                ),
             ):
                 parse(text)
 
