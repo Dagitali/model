@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Allow database queries, plans, and fact explanations to use a relation named `at` without treating
+  its object as a date.
 - Accept `-` for standard input in `model infer` and `model search`.  Use a file path for ontologies
   with imports.
 - Make REPL help examples replayable from the repository root and add `:help propositions` for

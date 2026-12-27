@@ -86,16 +86,24 @@ revision use backup and restore.  Import accepts MODEL source.
 
 ## Query Syntax
 
+Use `model db query DATABASE STATEMENT` to execute a request or `model db plan DATABASE STATEMENT`
+to inspect its plan.  Both support the graph patterns below, [probability queries], and
+[discovery queries].  Choose a revision with either `AS OF N` in the statement or `--at` on the
+command line.  Omit both to use the latest revision.
+
 ```ebnf
 query = "SELECT", projection, "FROM", name, [ "AS OF", integer ],
-        "WHERE", pattern, { "AND", pattern },
+        "WHERE", pattern, { ( "AND" | "∧" ), pattern },
         [ "AT", date | "DURING", date, "TO", date ],
         [ "ORDER BY", variable, [ "ASC" | "DESC" ] ], [ "LIMIT", integer ] ;
 projection = "*" | "COUNT(*)" | variable, { ",", variable } ;
 pattern = term, [ "has_a" ], predicate, [ "+" ], term ;
 ```
 
-For valid-time semantics and revision selection together see [Time and context].
+A date clause follows the complete pattern.  For example, if a relation is named `at`, the query
+`SELECT ?place FROM Map WHERE Alice at ?place AT 2024-01-01` uses the first `at` as the relation and
+the second to select a day.  See [Time and context] for how valid time and revision selection work
+together.
 
 Variables begin with ?.  A repeated variable requires equality.  Use local names, import aliases, or
 qualified names for constants.  Typed results retain namespace qualifiers.  Use is_a for class
@@ -109,11 +117,16 @@ SELECT ?via, ?end FROM Routes WHERE A direct ?via AND ?via direct ?end ORDER BY 
 SELECT COUNT(*) FROM Routes WHERE A reachable ?end
 ```
 
-Projection removes duplicates.  COUNT(*) counts distinct complete bindings.  Ordering is lexical.  A
-query covers one linked scope, up to 32 patterns, and an explicit limit up to 1,000,000.  The
-interface accepts only the MODEL SELECT fragment.  The planner considers bound terms, recursion, and
-predicate counts.  The plan command exposes the parameterized statement and SQLite access plan.
-Indexes support both subject and object lookups within a revision and predicate.
+A graph query must bind at least one variable.  List each projected variable once or use `*` for all
+variables in name order.  Projection removes duplicate rows.  By default, rows sort lexically in
+projection order.  `ORDER BY` selects one projected variable as the primary key.  The remaining
+columns break ties in ascending order.  `COUNT(*)` counts distinct complete bindings before `LIMIT`
+and does not accept `ORDER BY`.
+
+A graph query covers one linked scope and up to 32 patterns.  An explicit `LIMIT` must be between 1
+and 1,000,000.  The planner considers bound terms, recursion, and predicate counts.  For graph
+queries, `plan` exposes the parameterized statement and SQLite access plan.  Indexes support both
+subject and object lookups within a revision and predicate.
 
 ## Python Transactions
 
@@ -211,5 +224,7 @@ reopened and cached proofs matched and that the rebuilt closure contained the sa
 The append wrote 64 of 2,079 proof rows and reused 2,015.  Timings exclude process startup and
 opening the connection.  Results depend on graph shape, hardware, and cache state.
 
+[discovery queries]: DISCOVERY.md#query-historical-discoveries
+[probability queries]: PROBABILITY.md#english-and-historical-queries
 [Time and context]: TEMPORAL.md
 [recorded run]: examples/database/benchmark.json
