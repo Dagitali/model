@@ -80,6 +80,21 @@ class TestSearch:
         )
         assert 'budget must be' in cli_error(*args, '--budget', '0')
 
+    def test_cli_standard_input(self: Self) -> None:
+        """Keep an open goal inconclusive when searching piped source."""
+        rows = invoke_json(
+            list,
+            'search',
+            '-',
+            '--goal',
+            'bird_animal',
+            '--json',
+            source=OPEN_GOAL,
+            expected=1,
+        )
+        assert rows[0]['status'] == 'UNKNOWN'
+        assert rows[0]['prerequisites'] == []
+
     def test_database(self: Self) -> None:
         """Store search evidence in the database."""
         with Database(':memory:') as db:

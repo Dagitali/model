@@ -174,6 +174,25 @@ class TestReasoning:
         assert json.loads(err)['error']['code'] == 'ENGINE_MISMATCH'
         assert json.loads(out)['value'] == '3/5'
 
+    def test_standard_input(self: Self) -> None:
+        """Keep the same inference evidence for piped and file input."""
+        result = invoke_json(dict, 'infer', 'prove', '-', MIX, '--json', source=SRC)
+        assert result == v1.infer('prove', MIX, file=FILE)
+
+    def test_standard_input_diagnostic(self: Self) -> None:
+        """Locate invalid piped declarations in the JSON diagnostic."""
+        error = cli_error(
+            'infer',
+            'prove',
+            '-',
+            'Q',
+            '--json',
+            source='ontology: Test\nversion: 1\nbroken:\n',
+        )
+        detail = json.loads(error)['error']
+        assert detail['code'] == 'MODEL_ERROR'
+        assert (detail['path'], detail['line'], detail['column']) == ('<stdin>', 3, 1)
+
     def test_symbolic(self: Self) -> None:
         """Check a symbolic request."""
         r = v1.infer('prove', 'probability(A) >= 0', source=EMPTY)
