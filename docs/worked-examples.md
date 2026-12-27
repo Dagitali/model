@@ -657,6 +657,7 @@ python3 -m pytest -v
 | --- | --- |
 | `model run FILE` | Validate and execute calculations, proofs, and queries. |
 | `model prove FILE` | Verify entry-file lemmas, theorems, and ground proof requests. Skip calculations in the output and skip queries. No proof obligations is an input error. |
+| `model truth-table FILE EXPRESSION [--max-rows N] [--json]` | List every assignment and classify a quoted propositional formula. The default limit is 1,024 rows. |
 | `model check FILE` | Check the snapshot and premise consistency without attempting requested proofs. |
 | `model lint FILE [--json]` | Parse, link, and check declarations. Report the first input error or all entry-file style warnings. Does not run solver checks. Finite calculations may be evaluated during compilation. |
 | `model format FILE [--table]` | Emit normalized source to stdout. Use a different output filename. |
