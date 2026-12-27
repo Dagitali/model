@@ -107,14 +107,19 @@ def interval(
     tuple
         Inclusive start and exclusive end.
     """
-    data = {k: v for k, v, _ in node.mapping()}
-    if set(data) == {'at'}:
-        start = day(data['at'])
-        return start, start + 1
-    node.check(set(data) == {'from', 'until'}, 'expected at or from and until')
-    start = day(data['from'])
-    end = END if data['until'] == 'present' else day(data['until'])
-    node.check(start < end, 'empty or reversed interval')
+    fields = {key: (value, row) for key, value, row in node.mapping()}
+    node.check(
+        set(fields) in ({'at'}, {'from', 'until'}),
+        'expected at or from and until',
+    )
+    dates = {}
+    for key, (value, row) in fields.items():
+        with row.locate_errors():
+            dates[key] = END if key == 'until' and value == 'present' else day(value)
+    if 'at' in dates:
+        return dates['at'], dates['at'] + 1
+    start, end = dates['from'], dates['until']
+    fields['until'][1].check(start < end, 'empty or reversed interval')
     return start, end
 
 
@@ -174,16 +179,15 @@ def ordering(
     """
     edges = set()
     if 'ordering' in m.graph_blocks:
-        for stmt in bullets(m.graph_blocks['ordering']):
+        block = m.graph_blocks['ordering']
+        for row, stmt in zip(block.children, bullets(block), strict=True):
             parts = stmt.split()
             if (
                 len(parts) != 3
                 or parts[1] != 'before'
                 or not {parts[0], parts[2]} <= m.events.keys()
             ):
-                raise ValueError(
-                    'ordering expects two timeline entries separated by before',
-                )
+                row.fail('ordering expects two timeline entries separated by before')
             edges.add((parts[0], parts[2]))
     return sorted(edges)
 
@@ -362,12 +366,14 @@ def link(
     facts.schema['scope_data'] = meta
     checks = []
     if 'temporal' in entry.graph_blocks:
-        for goal in bullets(entry.graph_blocks['temporal']):
+        block = entry.graph_blocks['temporal']
+        for row, goal in zip(block.children, bullets(block), strict=True):
             parts = goal.split()
             if len(parts) != 3 or parts[1] not in RELATIONS:
-                raise ValueError('invalid temporal goal ' + goal)
+                row.fail('invalid temporal goal ' + goal)
             x, op, y = parts
-            result, support = entry.interval_goal(x, op, y)
+            with row.locate_errors():
+                result, support = entry.interval_goal(x, op, y)
             checks.append((result, goal, support))
     facts.temporal_results = checks
     facts.schema['temporal_goals'] = [goal for _, goal, _ in checks]
