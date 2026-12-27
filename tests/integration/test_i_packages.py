@@ -86,6 +86,21 @@ class TestPackages:
         assert '## Requests\n\n- `prove ' in docs
         assert 'base 1.2.0' in cli_output('tree', self.app)
 
+    def test_docs_propositions(self: Self) -> None:
+        """List qualified propositions without claiming a proof succeeded."""
+        example = ROOT / 'examples/logic/affirming-the-consequent.model'
+        shutil.copyfile(example, self.main)
+        cli_output('lock', self.app, '--offline')
+        cli_output('docs', self.app)
+        docs = (self.app / 'dist/ontology.md').read_text(encoding='utf8')
+        assert (
+            '## Propositions\n\n- `AffirmingTheConsequent.P`\n'
+            '- `AffirmingTheConsequent.Q`' in docs
+        )
+        assert '`theorem AffirmingTheConsequent.converse`' in docs
+        assert 'PROVED' not in docs
+        assert 'UNKNOWN' in cli_output('test', self.app, expected=1)
+
     def test_frozen_recovery(self: Self) -> None:
         """Recover dependencies from a frozen lock."""
         cli_output('lock', self.app)
@@ -118,6 +133,25 @@ class TestPackages:
         cli_output('sync', folder)
         cli_output('test', folder)
 
+    @pytest.mark.parametrize('digest', ['', 'a' * 63, 'g' * 64])
+    def test_invalid_digest(
+        self: Self,
+        digest: str,
+    ) -> None:
+        """
+        Reject malformed archive checksums before installing any files.
+
+        Parameters
+        ----------
+        digest : str
+            Explicit but invalid SHA-256 argument.
+        """
+        (archive,) = (ROOT / 'projects/artifacts').glob('lesson-*.modelpkg')
+        target = self.root / 'installed'
+        error = cli_error('install', archive, '--target', target, '--sha256', digest)
+        assert '64 hexadecimal digits' in error
+        assert not target.exists()
+
     def test_modified_cache(self: Self) -> None:
         """Detect modified cached contents."""
         cli_output('lock', self.app)
@@ -136,7 +170,7 @@ class TestPackages:
         expected = hashlib.sha256(archive.read_bytes()).hexdigest()
         cli_error('install', archive, '--target', target, '--sha256', '0' * 64)
         assert not target.exists()
-        cli_output('install', archive, '--target', target, '--sha256', expected)
+        cli_output('install', archive, '--target', target, '--sha256', expected.upper())
         cli_error('install', archive, '--target', target)
         shutil.rmtree(self.geo)
         shutil.rmtree(self.base)
