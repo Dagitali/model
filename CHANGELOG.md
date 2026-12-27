@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Merge contiguous periods in temporal English regardless of sentence order.  Locate invalid dates,
+  ordering statements, and temporal goals at their source declarations.
 - Point modal diagnostics to invalid knowledge cells and belief rows.  When a frame lacks `worlds`,
   identify the first modal section that requires it.
 - Validate modal formulas even at worlds without successors.  Preserve solver uncertainty when
