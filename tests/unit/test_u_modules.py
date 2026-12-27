@@ -112,18 +112,20 @@ class TestModule:
         source = HEADER + 'prove:\n  - probability(Rain) =\n    1/2\n'
         module, blocks = split(source)
         assert module.format(False) == source.rstrip()
-        assert module.probability_proofs == ['probability(Rain) = 1/2']
+        assert module.probability_proofs == [Node(4, 'probability(Rain) = 1/2')]
         assert set(blocks) == {'version'}
 
     def test_split_routes_proofs(self: Self) -> None:
-        """Keep ordered fuzzy and probability requests out of syntax nodes."""
+        """Route claims to each evaluator in order with their source lines."""
         source = (EXAMPLES / 'math/fuzzy.model').read_text(encoding='utf8')
         module, blocks = split(source)
         assert all(isinstance(node, Node) for node in blocks.values())
-        assert module.probability_proofs == ['probability(Warm) = 1/4']
+        assert module.probability_proofs == [
+            Node(len(source.splitlines()), 'probability(Warm) = 1/4'),
+        ]
         assert module.fuzzy_proofs == [
-            line.removeprefix('  - ')
-            for line in source.splitlines()
+            Node(index, line.removeprefix('  - '))
+            for index, line in enumerate(source.splitlines(), 1)
             if line.startswith('  - degree(')
         ]
         other, _ = split(HEADER)
