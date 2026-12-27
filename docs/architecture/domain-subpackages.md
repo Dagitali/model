@@ -28,8 +28,8 @@ implementation has one Python import path.  The tables compare this layout with 
 
 ## Move Inventory
 
-The ten implementations moved with their dedicated suites.  Counts refer to baseline pytest cases.
-Algebra and expressions share integration scenarios at the integration root.
+The first ten implementations moved with their dedicated suites.  Counts refer to baseline pytest
+cases.  Algebra and expressions share integration scenarios at the integration root.
 
 | Original path | Destination | Cases |
 | --- | --- | ---: |
@@ -61,6 +61,21 @@ Algebra and expressions share integration scenarios at the integration root.
 | `modellang_core/computer_science.py` | `modellang_core/tech/computer_science.py` | — |
 | `tests/unit/test_u_computer_science.py` | `tests/unit/tech/test_u_computer_science.py` | 1 |
 | `tests/integration/test_i_computer_science.py` | `tests/integration/tech/test_i_computer_science.py` | 26 |
+
+The next math moves preserve the root exports.  The existing induction suite exercises parsing,
+proof reports, storage, and the CLI, so its 44 cases now run as integration tests.  Focused unit
+tests cover polynomial translation separately.
+
+| Original path | Destination | Test coverage |
+| --- | --- | --- |
+| `modellang_core/integers.py` | `modellang_core/math/integers.py` | Operand checks, signed remainders, and quantified divisibility |
+| `modellang_core/symbolic.py` | `modellang_core/math/symbolic.py` | Parity, undecided claims, and source locations for type conflicts |
+| `modellang_core/induction.py` | `modellang_core/math/induction.py` | Exact polynomials, invalid bases, and constructor trees |
+| Sequence patterns in `modellang_core/discovery.py` | `modellang_core/math/sequences.py` | Exact predictions, finite support, and degree limits |
+
+Each row has a matching `tests/unit/math/test_u_<stem>.py` and
+`tests/integration/math/test_i_<stem>.py`.  Discovery and induction share candidate generation.
+Induction checks the base and successor independently of the observed terms.
 
 The logic package groups Horn inference, formulas, truth tables, proof strategies, and search with
 context, modal, and fuzzy reasoning.  The modal language adapter calls the frame evaluator.
@@ -95,6 +110,10 @@ imports.  The CLI registry and resource files require separate checks.
 | `modellang_core.logic.search` | `search_proofs` | `horn`, `prover`, `strategies`, `validation` | Package exports, `analogy`, `conversation`, `database`, `execution`, `explorer`, `revision`, `search_cli` |
 | `modellang_core.logic.strategies` | `build` | `expressions`, `kernel`, `modules`, `prover`, `syntax` | `declarations`, `execution`, `prover`, `search` |
 | `modellang_core.logic.truth_tables` | `truth_table` | `commands`, `formulas`, `syntax`, `validation` | CLI registry |
+| `modellang_core.math.induction` | `collect` | `horn`, `kernel`, `sequences`, `syntax` | `modules` |
+| `modellang_core.math.integers` | `compute` | No internal imports | `expressions` |
+| `modellang_core.math.sequences` | `patterns` | No internal imports | `discovery`, `induction` |
+| `modellang_core.math.symbolic` | `formula` | `horn`, `modules`, `syntax` | `advanced`, `declarations`, `prover` |
 | `modellang_core.science.physics` | `SYMBOLS` | `commands`, `si`, `syntax` | `declarations`, `repl`, `syntax` |
 | `modellang_core.science.chemistry` | `ELEMENTS` | `commands`, `modules`, `si`, `syntax` | `declarations`, `repl` |
 | `modellang_core.science.astronomy` | `BODIES` | `commands`, `kernel`, `horn`, `modules`, `si`, `syntax`, `validation` | `declarations` |
@@ -112,7 +131,7 @@ is now `science`, and the former `mathematics.py` is `math/expressions.py`.  Use
 Python's standard library.
 
 ```python
-from modellang_core.math import algebra, category
+from modellang_core.math import algebra, category, induction, integers, sequences, symbolic
 from modellang_core.math.expressions import Expression
 from modellang_core.science import astronomy, biology, chemistry, geology, meteorology, physics
 from modellang_core.science.physics import Quantity
@@ -159,7 +178,6 @@ integration suite.
 | Reason to retain the group | Module stems | Integration suite suffixes |
 | --- | --- | --- |
 | SI dimensions and conversions serve both physical and Earth sciences. | `si` | `si` |
-| Integer operations, induction, and symbolic constraints support proof search across subjects. | `induction`, `integers`, `symbolic` | — |
 | Spatial and temporal predicates, identity, and concepts participate in shared declaration and query handling. | `concept_language`, `concepts`, `identity`, `spatial`, `temporal`, `time_language` | `concepts`, `temporal` |
 | Causality and information use the probability engine. | `causal`, `information`, `probability`, `probability_language` | `causal`, `information`, `probability` |
 | Shared parsing, import resolution, validation, and diagnostics apply to every subject. | `declarations`, `diagnostics`, `module_loading`, `module_syntax`, `modules`, `numeric_syntax`, `parsing`, `source_syntax`, `syntax`, `validation` | — |

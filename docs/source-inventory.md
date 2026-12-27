@@ -49,7 +49,7 @@ Use the [change impact map] to select additional tests.
 | Package | Implementation files |
 | --- | --- |
 | `modellang_core.logic` | [contexts.py], [formulas.py], [fuzzy.py], [Horn rules], [inference.py], [modal.py], [modal_language.py], [prover.py], [search.py], [strategies.py], [truth_tables.py] |
-| `modellang_core.math` | [algebra.py], [category.py], [expressions.py] |
+| `modellang_core.math` | [algebra.py], [category.py], [expressions.py], [induction.py], [integers.py], [sequences.py], [symbolic.py] |
 | `modellang_core.science` | [astronomy.py], [biology.py], [chemistry.py], [geology.py], [meteorology.py], [physics.py] |
 | `modellang_core.tech` | [computer_science.py] |
 
@@ -125,6 +125,10 @@ built archives and test installed clients separately.
 [algebra.py]: ../modellang_core/math/algebra.py
 [category.py]: ../modellang_core/math/category.py
 [expressions.py]: ../modellang_core/math/expressions.py
+[induction.py]: ../modellang_core/math/induction.py
+[integers.py]: ../modellang_core/math/integers.py
+[sequences.py]: ../modellang_core/math/sequences.py
+[symbolic.py]: ../modellang_core/math/symbolic.py
 [wire protocol]: ../modellang_core/protocol.py
 [astronomy.py]: ../modellang_core/science/astronomy.py
 [biology.py]: ../modellang_core/science/biology.py

@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.induction` module.
+:mod:`modellang_core.math.induction` module.
 
 Exact induction over polynomial recurrences and finite constructor trees.
 """
@@ -11,9 +11,10 @@ import re
 from math import comb
 from typing import TYPE_CHECKING, Any, NamedTuple
 
-from .kernel import require
-from .logic.horn import ID
-from .syntax import Node
+from ..kernel import require
+from ..logic.horn import ID
+from ..syntax import Node
+from .sequences import patterns
 
 if TYPE_CHECKING:
     import sympy as sp
@@ -265,8 +266,6 @@ def natural(
         If the recurrence or selected polynomial is invalid.
     """
     import sympy as sp
-
-    from .discovery import patterns
 
     required = {'start', 'base', 'step'}
     require(

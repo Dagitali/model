@@ -34,7 +34,15 @@ from modellang_core.logic import (
     search as proof_search,
 )
 from modellang_core.logic.truth_tables import truth_table
-from modellang_core.math import algebra, category, expressions
+from modellang_core.math import (
+    algebra,
+    category,
+    expressions,
+    induction,
+    integers,
+    sequences,
+    symbolic,
+)
 from modellang_core.math.expressions import Expression
 from modellang_core.science import (
     astronomy,
@@ -78,6 +86,10 @@ for domain in (
     'meteorology',
     'physics',
     'mathematics',
+    'induction',
+    'integers',
+    'sequences',
+    'symbolic',
     'category',
     'algebra',
     'physical_sciences',
@@ -105,6 +117,8 @@ for standard in (
 assert computer_science.search([2, 3, 5], 3, 'BinarySearch', 'Primes').result == 1
 assert callable(algebra.polynomial)
 assert callable(expressions.Expression)
+assert callable(induction.collect) and callable(integers.compute)
+assert callable(sequences.patterns) and callable(symbolic.formula)
 assert astronomy.meters('au') == 149597870700
 assert chemistry.ELEMENTS['O'][0] == 8
 assert isinstance(physics.check('F = m*a'), physics.Quantity)

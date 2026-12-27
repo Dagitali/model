@@ -51,7 +51,7 @@ in `integration/test_i_release.py`.
 | --- | --- | --- | --- |
 | CLI commands and flags | `modellang_core/cli.py`, `tests/integration/test_i_release.py` | `python -m pytest tests/integration/test_i_release.py` | [Command reference] and [CLI quickstart] |
 | Parsing and diagnostics | `modellang_core/syntax.py`, `modellang_core/diagnostics.py` | `python -m pytest tests/integration/test_i_release.py tests/unit/test_u_syntax.py` | [Specification] and grammar fixtures |
-| Mathematical domains | `math/expressions.py`, `math/algebra.py`, `math/category.py` under `modellang_core/` | [Math suites][domain suites] and `make test-integration` for shared scenarios | [Domain imports] |
+| Mathematical domains | `modellang_core/math/`, `discovery.py`, `logic/prover.py`, and `advanced.py` | [Math suites][domain suites] and `make test-integration` for shared scenarios | [Domain imports] |
 | Natural sciences | `modellang_core/science/`, `si.py`, and `elements.csv` at the package root | [Science suites][domain suites] and `python -m pytest tests/unit/test_u_si.py tests/integration/test_i_si.py` for conversions | [Domain implementations] |
 | Computer science | `modellang_core/tech/computer_science.py` and `cli.COMMAND_MODULES` | [Tech suites][domain suites] including command dispatch | [Domain imports] |
 | Context inheritance, modal frames, fuzzy grades, and proof search | `modellang_core/logic/`, `numeric_syntax.py`, `execution.py`, `search_cli.py` | `python -m pytest tests/unit/logic tests/integration/logic tests/integration/test_i_probability.py` | Preserve exact grades, countermodels, and inconclusive outcomes |

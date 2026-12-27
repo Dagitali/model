@@ -56,6 +56,10 @@ DOMAINS = {
         'algebra': 'polynomial',
         'category': 'check_table',
         'expressions': 'Expression',
+        'induction': 'collect',
+        'integers': 'compute',
+        'sequences': 'patterns',
+        'symbolic': 'formula',
     },
     'science': {
         'astronomy': 'BODIES',

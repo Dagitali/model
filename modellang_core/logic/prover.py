@@ -335,7 +335,7 @@ class Prover:
         z = self.z
         op = t[0]
         if op == 'symbolic':
-            from ..symbolic import formula
+            from ..math.symbolic import formula
 
             return formula(t, z)
         if op == 'math':

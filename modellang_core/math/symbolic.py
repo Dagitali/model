@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.symbolic` module.
+:mod:`modellang_core.math.symbolic` module.
 
 Typed open mathematical constraints and propositions in MODEL.
 """
@@ -10,13 +10,13 @@ import re
 from types import ModuleType
 from typing import TYPE_CHECKING, Any
 
-from .logic.horn import ID
-from .syntax import Node
+from ..logic.horn import ID
+from ..syntax import Node
 
 if TYPE_CHECKING:
     import z3
 
-    from .modules import Module
+    from ..modules import Module
 
 # SECTION: CONSTANTS
 
