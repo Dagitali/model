@@ -139,12 +139,13 @@ def ask(
     file: str | Path | None = None,
 ) -> AskResult:
     """
-    Ask a single ground question using REPL entailment.
+    Check whether a ground atom or propositional formula follows.
 
     Parameters
     ----------
     goal : str
-        One nonempty expression without comments or line breaks.
+        One ground atom or propositional formula on a single line without
+        comments.
     source : str, optional
         Ontology text. Supply exactly one of source and file.
     file : str or Path, optional
