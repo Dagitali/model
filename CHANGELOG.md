@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Preserve XOR and Boolean constants when verifying and exporting first-order analogies.  Reject
+  noninteger suggestion limits and document typed attribute mappings and candidate selection.
 - Locate spatial declaration errors on the affected domain row and identify unknown or repeated
   relations by name, including automatically declared inverses.
 - Merge contiguous periods in temporal English regardless of sentence order.  Locate invalid dates,

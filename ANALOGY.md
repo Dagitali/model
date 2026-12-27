@@ -34,7 +34,7 @@ uv run model analogy transfer "$d/my-plan.model" -o "$d/my-claims.model"
 uv run model prove "$d/my-claims.model"
 ```
 
-The shipped transfer.model selects both named theorems explicitly.  Omitting the list selects all
+The shipped `transfer.model` selects both named theorems explicitly.  Omitting the list selects all
 named first-order lemmas and theorems.
 
 ```yaml
@@ -94,10 +94,12 @@ flowchart TD
    edges, signatures, rules, and premise formulas.  Variable names are normalized.  Overlap in the
    local structure of unpinned symbols breaks score ties.  Theorems contribute no points.
 2. **Review** the JSON and edit the plan.  The search keeps up to 64 partial mappings at each step
-   and accepts up to 32 source and 64 target symbols.  When pruned is true, a better mapping may
-   have been discarded. best_ties counts surviving leaders before the output limit.  Supply repeated
-   --pin options or choose --rank 1 or another displayed rank when leaders tie.  A plausible analogy
-   still needs human interpretation.
+   and accepts up to 32 source and 64 target symbols.  When `pruned` is true, the search may have
+   discarded a better mapping.  The `--limit` option accepts an integer from 1 through 20 and
+   defaults to 5.  It limits the displayed candidates.  The `best_ties` count includes all surviving
+   leaders, so even `--limit 1` can report a tie.  To save a plan when leaders tie, refine the
+   mapping with repeated `--pin` options or use `--rank` with `--output` to select a displayed
+   candidate.  Ranks start at 1.
 3. **Verify** checks both inputs independently.  Signatures must match mapped domains, ranges, and
    cardinalities.  The target must entail every translated fact, rule, axiom, and definition.
    Indirect proofs count even if the structural score was low.  A VERIFIED mapping establishes
@@ -114,13 +116,25 @@ flowchart TD
 A plan contains only ontology, version, and analogy.  Use local symbol names.  Both .model paths
 must resolve inside the plan directory or its descendants.  Keep the export in a directory
 containing the target or one of its ancestors.  Use two distinct standalone first-order object
-ontologies.  Attributes, imported theories, specialized mathematical and modal sections, and
-structured proof scripts are outside this release's comparison fragment.  Unnamed prove commands do
-not transfer.
+ontologies.  Typed attributes can map to attributes with the same scalar range (`Boolean`,
+`Natural`, or `PositiveInteger`).  For example, `active: enrolled` can map two Boolean attributes.
+Verification also checks the mapped domain, cardinality bounds, and property facts.
+
+First-order claims can use exclusive disjunction (`⊕`) and the constants `true` and `false`.  To try
+this, add the following entry under `theorems` in a copy of `ecology.model` and generate a new plan
+against `education.model`.
+
+```yaml
+  flip: ∀ ?x. (Tree(?x) ⊕ true) ⇔ (¬Tree(?x) ∨ false)
+```
+
+With `Tree` mapped to `Graduate`, the exported claim uses `domain.Graduate` on both sides and
+preserves both constants.  The comparison excludes imported theories, specialized mathematical and
+modal sections, and structured proof scripts.  Unnamed `prove` commands do not transfer.
 
 Use `model analogy verify PLAN --json` for the mapping status, individual obligations, selected
 premises, input text hashes, and reasons for blocked transfers.  Exit codes are 0 for success, 1 for
-blocked verification, and 2 for invalid input or file errors.  A blocked export is an error.
+blocked verification, and 2 for invalid input or file errors.  A blocked export exits with code 2.
 Verification reads the current inputs.  Database reports capture the comparison at import time.
 
 ```sh
