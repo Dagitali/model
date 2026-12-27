@@ -132,9 +132,21 @@ A solver support set need not be unique or minimal.  Only the entry module runs 
 
 ## Spatial Rules
 
-The [spatial ontology] opts in using a domain and a list of
-relation names under spatial.  MODEL declares their inverses automatically.  All subjects and
-objects must belong to the selected domain.
+The [spatial ontology] lists relations by domain class under `spatial`.  Each relation and its
+inverse share a domain.  Both arguments must belong to that class.
+
+```yaml
+classes:
+  - Place
+  - Site
+spatial:
+  Place: [inside]
+  Site: [above]
+```
+
+Here MODEL also declares `contains` for `Place` and `below` for `Site`.  Changing the second row to
+`Site: [contains]` would reuse a relation already assigned to `Place`.  MODEL reports the duplicate
+on the `Site` row.  Generated names also have to be available in the module's namespace.
 
 | Relations | Rules |
 | --- | --- |

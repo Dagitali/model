@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Locate spatial declaration errors on the affected domain row and identify unknown or repeated
+  relations by name, including automatically declared inverses.
 - Merge contiguous periods in temporal English regardless of sentence order.  Locate invalid dates,
   ordering statements, and temporal goals at their source declarations.
 - Point modal diagnostics to invalid knowledge cells and belief rows.  When a frame lacks `worlds`,
