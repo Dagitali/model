@@ -520,10 +520,6 @@ class Checker:
         z3.ExprRef
             Cached variable of the requested sort.
         """
-        require(
-            self.sorts.setdefault(key, integer) == integer,
-            'mixed Boolean and integer use of ' + key,
-        )
         if (w, key) not in self.vars:
             self.vars[w, key] = (self.z.Int if integer else self.z.Bool)(
                 'modal:' + w + ':' + key,
@@ -553,24 +549,37 @@ class Checker:
         require(kind in agents[t[1]], f'{t[1]} has no {kind} relation')
         return agents[t[1]][kind]
 
-    def check_agents(
+    def _validate_references(
         self: Self,
         t: tuple[Any, ...],
     ) -> None:
-        # Reject undeclared agents even under a box with no successors.
         """
-        Validate all agent references in a formula.
+        Check names and sorts even in branches with no accessible worlds.
 
         Parameters
         ----------
         t : tuple
             Parsed expression with its operator and operands.
         """
-        if t[0] in ('knows', 'believes'):
+        op = t[0]
+        if op in ('knows', 'believes'):
             self.relation(t)
+        elif op == 'member' and self.frame['domain']:
+            require(t[2] in self.frame['domain'], 'individual outside modal domain')
+        elif op == 'subset':
+            require(
+                self.frame['domain'],
+                'class inclusion needs a nonempty modal domain',
+            )
+        elif op in ('atom', 'compare'):
+            integer = op == 'compare'
+            require(
+                self.sorts.setdefault(t[1], integer) == integer,
+                'mixed Boolean and integer use of ' + t[1],
+            )
         for child in t[1:]:
             if isinstance(child, tuple):
-                self.check_agents(child)
+                self._validate_references(child)
 
     def eval(
         self: Self,
@@ -592,17 +601,37 @@ class Checker:
         z3.ExprRef
             Constraint for the formula in this world.
         """
+        self._validate_references(t)
+        return self._translate(w, t)
+
+    def _translate(
+        self: Self,
+        w: str,
+        t: tuple[Any, ...],
+    ) -> z3.BoolRef:
+        """
+        Translate a validated formula at the worlds it reaches.
+
+        Parameters
+        ----------
+        w : str
+            World at which to interpret the formula.
+        t : tuple
+            Validated modal syntax tree.
+
+        Returns
+        -------
+        z3.BoolRef
+            Constraint for this world and formula.
+        """
         if (w, t) in self.cache:
             return self.cache[w, t]
         z = self.z
         op = t[0]
         if op in ('atom', 'member'):
-            if op == 'member' and self.frame['domain']:
-                require(t[2] in self.frame['domain'], 'individual outside modal domain')
             result = self.var(w, self.key(t))
         elif op == 'subset':
             domain = self.frame['domain']
-            require(domain, 'class inclusion needs a nonempty modal domain')
             result = z.And(
                 *(
                     z.Implies(self.var(w, f'{t[1]}({x})'), self.var(w, f'{t[2]}({x})'))
@@ -612,11 +641,9 @@ class Checker:
         elif op == 'compare':
             result = COMPARISONS[t[2]](self.var(w, t[1], True), t[3])
         elif op in ('knows', 'believes'):
-            result = z.And(*(self.eval(v, t[2]) for v in self.relation(t)[w]))
+            result = z.And(*(self._translate(v, t[2]) for v in self.relation(t)[w]))
         elif op in ('□', '◇', 'contingent', 'impossible'):
-            if not self.frame['edges'][w]:
-                self.check_agents(t[1])
-            children = [self.eval(v, t[1]) for v in self.frame['edges'][w]]
+            children = [self._translate(v, t[1]) for v in self.frame['edges'][w]]
             result = {
                 '□': z.And(*children),
                 '◇': z.Or(*children),
@@ -624,11 +651,11 @@ class Checker:
                 'impossible': z.Not(z.Or(*children)),
             }[op]
         elif op == '@':
-            result = self.eval(self.frame['actual'], t[1])
+            result = self._translate(self.frame['actual'], t[1])
         elif op == '¬':
-            result = z.Not(self.eval(w, t[1]))
+            result = z.Not(self._translate(w, t[1]))
         else:
-            a, b = self.eval(w, t[1]), self.eval(w, t[2])
+            a, b = self._translate(w, t[1]), self._translate(w, t[2])
             result = {'∧': z.And, '∨': z.Or, '⇒': z.Implies, '⇔': lambda x, y: x == y}[
                 op
             ](a, b)
@@ -721,11 +748,8 @@ class Checker:
         for (w, p), var in sorted(self.vars.items()):
             value = model.eval(var, model_completion=True)
             assignment[w][p] = z.is_true(value) if z.is_bool(var) else value.as_long()
-        with solver:
-            solver.add(claim)
-            status = 'REFUTED' if self.law or solver.check() == z.unsat else 'UNKNOWN'
-        return dict(
-            status=status,
+        answer: dict[str, Any] = dict(
+            status='REFUTED',
             countermodel=dict(
                 assignment=assignment,
                 accessibility=self.frame['edges'],
@@ -734,6 +758,16 @@ class Checker:
                 domain=self.frame['domain'],
             ),
         )
+        # One countermodel refutes a law. A local goal can still be undecided.
+        if not self.law:
+            with solver:
+                solver.add(claim)
+                result = solver.check()
+                if result != z.unsat:
+                    answer['status'] = 'UNKNOWN'
+                if result == z.unknown:
+                    answer['reason'] = solver.reason_unknown()
+        return answer
 
 
 # !SECTION
@@ -898,14 +932,18 @@ def evaluate(
                 expr = z.And(*(z.Implies(a, b) for a, b in pairs))
                 exists = z.Or(*(a for a, _ in pairs))
                 solver, _ = c.solver()
+                compatible = solver.check(exists)
                 require(
-                    solver.check(exists) == z.sat,
+                    compatible != z.unsat,
                     'no compatible accessible world for ' + label,
                 )
-                answer = c.check(
-                    expr,
-                    [(label + ' / compatible accessible worlds', exists)],
-                )
+                if compatible == z.unknown:
+                    answer = dict(status='UNKNOWN', reason=solver.reason_unknown())
+                else:
+                    answer = c.check(
+                        expr,
+                        [(label + ' / compatible accessible worlds', exists)],
+                    )
             else:
                 answer = c.check(
                     pairs[0][1],
