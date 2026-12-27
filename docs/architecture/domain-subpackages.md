@@ -167,11 +167,14 @@ The root package exports, SDK v1 calls, CLI commands, and ontology syntax remain
 | --- | --- |
 | pytest | Keep suites below `tests/unit` and `tests/integration`. Collection is recursive, and the first directory under `tests` determines the suite marker. Keep the existing naming prefixes and use package initializers. |
 | Ruff and coverage.py | Ruff scans the repository recursively. Coverage measures `modellang_core`. Check discovery with `ruff check --show-files .` and compare coverage by implementation path. |
-| mypy and Popo | Both strict lists in `pyproject.toml` select explicit files. When moving a selected file, replace its path in both lists. The mapped modules are outside the current strict lists. Run the broader audit below as well. |
+| mypy and Popo | Both strict lists in `pyproject.toml` select explicit files. When moving a selected file, replace its path in both lists. The lists include the logic initializer, Horn engine, and truth tables. Run the broader audit below as well. |
 | Source policy | The meta suite checks headers, docstrings, annotations, and parameter layout recursively. Match the qualified module name to its new path. |
 | Distributions | The build includes the package tree and `tests/**/*.py`. The release verifier requires every core Python file in both archives and every Python test file in the source archive. An integration suite may move with its matching implementation. |
 
-Run the broader type audit from the repository root with the quality environment active.
+Run this annotation audit from the repository root with the quality environment active.  It checks
+the package and tools for untyped definitions with missing imports ignored.  Use `make typecheck`
+for the configured strict files and typed client.  The separate `make type-audit` applies the
+project’s strict settings to the entire package and can report additional findings.
 
 ```sh
 mypy --config-file=/dev/null --explicit-package-bases --ignore-missing-imports \

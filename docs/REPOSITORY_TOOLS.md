@@ -101,7 +101,7 @@ and formatting targets.  [python.mk] manages the Python environment and runs too
 | --- | --- |
 | `make guardrails` | Run the shared Popo profile used by local hooks and CI |
 | `make check-model-headers` | Check that each tracked `.model` file has exactly one `version: 1` header |
-| `make check` | Run guardrails, lint, type checks, release records, conformance, and the full pytest suite |
+| `make check` | Run guardrails, lint, type checks, release records, conformance, and the source pytest suites |
 | `make lint` | Check Python style, import order, and formatting |
 | `make format-check` | Check formatting without editing files |
 | `make help` | List common validation targets |
@@ -112,13 +112,13 @@ and formatting targets.  [python.mk] manages the Python environment and runs too
 | `make records` | Check branch, optional release tag, manifests, release records, CLI, and server versions |
 | `make release-changelog RELEASE_VERSION=x.y.z` | Run the record checks and require a dated entry for that version |
 | `make conformance` | Check grammar and language conformance cases |
-| `make test` | Run the full pytest suite without building distributions |
+| `make test` | Run unit, integration, and meta tests without building distributions |
 | `make test-host` | Run pytest with optional host paths and arguments |
 | `make test-unit` / `make test-integration` | Run the selected pytest suite |
 | `make test-meta` | Check repository structure, automation, and API contracts |
-| `make coverage` | Measure the complete suite with [branch coverage] |
+| `make coverage` | Measure the source suites with [branch coverage] |
 | `make docs-markdown` | Run the shared Popo Markdown checks |
-| `make docs` | Check headers, links, contents labels, release indexes, and Title Case, including GitHub-generated headings |
+| `make docs` | Check headers, links, contents labels, release indexes, module inventories, and Title Case, including GitHub-generated headings |
 | `make workflows` | Check GitHub Actions with an installed actionlint |
 
 ## Explicit Operations

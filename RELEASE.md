@@ -22,18 +22,25 @@ each note with its scope, migration advice, rollback steps, and recorded evidenc
 
 ## How to Reproduce the Checks
 
-From the repository root, use Python 3.13 or 3.14 and the tools in [development].  Start with
-an empty distribution directory.
+Use a clean checkout, Python 3.13 or 3.14, Node.js 22 or later, and npm.  Follow [development] for
+the remaining prerequisites.  Run these commands from the repository root in a POSIX shell.  The
+temporary output directory keeps previous builds out of the verification run.
 
 ```sh
 make setup
 make check
 make coverage
+export PYTHON_DIST_DIR="$(mktemp -d)"
 make check-release
-.venv/bin/python tools/verify_release.py
-node sdk/node/test.mjs
-node tools/client/test.cjs
+uv run --no-sync node sdk/node/test.mjs
+(cd tools/client && npm ci --ignore-scripts)
+uv run --no-sync node tools/client/test.cjs
 ```
+
+`make check-release` builds and verifies all four packages and exercises both Python installations.
+The Node.js tests use the checkout CLI on the managed environment's PATH.  The editor test needs the
+locked dependencies under `tools/client`.  Keep `PYTHON_DIST_DIR` for the review and run
+`unset PYTHON_DIST_DIR` when you want subsequent builds to use `dist/` again.
 
 For installed packages, run `model self-test --json`.  The delivery workflow includes the wheel,
 source archive, Python runtime inventory, and `SHA256SUMS` in its artifact.  Stable releases also

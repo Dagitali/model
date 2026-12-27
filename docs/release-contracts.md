@@ -86,11 +86,15 @@ initializers, the `py.typed` marker, standard ontologies, `vocabulary.model`, `e
 These checks compare the files byte for byte with the checkout and verify the selected
 [worked examples] and saved certificates in the source archive before installation.
 
-Each distribution gets its own temporary environment outside the checkout.  The [typed client] uses
-the [domain imports] and loads the chemistry example through SDK v1.  The CLI runs the same set of
-math, science, and tech examples from the source archive against each installation and checks their
-results.  The `--check-types` option used by `make check-release` also runs strict mypy against each
-installed client.
+Each distribution gets its own temporary environment outside the checkout.  The [typed client]
+checks [domain imports], validates the chemistry example, and asks SDK v1 about a conjunction and an
+exclusive disjunction.  The installed CLI runs logic, math, science, and tech examples from the
+source archive, including modus ponens and modus tollens.
+
+`make check-release` also runs strict mypy on the client against each installation.  To repeat the
+same installed-client checks without rebuilding, run `python tools/test_dist.py dist --check-types`
+in the active quality environment.  Replace `dist` with the build directory if you set
+`PYTHON_DIST_DIR`.
 
 The client runs the installed `kernel.py` directly with `python -IS` for every saved certificate and
 checks the number of verified claims.  To replay one certificate from the checkout, run

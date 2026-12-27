@@ -140,7 +140,7 @@ nested imports, CLI example results, SDK resource loading, and standalone certif
 | `make test-unit` | Language, syntax, formula, and proof tests |
 | `make test-integration` | Interface, domain, database, and package tests |
 | `make test-meta` / `make test-repository` | Repository policy, public interfaces, and delivery rules |
-| `make docs` | Markdown links, headers, Title Case, and contents labels |
+| `make docs` | Markdown links, headers, Title Case, contents labels, release indexes, and module inventories |
 | `make coverage` | Source suites with [branch coverage] |
 | `make test-distribution` | Contents and metadata of the built artifacts |
 | `make test-e2e` / `make test-installation` | Built distributions and the installed client, including type checking |

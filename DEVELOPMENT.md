@@ -33,7 +33,7 @@ selection.
 
 Use Git, uv, and GNU Make from the repository root.  Python 3.13 is the development default.  The
 runtime and quality checks run on Python 3.13 and 3.14.  The optional quality group installs Popo
-from a pinned Git revision.
+from a pinned Git revision.  The following commands use a POSIX shell.
 
 ```sh
 make setup
@@ -42,6 +42,9 @@ make check
 model prove examples/standard.model
 model self-test
 ```
+
+Make selects the managed environment for its own recipes.  Activate it for direct CLI commands.  See
+the [tool reference] for Windows and custom environments.
 
 Use `make hooks` to opt into pre-commit checks and pre-push validation.  A runtime-only sync can
 remove these tools.  Run `make setup` again to restore them.  Local and hosted checks use Ruff
@@ -58,26 +61,34 @@ node tools/test_grammar.cjs
 
 ## Update the Roadmap for Every Release
 
-Edit the root `ROADMAP.md` when bumping the package version.  Move the current release from planned
-to delivered, describe what shipped, and link its guide.  Keep unfinished work under a later target
-and retain prior history.  Review the next milestone.  The release verifier rejects stale versions,
-duplicates, and out-of-order rows.  It compares the source distribution and VS Code copy byte for
-byte with the root file.  CI also publishes the standalone roadmap with the build artifacts.
+Follow the [release checklist] to write one dated note.  With the development environment active,
+preview the generated records from the repository root.
+
+```sh
+python -B tools/release_policy.py sync-records
+```
+
+Review the diff before adding `--write`.  This updates the delivered milestone in `ROADMAP.md`, the
+archive, the changelog, and the README summary and badge.  Review planned milestones and pending
+changes separately.  Run `make docs records` to check the result.  The release verifier compares the
+source archive and VSIX copies of the roadmap with the root file.  CI also includes `ROADMAP.md` in
+the `MODEL-distributions` artifact.
 
 ## Build the Distributions
 
+After `make setup`, use Node.js 22 or later and npm.  Choose an empty output directory.  For
+example, in a POSIX shell, build and test the packages in a temporary directory.
+
 ```sh
-uv run node sdk/node/test.mjs
-uv build
-npm pack ./sdk/node --ignore-scripts --pack-destination dist
-uv run python tools/build_vsix.py
-uv run python tools/verify_release.py
+export PYTHON_DIST_DIR="$(mktemp -d)"
+make check-release
 ```
 
-The verifier checks the wheel metadata, command entry point, packaged ontologies, source archive,
-extension manifest, and optional tag argument.  To test the resulting installation, install the
-wheel in a separate environment, change to a directory outside the source tree and run `model prove`
-on a copy of `examples/standard.model`.
+`make build` builds and verifies the wheel, source archive, Node.js SDK, and VSIX.
+`make check-release` also checks the release records and tests both Python installations in
+separate environments outside the checkout.  See the [artifact contracts] for the checks on
+each format.  To reuse these builds in the same shell, run
+`uv run --no-sync python -m pytest tests/e2e`.  Unset `PYTHON_DIST_DIR` to return to `dist/`.
 
 ## Automation
 
@@ -91,16 +102,16 @@ relative to `modellang_core/` unless a different directory is shown.
 
 | Component | Where to Look |
 | --- | --- |
-| Command dispatch and controlled-English adapter | `cli.py` |
-| Parsing, linking, and ontology checks | `syntax.py`, `logic/horn.py`, and `modules.py` |
+| Command dispatch | `cli.py` |
+| Parsing, linking, and ontology checks | `syntax.py`, `module_loading.py`, `declarations.py`, `modules.py`, and `validation.py` |
 | Natural sciences | `science/` and shared SI conversions in `si.py` |
 | Mathematical domains | `math/`, including probability and information theory |
-| Mathematical reasoning | `logic/formulas.py`, `math/`, `logic/prover.py`, and `logic/strategies.py` |
+| Horn inference, propositional analysis, and proof search | `logic/` |
 | Computer science | `tech/computer_science.py` |
 | Controlled-language translation | `language.py` and `vocabulary.model` |
-| Diagnostics and built-in vocabularies | `diagnostics.py` and `stdlib/` |
+| Diagnostics and standard ontologies | `diagnostics.py` and `stdlib/` |
 | Optional local chat adapter | `tools/local_chat_adapter.py` |
-| Regression tests and runnable programs by version | `tests/` and `examples/` |
+| Regression tests and runnable examples | `tests/` and `examples/` |
 | Grammar and semantics | `spec/` |
 | Extension sources | `editors/vscode/` |
 
@@ -145,9 +156,9 @@ the generated `node_modules` out of the release archive.
 
 ## Distribution Readiness
 
-The private GitHub repository is `Dagitali/model`.  A checkout can be created with
-`gh repo clone Dagitali/model`.  Work from the directory containing `pyproject.toml`.  Build from a
-clean checkout so previously built versions cannot enter the release set.
+Clone the repository with `gh repo clone Dagitali/model` and work from the directory containing
+`pyproject.toml`.  Use a clean checkout and a fresh distribution directory to keep local edits and
+older artifacts out of the release set.
 
 MODEL is licensed under the [MIT License].  Before public distribution, review the wheel and source
 archive for the copyright and permission notices from `LICENSE`.  Confirm ownership of the package
@@ -172,7 +183,7 @@ display a single module as Markdown.
 
 For a release, run `make check-release` after `make setup`.  This builds the artifacts and checks a
 typed client against each installed Python distribution.  Use `make check-all` to include workflow
-validation and the full suite.
+validation with actionlint and the full source suite.
 
 [architecture map]: ARCHITECTURE.md
 [CI and delivery]: CI-CD-WORKFLOWS.md
@@ -184,6 +195,8 @@ validation and the full suite.
 [guardrails]: docs/guardrails.md
 [Trusted Publishing]: docs/publishing.md
 [Python guide]: docs/python-style.md
+[artifact contracts]: docs/release-contracts.md#artifact-contracts
+[release checklist]: docs/releases/README.md#release-checklist
 [test layout]: tests/README.md
 [domain suites]: tests/README.md#domain-suites
 [Lean tests]: tests/integration/test_i_lean.py

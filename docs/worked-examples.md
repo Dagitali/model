@@ -661,12 +661,16 @@ versions, checks integrity, and installs a portable archive.
 
 ### Core Examples and Regression Suite
 
+The runtime installation is enough for the four examples.  The last command adds the test
+dependencies for pytest.  For the full contributor checks, including Popo, run `make setup` and
+`make check` from a Git checkout.
+
 ```sh
 python3 model.py run examples/shapes.model
 python3 model.py run examples/shapes_table.model
 python3 model.py run examples/sets.model
 python3 model.py run examples/numbers.model
-python3 -m pytest -v
+uv run --group test python -m pytest -v
 ```
 
 ## Command Reference
