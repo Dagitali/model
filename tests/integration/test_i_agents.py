@@ -68,6 +68,42 @@ class TestAgent(SubtestSuite, FileSuite):
         ]:
             assert query(f, 'Actual', text)['status'] == status, text
 
+    @pytest.mark.parametrize(
+        ('original', 'invalid', 'reason'),
+        [
+            ('- [Dry]', '- [Dry, Dry]', 'distinct identifiers'),
+            ('- [Dry]', '- [Actual]', 'overlapping knowledge cells'),
+            ('- [Dry]', '- [Missing]', 'unknown knowledge world'),
+            ('belief: [Dry]', 'belief: [Dry, Dry]', 'distinct identifiers'),
+            ('Dry: [Dry]', 'Dry: []', 'nonempty belief set'),
+            ('Dry: [Dry]', 'Dry: [Missing]', 'unknown belief target'),
+            ('Dry: [Dry]', 'Dry: [Actual, Dry]', 'KD45'),
+        ],
+    )
+    def test_alternative_diagnostic(
+        self: Self,
+        original: str,
+        invalid: str,
+        reason: str,
+    ) -> None:
+        """
+        Point to the offending knowledge cell or belief declaration.
+
+        Parameters
+        ----------
+        original, invalid : str
+            Valid declaration and its malformed replacement.
+        reason : str
+            Expected validation message fragment.
+        """
+        source = BASE.replace(original, invalid, 1)
+        (error,) = invoke_json(list, 'lint', '-', '--json', source=source, expected=2)
+        assert error['code'] == 'E001'
+        assert reason in error['message']
+        line = source.splitlines()[error['line'] - 1]
+        assert line == error['source']
+        assert line[error['column'] - 1 :] == invalid
+
     def test_cli(self: Self) -> None:
         """Run agent queries through the CLI."""
         result = invoke_json(dict, 'modal', 'agents', FILE)
@@ -132,6 +168,13 @@ class TestAgent(SubtestSuite, FileSuite):
         ]:
             with self.subtests.test(expr=expr), pytest.raises(ValueError):
                 query(f, 'Actual', expr)
+
+    def test_missing_worlds(self: Self) -> None:
+        """Locate an agent declaration that has no frame."""
+        source = 'ontology: Empty\nversion: 1\nagents:\n  Bob:\n    belief: [Dry]\n'
+        (error,) = invoke_json(list, 'lint', '-', '--json', source=source, expected=2)
+        assert 'modal sections require worlds' in error['message']
+        assert (error['line'], error['column'], error['source']) == (3, 1, 'agents:')
 
     def test_negation_scope(self: Self) -> None:
         """Keep negation within its intended scope."""
