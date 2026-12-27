@@ -375,9 +375,11 @@ class TestEvidence:
         output = cli_output('prove', '-', source=source, expected=1)
         assert output.splitlines()[1].startswith(f'{verdict} claim:')
 
+    @pytest.mark.parametrize('reason', ['timeout', 'solver budget exhausted'])
     def test_inconclusive(
         self: Self,
         tmp_path: Path,
+        reason: str,
     ) -> None:
         """
         Distinguish an undecided formula from interrupted proof search.
@@ -386,6 +388,8 @@ class TestEvidence:
         ----------
         tmp_path : Path
             Directory for the CLI copy of the same ontology.
+        reason : str
+            Cause of the interrupted search reported by the engine.
         """
         source = (
             'ontology: T\nversion: 1\nclasses:\n  - A\n  - B\ninstances:\n  Tile: A\n'
@@ -395,20 +399,20 @@ class TestEvidence:
         assert v1.ask(goal, source=source)['status'] == 'UNKNOWN'
         path = tmp_path / 'timeout.model'
         path.write_text(source, encoding='utf8')
-        timeout = {'status': 'UNKNOWN', 'reason': 'timeout'}
-        with patch('modellang_core.logic.search.solve', return_value=timeout):
+        interrupted = {'status': 'UNKNOWN', 'reason': reason}
+        with patch('modellang_core.logic.search.solve', return_value=interrupted):
             answer = v1.ask(goal, source=source)
             result = v1.infer('prove', goal, source=source)
             report = cli_output('infer', 'prove', path, goal, expected=1)
         assert result['status'] == 'INCONCLUSIVE'
-        assert result['evidence'] == [{'explanation': 'timeout'}]
+        assert result['evidence'] == [{'explanation': reason}]
         assert report.splitlines() == [
             f'INCONCLUSIVE [logic] {goal}',
             'Method: logical entailment',
-            'timeout',
+            reason,
         ]
         assert answer['status'] == 'INCONCLUSIVE'
-        assert answer['explanation'] == 'timeout'
+        assert answer['explanation'] == reason
 
 
 # !SECTION

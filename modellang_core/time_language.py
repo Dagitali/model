@@ -15,6 +15,7 @@ from functools import partial
 from pathlib import Path
 
 from .logic.horn import ID
+from .source_syntax import bullets
 from .syntax import CURRENT_HEADERS, dump_ir, parse, typed_facts
 from .temporal import END, day, iso
 
@@ -235,8 +236,6 @@ def decode_time(
         tail = f'on {iso(a)}' if b == a + 1 else f'from {iso(a)} until {iso(b)}'
         lines.append(f'{who} was a {role} {tail}.')
     if 'ordering' in module.graph_blocks:
-        from .source_syntax import bullets
-
         for row in bullets(module.graph_blocks['ordering']):
             x, _, y = row.split()
             who, first = x.split('.')

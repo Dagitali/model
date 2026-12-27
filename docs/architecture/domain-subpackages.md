@@ -92,7 +92,7 @@ imports.  The CLI registry and resource files require separate checks.
 | `modellang_core.logic.inference` | `extend` | `horn` | `database`, `migration` |
 | `modellang_core.logic.modal` | `Checker` | `horn`, `kernel`, `modules`, `parsing`, `prover`, `source_syntax`, `syntax`, `temporal` | `database`, `modal_language`, `module_syntax`, `modules`, `probability`, `reasoning` |
 | `modellang_core.logic.modal_language` | `encode` | `commands`, `horn`, `kernel`, `modal`, `syntax` | Package exports, `repl`, CLI registry |
-| `modellang_core.logic.prover` | `Prover` | `expressions`, `horn`, `strategies`, `symbolic`, `syntax` | Validation, execution, and proof consumers |
+| `modellang_core.logic.prover` | `Prover` | `expressions`, `horn`, `source_syntax`, `strategies`, `symbolic`, `syntax` | Validation, execution, and proof consumers |
 | `modellang_core.logic.search` | `search_proofs` | `horn`, `prover`, `strategies`, `validation` | Package exports, `analogy`, `conversation`, `database`, `execution`, `explorer`, `revision`, `search_cli` |
 | `modellang_core.logic.strategies` | `build` | `expressions`, `kernel`, `modules`, `prover`, `syntax` | `declarations`, `execution`, `prover`, `search` |
 | `modellang_core.logic.truth_tables` | `truth_table` | `commands`, `formulas`, `syntax`, `validation` | `arguments`, `certificates`, CLI registry |

@@ -27,6 +27,37 @@ COMPARISON_TOKENS = tuple(sorted(OPS, key=len, reverse=True))
 # SECTION: FUNCTIONS
 
 
+def comparison(
+    text: str,
+    *,
+    missing: str,
+) -> tuple[str, str, str]:
+    """
+    Split a required comparison outside parenthesized expressions.
+
+    Parameters
+    ----------
+    text : str
+        Claim containing two numeric expressions.
+    missing : str
+        Diagnostic for a claim without a comparison operator.
+
+    Returns
+    -------
+    tuple of str
+        Left operand, comparison operator, and right operand.
+
+    Raises
+    ------
+    ValueError
+        If the operator is missing or parentheses are unbalanced.
+    """
+    parts = split(text, COMPARISON_TOKENS)
+    if parts is None:
+        raise ValueError(missing)
+    return parts
+
+
 def number(
     text: str,
     prob: bool = False,

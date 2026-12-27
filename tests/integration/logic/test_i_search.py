@@ -16,6 +16,7 @@ from typing import Self
 import pytest
 
 from modellang_core import Database, parse, search_proofs
+from modellang_core.logic import search
 from tests import EXAMPLES, ROOT
 from tests.support import checked_field
 from tests.support.cli import cli_error, cli_output, execute, invoke_json
@@ -192,6 +193,42 @@ class TestSearch:
         assert r['status'] == 'REFUTED'
         assert checked_field(r, 'steps', list)[0]['role'] == 'refutation'
 
+    @pytest.mark.parametrize('budget', [7, 8])
+    def test_search_output(
+        self: Self,
+        capsys: pytest.CaptureFixture[str],
+        budget: int,
+    ) -> None:
+        """
+        Keep the public engine silent and compare its evidence with CLI JSON.
+
+        Parameters
+        ----------
+        capsys : pytest.CaptureFixture
+            Output captured around the direct API call.
+        budget : int
+            Solver calls available just before or after the last replay.
+        """
+        assert search_proofs is search.search_proofs
+        rows = search_proofs(GEOMETRY, goal='square_polygon', budget=budget)
+        captured = capsys.readouterr()
+        assert not captured.out and not captured.err
+        assert rows[0]['status'] == ('PROVED' if budget == 8 else 'UNKNOWN')
+        assert (
+            invoke_json(
+                list,
+                'search',
+                SEARCH_DIR / 'geometry.model',
+                '--goal',
+                'square_polygon',
+                '--budget',
+                str(budget),
+                '--json',
+                expected=int(budget < 8),
+            )
+            == rows
+        )
+
     def test_short_budget_cannot_skip_replay(self: Self) -> None:
         """Require replay even on a short budget."""
         for b in (1, 3, 7):
@@ -201,6 +238,7 @@ class TestSearch:
                 row['checks'],
                 checked_field(row, 'steps', list),
             ) == ('UNKNOWN', b, [])
+            assert row['selected'] == []
             assert 'budget' in checked_field(row, 'reason', str)
 
     def test_theorem_selection(self: Self) -> None:

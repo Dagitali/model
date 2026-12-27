@@ -28,6 +28,38 @@ class TestContexts:
         assert 'Spherical [PositiveCurvature]' in second
         assert 'ParallelPostulate' not in second
 
+    def test_multilevel_inheritance(self: Self) -> None:
+        """Inherit ancestor premises without leaking a child's assumptions."""
+        source = """ontology: Access
+version: 1
+contexts:
+  Base:
+    assumes:
+      - Member
+  Team:
+    extends: Base
+    assumes:
+      - Member ∧ Invited ⇒ Admitted
+  Guest:
+    extends: Team
+    assumes:
+      - Invited
+prove:
+  Guest:
+    - Admitted
+  Team:
+    - Invited
+  Base:
+    - Admitted
+"""
+        out = cli_output('prove', '-', source=source, expected=1)
+        assert 'PROVED goal Guest / Admitted' in out
+        assert 'Base [Member]' in out
+        assert 'Team [Member ∧ Invited ⇒ Admitted]' in out
+        assert 'Guest [Invited]' in out
+        assert 'UNKNOWN goal Team / Invited' in out
+        assert 'UNKNOWN goal Base / Admitted' in out
+
     def test_sibling_isolation(self: Self) -> None:
         """Isolate sibling contexts."""
         s = GEOMETRY.replace(

@@ -7,7 +7,7 @@ Enforce MODEL import boundaries without executing package code.
 import ast
 import sys
 from collections import deque
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from graphlib import CycleError, TopologicalSorter
 from importlib import import_module
 from importlib.util import resolve_name
@@ -77,119 +77,6 @@ type Graph = dict[str, set[str]]
 # SECTION: FUNCTIONS
 
 
-def loaders(tree: ast.Module) -> set[str]:
-    """
-    Collect names bound to standard import functions, including aliases.
-
-    Parameters
-    ----------
-    tree : ast.Module
-        Source module to scan without executing its imports.
-
-    Returns
-    -------
-    set of str
-        Qualified and directly imported loader names.
-    """
-    names = {'__import__'}
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                if alias.name == 'importlib':
-                    names.add(f'{alias.asname or alias.name}.import_module')
-        elif isinstance(node, ast.ImportFrom) and node.module == 'importlib':
-            for alias in node.names:
-                if alias.name == 'import_module':
-                    names.add(alias.asname or alias.name)
-    return names
-
-
-def imports(
-    node: ast.AST,
-    names: set[str],
-    eager: bool = True,
-) -> Iterator[tuple[ImportSite, bool]]:
-    """
-    Distinguish module initialization from deferred and type-only imports.
-
-    Parameters
-    ----------
-    node : ast.AST
-        Syntax subtree to inspect.
-    names : set of str
-        Import functions bound in this module.
-    eager : bool
-        Whether this scope executes during import.
-
-    Yields
-    ------
-    tuple
-        Import statement or loader call and its initialization flag.
-    """
-    if isinstance(node, (ast.Import, ast.ImportFrom)):
-        yield node, eager
-        return
-    if isinstance(node, ast.Call) and isinstance(node.func, (ast.Name, ast.Attribute)):
-        if ast.unparse(node.func) in names:
-            yield node, eager
-    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-        eager = False
-    if isinstance(node, ast.If) and ast.unparse(node.test) in {
-        'TYPE_CHECKING',
-        'typing.TYPE_CHECKING',
-    }:
-        for child in node.body:
-            yield from imports(child, names, False)
-        for child in node.orelse:
-            yield from imports(child, names, eager)
-        return
-    for descendant in ast.iter_child_nodes(node):
-        yield from imports(descendant, names, eager)
-
-
-def targets(
-    node: ImportSite,
-    package: str,
-    modules: set[str],
-) -> set[str]:
-    """
-    Resolve relative and absolute imports before applying local aliases.
-
-    Parameters
-    ----------
-    node : ImportSite
-        Import statement or standard import function call.
-    package : str
-        Containing package for relative names.
-    modules : set of str
-        Qualified names discovered in the source tree.
-
-    Returns
-    -------
-    set of str
-        Imported modules, distinguishing submodules from attributes.
-    """
-    if isinstance(node, ast.Call):
-        keywords = {arg.arg: arg.value for arg in node.keywords}
-        name_expr = node.args[0] if node.args else keywords.get('name')
-        if not isinstance(name_expr, ast.Constant) or not isinstance(
-            name_expr.value,
-            str,
-        ):
-            return {'<dynamic import>'}
-        base_expr = node.args[1] if len(node.args) > 1 else keywords.get('package')
-        if isinstance(base_expr, ast.Constant) and isinstance(base_expr.value, str):
-            package = base_expr.value
-        return {resolve_name(name_expr.value, package)}
-    if isinstance(node, ast.Import):
-        return {alias.name for alias in node.names}
-    base = resolve_name('.' * node.level + (node.module or ''), package)
-    return {
-        name if (name := f'{base}.{alias.name}') in modules else base
-        for alias in node.names
-    }
-
-
 def check_boundaries(root: Path) -> None:
     """
     Check initialization cycles, client dependencies, and kernel isolation.
@@ -245,22 +132,35 @@ def check_boundaries(root: Path) -> None:
                         eager[name].add(target)
 
     engines = ENGINES.union(DOMAINS['logic'])
-    queue: deque[tuple[str, ...]] = deque(
-        (name,)
+    reasoning = (
+        name
         for name in sorted(modules)
         if name.rpartition('.')[2] in engines
         or name.removeprefix(root.name + '.').partition('.')[0] in DOMAINS
     )
-    seen: set[str] = set()
-    while queue:
-        route = queue.popleft()
-        current = route[-1]
-        if current in seen:
-            continue
-        seen.add(current)
-        if CLIENTS.intersection(current.split('.')[1:]):
+    for route in dependency_paths(graph, reasoning):
+        if CLIENTS.intersection(route[-1].split('.')[1:]):
             raise AssertionError('Reasoning imports client: ' + ' -> '.join(route))
-        queue.extend((*route, dep) for dep in sorted(graph.get(current, ())))
+
+    evaluator = f'{root.name}.logic.modal'
+    adapter = f'{root.name}.logic.modal_language'
+    for route in dependency_paths(graph, [evaluator]):
+        if route[-1] == adapter:
+            raise AssertionError(
+                'Modal evaluator imports adapter: ' + ' -> '.join(route),
+            )
+
+    # Follow even deferred imports within logic. Outside it, the ontology
+    # loader legitimately reaches search through analogy declarations.
+    logic = f'{root.name}.logic'
+    internal = {
+        name: deps
+        for name, deps in graph.items()
+        if name == logic or name.startswith(logic + '.')
+    }
+    for route in dependency_paths(internal, [f'{logic}.prover']):
+        if route[-1] == f'{logic}.search':
+            raise AssertionError('Prover imports search: ' + ' -> '.join(route))
 
     try:
         TopologicalSorter(
@@ -269,6 +169,150 @@ def check_boundaries(root: Path) -> None:
     except CycleError as exc:
         cycle = ' -> '.join(reversed(exc.args[1]))
         raise AssertionError(f'Import cycle: {cycle}') from exc
+
+
+def dependency_paths(
+    graph: Graph,
+    roots: Iterable[str],
+) -> Iterator[tuple[str, ...]]:
+    """
+    Traverse imports from the selected modules in breadth-first order.
+
+    Parameters
+    ----------
+    graph : Graph
+        Dependencies including deferred imports.
+    roots : iterable of str
+        Modules where the boundary applies.
+
+    Yields
+    ------
+    tuple of str
+        A shortest import path to each reachable module.
+    """
+    queue: deque[tuple[str, ...]] = deque((name,) for name in roots)
+    seen: set[str] = set()
+    while queue:
+        route = queue.popleft()
+        current = route[-1]
+        if current in seen:
+            continue
+        seen.add(current)
+        yield route
+        queue.extend((*route, dep) for dep in sorted(graph.get(current, ())))
+
+
+def imports(
+    node: ast.AST,
+    names: set[str],
+    eager: bool = True,
+) -> Iterator[tuple[ImportSite, bool]]:
+    """
+    Distinguish module initialization from deferred and type-only imports.
+
+    Parameters
+    ----------
+    node : ast.AST
+        Syntax subtree to inspect.
+    names : set of str
+        Import functions bound in this module.
+    eager : bool
+        Whether this scope executes during import.
+
+    Yields
+    ------
+    tuple
+        Import statement or loader call and its initialization flag.
+    """
+    if isinstance(node, (ast.Import, ast.ImportFrom)):
+        yield node, eager
+        return
+    if isinstance(node, ast.Call) and isinstance(node.func, (ast.Name, ast.Attribute)):
+        if ast.unparse(node.func) in names:
+            yield node, eager
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        eager = False
+    if isinstance(node, ast.If) and ast.unparse(node.test) in {
+        'TYPE_CHECKING',
+        'typing.TYPE_CHECKING',
+    }:
+        for child in node.body:
+            yield from imports(child, names, False)
+        for child in node.orelse:
+            yield from imports(child, names, eager)
+        return
+    for descendant in ast.iter_child_nodes(node):
+        yield from imports(descendant, names, eager)
+
+
+def loaders(tree: ast.Module) -> set[str]:
+    """
+    Collect names bound to standard import functions, including aliases.
+
+    Parameters
+    ----------
+    tree : ast.Module
+        Source module to scan without executing its imports.
+
+    Returns
+    -------
+    set of str
+        Qualified and directly imported loader names.
+    """
+    names = {'__import__'}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name == 'importlib':
+                    names.add(f'{alias.asname or alias.name}.import_module')
+        elif isinstance(node, ast.ImportFrom) and node.module == 'importlib':
+            for alias in node.names:
+                if alias.name == 'import_module':
+                    names.add(alias.asname or alias.name)
+    return names
+
+
+def targets(
+    node: ImportSite,
+    package: str,
+    modules: set[str],
+) -> set[str]:
+    """
+    Resolve relative and absolute imports before applying local aliases.
+
+    Parameters
+    ----------
+    node : ImportSite
+        Import statement or standard import function call.
+    package : str
+        Containing package for relative names.
+    modules : set of str
+        Qualified names discovered in the source tree.
+
+    Returns
+    -------
+    set of str
+        Imported modules, distinguishing submodules from attributes.
+    """
+    if isinstance(node, ast.Call):
+        keywords = {arg.arg: arg.value for arg in node.keywords}
+        name_expr = node.args[0] if node.args else keywords.get('name')
+        if not isinstance(name_expr, ast.Constant) or not isinstance(
+            name_expr.value,
+            str,
+        ):
+            return {'<dynamic import>'}
+        base_expr = node.args[1] if len(node.args) > 1 else keywords.get('package')
+        if isinstance(base_expr, ast.Constant) and isinstance(base_expr.value, str):
+            package = base_expr.value
+        return {resolve_name(name_expr.value, package)}
+    if isinstance(node, ast.Import):
+        return {alias.name for alias in node.names}
+    base = resolve_name('.' * node.level + (node.module or ''), package)
+    return {
+        name if (name := f'{base}.{alias.name}') in modules else base
+        for alias in node.names
+    }
 
 
 # !SECTION
@@ -375,6 +419,26 @@ class TestArchitecture:
                 'modellang_core.helper -> modellang_core.editor',
             ),
             (
+                {
+                    'logic/__init__': '',
+                    'logic/modal': 'from .helper import describe',
+                    'logic/helper': 'def describe():\n    from .modal_language import decode',
+                    'logic/modal_language': 'from .modal import parse_formula',
+                },
+                'Modal evaluator imports adapter: modellang_core.logic.modal -> '
+                'modellang_core.logic.helper -> modellang_core.logic.modal_language',
+            ),
+            (
+                {
+                    'logic/__init__': '',
+                    'logic/prover': 'from . import strategies',
+                    'logic/strategies': 'def plan():\n    from .search import solve',
+                    'logic/search': 'from .prover import Prover',
+                },
+                'Prover imports search: modellang_core.logic.prover -> '
+                'modellang_core.logic.strategies -> modellang_core.logic.search',
+            ),
+            (
                 {'prover': 'from .cli import main', 'cli': ''},
                 'Reasoning imports client: modellang_core.prover -> modellang_core.cli',
             ),
@@ -472,6 +536,8 @@ class TestArchitecture:
         ids=[
             'cycle',
             'indirect-editor',
+            'indirect-modal-adapter',
+            'indirect-proof-search',
             'cli',
             'kernel-core',
             'kernel-third-party',

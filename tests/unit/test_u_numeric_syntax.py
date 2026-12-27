@@ -9,7 +9,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core.numeric_syntax import COMPARISON_TOKENS, number, split
+from modellang_core.numeric_syntax import comparison, number
 
 # SECTION: TESTS
 
@@ -30,7 +30,7 @@ class TestNumericSyntax:
         operator : str
             Comparison token between operands.
         """
-        assert split(f'f(x < y) {operator} -1/2', COMPARISON_TOKENS) == (
+        assert comparison(f'f(x < y) {operator} -1/2', missing='missing operator') == (
             'f(x < y)',
             operator,
             '-1/2',
@@ -39,6 +39,11 @@ class TestNumericSyntax:
     def test_exact_decimal(self: Self) -> None:
         """Parse decimal probabilities without floating point rounding."""
         assert number('0.125', True) == Fraction(1, 8)
+
+    def test_missing_comparison(self: Self) -> None:
+        """Report the caller's diagnostic for a nested operator alone."""
+        with pytest.raises(ValueError, match='^missing operator$'):
+            comparison('f(x >= y)', missing='missing operator')
 
 
 # !SECTION
