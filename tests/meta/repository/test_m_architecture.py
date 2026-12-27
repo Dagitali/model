@@ -36,6 +36,7 @@ ENGINES = {
     'execution',
 }
 DOMAINS = {
+    'logic': {'truth_tables': 'truth_table'},
     'math': {
         'algebra': 'polynomial',
         'category': 'check_table',
@@ -292,7 +293,11 @@ class TestArchitecture:
         """Enforce the boundaries on the actual package."""
         root = ROOT / 'modellang_core'
         for module in ENGINES | CLIENTS | {'kernel'}:
-            assert (root / f'{module}.py').is_file(), module
+            if module in DOMAINS:
+                assert (root / module / '__init__.py').is_file(), module
+                assert not (root / f'{module}.py').exists(), module
+            else:
+                assert (root / f'{module}.py').is_file(), module
         check_boundaries(root)
 
     @pytest.mark.parametrize(
