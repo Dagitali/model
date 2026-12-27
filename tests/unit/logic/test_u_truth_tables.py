@@ -4,11 +4,12 @@
 Verify Boolean truth functions and classifications.
 """
 
+from itertools import product
 from typing import Self
 
 import pytest
 
-from modellang_core.logic.truth_tables import truth_table
+from modellang_core.logic.truth_tables import analyze, truth_table
 from modellang_core.syntax import Facts
 from modellang_core.validation import checked_file
 from tests import EXAMPLES
@@ -16,6 +17,26 @@ from tests import EXAMPLES
 # SECTION: CONSTANTS
 
 EXAMPLE = EXAMPLES / 'logic/propositions.model'
+
+# Index by the four output bits for FF, FT, TF, and TT, most significant first.
+FUNCTIONS = (
+    'false',
+    'P ∧ Q',
+    'P ∧ ¬Q',
+    'P',
+    '¬P ∧ Q',
+    'Q',
+    'P xor Q',
+    'P ∨ Q',
+    '¬(P ∨ Q)',
+    'P iff Q',
+    '¬Q',
+    'Q → P',
+    '¬P',
+    'P → Q',
+    '¬(P ∧ Q)',
+    'true',
+)
 
 # !SECTION
 
@@ -105,6 +126,56 @@ class TestTruthTables:
         table = truth_table(facts, expression, max_rows=len(rows))
         assert table['classification'] == classification
         assert table['rows'] == rows
+
+    @pytest.mark.parametrize('mask', range(16), ids=FUNCTIONS)
+    def test_boolean_functions(
+        self: Self,
+        facts: Facts,
+        mask: int,
+    ) -> None:
+        """
+        Compare every binary truth vector and both forms against its bits.
+
+        Parameters
+        ----------
+        facts : Facts
+            Checked declarations for both variables.
+        mask : int
+            Expected output bits in false-first assignment order.
+        """
+        expression = FUNCTIONS[mask]
+        result = analyze(facts, expression, cnf=True, dnf=True, max_rows=4)
+        assert result['valid'] is (mask == 15)
+        assert result['satisfiable'] is (mask != 0)
+        for formula in (expression, result['cnf'], result['dnf']):
+            table = truth_table(facts, formula)
+            outputs = {row[:-1]: row[-1] for row in table['rows']}
+            for index, (p, q) in enumerate(product((False, True), repeat=2)):
+                values = {'P': p, 'Q': q}
+                key = tuple(values[name] for name in table['variables'])
+                assert outputs[key] is bool(mask & (8 >> index))
+
+    def test_equivalence(
+        self: Self,
+        facts: Facts,
+    ) -> None:
+        """
+        Check every pair against independent truth vectors.
+
+        Parameters
+        ----------
+        facts : Facts
+            Declarations shared by the two formulas.
+        """
+        for left, right in product(range(16), repeat=2):
+            result = analyze(facts, FUNCTIONS[left], equivalent_to=FUNCTIONS[right])
+            assert result['equivalent'] is (left == right)
+            if left == right:
+                assert 'counterexample' not in result
+            else:
+                witness = result['counterexample']
+                index = 2 * witness.get('P', False) + witness.get('Q', False)
+                assert (left ^ right) & (8 >> index)
 
 
 # !SECTION

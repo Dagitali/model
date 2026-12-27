@@ -59,6 +59,18 @@ class TestTruthTableCommand:
         assert table['variables'] == ['P', 'lib.P']
         assert table['classification'] == 'contingency'
         assert len(table['rows']) == 4
+        result = invoke_json(
+            dict,
+            'truth-table',
+            path,
+            'lib.P',
+            '--equivalent-to',
+            'P',
+            '--cnf',
+            '--json',
+        )
+        assert result['counterexample'] == {'P': False, 'lib.P': True}
+        assert result['cnf'] == 'lib.P'
 
     def test_invalid(self: Self) -> None:
         """Reject undeclared operands, predicates, and nonpositive limits."""
@@ -106,6 +118,67 @@ class TestTruthTableCommand:
             'true\ttrue\ttrue',
             'Classification: contingency',
         ]
+
+    def test_analysis(self: Self) -> None:
+        """Compare implication and material disjunction despite the axioms."""
+        args = ('truth-table', EXAMPLE, 'P → Q')
+        assert cli_output(*args, '--analyze').splitlines() == [
+            'Valid: false',
+            'Satisfiable: true',
+        ]
+        assert invoke_json(
+            dict,
+            *args,
+            '--equivalent-to',
+            '¬P ∨ Q',
+            '--cnf',
+            '--dnf',
+            '--max-terms',
+            '3',
+            '--json',
+        ) == {
+            'valid': False,
+            'satisfiable': True,
+            'equivalent': True,
+            'cnf': '¬P ∨ Q',
+            'dnf': '(¬P ∧ ¬Q) ∨ (¬P ∧ Q) ∨ (P ∧ Q)',
+        }
+
+    def test_comparison_scope(self: Self) -> None:
+        """Compare the union and convert only the first formula."""
+        args = ('truth-table', EXAMPLE, 'P', '--equivalent-to', 'Q')
+        assert '4 rows required' in cli_error(*args, '--max-rows', '2')
+        assert invoke_json(dict, *args, '--cnf', '--json') == {
+            'valid': False,
+            'satisfiable': True,
+            'equivalent': False,
+            'counterexample': {'P': False, 'Q': True},
+            'cnf': 'P',
+        }
+        assert 'undeclared' in cli_error(
+            'truth-table',
+            EXAMPLE,
+            'true',
+            '--equivalent-to',
+            'Missing',
+        )
+
+    def test_conversion_limits(self: Self) -> None:
+        """Reject large forms without emitting a partial result."""
+        args = ('truth-table', EXAMPLE)
+        assert 'requires' in cli_error(*args, 'P', '--max-terms', '1')
+        assert 'positive' in cli_error(*args, 'P', '--cnf', '--max-terms', '0')
+        for formula, kind in [('P ∧ Q', 'CNF clauses'), ('P ∨ Q', 'DNF terms')]:
+            error = cli_error(
+                *args,
+                formula,
+                '--cnf',
+                '--dnf',
+                '--max-terms',
+                '2',
+                '--json',
+            )
+            assert f'3 {kind} required' in error and '--max-terms' in error
 
 
 # !SECTION
