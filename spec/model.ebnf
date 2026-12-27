@@ -264,7 +264,11 @@ label = ? Unicode word, optionally followed by words, spaces, apostrophes and hy
 imports = "imports", block, import, { import }, DEDENT ;
 import = id, ":", ( relativePath | standard | packageImport ), NL ;
 packageImport = "pkg.", ? lowercase package name from model.toml ? ;
-standard = "std.logic" | "std.sets" | "std.numbers" | "std.algebra" | "std.geometry" | "std.relations" | "std.functions" | "std.number_theory" | "std.probability" | "std.statistics" ;
+standard = "std.algebra" | "std.astronomy" | "std.biology" | "std.category"
+         | "std.chemistry" | "std.computer_science" | "std.functions" | "std.geology"
+         | "std.geometry" | "std.logic" | "std.meteorology" | "std.number_theory"
+         | "std.numbers" | "std.physics" | "std.probability" | "std.relations"
+         | "std.sets" | "std.si" | "std.statistics" ;
 classes = "classes", block, class, { class }, DEDENT ;
 class = [ "-" ], id, ( [ ":" ], NL | block, (class, { class } | classField, { classField }), DEDENT ) ;
 classField = ("is" | "equivalent_to" | "disjoint_with" | "implies"), ":", (ref | "[", ref, {",", ref}, "]"), NL
@@ -361,8 +365,13 @@ arguments = expression, {",", expression} ;
 numericType = "Natural" | "Integer" | "Rational" | "Real" | "ℕ" | "ℤ" | "ℚ" | "ℝ" ;
 
 legacy = "ontology", id, ".", NL, "version", ":", version, NL, { legacyStatement, ".", NL } ;
-legacyStatement = ["prove"], atom | ("rule" | "theorem"), id, ":", "if", body, "then", atom
-                | "select", variable, {",",variable}, "where", body ;
+legacyStatement = ["prove"], legacyAtom
+                | ("rule" | "theorem"), id, ":", "if", legacyBody, "then", legacyAtom
+                | "select", variable, {", ", variable}, "where", legacyBody ;
+legacyBody = legacyAtom, { "and", legacyAtom } ;
+legacyAtom = legacyTerm, "is a", id | legacyTerm, "has", legacyRole, legacyTerm ;
+legacyRole = ? identifier other than isa ? ;
+legacyTerm = variable | id | numeral ;
 block = ":", NL, INDENT ;
 term = variable | constant ;
 constant = ref | numeral ;
