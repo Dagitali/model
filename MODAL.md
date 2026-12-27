@@ -24,7 +24,7 @@ See [Knowledge and belief] for agent-specific alternatives and nested claims.
 
 ## Start with the Weather
 
-Run these commands after `uv sync` in the extracted MODEL directory.
+Run these commands after `uv sync` in the repository root.
 
 ```sh
 uv run model prove examples/modal/weather.model
@@ -76,8 +76,13 @@ world.  This convention does not assign integer values.  Inconsistent premises a
 
 - PROVED means every admissible assignment satisfies the goal.
 - REFUTED means every admissible assignment falsifies the goal.
-- UNKNOWN normally means both outcomes are possible.  The countermodel shows an assignment making
-  the goal false.  Solver timeouts can also yield UNKNOWN.
+- UNKNOWN without a solver diagnostic means both outcomes are possible.  The countermodel shows an
+  assignment making the goal false.
+
+If a goal check times out, MODEL returns UNKNOWN with a `reason`.  If it already found a
+countermodel, it includes that assignment too.  A countermodel alone establishes that the goal can
+be false.  Refuting a local goal also requires ruling out every satisfying assignment.  An
+inconclusive premise check stops validation before MODEL can issue a goal verdict.
 
 The [open version] intentionally leaves impossibly Sunny unresolved.  Compare revisions of the
 bundled database.
@@ -91,9 +96,10 @@ uv run model db modal "$db" Weather Actual 'impossibly Sunny' --at 2
 Revision 1 returns UNKNOWN.  Revision 2 returns PROVED.  The same API in Python is
 `db.modal("Weather", "Actual", "impossibly Sunny", at=2)`.  A revision number or timestamp selects
 the stored frame.  Local facts stay out of timeless database rows.  The query evaluates its formula
-against the saved frame.  Use model prove to run all declared goals, laws, and scenarios.  The ask
-and db modal commands report query results as JSON.  The prove command exits with 1 if any
-obligation is unresolved or refuted.
+against the saved frame.  Use `model prove` to run all declared goals, laws, and scenarios.  The
+`model modal ask` and `model db modal` commands return JSON and exit with 0 for any completed query,
+including a REFUTED or UNKNOWN result.  The `model prove` command exits with 1 if any obligation is
+unresolved or refuted.
 
 ## Formula Reference
 
@@ -111,6 +117,12 @@ An empty successor set makes necessity true and possibility false.  Modal possib
 probability.  An unassigned proposition may be undecided even when the frame has exactly one
 successor.  Contingency then fails because no single assignment gives that successor both truth
 values.
+
+MODEL validates the entire formula before applying these rules.  For example, with `domain: [Alice]`
+at a world with no successors, `necessarily Teacher(Alice)` is PROVED.  `necessarily Teacher(Bob)`
+is an input error because Bob is outside the declared domain.  Class inclusion still requires a
+nonempty domain, and agent names must be declared even inside a nested formula that reaches no
+worlds.
 
 Prefix operators bind most tightly, followed by ∧, ∨, ⇒, ⇔.  Implication associates to the right.
 Use parentheses to make nesting clear.  ASCII forms include not, and, or, implies, iff, !, &, |, ->,
@@ -169,7 +181,8 @@ actual world.
 2. With `select: accessible`, the [selection example] filters the successors of the origin by the
    assumptions and any local rules.  At least one compatible successor must be possible.  The
    conclusion must hold at every compatible successor in each assignment admitting a match.  MODEL
-   reports an error if none can match.
+   reports an error if none can match.  If the solver cannot determine whether any successor
+   matches, the scenario returns UNKNOWN with the solver's reason.
 
 A scenario without a selection policy or rules is rejected.  Neither mode chooses a closest world or
 infers causal laws.
@@ -184,10 +197,10 @@ uv run model modal roundtrip 'If it rains, the ground must be wet.'
 
 These commands translate one formula fragment.  Supply the frame and domain in the ontology where
 the formula is used.  The round trip verifies the normalized syntax tree.  In Python use
-encode_modal and decode_modal from modellang_core.  Supported phrases include “Alice might be a
-teacher”, “Alice must be a person”, “Alice cannot be a student”, modal prefixes, and the
+`encode_modal` and `decode_modal` from `modellang_core`.  Supported phrases include “Alice might be
+a teacher”, “Alice must be a person”, “Alice cannot be a student”, modal prefixes, and the
 rain/wet-ground conditional.  Probability expressions and arbitrary prose are outside this grammar.
-Use model modal explicitly because the earlier general English translator treats “might” as
+Use `model modal` explicitly because the earlier general English translator treats “might” as
 tentative evidence.
 
 [Knowledge and belief]: AGENTS_LOGIC.md

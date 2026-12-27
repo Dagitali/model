@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Validate modal formulas even at worlds without successors.  Preserve solver uncertainty when
+  checking scenario compatibility and include timeout reasons with available countermodels.
 - Locate causal graph errors at the affected declarations and document mixed observations and
   interventions in the CLI help.
 - Report invalid fuzzy and probability proofs at the original proof bullet and invalid probability
