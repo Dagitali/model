@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_logic` module.
+:mod:`tests.unit.logic.test_u_init` module.
 
 Test line-oriented parsing, rendering, and typed Horn proof replay.
 
