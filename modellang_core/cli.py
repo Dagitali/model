@@ -211,7 +211,12 @@ HELP_TOPICS = {
     'check': 'usage: model check FILE\nValidate syntax and premises without requiring every goal to hold.',
     'lint': 'usage: model lint FILE [--json]\nReport problems and warnings in a source file.',
     'verify': 'usage: model verify PROOF [--against SOURCE]\nReplay a certificate or check it against the original source.',
-    'explain': 'usage: model explain FILE [--max-rows N] [--level beginner|formal] [--format text|latex]\nShow Horn proof steps or explain propositional arguments and counterexamples.',
+    'explain': (
+        'usage: model explain FILE [--level beginner|formal] [--format text|latex] [--max-rows N]\n'
+        'Show Horn proof steps or explain propositional arguments and counterexamples.\n'
+        'LaTeX is available only for Horn proofs. --max-rows applies only to propositional arguments.\n'
+        'A completed explanation exits with status 0, even for an INVALID argument.'
+    ),
 }
 ACTIONS = [name for name in HELP_TOPICS if name != 'lsp'] + list(FILE_HELP)
 HELP_TOPICS.update(
