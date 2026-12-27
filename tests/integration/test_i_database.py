@@ -39,6 +39,20 @@ class TestDatabase(routes.RouteStoreSuite, SubtestSuite):
         modules = checked_field(exported, 'modules', dict)
         assert 'Geo' in modules
 
+    def test_at_relation(self: Self) -> None:
+        """Distinguish a relation named at from a trailing date filter."""
+        self.db.load(ROUTES.replace('direct', 'at'))
+        query = 'SELECT ?end FROM Routes WHERE A at ?via AND ?via at ?end'
+        assert self.db.query(query)['rows'] == [['Routes.C']]
+        assert self.db.query(query, plan=True)['patterns'] == [
+            ('Routes.at', 'Routes.A', '?via', False),
+            ('Routes.at', '?via', '?end', False),
+        ]
+        assert self.db.why('Routes', 'A at B')[0]['asserted']
+        assert self.db.query(query + ' AT 2024-01-01')['rows'] == [['Routes.C']]
+        with pytest.raises(ValueError, match='expected YYYY-MM-DD'):
+            self.db.query(query + ' AT yesterday')
+
     def test_backup(self: Self) -> None:
         """Read back a snapshot backup."""
         dest = self.file.with_suffix('.copy')
