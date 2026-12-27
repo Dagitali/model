@@ -191,6 +191,56 @@ class TestTemporal:
         assert adjacent['rows'] == [['Atlas.Plaza']]
         assert inside['rows'] == [['Atlas.Building'], ['Atlas.Campus']]
 
+    @pytest.mark.parametrize(
+        ('declarations', 'column', 'message'),
+        [
+            ('Missing: [inside]', 3, 'Missing: expected class'),
+            ('Place: [inside, near]', 19, "unknown spatial predicate 'near'"),
+            ('Place: [above]', 3, 'below already denotes a class'),
+            (
+                'Place: [inside]\n  Site: [inside]',
+                3,
+                'duplicate spatial predicate inside',
+            ),
+            (
+                'Place: [inside]\n  Site: [contains]',
+                3,
+                'duplicate spatial predicate contains',
+            ),
+        ],
+    )
+    def test_spatial_declaration_errors(
+        self: Self,
+        declarations: str,
+        column: int,
+        message: str,
+    ) -> None:
+        """
+        Locate spatial errors on the domain that requested the relation.
+
+        Parameters
+        ----------
+        declarations : str
+            Spatial declarations ending in an invalid domain or relation.
+        column : int
+            One-based location of the declaration or unknown name.
+        message : str
+            Expected diagnostic detail.
+        """
+        source = f"""ontology: Atlas
+version: 1
+classes:
+  - Place
+  - Site
+  - below
+spatial:
+  {declarations}
+"""
+        (error,) = invoke_json(list, 'lint', '-', '--json', source=source, expected=2)
+        assert error['line'] == len(source.splitlines())
+        assert error['column'] == column
+        assert message in error['message']
+
     def test_spatial_errors(self: Self) -> None:
         """Detect incompatible spatial facts."""
         for bad in ('Campus inside Room', 'Room intersects Plaza', 'Plaza above Hall'):
