@@ -16,7 +16,7 @@ from itertools import combinations, permutations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from .logic.formulas import Parser
+from .logic.formulas import Parser, normalized
 from .logic.horn import ID, Proof, Rule
 from .logic.prover import Prover
 from .math.sequences import METHODS, SequenceConfig, patterns
@@ -209,16 +209,17 @@ def prepare(
         """
         tree = Parser(statement, module, facts.signatures).parse()
         goal = dict(kind=kind, statement=statement, english=english, tree=tree, **meta)
-        if tree in named:
+        key = normalized(tree)
+        if key in named:
             if kind == 'conjecture':
                 raise ValueError('duplicate conjecture ' + statement)
-            named[tree].update(goal)
+            named[key].update(goal)
             return
         if len(goals) >= 500:
             raise ValueError('discovery exceeds 500 goals; narrow the scope')
         if kind == 'conjecture':
             goal['named'] = True
-            named[tree] = goal
+            named[key] = goal
         goals.append(goal)
 
     if 'conjectures' in blocks:
@@ -231,7 +232,8 @@ def prepare(
                 and config.get('strategy', ('automatic',))[0] == 'automatic',
                 'expected named statement with automatic strategy',
             )
-            add('conjecture', statement, statement, name=name)
+            with config['statement'][1].locate_errors():
+                add('conjecture', statement, statement, name=name)
     if {'implication', 'inheritance'}.intersection(kinds):
         kind = 'implication' if 'implication' in kinds else 'inheritance'
         for a, b in permutations(names, 2):
