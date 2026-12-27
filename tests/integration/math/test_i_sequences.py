@@ -21,6 +21,7 @@ TRIANGULAR_TERMS = '[1, 3, 6, 10, 15, 21, 28]'
 
 # !SECTION
 
+
 # SECTION: TESTS
 
 
@@ -29,7 +30,7 @@ class TestSequenceDiscovery:
 
     def test_no_interpolation_from_single_difference(self: Self) -> None:
         """Require enough differences to justify interpolation."""
-        assert discover(SEQUENCES.replace(TRIANGULAR_TERMS, '[1,3,8]')) == []
+        assert not discover(SEQUENCES.replace(TRIANGULAR_TERMS, '[1,3,8]'))
 
     def test_patterns(self: Self) -> None:
         """Compare candidate sequence patterns."""
