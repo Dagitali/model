@@ -99,13 +99,17 @@ structured result.  See [Unified reasoning] for the operation contract.
 | `select` | `query`, projected variables followed by `where` and a condition | `ontology`, `columns`, `rows` |
 
 Checking validates the declarations and premise consistency.  Use `model prove FILE` to discharge
-the proof obligations written in the file.  Questions and queries follow REPL syntax.  Supply a
-single line without comments.  The temporary command affects only its request.
+the proof obligations written in the file.  Supply each goal or query on a single line without
+comments.  The temporary command affects only its request.
 
-Use `PROVED` for an entailed goal, `DISPROVED` for an entailed opposite, `UNKNOWN` when neither
-follows, and `INCONCLUSIVE` when the solver cannot decide.  These are successful answers.  Query
-rows contain string tokens in projection order, with duplicates removed and rows sorted
-lexicographically.  Qualified names retain their namespace.
+For example, `v1.ask("P and Q", file="examples/logic/affirming-the-consequent.model")` returns
+`UNKNOWN` in its `status` field.  The axioms establish `Q` and `P → Q`, but leave `P` open.
+The same question in `examples/logic/propositions.model` is `PROVED` because `P` is an axiom.
+
+For `ask`, `PROVED` means the goal follows, `DISPROVED` means its opposite follows, and `UNKNOWN`
+means neither follows.  The solver returns `INCONCLUSIVE` when it cannot decide.  All four are
+successful responses.  Query rows contain string tokens in projection order, with duplicates removed
+and rows sorted lexicographically.  Qualified names retain their namespace.
 
 Python callers can also import `parse`, `close`, `verify`, `serialize`, and `dump_ir` from
 `modellang_core.v1`.  These expose the existing engine functions and Python-specific objects.  The

@@ -48,6 +48,7 @@ verify general claims.
 - [Applied Reasoning](#applied-reasoning)
   - [Mathematics and Logic](#mathematics-and-logic)
     - [Mathematical Structures](#mathematical-structures)
+    - [Propositional Logic](#propositional-logic)
     - [First-Order Logic](#first-order-logic)
     - [Construct a Proof Interactively](#construct-a-proof-interactively)
     - [Check a Proof](#check-a-proof)
@@ -298,6 +299,23 @@ python3 model.py run examples/math/numbers.model
 [MATHEMATICS.md] covers mathematical expressions.  Use evaluate for calculated values and theorems
 for claims.  The finite evaluator uses exact fractions.  Numeric quantifiers over infinite domains
 go to Z3.  Use check for consistency and run to test the claims.
+
+#### Propositional Logic
+
+Both files assume `P → Q`.  The first also assumes `P`, and the second assumes `Q`.  Which premise
+lets you derive a new conclusion?
+
+```sh
+uv run model explain examples/logic/propositions.model
+uv run model explain examples/logic/affirming-the-consequent.model
+uv run model truth-table examples/logic/propositions.model 'P → Q' --max-rows 4
+```
+
+The first explanation derives `Q` by modus ponens.  The second shows why `P` does not follow.  Set
+`P` to false and `Q` to true.  Both premises hold, but the proposed conclusion is false.
+
+The truth table includes all four assignments, even those excluded by the axioms.  The implication
+is false only when `P` is true and `Q` is false.  See [LOGIC.md] for equivalence and normal forms.
 
 #### First-Order Logic
 
@@ -657,9 +675,13 @@ python3 -m pytest -v
 | --- | --- |
 | `model run FILE` | Validate and execute calculations, proofs, and queries. |
 | `model prove FILE` | Verify entry-file lemmas, theorems, and ground proof requests. Skip calculations in the output and skip queries. No proof obligations is an input error. |
+| `model prove FILE --certificate` | Write a replayable certificate for a supported positive Horn derivation. |
+| `model verify PROOF [--against SOURCE]` | Replay the certificate. Supply the source to check that its premises and claims match. |
+| `model infer OPERATION FILE EXPRESSION` | Use `prove`, `select`, or `evaluate` for a single request. See [Unified reasoning] for engine selection and result fields. |
+| `model explain FILE` | Show Horn proof steps or check propositional arguments. Use `--level formal` for formal output, `--format latex` for Horn proofs, or `--max-rows N` to bound propositional enumeration. |
 | `model truth-table FILE EXPRESSION [--max-rows N] [--json]` | List every assignment and classify a quoted propositional formula. The default limit is 1,024 rows. |
 | `model truth-table FILE EXPRESSION --analyze [--equivalent-to FORMULA]` | Check validity, satisfiability, and optional equivalence. Show a counterexample if the formulas disagree. |
-| `model truth-table FILE EXPRESSION --cnf --dnf [--max-terms N]` | Generate either or both normal forms, with a default limit of 256 clauses or terms per form. |
+| `model truth-table FILE EXPRESSION [--cnf] [--dnf] [--max-terms N]` | Choose one or both normal forms. Each implies analysis and defaults to a limit of 256 clauses or terms per form. |
 | `model check FILE` | Check the snapshot and premise consistency without attempting requested proofs. |
 | `model lint FILE [--json]` | Parse, link, and check declarations. Report the first input error or all entry-file style warnings. Does not run solver checks. Finite calculations may be evaluated during compilation. |
 | `model format FILE [--table]` | Emit normalized source to stdout. Use a different output filename. |
@@ -669,12 +691,16 @@ python3 -m pytest -v
 | `model suggest FILE --adapter PATH` | Request a review-only JSON proposal from a trusted adapter. |
 | `model decode FILE` | Render typed statements with `--lang en` or `--lang es`. Basic statements decode to English. |
 
-Use `-` for standard input without imports.  Exit codes are 0 for success, 1 for warnings or
-unproved goals, and 2 for invalid input, missing dependencies, or consistency failures.  Diagnostics
-use one-based Unicode columns.  E001 identifies errors.  When no precise token is available, the
-location points to the affected declaration or the start of the file for a global error.  W001 flags
-trailing spaces, W002 an alias with no direct reference, W003 self-inclusion, and W004 a repeated
-fact.  An unreferenced import can still contribute premises.
+Use `-` for standard input without imports.  Exit codes are 0 for success, 1 for lint warnings or
+unproved goals, and 2 for invalid input, missing dependencies, or consistency failures.
+A completed `explain` or `truth-table` report exits with 0 even when it shows a counterexample.
+In the [affirming the consequent example](#propositional-logic), `explain` reports `INVALID`,
+while `prove` reports `UNKNOWN` and exits with 1.
+
+Source diagnostics use one-based Unicode columns.  E001 identifies errors.  When no precise token
+is available, the location points to the affected declaration or the start of the file for a
+global error.  W001 flags trailing whitespace, W002 an alias with no direct reference, W003
+self-inclusion, and W004 a repeated fact.  An unreferenced import can still contribute premises.
 
 ## Design Boundaries
 

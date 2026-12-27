@@ -131,6 +131,7 @@ Inspect the vocabulary and the statements before treating a translation as knowl
 | --- | --- |
 | Write rules, compact tables, or typed modules | [Native grammar] and [modules] |
 | Understand syntax, scope, precedence, and results | [Language reference] and [EBNF] |
+| Explain a deduction or find a counterexample | [Propositional logic] |
 | Compare numeric, modal, and logical claims | [Unified reasoning] |
 | Explore measurements or a scientific ontology | [SI] and [science examples] |
 | Inspect proofs or exchange with Lean | [Proofs] and [Lean] |
@@ -149,6 +150,7 @@ variable bindings, and import paths.  Use a file for imports so the resolver has
 [editor]: EDITOR.md
 [Native grammar]: LANGUAGE.md
 [Lean]: LEAN.md
+[Propositional logic]: LOGIC.md#explaining-arguments
 [modules]: MODULES.md
 [controlled language]: NATURAL_LANGUAGE.md
 [Proofs]: PROOFS.md

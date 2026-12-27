@@ -207,8 +207,10 @@ even if no alias occurs in the entry body.  Imported proof requests do not run. 
    missing derivation is not a negation.  Solver support identifies contributing premises, not a
    portable proof certificate.
 
-The CLI contract and diagnostic codes are in [README.md].  The reference implementation and tests
-accompany the specification.
+For propositional formulas, `truth-table` enumerates assignments independently of the axioms after
+checking premise consistency.  The `explain` command tests each conclusion against the axioms.  A
+counterexample to an argument satisfies every premise and falsifies the conclusion.  See [Logic] for
+enumeration limits and the [command reference] for exit codes and diagnostics.
 
 ## Explicit Negation and Three Outcomes
 
@@ -384,7 +386,7 @@ the sign cannot be determined.  See [Information theory].
 ## Unified Reasoning Requests
 
 SDK v1 `infer` accepts a single-line expression and one operation from `prove`, `evaluate`, and
-`select`.  A request is read-only.  The [routing and evidence contract] and [wire schema] define
+`select`.  A request is read-only.  The [routing and evidence contract] and [JSON Schema] define
 engine selection, result shapes, and errors.  Requests preserve the file's source header and proof
 rules.  Routing never retries a failed proof under another semantics.
 
@@ -431,17 +433,16 @@ rules.  Routing never retries a failed proof under another semantics.
 [physics guide]: ../PHYSICS.md
 [Probability semantics]: ../PROBABILITY.md
 [Proofs]: ../PROOFS.md
-[README.md]: ../README.md
 [routing and evidence contract]: ../REASONING.md
 [SDK v1]: ../SDK.md
 [Proof search]: ../SEARCH.md
 [Semantic normalization]: ../SEMANTICS.md
 [SI]: ../SI.md
 [Time and context]: ../TEMPORAL.md
+[command reference]: ../docs/worked-examples.md#command-reference
 [negation.model]: ../examples/negation.model
 [the integrated example]: ../examples/standard.model
 [contract cases]: conformance.json
 [Consolidated EBNF]: model.ebnf
 [shared cases]: sdk-v1-cases.json
 [JSON Schema]: sdk-v1.json
-[wire schema]: sdk-v1.json

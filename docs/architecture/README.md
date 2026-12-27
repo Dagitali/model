@@ -159,8 +159,9 @@ flowchart TD
 Parsing returns the ontology name, facts, rules, and commands.  Resolution must retain the source of
 each declaration so an error in an import points to that file.  The CLI keeps the verified proof,
 index, and optional prover for command execution.  The SDK check builds its summary from the
-validated program.  After binding a request, `reasoning._logic` calls `conversation.answer` for a
-ground goal or projects query bindings for a selection.
+validated program.  For ground questions, `reasoning._logic` calls `conversation.answer`.  For
+propositional questions that the ground binder cannot parse, it parses the formula and asks the
+prover for a verdict.  Selections project query bindings.
 
 `logic.horn.verify` checks the in-memory derivation against facts and rules.  `kernel.replay` checks
 serialized evidence both when the package creates a certificate and when a client verifies one.

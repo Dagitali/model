@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Clarify `model explain --help` so users can distinguish Horn and propositional options and
+  interpret the exit code when an argument has a counterexample.
 - Move `integers`, `symbolic`, `induction`, `probability`, and `information` into
   `modellang_core.math` and `revision` into `modellang_core.logic`.  Update direct imports of these
   modules.  Discovery and induction now share `modellang_core.math.sequences`.

@@ -32,14 +32,14 @@ paths.  For the request and response format, see the [local protocol].
 | Operation | Required input beyond source or file | Successful result |
 | --- | --- | --- |
 | `v1.check` | None | `CheckResult` with validity and fact and rule counts |
-| `v1.ask` | One ground goal | `AskResult` with status and explanation |
-| `v1.select` | Projection and where clause | `SelectResult` with columns and sorted rows |
-| `v1.infer` | Operation and expression | `InferResult` with engine evidence and optional values or rows |
+| `v1.ask` | One ground atom or propositional formula | `AskResult` with status and explanation |
+| `v1.select` | A projection and a `where` clause | `SelectResult` with columns and sorted rows |
+| `v1.infer` | `prove`, `select`, or `evaluate` and an expression | `InferResult` with engine evidence and optional values or rows |
 
 Supply exactly one of `source` and `file`.  A file provides a base directory for imports.  Python
 calls raise `v1.SDKError` for invalid requests or MODEL diagnostics.  The wire service returns an
-error envelope and continues with the next line.  An UNKNOWN verdict is a successful evaluation of a
-claim for which the engine lacks decisive evidence.
+error envelope and continues with the next line.  For `ask`, `UNKNOWN` means neither the goal nor
+its negation follows.  `INCONCLUSIVE` means the solver could not decide.
 
 ## Typed Clients
 

@@ -37,6 +37,7 @@ examples.  Check the [compatibility policy] before changing an ontology header.
 | Learn by doing | [Tutorials], [worked examples], [Examples] |
 | Configure an ontology project or editor | [Configuration reference] |
 | Write an ontology | [Language], [specification][language specification], [modules], [packages] |
+| Check an argument or generate a truth table | [Logic], [worked examples] |
 | Interpret a result | [Semantics], [proofs], [reasoning], [search] |
 | Explore a domain | [Mathematics], [sciences], [database], [documents] |
 | Integrate MODEL | [SDK], [editor], [interoperability] |
@@ -116,6 +117,7 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [interoperability]: ../INTEROPERABILITY.md
 [Language]: ../LANGUAGE.md
 [MIT License]: ../LICENSE
+[Logic]: ../LOGIC.md
 [manual]: ../MANUAL.md
 [Mathematics]: ../MATHEMATICS.md
 [modules]: ../MODULES.md

@@ -88,6 +88,7 @@ The formatter keeps scripted theorems hierarchical even with --table.  Theorems 
 | --- | --- |
 | check | Well-formed input, script validation, and the applicable consistency checks |
 | prove | The requested obligations succeeded using the native engine and, for typed formulas, Z3 |
+| explain | MODEL completed a Horn explanation or a propositional argument check. Read the verdict to see whether the argument is valid. |
 | prove --certificate | Each goal has a replayable positive Horn derivation |
 | verify | The embedded claims follow from the embedded premises |
 | verify --against | In addition, the regenerated source manifest, premises, claims, and derivations match |
@@ -115,11 +116,15 @@ editing even a comment changes the manifest.  The manifest covers decoded UTF-8 
 normalized line endings, source headers, namespaces, and transitive imports, including bundled
 modules.  The separate uv.lock pins Python dependencies.
 
-The proof, explanation, and Lean commands use indented Horn sources.  They reject programs with
-first-order formulas, including imported axioms, and goals that require facts beyond explicit Horn
-closure.  Queries are outside the certificate.  Numeric computations, type constraints, and
-validation checks are outside replay.  Use ordinary prove for the broader solver fragment.  A failed
-generation can leave artifacts from an earlier run, so check exit status before consumption.
+Use `model prove` for solver-backed claims.  For [propositional arguments], `model explain` checks
+each conclusion against the axioms and prints a deduction or a counterexample.  A completed
+explanation exits with code 0 even when the argument is `INVALID`.  Keep these requests separate
+from Horn proof requests.  Only Horn explanations support `--format latex`.
+
+Portable certificates require positive Horn derivations.  Queries, numeric computations, type
+constraints, and solver checks are outside replay.  A failed generation can leave artifacts from an
+earlier run, so check the exit status before using them.  The [Lean guide] describes the separate
+export and verification workflow.
 
 ## File Formats
 
@@ -203,6 +208,8 @@ pairs normalize to the same operator.
 Here ≡ means logical equivalence.  Use congruent(a,b,m) for modular congruence and the equivalent
 section for ontology alignment.  The original divides(a,b) function remains available.
 
+[Lean guide]: LEAN.md
+[propositional arguments]: LOGIC.md#explaining-arguments
 [generated theorem]: examples/proofs/squares.lean
 [squares.model]: examples/proofs/squares.model
 [certificate]: examples/proofs/squares.modelproof
