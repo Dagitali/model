@@ -38,10 +38,12 @@ Maintainer Notes
 
 Every new `.model` file MUST declare `version: 1` exactly once.  This identifies the file format
 independently of the software release.  Native blocks and tables use strict declarations by default.
-Use `declarations: implicit` to introduce names as they occur.  Readers also accept earlier headers
-and headerless basic files.  Readers MUST honor the file header, reject unknown values, and reject
-unsupported sections.  Readers MUST NOT infer a header from the installed package.  The words MUST
-and MUST NOT identify requirements.  SHOULD identifies a recommended practice.
+Use `declarations: implicit` for [basic blocks and tables][Native grammar] that introduce names as
+they occur.  Omit that setting for imports, typed declarations, named propositions, and formula
+sections.  Readers also accept earlier headers and headerless basic files.  Readers MUST honor the
+file header, reject unknown values, and reject unsupported sections.  Readers MUST NOT infer a
+header from the installed package.  The words MUST and MUST NOT identify requirements.  SHOULD
+identifies a recommended practice.
 
 Use the EBNF for canonical structure after layout processing.  This specification controls context
 restrictions, precedence, and outcomes.  Linked domain references supply the unit tables, operators,
@@ -129,7 +131,9 @@ normalized meanings are specified in NATURAL_LANGUAGE.md.
 - Classes contain identifiers.  Nested names assert subclass edges.  An is_a list assigns multiple
   parents.  An instances scalar maps an entity to a class.  For a list, the key is the class and the
   list contains members.  Properties assert ground values and has_a asserts a common value for each
-  member.  An undeclared name in a typed file is invalid unless that construct declares it.
+  member.  An undeclared name in a typed file is invalid unless that construct declares it.  In
+  typed facts and proofs, `instance_of` aliases `is_a`.  With implicit declarations, `instance_of`
+  names a binary relation.  Use `is_a` for membership in either mode.
 - Signatures require domain and range once each.  Cardinality is optional, defaults to 0..*, and
   uses inclusive integer bounds.  Relations target classes and attributes target Natural,
   PositiveInteger, or Boolean.  Properties with distinct values accumulate.
@@ -143,7 +147,8 @@ normalized meanings are specified in NATURAL_LANGUAGE.md.
   variable, including a qualified name from a direct import.  Declarations assign no truth value.
   Reject undeclared names, conflicting declarations, and inconsistent premises.  The constants are
   `true` and `false`.  From highest to lowest precedence, the connectives are `¬`, `∧`, `⊕` (exactly
-  one operand is true), `∨`, `⇒`, and `⇔`.  Implication associates right.
+  one operand is true), `∨`, `⇒`, and `⇔`.  Implication associates right.  Other binary connectives
+  associate left.  See [Logic] for alternative spellings.
 - A formula block uses a closed expression per entry.  A single-line theorem is a formula
   with explicit binders.  Use a structured or tabular theorem for implicit Horn variables.  A
   definition binds its parameter and introduces a fresh class.  Qualified references have one direct

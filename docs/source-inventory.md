@@ -78,7 +78,9 @@ by filename.  For deeper packages, use a qualified label such as
 `[parser.py][math.expressions.parser.py]` to distinguish repeated filenames.  Use an em dash for a
 package with only an initializer.
 
-Shared [SI conversions], [element data], and [standard ontologies] remain at the package root.
+Shared [SI conversions] and [element data] remain at the package root.  The [standard ontologies]
+live in `modellang_core/stdlib/`.  The [standard vocabulary] lists their import names and
+namespaces.
 
 ## Invocation
 
@@ -187,6 +189,7 @@ built archives and test installed clients separately.
 [version.py]: ../modellang_core/version.py
 [Node client]: ../sdk/node/README.md
 [Language specification]: ../spec/SPEC.md
+[standard vocabulary]: ../spec/SPEC.md#linking-and-standard-vocabulary
 [domain suites]: ../tests/README.md#domain-suites
 [typed client]: ../tests/e2e/test_e_typed_client.py
 [architecture checks]: ../tests/meta/repository/test_m_architecture.py

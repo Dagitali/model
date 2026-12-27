@@ -55,6 +55,10 @@ Declaring a proposition leaves its truth value open.  Remove `premise` and the c
 the premises.  Each proposition needs a unique name.  Use `lib.P` for a proposition declared by an
 imported module with alias `lib`.  The constants `true` and `false` need no declaration.
 
+Use strict declarations for named propositions.  Importing `std.logic` supplies classes such as
+`Proposition` and `TrueStatement`.  Declaring an individual of one of those classes does not
+introduce a Boolean name for use in a formula.
+
 ## Explaining Arguments
 
 Run `model explain` on a propositional file to see how each lemma or theorem follows from the
@@ -211,7 +215,7 @@ and then theorems, regardless of section order.
 | Exclusive disjunction | ⊕ | xor, XOR |
 | Disjunction, inclusive | ∨ | or |
 | Implication | ⇒ | →, ->, =>, implies |
-| Biconditional | ⇔ | ↔, <->, <=>, iff |
+| Biconditional | ⇔ | ↔, ≡, <->, <=>, iff, equivalent |
 
 Use ?x, ?y after a quantifier to bind multiple variables.  The scope extends as far right as
 possible within the current parentheses.  Nested binders must use fresh names.  Parenthesize a

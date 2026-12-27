@@ -95,7 +95,11 @@ exported.  Only direct imports are addressable.  No implicit search across impor
 Names without a prefix are local.  A reference contains at most one dot.  Rule names and query
 labels are local to a module.
 
-These examples use UTF-8 `.model` files with `version: 1`.  Paths are relative to the importing
+Use a [standard import] such as `geo: std.geometry` for a bundled ontology or a [package import] for
+an installed dependency.  Both use the same alias syntax as a local file.  Imports require strict
+declarations, so omit `declarations: implicit`.
+
+These examples use UTF-8 `.model` files with `version: 1`.  Local paths are relative to the importing
 file.  The entry file's directory bounds the entire project, including resolved symlinks.  Absolute
 paths, network imports, missing files, cycles, more than 64 active modules, and distinct files
 claiming the same namespace are rejected.  A shared dependency loads once per resolved path.  Use a
@@ -179,6 +183,10 @@ UNKNOWN.
 - `encode` defaults to implicit declarations because basic English supplies no complete schema.
   `decode` rejects unsupported declarations to avoid silently dropping schema information.
 
-Exit codes are 0 for success, 1 for unknown proof obligations, and 2 for invalid input or schema
-violations.  The implementation is for small trusted files.  It does not perform general theorem
-proving about schema consistency.
+For `model prove` and `model run`, exit code 0 means all obligations were proved.  Any unmet
+obligation, including a disproved or unknown goal, gives 1.  Invalid input or schema violations give
+2.  The implementation is for small trusted files.  It does not perform general theorem proving
+about schema consistency.
+
+[package import]: PACKAGES.md
+[standard import]: spec/SPEC.md#linking-and-standard-vocabulary

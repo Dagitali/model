@@ -36,12 +36,13 @@ spaces in names.  No external schema or parser is needed.
 
 ### Core Grammar
 
-The following EBNF uses INDENT and DEDENT for two-space changes and NL for the end of a line.
-Spaces between tokens in atoms are required.  Separators may have surrounding spaces.
+The following EBNF shows the canonical header order for new files with implicit declarations.
+INDENT and DEDENT mark two-space changes and NL marks the end of a line.  Spaces between tokens in
+atoms are required.  Separators may have surrounding spaces.
 
 ```ebnf
-file       = { header | block | table } ;
-header     = "ontology:", id, NL ;
+file       = header, { block | table } ;
+header     = "ontology:", id, NL, "version: 1", NL, "declarations: implicit", NL ;
 block      = id, ":", NL, INDENT, entry, {entry}, DEDENT ;
 entry      = "-", atom, NL | "-", id, NL | key, ":", scalar, NL
            | key, ":", NL, INDENT, entry, {entry}, DEDENT
@@ -49,8 +50,10 @@ entry      = "-", atom, NL | "-", id, NL | key, ":", scalar, NL
 table      = id, ["[", digits, "]"], "{", id, {",", id}, "}", ":", NL,
              INDENT, row, {row}, DEDENT ;
 row        = cell, {",", cell}, NL ;
-atom       = term, "is_a", id | term, "has_a", role, term
-           | term, (role | "∈" | "⊆"), term ;
+atom       = [ "¬" | "not" ], unsigned ;
+unsigned   = term, ("is_a" | "is a"), id
+           | term, [ "has_a" | "has" ], role, term
+           | term, ("∈" | "⊆"), term ;
 body       = atom, {("∧" | "and"), atom} ;
 implication = body, "⇒", body ;
 term       = key | "?", id ;
@@ -65,9 +68,12 @@ nonzero    = "1" … "9" ;
 
 Scalar and cell types depend on the section below.  A cell holds a single nonempty value without
 commas.  A role is an identifier other than isa.  Infix relations additionally reserve is_a, has_a,
-is, and has.  The alternative atom operators “is a” and “has” are accepted.  Names are case
-sensitive.  Use ∧ for conjunction to avoid ambiguity with identifiers named and.  Numbers are opaque
-nonnegative integer symbols.  No arithmetic is performed.
+is, and has.  Use `is_a` or `is a` for membership.  With implicit declarations,
+`Tile instance_of Circle` asserts a binary relation named `instance_of`.  It does not establish
+`Tile is_a Circle`.
+
+Names are case sensitive.  Use ∧ for conjunction to avoid ambiguity with identifiers named and.
+Numbers are opaque nonnegative integer symbols.  No arithmetic is performed.
 
 ## Sections
 
@@ -160,8 +166,13 @@ memory.
 Each theorem substitutes fresh constants for its variables, adds temporary hypotheses, then runs
 inference in isolation.  No input can mention a fresh constant.  Substitution therefore generalizes
 the derivation.  The verifier checks each step against already established premises.  A trace shows
-one valid derivation.  UNKNOWN means no derivation was found.  There is no closed-world negation,
-contradiction detection, induction, general existential reasoning, or external proof certification.
+one valid derivation.
+
+Use `¬` or `not` to state an explicit negative fact.  For example, given only
+`not Tile is_a Circle`, the goal `Tile is_a Circle` is `DISPROVED`, while `Tile is_a Square` is
+`UNKNOWN`.  A missing fact does not establish its opposite.  If both signs of a fact are given or
+derived, MODEL rejects the inconsistent premises.  See [explicit negation] for the proof and
+certificate rules.
 
 Only the documented sections are implemented.  Imports, type checking, external serialization
 standards, and unrestricted natural-language translation are outside this subset.  Each file is
@@ -169,3 +180,4 @@ self-contained.
 
 [modules]: MODULES.md
 [language specification]: spec/SPEC.md
+[explicit negation]: spec/SPEC.md#explicit-negation-and-three-outcomes
