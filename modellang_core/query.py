@@ -21,6 +21,8 @@ if TYPE_CHECKING:
 # SECTION: CONSTANTS
 
 
+JOIN = re.compile(r'\s+AND\s+|\s*∧\s*', re.I)
+PATTERN = re.compile(rf'({TERM}) (?:has_a )?({REF})([+]?) ({TERM})')
 SELECT = re.compile(
     rf'SELECT (.+?) FROM ({ID})(?: AS OF ([0-9]+))? WHERE (.+?)(?: ORDER BY (\?{ID})(?: (ASC|DESC))?)?(?: LIMIT ([0-9]+))?',
     re.I | re.ASCII,
@@ -82,7 +84,7 @@ def bindings(
         text: str,
     ) -> tuple[str, str, str, bool]:
         """
-        Parse a signed query pattern and qualify its arguments.
+        Parse a query pattern and qualify its arguments.
 
         Parameters
         ----------
@@ -92,14 +94,14 @@ def bindings(
         Returns
         -------
         tuple
-            Predicate, arguments, and polarity.
+            Predicate, subject, object, and transitive traversal flag.
 
         Raises
         ------
         ValueError
             If the text is not a subject, predicate, and object pattern.
         """
-        m = re.fullmatch(rf'({TERM}) (?:has_a )?({REF})([+]?) ({TERM})', text)
+        m = PATTERN.fullmatch(text)
         if not m:
             raise ValueError('expected <subject> <predicate> <object>, got ' + text)
         x, p, plus, y = m.groups()
@@ -140,7 +142,10 @@ def window(
     from .temporal import day
 
     match = re.fullmatch(r'(.+?) (?:AT ([^ ]+)|DURING ([^ ]+) TO ([^ ]+))', text, re.I)
-    if not match:
+
+    # A final pattern such as "A at ?place" already has an object.
+    # Only a trailing clause outside that pattern can specify a date.
+    if not match or PATTERN.fullmatch(JOIN.split(text)[-1]):
         return text, None
     start = day(match[2] or match[3])
     end = start + 1 if match[2] else day(match[4])
@@ -215,7 +220,7 @@ def execute(
         Source text to interpret.
     plan : bool, optional
         Whether to describe the query plan.
-    at : object, optional
+    at : int or str, optional
         Revision or time at which to evaluate the query.
 
     Returns
@@ -249,7 +254,7 @@ def execute(
     rev = db._revision_row(scope, revision, 'query' if span else 'bindings')
     slices = snapshots(json.loads(rev['ir']), span) if span else []
     parse, counts = bindings(json.loads(rev['bindings']))
-    parts = re.split(r'\s+AND\s+|\s*∧\s*', body, flags=re.I)
+    parts = JOIN.split(body)
     require(len(parts) <= 32, 'at most 32 joined patterns')
     patterns = [parse(item) for item in parts]
     # Prefer constrained patterns and then joins on already bound variables.
@@ -264,7 +269,7 @@ def execute(
 
         Parameters
         ----------
-        row : object
+        row : tuple[str, str, str, bool]
             Current record in the input sequence.
 
         Returns
@@ -403,9 +408,9 @@ def why(
         Open database containing the requested revision.
     scope : str
         Namespace or context that limits the operation.
-    statement : object
+    statement : str
         Statement to inspect or render.
-    at : object, optional
+    at : int or str, optional
         Revision or time at which to evaluate the query.
 
     Returns
