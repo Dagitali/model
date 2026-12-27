@@ -33,6 +33,7 @@ supporting rules.  The [worked examples] walk through interactive sessions and l
 
 | Example | Command | Expected result |
 | --- | --- | --- |
+| [Modus ponens] | `model prove examples/logic/propositions.model` | Five proofs, including Q from P and P → Q |
 | [Explicit negation] | `model prove examples/negation.model` | Two proofs, including the claim that Tile is not a circle |
 | [Local imports] | `model run examples/modules/gallery.model` | Three proofs using imported declarations |
 | [Proof search] | `model search examples/search/geometry.model --goal tile_shape` | Proofs of `Geometry.square_polygon` and `Geometry.tile_shape` |
@@ -62,6 +63,7 @@ open whether `R` is a square.  Expect two `UNKNOWN` results and exit status 1.  
 [worked examples]: ../README.md#worked-examples
 [science guides]: ../SCIENCES.md
 [counterexample]: legacy/unknown.model
+[Modus ponens]: logic/propositions.model
 [Local imports]: modules/gallery.model
 [Explicit negation]: negation.model
 [Finite probability]: probability/dice.model
