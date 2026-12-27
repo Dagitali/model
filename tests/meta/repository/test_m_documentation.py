@@ -28,6 +28,60 @@ from . import ROOT
 # SECTION: FUNCTIONS
 
 
+def check_domain_inventory(
+    core: Path,
+    text: str,
+) -> None:
+    """
+    Compare domain rows and reference definitions with the source tree.
+
+    Parameters
+    ----------
+    core : Path
+        Root of the Python package.
+    text : str
+        Markdown source inventory.
+    """
+    section = text.partition('### Domain Implementations\n')[2]
+    table = section.partition('| --- | --- |\n')[2].partition('\n\n')[0]
+    paths = core.glob('*/**/*.py')
+    directories = {
+        parent for path in paths for parent in path.relative_to(core).parents
+    }
+    rows = []
+    expected = []
+    for relative in sorted(directories - {Path('.')}):
+        directory = core / relative
+        init = directory / '__init__.py'
+        assert init.is_file(), f'Missing package initializer: {init}'
+        domain = '.'.join(relative.parts)
+        label = f'{domain} package'
+        prefix = f'../{core.name}/{relative.as_posix()}'
+        expected.append((label, f'{prefix}/__init__.py'))
+        links = []
+        for module in sorted(directory.glob('*.py')):
+            if module == init:
+                continue
+            name = module.name
+            # Qualify nested labels so sibling packages can reuse filenames.
+            key = f'{domain}.{name}' if len(relative.parts) > 1 else name
+            links.append(f'[{name}][{key}]' if key != name else f'[{name}]')
+            expected.append((key, f'{prefix}/{name}'))
+        files = ', '.join(links) or '—'
+        rows.append(f'| [`{core.name}.{domain}`][{label}] | {files} |')
+    assert table.splitlines() == rows, 'Domain inventory rows differ from package files'
+
+    labels = {name.casefold() for name, _ in expected}
+    definitions = re.findall(r'(?m)^\[([^\]]+)\]:[ \t]+(\S+)', text)
+    actual = [
+        (name, url)
+        for name, url in definitions
+        if name.casefold() in labels
+        or re.fullmatch(r'\.\./modellang_core/[^/]+/.+\.py', url)
+    ]
+    assert sorted(actual) == sorted(expected), 'Domain reference definitions differ'
+
+
 def heading_targets(
     titles: Iterable[str],
 ) -> dict[str, str]:
@@ -190,23 +244,10 @@ class TestDocumentation(SubtestSuite):
 
     def test_domain_inventory(self: Self) -> None:
         """Match each domain row and its links to the sorted package files."""
-        text = (ROOT / 'docs/source-inventory.md').read_text(encoding='utf-8')
-        section = text.split('### Domain Implementations\n', 1)[1].split('\n## ', 1)[0]
-        rows = [line for line in section.splitlines() if line.startswith('| ')][2:]
-        definitions = re.findall(r'(?m)^\[([^\]]+)\]:\s+(\S+)', text)
-        packages = sorted((ROOT / 'modellang_core').glob('*/__init__.py'))
-        assert len(rows) == len(packages)
-        for row, init in zip(rows, packages, strict=True):
-            domain = init.parent.name
-            label = f'{domain} package'
-            files = sorted(path for path in init.parent.glob('*.py') if path != init)
-            links = ', '.join(f'[{path.name}]' for path in files)
-            assert row == f'| [`modellang_core.{domain}`][{label}] | {links} |'
-            for path in [init, *files]:
-                name = label if path == init else path.name
-                target = path.relative_to(ROOT).as_posix()
-                links_for_name = [url for key, url in definitions if key == name]
-                assert links_for_name == [f'../{target}'], name
+        check_domain_inventory(
+            ROOT / 'modellang_core',
+            (ROOT / 'docs/source-inventory.md').read_text(encoding='utf-8'),
+        )
 
     def test_duplicate_heading_targets(self: Self) -> None:
         """Preserve punctuation in labels and skip occupied suffixes."""
@@ -252,6 +293,52 @@ class TestDocumentation(SubtestSuite):
                 ):
                     assert heading_errors(markdown, brands=brands) == []
 
+    def test_nested_domain_inventory(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Distinguish repeated filenames and reject stale nested references.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated package tree.
+        """
+        core = tmp_path / 'modellang_core'
+        nested = core / 'logic' / 'proofs'
+        nested.mkdir(parents=True)
+        for package in (nested.parent, nested):
+            (package / '__init__.py').touch()
+            (package / 'search.py').touch()
+        text = """### Domain Implementations
+
+| Package | Implementation files |
+| --- | --- |
+| [`modellang_core.logic`][logic package] | [search.py] |
+| [`modellang_core.logic.proofs`][logic.proofs package] | [search.py][logic.proofs.search.py] |
+
+[logic package]: ../modellang_core/logic/__init__.py
+[logic.proofs package]: ../modellang_core/logic/proofs/__init__.py
+[logic.proofs.search.py]: ../modellang_core/logic/proofs/search.py
+[search.py]: ../modellang_core/logic/search.py
+"""
+        check_domain_inventory(core, text)
+        for invalid in (
+            text + '[old.py]: ../modellang_core/logic/old.py\n',
+            text + '[search.py]: ../modellang_core/logic/search.py\n',
+            text.replace('proofs/search.py', 'search.py'),
+            text.replace('[logic.proofs package]:', '[missing]:'),
+        ):
+            with pytest.raises(AssertionError, match='reference definitions'):
+                check_domain_inventory(core, invalid)
+        (nested / 'solver.py').touch()
+        with pytest.raises(AssertionError, match='inventory rows'):
+            check_domain_inventory(core, text)
+        (nested / '__init__.py').unlink()
+        with pytest.raises(AssertionError, match='Missing package initializer'):
+            check_domain_inventory(core, text)
+
     def test_pypi_links(self: Self) -> None:
         """Resolve package links against files on the intended main branch."""
         from markdown_it import MarkdownIt
@@ -286,6 +373,22 @@ class TestDocumentation(SubtestSuite):
     def test_release_indexes(self: Self) -> None:
         """Check staged Markdown indexes against their dated release notes."""
         render_records(ROOT, read_version(ROOT), check=True)
+
+    def test_root_module_inventory(self: Self) -> None:
+        """Account for each shared module once in the architecture map."""
+        guide = ROOT / 'docs/architecture/domain-subpackages.md'
+        section = guide.read_text(encoding='utf-8').partition(
+            '## Modules That Stay at the Top Level\n',
+        )[2]
+        rows = section.partition('\n## ')[0].splitlines()
+        stems = [
+            stem
+            for row in rows
+            if row.startswith('| ')
+            for stem in re.findall(r'`(\w+)`', row.split('|')[2])
+        ]
+        core = ROOT / 'modellang_core'
+        assert sorted(stems) == sorted(path.stem for path in core.glob('*.py'))
 
 
 # !SECTION
