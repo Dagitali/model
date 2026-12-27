@@ -137,6 +137,19 @@ class TestReasoning:
         alternatives = checked_field(r['evidence'][0], 'alternatives', list)
         assert alternatives[0]['worlds'] == ['Actual', 'Dry']
 
+    def test_propositions(self: Self) -> None:
+        """Prove a bare conclusion and keep unasserted propositions open."""
+        path = EXAMPLES / 'logic/propositions.model'
+        result = v1.infer('prove', 'Q', file=path)
+        assert result['status'] == 'PROVED'
+        explanation = result['evidence'][0]['explanation']
+        assert 'ModusPonens.premise' in explanation
+        assert 'ModusPonens.implication' in explanation
+        assert cli_output('infer', 'prove', path, 'Q').startswith('PROVED [logic] Q')
+        source = path.read_text(encoding='utf8').replace('  premise: P', '')
+        assert v1.ask('Q', source=source)['status'] == 'UNKNOWN'
+        assert v1.ask('true xor false', source=EMPTY)['status'] == 'PROVED'
+
     def test_query(self: Self) -> None:
         """Project query bindings."""
         for shape, values in [('Square', ['Tile']), ('Circle', [])]:

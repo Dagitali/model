@@ -36,6 +36,10 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Declare named propositions and combine them with Boolean constants, negation, conjunction,
+  disjunction, XOR, implication, and equivalence.  Reject undeclared propositions and inconsistent
+  premises before proving claims.
+
 ## [0.1.4] - 2026-12-26
 
 [MODEL v0.1.4] — Consistent runtime versions, automated release preparation, and checks for drift

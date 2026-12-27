@@ -1,0 +1,17 @@
+ontology: ModusPonens
+version: 1
+
+propositions:
+  - P
+  - Q
+
+axioms:
+  premise: P
+  implication: P → Q
+
+theorems:
+  conclusion: Q
+  both: P and Q
+  alternatives: P ∨ ¬Q
+  exclusive: P xor false
+  agreement: (P ↔ Q) ⇔ true

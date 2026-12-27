@@ -128,6 +128,15 @@ def link(
         ),
     )
 
+    propositions = sorted(
+        f'{m.namespace}.{key}'
+        for m in modules
+        for key, kind in m.symbols.items()
+        if kind == 'proposition'
+    )
+    if propositions:
+        facts.schema['propositions'] = propositions
+
     for m in modules:
         _, local, clauses, requests = m.program
         facts.declared.update(m.resolve(c, 'class') for c in local.declared)

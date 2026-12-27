@@ -6,6 +6,7 @@ Execute routed inference requests for the CLI, REPL, and SDK v1.
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 from typing import NoReturn, Protocol
@@ -21,12 +22,14 @@ from .conversation import answer
 from .evidence import Result as Result
 from .evidence import render as render
 from .execution import bind, project
+from .formulas import Parser
 from .logic import ID as ID
 from .routing import ENGINES as ENGINES
 from .routing import MEASURES as MEASURES
 from .routing import OPERATIONS as OPERATIONS
 from .routing import Request as Request
-from .validation import checked
+from .syntax import Facts
+from .validation import checked, prepare
 
 # SECTION: PROTOCOLS
 
@@ -51,7 +54,7 @@ def _logic(
     arg: str,
 ) -> AskResult | SelectResult:
     """
-    Evaluate a ground question or a variable projection.
+    Evaluate a ground question, propositional formula, or projection.
 
     Parameters
     ----------
@@ -68,13 +71,41 @@ def _logic(
     -------
     AskResult or SelectResult
         Verdict and explanation or projected bindings.
+
+    Raises
+    ------
+    ValueError
+        If the question cannot be resolved against the ontology.
     """
-    prepared, request = bind(
-        text,
-        'prove' if method == 'ask' else 'select',
-        arg,
-        path,
-    )
+    try:
+        prepared, request = bind(
+            text,
+            'prove' if method == 'ask' else 'select',
+            arg,
+            path,
+        )
+    except ValueError:
+        # Keep native ground questions on their existing evidence path.
+        if method != 'ask':
+            raise
+        prepared = prepare(text, path)
+        name, facts, _, _ = prepared.program
+        prover = prepared.prover
+        if not prover or not isinstance(facts, Facts):
+            raise
+        if 'propositions' not in facts.schema and not re.search(
+            r'\b(true|false)\b',
+            arg,
+        ):
+            raise
+        parser = Parser(arg, facts.module, facts.signatures)
+        tree = parser.parse()
+        status, detail = prover.verdict(prover.formula(tree, {}))
+        return {
+            'ontology': name,
+            'status': 'DISPROVED' if status == 'REFUTED' else status,
+            'explanation': detail,
+        }
     program = prepared.program
     name = program[0]
     if request[0] != 'select':
