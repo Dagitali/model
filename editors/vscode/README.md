@@ -46,8 +46,10 @@ workspace, install the CLI on the host running the extension.
 - Choose **MODEL: Start REPL** to experiment on a copy of the saved ontology.  Try
   `Every square is a rectangle.` in an empty session.  Type `:help` for shell commands or `:proof`
   for guided construction.
-- Inspect proof warnings and refutations in Problems as you edit.
-- Type a backslash followed by `forall`, `exists`, `implies`, or `nat` for mathematical completion.
+- Inspect proof results in Problems.  Disproved and refuted goals are errors.  Unresolved goals are
+  warnings.
+- Use the `stdimport` snippet to choose a bundled ontology.  Type a backslash followed by `forall`,
+  `exists`, `implies`, `xor`, or `nat` for mathematical completion.
 - Use Go to Definition, Find All References, and Rename Symbol on hierarchical declarations.  Rename
   excludes installed dependencies and tables.
 - Choose Format Document, or enable `editor.formatOnSave` for `model-lang`.

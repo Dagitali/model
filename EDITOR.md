@@ -71,6 +71,11 @@ inserts derived claims into your source.
    her goal UNKNOWN.  Open [strategies.model] for solver traces with induction hypotheses and
    individual checks.
 
+To compare opposite verdicts, open [negation.model].  Under `proofs`, remove `¬` from
+`¬Tile is_a Circle`.  The first goal becomes `DISPROVED` because a rule establishes its opposite.
+The second goal remains `PROVED`.  Each link opens the evidence for its own goal.  Undo the edit to
+restore both proofs.
+
 Proof links run native proof obligations on demand, independently of formatting.  A displayed result
 belongs to the current in-memory analysis.  Use `model prove FILE --certificate` and
 `model verify FILE.modelproof --against FILE` for portable Horn verification.  Substitute the actual
@@ -81,15 +86,20 @@ proof preview is an unsaved snapshot.
 
 | Action | Behavior |
 | --- | --- |
-| Problems | Current syntax, type, import, consistency, and lint diagnostics. Refuted goals are errors. Unresolved goals and blocked analogy transfers are warnings. An invalid dependency points back to the import. |
+| Problems | Current syntax, type, import, consistency, and lint diagnostics. `DISPROVED` and `REFUTED` are errors. Unresolved goals and blocked analogy transfers are warnings. An invalid dependency points back to the import. |
 | Trigger Suggest | Section names, keywords, and declarations from the current file. A period after an import alias lists symbols in the imported file. |
-| Type a backslash | Complete mathematical symbols such as \forall, \exists, \implies, \iff, \in, \subseteq, \nat, \real, and \divides. |
+| Type a backslash | Complete mathematical symbols such as `\forall`, `\exists`, `\implies`, `\iff`, `\xor`, `\in`, `\subseteq`, `\nat`, `\real`, and `\divides`. |
 | Hover | See a declaration, property signature, or keyword description. |
 | Go to Definition | Navigate to a declaration or open the file behind an import. |
 | Find All References | Inspect references by source file and import alias. |
 | Rename Symbol | Preview coordinated edits to classes, individuals, and properties. The server parses the affected sources with proposed edits before returning a workspace edit. |
 | Go to Symbol in Editor | List hierarchical declarations and named claims. |
 | Format Document | Normalize key spacing and trailing whitespace without flattening hierarchies, reordering statements, or deleting comments. |
+
+In a new file, use the `ontology` snippet to insert the ontology and version headers.  Use
+`stdimport` to choose a bundled ontology, or type `std.` after an import alias and select a
+completion.  For a propositional example, open [propositions.model] and replace `xor` with `⊕` using
+`\xor`.  The verdict stays the same.
 
 To enable automatic formatting when you save, merge these language-specific settings into your user
 settings.
@@ -132,15 +142,17 @@ sequenceDiagram
 ## Imports and Refactoring
 
 Open the folder containing your .model sources.  Edit [gallery.model] and follow geo.Square to its
-local declaration.  Local imports see open, unsaved buffers.  Standard modules and locked package
-sources are resolved from disk.  For the project example, run
-`model sync projects/lesson --frozen --offline` from the extracted directory before opening
-projects/lesson/src/main.model.  Use `model lock` after intentional edits to a locked project.  The
-server does not change locks, fetch packages, or invoke AI adapters.
+local declaration.  Local imports see open, unsaved buffers.  Definitions, references, and rename
+edits use the URI the editor supplied for each open file, even when the path contains a symbolic
+link.  Standard modules and locked package sources are resolved from disk.
+
+For the project example, run `model sync projects/lesson --frozen --offline` from the source root
+before opening `projects/lesson/src/main.model`.  Use `model lock projects/lesson` after intentional
+edits to the lesson.  The server does not change locks, fetch packages, or invoke AI adapters.
 
 Rename is limited to hierarchical declarations.  It excludes managed dependencies, standard modules,
-and table sources.  Variables, rule names, aliases, and arbitrary strings are outside rename
-support.  Rename checks syntax and binding, not meaning.  Review the preview and rerun proofs,
+and table sources.  Variables, propositions, rule names, aliases, and arbitrary strings are outside
+rename support.  Rename checks syntax and binding, not meaning.  Review the preview and rerun proofs,
 especially for public names.  Generated concept URIs change with names unless pinned.  Labels and
 comments stay untouched.  To preserve a public URI, assign the old URI to the new symbol explicitly.
 
@@ -177,7 +189,9 @@ workspace.
 [release archive]: docs/releases/README.md
 [transfer.model]: examples/analogy/transfer.model
 [geometry.model]: examples/construct/geometry.model
+[propositions.model]: examples/logic/propositions.model
 [gallery.model]: examples/modules/gallery.model
+[negation.model]: examples/negation.model
 [squares.model]: examples/proofs/squares.model
 [strategies.model]: examples/proofs/strategies.model
 [campus.model]: examples/semantics/campus.model

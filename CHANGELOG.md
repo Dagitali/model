@@ -36,6 +36,11 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Preserve open document URIs in language server navigation and rename edits when filesystem paths
+  resolve through symbolic links.
+- Keep disproved goals, diagnostics, and proof links on the correct editor lines.  Complete domain
+  section names and `\xor`, highlight propositional syntax, and offer all bundled ontologies in the
+  VS Code import snippet.
 - Include qualified proposition names in `model docs` and use Title Case for generated headings.
 - Reject empty or malformed `model install --sha256` values.  Accept either hexadecimal case and
   install the exact archive bytes checked against the supplied digest.
