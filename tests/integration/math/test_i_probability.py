@@ -330,6 +330,25 @@ prove:
             )
 
     @pytest.mark.parametrize('plan', [False, True], ids=['execute', 'plan'])
+    def test_query_incomplete_condition(
+        self: Self,
+        plan: bool,
+    ) -> None:
+        """
+        Reject incomplete evidence before enumerating any events.
+
+        Parameters
+        ----------
+        plan : bool
+            Whether to request a plan instead of query results.
+        """
+        query = EVENT_QUERY.replace('?event)', '?event given Warm and)')
+        with Database(':memory:') as db:
+            db.load(WEATHER)
+            with pytest.raises(ValueError, match='incomplete modal expression'):
+                db.query(query, plan=plan)
+
+    @pytest.mark.parametrize('plan', [False, True], ids=['execute', 'plan'])
     def test_query_missing_weights(
         self: Self,
         plan: bool,
@@ -370,6 +389,26 @@ prove:
             assert conditional['probabilities'] == {'Overcast': '1', 'Warm': '3/5'}
             assert db.query(EVENT_QUERY + ' LIMIT 1')['rows'] == [['Warm']]
             assert 'plan' in db.query(EVENT_QUERY, plan=True)
+
+    def test_query_without_events(self: Self) -> None:
+        """Reject zero-mass evidence even when no candidates exist."""
+        source = """ontology: Weather
+version: 1
+worlds:
+  Only:
+    weight: 1
+    facts: []
+modal:
+  valuation: complete
+"""
+        with Database(':memory:') as db:
+            db.load(source)
+            assert db.query(EVENT_QUERY)['rows'] == []
+            query = EVENT_QUERY.replace('?event)', '?event given Absent)')
+            assert db.query(query, plan=True)['events'] == []
+            assert db.query(query.replace('Absent', 'not Absent'))['rows'] == []
+            with pytest.raises(ValueError, match='zero-probability evidence'):
+                db.query(query)
 
     def test_revision_read(self: Self) -> None:
         """Read metadata and the weighted frame from the same stored row."""
