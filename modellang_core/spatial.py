@@ -47,21 +47,25 @@ def install(
         Root of the indented declarations to read.
     """
     for cls, s, node in block.mapping():
-        domain = module.resolve(cls, 'class')
+        with node.locate_errors():
+            domain = module.resolve(cls, 'class')
         node.check(
             s.startswith('[') and s.endswith(']'),
             'expected a list of spatial predicates',
         )
-        names = set(fields(s[1:-1]))
-        node.check(names <= INVERSE.keys(), 'unknown spatial predicate')
-        names |= {INVERSE[p] for p in names}
+        names: set[str] = set()
+        for name in fields(s[1:-1]):
+            node.check(name in INVERSE, f'unknown spatial predicate {name!r}')
+            for relation in (name, INVERSE[name]):
+                node.check(
+                    module.namespace + '.' + relation not in module.signatures,
+                    'duplicate spatial predicate ' + relation,
+                )
+                names.add(relation)
         for p in sorted(names):
             full = module.namespace + '.' + p
-            node.check(
-                full not in module.signatures,
-                'duplicate spatial predicate ' + p,
-            )
-            module.declare(p, 'predicate')
+            with node.locate_errors():
+                module.declare(p, 'predicate')
             module.signatures[full] = Signature('relation', domain, domain)
             rules = module.program[2]
             rules.append(
