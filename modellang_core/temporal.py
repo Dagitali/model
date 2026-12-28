@@ -150,7 +150,7 @@ def install(
                 module.declare(role, 'class')
                 module.program[1].declared.add(role)
                 label = who + '.' + role
-                if len(node.children) == 1 and node.children[0].text == 'undated':
+                if len(node.children) == 1 and node.children[0].leaf() == 'undated':
                     module.events[label] = None
                 else:
                     module.events[label] = module.periods[label] = interval(node)
