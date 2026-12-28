@@ -51,6 +51,7 @@ DOMAINS = {
         'prover': 'Prover',
         'revision': 'Snapshot',
         'search': 'search_proofs',
+        'solver': 'check_claim',
         'strategies': 'build',
         'truth_tables': 'truth_table',
     },
@@ -193,15 +194,18 @@ def check_boundaries(root: Path) -> None:
                 'Recurrence imports consumer: ' + ' -> '.join(route),
             )
 
-    translator = f'{root.name}.math.symbolic'
     orchestration = {
         f'{root.name}.logic.{name}' for name in ('prover', 'search', 'strategies')
     }
-    for route in dependency_paths(graph, [translator]):
-        if route[-1] in orchestration:
-            raise AssertionError(
-                'Symbolic translation imports proof engine: ' + ' -> '.join(route),
-            )
+    for module, label in (
+        ('math.symbolic', 'Symbolic translation'),
+        ('logic.solver', 'Solver'),
+    ):
+        for route in dependency_paths(graph, [f'{root.name}.{module}']):
+            if route[-1] in orchestration:
+                raise AssertionError(
+                    f'{label} imports proof engine: ' + ' -> '.join(route),
+                )
 
     evaluator = f'{root.name}.logic.modal'
     adapter = f'{root.name}.logic.modal_language'
@@ -516,6 +520,16 @@ class TestArchitecture:
             ),
             (
                 {
+                    'logic/__init__': '',
+                    'logic/solver': 'from . import helper',
+                    'logic/helper': 'def run():\n    from .prover import Prover',
+                    'logic/prover': '',
+                },
+                'Solver imports proof engine: modellang_core.logic.solver -> '
+                'modellang_core.logic.helper -> modellang_core.logic.prover',
+            ),
+            (
+                {
                     'math/__init__': '',
                     'math/induction': 'from .helper import fit',
                     'math/helper': 'def fit():\n    from ..discovery import prepare',
@@ -683,6 +697,7 @@ class TestArchitecture:
             'indirect-modal-adapter',
             'indirect-proof-search',
             'indirect-symbolic-prover',
+            'indirect-solver-prover',
             'indirect-induction-discovery',
             'sequence-database',
             'induction-query',
