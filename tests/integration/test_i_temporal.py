@@ -360,6 +360,50 @@ class TestTemporalExamples(SubtestSuite):
             expected=1,
         )
 
+    def test_reordered_bounds(self: Self) -> None:
+        """Resolve reversed field order in both kinds of dated declaration."""
+        source = """ontology: Dates
+version: 1
+intervals:
+  Term:
+    until: 2024-03-01
+    from: 2024-02-29
+timeline:
+  Alice:
+    Student:
+      until: 2024-03-01
+      from: 2024-02-29
+temporal:
+  - Alice.Student equals Term
+"""
+        output = cli_output('prove', '-', source=source)
+        assert 'PROVED goal Alice.Student equals Term' in output
+
+    def test_undated_block(self: Self) -> None:
+        """Reject a date hidden beneath an undated marker at its source."""
+        source = """ontology: Dates
+version: 1
+timeline:
+  Alice:
+    Student:
+      undated
+        at: 2024-02-29
+"""
+        (error,) = invoke_json(list, 'lint', '-', '--json', source=source, expected=2)
+        assert (error['code'], error['line'], error['column']) == ('E001', 6, 7)
+        assert 'unexpected nested block' in error['message']
+
+    def test_undated_chain(self: Self) -> None:
+        """Handle a chain of undated facts."""
+        story = f'{ORDERED} Alice was a teacher before becoming a principal.'
+        s = checked_field(compile_time(story), 'model', str)
+        query = '\ntemporal:\n  - Alice.Student before Alice.Principal\n'
+        out = cli_output('prove', '-', source=s + query)
+        assert 'Alice.Teacher before Alice.Principal' in out
+        assert 'Alice.Student before Alice.Teacher' in out
+        with pytest.raises(ValueError, match='inconsistent or inconclusive'):
+            compile_time(f'Alice became a student in 2024. {ORDERED}')
+
     def test_roundtrip(self: Self) -> None:
         """Round-trip dated roles through controlled English."""
         for text in (
@@ -414,17 +458,6 @@ class TestTemporalExamples(SubtestSuite):
         assert '(timeout)' in output
         assert 'UNKNOWN goal' not in output
         assert 'support:' not in output
-
-    def test_undated_chain(self: Self) -> None:
-        """Handle a chain of undated facts."""
-        story = f'{ORDERED} Alice was a teacher before becoming a principal.'
-        s = checked_field(compile_time(story), 'model', str)
-        query = '\ntemporal:\n  - Alice.Student before Alice.Principal\n'
-        out = cli_output('prove', '-', source=s + query)
-        assert 'Alice.Teacher before Alice.Principal' in out
-        assert 'Alice.Student before Alice.Teacher' in out
-        with pytest.raises(ValueError, match='inconsistent or inconclusive'):
-            compile_time(f'Alice became a student in 2024. {ORDERED}')
 
 
 # !SECTION
