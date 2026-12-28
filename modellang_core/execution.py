@@ -424,10 +424,13 @@ def report(
         print(f'{item['status']} goal {item['expression']} [{item['method']}]')
         print('  support: ' + json.dumps(item['trace'], ensure_ascii=False))
         ok = ok and item['status'] == 'PROVED'
-    for status, goal, support in scoped:
-        print(f'{status} goal {goal}')
-        if support:
-            print('  support: ' + ', '.join(support))
+    for status, goal, details in scoped:
+        if status == 'INCONCLUSIVE':
+            print(f'{status} goal {goal} ({details[0]})')
+        else:
+            print(f'{status} goal {goal}')
+            if details:
+                print('  support: ' + ', '.join(details))
         ok = ok and status == 'PROVED'
     for item in modal_results:
         print(
