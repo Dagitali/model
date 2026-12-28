@@ -39,7 +39,7 @@ workspace, install the CLI on the host running the extension.
 ## Features
 
 - Choose **MODEL: Construct Proof** to select a goal, apply rules, ask for a verified hint, and
-  export a completed positive Horn proof.  Dismiss and reopen the picker to continue on unchanged
+  export a completed signed Horn proof.  Dismiss and reopen the picker to continue on unchanged
   source.
 - Choose **MODEL: Open Knowledge Graph** for an interactive view beside the editor.  Graphs follow
   MODEL text edits.
