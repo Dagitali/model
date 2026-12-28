@@ -413,8 +413,9 @@ def bind(
         from . import spatial, temporal
         from .logic import contexts
 
-        module.contexts = contexts.collect(blocks)
-        module.context_results = contexts.evaluate(module.contexts)
+        locations: dict[tuple[str, str], Node] = {}
+        module.contexts = contexts.collect(blocks, locations=locations)
+        module.context_results = contexts.evaluate(module.contexts, locations=locations)
         temporal.install(module, blocks)
         if 'spatial' in blocks:
             spatial.install(module, blocks['spatial'])
