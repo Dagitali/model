@@ -51,7 +51,7 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 | Responsibility | Sources and consumers |
 | --- | --- |
 | Identify the running version | The CLI and language server use [version.py] to identify the checkout or installed distribution. |
-| Read source text | [lexical.py] defines unqualified identifiers. [source_syntax.py] reads headers, indentation, and lists for loaders and domain readers. [parsing.py] supplies expression parsing and precedence rules. |
+| Read source text | [lexical.py] defines identifiers, variables, numbers, references, and the distinct Horn and source term patterns. [source_syntax.py] reads headers, indentation, and lists for loaders and domain readers. [parsing.py] supplies expression parsing and precedence rules. |
 | Parse exact values | [numeric_syntax.py] handles rational values and comparisons shared by fuzzy logic and probability. |
 | Link declarations | [Module loading] resolves imports. [Declaration binding] binds symbols and invokes domain handlers. [Module preparation] registers induction and probability declarations. |
 | Resolve ontology packages | [resolver.py] selects dependency versions. [package_storage.py] reads locks and stores snapshots. [packages.py] handles project commands, documentation, and archives. |
