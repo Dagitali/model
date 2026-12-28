@@ -10,11 +10,14 @@ Maintainer Notes
 - Keep conclusions consistent with the stated premises.
 -->
 
-# First-Order Logic
+# Propositional and First-Order Logic
 
-Use Python 3.13+ and the Z3 Python bindings.  Install the dependency with
-`python3 -m pip install -r requirements.txt` in a virtual environment.  Basic Horn rules can
-run without Z3.  Run `python3 model.py run examples/logic/geometry.model` for a complete example.
+Start with [named propositions](#named-propositions) to reason about statements that are true or
+false.  For predicates and quantifiers over individuals, see
+[Four Kinds of Statement](#four-kinds-of-statement).
+
+Use Python 3.13 or later.  Install MODEL and its Z3 dependency with `python -m pip install .` in a
+virtual environment at the repository root.  Run the commands below from that directory.
 
 - [Named Propositions](#named-propositions)
 - [Explaining Arguments](#explaining-arguments)
@@ -62,7 +65,9 @@ introduce a Boolean name for use in a formula.
 ## Explaining Arguments
 
 Run `model explain` on a propositional file to see how each lemma or theorem follows from the
-axioms, or to find an assignment that makes every axiom true and the conclusion false.
+axioms, or to find an assignment that makes every axiom true and the conclusion false.  Include at
+least one lemma or theorem.  Keep ground proof requests and induction proofs in separate files.  Use
+`model prove` for quantified formulas.
 
 ```sh
 model explain examples/logic/propositions.model
@@ -275,6 +280,10 @@ over a finite set.
 
 ## Meaning of a Result
 
+The table below describes named formula checks in `model prove`.  A counterexample to an argument
+makes `model explain` report `INVALID`.  That alone does not establish `REFUTED` for the conclusion.
+If the premises also allow the conclusion to be true, its status is `UNKNOWN`.
+
 MODEL uses classical first-order logic with equality over a nonempty domain.  There can be unnamed
 individuals.  Two individual names may denote the same object unless their difference follows from
 the premises.  No domain closure or unique-name assumption is added.  If every known object is a
@@ -314,13 +323,14 @@ The consistency check may itself be inconclusive.
 
 ## Try a Missing Premise
 
-In examples/logic/geometry.model remove the separation axiom.  The specimen is still a square.  The
-statements that S differs from C and that circles and squares are disjoint are now UNKNOWN.  Add an
-axiom asserting Circle(S) while retaining separation to trigger an inconsistent-premises error.
+Run `model run examples/logic/geometry.model`, then remove the `separation` axiom in a copy and run
+MODEL on that copy.  The lemma `Geometry.example` still proves that S is a square.  The theorems
+`Geometry.distinct` and `Geometry.disjoint` now return `UNKNOWN`.  Restore `separation` and add
+`conflict: Circle(S)` under `axioms` to trigger an inconsistent-premises error.
 
-The mentors example derives the existence of two distinct people with just one named individual.
-The query can return the named student with an unnamed mentor because unprojected variables are
-existentially quantified.
+Run `model run examples/logic/mentors.model` to see why a proof can establish the existence of two
+distinct people with just one named individual.  The query returns `Mentors.Ada` because it projects
+only the student.  The mentor variable is existentially quantified and needs no name.
 
 ## Interaction with Existing Features
 
