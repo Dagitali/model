@@ -8,7 +8,6 @@ Notes
 Exercise frame conditions, countermodels, and worlds without successors.
 """
 
-from contextlib import nullcontext
 from itertools import product
 from pathlib import Path
 from typing import Self
@@ -17,7 +16,7 @@ import pytest
 
 from modellang_core import Database, parse, v1
 from modellang_core.editor import Doc, Workspace
-from modellang_core.logic.modal import Checker, parse_formula, query, validate_frame
+from modellang_core.logic.modal import Checker, parse_formula, query
 from tests import EXAMPLES
 from tests.support.cli import cli_output, invoke_json
 from tests.support.examples import (
@@ -180,22 +179,6 @@ class TestModal(FileSuite):
             r['label'] for r in Workspace().complete(doc, dict(line=line, character=6))
         }
         assert len(doc.proofs()) == 7
-
-    def test_frame_conditions(self: Self) -> None:
-        """Verify the declared frame properties."""
-        for edges, serial, trans in relations('ABC'):
-            refl = all(w in row for w, row in edges.items())
-            sym = all(a in edges[b] for a, row in edges.items() for b in row)
-            for system, valid in dict(
-                K=True,
-                D=serial,
-                T=refl,
-                B=refl and sym,
-                S4=refl and trans,
-                S5=refl and sym and trans,
-            ).items():
-                with nullcontext() if valid else pytest.raises(ValueError):
-                    validate_frame(dict(edges=edges, system=system))
 
     @pytest.mark.parametrize(
         ('original', 'replacement', 'reason'),

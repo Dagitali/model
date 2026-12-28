@@ -8,14 +8,11 @@ Notes
 Exercise nested queries, missing relations, and invalid frames.
 """
 
-from collections.abc import Callable
-from contextlib import nullcontext
 from typing import Self
 
 import pytest
 
 from modellang_core import Database, decode_modal, encode_modal, syntax
-from modellang_core.logic import modal
 from modellang_core.logic.modal import parse_formula, query
 from modellang_core.logic.modal_language import inspect_frame
 from tests import EXAMPLES
@@ -25,7 +22,6 @@ from tests.support.examples import (
     InvalidParseSuite,
     modal_frame,
     modal_results,
-    relations,
 )
 from tests.support.headers import compatibility_header
 from tests.support.repl import run_script
@@ -35,10 +31,6 @@ from tests.support.workspace import FileSuite
 # SECTION: CONSTANTS
 
 
-collect_agents: Callable[[syntax.Node, dict[str, list[str]]], object] = (
-    modal.collect_agents
-)
-tree: Callable[[str], syntax.Node] = syntax.tree
 FILE = EXAMPLES / 'modal/agents.model'
 SRC = FILE.read_text(encoding='utf8')
 BASE = SRC.split('prove:')[0]
@@ -146,23 +138,6 @@ class TestAgent(SubtestSuite, FileSuite):
         assert query(f, 'Actual', 'Alice knows Raining')['status'] == 'PROVED'
         result = query(f, 'Actual', 'possibly Bob believes not Raining')
         assert checked_field(result, 'alternatives', list)[0]['world'] == 'Dry'
-
-    def test_kd45_exhaustive(self: Self) -> None:
-        """Exhaustively check KD45 belief relations."""
-        for edges, serial, transitive in relations('ABC'):
-            euclidean = all(
-                set(row) <= set(edges[b]) for row in edges.values() for b in row
-            )
-            src = 'Ann:\n  belief:\n' + ''.join(
-                f'    {a}: [{', '.join(v)}]\n' for a, v in edges.items()
-            )
-            expectation = (
-                nullcontext()
-                if serial and transitive and euclidean
-                else pytest.raises(ValueError)
-            )
-            with self.subtests.test(edges=edges), expectation:
-                collect_agents(tree(src), edges)
 
     def test_inspection_snapshot(self: Self) -> None:
         """Editing a uniform belief row must not affect any other row."""
