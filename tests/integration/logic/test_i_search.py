@@ -11,7 +11,7 @@ Check theorem selection and compare generated strategies with local steps.
 import json
 import subprocess
 import sys
-from typing import Self
+from typing import Self, cast
 
 import pytest
 
@@ -50,6 +50,22 @@ instances:
 
 class TestSearch:
     """Exercise bounded proof search."""
+
+    @pytest.mark.parametrize('budget', [True, 7.5, '8', None])
+    def test_budget_type(
+        self: Self,
+        budget: object,
+    ) -> None:
+        """
+        Reject noninteger limits before charging a solver call.
+
+        Parameters
+        ----------
+        budget : object
+            Invalid value received from an untyped Python caller.
+        """
+        with pytest.raises(ValueError, match='budget must be'):
+            search_proofs(GEOMETRY, budget=cast(int, budget))
 
     def test_circular_rules(self: Self) -> None:
         """Avoid circular rule justifications."""
@@ -127,6 +143,25 @@ class TestSearch:
             search_proofs(src.replace('  ba: ∀ ?x. B(?x) ⇒ A(?x)\n', ''))[0]['status']
             == 'UNKNOWN'
         )
+
+    def test_ground_goal_selection(self: Self) -> None:
+        """Require the whole rendered label for an unnamed ground request."""
+        path = EXAMPLES / 'modules/reading.model'
+        label = 'Reading.Alice is a Reading.Person'
+        args = ('search', path, '--goal')
+        assert 'expected one goal' in cli_error(*args, 'Person')
+        (row,) = invoke_json(list, *args, label, '--json')
+        assert (row['name'], row['status']) == (label, 'PROVED')
+
+    def test_ground_goal_with_named_theorem(self: Self) -> None:
+        """Keep a predicate suffix from shadowing a theorem's short name."""
+        source = HEADER + 'theorems:\n  A: A(Item)\nproofs:\n  - Item is_a A\n'
+        (row,) = search_proofs(source, goal='A')
+        assert (row['kind'], row['name']) == ('theorem', 'Example.A')
+        assert search_proofs(source, goal='Example.A') == [row]
+        repeated = source + '  - Item is_a A\n'
+        with pytest.raises(ValueError, match='expected one goal'):
+            search_proofs(repeated, goal='Example.Item is a Example.A')
 
     def test_inconsistent_input(self: Self) -> None:
         """Detect inconsistent search premises."""
@@ -272,6 +307,9 @@ class TestSearch:
 
     def test_validation(self: Self) -> None:
         """Validate search arguments."""
+        for name in ('', ' ', 1):
+            with pytest.raises(ValueError, match='nonempty goal name'):
+                search_proofs(GEOMETRY, goal=cast(str, name))
         for b in (0, 513):
             with pytest.raises(ValueError, match='budget must be from 1 through 512'):
                 search_proofs(GEOMETRY, budget=b)
