@@ -34,6 +34,7 @@ examples.  Check the [compatibility policy] before changing an ontology header.
 | Goal | Guides |
 | --- | --- |
 | Run the first example | [Quickstart], [manual], [REPL] |
+| Compare languages | [Prolog, SQL, Lean, and MODEL] |
 | Learn by doing | [Tutorials], [worked examples], [Examples] |
 | Configure an ontology project or editor | [Configuration reference] |
 | Write an ontology | [Language], [specification][language specification], [modules], [packages] |
@@ -158,6 +159,7 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [task templates]: https://github.com/Dagitali/engineering/blob/main/templates/development-task.md
 [Evidence inventory template]: https://github.com/Dagitali/engineering/blob/main/templates/evidence-inventory.md
 [Testing guide]: https://github.com/Dagitali/engineering/blob/main/testing/python.md
+[Prolog, SQL, Lean, and MODEL]: language-comparison.md
 [playbooks]: playbooks/README.md
 [Adoption playbook]: playbooks/adopt-popo.md
 [PyPI publication guide]: publishing.md
