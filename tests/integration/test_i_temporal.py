@@ -88,6 +88,28 @@ class TestTemporal:
             assert self.db.query(f'{STUDENTS} AT {day}')['rows'] == expected, day
         assert self.db.query(STUDENTS)['rows'] == []
 
+    @pytest.mark.parametrize('operation', [Database.backup, Database.migrate])
+    def test_history_copy(
+        self: Self,
+        operation: Callable[[Database, Path], object],
+        tmp_path: Path,
+    ) -> None:
+        """
+        Preserve dated history through backup and migration.
+
+        Parameters
+        ----------
+        operation : Callable
+            Database operation used to copy the store.
+        tmp_path : Path
+            Isolated destination for the new database.
+        """
+        self.db.load(EDUCATION)
+        destination = tmp_path / 'history.modeldb'
+        operation(self.db, destination)
+        with Database(destination) as other:
+            assert other.query(STUDENTS + ' AT 2020-01-01')['rows'] == ALICE
+
     @pytest.mark.parametrize(
         'declaration',
         [
@@ -245,31 +267,54 @@ spatial:
 
     def test_spatial_errors(self: Self) -> None:
         """Detect incompatible spatial facts."""
-        for bad in ('Campus inside Room', 'Room intersects Plaza', 'Plaza above Hall'):
+        for bad in (
+            'Campus inside Room',
+            'Room intersects Plaza',
+            'Plaza intersects Room',
+            'Plaza above Hall',
+            'Room adjacent_to Room',
+        ):
             with pytest.raises(ValueError, match='spatial'):
                 self.db.load(SPATIAL.replace('prove:', f'  - {bad}\nprove:'))
 
-    @pytest.mark.parametrize('operation', [Database.backup, Database.migrate])
-    def test_history_copy(
+    @pytest.mark.parametrize(
+        ('spatial', 'ordinary'),
+        [('disjoint_from', 'intersects'), ('intersects', 'disjoint_from')],
+    )
+    def test_spatial_opt_in(
         self: Self,
-        operation: Callable[[Database, Path], object],
-        tmp_path: Path,
+        spatial: str,
+        ordinary: str,
     ) -> None:
         """
-        Preserve dated history through backup and migration.
+        Apply spatial rules only to predicates declared as spatial.
 
         Parameters
         ----------
-        operation : Callable
-            Database operation used to copy the store.
-        tmp_path : Path
-            Isolated destination for the new database.
+        spatial : str
+            Symmetric relation opted into spatial reasoning.
+        ordinary : str
+            Directed relation whose name also occurs in the spatial vocabulary.
         """
-        self.db.load(EDUCATION)
-        destination = tmp_path / 'history.modeldb'
-        operation(self.db, destination)
-        with Database(destination) as other:
-            assert other.query(STUDENTS + ' AT 2020-01-01')['rows'] == ALICE
+        self.db.load(f"""ontology: Atlas
+version: 1
+classes:
+  - Place
+relations:
+  {ordinary}:
+    domain: Place
+    range: Place
+spatial:
+  Place: [{spatial}]
+instances:
+  Place: [Room, Hall]
+facts:
+  - Room intersects Hall
+  - Room disjoint_from Hall
+""")
+        query = 'SELECT ?x FROM Atlas WHERE Hall '
+        assert self.db.query(f'{query}{spatial} ?x')['rows'] == [['Atlas.Room']]
+        assert self.db.query(f'{query}{ordinary} ?x')['rows'] == []
 
 
 class TestTemporalExamples(SubtestSuite):
