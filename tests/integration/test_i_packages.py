@@ -21,7 +21,7 @@ from unittest.mock import patch
 
 import pytest
 
-from modellang_core.resolver import Resolver
+from modellang_core.resolver import Package, Resolver
 from tests import ROOT
 from tests.support.cli import cli_error, cli_output
 
@@ -99,6 +99,81 @@ class TestPackages:
         assert '## Requests\n\n- `prove ' in docs
         assert 'base 1.2.0' in cli_output('tree', self.app)
 
+    @pytest.mark.parametrize(
+        ('example', 'requests'),
+        [
+            (
+                'modal/weather',
+                (
+                    'prove Actual / necessarily Cloudy',
+                    'prove Alternative / actually Raining',
+                    'law □P ⇒ □□P',
+                    'scenario WetGround / GroundWet',
+                ),
+            ),
+            ('temporal/geometry', ('prove Euclidean / TriangleAngleSum = 180',)),
+            ('temporal/intervals', ('temporal Opening starts Term',)),
+            ('induction/triangular', ('induction triangular_formula',)),
+            (
+                'probability/manufacturing',
+                (
+                    'infer Manufacturing / Defective',
+                    'prove posterior(Manufacturing) = 19/68',
+                ),
+            ),
+        ],
+    )
+    def test_docs_domain_requests(
+        self: Self,
+        example: str,
+        requests: tuple[str, ...],
+    ) -> None:
+        """
+        Preserve scope and expression without printing a verdict.
+
+        Parameters
+        ----------
+        example : str
+            Relative stem of a runnable entry ontology.
+        requests : tuple of str
+            Representative requests from its source.
+        """
+        self.manifest.write_text(
+            '[package]\nname = "lesson"\nversion = "1.0.0"\n',
+            encoding='utf8',
+        )
+        shutil.copyfile(ROOT / f'examples/{example}.model', self.main)
+        docs = self.generate_docs()
+        section = docs.split('## Requests\n\n')[1].splitlines()
+        for request in requests:
+            assert section.count(f'- `{request}`') == 1
+        assert 'PROVED' not in docs
+
+    def test_docs_mixed_requests(self: Self) -> None:
+        """Keep evaluation labels and mixed proof requests in source order."""
+        source = (ROOT / 'examples/reasoning.model').read_text(encoding='utf8')
+        self.main.write_text(
+            source.replace('  forecast:', '  quarter: 1 / 4\n  forecast:'),
+            encoding='utf8',
+        )
+        docs = self.generate_docs()
+        assert docs.split('## Requests\n\n')[1].splitlines() == [
+            '- `evaluate uncertainty`',
+            '- `evaluate quarter`',
+            '- `evaluate forecast`',
+            '- `evaluate warmth`',
+            '- `prove entropy(Sunny) = 2 * probability(Sunny)`',
+            '- `prove degree(Warm, 24) = 3/5`',
+        ]
+
+    def test_docs_private_requests(self: Self) -> None:
+        """Keep a dependency's requests out of the root package guide."""
+        with (self.base / 'src/main.model').open('a', encoding='utf8') as stream:
+            stream.write('evaluate:\n  private_value: 1 / 4\n')
+        docs = self.generate_docs()
+        assert 'Foundation.Polygon' in docs
+        assert 'private_value' not in docs
+
     def test_docs_propositions(self: Self) -> None:
         """List qualified propositions without claiming a proof succeeded."""
         example = ROOT / 'examples/logic/affirming-the-consequent.model'
@@ -175,6 +250,18 @@ evaluate:
         cli_output('sync', folder)
         cli_output('test', folder)
 
+    def test_init_invalid_inputs(self: Self) -> None:
+        """Reject an empty name or blocked source directory before writing."""
+        folder = self.root / 'starter'
+        assert 'package name' in cli_error('init', folder, '--name', '')
+        assert not folder.exists()
+        folder.mkdir()
+        source = folder / 'src'
+        source.write_text('existing file', encoding='utf8')
+        assert 'src must be a directory' in cli_error('init', folder)
+        assert source.read_text(encoding='utf8') == 'existing file'
+        assert not (folder / 'model.toml').exists()
+
     @pytest.mark.parametrize('digest', ['', 'a' * 63, 'g' * 64])
     def test_invalid_digest(
         self: Self,
@@ -202,6 +289,42 @@ evaluate:
         file.write_bytes(file.read_bytes() + b'\n# edited')
         assert 'integrity' in cli_error('build', self.app)
         assert 'integrity' in cli_error('prove', self.main)
+
+    def test_offline_git_snapshot(self: Self) -> None:
+        """Distinguish a missing pin from a missing installed snapshot."""
+        self.manifest.write_text(
+            '[package]\nname = "lesson"\nversion = "1.0.0"\n'
+            '[dependencies]\nbase = {version = "*", git = "https://example.invalid/base"}\n',
+            encoding='utf8',
+        )
+        self.main.write_text(
+            'ontology: Lesson\nversion: 1\nimports:\n  b: pkg.base\n',
+            encoding='utf8',
+        )
+        snapshot = Package(
+            (self.base / 'model.toml').read_bytes(),
+            (self.base / 'src/main.model').read_bytes(),
+            commit='a' * 40,
+        )
+        with patch.object(Resolver, 'candidates', return_value=iter([snapshot])):
+            cli_output('lock', self.app)
+        lock = self.lock.read_bytes()
+        with patch('modellang_core.resolver.git') as git:
+            cli_output('sync', self.app, '--offline', '--frozen')
+            assert 'resolve HTTPS Git tags offline' in cli_error(
+                'lock',
+                self.app,
+                '--offline',
+            )
+            shutil.rmtree(self.app / '.model')
+            assert 'missing locked snapshot' in cli_error(
+                'sync',
+                self.app,
+                '--offline',
+                '--frozen',
+            )
+            git.assert_not_called()
+        assert self.lock.read_bytes() == lock
 
     def test_reproducible(self: Self) -> None:
         """Compare independently built archives."""
