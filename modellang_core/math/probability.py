@@ -342,7 +342,8 @@ class Engine:
         Raises
         ------
         ValueError
-            If a world has no weight model or its event is undetermined.
+            If weights are missing, a positive-weight world leaves the
+            event open, or the solver cannot decide it.
         """
         if self._rows:
             import z3
@@ -358,10 +359,12 @@ class Engine:
                 if not p:
                     continue
                 check = self.checker.check(self.checker.eval(w, tree))
-                require(
-                    check['status'] != 'UNKNOWN',
-                    f'event is undetermined at {w}. Supply a fact or use valuation: complete',
-                )
+                if check['status'] == 'UNKNOWN':
+                    if reason := check.get('reason'):
+                        raise ValueError(f'event check inconclusive at {w}: {reason}')
+                    raise ValueError(
+                        f'event is undetermined at {w}. Supply a fact or use valuation: complete',
+                    )
                 if check['status'] == 'PROVED':
                     hits[w] = str(p)
                     total += p
@@ -721,19 +724,27 @@ def collect(
             node.check(encode(english) == v, 'use the canonical claim expression')
             data['claims'][k] = dict(expression=v, english=english, asserted=False)
     if 'worlds' in blocks:
-        for w, _, node in blocks['worlds'].mapping():
-            entries = {k: v for k, v, _ in node.mapping()}
-            if 'weight' in entries:
-                data['weights'][w] = str(number(entries['weight'], True))
-        if data['weights']:
-            require(
-                frame is not None and data['weights'].keys() == frame['worlds'].keys(),
+        block = blocks['worlds']
+        worlds = {name: row for name, _, row in block.mapping()}
+        weights = data['weights']
+        for name, world in worlds.items():
+            for field, value, row in world.mapping():
+                if field == 'weight':
+                    with row.locate_errors():
+                        weights[name] = str(number(value, True))
+        if weights:
+            for name, world in worlds.items():
+                world.check(
+                    name in weights,
+                    f'every world requires a weight: missing at {name}',
+                )
+            block.check(
+                frame is not None and weights.keys() == frame['worlds'].keys(),
                 'every world requires a weight',
             )
-            require(
-                sum(map(Fraction, data['weights'].values())) == 1,
-                'world weights must sum to 1',
-            )
+            total = sum(map(Fraction, weights.values()))
+            if total != 1:
+                block.fail(f'world weights must sum to 1, found {total}')
     for section in ('random_variables', 'bayesian'):
         if section not in blocks:
             continue
