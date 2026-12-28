@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
+from contextlib import nullcontext
 from typing import TYPE_CHECKING, Any
 
 from ..parsing import COMPARISONS
@@ -23,6 +24,8 @@ if TYPE_CHECKING:
 
 def collect(
     blocks: dict[str, Node],
+    *,
+    locations: dict[tuple[str, str], Node] | None = None,
 ) -> dict[str, dict[str, Any]]:
     """
     Read local claims and proof requests by context.
@@ -31,6 +34,8 @@ def collect(
     ----------
     blocks : dict
         Source sections indexed by header.
+    locations : dict, optional
+        Output mapping from context and field names to source declarations.
 
     Returns
     -------
@@ -38,31 +43,38 @@ def collect(
         Premises and requests grouped by context.
     """
     contexts = {}
+    if locations is None:
+        locations = {}
     if 'contexts' in blocks:
         for name, _, node in blocks['contexts'].mapping():
-            data = {k: (v, n) for k, v, n in node.mapping()}
-            node.check(
-                re.fullmatch(ID, name) and data.keys() <= {'extends', 'assumes'},
-                'invalid context',
-            )
-            parent = data['extends'][0] if 'extends' in data else None
-            if parent is not None:
-                node.check(re.fullmatch(ID, parent), 'expected one parent context')
-            items = list(bullets(data['assumes'][1])) if 'assumes' in data else []
-            if 'assumes' in data:
-                node.check(items, 'empty assumptions')
+            node.check(re.fullmatch(ID, name), 'invalid context')
+            parent = None
+            items = []
+            for field, value, row in node.mapping():
+                locations[name, field] = row
+                if field == 'extends':
+                    row.check(re.fullmatch(ID, value), 'expected one parent context')
+                    parent = value
+                elif field == 'assumes':
+                    items = list(bullets(row))
+                    row.check(items, 'empty assumptions')
+                else:
+                    row.fail('invalid context field ' + field)
             contexts[name] = dict(parent=parent, assumes=items, goals=[])
     if 'prove' in blocks:
         for name, _, node in blocks['prove'].mapping():
             if 'worlds' in blocks and name not in contexts:
                 continue
             node.check(name in contexts and node.children, 'unknown context ' + name)
+            locations[name, 'prove'] = node
             contexts[name]['goals'] = list(bullets(node))
     return contexts
 
 
 def evaluate(
     contexts: dict[str, dict[str, Any]],
+    *,
+    locations: dict[tuple[str, str], Node] | None = None,
 ) -> list[tuple[str, str, list[str]]]:
     """
     Check obligations against the premises of their own contexts.
@@ -71,6 +83,8 @@ def evaluate(
     ----------
     contexts : dict
         Context definitions and their local statements.
+    locations : dict, optional
+        Source declarations recorded by collect for diagnostics.
 
     Returns
     -------
@@ -80,21 +94,28 @@ def evaluate(
     Raises
     ------
     ValueError
-        If the parent context is missing or invalid.
+        If inheritance, assumptions, or proof requests are invalid.
     """
     import z3 as z
 
     results = []
+    if locations is None:
+        locations = {}
     for name, data in contexts.items():
         path = []
         current = name
         while current:
-            if current not in contexts:
-                raise ValueError('unknown parent context ' + current)
-            if current in path:
-                raise ValueError('cyclic context inheritance at ' + current)
             path.append(current)
-            current = contexts[current]['parent']
+            parent = contexts[current]['parent']
+            if not parent:
+                break
+            row = locations.get((current, 'extends'))
+            with row.locate_errors() if row else nullcontext():
+                if parent not in contexts:
+                    raise ValueError('unknown parent context ' + parent)
+                if parent in path:
+                    raise ValueError('cyclic context inheritance at ' + parent)
+            current = parent
         types: dict[str, Callable[[str], z3.ExprRef]] = {}
 
         def symbol(
@@ -191,10 +212,13 @@ def evaluate(
         solver.set(timeout=3000)
         labels: dict[str, str] = {}
         for owner in reversed(path):
-            for statement in contexts[owner]['assumes']:
+            assumptions = locations.get((owner, 'assumes'))
+            for index, statement in enumerate(contexts[owner]['assumes']):
                 key = f'assumption_{len(labels)}'
                 labels[key] = f'{owner} [{statement}]'
-                solver.assert_and_track(expr(statement), key)
+                row = assumptions.children[index] if assumptions else None
+                with row.locate_errors() if row else nullcontext():
+                    solver.assert_and_track(expr(statement), key)
 
         result = solver.check()
         if result != z.sat:
@@ -203,8 +227,11 @@ def evaluate(
                 f'{name}: inconsistent or inconclusive assumptions '
                 + ', '.join(reasons),
             )
-        for goal in data['goals']:
-            status, reasons = check_claim(solver, labels, expr(goal))
+        goals = locations.get((name, 'prove'))
+        for index, goal in enumerate(data['goals']):
+            row = goals.children[index] if goals else None
+            with row.locate_errors() if row else nullcontext():
+                status, reasons = check_claim(solver, labels, expr(goal))
             results.append((status, f'{name} / {goal}', reasons))
     return results
 
