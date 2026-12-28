@@ -128,176 +128,6 @@ class Graph:
 # SECTION: FUNCTIONS
 
 
-def short(
-    atom: Atom,
-) -> str:
-    """
-    Render an atom with short local names.
-
-    Parameters
-    ----------
-    atom : tuple
-        Predicate and its two arguments.
-
-    Returns
-    -------
-    str
-        Atom with local display names.
-    """
-    p, x, y = atom
-    return render(
-        (
-            ('¬' if p.startswith('¬') else '') + local(p.removeprefix('¬')),
-            local(x),
-            local(y),
-        ),
-    )
-
-
-def project(
-    program: Program,
-    scope: str,
-    graphs: list[Graph],
-    search: bool = True,
-) -> dict[str, int]:
-    """
-    Populate graph views and index their vocabulary.
-
-    Parameters
-    ----------
-    program : Program
-        Parsed ontology, facts, rules, and commands.
-    scope : str
-        Namespace or context that limits the operation.
-    graphs : list
-        Ontology, inference, and proof views to populate.
-    search : bool, optional
-        Whether to include proof search results.
-
-    Returns
-    -------
-    dict
-        Index of the vocabulary nodes.
-    """
-    _, facts, rules, commands = program
-    ontology, inference, proofs = graphs
-    schema = getattr(facts, 'schema', {})
-    signatures = getattr(facts, 'signatures', {})
-    classes: set[str] = getattr(facts, 'declared', set())
-    vocabulary = {}
-
-    def symbol(
-        name: str,
-        kind: str | None = None,
-    ) -> int:
-        """
-        Resolve a vocabulary symbol to its graph node.
-
-        Parameters
-        ----------
-        name : str
-            Identifier to look up or declare.
-        kind : str, optional
-            Category of declaration or operation.
-
-        Returns
-        -------
-        int
-            Identifier of the matching vocabulary node.
-        """
-        if name not in vocabulary:
-            kind = kind or ('Class' if name in classes else 'Individual')
-            vocabulary[name] = ontology.node(
-                (scope, name),
-                local(name),
-                kind,
-                name,
-                scope=scope,
-            )
-        return vocabulary[name]
-
-    for name in sorted(classes):
-        symbol(name)
-    for name, sig in sorted(signatures.items()):
-        middle = symbol(name, sig.kind.title())
-        ontology.edge(symbol(sig.domain), middle, 'domain')
-        ontology.edge(
-            middle,
-            symbol(sig.range, 'Scalar' if sig.kind == 'attribute' else 'Class'),
-            'range',
-        )
-    for name in sorted(schema.get('individuals', ())):
-        symbol(name)
-    for name in schema.get('propositions', ()):
-        symbol(name, 'Proposition')
-    for rule in rules:
-        if len(rule.body) == 1:
-            p, x, y = rule.body[0]
-            q, u, v = rule.head
-            if p == q == 'isa' and x == u and x.startswith('?'):
-                ontology.edge(symbol(y, 'Class'), symbol(v, 'Class'), 'is a')
-    for pred, x, y in sorted(facts):
-        sign = '¬' if pred.startswith('¬') else ''
-        pred = pred.removeprefix('¬')
-        kind = (
-            'Class'
-            if pred == 'isa'
-            else 'Value'
-            if pred in signatures and signatures[pred].kind == 'attribute'
-            else None
-        )
-        ontology.edge(
-            symbol(x),
-            symbol(y, kind),
-            sign + ('instance of' if pred == 'isa' else local(pred)),
-        )
-
-    base, _ = close(facts, rules)
-    rules_by_name = {r.name: str(r) for r in rules}
-    for atom, (label, parents) in base.items():
-        target = inference.node(
-            (scope, atom),
-            short(atom),
-            'Derived' if parents else 'Fact',
-            render(atom) + '\n' + rules_by_name.get(label, label),
-            scope=scope,
-        )
-        for parent in parents:
-            inference.edge(inference.nodes[scope, parent]['id'], target, local(label))
-    if (
-        search
-        and 'formulas' in schema
-        and (
-            any(k not in ('definition', 'axiom') for k, _, _ in schema['formulas'])
-            or any(k in ('theorem', 'prove') for k, _ in commands)
-        )
-    ):
-        formulas = {}
-        original = {}
-        if source := getattr(facts, 'original', ''):
-            for section, _, block in tree(source).mapping():
-                if section in ('lemmas', 'theorems', 'axioms'):
-                    for key, value, _ in block.mapping():
-                        original[schema['namespace'] + '.' + key] = value
-        for _, name, t in schema['formulas']:
-            try:
-                formulas[name] = formula(t)
-            except ValueError:
-                formulas[name] = original.get(name) or str(t)
-        rules_by_name.update(formulas)
-        for row in run_search(program):
-            add_goal(
-                proofs,
-                scope,
-                row['name'],
-                row['kind'],
-                formulas.get(row['name'], row['name']),
-                row,
-                rules_by_name,
-            )
-    return vocabulary
-
-
 def add_goal(
     graph: Graph,
     scope: str,
@@ -355,6 +185,11 @@ def add_goal(
     if row['status'] == 'PROVED':
         for label in row['selected']:
             typ, _, term = label.partition(' ')
+            # Named supports have one identifier after the kind. A fact
+            # includes its source and a rendered statement, even when the
+            # namespace itself is a word such as "rule".
+            if ' ' in term:
+                typ = 'fact'
             premise = graph.node(
                 (scope, label),
                 local(term)
@@ -366,6 +201,52 @@ def add_goal(
             )
             graph.edge(premise, goal, 'supports')
     return goal
+
+
+def command(
+    argv: list[str],
+) -> int:
+    """
+    Run the graph explorer command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+    """
+    parser = argparse.ArgumentParser(
+        prog='model explore',
+        description="Offline directed graph projections of MODEL's checked reasoning.",
+    )
+    parser.add_argument('file', type=Path)
+    parser.add_argument('-o', '--output', type=Path, help='write a new file')
+    parser.add_argument(
+        '--json',
+        action='store_true',
+        help='emit graph data instead of HTML',
+    )
+    args = parser.parse_args(argv)
+    try:
+        data = explore(args.file)
+        content = (
+            json.dumps(data, indent=2, ensure_ascii=False)
+            if args.json
+            else explorer_html(data)
+        )
+        if args.output:
+            with args.output.open('x', encoding='utf8') as f:
+                f.write(content + '\n')
+        else:
+            print(content)
+        return 0
+    except (ValueError, OSError, RecursionError) as e:
+        print(f'model explore: {e}', file=sys.stderr)
+        return 2
 
 
 def explore(
@@ -499,50 +380,172 @@ def explorer_html(
     return template.replace('/*DATA*/', json.dumps(data).replace('<', '\\u003c'))
 
 
-def command(
-    argv: list[str],
-) -> int:
+def project(
+    program: Program,
+    scope: str,
+    graphs: list[Graph],
+    search: bool = True,
+) -> dict[str, int]:
     """
-    Run the graph explorer command.
+    Populate graph views and index their vocabulary.
 
     Parameters
     ----------
-    argv : list[str]
-        Command-line arguments following the command name.
+    program : Program
+        Parsed ontology, facts, rules, and commands.
+    scope : str
+        Namespace or context that limits the operation.
+    graphs : list
+        Ontology, inference, and proof views to populate.
+    search : bool, optional
+        Whether to include proof search results.
 
     Returns
     -------
-    int
-        Process exit status, with zero indicating success.
+    dict
+        Index of the vocabulary nodes.
     """
-    parser = argparse.ArgumentParser(
-        prog='model explore',
-        description="Offline directed graph projections of MODEL's checked reasoning.",
-    )
-    parser.add_argument('file', type=Path)
-    parser.add_argument('-o', '--output', type=Path, help='write a new file')
-    parser.add_argument(
-        '--json',
-        action='store_true',
-        help='emit graph data instead of HTML',
-    )
-    args = parser.parse_args(argv)
-    try:
-        data = explore(args.file)
-        content = (
-            json.dumps(data, indent=2, ensure_ascii=False)
-            if args.json
-            else explorer_html(data)
+    _, facts, rules, commands = program
+    ontology, inference, proofs = graphs
+    schema = getattr(facts, 'schema', {})
+    signatures = getattr(facts, 'signatures', {})
+    classes: set[str] = getattr(facts, 'declared', set())
+    vocabulary = {}
+
+    def symbol(
+        name: str,
+        kind: str | None = None,
+    ) -> int:
+        """
+        Resolve a vocabulary symbol to its graph node.
+
+        Parameters
+        ----------
+        name : str
+            Identifier to look up or declare.
+        kind : str, optional
+            Category of declaration or operation.
+
+        Returns
+        -------
+        int
+            Identifier of the matching vocabulary node.
+        """
+        if name not in vocabulary:
+            kind = kind or ('Class' if name in classes else 'Individual')
+            vocabulary[name] = ontology.node(
+                (scope, name),
+                local(name),
+                kind,
+                name,
+                scope=scope,
+            )
+        return vocabulary[name]
+
+    for name in sorted(classes):
+        symbol(name)
+    for name, sig in sorted(signatures.items()):
+        middle = symbol(name, sig.kind.title())
+        ontology.edge(symbol(sig.domain), middle, 'domain')
+        ontology.edge(
+            middle,
+            symbol(sig.range, 'Scalar' if sig.kind == 'attribute' else 'Class'),
+            'range',
         )
-        if args.output:
-            with args.output.open('x', encoding='utf8') as f:
-                f.write(content + '\n')
-        else:
-            print(content)
-        return 0
-    except (ValueError, OSError, RecursionError) as e:
-        print(f'model explore: {e}', file=sys.stderr)
-        return 2
+    for name in sorted(schema.get('individuals', ())):
+        symbol(name)
+    for name in schema.get('propositions', ()):
+        symbol(name, 'Proposition')
+    for rule in rules:
+        if len(rule.body) == 1:
+            p, x, y = rule.body[0]
+            q, u, v = rule.head
+            if p == q == 'isa' and x == u and x.startswith('?'):
+                ontology.edge(symbol(y, 'Class'), symbol(v, 'Class'), 'is a')
+    for pred, x, y in sorted(facts):
+        sign = '¬' if pred.startswith('¬') else ''
+        pred = pred.removeprefix('¬')
+        kind = (
+            'Class'
+            if pred == 'isa'
+            else 'Value'
+            if y.isdecimal()
+            or (pred in signatures and signatures[pred].kind == 'attribute')
+            else None
+        )
+        ontology.edge(
+            symbol(x),
+            symbol(y, kind),
+            sign + ('instance of' if pred == 'isa' else local(pred)),
+        )
+
+    base, _ = close(facts, rules)
+    rules_by_name = {r.name: str(r) for r in rules}
+    for atom, (label, parents) in base.items():
+        target = inference.node(
+            (scope, atom),
+            short(atom),
+            'Derived' if parents else 'Fact',
+            render(atom) + '\n' + rules_by_name.get(label, label),
+            scope=scope,
+        )
+        for parent in parents:
+            inference.edge(inference.nodes[scope, parent]['id'], target, local(label))
+    if (
+        search
+        and 'formulas' in schema
+        and (
+            any(k not in ('definition', 'axiom') for k, _, _ in schema['formulas'])
+            or any(k in ('theorem', 'prove') for k, _ in commands)
+        )
+    ):
+        formulas = {}
+        original = {}
+        if source := getattr(facts, 'original', ''):
+            for section, _, block in tree(source).mapping():
+                if section in ('lemmas', 'theorems', 'axioms'):
+                    for key, value, _ in block.mapping():
+                        original[schema['namespace'] + '.' + key] = value
+        for _, name, t in schema['formulas']:
+            try:
+                formulas[name] = formula(t)
+            except ValueError:
+                formulas[name] = original.get(name) or str(t)
+        rules_by_name.update(formulas)
+        for row in run_search(program):
+            add_goal(
+                proofs,
+                scope,
+                row['name'],
+                row['kind'],
+                formulas.get(row['name'], row['name']),
+                row,
+                rules_by_name,
+            )
+    return vocabulary
+
+
+def short(
+    atom: Atom,
+) -> str:
+    """
+    Render an atom with short local names.
+
+    Parameters
+    ----------
+    atom : tuple
+        Predicate and its two arguments.
+
+    Returns
+    -------
+    str
+        Atom with local display names.
+    """
+    predicate, x, y = atom
+    # Domain verbs depend on the qualified predicate, even in a short label.
+    sentence = render((predicate, local(x), local(y)))
+    name = predicate.removeprefix('¬')
+    return sentence.replace(f' has {name} ', f' has {local(name)} ')
 
 
 # !SECTION
