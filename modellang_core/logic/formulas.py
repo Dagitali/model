@@ -63,6 +63,7 @@ class Parser(TreeParser):
             If the text contains an unexpected token.
         """
         self.propositional = False
+        self.proposition_names: dict[str, str] = {}
         self.module = module
         self.signatures = signatures
         self.bound: set[str] = set()
@@ -199,7 +200,9 @@ class Parser(TreeParser):
             if not re.fullmatch(REF, t):
                 raise ValueError(f'expected proposition, found {t}')
             self.propositional = True
-            return ('proposition', self.module.resolve(t, 'proposition'))
+            name = self.module.resolve(t, 'proposition')
+            self.proposition_names[name] = min(t, self.proposition_names.get(name, t))
+            return ('proposition', name)
         p = self.take()
         if p in ('=', '≠', '!='):
             x, left_sort = self.term(t)
