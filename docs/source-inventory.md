@@ -56,6 +56,7 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 | Link declarations | [Module loading] resolves imports. [Declaration binding] binds symbols and invokes domain handlers. [Module preparation] registers induction and probability declarations. |
 | Resolve ontology packages | [resolver.py] selects dependency versions. [package_storage.py] reads locks and stores snapshots. [packages.py] handles project commands, documentation, and archives. |
 | Run interactive sessions | [repl.py] handles commands and edits. [conversation.py] translates controlled English. [repl_help.py] supplies command help and examples. |
+| Construct proofs | [construct.py] manages signed Horn drafts, hints, and replay for the proof prompt, batch commands, and editor [workbench.py]. |
 | Explore reasoning graphs | [explorer.py] builds graph views for `model explore`, `:graph`, and Python callers. [explorer.html] supplies the offline viewer. |
 | Exchange knowledge graphs | [identity.py] binds URIs, alignments, and provenance. [exchange.py] imports and exports RDF graphs. [graphview.py] compares graph closures and renders the offline `model graph` viewer. |
 | Validate and route requests | [validation.py] checks programs and derived facts. [routing.py] selects an engine for [reasoning.py] to invoke. |
@@ -140,6 +141,7 @@ built archives and test installed clients separately.
 [Editor]: ../editors/vscode/README.md
 [Package exports]: ../modellang_core/__init__.py
 [certificates.py]: ../modellang_core/certificates.py
+[construct.py]: ../modellang_core/construct.py
 [conversation.py]: ../modellang_core/conversation.py
 [Declaration binding]: ../modellang_core/declarations.py
 [Discovery]: ../modellang_core/discovery.py
@@ -202,6 +204,7 @@ built archives and test installed clients separately.
 [SDK]: ../modellang_core/v1.py
 [validation.py]: ../modellang_core/validation.py
 [version.py]: ../modellang_core/version.py
+[workbench.py]: ../modellang_core/workbench.py
 [Node client]: ../sdk/node/README.md
 [Language specification]: ../spec/SPEC.md
 [standard vocabulary]: ../spec/SPEC.md#linking-and-standard-vocabulary
