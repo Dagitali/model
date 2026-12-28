@@ -9,6 +9,7 @@ from types import ModuleType
 from typing import Self
 from unittest.mock import Mock, patch
 
+import pytest
 import z3  # type: ignore[import-untyped]
 
 from modellang_core.logic import search
@@ -29,6 +30,13 @@ class TestSearchConjunctions:
 
 class TestSearchReplay:
     """Check that selected premises suffice independently."""
+
+    def test_mismatched_premises(self: Self) -> None:
+        """Reject an unlabeled premise instead of silently dropping it."""
+        claim = z3.Bool('claim')
+        prover = Mock(z=z3, premises=[claim], names={})
+        with pytest.raises(ValueError, match='zip'):
+            search.Search(prover, claim, budget=2)
 
     def test_missing_support(self: Self) -> None:
         """Reject a candidate whose extracted core omits a required premise."""
