@@ -238,7 +238,15 @@ the syntax needed by each example.  For public changes, update the [manual] or
 [API guide][public interfaces] and record the change in [Unreleased].  Follow the
 [release checklist] to generate the [release archive] entry from the dated note.
 
-Run `make setup` and `make docs` from the repository root.  Check external links separately.
+Run `make setup` and `make docs` from the repository root.  The documentation workflow runs these
+commands on every pull request.  Check external links separately.
+
+For each behavior change, run the affected tutorial steps in order, including setup.  Compare the
+documented output, exit codes, and diagnostics with the results.  Summarize the checks and any skips
+in the pull request.  When a new kind of mismatch surfaces, add a regression check that fails on the
+original discrepancy.  Use the documentation meta-tests for structural rules and the relevant
+integration suite for behavior.  Prefer a shared check that covers all affected guides over a check
+tied to a single sentence.
 
 ## Community Standards
 

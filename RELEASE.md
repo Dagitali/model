@@ -16,6 +16,7 @@ Use this guide to repeat the checks for a particular revision.  The [release che
 each note with its scope, migration advice, rollback steps, and recorded evidence.
 
 - [How to Reproduce the Checks](#how-to-reproduce-the-checks)
+- [Documentation Audit](#documentation-audit)
 - [Audit Results and Limits](#audit-results-and-limits)
 - [Validation History](#validation-history)
 - [Rechecking the Release](#rechecking-the-release)
@@ -28,6 +29,7 @@ temporary output directory keeps previous builds out of the verification run.
 
 ```sh
 make setup
+make docs
 make check
 make coverage
 export PYTHON_DIST_DIR="$(mktemp -d)"
@@ -47,6 +49,22 @@ source archive, Python runtime inventory, and `SHA256SUMS` in its artifact.  Sta
 include the VSIX and Node.js archive.  Download all six assets together.  On macOS, verify them with
 `shasum -a 256 -c SHA256SUMS` in the downloaded artifact directory.  These hashes detect changes.
 They do not authenticate the publisher.
+
+## Documentation Audit
+
+Review the exact release candidate in a clean checkout.  Keep a checklist of tracked guides from
+`git ls-files '*.md'` and record the revision and results in the dated note.
+
+1. Run `make docs`.  Review the release summary, badge, installation instructions, and migration
+   guidance against the candidate artifacts.  Check external destinations separately.
+2. Compare the CLI reference, language specification, SDK contracts, and editor guide with the
+   implementation and public tests.  Check contributor commands against Make and the workflows.
+3. Follow tutorials in order in disposable directories.  Use the installed clients for user
+   examples.  Compare results, diagnostics, and exit codes, including expected failures and
+   inconclusive outcomes.  Review commands that publish or modify hosted resources without running
+   them.
+4. Add regression coverage for each new class of discrepancy and repeat the affected checks.  Record
+   unresolved differences, unavailable platforms, and skipped examples explicitly.
 
 ## Audit Results and Limits
 
