@@ -77,8 +77,13 @@ tests cover polynomial translation separately.
 | Sequence patterns in `modellang_core/discovery.py` | `modellang_core/math/sequences.py` | Exact predictions, finite support, and degree limits |
 
 Each math row has a matching `tests/unit/math/test_u_<stem>.py` and
-`tests/integration/math/test_i_<stem>.py`.  Discovery and induction share candidate generation.
-Induction checks the base and successor independently of the observed terms.
+`tests/integration/math/test_i_<stem>.py`.  Discovery and induction use
+`math.sequences.fit_polynomial` to fit exact polynomials.  Discovery formats predictions for
+readers.  Induction checks the recurrence against the observations and proves the base and successor
+cases separately.  Architecture tests keep both math modules independent of discovery, database, and
+query code.  The loader prepares discovery plans only for modules with discovery inputs.  The root
+package loads `Database` and `discover` on first access.  Both appear in `dir(modellang_core)`
+before they are cached in the package dictionary.
 
 The logic package groups Horn inference, formulas, truth tables, argument explanations, proof
 strategies, and search with context, modal, and fuzzy reasoning.  The modal language adapter calls
@@ -120,7 +125,7 @@ imports.  The CLI registry and resource files require separate checks.
 | `modellang_core.math.algebra` | `polynomial` | `expressions`, `kernel`, `horn`, `modules`, `parsing`, `syntax` | `declarations` |
 | `modellang_core.math.category` | `check_table` | `commands`, `kernel`, `horn`, `modules`, `syntax`, `validation` | `declarations`, `syntax` |
 | `modellang_core.math.expressions` | `Expression` | `integers`, `kernel`, `horn`, `modules`, `parsing`, `routing`, `syntax` | `algebra`, `declarations`, `formulas`, `module_syntax`, `prover`, `strategies` |
-| `modellang_core.math.induction` | `collect` | `horn`, `kernel`, `sequences`, `syntax` | `modules` |
+| `modellang_core.math.induction` | `collect` | `kernel`, `lexical`, `sequences` | `modules` |
 | `modellang_core.math.information` | `entropy` | `commands`, `horn`, `kernel`, `numeric_syntax`, `probability`, `routing`, `syntax`, `validation` | `probability` |
 | `modellang_core.math.integers` | `compute` | No internal imports | `expressions` |
 | `modellang_core.math.probability` | `Engine` | `causal`, `contracts`, `horn`, `information`, `kernel`, `modal`, `modules`, `numeric_syntax`, `probability_language`, `routing`, `source_syntax`, `syntax` | `database`, `editor`, `information`, `modules`, `probability_language`, `query`, `reasoning` |
