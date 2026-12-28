@@ -335,9 +335,12 @@ def link(
         frames = {}
         for m in modules:
             if modal.SECTIONS.intersection(m.graph_blocks):
-                frame = modal.collect(m, facts)
+                try:
+                    frame = modal.collect(m, facts)
+                    results = modal.evaluate(frame)
+                except ValueError as exc:
+                    raise SourceError(m.path, m.source, str(exc)) from None
                 frames[m.namespace] = frame
-                results = modal.evaluate(frame)
                 if m is entry:
                     facts.modal_results = results
         if frames:
