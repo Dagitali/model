@@ -153,6 +153,32 @@ def parse_formula(
     return _ModalParser(text).parse()
 
 
+def agent_snapshot(
+    frame: dict[str, Any],
+) -> dict[str, dict[str, dict[str, list[str]]]]:
+    """
+    Copy the agent relations for inspection or countermodel output.
+
+    Parameters
+    ----------
+    frame : dict
+        Compiled frame, which may share a knowledge cell or uniform belief
+        list across several worlds.
+
+    Returns
+    -------
+    dict
+        Agent relations with an independent successor list for each world.
+    """
+    return {
+        name: {
+            kind: {world: list(targets) for world, targets in edges.items()}
+            for kind, edges in relations.items()
+        }
+        for name, relations in frame.get('agents', {}).items()
+    }
+
+
 def array(
     value: str,
 ) -> list[str]:
@@ -176,139 +202,6 @@ def array(
         'expected distinct identifiers',
     )
     return names
-
-
-def validate_frame(
-    frame: dict[str, Any],
-    *,
-    system_node: Node | None = None,
-    rows: dict[str, Node] | None = None,
-) -> None:
-    """
-    Check the declared worlds and accessibility relation.
-
-    Parameters
-    ----------
-    frame : dict
-        Worlds, accessibility relations, and local assertions.
-    system_node : Node, optional
-        Declaration of the modal system.
-    rows : dict, optional
-        Accessibility rows or world declarations for omitted rows.
-    """
-    edges = frame['edges']
-    system = frame['system']
-    check = system_node.check if system_node else require
-    check(
-        system in ('K', 'D', 'T', 'B', 'S4', 'S5'),
-        'unknown modal system ' + system,
-    )
-    checks = {name: node.check for name, node in (rows or {}).items()}
-    for w, targets in edges.items():
-        check = checks.get(w, require)
-        if system == 'D':
-            check(targets, f'D requires seriality at {w}')
-        if system in ('T', 'B', 'S4', 'S5'):
-            check(w in targets, f'{system} requires reflexivity at {w}')
-        for v in targets:
-            check(v in edges, 'unknown accessible world ' + v)
-
-    # Check all targets before following an edge to test frame properties.
-    for w, targets in edges.items():
-        for v in targets:
-            if system in ('B', 'S5'):
-                check = checks.get(v, require)
-                check(w in edges[v], f'{system} requires symmetry: missing {v} → {w}')
-            if system in ('S4', 'S5'):
-                check = checks.get(w, require)
-                for u in edges[v]:
-                    check(
-                        u in targets,
-                        f'{system} requires transitivity: missing {w} → {u}',
-                    )
-
-
-def collect_agents(
-    block: Node,
-    worlds: dict[str, Any],
-) -> dict[str, dict[str, Any]]:
-    """
-    Validate knowledge partitions and belief relations by agent.
-
-    Parameters
-    ----------
-    block : Node
-        Root of the indented declarations to read.
-    worlds : dict
-        Worlds declared in the frame.
-
-    Returns
-    -------
-    dict
-        Relations indexed by agent and modality.
-    """
-    agents = {}
-    for name, _, node in block.mapping():
-        node.check(
-            re.fullmatch(ID, name) and name not in ALIASES and name not in PREFIX,
-            'invalid or reserved agent ' + name,
-        )
-        relations = {}
-        for kind, value, section in node.mapping():
-            section.check(
-                kind in ('knowledge', 'belief'),
-                'expected knowledge or belief',
-            )
-            edges = {}
-            origins: dict[str, Node] = {}
-            if kind == 'knowledge':
-                section.check(not value, 'expected a list of knowledge cells')
-                for row, text in zip(section.children, bullets(section), strict=True):
-                    with row.locate_errors():
-                        cell = array(text)
-                    row.check(cell, 'empty knowledge cell for ' + name)
-                    for w in cell:
-                        row.check(w in worlds, 'unknown knowledge world ' + w)
-                        row.check(
-                            w not in edges,
-                            'overlapping knowledge cells at ' + w,
-                        )
-                        edges[w] = cell
-            else:
-                if value:
-                    with section.locate_errors():
-                        targets = array(value)
-                    edges = dict.fromkeys(worlds, targets)
-                else:
-                    for w, text, row in section.mapping():
-                        row.check(w in worlds, 'unknown belief world ' + w)
-                        origins[w] = row
-                        with row.locate_errors():
-                            edges[w] = array(text)
-                for w, targets in edges.items():
-                    row = origins.get(w, section)
-                    row.check(targets, f'{name} needs a nonempty belief set at {w}')
-                    for v in targets:
-                        row.check(v in worlds, 'unknown belief target ' + v)
-            missing = worlds.keys() - edges.keys()
-            section.check(
-                not missing,
-                f'{name} missing {kind} worlds: ' + ', '.join(sorted(missing)),
-            )
-            if origins:
-                # A uniform belief list already satisfies KD45.
-                # Serial + transitive + Euclidean iff each successor shares
-                # its origin's nonempty successor set.
-                sets = {w: frozenset(targets) for w, targets in edges.items()}
-                for w, targets in edges.items():
-                    for v in targets:
-                        origins[w].check(
-                            sets[w] == sets[v],
-                            f'KD45 requires identical belief sets for {name} at {w} and accessible {v}',
-                        )
-            relations[kind] = edges
-        agents[name] = relations
-    return agents
 
 
 def collect(
@@ -464,6 +357,139 @@ def collect(
                 node.check(k not in d or scenario[k], 'expected nonempty ' + k)
             frame['scenarios'][label] = scenario
     return frame
+
+
+def collect_agents(
+    block: Node,
+    worlds: dict[str, Any],
+) -> dict[str, dict[str, Any]]:
+    """
+    Validate knowledge partitions and belief relations by agent.
+
+    Parameters
+    ----------
+    block : Node
+        Root of the indented declarations to read.
+    worlds : dict
+        Worlds declared in the frame.
+
+    Returns
+    -------
+    dict
+        Relations indexed by agent and modality.
+    """
+    agents = {}
+    for name, _, node in block.mapping():
+        node.check(
+            re.fullmatch(ID, name) and name not in ALIASES and name not in PREFIX,
+            'invalid or reserved agent ' + name,
+        )
+        relations = {}
+        for kind, value, section in node.mapping():
+            section.check(
+                kind in ('knowledge', 'belief'),
+                'expected knowledge or belief',
+            )
+            edges = {}
+            origins: dict[str, Node] = {}
+            if kind == 'knowledge':
+                section.check(not value, 'expected a list of knowledge cells')
+                for row, text in zip(section.children, bullets(section), strict=True):
+                    with row.locate_errors():
+                        cell = array(text)
+                    row.check(cell, 'empty knowledge cell for ' + name)
+                    for w in cell:
+                        row.check(w in worlds, 'unknown knowledge world ' + w)
+                        row.check(
+                            w not in edges,
+                            'overlapping knowledge cells at ' + w,
+                        )
+                        edges[w] = cell
+            else:
+                if value:
+                    with section.locate_errors():
+                        targets = array(value)
+                    edges = dict.fromkeys(worlds, targets)
+                else:
+                    for w, text, row in section.mapping():
+                        row.check(w in worlds, 'unknown belief world ' + w)
+                        origins[w] = row
+                        with row.locate_errors():
+                            edges[w] = array(text)
+                for w, targets in edges.items():
+                    row = origins.get(w, section)
+                    row.check(targets, f'{name} needs a nonempty belief set at {w}')
+                    for v in targets:
+                        row.check(v in worlds, 'unknown belief target ' + v)
+            missing = worlds.keys() - edges.keys()
+            section.check(
+                not missing,
+                f'{name} missing {kind} worlds: ' + ', '.join(sorted(missing)),
+            )
+            if origins:
+                # A uniform belief list already satisfies KD45.
+                # Serial + transitive + Euclidean iff each successor shares
+                # its origin's nonempty successor set.
+                sets = {w: frozenset(targets) for w, targets in edges.items()}
+                for w, targets in edges.items():
+                    for v in targets:
+                        origins[w].check(
+                            sets[w] == sets[v],
+                            f'KD45 requires identical belief sets for {name} at {w} and accessible {v}',
+                        )
+            relations[kind] = edges
+        agents[name] = relations
+    return agents
+
+
+def validate_frame(
+    frame: dict[str, Any],
+    *,
+    system_node: Node | None = None,
+    rows: dict[str, Node] | None = None,
+) -> None:
+    """
+    Check the declared worlds and accessibility relation.
+
+    Parameters
+    ----------
+    frame : dict
+        Worlds, accessibility relations, and local assertions.
+    system_node : Node, optional
+        Declaration of the modal system.
+    rows : dict, optional
+        Accessibility rows or world declarations for omitted rows.
+    """
+    edges = frame['edges']
+    system = frame['system']
+    check = system_node.check if system_node else require
+    check(
+        system in ('K', 'D', 'T', 'B', 'S4', 'S5'),
+        'unknown modal system ' + system,
+    )
+    checks = {name: node.check for name, node in (rows or {}).items()}
+    for w, targets in edges.items():
+        check = checks.get(w, require)
+        if system == 'D':
+            check(targets, f'D requires seriality at {w}')
+        if system in ('T', 'B', 'S4', 'S5'):
+            check(w in targets, f'{system} requires reflexivity at {w}')
+        for v in targets:
+            check(v in edges, 'unknown accessible world ' + v)
+
+    # Check all targets before following an edge to test frame properties.
+    for w, targets in edges.items():
+        for v in targets:
+            if system in ('B', 'S5'):
+                check = checks.get(v, require)
+                check(w in edges[v], f'{system} requires symmetry: missing {v} → {w}')
+            if system in ('S4', 'S5'):
+                check = checks.get(w, require)
+                for u in edges[v]:
+                    check(
+                        u in targets,
+                        f'{system} requires transitivity: missing {w} → {u}',
+                    )
 
 
 # !SECTION
@@ -792,10 +818,16 @@ class Checker:
             status='REFUTED',
             countermodel=dict(
                 assignment=assignment,
-                accessibility=self.frame['edges'],
-                **({'agents': self.frame['agents']} if 'agents' in self.frame else {}),
+                accessibility={
+                    w: list(edges) for w, edges in self.frame['edges'].items()
+                },
+                **(
+                    {'agents': agent_snapshot(self.frame)}
+                    if 'agents' in self.frame
+                    else {}
+                ),
                 actual=self.frame['actual'],
-                domain=self.frame['domain'],
+                domain=list(self.frame['domain']),
             ),
         )
         # One countermodel refutes a law. A local goal can still be undecided.
@@ -836,7 +868,8 @@ def query(
     Returns
     -------
     dict[str, object]
-        Verdict with available support or countermodel.
+        Verdict with independent snapshots of the trace and countermodel
+        when available.
     """
     require(world in frame['worlds'], 'unknown world ' + world)
     checker = Checker(frame)
@@ -869,7 +902,7 @@ def query(
             if op in ('knows', 'believes'):
                 alternatives = checker.relation(t)[w]
                 steps.append(
-                    dict(world=w, agent=t[1], operator=op, worlds=alternatives),
+                    dict(world=w, agent=t[1], operator=op, worlds=list(alternatives)),
                 )
                 for v in alternatives:
                     walk(v, t[2])
