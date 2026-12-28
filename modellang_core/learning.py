@@ -1,7 +1,7 @@
 """
 :mod:`modellang_core.learning` module.
 
-Find sufficient, reviewable changes to a positive Horn theory.
+Find sufficient, reviewable changes to a signed Horn theory.
 """
 
 from __future__ import annotations
@@ -369,7 +369,7 @@ def propose(
     """
     _, facts, rules, _ = program
     schema = getattr(facts, 'schema', {})
-    require(supported(facts), 'Learning requires a standalone positive Horn ontology.')
+    require(supported(facts), 'Learning requires a standalone signed Horn ontology.')
     goal, given, known, index = _trial(program, request)
     require(goal not in known, 'The goal already follows.')
     prefix = schema.get('namespace', '')

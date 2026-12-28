@@ -1,7 +1,7 @@
 """
 :mod:`modellang_core.construct` module.
 
-Construct positive Horn proofs interactively and replay them independently.
+Construct signed Horn proofs interactively and replay them independently.
 """
 
 from __future__ import annotations
@@ -639,7 +639,7 @@ def execute(
             print(
                 'Already proved'
                 if session.goals()[session.current - 1]['done']
-                else 'No proof in positive Horn closure',
+                else 'No proof in signed Horn closure',
             )
         else:
             print(describe(option), '· verified path length', option['remaining'])
@@ -687,8 +687,7 @@ def command(
     parser = argparse.ArgumentParser(
         prog='model construct',
         description=(
-            'Construct positive Horn proofs interactively and replay '
-            'them independently.'
+            'Construct signed Horn proofs interactively and replay them independently.'
         ),
         epilog=HELP,
         formatter_class=argparse.RawDescriptionHelpFormatter,
