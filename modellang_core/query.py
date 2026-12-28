@@ -175,8 +175,11 @@ def row_limit(
     """
     if value is None:
         return None
-    limit = int(value)
-    require(1 <= limit <= 1_000_000, 'LIMIT must be 1..1000000')
+    digits = value.lstrip('0')
+    message = 'LIMIT must be 1..1000000'
+    require(1 <= len(digits) <= 7 and digits.isdecimal(), message)
+    limit = int(digits)
+    require(1 <= limit <= 1_000_000, message)
     return limit
 
 
