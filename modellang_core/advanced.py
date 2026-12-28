@@ -12,14 +12,14 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from .logic import ID
-from .prover import Prover
-from .symbolic import INT
+from .lexical import ID, POSITIVE
+from .logic.proofs.prover import Prover
+from .math.symbolic import INT, operands
 from .syntax import CURRENT_HEADERS, dump_ir, parse, source_level, typed_facts
 from .validation import validated_closure
 
 if TYPE_CHECKING:
-    import z3
+    import z3  # type: ignore[import-untyped]
 
 # SECTION: CONSTANTS
 
@@ -29,8 +29,8 @@ WORDS = {'only if': '⇒', 'if': '⇒', 'if and only if': '⇔', 'or': '∨', 'a
 MATH = [
     (rf'({INT}) is greater than ({INT})', '{} > {}'),
     (rf'({INT}) is less than ({INT})', '{1} > {0}'),
-    (rf'({INT}) is divisible by ([1-9][0-9]*)', '{1} ∣ {0}'),
-    (rf'([1-9][0-9]*) divides ({INT})', '{} ∣ {}'),
+    (rf'({INT}) is divisible by ({POSITIVE})', '{1} ∣ {0}'),
+    (rf'({POSITIVE}) divides ({INT})', '{} ∣ {}'),
     (rf'({INT}) belongs to ({ID})', '{} ∈ {}'),
     (rf'({INT}) is an element of ({ID})', '{} ∈ {}'),
     (rf'({ID}) is a subset of ({ID})', '{} ⊆ {}'),
@@ -487,11 +487,10 @@ def equivalent(
         for symbol, kind in facts.module.symbols.items():
             if types.setdefault(symbol, kind) != kind:
                 raise ValueError('incompatible symbol types')
-        from .symbolic import PATTERNS
 
         for _, _, expr in facts.schema['formulas']:
             if expr[0] == 'symbolic':
-                for t, kind in zip(expr[2:], PATTERNS[expr[1]][1], strict=False):
+                for t, kind in operands(expr):
                     if '.' in t and types.setdefault(short(t), kind) != kind:
                         raise ValueError('incompatible symbol types')
         return z3.And(*p.premises)

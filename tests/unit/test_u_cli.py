@@ -27,6 +27,13 @@ class TestCommandLine:
         assert '--concepts' in output and '--advanced' in output
         assert '--semantic' not in output and '--vocab' not in output
 
+    def test_explain_help(self: Self) -> None:
+        """Distinguish the two explanation modes and their exit semantics."""
+        output = cli_output('explain', '--help')
+        assert 'LaTeX is available only for Horn proofs' in output
+        assert '--max-rows applies only to propositional arguments' in output
+        assert 'status 0' in output and 'INVALID' in output
+
     def test_modal_timeout(self: Self) -> None:
         """Keep the solver's explanation when a proof is inconclusive."""
         source = (
@@ -35,7 +42,7 @@ class TestCommandLine:
             'prove:\n  Here:\n    - necessarily Rain\n'
         )
         with patch(
-            'modellang_core.modal.Checker.check',
+            'modellang_core.logic.modal.Checker.check',
             return_value={'status': 'UNKNOWN', 'reason': 'timeout'},
         ):
             output = cli_output('prove', '-', source=source, expected=1)

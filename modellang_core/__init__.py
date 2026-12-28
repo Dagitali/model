@@ -9,6 +9,8 @@ The package exports the parser, reasoning tools, and proof sessions. Use
 :mod:`modellang_core.v1` for the versioned SDK.
 """
 
+from typing import TYPE_CHECKING
+
 from .advanced import compile_passage, equivalent
 from .advanced import decode as decode_passage
 from .analogy import suggest_analogies, transfer_analogy, verify_analogy
@@ -23,14 +25,13 @@ from .concept_language import (
     reasons,
 )
 from .construct import ProofSession
-from .database import Database
-from .discovery import analyze as discover
 from .document import build_document, review_document, trace_document
 from .explorer import explore, explorer_html
 from .language import compile_text, render_text, suggest, translate
 from .lean import export_lean, import_lean, verify_lean
 from .lean import roundtrip as lean_roundtrip
-from .logic import close, verify
+from .logic.horn import close, verify
+from .logic.proofs.search import search_proofs
 from .modal_language import decode as decode_modal
 from .modal_language import encode as encode_modal
 from .probability_language import (
@@ -40,10 +41,13 @@ from .probability_language import (
     encode as encode_probability,
 )
 from .repl import Repl
-from .search import search_proofs
 from .semantics import compare, normalize, review
 from .syntax import dump_ir, parse, serialize
 from .time_language import compile_time, decode_time
+
+if TYPE_CHECKING:
+    from .database import Database
+    from .discovery import analyze as discover
 
 # SECTION: EXPORTS / PACKAGE API
 
@@ -94,6 +98,54 @@ __all__ = [
     'serialize',
     'verify',
 ]
+
+
+def __dir__() -> list[str]:
+    """
+    Include deferred public names in package introspection.
+
+    Returns
+    -------
+    list of str
+        Sorted module attributes and deferred public names.
+    """
+    return sorted(set(globals()).union(__all__))
+
+
+if not TYPE_CHECKING:
+
+    def __getattr__(
+        name: str,
+    ) -> object:
+        """
+        Load database and discovery exports only when requested.
+
+        Parameters
+        ----------
+        name : str
+            Missing package attribute.
+
+        Returns
+        -------
+        object
+            Original class or function from its defining module.
+
+        Raises
+        ------
+        AttributeError
+            If the name is not a deferred export.
+        """
+        if name == 'Database':
+            from .database import Database
+
+            globals()[name] = Database
+            return Database
+        if name == 'discover':
+            from .discovery import analyze
+
+            globals()[name] = analyze
+            return analyze
+        raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
 
 
 # !SECTION

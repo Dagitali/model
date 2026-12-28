@@ -47,8 +47,8 @@ def command(
     for name, help_text in {
         'init': 'create a new database',
         'import': 'atomically load one or more MODEL files',
-        'query': 'run a SELECT statement',
-        'plan': 'show optimized patterns, SQL and SQLite plan',
+        'query': 'run a SELECT or DISCOVER statement',
+        'plan': 'show the graph, probability, or discovery query plan',
         'storage': 'show written and shared proof rows',
         'history': 'list stored revisions',
         'search': 'show stored proof searches',
@@ -84,7 +84,10 @@ def command(
         if name in ('backup', 'restore', 'migrate'):
             sub.add_argument('destination', type=Path)
         if name in ('query', 'plan'):
-            sub.add_argument('statement')
+            sub.add_argument(
+                'statement',
+                help='SELECT or DISCOVER statement with optional AS OF revision',
+            )
         if name in scoped or name == 'history':
             sub.add_argument('scope', nargs='?' if name == 'history' else None)
         if name == 'probability':
@@ -98,7 +101,7 @@ def command(
             sub.add_argument(
                 '--at',
                 required=name == 'revert',
-                help='revision number or ISO time with UTC offset',
+                help='scope revision or ISO timestamp with Z or a UTC offset',
             )
         if name == 'export':
             sub.add_argument(

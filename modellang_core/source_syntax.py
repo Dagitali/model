@@ -7,18 +7,19 @@ Read source headers, indentation, table fields, and signed atoms.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Never, Self
+from typing import TYPE_CHECKING, Never, Self
 
-from .logic import ID, Atom
-from .logic import parse_atom as read_atom
+from .lexical import ID as ID
+from .lexical import REF as REF
+from .lexical import SOURCE_TERM
+
+if TYPE_CHECKING:
+    from .logic.horn import Atom
 
 # SECTION: CONSTANTS
-
-
-REF = rf'{ID}(?:\.{ID})?'
-TERM = rf'(?:\?{ID}|{REF}|0|[1-9][0-9]*)'
 
 
 SOURCE_VERSION = '1'
@@ -29,6 +30,25 @@ CURRENT_HEADERS = (SOURCE_VERSION, '0.1.0')
 
 
 # SECTION: FUNCTIONS (1 of 2)
+
+
+def normalize_newlines(
+    source: str,
+) -> str:
+    """
+    Match the universal newline handling of UTF-8 source files.
+
+    Parameters
+    ----------
+    source : str
+        Text supplied by an editor or Python caller.
+
+    Returns
+    -------
+    str
+        Source with CRLF and CR converted to LF, preserving final newlines.
+    """
+    return source.replace('\r\n', '\n').replace('\r', '\n')
 
 
 def source_level(
@@ -115,7 +135,9 @@ def parse_atom(
     tuple
         Predicate, subject, and object.
     """
-    return read_atom(text, REF, TERM)
+    from .logic.horn import parse_atom as read_atom
+
+    return read_atom(text, REF, SOURCE_TERM)
 
 
 # !SECTION
@@ -202,6 +224,28 @@ class Node:
         self.check(not self.children, 'unexpected nested block')
         return self.text
 
+    @contextmanager
+    def locate_errors(self: Self) -> Generator[None]:
+        """
+        Attach this declaration’s line unless a child already supplied one.
+
+        Yields
+        ------
+        None
+            Control while the expression is evaluated.
+
+        Raises
+        ------
+        ValueError
+            If the evaluator rejects the expression.
+        """
+        try:
+            yield
+        except ValueError as exc:
+            if re.match(r'line [0-9]+:', str(exc)):
+                raise
+            self.fail(str(exc))
+
     def mapping(self: Self) -> Iterator[tuple[str, str, Node]]:
         """
         Iterate over keys, inline values, and child nodes.
@@ -234,6 +278,27 @@ class Node:
 
 
 # SECTION: FUNCTIONS (2 of 2)
+
+
+def bullets(
+    node: Node,
+) -> Iterator[str]:
+    """
+    Iterate over the text of indented list items.
+
+    Parameters
+    ----------
+    node : Node
+        Parsed declaration with its source location.
+
+    Yields
+    ------
+    str
+        List entry without its leading bullet.
+    """
+    for item in node.children:
+        item.check(item.leaf().startswith('- '), 'expected a list item')
+        yield item.text[2:].strip()
 
 
 def tree(
@@ -319,17 +384,17 @@ def atom(
     """
     text = ' '.join(text.split())
     if text.startswith(('¬', 'not ')):
-        from .logic import opposite
+        from .logic.horn import opposite
 
         body = text.removeprefix('¬').strip() if text.startswith('¬') else text[4:]
         if body.startswith(('¬', 'not ')):
             raise ValueError('expected one negation per literal')
         return opposite(atom(body))
-    if m := re.fullmatch(rf'({TERM}) is_a ({REF})', text):
+    if m := re.fullmatch(rf'({SOURCE_TERM}) is_a ({REF})', text):
         return 'isa', m[1], m[2]
-    if m := re.fullmatch(rf'({TERM}) has_a ({REF}) ({TERM})', text):
+    if m := re.fullmatch(rf'({SOURCE_TERM}) has_a ({REF}) ({SOURCE_TERM})', text):
         return parse_atom(f'{m[1]} has {m[2]} {m[3]}')
-    if m := re.fullmatch(rf'({TERM}) ({REF}|⊆|∈) ({TERM})', text):
+    if m := re.fullmatch(rf'({SOURCE_TERM}) ({REF}|⊆|∈) ({SOURCE_TERM})', text):
         x, p, y = m.groups()
         if p not in {'isa', 'has_a', 'is_a', 'has', 'is'}:
             return ({'⊆': 'subset_of', '∈': 'member_of'}.get(p, p), x, y)

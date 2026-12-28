@@ -101,19 +101,6 @@ test_paths = {
     path.relative_to(root).as_posix() for path in (root / 'tests').rglob('*.py')
 }
 
-# Accept a moved suite only alongside its corresponding nested implementation.
-moved_suites: dict[str, str] = {}
-for path in sorted((root / 'modellang_core').glob('*/**/*.py')):
-    if path.name == '__init__.py':
-        continue
-    domain = path.parent.relative_to(root / 'modellang_core')
-    filename = f'test_i_{path.name}'
-    nested = (Path('tests/integration') / domain / filename).as_posix()
-    if nested in test_paths:
-        old = f'tests/integration/{filename}'
-        assert old not in moved_suites and old not in test_paths, old
-        moved_suites[old] = nested
-
 with ZipFile(wheel) as whl:
     prefix = f'modellang_core-{version}.dist-info/'
     assert 'modellang_core/py.typed' in whl.namelist()
@@ -158,8 +145,6 @@ with ZipFile(wheel) as whl:
         'client_requests',
         'execution',
         'causal',
-        'fuzzy',
-        'information',
         'reasoning',
         'routing',
         'evidence',
@@ -183,15 +168,12 @@ with ZipFile(wheel) as whl:
         'database',
         'concepts',
         'advanced',
-        'contexts',
         'temporal',
-        'modal',
+        'search_cli',
+        'numeric_syntax',
         'modal_language',
-        'probability',
         'probability_language',
         'discovery',
-        'induction',
-        'search',
         'lean',
         'document',
         'analogy',
@@ -211,16 +193,39 @@ with ZipFile(wheel) as whl:
         'tech/computer_science',
         'math/algebra',
         'math/category',
-        'math/expressions',
-        'revision',
+        'math/expressions/__init__',
+        'math/expressions/evaluation',
+        'math/expressions/parser',
+        'math/expressions/structures',
+        'math/expressions/validation',
+        'math/induction',
+        'math/information',
+        'math/integers',
+        'math/probability',
+        'math/sequences',
+        'math/symbolic',
         'repl_help',
         'workbench',
         'spatial',
         'time_language',
-        'symbolic',
         'concept_language',
         'migration',
-        'inference',
+        'logic/__init__',
+        'logic/arguments',
+        'logic/contexts',
+        'logic/formulas',
+        'logic/frames',
+        'logic/fuzzy',
+        'logic/horn',
+        'logic/inference',
+        'logic/modal',
+        'logic/proofs/__init__',
+        'logic/proofs/prover',
+        'logic/proofs/search',
+        'logic/proofs/solver',
+        'logic/proofs/strategies',
+        'logic/revision',
+        'logic/truth_tables',
         'query',
         'dbcli',
         'benchmark',
@@ -237,8 +242,14 @@ with tarfile.open(source) as archive:
         for item in archive.getnames()
         if item.startswith(prefix)
     }
-    missing = test_paths - members
+    # A namesake elsewhere in the tree cannot substitute for a moved suite.
+    archived_tests = {
+        name for name in members if name.startswith('tests/') and name.endswith('.py')
+    }
+    missing = test_paths - archived_tests
+    unexpected = archived_tests - test_paths
     assert not missing, f'Missing Python sources: {sorted(missing)}'
+    assert not unexpected, f'Unexpected test sources: {sorted(unexpected)}'
     package = json.loads(
         read_member(archive, f'modellang_core-{version}/sdk/node/package.json'),
     )
@@ -291,10 +302,10 @@ with tarfile.open(source) as archive:
         'tests/integration/test_i_reasoning.py',
         'examples/probability/information.model',
         'examples/repl/information.repl',
-        'tests/integration/test_i_information.py',
+        'tests/integration/math/test_i_information.py',
         'examples/math/fuzzy.model',
         'examples/repl/fuzzy.repl',
-        'tests/integration/test_i_fuzzy.py',
+        'tests/integration/logic/test_i_fuzzy.py',
         'AGENTS_LOGIC.md',
         'examples/modal/agents.model',
         'examples/repl/agents.repl',
@@ -327,7 +338,7 @@ with tarfile.open(source) as archive:
         'tests/integration/test_i_discourse.py',
         'LEARNING.md',
         'tests/integration/test_i_learning.py',
-        'tests/integration/test_i_revision.py',
+        'tests/integration/logic/test_i_revision.py',
         'tests/integration/test_i_negation.py',
         'examples/repl/negation.repl',
         'examples/negation.model',
@@ -433,13 +444,25 @@ with tarfile.open(source) as archive:
         'examples/lean/counting.lean',
         'examples/lean/counting.model',
         'SEARCH.md',
-        'tests/integration/test_i_search.py',
+        'tests/integration/math/test_i_expressions.py',
+        'tests/integration/logic/proofs/__init__.py',
+        'tests/integration/logic/proofs/test_i_prover.py',
+        'tests/integration/logic/proofs/test_i_search.py',
+        'tests/integration/logic/proofs/test_i_solver.py',
+        'tests/integration/logic/proofs/test_i_strategies.py',
         'examples/search/examples.modeldb',
         'examples/search/geometry.model',
         'examples/search/arithmetic.model',
         'examples/search/logic.model',
         'INDUCTION.md',
-        'tests/unit/test_u_induction.py',
+        'tests/unit/math/test_u_induction.py',
+        'tests/unit/math/test_u_integers.py',
+        'tests/unit/math/test_u_sequences.py',
+        'tests/unit/math/test_u_symbolic.py',
+        'tests/integration/math/test_i_induction.py',
+        'tests/integration/math/test_i_integers.py',
+        'tests/integration/math/test_i_sequences.py',
+        'tests/integration/math/test_i_symbolic.py',
         'examples/induction/examples.modeldb',
         'examples/induction/trees.model',
         'examples/induction/triangular.model',
@@ -449,10 +472,15 @@ with tarfile.open(source) as archive:
         'examples/discovery/sequences.model',
         'examples/discovery/geometry.model',
         'PROBABILITY.md',
-        'tests/integration/test_i_probability.py',
+        'tests/integration/math/test_i_probability.py',
         'examples/probability/examples.modeldb',
         'examples/probability/identities.model',
-        'tests/integration/test_i_modal.py',
+        'tests/integration/logic/test_i_arguments.py',
+        'examples/logic/affirming-the-consequent.model',
+        'examples/logic/modus-tollens.model',
+        'tests/integration/logic/test_i_contexts.py',
+        'tests/integration/logic/test_i_modal.py',
+        'tests/integration/test_i_modal_language.py',
         'examples/modal/weather.modeldb',
         'examples/modal/nontransitive.model',
         'examples/modal/weather.model',
@@ -486,7 +514,7 @@ with tarfile.open(source) as archive:
         'tests/integration/test_i_release.py',
         'editors/vscode/package.json',
     ]:
-        assert archive.getmember(prefix + moved_suites.get(name, name))
+        assert archive.getmember(prefix + name)
     if read_member(archive, f'modellang_core-{version}/ROADMAP.md') != roadmap:
         raise SystemExit('Stale ROADMAP.md in source archive')
 with ZipFile(editor) as vsix:

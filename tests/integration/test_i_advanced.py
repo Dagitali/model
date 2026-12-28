@@ -171,6 +171,24 @@ class TestAdvanced(SubtestSuite):
                 model = source(sample)
                 assert source(decode_passage(model)) == model
 
+    def test_symbolic_verdicts(self: Self) -> None:
+        """Check solver outcomes after controlled-language binding."""
+        for text, verdict in (
+            ('x is divisible by 4. Prove that x is even.', 'PROVED'),
+            ('x is greater than 1. Prove that 1 is greater than x.', 'REFUTED'),
+            ('x is divisible by 4. Prove that x is greater than 0.', 'UNKNOWN'),
+            (
+                'x belongs to A. A is a subset of B. Prove that x belongs to B.',
+                'PROVED',
+            ),
+        ):
+            with self.subtests.test(text=text):
+                model = source(text)
+                assert source(decode_passage(model)) == model
+                status = 0 if verdict == 'PROVED' else 1
+                output = cli_output('prove', '-', source=model, expected=status)
+                assert f'{verdict} theorem Example.goals_1' in output.splitlines()
+
     def test_tentative(self: Self) -> None:
         """Preserve tentative claims."""
         with Database(':memory:') as db:

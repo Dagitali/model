@@ -9,9 +9,9 @@ from __future__ import annotations
 import re
 
 from .declarations import Module
-from .formulas import SECTIONS
-from .logic import ID
-from .math import expressions
+from .lexical import ID
+from .logic.formulas import SECTIONS
+from .math.expressions.parser import SECTIONS as MATH_SECTIONS
 from .routing import is_fuzzy, is_probabilistic
 from .source_syntax import CURRENT_HEADERS, Node, source_header, source_level, tree
 from .syntax import compile_native
@@ -23,7 +23,7 @@ from .syntax import compile_native
 SECTION_LEVELS = {
     0: {'namespace', 'imports', 'individuals', 'attributes', 'relations'},
     4: SECTIONS,
-    5: expressions.SECTIONS,
+    5: MATH_SECTIONS,
     6: {'algebra', 'symbols', 'strategies'},
     8: {'vocabulary'},
     9: {'base_uri', 'uris', 'equivalent', 'provenance'},
@@ -85,8 +85,8 @@ def split(
         source = re.sub(r'(?m)^(  - [^\n]*= *)\n      (?=\S)', r'\1\n    ', source)
     lines = source.splitlines()
     blocks: dict[str, Node] = {}
-    fuzzy_proofs: list[str] = []
-    probability_proofs: list[str] = []
+    fuzzy_proofs: list[Node] = []
+    probability_proofs: list[Node] = []
     extensions = []
     root = tree(source)
     entries = list(root.mapping())
@@ -122,12 +122,12 @@ def split(
                     text += ' ' + item.children[0].leaf()
                     lines[item.children[0].line - 1] = ''
                 proofs = fuzzy_proofs if fuzzy_goal else probability_proofs
-                proofs.append(text)
+                proofs.append(Node(item.line, text))
             section.children = retained
             if not retained:
                 lines[section.line - 1] = ''
     if minor >= 20:
-        from .modal import SECTIONS as MODAL
+        from .logic.frames import SECTIONS as MODAL
 
         extra.update(MODAL)
     nested = {key for key, _, node in entries if any(c.children for c in node.children)}

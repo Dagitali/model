@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, TypedDict
 
 from .kernel import digest, replay, require
-from .logic import Atom, Program, Rule, close, predicate_index, trace
+from .logic.horn import Atom, Program, Rule, close, predicate_index, trace
 from .provenance import manifest as manifest
 from .syntax import SOURCE_VERSION as SOURCE_VERSION
 from .syntax import Facts, dump_ir, source_level
@@ -170,7 +170,7 @@ def horn_payload(
     require(
         not getattr(facts, 'schema', {}).get('formulas')
         and not getattr(facts, 'schema', {}).get('induction'),
-        'portable proofs support positive Horn goals only; use prove for formulas',
+        'portable proofs support signed Horn goals only; use prove for formulas',
     )
     claims: list[_Claim] = []
     for cmd in commands:
@@ -207,7 +207,7 @@ def pack(
     dict
         Envelope containing the payload and digest.
     """
-    doc = json.loads(
+    doc: dict[str, Any] = json.loads(
         json.dumps(
             dict(format='MODEL-Horn/1', payload=payload, sha256=digest(payload)),
         ),
@@ -303,12 +303,17 @@ def dispatch(
 
     Parameters
     ----------
-    args : sequence
-        Operands in the order supplied by the caller.
+    args : Namespace
+        Parsed command options.
     src : str
         Source text to interpret.
     path : Path
         Location of the source or artifact.
+
+    Raises
+    ------
+    ValueError
+        If the source, artifact, or requested explanation is invalid.
     """
     if args.action == 'verify':
         doc = json.loads(src)
@@ -353,6 +358,25 @@ def dispatch(
 
         print(export_lean(src, path), end='')
         return
+    facts = program[1]
+    if (
+        args.action == 'explain'
+        and isinstance(facts, Facts)
+        and getattr(facts, 'schema', {}).get('formulas')
+    ):
+        from .logic.arguments import explain_arguments
+        from .logic.truth_tables import DEFAULT_MAX_ROWS
+
+        require(args.fmt != 'latex', 'propositional explanations require text output')
+        require(
+            not program[3] and not facts.schema.get('induction'),
+            'explain requires separate propositional and other proof requests',
+        )
+        limit = DEFAULT_MAX_ROWS if args.max_rows is None else args.max_rows
+        print(explain_arguments(facts, formal=args.level == 'formal', max_rows=limit))
+        return
+    if args.action == 'explain' and args.max_rows is not None:
+        raise ValueError('--max-rows requires propositional formulas')
     doc = certificate(program)
     if args.action == 'prove':
         output(path, '.modelproof', doc)

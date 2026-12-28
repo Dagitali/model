@@ -15,6 +15,7 @@ Maintainer Notes
 - [Model an Erasure Channel](#model-an-erasure-channel)
 - [Read the Results](#read-the-results)
 - [Run the Example](#run-the-example)
+- [Group Boolean Events](#group-boolean-events)
 - [Choose a Distribution](#choose-a-distribution)
 - [Precision and Scope](#precision-and-scope)
 
@@ -72,7 +73,34 @@ model prove examples/probability/information.model
 
 The [complete example] includes ten proofs.  For interactive use, run `model`, enter
 `:help information` and `:load examples/probability/information.model`, then try
-`:information information-gain X from Y`.  See the [sample session].
+`:information information-gain X from Y`.  To replay the [sample session] from the project root,
+start with the channel already loaded.
+
+```sh
+model repl examples/probability/information.model < examples/repl/information.repl
+```
+
+## Group Boolean Events
+
+In [Weather], `Warm and Clear` holds only in the sunny world.  Its probability is 1/2.  `Overcast`
+holds in the other two worlds, also with total probability 1/2.  Knowing either event determines the
+other, so their joint entropy and mutual information are both 1 bit.
+
+```sh
+model information joint-entropy examples/probability/weather.model '(Warm and Clear)' and Overcast
+model information mutual-information examples/probability/weather.model 'Warm and Clear' and Overcast
+```
+
+The CLI accepts a quoted event as a single operand.  At the MODEL prompt, use parentheses without
+shell quotes.  The first `and` outside parentheses separates the two operands.
+
+```text
+:load examples/probability/weather.model
+:information mutual-information (Warm and Clear) and Overcast
+```
+
+In an ontology, separate the events with a comma, as in
+`mutual_information(Warm and Clear, Overcast)`.
 
 ## Choose a Distribution
 
@@ -86,6 +114,11 @@ The [complete example] includes ten proofs.  For interactive use, run `model`, e
   `mutual_information(Rain, Cloudy)`.  Each event must have a known truth value in every
   positive-weight world.  Keep both inputs in the same representation.
 
+Use `model lint FILE --json` to check the channel table.  A malformed outcome or probability points
+to its row.  For example, changing the third mass from `1/4` to `-1/4` fails on that row.  Changing
+it to `1/3` instead makes the total `13/12`.  Lint reports that total at the distribution header.
+Write the row count with ASCII digits.
+
 ## Precision and Scope
 
 Shannon entropy sums −p log₂(p) for positive probabilities.  Zero masses contribute zero.  MODEL
@@ -96,4 +129,5 @@ controlled-English translation of these measures are outside this release.
 
 [weighted worlds]: PROBABILITY.md
 [complete example]: examples/probability/information.model
+[Weather]: examples/probability/weather.model
 [sample session]: examples/repl/information.repl

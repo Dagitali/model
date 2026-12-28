@@ -8,6 +8,7 @@ Notes
 Check graph isomorphism after serialization and detect changes in meaning.
 """
 
+import json
 from collections.abc import Callable
 from functools import partial
 from typing import Self
@@ -161,6 +162,38 @@ class TestExchange:
         src = restore(graph)
         cli_output('prove', '-', source=src + '\nproofs:\n  - x is_a B')
 
+    @pytest.mark.parametrize('name', ['domain', 'range', 'max', 'equivalent'])
+    def test_graph_property_identity(
+        self: Self,
+        name: str,
+    ) -> None:
+        """
+        Separate user properties from built-in links with identical text.
+
+        Parameters
+        ----------
+        name : str
+            Local property name shared with a schema link.
+        """
+        graph, _ = build(SRC.replace('sides', name))
+        payload = html(graph).split('const [title,nodes,links]=', 1)[1]
+        (_, nodes, links), _ = json.JSONDecoder().raw_decode(payload)
+        index = next(i for i, node in enumerate(nodes) if node[0] == name)
+        assert any(predicate == name for _, predicate, _, _ in links)
+        assert [
+            (nodes[x][0], nodes[y][0])
+            for x, predicate, y, _ in links
+            if predicate == index
+        ] == [('Quadrilateral', '4')]
+
+    def test_graph_snapshot(self: Self) -> None:
+        """Keep the offline worksheet and Turtle graph in sync with MODEL."""
+        assert FILE.with_suffix('.html').read_text(encoding='utf8') == (
+            html(self.graph) + '\n'
+        )
+        turtle = FILE.with_suffix('.ttl').read_text(encoding='utf8')
+        assert isomorphic(self.graph, read_graph(turtle, 'ttl'))
+
     def test_nonliteral_label(self: Self) -> None:
         """Report a nonliteral SKOS label through the CLI diagnostic path."""
         source = (
@@ -170,6 +203,37 @@ class TestExchange:
         code, output, error = invoke('import', '-', '--format', 'ttl', source=source)
         assert (code, output) == (2, '')
         assert 'E001 unsupported literal' in error
+
+    @pytest.mark.parametrize('action', ['export', 'graph'])
+    def test_projection(
+        self: Self,
+        action: str,
+    ) -> None:
+        """
+        Report omitted propositions and retain the supported graph.
+
+        Parameters
+        ----------
+        action : str
+            Graph command that supports explicit projection.
+        """
+        source = SRC + 'propositions:\n  - Ready\n'
+        code, output, warning = invoke(action, '-', '--project', source=source)
+        assert code == 0
+        assert 'Geometry.Ready' in warning
+        if action == 'export':
+            assert isomorphic(self.graph, read_graph(output, 'ttl'))
+        else:
+            assert output.strip() == html(self.graph).strip()
+
+    def test_proposition_projection(self: Self) -> None:
+        """Require explicit projection before omitting a proposition."""
+        source = SRC + 'propositions:\n  - Ready\n'
+        for command in [('export', '-'), ('graph', '-'), ('diff', '-', FILE)]:
+            code, output, error = invoke(*command, source=source)
+            assert code == 2
+            assert not output
+            assert 'outside the graph profile: Geometry.Ready' in error
 
     def test_property(self: Self) -> None:
         """Preserve property statements."""

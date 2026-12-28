@@ -59,14 +59,21 @@ package's unit tests, including `test_u_init.py`, and its dedicated integration 
 
 | Package | Dedicated integration coverage | Command |
 | --- | --- | --- |
-| `math` | Finite categories | `python -m pytest tests/unit/math tests/integration/math` |
+| `logic` | Horn inference, formulas, truth tables, argument explanations, proof strategies, search, theory revision, contexts, modal logic, and fuzzy grades | `python -m pytest tests/unit/logic tests/integration/logic` |
+| `math` | Algebra, expressions, integers, symbolic constraints, probability, information theory, sequences, induction, and finite categories | `python -m pytest tests/unit/math tests/integration/math` |
 | `science` | Astronomy, biology, chemistry, geology, meteorology, and physics | `python -m pytest tests/unit/science tests/integration/science` |
 | `tech` | Computer science search contracts | `python -m pytest tests/unit/tech tests/integration/tech` |
 
+Run `python -m pytest tests/unit/logic/proofs tests/integration/logic/proofs` for the prover,
+bounded search, solver operations, and proof strategies.  The parent logic suites also cover Horn
+closure, formula parsing, and truth tables.
+
 For one module, pair the matching filenames from the [move inventory].  For example, run
 `python -m pytest tests/unit/science/test_u_physics.py tests/integration/science/test_i_physics.py`.
-Algebra and expressions have dedicated unit tests and share integration scenarios at the suite root.
-Run `make test-integration` to include those scenarios and other cross-domain checks.
+Expression unit tests mirror the package under `tests/unit/math/expressions/`.  CLI and SDK call
+diagnostics are covered by `tests/integration/math/test_i_expressions.py`.  Algebra and expressions
+also share integration scenarios at the suite root.  Run `make test-integration` to include those
+scenarios and other cross-domain checks.
 
 ## Dependency Prerequisites
 
@@ -139,7 +146,7 @@ nested imports, CLI example results, SDK resource loading, and standalone certif
 | `make test-unit` | Language, syntax, formula, and proof tests |
 | `make test-integration` | Interface, domain, database, and package tests |
 | `make test-meta` / `make test-repository` | Repository policy, public interfaces, and delivery rules |
-| `make docs` | Markdown links, headers, Title Case, and contents labels |
+| `make docs` | Markdown links, headers, Title Case, contents labels, release indexes, module inventories, Python exports, sample syntax, CLI command names, and execution of complete MODEL examples |
 | `make coverage` | Source suites with [branch coverage] |
 | `make test-distribution` | Contents and metadata of the built artifacts |
 | `make test-e2e` / `make test-installation` | Built distributions and the installed client, including type checking |
@@ -168,4 +175,4 @@ nested imports, CLI example results, SDK resource loading, and standalone certif
 [Documentation checks]: meta/repository/test_m_documentation.py
 [API checks]: meta/repository/test_m_public_api.py
 [CLI support]: support/cli.py
-[Horn proof replay]: unit/test_u_logic.py
+[Horn proof replay]: unit/logic/test_u_horn.py

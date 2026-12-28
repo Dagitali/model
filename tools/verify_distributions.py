@@ -35,6 +35,10 @@ EXAMPLES = {
     'algebra/divisibility': 'greatest_common_factor = 12',
     'algebra/induction': 'PROVED theorem ConsecutiveIntegers.even_product',
     'algebra/polynomials': 'zeros = {2, 3}',
+    'induction/trees': 'PROVED leaf_count [structural induction]',
+    'induction/triangular': 'PROVED triangular_formula [mathematical induction]',
+    'logic/modus-tollens': 'PROVED theorem ModusTollens.conclusion',
+    'logic/propositions': 'PROVED theorem ModusPonens.conclusion',
     'math/category': 'PROVED goal Diagrams.Chain is a StdCategory.VerifiedCategory',
     'sciences/astronomy': 'PROVED goal SolarSystem.Sun is a StdAstronomy.Star',
     'sciences/biology': 'PROVED goal CatAnatomy.Luna is a StdBiology.Vertebrate',
@@ -228,7 +232,7 @@ def verify_payload(
     Raises
     ------
     ValueError
-        If a required file is missing, duplicated, or stale.
+        If a file is missing, duplicated, stale, or an extra module.
     """
     package = ROOT / 'modellang_core'
     paths = {
@@ -250,6 +254,18 @@ def verify_payload(
     with ZipFile(wheel) as whl, tarfile.open(source, 'r:gz') as archive:
         wheel_counts = Counter(whl.namelist())
         source_counts = Counter(archive.getnames())
+        for artifact, counts, base in (
+            (wheel, wheel_counts, ''),
+            (source, source_counts, prefix),
+        ):
+            for member in counts:
+                name = member.removeprefix(base)
+                if (
+                    name.startswith('modellang_core/')
+                    and name.endswith('.py')
+                    and name not in paths
+                ):
+                    raise ValueError(f'{artifact.name}: unexpected module {member}')
         for name in [*sorted(paths | fixtures), 'pyproject.toml', 'uv.lock', *CLIENTS]:
             expected = (ROOT / name).read_bytes()
             if name in paths and (

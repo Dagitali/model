@@ -14,10 +14,12 @@ from pathlib import Path
 from typing import Any, Self
 
 import pytest
+from jsonschema import Draft202012Validator
 
 import modellang_core
 from modellang_core import v1
-from modellang_core.protocol import dispatch, serve
+from modellang_core.protocol import METHODS, dispatch, serve
+from modellang_core.routing import ENGINES, OPERATIONS
 from tests import EXAMPLES, ROOT
 from tests.support import checked_field
 from tests.support.cli import cli_error, cli_output, invoke, invoke_json
@@ -26,6 +28,8 @@ from tests.support.cli import cli_error, cli_output, invoke, invoke_json
 
 
 CASES = json.loads((ROOT / 'spec/sdk-v1-cases.json').read_text(encoding='utf8'))
+SCHEMA = json.loads((ROOT / 'spec/sdk-v1.json').read_text(encoding='utf8'))
+WIRE = Draft202012Validator(SCHEMA)
 TINY = 'ontology: Tiny\nversion: 1\ndeclarations: implicit\nfacts:\n  - A is_a Point\n'
 CHECK = dict(version=1, id='α', method='check', params={'source': TINY})
 
@@ -287,6 +291,42 @@ class TestSDK:
         for key in ('parse', 'close', 'verify', 'dump_ir', 'serialize'):
             assert getattr(v1, key) is getattr(modellang_core, key)
 
+    def test_schema(self: Self) -> None:
+        """Keep the wire vocabulary aligned with dispatch and routing."""
+        Draft202012Validator.check_schema(SCHEMA)
+        definitions = SCHEMA['$defs']
+        requests = definitions['request']['oneOf']
+        assert {item['$ref'] for item in requests} == {
+            f'#/$defs/{method}' for method in METHODS
+        }
+        for variant in definitions['infer']['properties']['params']['oneOf']:
+            fields = variant['properties']
+            assert set(fields['operation']['enum']) == set(OPERATIONS)
+            assert set(fields['engine']['enum']) == {'auto', *ENGINES}
+
+    def test_schema_engines(self: Self) -> None:
+        """Reject impossible engine lists in otherwise valid results."""
+        for case in CASES:
+            result = case.get('expected', {})
+            if result.get('operation') in ('select', 'evaluate'):
+                reply = dict(version=1, id='1', result=result)
+                WIRE.validate(reply)
+                assert not WIRE.is_valid(
+                    reply | {'result': result | {'engines': ['modal']}},
+                )
+
+    def test_schema_rejections(self: Self) -> None:
+        """Reject invalid questions, world names, and zero-based positions."""
+        for case in INVALID_QUESTIONS:
+            assert not WIRE.is_valid(
+                CHECK | {'method': 'ask', 'params': case['params']},
+            )
+        params = dict(source=TINY, operation='prove', expression='P', world='bad world')
+        assert not WIRE.is_valid(CHECK | {'method': 'infer', 'params': params})
+        for coordinate in ('line', 'column'):
+            error = {'code': 'MODEL_ERROR', 'message': 'invalid', coordinate: 0}
+            assert not WIRE.is_valid(dict(id='1', version=1, error=error))
+
     @pytest.mark.parametrize(
         'case',
         CASES + INVALID_QUESTIONS + INVALID_REQUESTS,
@@ -311,7 +351,11 @@ class TestSDK:
             params['file'] = str(ROOT / params['file'])
         method = case['method']
         operation = getattr(v1, method)
-        response = dispatch(dict(version=1, id='α', method=method, params=params))
+        request = dict(version=1, id='α', method=method, params=params)
+        if case.get('error') != 'INVALID_PARAMS':
+            WIRE.validate(request)
+        response = dispatch(request)
+        WIRE.validate(response)
         assert response['id'] == 'α'
         if 'error' in case:
             with pytest.raises(v1.SDKError) as failure:

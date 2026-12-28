@@ -14,9 +14,9 @@ from types import MappingProxyType
 
 from .declarations import Module, bind
 from .diagnostics import SourceError
-from .logic import ID
+from .lexical import ID
 from .module_syntax import split
-from .source_syntax import CURRENT_HEADERS, tree
+from .source_syntax import CURRENT_HEADERS, Node, normalize_newlines, tree
 
 # SECTION: CONSTANTS
 
@@ -43,27 +43,61 @@ BUFFERS: ContextVar[Mapping[Path, str]] = ContextVar(
 # !SECTION
 
 
-# SECTION: FUNCTIONS
+# SECTION: PROTECTED FUNCTIONS
 
 
-def read_buffer(
-    path: Path,
+def _read_import(
+    dest: Path,
+    rel: str,
+    version: str,
+    node: Node,
 ) -> str:
     """
-    Prefer unsaved editor text, falling back to the UTF-8 file.
+    Read a resolved import using the importing module's language version.
 
     Parameters
     ----------
-    path : Path
-        Location of the source or artifact.
+    dest : Path
+        Resolved module path.
+    rel : str
+        Import spelling from the source.
+    version : str
+        Language header of the importing module.
+    node : Node
+        Import declaration for missing file diagnostics.
 
     Returns
     -------
     str
-        Source text, including an intentionally empty editor buffer.
+        Module text with local editor overlays or legacy standard headers.
     """
-    text = BUFFERS.get().get(path.resolve())
-    return path.read_text(encoding='utf8') if text is None else text
+    editable = rel.endswith('.model')
+    buffered = BUFFERS.get().get(dest) if editable else None
+    node.check(
+        buffered is not None or dest.is_file(),
+        f'missing module {rel}',
+    )
+    imported = (
+        normalize_newlines(buffered)
+        if buffered is not None
+        else dest.read_text(encoding='utf8')
+    )
+    # Keep the original standard-library source and proof hashes for
+    # callers using compatibility headers.
+    if rel.startswith('std.') and not editable and version not in CURRENT_HEADERS:
+        level = STANDARD_LEVELS[rel]
+        imported = imported.replace(
+            'version: 1',
+            f'version: 0.{level}',
+            1,
+        )
+    return imported
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
 
 
 def load(
@@ -96,7 +130,7 @@ def load(
         file: Path | None,
     ) -> Module:
         """
-        Load a dependency once and detect import cycles.
+        Link a module and cache it after resolving all its imports.
 
         Parameters
         ----------
@@ -108,7 +142,7 @@ def load(
         Returns
         -------
         Module
-            Cached or newly parsed dependency.
+            Linked module.
 
         Raises
         ------
@@ -118,15 +152,6 @@ def load(
             If a dependency fails validation at its own source location.
         """
         nonlocal project
-        if file in active:
-            raise ValueError(
-                'import cycle: '
-                + ' -> '.join(f.name for f in active + [file] if f is not None),
-            )
-        if file in cache:
-            return cache[file]
-        if len(active) >= 64:
-            raise ValueError('import depth exceeds 64')
         active.append(file)
         try:
             module, blocks = split(text)
@@ -182,35 +207,19 @@ def load(
                             and dest.suffix == '.model',
                             'import outside project directory',
                         )
-                    editable = not rel.startswith(('std.', 'pkg.')) or rel.endswith(
-                        '.model',
-                    )
-                    buffered = BUFFERS.get().get(dest) if editable else None
+                    dependency = cache.get(dest)
+                    if dependency is None:
+                        if dest in active:
+                            chain = ' -> '.join(p.name for p in (*active, dest) if p)
+                            node.fail('import cycle: ' + chain)
+                        node.check(len(active) < 64, 'import depth exceeds 64')
+                        imported = _read_import(dest, rel, module.version, node)
+                        dependency = visit(imported, dest)
                     node.check(
-                        buffered is not None or dest.is_file(),
-                        f'missing module {rel}',
+                        dependency.minor <= module.minor,
+                        'cannot import a newer language version',
                     )
-                    imported = (
-                        buffered
-                        if buffered is not None
-                        else dest.read_text(encoding='utf8')
-                    )
-                    # Keep the original standard-library source and proof hashes for
-                    # callers using compatibility headers.
-                    if (
-                        rel.startswith('std.')
-                        and not editable
-                        and module.version not in CURRENT_HEADERS
-                    ):
-                        level = STANDARD_LEVELS[rel]
-                        imported = imported.replace(
-                            'version: 1',
-                            f'version: 0.{level}',
-                            1,
-                        )
-                    module.imports[alias] = visit(imported, dest)
-            if any(d.minor > module.minor for d in module.imports.values()):
-                raise ValueError('cannot import a newer language version')
+                    module.imports[alias] = dependency
             bind(module, blocks)
             cache[file] = module
             return module
@@ -223,6 +232,26 @@ def load(
 
     entry = visit(source, path)
     return entry, list(cache.values())
+
+
+def read_buffer(
+    path: Path,
+) -> str:
+    """
+    Prefer unsaved editor text, falling back to the UTF-8 file.
+
+    Parameters
+    ----------
+    path : Path
+        Location of the source or artifact.
+
+    Returns
+    -------
+    str
+        Source text, including an intentionally empty editor buffer.
+    """
+    text = BUFFERS.get().get(path.resolve())
+    return path.read_text(encoding='utf8') if text is None else normalize_newlines(text)
 
 
 # !SECTION

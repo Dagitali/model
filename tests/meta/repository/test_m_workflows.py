@@ -130,6 +130,24 @@ class TestWorkflow(SubtestSuite):
         assert Counter(matrix['python-version']) == Counter(['3.13', '3.14'])
         assert 'python tools/test_dist.py dist' in [s.get('run') for s in job['steps']]
 
+    def test_documentation_checks(self: Self) -> None:
+        """Check docs on every PR target, including code-only changes."""
+        document = workflow('docs')
+        triggers = document['on']
+        assert {'opened', 'synchronize', 'reopened'} <= set(
+            triggers['pull_request']['types'],
+        )
+        for event in ('pull_request', 'merge_group'):
+            assert set(triggers[event] or {}) <= {'types'}
+        job = document['jobs']['docs']
+        assert 'if' not in job and 'continue-on-error' not in job
+        commands = [
+            step['run']
+            for step in job['steps']
+            if 'run' in step and 'if' not in step and 'continue-on-error' not in step
+        ]
+        assert commands.index('make setup') < commands.index('make docs')
+
     def test_gitflow_triggers(self: Self) -> None:
         """Keep PR and queue coverage aligned with the GitFlow push checks."""
         gates = workflow('pr')

@@ -9,26 +9,31 @@ from functools import partial
 
 from .advanced import concept, statement
 from .certificates import certificate
-from .logic import ID, Command, Program
+from .lexical import ID, NATURAL
+from .logic.horn import Command, Program
 from .presentation import explain
+from .rendering import render
 
 # SECTION: CONSTANTS
 
 
-VALUE = rf'(?:{ID}|0|[1-9][0-9]*)'
-ENGLISH_HELP = """Every square is a rectangle.       add a class rule
-Every rectangle has 4 sides.       add a property rule
-Tile is a square.                   add a fact
-Tile is not a triangle.             deny a classification
-No square is a circle.              add a negative rule
-Is Tile not a circle?               ask a negative question
-Tile does not have 3 sides.         deny a specific property value
-Is Tile a rectangle?                check a claim
-Does Tile have 4 sides?             check a property
-Is every square a rectangle?        check a universal rule
-How many sides does Tile have?     retrieve property values
-Which objects are rectangles?       list matching objects
-Why?                                explain the last yes/no answer"""
+VALUE = rf'(?:{ID}|{NATURAL})'
+ENGLISH_HELP = """# Add class and property rules, facts, and explicit denials.
+Every square is a rectangle.
+Every rectangle has 4 sides.
+Tile is a square.
+Tile is not a triangle.
+No square is a circle.
+Tile does not have 3 sides.
+# Ask yes/no questions. Use Why? immediately after the answer to explain it.
+Is Tile not a circle?
+Is Tile a rectangle?
+Does Tile have 4 sides?
+Why?
+Is every square a rectangle?
+# Retrieve property values and list matching objects.
+How many sides does Tile have?
+Which objects are rectangles?"""
 
 
 # !SECTION
@@ -64,11 +69,11 @@ def translate(
 
     if m := match(rf'How many ({ID}) does ({ID}) have\?'):
         return 'select', f'?value where {m[2]} has_a {m[1]} ?value'
-    if m := match(rf'Does ({ID}) have (0|[1-9][0-9]*) ({ID})\?'):
+    if m := match(rf'Does ({ID}) have ({NATURAL}) ({ID})\?'):
         return 'prove', f'{m[1]} has_a {m[3]} {m[2]}'
-    if m := match(rf'(?:Every|Each) ({ID}) has (0|[1-9][0-9]*) ({ID})\.'):
+    if m := match(rf'(?:Every|Each) ({ID}) has ({NATURAL}) ({ID})\.'):
         return 'rule', f'?x is_a {concept(m[1])} ⇒ ?x has_a {m[3]} {m[2]}'
-    if m := match(rf'({ID}) has (0|[1-9][0-9]*) ({ID})\.'):
+    if m := match(rf'({ID}) has ({NATURAL}) ({ID})\.'):
         return 'fact', f'{m[1]} has_a {m[3]} {m[2]}'
     if match(r'.* (?:have|has) (?:a|an|no|not) .+'):
         raise ValueError('Give an explicit property and value.')
@@ -119,9 +124,9 @@ def answer(
     ValueError
         If the request selects rows instead of asking for a proof.
     """
-    from .logic import close, counterexample, opposite, render
-    from .prover import Prover
-    from .search import solve
+    from .logic.horn import close, counterexample, opposite
+    from .logic.proofs.prover import Prover
+    from .logic.proofs.search import solve
 
     name, facts, rules, _ = program
     if request[0] == 'select':

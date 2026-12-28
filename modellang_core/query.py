@@ -12,8 +12,9 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from .kernel import require
-from .logic import ID, trace
-from .syntax import REF, TERM, source_level
+from .lexical import ID, REF, SOURCE_TERM, VARIABLE
+from .logic.horn import trace
+from .source_syntax import source_level
 
 if TYPE_CHECKING:
     from .database import Database
@@ -21,8 +22,14 @@ if TYPE_CHECKING:
 # SECTION: CONSTANTS
 
 
+PATTERN = re.compile(rf'({SOURCE_TERM}) (?:has_a )?({REF})([+]?) ({SOURCE_TERM})')
+JOINED = re.compile(rf'{PATTERN.pattern}(?P<join> (?i:AND) | *∧ *)')
 SELECT = re.compile(
-    rf'SELECT (.+?) FROM ({ID})(?: AS OF ([0-9]+))? WHERE (.+?)(?: ORDER BY (\?{ID})(?: (ASC|DESC))?)?(?: LIMIT ([0-9]+))?',
+    rf'SELECT (.+?) FROM ({ID})(?: AS OF ([0-9]+))? WHERE (.+)',
+    re.I | re.ASCII,
+)
+CLAUSES = re.compile(
+    rf'(?: ORDER BY ({VARIABLE})(?: (ASC|DESC))?)?(?: LIMIT ([0-9]+))?$',
     re.I | re.ASCII,
 )
 
@@ -82,7 +89,7 @@ def bindings(
         text: str,
     ) -> tuple[str, str, str, bool]:
         """
-        Parse a signed query pattern and qualify its arguments.
+        Parse a query pattern and qualify its arguments.
 
         Parameters
         ----------
@@ -92,14 +99,14 @@ def bindings(
         Returns
         -------
         tuple
-            Predicate, arguments, and polarity.
+            Predicate, subject, object, and transitive traversal flag.
 
         Raises
         ------
         ValueError
             If the text is not a subject, predicate, and object pattern.
         """
-        m = re.fullmatch(rf'({TERM}) (?:has_a )?({REF})([+]?) ({TERM})', text)
+        m = PATTERN.fullmatch(text)
         if not m:
             raise ValueError('expected <subject> <predicate> <object>, got ' + text)
         x, p, plus, y = m.groups()
@@ -140,7 +147,10 @@ def window(
     from .temporal import day
 
     match = re.fullmatch(r'(.+?) (?:AT ([^ ]+)|DURING ([^ ]+) TO ([^ ]+))', text, re.I)
-    if not match:
+
+    # A complete pattern such as "A at ?place" already has an object.
+    # Only a trailing clause outside that pattern can specify a date.
+    if not match or PATTERN.fullmatch(text):
         return text, None
     start = day(match[2] or match[3])
     end = start + 1 if match[2] else day(match[4])
@@ -166,8 +176,11 @@ def row_limit(
     """
     if value is None:
         return None
-    limit = int(value)
-    require(1 <= limit <= 1_000_000, 'LIMIT must be 1..1000000')
+    digits = value.lstrip('0')
+    message = 'LIMIT must be 1..1000000'
+    require(1 <= len(digits) <= 7 and digits.isdecimal(), message)
+    limit = int(digits)
+    require(1 <= limit <= 1_000_000, message)
     return limit
 
 
@@ -215,7 +228,7 @@ def execute(
         Source text to interpret.
     plan : bool, optional
         Whether to describe the query plan.
-    at : object, optional
+    at : int or str, optional
         Revision or time at which to evaluate the query.
 
     Returns
@@ -236,12 +249,25 @@ def execute(
     m = SELECT.fullmatch(normalized)
     if not m:
         raise ValueError('expected SELECT ?x FROM Ontology [AS OF N] WHERE ...')
-    fields, scope, v, body, order, direction, limit = m.groups()
+    fields, scope, v, body = m.groups()
     require(at is None or v is None, 'choose --at or AS OF')
     revision = v if v is not None else at
-    limit = row_limit(limit)
-    if body.lower().startswith('probability('):
-        from .probability import select
+
+    # Consume complete patterns before interpreting identifiers as keywords.
+    parts: list[str] = []
+    start = 0
+    while joined := JOINED.match(body, start):
+        parts.append(body[start : joined.start('join')])
+        require(len(parts) < 32, 'at most 32 joined patterns')
+        start = joined.end()
+    body = body[start:]
+    order = direction = limit = None
+    if not PATTERN.fullmatch(body) and (suffix := CLAUSES.search(body)):
+        order, direction, cap = suffix.groups()
+        limit = row_limit(cap)
+        body = body[: suffix.start()]
+    if not parts and body.lower().startswith('probability('):
+        from .math.probability import select
 
         metadata, ir = db._report(scope, revision)
         return select(metadata, ir, fields, body, order, limit, plan)
@@ -249,8 +275,7 @@ def execute(
     rev = db._revision_row(scope, revision, 'query' if span else 'bindings')
     slices = snapshots(json.loads(rev['ir']), span) if span else []
     parse, counts = bindings(json.loads(rev['bindings']))
-    parts = re.split(r'\s+AND\s+|\s*∧\s*', body, flags=re.I)
-    require(len(parts) <= 32, 'at most 32 joined patterns')
+    parts.append(body)
     patterns = [parse(item) for item in parts]
     # Prefer constrained patterns and then joins on already bound variables.
     selected = []
@@ -264,7 +289,7 @@ def execute(
 
         Parameters
         ----------
-        row : object
+        row : tuple[str, str, str, bool]
             Current record in the input sequence.
 
         Returns
@@ -403,9 +428,9 @@ def why(
         Open database containing the requested revision.
     scope : str
         Namespace or context that limits the operation.
-    statement : object
+    statement : str
         Statement to inspect or render.
-    at : object, optional
+    at : int or str, optional
         Revision or time at which to evaluate the query.
 
     Returns

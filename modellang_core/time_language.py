@@ -9,12 +9,14 @@ Encoding fixes the dates of relative time expressions.
 """
 
 import re
+from bisect import bisect_left
 from collections import defaultdict
 from datetime import date
 from functools import partial
 from pathlib import Path
 
-from .logic import ID
+from .lexical import ID
+from .source_syntax import bullets
 from .syntax import CURRENT_HEADERS, dump_ir, parse, typed_facts
 from .temporal import END, day, iso
 
@@ -23,6 +25,44 @@ from .temporal import END, day, iso
 
 DATE = r'[0-9]{4}(?:-[0-9]{2}-[0-9]{2})?'
 ART = r'(?:(?:a|an) )?'
+
+
+# !SECTION
+
+
+# SECTION: PROTECTED FUNCTIONS
+
+
+def _merge_period(
+    periods: list[tuple[int, int]],
+    bounds: tuple[int, int],
+) -> tuple[int, int]:
+    """
+    Insert a period and coalesce touching or overlapping neighbors.
+
+    Parameters
+    ----------
+    periods : list of tuple
+        Sorted, disjoint periods for one individual and role, updated in place.
+    bounds : tuple
+        Inclusive start and exclusive end of the new period.
+
+    Returns
+    -------
+    tuple
+        Connected period containing the new observation.
+    """
+    start, end = bounds
+    left = bisect_left(periods, bounds)
+    if left and periods[left - 1][1] >= start:
+        left -= 1
+    right = left
+    while right < len(periods) and periods[right][0] <= end:
+        a, b = periods[right]
+        start, end = min(start, a), max(end, b)
+        right += 1
+    periods[left:right] = [(start, end)]
+    return start, end
 
 
 # !SECTION
@@ -82,7 +122,7 @@ def compile_time(
     now = day(today or date.today().isoformat())
     if not text.strip().endswith('.'):
         raise ValueError('expected a period')
-    roles: defaultdict[str, dict[str, tuple[int, int] | None]] = defaultdict(dict)
+    roles: defaultdict[str, dict[str, list[tuple[int, int]]]] = defaultdict(dict)
     order = set()
     records = []
     for i, raw in enumerate(text.strip()[:-1].split('.'), 1):
@@ -130,8 +170,8 @@ def compile_time(
         bounds = None
         if t := match(rf'was {ART}({ID}) before becoming {ART}({ID})'):
             first, second = map(cls, t.groups())
-            roles[who].setdefault(first, None)
-            roles[who].setdefault(second, None)
+            roles[who].setdefault(first, [])
+            roles[who].setdefault(second, [])
             order.add(f'{who}.{first} before {who}.{second}')
         else:
             if t := match(rf'was {ART}({ID}) in ([0-9]{{4}})'):
@@ -157,14 +197,7 @@ def compile_time(
             key = cls(t[1])
             if bounds[0] >= bounds[1]:
                 raise ValueError('empty or reversed interval')
-            prior = roles[who].get(key)
-            if prior:
-                if prior[1] < bounds[0] or bounds[1] < prior[0]:
-                    raise ValueError(
-                        'only one contiguous period per individual and role is supported',
-                    )
-                bounds = (min(prior[0], bounds[0]), max(prior[1], bounds[1]))
-            roles[who][key] = bounds
+            bounds = _merge_period(roles[who].setdefault(key, []), bounds)
         records.append(
             dict(
                 sentence=i,
@@ -179,11 +212,17 @@ def compile_time(
     lines = [f'ontology: {name}', 'version: 1', '', 'timeline:']
     for who, items in sorted(roles.items()):
         lines.append(f'  {who}:')
-        for role, span in sorted(items.items()):
+        for role, periods in sorted(items.items()):
             lines.append(f'    {role}:')
-            if not span:
+            if not periods:
                 lines.append('      undated')
-            elif span[1] == span[0] + 1:
+                continue
+            if len(periods) > 1:
+                raise ValueError(
+                    'only one contiguous period per individual and role is supported',
+                )
+            (span,) = periods
+            if span[1] == span[0] + 1:
                 lines.append('      at: ' + iso(span[0]))
             else:
                 lines.extend(
@@ -235,8 +274,6 @@ def decode_time(
         tail = f'on {iso(a)}' if b == a + 1 else f'from {iso(a)} until {iso(b)}'
         lines.append(f'{who} was a {role} {tail}.')
     if 'ordering' in module.graph_blocks:
-        from .contexts import bullets
-
         for row in bullets(module.graph_blocks['ordering']):
             x, _, y = row.split()
             who, first = x.split('.')

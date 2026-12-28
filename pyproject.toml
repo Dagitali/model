@@ -39,7 +39,7 @@ build-backend = "uv_build"
 [project]
 # Package identity and description
 name = "modellang-core"
-version = "0.1.4"
+version = "0.2.0"
 description = "Mathematical Ontology Decoder/Encoder Language"
 readme = {file = "docs/PYPI.md", content-type = "text/markdown"}
 
@@ -108,6 +108,7 @@ quality = [
 # Run source tests without installing the full quality toolchain.
 test = [
   "hypothesis>=6,<7",
+  "jsonschema>=4.26.0,<5",
   "pytest>=9.2.0,<10",
 ]
 
@@ -163,9 +164,23 @@ files = [
   "modellang_core/evidence.py",
   "modellang_core/execution.py",
   "modellang_core/kernel.py",
-  "modellang_core/logic.py",
+  "modellang_core/logic/__init__.py",
+  "modellang_core/logic/frames.py",
+  "modellang_core/logic/horn.py",
+  "modellang_core/logic/proofs/__init__.py",
+  "modellang_core/logic/proofs/prover.py",
+  "modellang_core/logic/proofs/search.py",
+  "modellang_core/logic/proofs/solver.py",
+  "modellang_core/logic/proofs/strategies.py",
+  "modellang_core/logic/truth_tables.py",
+  "modellang_core/math/expressions/__init__.py",
+  "modellang_core/math/expressions/evaluation.py",
+  "modellang_core/math/expressions/parser.py",
+  "modellang_core/math/expressions/structures.py",
+  "modellang_core/math/expressions/validation.py",
   "modellang_core/protocol.py",
   "modellang_core/reasoning.py",
+  "modellang_core/rendering.py",
   "modellang_core/routing.py",
   "modellang_core/v1.py",
   "modellang_core/validation.py",
@@ -331,9 +346,23 @@ include = [
   "modellang_core/evidence.py",
   "modellang_core/execution.py",
   "modellang_core/kernel.py",
-  "modellang_core/logic.py",
+  "modellang_core/logic/__init__.py",
+  "modellang_core/logic/frames.py",
+  "modellang_core/logic/horn.py",
+  "modellang_core/logic/proofs/__init__.py",
+  "modellang_core/logic/proofs/prover.py",
+  "modellang_core/logic/proofs/search.py",
+  "modellang_core/logic/proofs/solver.py",
+  "modellang_core/logic/proofs/strategies.py",
+  "modellang_core/logic/truth_tables.py",
+  "modellang_core/math/expressions/__init__.py",
+  "modellang_core/math/expressions/evaluation.py",
+  "modellang_core/math/expressions/parser.py",
+  "modellang_core/math/expressions/structures.py",
+  "modellang_core/math/expressions/validation.py",
   "modellang_core/protocol.py",
   "modellang_core/reasoning.py",
+  "modellang_core/rendering.py",
   "modellang_core/routing.py",
   "modellang_core/v1.py",
   "modellang_core/validation.py",

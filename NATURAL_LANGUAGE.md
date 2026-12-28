@@ -111,7 +111,7 @@ The result includes “José es un estudiante.” The same individual is Joseph 
 dictionary can store additional language labels, such as French, without providing sentence grammar
 for those languages.
 
-```text
+```model
 ontology: Campus
 version: 1
 classes:

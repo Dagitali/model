@@ -22,7 +22,7 @@ from zipfile import BadZipFile, ZipFile
 
 from .advanced import concept
 from .kernel import require
-from .logic import ID
+from .lexical import ID
 from .syntax import tree
 
 # SECTION: CONSTANTS
@@ -554,7 +554,7 @@ def citations(
             else:
                 targets.add(k + ' / ' + line.text.removeprefix('- '))
     root = {k: (v, n) for k, v, n in sections['citations'].mapping()}
-    require(
+    sections['citations'].check(
         root.keys() == {'file', 'source', 'passages'},
         'expected file, source and passages in citations',
     )

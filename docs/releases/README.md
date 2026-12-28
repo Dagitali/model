@@ -18,6 +18,7 @@ Maintainer Notes
 This archive lists releases and candidates newest first.  Use the [changelog] for a summary of
 changes and the versioned notes for compatibility, validation, and rollback guidance.
 
+- [0.2 Series](#02-series)
 - [0.1 Series](#01-series)
 - [0.0 Series](#00-series)
 - [Reading the Records](#reading-the-records)
@@ -25,6 +26,11 @@ changes and the versioned notes for compatibility, validation, and rollback guid
   - [Release Operations](#release-operations)
 - [Maintaining the Archive](#maintaining-the-archive)
   - [Release Checklist](#release-checklist)
+
+## 0.2 Series
+
+- [MODEL v0.2.0] — 2026-12-28.  Named propositions, deterministic truth tables, and explanations
+  with inference steps or counterexamples.  See [changes for v0.2.0].
 
 ## 0.1 Series
 
@@ -101,7 +107,7 @@ headings and order below.
    milestone rows to locate entries.  It can remove identical generated duplicates.  Resolve
    conflicting dates and ambiguous entries manually.  The tool never writes the notes or infers
    validation or publication status.
-5. Run `make docs` and `make records` to check links, headings, and version consistency.  Run
+5. Complete the [documentation audit] and run `make records` to check version consistency.  Run
    `make check` and `make check-release` in a clean checkout.  Check the SDK and editor tests.
    Review the [PyPI publication guide] separately before any tag or publication.
 
@@ -113,9 +119,11 @@ headings and order below.
 [second patch changelog entry]: ../../CHANGELOG.md#012---2026-12-25
 [changes for v0.1.3]: ../../CHANGELOG.md#013---2026-12-26
 [changes for v0.1.4]: ../../CHANGELOG.md#014---2026-12-26
+[changes for v0.2.0]: ../../CHANGELOG.md#020---2026-12-28
 [Unreleased]: ../../CHANGELOG.md#unreleased
 [version boundaries]: ../../COMPATIBILITY.md#version-boundaries
 [release policy]: ../../CONTRIBUTING.md#release-policy
+[documentation audit]: ../../RELEASE.md#documentation-audit
 [validation history]: ../../RELEASE.md#validation-history
 [roadmap]: ../../ROADMAP.md
 [PyPI publication guide]: ../publishing.md
@@ -130,3 +138,4 @@ headings and order below.
 [MODEL v0.1.2]: v0.1.2.md
 [MODEL v0.1.3]: v0.1.3.md
 [MODEL v0.1.4]: v0.1.4.md
+[MODEL v0.2.0]: v0.2.0.md

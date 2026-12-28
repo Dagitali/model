@@ -12,81 +12,24 @@ from collections import defaultdict, deque
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from .. import rendering
 from ..commands import run_report
 from ..kernel import require
-from ..logic import ID, Program, Proof, close
+from ..lexical import ID, REF
+from ..logic.horn import Program, Proof, close
 from ..syntax import Node, typed_facts
 
 if TYPE_CHECKING:
     from ..modules import Module
 
-# SECTION: CONSTANTS (1 of 2)
+# SECTION: CONSTANTS
 
 
 STANDARD = Path(__file__).resolve().parents[1] / 'stdlib' / 'biology.model'
-NS = 'StdBiology.'
-PHRASES = {
-    'parent_taxon': 'has parent taxon',
-    'subtaxon_of': 'is a subtaxon of',
-    'classified_as': 'is classified as',
-    'in_taxon': 'is in',
-    'direct_part_of': 'is a direct part of',
-    'has_component': 'has as a direct component',
-    'part_of': 'is part of',
-    'has_part': 'has as a part',
-}
-
-
-# !SECTION
-
-
-# SECTION: FUNCTIONS (1 of 2)
-
-
-def sentence(
-    predicate: str,
-    x: str,
-    y: str,
-    negative: bool = False,
-) -> str:
-    """
-    Express a biological relationship as a signed sentence.
-
-    Parameters
-    ----------
-    predicate : str
-        Name of the biological relationship.
-    x : str
-        Subject of the biological relationship.
-    y : str
-        Object of the biological relationship.
-    negative : bool, optional
-        Whether to negate the relationship.
-
-    Returns
-    -------
-    str
-        English sentence with the requested polarity.
-    """
-    role = predicate.removeprefix(NS)
-    phrase = PHRASES[role]
-    if negative:
-        phrase = phrase.replace('is ', 'is not ', 1).replace(
-            'has ',
-            'does not have ',
-            1,
-        )
-    if role in ('has_component', 'has_part'):
-        verb, tail = phrase.split(' as ')
-        return f'{x} {verb} {y} as {tail}'
-    return f'{x} {phrase} {y}'
-
-
-# !SECTION
-
-
-# SECTION: CONSTANTS (2 of 2)
-
+NS = rendering.BIOLOGY_PREFIX
+# Preserve the original vocabulary and sentence imports.
+PHRASES = rendering.BIOLOGY_PHRASES
+sentence = rendering.biology_sentence
 
 RANKS = ('Domain', 'Kingdom', 'Phylum', 'Class', 'Order', 'Family', 'Genus', 'Species')
 STRUCTURES = (
@@ -99,13 +42,12 @@ STRUCTURES = (
     'CardiacMuscleCell',
     'CardiovascularSystem',
 )
-REF = rf'{ID}(?:\.{ID})?'
 
 
 # !SECTION
 
 
-# SECTION: FUNCTIONS (2 of 2)
+# SECTION: FUNCTIONS
 
 
 def read_block(

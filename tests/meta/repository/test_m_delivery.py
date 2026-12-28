@@ -137,14 +137,19 @@ class TestDelivery(SubtestSuite):
 
     @pytest.mark.parametrize('artifact', ['wheel', 'source'])
     @pytest.mark.parametrize(
-        'member, replacement',
+        'member, original, replacement',
         [
-            ('science/__init__.py', None),
-            ('math/expressions.py', b'# stale module'),
-            ('tech/computer_science.py', None),
-            ('py.typed', None),
-            ('stdlib/category.model', b'# stale ontology'),
-            ('elements.csv', b''),
+            ('science/__init__.py', b'', None),
+            ('math/expressions/__init__.py', b'', None),
+            ('math/expressions/parser.py', b'original', b'# stale module'),
+            ('math/expressions.py', None, b'# obsolete module'),
+            ('logic/proofs/__init__.py', b'', None),
+            ('logic/proofs/search.py', b'original', b'# stale module'),
+            ('logic/search.py', None, b'# obsolete module'),
+            ('tech/computer_science.py', b'original', None),
+            ('py.typed', b'', None),
+            ('stdlib/category.model', b'original', b'# stale ontology'),
+            ('elements.csv', b'original', b''),
         ],
     )
     def test_archive_payload(
@@ -152,6 +157,7 @@ class TestDelivery(SubtestSuite):
         tmp_path: Path,
         artifact: str,
         member: str,
+        original: bytes | None,
         replacement: bytes | None,
     ) -> None:
         """
@@ -165,6 +171,8 @@ class TestDelivery(SubtestSuite):
             Archive to damage.
         member : str
             Target path relative to the package.
+        original : bytes or None
+            Checkout content or None for an obsolete module.
         replacement : bytes or None
             Stale content or None to omit the member.
         """
@@ -172,7 +180,9 @@ class TestDelivery(SubtestSuite):
         source = tmp_path / 'test.tar.gz'
         target = f'modellang_core/{member}'
         marker = 'modellang_core/py.typed'
-        files = {target: b'original', marker: b''}
+        files = {marker: b''}
+        if original is not None:
+            files[target] = original
         for name, data in files.items():
             path = tmp_path / name
             path.parent.mkdir(parents=True, exist_ok=True)

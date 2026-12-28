@@ -31,6 +31,21 @@ CONNECTIVES = {
     '<=>': '⇔',
     '<->': '⇔',
 }
+MODAL_ALIASES = {
+    **CONNECTIVES,
+    'necessarily': '□',
+    'possibly': '◇',
+    'impossibly': 'impossible',
+    'contingently': 'contingent',
+    'actually': '@',
+    '[]': '□',
+    '<>': '◇',
+    '!': '¬',
+    '&': '∧',
+    '|': '∨',
+    'subset_of': '⊆',
+}
+MODAL_PREFIX = {'□', '◇', 'impossible', 'contingent', '@', '¬'}
 LOGICAL_ALIASES = {
     **CONNECTIVES,
     'forall': '∀',

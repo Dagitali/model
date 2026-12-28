@@ -7,6 +7,7 @@ SQLite snapshots of linked MODEL programs and verified Horn derivations.
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from collections import Counter
 from collections.abc import Generator
@@ -15,13 +16,25 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal, Self, TypedDict
 
-from .inference import _extend
 from .kernel import require
-from .logic import Atom as Atom
-from .logic import Proof
+from .logic.horn import Atom as Atom
+from .logic.horn import Proof
+from .logic.inference import _extend
 from .modules import validate
 from .provenance import sources as sources
 from .syntax import Facts, dump_ir, parse
+
+# !SECTION
+
+
+# SECTION: PROTECTED CONSTANTS
+
+
+_MAX_REVISION = 2**63 - 1
+_OFFSET = re.compile(
+    r'(?:Z|[+-](?:[01][0-9]|2[0-3])(?::?[0-5][0-9](?::?[0-5][0-9](?:[.,][0-9]+)?)?)?)\Z',
+)
+
 
 # SECTION: CONSTANTS
 
@@ -66,6 +79,55 @@ _PAYLOADS = {
 
 
 # SECTION: FUNCTIONS
+
+
+def _revision_selector(
+    at: int | str,
+) -> int | str:
+    """
+    Validate a scope version or normalize a timestamp for SQLite.
+
+    Parameters
+    ----------
+    at : int or str
+        Decimal version or offset-aware ISO timestamp.
+
+    Returns
+    -------
+    int or str
+        Version number or UTC timestamp in the stored microsecond format.
+
+    Raises
+    ------
+    ValueError
+        If the version, timestamp, or normalized UTC instant is invalid.
+    """
+    if isinstance(at, str) and at.isdecimal():
+        # Bound conversion even when a query contains thousands of digits.
+        digits = at.lstrip('0') or '0'
+        require(
+            len(digits) <= len(str(_MAX_REVISION)),
+            'revision exceeds SQLite integer range',
+        )
+        at = int(digits)
+    if isinstance(at, int) and not isinstance(at, bool):
+        require(at >= 0, 'expected a nonnegative revision number')
+        require(at <= _MAX_REVISION, 'revision exceeds SQLite integer range')
+        return at
+    message = 'expected a revision number or ISO timestamp with a UTC offset'
+    if not isinstance(at, str):
+        raise ValueError(message)
+    try:
+        instant = datetime.fromisoformat(at)
+    except ValueError as exc:
+        raise ValueError(message) from exc
+    require(instant.tzinfo is not None, 'time requires a UTC offset')
+    # fromisoformat normalizes overflowing offset minutes and seconds.
+    require(_OFFSET.search(at), 'invalid UTC offset')
+    try:
+        return instant.astimezone(UTC).isoformat(timespec='microseconds')
+    except OverflowError as exc:
+        raise ValueError('timestamp outside the supported UTC calendar') from exc
 
 
 def _summary(
@@ -327,16 +389,11 @@ class Database:
         where = 'scope=?'
         args: list[str | int] = [scope]
         if at is not None:
-            if str(at).isdigit():
-                where += ' AND version=?'
-                version = int(at)
-                require(version <= 2**63 - 1, 'revision exceeds SQLite integer range')
-                args.append(version)
-            else:
-                instant = datetime.fromisoformat(str(at).replace('Z', '+00:00'))
-                require(instant.tzinfo is not None, 'time requires a UTC offset')
-                where += ' AND created<=?'
-                args.append(instant.astimezone(UTC).isoformat(timespec='microseconds'))
+            selector = _revision_selector(at)
+            where += (
+                ' AND version=?' if isinstance(selector, int) else ' AND created<=?'
+            )
+            args.append(selector)
         row = self.conn.execute(
             f'SELECT {SUMMARY}{_PAYLOADS[payload]} FROM revisions '
             f'WHERE {where} ORDER BY version DESC LIMIT 1',
@@ -589,7 +646,7 @@ class Database:
         proof, processed = _extend(facts, rules, previous, trusted)
         validate(facts, proof)
         if 'formulas' in getattr(facts, 'schema', {}):
-            from .prover import Prover
+            from .logic.proofs.prover import Prover
 
             Prover(facts, rules).consistent()
         version = old['version'] + 1 if old else 1
@@ -616,7 +673,7 @@ class Database:
             cfg['method'] == 'automatic'
             for cfg in getattr(facts, 'schema', {}).get('strategies', {}).values()
         ):
-            from .search import run_search
+            from .logic.proofs.search import run_search
 
             bindings['searches'] = run_search(program)
         bindings['counts'] = dict(Counter(a[0] for a in proof))
@@ -944,7 +1001,7 @@ class Database:
         ValueError
             If the model or expression is invalid.
         """
-        from .probability import engine
+        from .math.probability import engine
 
         metadata, schema = self._report(scope, at)
         calculator = engine(schema, scope)
@@ -981,7 +1038,7 @@ class Database:
         ValueError
             If the world or statement is invalid.
         """
-        from .modal import query
+        from .logic.modal import query
 
         metadata, ir = self._report(scope, at)
         frames = ir.get('modal')

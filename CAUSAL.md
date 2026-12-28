@@ -92,7 +92,7 @@ against direct interventions and computes the risk difference \(3/5 - 2/5 = 1/5\
 
 ## Run the Example
 
-From the extracted project root, use the [full example].  Quote shell arguments containing
+From the repository root, use the [full example].  Quote shell arguments containing
 parentheses.
 
 ```sh
@@ -100,17 +100,28 @@ model causal --help
 model causal report examples/probability/causal.model
 model causal query examples/probability/causal.model Shop Sale given Promotion
 model causal query examples/probability/causal.model Shop Sale given 'do(Promotion)'
+model causal query examples/probability/causal.model Shop Sale given 'do(Promotion), not Demand'
 model causal adjusted examples/probability/causal.model Shop Sale given Promotion
+model causal adjusted examples/probability/causal.model Shop Sale given not Promotion
 model causal effect examples/probability/causal.model Shop Promotion on Sale
 model prove examples/probability/causal.model
 ```
 
-The CLI prints a fraction followed by a JSON explanation for each calculation.  The effect trace
-includes both treatment levels, the ordered parent list, the weight and conditional probability for
-every positive-mass stratum, and the direct intervention result.  With no parents, the empty bit
-string denotes the single population stratum.
+The mixed query sets Promotion to true and then conditions on low demand.  The result is 3/10, the
+rate in row `01`.  The adjusted rate of 3/5 averages over both demand levels.
 
-Start `model` to use the REPL. Shell quoting is unnecessary inside the REPL.
+The `query`, `adjusted`, and `effect` commands print an exact value followed by a JSON explanation.
+The effect trace includes both treatment levels, the ordered parent list, the weight and
+conditional probability for every positive-mass stratum, and the direct intervention result.
+With no parents, the empty bit string denotes the single population stratum.
+
+Replay the [REPL example] with the graph loaded.
+
+```sh
+model repl examples/probability/causal.model < examples/repl/causal.repl
+```
+
+For an interactive session, start `model` and enter these commands without shell quotes.
 
 ```text
 :load examples/probability/causal.model
@@ -133,7 +144,13 @@ Start `model` to use the REPL. Shell quoting is unnecessary inside the REPL.
   variables, or 4,096 assignments before interventions.  Input tables must be complete and
   probabilities must lie in [0, 1].  MODEL rejects cycles, unknown parents, and conditioning on
   zero-mass evidence.
-- Model unobserved variables with `hidden: [Demand]` beside `variables`. Hidden variables are marginalized. They cannot be queried or directly assigned. When a treatment parent is hidden, MODEL declines parent adjustment. It also declines an adjusted estimate if the requested treatment level has no observational support in a positive-mass parent group. These failures concern this adjustment method. Other identification strategies may exist.
+- Parents can be declared after their children.  If a parent is missing, `model lint FILE --json`
+  reports `E001` on the declaration that names it.  For example, changing `Promotion given Demand`
+  to `Promotion given Missing` reports `unknown parent Missing` on that line.
+- List unobserved variables under `hidden: [Demand]` beside `variables`.  MODEL sums over hidden
+  variables and rejects direct queries or assignments to them.  Parent adjustment requires every
+  treatment parent to be observed and the requested treatment level to have observational support in
+  each positive-mass parent group.  Other identification strategies may exist.
 - To try the hidden-parent case, keep only the graph from the example and add `hidden: [Demand]`.
   Direct intervention still returns a prediction using the supplied mechanisms.  The effect command
   reports that parent adjustment is unavailable.
@@ -146,7 +163,7 @@ Start `model` to use the REPL. Shell quoting is unnecessary inside the REPL.
 [Judea Pearl, Causal inference in statistics: An overview][Judea Pearl] discusses intervention by
 truncated factorization and adjustment.
 
-[Probability] · [REPL example] · [Roadmap]
+[Probability] · [Roadmap]
 
 [Probability]: PROBABILITY.md
 [Roadmap]: ROADMAP.md

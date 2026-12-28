@@ -17,7 +17,8 @@ from typing import TYPE_CHECKING
 
 from .. import si
 from ..commands import run_report
-from ..syntax import Node
+from ..lexical import ID
+from ..source_syntax import Node
 
 if TYPE_CHECKING:
     from ..modules import Module
@@ -731,7 +732,7 @@ def read_block(
         )
         for label, value, row in part.mapping():
             row.check(
-                re.fullmatch('[A-Za-z_][A-Za-z_0-9]*', label) and value,
+                re.fullmatch(ID, label) and value,
                 'expected NAME: value',
             )
             row.check(label not in results, 'duplicate chemistry label')

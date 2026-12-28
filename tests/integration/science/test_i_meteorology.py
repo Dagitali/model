@@ -15,7 +15,7 @@ from typing import Self
 import pytest
 
 from modellang_core.certificates import checked
-from modellang_core.logic import Program, close
+from modellang_core.logic.horn import Program, close
 from modellang_core.science import meteorology
 from modellang_core.science.meteorology import Reading
 from tests import EXAMPLES

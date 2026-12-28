@@ -10,7 +10,7 @@ from typing import Self
 import pytest
 
 from modellang_core import learning
-from modellang_core.logic import Program, ProofRequest, Rule
+from modellang_core.logic.horn import Program, ProofRequest, Rule
 from modellang_core.syntax import Facts
 
 # SECTION: TESTS

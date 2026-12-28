@@ -39,15 +39,17 @@ workspace, install the CLI on the host running the extension.
 ## Features
 
 - Choose **MODEL: Construct Proof** to select a goal, apply rules, ask for a verified hint, and
-  export a completed positive Horn proof.  Dismiss and reopen the picker to continue on unchanged
+  export a completed signed Horn proof.  Dismiss and reopen the picker to continue on unchanged
   source.
 - Choose **MODEL: Open Knowledge Graph** for an interactive view beside the editor.  Graphs follow
   MODEL text edits.
 - Choose **MODEL: Start REPL** to experiment on a copy of the saved ontology.  Try
   `Every square is a rectangle.` in an empty session.  Type `:help` for shell commands or `:proof`
   for guided construction.
-- Inspect proof warnings and refutations in Problems as you edit.
-- Type a backslash followed by `forall`, `exists`, `implies`, or `nat` for mathematical completion.
+- Inspect proof results in Problems.  Disproved and refuted goals are errors.  Unresolved goals are
+  warnings.
+- Use the `stdimport` snippet to choose a bundled ontology.  Type a backslash followed by `forall`,
+  `exists`, `implies`, `xor`, or `nat` for mathematical completion.
 - Use Go to Definition, Find All References, and Rename Symbol on hierarchical declarations.  Rename
   excludes installed dependencies and tables.
 - Choose Format Document, or enable `editor.formatOnSave` for `model-lang`.

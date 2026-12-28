@@ -54,7 +54,7 @@ flowchart TD
 
 ## Request a Strategy in Source
 
-```yaml
+```model
 ontology: Shapes
 version: 1
 classes:
@@ -80,15 +80,34 @@ uv run model search examples/search/arithmetic.model
 uv run model search examples/search/geometry.model --budget 1
 ```
 
+Use `-` to read a self-contained ontology from standard input.  Supply a path for imports.  This
+example reports UNKNOWN and exits with 1 because the premises leave the goal open.
+
+```sh
+uv run model search - --goal bird_animal --json < examples/search/open.model
+```
+
 The standalone command runs automatic search on first-order formula goals, Horn theorems, and ground
 proof requests in linked first-order MODEL files.  It does not require a strategies section.  Source
 validation still applies.  Use `model prove` for dedicated probability, modal, and recursive
 induction sections or to check a supplied strategy.
 
 With no filter, search visits goals in compiler order.  It may reuse earlier successful lemmas and
-theorems.  A focused search accepts a unique short or qualified goal name.  It tries earlier goals
-sharing vocabulary with the requested one, then reports only the prerequisites actually used.  An
-unproved goal never supplies evidence.  Cycles in the rules cannot prove a fact by themselves.
+theorems.  For a named lemma or theorem, pass its unique short name (`tile_shape`) or qualified name
+(`Geometry.tile_shape`).  For an unnamed ground request, copy the complete `name` from the JSON
+report and quote it as one argument.
+
+```sh
+uv run model search examples/modules/reading.model --json
+uv run model search examples/modules/reading.model --goal 'Reading.Alice is a Reading.Person'
+```
+
+Here `Person` names a class.  It cannot select the statement about Alice.  A missing or ambiguous
+goal exits with code 2.  If identical requests share a name, omit `--goal` to see all of them.
+
+A focused search tries earlier goals sharing vocabulary with the requested one, then reports only
+the prerequisites actually used.  An unproved goal never supplies evidence.  Cycles in the rules
+cannot prove a fact by themselves.
 
 | Goal form | First strategy attempted |
 | --- | --- |
@@ -120,7 +139,7 @@ premises.  The report is an explanation of solver checks, not a portable kernel 
 
 When a specialized strategy fails, search can try direct entailment and the full premise set within
 the remaining budget.  A refutation requires the premises to entail the negation.  If the budget
-runs out before replay completes, the goal stays UNKNOWN.  The final command above intentionally
+runs out before replay completes, the goal stays UNKNOWN.  The geometry search with `--budget 1`
 exercises this case.
 
 | Result | Interpretation |
@@ -129,12 +148,18 @@ exercises this case.
 | REFUTED | The statement is inconsistent with the checked premises. |
 | UNKNOWN | Neither direction was established, or a resource limit intervened. |
 
-The default budget is 64 solver calls per attempted goal, including replays.  Use 1 through 512.
+The default budget is 64 solver calls per attempted goal, including replays.  Use an integer
+from 1 through 512.  For example, `square_polygon` takes four checks and four replays.  With
+`--budget 7`, the last replay cannot run.  The report returns UNKNOWN with the reason
+`solver budget exhausted`.  With `--budget 8`, the proof completes.
+
 Each search call has a 1.5-second timeout.  Validation and initial consistency checks are separate.
 A focused search may also spend a budget on each earlier candidate.  Exit codes are 0 for all
 requested goals proved, 1 for an unresolved or refuted goal, and 2 for invalid input.  JSON includes
 the methods attempted, number of checks, selected premise labels, assumptions, intermediate claims,
-dependencies, and any reason for an unresolved result.
+dependencies, and any reason for an unresolved result.  With `--goal`, the JSON array contains one
+report with the earlier proofs it used under `prerequisites`.  Text output prints those proofs
+before the requested result.
 
 ## Python and Database History
 
@@ -143,9 +168,13 @@ from pathlib import Path
 from modellang_core import search_proofs
 
 path = Path("examples/search/geometry.model")
-report = search_proofs(path.read_text(), path, goal="tile_shape")[0]
+report = search_proofs(path.read_text(encoding="utf-8"), path, goal="tile_shape")[0]
 print(report["status"], report["selected"])
 ```
+
+The Python helper returns a list even when you select one goal.  It raises `ValueError` for
+invalid selectors and budgets, including Boolean and fractional budgets.  Check the returned
+`status` for a refutation or an unresolved search.
 
 Importing a file with an automatic strategy records the standalone search reports for the entry's
 first-order goals.  A stored report belongs to that revision.  Retrieving it does not rerun the

@@ -6,17 +6,49 @@ Check diagnostic ownership during recursive import traversal.
 
 from pathlib import Path
 from typing import Self
+from unittest.mock import patch
 
 import pytest
 
 from modellang_core import module_loading, modules
 from modellang_core.diagnostics import SourceError, error
+from tests import EXAMPLES
+from tests.support.headers import compatibility_header
 
 # SECTION: TESTS
 
 
 class TestModuleLoading:
     """Preserve the original source through nested imports."""
+
+    def test_cached_version(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Check each importer's version even for a cached dependency.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Temporary project with a shared dependency.
+        """
+        root = tmp_path.resolve()
+        shared = root / 'shared.model'
+        shared.write_text('ontology: Shared\nversion: 1\n', encoding='utf8')
+        older = root / 'older.model'
+        older.write_text(
+            f'ontology: Older\n{compatibility_header(18)}\n'
+            'imports:\n  lib: shared.model\n',
+            encoding='utf8',
+        )
+        source = (
+            'ontology: Entry\nversion: 1\nimports:\n'
+            '  first: shared.model\n  second: older.model\n'
+        )
+        with pytest.raises(SourceError, match='line 4: cannot import a newer') as exc:
+            module_loading.load(source, root / 'entry.model')
+        assert exc.value.path == older
 
     @pytest.mark.parametrize(
         ('body', 'line', 'column', 'message'),
@@ -35,6 +67,12 @@ class TestModuleLoading:
                 'duplicate synonym',
             ),
             ('imports:\n  lib: missing.model', 4, 8, 'missing module'),
+            (
+                'imports:\n  back: entry.model',
+                4,
+                3,
+                'import cycle: entry.model -> lib.model -> entry.model',
+            ),
             (
                 'classes:\n  - A\nattributes:\n  size:\n    domain: A\n    range: Natural\n    cardinality: 2..1',
                 6,
@@ -78,6 +116,21 @@ class TestModuleLoading:
         diagnostic = error(failure.value, source, entry)
         assert diagnostic.path == str(dependency.resolve())
         assert (diagnostic.line, diagnostic.column) == (line, column)
+
+    def test_shared_import(self: Self) -> None:
+        """Read a shared dependency once per load across different aliases."""
+        entry = (EXAMPLES / 'modules/gallery.model').resolve()
+        source = entry.read_text(encoding='utf8')
+        geometry = entry.parent / 'lib/geometry.model'
+        with patch.object(
+            Path,
+            'read_text',
+            autospec=True,
+            side_effect=Path.read_text,
+        ) as read:
+            gallery, _ = module_loading.load(source, entry)
+            assert gallery.imports['geo'] is gallery.imports['cat'].imports['g']
+            assert sum(call.args[0] == geometry for call in read.call_args_list) == 1
 
 
 # !SECTION

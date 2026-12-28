@@ -141,6 +141,45 @@ class TestRelease:
             fact,
         ]
 
+    @pytest.mark.parametrize(
+        ('block', 'reason'),
+        [
+            ('prove:\n  - degree(Quiet, Home) = 1', 'unlisted fuzzy member Home'),
+            ('prove:\n  - 1 =\n      degree(Missing, 24)', 'unknown fuzzy set Missing'),
+            ('prove:\n  - probability(Warm given Absent) = 1', 'zero-probability'),
+            ('evaluate:\n  bad: probability(Warm given Absent)', 'zero-probability'),
+        ],
+    )
+    def test_evaluator_diagnostic(
+        self: Self,
+        block: str,
+        reason: str,
+    ) -> None:
+        """
+        Locate rejected calculations and proofs at their declarations.
+
+        Parameters
+        ----------
+        block : str
+            Invalid evaluation or proof, possibly continued on another line.
+        reason : str
+            Expected evaluator diagnostic.
+        """
+        source = (EXAMPLES / 'math/fuzzy.model').read_text(encoding='utf8')
+        prefix = source.partition('evaluate:')[0]
+        (error,) = invoke_json(
+            list,
+            'lint',
+            '-',
+            '--json',
+            source=prefix + block,
+            expected=2,
+        )
+        assert error['code'] == 'E001'
+        assert reason in error['message']
+        assert (error['line'], error['column']) == (len(prefix.splitlines()) + 2, 3)
+        assert error['source'] == block.splitlines()[1]
+
     def test_import_format(self: Self) -> None:
         """Require a known exchange format for imports."""
         assert 'unknown format' in cli_error('import', EXAMPLES / 'standard.model')

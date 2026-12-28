@@ -20,10 +20,11 @@ from typing import TYPE_CHECKING, Self
 
 from ..commands import file_operations, run_report
 from ..kernel import require
-from ..logic import ID, Program
-from ..syntax import Node
+from ..lexical import ID
+from ..source_syntax import Node
 
 if TYPE_CHECKING:
+    from ..logic.horn import Program
     from ..modules import Module
 
 # SECTION: CONSTANTS

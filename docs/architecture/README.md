@@ -54,24 +54,60 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | Entry point | Calls and responsibilities |
 | --- | --- |
 | `model prove` | `cli.main` calls `execution.run`, also exported as `cli.run`. The CLI translates outcomes into output and process status. |
+| `model truth-table` | `logic.truth_tables.command` validates the ontology and enumerates assignments for the requested formulas independently of the axioms. |
+| `model explain` | `certificates.dispatch` routes propositional claims to `logic.arguments.explain_arguments`, which checks each conclusion against the axioms. Horn explanations use certificate derivations. |
 | `model sdk` | `protocol.serve` reads JSON Lines. `protocol.dispatch` calls the corresponding `v1` operation and preserves the request ID in the response. |
 | Python SDK | `v1.check` uses `validation.checked`. `v1.ask` and `v1.select` use `reasoning._logic` and `execution.bind`. `v1.infer` passes a `Request` to `reasoning.execute`. |
 | Editor | `server` delegates to `editor`. The editor supplies unsaved text through `module_loading.BUFFERS` so imports see open documents before disk contents. |
 | Parsing | `syntax.parse` selects the legacy parser, `compile_native`, or `modules.link` based on the source. Controlled-language input goes through `language.compile_text`. |
 | Resolution | `modules.link` calls `module_loading.load` to traverse imports. The loader parses each source with `module_syntax.split` and calls `declarations.bind` after visiting its dependencies. |
-| Reasoning | `validation.prepare` parses the source and calls `validation.validate_theory`. Its `validated_closure` helper calls `logic.close`, `logic.verify`, and `modules.validate` in that order. Programs with formulas also run `Prover.consistent`. |
+| Reasoning | `validation.prepare` parses the source and calls `validation.validate_theory`. Its `validated_closure` helper calls `logic.horn.close`, `logic.horn.verify`, and `modules.validate` in that order. Programs with formulas also run `Prover.consistent`. |
 | Certificate replay | `certificates` uses `kernel.replay` to verify a serialized Horn proof. The standalone kernel imports only the Python standard library. |
+
+`lexical.py` defines noncapturing token patterns.  Import them directly when a parser needs only
+tokens.  The standalone kernel keeps its own validation rules.
+
+| Pattern | Accepts | Rejects |
+| --- | --- | --- |
+| `ID` | `Tile`, `_item2` | `2Tile`, `M.Tile` |
+| `VARIABLE` | `?item` | `?M.item`, `?2` |
+| `NATURAL` | `0`, `12` | `01`, `-1` |
+| `POSITIVE` | `1`, `12` | `0`, `01` |
+| `REF` | `Tile`, `M.Tile` | `M.Sub.Tile`, `?item` |
+| `HORN_TERM` | Identifiers, variables, and natural numbers | `M.Tile` |
+| `SOURCE_TERM` | References, variables, and natural numbers | `?M.item` |
+
+`advanced` translates controlled English into constraints, and `declarations` binds their names and
+checks operand types across premises and goals.  `math.symbolic` supplies the patterns and
+translates bound constraints into solver terms.  `logic.proofs.solver` checks both polarities of
+context and temporal claims and recovers sorted support labels for those checks, the first-order
+prover, and the modal checker.  The latter two retain their own countermodel handling.  Architecture
+tests reject direct, indirect, and deferred imports from the translator or solver helpers into proof
+orchestration.
 
 `parsing.ExpressionParser` scans tokens and groups operators by precedence and associativity.  The
 formula, mathematics, and modal parsers use `TreeParser` to build tuples.  The Lean reader renders
 grouped MODEL text and rejects chained comparisons.  Each grammar supplies its own operand rules and
 diagnostics.
 
+`logic.frames.collect` builds finite worlds, checks accessibility and agent relations, and keeps the
+source row of each formula.  Frame validation can run without loading Z3.  Once the frame is
+complete, `logic.modal.evaluate` checks formula references and sorts, then evaluates goals, laws,
+and counterfactuals.  Countermodels copy agent relations so inspection cannot change the frame.
+
+`source_syntax.bullets` reads indented lists for contexts, analogy, discovery, modal logic,
+probability, temporal reasoning, and time-language translation.  List parsing preserves the
+offending item’s line number.  Only atom parsing needs the Horn reader.  Context evaluation uses a
+fresh solver and symbol table for each context.  Children inherit assumptions from their ancestors.
+Goals stay local, and siblings can assign different types to their own symbols.
+
 `source_syntax` reads headers, indentation, fields, and atoms without opening imports.  Each `Node`
 retains its physical line.  `module_syntax.split` keeps the original text for formatting and blanks
 extension lines before calling `syntax.compile_native`.  This preserves line numbers even when a
 native fact follows an import block.  Fuzzy and probability proof requests remain in source order
-for their respective evaluators.
+for their respective evaluators.  Each request retains its original bullet line even when the
+expression continues on a second line.  Evaluator errors point to that bullet or to the named entry
+in an `evaluate` block.
 
 `module_loading.load` resolves relative, standard, and package imports.  A nested `SourceError`
 keeps the dependency's path and text as it travels back to the caller.  `declarations.bind`
@@ -113,10 +149,11 @@ For `v1.infer`, trace the request through three steps.
 3. `evidence` adapts the native answer without running inference.  `Result.export` copies the SDK
    payload, preserving empty projections.  `render` formats that payload for terminal clients.
 
-An interrupted logical search returns `INCONCLUSIVE` and its reason.  A modal solver can return
-`UNKNOWN` with a timeout reason.  Preserve both the engine's status and the reason.  The CLI returns
-status 1 for either unproved claim.  Displayed evidence is separate from the portable Horn
-certificate verified by the standalone kernel.
+When the logical solver cannot decide a necessary check, it returns `INCONCLUSIVE` with a reason.  A
+modal timeout can produce `UNKNOWN` with a reason.  The separate `model search` command also reports
+`UNKNOWN` when it exhausts its solver budget before replay.  Preserve both the status and the
+reason.  An unresolved proof request exits with status 1.  Displayed evidence is separate from the
+portable Horn certificate verified by the standalone kernel.
 
 ### Validation and Replay
 
@@ -140,15 +177,16 @@ flowchart TD
     Load --> Split["module_syntax.split"]
     Split --> Compile["syntax.compile_native"]
     Load --> Declarations["declarations.bind"]
-    Declarations --> Math["math.expressions.setup and math.algebra.setup"]
+    Declarations --> Logic["logic.formulas.collect and logic.contexts.collect"]
+    Declarations --> Math["math.expressions.validation.setup and math.algebra.setup"]
     Declarations --> Category["math.category.read_block"]
     Declarations --> Science["science subject readers"]
     Declarations --> Tech["tech.computer_science.read_block"]
     Declarations --> Labels["vocabulary.read_labels"]
     Prepare --> Theory["validation.validate_theory"]
     Theory --> Closure["validation.validated_closure"]
-    Closure --> Close["1. logic.close"]
-    Closure --> Verify["2. logic.verify"]
+    Closure --> Close["1. logic.horn.close"]
+    Closure --> Verify["2. logic.horn.verify"]
     Closure --> Validate["3. modules.validate"]
     Theory --> Consistency["Prover.consistent for formulas"]
     Pack["certificates.pack"] --> Replay["kernel.replay"]
@@ -158,10 +196,11 @@ flowchart TD
 Parsing returns the ontology name, facts, rules, and commands.  Resolution must retain the source of
 each declaration so an error in an import points to that file.  The CLI keeps the verified proof,
 index, and optional prover for command execution.  The SDK check builds its summary from the
-validated program.  After binding a request, `reasoning._logic` calls `conversation.answer` for a
-ground goal or projects query bindings for a selection.
+validated program.  For ground questions, `reasoning._logic` calls `conversation.answer`.  For
+propositional questions that the ground binder cannot parse, it parses the formula and asks the
+prover for a verdict.  Selections project query bindings.
 
-`logic.verify` checks the in-memory derivation against facts and rules.  `kernel.replay` checks
+`logic.horn.verify` checks the in-memory derivation against facts and rules.  `kernel.replay` checks
 serialized evidence both when the package creates a certificate and when a client verifies one.
 Keep parsing, name resolution, and proof search outside the standalone kernel.  The original
 `certificates.checked` import remains available for callers.
@@ -257,8 +296,9 @@ flowchart TD
     P --> V["Python SDK v1"]
 ```
 
-The [domain subpackage map] describes `modellang_core.science`, `modellang_core.math`, and
-`modellang_core.tech`.  It records the imports, tests, and coverage for each subject.
+The [domain subpackage map] covers `modellang_core.logic`, `modellang_core.math`,
+`modellang_core.science`, and `modellang_core.tech`.  It lists current imports and test locations
+alongside the original coverage baseline.
 
 ### Possible Future Package Structure
 

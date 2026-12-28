@@ -44,7 +44,7 @@ unresolved.
 
 ## Define Properties Once
 
-```yaml
+```model
 ontology: Geometry
 version: 1
 classes:
@@ -73,16 +73,19 @@ class block accepts the following fields.  List entries are conjunctive.  Each f
 | Form | Meaning |
 | --- | --- |
 | `is: [A, B]` | Every member belongs to both A and B. This is multiple inheritance. |
-| `has: ` followed by typed slots | Each slot is an optional, single-valued attribute on this class. Supported ranges are Natural, PositiveInteger, and Boolean. |
+| `has: ` followed by typed slots | Each slot is an optional, single-valued attribute on this class. Use `Natural` for integers starting at 0, `PositiveInteger` for integers starting at 1, and `Boolean` for truth values. |
 | `where:` followed by values | Membership entails all the stated attribute values. A child cannot override an inherited value. |
 | `iff: true` | All conditions from is and where together also imply membership. At least one condition is required. |
 | `implies: B` | Membership entails B. This consequence stays outside the reverse test. |
 | `equivalent_to: B` | Each class includes the other. Their identifiers remain distinct. |
 | `disjoint_with: B` | An individual cannot belong to both classes. This also becomes a universal exclusion in the first-order solver. |
 
-The existing is_a mapping expresses class inclusion.  Within a fact or proof, is_a and instance_of
-both express membership.  The instance_of section aliases instances, and prove aliases proofs.  Use
-one spelling per section.  In a class description is, implies, equivalent_to, and disjoint_with
+The `is_a` mapping expresses class inclusion.  In a fact or proof with strict declarations, `is_a`
+and `instance_of` both express membership.  The `instance_of` section aliases `instances`, and
+`prove` aliases `proofs`.  Use one spelling per section.  With `declarations: implicit`, use `is_a`
+for membership because `instance_of` is an ordinary relation name.
+
+In a class description is, implies, equivalent_to, and disjoint_with
 accept one class or a bracketed list.  Imported classes use alias.Name.  Keep nested child
 declarations and definition fields in separate class blocks.
 

@@ -11,7 +11,8 @@ from pathlib import Path
 
 from .concepts import describe, names
 from .language import validate_program
-from .logic import ID, trace
+from .lexical import ID, NATURAL
+from .logic.horn import trace
 from .syntax import (
     CURRENT_HEADERS,
     compact,
@@ -32,7 +33,7 @@ PHRASES = {
     'equivalent_to': 'is equivalent to',
     'disjoint_with': 'is disjoint from',
 }
-VALUE = r'(?:true|false|0|[1-9][0-9]*)'
+VALUE = rf'(?:true|false|{NATURAL})'
 
 
 # !SECTION

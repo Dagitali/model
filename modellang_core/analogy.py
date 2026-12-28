@@ -15,16 +15,16 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, Self, cast
 
-from .contexts import bullets
 from .kernel import require
-from .logic import Rule
-from .prover import Prover
-from .search import solve
-from .syntax import Facts, Node, tree
-from .validation import checked
+from .logic.formulas import normalized as normalized
+from .logic.horn import Rule
+from .source_syntax import Node, bullets, tree
+from .syntax import Facts
 
 if TYPE_CHECKING:
     import z3
+
+    from .logic.proofs.prover import Prover
 
 # SECTION: TYPE ALIASES
 
@@ -123,49 +123,6 @@ def replace[T: Term](
     return t
 
 
-def normalized(
-    t: tuple[Any, ...],
-) -> tuple[Any, ...]:
-    """
-    Normalize bound names for structural comparison.
-
-    Parameters
-    ----------
-    t : object
-        Term or expression subtree being processed.
-
-    Returns
-    -------
-    object
-        Expression suitable for structural matching.
-    """
-    names: dict[str, str] = {}
-
-    def walk(
-        x: Term,
-    ) -> Term:
-        """
-        Rename variables consistently across nested terms.
-
-        Parameters
-        ----------
-        x : object
-            Left operand or item under consideration.
-
-        Returns
-        -------
-        object
-            Subtree with normalized variable names.
-        """
-        if isinstance(x, tuple):
-            return tuple(walk(a) for a in x)
-        if isinstance(x, str) and x.startswith('?'):
-            return names.setdefault(x, '?' + str(len(names)))
-        return x
-
-    return tuple(walk(item) for item in t)
-
-
 def formula(
     t: tuple[Any, ...],
     alias: str = '',
@@ -207,6 +164,8 @@ def formula(
         return x
 
     op, *args = t
+    if op == 'bool':
+        return 'true' if args[0] else 'false'
     if op == 'atom':
         pred, x, y = args
         if pred == 'isa':
@@ -218,7 +177,7 @@ def formula(
         return '¬' + formula(args[0], alias)
     if op in ('=', '≠'):
         return f'({term(args[0])} {op} {term(args[1])})'
-    require(op in ('⇒', '⇔', '∧', '∨'), 'unsupported theorem operator ' + op)
+    require(op in ('⇒', '⇔', '∧', '∨', '⊕'), 'unsupported theorem operator ' + op)
     return f'({formula(args[0], alias)} {op} {formula(args[1], alias)})'
 
 
@@ -249,6 +208,7 @@ class Theory:
             If the ontology lacks a supported first-order theory.
         """
         from .module_loading import read_buffer
+        from .validation import checked
 
         self.path = Path(path).resolve()
         text = read_buffer(self.path)
@@ -271,6 +231,8 @@ class Theory:
             file=self.path.name,
             sha256=hashlib.sha256(text.encode()).hexdigest(),
         )
+        from .logic.proofs.prover import Prover
+
         self.prover = Prover(facts, rules)
         self.types = {k: 'class' for k in self.prover.classes}
         self.types.update({k: 'individual' for k in self.prover.constants})
@@ -445,8 +407,11 @@ def suggest_analogies(
     ValueError
         If the theories, pins, or search limits are incompatible.
     """
+    require(
+        isinstance(limit, int) and not isinstance(limit, bool) and 1 <= limit <= 20,
+        'limit must be 1 through 20',
+    )
     a, b = Theory(source), Theory(target)
-    require(1 <= limit <= 20, 'limit must be 1 through 20')
     require(
         len(a.types) <= 32 and len(b.types) <= 64,
         'suggestion limit is 32 source and 64 target symbols',
@@ -568,6 +533,8 @@ def check(
     dict
         Verdict and selected proof metadata.
     """
+    from .logic.proofs.search import solve
+
     row = solve(prover, 'obligation', '', expr)
     return {k: row[k] for k in ('status', 'method', 'selected', 'reason')}
 
@@ -921,6 +888,8 @@ def read_plan(
     """
     p = Path(path).resolve()
     text = p.read_text(encoding='utf8')
+    from .validation import checked
+
     _, facts, _, _ = checked(text, p)
     report = getattr(facts, 'schema', {}).get('analogy')
     if not report:
@@ -954,7 +923,8 @@ def transfer_analogy(
     ValueError
         If verification fails or the plan transfers no goals.
     """
-    from .search import run_search
+    from .logic.proofs.search import run_search
+    from .validation import checked
 
     report, target = read_plan(plan)
     require(
@@ -1021,11 +991,16 @@ def command(
     propose.add_argument('source', type=Path)
     propose.add_argument('target', type=Path)
     propose.add_argument('--pin', action='append', default=[], metavar='SOURCE=TARGET')
-    propose.add_argument('--limit', type=int, default=5)
+    propose.add_argument(
+        '--limit',
+        type=int,
+        default=5,
+        help='maximum candidates to return, 1 to 20 (default: %(default)s)',
+    )
     propose.add_argument(
         '--rank',
         type=int,
-        help='rank to save as a plan, starting at 1',
+        help='rank to save with --output, starting at 1 within the returned candidates',
     )
     propose.add_argument(
         '-o',

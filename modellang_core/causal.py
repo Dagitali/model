@@ -13,13 +13,16 @@ from collections.abc import Iterator
 from fractions import Fraction
 from graphlib import CycleError, TopologicalSorter
 from itertools import product
-from typing import Any, TypedDict
+from typing import TYPE_CHECKING, Any, TypedDict
 
 from .commands import file_operations, run_report
 from .kernel import require
-from .logic import ID, Program
-from .probability import number
-from .syntax import Node
+from .lexical import ID
+from .numeric_syntax import number
+from .source_syntax import Node
+
+if TYPE_CHECKING:
+    from .logic.horn import Program
 
 # SECTION: CLASSES
 
@@ -52,16 +55,24 @@ def collect(
     -------
     dict
         Conditional probability tables by graph.
+
+    Raises
+    ------
+    ValueError
+        If a declaration, probability table, or dependency is invalid.
     """
     graphs = {}
     for name, _, node in block.mapping():
         node.check(re.fullmatch(ID, name), 'expected graph identifier')
         fields = {k: (v, n) for k, v, n in node.mapping()}
-        node.check(
-            'variables' in fields
-            and fields.keys() <= {'variables', 'source', 'hidden'},
-            'expected variables and optional source and hidden',
-        )
+        expected = 'expected variables and optional source and hidden'
+        for key, (_, field) in fields.items():
+            field.check(
+                key in {'variables', 'source', 'hidden'},
+                expected,
+            )
+        node.check('variables' in fields, expected)
+        declarations: dict[str, Node] = {}
         variables: dict[str, _Variable] = {}
         for header, value, row in fields['variables'][1].mapping():
             variable, sep, tail = header.partition(' given ')
@@ -77,30 +88,6 @@ def collect(
             )
             row.check(len(parents) < 12, 'at most 11 parents')
 
-            def probability(
-                v: str,
-                line: Node,
-            ) -> str:
-                """
-                Normalize a conditional probability to an exact string.
-
-                Parameters
-                ----------
-                v : object
-                    Current value to inspect.
-                line : int
-                    Source line for error reporting.
-
-                Returns
-                -------
-                str
-                    Canonical probability literal.
-                """
-                try:
-                    return str(number(v, True))
-                except ValueError as exc:
-                    line.fail(str(exc))
-
             if parents:
                 table = {}
                 for bits, v, line in row.mapping():
@@ -108,24 +95,33 @@ def collect(
                         re.fullmatch('[01]+', bits) and len(bits) == len(parents),
                         'expected one bit per parent',
                     )
-                    table[bits] = probability(v, line)
+                    with line.locate_errors():
+                        table[bits] = str(number(v, True))
                 row.check(
                     len(table) == 2 ** len(parents),
                     'incomplete conditional table for ' + variable,
                 )
             else:
                 row.check(value, 'expected root probability')
-                table = {'': probability(value, row)}
+                with row.locate_errors():
+                    table = {'': str(number(value, True))}
+            declarations[variable] = row
             variables[variable] = {'parents': parents, 'table': table}
-        node.check(len(variables) <= 12, 'at most 12 binary variables per graph')
+            row.check(len(variables) <= 12, 'at most 12 binary variables per graph')
         dependencies = {k: v['parents'] for k, v in variables.items()}
-        for parents in dependencies.values():
+        for variable, parents in dependencies.items():
             for parent in parents:
-                node.check(parent in variables, 'unknown parent ' + parent)
+                declarations[variable].check(
+                    parent in variables,
+                    'unknown parent ' + parent,
+                )
         try:
             order = list(TopologicalSorter(dependencies).static_order())
         except CycleError as exc:
-            node.fail('causal cycle ' + ' -> '.join(exc.args[1]))
+            cycle = exc.args[1]
+            # The last declaration in source order completes this cycle.
+            last = max((declarations[key] for key in cycle), key=lambda n: n.line)
+            last.fail('causal cycle ' + ' -> '.join(cycle))
         hidden = []
         if 'hidden' in fields:
             text, row = fields['hidden']
@@ -139,7 +135,8 @@ def collect(
                 'invalid hidden variables',
             )
         if 'source' in fields:
-            node.check(fields['source'][0], 'expected inline source')
+            source, field = fields['source']
+            field.check(source, 'expected inline source')
         graphs[name] = dict(
             variables=variables,
             order=order,
@@ -415,7 +412,7 @@ def describe(
     ----------
     program : Program
         Parsed ontology, facts, rules, and commands.
-    args : sequence
+    args : list of str
         Operands in the order supplied by the caller.
 
     Returns
@@ -478,8 +475,11 @@ def command(
     operations = file_operations(
         parser,
         report='list graph edges and evaluations',
-        query='OUTCOME [given EVENT or do(EVENT)]',
-        adjusted='OUTCOME given TREATMENT',
+        query=(
+            'OUTCOME [given CONDITION, ...]. Use NAME, not NAME, do(NAME), '
+            'or do(not NAME). Assign each variable at most once.'
+        ),
+        adjusted='OUTCOME given [not] TREATMENT',
         effect='TREATMENT on OUTCOME',
     )
     for name in ('query', 'adjusted', 'effect'):

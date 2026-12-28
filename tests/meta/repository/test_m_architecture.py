@@ -7,10 +7,10 @@ Enforce MODEL import boundaries without executing package code.
 import ast
 import sys
 from collections import deque
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from graphlib import CycleError, TopologicalSorter
 from importlib import import_module
-from importlib.util import resolve_name
+from importlib.util import find_spec, resolve_name
 from pathlib import Path
 from typing import Self
 
@@ -20,26 +20,62 @@ from . import ROOT
 
 # SECTION: CONSTANTS
 
-CLIENTS = {'cli', '__main__', 'dbcli', 'editor', 'server', 'repl', 'workbench'}
+CLIENTS = {
+    'cli',
+    '__main__',
+    'dbcli',
+    'search_cli',
+    'editor',
+    'server',
+    'repl',
+    'workbench',
+    'v1',
+    'protocol',
+}
 ENGINES = {
     'reasoning',
     'routing',
     'evidence',
-    'inference',
     'logic',
-    'prover',
-    'search',
-    'strategies',
-    'fuzzy',
-    'modal',
-    'probability',
+    'math',
     'execution',
 }
 DOMAINS = {
+    'logic': {
+        'arguments': 'explain_arguments',
+        'contexts': 'evaluate',
+        'formulas': 'Parser',
+        'frames': 'validate_frame',
+        'fuzzy': 'grade',
+        'horn': 'close',
+        'inference': 'extend',
+        'modal': 'Checker',
+        'proofs': None,
+        'revision': 'Snapshot',
+        'truth_tables': 'truth_table',
+    },
+    'logic.proofs': {
+        'prover': 'Prover',
+        'search': 'search_proofs',
+        'solver': 'check_claim',
+        'strategies': 'build',
+    },
     'math': {
         'algebra': 'polynomial',
         'category': 'check_table',
         'expressions': 'Expression',
+        'induction': 'collect',
+        'information': 'entropy',
+        'integers': 'compute',
+        'probability': 'Engine',
+        'sequences': 'patterns',
+        'symbolic': 'formula',
+    },
+    'math.expressions': {
+        'evaluation': 'evaluate',
+        'parser': 'Expression',
+        'structures': 'Table',
+        'validation': 'setup',
     },
     'science': {
         'astronomy': 'BODIES',
@@ -60,31 +96,207 @@ type Graph = dict[str, set[str]]
 # SECTION: FUNCTIONS
 
 
-def loaders(tree: ast.Module) -> set[str]:
+def check_boundaries(root: Path) -> None:
     """
-    Collect names bound to standard import functions, including aliases.
+    Check initialization cycles, client dependencies, and kernel isolation.
 
     Parameters
     ----------
-    tree : ast.Module
-        Source module to scan without executing its imports.
+    root : Path
+        Package directory to inspect.
 
-    Returns
-    -------
-    set of str
-        Qualified and directly imported loader names.
+    Raises
+    ------
+    AssertionError
+        A forbidden dependency path or a cycle in importer-first order.
     """
-    names = {'__import__'}
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                if alias.name == 'importlib':
-                    names.add(f'{alias.asname or alias.name}.import_module')
-        elif isinstance(node, ast.ImportFrom) and node.module == 'importlib':
-            for alias in node.names:
-                if alias.name == 'import_module':
-                    names.add(alias.asname or alias.name)
-    return names
+    files: dict[str, Path] = {}
+    for path in sorted(root.rglob('*.py')):
+        relative = path.relative_to(root.parent)
+        module = (
+            relative.parent if path.name == '__init__.py' else relative.with_suffix('')
+        )
+        name = '.'.join(module.parts)
+        assert name not in files, (
+            f'Ambiguous import: {name} maps to {files[name]} and {path}'
+        )
+        files[name] = path
+    modules = set(files)
+    packages = {name for name, path in files.items() if path.name == '__init__.py'}
+    graph: Graph = {name: set() for name in files}
+    eager: Graph = {name: set() for name in files}
+    for name, path in files.items():
+        package = name if path.name == '__init__.py' else name.rpartition('.')[0]
+        tree = ast.parse(path.read_bytes(), filename=str(path))
+        for node, immediate in imports(tree, loaders(tree)):
+            dependencies = targets(node, package, modules)
+            if (
+                isinstance(node, ast.ImportFrom)
+                and f'{root.name}.logic.horn' in dependencies
+            ):
+                for alias in node.names:
+                    if alias.name in {'ID', 'TERM'}:
+                        raise AssertionError(
+                            f'Import tokens from lexical: {name} -> {root.name}.logic.horn.{alias.name}',
+                        )
+            # Entering a new package executes its initializer, even for an
+            # explicit leaf import. Already active ancestors are not reloaded.
+            initializers = {
+                parent
+                for target in dependencies
+                for parent in packages
+                if target.startswith(parent + '.')
+                and name != parent
+                and not name.startswith(parent + '.')
+            }
+            for target in sorted(dependencies | initializers):
+                if name == f'{root.name}.kernel':
+                    assert target.partition('.')[0] in sys.stdlib_module_names, (
+                        f'Kernel isolation: {name} -> {target}'
+                    )
+                if target in modules:
+                    graph[name].add(target)
+                    if immediate:
+                        eager[name].add(target)
+
+    engines = ENGINES.union(DOMAINS['logic'], DOMAINS['logic.proofs'])
+    reasoning = (
+        name
+        for name in sorted(modules)
+        if name.rpartition('.')[2] in engines
+        or name.removeprefix(root.name + '.').partition('.')[0] in DOMAINS
+    )
+    for route in dependency_paths(graph, reasoning):
+        if CLIENTS.intersection(route[-1].split('.')[1:]):
+            raise AssertionError('Reasoning imports client: ' + ' -> '.join(route))
+
+    for route in dependency_paths(graph, [f'{root.name}.logic.horn']):
+        if route[-1] == f'{root.name}.science.biology':
+            raise AssertionError('Horn imports biology: ' + ' -> '.join(route))
+
+    syntax = f'{root.name}.source_syntax'
+    readers = (
+        f'{root.name}.{module}'
+        for module in (
+            'analogy',
+            'discovery',
+            'logic.modal',
+            'math.probability',
+            'temporal',
+            'time_language',
+        )
+    )
+    for route in dependency_paths(eager, readers):
+        if route[-1] in {
+            f'{root.name}.logic.contexts',
+            f'{root.name}.logic.proofs.prover',
+        }:
+            raise AssertionError(
+                'List reader loads proof engine: ' + ' -> '.join(route),
+            )
+    for route in dependency_paths(eager, [syntax, f'{root.name}.logic.contexts']):
+        if route[-1] in {f'{root.name}.logic.horn', f'{root.name}.logic.proofs.prover'}:
+            raise AssertionError(
+                'Source parsing loads proof engine: ' + ' -> '.join(route),
+            )
+
+    recurrence = [f'{root.name}.math.{name}' for name in ('induction', 'sequences')]
+    consumers = {f'{root.name}.{name}' for name in ('database', 'discovery', 'query')}
+    for route in dependency_paths(graph, recurrence):
+        if route[-1] in consumers:
+            raise AssertionError(
+                'Recurrence imports consumer: ' + ' -> '.join(route),
+            )
+
+    orchestration = {
+        f'{root.name}.logic.proofs.{name}'
+        for name in ('prover', 'search', 'strategies')
+    }
+    for module, label in (
+        ('math.symbolic', 'Symbolic translation'),
+        ('logic.proofs.solver', 'Solver'),
+    ):
+        for route in dependency_paths(graph, [f'{root.name}.{module}']):
+            if route[-1] in orchestration:
+                raise AssertionError(
+                    f'{label} imports proof engine: ' + ' -> '.join(route),
+                )
+
+    evaluator = f'{root.name}.logic.modal'
+    adapter = f'{root.name}.modal_language'
+    for route in dependency_paths(graph, [evaluator]):
+        if route[-1] == adapter:
+            raise AssertionError(
+                'Modal evaluator imports adapter: ' + ' -> '.join(route),
+            )
+
+    # Follow even deferred imports within logic. Outside it, the ontology
+    # loader legitimately reaches search through analogy declarations.
+    logic = f'{root.name}.logic'
+    proofs = f'{logic}.proofs'
+    internal = {
+        name: deps
+        for name, deps in graph.items()
+        if name == logic or name.startswith(logic + '.')
+    }
+    for route in dependency_paths(eager | internal, [f'{logic}.frames']):
+        if route[-1] in {evaluator, adapter}:
+            raise AssertionError(
+                'Frame construction imports modal evaluation: ' + ' -> '.join(route),
+            )
+    output = {f'{root.name}.execution', f'{root.name}.presentation'}
+    for route in dependency_paths(internal, [f'{proofs}.search']):
+        if route[-1] in output:
+            raise AssertionError('Search imports output: ' + ' -> '.join(route))
+    for route in dependency_paths(eager | internal, [f'{proofs}.prover']):
+        if route[-1] == f'{proofs}.search':
+            raise AssertionError('Prover imports search: ' + ' -> '.join(route))
+
+    # Also reject deferred and type-only cycles among proof implementations.
+    proof_modules = {
+        name for name in internal if name == proofs or name.startswith(proofs + '.')
+    }
+    assert not eager.get(proofs), 'The proof initializer must not load core modules'
+    for name in proof_modules:
+        eager[name].update(graph[name] & proof_modules)
+    try:
+        TopologicalSorter(
+            {name: sorted(deps) for name, deps in eager.items()},
+        ).prepare()
+    except CycleError as exc:
+        cycle = ' -> '.join(reversed(exc.args[1]))
+        raise AssertionError(f'Import cycle: {cycle}') from exc
+
+
+def dependency_paths(
+    graph: Graph,
+    roots: Iterable[str],
+) -> Iterator[tuple[str, ...]]:
+    """
+    Traverse imports from the selected modules in breadth-first order.
+
+    Parameters
+    ----------
+    graph : Graph
+        Dependencies including deferred imports.
+    roots : iterable of str
+        Modules where the boundary applies.
+
+    Yields
+    ------
+    tuple of str
+        A shortest import path to each reachable module.
+    """
+    queue: deque[tuple[str, ...]] = deque((name,) for name in roots)
+    seen: set[str] = set()
+    while queue:
+        route = queue.popleft()
+        current = route[-1]
+        if current in seen:
+            continue
+        seen.add(current)
+        yield route
+        queue.extend((*route, dep) for dep in sorted(graph.get(current, ())))
 
 
 def imports(
@@ -130,6 +342,33 @@ def imports(
         yield from imports(descendant, names, eager)
 
 
+def loaders(tree: ast.Module) -> set[str]:
+    """
+    Collect names bound to standard import functions, including aliases.
+
+    Parameters
+    ----------
+    tree : ast.Module
+        Source module to scan without executing its imports.
+
+    Returns
+    -------
+    set of str
+        Qualified and directly imported loader names.
+    """
+    names = {'__import__'}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name == 'importlib':
+                    names.add(f'{alias.asname or alias.name}.import_module')
+        elif isinstance(node, ast.ImportFrom) and node.module == 'importlib':
+            for alias in node.names:
+                if alias.name == 'import_module':
+                    names.add(alias.asname or alias.name)
+    return names
+
+
 def targets(
     node: ImportSite,
     package: str,
@@ -173,86 +412,6 @@ def targets(
     }
 
 
-def check_boundaries(root: Path) -> None:
-    """
-    Check initialization cycles, client dependencies, and kernel isolation.
-
-    Parameters
-    ----------
-    root : Path
-        Package directory to inspect.
-
-    Raises
-    ------
-    AssertionError
-        A forbidden dependency path or a cycle in importer-first order.
-    """
-    files: dict[str, Path] = {}
-    for path in sorted(root.rglob('*.py')):
-        relative = path.relative_to(root.parent)
-        module = (
-            relative.parent if path.name == '__init__.py' else relative.with_suffix('')
-        )
-        name = '.'.join(module.parts)
-        assert name not in files, (
-            f'Ambiguous import: {name} maps to {files[name]} and {path}'
-        )
-        files[name] = path
-    modules = set(files)
-    packages = {name for name, path in files.items() if path.name == '__init__.py'}
-    graph: Graph = {name: set() for name in files}
-    eager: Graph = {name: set() for name in files}
-    for name, path in files.items():
-        package = name if path.name == '__init__.py' else name.rpartition('.')[0]
-        tree = ast.parse(path.read_bytes(), filename=str(path))
-        for node, immediate in imports(tree, loaders(tree)):
-            dependencies = targets(node, package, modules)
-            # Entering a new package executes its initializer, even for an
-            # explicit leaf import. Already active ancestors are not reloaded.
-            initializers = {
-                parent
-                for target in dependencies
-                for parent in packages
-                if target.startswith(parent + '.')
-                and name != parent
-                and not name.startswith(parent + '.')
-            }
-            for target in sorted(dependencies | initializers):
-                if name == f'{root.name}.kernel':
-                    assert target.partition('.')[0] in sys.stdlib_module_names, (
-                        f'Kernel isolation: {name} -> {target}'
-                    )
-                if target in modules:
-                    graph[name].add(target)
-                    if immediate:
-                        eager[name].add(target)
-
-    queue: deque[tuple[str, ...]] = deque(
-        (name,)
-        for name in sorted(modules)
-        if name.rpartition('.')[2] in ENGINES
-        or name.removeprefix(root.name + '.').partition('.')[0] in DOMAINS
-    )
-    seen: set[str] = set()
-    while queue:
-        route = queue.popleft()
-        current = route[-1]
-        if current in seen:
-            continue
-        seen.add(current)
-        if CLIENTS.intersection(current.split('.')[1:]):
-            raise AssertionError('Reasoning imports client: ' + ' -> '.join(route))
-        queue.extend((*route, dep) for dep in sorted(graph.get(current, ())))
-
-    try:
-        TopologicalSorter(
-            {name: sorted(deps) for name, deps in eager.items()},
-        ).prepare()
-    except CycleError as exc:
-        cycle = ' -> '.join(reversed(exc.args[1]))
-        raise AssertionError(f'Import cycle: {cycle}') from exc
-
-
 # !SECTION
 
 
@@ -292,49 +451,84 @@ class TestArchitecture:
         """Enforce the boundaries on the actual package."""
         root = ROOT / 'modellang_core'
         for module in ENGINES | CLIENTS | {'kernel'}:
-            assert (root / f'{module}.py').is_file(), module
+            if module in DOMAINS:
+                assert (root / module / '__init__.py').is_file(), module
+                assert not (root / f'{module}.py').exists(), module
+            else:
+                assert (root / f'{module}.py').is_file(), module
         check_boundaries(root)
 
     @pytest.mark.parametrize(
-        ('domain', 'module', 'symbol'),
+        ('qualified', 'symbol'),
         [
-            (domain, module, symbol)
+            (f'{domain}.{module}', symbol)
             for domain, modules in DOMAINS.items()
             for module, symbol in modules.items()
-        ],
+        ]
+        + [('science', None), ('modal_language', 'encode')],
     )
     def test_domain_contract(
         self: Self,
-        domain: str,
-        module: str,
-        symbol: str,
+        qualified: str,
+        symbol: str | None,
     ) -> None:
         """
-        Require canonical domain imports and mirrored behavioral suites.
+        Require canonical imports and mirrored suites at their current paths.
 
         Parameters
         ----------
-        domain : str
-            Domain subpackage.
-        module : str
-            Existing public import stem.
-        symbol : str
-            Representative class, function, or shared table.
+        qualified : str
+            Module or package path relative to modellang_core.
+        symbol : str or None
+            Representative export, or None for a namespace without exports.
         """
-        core = ROOT / 'modellang_core'
-        relative = Path(domain)
-        expected = core / relative / f'{module}.py'
-        assert sorted(core.rglob(f'{module}.py')) == [expected]
-        name = f'modellang_core.{domain}.{module}'
-        assert hasattr(import_module(name), symbol), name
+        domain, _, module = qualified.rpartition('.')
+        name = f'modellang_core.{qualified}'
+        relative = Path(*qualified.split('.'))
+        package = qualified in DOMAINS
+        source = ROOT / 'modellang_core' / relative
+        expected = source / '__init__.py' if package else source.with_suffix('.py')
+        imported = import_module(name)
+        assert imported.__file__ == str(expected), name
+        if package:
+            assert not source.with_suffix('.py').exists()
+        if symbol is not None:
+            assert hasattr(imported, symbol), name
+        if qualified == 'math.expressions':
+            assert imported.Expression is import_module(f'{name}.parser').Expression
+
+        # Only moved modules have former paths. Expression components and
+        # the proofs namespace were introduced in place.
+        former = {
+            'science': [Path('physical_sciences')],
+            'modal_language': [Path('logic/modal_language')],
+            'math.expressions': [Path('mathematics')],
+        }.get(qualified, [])
+        if domain and domain != 'math.expressions' and qualified != 'logic.proofs':
+            former.extend(parent / module for parent in relative.parent.parents)
+
+        for old in former:
+            obsolete = '.'.join(('modellang_core', *old.parts))
+            assert find_spec(obsolete) is None, obsolete
+
         for layer, prefix in (('unit', 'u'), ('integration', 'i')):
-            # Algebra and expressions share cross-domain integration tests.
-            if layer == 'integration' and module in {'algebra', 'expressions'}:
+            root = ROOT / 'tests' / layer
+            for old in former:
+                suite = root / old.with_name(f'test_{prefix}_{old.name}.py')
+                assert not suite.exists(), suite
+
+            # Expressions share one integration suite. Proofs have one per engine.
+            if layer == 'integration' and (
+                qualified in {'math.algebra', 'logic.proofs', 'science'}
+                or domain == 'math.expressions'
+            ):
                 continue
-            tests = ROOT / 'tests' / layer
-            suite = f'test_{prefix}_{module}.py'
-            assert (tests / relative / '__init__.py').is_file()
-            assert sorted(tests.rglob(suite)) == [tests / relative / suite]
+            suite = root / relative.with_name(f'test_{prefix}_{module}.py')
+            if package and layer == 'unit':
+                assert not suite.exists(), suite
+                suite = root / relative / 'test_u_init.py'
+            assert (suite.parent / '__init__.py').is_file()
+            assert suite.is_file(), suite
 
     @pytest.mark.parametrize(
         ('sources', 'expected'),
@@ -351,6 +545,146 @@ class TestArchitecture:
                 },
                 'Reasoning imports client: modellang_core.logic -> '
                 'modellang_core.helper -> modellang_core.editor',
+            ),
+            (
+                {
+                    'logic/__init__': '',
+                    'logic/frames': 'from . import helper',
+                    'logic/helper': 'def run():\n    from .modal import Checker',
+                    'logic/modal': '',
+                },
+                'Frame construction imports modal evaluation: modellang_core.logic.frames -> '
+                'modellang_core.logic.helper -> modellang_core.logic.modal',
+            ),
+            (
+                {
+                    'logic/__init__': '',
+                    'logic/modal': 'from .helper import describe',
+                    'logic/helper': 'def describe():\n    from ..modal_language import decode',
+                    'modal_language': 'from .logic.modal import parse_formula',
+                },
+                'Modal evaluator imports adapter: modellang_core.logic.modal -> '
+                'modellang_core.logic.helper -> modellang_core.modal_language',
+            ),
+            (
+                {
+                    'logic/__init__': '',
+                    'logic/proofs/__init__': '',
+                    'logic/proofs/prover': 'from . import strategies',
+                    'logic/proofs/strategies': 'def plan():\n    from .search import solve',
+                    'logic/proofs/search': 'from .prover import Prover',
+                },
+                'Prover imports search: modellang_core.logic.proofs.prover -> '
+                'modellang_core.logic.proofs.strategies -> modellang_core.logic.proofs.search',
+            ),
+            (
+                {
+                    'logic/__init__': '',
+                    'logic/proofs/__init__': '',
+                    'logic/proofs/prover': 'from . import strategies',
+                    'logic/proofs/strategies': 'def build():\n    from .prover import Prover',
+                },
+                'Import cycle: modellang_core.logic.proofs.prover -> '
+                'modellang_core.logic.proofs.strategies -> modellang_core.logic.proofs.prover',
+            ),
+            (
+                {
+                    'logic/__init__': '',
+                    'logic/proofs/__init__': '',
+                    'logic/proofs/search': 'def run():\n    from ... import v1',
+                    'v1': '',
+                },
+                'Reasoning imports client: modellang_core.logic.proofs.search -> '
+                'modellang_core.v1',
+            ),
+            (
+                {
+                    'math/__init__': '',
+                    'math/symbolic': 'from . import helper',
+                    'math/helper': 'def run():\n    from ..logic.proofs.prover import Prover',
+                    'logic/__init__': '',
+                    'logic/proofs/prover': '',
+                },
+                'Symbolic translation imports proof engine: modellang_core.math.symbolic -> '
+                'modellang_core.math.helper -> modellang_core.logic.proofs.prover',
+            ),
+            (
+                {
+                    'logic/__init__': '',
+                    'logic/proofs/solver': 'from .. import helper',
+                    'logic/helper': 'def run():\n    from .proofs.prover import Prover',
+                    'logic/proofs/prover': '',
+                },
+                'Solver imports proof engine: modellang_core.logic.proofs.solver -> '
+                'modellang_core.logic.helper -> modellang_core.logic.proofs.prover',
+            ),
+            (
+                {
+                    'math/__init__': '',
+                    'math/induction': 'from .helper import fit',
+                    'math/helper': 'def fit():\n    from ..discovery import prepare',
+                    'discovery': '',
+                },
+                'Recurrence imports consumer: modellang_core.math.induction -> '
+                'modellang_core.math.helper -> modellang_core.discovery',
+            ),
+            (
+                {'math/sequences': 'from ..database import Database', 'database': ''},
+                'Recurrence imports consumer: modellang_core.math.sequences -> '
+                'modellang_core.database',
+            ),
+            (
+                {'math/induction': 'from ..query import select', 'query': ''},
+                'Recurrence imports consumer: modellang_core.math.induction -> '
+                'modellang_core.query',
+            ),
+            (
+                {
+                    'analogy': 'from .logic.contexts import bullets',
+                    'logic/__init__': '',
+                    'logic/contexts': '',
+                },
+                'List reader loads proof engine: modellang_core.analogy -> '
+                'modellang_core.logic.contexts',
+            ),
+            (
+                {
+                    'source_syntax': 'from .logic.horn import parse_atom',
+                    'logic/__init__': '',
+                    'logic/horn': '',
+                },
+                'Source parsing loads proof engine: modellang_core.source_syntax -> '
+                'modellang_core.logic.horn',
+            ),
+            (
+                {
+                    'logic/__init__': '',
+                    'logic/horn': 'from ..rendering import render',
+                    'rendering': 'def render():\n    from .science.biology import sentence',
+                    'science/__init__': '',
+                    'science/biology': '',
+                },
+                'Horn imports biology: modellang_core.logic.horn -> '
+                'modellang_core.rendering -> modellang_core.science.biology',
+            ),
+            (
+                {
+                    'logic/__init__': '',
+                    'logic/proofs/search': 'from .. import helper',
+                    'logic/helper': 'def show():\n    from ..presentation import format_search',
+                    'presentation': '',
+                },
+                'Search imports output: modellang_core.logic.proofs.search -> '
+                'modellang_core.logic.helper -> modellang_core.presentation',
+            ),
+            (
+                {
+                    'logic/__init__': '',
+                    'logic/horn': '',
+                    'logic/formulas': 'from .horn import ID as identifier',
+                },
+                'Import tokens from lexical: modellang_core.logic.formulas -> '
+                'modellang_core.logic.horn.ID',
             ),
             (
                 {'prover': 'from .cli import main', 'cli': ''},
@@ -416,12 +750,13 @@ class TestArchitecture:
             ),
             (
                 {
-                    'prover': 'from .shared.physics import Quantity',
+                    'logic/__init__': '',
+                    'logic/proofs/prover': 'from ...shared.physics import Quantity',
                     'shared/__init__': 'from ..cli import main',
                     'shared/physics': '',
                     'cli': '',
                 },
-                'Reasoning imports client: modellang_core.prover -> '
+                'Reasoning imports client: modellang_core.logic.proofs.prover -> '
                 'modellang_core.shared -> modellang_core.cli',
             ),
             (
@@ -449,6 +784,21 @@ class TestArchitecture:
         ids=[
             'cycle',
             'indirect-editor',
+            'indirect-frame-evaluator',
+            'indirect-modal-adapter',
+            'indirect-proof-search',
+            'deferred-proof-cycle',
+            'proof-sdk-client',
+            'indirect-symbolic-prover',
+            'indirect-solver-prover',
+            'indirect-induction-discovery',
+            'sequence-database',
+            'induction-query',
+            'list-reader-contexts',
+            'source-syntax-horn',
+            'indirect-horn-biology',
+            'indirect-search-output',
+            'horn-token-alias',
             'cli',
             'kernel-core',
             'kernel-third-party',

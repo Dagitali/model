@@ -5,7 +5,7 @@ Test name resolution in interactive proof construction.
 """
 
 from collections.abc import Callable
-from typing import Self
+from typing import Self, cast
 
 import pytest
 
@@ -24,6 +24,12 @@ class TestProofSelection:
         with pytest.raises(ValueError, match='expected one matching'):
             select('step', names, 'rule')
         assert select('Two.step', names, 'rule') == 1
+
+    def test_invalid_type(self: Self) -> None:
+        """Reject nonselectors even when their text matches a rule name."""
+        for key in (True, None, 1.5):
+            with pytest.raises(ValueError, match='number or name'):
+                construct.select(cast(str, key), [str(key)], 'rule')
 
 
 # !SECTION

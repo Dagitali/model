@@ -118,7 +118,7 @@ axioms:
         """Report inconclusive reasoning and preserve the solver's reason."""
         self.shell = Repl(EXAMPLES / 'analogy/ecology.model')
         timeout = dict(status='UNKNOWN', reason='timeout')
-        with patch('modellang_core.search.solve', return_value=timeout):
+        with patch('modellang_core.logic.proofs.search.solve', return_value=timeout):
             assert 'INCONCLUSIVE' in self.send('Is every tree an organism?')
         assert self.send('Why?').strip() == 'timeout'
 

@@ -435,7 +435,7 @@ wheels = [
 
 [[package]]
 name = "modellang-core"
-version = "0.1.4"
+version = "0.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "rdflib" },
@@ -447,6 +447,7 @@ dependencies = [
 quality = [
     { name = "coverage", marker = "python_full_version < '3.15'" },
     { name = "hypothesis", marker = "python_full_version < '3.15'" },
+    { name = "jsonschema", marker = "python_full_version < '3.15'" },
     { name = "markdown-it-py", marker = "python_full_version < '3.15'" },
     { name = "mypy", marker = "python_full_version < '3.15'" },
     { name = "popo", marker = "python_full_version < '3.15'" },
@@ -458,6 +459,7 @@ quality = [
 ]
 test = [
     { name = "hypothesis" },
+    { name = "jsonschema" },
     { name = "pytest" },
 ]
 
@@ -475,6 +477,7 @@ requires-dist = [
 quality = [
     { name = "coverage", marker = "python_full_version >= '3.13' and python_full_version < '3.15'", specifier = ">=7,<8" },
     { name = "hypothesis", marker = "python_full_version >= '3.13' and python_full_version < '3.15'", specifier = ">=6,<7" },
+    { name = "jsonschema", marker = "python_full_version >= '3.13' and python_full_version < '3.15'", specifier = ">=4.26.0,<5" },
     { name = "markdown-it-py", marker = "python_full_version >= '3.13' and python_full_version < '3.15'", specifier = ">=4.3.0,<5" },
     { name = "mypy", marker = "python_full_version >= '3.13' and python_full_version < '3.15'", specifier = ">=2.3.1,<3" },
     { name = "popo", marker = "python_full_version >= '3.13' and python_full_version < '3.15'", git = "https://github.com/Dagitali/popo.git?rev=77ed9b84473ad36cf20102a5a4c10d03a55f24f8" },
@@ -486,6 +489,7 @@ quality = [
 ]
 test = [
     { name = "hypothesis", specifier = ">=6,<7" },
+    { name = "jsonschema", specifier = ">=4.26.0,<5" },
     { name = "pytest", specifier = ">=9.2.0,<10" },
 ]
 

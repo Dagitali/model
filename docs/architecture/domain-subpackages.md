@@ -13,9 +13,10 @@ Maintainer Notes
 
 # Domain Subpackage Map
 
-The natural sciences share `modellang_core.science`.  Algebra, category theory, and mathematical
-expressions share `modellang_core.math`.  Computer science lives in `modellang_core.tech`.  Each
-implementation has one Python import path.  The tables compare this layout with revision
+Proof engines and theory revision share `modellang_core.logic`.  Probability and information theory
+join algebra and expressions in `modellang_core.math`.  The natural sciences share
+`modellang_core.science`.  Computer science lives in `modellang_core.tech`.  Each implementation has
+one Python import path.  The tables compare this layout with revision
 `431f4355f013843d8a243d8e6f56126620961196`.
 
 - [Move Inventory](#move-inventory)
@@ -28,8 +29,8 @@ implementation has one Python import path.  The tables compare this layout with 
 
 ## Move Inventory
 
-The ten implementations moved with their dedicated suites.  Counts refer to baseline pytest cases.
-Algebra and expressions share integration scenarios at the integration root.
+The first ten implementations moved with their dedicated suites.  Counts refer to baseline pytest
+cases.  Algebra and expressions shared integration scenarios at the integration root.
 
 | Original path | Destination | Cases |
 | --- | --- | ---: |
@@ -56,11 +57,64 @@ Algebra and expressions share integration scenarios at the integration root.
 | `modellang_core/category.py` | `modellang_core/math/category.py` | — |
 | `tests/unit/test_u_category.py` | `tests/unit/math/test_u_category.py` | 1 |
 | `tests/integration/test_i_category.py` | `tests/integration/math/test_i_category.py` | 21 |
-| `modellang_core/mathematics.py` | `modellang_core/math/expressions.py` | — |
-| `tests/unit/test_u_mathematics.py` | `tests/unit/math/test_u_expressions.py` | 63 |
+| `modellang_core/mathematics.py` | `modellang_core/math/expressions/` | — |
+| `tests/unit/test_u_mathematics.py` | `tests/unit/math/expressions/` | 63 |
 | `modellang_core/computer_science.py` | `modellang_core/tech/computer_science.py` | — |
 | `tests/unit/test_u_computer_science.py` | `tests/unit/tech/test_u_computer_science.py` | 1 |
 | `tests/integration/test_i_computer_science.py` | `tests/integration/tech/test_i_computer_science.py` | 26 |
+
+The next math moves preserve the root exports.  The existing induction suite exercises parsing,
+proof reports, storage, and the CLI, so its 44 cases now run as integration tests.  Focused unit
+tests cover polynomial translation separately.
+
+| Original path | Destination | Test coverage |
+| --- | --- | --- |
+| `modellang_core/integers.py` | `modellang_core/math/integers.py` | Operand checks, signed remainders, and quantified divisibility |
+| `modellang_core/symbolic.py` | `modellang_core/math/symbolic.py` | Parity, undecided claims, and source locations for type conflicts |
+| `modellang_core/induction.py` | `modellang_core/math/induction.py` | Exact polynomials, invalid bases, and constructor trees |
+| `modellang_core/information.py` | `modellang_core/math/information.py` | Entropy, information gain, and CLI reports |
+| `modellang_core/probability.py` | `modellang_core/math/probability.py` | Exact event weights, conditional probabilities, and modal queries |
+| Sequence patterns in `modellang_core/discovery.py` | `modellang_core/math/sequences.py` | Exact predictions, finite support, and degree limits |
+
+The expressions package exposes `Expression` from `parser.py`.  Parsing checks names, precedence,
+and natural-function calls without loading evaluation.  `structures.py` represents functions and
+relations and checks table lookups.  `evaluation.py` evaluates trees over exact values or solver
+terms.  `validation.py` registers declarations and attaches source locations to errors.  Run
+`python -m pytest tests/unit/math/expressions tests/integration/math/test_i_expressions.py` for the
+package and its CLI and SDK diagnostics.
+
+Each math row in the preceding table has a matching `tests/unit/math/test_u_<stem>.py` and
+`tests/integration/math/test_i_<stem>.py`.  Discovery and induction use
+`math.sequences.fit_polynomial` to fit exact polynomials.  Discovery formats predictions for
+readers.  Induction checks the recurrence against the observations and proves the base and successor
+cases separately.  Architecture tests keep both math modules independent of discovery, database, and
+query code.  The loader prepares discovery plans only for modules with discovery inputs.  The root
+package loads `Database` and `discover` on first access.  Both appear in `dir(modellang_core)`
+before they are cached in the package dictionary.
+
+The logic package groups Horn inference, formulas, truth tables, argument explanations, proof
+strategies, and search with context, modal, and fuzzy reasoning.  The top-level `modal_language`
+adapter calls `logic.modal` for parsing and evaluation.  The evaluator has no dependency on the
+adapter.  Probability and fuzzy logic share exact numeric parsing in `numeric_syntax.py`.  List
+readers use `source_syntax.bullets` without importing the context evaluator.  `execution.prove`
+selects a proof plan and reports its outcome.  Search uses the prover without a reverse import.
+Both `execution.prove` and `search_cli.command` use `presentation.format_search` to render reports.
+The public `search_proofs` function returns evidence without printing it.  Search charges the fresh
+solver replay to the same per-goal budget for proofs and refutations.  Exhaustion before replay
+leaves the status `UNKNOWN` and the steps and selected premises empty.
+
+The four proof implementations and their matching unit and integration suites moved from `logic/`
+into `logic/proofs/`.  The initializer loads no engines.  Search calls the prover and builds
+strategies.  The prover uses solver helpers and strategy plans.  Strategies depend on the
+`ProofContext` protocol for solver state, premise tracking, and obligation checks.  Horn closure,
+formula parsing, and truth tables remain directly under `logic/`.  Use
+`from modellang_core import search_proofs` for bounded search.
+
+Horn snapshot comparisons moved from `modellang_core/revision.py` to
+`modellang_core/logic/revision.py`.  Each logic module has a matching suite under both
+`tests/unit/logic/` and `tests/integration/logic/`.  Use `from modellang_core import close, verify`
+for the public Horn operations.  Import implementation types directly, for example
+`from modellang_core.logic.horn import Rule`.
 
 Each package initializer has a mirrored `test_u_init.py`.  See the [domain suites] for commands that
 run the destination paths together.  Shared helpers remain in `tests/support`.
@@ -73,24 +127,51 @@ imports.  The CLI registry and resource files require separate checks.
 
 | Existing import | Example name | Imports | Imported by |
 | --- | --- | --- | --- |
+| `modellang_core.logic.arguments` | `explain_arguments` | `syntax`, `truth_tables` | `certificates` |
+| `modellang_core.logic.contexts` | `evaluate` | `lexical`, `parsing`, `solver`, `source_syntax` | `declarations` |
+| `modellang_core.logic.formulas` | `Parser` | `expressions`, `lexical`, `modules`, `parsing`, `source_syntax` | `analogy`, `declarations`, `discovery`, `module_syntax`, `modules`, `reasoning`, `truth_tables` |
+| `modellang_core.logic.frames` | `validate_frame` | `kernel`, `lexical`, `modules`, `parsing`, `source_syntax`, `syntax`, `temporal` | `modal`, `modal_language`, `module_syntax`, `modules` |
+| `modellang_core.logic.fuzzy` | `grade` | `commands`, `contracts`, `horn`, `kernel`, `lexical`, `numeric_syntax`, `routing`, `source_syntax`, `validation` | `modules`, `reasoning`, CLI registry |
+| `modellang_core.logic.horn` | `close` | `lexical`, `rendering` | Package exports, domain modules, and shared engines |
+| `modellang_core.logic.inference` | `extend` | `horn` | `database`, `migration` |
+| `modellang_core.logic.modal` | `Checker` | `frames`, `kernel`, `lexical`, `parsing`, `solver` | `database`, `modal_language`, `modules`, `probability`, `reasoning` |
+| `modellang_core.modal_language` | `encode` | `commands`, `frames`, `horn`, `kernel`, `lexical`, `modal`, `syntax` | Package exports, `repl`, CLI registry |
+| `modellang_core.logic.proofs.prover` | `Prover` | `expressions.evaluation`, `horn`, `rendering`, `solver`, `source_syntax`, `strategies`, `symbolic`, `syntax` | Validation, execution, and proof consumers |
+| `modellang_core.logic.revision` | `Snapshot` | `horn`, `kernel`, `learning`, `search`, `syntax`, `validation` | `repl` |
+| `modellang_core.logic.proofs.search` | `search_proofs` | `horn`, `prover`, `rendering`, `strategies`, `validation` | Package exports, `analogy`, `conversation`, `database`, `execution`, `explorer`, `revision`, `search_cli` |
+| `modellang_core.logic.proofs.solver` | `check_claim` | None | `contexts`, `modal`, `prover`, `temporal` |
+| `modellang_core.logic.proofs.strategies` | `build` | `expressions`, `expressions.evaluation`, `kernel`, `modules`, `syntax` | `declarations`, `execution`, `prover`, `search` |
+| `modellang_core.logic.truth_tables` | `truth_table` | `commands`, `formulas`, `syntax`, `validation` | `arguments`, `certificates`, CLI registry |
+| `modellang_core.math.algebra` | `polynomial` | `expressions.parser`, `kernel`, `lexical`, `modules`, `parsing`, `source_syntax` | `declarations` |
+| `modellang_core.math.category` | `check_table` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `source_syntax`, `validation` | `declarations`, `syntax` |
+| `modellang_core.math.expressions` | `Expression` | `expressions.parser` | `formulas`, `strategies` |
+| `modellang_core.math.expressions.evaluation` | `evaluate` | `expressions.parser`, `expressions.structures`, `integers`, `kernel`, `parsing` | `expressions.validation`, `prover`, `strategies` |
+| `modellang_core.math.expressions.parser` | `Expression` | `integers`, `kernel`, `lexical`, `modules`, `parsing` | `algebra`, `expressions`, `expressions.evaluation`, `expressions.validation`, `module_syntax` |
+| `modellang_core.math.expressions.structures` | `Table` | `kernel` | `expressions.evaluation`, `expressions.validation` |
+| `modellang_core.math.expressions.validation` | `setup` | `expressions.evaluation`, `expressions.parser`, `expressions.structures`, `integers`, `kernel`, `lexical`, `modules`, `routing`, `source_syntax` | `declarations` |
+| `modellang_core.math.induction` | `collect` | `kernel`, `lexical`, `sequences` | `modules` |
+| `modellang_core.math.information` | `entropy` | `commands`, `horn`, `kernel`, `lexical`, `numeric_syntax`, `probability`, `routing`, `source_syntax`, `validation` | `probability` |
+| `modellang_core.math.integers` | `compute` | No internal imports | `expressions.evaluation`, `expressions.parser`, `expressions.validation` |
+| `modellang_core.math.probability` | `Engine` | `causal`, `contracts`, `information`, `kernel`, `lexical`, `modal`, `modules`, `numeric_syntax`, `probability_language`, `routing`, `source_syntax` | `database`, `editor`, `information`, `modules`, `probability_language`, `query`, `reasoning` |
+| `modellang_core.math.sequences` | `patterns` | No internal imports | `discovery`, `induction` |
+| `modellang_core.math.symbolic` | `formula` | `lexical` | `advanced`, `declarations`, `prover` |
 | `modellang_core.science.physics` | `SYMBOLS` | `commands`, `si`, `syntax` | `declarations`, `repl`, `syntax` |
-| `modellang_core.science.chemistry` | `ELEMENTS` | `commands`, `modules`, `si`, `syntax` | `declarations`, `repl` |
-| `modellang_core.science.astronomy` | `BODIES` | `commands`, `kernel`, `logic`, `modules`, `si`, `syntax`, `validation` | `declarations` |
-| `modellang_core.science.geology` | `KINDS` | `commands`, `kernel`, `logic`, `modules`, `si`, `syntax`, `validation` | `declarations`, `modules` |
-| `modellang_core.science.meteorology` | `Reading` | `commands`, `kernel`, `logic`, `modules`, `si`, `syntax`, `validation` | `declarations`, `syntax` |
-| `modellang_core.math.algebra` | `polynomial` | `expressions`, `kernel`, `logic`, `modules`, `parsing`, `syntax` | `declarations` |
-| `modellang_core.math.expressions` | `Expression` | `integers`, `kernel`, `logic`, `modules`, `parsing`, `routing`, `syntax` | `algebra`, `declarations`, `formulas`, `module_syntax`, `prover`, `strategies` |
-| `modellang_core.math.category` | `check_table` | `commands`, `kernel`, `logic`, `modules`, `syntax`, `validation` | `declarations`, `syntax` |
-| `modellang_core.tech.computer_science` | `search` | `commands`, `kernel`, `logic`, `modules`, `syntax`, `validation` | `declarations`, `syntax` |
-| `modellang_core.science.biology` | `PHRASES` | `commands`, `kernel`, `logic`, `modules`, `syntax`, `validation` | `declarations`, `discourse`, `logic`, `modules`, `repl` |
+| `modellang_core.science.chemistry` | `ELEMENTS` | `commands`, `lexical`, `modules`, `si`, `source_syntax` | `declarations`, `repl` |
+| `modellang_core.science.astronomy` | `BODIES` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `si`, `syntax`, `validation` | `declarations` |
+| `modellang_core.science.geology` | `KINDS` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `si`, `syntax`, `validation` | `declarations`, `modules` |
+| `modellang_core.science.meteorology` | `Reading` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `si`, `source_syntax`, `validation` | `declarations`, `syntax` |
+| `modellang_core.tech.computer_science` | `search` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `source_syntax`, `validation` | `declarations`, `syntax` |
+| `modellang_core.science.biology` | `PHRASES` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `rendering`, `syntax`, `validation` | `declarations`, `discourse`, `modules`, `repl` |
 | `modellang_core.si` | `parse_unit` | `commands` | `astronomy`, `chemistry`, `geology`, `meteorology`, `physics`, `repl`, `selftest` |
 
 Update direct imports to use the qualified package names.  The pilot's `physical_sciences` directory
-is now `science`, and the former `mathematics.py` is `math/expressions.py`.  Use `import math` for
+is now `science`, and the former `mathematics.py` is `math/expressions/`.  Use `import math` for
 Python's standard library.
 
 ```python
-from modellang_core.math import algebra, category
+from modellang_core.logic import revision
+from modellang_core.math import algebra, category, induction, information, integers
+from modellang_core.math import probability, sequences, symbolic
 from modellang_core.math.expressions import Expression
 from modellang_core.science import astronomy, biology, chemistry, geology, meteorology, physics
 from modellang_core.science.physics import Quantity
@@ -115,20 +196,24 @@ The root package exports, SDK v1 calls, CLI commands, and ontology syntax remain
 | --- | --- |
 | pytest | Keep suites below `tests/unit` and `tests/integration`. Collection is recursive, and the first directory under `tests` determines the suite marker. Keep the existing naming prefixes and use package initializers. |
 | Ruff and coverage.py | Ruff scans the repository recursively. Coverage measures `modellang_core`. Check discovery with `ruff check --show-files .` and compare coverage by implementation path. |
-| mypy and Popo | Both strict lists in `pyproject.toml` select explicit files. When moving a selected file, replace its path in both lists. The mapped modules are outside the current strict lists. Run the broader audit below as well. |
+| mypy and Popo | Both strict lists in `pyproject.toml` select explicit files. When moving a selected file, replace its path in both lists. The lists include the logic initializer, Horn engine, and truth tables. Run the broader audit below as well. |
 | Source policy | The meta suite checks headers, docstrings, annotations, and parameter layout recursively. Match the qualified module name to its new path. |
 | Distributions | The build includes the package tree and `tests/**/*.py`. The release verifier requires every core Python file in both archives and every Python test file in the source archive. An integration suite may move with its matching implementation. |
 
-Run the broader type audit from the repository root with the quality environment active.
+Run this annotation audit from the repository root with the quality environment active.  It checks
+the package and tools for untyped definitions with missing imports ignored.  Use `make typecheck`
+for the configured strict files and typed client.  The separate `make type-audit` applies the
+project’s strict settings to the entire package and can report additional findings.
 
 ```sh
-mypy --config-file=/dev/null --ignore-missing-imports --disallow-untyped-defs modellang_core tools
+mypy --config-file=/dev/null --explicit-package-bases --ignore-missing-imports \
+  --disallow-untyped-defs modellang_core tools
 ```
 
 ## Modules That Stay at the Top Level
 
-The following groups account for the 79 baseline modules that remain at the top level.  Each keeps
-its exact import path under `modellang_core` and its `tests/unit/test_u_<name>.py` suite.  Use
+The following groups account for the shared modules at the top level.  Each has
+a direct import path under `modellang_core` and its `tests/unit/test_u_<name>.py` suite.  Use
 `init` and `main` for the two special filenames.  The last column identifies existing
 `tests/integration/test_i_<name>.py` suites by suffix.  A dash means there is no same-name
 integration suite.
@@ -136,16 +221,16 @@ integration suite.
 | Reason to retain the group | Module stems | Integration suite suffixes |
 | --- | --- | --- |
 | SI dimensions and conversions serve both physical and Earth sciences. | `si` | `si` |
-| Integer operations, induction, and symbolic constraints support proof search across subjects. | `induction`, `integers`, `symbolic` | — |
 | Spatial and temporal predicates, identity, and concepts participate in shared declaration and query handling. | `concept_language`, `concepts`, `identity`, `spatial`, `temporal`, `time_language` | `concepts`, `temporal` |
-| Causality and information use the probability engine. Keep engine dispatch, modal logic, and fuzzy reasoning independent of subject packages. | `causal`, `fuzzy`, `information`, `modal`, `modal_language`, `probability`, `probability_language` | `causal`, `fuzzy`, `information`, `modal`, `probability` |
-| Shared parsing, import resolution, validation, and diagnostics apply to every subject. | `declarations`, `diagnostics`, `module_loading`, `module_syntax`, `modules`, `parsing`, `source_syntax`, `syntax`, `validation` | — |
-| Keep proof production and search common to all domains. The kernel must still run as a standalone file. | `certificates`, `construct`, `contexts`, `formulas`, `inference`, `kernel`, `lean`, `logic`, `presentation`, `prover`, `search`, `strategies` | `certificates`, `construct`, `lean`, `search` |
+| Causal models and controlled language interface with the probability engine. | `causal`, `probability_language` | `causal` |
+| Shared parsing, import resolution, validation, and diagnostics apply to every subject. | `declarations`, `diagnostics`, `lexical`, `module_loading`, `module_syntax`, `modules`, `numeric_syntax`, `parsing`, `source_syntax`, `syntax`, `validation` | — |
+| Share proof certificates and presentation across domains. The kernel must still run as a standalone file. | `certificates`, `construct`, `kernel`, `lean`, `presentation`, `rendering` | `certificates`, `construct`, `lean` |
 | The package entry points, public SDK contracts, and request execution must stay importable by every client. | `__init__`, `__main__`, `client_requests`, `contracts`, `evidence`, `execution`, `protocol`, `reasoning`, `routing`, `v1` | `reasoning` |
-| Command dispatch, editor services, and interactive sessions span domains. | `cli`, `commands`, `dbcli`, `editor`, `repl`, `repl_help`, `server`, `workbench` | `editor`, `repl`, `workbench` |
-| Controlled language, document review, and vocabulary services share text and source locations. | `advanced`, `conversation`, `discourse`, `document`, `language`, `semantics`, `vocabulary` | `advanced`, `conversation`, `discourse`, `document`, `language`, `semantics` |
-| Learning, discovery, revision, and analogy operate on programs from multiple subjects. | `analogy`, `discovery`, `learning`, `revision` | `analogy`, `discovery`, `learning`, `revision` |
+| Command dispatch, editor services, and interactive sessions span domains. | `cli`, `commands`, `dbcli`, `editor`, `repl`, `repl_help`, `search_cli`, `server`, `workbench` | `editor`, `repl`, `workbench` |
+| Controlled language, document review, and vocabulary services share text and source locations. | `advanced`, `conversation`, `discourse`, `document`, `language`, `modal_language`, `semantics`, `vocabulary` | `advanced`, `conversation`, `discourse`, `document`, `language`, `modal_language`, `semantics` |
+| Learning, discovery, and analogy operate on programs from multiple subjects. | `analogy`, `discovery`, `learning` | `analogy`, `discovery`, `learning` |
 | Persistence, graph exchange, and package management use shared storage and provenance contracts. | `database`, `exchange`, `explorer`, `graphview`, `migration`, `package_storage`, `packages`, `provenance`, `query`, `resolver` | `database`, `explorer`, `migration`, `packages` |
+| The CLI and language server share the runtime version reader. Release tools load it before installation. | `version` | — |
 | Installation checks and benchmarks exercise the whole distribution. | `benchmark`, `selftest` | — |
 
 Keep the seven additional integration suites at the integration root.  `agents` covers modal agents,

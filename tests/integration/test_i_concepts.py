@@ -16,7 +16,7 @@ import pytest
 
 from modellang_core import Database, close, dump_ir, language, parse, serialize
 from modellang_core.concept_language import decode, encode, reasons
-from modellang_core.logic import Program
+from modellang_core.logic.horn import Program
 from tests import EXAMPLES
 from tests.support.cli import cli_error, cli_output
 from tests.support.examples import InvalidParseSuite

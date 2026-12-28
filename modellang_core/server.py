@@ -12,7 +12,6 @@ import json
 import re
 import sys
 from collections.abc import Callable
-from pathlib import Path
 from typing import Any, BinaryIO, Self
 
 from .editor import (
@@ -25,6 +24,7 @@ from .editor import (
     protected,
     span,
 )
+from .lexical import ID
 from .version import runtime_version
 from .workbench import Workbench
 
@@ -71,8 +71,8 @@ def format_edits(
     for i, raw in enumerate(doc.lines):
         line = raw.removesuffix('\r')
         clean = line.rstrip()
-        clean = re.sub(r'^( *)([A-Za-z_][A-Za-z_0-9]*) *: *(?=\S)', r'\1\2: ', clean)
-        clean = re.sub(r'^( *)([A-Za-z_][A-Za-z_0-9]*) +:$', r'\1\2:', clean)
+        clean = re.sub(rf'^( *)({ID}) *: *(?=\S)', r'\1\2: ', clean)
+        clean = re.sub(rf'^( *)({ID}) +:$', r'\1\2:', clean)
         if clean != line:
             result.append(dict(range=span(i, line, 0, len(line)), newText=clean))
     return result
@@ -106,7 +106,6 @@ class Server(Workspace):
         super().__init__()
         self.send = send
         self.stopping = False
-        self.uris: dict[Path, str] = {}
         self.workbench = Workbench()
 
     def publish(self: Self) -> None:
@@ -261,7 +260,10 @@ class Server(Workspace):
                             and (dest := d.target(a))
                             and (dest.is_file() or dest in self.buffers)
                         ):
-                            return dict(uri=dest.as_uri(), range=span(0, '', 0, 0))
+                            return dict(
+                                uri=self.uris.get(dest, dest.as_uri()),
+                                range=span(0, '', 0, 0),
+                            )
                 return owner.declaration(name) if owner and name else None
             if action == 'references':
                 if not owner or not name:

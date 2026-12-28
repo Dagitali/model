@@ -18,9 +18,9 @@ from .execution import bind, execute_commands
 from .execution import merge as merge
 from .kernel import require
 from .learning import Proposal, assumptions, diagnose, propose, supported
-from .logic import Command, Program
+from .logic.horn import Command, Program
+from .logic.revision import Snapshot, conflict_report, without
 from .repl_help import HELP, lookup
-from .revision import Snapshot, conflict_report, without
 from .syntax import compact
 from .validation import checked
 
@@ -641,10 +641,8 @@ class Repl:
         if line == ':quit':
             return False
         if self.proof:
-            if line in (':back', 'quit'):
+            if line == ':back' or not execute(self.proof, line):
                 self.proof = None
-            else:
-                execute(self.proof, line)
             return None
         if op in DESCRIBE or op in EVALUATE:
             # Resolve only registered domain commands, keeping imports lazy.

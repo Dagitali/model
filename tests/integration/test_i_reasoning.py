@@ -117,6 +117,26 @@ class TestReasoning:
         assert 'PROVED [information, probability]' in out
         assert ':infer select' in out
 
+    def test_independence(self: Self) -> None:
+        """Distinguish a false evaluation from a refuted proof request."""
+        expression = 'independent(Sunny, Sunny)'
+        result = v1.infer('evaluate', expression, source=SRC)
+        assert result['status'] == 'EVALUATED'
+        assert result['value'] == 'False'
+        proof = invoke_json(
+            dict,
+            'infer',
+            'prove',
+            FILE,
+            expression,
+            '--json',
+            expected=1,
+        )
+        assert proof['status'] == 'REFUTED'
+        assert 'value' not in proof
+        assert proof['evidence'] == result['evidence']
+        assert proof['evidence'][-1] == dict(left='1/2', operator='=', right='1/4')
+
     def test_interfaces(self: Self) -> None:
         """Compare results across client interfaces."""
         expected = v1.infer('prove', MIX, file=FILE)
@@ -136,6 +156,19 @@ class TestReasoning:
         r = v1.infer('prove', 'Bob knows Raining', file=path)
         alternatives = checked_field(r['evidence'][0], 'alternatives', list)
         assert alternatives[0]['worlds'] == ['Actual', 'Dry']
+
+    def test_propositions(self: Self) -> None:
+        """Prove a bare conclusion and keep unasserted propositions open."""
+        path = EXAMPLES / 'logic/propositions.model'
+        result = v1.infer('prove', 'Q', file=path)
+        assert result['status'] == 'PROVED'
+        explanation = result['evidence'][0]['explanation']
+        assert 'ModusPonens.premise' in explanation
+        assert 'ModusPonens.implication' in explanation
+        assert cli_output('infer', 'prove', path, 'Q').startswith('PROVED [logic] Q')
+        source = path.read_text(encoding='utf8').replace('  premise: P', '')
+        assert v1.ask('Q', source=source)['status'] == 'UNKNOWN'
+        assert v1.ask('true xor false', source=EMPTY)['status'] == 'PROVED'
 
     def test_query(self: Self) -> None:
         """Project query bindings."""
@@ -160,6 +193,25 @@ class TestReasoning:
         assert code == 0
         assert json.loads(err)['error']['code'] == 'ENGINE_MISMATCH'
         assert json.loads(out)['value'] == '3/5'
+
+    def test_standard_input(self: Self) -> None:
+        """Keep the same inference evidence for piped and file input."""
+        result = invoke_json(dict, 'infer', 'prove', '-', MIX, '--json', source=SRC)
+        assert result == v1.infer('prove', MIX, file=FILE)
+
+    def test_standard_input_diagnostic(self: Self) -> None:
+        """Locate invalid piped declarations in the JSON diagnostic."""
+        error = cli_error(
+            'infer',
+            'prove',
+            '-',
+            'Q',
+            '--json',
+            source='ontology: Test\nversion: 1\nbroken:\n',
+        )
+        detail = json.loads(error)['error']
+        assert detail['code'] == 'MODEL_ERROR'
+        assert (detail['path'], detail['line'], detail['column']) == ('<stdin>', 3, 1)
 
     def test_symbolic(self: Self) -> None:
         """Check a symbolic request."""

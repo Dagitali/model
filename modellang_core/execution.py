@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from .conversation import temporary
 from .kernel import require
-from .logic import (
+from .logic.horn import (
     Atom,
     Command,
     Index,
@@ -23,16 +23,19 @@ from .logic import (
     explain,
     matches,
     opposite,
-    render,
     substitute,
     variables,
     verify,
 )
+from .presentation import format_search
+from .rendering import render
 from .source_syntax import tree
 from .validation import Prepared, prepare
 
 if TYPE_CHECKING:
-    from .prover import Prover
+    import z3  # type: ignore[import-untyped]
+
+    from .logic.proofs.prover import Prover
 
 # SECTION: FUNCTIONS
 
@@ -202,6 +205,60 @@ def run(
     return report(prepare(source, path), check_only=check_only, prove_only=prove_only)
 
 
+def prove(
+    prover: Prover,
+    kind: str,
+    label: str,
+    expr: z3.BoolRef,
+) -> bool:
+    """
+    Report the proof outcome and indicate whether the claim holds.
+
+    Parameters
+    ----------
+    prover : Prover
+        Solver and proof plans for this program.
+    kind : str
+        Category of declaration or operation.
+    label : str
+        Name used to identify the statement in reports.
+    expr : z3.BoolRef
+        Solver expression for the current obligation.
+
+    Returns
+    -------
+    bool
+        Whether the solver established the claim.
+    """
+    plan = prover.plans.get(label)
+    if plan == 'automatic':
+        from .logic.proofs.search import solve
+
+        report = solve(prover, kind, label, expr)
+        print(format_search(report))
+        if report['status'] != 'PROVED':
+            return False
+        if kind in ('lemma', 'theorem'):
+            prover.add(kind + ' ' + label, expr)
+        return True
+    if plan is not None:
+        from .logic.proofs import strategies
+
+        return strategies.verify(prover, kind, label, expr, plan)
+    status, detail = prover.verdict(expr)
+    if status in ('PROVED', 'REFUTED'):
+        if status == 'REFUTED' and kind == 'goal':
+            status = 'DISPROVED'
+        print(f'{status} {kind} {label}\n  support: {detail}')
+        if status == 'PROVED' and kind == 'lemma':
+            prover.add('lemma ' + label, expr)
+    elif status == 'INCONCLUSIVE':
+        print(f'INCONCLUSIVE {kind} {label} ({detail})')
+    else:
+        print(f'UNKNOWN {kind} {label}')
+    return status == 'PROVED'
+
+
 def report(
     prepared: Prepared,
     *,
@@ -238,7 +295,8 @@ def report(
     )
     schema = getattr(facts, 'schema', {})
     if prover:
-        print(f'First-order logic | {len(schema['formulas'])} named formulas')
+        label = 'Logic' if 'propositions' in schema else 'First-order logic'
+        print(f'{label} | {len(schema['formulas'])} named formulas')
     for label, reading in getattr(facts, 'weather', {}).items():
         print(f'{label} — {reading.describe()}')
     for label, category in getattr(facts, 'categories', {}).items():
@@ -313,10 +371,13 @@ def report(
         print(f'{item['status']} goal {item['expression']} [{item['method']}]')
         print('  support: ' + json.dumps(item['trace'], ensure_ascii=False))
         ok = ok and item['status'] == 'PROVED'
-    for status, goal, support in scoped:
-        print(f'{status} goal {goal}')
-        if support:
-            print('  support: ' + ', '.join(support))
+    for status, goal, details in scoped:
+        if status == 'INCONCLUSIVE':
+            print(f'{status} goal {goal} ({details[0]})')
+        else:
+            print(f'{status} goal {goal}')
+            if details:
+                print('  support: ' + ', '.join(details))
         ok = ok and status == 'PROVED'
     for item in modal_results:
         print(
@@ -340,7 +401,7 @@ def report(
         ok = ok and item['status'] == 'PROVED'
     if prover:
         for goal in prover.goals:
-            ok = prover.prove(*goal) and ok
+            ok = prove(prover, *goal) and ok
     return execute_commands(facts, rules, commands, base, index, prover) and ok
 
 
@@ -392,7 +453,7 @@ def execute_commands(
         if command[0] == 'theorem':
             theorem = command[1]
             if prover:
-                ok = prover.prove('theorem', theorem.name, prover.rule(theorem)) and ok
+                ok = prove(prover, 'theorem', theorem.name, prover.rule(theorem)) and ok
                 continue
             # @ cannot occur in source, so these constants are arbitrary and fresh.
             fresh = {v: '@' + v[1:] for v in variables(theorem.body)}
@@ -406,7 +467,7 @@ def execute_commands(
             goal = command[1]
             title = render(goal)
             if prover:
-                ok = prover.prove('goal', title, prover.atom(goal, {})) and ok
+                ok = prove(prover, 'goal', title, prover.atom(goal, {})) and ok
                 continue
             proof = base
         if goal in proof:

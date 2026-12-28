@@ -8,10 +8,12 @@ Notes
 Check duplicate names and derived constraints in linked snapshots.
 """
 
+from pathlib import Path
 from typing import Self
 
 import pytest
 
+from modellang_core import v1
 from modellang_core.editor import overlay
 from modellang_core.modules import read_buffer, split
 from modellang_core.syntax import Node, dump_ir, parse, serialize
@@ -112,18 +114,20 @@ class TestModule:
         source = HEADER + 'prove:\n  - probability(Rain) =\n    1/2\n'
         module, blocks = split(source)
         assert module.format(False) == source.rstrip()
-        assert module.probability_proofs == ['probability(Rain) = 1/2']
+        assert module.probability_proofs == [Node(4, 'probability(Rain) = 1/2')]
         assert set(blocks) == {'version'}
 
     def test_split_routes_proofs(self: Self) -> None:
-        """Keep ordered fuzzy and probability requests out of syntax nodes."""
+        """Route claims to each evaluator in order with their source lines."""
         source = (EXAMPLES / 'math/fuzzy.model').read_text(encoding='utf8')
         module, blocks = split(source)
         assert all(isinstance(node, Node) for node in blocks.values())
-        assert module.probability_proofs == ['probability(Warm) = 1/4']
+        assert module.probability_proofs == [
+            Node(len(source.splitlines()), 'probability(Warm) = 1/4'),
+        ]
         assert module.fuzzy_proofs == [
-            line.removeprefix('  - ')
-            for line in source.splitlines()
+            Node(index, line.removeprefix('  - '))
+            for index, line in enumerate(source.splitlines(), 1)
             if line.startswith('  - degree(')
         ]
         other, _ = split(HEADER)
@@ -152,6 +156,67 @@ class TestInvalidDeclarations(InvalidParseSuite):
 
 class TestModuleImports(ModuleSuite):
     """Check module resolution, scope, and namespace isolation."""
+
+    @pytest.mark.parametrize(
+        ('body', 'location', 'reason'),
+        [
+            ('uncertain:\n  Test: bad', 'Test: bad', 'possible or likely'),
+            ('discover:\n  Bad: value', 'discover:', 'unexpected discovery field'),
+            ('citations:\n  file: foo', 'citations:', 'file, source and passages'),
+            ('structures:\n  X:\n    Bad: value', 'X:', 'constructors and measures'),
+            ('induction:\n  Bad:\n    unexpected: value', 'Bad:', 'start, base, step'),
+            ('claims:\n  Claim: ???', 'Claim: ???', 'outside reversible'),
+            (
+                'fuzzy:\n  Quiet:\n    Cafe: 1/2\nprove:\n  - degree(Quiet, Home) >= 1/2',
+                '- degree(Quiet, Home) >= 1/2',
+                'unlisted fuzzy member Home',
+            ),
+        ],
+        ids=[
+            'uncertain',
+            'discovery',
+            'citations',
+            'structure',
+            'induction',
+            'claim',
+            'fuzzy',
+        ],
+    )
+    def test_declaration_origin(
+        self: Self,
+        body: str,
+        location: str,
+        reason: str,
+    ) -> None:
+        """
+        Report the imported declaration through the SDK.
+
+        Parameters
+        ----------
+        body : str
+            Invalid declarations in the dependency.
+        location : str
+            Source row to highlight, without indentation.
+        reason : str
+            Expected diagnostic fragment.
+        """
+        library = self.root / 'library.model'
+        source = 'ontology: Library\nversion: 1\n\n' + body + '\n'
+        library.write_text(source, encoding='utf8')
+        self.path.write_text(
+            HEADER + 'imports:\n  lib: library.model\n',
+            encoding='utf8',
+        )
+        with pytest.raises(v1.SDKError, match=reason) as caught:
+            v1.check(file=self.path)
+        assert caught.value.code == 'MODEL_ERROR'
+        details = caught.value.details
+        path = details['path']
+        assert isinstance(path, str) and Path(path).samefile(library)
+        lines = source.splitlines()
+        line = [row.strip() for row in lines].index(location)
+        assert details['line'] == line + 1
+        assert details['column'] == lines[line].index(location) + 1
 
     def test_empty_buffer(self: Self) -> None:
         """Prefer unsaved empty text until the editor overlay is removed."""

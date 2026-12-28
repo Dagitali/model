@@ -25,9 +25,12 @@ Maintainer Notes
 
 **Mathematical Ontology Decoder/Encoder Language**
 
-MODEL lets you describe relationships and ask what follows from them.  Give it two rules about
-shapes and one fact about a tile.  It can show you why the tile has to be a quadrilateral and which
-questions the rules leave open.
+MODEL is a declarative programming language for representing knowledge, deriving conclusions, and
+explaining the reasoning behind them.  It combines human-readable mathematical expression with
+machine-executable semantics.
+
+Give MODEL two rules about shapes and one fact about a tile.  Ask whether the tile is a
+quadrilateral, then enter `Why?` to see how the rules connect the fact to the conclusion.
 
 - [Getting Started](#getting-started)
 - [At a Glance](#at-a-glance)
@@ -71,6 +74,7 @@ start with [Development](#development) and the [contributing guide].
 
 | Goal | Where to begin |
 | --- | --- |
+| Compare MODEL with Prolog, SQL, and Lean | Try the same problem in [four languages]. |
 | Trace the rules behind an answer | Enter `Why?` after a question in the [REPL][REPL guide]. |
 | Distinguish a disproved claim from an unknown one | Follow the [first ontology tutorial]. |
 | Check declarations and prove five claims | Run the commands in [Worked Examples](#worked-examples). |
@@ -80,8 +84,8 @@ start with [Development](#development) and the [contributing guide].
 
 ## Release Status
 
-[MODEL v0.1.4] — 2026-12-26.  Consistent runtime versions, automated release preparation, and checks
-for drift across documentation and packages.
+[MODEL v0.2.0] — 2026-12-28.  Named propositions, deterministic truth tables, and explanations with
+inference steps or counterexamples.
 
 MODEL is in Alpha.  The release badge identifies the release documented in this checkout.  Run
 `model --version` and select the matching entry in the [release notes archive] for exact
@@ -94,6 +98,7 @@ The [changelog] lists changes by release.  See the [release report] for reproduc
 ## Features
 
 - Write facts and rules in controlled English or in `.model` files.
+- Check [propositional arguments] with truth tables, named inference steps, and counterexamples.
 - Trace a conclusion to its premises and replay supported proof certificates.
 - Query a knowledge graph, solve equations, and check physical units.  Browse the [worked examples].
 - Use the CLI, [Python and Node.js SDKs][SDK guide], or [VS Code extension][VS Code setup].
@@ -348,6 +353,7 @@ discussions and report security concerns [privately].
 [distribution readiness]: DEVELOPMENT.md#distribution-readiness
 [VS Code guide]: EDITOR.md
 [MIT License]: LICENSE
+[propositional arguments]: LOGIC.md#explaining-arguments
 [user manual]: MANUAL.md
 [installation guide]: MANUAL.md#install-model
 [Ontology packages]: PACKAGES.md
@@ -370,12 +376,13 @@ discussions and report security concerns [privately].
 [file policies]: docs/file-policies.md
 [repository guardrails]: docs/guardrails.md
 [hosted settings checklist]: docs/hosted-audit.md
+[four languages]: docs/language-comparison.md
 [adoption playbook]: docs/playbooks/adopt-popo.md
 [PyPI publication guide]: docs/publishing.md
 [TestPyPI rehearsal]: docs/publishing.md#rehearse-on-testpypi
 [release contracts]: docs/release-contracts.md
 [release notes archive]: docs/releases/README.md
-[MODEL v0.1.4]: docs/releases/v0.1.4.md
+[MODEL v0.2.0]: docs/releases/v0.2.0.md
 [repository safety]: docs/repository-safety.md
 [source inventory]: docs/source-inventory.md
 [first ontology tutorial]: docs/tutorials/first-ontology.md
@@ -392,6 +399,6 @@ discussions and report security concerns [privately].
 [PR gates badge]: https://img.shields.io/badge/PR%20Gates-workflow-2088FF.svg?logo=github
 [license badge]: https://img.shields.io/badge/license-MIT-green.svg
 [Python badge]: https://img.shields.io/badge/python-3.13%2B-blue.svg
-[release badge]: https://img.shields.io/badge/release-0.1.4-blue.svg
+[release badge]: https://img.shields.io/badge/release-0.2.0-blue.svg
 [language reference]: spec/SPEC.md
 [test layout]: tests/README.md

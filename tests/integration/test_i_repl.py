@@ -15,8 +15,9 @@ import pytest
 
 from modellang_core.cli import main
 from modellang_core.repl import Repl
+from modellang_core.repl_help import TOPICS
 from modellang_core.syntax import parse, serialize
-from tests import EXAMPLES
+from tests import EXAMPLES, ROOT
 from tests.support.cli import cli_error, cli_output
 from tests.support.learning import BRIDGE, FACT, SQUARES
 from tests.support.repl import ReplSuite
@@ -136,11 +137,22 @@ class TestRepl(ReplSuite, FileSuite):
         assert '¬?x is_a Circle' in restored
         assert '¬Tile has_a sides 3' in restored
 
-    def test_proof(self: Self) -> None:
-        """Inspect proof evidence."""
+    @pytest.mark.parametrize('leave', [':back', 'quit'])
+    def test_proof(
+        self: Self,
+        leave: str,
+    ) -> None:
+        """
+        Leave proof mode without closing the workspace.
+
+        Parameters
+        ----------
+        leave : str
+            Command that returns to the ontology prompt.
+        """
         self.shell = Repl(EXAMPLES / 'proofs/squares.model')
-        assert 'apply RULE' in self.send(':proof', ':help apply')
-        assert 'VERIFIED' in self.send('next', ':help', 'next', ':back')
+        assert 'apply RULE' in self.send(':proof', ':help\tapply')
+        assert 'VERIFIED' in self.send('apply\t1', ':help', 'next', leave)
         assert self.shell.proof is None
         assert 'PROVED' in self.send(':prove')
 
@@ -218,6 +230,26 @@ class TestRepl(ReplSuite, FileSuite):
 
 class TestReplCommand:
     """Exercise scripted and interactive input without a second REPL."""
+
+    @pytest.mark.parametrize('topic', TOPICS)
+    def test_help_examples(
+        self: Self,
+        topic: str,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """
+        Replay each help example verbatim in a fresh shell.
+
+        Parameters
+        ----------
+        topic : str
+            Name of the example requested at the prompt.
+        monkeypatch : pytest.MonkeyPatch
+            Resolve example paths from the repository root.
+        """
+        monkeypatch.chdir(ROOT)
+        script = cli_output('repl', source=f':help {topic}\n')
+        assert cli_output('repl', source=script).strip()
 
     def test_interrupted_block(
         self: Self,

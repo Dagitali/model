@@ -15,9 +15,9 @@ from tempfile import TemporaryDirectory
 from typing import Any
 
 from .database import Database
-from .inference import extend
 from .kernel import require
-from .logic import Atom, Proof, Rule, verify
+from .logic.horn import Atom, Proof, Rule, verify
+from .logic.inference import extend
 
 # SECTION: FUNCTIONS
 

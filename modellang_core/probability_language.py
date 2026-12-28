@@ -16,8 +16,8 @@ from functools import partial
 from pathlib import Path
 
 from .kernel import require
-from .logic import ID
-from .probability import NUMBER, engine, number
+from .lexical import ID
+from .numeric_syntax import NUMBER, number
 from .syntax import parse
 
 # SECTION: CONSTANTS
@@ -236,11 +236,17 @@ def command(
     sub = commands.add_parser('explain')
     sub.add_argument('file', type=Path)
     sub.add_argument('expression')
-    sub.add_argument('--digits', type=int)
+    sub.add_argument(
+        '--digits',
+        type=int,
+        help='include a display approximation with 1 to 100 significant digits',
+    )
     args = cli.parse_args(argv)
     result: str | dict[str, object]
     try:
         if args.action == 'explain':
+            from .math.probability import engine
+
             _, facts, _, _ = parse(args.file.read_text(encoding='utf8'), args.file)
             schema = getattr(facts, 'schema', {})
             scope = schema.get('namespace', '')

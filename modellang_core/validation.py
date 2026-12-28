@@ -7,9 +7,10 @@ Validate parsed programs before clients execute commands or export evidence.
 from dataclasses import dataclass
 from pathlib import Path
 
-from .logic import Atom, Index, Program, Proof, Rule, close, verify
+from .logic.horn import Atom, Index, Program, Proof, Rule, close, verify
+from .logic.proofs.prover import Prover
 from .modules import validate
-from .prover import Prover
+from .source_syntax import normalize_newlines
 from .syntax import Facts, parse
 
 # SECTION: DATA CLASSES
@@ -66,7 +67,7 @@ def prepare(
     program = parse(source, path)
     _, facts, rules, _ = program
     if isinstance(facts, Facts):
-        facts.original = source
+        facts.original = normalize_newlines(source)
     return Prepared(program, *validate_theory(facts, rules))
 
 

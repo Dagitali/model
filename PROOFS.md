@@ -64,10 +64,24 @@ tree for checking the intended assumptions.
 
 ## Logical Contract
 
-The portable fragment is positive, function-free Horn logic.  An atom is a triple of predicate,
+The portable fragment is signed, function-free Horn logic.  An atom is a triple of predicate,
 subject, and object.  Class membership uses isa as its predicate and the class name as its last
-component.  Ground facts contain no variables.  Rules have a nonempty conjunction of atoms as
+component.  Ground facts contain no variables.  Rules have a nonempty conjunction of literals as
 premises and one conclusion.  Every variable in the conclusion must occur in the premises.
+
+A literal is an atom or its explicit negation.  The certificate encodes the sign in the predicate,
+so `isa` and `¬isa` require different evidence.  Missing evidence for a positive claim never proves
+its negation.  The kernel rejects a claim if its replay contains both signs of the same atom.
+
+In [negation.model], the rule `exclude` derives that Tile is not a circle.  The rule `record` uses
+that negative premise together with Tile's membership in Square.  The two proof requests produce two
+claims.  The query is outside the certificate.
+
+```sh
+uv run model prove examples/negation.model --certificate
+uv run model verify examples/negation.modelproof --against examples/negation.model
+python3 -IS modellang_core/kernel.py examples/negation.modelproof
+```
 
 For a rule with premises B₁ … Bₙ and conclusion H, a step supplies an earlier row for each premise.
 The checker requires one simultaneous substitution σ such that every supplied row is exactly σ(Bᵢ).
@@ -88,12 +102,14 @@ The formatter keeps scripted theorems hierarchical even with --table.  Theorems 
 | --- | --- |
 | check | Well-formed input, script validation, and the applicable consistency checks |
 | prove | The requested obligations succeeded using the native engine and, for typed formulas, Z3 |
-| prove --certificate | Each goal has a replayable positive Horn derivation |
+| explain | MODEL completed a Horn explanation or a propositional argument check. Read the verdict to see whether the argument is valid. |
+| prove --certificate | Each goal has a replayable signed Horn derivation |
 | verify | The embedded claims follow from the embedded premises |
-| verify --against | In addition, the regenerated source manifest, premises, claims, and derivations match |
+| verify PROOF --against SOURCE | The certificate matches the regenerated manifest digest, premises, claims, and derivations |
+| verify LOCK --against SOURCE | The module manifest matches the source and its imports. No proof is replayed. |
 | compile | The source passed input checks and MODEL wrote an inspection IR and module manifest |
 
-For a supported positive Horn proof, choose the check according to the evidence available.  A
+For a supported signed Horn proof, choose the check according to the evidence available.  A
 certificate alone can establish a derivation.  Checking that it belongs to a particular source also
 requires the source file.
 
@@ -115,15 +131,19 @@ editing even a comment changes the manifest.  The manifest covers decoded UTF-8 
 normalized line endings, source headers, namespaces, and transitive imports, including bundled
 modules.  The separate uv.lock pins Python dependencies.
 
-The proof, explanation, and Lean commands use indented Horn sources.  They reject programs with
-first-order formulas, including imported axioms, and goals that require facts beyond explicit Horn
-closure.  Queries are outside the certificate.  Numeric computations, type constraints, and
-validation checks are outside replay.  Use ordinary prove for the broader solver fragment.  A failed
-generation can leave artifacts from an earlier run, so check exit status before consumption.
+Use `model prove` for solver-backed claims.  For [propositional arguments], `model explain` checks
+each conclusion against the axioms and prints a deduction or a counterexample.  A completed
+explanation exits with code 0 even when the argument is `INVALID`.  Keep these requests separate
+from Horn proof requests.  Only Horn explanations support `--format latex`.
+
+Portable certificates require signed Horn derivations.  Queries, numeric computations, type
+constraints, and solver checks are outside replay.  A failed generation can leave artifacts from an
+earlier run, so check the exit status before using them.  The [Lean guide] describes the separate
+export and verification workflow.
 
 ## File Formats
 
-All files use UTF-8.  The three generated artifacts are JSON.
+All files use UTF-8.  The generated artifacts and saved drafts are JSON.
 
 | Suffix | Meaning |
 | --- | --- |
@@ -131,6 +151,7 @@ All files use UTF-8.  The three generated artifacts are JSON.
 | .modelir | Linked inspection form identical to model ir, with statements, rules, commands, and metadata |
 | .modellock | MODEL-lock/1 records module identities, versions, normalized source digests, and import edges |
 | .modelproof | MODEL-Horn/1 carries facts, rules, claims, lock digest, and a SHA-256 payload checksum |
+| .modelsession | MODEL-session/1 records the source lock, focused goal, and steps for each obligation. Resume it with [proof construction]. |
 
 Each claim contains a name, given atoms, a goal, and a list of steps.  A step is a three-element
 array containing the rule key, a list of zero-based row indices, and the conclusion.  Number global
@@ -203,6 +224,10 @@ pairs normalize to the same operator.
 Here ≡ means logical equivalence.  Use congruent(a,b,m) for modular congruence and the equivalent
 section for ontology alignment.  The original divides(a,b) function remains available.
 
+[proof construction]: CONSTRUCTION.md#resume-and-verify
+[Lean guide]: LEAN.md
+[propositional arguments]: LOGIC.md#explaining-arguments
+[negation.model]: examples/negation.model
 [generated theorem]: examples/proofs/squares.lean
 [squares.model]: examples/proofs/squares.model
 [certificate]: examples/proofs/squares.modelproof

@@ -131,7 +131,12 @@ Inspect the vocabulary and the statements before treating a translation as knowl
 | --- | --- |
 | Write rules, compact tables, or typed modules | [Native grammar] and [modules] |
 | Understand syntax, scope, precedence, and results | [Language reference] and [EBNF] |
+| Explain a deduction or find a counterexample | [Propositional logic] |
+| Query what an agent knows or believes | [Knowledge and belief] |
+| Translate necessity, possibility, and conditional statements | [Modal English] |
+| Calculate conditional probabilities across weighted worlds | [Probability] |
 | Compare numeric, modal, and logical claims | [Unified reasoning] |
+| Check containment, adjacency, or intersection | [Spatial rules] |
 | Explore measurements or a scientific ontology | [SI] and [science examples] |
 | Inspect proofs or exchange with Lean | [Proofs] and [Lean] |
 | Automate queries or use VS Code | [SDK] and [editor] |
@@ -144,18 +149,23 @@ For help use `model --help`, `model prove --help`, or `:help` inside the REPL.  
 fails, inspect the reported source line first.  Check indentation, header version, spelling,
 variable bindings, and import paths.  Use a file for imports so the resolver has a base directory.
 
+[Knowledge and belief]: AGENTS_LOGIC.md
 [Compatibility and migration]: COMPATIBILITY.md
 [document review]: DOCUMENTS.md
 [editor]: EDITOR.md
 [Native grammar]: LANGUAGE.md
 [Lean]: LEAN.md
+[Propositional logic]: LOGIC.md#explaining-arguments
+[Modal English]: MODAL.md#controlled-english
 [modules]: MODULES.md
 [controlled language]: NATURAL_LANGUAGE.md
+[Probability]: PROBABILITY.md#which-worlds-count
 [Proofs]: PROOFS.md
 [Unified reasoning]: REASONING.md
 [science examples]: SCIENCES.md
 [SDK]: SDK.md
 [SI]: SI.md
+[Spatial rules]: TEMPORAL.md#spatial-rules
 [release archive]: docs/releases/README.md
 [Language reference]: spec/SPEC.md
 [EBNF]: spec/model.ebnf

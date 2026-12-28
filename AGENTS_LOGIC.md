@@ -76,8 +76,7 @@ lines.
 
 ## Query the Model
 
-Run these commands in the extracted MODEL directory.  Quotes keep the shell from interpreting
-parentheses.
+Run these commands from the repository root.  Quotes keep the shell from interpreting parentheses.
 
 ```sh
 model prove examples/modal/agents.model
@@ -87,7 +86,14 @@ model modal ask examples/modal/agents.model Actual 'Alice knows (Bob believes no
 model modal roundtrip 'Alice knows that Bob believes that it is not raining.'
 ```
 
-In the REPL use `:help modal`, or try the [recorded commands].
+The [recorded commands] use the agents and worlds in the complete example.  Load that file when
+starting the session.
+
+```sh
+model repl examples/modal/agents.model < examples/repl/agents.repl
+```
+
+For an interactive session, start `model` and enter the following commands.
 
 ```text
 :load examples/modal/agents.model
@@ -101,6 +107,10 @@ nested expression starts at the outer operator's alternative.  For the last exam
 Actual to Dry, then Alice checks Dry from Dry.  The `actually` operator returns to the designated
 actual world.  For example, `Bob believes (actually Raining)` is true in this model.
 
+In Python, the alternatives and countermodel returned by `modellang_core.logic.modal.query` are
+snapshots.  Editing Bob’s reported alternatives leaves the frame unchanged.  For example, removing
+Dry from the returned list still leaves `Bob knows Raining` REFUTED on the next query.
+
 The JSON query result reports PROVED when every permitted valuation satisfies the claim, REFUTED
 when every permitted valuation contradicts it, and UNKNOWN when the premises leave it undecided or a
 solver check is inconclusive.  A countermodel includes the agent relations.  The command
@@ -109,13 +119,13 @@ solver check is inconclusive.  A countermodel includes the agent relations.  The
 
 ## Choose the Alternatives
 
-**Knowledge (S5).** Each list under `knowledge` groups worlds that the agent cannot distinguish.
-Every world must occur exactly once.  The relation is reflexive, symmetric, and transitive.
-Knowledge therefore implies truth at the world where it is evaluated.
+**Knowledge (S5).** Each nonempty list under `knowledge` groups indistinguishable worlds.
+Every world must occur exactly once in that partition.  The relation is reflexive, symmetric, and
+transitive.  Knowledge therefore implies truth at the world where it is evaluated.
 
-**Belief (KD45).** Every world must have at least one belief alternative.  A single list such as
-`belief: [Dry]` supplies the same alternatives everywhere.  To vary them, give a row for every
-world.
+**Belief (KD45).** If an agent has a belief relation, each world needs at least one alternative.  A
+single list such as `belief: [Dry]` supplies the same alternatives everywhere.  To vary them, give a
+row for every world.
 
 ```yaml
 belief:
@@ -128,7 +138,16 @@ belief alternatives have the same set of belief alternatives.  A belief can be f
 Both systems support positive and negative introspection.  These are idealized reasoning
 assumptions.
 
-The two relations are independent. MODEL imposes no rule that an agent must believe everything it knows. A missing relation is an error when queried. Global `accessibility` and `modal.system` still govern ordinary necessity and possibility.
+To see a violation, change `Dry: [Dry]` in Alice’s belief mapping in the [complete example] to
+`Dry: [Actual, Dry]`.  From Dry, Alice now considers Actual possible.  From Actual, she considers
+only Actual possible.  The two sets differ, so `model lint FILE --json` reports `E001` on the Dry
+row.  An overlapping knowledge cell likewise points to the repeated declaration.  If a world is
+missing entirely from a relation, the diagnostic points to the relation heading.
+
+Each agent must declare `knowledge`, `belief`, or both.  Each field can appear once, in either
+order.  The relations are independent.  MODEL does not require an agent to believe everything it
+knows.  Querying a missing relation is an error.  Global `accessibility` and `modal.system` govern
+ordinary necessity and possibility.
 
 ## Scope and Laws
 
@@ -139,7 +158,9 @@ The two relations are independent. MODEL imposes no rule that an agent must beli
   under all permitted valuations on the declared frame.  The example verifies knowledge factivity,
   belief consistency, and introspection.  Adding `- Bob believes P implies P` under `laws` produces
   a countermodel at Actual.
-- The checker handles finite frames with explicit alternatives. It does not infer an agent's mental state from text or update beliefs after announcements. The controlled-English translator accepts nested `knows that` and `believes that` clauses within its reversible fragment.
+- The checker handles finite frames with explicit alternatives.  It does not infer an agent's mental
+  state from text or update beliefs after announcements.  The controlled-English translator accepts
+  nested `knows that` and `believes that` clauses within its reversible fragment.
 
 For background, see [Epistemic Logic in the Stanford Encyclopedia of Philosophy].
 

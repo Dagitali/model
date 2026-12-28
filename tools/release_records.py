@@ -34,6 +34,7 @@ README = 'README.md'
 
 # !SECTION
 
+
 # SECTION: CLASSES
 
 
@@ -59,6 +60,7 @@ class Note:
 
 
 # !SECTION
+
 
 # SECTION: FUNCTIONS
 

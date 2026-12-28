@@ -37,12 +37,12 @@ parsed.
 | --- | --- | --- |
 | Executable | `model --version` | Minor releases add features. Patches correct defects. Document any change to proof outcomes. |
 | Python distribution | `python -m pip show modellang-core` | Keep the `model` and `model-lsp` entry points. |
-| MODEL language | Initial release | Preserve source headers, statement syntax, and proof semantics. Convert files only on request. |
+| MODEL language | `version: 1` in the source header | Preserve source headers, statement syntax, and proof semantics. Convert files only on request. |
 | Python and Node.js SDK | v1 | Preserve documented methods, required fields, verdicts, and diagnostic codes. Version incompatible protocol changes separately. |
 | VS Code extension | VS Code Extensions view | Install the matching VSIX from CI or a local build. |
 
 MODEL is in active development.  Once an interface is declared stable, removing a feature
-requires a documented replacement, a deprecation notice in a prior minor version and a major
+requires a documented replacement, a deprecation notice in a prior minor version, and a major
 release.  Soundness fixes may change previously incorrect results.  Such fixes require a regression
 case and release note.  Private helpers, exact diagnostic prose, timing, proof step ordering, and
 experimental workflows are outside the stable interface.  Use the documented SDK fields and status
@@ -51,10 +51,14 @@ codes for automation.
 ## Migrate Direct Domain Imports
 
 If you used the former top-level domain modules, update your direct Python imports.  The old paths
-have no aliases.  Use the [move inventory] for the complete mapping.
+have no aliases.  The [move inventory] covers domain modules and their tests.  The
+[v0.2.0 migration table] also covers proof helpers and token patterns.
 
 | Previous import | Replacement |
 | --- | --- |
+| `from modellang_core.logic import Rule` | `from modellang_core.logic.horn import Rule` |
+| `from modellang_core.search import search_proofs` | `from modellang_core import search_proofs` |
+| `from modellang_core.prover import check_claim` | `from modellang_core.logic.proofs.solver import check_claim` |
 | `from modellang_core.mathematics import Expression` | `from modellang_core.math.expressions import Expression` |
 | `from modellang_core.physics import Quantity` | `from modellang_core.science.physics import Quantity` |
 | `from modellang_core.computer_science import search` | `from modellang_core.tech.computer_science import search` |
@@ -120,6 +124,7 @@ module, declare classes, instances, signatures, and imports explicitly.  See [ty
 [reasoning contract]: REASONING.md
 [move inventory]: docs/architecture/domain-subpackages.md#move-inventory
 [release archive]: docs/releases/README.md
+[v0.2.0 migration table]: docs/releases/v0.2.0.md#breaking-changes
 [language specification]: spec/SPEC.md
 [conformance cases]: spec/conformance.json
 [EBNF]: spec/model.ebnf

@@ -16,10 +16,55 @@ from importlib.resources import files
 from importlib.util import find_spec
 from pathlib import Path
 
-from modellang_core import v1
+from modellang_core import (
+    close,
+    decode_modal,
+    encode_modal,
+    modal_language,
+    search_proofs,
+    v1,
+    verify,
+)
 from modellang_core.contracts import AskResult, CheckResult, InferResult, SelectResult
-from modellang_core.math import algebra, category, expressions
-from modellang_core.math.expressions import Expression
+from modellang_core.logic import (
+    arguments,
+    contexts,
+    formulas,
+    frames,
+    fuzzy,
+    horn,
+    inference,
+    modal,
+    revision,
+    truth_tables,
+)
+from modellang_core.logic.proofs import (
+    prover,
+    solver,
+    strategies,
+)
+from modellang_core.logic.proofs import (
+    search as proof_search,
+)
+from modellang_core.logic.truth_tables import truth_table
+from modellang_core.math import (
+    algebra,
+    category,
+    expressions,
+    induction,
+    information,
+    integers,
+    probability,
+    sequences,
+    symbolic,
+)
+from modellang_core.math.expressions import (
+    Expression,
+    evaluation,
+    parser,
+    structures,
+    validation,
+)
 from modellang_core.science import (
     astronomy,
     biology,
@@ -43,7 +88,24 @@ assert response['serverInfo'] == {'name': 'MODEL', 'version': sys.argv[2]}
 package = Path(str(files('modellang_core'))).resolve()
 assert package.is_relative_to(Path(sys.prefix).resolve())
 assert (package / 'py.typed').is_file()
-assert Expression is expressions.Expression
+assert close is horn.close and verify is horn.verify
+assert callable(arguments.explain_arguments)
+assert callable(formulas.Parser) and callable(prover.Prover)
+assert callable(inference.extend) and callable(strategies.build)
+frames.validate_frame({'system': 'K', 'edges': {'Here': []}})
+assert callable(contexts.evaluate) and callable(fuzzy.grade) and callable(modal.Checker)
+assert find_spec('modellang_core.logic.modal_language') is None
+assert encode_modal('Alice might be a teacher.') == '◇Teacher(Alice)'
+assert encode_modal(decode_modal('◇Teacher(Alice)')) == '◇Teacher(Alice)'
+assert encode_modal is modal_language.encode and decode_modal is modal_language.decode
+assert search_proofs is proof_search.search_proofs
+assert callable(solver.check_claim)
+for stem in ('prover', 'search', 'solver', 'strategies'):
+    assert find_spec(f'modellang_core.logic.{stem}') is None
+assert truth_table is truth_tables.truth_table
+assert Expression is expressions.Expression is parser.Expression
+assert callable(evaluation.evaluate) and callable(validation.setup)
+assert callable(structures.Table.lookup)
 assert Quantity is physics.Quantity
 assert search is computer_science.search
 for domain in (
@@ -55,9 +117,26 @@ for domain in (
     'meteorology',
     'physics',
     'mathematics',
+    'induction',
+    'information',
+    'integers',
+    'probability',
+    'revision',
+    'sequences',
+    'symbolic',
     'category',
     'algebra',
     'physical_sciences',
+    'arguments',
+    'contexts',
+    'fuzzy',
+    'modal',
+    'search',
+    'formulas',
+    'inference',
+    'prover',
+    'strategies',
+    'truth_tables',
 ):
     assert find_spec(f'modellang_core.{domain}') is None
 for standard in (
@@ -69,15 +148,25 @@ for standard in (
     meteorology.STANDARD,
 ):
     assert standard.is_file()
+
 assert computer_science.search([2, 3, 5], 3, 'BinarySearch', 'Primes').result == 1
 assert callable(algebra.polynomial)
-assert callable(expressions.Expression)
+assert callable(revision.Snapshot)
+assert callable(information.entropy) and callable(probability.Engine)
+assert callable(induction.collect) and callable(integers.compute)
+assert callable(sequences.patterns) and callable(symbolic.formula)
 assert astronomy.meters('au') == 149597870700
 assert chemistry.ELEMENTS['O'][0] == 8
 assert isinstance(physics.check('F = m*a'), physics.Quantity)
 assert v1.API_VERSION == 1
+
+propositions = Path('examples/logic/propositions.model')
+assert v1.ask('P and Q', file=propositions)['status'] == 'PROVED'
+assert v1.ask('P xor Q', file=propositions)['status'] == 'DISPROVED'
+
 lesson = v1.check(file=Path('examples/sciences/chemistry.model'))
 assert lesson['valid'] and lesson['ontology'] == 'ChemistryLesson'
+
 source = 'ontology: Sample\nclasses:\n  - Shape\ninstances:\n  A: Shape\n'
 check: CheckResult = v1.check(source)
 answer: AskResult = v1.ask('A is_a Shape', source=source)
@@ -85,7 +174,6 @@ rows: SelectResult = v1.select('?x where ?x is_a Shape', source=source)
 result: InferResult = v1.infer('prove', 'A is_a Shape', source=source)
 assert check['valid'] and answer['status'] == result['status'] == 'PROVED'
 assert rows['rows'] == [['A']]
-
 
 # Replay the installed file without site packages or checkout imports.
 certificates = sorted(Path('examples').rglob('*.modelproof'))

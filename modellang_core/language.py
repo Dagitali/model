@@ -12,8 +12,8 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self, TypedDict, TypeGuard
 
-from .logic import ID, Program
-from .prover import Prover
+from .lexical import ID, NATURAL
+from .logic.proofs.prover import Prover
 from .source_syntax import CURRENT_HEADERS, tree
 from .source_syntax import Node as Node
 from .syntax import Facts, append_section, parse, serialize
@@ -26,6 +26,7 @@ from .vocabulary import validate_dictionary
 
 if TYPE_CHECKING:
     from .declarations import Module
+    from .logic.horn import Program
 
 # SECTION: CONSTANTS
 
@@ -372,7 +373,7 @@ class Lexicon:
             value = m[2].casefold()
             if value in NUMBERS[self.lang]:
                 value = str(NUMBERS[self.lang].index(value))
-            if not re.fullmatch(r'0|[1-9][0-9]*|true|false', value):
+            if not re.fullmatch(rf'{NATURAL}|true|false', value):
                 raise ValueError('expected an integer or Boolean value')
             return mode, subject(m[1]), self.resolve(m[3], 'attribute'), value
         if mode in ('fact', 'ask'):

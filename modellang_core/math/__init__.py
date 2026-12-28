@@ -1,5 +1,7 @@
 """
 :mod:`modellang_core.math` package.
 
-Support expression evaluation, exact algebra, and finite category checks.
+Support exact integer arithmetic, expressions, algebra, finite categories,
+probability, information theory, symbolic constraints, pattern discovery,
+and induction on sequences and trees.
 """

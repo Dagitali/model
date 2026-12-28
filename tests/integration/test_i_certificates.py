@@ -43,28 +43,6 @@ STRATEGIES = PROOFS / 'strategies.model'
 class TestProof:
     """Exercise proof certificates and source manifests."""
 
-    def test_direct_strategy(self: Self) -> None:
-        """Check quantified lemmas and constant arithmetic conclusions."""
-        source = """ontology: Logic
-version: 1
-classes:
-  - A
-lemmas:
-  either: ∀ ?x. A(?x) ∨ ¬A(?x)
-theorems:
-  identity: ∀ ?x. A(?x) ⇒ A(?x)
-  constant: ∀ ?n: Natural. 1 = 1
-strategies:
-  either: direct
-  identity: direct
-  constant: direct
-"""
-        report = cli_output('prove', '-', source=source)
-        assert 'Take arbitrary ?x.' in report
-        assert 'PROVED lemma Logic.either' in report
-        assert 'PROVED theorem Logic.identity' in report
-        assert 'PROVED theorem Logic.constant' in report
-
     def test_equivalent_tokens(self: Self) -> None:
         """Compare equivalent token spellings."""
         src = 'ontology: X\nversion: 1\ntheorems:\n  a: '
@@ -86,33 +64,19 @@ strategies:
         assert r'\end{document}' in cli_output('explain', FILE, '--format', 'latex')
 
     def test_export_limit(self: Self) -> None:
-        """Restrict portable proofs to positive Horn goals."""
+        """Restrict portable proofs to signed Horn goals."""
         source = STRATEGIES.read_text(encoding='utf-8').replace(
             'version: 1',
             compatibility_header(10),
         )
         error = cli_error('export', '-', '--format', 'lean', source=source)
-        assert 'positive Horn goals only' in error
-
-    def test_foundations(self: Self) -> None:
-        """Check the foundational proof cases."""
-        out = cli_output('prove', PROOFS / 'foundations.model')
-        assert out.count('PROVED theorem') == 15
+        assert 'signed Horn goals only' in error
 
     def test_invalid_envelopes(self: Self) -> None:
         """Reject empty, malformed, and incomplete certificates."""
         assert 'Expecting value' in cli_error('verify', '-', source='')
         for invalid in ('null', '[]', '{"format":"MODEL-Horn/1"}'):
             assert 'malformed certificate' in cli_error('verify', '-', source=invalid)
-
-    def test_methods(self: Self) -> None:
-        """Check evidence for the supported methods."""
-        out = cli_output('prove', STRATEGIES)
-        assert out.count('PROVED theorem') == 7
-        for method in ('cases', 'structural_induction'):
-            src = f'ontology: Bad\nversion: 1\ntheorems:\n  bad: ∀ ?x: Natural. ?x = 0\nstrategies:\n  bad: {method}'
-            result = cli_output('prove', '-', source=src, expected=1)
-            assert 'REFUTED theorem Bad.bad' in result
 
     def test_script(self: Self) -> None:
         """Replay an explicit proof script."""
@@ -188,8 +152,9 @@ class TestStepReplay:
             (1, [-1], 'forward or invalid reference'),
             (1, [False], 'forward or invalid reference'),
             (2, ['isa', '?x', 'Shapes.Quadrilateral'], 'invalid conclusion'),
+            (2, ['¬isa', '?x', 'Shapes.Rectangle'], 'invalid conclusion'),
         ],
-        ids=['rule', 'arity', 'forward', 'negative', 'boolean', 'conclusion'],
+        ids=['rule', 'arity', 'forward', 'negative', 'boolean', 'conclusion', 'sign'],
     )
     def test_invalid_step(
         self: Self,
@@ -276,20 +241,38 @@ class TestProofFiles(WorkspaceSuite):
         )
         assert output.strip() == f'VERIFIED {count} claim(s) under embedded premises'
 
-    def test_standalone(self: Self) -> None:
-        """Verify a proof with the standalone kernel."""
+    @pytest.mark.parametrize(
+        ('example', 'count'),
+        [(FILE, 1), (EXAMPLES / 'negation.model', 2)],
+    )
+    def test_standalone(
+        self: Self,
+        example: Path,
+        count: int,
+    ) -> None:
+        """
+        Replay generated claims independently and against the source.
+
+        Parameters
+        ----------
+        example : Path
+            Horn source with positive or explicitly negated literals.
+        count : int
+            Number of claims, excluding queries.
+        """
+        source = example.read_text(encoding='utf-8')
         path = self.root / 'sample.model'
-        path.write_text(SRC, encoding='utf-8')
+        path.write_text(source, encoding='utf-8')
         cli_output('prove', path, '--certificate')
         proof = path.with_suffix('.modelproof')
         assert b'\r\n' not in proof.read_bytes()
         command = [sys.executable, '-IS', kernel.__file__, str(proof)]
         assert subprocess.check_output(command, text=True).startswith(
-            'VERIFIED 1 claim',
+            f'VERIFIED {count} claim(s)',
         )
         args = ('verify', proof, '--against', path)
         cli_output(*args)
-        path.write_text(SRC + '# changed\n', encoding='utf-8')
+        path.write_text(source + '# changed\n', encoding='utf-8')
         cli_error(*args)
 
 

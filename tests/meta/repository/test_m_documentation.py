@@ -1,7 +1,7 @@
 """
 :mod:`tests.meta.repository.test_m_documentation` module.
 
-Check Markdown headers and navigation.
+Check Markdown headers, navigation, examples, and inventories.
 
 Notes
 -----
@@ -9,8 +9,12 @@ Compare contents labels with visible headings and account for duplicate
 anchors.
 """
 
+import ast
+import json
 import re
+import shutil
 import subprocess
+import tomllib
 from collections.abc import Iterable
 from importlib.util import find_spec
 from pathlib import Path
@@ -19,6 +23,9 @@ from urllib.parse import unquote
 
 import pytest
 
+import modellang_core
+from modellang_core import cli, packages, v1
+from tests.support.cli import cli_output
 from tests.support.subtests import SubtestSuite
 from tools.release_policy import read_version
 from tools.release_records import render_records
@@ -26,6 +33,60 @@ from tools.release_records import render_records
 from . import ROOT
 
 # SECTION: FUNCTIONS
+
+
+def check_domain_inventory(
+    core: Path,
+    text: str,
+) -> None:
+    """
+    Compare domain rows and reference definitions with the source tree.
+
+    Parameters
+    ----------
+    core : Path
+        Root of the Python package.
+    text : str
+        Markdown source inventory.
+    """
+    section = text.partition('### Domain Implementations\n')[2]
+    table = section.partition('| --- | --- |\n')[2].partition('\n\n')[0]
+    paths = core.glob('*/**/*.py')
+    directories = {
+        parent for path in paths for parent in path.relative_to(core).parents
+    }
+    rows = []
+    expected = []
+    for relative in sorted(directories - {Path('.')}):
+        directory = core / relative
+        init = directory / '__init__.py'
+        assert init.is_file(), f'Missing package initializer: {init}'
+        domain = '.'.join(relative.parts)
+        label = f'{domain} package'
+        prefix = f'../{core.name}/{relative.as_posix()}'
+        expected.append((label, f'{prefix}/__init__.py'))
+        links = []
+        for module in sorted(directory.glob('*.py')):
+            if module == init:
+                continue
+            name = module.name
+            # Qualify nested labels so sibling packages can reuse filenames.
+            key = f'{domain}.{name}' if len(relative.parts) > 1 else name
+            links.append(f'[{name}][{key}]' if key != name else f'[{name}]')
+            expected.append((key, f'{prefix}/{name}'))
+        files = ', '.join(links) or '—'
+        rows.append(f'| [`{core.name}.{domain}`][{label}] | {files} |')
+    assert table.splitlines() == rows, 'Domain inventory rows differ from package files'
+
+    labels = {name.casefold() for name, _ in expected}
+    definitions = re.findall(r'(?m)^\[([^\]]+)\]:[ \t]+(\S+)', text)
+    actual = [
+        (name, url)
+        for name, url in definitions
+        if name.casefold() in labels
+        or re.fullmatch(r'\.\./modellang_core/[^/]+/.+\.py', url)
+    ]
+    assert sorted(actual) == sorted(expected), 'Domain reference definitions differ'
 
 
 def heading_targets(
@@ -120,7 +181,37 @@ class TestMarkdownHeader(SubtestSuite):
     reason='Heading checks require the quality group',
 )
 class TestDocumentation(SubtestSuite):
-    """Check heading anchors, link targets, and contents entries."""
+    """Check navigation, release records, examples, and package inventories."""
+
+    @pytest.mark.skipif(
+        not (ROOT / '.git').exists(),
+        reason='Tracked documents require a Git checkout',
+    )
+    def test_code_examples(self: Self) -> None:
+        """Parse code samples and check direct MODEL command names safely."""
+        from markdown_it import MarkdownIt
+
+        parser = MarkdownIt('commonmark')
+        commands = {*cli.HELP_TOPICS, *cli.SUBCOMMANDS, *packages.COMMANDS}
+        invocation = re.compile(
+            r'^(?:uv run )?(?:model|python3? model\.py) ([a-z][\w-]*)\b',
+            re.MULTILINE,
+        )
+        for name in tracked_markdown():
+            for token in parser.parse((ROOT / name).read_text(encoding='utf8')):
+                if token.type != 'fence':
+                    continue
+                assert token.map is not None
+                with self.subtests.test(file=name, line=token.map[0] + 1):
+                    match token.info.strip():
+                        case 'python':
+                            ast.parse(token.content, filename=str(name))
+                        case 'json':
+                            json.loads(token.content)
+                        case 'toml':
+                            tomllib.loads(token.content)
+                        case 'sh' | 'bash':
+                            assert set(invocation.findall(token.content)) <= commands
 
     @pytest.mark.skipif(
         not ((ROOT / '.git').exists()),
@@ -188,6 +279,13 @@ class TestDocumentation(SubtestSuite):
                         assert anchor in headings
                         assert visible(token) == headings[anchor]
 
+    def test_domain_inventory(self: Self) -> None:
+        """Match each domain row and its links to the sorted package files."""
+        check_domain_inventory(
+            ROOT / 'modellang_core',
+            (ROOT / 'docs/source-inventory.md').read_text(encoding='utf-8'),
+        )
+
     def test_duplicate_heading_targets(self: Self) -> None:
         """Preserve punctuation in labels and skip occupied suffixes."""
         assert heading_targets(['CI/CD', 'CICD-1', 'CI/CD?', 'Build & Test']) == {
@@ -232,6 +330,125 @@ class TestDocumentation(SubtestSuite):
                 ):
                     assert heading_errors(markdown, brands=brands) == []
 
+    @pytest.mark.skipif(
+        not (ROOT / '.git').exists(),
+        reason='Tracked documents require a Git checkout',
+    )
+    def test_model_examples(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Validate complete MODEL examples with file-based import resolution.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated directory for the examples.
+        """
+        from markdown_it import MarkdownIt
+
+        parser = MarkdownIt('commonmark')
+        for name in tracked_markdown():
+            tokens = parser.parse((ROOT / name).read_text(encoding='utf8'))
+            for token in tokens:
+                if token.type != 'fence':
+                    continue
+                if token.info.strip() != 'model' and not re.search(
+                    r'^ontology:',
+                    token.content,
+                    re.MULTILINE,
+                ):
+                    continue
+                assert token.map is not None
+                line = token.map[0] + 1
+                with self.subtests.test(file=name, line=line):
+                    assert token.info.strip() == 'model'
+                    directory = tmp_path / name / str(line)
+                    directory.mkdir(parents=True)
+                    example = directory / 'example.model'
+                    if name == Path('ANALOGY.md'):
+                        for source in ('ecology.model', 'education.model'):
+                            shutil.copy(ROOT / 'examples/analogy' / source, directory)
+                    elif name == Path('PACKAGES.md'):
+                        for project in ('base', 'geometry'):
+                            path = Path('projects') / project
+                            shutil.copytree(ROOT / path, directory / path)
+                        workshop = directory / 'workshop'
+                        example = workshop / 'src/main.model'
+                        example.parent.mkdir(parents=True)
+                        manifest = next(
+                            item.content
+                            for item in tokens
+                            if item.type == 'fence'
+                            and item.info.strip() == 'toml'
+                            and item.content.startswith('[package]')
+                        )
+                        (workshop / 'model.toml').write_text(manifest, encoding='utf8')
+                    example.write_text(token.content, encoding='utf8')
+                    if name == Path('PACKAGES.md'):
+                        cli_output('lock', directory / 'workshop', '--offline')
+                    assert v1.check(file=example)['valid']
+                    cli_output('run', example)
+
+    def test_nested_domain_inventory(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Distinguish repeated filenames and reject stale nested references.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated package tree.
+        """
+        core = tmp_path / 'modellang_core'
+        nested = core / 'logic' / 'proofs'
+        nested.mkdir(parents=True)
+        for package in (nested.parent, nested):
+            (package / '__init__.py').touch()
+            (package / 'search.py').touch()
+        text = """### Domain Implementations
+
+| Package | Implementation files |
+| --- | --- |
+| [`modellang_core.logic`][logic package] | [search.py] |
+| [`modellang_core.logic.proofs`][logic.proofs package] | [search.py][logic.proofs.search.py] |
+
+[logic package]: ../modellang_core/logic/__init__.py
+[logic.proofs package]: ../modellang_core/logic/proofs/__init__.py
+[logic.proofs.search.py]: ../modellang_core/logic/proofs/search.py
+[search.py]: ../modellang_core/logic/search.py
+"""
+        check_domain_inventory(core, text)
+        for invalid in (
+            text + '[old.py]: ../modellang_core/logic/old.py\n',
+            text + '[search.py]: ../modellang_core/logic/search.py\n',
+            text.replace('proofs/search.py', 'search.py'),
+            text.replace('[logic.proofs package]:', '[missing]:'),
+        ):
+            with pytest.raises(AssertionError, match='reference definitions'):
+                check_domain_inventory(core, invalid)
+        (nested / 'solver.py').touch()
+        with pytest.raises(AssertionError, match='inventory rows'):
+            check_domain_inventory(core, text)
+        (nested / '__init__.py').unlink()
+        with pytest.raises(AssertionError, match='Missing package initializer'):
+            check_domain_inventory(core, text)
+
+    def test_package_exports(self: Self) -> None:
+        """Match the API guide's export table to the Python package."""
+        guide = (ROOT / 'docs/api/README.md').read_text(encoding='utf8')
+        section = guide.partition('### Package Exports\n')[2].partition('\n### ')[0]
+        names = [
+            name
+            for row in section.splitlines()
+            if row.startswith('|')
+            for name in re.findall(r'`(\w+)`', row)
+        ]
+        assert sorted(names) == sorted(modellang_core.__all__)
+
     def test_pypi_links(self: Self) -> None:
         """Resolve package links against files on the intended main branch."""
         from markdown_it import MarkdownIt
@@ -266,6 +483,22 @@ class TestDocumentation(SubtestSuite):
     def test_release_indexes(self: Self) -> None:
         """Check staged Markdown indexes against their dated release notes."""
         render_records(ROOT, read_version(ROOT), check=True)
+
+    def test_root_module_inventory(self: Self) -> None:
+        """Account for each shared module once in the architecture map."""
+        guide = ROOT / 'docs/architecture/domain-subpackages.md'
+        section = guide.read_text(encoding='utf-8').partition(
+            '## Modules That Stay at the Top Level\n',
+        )[2]
+        rows = section.partition('\n## ')[0].splitlines()
+        stems = [
+            stem
+            for row in rows
+            if row.startswith('| ')
+            for stem in re.findall(r'`(\w+)`', row.split('|')[2])
+        ]
+        core = ROOT / 'modellang_core'
+        assert sorted(stems) == sorted(path.stem for path in core.glob('*.py'))
 
 
 # !SECTION

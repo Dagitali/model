@@ -20,7 +20,7 @@
     "prefix": "stdimport",
     "body": [
       "imports:",
-      "  ${1:geo}: std.${2|geometry,sets,numbers,logic,algebra,functions,relations,number_theory,probability,statistics|}"
+      "  ${1:geo}: std.${2|geometry,algebra,astronomy,biology,category,chemistry,computer_science,functions,geology,logic,meteorology,number_theory,numbers,physics,probability,relations,sets,si,statistics|}"
     ]
   },
   "Named claim": {

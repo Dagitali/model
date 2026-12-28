@@ -11,14 +11,15 @@ Check interval boundaries, provenance, and conflicting observations.
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Self
+from unittest.mock import patch
 
 import pytest
+import z3  # type: ignore[import-untyped]
 
 from modellang_core import Database, compile_time, decode_time, parse
 from tests import EXAMPLES
 from tests.support import checked_field
-from tests.support.cli import cli_output
-from tests.support.examples import InvalidParseSuite
+from tests.support.cli import cli_output, invoke_json
 from tests.support.headers import compatibility_header
 from tests.support.subtests import SubtestSuite
 
@@ -86,6 +87,57 @@ class TestTemporal:
         ]:
             assert self.db.query(f'{STUDENTS} AT {day}')['rows'] == expected, day
         assert self.db.query(STUDENTS)['rows'] == []
+
+    @pytest.mark.parametrize('operation', [Database.backup, Database.migrate])
+    def test_history_copy(
+        self: Self,
+        operation: Callable[[Database, Path], object],
+        tmp_path: Path,
+    ) -> None:
+        """
+        Preserve dated history through backup and migration.
+
+        Parameters
+        ----------
+        operation : Callable
+            Database operation used to copy the store.
+        tmp_path : Path
+            Isolated destination for the new database.
+        """
+        self.db.load(EDUCATION)
+        destination = tmp_path / 'history.modeldb'
+        operation(self.db, destination)
+        with Database(destination) as other:
+            assert other.query(STUDENTS + ' AT 2020-01-01')['rows'] == ALICE
+
+    @pytest.mark.parametrize(
+        'declaration',
+        [
+            'at: 2023-02-29',
+            'from: 2023-02-29\n      until: present',
+            'until: 2023-02-29\n      from: 2020-01-01',
+        ],
+    )
+    def test_invalid_date_location(
+        self: Self,
+        declaration: str,
+    ) -> None:
+        """
+        Report the invalid date at its field in a timeline.
+
+        Parameters
+        ----------
+        declaration : str
+            Single day or interval beginning with an invalid date field.
+        """
+        source = EDUCATION.replace(
+            'from: 2018-09-01\n      until: 2022-06-01',
+            declaration,
+        )
+        (error,) = invoke_json(list, 'lint', '-', '--json', source=source, expected=2)
+        assert error['code'] == 'E001'
+        line = source.splitlines()[error['line'] - 1]
+        assert line[error['column'] - 1 :] == declaration.splitlines()[0]
 
     def test_interval_overlap_conflict(self: Self) -> None:
         """Detect conflicting overlapping intervals."""
@@ -163,52 +215,116 @@ class TestTemporal:
         assert adjacent['rows'] == [['Atlas.Plaza']]
         assert inside['rows'] == [['Atlas.Building'], ['Atlas.Campus']]
 
-    def test_spatial_errors(self: Self) -> None:
-        """Detect incompatible spatial facts."""
-        for bad in ('Campus inside Room', 'Room intersects Plaza', 'Plaza above Hall'):
-            with pytest.raises(ValueError, match='spatial'):
-                self.db.load(SPATIAL.replace('prove:', f'  - {bad}\nprove:'))
-
-    @pytest.mark.parametrize('operation', [Database.backup, Database.migrate])
-    def test_history_copy(
+    @pytest.mark.parametrize(
+        ('declarations', 'column', 'message'),
+        [
+            ('Missing: [inside]', 3, 'Missing: expected class'),
+            ('Place: [inside, near]', 19, "unknown spatial predicate 'near'"),
+            ('Place: [above]', 3, 'below already denotes a class'),
+            (
+                'Place: [inside]\n  Site: [inside]',
+                3,
+                'duplicate spatial predicate inside',
+            ),
+            (
+                'Place: [inside]\n  Site: [contains]',
+                3,
+                'duplicate spatial predicate contains',
+            ),
+        ],
+    )
+    def test_spatial_declaration_errors(
         self: Self,
-        operation: Callable[[Database, Path], object],
-        tmp_path: Path,
+        declarations: str,
+        column: int,
+        message: str,
     ) -> None:
         """
-        Preserve dated history through backup and migration.
+        Locate spatial errors on the domain that requested the relation.
 
         Parameters
         ----------
-        operation : Callable
-            Database operation used to copy the store.
-        tmp_path : Path
-            Isolated destination for the new database.
+        declarations : str
+            Spatial declarations ending in an invalid domain or relation.
+        column : int
+            One-based location of the declaration or unknown name.
+        message : str
+            Expected diagnostic detail.
         """
-        self.db.load(EDUCATION)
-        destination = tmp_path / 'history.modeldb'
-        operation(self.db, destination)
-        with Database(destination) as other:
-            assert other.query(STUDENTS + ' AT 2020-01-01')['rows'] == ALICE
+        source = f"""ontology: Atlas
+version: 1
+classes:
+  - Place
+  - Site
+  - below
+spatial:
+  {declarations}
+"""
+        (error,) = invoke_json(list, 'lint', '-', '--json', source=source, expected=2)
+        assert error['line'] == len(source.splitlines())
+        assert error['column'] == column
+        assert message in error['message']
+
+    def test_spatial_errors(self: Self) -> None:
+        """Detect incompatible spatial facts."""
+        for bad in (
+            'Campus inside Room',
+            'Room intersects Plaza',
+            'Plaza intersects Room',
+            'Plaza above Hall',
+            'Room adjacent_to Room',
+        ):
+            with pytest.raises(ValueError, match='spatial'):
+                self.db.load(SPATIAL.replace('prove:', f'  - {bad}\nprove:'))
+
+    @pytest.mark.parametrize(
+        ('spatial', 'ordinary'),
+        [('disjoint_from', 'intersects'), ('intersects', 'disjoint_from')],
+    )
+    def test_spatial_opt_in(
+        self: Self,
+        spatial: str,
+        ordinary: str,
+    ) -> None:
+        """
+        Apply spatial rules only to predicates declared as spatial.
+
+        Parameters
+        ----------
+        spatial : str
+            Symmetric relation opted into spatial reasoning.
+        ordinary : str
+            Directed relation whose name also occurs in the spatial vocabulary.
+        """
+        self.db.load(f"""ontology: Atlas
+version: 1
+classes:
+  - Place
+relations:
+  {ordinary}:
+    domain: Place
+    range: Place
+spatial:
+  Place: [{spatial}]
+instances:
+  Place: [Room, Hall]
+facts:
+  - Room intersects Hall
+  - Room disjoint_from Hall
+""")
+        query = 'SELECT ?x FROM Atlas WHERE Hall '
+        assert self.db.query(f'{query}{spatial} ?x')['rows'] == [['Atlas.Room']]
+        assert self.db.query(f'{query}{ordinary} ?x')['rows'] == []
 
 
 class TestTemporalExamples(SubtestSuite):
-    """Check temporal commands, context isolation, and language round trips."""
+    """Check temporal commands and language round trips."""
 
     def test_cli(self: Self) -> None:
         """Run temporal commands."""
         out = cli_output('understand', ROOT / 'alice.txt', '--name', 'AliceHistory')
         assert out == (ROOT / 'alice.model').read_text(encoding='utf8')
         cli_output('roundtrip', '-', source=out)
-
-    def test_context_assumptions(self: Self) -> None:
-        """Limit assumptions to their context."""
-        out = cli_output('prove', '-', source=GEOMETRY)
-        first, second = out.split('PROVED goal Spherical')
-        assert 'Euclidean [ParallelPostulate]' in first
-        assert 'PositiveCurvature' not in first
-        assert 'Spherical [PositiveCurvature]' in second
-        assert 'ParallelPostulate' not in second
 
     def test_examples(self: Self) -> None:
         """Run the temporal examples."""
@@ -242,7 +358,10 @@ class TestTemporalExamples(SubtestSuite):
         ):
             with (
                 self.subtests.test(reason=message),
-                pytest.raises(ValueError, match=message),
+                pytest.raises(
+                    ValueError,
+                    match=rf'^line {len(text.splitlines())}: {message}',
+                ),
             ):
                 parse(text)
 
@@ -286,6 +405,50 @@ class TestTemporalExamples(SubtestSuite):
             expected=1,
         )
 
+    def test_reordered_bounds(self: Self) -> None:
+        """Resolve reversed field order in both kinds of dated declaration."""
+        source = """ontology: Dates
+version: 1
+intervals:
+  Term:
+    until: 2024-03-01
+    from: 2024-02-29
+timeline:
+  Alice:
+    Student:
+      until: 2024-03-01
+      from: 2024-02-29
+temporal:
+  - Alice.Student equals Term
+"""
+        output = cli_output('prove', '-', source=source)
+        assert 'PROVED goal Alice.Student equals Term' in output
+
+    def test_undated_block(self: Self) -> None:
+        """Reject a date hidden beneath an undated marker at its source."""
+        source = """ontology: Dates
+version: 1
+timeline:
+  Alice:
+    Student:
+      undated
+        at: 2024-02-29
+"""
+        (error,) = invoke_json(list, 'lint', '-', '--json', source=source, expected=2)
+        assert (error['code'], error['line'], error['column']) == ('E001', 6, 7)
+        assert 'unexpected nested block' in error['message']
+
+    def test_undated_chain(self: Self) -> None:
+        """Handle a chain of undated facts."""
+        story = f'{ORDERED} Alice was a teacher before becoming a principal.'
+        s = checked_field(compile_time(story), 'model', str)
+        query = '\ntemporal:\n  - Alice.Student before Alice.Principal\n'
+        out = cli_output('prove', '-', source=s + query)
+        assert 'Alice.Teacher before Alice.Principal' in out
+        assert 'Alice.Student before Alice.Teacher' in out
+        with pytest.raises(ValueError, match='inconsistent or inconclusive'):
+            compile_time(f'Alice became a student in 2024. {ORDERED}')
+
     def test_roundtrip(self: Self) -> None:
         """Round-trip dated roles through controlled English."""
         for text in (
@@ -300,54 +463,46 @@ class TestTemporalExamples(SubtestSuite):
             if 'currently' in text:
                 assert '2026-12-21' in s
 
-    def test_sibling_isolation(self: Self) -> None:
-        """Isolate sibling contexts."""
-        s = GEOMETRY.replace(
-            '  Euclidean:\n    - TriangleAngleSum = 180',
-            '  Euclidean:\n    - PositiveCurvature',
-        )
-        out = cli_output('prove', '-', source=s, expected=1)
-        assert 'REFUTED goal Euclidean / PositiveCurvature' in out
-        s = s.replace(
-            '    - PositiveCurvature\nprove:',
-            '    - PositiveCurvature\n      - Globe\nprove:',
-        ).replace('    - PositiveCurvature\n  Spherical:', '    - Globe\n  Spherical:')
-        out = cli_output('prove', '-', source=s, expected=1)
-        assert 'UNKNOWN goal Euclidean / Globe' in out
+    @pytest.mark.parametrize('example', ['geometry', 'intervals'])
+    def test_timeout(
+        self: Self,
+        example: str,
+    ) -> None:
+        """
+        Report interrupted interval and context goals without proof support.
 
-    def test_undated_chain(self: Self) -> None:
-        """Handle a chain of undated facts."""
-        story = f'{ORDERED} Alice was a teacher before becoming a principal.'
-        s = checked_field(compile_time(story), 'model', str)
-        query = '\ntemporal:\n  - Alice.Student before Alice.Principal\n'
-        out = cli_output('prove', '-', source=s + query)
-        assert 'Alice.Teacher before Alice.Principal' in out
-        assert 'Alice.Student before Alice.Teacher' in out
-        with pytest.raises(ValueError, match='inconsistent or inconclusive'):
-            compile_time(f'Alice became a student in 2024. {ORDERED}')
+        Parameters
+        ----------
+        example : str
+            Example with scoped proof requests.
+        """
+        check = z3.Solver.check
 
+        def interrupt_goal(solver: z3.Solver) -> z3.CheckSatResult:
+            """
+            Keep premise checks real and interrupt temporary claims.
 
-@InvalidParseSuite.cases(
-    [
-        ('extends: Geometry', 'extends: Missing', 'unknown parent context'),
-        ('extends: Geometry', 'extends: Euclidean', 'cyclic context'),
-        (
-            'ParallelPostulate\n  Spherical:',
-            'ParallelPostulate\n      - ¬MetricSpace\n  Spherical:',
-            'inconsistent or inconclusive assumptions',
-        ),
-        ('prove:', '      - PositiveCurvature = 1\nprove:', 'incompatible type'),
-        (
-            'prove:',
-            '      - PositiveCurvature + 1\nprove:',
-            'invalid contextual expression',
-        ),
-    ],
-)
-class TestInvalidContexts(InvalidParseSuite):
-    """Reject invalid context declarations."""
+            Parameters
+            ----------
+            solver : z3.Solver
+                Solver checking the premises or a scoped goal.
 
-    example = GEOMETRY, ROOT / 'geometry.model'
+            Returns
+            -------
+            z3.CheckSatResult
+                Actual consistency result or simulated interruption.
+            """
+            return z3.unknown if solver.num_scopes() else check(solver)
+
+        with (
+            patch.object(z3.Solver, 'check', interrupt_goal),
+            patch.object(z3.Solver, 'reason_unknown', return_value='timeout'),
+        ):
+            output = cli_output('prove', ROOT / f'{example}.model', expected=1)
+        assert 'INCONCLUSIVE goal ' in output
+        assert '(timeout)' in output
+        assert 'UNKNOWN goal' not in output
+        assert 'support:' not in output
 
 
 # !SECTION

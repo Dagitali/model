@@ -9,6 +9,7 @@ Run the shared cases and check format headers and grammar productions.
 """
 
 import json
+import re
 import subprocess
 import tomllib
 from collections.abc import Callable
@@ -19,6 +20,7 @@ from typing import Self
 import pytest
 
 from modellang_core import v1
+from modellang_core.module_loading import STANDARD_LEVELS
 from modellang_core.syntax import parse
 from tests.support.cli import cli_error, cli_output, invoke, invoke_json
 from tests.support.headers import compatibility_header
@@ -168,6 +170,28 @@ class TestConformance(SubtestSuite):
                 ),
                 version,
             )
+
+    def test_standard_imports(self: Self) -> None:
+        """Match bundled modules to the loader, grammar, and specification."""
+        spec = ROOT / 'spec'
+        grammar = (spec / 'model.ebnf').read_text(encoding='utf8')
+        standard = re.search(r'(?m)^standard\s*=([^;]+);', grammar)
+        assert standard
+        names = re.findall(r'"([^"]+)"', standard[1])
+        assert sorted(names) == sorted(STANDARD_LEVELS)
+
+        library = ROOT / 'modellang_core/stdlib'
+        bundled = []
+        for path in library.glob('*.model'):
+            text = path.read_text(encoding='utf8')
+            namespace = re.search(r'(?m)^namespace: (\w+)$', text)
+            assert namespace, path
+            bundled.append((f'std.{path.stem}', namespace[1]))
+        assert sorted(name for name, _ in bundled) == sorted(names)
+
+        reference = (spec / 'SPEC.md').read_text(encoding='utf8')
+        rows = re.findall(r'(?m)^\| (std\.\w+) \| (\w+) \|', reference)
+        assert sorted(rows) == sorted(bundled)
 
     def test_unscheduled_milestone(self: Self) -> None:
         """Require a focus and an acceptance example for an unnumbered plan."""

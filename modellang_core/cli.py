@@ -23,7 +23,8 @@ from pathlib import Path
 from .diagnostics import error, lint
 from .execution import execute_commands as execute_commands
 from .execution import run as run
-from .logic import ID, TERM, Atom
+from .lexical import HORN_TERM, ID
+from .logic.horn import Atom
 from .syntax import (
     CURRENT_HEADERS,
     document_level,
@@ -71,14 +72,17 @@ def encode(
         if m := re.fullmatch(rf'Every ({ID}) is (?:a|an) ({ID})\.', s):
             a, b = m.groups()
             out = f'rule english_{n}: if ?x is a {a} then ?x is a {b}.'
-        elif m := re.fullmatch(rf'Every ({ID}) has ({ID}) ({TERM})\.', s):
+        elif m := re.fullmatch(rf'Every ({ID}) has ({ID}) ({HORN_TERM})\.', s):
             a, p, y = m.groups()
             out = f'rule english_{n}: if ?x is a {a} then ?x has {p} {y}.'
-        elif m := re.fullmatch(rf'Is ({TERM}) (?:a|an) ({ID})\?', s):
+        elif m := re.fullmatch(rf'Is ({HORN_TERM}) (?:a|an) ({ID})\?', s):
             out = f'prove {m[1]} is a {m[2]}.'
-        elif m := re.fullmatch(rf'Does ({TERM}) have ({ID}) ({TERM})\?', s):
+        elif m := re.fullmatch(rf'Does ({HORN_TERM}) have ({ID}) ({HORN_TERM})\?', s):
             out = f'prove {m[1]} has {m[2]} {m[3]}.'
-        elif re.fullmatch(rf'{TERM} (?:is (?:a|an) {ID}|has {ID} {TERM})\.', s):
+        elif re.fullmatch(
+            rf'{HORN_TERM} (?:is (?:a|an) {ID}|has {ID} {HORN_TERM})\.',
+            s,
+        ):
             out = s.replace(' is an ', ' is a ')
         else:
             raise ValueError(f'line {n}: unsupported English sentence')
@@ -188,9 +192,15 @@ FILE_HELP = {
         'Review proposals from a trusted local adapter.',
     ),
     'import': ('FILE [--format FORMAT]', 'Read a supported RDF graph.'),
-    'export': ('FILE [--format FORMAT] [--project]', 'Export a graph or Lean source.'),
-    'diff': ('FILE OTHER', 'Show changes between ontology graphs.'),
-    'graph': ('FILE [--project]', 'Print an HTML view of the RDF graph.'),
+    'export': (
+        'FILE [--format FORMAT] [--project]',
+        'Export a graph or Lean source. For a partial RDF graph, use --project.',
+    ),
+    'diff': ('FILE OTHER', 'Compare two ontologies within the RDF graph profile.'),
+    'graph': (
+        'FILE [--project]',
+        'Print an HTML view of the RDF graph. Use --project to allow omissions.',
+    ),
     'compile': ('FILE', 'Write an intermediate representation and module lock.'),
     'roundtrip': ('FILE', 'Check a language round trip.'),
     'reason': ('FILE', 'Explain class membership consequences.'),
@@ -206,12 +216,23 @@ FILE_HELP = {
 }
 HELP_TOPICS = {
     'lsp': 'usage: model lsp\nStart the MODEL language server on standard input and output.',
-    'prove': 'usage: model prove FILE [--certificate]\nCheck proof obligations. Add --certificate for a portable Horn proof.',
-    'run': "usage: model run FILE\nExecute the ontology's queries, evaluations and proofs.",
+    'prove': 'usage: model prove FILE [--certificate]\nCheck proof obligations. Add --certificate for a portable signed Horn proof.',
+    'run': "usage: model run FILE\nExecute the ontology's queries, evaluations, and proofs.",
     'check': 'usage: model check FILE\nValidate syntax and premises without requiring every goal to hold.',
     'lint': 'usage: model lint FILE [--json]\nReport problems and warnings in a source file.',
-    'verify': 'usage: model verify PROOF [--against SOURCE]\nReplay a certificate or check it against the original source.',
-    'explain': 'usage: model explain FILE [--level beginner|formal] [--format text|latex]\nShow the steps of a Horn proof.',
+    'verify': (
+        'usage: model verify PROOF [--against SOURCE]\n'
+        '       model verify LOCK --against SOURCE\n'
+        'Replay a signed Horn certificate or compare a module lock with its source.\n'
+        'For proofs, --against requires the regenerated payload, including the proof steps.\n'
+        'Use model construct SOURCE --check PROOF to check an alternative derivation.'
+    ),
+    'explain': (
+        'usage: model explain FILE [--level beginner|formal] [--format text|latex] [--max-rows N]\n'
+        'Show Horn proof steps or explain propositional arguments and counterexamples.\n'
+        'LaTeX is available only for Horn proofs. --max-rows applies only to propositional arguments.\n'
+        'A completed explanation exits with status 0, even for an INVALID argument.'
+    ),
 }
 ACTIONS = [name for name in HELP_TOPICS if name != 'lsp'] + list(FILE_HELP)
 HELP_TOPICS.update(
@@ -220,6 +241,7 @@ HELP_TOPICS.update(
         for name, (args, detail) in FILE_HELP.items()
     },
 )
+
 # Only import registered modules. Most handlers consume the command name here.
 COMMAND_MODULES = {
     'repl': '.repl',
@@ -233,9 +255,10 @@ COMMAND_MODULES = {
     'computer-science': '.tech.computer_science',
     'category': '.math.category',
     'causal': '.causal',
-    'fuzzy': '.fuzzy',
-    'information': '.information',
+    'fuzzy': '.logic.fuzzy',
+    'information': '.math.information',
     'infer': '.reasoning',
+    'truth-table': '.logic.truth_tables',
     'sdk': '.protocol',
     'self-test': '.selftest',
     'construct': '.construct',
@@ -243,7 +266,7 @@ COMMAND_MODULES = {
     'analogy': '.analogy',
     'document': '.document',
     'lean': '.lean',
-    'search': '.search',
+    'search': '.search_cli',
     'discover': '.discovery',
     'conjecture': '.discovery',
     'refute': '.discovery',
@@ -307,7 +330,7 @@ def main(
   model --version           Print the installed version
 
 Proofs and exploration
-  construct  explore  search  discover  conjecture  refute  analogy
+  construct  explore  search  truth-table  discover  conjecture  refute  analogy
 Language and data
   si  physics  chemistry  biology  geology  meteorology  astronomy  computer-science
   category  causal  fuzzy  information  infer  sdk  self-test
@@ -384,13 +407,17 @@ Project commands
         dest='fmt',
         help='graph formats, lean (export), text or latex (explain)',
     )
-    flag('--project', help='omit unsupported premises from graph output')
+    flag(
+        '--project',
+        help='omit unsupported declarations and premises from graph output',
+    )
     cli.add_argument(
         '--against',
         type=Path,
         help='compare certificate or lock against this source',
     )
     flag('--certificate', help='write a replayable .modelproof')
+    cli.add_argument('--max-rows', type=int, help='propositional explanation row limit')
     cli.add_argument('--level', choices=['beginner', 'formal'])
     flag('--semantic', help='enable contextual translation')
     cli.add_argument('--accept', help='numbered review selections, e.g. 1,3')
@@ -419,6 +446,8 @@ Project commands
         cli.error('--certificate requires prove')
     if args.against and args.action != 'verify':
         cli.error('--against requires verify')
+    if args.max_rows is not None and args.action != 'explain':
+        cli.error('--max-rows requires explain')
     if args.level and args.action != 'explain':
         cli.error('--level requires explain')
     if args.action == 'explain' and args.fmt not in (None, 'latex', 'text'):

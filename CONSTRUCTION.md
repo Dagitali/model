@@ -86,10 +86,14 @@ uv run model construct "$d/geometry.model" --check resumed.modelproof
 uv run model verify resumed.modelproof
 ```
 
-The session file records the focus, the source manifest digest, and each goal's steps.  Resume
-reloads the source and imported modules, checks the digest, and reconstructs each step from
-available applications.  Even a comment edit changes the manifest.  A session is a draft.  Export
-requires all claims to pass the standalone Horn checker.
+The session file records the one-based focus, the source manifest digest, and each goal's steps.
+Resume reloads the source and imported modules, checks the digest, and reconstructs each step from
+available applications.  LF, CRLF, and CR line endings produce the same lock in files and editor
+buffers.  Changing a comment or adding a final newline changes the lock.
+
+A draft does not contain the ontology.  If you start with unsaved edits, save the matching source
+and imports before resuming from disk.  Export requires all claims to pass the standalone Horn
+checker.  Use `--check` with the source and certificate alone, without `--resume` or `--do`.
 
 | Command | What it checks |
 | --- | --- |
@@ -109,15 +113,25 @@ requires all claims to pass the standalone Horn checker.
 | `next` | Apply one verified hint. |
 | `undo`, `reset` | Remove one step or clear the active goal's derivation. |
 | `save PATH`, `export PATH` | Write a draft or a completed certificate. |
-| `:help [TOPIC]`, `quit` | Print commands or leave without automatically saving. |
+| `:help [TOPIC]` or `help [TOPIC]` | List commands or explain one command. |
+| `quit` | Leave the proof prompt or stop processing batch commands without automatically saving. |
 
 The prompt uses one-based numbers.  Certificate references are zero-based.  If several bindings of
 the same rule yield the same conclusion, MODEL shows one witness.  When several conclusions are
 possible, select by number.  Try `uv run model construct examples/sets.model` and type choices.
 
-An interactive session or a batch of repeated --do commands exits with 0 when complete, 1 when goals
-remain open, and 2 for a batch or file error.  A successful save of an unfinished draft still leaves
-goals open.  Interactive errors leave the prompt available for corrections.
+Separate the command from its argument with spaces or tabs.  Paths can contain spaces.  In a shell,
+quote each complete `--do` argument.  For example, this batch exits with 1 because the proof remains
+open.  The final `next` never runs.
+
+```sh
+uv run model construct examples/construct/geometry.model --do 'apply as_rhombus' --do quit --do next
+```
+
+`model construct` exits with 0 when complete, 1 when goals remain open, and 2 for a startup,
+certificate check, or batch error.  Saving an unfinished draft leaves its goals open.  Interactive
+command errors leave the prompt available for corrections.  In the [MODEL shell], `quit` or `:back`
+returns to the ontology prompt.  Use `:quit` to exit the shell.
 
 ## Python
 
@@ -127,17 +141,25 @@ from modellang_core import ProofSession
 session = ProofSession("examples/construct/geometry.model")
 session.apply("as_rhombus")
 for goal in session.goals():
-    session.focus(goal["number"])
+    number = goal["number"]
+    assert isinstance(number, int)
+    session.focus(number)
     while suggestion := session.hint():
-        session.apply(suggestion["number"])
+        choice = suggestion["number"]
+        assert isinstance(choice, int)
+        session.apply(choice)
 assert session.complete
 proof = session.certificate()
 session.verify(proof)
 ```
 
+`hint()` leaves the draft unchanged.  It returns `None` for both a finished goal and a goal that the
+available rules cannot reach.  Inspect each goal's `done` flag to distinguish the two.  Use
+`session.save(path)` to write a draft and `ProofSession.resume(source_path, path)` to reopen it.
+
 ## Scope
 
-Construction uses the [portable positive Horn fragment].  Start with explicit structured theorems or
+Construction uses the [portable signed Horn fragment].  Start with explicit structured theorems or
 ground proof requests.  MODEL validates source scripts on load.  Construction starts fresh,
 including for scripted claims.  The session uses only explicit Horn rules and initial rows.  Each
 applied step is replayed before acceptance.  A hint is one verified path, with no guarantee of
@@ -145,4 +167,5 @@ minimal length.  Full closure can be expensive on large ontologies.  An unreacha
 This does not establish its negation.  For quantified formulas, induction, and specialized solvers,
 use model prove.
 
-[portable positive Horn fragment]: PROOFS.md
+[portable signed Horn fragment]: PROOFS.md
+[MODEL shell]: REPL.md#work-with-an-existing-ontology

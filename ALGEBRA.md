@@ -25,7 +25,7 @@ ontology.
 
 ## An Algebra Experiment
 
-```text
+```model
 ontology: Roots
 version: 1
 
@@ -63,7 +63,7 @@ examples/algebra/polynomials.model.
 
 ## Integer Operations
 
-```text
+```model
 ontology: Clock
 version: 1
 
@@ -93,7 +93,7 @@ theorems:
 Give a single-line formula lemma or theorem a matching entry under strategies.  Optional steps are
 propositions to be checked in order.
 
-```text
+```model
 ontology: Consecutive
 version: 1
 

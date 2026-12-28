@@ -11,7 +11,7 @@ from .client_requests import resolve_input as _input
 from .client_requests import sdk_errors, valid_expression
 from .contracts import AskResult, CheckResult, InferResult, Operation, SelectResult
 from .contracts import SDKError as SDKError
-from .logic import close, verify
+from .logic.horn import close, verify
 from .reasoning import _logic, execute
 from .routing import Request
 from .syntax import dump_ir, parse, serialize
@@ -122,7 +122,8 @@ def check(
     Returns
     -------
     CheckResult
-        Ontology name, validity, and counts of input facts and rules.
+        Ontology name, validity, and counts of compiled facts and rules
+        before inference, including rules generated from declarations.
 
     Raises
     ------
@@ -139,12 +140,13 @@ def ask(
     file: str | Path | None = None,
 ) -> AskResult:
     """
-    Ask a single ground question using REPL entailment.
+    Check whether a ground atom or propositional formula follows.
 
     Parameters
     ----------
     goal : str
-        One nonempty expression without comments or line breaks.
+        One ground atom or propositional formula on a single line without
+        comments.
     source : str, optional
         Ontology text. Supply exactly one of source and file.
     file : str or Path, optional

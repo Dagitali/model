@@ -1,0 +1,438 @@
+"""
+:mod:`modellang_core.logic.formulas` module.
+
+Resolve propositional and first-order formulas into serializable trees.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import TYPE_CHECKING, Any, Self
+
+from ..lexical import ID, REF, SOURCE_TERM, VARIABLE
+from ..parsing import LOGICAL_ALIASES, TreeParser
+from ..source_syntax import Node
+
+if TYPE_CHECKING:
+    from ..modules import Module, Signature
+
+# SECTION: CONSTANTS
+
+
+OPERATORS = {**LOGICAL_ALIASES, 'xor': '⊕', 'XOR': '⊕'}
+SECTIONS = {'propositions', 'axioms', 'definitions', 'lemmas', 'theorems'}
+TOKEN = re.compile(rf'<=>|<->|=>|->|!=|[≡∀∃¬∧∨⊕⇒⇔↔→≠=(),.]|{SOURCE_TERM}')
+
+
+# !SECTION
+
+
+# SECTION: CLASSES
+
+
+class Parser(TreeParser):
+    """Parse first-order formulas against a module's typed vocabulary."""
+
+    pattern = TOKEN
+    invalid_token = 'unexpected text {rest!r}'
+    operand = 'expression'
+    operators = OPERATORS
+    precedence = {**TreeParser.precedence, '⊕': 4, '∧': 5}
+
+    def __init__(
+        self: Self,
+        text: str,
+        module: Module,
+        signatures: dict[str, Signature],
+    ) -> None:
+        """
+        Tokenize the formula and initialize its binding environment.
+
+        Parameters
+        ----------
+        text : str
+            Source text to interpret.
+        module : Module
+            Module whose declarations are in scope.
+        signatures : dict
+            Predicate declarations available to the parser.
+
+        Raises
+        ------
+        ValueError
+            If the text contains an unexpected token.
+        """
+        self.prefer_logic_error = False
+        self.proposition_names: dict[str, str] = {}
+        self.module = module
+        self.signatures = signatures
+        self.bound: set[str] = set()
+        super().__init__(text)
+
+    def term(
+        self: Self,
+        token: str,
+    ) -> tuple[str, str]:
+        """
+        Resolve a term and its type.
+
+        Parameters
+        ----------
+        token : str
+            Source token to interpret.
+
+        Returns
+        -------
+        tuple
+            Resolved term and its type.
+
+        Raises
+        ------
+        ValueError
+            If a variable is free or the token has no valid type.
+        """
+        if token.startswith('?'):
+            if token not in self.bound:
+                raise ValueError(f'free variable {token}')
+            return token, 'individual'
+        if token.isdecimal():
+            return token, 'number'
+        if token in ('true', 'false'):
+            return token, 'Boolean'
+        return self.module.resolve(token, 'individual'), 'individual'
+
+    def predicate(
+        self: Self,
+        name: str,
+        args: list[str],
+    ) -> tuple[Any, ...]:
+        """
+        Check argument types and construct a predicate application.
+
+        Parameters
+        ----------
+        name : str
+            Identifier to look up or declare.
+        args : sequence
+            Operands in the order supplied by the caller.
+
+        Returns
+        -------
+        tuple
+            Typed atom with checked arguments.
+
+        Raises
+        ------
+        ValueError
+            If the arguments violate the predicate signature.
+        """
+        x, kind = self.term(args[0])
+        if kind != 'individual':
+            raise ValueError('expected individual subject')
+        if len(args) == 1:
+            return ('atom', 'isa', x, self.module.resolve(name, 'class'))
+        p = self.module.resolve(name, 'predicate')
+        y, kind = self.term(args[1])
+        target = self.signatures[p].range
+        expected = (
+            'Boolean'
+            if target == 'Boolean'
+            else 'number'
+            if target in ('Natural', 'PositiveInteger')
+            else 'individual'
+        )
+        if kind != expected or (target == 'PositiveInteger' and y == '0'):
+            raise ValueError(f'expected {target}, found {y}')
+        return ('atom', p, x, y)
+
+    def primary(self: Self) -> tuple[Any, ...]:
+        """
+        Parse an atomic formula, binder, or parenthesized expression.
+
+        Returns
+        -------
+        tuple
+            Expression tree for one operand.
+
+        Raises
+        ------
+        ValueError
+            If a binder or operand is invalid.
+        """
+        t = self.take()
+        op = self.operators.get(t, t)
+        if t == '(':
+            a = self.expr()
+            self.take(')')
+            return a
+        if op == '¬':
+            return ('¬', self.primary())
+        if op in ('∀', '∃'):
+            if self.peek(1) in ('.', ','):
+                self.prefer_logic_error = True
+            names = []
+            while True:
+                v = self.take()
+                if not v.startswith('?') or v in self.bound:
+                    raise ValueError(f'expected fresh bound variable, found {v}')
+                self.bound.add(v)
+                names.append(v)
+                if self.peek() != ',':
+                    break
+                self.take()
+            self.take('.')
+            body = self.expr()
+            self.bound.difference_update(names)
+            return (op, tuple(names), body)
+        if self.peek() == '(':
+            self.take()
+            args = [self.take()]
+            if self.peek() == ',':
+                self.take()
+                args.append(self.take())
+            self.take(')')
+            return self.predicate(t, args)
+        following = self.peek()
+        if (
+            following in ('', ')')
+            or self.operators.get(following, following) in self.precedence
+        ):
+            if t in ('true', 'false'):
+                return ('bool', t == 'true')
+            if not re.fullmatch(REF, t):
+                raise ValueError(f'expected proposition, found {t}')
+            self.prefer_logic_error = True
+            name = self.module.resolve(t, 'proposition')
+            self.proposition_names[name] = min(t, self.proposition_names.get(name, t))
+            return ('proposition', name)
+        p = self.take()
+        if p in ('=', '≠', '!='):
+            x, left_sort = self.term(t)
+            y, right_sort = self.term(self.take())
+            if left_sort != right_sort:
+                raise ValueError('equality requires matching sorts')
+            return ('=' if p == '=' else '≠', x, y)
+        if p == 'is_a':
+            return self.predicate(self.take(), [t])
+        if p == 'has_a':
+            p = self.take()
+        return self.predicate(p, [t, self.take()])
+
+    def references_logic(self: Self) -> bool:
+        """
+        Identify logical declarations in an ambiguous statement.
+
+        Returns
+        -------
+        bool
+            Whether the tokens refer to local or imported logical symbols.
+        """
+        for token in self.tokens:
+            alias, dot, key = token.rpartition('.')
+            owner = self.module.imports.get(alias) if dot else self.module
+            if owner and owner.symbols.get(key) in ('class', 'individual', 'predicate'):
+                return True
+        return False
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
+def normalized(
+    t: tuple[Any, ...],
+) -> tuple[Any, ...]:
+    """
+    Normalize variable names for structural comparison of formulas and rules.
+
+    Parameters
+    ----------
+    t : tuple
+        Parsed formula or rule, optionally wrapped in a feature tuple.
+
+    Returns
+    -------
+    tuple
+        Tree with variables numbered in binding or first occurrence order.
+    """
+
+    def walk(
+        term: object,
+        names: dict[str, str],
+    ) -> object:
+        """
+        Rename variables within the current scope.
+
+        Parameters
+        ----------
+        term : object
+            Nested tuple or leaf to visit.
+        names : dict
+            Variable names visible at this point in the tree.
+
+        Returns
+        -------
+        object
+            Renamed term with the original structure.
+        """
+        if isinstance(term, tuple):
+            if term and term[0] in ('∀', '∃'):
+                # Sibling quantifiers may independently reuse a variable name.
+                names = names.copy()
+            return tuple(walk(item, names) for item in term)
+        if isinstance(term, str) and term.startswith('?'):
+            return names.setdefault(term, '?' + str(len(names)))
+        return term
+
+    names: dict[str, str] = {}
+    return tuple(walk(item, names) for item in t)
+
+
+def parse_statement(
+    value: str,
+    module: Module,
+    signatures: dict[str, Signature],
+) -> tuple[Any, ...]:
+    """
+    Try closed logic before math, retaining errors for logical statements.
+
+    Parameters
+    ----------
+    value : str
+        Single-line statement body.
+    module : Module
+        Local and imported names.
+    signatures : dict
+        Predicate signatures visible in this module.
+
+    Returns
+    -------
+    tuple
+        Resolved logical or mathematical expression.
+
+    Raises
+    ------
+    ValueError
+        If neither grammar accepts the statement.
+    """
+    parser = None
+    try:
+        parser = Parser(value, module, signatures)
+        return parser.parse()
+    except ValueError as error:
+        if module.minor < 5:
+            raise
+        from ..math.expressions import Expression
+
+        try:
+            return ('math', Expression(value, module).parse())
+        except ValueError:
+            if parser and (parser.prefer_logic_error or parser.references_logic()):
+                raise error from None
+            raise
+
+
+def prepare(
+    module: Module,
+    blocks: dict[str, Node],
+) -> None:
+    """
+    Register class definitions in order so each sees only earlier definitions.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+    blocks : dict
+        Source sections indexed by header.
+
+    Raises
+    ------
+    ValueError
+        If a class definition is invalid or refers to a later definition.
+    """
+    module.formulas = []
+    if 'definitions' not in blocks:
+        return
+    for key, value, node in blocks['definitions'].mapping():
+        match = re.fullmatch(rf'({ID})\(({VARIABLE})\)', key)
+        if not match or not value:
+            node.fail('expected NewClass(?x): formula')
+        name, var = match.groups()
+        node.check(
+            name not in module.symbols,
+            'definition must introduce a fresh class',
+        )
+        parser = Parser(
+            value,
+            module,
+            module.signatures
+            | {
+                k: v
+                for dep in module.imports.values()
+                for k, v in dep.signatures.items()
+            },
+        )
+        parser.bound.add(var)
+        try:
+            body = parser.parse()
+        except ValueError as e:
+            raise ValueError(f'line {node.line}: {e}') from None
+        module.declare(name, 'class')
+        full = module.namespace + '.' + name
+        module.formulas.append(
+            (
+                'definition',
+                full,
+                ('∀', (var,), ('⇔', ('atom', 'isa', var, full), body)),
+            ),
+        )
+
+
+def collect(
+    module: Module,
+    blocks: dict[str, Node],
+) -> None:
+    """
+    Collect and type-check named formulas in a module.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+    blocks : dict
+        Source sections indexed by header.
+
+    Raises
+    ------
+    ValueError
+        If a formula fails parsing or type checking.
+    """
+    prepare(module, blocks)
+    signatures = {
+        k: v for dep in module.imports.values() for k, v in dep.signatures.items()
+    }
+    signatures.update(module.signatures)
+    labels = {r.name for r in module.program[2]} | {
+        r.name for k, r in module.program[3] if k == 'theorem'
+    }
+    for section in ('axioms', 'lemmas', 'theorems'):
+        if section not in blocks:
+            continue
+        for key, value, node in blocks[section].mapping():
+            node.check(
+                re.fullmatch(ID, key) and key not in labels,
+                'invalid or duplicate formula label',
+            )
+            labels.add(key)
+            node.check(value, 'expected a single-line closed formula')
+            try:
+                expr = parse_statement(value, module, signatures)
+            except ValueError as error:
+                node.fail(str(error))
+            module.formulas.append((section[:-1], module.namespace + '.' + key, expr))
+
+
+# !SECTION

@@ -12,15 +12,16 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self
 
-from .formulas import collect
-from .logic import ID
-from .math import expressions
+from .lexical import ID
+from .logic.formulas import OPERATORS, collect
+from .logic.horn import Program
+from .math import symbolic
 from .source_syntax import SOURCE_VERSION, Node, source_level
-from .syntax import DomainResults, serialize
+from .syntax import DomainResults, serialize, typed_facts
 from .vocabulary import read_labels
 
 if TYPE_CHECKING:
-    import sympy as sp
+    import sympy as sp  # type: ignore[import-untyped]
 
 # SECTION: CONSTANTS
 
@@ -115,25 +116,25 @@ class Module(_ModuleState):
         Declaration kind for each local name.
     signatures : dict
         Type and cardinality requirements by predicate.
-    fuzzy_proofs, probability_proofs : list of str
-        Claims in source order for the corresponding evaluator.
+    fuzzy_proofs, probability_proofs : list of Node
+        Normalized claims in source order with their original bullet lines.
     """
 
     namespace: str
-    program: tuple
+    program: Program
     extensions: str
     version: str = SOURCE_VERSION
     formulas: list[tuple[str, str, tuple[Any, ...]]] = field(default_factory=list)
     imports: dict[str, Module] = field(default_factory=dict)
     symbols: dict[str, str] = field(default_factory=dict)
     signatures: dict[str, Signature] = field(default_factory=dict)
-    fuzzy_proofs: list[str] = field(
+    fuzzy_proofs: list[Node] = field(
         default_factory=list,
         repr=False,
         compare=False,
         kw_only=True,
     )
-    probability_proofs: list[str] = field(
+    probability_proofs: list[Node] = field(
         default_factory=list,
         repr=False,
         compare=False,
@@ -288,8 +289,20 @@ class Module(_ModuleState):
             Source sections indexed by header.
         """
         _, facts, _, _ = self.program
-        for key in sorted(facts.declared):
+        for key in sorted(
+            typed_facts(facts, 'expected declared classes', 'declared').declared,
+        ):
             self.declare(key, 'class')
+        if 'propositions' in blocks:
+            for node in blocks['propositions'].children:
+                node.check(node.leaf().startswith('- '), 'use - Name for propositions')
+                name = node.text[2:]
+                node.check(name not in self.symbols, f'duplicate declaration {name}')
+                node.check(name not in OPERATORS, f'reserved proposition name {name}')
+                try:
+                    self.declare(name, 'proposition')
+                except ValueError as error:
+                    node.fail(str(error))
         if 'individuals' in blocks:
             for node in blocks['individuals'].children:
                 node.check(node.leaf().startswith('- '), 'use - Name for individuals')
@@ -333,6 +346,63 @@ class Module(_ModuleState):
                     lo,
                     hi,
                 )
+
+
+# !SECTION
+
+
+# SECTION: PROTECTED FUNCTIONS
+
+
+def _bind_constraints(
+    module: Module,
+    blocks: dict[str, Node],
+) -> None:
+    """
+    Collect symbolic declarations and validate their constraints.
+
+    Parameters
+    ----------
+    module : Module
+        Module whose declarations are in scope.
+    blocks : dict
+        Source sections indexed by header.
+
+    Raises
+    ------
+    ValueError
+        If a constraint is unsupported or ill-typed.
+    """
+    types: dict[str, str] = {}
+    labels = {r[1] for r in module.formulas} | {
+        module.namespace + '.' + r.name for r in module.program[2]
+    }
+    for section, kind in (('constraints', 'axiom'), ('goals', 'theorem')):
+        if section not in blocks:
+            continue
+        for key, expr, node in blocks[section].mapping():
+            label = module.namespace + '.' + key
+            node.check(
+                re.fullmatch(ID, key) and label not in labels,
+                'invalid or duplicate formula name',
+            )
+            labels.add(label)
+            for op, (pattern, sorts) in symbolic.PATTERNS.items():
+                if m := re.fullmatch(pattern, expr):
+                    terms = []
+                    for t, sort in zip(m.groups(), sorts, strict=True):
+                        if re.fullmatch(ID, t):
+                            node.check(
+                                t not in module.symbols
+                                and types.setdefault(t, sort) == sort,
+                                f'conflicting type for {t}',
+                            )
+                            t = module.namespace + '.' + t
+                        terms.append(t)
+                    module.formulas.append((kind, label, ('symbolic', op, *terms)))
+                    break
+            else:
+                raise ValueError(f'line {node.line}: unsupported constraint {expr}')
 
 
 # !SECTION
@@ -400,15 +470,19 @@ def bind(
 
         concepts.signatures(module)
     if module.minor >= 19:
-        from . import contexts, spatial, temporal
+        from . import spatial, temporal
+        from .logic import contexts
 
-        module.contexts = contexts.collect(blocks)
-        module.context_results = contexts.evaluate(module.contexts)
+        locations: dict[tuple[str, str], Node] = {}
+        module.contexts = contexts.collect(blocks, locations=locations)
+        module.context_results = contexts.evaluate(module.contexts, locations=locations)
         temporal.install(module, blocks)
         if 'spatial' in blocks:
             spatial.install(module, blocks['spatial'])
     if module.minor >= 5:
-        expressions.setup(module, blocks)
+        from .math.expressions.validation import setup as setup_expressions
+
+        setup_expressions(module, blocks)
     if module.minor >= 6:
         from .math import algebra
 
@@ -418,11 +492,9 @@ def bind(
         if module.minor >= 17:
             concepts.exclusions(module)
         if module.minor >= 18:
-            from . import symbolic
-
-            symbolic.collect(module, blocks)
+            _bind_constraints(module, blocks)
     if module.minor >= 6:
-        from . import strategies
+        from .logic.proofs import strategies
 
         strategies.collect(module, blocks)
     if module.minor >= 8:

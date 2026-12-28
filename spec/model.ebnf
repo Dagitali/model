@@ -10,7 +10,7 @@ analogyPlan = "ontology", ":", id, NL, "version", ":", version, NL,
               "map", block, correspondence, { correspondence }, DEDENT,
               [ "theorems", block, "-", id, NL, { "-", id, NL }, DEDENT ], DEDENT ;
 correspondence = id, ":", id, NL ;
-section = header | imports | classes | individuals | signatures | hierarchy
+section = header | imports | classes | individuals | propositions | signatures | hierarchy
         | properties | assertions | implications | queries | table | formulas
         | values | finiteMap | symbols | algebra | strategies | vocabulary | identity | provenance | uncertain | symbolic
         | timeline | intervals | ordering | temporal | contexts | scopedProofs | spatial
@@ -150,10 +150,11 @@ probabilitySection = "random_variables", block, variableTable, {variableTable}, 
     | "causal", block, causalGraph, {causalGraph}, DEDENT
     | "bayesian", block, bayesModel, {bayesModel}, DEDENT
     | "claims", block, quotedClaim, {quotedClaim}, DEDENT ;
-exactNumber = ["-"], (decimal | numeral, "/", numeral) ;
-variableTable = id, block, "distribution[", numeral, "]{value,probability}", block,
+(* A denominator must be nonzero. Leading zeros do not change the value. *)
+exactNumber = ["-"], digits, [("." | "/"), digits] ;
+variableTable = id, block, "distribution[", digits, "]{value,probability}", block,
     outcomeRow, {outcomeRow}, DEDENT, DEDENT ;
-jointTable = id, block, "distribution[", numeral, "]{", id, ",", id, ",probability}", block,
+jointTable = id, block, "distribution[", digits, "]{", id, ",", id, ",probability}", block,
     jointRow, {jointRow}, DEDENT, DEDENT ;
 jointRow = exactNumber, ",", exactNumber, ",", exactNumber, NL ;
 outcomeRow = exactNumber, ",", exactNumber, NL ;
@@ -176,9 +177,15 @@ priorRow = id, ":", exactNumber, NL ;
 likelihood = id, block, (priorRow, "not", priorRow | "not", priorRow, priorRow), DEDENT ;
 observation = "-", ["not"], id, NL ;
 quotedClaim = id, ":", ? canonical expression from the probability translator ?, NL ;
-probEvent = ? Boolean fragment of modalFormula without modal operators ?,
-    [ "given", ? Boolean event ? ] ;
-informationInput = id | ? Boolean event over weighted worlds ? ;
+(* Event connectives have the same aliases and precedence as in modalFormula. *)
+eventFormula = eventImplication, {"⇔", eventImplication} ;
+eventImplication = eventDisjunction, ["⇒", eventImplication] ;
+eventDisjunction = eventConjunction, {"∨", eventConjunction} ;
+eventConjunction = eventUnary, {"∧", eventUnary} ;
+eventUnary = "¬", eventUnary | "(", eventFormula, ")" | id, ["(", id, ")"] ;
+probEvent = eventFormula, ["given", eventFormula] ;
+(* A bare name selects a declared variable before a weighted event. *)
+informationInput = eventFormula ;
 probCall = "probability", "(", probEvent, ")"
     | "entropy", "(", informationInput, ")"
     | ("joint_entropy" | "mutual_information"), "(", informationInput, ",", informationInput, ")"
@@ -190,29 +197,38 @@ probCall = "probability", "(", probEvent, ")"
 probTerm = probCall | exactNumber | "(", probExpr, ")" ;
 probProduct = probTerm, {"*", probTerm} ;
 probExpr = probProduct, {("+" | "-"), probProduct} ;
-independence = "independent", "(", ? Boolean event ?, ",", ? Boolean event ?, ")" ;
+independence = "independent", "(", eventFormula, ",", eventFormula, ")" ;
 probGoal = independence | probExpr, comparisonOperator, probExpr ;
 modal = "modal", block, modalField, {modalField}, DEDENT ;
-modalField = ("actual" | "system" | "valuation"), ":", id, NL | "domain", ":", modalList, NL ;
+modalField = "actual", ":", id, NL
+           | "system", ":", ("K" | "D" | "T" | "B" | "S4" | "S5"), NL
+           | "valuation", ":", ("open" | "complete"), NL
+           | "domain", ":", modalList, NL ;
 modalList = "[", [id, {",", id}], "]" ;
 worlds = "worlds", block, world, {world}, DEDENT ;
 world = id, block, worldField, {worldField}, DEDENT ;
 worldField = "weight", ":", exactNumber, NL | "facts", (":", modalList, NL | modalBody) | "context", ":", id, NL | "at", ":", civilDay, NL ;
 accessibility = "accessibility", block, successors, {successors}, DEDENT ;
 agents = "agents", block, agentDecl, {agentDecl}, DEDENT ;
-agentDecl = id, block, agentField, [agentField], DEDENT ;
-agentField = "knowledge", block, knowledgeCell, {knowledgeCell}, DEDENT
-           | "belief", ":", modalList, NL
-           | "belief", block, successors, {successors}, DEDENT ;
-knowledgeCell = "-", modalList, NL ;
+agentDecl = id, block, (knowledgeRelation, [beliefRelation] | beliefRelation, [knowledgeRelation]), DEDENT ;
+knowledgeRelation = "knowledge", block, knowledgeCell, {knowledgeCell}, DEDENT ;
+knowledgeCell = "-", agentAlternatives, NL ;
+beliefRelation = "belief", (":", agentAlternatives, NL | block, beliefRow, {beliefRow}, DEDENT) ;
+beliefRow = id, ":", agentAlternatives, NL ;
+agentAlternatives = "[", id, {",", id}, "]" ;
 successors = id, ":", modalList, NL ;
 counterfactuals = "counterfactuals", block, scenario, {scenario}, DEDENT ;
 scenario = id, block, scenarioField, {scenarioField}, DEDENT ;
-scenarioField = ("from" | "select"), ":", id, NL | ("assuming" | "rules" | "infer"), modalBody ;
+(* Each scenario needs assuming and infer, plus rules or select or both. *)
+scenarioField = "from", ":", id, NL | "select", ":", "accessible", NL
+              | ("assuming" | "rules" | "infer"), modalBody ;
 laws = "laws", modalBody ;
 modalBody = block, modalBullet, {modalBullet}, DEDENT ;
 modalBullet = "-", modalFormula, NL ;
-modalFormula = modalUnary, { ("⇔" | "⇒" | "∨" | "∧"), modalUnary } ;
+modalFormula = modalImplication, { "⇔", modalImplication } ;
+modalImplication = modalDisjunction, [ "⇒", modalImplication ] ;
+modalDisjunction = modalConjunction, { "∨", modalConjunction } ;
+modalConjunction = modalUnary, { "∧", modalUnary } ;
 modalUnary = id, ("knows" | "believes"), modalUnary
            | ("□" | "◇" | "@" | "¬" | "contingently" | "impossibly"), modalUnary
            | "(", modalFormula, ")" | condition | id, "(", id, ")" | id, "⊆", id ;
@@ -222,21 +238,28 @@ subjectHistory = id, block, datedRole, {datedRole}, DEDENT ;
 datedRole = id, block, (bounds | "undated", NL), DEDENT ;
 intervals = "intervals", block, period, {period}, DEDENT ;
 period = id, block, bounds, DEDENT ;
-bounds = "at", ":", civilDay, NL | "from", ":", civilDay, NL, "until", ":", (civilDay | "present"), NL ;
+bounds = "at", ":", civilDay, NL | startBound, endBound | endBound, startBound ;
+startBound = "from", ":", civilDay, NL ;
+endBound = "until", ":", (civilDay | "present"), NL ;
 civilDay = ? ISO Gregorian date YYYY-MM-DD ? ;
 ordering = "ordering", block, precedence, {precedence}, DEDENT ;
-precedence = "-", ref, "before", ref, NL ;
+timelineEntry = id, ".", id ;
+precedence = "-", timelineEntry, "before", timelineEntry, NL ;
 temporal = "temporal", block, timeGoal, {timeGoal}, DEDENT ;
-timeGoal = "-", ref, ("before" | "after" | "during" | "overlaps" | "starts" | "finishes" | "meets" | "equals"), ref, NL ;
+timeGoal = "-", timeRef, ("before" | "after" | "during" | "overlaps" | "starts" | "finishes" | "meets" | "equals"), timeRef, NL ;
+timeRef = id | timelineEntry ;
 contexts = "contexts", block, scope, {scope}, DEDENT ;
-scope = id, block, scopeField, {scopeField}, DEDENT ;
-scopeField = "extends", ":", id, NL | "assumes", block, scopedClaim, {scopedClaim}, DEDENT ;
+scope = id, block, (contextParent, [contextAssumptions] | contextAssumptions, [contextParent]), DEDENT ;
+contextParent = "extends", ":", id, NL ;
+contextAssumptions = "assumes", block, scopedClaim, {scopedClaim}, DEDENT ;
 scopedProofs = "prove", block, scopedGoals, {scopedGoals}, DEDENT ;
 scopedGoals = id, (block, scopedClaim, {scopedClaim}, DEDENT | modalBody) ;
 scopedClaim = "-", [condition, {"∧", condition}, "⇒"], condition, NL ;
 condition = ["¬"], id | id, ("=" | ">" | "<" | "≥" | "≤" | "≠"), ["-"], digits ;
 spatial = "spatial", block, spaceDomain, {spaceDomain}, DEDENT ;
-spaceDomain = ref, ":", "[", id, {",", id}, "]", NL ;
+spaceDomain = ref, ":", "[", spatialPredicate, {",", spatialPredicate}, "]", NL ;
+spatialPredicate = "inside" | "contains" | "left_of" | "right_of" | "above" | "below"
+                 | "adjacent_to" | "intersects" | "disjoint_from" ;
 symbolic = ("constraints" | "goals"), block, constraint, {constraint}, DEDENT ;
 constraint = id, ":", openFormula, NL ;
 openFormula = intTerm, ">", intTerm | digits, "∣", intTerm
@@ -264,7 +287,11 @@ label = ? Unicode word, optionally followed by words, spaces, apostrophes and hy
 imports = "imports", block, import, { import }, DEDENT ;
 import = id, ":", ( relativePath | standard | packageImport ), NL ;
 packageImport = "pkg.", ? lowercase package name from model.toml ? ;
-standard = "std.logic" | "std.sets" | "std.numbers" | "std.algebra" | "std.geometry" | "std.relations" | "std.functions" | "std.number_theory" | "std.probability" | "std.statistics" ;
+standard = "std.algebra" | "std.astronomy" | "std.biology" | "std.category"
+         | "std.chemistry" | "std.computer_science" | "std.functions" | "std.geology"
+         | "std.geometry" | "std.logic" | "std.meteorology" | "std.number_theory"
+         | "std.numbers" | "std.physics" | "std.probability" | "std.relations"
+         | "std.sets" | "std.si" | "std.statistics" ;
 classes = "classes", block, class, { class }, DEDENT ;
 class = [ "-" ], id, ( [ ":" ], NL | block, (class, { class } | classField, { classField }), DEDENT ) ;
 classField = ("is" | "equivalent_to" | "disjoint_with" | "implies"), ":", (ref | "[", ref, {",", ref}, "]"), NL
@@ -273,6 +300,8 @@ classField = ("is" | "equivalent_to" | "disjoint_with" | "implies"), ":", (ref |
            | "iff", ":", "true", NL ;
 slot = id, ":", ("Natural" | "PositiveInteger" | "Boolean"), NL ;
 fixedValue = id, ":", ("true" | "false" | digits), NL ;
+propositions = "propositions", block, proposition, { proposition }, DEDENT ;
+proposition = "-", id, NL ;
 individuals = "individuals", block, individual, { individual }, DEDENT ;
 individual = "-", id, NL ;
 signatures = ("attributes" | "relations"), block, signature, {signature}, DEDENT ;
@@ -311,9 +340,10 @@ definition = id, "(", variable, ")", ":", formula, NL ;
 statement = id, ":", (formula | expression), NL ;
 formula = implication, { "⇔", implication } ;
 implication = disjunction, [ "⇒", implication ] ;
-disjunction = conjunction, { "∨", conjunction } ;
+disjunction = exclusive, { "∨", exclusive } ;
+exclusive = conjunction, { "⊕", conjunction } ;
 conjunction = primary, { "∧", primary } ;
-primary = term, ("=" | "≠"), term | ref, "(", term, [",", term], ")"
+primary = ref | "true" | "false" | term, ("=" | "≠"), term | ref, "(", term, [",", term], ")"
         | term, "is_a", ref | term, ["has_a"], ref, term
         | "(", formula, ")" | "¬", primary
         | quantifier, variable, {",",variable}, ".", formula ;
@@ -358,8 +388,13 @@ arguments = expression, {",", expression} ;
 numericType = "Natural" | "Integer" | "Rational" | "Real" | "ℕ" | "ℤ" | "ℚ" | "ℝ" ;
 
 legacy = "ontology", id, ".", NL, "version", ":", version, NL, { legacyStatement, ".", NL } ;
-legacyStatement = ["prove"], atom | ("rule" | "theorem"), id, ":", "if", body, "then", atom
-                | "select", variable, {",",variable}, "where", body ;
+legacyStatement = ["prove"], legacyAtom
+                | ("rule" | "theorem"), id, ":", "if", legacyBody, "then", legacyAtom
+                | "select", variable, {", ", variable}, "where", legacyBody ;
+legacyBody = legacyAtom, { "and", legacyAtom } ;
+legacyAtom = legacyTerm, "is a", id | legacyTerm, "has", legacyRole, legacyTerm ;
+legacyRole = ? identifier other than isa ? ;
+legacyTerm = variable | id | numeral ;
 block = ":", NL, INDENT ;
 term = variable | constant ;
 constant = ref | numeral ;
