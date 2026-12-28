@@ -51,6 +51,21 @@ class TestLearning(ReplSuite):
         assert before == self.shell.source
         assert 'PROVED' in self.send(':approve 1')
 
+    def test_fact_and_rule_name_collision(self: Self) -> None:
+        """Keep an unrelated rule out of a marked fact's proof and impact."""
+        self.send(*FACT, ':learn', ':approve 1')
+        self.send(':rule assumption_1: ?x is_a Rectangle ⇒ ?x is_a Polygon')
+        report = self.send('Is Tile a polygon?', 'Why?')
+        assert 'PROVED' in report
+        assert 'ASSUMPTION 1' not in report
+        assert 'ASSUMPTION 1' in self.send('Is Tile a rhombus?', 'Why?')
+        preview = self.send(':impact 1')
+        assert 'STILL PROVED · Tile is_a Polygon' not in preview
+        assert 'NO LONGER DERIVED · Tile is_a Rhombus' in preview
+        self.send(':retract 1')
+        assert 'PROVED' in self.send('Is Tile a polygon?')
+        assert 'UNKNOWN' in self.send('Is Tile a rhombus?')
+
     def test_ground(self: Self) -> None:
         """Suggest a ground premise."""
         report = self.send(*FACT, ':learn')
