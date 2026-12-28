@@ -122,7 +122,8 @@ def check(
     Returns
     -------
     CheckResult
-        Ontology name, validity, and counts of input facts and rules.
+        Ontology name, validity, and counts of compiled facts and rules
+        before inference, including rules generated from declarations.
 
     Raises
     ------
