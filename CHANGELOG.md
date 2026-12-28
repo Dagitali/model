@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Locate invalid context parents, inheritance cycles, malformed assumptions, and mistyped goals at
+  the offending declaration.  Clarify which context fields are required.
 - Check for conflicting intersections and disjointness only when both predicates are declared under
   `spatial` in the same namespace.  Ordinary relations keep their declared behavior.
 - Reject nested dates under `undated` instead of silently discarding them.  Clarify timeline

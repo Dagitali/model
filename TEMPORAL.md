@@ -123,16 +123,25 @@ adds PositiveCurvature.  Each solver receives only the named context and its anc
 angle sums follow from the supplied laws.  This example does not derive those laws from geometric
 first principles.
 
-Each context accepts one extends parent and a list under assumes.  Write a Boolean name, a negated
-name such as ¬ParallelPostulate, or an integer comparison using =, ≠, <, >, ≤, or ≥.  A conditional
-takes a conjunction of these conditions followed by ⇒ and one conclusion.  Context symbols are local
-to this reasoning system, separate from global ontology predicates and symbolic constraints.  The
-scoped prove mapping assigns lists of obligations to contexts.  Use proofs for additional ordinary
-ground claims.
+A context needs an `extends` parent, a nonempty `assumes` list, or both.  Each field may appear
+once, in either order.  The parent can be declared later in the same module.  A child inherits all
+ancestor assumptions.  It does not inherit their proof requests.
 
-MODEL rejects cycles, missing parents, and inconsistent premises.  Only the entry module runs its
-goals.  Support for a contextual proof or refutation identifies assumptions and their owning
-contexts.  A solver support set need not be unique or minimal.
+Write a Boolean name, a negated name such as `¬ParallelPostulate`, or an integer comparison such as
+`TriangleAngleSum = 180`.  Put a space on each side of the operator (`=`, `≠`, `<`, `>`, `≤`, or
+`≥`).  A conditional takes one or more conditions joined by `∧`, followed by `⇒` and one conclusion.
+Each symbol must keep the same type within a context and its inherited assumptions.  Context symbols
+are separate from global ontology predicates and symbolic constraints.  The scoped `prove` mapping
+assigns lists of obligations to contexts.  Use `proofs` for additional ordinary ground claims.
+
+Run `model lint FILE --json` to locate invalid declarations.  For example, changing
+`extends: Geometry` to `extends: Missing` in the geometry example reports `E001` on that `extends`
+line.  Using `TriangleAngleSum` as a Boolean goal conflicts with the inherited integer comparisons
+and points to the goal itself.
+
+MODEL rejects cycles, missing parents, and inconsistent premises.  Only the entry module’s goals
+appear in the proof report.  Support for a contextual proof or refutation identifies assumptions and
+their owning contexts.  A solver support set need not be unique or minimal.
 
 Context and interval goals use the same verdicts.  Each solver check has a three-second limit.
 
