@@ -137,6 +137,9 @@ normalized meanings are specified in NATURAL_LANGUAGE.md.
 - Signatures require domain and range once each.  Cardinality is optional, defaults to 0..*, and
   uses inclusive integer bounds.  Relations target classes and attributes target Natural,
   PositiveInteger, or Boolean.  Properties with distinct values accumulate.
+- Spatial predicates opt into the rules in [Time and context].  When both `intersects` and
+  `disjoint_from` are spatial predicates in the same namespace, their closures must not share a
+  pair.  An ordinary relation with either name does not participate in this check.
 - Facts and proofs are ground.  Head variables and projected variables must occur in the body.  A
   rule uses given/infer or if/then, a structured theorem uses given/prove or if/then, and a query
   uses select/where.  Lists of conditions are conjunctions.  Multiple rule conclusions expand to
