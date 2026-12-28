@@ -53,15 +53,41 @@ def assumptions(
     Yields
     ------
     tuple
-        Assumption number, section, and statement.
+        One-based source line, assumption number, and statement.
+    """
+    for line, number, statement, _ in labeled_assumptions(text, ''):
+        yield line, number, statement
+
+
+def labeled_assumptions(
+    text: str,
+    namespace: str,
+) -> Iterator[tuple[int, str, str, str]]:
+    """
+    Match each marked premise to its Horn proof label.
+
+    Parameters
+    ----------
+    text : str
+        Source containing assumption markers.
+    namespace : str
+        Owning module name, or an empty string for unqualified proofs.
+
+    Yields
+    ------
+    tuple
+        Source line, assumption number, statement, and proof label.
+        Facts use their line number and rules use their declared name.
     """
     for i, line in enumerate(text.splitlines(), 1):
         if m := MARKER.fullmatch(line):
             entry = m[1]
             if entry.startswith('- '):
-                yield i, m[2], entry[2:]
+                yield i, m[2], entry[2:], f'{namespace} fact line {i}'.strip()
             elif entry.startswith(f'assumption_{m[2]}:'):
-                yield i, m[2], entry.partition(':')[2].strip()
+                name, _, statement = entry.partition(':')
+                label = f'{namespace}.{name}' if namespace else name
+                yield i, m[2], statement.strip(), label
 
 
 def support(
@@ -97,12 +123,10 @@ def support(
         used.add(payload['facts'].index(claim['goal']))
     labels = {facts[tuple(a)] for j, a in enumerate(payload['facts']) if j in used}
     prefix = getattr(facts, 'schema', {}).get('namespace', '')
-    rules = {name for name, _, _ in steps}
-    for line, n, entry in assumptions(getattr(facts, 'original', '')):
-        if (
-            f'{prefix} fact line {line}'.strip() in labels
-            or (prefix + '.' if prefix else '') + f'assumption_{n}' in rules
-        ):
+    labels.update(name for name, _, _ in steps)
+    source = getattr(facts, 'original', '')
+    for _, n, entry, label in labeled_assumptions(source, prefix):
+        if label in labels:
             yield f'ASSUMPTION {n} · {entry}'
 
 
