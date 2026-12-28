@@ -149,6 +149,29 @@ def check_boundaries(root: Path) -> None:
         if CLIENTS.intersection(route[-1].split('.')[1:]):
             raise AssertionError('Reasoning imports client: ' + ' -> '.join(route))
 
+    syntax = f'{root.name}.source_syntax'
+    readers = (
+        f'{root.name}.{module}'
+        for module in (
+            'analogy',
+            'discovery',
+            'logic.modal',
+            'math.probability',
+            'temporal',
+            'time_language',
+        )
+    )
+    for route in dependency_paths(eager, readers):
+        if route[-1] in {f'{root.name}.logic.contexts', f'{root.name}.logic.prover'}:
+            raise AssertionError(
+                'List reader loads proof engine: ' + ' -> '.join(route),
+            )
+    for route in dependency_paths(eager, [syntax, f'{root.name}.logic.contexts']):
+        if route[-1] in {f'{root.name}.logic.horn', f'{root.name}.logic.prover'}:
+            raise AssertionError(
+                'Source parsing loads proof engine: ' + ' -> '.join(route),
+            )
+
     recurrence = [f'{root.name}.math.{name}' for name in ('induction', 'sequences')]
     consumers = {f'{root.name}.{name}' for name in ('database', 'discovery', 'query')}
     for route in dependency_paths(graph, recurrence):
@@ -495,6 +518,24 @@ class TestArchitecture:
                 'modellang_core.query',
             ),
             (
+                {
+                    'analogy': 'from .logic.contexts import bullets',
+                    'logic/__init__': '',
+                    'logic/contexts': '',
+                },
+                'List reader loads proof engine: modellang_core.analogy -> '
+                'modellang_core.logic.contexts',
+            ),
+            (
+                {
+                    'source_syntax': 'from .logic.horn import ID',
+                    'logic/__init__': '',
+                    'logic/horn': '',
+                },
+                'Source parsing loads proof engine: modellang_core.source_syntax -> '
+                'modellang_core.logic.horn',
+            ),
+            (
                 {'prover': 'from .cli import main', 'cli': ''},
                 'Reasoning imports client: modellang_core.prover -> modellang_core.cli',
             ),
@@ -598,6 +639,8 @@ class TestArchitecture:
             'indirect-induction-discovery',
             'sequence-database',
             'induction-query',
+            'list-reader-contexts',
+            'source-syntax-horn',
             'cli',
             'kernel-core',
             'kernel-third-party',
