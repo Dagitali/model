@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Match short proof-search names only to lemmas and theorems.  Select unnamed ground requests by
+  their full reported name.  Reject Boolean and fractional solver budgets in Python.
 - Match RDF viewer links by property identity so that shared names and built-in labels do not mix
   unrelated statements.  Require exactly two spaces before each TOON data row.
 - Show supporting facts as Fact nodes in explorer proofs, label numeric property values correctly,
