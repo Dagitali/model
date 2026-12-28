@@ -188,9 +188,15 @@ FILE_HELP = {
         'Review proposals from a trusted local adapter.',
     ),
     'import': ('FILE [--format FORMAT]', 'Read a supported RDF graph.'),
-    'export': ('FILE [--format FORMAT] [--project]', 'Export a graph or Lean source.'),
-    'diff': ('FILE OTHER', 'Show changes between ontology graphs.'),
-    'graph': ('FILE [--project]', 'Print an HTML view of the RDF graph.'),
+    'export': (
+        'FILE [--format FORMAT] [--project]',
+        'Export a graph or Lean source. For a partial RDF graph, use --project.',
+    ),
+    'diff': ('FILE OTHER', 'Compare two ontologies within the RDF graph profile.'),
+    'graph': (
+        'FILE [--project]',
+        'Print an HTML view of the RDF graph. Use --project to allow omissions.',
+    ),
     'compile': ('FILE', 'Write an intermediate representation and module lock.'),
     'roundtrip': ('FILE', 'Check a language round trip.'),
     'reason': ('FILE', 'Explain class membership consequences.'),
@@ -391,7 +397,10 @@ Project commands
         dest='fmt',
         help='graph formats, lean (export), text or latex (explain)',
     )
-    flag('--project', help='omit unsupported premises from graph output')
+    flag(
+        '--project',
+        help='omit unsupported declarations and premises from graph output',
+    )
     cli.add_argument(
         '--against',
         type=Path,
