@@ -208,6 +208,71 @@ class TestModal(FileSuite):
                 with nullcontext() if valid else pytest.raises(ValueError):
                     validate_frame(dict(edges=edges, system=system))
 
+    @pytest.mark.parametrize(
+        ('original', 'replacement', 'reason'),
+        [
+            ('system: S4', 'system: Bad', 'unknown modal system'),
+            ('actual: Actual', 'actual: Missing', 'unknown actual world'),
+            ('valuation: complete', 'valuation: closed', 'expected open or complete'),
+            ('valuation: complete', 'domain: [A, A]', 'expected distinct identifiers'),
+            ('valuation: complete', 'mode: open', 'unknown modal option'),
+            ('facts: [Raining, Cloudy]', 'context: Missing', 'unknown context'),
+            ('facts: [Raining, Cloudy]', 'at: 2024-02-30', 'day'),
+            ('facts: [Raining, Cloudy]', 'at: 2024-02-29', 'requires a dated timeline'),
+            ('facts: [Raining, Cloudy]', 'date: 2024-02-29', 'unknown world field'),
+            (
+                'facts: [Raining, Cloudy]',
+                'facts: [P, P]',
+                'expected distinct identifiers',
+            ),
+            ('Alternative: [Alternative]', 'Alternative: []', 'requires reflexivity'),
+            ('Alternative: [Alternative]', 'Alternative: Missing', 'bracketed list'),
+            (
+                'Alternative: [Alternative]',
+                'Alternative: [Alternative, Missing]',
+                'unknown accessible world',
+            ),
+        ],
+    )
+    def test_frame_diagnostics(
+        self: Self,
+        original: str,
+        replacement: str,
+        reason: str,
+    ) -> None:
+        """
+        Locate frame errors at the option, world field, or accessibility row.
+
+        Parameters
+        ----------
+        original : str
+            Valid declaration in the weather example.
+        replacement : str
+            Invalid declaration to locate.
+        reason : str
+            Expected explanation fragment.
+        """
+        source = WEATHER.replace(original, replacement, 1)
+        (error,) = invoke_json(list, 'lint', '-', '--json', source=source, expected=2)
+        assert error['code'] == 'E001'
+        assert reason in error['message']
+        assert source.splitlines()[error['line'] - 1].strip() == replacement
+
+    def test_imported_world_date(self: Self) -> None:
+        """Keep the imported file and source line for a bad world date."""
+        history = self.root / 'history.model'
+        source = (MODAL_DIR / history.name).read_text(encoding='utf8')
+        history.write_text(source.replace('2020-01-01', '2024-02-30'), encoding='utf8')
+        entry = self.root / 'entry.model'
+        entry.write_text(
+            'ontology: Root\nversion: 1\nimports:\n  lib: history.model\n',
+            encoding='utf8',
+        )
+        (error,) = invoke_json(list, 'lint', entry, '--json', expected=2)
+        assert Path(error['path']).samefile(history)
+        assert error['source'].strip() == 'at: 2024-02-30'
+        assert error['line'] == source.splitlines().index('    at: 2020-01-01') + 1
+
     def test_laws_ignore_valuation(self: Self) -> None:
         """Test laws independently of the current valuation."""
         s = WEATHER.split('laws:')[0] + 'laws:\n  - Cloudy\n'
