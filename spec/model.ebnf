@@ -200,11 +200,12 @@ world = id, block, worldField, {worldField}, DEDENT ;
 worldField = "weight", ":", exactNumber, NL | "facts", (":", modalList, NL | modalBody) | "context", ":", id, NL | "at", ":", civilDay, NL ;
 accessibility = "accessibility", block, successors, {successors}, DEDENT ;
 agents = "agents", block, agentDecl, {agentDecl}, DEDENT ;
-agentDecl = id, block, agentField, [agentField], DEDENT ;
-agentField = "knowledge", block, knowledgeCell, {knowledgeCell}, DEDENT
-           | "belief", ":", modalList, NL
-           | "belief", block, successors, {successors}, DEDENT ;
-knowledgeCell = "-", modalList, NL ;
+agentDecl = id, block, (knowledgeRelation, [beliefRelation] | beliefRelation, [knowledgeRelation]), DEDENT ;
+knowledgeRelation = "knowledge", block, knowledgeCell, {knowledgeCell}, DEDENT ;
+knowledgeCell = "-", agentAlternatives, NL ;
+beliefRelation = "belief", (":", agentAlternatives, NL | block, beliefRow, {beliefRow}, DEDENT) ;
+beliefRow = id, ":", agentAlternatives, NL ;
+agentAlternatives = "[", id, {",", id}, "]" ;
 successors = id, ":", modalList, NL ;
 counterfactuals = "counterfactuals", block, scenario, {scenario}, DEDENT ;
 scenario = id, block, scenarioField, {scenarioField}, DEDENT ;
