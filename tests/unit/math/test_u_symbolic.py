@@ -26,6 +26,11 @@ class TestSymbolicPredicates:
         assert z3.is_true(z3.simplify(formula(('symbol', 'even', '4'), z3)))
         assert z3.is_false(z3.simplify(formula(('symbol', 'even', '5'), z3)))
 
+    def test_operand_count(self: Self) -> None:
+        """Reject malformed trees instead of silently dropping operands."""
+        with pytest.raises(ValueError):
+            symbolic.formula(('symbolic', 'even', '4', '5'), z3)
+
     def test_unsupported_constraint(self: Self) -> None:
         """Identify the offending expression and its source line."""
         with pytest.raises(ValueError, match=r'line 4: unsupported constraint x [+] y'):
