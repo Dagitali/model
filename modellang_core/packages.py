@@ -454,6 +454,20 @@ def docs(
         lines.append(
             f'- `{name}` {package.version} · namespace `{package.namespace}` · dependencies {deps}',
         )
+    requests = []
+    for goal in goals:
+        if goal[0] == 'select':
+            columns, conditions = goal[1]
+            projection = ', '.join(columns)
+            where = ' ∧ '.join(map(compact, conditions))
+            label = getattr(goal[1], 'label', '')
+            prefix = f'{label}: ' if label else ''
+            requests.append(f'{prefix}select {projection} where {where}')
+        elif goal[0] == 'prove':
+            requests.append(f'prove {compact(goal[1])}')
+        else:
+            requests.append(f'{goal[0]} {goal[1]}')
+    requests.extend(f'evaluate {label}' for label, _ in schema.get('evaluate', []))
     sections = {
         'Classes': sorted(facts.declared),
         'Properties': [
@@ -464,8 +478,8 @@ def docs(
         'Individuals': sorted(schema['individuals']),
         'Propositions': schema.get('propositions', []),
         'Tentative Memberships': [
-            f'{mode} {x} is_a {y}'
-            for mode, x, y in schema.get('uncertain', {}).values()
+            f'{label}: {mode} {x} is_a {y}'
+            for label, (mode, x, y) in schema.get('uncertain', {}).items()
         ],
         'Alignments': [f'{x} ≡ {y}' for _, x, y in schema.get('equivalent', [])],
         'Rules': list(map(str, rules)),
@@ -473,12 +487,7 @@ def docs(
             f'{kind} {name}' for kind, name, _ in schema.get('formulas', [])
         ],
         'Mathematical Definitions': sorted(schema.get('mathematics', {})),
-        'Requests': [
-            f'prove {compact(goal[1])}'
-            if goal[0] == 'prove'
-            else f'{goal[0]} {goal[1]}'
-            for goal in goals
-        ],
+        'Requests': requests,
     }
     for section, rows in sections.items():
         if rows:
