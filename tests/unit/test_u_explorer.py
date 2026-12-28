@@ -32,6 +32,15 @@ class TestExplorerLabels:
         """Remove namespaces while retaining the polarity of a label."""
         short: Callable[[Atom], str] = explorer.short
         assert short(('¬isa', 'Shapes.Tile', 'Shapes.Circle')) == '¬Tile is a Circle'
+        assert short(('¬Reading.reads', 'Reading.Alice', 'Reading.Intro')) == (
+            '¬Alice has reads Intro'
+        )
+        assert short(('StdCategory.object_of', 'Diagram.X', 'Diagram.C')) == (
+            'X is an object of C'
+        )
+        assert short(('¬StdCategory.object_of', 'Diagram.X', 'Diagram.C')) == (
+            'X is not an object of C'
+        )
 
 
 # !SECTION
