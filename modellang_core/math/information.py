@@ -16,14 +16,15 @@ from typing import TYPE_CHECKING
 
 from ..commands import run_report
 from ..kernel import require
-from ..logic.horn import ID, Program
+from ..lexical import ID
 from ..numeric_syntax import split
 from ..routing import MEASURES as MEASURES
-from ..syntax import Node
+from ..source_syntax import Node
 
 if TYPE_CHECKING:
     import sympy as sp
 
+    from ..logic.horn import Program
     from .probability import Engine, ProbabilityData
 
 # SECTION: FUNCTIONS
