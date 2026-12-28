@@ -173,11 +173,15 @@ on the `Site` row.  Generated names also have to be available in the module's na
 | left_of / right_of | Transitive strict horizontal order and its inverse |
 | above / below | Transitive strict vertical order and its inverse |
 | adjacent_to | Symmetric, irreflexive |
-| intersects / disjoint_from | Each is symmetric. A pair cannot satisfy both. |
+| intersects / disjoint_from | Both are symmetric when declared under `spatial`. |
 
-The last three symmetric predicates have no transitivity rule.  MODEL detects strict-order cycles
-and contradictory intersection labels in the materialized closure.  It reasons over asserted
-relationships without computing coordinates or boundaries.  Run
+The last three predicates have no transitivity rule.  Unlike `inside` and `contains`, `intersects`
+and `disjoint_from` are independent declarations.  Use `Place: [intersects, disjoint_from]` to
+reject pairs that satisfy both, even when the facts list the two places in opposite orders.  A
+predicate declared under `relations` receives no spatial rules from its name alone.
+
+MODEL checks the materialized closure for strict-order cycles and contradictory spatial facts.  It
+reasons over asserted relationships without computing coordinates or boundaries.  Run
 `uv run model prove examples/temporal/spatial.model` to inspect supporting rules.
 
 ## Temporal English

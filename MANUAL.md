@@ -133,6 +133,7 @@ Inspect the vocabulary and the statements before treating a translation as knowl
 | Understand syntax, scope, precedence, and results | [Language reference] and [EBNF] |
 | Explain a deduction or find a counterexample | [Propositional logic] |
 | Compare numeric, modal, and logical claims | [Unified reasoning] |
+| Check containment, adjacency, or intersection | [Spatial rules] |
 | Explore measurements or a scientific ontology | [SI] and [science examples] |
 | Inspect proofs or exchange with Lean | [Proofs] and [Lean] |
 | Automate queries or use VS Code | [SDK] and [editor] |
@@ -158,6 +159,7 @@ variable bindings, and import paths.  Use a file for imports so the resolver has
 [science examples]: SCIENCES.md
 [SDK]: SDK.md
 [SI]: SI.md
+[Spatial rules]: TEMPORAL.md#spatial-rules
 [release archive]: docs/releases/README.md
 [Language reference]: spec/SPEC.md
 [EBNF]: spec/model.ebnf
