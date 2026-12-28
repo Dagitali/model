@@ -16,15 +16,16 @@ from itertools import combinations, permutations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from .lexical import ID
 from .logic.formulas import Parser, normalized
-from .logic.horn import ID, Proof, Rule
-from .logic.prover import Prover
 from .math.sequences import METHODS, SequenceConfig, patterns
-from .source_syntax import bullets
-from .syntax import Facts, Node
+from .source_syntax import Node, bullets
+from .syntax import Facts
 
 if TYPE_CHECKING:
     from .database import Database
+    from .logic.horn import Proof, Rule
+    from .logic.prover import Prover
     from .modules import Module
 
 # SECTION: CONSTANTS
@@ -454,6 +455,8 @@ def discover(
             raise ValueError('name at least two classes')
     rows = []
     if prove:
+        from .logic.prover import Prover
+
         prover = Prover(facts, rules)
         prover.consistent()
     for goal in plan['goals']:
@@ -614,6 +617,8 @@ def analyze(
         raise ValueError('discovery requires a typed ontology')
     base, _ = validated_closure(facts, rules)
     if not prove and not question:
+        from .logic.prover import Prover
+
         Prover(facts, rules).consistent()
     return discover(facts, rules, base, prove or bool(question), question)
 

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from .conversation import temporary
 from .kernel import require
@@ -28,6 +28,7 @@ from .logic.horn import (
     variables,
     verify,
 )
+from .presentation import format_search
 from .source_syntax import tree
 from .validation import Prepared, prepare
 
@@ -204,62 +205,6 @@ def run(
     return report(prepare(source, path), check_only=check_only, prove_only=prove_only)
 
 
-def display_search(
-    row: dict[str, Any],
-) -> None:
-    """
-    Print the search status and supporting steps.
-
-    Parameters
-    ----------
-    row : dict
-        Outcome and steps for one search goal.
-    """
-    print(f'{row['status']} {row['kind']} {row['name']}')
-    checks = row['checks']
-    unit = 'check' if checks == 1 else 'checks'
-    print(
-        f'  Search — {row['method']}, {checks} solver {unit}, '
-        f'{len(row['selected'])} of {row['available']} premises used',
-    )
-    if row['reason']:
-        print('  ' + row['reason'])
-
-    def readable(
-        text: str,
-    ) -> str:
-        """
-        Rewrite solver syntax for readable proof output.
-
-        Parameters
-        ----------
-        text : str
-            Source text to interpret.
-
-        Returns
-        -------
-        str
-            Readable form of the solver expression.
-        """
-        for prefix in ('class:', 'predicate:', 'individual:'):
-            text = text.replace(prefix, '')
-        return text
-
-    previous: list[str] = []
-    for step in row['steps']:
-        if step.get('assumptions') and step['assumptions'] != previous:
-            print('  Assume ' + readable(', '.join(step['assumptions'])))
-        previous = step.get('assumptions', [])
-        print(
-            '  '
-            + (step['id'] + ' ' if 'id' in step else '')
-            + step['role']
-            + ' — '
-            + readable(step['claim']),
-        )
-        print('    Using ' + (', '.join(step['using']) or 'logic and arithmetic'))
-
-
 def prove(
     prover: Prover,
     kind: str,
@@ -290,7 +235,7 @@ def prove(
         from .logic.search import solve
 
         report = solve(prover, kind, label, expr)
-        display_search(report)
+        print(format_search(report))
         if report['status'] != 'PROVED':
             return False
         if kind in ('lemma', 'theorem'):

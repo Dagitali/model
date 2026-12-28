@@ -17,17 +17,16 @@ from types import ModuleType
 from typing import TYPE_CHECKING, Any, Self
 
 from ..kernel import require
+from ..lexical import ID
 from ..parsing import COMPARISONS, CONNECTIVES, TreeParser
-from ..source_syntax import bullets
-from ..syntax import Facts, Node, fields
+from ..source_syntax import Node, bullets, fields
 from ..temporal import day
-from .horn import ID
-from .prover import core_labels
 
 if TYPE_CHECKING:
     import z3
 
     from ..modules import Module
+    from ..syntax import Facts
 
 # SECTION: CONSTANTS
 
@@ -871,6 +870,8 @@ class Checker:
         ValueError
             If the modal premises are inconsistent.
         """
+        from .prover import core_labels
+
         z = self.z
         solver, labels = self.solver(extra)
 

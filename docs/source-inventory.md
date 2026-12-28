@@ -56,6 +56,7 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 | Link declarations | [Module loading] resolves imports. [Declaration binding] binds symbols and invokes domain handlers. [Module preparation] registers induction and probability declarations. |
 | Resolve ontology packages | [resolver.py] selects dependency versions. [package_storage.py] reads locks and stores snapshots. [packages.py] handles project commands, documentation, and archives. |
 | Run interactive sessions | [repl.py] handles commands and edits. [conversation.py] translates controlled English. [repl_help.py] supplies command help and examples. |
+| Search for proofs | [search.py] uses [prover.py] and replays evidence. [search_cli.py] handles arguments, JSON, and exit codes. It shares [presentation.py] with [execution.py] for terminal output. |
 | Construct proofs | [construct.py] manages signed Horn drafts, hints, and replay for the proof prompt, batch commands, and editor [workbench.py]. |
 | Explore reasoning graphs | [explorer.py] builds graph views for `model explore`, `:graph`, and Python callers. [explorer.html] supplies the offline viewer. |
 | Exchange knowledge graphs | [identity.py] binds URIs, alignments, and provenance. [exchange.py] imports and exports RDF graphs. [graphview.py] compares graph closures and renders the offline `model graph` viewer. |
@@ -147,6 +148,7 @@ built archives and test installed clients separately.
 [Discovery]: ../modellang_core/discovery.py
 [element data]: ../modellang_core/elements.csv
 [exchange.py]: ../modellang_core/exchange.py
+[execution.py]: ../modellang_core/execution.py
 [explorer.html]: ../modellang_core/explorer.html
 [explorer.py]: ../modellang_core/explorer.py
 [graphview.py]: ../modellang_core/graphview.py
@@ -183,6 +185,7 @@ built archives and test installed clients separately.
 [package_storage.py]: ../modellang_core/package_storage.py
 [packages.py]: ../modellang_core/packages.py
 [parsing.py]: ../modellang_core/parsing.py
+[presentation.py]: ../modellang_core/presentation.py
 [wire protocol]: ../modellang_core/protocol.py
 [typing marker]: ../modellang_core/py.typed
 [reasoning.py]: ../modellang_core/reasoning.py
@@ -197,6 +200,7 @@ built archives and test installed clients separately.
 [geology.py]: ../modellang_core/science/geology.py
 [meteorology.py]: ../modellang_core/science/meteorology.py
 [physics.py]: ../modellang_core/science/physics.py
+[search_cli.py]: ../modellang_core/search_cli.py
 [SI conversions]: ../modellang_core/si.py
 [source_syntax.py]: ../modellang_core/source_syntax.py
 [standard ontologies]: ../modellang_core/stdlib

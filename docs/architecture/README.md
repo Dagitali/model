@@ -73,6 +73,12 @@ formula, mathematics, and modal parsers use `TreeParser` to build tuples.  The L
 grouped MODEL text and rejects chained comparisons.  Each grammar supplies its own operand rules and
 diagnostics.
 
+`source_syntax.bullets` reads indented lists for contexts, analogy, discovery, modal logic,
+probability, temporal reasoning, and time-language translation.  List parsing preserves the
+offending item’s line number.  Only atom parsing needs the Horn reader.  Context evaluation uses a
+fresh solver and symbol table for each context.  Children inherit assumptions from their ancestors.
+Goals stay local, and siblings can assign different types to their own symbols.
+
 `source_syntax` reads headers, indentation, fields, and atoms without opening imports.  Each `Node`
 retains its physical line.  `module_syntax.split` keeps the original text for formatting and blanks
 extension lines before calling `syntax.compile_native`.  This preserves line numbers even when a

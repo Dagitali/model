@@ -14,13 +14,12 @@ from typing import TYPE_CHECKING, Any, NamedTuple, NotRequired, Self, TypedDict
 
 from ..contracts import Evaluation
 from ..kernel import require
-from ..logic.horn import ID
+from ..lexical import ID
 from ..logic.modal import Checker, parse_formula
 from ..numeric_syntax import NUMBER, OPS, comparison, number, split
 from ..routing import FUNCTIONS as FUNCTIONS
 from ..routing import is_probabilistic as relevant
-from ..source_syntax import bullets
-from ..syntax import Node
+from ..source_syntax import Node, bullets
 from . import information
 
 if TYPE_CHECKING:

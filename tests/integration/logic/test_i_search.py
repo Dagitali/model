@@ -237,6 +237,18 @@ class TestSearch:
         ]
         assert all(r['status'] == 'PROVED' for r in rows)
 
+    def test_refutation_requires_replay(self: Self) -> None:
+        """Withhold the refutation until its core passes a fresh check."""
+        source = HEADER + 'theorems:\n  false_claim: ¬A(Item)\n'
+        (short,) = search_proofs(source, budget=3)
+        assert short['status'] == 'UNKNOWN'
+        assert short['reason'] == 'solver budget exhausted'
+        assert short['steps'] == short['selected'] == []
+        (complete,) = search_proofs(source, budget=4)
+        assert complete['status'] == 'REFUTED'
+        assert complete['checks'] == 4
+        assert complete['selected']
+
     def test_refute(self: Self) -> None:
         """Return evidence against a false goal."""
         r = search_proofs(HEADER + 'theorems:\n  false_claim: ¬A(Item)\n')[0]

@@ -13,16 +13,15 @@ from datetime import date
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
-from .logic.horn import ID, Rule, close, verify
-from .logic.prover import Prover, check_claim, core_labels
-from .modules import validate
-from .source_syntax import bullets
-from .syntax import Facts, Node
+from .lexical import ID
+from .source_syntax import Node, bullets
 
 if TYPE_CHECKING:
     import z3
 
+    from .logic.horn import Rule
     from .modules import Module
+    from .syntax import Facts
 
 # SECTION: CONSTANTS
 
@@ -218,6 +217,8 @@ def temporal_theory(
     """
     import z3 as z
 
+    from .logic.prover import check_claim, core_labels
+
     solver = z.Solver()
     solver.set(timeout=3000)
     spans = {}
@@ -379,6 +380,10 @@ def link(
     facts.schema['temporal_goals'] = [goal for _, goal, _ in checks]
     if not events:
         return
+    from .logic.horn import close, verify
+    from .logic.prover import Prover
+    from .modules import validate
+
     cuts = sorted({1, END} | {i for bounds, _, _ in events for i in bounds})
     slices = []
     for a, b in pairwise(cuts):

@@ -18,14 +18,13 @@ from typing import TYPE_CHECKING, Any, Literal, Self, cast
 from .kernel import require
 from .logic.formulas import normalized as normalized
 from .logic.horn import Rule
-from .logic.prover import Prover
-from .logic.search import solve
-from .source_syntax import bullets
-from .syntax import Facts, Node, tree
-from .validation import checked
+from .source_syntax import Node, bullets, tree
+from .syntax import Facts
 
 if TYPE_CHECKING:
     import z3
+
+    from .logic.prover import Prover
 
 # SECTION: TYPE ALIASES
 
@@ -209,6 +208,7 @@ class Theory:
             If the ontology lacks a supported first-order theory.
         """
         from .module_loading import read_buffer
+        from .validation import checked
 
         self.path = Path(path).resolve()
         text = read_buffer(self.path)
@@ -231,6 +231,8 @@ class Theory:
             file=self.path.name,
             sha256=hashlib.sha256(text.encode()).hexdigest(),
         )
+        from .logic.prover import Prover
+
         self.prover = Prover(facts, rules)
         self.types = {k: 'class' for k in self.prover.classes}
         self.types.update({k: 'individual' for k in self.prover.constants})
@@ -531,6 +533,8 @@ def check(
     dict
         Verdict and selected proof metadata.
     """
+    from .logic.search import solve
+
     row = solve(prover, 'obligation', '', expr)
     return {k: row[k] for k in ('status', 'method', 'selected', 'reason')}
 
@@ -884,6 +888,8 @@ def read_plan(
     """
     p = Path(path).resolve()
     text = p.read_text(encoding='utf8')
+    from .validation import checked
+
     _, facts, _, _ = checked(text, p)
     report = getattr(facts, 'schema', {}).get('analogy')
     if not report:
@@ -918,6 +924,7 @@ def transfer_analogy(
         If verification fails or the plan transfers no goals.
     """
     from .logic.search import run_search
+    from .validation import checked
 
     report, target = read_plan(plan)
     require(

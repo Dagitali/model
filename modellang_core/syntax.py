@@ -18,6 +18,7 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self
 
+from .logic import horn
 from .logic.horn import ID, Atom, Command, Program, Rule, legacy, variables
 from .source_syntax import CURRENT_HEADERS as CURRENT_HEADERS
 from .source_syntax import REF as REF
@@ -30,7 +31,6 @@ from .source_syntax import document_level as document_level
 from .source_syntax import fields as fields
 from .source_syntax import normalize_newlines
 from .source_syntax import parse_atom as parse_atom
-from .source_syntax import read_atom as read_atom
 from .source_syntax import source_header as source_header
 from .source_syntax import source_level as source_level
 from .source_syntax import tree as tree
@@ -41,6 +41,8 @@ if TYPE_CHECKING:
     from .science.meteorology import Reading
     from .science.physics import Quantity
     from .tech.computer_science import Run
+
+read_atom = horn.parse_atom
 
 # SECTION: CLASSES
 
