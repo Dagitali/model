@@ -1,5 +1,5 @@
 """
-:mod:`tests.integration.logic.test_i_search` module.
+:mod:`tests.integration.logic.proofs.test_i_search` module.
 
 Test bounded proof search.
 
@@ -16,7 +16,7 @@ from typing import Self, cast
 import pytest
 
 from modellang_core import Database, parse, search_proofs
-from modellang_core.logic import search
+from modellang_core.logic.proofs import search
 from tests import EXAMPLES, ROOT
 from tests.support import checked_field
 from tests.support.cli import cli_error, cli_output, execute, invoke_json

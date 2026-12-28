@@ -1,5 +1,5 @@
 """
-:mod:`tests.integration.logic.test_i_prover` module.
+:mod:`tests.integration.logic.proofs.test_i_prover` module.
 
 Check first-order proof outcomes against complete ontologies.
 """

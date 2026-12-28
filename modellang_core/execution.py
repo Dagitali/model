@@ -35,7 +35,7 @@ from .validation import Prepared, prepare
 if TYPE_CHECKING:
     import z3  # type: ignore[import-untyped]
 
-    from .logic.prover import Prover
+    from .logic.proofs.prover import Prover
 
 # SECTION: FUNCTIONS
 
@@ -232,7 +232,7 @@ def prove(
     """
     plan = prover.plans.get(label)
     if plan == 'automatic':
-        from .logic.search import solve
+        from .logic.proofs.search import solve
 
         report = solve(prover, kind, label, expr)
         print(format_search(report))
@@ -242,7 +242,7 @@ def prove(
             prover.add(kind + ' ' + label, expr)
         return True
     if plan is not None:
-        from .logic import strategies
+        from .logic.proofs import strategies
 
         return strategies.verify(prover, kind, label, expr, plan)
     status, detail = prover.verdict(expr)

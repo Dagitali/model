@@ -1,5 +1,5 @@
 """
-:mod:`tests.integration.logic.test_i_strategies` module.
+:mod:`tests.integration.logic.proofs.test_i_strategies` module.
 
 Exercise proof strategies through the CLI.
 """

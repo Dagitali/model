@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 from ..lexical import ID
 from ..parsing import COMPARISONS
 from ..source_syntax import Node, bullets
-from .solver import check_claim, core_labels
+from .proofs.solver import check_claim, core_labels
 
 if TYPE_CHECKING:
     import z3

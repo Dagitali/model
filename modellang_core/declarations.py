@@ -494,7 +494,7 @@ def bind(
         if module.minor >= 18:
             _bind_constraints(module, blocks)
     if module.minor >= 6:
-        from .logic import strategies
+        from .logic.proofs import strategies
 
         strategies.collect(module, blocks)
     if module.minor >= 8:

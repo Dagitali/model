@@ -125,8 +125,8 @@ def answer(
         If the request selects rows instead of asking for a proof.
     """
     from .logic.horn import close, counterexample, opposite
-    from .logic.prover import Prover
-    from .logic.search import solve
+    from .logic.proofs.prover import Prover
+    from .logic.proofs.search import solve
 
     name, facts, rules, _ = program
     if request[0] == 'select':

@@ -9,7 +9,7 @@ import json
 import sys
 from pathlib import Path
 
-from .logic.search import DEFAULT_BUDGET, MAX_BUDGET, search_proofs
+from .logic.proofs.search import DEFAULT_BUDGET, MAX_BUDGET, search_proofs
 from .presentation import format_search
 
 # SECTION: FUNCTIONS

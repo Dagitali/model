@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.logic.test_u_search` module.
+:mod:`tests.unit.logic.proofs.test_u_search` module.
 
 Check conjunction decomposition and evidence replay during proof search.
 """
@@ -12,7 +12,7 @@ from unittest.mock import Mock, patch
 import pytest
 import z3  # type: ignore[import-untyped]
 
-from modellang_core.logic import search
+from modellang_core.logic.proofs import search
 
 # SECTION: TESTS
 

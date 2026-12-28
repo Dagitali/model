@@ -103,6 +103,13 @@ The public `search_proofs` function returns evidence without printing it.  Searc
 solver replay to the same per-goal budget for proofs and refutations.  Exhaustion before replay
 leaves the status `UNKNOWN` and the steps and selected premises empty.
 
+The four proof implementations and their matching unit and integration suites moved from `logic/`
+into `logic/proofs/`.  The initializer loads no engines.  Search calls the prover and builds
+strategies.  The prover uses solver helpers and strategy plans.  Strategies depend on the
+`ProofContext` protocol for solver state, premise tracking, and obligation checks.  Horn closure,
+formula parsing, and truth tables remain directly under `logic/`.  Use
+`from modellang_core import search_proofs` for bounded search.
+
 Horn snapshot comparisons moved from `modellang_core/revision.py` to
 `modellang_core/logic/revision.py`.  Each logic module has a matching suite under both
 `tests/unit/logic/` and `tests/integration/logic/`.  Use `from modellang_core import close, verify`
@@ -129,11 +136,11 @@ imports.  The CLI registry and resource files require separate checks.
 | `modellang_core.logic.inference` | `extend` | `horn` | `database`, `migration` |
 | `modellang_core.logic.modal` | `Checker` | `frames`, `kernel`, `lexical`, `parsing`, `solver` | `database`, `modal_language`, `modules`, `probability`, `reasoning` |
 | `modellang_core.modal_language` | `encode` | `commands`, `frames`, `horn`, `kernel`, `lexical`, `modal`, `syntax` | Package exports, `repl`, CLI registry |
-| `modellang_core.logic.prover` | `Prover` | `expressions.evaluation`, `horn`, `rendering`, `solver`, `source_syntax`, `strategies`, `symbolic`, `syntax` | Validation, execution, and proof consumers |
+| `modellang_core.logic.proofs.prover` | `Prover` | `expressions.evaluation`, `horn`, `rendering`, `solver`, `source_syntax`, `strategies`, `symbolic`, `syntax` | Validation, execution, and proof consumers |
 | `modellang_core.logic.revision` | `Snapshot` | `horn`, `kernel`, `learning`, `search`, `syntax`, `validation` | `repl` |
-| `modellang_core.logic.search` | `search_proofs` | `horn`, `prover`, `rendering`, `strategies`, `validation` | Package exports, `analogy`, `conversation`, `database`, `execution`, `explorer`, `revision`, `search_cli` |
-| `modellang_core.logic.solver` | `check_claim` | None | `contexts`, `modal`, `prover`, `temporal` |
-| `modellang_core.logic.strategies` | `build` | `expressions`, `expressions.evaluation`, `kernel`, `modules`, `prover`, `syntax` | `declarations`, `execution`, `prover`, `search` |
+| `modellang_core.logic.proofs.search` | `search_proofs` | `horn`, `prover`, `rendering`, `strategies`, `validation` | Package exports, `analogy`, `conversation`, `database`, `execution`, `explorer`, `revision`, `search_cli` |
+| `modellang_core.logic.proofs.solver` | `check_claim` | None | `contexts`, `modal`, `prover`, `temporal` |
+| `modellang_core.logic.proofs.strategies` | `build` | `expressions`, `expressions.evaluation`, `kernel`, `modules`, `syntax` | `declarations`, `execution`, `prover`, `search` |
 | `modellang_core.logic.truth_tables` | `truth_table` | `commands`, `formulas`, `syntax`, `validation` | `arguments`, `certificates`, CLI registry |
 | `modellang_core.math.algebra` | `polynomial` | `expressions.parser`, `kernel`, `lexical`, `modules`, `parsing`, `source_syntax` | `declarations` |
 | `modellang_core.math.category` | `check_table` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `source_syntax`, `validation` | `declarations`, `syntax` |

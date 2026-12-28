@@ -58,7 +58,7 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 | Render signed atoms | [rendering.py] supplies domain vocabulary and positive and negated wording for Horn explanations and evidence. |
 | Translate modal English | [modal_language.py] supplies `encode_modal`, `decode_modal`, the `modal` CLI command, and REPL frame inspection. It uses [modal.py] for formula parsing and queries. |
 | Run interactive sessions | [repl.py] handles commands and edits. [conversation.py] translates controlled English. [repl_help.py] supplies command help and examples. |
-| Search for proofs | [search.py] uses [prover.py] and replays evidence. [search_cli.py] handles arguments, JSON, and exit codes. It shares [presentation.py] with [execution.py] for terminal output. |
+| Search for proofs | [search.py][logic.proofs.search.py] uses [prover.py][logic.proofs.prover.py] and replays evidence. [search_cli.py] handles arguments, JSON, and exit codes. It shares [presentation.py] with [execution.py] for terminal output. |
 | Construct proofs | [construct.py] manages signed Horn drafts, hints, and replay for the proof prompt, batch commands, and editor [workbench.py]. |
 | Explore reasoning graphs | [explorer.py] builds graph views for `model explore`, `:graph`, and Python callers. [explorer.html] supplies the offline viewer. |
 | Exchange knowledge graphs | [identity.py] binds URIs, alignments, and provenance. [exchange.py] imports and exports RDF graphs. [graphview.py] compares graph closures and renders the offline `model graph` viewer. |
@@ -76,7 +76,8 @@ For math and logic together, run
 
 | Package | Implementation files |
 | --- | --- |
-| [`modellang_core.logic`][logic package] | [arguments.py], [contexts.py], [formulas.py], [frames.py], [fuzzy.py], [horn.py], [inference.py], [modal.py], [prover.py], [revision.py], [search.py], [solver.py], [strategies.py], [truth_tables.py] |
+| [`modellang_core.logic`][logic package] | [arguments.py], [contexts.py], [formulas.py], [frames.py], [fuzzy.py], [horn.py], [inference.py], [modal.py], [revision.py], [truth_tables.py] |
+| [`modellang_core.logic.proofs`][logic.proofs package] | [prover.py][logic.proofs.prover.py], [search.py][logic.proofs.search.py], [solver.py][logic.proofs.solver.py], [strategies.py][logic.proofs.strategies.py] |
 | [`modellang_core.math`][math package] | [algebra.py], [category.py], [induction.py], [information.py], [integers.py], [probability.py], [sequences.py], [symbolic.py] |
 | [`modellang_core.math.expressions`][math.expressions package] | [evaluation.py][math.expressions.evaluation.py], [parser.py][math.expressions.parser.py], [structures.py][math.expressions.structures.py], [validation.py][math.expressions.validation.py] |
 | [`modellang_core.science`][science package] | [astronomy.py], [biology.py], [chemistry.py], [geology.py], [meteorology.py], [physics.py] |
@@ -167,11 +168,12 @@ built archives and test installed clients separately.
 [horn.py]: ../modellang_core/logic/horn.py
 [inference.py]: ../modellang_core/logic/inference.py
 [modal.py]: ../modellang_core/logic/modal.py
-[prover.py]: ../modellang_core/logic/prover.py
+[logic.proofs package]: ../modellang_core/logic/proofs/__init__.py
+[logic.proofs.prover.py]: ../modellang_core/logic/proofs/prover.py
+[logic.proofs.search.py]: ../modellang_core/logic/proofs/search.py
+[logic.proofs.solver.py]: ../modellang_core/logic/proofs/solver.py
+[logic.proofs.strategies.py]: ../modellang_core/logic/proofs/strategies.py
 [revision.py]: ../modellang_core/logic/revision.py
-[search.py]: ../modellang_core/logic/search.py
-[solver.py]: ../modellang_core/logic/solver.py
-[strategies.py]: ../modellang_core/logic/strategies.py
 [truth_tables.py]: ../modellang_core/logic/truth_tables.py
 [math package]: ../modellang_core/math/__init__.py
 [algebra.py]: ../modellang_core/math/algebra.py

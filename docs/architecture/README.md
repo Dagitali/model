@@ -77,10 +77,10 @@ tokens.  The standalone kernel keeps its own validation rules.
 
 `advanced` translates controlled English into constraints, and `declarations` binds their names and
 checks operand types across premises and goals.  `math.symbolic` supplies the patterns and
-translates bound constraints into solver terms.  `logic.solver` checks both polarities of context
-and temporal claims and recovers sorted support labels for those checks, the first-order prover, and
-the modal checker.  The latter two retain their own countermodel handling.  Architecture tests
-reject direct, indirect, and deferred imports from the translator or solver helpers into proof
+translates bound constraints into solver terms.  `logic.proofs.solver` checks both polarities of
+context and temporal claims and recovers sorted support labels for those checks, the first-order
+prover, and the modal checker.  The latter two retain their own countermodel handling.  Architecture
+tests reject direct, indirect, and deferred imports from the translator or solver helpers into proof
 orchestration.
 
 `parsing.ExpressionParser` scans tokens and groups operators by precedence and associativity.  The

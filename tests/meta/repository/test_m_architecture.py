@@ -29,6 +29,8 @@ CLIENTS = {
     'server',
     'repl',
     'workbench',
+    'v1',
+    'protocol',
 }
 ENGINES = {
     'reasoning',
@@ -48,12 +50,14 @@ DOMAINS = {
         'horn': 'close',
         'inference': 'extend',
         'modal': 'Checker',
-        'prover': 'Prover',
         'revision': 'Snapshot',
+        'truth_tables': 'truth_table',
+    },
+    'logic.proofs': {
+        'prover': 'Prover',
         'search': 'search_proofs',
         'solver': 'check_claim',
         'strategies': 'build',
-        'truth_tables': 'truth_table',
     },
     'math': {
         'algebra': 'polynomial',
@@ -154,7 +158,7 @@ def check_boundaries(root: Path) -> None:
                     if immediate:
                         eager[name].add(target)
 
-    engines = ENGINES.union(DOMAINS['logic'])
+    engines = ENGINES.union(DOMAINS['logic'], DOMAINS['logic.proofs'])
     reasoning = (
         name
         for name in sorted(modules)
@@ -182,12 +186,15 @@ def check_boundaries(root: Path) -> None:
         )
     )
     for route in dependency_paths(eager, readers):
-        if route[-1] in {f'{root.name}.logic.contexts', f'{root.name}.logic.prover'}:
+        if route[-1] in {
+            f'{root.name}.logic.contexts',
+            f'{root.name}.logic.proofs.prover',
+        }:
             raise AssertionError(
                 'List reader loads proof engine: ' + ' -> '.join(route),
             )
     for route in dependency_paths(eager, [syntax, f'{root.name}.logic.contexts']):
-        if route[-1] in {f'{root.name}.logic.horn', f'{root.name}.logic.prover'}:
+        if route[-1] in {f'{root.name}.logic.horn', f'{root.name}.logic.proofs.prover'}:
             raise AssertionError(
                 'Source parsing loads proof engine: ' + ' -> '.join(route),
             )
@@ -201,11 +208,12 @@ def check_boundaries(root: Path) -> None:
             )
 
     orchestration = {
-        f'{root.name}.logic.{name}' for name in ('prover', 'search', 'strategies')
+        f'{root.name}.logic.proofs.{name}'
+        for name in ('prover', 'search', 'strategies')
     }
     for module, label in (
         ('math.symbolic', 'Symbolic translation'),
-        ('logic.solver', 'Solver'),
+        ('logic.proofs.solver', 'Solver'),
     ):
         for route in dependency_paths(graph, [f'{root.name}.{module}']):
             if route[-1] in orchestration:
@@ -224,6 +232,7 @@ def check_boundaries(root: Path) -> None:
     # Follow even deferred imports within logic. Outside it, the ontology
     # loader legitimately reaches search through analogy declarations.
     logic = f'{root.name}.logic'
+    proofs = f'{logic}.proofs'
     internal = {
         name: deps
         for name, deps in graph.items()
@@ -235,13 +244,20 @@ def check_boundaries(root: Path) -> None:
                 'Frame construction imports modal evaluation: ' + ' -> '.join(route),
             )
     output = {f'{root.name}.execution', f'{root.name}.presentation'}
-    for route in dependency_paths(internal, [f'{logic}.search']):
+    for route in dependency_paths(internal, [f'{proofs}.search']):
         if route[-1] in output:
             raise AssertionError('Search imports output: ' + ' -> '.join(route))
-    for route in dependency_paths(internal, [f'{logic}.prover']):
-        if route[-1] == f'{logic}.search':
+    for route in dependency_paths(eager | internal, [f'{proofs}.prover']):
+        if route[-1] == f'{proofs}.search':
             raise AssertionError('Prover imports search: ' + ' -> '.join(route))
 
+    # Also reject deferred and type-only cycles among proof implementations.
+    proof_modules = {
+        name for name in internal if name == proofs or name.startswith(proofs + '.')
+    }
+    assert not eager.get(proofs), 'The proof initializer must not load core modules'
+    for name in proof_modules:
+        eager[name].update(graph[name] & proof_modules)
     try:
         TopologicalSorter(
             {name: sorted(deps) for name, deps in eager.items()},
@@ -477,12 +493,13 @@ class TestArchitecture:
         imported = import_module(name)
         assert imported.__file__ == str(core / expected)
         assert hasattr(imported, symbol), name
-        if relative.parent == Path('.'):
-            assert not (core / f'{module}.py').exists()
+        previous = relative.parents if domain != 'math.expressions' else ()
+        for parent in previous:
+            assert not (core / parent / f'{module}.py').exists()
         for layer, prefix in (('unit', 'u'), ('integration', 'i')):
-            # Nested implementations share their package's integration suite.
+            # Expression implementations share their package's integration suite.
             if layer == 'integration' and (
-                qualified == 'math.algebra' or '.' in domain
+                qualified == 'math.algebra' or domain == 'math.expressions'
             ):
                 continue
             tests = ROOT / 'tests' / layer
@@ -492,8 +509,8 @@ class TestArchitecture:
                 suite = source / 'test_u_init.py'
             assert (tests / suite.parent / '__init__.py').is_file()
             assert (tests / suite).is_file(), suite
-            if relative.parent == Path('.'):
-                assert not (tests / f'test_{prefix}_{module}.py').exists()
+            for parent in previous:
+                assert not (tests / parent / f'test_{prefix}_{module}.py').exists()
 
     @pytest.mark.parametrize(
         ('sources', 'expected'),
@@ -534,33 +551,54 @@ class TestArchitecture:
             (
                 {
                     'logic/__init__': '',
-                    'logic/prover': 'from . import strategies',
-                    'logic/strategies': 'def plan():\n    from .search import solve',
-                    'logic/search': 'from .prover import Prover',
+                    'logic/proofs/__init__': '',
+                    'logic/proofs/prover': 'from . import strategies',
+                    'logic/proofs/strategies': 'def plan():\n    from .search import solve',
+                    'logic/proofs/search': 'from .prover import Prover',
                 },
-                'Prover imports search: modellang_core.logic.prover -> '
-                'modellang_core.logic.strategies -> modellang_core.logic.search',
+                'Prover imports search: modellang_core.logic.proofs.prover -> '
+                'modellang_core.logic.proofs.strategies -> modellang_core.logic.proofs.search',
+            ),
+            (
+                {
+                    'logic/__init__': '',
+                    'logic/proofs/__init__': '',
+                    'logic/proofs/prover': 'from . import strategies',
+                    'logic/proofs/strategies': 'def build():\n    from .prover import Prover',
+                },
+                'Import cycle: modellang_core.logic.proofs.prover -> '
+                'modellang_core.logic.proofs.strategies -> modellang_core.logic.proofs.prover',
+            ),
+            (
+                {
+                    'logic/__init__': '',
+                    'logic/proofs/__init__': '',
+                    'logic/proofs/search': 'def run():\n    from ... import v1',
+                    'v1': '',
+                },
+                'Reasoning imports client: modellang_core.logic.proofs.search -> '
+                'modellang_core.v1',
             ),
             (
                 {
                     'math/__init__': '',
                     'math/symbolic': 'from . import helper',
-                    'math/helper': 'def run():\n    from ..logic.prover import Prover',
+                    'math/helper': 'def run():\n    from ..logic.proofs.prover import Prover',
                     'logic/__init__': '',
-                    'logic/prover': '',
+                    'logic/proofs/prover': '',
                 },
                 'Symbolic translation imports proof engine: modellang_core.math.symbolic -> '
-                'modellang_core.math.helper -> modellang_core.logic.prover',
+                'modellang_core.math.helper -> modellang_core.logic.proofs.prover',
             ),
             (
                 {
                     'logic/__init__': '',
-                    'logic/solver': 'from . import helper',
-                    'logic/helper': 'def run():\n    from .prover import Prover',
-                    'logic/prover': '',
+                    'logic/proofs/solver': 'from .. import helper',
+                    'logic/helper': 'def run():\n    from .proofs.prover import Prover',
+                    'logic/proofs/prover': '',
                 },
-                'Solver imports proof engine: modellang_core.logic.solver -> '
-                'modellang_core.logic.helper -> modellang_core.logic.prover',
+                'Solver imports proof engine: modellang_core.logic.proofs.solver -> '
+                'modellang_core.logic.helper -> modellang_core.logic.proofs.prover',
             ),
             (
                 {
@@ -614,11 +652,11 @@ class TestArchitecture:
             (
                 {
                     'logic/__init__': '',
-                    'logic/search': 'from . import helper',
+                    'logic/proofs/search': 'from .. import helper',
                     'logic/helper': 'def show():\n    from ..presentation import format_search',
                     'presentation': '',
                 },
-                'Search imports output: modellang_core.logic.search -> '
+                'Search imports output: modellang_core.logic.proofs.search -> '
                 'modellang_core.logic.helper -> modellang_core.presentation',
             ),
             (
@@ -695,12 +733,12 @@ class TestArchitecture:
             (
                 {
                     'logic/__init__': '',
-                    'logic/prover': 'from ..shared.physics import Quantity',
+                    'logic/proofs/prover': 'from ...shared.physics import Quantity',
                     'shared/__init__': 'from ..cli import main',
                     'shared/physics': '',
                     'cli': '',
                 },
-                'Reasoning imports client: modellang_core.logic.prover -> '
+                'Reasoning imports client: modellang_core.logic.proofs.prover -> '
                 'modellang_core.shared -> modellang_core.cli',
             ),
             (
@@ -731,6 +769,8 @@ class TestArchitecture:
             'indirect-frame-evaluator',
             'indirect-modal-adapter',
             'indirect-proof-search',
+            'deferred-proof-cycle',
+            'proof-sdk-client',
             'indirect-symbolic-prover',
             'indirect-solver-prover',
             'indirect-induction-discovery',

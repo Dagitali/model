@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.logic.search` module.
+:mod:`modellang_core.logic.proofs.search` module.
 
 Search for proofs within explicit bounds.
 
@@ -15,12 +15,12 @@ from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, Any, NotRequired, Self, TypedDict
 
-from ..rendering import render
-from .horn import Program, required_steps
+from ...rendering import render
+from ..horn import Program, required_steps
 from .prover import Prover
 
 if TYPE_CHECKING:
-    import z3
+    import z3  # type: ignore[import-untyped]
 
 # SECTION: CONSTANTS
 
@@ -734,7 +734,7 @@ def search_proofs(
         If the budget is invalid or goals are missing, ambiguous, or
         unsupported.
     """
-    from ..validation import checked
+    from ...validation import checked
 
     return run_search(checked(source, path), goal, budget)
 

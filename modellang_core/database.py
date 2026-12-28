@@ -646,7 +646,7 @@ class Database:
         proof, processed = _extend(facts, rules, previous, trusted)
         validate(facts, proof)
         if 'formulas' in getattr(facts, 'schema', {}):
-            from .logic.prover import Prover
+            from .logic.proofs.prover import Prover
 
             Prover(facts, rules).consistent()
         version = old['version'] + 1 if old else 1
@@ -673,7 +673,7 @@ class Database:
             cfg['method'] == 'automatic'
             for cfg in getattr(facts, 'schema', {}).get('strategies', {}).values()
         ):
-            from .logic.search import run_search
+            from .logic.proofs.search import run_search
 
             bindings['searches'] = run_search(program)
         bindings['counts'] = dict(Counter(a[0] for a in proof))

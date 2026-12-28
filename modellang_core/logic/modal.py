@@ -20,7 +20,7 @@ from ..kernel import require
 from ..lexical import ID
 from ..parsing import COMPARISONS, MODAL_ALIASES, MODAL_PREFIX, TreeParser
 from .frames import FormulaLocation, agent_relation, agent_snapshot
-from .solver import core_labels
+from .proofs.solver import core_labels
 
 if TYPE_CHECKING:
     import z3
