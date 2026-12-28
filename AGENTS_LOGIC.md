@@ -107,6 +107,10 @@ nested expression starts at the outer operator's alternative.  For the last exam
 Actual to Dry, then Alice checks Dry from Dry.  The `actually` operator returns to the designated
 actual world.  For example, `Bob believes (actually Raining)` is true in this model.
 
+In Python, the alternatives and countermodel returned by `modellang_core.logic.modal.query` are
+snapshots.  Editing Bob’s reported alternatives leaves the frame unchanged.  For example, removing
+Dry from the returned list still leaves `Bob knows Raining` REFUTED on the next query.
+
 The JSON query result reports PROVED when every permitted valuation satisfies the claim, REFUTED
 when every permitted valuation contradicts it, and UNKNOWN when the premises leave it undecided or a
 solver check is inconclusive.  A countermodel includes the agent relations.  The command
@@ -115,7 +119,7 @@ solver check is inconclusive.  A countermodel includes the agent relations.  The
 
 ## Choose the Alternatives
 
-**Knowledge (S5).** Each list under `knowledge` groups worlds that the agent cannot distinguish.
+**Knowledge (S5).** Each nonempty list under `knowledge` groups indistinguishable worlds.
 Every world must occur exactly once in that partition.  The relation is reflexive, symmetric, and
 transitive.  Knowledge therefore implies truth at the world where it is evaluated.
 
@@ -140,9 +144,10 @@ only Actual possible.  The two sets differ, so `model lint FILE --json` reports 
 row.  An overlapping knowledge cell likewise points to the repeated declaration.  If a world is
 missing entirely from a relation, the diagnostic points to the relation heading.
 
-Each agent must declare knowledge, belief, or both.  The two relations are independent.  MODEL
-imposes no rule that an agent must believe everything it knows.  Querying a missing relation is an
-error.  Global `accessibility` and `modal.system` govern ordinary necessity and possibility.
+Each agent must declare `knowledge`, `belief`, or both.  Each field can appear once, in either
+order.  The relations are independent.  MODEL does not require an agent to believe everything it
+knows.  Querying a missing relation is an error.  Global `accessibility` and `modal.system` govern
+ordinary necessity and possibility.
 
 ## Scope and Laws
 

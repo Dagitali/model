@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Isolate returned modal alternatives, agent relations, and countermodels so editing a Python result
+  cannot change later verdicts on the same frame.
 - Preserve modal prefix scope and nested implications when translating controlled English.  Specify
   modal operator precedence and associativity in the grammar.
 - Locate modal frame errors at the relevant option, world field, or accessibility row.  Report
