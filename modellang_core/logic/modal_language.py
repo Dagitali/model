@@ -11,13 +11,16 @@ import json
 import re
 from collections import deque
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ..commands import run_report
 from ..kernel import require
+from ..lexical import ID
 from ..syntax import parse
-from .horn import ID, Program
 from .modal import agent_snapshot, parse_formula, query
+
+if TYPE_CHECKING:
+    from .horn import Program
 
 # SECTION: CONSTANTS
 

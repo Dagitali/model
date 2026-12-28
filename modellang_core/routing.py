@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 from .client_requests import valid_expression
 from .contracts import Operation, SDKError
-from .logic.horn import ID
+from .lexical import ID
 
 # SECTION: CONSTANTS
 

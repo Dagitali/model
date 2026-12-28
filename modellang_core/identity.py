@@ -11,7 +11,8 @@ import re
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
-from .logic.horn import ID, Atom, Rule
+from .lexical import ID
+from .logic.horn import Atom, Rule
 from .syntax import Facts, atom
 
 if TYPE_CHECKING:

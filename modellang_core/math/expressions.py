@@ -16,10 +16,10 @@ from types import ModuleType
 from typing import TYPE_CHECKING, Any, Self
 
 from ..kernel import require
-from ..logic.horn import ID
+from ..lexical import ID, NATURAL, VARIABLE
 from ..parsing import COMPARISONS, LOGICAL_ALIASES, LOGICAL_PRECEDENCE, TreeParser
 from ..routing import is_fuzzy, is_probabilistic
-from ..syntax import Node
+from ..source_syntax import Node
 from . import integers
 
 if TYPE_CHECKING:
@@ -74,7 +74,7 @@ LEVEL = {
     '^': 12,
 }
 TOKEN = re.compile(
-    rf'<=>|<->|=>|->|!=|<=|>=|\*\*|[∣≡∀∃¬∧∨⇒⇔↔→≠=(),.:{{}}ℕℤℚℝ∅∈∉⊂⊆∪∩∖×≤≥<>+*/^−÷-]|\?{ID}|{ID}|(?:0|[1-9][0-9]*)(?:\.[0-9]+)?',
+    rf'<=>|<->|=>|->|!=|<=|>=|\*\*|[∣≡∀∃¬∧∨⇒⇔↔→≠=(),.:{{}}ℕℤℚℝ∅∈∉⊂⊆∪∩∖×≤≥<>+*/^−÷-]|{VARIABLE}|{ID}|{NATURAL}(?:\.[0-9]+)?',
 )
 LIMIT = 10000
 
@@ -1007,7 +1007,7 @@ def setup(
     }
     if 'natural_functions' in blocks:
         for key, text, node in blocks['natural_functions'].mapping():
-            match = re.fullmatch(rf'({ID})\((\?{ID})\)', key)
+            match = re.fullmatch(rf'({ID})\(({VARIABLE})\)', key)
             if not match or not text:
                 node.fail('expected function(?n): expression')
             name, var = match.groups()
@@ -1102,7 +1102,7 @@ def setup(
                     cod = as_set(evaluate(read(config['codomain']), module.values))
                     if 'rule' in config and not function:
                         match = re.fullmatch(
-                            rf'\((\?{ID}),\s*(\?{ID})\)\s*(?:->|↦)\s*(.+)',
+                            rf'\(({VARIABLE}),\s*({VARIABLE})\)\s*(?:->|↦)\s*(.+)',
                             config['rule'],
                         )
                         if not match or match[1] == match[2]:
@@ -1125,7 +1125,7 @@ def setup(
                         graph = frozenset(pairs)
                     elif 'rule' in config:
                         match = re.fullmatch(
-                            rf'(\?{ID})\s*(?:->|↦)\s*(.+)',
+                            rf'({VARIABLE})\s*(?:->|↦)\s*(.+)',
                             config['rule'],
                         )
                         if not match:

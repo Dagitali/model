@@ -17,9 +17,9 @@ from types import ModuleType
 from typing import TYPE_CHECKING, Any
 
 from ..kernel import require
-from ..logic.horn import ID
+from ..lexical import ID
 from ..parsing import COMPARISONS
-from ..syntax import Node
+from ..source_syntax import Node
 from .expressions import BUILTINS, DOMAINS, OPS, TYPES, Expression
 
 if TYPE_CHECKING:

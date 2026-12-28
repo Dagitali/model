@@ -10,7 +10,8 @@ from collections.abc import Iterator
 from types import ModuleType
 from typing import TYPE_CHECKING
 
-from ..lexical import ID
+from ..lexical import ID, NATURAL
+from ..lexical import POSITIVE as POSITIVE
 
 if TYPE_CHECKING:
     import z3  # type: ignore[import-untyped]
@@ -18,8 +19,7 @@ if TYPE_CHECKING:
 # SECTION: CONSTANTS
 
 
-POSITIVE = r'[1-9][0-9]*'
-INT = rf'(?:{ID}|-?(?:0|{POSITIVE}))'
+INT = rf'(?:{ID}|-?{NATURAL})'
 PATTERNS = {
     'gt': (rf'({INT}) > ({INT})', 'ii'),
     'divides': (rf'({POSITIVE}) ∣ ({INT})', 'ii'),

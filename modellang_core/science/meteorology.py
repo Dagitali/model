@@ -17,11 +17,12 @@ from typing import TYPE_CHECKING, Self
 
 from ..commands import file_operations, run_report
 from ..kernel import require
-from ..logic.horn import ID, Program
+from ..lexical import ID
 from ..si import _number, convert, display
-from ..syntax import Node
+from ..source_syntax import Node
 
 if TYPE_CHECKING:
+    from ..logic.horn import Program
     from ..modules import Module
 
 # SECTION: CONSTANTS (1 of 2)

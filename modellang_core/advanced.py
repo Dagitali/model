@@ -12,9 +12,9 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from .lexical import ID
+from .lexical import ID, POSITIVE
 from .logic.prover import Prover
-from .math.symbolic import INT, POSITIVE, operands
+from .math.symbolic import INT, operands
 from .syntax import CURRENT_HEADERS, dump_ir, parse, source_level, typed_facts
 from .validation import validated_closure
 

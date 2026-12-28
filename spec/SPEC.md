@@ -135,8 +135,9 @@ normalized meanings are specified in NATURAL_LANGUAGE.md.
   typed facts and proofs, `instance_of` aliases `is_a`.  With implicit declarations, `instance_of`
   names a binary relation.  Use `is_a` for membership in either mode.
 - Signatures require domain and range once each.  Cardinality is optional, defaults to 0..*, and
-  uses inclusive integer bounds.  Relations target classes and attributes target Natural,
-  PositiveInteger, or Boolean.  Properties with distinct values accumulate.
+  uses inclusive integer bounds.  Relations target classes.  Attribute ranges are `Natural`
+  (integers starting at 0), `PositiveInteger` (integers starting at 1), and `Boolean`.  Properties
+  with distinct values accumulate.
 - Spatial predicates opt into the rules in [Time and context].  When both `intersects` and
   `disjoint_from` are spatial predicates in the same namespace, their closures must not share a
   pair.  An ordinary relation with either name does not participate in this check.

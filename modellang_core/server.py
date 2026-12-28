@@ -24,6 +24,7 @@ from .editor import (
     protected,
     span,
 )
+from .lexical import ID
 from .version import runtime_version
 from .workbench import Workbench
 
@@ -70,8 +71,8 @@ def format_edits(
     for i, raw in enumerate(doc.lines):
         line = raw.removesuffix('\r')
         clean = line.rstrip()
-        clean = re.sub(r'^( *)([A-Za-z_][A-Za-z_0-9]*) *: *(?=\S)', r'\1\2: ', clean)
-        clean = re.sub(r'^( *)([A-Za-z_][A-Za-z_0-9]*) +:$', r'\1\2:', clean)
+        clean = re.sub(rf'^( *)({ID}) *: *(?=\S)', r'\1\2: ', clean)
+        clean = re.sub(rf'^( *)({ID}) +:$', r'\1\2:', clean)
         if clean != line:
             result.append(dict(range=span(i, line, 0, len(line)), newText=clean))
     return result

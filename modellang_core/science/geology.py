@@ -17,7 +17,8 @@ from typing import TYPE_CHECKING
 
 from ..commands import run_report
 from ..kernel import require
-from ..logic.horn import ID, Program, Proof, close
+from ..lexical import ID
+from ..logic.horn import Program, Proof, close
 from ..si import _number, convert, display
 from ..syntax import Node, typed_facts
 

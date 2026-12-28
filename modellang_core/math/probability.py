@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple, NotRequired, Self, TypedDict
 
 from ..contracts import Evaluation
 from ..kernel import require
-from ..lexical import ID
+from ..lexical import ID, VARIABLE
 from ..logic.modal import Checker, parse_formula
 from ..numeric_syntax import NUMBER, OPS, comparison, number, split
 from ..routing import FUNCTIONS as FUNCTIONS
@@ -867,7 +867,7 @@ def select(
         If the query is malformed or the worlds lack weights.
     """
     require(
-        not order and re.fullmatch(rf'\?{ID}', fields),
+        not order and re.fullmatch(VARIABLE, fields),
         'project one event variable and order by its probability',
     )
     # Normalize the keyword once so ORDER BY can match the exact argument.

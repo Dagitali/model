@@ -16,7 +16,7 @@ from functools import partial
 from pathlib import Path
 
 from .kernel import require
-from .logic.horn import ID
+from .lexical import ID
 from .math.probability import engine
 from .numeric_syntax import NUMBER, number
 from .syntax import parse

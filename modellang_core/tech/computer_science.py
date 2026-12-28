@@ -16,10 +16,11 @@ from typing import TYPE_CHECKING, Self
 
 from ..commands import file_operations, run_report
 from ..kernel import require
-from ..logic.horn import ID, Program
-from ..syntax import Node
+from ..lexical import ID, NATURAL
+from ..source_syntax import Node
 
 if TYPE_CHECKING:
+    from ..logic.horn import Program
     from ..modules import Module
 
 # SECTION: CONSTANTS
@@ -212,7 +213,7 @@ def search(
     )
     if expect is not None:
         require(
-            re.fullmatch(r'absent|index (?:0|[1-9][0-9]*)', expect),
+            re.fullmatch(rf'absent|index {NATURAL}', expect),
             'expected absent or index N',
         )
         actual = 'absent' if result is None else f'index {result}'

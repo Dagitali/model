@@ -24,9 +24,10 @@ from .declarations import Module as Module
 from .declarations import Signature as Signature
 from .declarations import _ModuleState as _ModuleState
 from .diagnostics import SourceError
+from .lexical import ID
 from .logic.formulas import SECTIONS as SECTIONS
 from .logic.formulas import collect as collect
-from .logic.horn import ID, Atom, Command, Program, Proof, Rule
+from .logic.horn import Atom, Command, Program, Proof, Rule
 from .module_loading import BUFFERS as BUFFERS
 from .module_loading import STANDARD_LEVELS as STANDARD_LEVELS
 from .module_loading import load as load

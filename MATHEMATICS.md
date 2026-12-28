@@ -156,8 +156,22 @@ variable and extends to the end of its scope.  Nest quantifiers for several vari
 | Rational or ℚ | Integer numerator divided by a strictly positive integer denominator |
 | Real or ℝ | Z3 real arithmetic, including irrational witnesses |
 
-```text
+MODEL includes zero in the natural numbers.  The smallest element of `Natural` (ℕ) is 0.  For an
+attribute that must be at least 1, use `PositiveInteger`.  For example, a count of children can be
+zero, while a position in a list numbered from 1 must be positive.
+
+In a mathematical formula, quantify over `Natural` and restrict the claim to positive values with
+`?n > 0`.  The attribute range `PositiveInteger` and the notation ℕ⁺ are not quantifier domains.
+The `positive` theorem below checks that every positive natural number has a natural predecessor.
+
+```model
+ontology: NumericDomains
+version: 1
+
 theorems:
+  zero: 0 ∈ ℕ
+  minimum: ∀ ?n ∈ ℕ. ?n ≥ 0
+  positive: ∀ ?n: Natural. ?n > 0 ⇒ ?n - 1 ∈ ℕ
   finite: ∀ ?x ∈ {1, 2, 3}. ?x < 4
   integers: forall ?n: Integer. ?n * (?n + 1) >= 0
   rationals: ∀ ?q ∈ ℚ. ?q + ?q = 2 * ?q
