@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Keep proof explanations and retraction previews from attributing an unrelated rule named
+  `assumption_N` to an approved fact with the same number.
 - Match named discovery conjectures to generated goals across bound variable renames.  Count each
   goal once, retain its observations, and report duplicate claims at the repeated statement.
 - Preserve XOR and Boolean constants when verifying and exporting first-order analogies.  Reject

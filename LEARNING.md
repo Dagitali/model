@@ -59,9 +59,10 @@ shell.
 
 ## Ask About One Object
 
-Start with `:new`.  This time provide a rule first.
+Start with a fresh ontology and provide a rule first.
 
 ```text
+:new
 :rule recognize: ?x is_a Rectangle ∧ ?x has_a equal_side_count 4 ⇒ ?x is_a Rhombus
 Tile is a rectangle.
 Is it a rhombus?
@@ -72,19 +73,41 @@ MODEL asks whether to assume `Tile has_a equal_side_count 4`.  That assertion co
 If you have no evidence for it, use `:reject`.  The original answer stays UNKNOWN.  You can still
 propose a different premise by typing `:propose` followed by one native fact or Horn rule.
 
+To see how an approved fact affects later answers, keep the proposal pending and run these commands
+instead of rejecting it.
+
+```text
+:approve 1
+:assumptions
+:rule assumption_1: ?x is_a Rectangle ⇒ ?x is_a Polygon
+Is Tile a polygon?
+Why?
+:impact 1
+:retract 1
+Is Tile a rhombus?
+Is Tile a polygon?
+```
+
+The rule deliberately shares the fact's number.  The polygon proof uses only the rectangle fact and
+the new rule.  The rule name alone does not mark it as an approved assumption.  Removing the
+equal-side count returns the rhombus answer to UNKNOWN.  The polygon answer remains PROVED.
+
 | Command | Effect |
 | --- | --- |
 | `:learn` | Search for sufficient changes to explain the last unresolved yes/no question. |
 | `:propose FACT_OR_RULE` | Test a user-supplied premise in isolation. Direct restatements of the requested fact or implication are rejected. |
 | `:approve N` | Recheck the selected change, add it to the current source, and report the conditional result. |
 | `:reject` | Dismiss the whole proposal list without editing the source. |
-| `:assumptions` | List premises marked by interactive learning. |
+| `:assumptions` | List approved premises with their persistent assumption numbers. |
+| `:impact N` | Preview what would change if assumption N were removed. |
+| `:retract N` | Remove assumption N and recheck the remaining evidence. |
 | `Why?` | Show approved premises used in the current derivation, followed by its proof. |
 | `:undo` | Revert the last committed edit, including an approval. |
 | `:save learned.model` | Write a new source file. The original file remains unchanged. |
 
 A new question, accepted edit, alias change, source load, or undo invalidates outstanding approvals.
-Approval numbers refer only to the current list.  An ordinary assertion or `:rule` is still an
+The number in `:approve N` selects a proposal in the current list.  For `:impact N` and
+`:retract N`, use the number printed by `:assumptions`.  An ordinary assertion or `:rule` is an
 explicit source edit.  Learning suggestions always require approval, including in redirected
 scripts.
 
