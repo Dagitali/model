@@ -9,8 +9,8 @@ import json
 import sys
 from pathlib import Path
 
-from .execution import display_search
 from .logic.search import DEFAULT_BUDGET, MAX_BUDGET, search_proofs
+from .presentation import format_search
 
 # SECTION: FUNCTIONS
 
@@ -70,8 +70,8 @@ def command(
                 prerequisites = row.get('prerequisites', [])
                 assert isinstance(prerequisites, list)
                 for prior in prerequisites:
-                    display_search(prior)
-                display_search(row)
+                    print(format_search(prior))
+                print(format_search(row))
         return 0 if all(r['status'] == 'PROVED' for r in rows) else 1
     except (OSError, ValueError, RecursionError) as exc:
         print(str(exc), file=sys.stderr)
