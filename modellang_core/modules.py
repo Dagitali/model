@@ -423,14 +423,16 @@ def link(
 
         temporal.link(entry, modules, facts, rules)
     if entry.minor >= 20:
-        from .logic import modal
+        from .logic import frames as modal_frames
 
         frames = {}
         for m in modules:
-            if modal.SECTIONS.intersection(m.graph_blocks):
+            if modal_frames.SECTIONS.intersection(m.graph_blocks):
+                from .logic.modal import evaluate
+
                 with _module_errors(m):
-                    frame = modal.collect(m, facts)
-                    results = modal.evaluate(frame)
+                    frame, locations = modal_frames.collect(m, facts)
+                    results = evaluate(frame, locations=locations)
                 frames[m.namespace] = frame
                 if m is entry:
                     facts.modal_results = results

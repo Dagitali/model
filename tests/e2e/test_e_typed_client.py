@@ -22,6 +22,7 @@ from modellang_core.logic import (
     arguments,
     contexts,
     formulas,
+    frames,
     fuzzy,
     horn,
     inference,
@@ -81,6 +82,7 @@ assert close is horn.close and verify is horn.verify
 assert callable(arguments.explain_arguments)
 assert callable(formulas.Parser) and callable(prover.Prover)
 assert callable(inference.extend) and callable(strategies.build)
+frames.validate_frame({'system': 'K', 'edges': {'Here': []}})
 assert callable(contexts.evaluate) and callable(fuzzy.grade) and callable(modal.Checker)
 assert encode_modal is modal_language.encode and decode_modal is modal_language.decode
 assert search_proofs is proof_search.search_proofs

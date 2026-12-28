@@ -88,6 +88,11 @@ formula, mathematics, and modal parsers use `TreeParser` to build tuples.  The L
 grouped MODEL text and rejects chained comparisons.  Each grammar supplies its own operand rules and
 diagnostics.
 
+`logic.frames.collect` builds finite worlds, checks accessibility and agent relations, and keeps the
+source row of each formula.  Frame validation can run without loading Z3.  Once the frame is
+complete, `logic.modal.evaluate` checks formula references and sorts, then evaluates goals, laws,
+and counterfactuals.  Countermodels copy agent relations so inspection cannot change the frame.
+
 `source_syntax.bullets` reads indented lists for contexts, analogy, discovery, modal logic,
 probability, temporal reasoning, and time-language translation.  List parsing preserves the
 offending item’s line number.  Only atom parsing needs the Horn reader.  Context evaluation uses a

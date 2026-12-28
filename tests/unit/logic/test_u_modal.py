@@ -1,14 +1,12 @@
 """
 :mod:`tests.unit.logic.test_u_modal` module.
 
-Test world identifiers in finite modal frames.
+Test uncertainty and countermodels in modal evaluation.
 """
 
-from collections.abc import Callable
 from typing import Self
 from unittest.mock import patch
 
-import pytest
 import z3  # type: ignore[import-untyped]
 
 from modellang_core.logic import modal
@@ -40,12 +38,6 @@ class TestModalFrames:
         assert result['status'] == 'UNKNOWN'
         assert result['reason'] == 'timeout'
         assert result['countermodel']['assignment']['Actual']['Sunny'] is False
-
-    def test_duplicate_world(self: Self) -> None:
-        """Require distinct world identifiers."""
-        array: Callable[[str], list[str]] = modal.array
-        with pytest.raises(ValueError, match='distinct identifiers'):
-            array('[Here, Here]')
 
     def test_selection_timeout(self: Self) -> None:
         """Distinguish unknown compatibility from an impossible scenario."""

@@ -17,7 +17,7 @@ from ..commands import run_report
 from ..kernel import require
 from ..lexical import ID
 from ..syntax import parse
-from .modal import agent_snapshot, parse_formula, query
+from .frames import agent_snapshot
 
 if TYPE_CHECKING:
     from .horn import Program
@@ -93,6 +93,8 @@ def encode(
     ValueError
         If the sentence does not match the supported grammar.
     """
+
+    from .modal import parse_formula
 
     # Each prefix or conditional consumes its own comma before its caller
     # reads the next clause.
@@ -180,6 +182,7 @@ def decode(
     ValueError
         If no supported wording preserves the expression.
     """
+    from .modal import parse_formula
 
     def clause(
         t: tuple[Any, ...],
@@ -278,6 +281,8 @@ def inspect_frame(
     require(frame, 'expected a modal frame')
     if args == ['agents']:
         return agent_snapshot(frame)
+    from .modal import query
+
     require(len(args) >= 3 and args[0] == 'ask', 'expected agents or ask WORLD FORMULA')
     return query(frame, args[1], ' '.join(args[2:]))
 
