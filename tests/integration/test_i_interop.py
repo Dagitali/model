@@ -171,6 +171,37 @@ class TestExchange:
         assert (code, output) == (2, '')
         assert 'E001 unsupported literal' in error
 
+    @pytest.mark.parametrize('action', ['export', 'graph'])
+    def test_projection(
+        self: Self,
+        action: str,
+    ) -> None:
+        """
+        Report omitted propositions and retain the supported graph.
+
+        Parameters
+        ----------
+        action : str
+            Graph command that supports explicit projection.
+        """
+        source = SRC + 'propositions:\n  - Ready\n'
+        code, output, warning = invoke(action, '-', '--project', source=source)
+        assert code == 0
+        assert 'Geometry.Ready' in warning
+        if action == 'export':
+            assert isomorphic(self.graph, read_graph(output, 'ttl'))
+        else:
+            assert output.strip() == html(self.graph).strip()
+
+    def test_proposition_projection(self: Self) -> None:
+        """Require explicit projection before omitting a proposition."""
+        source = SRC + 'propositions:\n  - Ready\n'
+        for command in [('export', '-'), ('graph', '-'), ('diff', '-', FILE)]:
+            code, output, error = invoke(*command, source=source)
+            assert code == 2
+            assert not output
+            assert 'outside the graph profile: Geometry.Ready' in error
+
     def test_property(self: Self) -> None:
         """Preserve property statements."""
         src = """ontology: People
