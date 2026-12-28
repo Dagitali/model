@@ -110,10 +110,15 @@ language version compatibility.  If `lib/catalog.model` imports `../gallery.mode
 above, MODEL reports the cycle at that import in Catalog.  Use a filename when imports are present.
 In Python, pass the entry path to `parse(source, path)` or `run(source, path)`.
 
-Imported facts and rules participate in a single closure.  Imported commands are linked and checked
-for valid references, but only the entry file's queries and proof requests run.  For example,
-`gallery.model` imports Geometry directly and through Catalog.  Its five facts yield ten more facts
-and the query returns `Gallery.R` and `Gallery.S` with four sides each.
+Imported facts and rules participate in a single closure.  For example, `gallery.model` imports
+Geometry directly and through Catalog.  Its five facts yield ten more facts and the query returns
+`Gallery.R` and `Gallery.S` with four sides each.
+
+Only the entry file supplies the commands for the main run.  Linking can still evaluate domain
+expressions and check proof requests in dependencies.  For example, if an imported file asks for
+`degree(Quiet, Home)` but its membership table omits `Home`, loading the entry file fails.  Use
+`model lint FILE --json` on the entry file to find the path and line of the offending request.
+Python callers can inspect `v1.SDKError.details` for the same location.
 
 ## Types and Declarations
 

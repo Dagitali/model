@@ -141,7 +141,7 @@ certificates use the existing certificate workflow.
 | Operation | Status and extra fields |
 | --- | --- |
 | `prove` | PROVED for success. DISPROVED records a logical opposite. REFUTED records a negative result under the selected engine's semantics. UNKNOWN and INCONCLUSIVE preserve uncertainty. |
-| `evaluate` | EVALUATED with a string `value` that retains exact fractions or symbolic expressions |
+| `evaluate` | EVALUATED with a string `value` for an exact number, symbolic expression, or standalone independence test (`True` or `False`) |
 | `select` | ANSWERED with `columns` and sorted `rows`. Zero matches give an empty array. |
 
 `model infer` exit codes are 0 for success, 1 for any proof verdict other than PROVED, and 2 for an invalid

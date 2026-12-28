@@ -36,6 +36,10 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Preserve the declaring file for imported domain errors and locate malformed quoted claims.
+  Identify invalid joint distribution rows and report exact totals at the table header.
+- Require ASCII row counts in joint tables and integer display precision from 1 through 100 for
+  probability calculations.  Specify Boolean event syntax and independence results.
 - Document the Python package exports and explain how SDK checks count compiled facts and rules.
   Have `make docs` compare the export table with the package and validate complete MODEL examples.
 - Keep edits to returned distributions and Bayesian traces from changing later calculations.

@@ -114,6 +114,11 @@ In an ontology, separate the events with a comma, as in
   `mutual_information(Rain, Cloudy)`.  Each event must have a known truth value in every
   positive-weight world.  Keep both inputs in the same representation.
 
+Use `model lint FILE --json` to check the channel table.  A malformed outcome or probability points
+to its row.  For example, changing the third mass from `1/4` to `-1/4` fails on that row.  Changing
+it to `1/3` instead makes the total `13/12`.  Lint reports that total at the distribution header.
+Write the row count with ASCII digits.
+
 ## Precision and Scope
 
 Shannon entropy sums −p log₂(p) for positive probabilities.  Zero masses contribute zero.  MODEL

@@ -50,7 +50,11 @@ field.  A missing weight points to the world that needs one.  A bad total points
 example, changing Rainy’s weight from `0.20` to `0.21` in [Weather] gives a total of `101/100`.
 
 An event can combine atoms and membership tests with parentheses, `not`, `and`, `or`, implication,
-and equivalence.  Positive-weight worlds must determine the events being measured.  With open
+and equivalence.  For implication use `implies`, `->`, `=>`, or `⇒`.  Integer comparisons, class
+inclusion, and modal operators cannot appear inside an event.  For example, `probability(Raining)`
+measures rain across worlds, while `probability(possibly Raining)` is invalid.
+
+Positive-weight worlds must determine the events being measured.  With open
 valuations, supply explicit negative facts where needed.  Use `modal.valuation` set to `complete`
 when omitted atoms are false by design.  If a solver check is inconclusive, MODEL reports the world
 and the solver’s reason.
@@ -67,7 +71,9 @@ Use named expressions under `evaluate` and bullet assertions under `prove`.  Ari
 parentheses, addition, subtraction, and multiplication.  Use a fraction literal such as `1/3` for a
 rational constant.  Comparisons include equality, inequality, and ordered comparisons.  The
 standalone proposition `independent(A, B)` tests whether the joint mass equals the product of the
-marginals.
+marginals.  For example, with `examples/reasoning.model`, evaluating `independent(Sunny, Sunny)`
+returns the string `False`.  Proving the same claim returns `REFUTED` because the joint mass is
+1/2 and the product is 1/4.  Independence is a Boolean test, so omit `--digits`.
 
 With weighted worlds a proof concerns that particular distribution.  Without a world frame,
 [identities] checks universal claims about unconditional Boolean events.
@@ -114,6 +120,11 @@ uv run model probability explain examples/probability/manufacturing.model '1 - p
 The first command gives the exact posterior `19/68` and its six-digit approximation `0.279412`.  The
 second gives the probability that the item is good **given the same alarm**, `49/68`.  Both reports
 identify the method as `exact Bayes` and show the same update.
+
+The optional `--digits` argument takes an integer from 1 through 100.  It controls the display
+precision in the separate `approximation` field.  The exact `value` and calculation trace stay the
+same.  Omit the flag to return only exact results.  Python’s `Engine.result` accepts the same
+range for `digits` on calculations and rejects booleans and fractional precision values.
 
 Each named Bayesian model declares one binary hypothesis in `priors` and repeats its name under
 `infer`.  Supply likelihoods for both branches for each observation.  List observed events under
