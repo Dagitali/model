@@ -14,6 +14,7 @@ from itertools import pairwise
 from typing import TYPE_CHECKING
 
 from .lexical import ID
+from .logic.solver import check_claim, core_labels
 from .source_syntax import Node, bullets
 
 if TYPE_CHECKING:
@@ -216,8 +217,6 @@ def temporal_theory(
         If the ordering is inconsistent or cannot be established.
     """
     import z3 as z
-
-    from .logic.prover import check_claim, core_labels
 
     solver = z.Solver()
     solver.set(timeout=3000)
