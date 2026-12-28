@@ -110,12 +110,12 @@ imports.  The CLI registry and resource files require separate checks.
 | Existing import | Example name | Imports | Imported by |
 | --- | --- | --- | --- |
 | `modellang_core.logic.arguments` | `explain_arguments` | `syntax`, `truth_tables` | `certificates` |
-| `modellang_core.logic.contexts` | `evaluate` | `horn`, `parsing`, `prover`, `source_syntax` | `declarations` |
+| `modellang_core.logic.contexts` | `evaluate` | `lexical`, `parsing`, `prover`, `source_syntax` | `declarations` |
 | `modellang_core.logic.formulas` | `Parser` | `expressions`, `horn`, `modules`, `parsing`, `syntax` | `declarations`, `discovery`, `module_syntax`, `modules`, `reasoning`, `truth_tables` |
 | `modellang_core.logic.fuzzy` | `grade` | `commands`, `contracts`, `horn`, `kernel`, `numeric_syntax`, `routing`, `syntax`, `validation` | `modules`, `reasoning`, CLI registry |
 | `modellang_core.logic.horn` | `close` | `lexical`, `biology` (local import) | Package exports, domain modules, and shared engines |
 | `modellang_core.logic.inference` | `extend` | `horn` | `database`, `migration` |
-| `modellang_core.logic.modal` | `Checker` | `horn`, `kernel`, `modules`, `parsing`, `prover`, `source_syntax`, `syntax`, `temporal` | `database`, `modal_language`, `module_syntax`, `modules`, `probability`, `reasoning` |
+| `modellang_core.logic.modal` | `Checker` | `kernel`, `lexical`, `modules`, `parsing`, `prover`, `source_syntax`, `syntax`, `temporal` | `database`, `modal_language`, `module_syntax`, `modules`, `probability`, `reasoning` |
 | `modellang_core.logic.modal_language` | `encode` | `commands`, `horn`, `kernel`, `modal`, `syntax` | Package exports, `repl`, CLI registry |
 | `modellang_core.logic.prover` | `Prover` | `expressions`, `horn`, `source_syntax`, `strategies`, `symbolic`, `syntax` | Validation, execution, and proof consumers |
 | `modellang_core.logic.revision` | `Snapshot` | `horn`, `kernel`, `learning`, `search`, `syntax`, `validation` | `repl` |
@@ -128,7 +128,7 @@ imports.  The CLI registry and resource files require separate checks.
 | `modellang_core.math.induction` | `collect` | `kernel`, `lexical`, `sequences` | `modules` |
 | `modellang_core.math.information` | `entropy` | `commands`, `horn`, `kernel`, `numeric_syntax`, `probability`, `routing`, `syntax`, `validation` | `probability` |
 | `modellang_core.math.integers` | `compute` | No internal imports | `expressions` |
-| `modellang_core.math.probability` | `Engine` | `causal`, `contracts`, `horn`, `information`, `kernel`, `modal`, `modules`, `numeric_syntax`, `probability_language`, `routing`, `source_syntax`, `syntax` | `database`, `editor`, `information`, `modules`, `probability_language`, `query`, `reasoning` |
+| `modellang_core.math.probability` | `Engine` | `causal`, `contracts`, `information`, `kernel`, `lexical`, `modal`, `modules`, `numeric_syntax`, `probability_language`, `routing`, `source_syntax` | `database`, `editor`, `information`, `modules`, `probability_language`, `query`, `reasoning` |
 | `modellang_core.math.sequences` | `patterns` | No internal imports | `discovery`, `induction` |
 | `modellang_core.math.symbolic` | `formula` | `lexical` | `advanced`, `declarations`, `prover` |
 | `modellang_core.science.physics` | `SYMBOLS` | `commands`, `si`, `syntax` | `declarations`, `repl`, `syntax` |
