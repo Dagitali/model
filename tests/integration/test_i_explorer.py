@@ -121,6 +121,22 @@ class TestExplorer:
         assert '/*DATA*/' not in html
         assert "default-src 'none'" in html
 
+    def test_fact_support(self: Self) -> None:
+        """Keep the namespace and location in the evidence for a fact."""
+        proofs = view('search/geometry', 'Proofs')
+        (fact,) = (node for node in proofs['nodes'] if node['kind'] == 'Fact')
+        assert fact['scope'] == 'Geometry'
+        assert fact['detail'].startswith('Geometry fact line ')
+        assert (fact['label'], 'tile_shape') in pairs(proofs)
+        snapshot = EXAMPLES / 'explorer/geometry.html'
+        data = snapshot.read_text(encoding='utf8').split('const data=', 1)[1]
+        saved, _ = json.JSONDecoder().raw_decode(data)
+        proof = next(v for v in saved['views'] if v['title'] == 'Proofs')
+        assert any(
+            node['kind'] == 'Fact' and node['detail'] == fact['detail']
+            for node in proof['nodes']
+        )
+
     def test_inference(self: Self) -> None:
         """Trace inference edges."""
         g = view('analogy/ecology', 'Inferences')
@@ -143,6 +159,26 @@ class TestExplorer:
         assert ('Tree', 'Graduate') in pairs(g)
         assert sum(e['label'] == 'maps to' for e in g['edges']) == 7
         assert sum(n['status'] == 'PROVED' for n in g['nodes']) == 6
+
+    def test_namespace_is_not_a_kind(self: Self) -> None:
+        """Keep fact and rule supports distinct in an ontology named rule."""
+        path = EXAMPLES / 'search/geometry.model'
+        source = path.read_text(encoding='utf8').replace('Geometry', 'rule')
+        views = checked_field(explore(path, source=source), 'views', list)
+        proofs = next(v for v in views if v['title'] == 'Proofs')
+        assert {node['kind'] for node in proofs['nodes']} == {
+            'Fact',
+            'Rule',
+            'Theorem',
+        }
+
+    def test_numeric_value(self: Self) -> None:
+        """Distinguish a numeric literal from its subject in a signed fact."""
+        graph = view('negation', 'Ontology')
+        kinds = {node['label']: node['kind'] for node in graph['nodes']}
+        assert kinds['3'] == 'Value'
+        assert kinds['Tile'] == 'Individual'
+        assert ('Tile', '3') in pairs(graph)
 
     def test_ontology(self: Self) -> None:
         """Inspect the ontology graph."""
