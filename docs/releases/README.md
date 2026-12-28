@@ -18,6 +18,7 @@ Maintainer Notes
 This archive lists releases and candidates newest first.  Use the [changelog] for a summary of
 changes and the versioned notes for compatibility, validation, and rollback guidance.
 
+- [0.2 Series](#02-series)
 - [0.1 Series](#01-series)
 - [0.0 Series](#00-series)
 - [Reading the Records](#reading-the-records)
@@ -25,6 +26,11 @@ changes and the versioned notes for compatibility, validation, and rollback guid
   - [Release Operations](#release-operations)
 - [Maintaining the Archive](#maintaining-the-archive)
   - [Release Checklist](#release-checklist)
+
+## 0.2 Series
+
+- [MODEL v0.2.0] — 2026-12-28.  Named propositions, deterministic truth tables, and explanations
+  with inference steps or counterexamples.  See [changes for v0.2.0].
 
 ## 0.1 Series
 
@@ -113,6 +119,7 @@ headings and order below.
 [second patch changelog entry]: ../../CHANGELOG.md#012---2026-12-25
 [changes for v0.1.3]: ../../CHANGELOG.md#013---2026-12-26
 [changes for v0.1.4]: ../../CHANGELOG.md#014---2026-12-26
+[changes for v0.2.0]: ../../CHANGELOG.md#020---2026-12-28
 [Unreleased]: ../../CHANGELOG.md#unreleased
 [version boundaries]: ../../COMPATIBILITY.md#version-boundaries
 [release policy]: ../../CONTRIBUTING.md#release-policy
@@ -131,3 +138,4 @@ headings and order below.
 [MODEL v0.1.2]: v0.1.2.md
 [MODEL v0.1.3]: v0.1.3.md
 [MODEL v0.1.4]: v0.1.4.md
+[MODEL v0.2.0]: v0.2.0.md
