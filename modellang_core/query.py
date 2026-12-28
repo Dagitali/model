@@ -21,10 +21,14 @@ if TYPE_CHECKING:
 # SECTION: CONSTANTS
 
 
-JOIN = re.compile(r'\s+AND\s+|\s*∧\s*', re.I)
 PATTERN = re.compile(rf'({TERM}) (?:has_a )?({REF})([+]?) ({TERM})')
+JOINED = re.compile(rf'{PATTERN.pattern}(?P<join> (?i:AND) | *∧ *)')
 SELECT = re.compile(
-    rf'SELECT (.+?) FROM ({ID})(?: AS OF ([0-9]+))? WHERE (.+?)(?: ORDER BY (\?{ID})(?: (ASC|DESC))?)?(?: LIMIT ([0-9]+))?',
+    rf'SELECT (.+?) FROM ({ID})(?: AS OF ([0-9]+))? WHERE (.+)',
+    re.I | re.ASCII,
+)
+CLAUSES = re.compile(
+    rf'(?: ORDER BY (\?{ID})(?: (ASC|DESC))?)?(?: LIMIT ([0-9]+))?$',
     re.I | re.ASCII,
 )
 
@@ -143,9 +147,9 @@ def window(
 
     match = re.fullmatch(r'(.+?) (?:AT ([^ ]+)|DURING ([^ ]+) TO ([^ ]+))', text, re.I)
 
-    # A final pattern such as "A at ?place" already has an object.
+    # A complete pattern such as "A at ?place" already has an object.
     # Only a trailing clause outside that pattern can specify a date.
-    if not match or PATTERN.fullmatch(JOIN.split(text)[-1]):
+    if not match or PATTERN.fullmatch(text):
         return text, None
     start = day(match[2] or match[3])
     end = start + 1 if match[2] else day(match[4])
@@ -241,11 +245,24 @@ def execute(
     m = SELECT.fullmatch(normalized)
     if not m:
         raise ValueError('expected SELECT ?x FROM Ontology [AS OF N] WHERE ...')
-    fields, scope, v, body, order, direction, limit = m.groups()
+    fields, scope, v, body = m.groups()
     require(at is None or v is None, 'choose --at or AS OF')
     revision = v if v is not None else at
-    limit = row_limit(limit)
-    if body.lower().startswith('probability('):
+
+    # Consume complete patterns before interpreting identifiers as keywords.
+    parts: list[str] = []
+    start = 0
+    while joined := JOINED.match(body, start):
+        parts.append(body[start : joined.start('join')])
+        require(len(parts) < 32, 'at most 32 joined patterns')
+        start = joined.end()
+    body = body[start:]
+    order = direction = limit = None
+    if not PATTERN.fullmatch(body) and (suffix := CLAUSES.search(body)):
+        order, direction, cap = suffix.groups()
+        limit = row_limit(cap)
+        body = body[: suffix.start()]
+    if not parts and body.lower().startswith('probability('):
         from .math.probability import select
 
         metadata, ir = db._report(scope, revision)
@@ -254,8 +271,7 @@ def execute(
     rev = db._revision_row(scope, revision, 'query' if span else 'bindings')
     slices = snapshots(json.loads(rev['ir']), span) if span else []
     parse, counts = bindings(json.loads(rev['bindings']))
-    parts = JOIN.split(body)
-    require(len(parts) <= 32, 'at most 32 joined patterns')
+    parts.append(body)
     patterns = [parse(item) for item in parts]
     # Prefer constrained patterns and then joins on already bound variables.
     selected = []
