@@ -34,7 +34,7 @@ Run `model prove examples/logic/propositions.model` to try modus ponens.  The fi
 named axioms to prove `Q`.  To ask for just that conclusion, run
 `model infer prove examples/logic/propositions.model Q`.
 
-```text
+```model
 ontology: ModusPonens
 version: 1
 
@@ -176,7 +176,7 @@ exceeded limit returns exit code 2 without a partial report.  A completed analys
 
 ## Four Kinds of Statement
 
-```text
+```model
 ontology: Shapes
 version: 1
 

@@ -85,7 +85,7 @@ geometry = { path = "../projects/geometry", version = "~0.4.0" }
 base = { path = "../projects/base", version = "^1.0.0" }
 ```
 
-```yaml
+```model
 ontology: Workshop
 version: 1
 imports:

@@ -44,7 +44,7 @@ unresolved.
 
 ## Define Properties Once
 
-```yaml
+```model
 ontology: Geometry
 version: 1
 classes:

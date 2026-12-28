@@ -36,7 +36,7 @@ uv run model prove examples/induction/triangular.model
 
 [Triangular numbers] supplies both a prefix and an independent definition.
 
-```yaml
+```model
 ontology: Triangular
 version: 1
 sequences:

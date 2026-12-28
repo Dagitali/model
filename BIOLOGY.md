@@ -40,7 +40,7 @@ structures.  It makes no claim that the cat has only one organ.
 
 ## Write a Biology Block
 
-```yaml
+```model
 ontology: Cat
 version: 1
 imports:

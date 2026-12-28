@@ -37,7 +37,7 @@ uv run model prove "$d/my-claims.model"
 The shipped `transfer.model` selects both named theorems explicitly.  Omitting the list selects all
 named first-order lemmas and theorems.
 
-```yaml
+```model
 ontology: EcologyEducation
 version: 1
 analogy:

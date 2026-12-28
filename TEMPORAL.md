@@ -52,7 +52,7 @@ time clause the database returns only timeless facts and their deductions.
 
 ## Declare a History
 
-```yaml
+```model
 ontology: Education
 version: 1
 timeline:

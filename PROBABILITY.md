@@ -78,7 +78,7 @@ returns the string `False`.  Proving the same claim returns `REFUTED` because th
 With weighted worlds a proof concerns that particular distribution.  Without a world frame,
 [identities] checks universal claims about unconditional Boolean events.
 
-```yaml
+```model
 ontology: UnionBound
 version: 1
 prove:

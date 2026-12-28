@@ -103,7 +103,7 @@ Labels are unique across rules and theorems.  Queries select distinct bound vari
 commas.  Their where field uses the same body syntax.  Repeated variables implement equality of
 bindings.  All commands see all rules and facts.
 
-```text
+```model
 ontology: Membership
 version: 1
 declarations: implicit

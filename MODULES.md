@@ -23,7 +23,7 @@ proofs with explicit names, typed properties, and imports.
 
 ## Start with One File
 
-```text
+```model
 ontology: Reading
 version: 1
 

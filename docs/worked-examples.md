@@ -103,7 +103,7 @@ prediction with the evidence MODEL reports.
 
 Save this example as `square.model`.
 
-```text
+```model
 ontology: Demo
 version: 1
 
@@ -163,7 +163,7 @@ how an independent proof keeps one conclusion valid.  See [Revising assumptions]
 
 Save this example as `demo.model`.
 
-```text
+```model
 ontology: Geometry
 version: 1
 declarations: implicit
@@ -680,7 +680,8 @@ uv run --group test python -m pytest -v
 | `model run FILE` | Validate and execute calculations, proofs, and queries. |
 | `model prove FILE` | Verify entry-file lemmas, theorems, and ground proof requests. Skip calculations in the output and skip queries. No proof obligations is an input error. |
 | `model prove FILE --certificate` | Write a replayable certificate for a supported signed Horn derivation. |
-| `model verify PROOF [--against SOURCE]` | Replay the certificate. Supply the source to check that its premises and claims match. |
+| `model verify PROOF [--against SOURCE]` | Replay the certificate. With `--against`, the payload must match the regenerated certificate, including the proof steps. |
+| `model construct SOURCE --check PROOF` | Check a derivation against the source obligations. Alternative valid steps are allowed. |
 | `model search FILE [--goal NAME] [--budget N] [--json]` | Run [Proof search] with a solver budget per goal. A refuted or unresolved goal exits with 1. |
 | `model infer OPERATION FILE EXPRESSION` | Use `prove`, `select`, or `evaluate` for a single request. See [Unified reasoning] for engine selection and result fields. |
 | `model explain FILE` | Show Horn proof steps or check propositional arguments. Use `--level formal` for formal output, `--format latex` for Horn proofs, or `--max-rows N` to bound propositional enumeration. |
@@ -696,8 +697,9 @@ uv run --group test python -m pytest -v
 | `model suggest FILE --adapter PATH` | Request a review-only JSON proposal from a trusted adapter. |
 | `model decode FILE` | Render typed statements with `--lang en` or `--lang es`. Basic statements decode to English. |
 
-Use `-` for standard input without imports.  Exit codes are 0 for success, 1 for lint warnings or
-unproved goals, and 2 for invalid input, missing dependencies, or consistency failures.
+Use `-` for standard input without imports where supported.  `model construct` requires a source
+path.  Exit codes are 0 for success, 1 for lint warnings or unproved goals, and 2 for invalid
+input, missing dependencies, or consistency failures.
 A completed `explain` or `truth-table` report exits with 0 even when it shows a counterexample.
 In the [affirming the consequent example](#propositional-logic), `explain` reports `INVALID`,
 while `prove` reports `UNKNOWN` and exits with 1.

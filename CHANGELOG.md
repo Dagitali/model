@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Clarify when proof verification requires identical steps and how to check alternative proofs.  Run
+  complete guide ontologies and check code samples and command names during `make docs`.
 - Normalize LF, CRLF, and CR line endings in buffered sources and imports so drafts resume against
   matching files.  Accept tabs in proof commands and stop `model construct --do` batches at `quit`.
 - Match short proof-search names only to lemmas and theorems.  Select unnamed ground requests by

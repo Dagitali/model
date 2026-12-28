@@ -54,7 +54,7 @@ flowchart TD
 
 ## Request a Strategy in Source
 
-```yaml
+```model
 ontology: Shapes
 version: 1
 classes:

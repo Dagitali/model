@@ -54,7 +54,7 @@ for a demonstration.
 
 ## Import the Ontology
 
-```yaml
+```model
 ontology: Mechanics
 version: 1
 imports:

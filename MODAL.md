@@ -36,7 +36,7 @@ In [weather.model] Actual can access itself and Alternative.  Both are cloudy.  
 and fails at Alternative.  From Actual, cloudiness is necessary and rain is contingent.  From
 Alternative, rain fails locally but holds at the designated actual world.
 
-```yaml
+```model
 ontology: Weather
 version: 1
 modal:

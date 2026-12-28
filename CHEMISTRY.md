@@ -58,7 +58,7 @@ alone establishes neither reaction feasibility nor experimental yield.
 
 ## Store and Prove a Formula
 
-```yaml
+```model
 ontology: WaterLesson
 version: 1
 imports:
