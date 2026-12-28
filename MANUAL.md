@@ -134,6 +134,7 @@ Inspect the vocabulary and the statements before treating a translation as knowl
 | Explain a deduction or find a counterexample | [Propositional logic] |
 | Query what an agent knows or believes | [Knowledge and belief] |
 | Translate necessity, possibility, and conditional statements | [Modal English] |
+| Calculate conditional probabilities across weighted worlds | [Probability] |
 | Compare numeric, modal, and logical claims | [Unified reasoning] |
 | Check containment, adjacency, or intersection | [Spatial rules] |
 | Explore measurements or a scientific ontology | [SI] and [science examples] |
@@ -158,6 +159,7 @@ variable bindings, and import paths.  Use a file for imports so the resolver has
 [Modal English]: MODAL.md#controlled-english
 [modules]: MODULES.md
 [controlled language]: NATURAL_LANGUAGE.md
+[Probability]: PROBABILITY.md#which-worlds-count
 [Proofs]: PROOFS.md
 [Unified reasoning]: REASONING.md
 [science examples]: SCIENCES.md

@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Locate world weight errors in the declaring module and report the exact total for an invalid
+  distribution.  Distinguish inconclusive solver checks from events left open by the facts.
 - Isolate returned modal alternatives, agent relations, and countermodels so editing a Python result
   cannot change later verdicts on the same frame.
 - Preserve modal prefix scope and nested implications when translating controlled English.  Specify

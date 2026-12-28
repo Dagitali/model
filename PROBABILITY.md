@@ -45,10 +45,21 @@ accessible.  Once any world has a weight, every world must have one.  Use intege
 or fractions in [0,1] summing exactly to one.  Zero-weight worlds still participate in modal
 reasoning.  Probability one can therefore differ from necessity.
 
+Use `model lint FILE --json` to locate weight errors.  An invalid number points to its `weight`
+field.  A missing weight points to the world that needs one.  A bad total points to `worlds`.  For
+example, changing Rainy’s weight from `0.20` to `0.21` in [Weather] gives a total of `101/100`.
+
 An event can combine atoms and membership tests with parentheses, `not`, `and`, `or`, implication,
 and equivalence.  Positive-weight worlds must determine the events being measured.  With open
 valuations, supply explicit negative facts where needed.  Use `modal.valuation` set to `complete`
-when omitted atoms are false by design.  A condition of mass zero is an error.
+when omitted atoms are false by design.  If a solver check is inconclusive, MODEL reports the world
+and the solver’s reason.
+
+For `probability(A given B)`, MODEL measures `B` and `A and B`.  The mass of `B` must be positive.
+Where `B` is false, `A` can remain unknown.  For example, consider two equally weighted worlds with
+an open valuation.  Wet asserts both `Overcast` and `Raining`.  Clear asserts only `not Overcast`.
+Then `probability(Raining given Overcast)` is 1, while `probability(Raining)` cannot be determined
+because Clear leaves rain undecided.
 
 ## Calculations and Proofs
 
@@ -133,7 +144,6 @@ adds the event name to the candidates.  The score measures the positive event.
 `model db plan` checks the condition's syntax and lists candidate events without computing their
 probabilities.  `model db query` also checks that the condition has positive mass, even when the
 candidate list is empty.  For example, `given Clear and Overcast` is invalid for this distribution.
-
 
 Variable names are case-sensitive.  For example, `SELECT ?event` requires `?event` in the filter and
 sort.  Both `plan` and `query` reject `?Event` in its place.
