@@ -87,6 +87,43 @@ class TestLearning(ReplSuite):
         assert 'do not establish' in self.send('Why?')
         assert 'UNKNOWN' in self.send('Is it a rhombus?')
 
+    def test_inference_help(self: Self) -> None:
+        """Keep the question and pending proposal while displaying help."""
+        self.send(*BRIDGE, ':learn')
+        explanation = self.send(':why')
+        self.send(':help infer', ':infer --help', ':infer prove -h')
+        assert self.send(':why') == explanation
+        assert 'ASSUMED' in self.send(':approve 1')
+
+    @pytest.mark.parametrize(
+        'command',
+        [
+            ':infer prove Tile is_a Square',
+            ':infer select ?x where ?x is_a Square',
+            ':infer evaluate degree(Warm, 24)',
+            ':infer prove',
+        ],
+    )
+    def test_inference_replaces_question(
+        self: Self,
+        command: str,
+    ) -> None:
+        """
+        Discard stale answers even when inference reports a diagnostic.
+
+        Parameters
+        ----------
+        command : str
+            Inference request following a pending learning proposal.
+        """
+        self.send(*BRIDGE, ':learn')
+        source = self.shell.source
+        self.send(command)
+        assert self.shell.source == source
+        self.assert_rejected(':why', 'Ask a yes/no question first')
+        self.assert_rejected(':learn', 'UNKNOWN answer first')
+        self.assert_rejected(':approve 1', 'select a listed number')
+
     def test_invalid_number(self: Self) -> None:
         """Reject an invalid proposal number."""
         self.send(*BRIDGE, ':learn')
