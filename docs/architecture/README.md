@@ -62,7 +62,20 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | Reasoning | `validation.prepare` parses the source and calls `validation.validate_theory`. Its `validated_closure` helper calls `logic.horn.close`, `logic.horn.verify`, and `modules.validate` in that order. Programs with formulas also run `Prover.consistent`. |
 | Certificate replay | `certificates` uses `kernel.replay` to verify a serialized Horn proof. The standalone kernel imports only the Python standard library. |
 
-`lexical.ID` defines unqualified identifiers.  `advanced` translates controlled English into
+`lexical.py` defines noncapturing token patterns.  Import them directly when a parser needs only
+tokens.  The standalone kernel keeps its own validation rules.
+
+| Pattern | Accepts | Rejects |
+| --- | --- | --- |
+| `ID` | `Tile`, `_item2` | `2Tile`, `M.Tile` |
+| `VARIABLE` | `?item` | `?M.item`, `?2` |
+| `NATURAL` | `0`, `12` | `01`, `-1` |
+| `POSITIVE` | `1`, `12` | `0`, `01` |
+| `REF` | `Tile`, `M.Tile` | `M.Sub.Tile`, `?item` |
+| `HORN_TERM` | Identifiers, variables, and natural numbers | `M.Tile` |
+| `SOURCE_TERM` | References, variables, and natural numbers | `?M.item` |
+
+`advanced` translates controlled English into
 constraints, and `declarations` binds their names and checks operand types across premises and
 goals.  `math.symbolic` supplies the patterns and translates bound constraints into solver terms.
 `logic.prover` owns solver checks and verdicts.  The architecture tests reject imports from the
