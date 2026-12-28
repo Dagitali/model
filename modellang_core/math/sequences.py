@@ -8,10 +8,15 @@ Notes
 A match supports a conjecture. Induction checks it against a declared rule.
 """
 
-from collections.abc import Iterator
+from __future__ import annotations
+
+from collections.abc import Iterator, Sequence
 from fractions import Fraction
 from itertools import pairwise
-from typing import Any, TypedDict
+from typing import TYPE_CHECKING, Any, NamedTuple, TypedDict
+
+if TYPE_CHECKING:
+    import sympy as sp  # type: ignore[import-untyped]
 
 # SECTION: CONSTANTS
 
@@ -25,6 +30,15 @@ METHODS = {'differences', 'recurrence', 'polynomial'}
 # SECTION: CLASSES
 
 
+class PolynomialFit(NamedTuple):
+    """Keep an exact candidate and the constant difference that supports it."""
+
+    expression: sp.Expr
+    index: sp.Symbol
+    degree: int
+    difference: int
+
+
 class SequenceConfig(TypedDict):
     """Pair observed terms with the selected discovery methods."""
 
@@ -36,6 +50,46 @@ class SequenceConfig(TypedDict):
 
 
 # SECTION: FUNCTIONS
+
+
+def fit_polynomial(
+    values: Sequence[int],
+) -> PolynomialFit | None:
+    """
+    Fit a polynomial to samples indexed from one using finite differences.
+
+    Parameters
+    ----------
+    values : sequence of int
+        Consecutive observed terms.
+
+    Returns
+    -------
+    PolynomialFit or None
+        Exact fit when at least two differences agree across a complete
+        row of order zero through six. A fit alone does not prove a law.
+    """
+    differences = values
+    coefficients: list[int] = []
+    while len(differences) >= 2 and len(coefficients) <= 6:
+        coefficients.append(differences[0])
+        if len(set(differences)) == 1:
+            break
+        differences = [b - a for a, b in pairwise(differences)]
+    else:
+        return None
+
+    degree = len(coefficients) - 1
+    import sympy as sp
+
+    n = sp.Symbol('n')
+    poly = sp.factor(
+        sum(
+            sp.binomial(n - 1, i).expand(func=True) * c
+            for i, c in enumerate(coefficients)
+        ),
+    )
+    return PolynomialFit(poly, n, degree, coefficients[-1])
 
 
 def patterns(
@@ -109,29 +163,15 @@ def patterns(
         ):
             yield row('recurrence', 'a(n) = a(n-1) + a(n-2)', sum(values[-2:]))
 
-    differences = values
-    coefficients: list[int] = []
-    while len(differences) >= 2 and len(coefficients) <= 6:
-        coefficients.append(differences[0])
-        if len(set(differences)) == 1:
-            break
-        differences = [b - a for a, b in pairwise(differences)]
-    else:
+    fit = fit_polynomial(values)
+    if fit is None:
         return
-
-    degree = len(coefficients) - 1
+    poly, n, degree, difference = fit
     import sympy as sp
 
-    n = sp.Symbol('n')
-    poly = sp.factor(
-        sum(
-            sp.binomial(n - 1, i).expand(func=True) * c
-            for i, c in enumerate(coefficients)
-        ),
-    )
     prediction = poly.subs(n, len(values) + 1)
     if 'differences' in methods:
-        yield row('differences', f'Δ^{degree} a(n) = {coefficients[-1]}', prediction)
+        yield row('differences', f'Δ^{degree} a(n) = {difference}', prediction)
     if 'recurrence' in methods and degree:
         delta = sp.factor(poly - poly.subs(n, n - 1))
         yield row('recurrence', f'a(n) = a(n-1) + ({delta})', prediction)

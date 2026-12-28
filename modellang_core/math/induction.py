@@ -8,27 +8,40 @@ from __future__ import annotations
 
 import ast
 import re
+from collections.abc import Iterator, Mapping
+from contextlib import AbstractContextManager
 from math import comb
-from typing import TYPE_CHECKING, Any, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple, Protocol, Self
 
 from ..kernel import require
-from ..logic.horn import ID
-from ..syntax import Node
-from .sequences import patterns
+from ..lexical import ID
+from .sequences import SequenceConfig, fit_polynomial
 
 if TYPE_CHECKING:
-    import sympy as sp
+    import sympy as sp  # type: ignore[import-untyped]
 
 # SECTION: TYPES
 
 
-type _Fields = dict[str, str | Node]
+type _Fields = dict[str, str | _Node]
 
 
 # !SECTION
 
 
 # SECTION: CLASSES
+
+
+class _Node(Protocol):
+    """Read nested induction declarations with source-aware errors."""
+
+    def locate_errors(self: Self) -> AbstractContextManager[None]:
+        """Attach the source line to a declaration error."""
+        ...
+
+    def mapping(self: Self) -> Iterator[tuple[str, str, Self]]:
+        """Iterate over field names, inline values, and child nodes."""
+        ...
 
 
 class _Structure(NamedTuple):
@@ -48,7 +61,7 @@ class _Structure(NamedTuple):
 
 
 def scalar(
-    value: str | Node,
+    value: str | _Node,
 ) -> str:
     """
     Require an inline value.
@@ -74,7 +87,7 @@ def scalar(
 
 
 def block(
-    value: str | Node,
+    value: str | _Node,
 ) -> _Fields:
     """
     Extract fields from a nested declaration.
@@ -100,7 +113,7 @@ def block(
 
 
 def polynomial(
-    text: str | Node,
+    text: str | _Node,
     env: dict[str, sp.Symbol],
 ) -> sp.Expr:
     """
@@ -241,7 +254,7 @@ def case(
 def natural(
     name: str,
     cfg: _Fields,
-    plan: dict[str, dict[str, Any]],
+    sequences: Mapping[str, SequenceConfig],
 ) -> dict[str, Any]:
     """
     Check the base and successor cases for a sequence.
@@ -252,8 +265,8 @@ def natural(
         Identifier to look up or declare.
     cfg : dict
         Options governing the declaration.
-    plan : object
-        Requested strategy or execution plan.
+    sequences : mapping
+        Selected observations and enabled methods by sequence name.
 
     Returns
     -------
@@ -281,17 +294,17 @@ def natural(
     require(sp.degree(step, previous) <= 1, 'step must be affine in previous')
     if 'sequence' in cfg:
         seq = scalar(cfg['sequence'])
-        data = plan.get('sequences', {}).get(seq)
+        data = sequences.get(seq)
         if not data or start != 1:
             raise ValueError(
                 'discovered sequences require a selected sequence starting at 1',
             )
-        for candidate in patterns(seq, data):
-            if candidate['kind'] == 'polynomial':
-                formula = candidate['statement'].split(' = ', 1)[1]
-                break
-        else:
+        fit = (
+            fit_polynomial(data['values']) if 'polynomial' in data['methods'] else None
+        )
+        if fit is None:
             raise ValueError('no supported polynomial for ' + seq)
+        formula = str(fit.expression)
         value = base
         for i, v in enumerate(data['values'], 1):
             require(value == v, f'recurrence conflicts with {seq} at index {i}')
@@ -343,7 +356,7 @@ def natural(
 
 
 def structure(
-    node: str | Node,
+    node: str | _Node,
 ) -> _Structure:
     """
     Read constructors and measures for a finite signature.
@@ -505,7 +518,7 @@ def structural(
 
 
 def collect(
-    blocks: dict[str, Node],
+    blocks: Mapping[str, _Node],
     plan: dict[str, dict[str, Any]],
 ) -> dict[str, Any]:
     """
@@ -513,10 +526,10 @@ def collect(
 
     Parameters
     ----------
-    blocks : dict
+    blocks : mapping
         Source sections indexed by header.
-    plan : object
-        Requested strategy or execution plan.
+    plan : dict
+        Only the selected sequence configurations are used.
 
     Returns
     -------
@@ -539,7 +552,7 @@ def collect(
                 proof = (
                     structural(name, cfg, types)
                     if 'structure' in cfg
-                    else natural(name, cfg, plan)
+                    else natural(name, cfg, plan.get('sequences', {}))
                 )
                 if sequence := proof.get('sequence'):
                     require(sequence not in linked, 'ambiguous recurrence for sequence')
