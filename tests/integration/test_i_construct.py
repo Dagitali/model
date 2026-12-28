@@ -9,6 +9,7 @@ Check that hints can be replayed and that undo restores the proof state.
 """
 
 import json
+from pathlib import Path
 from typing import Self
 from unittest.mock import patch
 
@@ -17,6 +18,7 @@ import pytest
 from modellang_core import ProofSession
 from modellang_core.certificates import checked
 from modellang_core.kernel import digest, replay
+from modellang_core.module_loading import BUFFERS
 from tests import EXAMPLES
 from tests.support.cli import cli_error, cli_output, invoke
 from tests.support.examples import certificate
@@ -63,6 +65,14 @@ class TestConstruction:
                 session.apply(number)
             assert session.hint() is None
         assert len(replay(session.certificate())['claims']) == 3
+
+    def test_batch_quit(self: Self) -> None:
+        """Stop at quit and report the completion state at that point."""
+        args = ('construct', SQUARES, '--do', 'apply\tsquare_is_rectangle')
+        stop = ('--do', 'quit', '--do', 'invalid')
+        assert 'Derived' in cli_output(*args, *stop, expected=1)
+        assert 'VERIFIED' in cli_output(*args, '--do', 'next', *stop)
+        assert 'unexpected argument' in cli_error(*args, '--do', 'quit now')
 
     def test_forged_proof(self: Self) -> None:
         """Reject forged proof evidence."""
@@ -198,6 +208,51 @@ class TestConstructionFiles(FileSuite):
         assert self.path.read_bytes() == PROOF.read_bytes()
         cli_output('construct', GEOMETRY, '--check', self.path)
         cli_error(*args)
+
+    @pytest.mark.parametrize('ending', ['\r\n', '\r'])
+    @pytest.mark.parametrize(
+        'path',
+        [GEOMETRY, EXAMPLES / 'sets.model'],
+        ids=['typed', 'implicit'],
+    )
+    def test_buffer_resume(
+        self: Self,
+        path: Path,
+        ending: str,
+    ) -> None:
+        """
+        Resume an in-memory draft against its equivalent on-disk source.
+
+        Parameters
+        ----------
+        path : Path
+            Original ontology on disk.
+        ending : str
+            Line separator in the editor buffer.
+        """
+        source = path.read_text(encoding='utf8').replace('\n', ending)
+        draft = ProofSession(path, source=source)
+        draft.apply(1)
+        draft.save(self.path)
+        restored = ProofSession.resume(path, self.path)
+        assert restored.context() == draft.context()
+        assert restored.lock == draft.lock
+
+    def test_imported_buffer(self: Self) -> None:
+        """Normalize imported newlines while retaining real source edits."""
+        entry = EXAMPLES / 'modules/gallery.model'
+        library = (entry.parent / 'lib/geometry.model').resolve()
+        source = library.read_text(encoding='utf8').replace('\n', '\r\n')
+        ProofSession(entry).save(self.path)
+        overlay = {library: source}
+        token = BUFFERS.set(overlay)
+        try:
+            ProofSession.resume(entry, self.path)
+            overlay[library] += '# changed\r\n'
+            with pytest.raises(ValueError, match='mismatch'):
+                ProofSession.resume(entry, self.path)
+        finally:
+            BUFFERS.reset(token)
 
     def test_no_partial_certificate(self: Self) -> None:
         """Prevent export of incomplete proofs."""

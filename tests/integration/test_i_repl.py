@@ -137,11 +137,22 @@ class TestRepl(ReplSuite, FileSuite):
         assert '¬?x is_a Circle' in restored
         assert '¬Tile has_a sides 3' in restored
 
-    def test_proof(self: Self) -> None:
-        """Inspect proof evidence."""
+    @pytest.mark.parametrize('leave', [':back', 'quit'])
+    def test_proof(
+        self: Self,
+        leave: str,
+    ) -> None:
+        """
+        Leave proof mode without closing the workspace.
+
+        Parameters
+        ----------
+        leave : str
+            Command that returns to the ontology prompt.
+        """
         self.shell = Repl(EXAMPLES / 'proofs/squares.model')
-        assert 'apply RULE' in self.send(':proof', ':help apply')
-        assert 'VERIFIED' in self.send('next', ':help', 'next', ':back')
+        assert 'apply RULE' in self.send(':proof', ':help\tapply')
+        assert 'VERIFIED' in self.send('apply\t1', ':help', 'next', leave)
         assert self.shell.proof is None
         assert 'PROVED' in self.send(':prove')
 
