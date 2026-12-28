@@ -206,6 +206,10 @@ def check_boundaries(root: Path) -> None:
         for name, deps in graph.items()
         if name == logic or name.startswith(logic + '.')
     }
+    output = {f'{root.name}.execution', f'{root.name}.presentation'}
+    for route in dependency_paths(internal, [f'{logic}.search']):
+        if route[-1] in output:
+            raise AssertionError('Search imports output: ' + ' -> '.join(route))
     for route in dependency_paths(internal, [f'{logic}.prover']):
         if route[-1] == f'{logic}.search':
             raise AssertionError('Prover imports search: ' + ' -> '.join(route))
@@ -536,6 +540,16 @@ class TestArchitecture:
                 'modellang_core.logic.horn',
             ),
             (
+                {
+                    'logic/__init__': '',
+                    'logic/search': 'from . import helper',
+                    'logic/helper': 'def show():\n    from ..presentation import format_search',
+                    'presentation': '',
+                },
+                'Search imports output: modellang_core.logic.search -> '
+                'modellang_core.logic.helper -> modellang_core.presentation',
+            ),
+            (
                 {'prover': 'from .cli import main', 'cli': ''},
                 'Reasoning imports client: modellang_core.prover -> modellang_core.cli',
             ),
@@ -641,6 +655,7 @@ class TestArchitecture:
             'induction-query',
             'list-reader-contexts',
             'source-syntax-horn',
+            'indirect-search-output',
             'cli',
             'kernel-core',
             'kernel-third-party',
