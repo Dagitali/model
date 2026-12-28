@@ -118,6 +118,10 @@ Only the four operations have JSON Lines methods.
 | Translate probability expressions | `encode_probability`, `decode_probability` |
 | Translate timelines | `compile_time`, `decode_time` |
 
+`search_proofs` returns one report per requested goal.  Use a short or qualified theorem or lemma
+name, or the full rendered name of a ground request.  The [proof search guide] explains per-goal
+budgets, replay, and the difference between REFUTED and UNKNOWN.
+
 ### Domain Imports
 
 Code that imports domain implementations directly must use the nested paths.  For example, the
@@ -141,6 +145,7 @@ Use `computer-science` on the command line and `std.computer_science` in ontolog
 [CLI quickstart]: ../../README.md#quickstart
 [JSON Lines]: ../../SDK.md
 [local protocol]: ../../SDK.md#local-protocol
+[proof search guide]: ../../SEARCH.md
 [negation fixture]: ../../examples/negation.model
 [package root]: ../../modellang_core/__init__.py
 [result definitions]: ../../modellang_core/contracts.py
