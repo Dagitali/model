@@ -350,7 +350,10 @@ def link(
 
             for m in modules:
                 if m.minor >= 21:
-                    data = probabilities(m, frames.get(m.namespace))
+                    try:
+                        data = probabilities(m, frames.get(m.namespace))
+                    except ValueError as exc:
+                        raise SourceError(m.path, m.source, str(exc)) from None
                     if any(data.values()):
                         facts.schema.setdefault('probability', {})[m.namespace] = data
     if entry.minor >= 27:
