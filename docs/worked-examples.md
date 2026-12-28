@@ -679,7 +679,7 @@ uv run --group test python -m pytest -v
 | --- | --- |
 | `model run FILE` | Validate and execute calculations, proofs, and queries. |
 | `model prove FILE` | Verify entry-file lemmas, theorems, and ground proof requests. Skip calculations in the output and skip queries. No proof obligations is an input error. |
-| `model prove FILE --certificate` | Write a replayable certificate for a supported positive Horn derivation. |
+| `model prove FILE --certificate` | Write a replayable certificate for a supported signed Horn derivation. |
 | `model verify PROOF [--against SOURCE]` | Replay the certificate. Supply the source to check that its premises and claims match. |
 | `model search FILE [--goal NAME] [--budget N] [--json]` | Run [Proof search] with a solver budget per goal. A refuted or unresolved goal exits with 1. |
 | `model infer OPERATION FILE EXPRESSION` | Use `prove`, `select`, or `evaluate` for a single request. See [Unified reasoning] for engine selection and result fields. |
