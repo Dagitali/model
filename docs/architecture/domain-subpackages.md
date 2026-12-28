@@ -90,7 +90,11 @@ strategies, and search with context, modal, and fuzzy reasoning.  The modal lang
 the frame evaluator.  Probability and fuzzy logic share exact numeric parsing in
 `numeric_syntax.py`.  List readers use `source_syntax.bullets` without importing the context
 evaluator.  `execution.prove` selects a proof plan and reports its outcome.  Search uses the prover
-without a reverse import.
+without a reverse import.  Both `execution.prove` and `search_cli.command` use
+`presentation.format_search` to render reports.  The public `search_proofs` function returns
+evidence without printing it.  Search charges the fresh solver replay to the same per-goal budget
+for proofs and refutations.  Exhaustion before replay leaves the status `UNKNOWN` and the steps and
+selected premises empty.
 
 Horn snapshot comparisons moved from `modellang_core/revision.py` to
 `modellang_core/logic/revision.py`.  Each logic module has a matching suite under both
