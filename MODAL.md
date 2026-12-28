@@ -73,6 +73,11 @@ row.  MODEL checks that targets exist before testing symmetry or transitivity.  
 the diagnostic points to the row that needs the edge, or to the world declaration if the row is
 absent.  If the frame comes from an imported module, lint reports that module’s path and line.
 
+Lint locates malformed formulas and invalid references such as an unknown agent at the list item in
+`facts`, `prove`, `laws`, or a counterfactual.  For example, replace `- necessarily Cloudy` above
+with `- necessarily`.  The operator needs an operand, so lint reports an incomplete modal expression
+on that line.  An inline fact list shares one location, the `facts` field.
+
 ## Valuations and Results
 
 The default **open** valuation admits every assignment consistent with the premises.  A world may
@@ -193,8 +198,9 @@ actual world.
    reports an error if none can match.  If the solver cannot determine whether any successor
    matches, the scenario returns UNKNOWN with the solver's reason.
 
-A scenario without a selection policy or rules is rejected.  Neither mode chooses a closest world or
-infers causal laws.
+The only supported selection policy is `accessible`.  Write `assuming`, `infer`, and any local
+`rules` as nonempty indented lists.  A scenario without a selection policy or rules is rejected.
+Neither mode chooses a closest world or infers causal laws.
 
 ## Controlled English
 

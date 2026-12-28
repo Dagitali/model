@@ -46,6 +46,8 @@ Use the [reading guide] to check the evidence for a particular release.
   cannot change later verdicts on the same frame.
 - Preserve modal prefix scope and nested implications when translating controlled English.  Specify
   modal operator precedence and associativity in the grammar.
+- Locate malformed modal formulas and counterfactual fields in the declaring file.  List the
+  accepted modal systems, valuations, and selection policy in the grammar.
 - Locate modal frame errors at the relevant option, world field, or accessibility row.  Report
   unknown destinations before checking symmetry and transitivity.
 - Locate invalid context parents, inheritance cycles, malformed assumptions, and mistyped goals at
