@@ -198,7 +198,7 @@ class Search:
         self.aliases: dict[str, str] = {}
         self.calls = 0
         self.attempts: list[str] = []
-        self.all = list(zip(prover.names.values(), prover.premises, strict=False))
+        self.all = list(zip(prover.names.values(), prover.premises, strict=True))
         wanted = symbols(z, goal)
         pending = [(label, e, symbols(z, e)) for label, e in self.all]
         self.relevant = []
@@ -273,7 +273,7 @@ class Search:
             return None
         core = {t.get_id() for t in s.unsat_core()}
         used = [
-            item for tag, item in zip(tags, items, strict=False) if tag.get_id() in core
+            item for tag, item in zip(tags, items, strict=True) if tag.get_id() in core
         ]
         replay = solver()
         replay.add(*(e for _, e in used), z.Not(claim))
