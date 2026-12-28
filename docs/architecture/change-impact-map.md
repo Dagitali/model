@@ -51,6 +51,7 @@ in `integration/test_i_release.py`.
 | Changed surface | Evidence to inspect | Focused validation | Documentation to review |
 | --- | --- | --- | --- |
 | CLI commands and flags | `modellang_core/cli.py`, `tests/integration/test_i_release.py` | `python -m pytest tests/integration/test_i_release.py` | [Command reference] and [CLI quickstart] |
+| Offline graph views | `modellang_core/explorer.py`, `modellang_core/explorer.html`, and `examples/explorer/` | `python -m pytest tests/unit/test_u_explorer.py tests/integration/test_i_explorer.py` | [Explorer controls and snapshots] |
 | Parsing and diagnostics | `modellang_core/syntax.py`, `modellang_core/diagnostics.py` | `python -m pytest tests/integration/test_i_release.py tests/unit/test_u_syntax.py` | [Specification] and grammar fixtures |
 | Mathematical domains | `modellang_core/math/`, `discovery.py`, `logic/prover.py`, and `advanced.py` | [Math suites][domain suites] and `make test-integration` for shared scenarios | [Domain imports] |
 | Natural sciences | `modellang_core/science/`, `si.py`, and `elements.csv` at the package root | [Science suites][domain suites] and `python -m pytest tests/unit/test_u_si.py tests/integration/test_i_si.py` for conversions | [Domain implementations] |
@@ -99,6 +100,7 @@ rebuilding the bundle.  Preserve existing ontology headers during migration test
 [design]: ../../DESIGN.md
 [client checks]: ../../DEVELOPMENT.md#language-server-and-client
 [Editor]: ../../EDITOR.md
+[Explorer controls and snapshots]: ../../EXPLORER.md
 [Packages]: ../../PACKAGES.md
 [Proofs]: ../../PROOFS.md
 [Command reference]: ../../README.md#command-reference
