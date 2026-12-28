@@ -29,6 +29,10 @@ changes and the versioned notes for compatibility, validation, and rollback guid
 
 ## 0.2 Series
 
+- [MODEL v0.2.2] — 2026-12-28.  Updated Commitizen, Ruff, and mypy pre-commit hooks and synchronized
+  package versions.  See [changes for v0.2.2].
+- [MODEL v0.2.1] — 2026-12-28.  Updated GitHub Actions for Node.js setup, Python setup, and Python
+  package publishing.  See [changes for v0.2.1].
 - [MODEL v0.2.0] — 2026-12-28.  Named propositions, deterministic truth tables, and explanations
   with inference steps or counterexamples.  See [changes for v0.2.0].
 
@@ -120,6 +124,8 @@ headings and order below.
 [changes for v0.1.3]: ../../CHANGELOG.md#013---2026-12-26
 [changes for v0.1.4]: ../../CHANGELOG.md#014---2026-12-26
 [changes for v0.2.0]: ../../CHANGELOG.md#020---2026-12-28
+[changes for v0.2.1]: ../../CHANGELOG.md#021---2026-12-28
+[changes for v0.2.2]: ../../CHANGELOG.md#022---2026-12-28
 [Unreleased]: ../../CHANGELOG.md#unreleased
 [version boundaries]: ../../COMPATIBILITY.md#version-boundaries
 [release policy]: ../../CONTRIBUTING.md#release-policy
@@ -139,3 +145,5 @@ headings and order below.
 [MODEL v0.1.3]: v0.1.3.md
 [MODEL v0.1.4]: v0.1.4.md
 [MODEL v0.2.0]: v0.2.0.md
+[MODEL v0.2.1]: v0.2.1.md
+[MODEL v0.2.2]: v0.2.2.md
