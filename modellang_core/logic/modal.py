@@ -180,6 +180,9 @@ def array(
 
 def validate_frame(
     frame: dict[str, Any],
+    *,
+    system_node: Node | None = None,
+    rows: dict[str, Node] | None = None,
 ) -> None:
     """
     Check the declared worlds and accessibility relation.
@@ -188,25 +191,38 @@ def validate_frame(
     ----------
     frame : dict
         Worlds, accessibility relations, and local assertions.
+    system_node : Node, optional
+        Declaration of the modal system.
+    rows : dict, optional
+        Accessibility rows or world declarations for omitted rows.
     """
     edges = frame['edges']
     system = frame['system']
-    require(
+    check = system_node.check if system_node else require
+    check(
         system in ('K', 'D', 'T', 'B', 'S4', 'S5'),
         'unknown modal system ' + system,
     )
+    checks = {name: node.check for name, node in (rows or {}).items()}
     for w, targets in edges.items():
+        check = checks.get(w, require)
         if system == 'D':
-            require(targets, f'D requires seriality at {w}')
+            check(targets, f'D requires seriality at {w}')
         if system in ('T', 'B', 'S4', 'S5'):
-            require(w in targets, f'{system} requires reflexivity at {w}')
+            check(w in targets, f'{system} requires reflexivity at {w}')
         for v in targets:
-            require(v in edges, 'unknown accessible world ' + v)
+            check(v in edges, 'unknown accessible world ' + v)
+
+    # Check all targets before following an edge to test frame properties.
+    for w, targets in edges.items():
+        for v in targets:
             if system in ('B', 'S5'):
-                require(w in edges[v], f'{system} requires symmetry: missing {v} → {w}')
+                check = checks.get(v, require)
+                check(w in edges[v], f'{system} requires symmetry: missing {v} → {w}')
             if system in ('S4', 'S5'):
+                check = checks.get(w, require)
                 for u in edges[v]:
-                    require(
+                    check(
                         u in targets,
                         f'{system} requires transitivity: missing {w} → {u}',
                     )
@@ -318,47 +334,63 @@ def collect(
     if 'worlds' not in blocks:
         first = next(node for key, node in blocks.items() if key in SECTIONS)
         first.fail('modal sections require worlds')
-    options = (
-        {k: v for k, v, _ in blocks['modal'].mapping()} if 'modal' in blocks else {}
-    )
-    require(
-        options.keys() <= {'actual', 'system', 'valuation', 'domain'},
-        'unknown modal option',
-    )
+    options = {}
+    option_nodes = {}
+    domain = []
+    if 'modal' in blocks:
+        for key, value, row in blocks['modal'].mapping():
+            row.check(
+                key in {'actual', 'system', 'valuation', 'domain'},
+                'unknown modal option',
+            )
+            if key == 'domain':
+                with row.locate_errors():
+                    domain = array(value)
+            elif key == 'valuation':
+                row.check(
+                    value in ('open', 'complete'),
+                    'expected open or complete valuation',
+                )
+            options[key] = value
+            option_nodes[key] = row
     worlds = {}
+    rows = {}
+    allowed = {'facts', 'context', 'at'}
+    if module.minor >= 21:
+        allowed.add('weight')
     for name, _, node in blocks['worlds'].mapping():
         node.check(
             re.fullmatch(ID, name) and name not in module.contexts,
             'invalid or ambiguous world ' + name,
         )
+        rows[name] = node
         data = {k: (v, n) for k, v, n in node.mapping()}
-        node.check(
-            data.keys()
-            <= (
-                {'facts', 'context', 'at'}
-                | ({'weight'} if module.minor >= 21 else set())
-            ),
-            'unknown world field',
-        )
-        premises = []
+        for key, (_, row) in data.items():
+            row.check(key in allowed, 'unknown world field')
+        premises: list[list[str]] = []
         if 'facts' in data:
-            v, n = data['facts']
-            for s in array(v) if v else bullets(n):
-                premises.append([name + ' fact', s])
+            value, row = data['facts']
+            if value:
+                with row.locate_errors():
+                    items = array(value)
+            else:
+                items = list(bullets(row))
+            premises.extend([name + ' fact', item] for item in items)
         if 'context' in data:
-            ctx = data['context'][0]
-            node.check(ctx in module.contexts, 'unknown context ' + ctx)
+            ctx, row = data['context']
+            row.check(ctx in module.contexts, 'unknown context ' + ctx)
             while ctx:
                 group = module.contexts[ctx]
                 premises.extend([ctx + ' assumption', s] for s in group['assumes'])
                 ctx = group['parent']
         if 'at' in data:
-            when = data['at'][0]
-            t = day(when)
+            when, row = data['at']
+            with row.locate_errors():
+                t = day(when)
             slices = [
                 x for x in facts.schema.get('slices', []) if x['start'] <= t < x['end']
             ]
-            node.check(slices, 'at requires a dated timeline')
+            row.check(slices, 'at requires a dated timeline')
             for p, x, y, label, _ in slices[0]['proof']:
                 if p == 'isa' and all(
                     v.startswith(module.namespace + '.') for v in (x, y)
@@ -371,28 +403,27 @@ def collect(
         'actual',
         'Actual' if 'Actual' in worlds else next(iter(worlds)),
     )
-    require(actual in worlds, 'unknown actual world ' + actual)
+    if 'actual' in option_nodes:
+        option_nodes['actual'].check(actual in worlds, 'unknown actual world ' + actual)
     edges: dict[str, list[str]] = {w: [] for w in worlds}
     if 'accessibility' in blocks:
         for w, value, node in blocks['accessibility'].mapping():
             node.check(w in worlds, 'unknown world ' + w)
-            edges[w] = array(value)
+            rows[w] = node
+            with node.locate_errors():
+                edges[w] = array(value)
     frame: dict[str, Any] = dict(
         actual=actual,
         worlds=worlds,
         edges=edges,
         system=options.get('system', 'K'),
         valuation=options.get('valuation', 'open'),
-        domain=array(options.get('domain', '[]')),
+        domain=domain,
         goals=[],
         laws=[],
         scenarios={},
     )
-    require(
-        frame['valuation'] in ('open', 'complete'),
-        'expected open or complete valuation',
-    )
-    validate_frame(frame)
+    validate_frame(frame, system_node=option_nodes.get('system'), rows=rows)
     if 'agents' in blocks:
         blocks['agents'].check(
             module.minor >= 27,
