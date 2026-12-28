@@ -9,6 +9,7 @@ Distinguish zero probability from impossibility.
 """
 
 from fractions import Fraction as F
+from pathlib import Path
 from typing import Self
 
 import pytest
@@ -315,6 +316,72 @@ prove:
         assert report == dict(formula=formula, english=english, verified=True)
         assert 'outside controlled' in cli_error('probability', 'encode', 'unknown()')
         assert 'outside reversible' in cli_error('probability', 'decode', 'unknown()')
+
+    def test_probability_outside_condition(self: Self) -> None:
+        """Allow an open event where the conditioning evidence is false."""
+        engine = probability_engine("""ontology: Conditional
+version: 1
+worlds:
+  Wet:
+    weight: 1/2
+    facts: [Overcast, Raining]
+  Clear:
+    weight: 1/2
+    facts:
+      - not Overcast
+""")
+        assert engine.result('probability(Raining given Overcast)')['value'] == '1'
+        with pytest.raises(ValueError, match='undetermined at Clear'):
+            engine.result('probability(Raining)')
+
+    @pytest.mark.parametrize(
+        ('weight', 'location', 'reason'),
+        [
+            ('-0.2', 'weight: -0.2', 'probability outside'),
+            ('1/0', 'weight: 1/0', 'zero denominator'),
+            ('none', 'weight: none', 'exact rational number'),
+            (None, 'Rainy:', 'every world requires a weight'),
+            ('0.21', 'worlds:', 'world weights must sum to 1, found 101/100'),
+        ],
+    )
+    def test_probability_weight_location(
+        self: Self,
+        tmp_path: Path,
+        weight: str | None,
+        location: str,
+        reason: str,
+    ) -> None:
+        """
+        Locate distribution errors in the module declaring the worlds.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Workspace for the entry point and its imported distribution.
+        weight : str or None
+            Invalid replacement weight, or None to omit the field.
+        location : str
+            Declaration responsible for the error.
+        reason : str
+            Expected diagnostic fragment.
+        """
+        weather = tmp_path / 'weather.model'
+        source = WEATHER.replace(
+            '    weight: 0.20\n',
+            '' if weight is None else f'    weight: {weight}\n',
+        )
+        weather.write_text(source, encoding='utf8')
+        entry = tmp_path / 'entry.model'
+        entry.write_text(
+            'ontology: Root\nversion: 1\nimports:\n  w: weather.model\n',
+            encoding='utf8',
+        )
+        (error,) = invoke_json(list, 'lint', entry, '--json', expected=2)
+        assert error['code'] == 'E001'
+        assert reason in error['message']
+        assert Path(error['path']).samefile(weather)
+        line = source.splitlines()[error['line'] - 1]
+        assert line[error['column'] - 1 :] == location
 
     def test_probability_zero_possible(self: Self) -> None:
         """Distinguish zero probability from logical impossibility."""
