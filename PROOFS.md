@@ -143,7 +143,7 @@ export and verification workflow.
 
 ## File Formats
 
-All files use UTF-8.  The three generated artifacts are JSON.
+All files use UTF-8.  The generated artifacts and saved drafts are JSON.
 
 | Suffix | Meaning |
 | --- | --- |
@@ -151,6 +151,7 @@ All files use UTF-8.  The three generated artifacts are JSON.
 | .modelir | Linked inspection form identical to model ir, with statements, rules, commands, and metadata |
 | .modellock | MODEL-lock/1 records module identities, versions, normalized source digests, and import edges |
 | .modelproof | MODEL-Horn/1 carries facts, rules, claims, lock digest, and a SHA-256 payload checksum |
+| .modelsession | MODEL-session/1 records the source lock, focused goal, and steps for each obligation. Resume it with [proof construction]. |
 
 Each claim contains a name, given atoms, a goal, and a list of steps.  A step is a three-element
 array containing the rule key, a list of zero-based row indices, and the conclusion.  Number global
@@ -223,6 +224,7 @@ pairs normalize to the same operator.
 Here ≡ means logical equivalence.  Use congruent(a,b,m) for modular congruence and the equivalent
 section for ontology alignment.  The original divides(a,b) function remains available.
 
+[proof construction]: CONSTRUCTION.md#resume-and-verify
 [Lean guide]: LEAN.md
 [propositional arguments]: LOGIC.md#explaining-arguments
 [negation.model]: examples/negation.model

@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Normalize LF, CRLF, and CR line endings in buffered sources and imports so drafts resume against
+  matching files.  Accept tabs in proof commands and stop `model construct --do` batches at `quit`.
 - Match short proof-search names only to lemmas and theorems.  Select unnamed ground requests by
   their full reported name.  Reject Boolean and fractional solver budgets in Python.
 - Match RDF viewer links by property identity so that shared names and built-in labels do not mix

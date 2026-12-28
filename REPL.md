@@ -427,8 +427,9 @@ stateDiagram-v2
 Start `model repl examples/construct/geometry.model`.  Type `:proof` to switch to the guided
 `proof>` prompt.  Use `choices`, `apply as_rhombus`, `hint`, `next`, and `goals`.  Inside proof
 mode, `:help` lists proof commands and `:help apply` explains a single action.  Use
-`save draft.modelsession` before leaving to keep the draft.  Type `:back` to discard the in-memory
-proof session and return to the unchanged ontology.  See [proof construction] for resume and replay.
+`save draft.modelsession` before leaving to keep the draft.  Type `:back` or `quit` to discard the
+in-memory proof session and return to the unchanged ontology.  The command `:quit` exits the entire
+shell.  See [proof construction] for resume and replay.
 
 | Input at model> | Effect |
 | --- | --- |
