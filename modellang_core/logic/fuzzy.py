@@ -347,7 +347,7 @@ def result(
 
 def collect(
     blocks: dict[str, Node],
-    proofs: Sequence[str] = (),
+    proofs: Sequence[Node] = (),
 ) -> dict[str, Any]:
     """
     Collect fuzzy definitions and claims by name.
@@ -356,7 +356,7 @@ def collect(
     ----------
     blocks : dict
         Source sections indexed by header.
-    proofs : sequence of str, optional
+    proofs : sequence of Node, optional
         Membership comparisons in source order.
 
     Returns
@@ -370,14 +370,16 @@ def collect(
         for key, text, node in blocks['evaluate'].mapping():
             if relevant(text):
                 node.check(re.fullmatch(ID, key), 'invalid fuzzy label')
-                try:
+                with node.locate_errors():
                     evaluations[key] = result(sets, text)
-                except ValueError as exc:
-                    node.fail(str(exc))
+    outcomes = []
+    for claim in proofs:
+        with claim.locate_errors():
+            outcomes.append(result(sets, claim.text, True))
     return dict(
         sets=sets,
         evaluations=evaluations,
-        proofs=[result(sets, claim, True) for claim in proofs],
+        proofs=outcomes,
     )
 
 

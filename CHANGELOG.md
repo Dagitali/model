@@ -36,6 +36,108 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Clarify when proof verification requires identical steps and how to check alternative proofs.  Run
+  complete guide ontologies and check code samples and command names during `make docs`.
+- Normalize LF, CRLF, and CR line endings in buffered sources and imports so drafts resume against
+  matching files.  Accept tabs in proof commands and stop `model construct --do` batches at `quit`.
+- Match short proof-search names only to lemmas and theorems.  Select unnamed ground requests by
+  their full reported name.  Reject Boolean and fractional solver budgets in Python.
+- Match RDF viewer links by property identity so that shared names and built-in labels do not mix
+  unrelated statements.  Require exactly two spaces before each TOON data row.
+- Show supporting facts as Fact nodes in explorer proofs, label numeric property values correctly,
+  and preserve domain wording in short inference labels.  Refresh the offline geometry snapshot.
+- Clear stale explanations and learning proposals when a new `:infer` request starts in the REPL.
+  Help still preserves the current question.  Explain the difference between UNKNOWN and
+  INCONCLUSIVE in `:help negation`.
+- Include domain evaluations and proof requests in `model docs` without publishing verdicts or
+  dependency requests.  Distinguish missing HTTPS snapshots from offline tag resolution and reject
+  empty project names or a blocked source directory before writing the starter manifest.
+- Reject malformed UTC offsets and out-of-range instants before selecting or reverting database
+  revisions.  Apply revision and row limits even to long decimal inputs.  Document timestamp
+  boundaries and distinguish graph, probability, and discovery plans.
+- Preserve the declaring file for imported domain errors and locate malformed quoted claims.
+  Identify invalid joint distribution rows and report exact totals at the table header.
+- Require ASCII row counts in joint tables and integer display precision from 1 through 100 for
+  probability calculations.  Specify Boolean event syntax and independence results.
+- Document the Python package exports and explain how SDK checks count compiled facts and rules.
+  Have `make docs` compare the export table with the package and validate complete MODEL examples.
+- Keep edits to returned distributions and Bayesian traces from changing later calculations.
+  Identify Bayesian updates in compound expressions and locate invalid inputs at their source.
+- Locate world weight errors in the declaring module and report the exact total for an invalid
+  distribution.  Distinguish inconclusive solver checks from events left open by the facts.
+- Isolate returned modal alternatives, agent relations, and countermodels so editing a Python result
+  cannot change later verdicts on the same frame.
+- Preserve modal prefix scope and nested implications when translating controlled English.  Specify
+  modal operator precedence and associativity in the grammar.
+- Locate malformed modal formulas and counterfactual fields in the declaring file.  List the
+  accepted modal systems, valuations, and selection policy in the grammar.
+- Locate modal frame errors at the relevant option, world field, or accessibility row.  Report
+  unknown destinations before checking symmetry and transitivity.
+- Locate invalid context parents, inheritance cycles, malformed assumptions, and mistyped goals at
+  the offending declaration.  Clarify which context fields are required.
+- Check for conflicting intersections and disjointness only when both predicates are declared under
+  `spatial` in the same namespace.  Ordinary relations keep their declared behavior.
+- Reject nested dates under `undated` instead of silently discarding them.  Clarify timeline
+  references and interval field order in the temporal grammar.
+- Report `INCONCLUSIVE` with the solver reason for undecided context and interval goals.  Reserve
+  `UNKNOWN` for claims where both alternatives are possible.
+- Report first-order errors for invalid quantifiers, predicate calls, and comparisons when the
+  mathematical parser also rejects the statement.
+- Keep the same propositional counterexample when switching `model explain` to formal output.
+- Keep truth-table labels independent of import order when several aliases refer to the same
+  proposition.  Reject noninteger row and term limits in Python, including booleans and NaN.
+- Read shared module dependencies once per load.  Locate cycles, excessive import depth, and
+  incompatible language versions at the import declaration that triggered the error.
+- Clarify support for explicit negation in Horn certificates, interactive proofs, and learning.
+  Distinguish standalone proof replay from source and module lock verification.
+- Reject proposition declarations in strict RDF export, graph generation, and comparison.  Report
+  omitted proposition names when exporting or viewing a partial graph with `--project`.
+- Show declared propositions and the contents of local proof assumptions in the graph explorer.
+  Refresh source line references in the three offline examples.
+- Render named queries with their projections and conditions in `model docs`.  Include evaluation
+  names and preserve qualified labels for tentative memberships.
+- Allow graph queries to use predicates named `and` and `limit` without misreading them as joins or
+  row limits during planning or execution.
+- Keep proof explanations and retraction previews from attributing an unrelated rule named
+  `assumption_N` to an approved fact with the same number.
+- Match named discovery conjectures to generated goals across bound variable renames.  Count each
+  goal once, retain its observations, and report duplicate claims at the repeated statement.
+- Preserve XOR and Boolean constants when verifying and exporting first-order analogies.  Reject
+  noninteger suggestion limits and document typed attribute mappings and candidate selection.
+- Locate spatial declaration errors on the affected domain row and identify unknown or repeated
+  relations by name, including automatically declared inverses.
+- Merge contiguous periods in temporal English regardless of sentence order.  Locate invalid dates,
+  ordering statements, and temporal goals at their source declarations.
+- Point modal diagnostics to invalid knowledge cells and belief rows.  When a frame lacks `worlds`,
+  identify the first modal section that requires it.
+- Validate modal formulas even at worlds without successors.  Preserve solver uncertainty when
+  checking scenario compatibility and include timeout reasons with available countermodels.
+- Locate causal graph errors at the affected declarations and document mixed observations and
+  interventions in the CLI help.
+- Report invalid fuzzy and probability proofs at the original proof bullet and invalid probability
+  calculations at the named evaluation.
+- Respect parentheses in joint entropy and mutual information requests.  The CLI also preserves a
+  quoted conjunction supplied as one event.
+- Reject malformed probability conditions when planning database queries.  Reject zero-probability
+  evidence during execution even when there are no candidate events.
+- Allow database queries, plans, and fact explanations to use a relation named `at` without treating
+  its object as a date.
+- Accept `-` for standard input in `model infer` and `model search`.  Use a file path for ontologies
+  with imports.
+- Make REPL help examples replayable from the repository root and add `:help propositions` for
+  Boolean proof outcomes.
+- Preserve open document URIs in language server navigation and rename edits when filesystem paths
+  resolve through symbolic links.
+- Keep disproved goals, diagnostics, and proof links on the correct editor lines.  Complete domain
+  section names and `\xor`, highlight propositional syntax, and offer all bundled ontologies in the
+  VS Code import snippet.
+- Include qualified proposition names in `model docs` and use Title Case for generated headings.
+- Reject empty or malformed `model install --sha256` values.  Accept either hexadecimal case and
+  install the exact archive bytes checked against the supplied digest.
+- Align the SDK v1 JSON Schema with single-line expressions, world identifiers, one-based
+  diagnostics, and the engines reported by selection and numeric evaluation.
+- Clarify `model explain --help` so users can distinguish Horn and propositional options and
+  interpret the exit code when an argument has a counterexample.
 - Move `integers`, `symbolic`, `induction`, `probability`, and `information` into
   `modellang_core.math` and `revision` into `modellang_core.logic`.  Update direct imports of these
   modules.  Discovery and induction now share `modellang_core.math.sequences`.

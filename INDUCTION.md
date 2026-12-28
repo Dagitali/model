@@ -36,7 +36,7 @@ uv run model prove examples/induction/triangular.model
 
 [Triangular numbers] supplies both a prefix and an independent definition.
 
-```yaml
+```model
 ontology: Triangular
 version: 1
 sequences:
@@ -151,7 +151,7 @@ successful proof.
 - The checker covers first-order recurrences and finite, single-type constructor trees.  It does not
   implement mutual recursion, arbitrary recursive functions, or general inequality proofs.
   Induction traces are stored in the linked IR.  Portable .modelproof certificates remain limited to
-  positive Horn goals.
+  signed Horn goals.
 
 [altered recurrence]: examples/induction/divergent.model
 [Lists]: examples/induction/lists.model

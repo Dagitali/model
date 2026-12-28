@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+from collections import deque
 from pathlib import Path
 from typing import Any
 
@@ -16,19 +17,21 @@ from ..commands import run_report
 from ..kernel import require
 from ..syntax import parse
 from .horn import ID, Program
-from .modal import parse_formula, query
+from .modal import agent_snapshot, parse_formula, query
 
 # SECTION: CONSTANTS
 
 
+COMMA_PREFIX = {
+    'necessarily': '□',
+    'possibly': '◇',
+    'contingently': 'contingently ',
+    'actually': '@',
+}
 PREFIX = {
-    'necessarily, ': '□',
     'it is necessary that ': '□',
-    'possibly, ': '◇',
     'it is possible that ': '◇',
     'it is impossible that ': '¬◇',
-    'contingently, ': 'contingently ',
-    'actually, ': '@',
     'it is not the case that ': '¬',
 }
 VERBS = {'might': '◇', 'may': '◇', 'must': '□', 'cannot': '¬◇'}
@@ -88,6 +91,10 @@ def encode(
         If the sentence does not match the supported grammar.
     """
 
+    # Each prefix or conditional consumes its own comma before its caller
+    # reads the next clause.
+    parts = deque(' '.join(text.split()).removesuffix('.').split(', '))
+
     def clause(
         s: str,
     ) -> str:
@@ -112,8 +119,15 @@ def encode(
         lower = s.lower()
         if lower in WEATHER:
             return WEATHER[lower]
-        if m := re.fullmatch(r'If (.+?), (?:then )?(.+)', s, re.I):
-            return f'({clause(m[1])} ⇒ {clause(m[2])})'
+        if parts and lower.startswith('if '):
+            premise = clause(s[3:])
+            require(parts, 'expected a conclusion after the premise')
+            conclusion = parts.popleft()
+            if conclusion.lower().startswith('then '):
+                conclusion = conclusion[5:]
+            return f'({premise} ⇒ {clause(conclusion)})'
+        if parts and lower in COMMA_PREFIX:
+            return COMMA_PREFIX[lower] + clause(parts.popleft())
         if m := re.fullmatch(rf'({ID}) (knows|believes) that (.+)', s, re.I):
             return f'{m[1]} {m[2].lower()} {clause(m[3])}'
         for phrase, op in PREFIX.items():
@@ -136,7 +150,8 @@ def encode(
             return s
         raise ValueError('outside modal English: ' + s)
 
-    formula = clause(' '.join(text.split()).removesuffix('.'))
+    formula = clause(parts.popleft())
+    require(not parts, 'unexpected clause after modal sentence')
     parse_formula(formula)
     return formula
 
@@ -259,7 +274,7 @@ def inspect_frame(
     frame = schema.get('modal', {}).get(schema.get('namespace'))
     require(frame, 'expected a modal frame')
     if args == ['agents']:
-        return frame.get('agents', {})
+        return agent_snapshot(frame)
     require(len(args) >= 3 and args[0] == 'ask', 'expected agents or ask WORLD FORMULA')
     return query(frame, args[1], ' '.join(args[2:]))
 

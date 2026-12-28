@@ -40,9 +40,22 @@ its entropy is one bit.  The last request compares the numerical bit count with 
 probability.  This equality depends on the example's weights.  It is not a general identity.
 Inspect the evidence for the four joint masses, the matching world, and the exact comparison.
 
-Start `model` and use `:help infer` or run the [sample session].
+For a self-contained ontology, use `-` in place of the filename to read standard input.  This
+example returns PROVED for `Q`.  Supply a file path when the ontology imports other files.
+
+```sh
+model infer prove - Q --json < examples/logic/propositions.model
+```
+
+Start `model` and use `:help infer`, or run the [sample session] from the repository root.
+
+```sh
+model repl examples/reasoning.model < examples/repl/reasoning.repl
+```
+
 After `:load examples/reasoning.model`, enter `:infer prove Sunny --world Overcast` to see the
-countermodel.  Omit the shell quotes in the REPL.
+countermodel.  Omit the shell quotes in the REPL.  Read the evidence in the inference result.
+Starting an inference request clears the earlier question used by `:why` and `:learn`.
 
 ## Select an Engine
 
@@ -69,7 +82,7 @@ flowchart TD
 
 | Engine | Operation | Example expression |
 | --- | --- | --- |
-| `logic` | prove a ground claim or select rows | `Tile is_a Square` or `?x where ?x is_a Square` |
+| `logic` | prove a ground claim or propositional formula, or select rows | `Tile is_a Square`, `P and Q`, or `?x where ?x is_a Square` |
 | `modal` | prove at a world, including agent knowledge and belief | `Bob knows Raining` |
 | `probability` | prove or evaluate probabilities and distribution statistics | `probability(Sunny)` |
 | `information` | prove or evaluate information measures | `entropy(Sunny)` |
@@ -129,10 +142,10 @@ certificates use the existing certificate workflow.
 | Operation | Status and extra fields |
 | --- | --- |
 | `prove` | PROVED for success. DISPROVED records a logical opposite. REFUTED records a negative result under the selected engine's semantics. UNKNOWN and INCONCLUSIVE preserve uncertainty. |
-| `evaluate` | EVALUATED with a string `value` that retains exact fractions or symbolic expressions |
+| `evaluate` | EVALUATED with a string `value` for an exact number, symbolic expression, or standalone independence test (`True` or `False`) |
 | `select` | ANSWERED with `columns` and sorted `rows`. Zero matches give an empty array. |
 
-CLI exit codes are 0 for success, 1 for any proof verdict other than PROVED, and 2 for an invalid
+`model infer` exit codes are 0 for success, 1 for any proof verdict other than PROVED, and 2 for an invalid
 request or model.  With `--json`, a diagnostic goes to standard error under `error`.  SDK clients
 raise `SDKError`.  Check `code` before handling `message`.  For example, ENGINE_MISMATCH indicates
 incompatible engine selection and MISSING_CONTEXT indicates missing model data.  See the

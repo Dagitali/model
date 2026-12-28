@@ -17,6 +17,7 @@ from unittest.mock import patch
 
 import pytest
 
+from modellang_core.module_syntax import SECTION_LEVELS
 from modellang_core.server import receive
 from tests import EXAMPLES, ROOT
 from tests.support.cli import cli_output
@@ -98,6 +99,21 @@ class TestEditor(EditorSuite):
         assert self.server.buffers[self.path] == SOURCE
         self.request('didClose')
         assert not self.server.buffers
+
+    def test_disproved_goal(self: Self) -> None:
+        """Keep opposite verdicts and diagnostics on the correct goals."""
+        text = (EXAMPLES / 'negation.model').read_text(encoding='utf8')
+        text = text.replace('  - ¬Tile is_a Circle', '  - Tile is_a Circle')
+        self.change(text)
+        line = text.splitlines().index('  - Tile is_a Circle')
+        first, second = self.request('model/proofs')
+        assert (first['line'], first['status']) == (line, 'DISPROVED')
+        assert (second['line'], second['status']) == (line + 1, 'PROVED')
+        assert first['detail'].startswith('DISPROVED Tile is a Circle')
+        assert 'DISPROVED' not in second['detail']
+        (error,) = self.diagnostics
+        assert (error['code'], error['severity']) == ('proof-disproved', 1)
+        assert error['range']['start']['line'] == line
 
     def test_format(self: Self) -> None:
         """Format source without moving comments."""
@@ -245,6 +261,22 @@ class TestEditor(EditorSuite):
         with pytest.raises(NotImplementedError, match='textDocument/unknown'):
             self.request('unknown')
 
+    def test_open_document_uri(self: Self) -> None:
+        """Preserve the editor URI when the resolved path differs."""
+        self.request('didClose')
+        uri = self.path.as_uri().replace('file:///', 'file://localhost/')
+        self.doc['uri'] = uri
+        self.server.handle(
+            'textDocument/didOpen',
+            {'textDocument': {**self.doc, 'text': SOURCE}},
+        )
+        assert self.request('definition', *SQUARE)['uri'] == uri
+        refs = self.request('references', *SQUARE, context={'includeDeclaration': True})
+        assert {ref['uri'] for ref in refs} == {uri}
+        assert self.request('rename', *SQUARE, newName='Tile')['changes'].keys() == {
+            uri,
+        }
+
     def test_package(self: Self) -> None:
         """Navigate installed package imports."""
         shutil.copytree(
@@ -267,6 +299,17 @@ class TestEditor(EditorSuite):
         pos = (dependency, lines[dependency].index('geometry'))
         completions = self.request('completion', *pos, document=document)
         assert 'geometry' in [item['label'] for item in completions]
+
+    def test_propositions(self: Self) -> None:
+        """Complete XOR and show the first proof without the report header."""
+        text = (EXAMPLES / 'logic/propositions.model').read_text(encoding='utf8')
+        self.change(text)
+        first = self.request('model/proofs')[0]
+        assert first['detail'].startswith('PROVED theorem ModusPonens.conclusion')
+        line = r'  parity: P \xor'
+        self.change(text + line)
+        (option,) = self.request('completion', text.count('\n'), len(line))
+        assert option['textEdit']['newText'] == '⊕'
 
     def test_provenance(self: Self) -> None:
         """Resolve identifiers in statements but ignore citation text."""
@@ -298,6 +341,12 @@ class TestEditor(EditorSuite):
         for name in ('Rectangle', 'Bad name', 'is_a'):
             with pytest.raises(ValueError, match='Invalid or conflicting name'):
                 self.request('rename', *SQUARE, newName=name)
+
+    def test_section_completion(self: Self) -> None:
+        """Offer every extension section known to the module parser."""
+        items = self.request('completion', 0, 0)
+        names = {item['label'] for item in items}
+        assert set.union(*SECTION_LEVELS.values()) <= names
 
     def test_std(self: Self) -> None:
         """Protect standard library definitions."""

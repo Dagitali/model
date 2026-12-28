@@ -641,10 +641,8 @@ class Repl:
         if line == ':quit':
             return False
         if self.proof:
-            if line in (':back', 'quit'):
+            if line == ':back' or not execute(self.proof, line):
                 self.proof = None
-            else:
-                execute(self.proof, line)
             return None
         if op in DESCRIBE or op in EVALUATE:
             # Resolve only registered domain commands, keeping imports lazy.

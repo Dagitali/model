@@ -188,9 +188,15 @@ FILE_HELP = {
         'Review proposals from a trusted local adapter.',
     ),
     'import': ('FILE [--format FORMAT]', 'Read a supported RDF graph.'),
-    'export': ('FILE [--format FORMAT] [--project]', 'Export a graph or Lean source.'),
-    'diff': ('FILE OTHER', 'Show changes between ontology graphs.'),
-    'graph': ('FILE [--project]', 'Print an HTML view of the RDF graph.'),
+    'export': (
+        'FILE [--format FORMAT] [--project]',
+        'Export a graph or Lean source. For a partial RDF graph, use --project.',
+    ),
+    'diff': ('FILE OTHER', 'Compare two ontologies within the RDF graph profile.'),
+    'graph': (
+        'FILE [--project]',
+        'Print an HTML view of the RDF graph. Use --project to allow omissions.',
+    ),
     'compile': ('FILE', 'Write an intermediate representation and module lock.'),
     'roundtrip': ('FILE', 'Check a language round trip.'),
     'reason': ('FILE', 'Explain class membership consequences.'),
@@ -206,12 +212,23 @@ FILE_HELP = {
 }
 HELP_TOPICS = {
     'lsp': 'usage: model lsp\nStart the MODEL language server on standard input and output.',
-    'prove': 'usage: model prove FILE [--certificate]\nCheck proof obligations. Add --certificate for a portable Horn proof.',
-    'run': "usage: model run FILE\nExecute the ontology's queries, evaluations and proofs.",
+    'prove': 'usage: model prove FILE [--certificate]\nCheck proof obligations. Add --certificate for a portable signed Horn proof.',
+    'run': "usage: model run FILE\nExecute the ontology's queries, evaluations, and proofs.",
     'check': 'usage: model check FILE\nValidate syntax and premises without requiring every goal to hold.',
     'lint': 'usage: model lint FILE [--json]\nReport problems and warnings in a source file.',
-    'verify': 'usage: model verify PROOF [--against SOURCE]\nReplay a certificate or check it against the original source.',
-    'explain': 'usage: model explain FILE [--max-rows N] [--level beginner|formal] [--format text|latex]\nShow Horn proof steps or explain propositional arguments and counterexamples.',
+    'verify': (
+        'usage: model verify PROOF [--against SOURCE]\n'
+        '       model verify LOCK --against SOURCE\n'
+        'Replay a signed Horn certificate or compare a module lock with its source.\n'
+        'For proofs, --against requires the regenerated payload, including the proof steps.\n'
+        'Use model construct SOURCE --check PROOF to check an alternative derivation.'
+    ),
+    'explain': (
+        'usage: model explain FILE [--level beginner|formal] [--format text|latex] [--max-rows N]\n'
+        'Show Horn proof steps or explain propositional arguments and counterexamples.\n'
+        'LaTeX is available only for Horn proofs. --max-rows applies only to propositional arguments.\n'
+        'A completed explanation exits with status 0, even for an INVALID argument.'
+    ),
 }
 ACTIONS = [name for name in HELP_TOPICS if name != 'lsp'] + list(FILE_HELP)
 HELP_TOPICS.update(
@@ -386,7 +403,10 @@ Project commands
         dest='fmt',
         help='graph formats, lean (export), text or latex (explain)',
     )
-    flag('--project', help='omit unsupported premises from graph output')
+    flag(
+        '--project',
+        help='omit unsupported declarations and premises from graph output',
+    )
     cli.add_argument(
         '--against',
         type=Path,

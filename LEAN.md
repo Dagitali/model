@@ -34,7 +34,7 @@ uv run model lean roundtrip examples/lean/shapes.model
 [Arithmetic] defines two unary functions on the natural numbers.  The following example shows one of
 them.
 
-```yaml
+```model
 ontology: Arithmetic
 version: 1
 natural_functions:

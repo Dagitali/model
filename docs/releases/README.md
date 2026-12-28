@@ -101,7 +101,7 @@ headings and order below.
    milestone rows to locate entries.  It can remove identical generated duplicates.  Resolve
    conflicting dates and ambiguous entries manually.  The tool never writes the notes or infers
    validation or publication status.
-5. Run `make docs` and `make records` to check links, headings, and version consistency.  Run
+5. Complete the [documentation audit] and run `make records` to check version consistency.  Run
    `make check` and `make check-release` in a clean checkout.  Check the SDK and editor tests.
    Review the [PyPI publication guide] separately before any tag or publication.
 
@@ -116,6 +116,7 @@ headings and order below.
 [Unreleased]: ../../CHANGELOG.md#unreleased
 [version boundaries]: ../../COMPATIBILITY.md#version-boundaries
 [release policy]: ../../CONTRIBUTING.md#release-policy
+[documentation audit]: ../../RELEASE.md#documentation-audit
 [validation history]: ../../RELEASE.md#validation-history
 [roadmap]: ../../ROADMAP.md
 [PyPI publication guide]: ../publishing.md

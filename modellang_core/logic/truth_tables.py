@@ -218,21 +218,21 @@ def _render(
 
 
 def _rows(
-    facts: Facts,
     tree: object,
     max_rows: int,
+    *parsers: Parser,
 ) -> tuple[list[str], Iterator[tuple[bool, ...]]]:
     """
     Enumerate a parsed formula or a comparison of two parsed formulas.
 
     Parameters
     ----------
-    facts : Facts
-        Linked ontology used to display imported names.
     tree : object
         Resolved formula tree.
     max_rows : int
         Maximum number of assignments.
+    *parsers : Parser
+        Parsed inputs retaining the spellings of their propositions.
 
     Returns
     -------
@@ -244,16 +244,19 @@ def _rows(
     ValueError
         If the row budget is invalid or insufficient.
     """
-    module = facts.module
     names: set[str] = set()
     evaluate = compile_predicate(tree, names)
     values_by_row = assignments(len(names), max_rows)
-    prefixes = {dep.namespace: alias + '.' for alias, dep in module.imports.items()}
-    prefixes[module.namespace] = ''
+
+    # A shared proposition has one truth value even under several aliases.
     columns = {}
     for name in names:
-        namespace, key = name.split('.', 1)
-        columns[prefixes[namespace] + key] = name
+        label = min(
+            parser.proposition_names[name]
+            for parser in parsers
+            if name in parser.proposition_names
+        )
+        columns[label] = name
     variables = sorted(columns)
     keys = [columns[key] for key in variables]
     rows = (
@@ -310,13 +313,15 @@ def analyze(
     ValueError
         If a formula is invalid or a budget is invalid or exceeded.
     """
-    if max_terms < 1:
+    if not isinstance(max_terms, int) or isinstance(max_terms, bool) or max_terms < 1:
         raise ValueError('--max-terms must be a positive integer')
-    tree = Parser(expression, facts.module, facts.signatures).parse()
+    parser = Parser(expression, facts.module, facts.signatures)
+    tree = parser.parse()
     witness = None
     if equivalent_to is not None:
-        other = Parser(equivalent_to, facts.module, facts.signatures).parse()
-        names, comparisons = _rows(facts, ('⇔', tree, other), max_rows)
+        other = Parser(equivalent_to, facts.module, facts.signatures)
+        comparison = ('⇔', tree, other.parse())
+        names, comparisons = _rows(comparison, max_rows, parser, other)
         witness = next(
             (
                 dict(zip(names, row[:-1], strict=True))
@@ -325,7 +330,7 @@ def analyze(
             ),
             None,
         )
-    variables, rows = _rows(facts, tree, max_rows)
+    variables, rows = _rows(tree, max_rows, parser)
     table = _classify(variables, list(rows))
     result = Analysis(
         valid=table['classification'] == 'tautology',
@@ -366,7 +371,7 @@ def assignments(
     ValueError
         If the budget is invalid or insufficient.
     """
-    if max_rows < 1:
+    if not isinstance(max_rows, int) or isinstance(max_rows, bool) or max_rows < 1:
         raise ValueError('--max-rows must be a positive integer')
     size = 1 << count
     if size > max_rows:
@@ -502,8 +507,9 @@ def truth_table(
     ValueError
         If the formula is invalid or the table exceeds the row budget.
     """
-    tree = Parser(expression, facts.module, facts.signatures).parse()
-    variables, rows = _rows(facts, tree, max_rows)
+    parser = Parser(expression, facts.module, facts.signatures)
+    tree = parser.parse()
+    variables, rows = _rows(tree, max_rows, parser)
     return _classify(variables, list(rows))
 
 

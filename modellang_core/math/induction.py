@@ -526,23 +526,25 @@ def collect(
     types = {}
     proofs = []
     if 'structures' in blocks:
-        for name, node in block(blocks['structures']).items():
-            require(re.fullmatch(ID, name), 'invalid structure name')
-            types[name] = structure(node)
+        for name, value, node in blocks['structures'].mapping():
+            with node.locate_errors():
+                require(re.fullmatch(ID, name), 'invalid structure name')
+                types[name] = structure(value or node)
     linked = set()
     if 'induction' in blocks:
-        for name, node in block(blocks['induction']).items():
-            require(re.fullmatch(ID, name), 'invalid induction name')
-            cfg = block(node)
-            proof = (
-                structural(name, cfg, types)
-                if 'structure' in cfg
-                else natural(name, cfg, plan)
-            )
-            if sequence := proof.get('sequence'):
-                require(sequence not in linked, 'ambiguous recurrence for sequence')
-                linked.add(sequence)
-            proofs.append(proof)
+        for name, value, node in blocks['induction'].mapping():
+            with node.locate_errors():
+                require(re.fullmatch(ID, name), 'invalid induction name')
+                cfg = block(value or node)
+                proof = (
+                    structural(name, cfg, types)
+                    if 'structure' in cfg
+                    else natural(name, cfg, plan)
+                )
+                if sequence := proof.get('sequence'):
+                    require(sequence not in linked, 'ambiguous recurrence for sequence')
+                    linked.add(sequence)
+                proofs.append(proof)
     structures = {
         k: dict(constructors=v.constructors, measures=v.measures)
         for k, v in types.items()

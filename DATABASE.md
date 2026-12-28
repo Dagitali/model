@@ -18,6 +18,7 @@ validation and proof checking.
 
 - [Follow a Deduction Across Revisions](#follow-a-deduction-across-revisions)
 - [Build and Recover a Database](#build-and-recover-a-database)
+- [Select a Revision](#select-a-revision)
 - [Query Syntax](#query-syntax)
 - [Python Transactions](#python-transactions)
 - [Upgrade a Database](#upgrade-a-database)
@@ -74,28 +75,72 @@ uv run model db revert copy.modeldb Routes --at 1
 Each import supplies a complete replacement for its scope.  Import multiple paths in one command for
 an atomic batch.  An error rolls back the batch.  A dry run computes the proposed changes and rolls
 them back.  Reverting creates a new revision, so version 2 remains available in the copy as well.
-Use the per-scope version from history for AS OF or --at.  The global id can differ.  The --at
-option also accepts a timestamp with an offset, such as 2026-12-21T04:00:00+00:00, selecting the
-latest qualifying revision.  Revisions start at 1.  For example, `--at 0` reports a missing
-revision.  Values above 9,223,372,036,854,775,807 exceed SQLite's signed integer range.
 
 The default export returns the original root source.  Keep its dependencies available when importing
 that file.  Use --format ir for linked intermediate representation or --format json for an
 inspection snapshot with module sources and proof dependencies.  To transport every scope and
 revision use backup and restore.  Import accepts MODEL source.
 
+## Select a Revision
+
+Use the per-scope `version` from `model db history`.  The global database `id` can differ.
+Revisions start at 1.  A lookup for `--at 0` finds no revision.  The largest revision number SQLite
+can store is 9,223,372,036,854,775,807.
+
+For `query` and `plan`, choose either `AS OF N` in the statement or `--at` on the command line.
+Omitting both selects the latest revision.  Only `--at` also accepts a timestamp.  In Python,
+pass the version number or timestamp as `at` to `db.query` or `db.revision`.
+
+A timestamp selects the highest version recorded at or before that instant.  Use `Z` for UTC or
+supply a numeric offset.  The two timestamps below represent the same instant.  In the supplied
+database, both queries select revision 1 and return `Routes.B` and `Routes.C`.
+
+```sh
+db=examples/database/shared.modeldb
+uv run model db query "$db" 'SELECT ?end FROM Routes WHERE A direct+ ?end' --at 2026-12-21T03:17:27.440636Z
+uv run model db query "$db" 'SELECT ?end FROM Routes WHERE A direct+ ?end' --at 2026-12-20T22:17:27.440636-05:00
+```
+
+Revision 2 becomes visible at `2026-12-21T03:17:27.444381Z`.  An instant before the first revision
+returns a lookup error.  An invalid offset such as `+01:90` or a date outside years 1 through 9999
+after conversion to UTC is rejected.  These rules also apply to `revert`, which requires `--at`.
+
 ## Query Syntax
+
+Use `model db query DATABASE STATEMENT` to execute a request or `model db plan DATABASE STATEMENT`
+to inspect its plan.  Both support the graph patterns below, [probability queries], and
+[discovery queries].  The plan depends on the query type.
+
+| Query | What `plan` returns |
+| --- | --- |
+| Graph `SELECT` | Ordered patterns, parameterized SQL, and the SQLite access plan |
+| Probability `SELECT` | Candidate events and calculation steps, without evaluating their probabilities |
+| `DISCOVER` | A description of how stored discoveries are filtered for the selected revision |
 
 ```ebnf
 query = "SELECT", projection, "FROM", name, [ "AS OF", integer ],
-        "WHERE", pattern, { "AND", pattern },
+        "WHERE", pattern, { ( "AND" | "∧" ), pattern },
         [ "AT", date | "DURING", date, "TO", date ],
         [ "ORDER BY", variable, [ "ASC" | "DESC" ] ], [ "LIMIT", integer ] ;
 projection = "*" | "COUNT(*)" | variable, { ",", variable } ;
 pattern = term, [ "has_a" ], predicate, [ "+" ], term ;
 ```
 
-For valid-time semantics and revision selection together see [Time and context].
+Query keywords can also be predicate names.  For a scope named `Map` with a relation called `and`
+and a numeric attribute called `limit`, the following query finds up to five subjects linked to an
+object whose limit is 2.
+
+```sql
+SELECT ?x FROM Map WHERE ?x and ?y AND ?y has_a limit 2 LIMIT 5
+```
+
+The first `and` names the relation.  The second joins two complete patterns.  Omitting `LIMIT 5`
+removes the row cap and keeps the attribute test.  Position determines the meaning of each keyword.
+
+A date clause follows the complete pattern.  For example, if a relation is named `at`, the query
+`SELECT ?place FROM Map WHERE Alice at ?place AT 2024-01-01` uses the first `at` as the relation and
+the second to select a day.  See [Time and context] for how valid time and revision selection work
+together.
 
 Variables begin with ?.  A repeated variable requires equality.  Use local names, import aliases, or
 qualified names for constants.  Typed results retain namespace qualifiers.  Use is_a for class
@@ -109,11 +154,15 @@ SELECT ?via, ?end FROM Routes WHERE A direct ?via AND ?via direct ?end ORDER BY 
 SELECT COUNT(*) FROM Routes WHERE A reachable ?end
 ```
 
-Projection removes duplicates.  COUNT(*) counts distinct complete bindings.  Ordering is lexical.  A
-query covers one linked scope, up to 32 patterns, and an explicit limit up to 1,000,000.  The
-interface accepts only the MODEL SELECT fragment.  The planner considers bound terms, recursion, and
-predicate counts.  The plan command exposes the parameterized statement and SQLite access plan.
-Indexes support both subject and object lookups within a revision and predicate.
+A graph query must bind at least one variable.  List each projected variable once or use `*` for all
+variables in name order.  Projection removes duplicate rows.  By default, rows sort lexically in
+projection order.  `ORDER BY` selects one projected variable as the primary key.  The remaining
+columns break ties in ascending order.  `COUNT(*)` counts distinct complete bindings before `LIMIT`
+and does not accept `ORDER BY`.
+
+A graph query covers one linked scope and up to 32 patterns.  An explicit `LIMIT` must be between 1
+and 1,000,000 for all three query types.  The graph planner considers bound terms, recursion, and
+predicate counts.  Indexes support both subject and object lookups within a revision and predicate.
 
 ## Python Transactions
 
@@ -177,7 +226,7 @@ compatibility example.  MODEL reads and writes schema 1 files using full snapsho
 Backup and restore preserve the schema.  Use `migrate` to upgrade a copy.  Clients that support
 only schema 1 cannot open schema 2 databases.
 
-The database stores assertions and their positive Horn closure.  Tentative statements and arbitrary
+The database stores assertions and their signed Horn closure.  Tentative statements and arbitrary
 solver consequences remain outside that closure.  When rules, prior assertions, and their support
 labels remain unchanged, each new fact triggers inference.  Removing facts, changing rules, moving
 premise labels, or promoting conclusions to assertions can trigger a rebuild.  Use --rebuild to
@@ -211,5 +260,7 @@ reopened and cached proofs matched and that the rebuilt closure contained the sa
 The append wrote 64 of 2,079 proof rows and reused 2,015.  Timings exclude process startup and
 opening the connection.  Results depend on graph shape, hardware, and cache state.
 
+[discovery queries]: DISCOVERY.md#query-historical-discoveries
+[probability queries]: PROBABILITY.md#english-and-historical-queries
 [Time and context]: TEMPORAL.md
 [recorded run]: examples/database/benchmark.json

@@ -33,6 +33,7 @@ to verify branch rules, environment reviewers, and publisher settings in GitHub 
 
 | Workflow | Trigger | Responsibility |
 | --- | --- | --- |
+| [Documentation] | All PR targets and merge groups | Run `make docs` on Python 3.13, including for code-only changes. |
 | [PR Gates] | GitFlow pushes, integration PRs, and merge groups | Check routing, release records, source quality, and coverage. |
 | [CI] | Integration PRs and merge groups, pushes to `develop`, `main`, release, and hotfix branches, version tags, or manual dispatch | Test dependencies, platforms, clients, and distributions. |
 | [Security] | Monday at 07:23 UTC or manual dispatch | Audit runtime and quality dependencies. |
@@ -150,12 +151,13 @@ build, and tests the installed CLI and SDK import.  A successful CI run does not
 publication.
 
 For a pull request into develop or main, follow the arrows to see which CI checks must finish before
-the artifact job can start.  Dependency boundary tests report separately.  Review their status even
-when the artifact job succeeds.
+the artifact job can start.  Documentation and dependency boundary tests report separately.  Review
+their status even when the artifact job succeeds.
 
 ```mermaid
 flowchart TD
     P["Integration pull request"] --> G["PR Gates"]
+    P --> M["Documentation"]
     P --> C["Continuous integration"]
     C --> A["Guardrails"]
     C --> T["Platform tests"]
@@ -177,6 +179,7 @@ empty output directory for the artifact tests.
 
 ```sh
 make setup
+make docs
 make check
 make workflows
 make test-meta
@@ -197,6 +200,7 @@ result in the [example index].
 [CD]: .github/workflows/cd.yml
 [CI]: .github/workflows/ci.yml
 [Installation]: .github/workflows/deployment-test.yml
+[Documentation]: .github/workflows/docs.yml
 [PR Gates]: .github/workflows/pr.yml
 [SBOM]: .github/workflows/sbom.yml
 [Security]: .github/workflows/security.yml

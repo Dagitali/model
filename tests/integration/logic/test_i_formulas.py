@@ -6,7 +6,7 @@ Resolve formulas and propositions across module boundaries.
 
 from typing import Self
 
-from tests.support.cli import execute
+from tests.support.cli import cli_error, execute
 from tests.support.workspace import ModuleSuite
 
 # SECTION: TESTS
@@ -14,6 +14,20 @@ from tests.support.workspace import ModuleSuite
 
 class TestFormulaImports(ModuleSuite):
     """Resolve first-order formulas across module boundaries."""
+
+    def test_imported_class_diagnostic(self: Self) -> None:
+        """Keep the individual lookup error for an imported class call."""
+        (self.root / 'lib.model').write_text(
+            'ontology: Lib\nversion: 1\nclasses:\n  - A\n',
+            encoding='utf8',
+        )
+        self.path.write_text(
+            'ontology: Root\nversion: 1\nimports:\n  lib: lib.model\n'
+            'theorems:\n  bad: lib.A(missing)\n',
+            encoding='utf8',
+        )
+        error = cli_error('check', self.path)
+        assert 'line 6: missing: expected individual, found undeclared name' in error
 
     def test_imports(self: Self) -> None:
         """Resolve imported formula symbols."""

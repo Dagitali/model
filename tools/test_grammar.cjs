@@ -15,6 +15,27 @@ const onig = require('vscode-oniguruma');
     const tokens=grammar.tokenizeLine('    '+word+' Shape',tm.INITIAL).tokens;
     assert(tokens.some(t=>t.scopes.includes('keyword.control.model')),word);
   }
+  function checkScope(line, text, scope) {
+    const tokens = grammar.tokenizeLine(line, tm.INITIAL).tokens;
+    assert(tokens.some(token =>
+      line.slice(token.startIndex, token.endIndex) === text &&
+      token.scopes.includes(scope + '.model')
+    ), text + ' should have scope ' + scope);
+  }
+  const standard = fs.readdirSync('modellang_core/stdlib')
+    .filter(name => name.endsWith('.model')).map(name => name.slice(0, -6)).sort();
+  const snippets = JSON.parse(fs.readFileSync('editors/vscode/snippets.json', 'utf8'));
+  const snippet = Object.values(snippets).find(item => item.prefix === 'stdimport');
+  const choices = snippet.body.join('\n').match(/std\.\$\{\d+\|([^|]+)\|\}/);
+  assert.deepEqual(choices[1].split(',').sort(), standard);
+  for (const name of standard) {
+    checkScope('  lib: std.' + name, 'std.' + name, 'entity.name.namespace');
+  }
+  checkScope('propositions:', 'propositions', 'keyword.control.section');
+  for (const word of ['xor', 'XOR', 'equivalent']) {
+    checkScope('  claim: P ' + word + ' Q', word, 'keyword.control');
+  }
+  checkScope('  claim: P ⊕ Q', '⊕', 'keyword.operator');
   const scopes=new Set();
   for (const line of ['theorems:', '  example: ∀ ?n: Natural. divides(2, ?n) # comment','  geo: std.geometry','    - apply: rule_one','    - qed','  p: std.statistics','  check: 2 ∣ 6']) {
     for (const token of grammar.tokenizeLine(line,tm.INITIAL).tokens) {
@@ -24,5 +45,5 @@ const onig = require('vscode-oniguruma');
   for (const prefix of ['keyword.control','keyword.control.section','variable.parameter','support.type','keyword.operator','constant.numeric','entity.name.function','comment.line.number-sign','entity.name.namespace']) {
     assert(scopes.has(prefix+'.model'),prefix);
   }
-  console.log('9 TextMate scopes passed');
+  console.log('TextMate scopes and ' + standard.length + ' standard imports passed');
 })().catch(e=>{console.error(e);process.exitCode=1});

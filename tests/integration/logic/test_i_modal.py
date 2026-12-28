@@ -8,19 +8,16 @@ Notes
 Exercise frame conditions, countermodels, and worlds without successors.
 """
 
-from collections.abc import Callable
 from contextlib import nullcontext
-from functools import partial
 from itertools import product
 from pathlib import Path
 from typing import Self
 
 import pytest
 
-from modellang_core import Database, parse
+from modellang_core import Database, parse, v1
 from modellang_core.editor import Doc, Workspace
-from modellang_core.logic import modal
-from modellang_core.logic.modal import Checker, parse_formula, query
+from modellang_core.logic.modal import Checker, parse_formula, query, validate_frame
 from tests import EXAMPLES
 from tests.support.cli import cli_output, invoke_json
 from tests.support.examples import (
@@ -35,7 +32,6 @@ from tests.support.workspace import FileSuite
 # SECTION: CONSTANTS
 
 
-validate_frame: Callable[[dict[str, object]], None] = modal.validate_frame
 MODAL_DIR = EXAMPLES / 'modal'
 WEATHER = (MODAL_DIR / 'weather.model').read_text(encoding='utf8')
 T = (MODAL_DIR / 'nontransitive.model').read_text(encoding='utf8')
@@ -128,6 +124,41 @@ class TestModal(FileSuite):
         with pytest.raises(ValueError, match='seriality'):
             parse(SELECT.replace('system: K', 'system: D'))
 
+    def test_dead_end_membership(self: Self) -> None:
+        """Keep vacuous necessity for valid individuals in a finite domain."""
+        frame = modal_frame(SELECT.replace('system: K', 'domain: [Alice]'))
+        assert query(frame, 'Dry', 'necessarily Teacher(Alice)')['status'] == 'PROVED'
+        with pytest.raises(ValueError, match='nonempty modal domain'):
+            query(modal_frame(SELECT), 'Dry', 'necessarily (Square ⊆ Rectangle)')
+
+    @pytest.mark.parametrize(
+        ('formula', 'reason'),
+        [
+            ('necessarily Teacher(Bob)', 'individual outside modal domain'),
+            ('possibly (P and Teacher(Bob))', 'individual outside modal domain'),
+            ('impossibly (P and P = 1)', 'mixed Boolean and integer use'),
+            ('contingently (Bob knows P)', 'unknown agent Bob'),
+        ],
+    )
+    def test_dead_end_references(
+        self: Self,
+        formula: str,
+        reason: str,
+    ) -> None:
+        """
+        Validate nested references even when no world is reached.
+
+        Parameters
+        ----------
+        formula : str
+            Modal expression with an invalid operand.
+        reason : str
+            Expected validation diagnostic.
+        """
+        frame = modal_frame(SELECT.replace('system: K', 'domain: [Alice]'))
+        with pytest.raises(ValueError, match=reason):
+            query(frame, 'Dry', formula)
+
     def test_distribution_and_four(self: Self) -> None:
         """Check distribution and the transitivity axiom."""
         for system in ('K', 'S4', 'S5'):
@@ -142,20 +173,13 @@ class TestModal(FileSuite):
 
     def test_editor(self: Self) -> None:
         """Display modal results in the editor."""
-        document: Callable[[Path, str], Doc] = Doc
-        workspace: Callable[[], Workspace] = Workspace
-        doc = document((MODAL_DIR / 'weather.model').resolve(), WEATHER)
-        diagnostics: Callable[[], list[object]] = doc.diagnostics
-        proofs: Callable[[], list[object]] = doc.proofs
-        complete: Callable[[Doc, dict[str, int]], list[dict[str, object]]] = (
-            workspace().complete
-        )
-        assert not diagnostics()
+        doc = Doc((MODAL_DIR / 'weather.model').resolve(), WEATHER)
+        assert not doc.diagnostics()
         line = WEATHER.splitlines().index('    - necessarily Cloudy')
         assert 'necessarily' in {
-            r['label'] for r in complete(doc, dict(line=line, character=6))
+            r['label'] for r in Workspace().complete(doc, dict(line=line, character=6))
         }
-        assert len(proofs()) == 7
+        assert len(doc.proofs()) == 7
 
     def test_frame_conditions(self: Self) -> None:
         """Verify the declared frame properties."""
@@ -172,6 +196,108 @@ class TestModal(FileSuite):
             ).items():
                 with nullcontext() if valid else pytest.raises(ValueError):
                     validate_frame(dict(edges=edges, system=system))
+
+    @pytest.mark.parametrize(
+        ('original', 'replacement', 'reason'),
+        [
+            ('- ¬Raining', '- ¬', 'incomplete modal expression'),
+            ('- ¬Raining', '- P and Q', 'signed Boolean facts'),
+            ('facts: [Raining, Cloudy]', 'facts: [not]', 'incomplete modal expression'),
+            ('- necessarily Cloudy', '- necessarily', 'incomplete modal expression'),
+            ('- necessarily Cloudy', '- Bob knows P', 'unknown agent Bob'),
+            ('- □P ⇒ □□P', '- P and P = 1', 'mixed Boolean and integer use'),
+            ('- GroundWet', '- A ⊆ B', 'nonempty modal domain'),
+            ('- □P ⇒ □□P', '- □P ⇒', 'incomplete modal expression'),
+            ('- Raining', '- P and', 'incomplete modal expression'),
+            ('- Raining ⇒ GroundWet', '- Raining ⇒', 'incomplete modal expression'),
+            ('- GroundWet', '- GroundWet &', 'incomplete modal expression'),
+            ('system: S4', 'system: Bad', 'unknown modal system'),
+            ('actual: Actual', 'actual: Missing', 'unknown actual world'),
+            ('valuation: complete', 'valuation: closed', 'expected open or complete'),
+            ('valuation: complete', 'domain: [A, A]', 'expected distinct identifiers'),
+            ('valuation: complete', 'mode: open', 'unknown modal option'),
+            ('facts: [Raining, Cloudy]', 'context: Missing', 'unknown context'),
+            ('facts: [Raining, Cloudy]', 'at: 2024-02-30', 'day'),
+            ('facts: [Raining, Cloudy]', 'at: 2024-02-29', 'requires a dated timeline'),
+            ('facts: [Raining, Cloudy]', 'date: 2024-02-29', 'unknown world field'),
+            (
+                'facts: [Raining, Cloudy]',
+                'facts: [P, P]',
+                'expected distinct identifiers',
+            ),
+            ('Alternative: [Alternative]', 'Alternative: []', 'requires reflexivity'),
+            ('Alternative: [Alternative]', 'Alternative: Missing', 'bracketed list'),
+            (
+                'Alternative: [Alternative]',
+                'Alternative: [Alternative, Missing]',
+                'unknown accessible world',
+            ),
+        ],
+    )
+    def test_frame_diagnostics(
+        self: Self,
+        original: str,
+        replacement: str,
+        reason: str,
+    ) -> None:
+        """
+        Locate invalid options, fields, formulas, and accessibility rows.
+
+        Parameters
+        ----------
+        original : str
+            Valid declaration in the weather example.
+        replacement : str
+            Invalid declaration to locate.
+        reason : str
+            Expected explanation fragment.
+        """
+        source = WEATHER.replace(original, replacement, 1)
+        (error,) = invoke_json(list, 'lint', '-', '--json', source=source, expected=2)
+        assert error['code'] == 'E001'
+        assert reason in error['message']
+        assert source.splitlines()[error['line'] - 1].strip() == replacement
+
+    def test_imported_law(self: Self) -> None:
+        """Locate a malformed law in its source module through SDK v1."""
+        library = self.root / 'weather.model'
+        source = WEATHER.replace('□P ⇒ □□P', '□P ⇒')
+        library.write_text(source, encoding='utf8')
+        entry = self.root / 'entry.model'
+        entry.write_text(
+            'ontology: Root\nversion: 1\nimports:\n  lib: weather.model\n',
+            encoding='utf8',
+        )
+        with pytest.raises(v1.SDKError, match='incomplete modal expression') as caught:
+            v1.check(file=entry)
+        error = caught.value
+        assert error.code == 'MODEL_ERROR'
+        path = error.details['path']
+        assert isinstance(path, str) and Path(path).samefile(library)
+        assert error.details['line'] == source.splitlines().index('  - □P ⇒') + 1
+        assert error.details['column'] == 3
+
+    def test_imported_world_date(self: Self) -> None:
+        """Keep the imported file and source line for a bad world date."""
+        history = self.root / 'history.model'
+        source = (MODAL_DIR / history.name).read_text(encoding='utf8')
+        history.write_text(source.replace('2020-01-01', '2024-02-30'), encoding='utf8')
+        entry = self.root / 'entry.model'
+        entry.write_text(
+            'ontology: Root\nversion: 1\nimports:\n  lib: history.model\n',
+            encoding='utf8',
+        )
+        (error,) = invoke_json(list, 'lint', entry, '--json', expected=2)
+        assert Path(error['path']).samefile(history)
+        assert error['source'].strip() == 'at: 2024-02-30'
+        assert error['line'] == source.splitlines().index('    at: 2020-01-01') + 1
+
+    def test_independent_formula_sorts(self: Self) -> None:
+        """Keep symbol types local to each law and proof request."""
+        source = WEATHER.replace('□P ⇒ □□P', 'P = 1 or not P = 1')
+        source = source.replace('necessarily Cloudy', 'P or not P')
+        source = source.replace('possibly Raining', 'P = 1 or not P = 1')
+        assert all(result['status'] == 'PROVED' for result in modal_results(source))
 
     def test_laws_ignore_valuation(self: Self) -> None:
         """Test laws independently of the current valuation."""
@@ -205,6 +331,37 @@ class TestModal(FileSuite):
         changed = WEATHER.replace('Raining ⇒ GroundWet', 'Raining ⇒ Windy')
         assert modal_results(changed)[-1]['status'] == 'UNKNOWN'
 
+    @pytest.mark.parametrize(
+        ('original', 'replacement', 'reason'),
+        [
+            ('from: Actual', 'from: Missing', 'unknown scenario origin'),
+            ('select: accessible', 'select: nearest', 'declare select: accessible'),
+            ('assuming:\n      - Raining', 'assuming: Raining', 'nonempty assuming'),
+        ],
+    )
+    def test_scenario_diagnostics(
+        self: Self,
+        original: str,
+        replacement: str,
+        reason: str,
+    ) -> None:
+        """
+        Locate invalid counterfactual fields within the scenario.
+
+        Parameters
+        ----------
+        original : str
+            Valid selection field.
+        replacement : str
+            Invalid field to locate.
+        reason : str
+            Expected diagnostic fragment.
+        """
+        source = SELECT.replace(original, replacement)
+        (error,) = invoke_json(list, 'lint', '-', '--json', source=source, expected=2)
+        assert reason in error['message']
+        assert error['source'].strip() == replacement
+
     def test_selection(self: Self) -> None:
         """Select the requested world."""
         assert modal_results(SELECT)[0]['status'] == 'PROVED'
@@ -221,10 +378,6 @@ class TestModal(FileSuite):
 
     def test_truthtable(self: Self) -> None:
         """Compare modal results with truth tables."""
-        make_checker: Callable[[dict[str, object]], Checker] = partial(
-            Checker,
-            law=True,
-        )
         formula = parse_formula('□P ⇒ □□P')
         for edges, _, transitive in relations('AB'):
             valid_worlds = []
@@ -235,18 +388,16 @@ class TestModal(FileSuite):
                 domain=[],
                 worlds={'A': [], 'B': []},
             )
-            checker = make_checker(f)
-            evaluate: Callable[[str, object], object] = checker.eval
-            check: Callable[[object], dict[str, object]] = checker.check
+            checker = Checker(f, law=True)
             for w in 'AB':
-                claim = evaluate(w, formula)
+                claim = checker.eval(w, formula)
                 valid = True
                 for a, b in product([False, True], repeat=2):
                     val = dict(A=a, B=b)
                     premise = all(val[x] for x in edges[w])
                     conclusion = all(val[y] for x in edges[w] for y in edges[x])
                     valid &= not premise or conclusion
-                assert (check(claim)['status'] == 'PROVED') == valid
+                assert (checker.check(claim)['status'] == 'PROVED') == valid
                 valid_worlds.append(valid)
             assert all(valid_worlds) == transitive
 

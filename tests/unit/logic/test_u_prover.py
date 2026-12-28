@@ -30,16 +30,49 @@ class TestClaimScope:
         assert solver.num_scopes() == 0
         assert solver.check() == z3.sat
 
-    def test_inconclusive(self: Self) -> None:
-        """Never infer a verdict or read a core after two timeouts."""
+    @pytest.mark.parametrize(
+        ('first', 'second'),
+        [(z3.unknown, z3.unknown), (z3.sat, z3.unknown), (z3.unknown, z3.sat)],
+    )
+    def test_inconclusive(
+        self: Self,
+        first: z3.CheckSatResult,
+        second: z3.CheckSatResult,
+    ) -> None:
+        """
+        Preserve uncertainty without reading an unsatisfiable core.
+
+        Parameters
+        ----------
+        first, second : z3.CheckSatResult
+            Solver responses for the negated claim and the claim.
+        """
         solver = z3.Solver()
         with (
-            patch.object(solver, 'check', return_value=z3.unknown),
+            patch.object(solver, 'check', side_effect=[first, second]),
+            patch.object(solver, 'reason_unknown', return_value='timeout'),
             patch.object(solver, 'unsat_core') as core,
         ):
-            assert check_claim(solver, {}, z3.Bool('claim')) == ('UNKNOWN', [])
+            status, details = check_claim(solver, {}, z3.Bool('claim'))
+        assert status == 'INCONCLUSIVE'
+        assert details == ['timeout']
         core.assert_not_called()
         assert solver.num_scopes() == 0
+
+    def test_refutation_after_timeout(self: Self) -> None:
+        """Allow a decisive second check to refute the claim."""
+        solver = z3.Solver()
+        claim = z3.Bool('claim')
+        solver.assert_and_track(z3.Not(claim), 'negative')
+        with (
+            patch.object(solver, 'check', side_effect=[z3.unknown, z3.unsat]),
+            patch.object(solver, 'reason_unknown', return_value='timeout'),
+            patch.object(solver, 'unsat_core', return_value=[z3.Bool('negative')]),
+        ):
+            result = check_claim(solver, {'negative': 'Premise'}, claim)
+        assert result == ('REFUTED', ['Premise'])
+        assert solver.num_scopes() == 0
+        assert solver.check() == z3.sat
 
     def test_reused_solver(self: Self) -> None:
         """Preserve premise labels and scope across opposite claims."""

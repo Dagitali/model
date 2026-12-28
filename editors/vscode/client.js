@@ -140,7 +140,7 @@ async function activate(context) {
       state = await request(picked.action,picked.number);
       if (picked.action === 'hint') {
         const h = state.hint;
-        if (!h) {ui.showInformationMessage('No proof in positive Horn closure.');continue;}
+        if (!h) {ui.showInformationMessage('No proof in signed Horn closure.');continue;}
         const choice = await ui.showQuickPick([{label:'Apply '+h.rule,detail:h.conclusion,action:'apply'},{label:'Keep exploring',action:'back'}],
           {title:'Verified path · '+h.remaining+' step(s) remaining'});
         if (choice?.action === 'apply') state = await request('apply',h.number);

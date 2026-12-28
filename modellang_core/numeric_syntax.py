@@ -94,6 +94,8 @@ def number(
 def split(
     text: str,
     ops: Sequence[str],
+    *,
+    first: bool = False,
 ) -> tuple[str, str, str] | None:
     """
     Locate the operator that divides the current expression.
@@ -104,6 +106,9 @@ def split(
         Source text to interpret.
     ops : sequence
         Operators eligible for splitting the expression.
+    first : bool, optional
+        Choose the first top-level separator. Arithmetic uses the last
+        operator by default to preserve left associativity.
 
     Returns
     -------
@@ -122,7 +127,8 @@ def split(
         elif not depth and i:
             op = next((s for s in ops if text.startswith(s, i)), None)
             if op and not (op == '-' and text[:i].rstrip().endswith(('+', '-', '*'))):
-                choice = i, op
+                if not first or choice is None:
+                    choice = i, op
                 i += len(op)
                 continue
         require(depth >= 0, 'unmatched parenthesis')

@@ -37,6 +37,7 @@ examples.  Check the [compatibility policy] before changing an ontology header.
 | Learn by doing | [Tutorials], [worked examples], [Examples] |
 | Configure an ontology project or editor | [Configuration reference] |
 | Write an ontology | [Language], [specification][language specification], [modules], [packages] |
+| Check an argument or generate a truth table | [Logic], [worked examples] |
 | Interpret a result | [Semantics], [proofs], [reasoning], [search] |
 | Explore a domain | [Mathematics], [sciences], [database], [documents] |
 | Integrate MODEL | [SDK], [editor], [interoperability] |
@@ -53,10 +54,10 @@ make docs
 ```
 
 `make docs-markdown` runs Popo's Markdown checks, including local links and anchors.  `make docs`
-also runs MODEL's tests for file headers, Title Case, and contents labels.  Review external links
-and verify examples separately.  See [file policies] for header conventions and [guardrails] for the
-checks MODEL adds to Popo.  The [first repository tutorial] shows how to reproduce and fix a broken
-anchor in a temporary guide.
+also checks file headers, Title Case, contents labels, release indexes, and the module inventories.
+Review external links and verify examples separately.  See [file policies] for header conventions
+and [guardrails] for the checks MODEL adds to Popo.  The [first repository tutorial] shows how to
+reproduce and fix a broken anchor in a temporary guide.
 
 ## Guides
 
@@ -116,6 +117,7 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [interoperability]: ../INTEROPERABILITY.md
 [Language]: ../LANGUAGE.md
 [MIT License]: ../LICENSE
+[Logic]: ../LOGIC.md
 [manual]: ../MANUAL.md
 [Mathematics]: ../MATHEMATICS.md
 [modules]: ../MODULES.md

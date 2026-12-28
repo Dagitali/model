@@ -19,7 +19,7 @@ from modellang_core import v1
 from modellang_core.math import information
 from tests import EXAMPLES
 from tests.support import InvalidInputSuite, checked_field
-from tests.support.cli import cli_error, cli_output
+from tests.support.cli import cli_error, cli_output, invoke_json
 from tests.support.examples import InvalidParseSuite, probability_engine
 from tests.support.repl import run_script
 
@@ -66,6 +66,27 @@ class TestInformation:
         assert 'expected X from Y' in cli_error(*invalid)
         assert cli_output('prove', FILE).count('PROVED goal') == 10
 
+    @pytest.mark.parametrize('operation', ['joint-entropy', 'mutual-information'])
+    def test_grouped_events(
+        self: Self,
+        operation: str,
+    ) -> None:
+        """
+        Keep conjunctions inside either operand of a symmetric measure.
+
+        Parameters
+        ----------
+        operation : str
+            Command taking two events separated by and.
+        """
+        weather = EXAMPLES / 'probability/weather.model'
+        command = ('information', operation, weather)
+        assert cli_output(*command, 'Warm and Clear', 'and', 'Overcast') == '1 bit\n'
+        for pair in ('(Warm and Clear) and Overcast', 'Overcast and (Warm and Clear)'):
+            assert cli_output(*command, *pair.split()) == '1 bit\n'
+            script = f':load {weather}\n:information {operation} {pair}\n'
+            assert cli_output('repl', source=script) == '1 bit\n'
+
     def test_identity(self: Self) -> None:
         """Measure information shared with an identical variable."""
         engine = probability_engine(BASE)
@@ -96,6 +117,39 @@ class TestInformation:
         assert 'log' in str(engine.value('entropy(Die)'))
         assert engine.result('entropy(Die) > 5/2', True)['status'] == 'PROVED'
         assert engine.result('entropy(Die) = 2.585', True)['status'] == 'REFUTED'
+
+    @pytest.mark.parametrize(
+        ('replacement', 'location', 'reason'),
+        [
+            ('bad, 2, 1/4', 'bad, 2, 1/4', 'exact rational'),
+            ('0, 1/0, 1/4', '0, 1/0, 1/4', 'zero denominator'),
+            ('0, 2, -1/4', '0, 2, -1/4', 'probability outside'),
+            ('0, 2, 1/3', 'distribution[4]{X,Y,probability}:', 'found 13/12'),
+        ],
+    )
+    def test_joint_diagnostics(
+        self: Self,
+        replacement: str,
+        location: str,
+        reason: str,
+    ) -> None:
+        """
+        Distinguish invalid cells from invalid probability totals.
+
+        Parameters
+        ----------
+        replacement : str
+            Row replacing a channel outcome.
+        location : str
+            Expected row or table header.
+        reason : str
+            Diagnostic fragment identifying the invalid value.
+        """
+        source = SRC.replace('0, 2, 1/4', replacement)
+        (error,) = invoke_json(list, 'lint', '-', '--json', source=source, expected=2)
+        assert error['code'] == 'E001'
+        assert reason in error['message']
+        assert source.splitlines()[error['line'] - 1].strip() == location
 
     def test_repl(self: Self) -> None:
         """Inspect information measures interactively."""
@@ -162,6 +216,7 @@ class TestInvalidMeasures(InvalidInputSuite):
 
 @InvalidParseSuite.cases(
     [
+        ('[4]', '[٤]', 'expected distribution'),
         ('[4]', '[5]', 'expected distribution'),
         ('X,Y', 'X,X', 'distinct unused names'),
         ('1, 1,', '0, 0,', 'duplicate joint outcome'),

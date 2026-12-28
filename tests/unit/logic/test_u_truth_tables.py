@@ -5,7 +5,7 @@ Verify Boolean truth functions and classifications.
 """
 
 from itertools import product
-from typing import Self
+from typing import Any, Self
 
 import pytest
 
@@ -177,6 +177,27 @@ class TestTruthTables:
                 witness = result['counterexample']
                 index = 2 * witness.get('P', False) + witness.get('Q', False)
                 assert (left ^ right) & (8 >> index)
+
+    @pytest.mark.parametrize('limit', [True, 1.5, float('nan')])
+    def test_invalid_limits(
+        self: Self,
+        facts: Facts,
+        limit: Any,
+    ) -> None:
+        """
+        Validate budgets even for a constant or a single term.
+
+        Parameters
+        ----------
+        facts : Facts
+            Validated propositional declarations.
+        limit : object
+            Invalid runtime input for an integer budget.
+        """
+        with pytest.raises(ValueError, match='--max-rows must be a positive integer'):
+            truth_table(facts, 'true', max_rows=limit)
+        with pytest.raises(ValueError, match='--max-terms must be a positive integer'):
+            analyze(facts, 'P', cnf=True, max_terms=limit)
 
 
 # !SECTION

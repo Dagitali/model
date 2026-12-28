@@ -237,7 +237,11 @@ def command(
     sub = commands.add_parser('explain')
     sub.add_argument('file', type=Path)
     sub.add_argument('expression')
-    sub.add_argument('--digits', type=int)
+    sub.add_argument(
+        '--digits',
+        type=int,
+        help='include a display approximation with 1 to 100 significant digits',
+    )
     args = cli.parse_args(argv)
     result: str | dict[str, object]
     try:

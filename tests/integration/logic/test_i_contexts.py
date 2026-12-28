@@ -6,8 +6,10 @@ Check inherited assumptions and isolation between sibling contexts.
 
 from typing import Self
 
+import pytest
+
 from tests import EXAMPLES
-from tests.support.cli import cli_output
+from tests.support.cli import cli_output, invoke_json
 from tests.support.examples import InvalidParseSuite
 
 ROOT = EXAMPLES / 'temporal'
@@ -21,6 +23,7 @@ class TestContexts:
 
     def test_context_assumptions(self: Self) -> None:
         """Limit assumptions to their context."""
+
         out = cli_output('prove', '-', source=GEOMETRY)
         first, second = out.split('PROVED goal Spherical')
         assert 'Euclidean [ParallelPostulate]' in first
@@ -28,8 +31,71 @@ class TestContexts:
         assert 'Spherical [PositiveCurvature]' in second
         assert 'ParallelPostulate' not in second
 
+    @pytest.mark.parametrize(
+        ('original', 'replacement', 'reason'),
+        [
+            ('extends: Geometry', 'extends: Missing', 'unknown parent context'),
+            ('extends: Geometry', 'extends: Euclidean', 'cyclic context'),
+            ('extends: Geometry', 'extends: A B', 'expected one parent'),
+            ('- ParallelPostulate', '- MetricSpace = 1', 'incompatible type'),
+            ('- PositiveCurvature', '- PositiveCurvature + 1', 'invalid contextual'),
+            ('- TriangleAngleSum = 180', '- TriangleAngleSum', 'incompatible type'),
+        ],
+    )
+    def test_diagnostic_location(
+        self: Self,
+        original: str,
+        replacement: str,
+        reason: str,
+    ) -> None:
+        """
+        Locate a malformed parent, assumption, or goal at its declaration.
+
+        Parameters
+        ----------
+        original : str
+            First source fragment to replace.
+        replacement : str
+            Invalid declaration.
+        reason : str
+            Expected diagnostic fragment.
+        """
+
+        source = GEOMETRY.replace(original, replacement, 1)
+        (error,) = invoke_json(list, 'lint', '-', '--json', source=source, expected=2)
+        assert error['code'] == 'E001'
+        assert reason in error['message']
+        assert source.splitlines()[error['line'] - 1].strip() == replacement
+
+    def test_forward_parent(self: Self) -> None:
+        """Allow either field order and inherit assumptions without goals."""
+
+        source = """ontology: Access
+version: 1
+contexts:
+  Guest:
+    assumes:
+      - Invited
+    extends: Team
+  Team:
+    extends: Base
+  Base:
+    assumes:
+      - Invited ⇒ Admitted
+prove:
+  Base:
+    - Invited
+  Guest:
+    - Admitted
+"""
+        report = cli_output('prove', '-', source=source, expected=1)
+        assert 'UNKNOWN goal Base / Invited' in report
+        assert 'PROVED goal Guest / Admitted' in report
+        assert report.count(' goal ') == 2
+
     def test_multilevel_inheritance(self: Self) -> None:
         """Inherit ancestor premises without leaking a child's assumptions."""
+
         source = """ontology: Access
 version: 1
 contexts:
@@ -62,6 +128,7 @@ prove:
 
     def test_sibling_isolation(self: Self) -> None:
         """Isolate sibling contexts."""
+
         s = GEOMETRY.replace(
             '  Euclidean:\n    - TriangleAngleSum = 180',
             '  Euclidean:\n    - PositiveCurvature',

@@ -62,7 +62,8 @@ class Parser(TreeParser):
         ValueError
             If the text contains an unexpected token.
         """
-        self.propositional = False
+        self.prefer_logic_error = False
+        self.proposition_names: dict[str, str] = {}
         self.module = module
         self.signatures = signatures
         self.bound: set[str] = set()
@@ -167,6 +168,8 @@ class Parser(TreeParser):
         if op == '¬':
             return ('¬', self.primary())
         if op in ('∀', '∃'):
+            if self.peek(1) in ('.', ','):
+                self.prefer_logic_error = True
             names = []
             while True:
                 v = self.take()
@@ -198,8 +201,10 @@ class Parser(TreeParser):
                 return ('bool', t == 'true')
             if not re.fullmatch(REF, t):
                 raise ValueError(f'expected proposition, found {t}')
-            self.propositional = True
-            return ('proposition', self.module.resolve(t, 'proposition'))
+            self.prefer_logic_error = True
+            name = self.module.resolve(t, 'proposition')
+            self.proposition_names[name] = min(t, self.proposition_names.get(name, t))
+            return ('proposition', name)
         p = self.take()
         if p in ('=', '≠', '!='):
             x, left_sort = self.term(t)
@@ -213,11 +218,76 @@ class Parser(TreeParser):
             p = self.take()
         return self.predicate(p, [t, self.take()])
 
+    def references_logic(self: Self) -> bool:
+        """
+        Identify logical declarations in an ambiguous statement.
+
+        Returns
+        -------
+        bool
+            Whether the tokens refer to local or imported logical symbols.
+        """
+        for token in self.tokens:
+            alias, dot, key = token.rpartition('.')
+            owner = self.module.imports.get(alias) if dot else self.module
+            if owner and owner.symbols.get(key) in ('class', 'individual', 'predicate'):
+                return True
+        return False
+
 
 # !SECTION
 
 
 # SECTION: FUNCTIONS
+
+
+def normalized(
+    t: tuple[Any, ...],
+) -> tuple[Any, ...]:
+    """
+    Normalize variable names for structural comparison of formulas and rules.
+
+    Parameters
+    ----------
+    t : tuple
+        Parsed formula or rule, optionally wrapped in a feature tuple.
+
+    Returns
+    -------
+    tuple
+        Tree with variables numbered in binding or first occurrence order.
+    """
+
+    def walk(
+        term: object,
+        names: dict[str, str],
+    ) -> object:
+        """
+        Rename variables within the current scope.
+
+        Parameters
+        ----------
+        term : object
+            Nested tuple or leaf to visit.
+        names : dict
+            Variable names visible at this point in the tree.
+
+        Returns
+        -------
+        object
+            Renamed term with the original structure.
+        """
+        if isinstance(term, tuple):
+            if term and term[0] in ('∀', '∃'):
+                # Sibling quantifiers may independently reuse a variable name.
+                names = names.copy()
+            return tuple(walk(item, names) for item in term)
+        if isinstance(term, str) and term.startswith('?'):
+            return names.setdefault(term, '?' + str(len(names)))
+        return term
+
+    names: dict[str, str] = {}
+    return tuple(walk(item, names) for item in t)
 
 
 def parse_statement(
@@ -226,7 +296,7 @@ def parse_statement(
     signatures: dict[str, Signature],
 ) -> tuple[Any, ...]:
     """
-    Try closed logic before math, retaining errors for bare propositions.
+    Try closed logic before math, retaining errors for logical statements.
 
     Parameters
     ----------
@@ -259,7 +329,7 @@ def parse_statement(
         try:
             return ('math', Expression(value, module).parse())
         except ValueError:
-            if parser and parser.propositional:
+            if parser and (parser.prefer_logic_error or parser.references_logic()):
                 raise error from None
             raise
 

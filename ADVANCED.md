@@ -139,8 +139,9 @@ Roundtrip decodes the generated fragment and re-encodes it under the same ontolo
 verifies identical compiled representations.  It preserves logical content, including uncertainty
 and goals.  Wording, sentence order, repeated assertions, and original pronouns can change.  Keep
 --report for those details.  Arbitrary hand-written MODEL programs, imports, nested English clauses,
-and unrestricted prose are outside this grammar.  Database queries materialize positive Horn facts
-only.  General quantified claims and symbolic constraints are checked by the solver.
+and unrestricted prose are outside this grammar.  The database stores signed Horn facts and their
+consequences.  Graph query patterns match positive predicates.  The solver checks general quantified
+claims and symbolic constraints separately.
 
 [mathematics.model]: examples/advanced/mathematics.model
 [Socrates passage]: examples/advanced/socrates.txt

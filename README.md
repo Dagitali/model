@@ -94,6 +94,7 @@ The [changelog] lists changes by release.  See the [release report] for reproduc
 ## Features
 
 - Write facts and rules in controlled English or in `.model` files.
+- Check [propositional arguments] with truth tables, named inference steps, and counterexamples.
 - Trace a conclusion to its premises and replay supported proof certificates.
 - Query a knowledge graph, solve equations, and check physical units.  Browse the [worked examples].
 - Use the CLI, [Python and Node.js SDKs][SDK guide], or [VS Code extension][VS Code setup].
@@ -348,6 +349,7 @@ discussions and report security concerns [privately].
 [distribution readiness]: DEVELOPMENT.md#distribution-readiness
 [VS Code guide]: EDITOR.md
 [MIT License]: LICENSE
+[propositional arguments]: LOGIC.md#explaining-arguments
 [user manual]: MANUAL.md
 [installation guide]: MANUAL.md#install-model
 [Ontology packages]: PACKAGES.md

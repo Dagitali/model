@@ -45,7 +45,7 @@ equations.  The REPL accepts them directly.
 
 Save the following as force.model and run `model check force.model`.
 
-```yaml
+```model
 ontology: Mechanics
 version: 1
 physics:

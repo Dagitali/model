@@ -7,7 +7,8 @@ Read source headers, indentation, table fields, and signed atoms.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Never, Self
 
@@ -29,6 +30,25 @@ CURRENT_HEADERS = (SOURCE_VERSION, '0.1.0')
 
 
 # SECTION: FUNCTIONS (1 of 2)
+
+
+def normalize_newlines(
+    source: str,
+) -> str:
+    """
+    Match the universal newline handling of UTF-8 source files.
+
+    Parameters
+    ----------
+    source : str
+        Text supplied by an editor or Python caller.
+
+    Returns
+    -------
+    str
+        Source with CRLF and CR converted to LF, preserving final newlines.
+    """
+    return source.replace('\r\n', '\n').replace('\r', '\n')
 
 
 def source_level(
@@ -201,6 +221,28 @@ class Node:
         """
         self.check(not self.children, 'unexpected nested block')
         return self.text
+
+    @contextmanager
+    def locate_errors(self: Self) -> Generator[None]:
+        """
+        Attach this declaration’s line unless a child already supplied one.
+
+        Yields
+        ------
+        None
+            Control while the expression is evaluated.
+
+        Raises
+        ------
+        ValueError
+            If the evaluator rejects the expression.
+        """
+        try:
+            yield
+        except ValueError as exc:
+            if re.match(r'line [0-9]+:', str(exc)):
+                raise
+            self.fail(str(exc))
 
     def mapping(self: Self) -> Iterator[tuple[str, str, Node]]:
         """

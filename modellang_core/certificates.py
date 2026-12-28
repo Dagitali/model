@@ -170,7 +170,7 @@ def horn_payload(
     require(
         not getattr(facts, 'schema', {}).get('formulas')
         and not getattr(facts, 'schema', {}).get('induction'),
-        'portable proofs support positive Horn goals only; use prove for formulas',
+        'portable proofs support signed Horn goals only; use prove for formulas',
     )
     claims: list[_Claim] = []
     for cmd in commands:
@@ -207,7 +207,7 @@ def pack(
     dict
         Envelope containing the payload and digest.
     """
-    doc = json.loads(
+    doc: dict[str, Any] = json.loads(
         json.dumps(
             dict(format='MODEL-Horn/1', payload=payload, sha256=digest(payload)),
         ),

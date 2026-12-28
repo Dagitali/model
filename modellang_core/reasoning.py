@@ -9,7 +9,7 @@ import json
 import re
 import sys
 from pathlib import Path
-from typing import NoReturn, Protocol
+from typing import NoReturn, Protocol, Self
 
 from . import evidence
 from .client_requests import resolve_input, sdk_errors
@@ -37,10 +37,14 @@ from .validation import checked, prepare
 
 
 class _Session(Protocol):
-    """Supply the in-memory source and its location for inference."""
+    """Start a new inference request against the in-memory ontology."""
 
     source: str
     path: Path | None
+
+    def clear_answer(self: Self) -> None:
+        """Discard the previous explanation and pending learning proposals."""
+        ...
 
 
 # !SECTION
@@ -122,6 +126,26 @@ def _logic(
     }
 
 
+def _read_stdin() -> str:
+    """
+    Read the ontology supplied to the inference command.
+
+    Returns
+    -------
+    str
+        Source text without a filesystem base for imports.
+
+    Raises
+    ------
+    SDKError
+        If standard input cannot be read or decoded.
+    """
+    try:
+        return sys.stdin.read()
+    except (OSError, ValueError) as exc:
+        raise SDKError('FILE_ERROR', str(exc)) from exc
+
+
 # !SECTION
 
 
@@ -201,7 +225,7 @@ def command(
     session: _Session | None = None,
 ) -> int:
     """
-    Run inference on a file or the active session.
+    Run inference on a file, standard input, or the active session.
 
     Parameters
     ----------
@@ -259,7 +283,7 @@ def command(
             }[op],
         )
         if not session:
-            sub.add_argument('file')
+            sub.add_argument('file', help='ontology path or - for standard input')
         sub.add_argument('expression', nargs='+')
         sub.add_argument(
             '--engine',
@@ -273,6 +297,9 @@ def command(
             help='write a structured result or diagnostic',
         )
     args = parse_arguments(parser, argv)
+    if session is not None and args != 0:
+        # Only help exits successfully without starting a new question.
+        session.clear_answer()
     if isinstance(args, int):
         return args
     try:
@@ -282,11 +309,12 @@ def command(
             args.engine,
             args.world,
         )
-        text, path = (
-            (session.source, session.path)
-            if session
-            else resolve_input(None, args.file)
-        )
+        if session:
+            text, path = session.source, session.path
+        elif args.file == '-':
+            text, path = _read_stdin(), None
+        else:
+            text, path = resolve_input(None, args.file)
         result = execute(request, text, path).export()
     except SDKError as exc:
         print(

@@ -10,6 +10,7 @@ from pathlib import Path
 from .logic.horn import Atom, Index, Program, Proof, Rule, close, verify
 from .logic.prover import Prover
 from .modules import validate
+from .source_syntax import normalize_newlines
 from .syntax import Facts, parse
 
 # SECTION: DATA CLASSES
@@ -66,7 +67,7 @@ def prepare(
     program = parse(source, path)
     _, facts, rules, _ = program
     if isinstance(facts, Facts):
-        facts.original = source
+        facts.original = normalize_newlines(source)
     return Prepared(program, *validate_theory(facts, rules))
 
 

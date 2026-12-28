@@ -12,7 +12,6 @@ import json
 import re
 import sys
 from collections.abc import Callable
-from pathlib import Path
 from typing import Any, BinaryIO, Self
 
 from .editor import (
@@ -106,7 +105,6 @@ class Server(Workspace):
         super().__init__()
         self.send = send
         self.stopping = False
-        self.uris: dict[Path, str] = {}
         self.workbench = Workbench()
 
     def publish(self: Self) -> None:
@@ -261,7 +259,10 @@ class Server(Workspace):
                             and (dest := d.target(a))
                             and (dest.is_file() or dest in self.buffers)
                         ):
-                            return dict(uri=dest.as_uri(), range=span(0, '', 0, 0))
+                            return dict(
+                                uri=self.uris.get(dest, dest.as_uri()),
+                                range=span(0, '', 0, 0),
+                            )
                 return owner.declaration(name) if owner and name else None
             if action == 'references':
                 if not owner or not name:

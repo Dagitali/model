@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 from .execution import display_search
-from .logic.search import search_proofs
+from .logic.search import DEFAULT_BUDGET, MAX_BUDGET, search_proofs
 
 # SECTION: FUNCTIONS
 
@@ -37,20 +37,29 @@ def command(
             'Bounded automatic proof search. Generated steps never modify the ontology.'
         ),
     )
-    parser.add_argument('file', type=Path)
-    parser.add_argument('--goal', help='named goal, optionally namespace-qualified')
+    parser.add_argument('file', help='ontology path or - for standard input')
+    parser.add_argument(
+        '--goal',
+        help='short or qualified name, or exact ground goal name from --json',
+    )
     parser.add_argument(
         '--budget',
         type=int,
-        default=64,
-        help='solver calls per goal including replay (1-512)',
+        default=DEFAULT_BUDGET,
+        help='solver calls per goal including replay '
+        f'(1-{MAX_BUDGET}, default: %(default)s)',
     )
-    parser.add_argument('--json', action='store_true')
+    parser.add_argument(
+        '--json',
+        action='store_true',
+        help='write a JSON array of reports',
+    )
     args = parser.parse_args(argv)
     try:
+        path = None if args.file == '-' else Path(args.file)
         rows = search_proofs(
-            args.file.read_text(encoding='utf8'),
-            args.file,
+            sys.stdin.read() if path is None else path.read_text(encoding='utf8'),
+            path,
             goal=args.goal,
             budget=args.budget,
         )

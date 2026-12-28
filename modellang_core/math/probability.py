@@ -7,6 +7,7 @@ Exact distributions, evidence updates, and universal finite-event identities.
 from __future__ import annotations
 
 import re
+from copy import deepcopy
 from fractions import Fraction
 from itertools import product
 from typing import TYPE_CHECKING, Any, NamedTuple, NotRequired, Self, TypedDict
@@ -59,10 +60,14 @@ def distribution(
     for row in table.children:
         cols = row.leaf().split(',')
         row.check(len(cols) == 2, 'expected value, probability')
-        value = number(cols[0].strip())
+        with row.locate_errors():
+            value = number(cols[0].strip())
         row.check(value not in outcomes, 'duplicate outcome')
-        outcomes[value] = number(cols[1].strip(), True)
-    node.check(sum(outcomes.values()) == 1, 'distribution probabilities must sum to 1')
+        with row.locate_errors():
+            outcomes[value] = number(cols[1].strip(), True)
+    total = sum(outcomes.values())
+    if total != 1:
+        table.fail(f'distribution probabilities must sum to 1, found {total}')
     return {str(k): str(v) for k, v in outcomes.items()}
 
 
@@ -92,34 +97,42 @@ def bayes(
         'expected priors, likelihoods, evidence and infer',
     )
     if 'source' in data:
-        node.check(data['source'][0], 'expected inline source text')
-    priors = list(data['priors'][1].mapping())
-    node.check(len(priors) == 1, 'expected one binary hypothesis per model')
-    h, prior, _ = priors[0]
-    node.check(
-        re.fullmatch(ID, h) and list(bullets(data['infer'][1])) == [h],
-        'infer must name the binary hypothesis',
-    )
-    p = number(prior, True)
+        source, field = data['source']
+        field.check(source, 'expected inline source text')
+    priors = data['priors'][1]
+    entries = list(priors.mapping())
+    priors.check(len(entries) == 1, 'expected one binary hypothesis per model')
+    h, prior, declaration = entries[0]
+    declaration.check(re.fullmatch(ID, h), 'invalid hypothesis name')
+    infer = data['infer'][1]
+    targets = list(bullets(infer))
+    infer.check(len(targets) == 1, 'infer must name the binary hypothesis')
+    infer.children[0].check(targets[0] == h, 'infer must name the binary hypothesis')
+    with declaration.locate_errors():
+        p = number(prior, True)
     table = {}
     for event, _, row in data['likelihoods'][1].mapping():
         row.check(re.fullmatch(ID, event) and event != h, 'invalid evidence name')
-        pair = {k: number(v, True) for k, v, _ in row.mapping()}
+        pair = {}
+        for branch, value, field in row.mapping():
+            with field.locate_errors():
+                pair[branch] = number(value, True)
         row.check(set(pair) == {h, 'not ' + h}, 'likelihoods require both branches')
         table[event] = pair
-    observations = list(bullets(data['evidence'][1]))
-    node.check(observations, 'missing evidence')
-    independent = data.get('conditionally_independent', ('false',))[0]
-    node.check(independent in ('true', 'false'), 'expected true or false')
-    node.check(
+    evidence = data['evidence'][1]
+    observations = list(bullets(evidence))
+    evidence.check(observations, 'missing evidence')
+    independent, field = data.get('conditionally_independent', ('false', node))
+    field.check(independent in ('true', 'false'), 'expected true or false')
+    evidence.check(
         len(observations) == 1 or independent == 'true',
         'multiple observations require explicit conditional independence',
     )
     seen = set()
     steps = []
-    for obs in observations:
+    for row, obs in zip(evidence.children, observations, strict=True):
         event = obs.removeprefix('not ')
-        node.check(
+        row.check(
             event in table and event not in seen,
             'missing or repeated evidence: ' + obs,
         )
@@ -128,7 +141,7 @@ def bayes(
         if event != obs:
             a, b = 1 - a, 1 - b
         yes, no = p * a, (1 - p) * b
-        node.check(yes + no > 0, 'zero-probability evidence: ' + obs)
+        row.check(yes + no > 0, 'zero-probability evidence: ' + obs)
         updated = yes / (yes + no)
         steps.append(
             dict(
@@ -292,6 +305,36 @@ class Engine:
         self.trace: list[dict[str, object]] = []
         self._rows: list[tuple[dict[str, bool], z3.ArithRef]] = []
 
+    def _evidence_mass(
+        self: Self,
+        condition: tuple[Any, ...],
+    ) -> Fraction:
+        """
+        Compute the denominator for a conditional probability.
+
+        Parameters
+        ----------
+        condition : tuple
+            Parsed Boolean evidence in a weighted frame.
+
+        Returns
+        -------
+        Fraction
+            Positive mass of the conditioning event.
+
+        Raises
+        ------
+        ValueError
+            If the evidence is undetermined or has zero probability.
+        """
+        total = self.mass(condition)
+        assert isinstance(total, Fraction)
+        require(
+            total > 0,
+            'conditional probability undefined for zero-probability evidence',
+        )
+        return total
+
     def mass(
         self: Self,
         tree: tuple[Any, ...],
@@ -312,7 +355,8 @@ class Engine:
         Raises
         ------
         ValueError
-            If a world has no weight model or its event is undetermined.
+            If weights are missing, a positive-weight world leaves the
+            event open, or the solver cannot decide it.
         """
         if self._rows:
             import z3
@@ -328,10 +372,12 @@ class Engine:
                 if not p:
                     continue
                 check = self.checker.check(self.checker.eval(w, tree))
-                require(
-                    check['status'] != 'UNKNOWN',
-                    f'event is undetermined at {w}. Supply a fact or use valuation: complete',
-                )
+                if check['status'] == 'UNKNOWN':
+                    if reason := check.get('reason'):
+                        raise ValueError(f'event check inconclusive at {w}: {reason}')
+                    raise ValueError(
+                        f'event is undetermined at {w}. Supply a fact or use valuation: complete',
+                    )
                 if check['status'] == 'PROVED':
                     hits[w] = str(p)
                     total += p
@@ -402,11 +448,7 @@ class Engine:
                 'conditional proofs require a distribution with positive evidence',
             )
             cond = event(b)
-            denominator = self.mass(cond)
-            require(
-                denominator > 0,
-                'conditional probability undefined for zero-probability evidence',
-            )
+            denominator = self._evidence_mass(cond)
             joint = ('∧', tree, cond)
             numerator = self.mass(joint)
             self.trace.append(
@@ -433,7 +475,7 @@ class Engine:
             model = self.data['bayesian'].get(arg)
             if not model:
                 raise ValueError('unknown Bayesian model ' + arg)
-            self.trace.append(model.copy())
+            self.trace.append(deepcopy(model))
             return Fraction(model['value'])
         require(fn != 'independent', 'use independent as a standalone proposition')
         dist = self.data['variables'].get(arg)
@@ -443,7 +485,12 @@ class Engine:
         mean = sum(x * p for x, p in pairs)
         var = sum(p * (x - mean) ** 2 for x, p in pairs)
         self.trace.append(
-            dict(variable=arg, distribution=dist, mean=str(mean), variance=str(var)),
+            dict(
+                variable=arg,
+                distribution=dist.copy(),
+                mean=str(mean),
+                variance=str(var),
+            ),
         )
         if fn == 'expectation':
             return mean
@@ -595,7 +642,7 @@ class Engine:
         proof : bool, optional
             Whether to check a claim instead of computing a value.
         digits : int, optional
-            Significant digits for a display approximation of a calculation.
+            Integer from 1 to 100 for a display approximation of a calculation.
 
         Returns
         -------
@@ -626,7 +673,7 @@ class Engine:
             value = bool(value)
         if any('measure' in step for step in self.trace):
             method = 'exact Shannon expressions in bits'
-        if s.startswith('posterior('):
+        if any(step.get('method') == 'exact Bayes' for step in self.trace):
             method = 'exact Bayes'
         if any('operation' in step for step in self.trace):
             method = 'exact causal inference'
@@ -641,7 +688,10 @@ class Engine:
                 'UNKNOWN' if value is None else 'PROVED' if value else 'REFUTED'
             )
         elif digits is not None:
-            require(1 <= digits <= 100, 'choose 1..100 significant digits')
+            require(
+                type(digits) is int and 1 <= digits <= 100,
+                'choose 1..100 significant digits',
+            )
             require(not assertion, 'use independent as a standalone proposition')
             from sympy import N
 
@@ -691,23 +741,33 @@ def collect(
         data['claims'] = {}
         for k, v, node in blocks['claims'].mapping():
             node.check(re.fullmatch(ID, k) and v, 'expected a labeled claim')
-            english = decode(v)
-            node.check(encode(english) == v, 'use the canonical claim expression')
+            with node.locate_errors():
+                english = decode(v)
+                canonical = encode(english)
+            node.check(canonical == v, 'use the canonical claim expression')
             data['claims'][k] = dict(expression=v, english=english, asserted=False)
     if 'worlds' in blocks:
-        for w, _, node in blocks['worlds'].mapping():
-            entries = {k: v for k, v, _ in node.mapping()}
-            if 'weight' in entries:
-                data['weights'][w] = str(number(entries['weight'], True))
-        if data['weights']:
-            require(
-                frame is not None and data['weights'].keys() == frame['worlds'].keys(),
+        block = blocks['worlds']
+        worlds = {name: row for name, _, row in block.mapping()}
+        weights = data['weights']
+        for name, world in worlds.items():
+            for field, value, row in world.mapping():
+                if field == 'weight':
+                    with row.locate_errors():
+                        weights[name] = str(number(value, True))
+        if weights:
+            for name, world in worlds.items():
+                world.check(
+                    name in weights,
+                    f'every world requires a weight: missing at {name}',
+                )
+            block.check(
+                frame is not None and weights.keys() == frame['worlds'].keys(),
                 'every world requires a weight',
             )
-            require(
-                sum(map(Fraction, data['weights'].values())) == 1,
-                'world weights must sum to 1',
-            )
+            total = sum(map(Fraction, weights.values()))
+            if total != 1:
+                block.fail(f'world weights must sum to 1, found {total}')
     for section in ('random_variables', 'bayesian'):
         if section not in blocks:
             continue
@@ -727,10 +787,14 @@ def collect(
         data['causal'] = collect_causal(blocks['causal'])
     engine = Engine(data, frame)
     if 'evaluate' in blocks:
-        for key, text, _node in blocks['evaluate'].mapping():
+        for key, text, node in blocks['evaluate'].mapping():
             if relevant(text):
-                data['evaluations'][key] = engine.result(text)
-    data['proofs'] = [engine.result(claim, True) for claim in module.probability_proofs]
+                with node.locate_errors():
+                    data['evaluations'][key] = engine.result(text)
+    data['proofs'] = []
+    for claim in module.probability_proofs:
+        with claim.locate_errors():
+            data['proofs'].append(engine.result(claim.text, True))
     return data
 
 
@@ -821,19 +885,20 @@ def select(
             'expected probability(?event) >= threshold with optional matching ORDER BY',
         )
     argument, op, value, direction = m.groups()
-    suffix = argument.removeprefix(fields)
+    _, given, evidence = argument.partition(' given ')
+    condition = event(evidence) if given else None
     threshold = number(value, True)
     calculator = engine(ir, metadata['scope'])
     if calculator.frame is None or not calculator.weights:
         raise ValueError('event queries require weighted worlds')
-    events = set()
+    events = {}
     for facts in calculator.frame['worlds'].values():
         for _, text in facts:
             tree = parse_formula(text)
             if tree[0] == '¬':
                 tree = tree[1]
             if tree[0] in ('atom', 'member'):
-                events.add(Checker.key(tree))
+                events[Checker.key(tree)] = tree
     result = dict(**metadata, method='exact finite enumeration')
     if plan:
         return dict(
@@ -845,9 +910,11 @@ def select(
             ],
             events=sorted(events),
         )
+    denominator = calculator._evidence_mass(condition) if condition else Fraction(1)
     rows = []
-    for name in sorted(events):
-        score = calculator.value(f'probability({name}{suffix})')
+    for name, tree in sorted(events.items()):
+        numerator = calculator.mass(('∧', tree, condition) if condition else tree)
+        score = numerator / denominator
         if OPS[op](score, threshold):
             rows.append((name, score))
     if ' ORDER BY ' in body.upper():

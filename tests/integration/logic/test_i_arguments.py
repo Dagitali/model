@@ -32,6 +32,33 @@ class TestArgumentExplanations:
         assert 'Affirming the consequent' in report
         assert 'UNKNOWN theorem' in cli_output('prove', path, expected=1)
 
+    def test_counterexample_order(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Qualifying local names must preserve the first falsifying assignment.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Workspace for two modules with independent propositions.
+        """
+        (tmp_path / 'base.model').write_text(
+            'ontology: Base\nversion: 1\npropositions:\n  - P\n',
+            encoding='utf8',
+        )
+        path = tmp_path / 'local.model'
+        path.write_text(
+            'ontology: Local\nversion: 1\nimports:\n  lib: base.model\n'
+            'propositions:\n  - A\ntheorems:\n  guess: A iff lib.P\n',
+            encoding='utf8',
+        )
+        beginner = cli_output('explain', path)
+        formal = cli_output('explain', path, '--level', 'formal')
+        assert 'Counterexample: A = false, Base.P = true.' in beginner
+        assert formal.replace('Local.A', 'A') == beginner
+
     def test_first_order_definition(self: Self) -> None:
         """Do not discard first-order assumptions during enumeration."""
         source = (
@@ -71,7 +98,7 @@ class TestArgumentExplanations:
         path = LOGIC / 'modus-tollens.model'
         assert '4 rows required' in cli_error('explain', path, '--max-rows', '3')
         assert 'positive' in cli_error('explain', path, '--max-rows', '0')
-        assert 'positive Horn goals only' in cli_error('prove', path, '--certificate')
+        assert 'signed Horn goals only' in cli_error('prove', path, '--certificate')
         assert 'text output' in cli_error('explain', path, '--format', 'latex')
 
     def test_modus_ponens(self: Self) -> None:

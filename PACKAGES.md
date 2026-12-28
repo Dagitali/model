@@ -12,20 +12,22 @@ Maintainer Notes
 
 # Ontology Packages
 
-A MODEL project has a package name, a stable release version, a public ontology in `src/main.model`
+A MODEL project has a package name, a stable release version, a public ontology in `src/main.model`,
 and zero or more dependencies.  The Python wheel installs the language tools.  A `.modelpkg`
 installs an ontology project for use with those tools.
 
 - [Try the Three-Package Lesson](#try-the-three-package-lesson)
 - [Start a Project](#start-a-project)
+- [Document Entry Requests](#document-entry-requests)
 - [Sources and Version Constraints](#sources-and-version-constraints)
 - [Commands and Workflow](#commands-and-workflow)
 - [Integrity and Distribution](#integrity-and-distribution)
 
 ## Try the Three-Package Lesson
 
-Run from the extracted MODEL directory.  The first uv sync installs the Python dependencies.  The
-ontology commands below use local packages only.
+Run from a checkout or extracted MODEL source distribution.  The first `uv sync` installs the Python
+dependencies.  The ontology commands below use local packages only.  MODEL’s `--offline` flag
+applies to ontology dependencies.  It does not control uv’s network access.
 
 ```sh
 uv sync
@@ -64,8 +66,14 @@ uv run model lock workshop
 uv run model test workshop
 ```
 
-Edit workshop/model.toml and workshop/src/main.model.  A package version describes a release.  The
-ontology's `version` field controls parsing independently of the package version.
+By default, `init` lowercases the directory name.  Use `--name workshop` to supply an explicit name,
+for example when the directory contains spaces.  An empty name or an existing regular file named
+`src` prevents initialization.  Use strict declarations in a package entry file.  Omit
+`declarations: implicit`, even when copying a standalone example.
+
+The starter manifest uses package version `0.1.0`.  Replace `workshop/model.toml` and
+`workshop/src/main.model` with the following examples.  The workshop package uses `1.0.0` here.  The
+ontology's `version: 1` controls parsing independently of either package version.
 
 ```toml
 [package]
@@ -77,7 +85,7 @@ geometry = { path = "../projects/geometry", version = "~0.4.0" }
 base = { path = "../projects/base", version = "^1.0.0" }
 ```
 
-```yaml
+```model
 ontology: Workshop
 version: 1
 imports:
@@ -87,13 +95,64 @@ instances:
   S: g.Square
 proofs:
   - S is_a b.Polygon
+queries:
+  polygons:
+    select: ?shape
+    where:
+      - ?shape is_a g.Square
+      - ?shape is_a b.Polygon
+evaluate:
+  quarter: 1 / 4
 ```
 
-Run lock again and then test.  A dependency key must match the dependency's declared package name.
+Refresh the lock after editing either file, then generate the documentation and run the requests.
+
+```sh
+uv run model lock workshop --offline
+uv run model docs workshop
+uv run model test workshop
+```
+
+The Requests section of `workshop/dist/ontology.md` lists the proof, the `polygons` query with both
+conditions, and `evaluate quarter`.  MODEL resolves the aliases `g` and `b` to `Geometry` and
+`Foundation` in the query.  The test command proves the membership, returns `Workshop.S` for
+`?shape`, and evaluates `quarter` to `1/4`.
+
+A dependency key must match the dependency's declared package name.
 Use lowercase ASCII letters, digits, underscores, and hyphens, starting with a letter, up to 63
 characters.  Import aliases follow MODEL identifier rules.  The package name, local alias, and
 ontology namespace serve distinct purposes.  Each package declares its own direct dependencies.  A
 transitive dependency cannot be addressed by alias unless declared directly.
+
+## Document Entry Requests
+
+Run `model docs` after locking the project.  The generated guide lists packages and linked
+declarations, then describes the entry ontology’s requests.  It omits calculated values, proof
+verdicts, and requests belonging only to dependencies.  Named lemmas and theorems appear under Named
+Formulas.
+
+For example, copy the [forecast ontology] into a fresh project to document a mix of information,
+probability, and fuzzy membership requests.
+
+```sh
+uv run model init forecast
+cp examples/reasoning.model forecast/src/main.model
+uv run model lock forecast --offline
+uv run model docs forecast
+uv run model test forecast
+```
+
+Under Requests, `forecast/dist/ontology.md` lists `evaluate uncertainty`, `evaluate forecast`, and
+`evaluate warmth`, followed by these proof requests.
+
+```text
+prove entropy(Sunny) = 2 * probability(Sunny)
+prove degree(Warm, 24) = 3/5
+```
+
+For scoped proofs the guide includes the context or world.  It also identifies modal laws,
+counterfactual scenarios, interval comparisons, Bayesian inference targets, and induction proofs.
+Use `model test` to see the results.
 
 ## Sources and Version Constraints
 
@@ -102,7 +161,7 @@ manifest's directory.  A git value accepts a local repository path or a credenti
 For example, a local repository declared as
 `geometry = { git = "../geometry-repo", version = "^1.2.0" }` must have a tagged commit containing
 model.toml and src/main.model at its root.  Git packages can reference other repositories through
-HTTPS.  Relative dependency paths inside Git packages are unsupported.
+HTTPS.  They cannot depend on local paths or local Git repositories.
 
 | Constraint | Accepted stable releases |
 | --- | --- |
@@ -134,17 +193,33 @@ The directory defaults to the current working directory.
 | --- | --- |
 | `model init DIR [--name NAME]` | Create the manifest and starter ontology, preserving existing project files. |
 | `model lock DIR [--offline]` | Resolve current sources and write a new lock after validation. Use this after edits or to intentionally update dependencies. |
-| `model sync DIR` | Use the lock if present. Otherwise resolve and lock. Restore missing snapshots from declared sources. |
-| `model sync DIR --frozen --offline` | Require the current lock and prohibit HTTPS fetches. Local paths and local Git repositories remain available. |
+| `model sync DIR [--frozen] [--offline]` | Restore missing snapshots from the lock. Without a lock, resolve and create one unless `--frozen` is set. |
 | `model tree DIR` | Print each package, its selected version, and immediate dependencies. |
-| `model test DIR` | Execute the root ontology including its proof obligations and queries. Imported proof requests do not execute. |
-| `model docs DIR` | Generate dist/ontology.md with package dependencies, declarations, facts, rules, and requests. |
+| `model test DIR` | Run the entry ontology’s proofs, evaluations, and queries. Linking also validates imported declarations and can evaluate domain requests in dependencies. |
+| `model docs DIR` | Write `dist/ontology.md` with dependencies, declarations, qualified propositions, named formulas, facts, rules, and requests. Empty sections are omitted. |
 | `model build DIR` | Validate the locked project and write dist/NAME-VERSION.modelpkg. Prints the archive SHA-256. Run test separately to check proof results. |
 | `model install FILE --target DIR [--sha256 HEX]` | Verify and install the archive into a new directory. No remote resolution or install scripts run. |
 
-Run the ordinary file commands on src/main.model after sync.  For example, prove with --certificate
-works for projects in the portable proof fragment.  Run test in each dependency's own project to
-execute its own proof requests.
+Use `--frozen` to require an existing lock.  It still allows fetching missing snapshots.  Use
+`--offline` to prohibit HTTPS fetches.  Local paths and local Git repositories remain available.
+Combine the flags to restore the lesson without updating its lock or fetching over HTTPS.
+
+For an HTTPS Git dependency, offline behavior depends on the command and local files.
+
+| Command and state | Behavior |
+| --- | --- |
+| `lock --offline` with or without a lock | Resolving current tags requires HTTPS, so resolution fails. |
+| `sync --offline` without a lock | Creating a lock requires resolving tags over HTTPS, so resolution fails. |
+| `sync --frozen --offline` with an intact lock and snapshots | Verifies the installed files locally. |
+| `sync --frozen --offline` with a missing HTTPS snapshot | Reports the missing snapshot. Run `sync --frozen` with network access to restore the pinned commit. |
+
+If the root manifest or source changes, even an ordinary `sync` rejects the stale lock.  Run
+`model lock DIR` to record the new inputs.
+
+After synchronization, use the ordinary file commands on `src/main.model`.  For example,
+`model prove DIR/src/main.model --certificate` works for the portable proof fragment.  Run `model test DIR`
+separately for each package whose obligations you want to check.  In generated documentation,
+tentative memberships appear separately from facts with their qualified claim labels.
 
 ## Integrity and Distribution
 
@@ -164,13 +239,24 @@ execute its own proof requests.
   permissions.  It contains the root files, lock, and dependency snapshots.  Installation checks
   names, content hashes, dependencies, consistency, and a 32 MiB size limit before moving the staged
   tree to a new destination.  It rejects duplicate paths, unexpected entries, and existing targets.
-- An internal checksum does not authenticate a publisher.  Compare --sha256 with a digest obtained
-  independently from a trusted publisher.  Only resolve manifests from sources you trust.  The lock
-  retains declared source locations.  Prefer relative paths and keep credentials out of manifests.
+- An internal checksum does not authenticate a publisher.  Supply `--sha256` with a digest obtained
+  independently from a trusted publisher.  It must contain exactly 64 hexadecimal digits in either
+  case.  An empty or mismatched value fails before installation.  Only resolve manifests from
+  sources you trust.  The lock retains declared source locations.  Prefer relative paths and keep
+  credentials out of manifests.
 - This release supports one public source file per package, std imports, and declared pkg imports.
   Use ordinary relative imports in standalone projects.  Package registries, publication, native
   binaries, lifecycle scripts, and automatic signing are outside this release.
 
+For example, set `LESSON_SHA256` to the expected archive digest and use a new target directory.  The
+quoted argument preserves an empty value so that MODEL rejects it.
+
+```sh
+uv run model install projects/lesson/dist/lesson-1.0.0.modelpkg \
+  --target verified-lesson --sha256 "$LESSON_SHA256"
+```
+
+[forecast ontology]: examples/reasoning.model
 [portable package]: projects/artifacts/lesson-1.0.0.modelpkg
 [generated documentation]: projects/artifacts/ontology.md
 [lock]: projects/lesson/model.lock

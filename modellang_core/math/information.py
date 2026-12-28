@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING
 from ..commands import run_report
 from ..kernel import require
 from ..logic.horn import ID, Program
+from ..numeric_syntax import split
 from ..routing import MEASURES as MEASURES
 from ..syntax import Node
 
@@ -53,13 +54,13 @@ def collect(
         )
         header, _, table = entries[0]
         match = re.fullmatch(
-            rf'distribution\[(\d+)\]\{{({ID}),({ID}),probability\}}',
+            rf'distribution\[([0-9]+)\]\{{({ID}),({ID}),probability\}}',
             header,
         )
         if not match or not table.children or int(match[1]) != len(table.children):
             table.fail('expected distribution[N]{X,Y,probability} with N rows')
         a, b = match[2], match[3]
-        node.check(
+        table.check(
             a != b and all(k not in data['variables'] for k in (a, b)),
             'joint variables require distinct unused names',
         )
@@ -69,12 +70,15 @@ def collect(
         for row in table.children:
             cols = row.leaf().split(',')
             row.check(len(cols) == 3, 'expected two numeric outcomes and a probability')
-            x, y, p = (number(c.strip(), i == 2) for i, c in enumerate(cols))
+            with row.locate_errors():
+                x, y, p = (number(c.strip(), i == 2) for i, c in enumerate(cols))
             row.check((x, y) not in rows, 'duplicate joint outcome')
             rows[x, y] = p
             left[x] += p
             right[y] += p
-        table.check(sum(rows.values()) == 1, 'joint probabilities must sum to 1')
+        total = sum(rows.values())
+        if total != 1:
+            table.fail(f'joint probabilities must sum to 1, found {total}')
         pairs[name] = dict(
             names=[a, b],
             rows=[[str(x), str(y), str(p)] for (x, y), p in rows.items()],
@@ -253,15 +257,15 @@ def compare(
 
 
 def unit(
-    value: sp.Expr,
+    value: sp.Expr | str,
 ) -> str:
     """
     Choose the singular or plural unit for a bit count.
 
     Parameters
     ----------
-    value : object
-        Value to check or convert.
+    value : sympy.Expr or str
+        Exact value or its rendered form.
 
     Returns
     -------
@@ -282,13 +286,18 @@ def describe(
     ----------
     program : Program
         Parsed ontology, facts, rules, and commands.
-    args : sequence
+    args : list of str
         Operands in the order supplied by the caller.
 
     Returns
     -------
     str
         Formatted result with its unit.
+
+    Raises
+    ------
+    ValueError
+        If the measure, operands, or distribution are invalid.
     """
     from .probability import engine
 
@@ -314,8 +323,14 @@ def describe(
         'information_gain': 'from',
     }.get(fn)
     if link:
-        left, sep, right = ' '.join(args[1:]).partition(' ' + link + ' ')
-        require(sep, f'expected X {link} Y')
+        if len(args) == 4 and args[2] == link:
+            # Keep a shell-quoted event intact even when it contains "and".
+            left, right = args[1], args[3]
+        else:
+            parts = split(' '.join(args[1:]), (f' {link} ',), first=True)
+            if parts is None:
+                raise ValueError(f'expected X {link} Y')
+            left, _, right = parts
         arg = left + (' given ' if link in ('given', 'from') else ',') + right
     else:
         arg = ' '.join(args[1:])

@@ -205,6 +205,9 @@ def html(
     """
     Embed a graph in a self-contained HTML view.
 
+    Link predicates use node indices for declared properties and strings
+    for built-in relationships. Display names need not be unique.
+
     Parameters
     ----------
     g : Graph
@@ -274,7 +277,7 @@ def html(
         links.append(
             [
                 node(s),
-                labels.get(p, names.get(p, str(p))),
+                ids[p] if p in names else labels.get(p, str(p)),
                 node(o),
                 [info for t, info in notes if t == (s, p, o)],
             ],
@@ -306,8 +309,9 @@ const a=$('article'),nav=$('nav');nav.replaceChildren();a.replaceChildren();
 nodes.forEach((n,k)=>{if(n.join(' ').toLowerCase().includes($('input').value.toLowerCase()))button(nav,k,i)});
 if(!nodes.length)return;
 add(a,'h2',nodes[i][0]);add(a,'code',nodes[i][2]);
-for(const [x,p,y,notes] of links){if(x!==i&&y!==i&&!(nodes[i][1]==='Property'&&nodes[i][0]===p))continue;
-let r=add(a,'section','');button(r,x,i);add(r,'span',p+(p==='equivalent'?' ↔':' →'));button(r,y,i);
+for(const [x,p,y,notes] of links){if(x!==i&&y!==i&&p!==i)continue;
+const label=typeof p==='number'?nodes[p][0]:p;
+let r=add(a,'section','');button(r,x,i);add(r,'span',label+(p==='equivalent'?' ↔':' →'));button(r,y,i);
 for(const [src,cite,score] of notes)add(a,'aside',[cite,src,score&&'Confidence '+score].filter(Boolean).join(' · '))}
 $('input').oninput=()=>show(i)}
 show(Math.max(0,nodes.findIndex(n=>n[1]==='Individual')))

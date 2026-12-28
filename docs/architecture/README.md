@@ -71,7 +71,9 @@ diagnostics.
 retains its physical line.  `module_syntax.split` keeps the original text for formatting and blanks
 extension lines before calling `syntax.compile_native`.  This preserves line numbers even when a
 native fact follows an import block.  Fuzzy and probability proof requests remain in source order
-for their respective evaluators.
+for their respective evaluators.  Each request retains its original bullet line even when the
+expression continues on a second line.  Evaluator errors point to that bullet or to the named entry
+in an `evaluate` block.
 
 `module_loading.load` resolves relative, standard, and package imports.  A nested `SourceError`
 keeps the dependency's path and text as it travels back to the caller.  `declarations.bind`
@@ -140,6 +142,7 @@ flowchart TD
     Load --> Split["module_syntax.split"]
     Split --> Compile["syntax.compile_native"]
     Load --> Declarations["declarations.bind"]
+    Declarations --> Logic["logic.formulas.collect and logic.contexts.collect"]
     Declarations --> Math["math.expressions.setup and math.algebra.setup"]
     Declarations --> Category["math.category.read_block"]
     Declarations --> Science["science subject readers"]
@@ -158,8 +161,9 @@ flowchart TD
 Parsing returns the ontology name, facts, rules, and commands.  Resolution must retain the source of
 each declaration so an error in an import points to that file.  The CLI keeps the verified proof,
 index, and optional prover for command execution.  The SDK check builds its summary from the
-validated program.  After binding a request, `reasoning._logic` calls `conversation.answer` for a
-ground goal or projects query bindings for a selection.
+validated program.  For ground questions, `reasoning._logic` calls `conversation.answer`.  For
+propositional questions that the ground binder cannot parse, it parses the formula and asks the
+prover for a verdict.  Selections project query bindings.
 
 `logic.horn.verify` checks the in-memory derivation against facts and rules.  `kernel.replay` checks
 serialized evidence both when the package creates a certificate and when a client verifies one.
@@ -257,8 +261,9 @@ flowchart TD
     P --> V["Python SDK v1"]
 ```
 
-The [domain subpackage map] describes `modellang_core.science`, `modellang_core.math`, and
-`modellang_core.tech`.  It records the imports, tests, and coverage for each subject.
+The [domain subpackage map] covers `modellang_core.logic`, `modellang_core.math`,
+`modellang_core.science`, and `modellang_core.tech`.  It lists current imports and test locations
+alongside the original coverage baseline.
 
 ### Possible Future Package Structure
 

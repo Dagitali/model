@@ -21,43 +21,16 @@ from .prover import Prover
 if TYPE_CHECKING:
     import z3
 
+# SECTION: CONSTANTS
+
+DEFAULT_BUDGET = 64
+MAX_BUDGET = 512
+
+
+# !SECTION
+
+
 # SECTION: FUNCTIONS (1 of 2)
-
-
-def symbols(
-    z: ModuleType,
-    expr: z3.ExprRef,
-) -> set[z3.FuncDeclRef]:
-    """
-    Collect the individual constants and predicates in a formula.
-
-    Parameters
-    ----------
-    z : module
-        Solver bindings for symbolic operations.
-    expr : z3.ExprRef
-        Solver expression being examined.
-
-    Returns
-    -------
-    set
-        Nonlogical symbols appearing in the goal.
-    """
-    result = set()
-    pending = [expr]
-    seen = set()
-    while pending:
-        t = pending.pop()
-        if t.get_id() in seen:
-            continue
-        seen.add(t.get_id())
-        if z.is_quantifier(t):
-            pending.append(t.body())
-        elif z.is_app(t):
-            if t.decl().kind() == z.Z3_OP_UNINTERPRETED:
-                result.add(t.decl())
-            pending.extend(t.children())
-    return result
 
 
 def flatten(
@@ -133,6 +106,42 @@ def instantiate(
         z,
         z.substitute_vars(body.arg(0), *(values[i] for i in range(len(values)))),
     )
+
+
+def symbols(
+    z: ModuleType,
+    expr: z3.ExprRef,
+) -> set[z3.FuncDeclRef]:
+    """
+    Collect the individual constants and predicates in a formula.
+
+    Parameters
+    ----------
+    z : module
+        Solver bindings for symbolic operations.
+    expr : z3.ExprRef
+        Solver expression being examined.
+
+    Returns
+    -------
+    set
+        Nonlogical symbols appearing in the goal.
+    """
+    result = set()
+    pending = [expr]
+    seen = set()
+    while pending:
+        t = pending.pop()
+        if t.get_id() in seen:
+            continue
+        seen.add(t.get_id())
+        if z.is_quantifier(t):
+            pending.append(t.body())
+        elif z.is_app(t):
+            if t.decl().kind() == z.Z3_OP_UNINTERPRETED:
+                result.add(t.decl())
+            pending.extend(t.children())
+    return result
 
 
 # !SECTION
@@ -507,7 +516,7 @@ def solve(
     kind: str,
     label: str,
     goal: z3.BoolRef,
-    budget: int = 64,
+    budget: int = DEFAULT_BUDGET,
 ) -> dict[str, Any]:
     """
     Search for a proof within budget and record the outcome.
@@ -535,8 +544,8 @@ def solve(
     ValueError
         If the budget is outside the supported range.
     """
-    if not 1 <= budget <= 512:
-        raise ValueError('budget must be from 1 through 512')
+    if type(budget) is not int or not 1 <= budget <= MAX_BUDGET:
+        raise ValueError(f'budget must be from 1 through {MAX_BUDGET} (integer)')
     search = Search(prover, goal, budget)
     z = prover.z
     steps = []
@@ -607,7 +616,7 @@ def solve(
 def run_search(
     program: Program,
     goal: str | None = None,
-    budget: int = 64,
+    budget: int = DEFAULT_BUDGET,
 ) -> list[dict[str, Any]]:
     """
     Run proof search for the requested program goals.
@@ -617,7 +626,7 @@ def run_search(
     program : Program
         Parsed ontology, facts, rules, and commands.
     goal : str, optional
-        Name of the requested proof obligation.
+        Short or qualified name, or the full text of a ground goal.
     budget : int, optional
         Limit on the resources available to proof search.
 
@@ -652,10 +661,12 @@ def run_search(
         )
     target = None
     if goal is not None:
+        if not isinstance(goal, str) or not goal.strip():
+            raise ValueError('expected a nonempty goal name')
         hits = [
             i
-            for i, (_, label, _) in enumerate(goals)
-            if label == goal or label.endswith('.' + goal)
+            for i, (kind, label, _) in enumerate(goals)
+            if label == goal or (kind != 'goal' and label.rpartition('.')[2] == goal)
         ]
         if len(hits) != 1:
             raise ValueError('expected one goal matching ' + goal)
@@ -692,7 +703,7 @@ def search_proofs(
     path: Path | None = None,
     *,
     goal: str | None = None,
-    budget: int = 64,
+    budget: int = DEFAULT_BUDGET,
 ) -> list[dict[str, object]]:
     """
     Search for proofs in a private, checked context.
@@ -704,9 +715,12 @@ def search_proofs(
     path : Path, optional
         Location of the source for resolving imports.
     goal : str, optional
-        Unique goal label or suffix. Omit to attempt all goals.
+        Unique short or qualified name for a lemma or theorem. For a
+        ground request, use its complete rendered name from the report.
+        Omit to attempt all goals.
     budget : int, optional
-        Search budget supplied to the solver for each goal.
+        Integer from 1 through 512, counting solver calls and replays
+        separately for each attempted goal. Defaults to 64.
 
     Returns
     -------
@@ -716,7 +730,8 @@ def search_proofs(
     Raises
     ------
     ValueError
-        If goals are missing, ambiguous, or unsupported.
+        If the budget is invalid or goals are missing, ambiguous, or
+        unsupported.
     """
     from ..validation import checked
 

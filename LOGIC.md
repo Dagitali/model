@@ -34,7 +34,7 @@ Run `model prove examples/logic/propositions.model` to try modus ponens.  The fi
 named axioms to prove `Q`.  To ask for just that conclusion, run
 `model infer prove examples/logic/propositions.model Q`.
 
-```text
+```model
 ontology: ModusPonens
 version: 1
 
@@ -54,6 +54,10 @@ Declaring a proposition leaves its truth value open.  Remove `premise` and the c
 `UNKNOWN`.  Restore it and add `conflict: not Q` under `axioms` to see the consistency check reject
 the premises.  Each proposition needs a unique name.  Use `lib.P` for a proposition declared by an
 imported module with alias `lib`.  The constants `true` and `false` need no declaration.
+
+Use strict declarations for named propositions.  Importing `std.logic` supplies classes such as
+`Proposition` and `TrueStatement`.  Declaring an individual of one of those classes does not
+introduce a Boolean name for use in a formula.
 
 ## Explaining Arguments
 
@@ -79,10 +83,17 @@ for P while `model explain` calls the argument `INVALID`.
 
 Each numbered deduction cites its supporting steps.  A truth-table check covers conclusions outside
 the named rules.  MODEL checks each claim independently against the axioms, including imported
-axioms.  A proposed lemma is never assumed.  Inconsistent premises are rejected.  Use
-`--level formal` for qualified names and `--max-rows N` to change the default limit of 1,024
-assignments per argument.  The limit counts all distinct propositions in the axioms and the current
-conclusion before filtering assignments.
+axioms.  A proposed lemma is never assumed.  Inconsistent premises are rejected.
+
+MODEL orders propositions by their beginner labels, then tries false before true with the rightmost
+input changing fastest.  Imported names use the declaring namespace.  For example, if `lib` refers
+to namespace `Base` and there are no axioms, the first counterexample to `A iff lib.P` is
+`A = false, Base.P = true`.  With `--level formal`, a local `A` in namespace `Local` appears as
+`Local.A`.  The assignment stays the same.
+
+Use `--max-rows N` with a positive integer to change the default limit of 1,024 assignments per
+argument.  The limit counts all distinct propositions in the axioms and the current conclusion
+before filtering assignments.
 
 A completed explanation returns exit code 0 even when it shows a counterexample.  Invalid input or
 an exceeded limit returns 2.  Propositional explanations use text output.  LaTeX explanations and
@@ -113,10 +124,14 @@ start with all values false.  The rightmost input changes fastest.  A constant h
 input columns.  Add `--json` for `variables`, `rows`, and `classification`.  Each row ends with the
 formula result after the input values.
 
+If `a` and `z` import the same module, `z.P` alone keeps the label `z.P`.  The expression
+`z.P xor a.P` is a contradiction with one input column and two rows.  MODEL uses the lexically first
+spelling in the expression (`a.P` here), regardless of import order.
+
 Each additional proposition doubles the row count.  The default limit of 1,024 rows allows ten
-distinct propositions.  Use `--max-rows N` to set a positive limit for one command.  If the table
-would exceed it, MODEL reports the required size and limit before generating any rows.  Reduce the
-number of inputs or raise the limit if you have enough memory for the full table.
+distinct propositions.  Use `--max-rows N` to set a positive integer limit.  If the table would
+exceed it, MODEL reports the required size and limit before generating any rows.  Reduce the number
+of inputs or raise the limit if you have enough memory for the full table.
 
 ### Validity, Satisfiability, and Equivalence
 
@@ -133,7 +148,8 @@ model truth-table examples/logic/propositions.model 'P → Q' --equivalent-to '�
 The second command reports `{"valid": false, "satisfiable": true, "equivalent": true}`.  The first
 two fields describe the input formula.  Both expressions are false only when P is true and Q is
 false.  Comparing with `Q → P` instead returns `equivalent: false` and the first counterexample in
-row order, `{"P": false, "Q": true}`.
+row order, `{"P": false, "Q": true}`.  Counterexample labels use spellings from both formulas.
+Normal forms use only spellings from the first formula.
 
 ### Normal Forms
 
@@ -153,14 +169,14 @@ DNF: (¬P ∧ ¬Q) ∨ (¬P ∧ Q) ∨ (P ∧ Q)
 
 Each false row contributes one CNF clause.  Each true row contributes one DNF term.  Tautologies and
 contradictions reduce to `true` and `false`.  Other formulas can have shorter equivalent forms.  The
-default limit is 256 clauses or terms per form.  Set a positive `--max-terms N` to adjust it.  For
+default limit is 256 clauses or terms per form.  Set `--max-terms N` to a positive integer.  For
 example, `--max-terms 2` rejects the DNF above and reports that three terms are required.  An
 exceeded limit returns exit code 2 without a partial report.  A completed analysis returns exit code
 0 even if the formula is unsatisfiable or the comparison finds a counterexample.
 
 ## Four Kinds of Statement
 
-```text
+```model
 ontology: Shapes
 version: 1
 
@@ -211,7 +227,7 @@ and then theorems, regardless of section order.
 | Exclusive disjunction | ⊕ | xor, XOR |
 | Disjunction, inclusive | ∨ | or |
 | Implication | ⇒ | →, ->, =>, implies |
-| Biconditional | ⇔ | ↔, <->, <=>, iff |
+| Biconditional | ⇔ | ↔, ≡, <->, <=>, iff, equivalent |
 
 Use ?x, ?y after a quantifier to bind multiple variables.  The scope extends as far right as
 possible within the current parentheses.  Nested binders must use fresh names.  Parenthesize a
@@ -245,10 +261,17 @@ variable    = "?", identifier ;
 name        = identifier, [ ".", identifier ] ;
 ```
 
-Identifiers, imports, numeric syntax, and relationship declarations follow MODULES.md.  Quantified
-variables range over individuals.  Compare like sorts.  Attribute values can be literal Booleans or
-numerals.  General scalar quantifiers, arithmetic expressions, and functions are outside this
-version.
+Identifiers, imports, numeric syntax, and relationship declarations follow [MODULES.md].  In this
+grammar, quantified variables range over individuals.  Compare like sorts.  Attribute values can be
+literal Booleans or numerals.
+
+For example, with class `A` declared, `∀ ?x. ∃ ?x. A(?x)` reuses a bound variable.  MODEL reports
+`expected fresh bound variable, found ?x`.  Use a distinct name for the inner variable, as in
+`∀ ?x. ∃ ?y. A(?y)`.
+
+Single-line axioms, lemmas, and theorems also accept [mathematical expressions].  The domain in
+`∀ ?x: Natural. ?x = ?x` selects numeric quantification.  Use `∀ ?x ∈ {1, 2}. ?x = ?x` to quantify
+over a finite set.
 
 ## Meaning of a Result
 
@@ -320,3 +343,6 @@ existentially quantified.
 - Exit status 0 means success.  Status 1 indicates unproved obligations.  Status 2 indicates an
   input, schema, dependency, consistency, or query error.  Basic controlled English covers a subset
   of MODEL.
+
+[mathematical expressions]: MATHEMATICS.md#arithmetic-and-quantification
+[MODULES.md]: MODULES.md

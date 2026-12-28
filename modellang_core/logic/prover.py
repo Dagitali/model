@@ -43,17 +43,21 @@ def check_claim(
     Returns
     -------
     tuple
-        Verdict and supporting premises. Only an unsatisfiable check
-        establishes a proof or refutation.
+        Verdict with supporting premises for a proof or refutation, the
+        first solver reason for INCONCLUSIVE, or no details for UNKNOWN.
     """
     import z3
 
+    reasons: list[str] = []
     for condition, status in ((z3.Not(claim), 'PROVED'), (claim, 'REFUTED')):
         with solver:
             solver.add(condition)
-            if solver.check() == z3.unsat:
+            result = solver.check()
+            if result == z3.unsat:
                 return status, core_labels(solver, labels)
-    return 'UNKNOWN', []
+            if result == z3.unknown and not reasons:
+                reasons.append(solver.reason_unknown())
+    return ('INCONCLUSIVE', reasons) if reasons else ('UNKNOWN', [])
 
 
 def core_labels(

@@ -115,13 +115,14 @@ def build(
     unsupported.extend(
         n for kind, n, _ in meta.get('formulas', []) if kind in ('axiom', 'definition')
     )
+    unsupported.extend(meta.get('propositions', ()))
     unsupported.extend(meta.get('mathematics', {}))
     unsupported.extend(meta.get('uncertain', {}))
     if unsupported and not project:
         raise ValueError(
             'outside the graph profile: '
             + ', '.join(unsupported)
-            + '; use --project for a partial graph',
+            + '; use --project with export or graph for a partial graph',
         )
     g = Graph()
     for k, v in (('mdl', M), ('owl', OWL), ('prov', PROV), ('skos', SKOS)):
@@ -347,9 +348,11 @@ def from_toon(
             raise ValueError('invalid TOON table ' + name)
         for _ in range(int(m[1])):
             line = next(lines, '')
-            if not line.startswith('  '):
+            if not line:
                 raise ValueError('missing TOON row')
-            yield json.loads('[' + line.strip() + ']')
+            if not line.startswith('  ') or line[2:3].isspace():
+                raise ValueError('expected exactly two spaces before a TOON row')
+            yield json.loads('[' + line[2:] + ']')
 
     terms: list[U | BNode | L] = []
     g = Graph()

@@ -38,10 +38,12 @@ Maintainer Notes
 
 Every new `.model` file MUST declare `version: 1` exactly once.  This identifies the file format
 independently of the software release.  Native blocks and tables use strict declarations by default.
-Use `declarations: implicit` to introduce names as they occur.  Readers also accept earlier headers
-and headerless basic files.  Readers MUST honor the file header, reject unknown values, and reject
-unsupported sections.  Readers MUST NOT infer a header from the installed package.  The words MUST
-and MUST NOT identify requirements.  SHOULD identifies a recommended practice.
+Use `declarations: implicit` for [basic blocks and tables][Native grammar] that introduce names as
+they occur.  Omit that setting for imports, typed declarations, named propositions, and formula
+sections.  Readers also accept earlier headers and headerless basic files.  Readers MUST honor the
+file header, reject unknown values, and reject unsupported sections.  Readers MUST NOT infer a
+header from the installed package.  The words MUST and MUST NOT identify requirements.  SHOULD
+identifies a recommended practice.
 
 Use the EBNF for canonical structure after layout processing.  This specification controls context
 restrictions, precedence, and outcomes.  Linked domain references supply the unit tables, operators,
@@ -129,10 +131,15 @@ normalized meanings are specified in NATURAL_LANGUAGE.md.
 - Classes contain identifiers.  Nested names assert subclass edges.  An is_a list assigns multiple
   parents.  An instances scalar maps an entity to a class.  For a list, the key is the class and the
   list contains members.  Properties assert ground values and has_a asserts a common value for each
-  member.  An undeclared name in a typed file is invalid unless that construct declares it.
+  member.  An undeclared name in a typed file is invalid unless that construct declares it.  In
+  typed facts and proofs, `instance_of` aliases `is_a`.  With implicit declarations, `instance_of`
+  names a binary relation.  Use `is_a` for membership in either mode.
 - Signatures require domain and range once each.  Cardinality is optional, defaults to 0..*, and
   uses inclusive integer bounds.  Relations target classes and attributes target Natural,
   PositiveInteger, or Boolean.  Properties with distinct values accumulate.
+- Spatial predicates opt into the rules in [Time and context].  When both `intersects` and
+  `disjoint_from` are spatial predicates in the same namespace, their closures must not share a
+  pair.  An ordinary relation with either name does not participate in this check.
 - Facts and proofs are ground.  Head variables and projected variables must occur in the body.  A
   rule uses given/infer or if/then, a structured theorem uses given/prove or if/then, and a query
   uses select/where.  Lists of conditions are conjunctions.  Multiple rule conclusions expand to
@@ -143,7 +150,8 @@ normalized meanings are specified in NATURAL_LANGUAGE.md.
   variable, including a qualified name from a direct import.  Declarations assign no truth value.
   Reject undeclared names, conflicting declarations, and inconsistent premises.  The constants are
   `true` and `false`.  From highest to lowest precedence, the connectives are `¬`, `∧`, `⊕` (exactly
-  one operand is true), `∨`, `⇒`, and `⇔`.  Implication associates right.
+  one operand is true), `∨`, `⇒`, and `⇔`.  Implication associates right.  Other binary connectives
+  associate left.  See [Logic] for alternative spellings.
 - A formula block uses a closed expression per entry.  A single-line theorem is a formula
   with explicit binders.  Use a structured or tabular theorem for implicit Horn variables.  A
   definition binds its parameter and introduces a fresh class.  Qualified references have one direct
@@ -207,8 +215,10 @@ even if no alias occurs in the entry body.  Imported proof requests do not run. 
    missing derivation is not a negation.  Solver support identifies contributing premises, not a
    portable proof certificate.
 
-The CLI contract and diagnostic codes are in [README.md].  The reference implementation and tests
-accompany the specification.
+For propositional formulas, `truth-table` enumerates assignments independently of the axioms after
+checking premise consistency.  The `explain` command tests each conclusion against the axioms.  A
+counterexample to an argument satisfies every premise and falsifies the conclusion.  See [Logic] for
+enumeration limits and the [command reference] for exit codes and diagnostics.
 
 ## Explicit Negation and Three Outcomes
 
@@ -384,7 +394,7 @@ the sign cannot be determined.  See [Information theory].
 ## Unified Reasoning Requests
 
 SDK v1 `infer` accepts a single-line expression and one operation from `prove`, `evaluate`, and
-`select`.  A request is read-only.  The [routing and evidence contract] and [wire schema] define
+`select`.  A request is read-only.  The [routing and evidence contract] and [JSON Schema] define
 engine selection, result shapes, and errors.  Requests preserve the file's source header and proof
 rules.  Routing never retries a failed proof under another semantics.
 
@@ -431,17 +441,16 @@ rules.  Routing never retries a failed proof under another semantics.
 [physics guide]: ../PHYSICS.md
 [Probability semantics]: ../PROBABILITY.md
 [Proofs]: ../PROOFS.md
-[README.md]: ../README.md
 [routing and evidence contract]: ../REASONING.md
 [SDK v1]: ../SDK.md
 [Proof search]: ../SEARCH.md
 [Semantic normalization]: ../SEMANTICS.md
 [SI]: ../SI.md
 [Time and context]: ../TEMPORAL.md
+[command reference]: ../docs/worked-examples.md#command-reference
 [negation.model]: ../examples/negation.model
 [the integrated example]: ../examples/standard.model
 [contract cases]: conformance.json
 [Consolidated EBNF]: model.ebnf
 [shared cases]: sdk-v1-cases.json
 [JSON Schema]: sdk-v1.json
-[wire schema]: sdk-v1.json

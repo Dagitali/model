@@ -22,6 +22,66 @@
     }
   },
   {
+    "name": "legacy-native-atom",
+    "method": "check",
+    "params": {
+      "source": "ontology Demo.\nversion: 1\nTile is_a Circle.\n"
+    },
+    "error": "MODEL_ERROR",
+    "contains": "invalid atom"
+  },
+  {
+    "name": "implicit-propositions",
+    "method": "check",
+    "params": {
+      "source": "ontology: Demo\nversion: 1\ndeclarations: implicit\npropositions:\n  - P\n"
+    },
+    "error": "MODEL_ERROR",
+    "contains": "unknown section propositions"
+  },
+  {
+    "name": "implicit-negative",
+    "method": "ask",
+    "params": {
+      "source": "ontology: Demo\nversion: 1\ndeclarations: implicit\nfacts:\n  - not Tile is_a Circle\n",
+      "goal": "Tile is_a Circle"
+    },
+    "expected": {
+      "status": "DISPROVED"
+    }
+  },
+  {
+    "name": "implicit-open",
+    "method": "ask",
+    "params": {
+      "source": "ontology: Demo\nversion: 1\ndeclarations: implicit\nfacts:\n  - not Tile is_a Circle\n",
+      "goal": "Tile is_a Square"
+    },
+    "expected": {
+      "status": "UNKNOWN"
+    }
+  },
+  {
+    "name": "implicit-conflict",
+    "method": "check",
+    "params": {
+      "source": "ontology: Demo\nversion: 1\ndeclarations: implicit\nfacts:\n  - not Tile is_a Circle\n  - Tile is_a Circle\n"
+    },
+    "error": "MODEL_ERROR",
+    "contains": "contradiction"
+  },
+  {
+    "name": "biconditional-aliases",
+    "method": "ask",
+    "params": {
+      "source": "ontology: Demo\nversion: 1\npropositions:\n  - P\n  - Q\n",
+      "goal": "(P equivalent Q) ≡ (P iff Q)"
+    },
+    "expected": {
+      "status": "PROVED"
+    }
+  },
+  {
     "name": "implicit",
     "method": "check",
     "params": {
@@ -283,5 +343,27 @@
       "file": "examples/reasoning.model"
     },
     "error": "ENGINE_MISMATCH"
+  },
+  {
+    "name": "implicit-instance-of",
+    "method": "ask",
+    "params": {
+      "source": "ontology: Demo\nversion: 1\ndeclarations: implicit\nfacts:\n  - Tile instance_of Circle\n",
+      "goal": "Tile is_a Circle"
+    },
+    "expected": {
+      "status": "UNKNOWN"
+    }
+  },
+  {
+    "name": "strict-instance-of",
+    "method": "ask",
+    "params": {
+      "source": "ontology: Demo\nversion: 1\nclasses:\n  - Circle\nindividuals:\n  - Tile\nfacts:\n  - Tile instance_of Circle\n",
+      "goal": "Tile is_a Circle"
+    },
+    "expected": {
+      "status": "PROVED"
+    }
   }
 ]

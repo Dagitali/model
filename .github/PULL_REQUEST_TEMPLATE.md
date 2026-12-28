@@ -104,7 +104,8 @@ production upload.
 - [ ] I added or updated tests for changed behavior where applicable.
 - [ ] I followed the affected repository's contribution and safety instructions.
       This includes `AGENTS.md` and its safety invariants when provided.
-- [ ] I updated documentation where appropriate.
+- [ ] I checked affected guides and examples against changed behavior and recorded the results.
+- [ ] I added a regression check for each new kind of documentation drift I fixed.
 - [ ] I confirmed that relevant checks pass.
 - [ ] I recorded compatibility risks, intentional limitations, and follow-up work.
 - [ ] I identified breaking changes, deprecations, and migration steps explicitly.

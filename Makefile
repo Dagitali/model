@@ -201,7 +201,7 @@ check-file-headers: ## Check Python and Markdown file headers
 		tests/meta/repository/test_m_documentation.py::TestMarkdownHeader
 
 .PHONY: docs
-docs: docs-markdown ## Check Markdown links, headers and contents labels
+docs: docs-markdown ## Check Markdown, release indexes, inventories, and MODEL examples
 	$(PYTEST) tests/meta/repository/test_m_documentation.py
 
 .PHONY: records

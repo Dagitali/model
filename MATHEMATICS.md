@@ -26,7 +26,7 @@ complete programs.  Copy one, change a premise, and run it with
 
 ## A First Experiment
 
-```text
+```model
 ontology: Squares
 version: 1
 

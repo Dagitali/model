@@ -216,8 +216,10 @@ def display_search(
         Outcome and steps for one search goal.
     """
     print(f'{row['status']} {row['kind']} {row['name']}')
+    checks = row['checks']
+    unit = 'check' if checks == 1 else 'checks'
     print(
-        f'  Search — {row['method']}, {row['checks']} solver checks, '
+        f'  Search — {row['method']}, {checks} solver {unit}, '
         f'{len(row['selected'])} of {row['available']} premises used',
     )
     if row['reason']:
@@ -424,10 +426,13 @@ def report(
         print(f'{item['status']} goal {item['expression']} [{item['method']}]')
         print('  support: ' + json.dumps(item['trace'], ensure_ascii=False))
         ok = ok and item['status'] == 'PROVED'
-    for status, goal, support in scoped:
-        print(f'{status} goal {goal}')
-        if support:
-            print('  support: ' + ', '.join(support))
+    for status, goal, details in scoped:
+        if status == 'INCONCLUSIVE':
+            print(f'{status} goal {goal} ({details[0]})')
+        else:
+            print(f'{status} goal {goal}')
+            if details:
+                print('  support: ' + ', '.join(details))
         ok = ok and status == 'PROVED'
     for item in modal_results:
         print(

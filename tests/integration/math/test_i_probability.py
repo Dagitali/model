@@ -9,6 +9,7 @@ Distinguish zero probability from impossibility.
 """
 
 from fractions import Fraction as F
+from pathlib import Path
 from typing import Self
 
 import pytest
@@ -159,6 +160,20 @@ class TestProbability:
         assert engine.value('variance(Die)') == F(35, 12)
         assert engine.value('standard_deviation(Die)') ** 2 == F(35, 12)
 
+    def test_distribution_snapshot(self: Self) -> None:
+        """Keep returned distributions separate from the outcome table."""
+        engine = probability_engine(DICE)
+        result = engine.result('expectation(Die)')
+        checked_field(result['trace'][0], 'distribution', dict).clear()
+        assert engine.value('expectation(Die)') == F(7, 2)
+
+    def test_distribution_total(self: Self) -> None:
+        """Locate the exact mass discrepancy on the distribution header."""
+        source = DICE.replace('3, 1/6', '3, 0')
+        (error,) = invoke_json(list, 'lint', '-', '--json', source=source, expected=2)
+        assert error['source'].strip() == 'distribution[6]{value,probability}:'
+        assert 'sum to 1, found 5/6' in error['message']
+
     def test_english(self: Self) -> None:
         """Translate probability statements."""
         samples = [
@@ -265,6 +280,41 @@ prove:
             with pytest.raises(ValueError, match='expected probability'):
                 db.query(query, plan=plan)
 
+    @pytest.mark.parametrize(
+        ('example', 'original', 'replacement'),
+        [
+            (DICE, '1, 1/6', '1, 1/0'),
+            (DICE, '2, 1/6', 'bad, 1/6'),
+            (FACTORY, 'Defective: 0.02', 'Defective: 1.1'),
+            (FACTORY, 'not Defective: 0.05', 'not Defective: -1'),
+            (FACTORY, '- Alarm', '- Missing'),
+            (FACTORY, '- Defective', '- Other'),
+        ],
+        ids=['mass', 'outcome', 'prior', 'likelihood', 'evidence', 'infer'],
+    )
+    def test_model_diagnostics(
+        self: Self,
+        example: str,
+        original: str,
+        replacement: str,
+    ) -> None:
+        """
+        Identify the rejected table row or Bayesian input.
+
+        Parameters
+        ----------
+        example : str
+            Valid probability model.
+        original : str
+            Declaration to replace.
+        replacement : str
+            Invalid declaration to locate.
+        """
+        source = example.replace(original, replacement, 1)
+        (error,) = invoke_json(list, 'lint', '-', '--json', source=source, expected=2)
+        assert error['code'] == 'E001'
+        assert source.splitlines()[error['line'] - 1].strip() == replacement
+
     def test_multiple_evidence(self: Self) -> None:
         """Combine multiple observations."""
         s = FACTORY.replace(
@@ -304,6 +354,41 @@ prove:
         steps = checked_field(trace, 'steps', list)
         assert steps[0]['normalizer'] == '17/250'
 
+    @pytest.mark.parametrize(
+        ('expression', 'expected'),
+        [
+            ('(posterior(Manufacturing))', '19/68'),
+            ('1 - posterior(Manufacturing)', '49/68'),
+        ],
+    )
+    def test_posterior_method(
+        self: Self,
+        expression: str,
+        expected: str,
+    ) -> None:
+        """
+        Recognize Bayesian updates anywhere in a calculation.
+
+        Parameters
+        ----------
+        expression : str
+            Calculation involving the manufacturing posterior.
+        expected : str
+            Exact result of the calculation.
+        """
+        result = probability_engine(FACTORY).result(expression)
+        assert result['value'] == expected
+        assert result['method'] == 'exact Bayes'
+
+    def test_posterior_snapshot(self: Self) -> None:
+        """Preserve Bayesian updates across edits to a returned trace."""
+        engine = probability_engine(FACTORY)
+        expression = 'posterior(Manufacturing)'
+        first = engine.result(expression)
+        checked_field(first['trace'][0], 'steps', list)[0]['prior'] = '0'
+        second = engine.result(expression)
+        assert checked_field(second['trace'][0], 'steps', list)[0]['prior'] == '1/50'
+
     def test_probability_cli(self: Self) -> None:
         """Preserve exact fractions across all three translation commands."""
         sentence = 'There is a 30% chance of rain.'
@@ -315,6 +400,72 @@ prove:
         assert report == dict(formula=formula, english=english, verified=True)
         assert 'outside controlled' in cli_error('probability', 'encode', 'unknown()')
         assert 'outside reversible' in cli_error('probability', 'decode', 'unknown()')
+
+    def test_probability_outside_condition(self: Self) -> None:
+        """Allow an open event where the conditioning evidence is false."""
+        engine = probability_engine("""ontology: Conditional
+version: 1
+worlds:
+  Wet:
+    weight: 1/2
+    facts: [Overcast, Raining]
+  Clear:
+    weight: 1/2
+    facts:
+      - not Overcast
+""")
+        assert engine.result('probability(Raining given Overcast)')['value'] == '1'
+        with pytest.raises(ValueError, match='undetermined at Clear'):
+            engine.result('probability(Raining)')
+
+    @pytest.mark.parametrize(
+        ('weight', 'location', 'reason'),
+        [
+            ('-0.2', 'weight: -0.2', 'probability outside'),
+            ('1/0', 'weight: 1/0', 'zero denominator'),
+            ('none', 'weight: none', 'exact rational number'),
+            (None, 'Rainy:', 'every world requires a weight'),
+            ('0.21', 'worlds:', 'world weights must sum to 1, found 101/100'),
+        ],
+    )
+    def test_probability_weight_location(
+        self: Self,
+        tmp_path: Path,
+        weight: str | None,
+        location: str,
+        reason: str,
+    ) -> None:
+        """
+        Locate distribution errors in the module declaring the worlds.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Workspace for the entry point and its imported distribution.
+        weight : str or None
+            Invalid replacement weight, or None to omit the field.
+        location : str
+            Declaration responsible for the error.
+        reason : str
+            Expected diagnostic fragment.
+        """
+        weather = tmp_path / 'weather.model'
+        source = WEATHER.replace(
+            '    weight: 0.20\n',
+            '' if weight is None else f'    weight: {weight}\n',
+        )
+        weather.write_text(source, encoding='utf8')
+        entry = tmp_path / 'entry.model'
+        entry.write_text(
+            'ontology: Root\nversion: 1\nimports:\n  w: weather.model\n',
+            encoding='utf8',
+        )
+        (error,) = invoke_json(list, 'lint', entry, '--json', expected=2)
+        assert error['code'] == 'E001'
+        assert reason in error['message']
+        assert Path(error['path']).samefile(weather)
+        line = source.splitlines()[error['line'] - 1]
+        assert line[error['column'] - 1 :] == location
 
     def test_probability_zero_possible(self: Self) -> None:
         """Distinguish zero probability from logical impossibility."""
@@ -328,6 +479,25 @@ prove:
             assert (
                 db.modal('Weather', 'Sunny', 'possibly Raining')['status'] == 'PROVED'
             )
+
+    @pytest.mark.parametrize('plan', [False, True], ids=['execute', 'plan'])
+    def test_query_incomplete_condition(
+        self: Self,
+        plan: bool,
+    ) -> None:
+        """
+        Reject incomplete evidence before enumerating any events.
+
+        Parameters
+        ----------
+        plan : bool
+            Whether to request a plan instead of query results.
+        """
+        query = EVENT_QUERY.replace('?event)', '?event given Warm and)')
+        with Database(':memory:') as db:
+            db.load(WEATHER)
+            with pytest.raises(ValueError, match='incomplete modal expression'):
+                db.query(query, plan=plan)
 
     @pytest.mark.parametrize('plan', [False, True], ids=['execute', 'plan'])
     def test_query_missing_weights(
@@ -370,6 +540,26 @@ prove:
             assert conditional['probabilities'] == {'Overcast': '1', 'Warm': '3/5'}
             assert db.query(EVENT_QUERY + ' LIMIT 1')['rows'] == [['Warm']]
             assert 'plan' in db.query(EVENT_QUERY, plan=True)
+
+    def test_query_without_events(self: Self) -> None:
+        """Reject zero-mass evidence even when no candidates exist."""
+        source = """ontology: Weather
+version: 1
+worlds:
+  Only:
+    weight: 1
+    facts: []
+modal:
+  valuation: complete
+"""
+        with Database(':memory:') as db:
+            db.load(source)
+            assert db.query(EVENT_QUERY)['rows'] == []
+            query = EVENT_QUERY.replace('?event)', '?event given Absent)')
+            assert db.query(query, plan=True)['events'] == []
+            assert db.query(query.replace('Absent', 'not Absent'))['rows'] == []
+            with pytest.raises(ValueError, match='zero-probability evidence'):
+                db.query(query)
 
     def test_revision_read(self: Self) -> None:
         """Read metadata and the weighted frame from the same stored row."""

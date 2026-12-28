@@ -37,6 +37,8 @@ EXAMPLES = {
     'algebra/polynomials': 'zeros = {2, 3}',
     'induction/trees': 'PROVED leaf_count [structural induction]',
     'induction/triangular': 'PROVED triangular_formula [mathematical induction]',
+    'logic/modus-tollens': 'PROVED theorem ModusTollens.conclusion',
+    'logic/propositions': 'PROVED theorem ModusPonens.conclusion',
     'math/category': 'PROVED goal Diagrams.Chain is a StdCategory.VerifiedCategory',
     'sciences/astronomy': 'PROVED goal SolarSystem.Sun is a StdAstronomy.Star',
     'sciences/biology': 'PROVED goal CatAnatomy.Luna is a StdBiology.Vertebrate',

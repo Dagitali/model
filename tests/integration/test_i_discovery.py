@@ -173,6 +173,16 @@ class TestDiscovery:
         )
         assert find(rows, *classes, kind='equivalence')['status'] == 'UNKNOWN'
 
+    def test_named_goal(self: Self) -> None:
+        """Attach observations to a conjecture with a renamed variable."""
+        statement = '∀ ?x. Rectangle(?x) ⇒ Square(?x)'
+        source = GEOMETRY.replace(statement, statement.replace('?x', '?shape'))
+        rows = discover(source)
+        assert len(rows) == len(self.rows)
+        goal = find(rows, 'Rectangle', 'Square')
+        assert goal['name'] == 'rectangle_is_square'
+        assert (goal['support'], goal['trials']) == (1, 2)
+
     def test_named_goal_at_limit(self: Self) -> None:
         """Merge the last implication before enforcing the goal cap."""
         # 22 × 21 implications and 38 separate claims fill the plan exactly.
@@ -184,13 +194,22 @@ class TestDiscovery:
         source = (
             f'ontology: Sample\nversion: 1\nclasses:\n{classes}instances:\n{instances}'
             'discover:\n  relationships:\n    - implication\n'
-            f'conjectures:\n{claims}  last:\n    statement: ∀ ?x. C21(?x) ⇒ C20(?x)\n'
+            f'conjectures:\n{claims}  last:\n    statement: ∀ ?item. C21(?item) ⇒ C20(?item)\n'
         )
         rows = discover(source)
         assert len(rows) == 500
         assert find(rows, 'C21', 'C20')['name'] == 'last'
         with pytest.raises(ValueError, match='discovery exceeds 500 goals'):
             parse(source + '  extra:\n    statement: C01(Item0)\n')
+
+    def test_named_goal_duplicate(self: Self) -> None:
+        """Locate a repeated claim at its second statement."""
+        source = (
+            GEOMETRY + '  again:\n    statement: ∀ ?r. Rectangle(?r) ⇒ Square(?r)\n'
+        )
+        line = len(source.splitlines())
+        with pytest.raises(ValueError, match=f'line {line}: duplicate conjecture'):
+            parse(source)
 
     def test_no_assumption(self: Self) -> None:
         """Keep proposed conclusions out of the premises."""

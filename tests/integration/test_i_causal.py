@@ -19,7 +19,7 @@ from modellang_core import causal, parse
 from modellang_core.logic.horn import Program
 from tests import EXAMPLES
 from tests.support import checked_field
-from tests.support.cli import cli_error, cli_output
+from tests.support.cli import cli_error, cli_output, invoke_json
 from tests.support.examples import InvalidParseSuite, probability_engine
 from tests.support.headers import compatibility_header
 from tests.support.repl import run_script
@@ -68,7 +68,9 @@ class TestCausal(SubtestSuite):
         for op, expr, result in [
             ('query', 'Sale given Promotion', '3/4'),
             ('query', 'Sale given do(Promotion)', '3/5'),
+            ('query', 'Sale given do(Promotion), not Demand', '3/10'),
             ('adjusted', 'Sale given Promotion', '3/5'),
+            ('adjusted', 'Sale given not Promotion', '2/5'),
             ('effect', 'Promotion on Sale', '1/5'),
         ]:
             out = cli_output('causal', op, FILE, 'Shop', *expr.split())
@@ -85,6 +87,43 @@ class TestCausal(SubtestSuite):
         assert [p['status'] for p in proofs] == ['PROVED'] * 7
         assert engine.value('causal(Shop, Demand given Promotion)') == F(3, 4)
         assert engine.value('causal(Shop, Demand given do(Promotion))') == F(1, 2)
+
+    @pytest.mark.parametrize(
+        ('original', 'replacement', 'declaration'),
+        [
+            ('given Demand:', 'given Missing:', 'Promotion given Missing:'),
+            ('source:', 'unexpected:', 'unexpected:'),
+            ('1/2', '2', 'Demand: 2'),
+            ('3/4', '1/0', '1: 1/0'),
+            (
+                'Demand: 1/2',
+                'Demand given Sale:\n        0: 1/2\n        1: 1/2',
+                'Sale given Demand, Promotion:',
+            ),
+        ],
+    )
+    def test_graph_diagnostic(
+        self: Self,
+        original: str,
+        replacement: str,
+        declaration: str,
+    ) -> None:
+        """
+        Locate a graph error at the declaration that introduced it.
+
+        Parameters
+        ----------
+        original, replacement : str
+            Source fragment and its invalid replacement.
+        declaration : str
+            Expected start of the offending declaration.
+        """
+        source = GRAPH.replace(original, replacement, 1)
+        (error,) = invoke_json(list, 'lint', '-', '--json', source=source, expected=2)
+        assert error['code'] == 'E001'
+        line = source.splitlines()[error['line'] - 1]
+        assert line == error['source']
+        assert line[error['column'] - 1 :].startswith(declaration)
 
     def test_hidden(self: Self) -> None:
         """Check the effect of hidden variables."""

@@ -13,6 +13,7 @@ from typing import Self
 
 import pytest
 
+from modellang_core.logic.formulas import normalized
 from modellang_core.syntax import dump_ir, parse, serialize
 from tests import EXAMPLES
 from tests.support import InvalidInputSuite
@@ -199,6 +200,15 @@ theorems:
 class TestFirstOrderLogic:
     """Exercise first-order entailment and counterexamples."""
 
+    def test_bound_variable_scope(self: Self) -> None:
+        """Distinguish binder references while allowing sibling name reuse."""
+        left = ('∀', ('?x',), ('atom', 'isa', '?x', 'A'))
+        right = ('∀', ('?y',), ('atom', 'isa', '?y', 'A'))
+        assert normalized(('∧', left, left)) == normalized(('∧', left, right))
+        same = ('∀', ('?x', '?y'), ('atom', 'edge', '?x', '?x'))
+        distinct = ('∀', ('?x', '?y'), ('atom', 'edge', '?x', '?y'))
+        assert normalized(same) != normalized(distinct)
+
     def test_contradiction(self: Self) -> None:
         """Reject contradictory premises."""
         for check in (True, False):
@@ -339,14 +349,21 @@ class TestInvalidDefinitions(InvalidInputSuite):
 @InvalidInputSuite.cases(
     [
         ('A(?x)', 'line 10: free variable'),
-        ('A(z)', 'line 10: z: expected math'),
-        ('∀ ?x. ∃ ?x. A(?x)', 'line 10: specify a numeric type'),
-        ('a = true', 'line 10: a: expected math'),
-        ('B(a))', 'line 10: a: expected math'),
-        ('A(a) and', 'line 10: a: expected math'),
+        ('A(z)', 'line 10: z: expected individual, found undeclared name'),
+        ('∀ ?x. ∃ ?x. A(?x)', 'line 10: expected fresh bound variable, found ?x'),
+        ('forall ?x, ?x. A(?x)', 'line 10: expected fresh bound variable, found ?x'),
+        (
+            '∀ ?x. Missing(?x)',
+            'line 10: Missing: expected class, found undeclared name',
+        ),
+        ('∀ ?x. ?x = ?y', 'line 10: free variable ?y'),
+        ('∀ ?x. ?x = 0', 'line 10: equality requires matching sorts'),
+        ('a = true', 'line 10: equality requires matching sorts'),
+        ('B(a))', 'line 10: unexpected token )'),
+        ('A(a) and', 'line 10: expected expression, found end'),
         ('A(a) $ B(a)', 'line 10: invalid mathematical expression'),
-        ('exists x. A(x)', 'line 10: expected a fresh quantified variable'),
-        ('A(a,b)', 'line 10: a: expected math'),
+        ('exists x. A(x)', 'line 10: expected fresh bound variable, found x'),
+        ('A(a,b)', 'line 10: A: expected predicate, found class'),
     ],
 )
 class TestInvalidFormulas(InvalidInputSuite):
