@@ -228,6 +228,8 @@ def project(
         )
     for name in sorted(schema.get('individuals', ())):
         symbol(name)
+    for name in schema.get('propositions', ()):
+        symbol(name, 'Proposition')
     for rule in rules:
         if len(rule.body) == 1:
             p, x, y = rule.body[0]
@@ -335,7 +337,13 @@ def add_goal(
         lines.append(f'Antecedent {antecedent}')
     for step in row.get('steps', ()):
         label = step.get('id', step.get('role', 'step'))
-        lines.append(f'{label} · {step['claim']} ← {', '.join(step['using'])}')
+        assumptions = {
+            f'assumption {i}': f'assumption {i} ({claim})'
+            for i, claim in enumerate(step.get('assumptions', ()), 1)
+        }
+        using = ', '.join(assumptions.get(ref, ref) for ref in step['using'])
+        claim = f'{label} · {step['claim']}'
+        lines.append(f'{claim} ← {using}' if using else claim)
     goal = graph.node(
         (scope, kind + ' ' + name),
         local(name) if kind != 'goal' else name,
@@ -465,7 +473,9 @@ def explore(
         graphs.insert(0, maps)
     views = [g.data() for g in graphs if g.nodes]
     if not views:
-        raise ValueError('no object relationships or first-order goals to explore')
+        raise ValueError(
+            'no object relationships, propositions, or proof goals to explore',
+        )
     return dict(name=program[0], file=path.name, status=status, views=views)
 
 
