@@ -226,6 +226,7 @@ with ZipFile(wheel) as whl:
         'logic/arguments',
         'logic/contexts',
         'logic/formulas',
+        'logic/frames',
         'logic/fuzzy',
         'logic/horn',
         'logic/inference',
