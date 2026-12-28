@@ -240,7 +240,9 @@ scopedGoals = id, (block, scopedClaim, {scopedClaim}, DEDENT | modalBody) ;
 scopedClaim = "-", [condition, {"∧", condition}, "⇒"], condition, NL ;
 condition = ["¬"], id | id, ("=" | ">" | "<" | "≥" | "≤" | "≠"), ["-"], digits ;
 spatial = "spatial", block, spaceDomain, {spaceDomain}, DEDENT ;
-spaceDomain = ref, ":", "[", id, {",", id}, "]", NL ;
+spaceDomain = ref, ":", "[", spatialPredicate, {",", spatialPredicate}, "]", NL ;
+spatialPredicate = "inside" | "contains" | "left_of" | "right_of" | "above" | "below"
+                 | "adjacent_to" | "intersects" | "disjoint_from" ;
 symbolic = ("constraints" | "goals"), block, constraint, {constraint}, DEDENT ;
 constraint = id, ":", openFormula, NL ;
 openFormula = intTerm, ">", intTerm | digits, "∣", intTerm
