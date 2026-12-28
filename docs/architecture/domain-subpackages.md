@@ -114,16 +114,17 @@ imports.  The CLI registry and resource files require separate checks.
 | Existing import | Example name | Imports | Imported by |
 | --- | --- | --- | --- |
 | `modellang_core.logic.arguments` | `explain_arguments` | `syntax`, `truth_tables` | `certificates` |
-| `modellang_core.logic.contexts` | `evaluate` | `lexical`, `parsing`, `prover`, `source_syntax` | `declarations` |
+| `modellang_core.logic.contexts` | `evaluate` | `lexical`, `parsing`, `solver`, `source_syntax` | `declarations` |
 | `modellang_core.logic.formulas` | `Parser` | `expressions`, `lexical`, `modules`, `parsing`, `source_syntax` | `declarations`, `discovery`, `module_syntax`, `modules`, `reasoning`, `truth_tables` |
 | `modellang_core.logic.fuzzy` | `grade` | `commands`, `contracts`, `horn`, `kernel`, `lexical`, `numeric_syntax`, `routing`, `source_syntax`, `validation` | `modules`, `reasoning`, CLI registry |
 | `modellang_core.logic.horn` | `close` | `lexical`, `rendering` | Package exports, domain modules, and shared engines |
 | `modellang_core.logic.inference` | `extend` | `horn` | `database`, `migration` |
-| `modellang_core.logic.modal` | `Checker` | `kernel`, `lexical`, `modules`, `parsing`, `prover`, `source_syntax`, `syntax`, `temporal` | `database`, `modal_language`, `module_syntax`, `modules`, `probability`, `reasoning` |
+| `modellang_core.logic.modal` | `Checker` | `kernel`, `lexical`, `modules`, `parsing`, `solver`, `source_syntax`, `syntax`, `temporal` | `database`, `modal_language`, `module_syntax`, `modules`, `probability`, `reasoning` |
 | `modellang_core.logic.modal_language` | `encode` | `commands`, `horn`, `kernel`, `lexical`, `modal`, `syntax` | Package exports, `repl`, CLI registry |
-| `modellang_core.logic.prover` | `Prover` | `expressions`, `horn`, `rendering`, `source_syntax`, `strategies`, `symbolic`, `syntax` | Validation, execution, and proof consumers |
+| `modellang_core.logic.prover` | `Prover` | `expressions`, `horn`, `rendering`, `solver`, `source_syntax`, `strategies`, `symbolic`, `syntax` | Validation, execution, and proof consumers |
 | `modellang_core.logic.revision` | `Snapshot` | `horn`, `kernel`, `learning`, `search`, `syntax`, `validation` | `repl` |
 | `modellang_core.logic.search` | `search_proofs` | `horn`, `prover`, `rendering`, `strategies`, `validation` | Package exports, `analogy`, `conversation`, `database`, `execution`, `explorer`, `revision`, `search_cli` |
+| `modellang_core.logic.solver` | `check_claim` | None | `contexts`, `modal`, `prover`, `temporal` |
 | `modellang_core.logic.strategies` | `build` | `expressions`, `kernel`, `modules`, `prover`, `syntax` | `declarations`, `execution`, `prover`, `search` |
 | `modellang_core.logic.truth_tables` | `truth_table` | `commands`, `formulas`, `syntax`, `validation` | `arguments`, `certificates`, CLI registry |
 | `modellang_core.math.algebra` | `polynomial` | `expressions`, `kernel`, `lexical`, `modules`, `parsing`, `source_syntax` | `declarations` |

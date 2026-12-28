@@ -75,7 +75,7 @@ For math and logic together, run
 
 | Package | Implementation files |
 | --- | --- |
-| [`modellang_core.logic`][logic package] | [arguments.py], [contexts.py], [formulas.py], [fuzzy.py], [horn.py], [inference.py], [modal.py], [modal_language.py], [prover.py], [revision.py], [search.py], [strategies.py], [truth_tables.py] |
+| [`modellang_core.logic`][logic package] | [arguments.py], [contexts.py], [formulas.py], [fuzzy.py], [horn.py], [inference.py], [modal.py], [modal_language.py], [prover.py], [revision.py], [search.py], [solver.py], [strategies.py], [truth_tables.py] |
 | [`modellang_core.math`][math package] | [algebra.py], [category.py], [expressions.py], [induction.py], [information.py], [integers.py], [probability.py], [sequences.py], [symbolic.py] |
 | [`modellang_core.science`][science package] | [astronomy.py], [biology.py], [chemistry.py], [geology.py], [meteorology.py], [physics.py] |
 | [`modellang_core.tech`][tech package] | [computer_science.py] |
@@ -168,6 +168,7 @@ built archives and test installed clients separately.
 [prover.py]: ../modellang_core/logic/prover.py
 [revision.py]: ../modellang_core/logic/revision.py
 [search.py]: ../modellang_core/logic/search.py
+[solver.py]: ../modellang_core/logic/solver.py
 [strategies.py]: ../modellang_core/logic/strategies.py
 [truth_tables.py]: ../modellang_core/logic/truth_tables.py
 [math package]: ../modellang_core/math/__init__.py
