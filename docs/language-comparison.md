@@ -137,7 +137,7 @@ Consider a quality inspection system.  SQL retrieves observations, Prolog search
 candidate classifications, MODEL explains decisions, and Lean checks selected formal claims.
 
 ```mermaid
-flowchart TD
+flowchart LR
     S["SQL"] -->|Observations| M["MODEL"]
     M -->|Constraints| P["Prolog"]
     P -->|Candidates| M
