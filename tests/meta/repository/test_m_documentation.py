@@ -1,7 +1,7 @@
 """
 :mod:`tests.meta.repository.test_m_documentation` module.
 
-Check Markdown headers and navigation.
+Check Markdown headers, navigation, examples, and inventories.
 
 Notes
 -----
@@ -19,6 +19,8 @@ from urllib.parse import unquote
 
 import pytest
 
+import modellang_core
+from modellang_core import v1
 from tests.support.subtests import SubtestSuite
 from tools.release_policy import read_version
 from tools.release_records import render_records
@@ -174,7 +176,7 @@ class TestMarkdownHeader(SubtestSuite):
     reason='Heading checks require the quality group',
 )
 class TestDocumentation(SubtestSuite):
-    """Check heading anchors, link targets, and contents entries."""
+    """Check navigation, release records, examples, and package inventories."""
 
     @pytest.mark.skipif(
         not ((ROOT / '.git').exists()),
@@ -293,6 +295,34 @@ class TestDocumentation(SubtestSuite):
                 ):
                     assert heading_errors(markdown, brands=brands) == []
 
+    @pytest.mark.skipif(
+        not (ROOT / '.git').exists(),
+        reason='Tracked documents require a Git checkout',
+    )
+    def test_model_examples(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Validate complete MODEL examples with file-based import resolution.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated directory for the examples.
+        """
+        from markdown_it import MarkdownIt
+
+        parser = MarkdownIt('commonmark')
+        example = tmp_path / 'example.model'
+        for name in tracked_markdown():
+            for token in parser.parse((ROOT / name).read_text(encoding='utf8')):
+                if token.type == 'fence' and token.info.strip() == 'model':
+                    assert token.map is not None
+                    with self.subtests.test(file=name, line=token.map[0] + 1):
+                        example.write_text(token.content, encoding='utf8')
+                        assert v1.check(file=example)['valid']
+
     def test_nested_domain_inventory(
         self: Self,
         tmp_path: Path,
@@ -338,6 +368,18 @@ class TestDocumentation(SubtestSuite):
         (nested / '__init__.py').unlink()
         with pytest.raises(AssertionError, match='Missing package initializer'):
             check_domain_inventory(core, text)
+
+    def test_package_exports(self: Self) -> None:
+        """Match the API guide's export table to the Python package."""
+        guide = (ROOT / 'docs/api/README.md').read_text(encoding='utf8')
+        section = guide.partition('### Package Exports\n')[2].partition('\n### ')[0]
+        names = [
+            name
+            for row in section.splitlines()
+            if row.startswith('|')
+            for name in re.findall(r'`(\w+)`', row)
+        ]
+        assert sorted(names) == sorted(modellang_core.__all__)
 
     def test_pypi_links(self: Self) -> None:
         """Resolve package links against files on the intended main branch."""
