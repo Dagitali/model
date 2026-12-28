@@ -115,33 +115,33 @@ imports.  The CLI registry and resource files require separate checks.
 | --- | --- | --- | --- |
 | `modellang_core.logic.arguments` | `explain_arguments` | `syntax`, `truth_tables` | `certificates` |
 | `modellang_core.logic.contexts` | `evaluate` | `lexical`, `parsing`, `prover`, `source_syntax` | `declarations` |
-| `modellang_core.logic.formulas` | `Parser` | `expressions`, `horn`, `modules`, `parsing`, `syntax` | `declarations`, `discovery`, `module_syntax`, `modules`, `reasoning`, `truth_tables` |
-| `modellang_core.logic.fuzzy` | `grade` | `commands`, `contracts`, `horn`, `kernel`, `numeric_syntax`, `routing`, `syntax`, `validation` | `modules`, `reasoning`, CLI registry |
+| `modellang_core.logic.formulas` | `Parser` | `expressions`, `lexical`, `modules`, `parsing`, `source_syntax` | `declarations`, `discovery`, `module_syntax`, `modules`, `reasoning`, `truth_tables` |
+| `modellang_core.logic.fuzzy` | `grade` | `commands`, `contracts`, `horn`, `kernel`, `lexical`, `numeric_syntax`, `routing`, `source_syntax`, `validation` | `modules`, `reasoning`, CLI registry |
 | `modellang_core.logic.horn` | `close` | `lexical`, `biology` (local import) | Package exports, domain modules, and shared engines |
 | `modellang_core.logic.inference` | `extend` | `horn` | `database`, `migration` |
 | `modellang_core.logic.modal` | `Checker` | `kernel`, `lexical`, `modules`, `parsing`, `prover`, `source_syntax`, `syntax`, `temporal` | `database`, `modal_language`, `module_syntax`, `modules`, `probability`, `reasoning` |
-| `modellang_core.logic.modal_language` | `encode` | `commands`, `horn`, `kernel`, `modal`, `syntax` | Package exports, `repl`, CLI registry |
+| `modellang_core.logic.modal_language` | `encode` | `commands`, `horn`, `kernel`, `lexical`, `modal`, `syntax` | Package exports, `repl`, CLI registry |
 | `modellang_core.logic.prover` | `Prover` | `expressions`, `horn`, `source_syntax`, `strategies`, `symbolic`, `syntax` | Validation, execution, and proof consumers |
 | `modellang_core.logic.revision` | `Snapshot` | `horn`, `kernel`, `learning`, `search`, `syntax`, `validation` | `repl` |
 | `modellang_core.logic.search` | `search_proofs` | `horn`, `prover`, `strategies`, `validation` | Package exports, `analogy`, `conversation`, `database`, `execution`, `explorer`, `revision`, `search_cli` |
 | `modellang_core.logic.strategies` | `build` | `expressions`, `kernel`, `modules`, `prover`, `syntax` | `declarations`, `execution`, `prover`, `search` |
 | `modellang_core.logic.truth_tables` | `truth_table` | `commands`, `formulas`, `syntax`, `validation` | `arguments`, `certificates`, CLI registry |
-| `modellang_core.math.algebra` | `polynomial` | `expressions`, `kernel`, `horn`, `modules`, `parsing`, `syntax` | `declarations` |
-| `modellang_core.math.category` | `check_table` | `commands`, `kernel`, `horn`, `modules`, `syntax`, `validation` | `declarations`, `syntax` |
-| `modellang_core.math.expressions` | `Expression` | `integers`, `kernel`, `horn`, `modules`, `parsing`, `routing`, `syntax` | `algebra`, `declarations`, `formulas`, `module_syntax`, `prover`, `strategies` |
+| `modellang_core.math.algebra` | `polynomial` | `expressions`, `kernel`, `lexical`, `modules`, `parsing`, `source_syntax` | `declarations` |
+| `modellang_core.math.category` | `check_table` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `source_syntax`, `validation` | `declarations`, `syntax` |
+| `modellang_core.math.expressions` | `Expression` | `integers`, `kernel`, `lexical`, `modules`, `parsing`, `routing`, `source_syntax` | `algebra`, `declarations`, `formulas`, `module_syntax`, `prover`, `strategies` |
 | `modellang_core.math.induction` | `collect` | `kernel`, `lexical`, `sequences` | `modules` |
-| `modellang_core.math.information` | `entropy` | `commands`, `horn`, `kernel`, `numeric_syntax`, `probability`, `routing`, `syntax`, `validation` | `probability` |
+| `modellang_core.math.information` | `entropy` | `commands`, `horn`, `kernel`, `lexical`, `numeric_syntax`, `probability`, `routing`, `source_syntax`, `validation` | `probability` |
 | `modellang_core.math.integers` | `compute` | No internal imports | `expressions` |
 | `modellang_core.math.probability` | `Engine` | `causal`, `contracts`, `information`, `kernel`, `lexical`, `modal`, `modules`, `numeric_syntax`, `probability_language`, `routing`, `source_syntax` | `database`, `editor`, `information`, `modules`, `probability_language`, `query`, `reasoning` |
 | `modellang_core.math.sequences` | `patterns` | No internal imports | `discovery`, `induction` |
 | `modellang_core.math.symbolic` | `formula` | `lexical` | `advanced`, `declarations`, `prover` |
 | `modellang_core.science.physics` | `SYMBOLS` | `commands`, `si`, `syntax` | `declarations`, `repl`, `syntax` |
-| `modellang_core.science.chemistry` | `ELEMENTS` | `commands`, `modules`, `si`, `syntax` | `declarations`, `repl` |
-| `modellang_core.science.astronomy` | `BODIES` | `commands`, `kernel`, `horn`, `modules`, `si`, `syntax`, `validation` | `declarations` |
-| `modellang_core.science.geology` | `KINDS` | `commands`, `kernel`, `horn`, `modules`, `si`, `syntax`, `validation` | `declarations`, `modules` |
-| `modellang_core.science.meteorology` | `Reading` | `commands`, `kernel`, `horn`, `modules`, `si`, `syntax`, `validation` | `declarations`, `syntax` |
-| `modellang_core.tech.computer_science` | `search` | `commands`, `kernel`, `horn`, `modules`, `syntax`, `validation` | `declarations`, `syntax` |
-| `modellang_core.science.biology` | `PHRASES` | `commands`, `kernel`, `horn`, `modules`, `syntax`, `validation` | `declarations`, `discourse`, `horn`, `modules`, `repl` |
+| `modellang_core.science.chemistry` | `ELEMENTS` | `commands`, `lexical`, `modules`, `si`, `source_syntax` | `declarations`, `repl` |
+| `modellang_core.science.astronomy` | `BODIES` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `si`, `syntax`, `validation` | `declarations` |
+| `modellang_core.science.geology` | `KINDS` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `si`, `syntax`, `validation` | `declarations`, `modules` |
+| `modellang_core.science.meteorology` | `Reading` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `si`, `source_syntax`, `validation` | `declarations`, `syntax` |
+| `modellang_core.tech.computer_science` | `search` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `source_syntax`, `validation` | `declarations`, `syntax` |
+| `modellang_core.science.biology` | `PHRASES` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `syntax`, `validation` | `declarations`, `discourse`, `horn`, `modules`, `repl` |
 | `modellang_core.si` | `parse_unit` | `commands` | `astronomy`, `chemistry`, `geology`, `meteorology`, `physics`, `repl`, `selftest` |
 
 Update direct imports to use the qualified package names.  The pilot's `physical_sciences` directory
