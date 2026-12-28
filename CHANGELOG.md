@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence, and rollb
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.2.0\] - 2026-12-28](#020---2026-12-28)
 - [\[0.1.4\] - 2026-12-26](#014---2026-12-26)
 - [\[0.1.3\] - 2026-12-26](#013---2026-12-26)
 - [\[0.1.2\] - 2026-12-25](#012---2026-12-25)
@@ -36,8 +37,25 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+## [0.2.0] - 2026-12-28
+
+[MODEL v0.2.0] — Named propositions, deterministic truth tables, and explanations with inference
+steps or counterexamples.
+
+- Declare named propositions and combine them with Boolean constants, negation, conjunction,
+  disjunction, XOR, implication, and equivalence.  Reject undeclared propositions and inconsistent
+  premises before proving claims.
+- Generate deterministic truth tables with `model truth-table`.  Classify formulas as tautologies,
+  contradictions, or contingencies and set a row limit with `--max-rows`.
+- Check propositional validity, satisfiability, and equivalence with `model truth-table`.  Report a
+  counterexample when formulas differ and generate bounded CNF and DNF expressions.
+- Explain propositional arguments with `model explain`.  Follow numbered modus ponens and modus
+  tollens steps, or inspect a counterexample when the conclusion does not follow.
+- Group Horn inference, formulas, proof strategies, search, contexts, modal logic, and fuzzy logic
+  under `modellang_core.logic`, with proof strategies and search in `logic.proofs`.  The public
+  `close`, `verify`, `search_proofs`, `encode_modal`, and `decode_modal` imports remain unchanged.
 - Import `SOURCE_TERM` from `modellang_core.lexical` in place of `syntax.TERM` or
-  `source_syntax.TERM`.  Use `HORN_TERM` from the same module in place of `logic.horn.TERM`.
+  `source_syntax.TERM`.  Use `HORN_TERM` from the same module in place of `logic.TERM`.
 - Share exact polynomial fits between discovery and induction.  Load the package exports `Database`
   and `discover` on first access so standalone induction avoids database and query code.
 - Clarify when proof verification requires identical steps and how to check alternative proofs.  Run
@@ -145,18 +163,6 @@ Use the [reading guide] to check the evidence for a particular release.
 - Move `integers`, `symbolic`, `induction`, `probability`, and `information` into
   `modellang_core.math` and `revision` into `modellang_core.logic`.  Update direct imports of these
   modules.  Discovery and induction now share `modellang_core.math.sequences`.
-- Explain propositional arguments with `model explain`.  Follow numbered modus ponens and modus
-  tollens steps, or inspect a counterexample when the conclusion does not follow.
-- Check propositional validity, satisfiability, and equivalence with `model truth-table`.  Report a
-  counterexample when formulas differ and generate bounded CNF and DNF expressions.
-- Group Horn inference, formulas, proof strategies, search, contexts, modal logic, and fuzzy logic
-  under `modellang_core.logic`.  Update direct imports of these implementation modules.  The public
-  `close`, `verify`, `search_proofs`, `encode_modal`, and `decode_modal` imports remain unchanged.
-- Generate deterministic truth tables with `model truth-table`.  Classify formulas as tautologies,
-  contradictions, or contingencies and set a row limit with `--max-rows`.
-- Declare named propositions and combine them with Boolean constants, negation, conjunction,
-  disjunction, XOR, implication, and equivalence.  Reject undeclared propositions and inconsistent
-  premises before proving claims.
 
 ## [0.1.4] - 2026-12-26
 
@@ -349,4 +355,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.1.2]: docs/releases/v0.1.2.md
 [MODEL v0.1.3]: docs/releases/v0.1.3.md
 [MODEL v0.1.4]: docs/releases/v0.1.4.md
+[MODEL v0.2.0]: docs/releases/v0.2.0.md
 [tests overview]: tests/README.md

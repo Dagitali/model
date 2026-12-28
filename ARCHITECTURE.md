@@ -44,7 +44,7 @@ flowchart LR
 
 | Boundary | Responsibility | Start reading |
 | --- | --- | --- |
-| Input | Read source positions and compile native syntax | [source syntax], [syntax], [diagnostics] |
+| Input | Read source positions and compile native syntax | [token patterns], [source syntax], [syntax], [diagnostics] |
 | Module parsing | Separate native source from extension blocks | [module syntax] |
 | Declarations | Bind symbols, signatures, and localized labels | [declarations], [vocabulary] |
 | Domain declarations | Interpret logical formulas, mathematical expressions, scientific observations, and search runs | [domain implementations] |
@@ -54,7 +54,8 @@ flowchart LR
 | Validation | Replay derived facts, enforce schema constraints, and check premise consistency | [validation] |
 | Engine selection | Validate requests and select compatible engines | [routing] |
 | Reasoning | Execute requests and evaluate proof obligations | [reasoning], [logic], [prover], [proof search], [strategies] |
-| Evidence | Adapt engine results for the SDK, CLI, and REPL | [evidence] |
+| Propositional logic | Enumerate assignments, compare formulas, and explain arguments | [truth tables], [arguments] |
+| Evidence | Render signed atoms and adapt engine results for the SDK, CLI, and REPL | [atom rendering], [evidence] |
 | Proof verification | Encode certificates and independently check supported proofs | [certificates], [kernel] |
 | Request handling | Validate client inputs, bind questions, and execute checked programs | [client requests], [execution] |
 | Public interfaces | Dispatch commands and expose versioned results | [CLI], [Python v1], [Node SDK] |
@@ -150,10 +151,13 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [evidence]: modellang_core/evidence.py
 [execution]: modellang_core/execution.py
 [kernel]: modellang_core/kernel.py
+[token patterns]: modellang_core/lexical.py
+[arguments]: modellang_core/logic/arguments.py
 [logic]: modellang_core/logic/horn.py
 [prover]: modellang_core/logic/proofs/prover.py
 [proof search]: modellang_core/logic/proofs/search.py
 [strategies]: modellang_core/logic/proofs/strategies.py
+[truth tables]: modellang_core/logic/truth_tables.py
 [module loading]: modellang_core/module_loading.py
 [module syntax]: modellang_core/module_syntax.py
 [modules]: modellang_core/modules.py
@@ -162,6 +166,7 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [protocol]: modellang_core/protocol.py
 [provenance]: modellang_core/provenance.py
 [reasoning]: modellang_core/reasoning.py
+[atom rendering]: modellang_core/rendering.py
 [routing]: modellang_core/routing.py
 [server]: modellang_core/server.py
 [source syntax]: modellang_core/source_syntax.py

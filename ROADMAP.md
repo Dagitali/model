@@ -48,11 +48,13 @@ These milestones track implementation.  See the [release record checklist] for p
 | 0.1.2 | Shared request validation, isolated reasoning engines, and corrections to document and editor handling | [Second patch release] |
 | 0.1.3 | Domain subpackages, mirrored test suites, updated documentation, and installed distribution checks. | [MODEL v0.1.3] |
 | 0.1.4 | Consistent runtime versions, automated release preparation, and checks for drift across documentation and packages. | [MODEL v0.1.4] |
+| 0.2.0 | Named propositions, deterministic truth tables, and explanations with inference steps or counterexamples. | [MODEL v0.2.0] |
 
 ### Capability Guide
 
 | Capability | Reference |
 | --- | --- |
+| Propositional arguments and truth tables | [Propositional logic] |
 | Modal logic and possible worlds | [Modal logic] |
 | Probabilistic reasoning and uncertainty | [Probability] |
 | Automated conjecture generation and theorem discovery | [Discovery] |
@@ -131,6 +133,7 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [Information theory]: INFORMATION.md
 [Lean]: LEAN.md
 [Learning]: LEARNING.md
+[Propositional logic]: LOGIC.md#named-propositions
 [Meteorology]: METEOROLOGY.md
 [Modal logic]: MODAL.md
 [Physics]: PHYSICS.md
@@ -155,5 +158,6 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [Second patch release]: docs/releases/v0.1.2.md
 [MODEL v0.1.3]: docs/releases/v0.1.3.md
 [MODEL v0.1.4]: docs/releases/v0.1.4.md
+[MODEL v0.2.0]: docs/releases/v0.2.0.md
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md
 [Semantics]: spec/SPEC.md#explicit-negation-and-three-outcomes
