@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Allow graph queries to use predicates named `and` and `limit` without misreading them as joins or
+  row limits during planning or execution.
 - Keep proof explanations and retraction previews from attributing an unrelated rule named
   `assumption_N` to an approved fact with the same number.
 - Match named discovery conjectures to generated goals across bound variable renames.  Count each

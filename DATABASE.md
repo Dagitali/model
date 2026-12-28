@@ -100,6 +100,17 @@ projection = "*" | "COUNT(*)" | variable, { ",", variable } ;
 pattern = term, [ "has_a" ], predicate, [ "+" ], term ;
 ```
 
+Query keywords can also be predicate names.  For a scope named `Map` with a relation called `and`
+and a numeric attribute called `limit`, the following query finds up to five subjects linked to an
+object whose limit is 2.
+
+```sql
+SELECT ?x FROM Map WHERE ?x and ?y AND ?y has_a limit 2 LIMIT 5
+```
+
+The first `and` names the relation.  The second joins two complete patterns.  Omitting `LIMIT 5`
+removes the row cap and keeps the attribute test.  Position determines the meaning of each keyword.
+
 A date clause follows the complete pattern.  For example, if a relation is named `at`, the query
 `SELECT ?place FROM Map WHERE Alice at ?place AT 2024-01-01` uses the first `at` as the relation and
 the second to select a day.  See [Time and context] for how valid time and revision selection work
