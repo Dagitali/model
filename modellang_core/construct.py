@@ -30,8 +30,8 @@ def save_new(
 
     Parameters
     ----------
-    path : Path
-        Location of the source or artifact.
+    path : str or Path
+        Destination for the draft or certificate.
     data : dict
         Structured data to encode as JSON.
 
@@ -86,7 +86,7 @@ class ProofSession:
         )
         self._base = horn_payload(program)
         self._rules = program[2]
-        self._claims = deepcopy(self._base['claims'])
+        self._claims: list[dict[str, Any]] = deepcopy(self._base['claims'])
         self.current = next(
             (i for i, c in enumerate(self._claims, 1) if not self._done(c)),
             1,
@@ -102,7 +102,9 @@ class ProofSession:
         str
             Source lock digest.
         """
-        return self._base['lock']
+        lock = self._base['lock']
+        assert isinstance(lock, str)
+        return lock
 
     @property
     def _active(self: Self) -> dict[str, Any]:
@@ -503,8 +505,8 @@ def select(
 
     Parameters
     ----------
-    key : str
-        Lookup key in the current scope.
+    key : int or str
+        One-based number or unambiguous name.
     names : sequence
         Names available for lookup.
     what : str
@@ -514,9 +516,15 @@ def select(
     -------
     int
         Index into the supplied choices.
+
+    Raises
+    ------
+    ValueError
+        If the selector is invalid or does not identify one choice.
     """
-    key = str(key)
-    if key.isdecimal():
+    if isinstance(key, bool) or not isinstance(key, (int, str)):
+        raise ValueError(f'expected {what} number or name')
+    if isinstance(key, int) or key.isdecimal():
         number = int(key)
         require(1 <= number <= len(names), 'invalid ' + what + ' number')
         return number - 1
@@ -536,7 +544,7 @@ def select(
 HELP = """:help [TOPIC]      list proof commands or explain one
 goals              list obligations and their status
 focus NAME|N       select an obligation
-context            list available facts, assumptions and derived rows
+context            list available facts, assumptions, and derived rows
 choices            list applicable rules with premise rows and conclusions
 apply RULE|N       derive one conclusion
 hint               show a verified next step without applying it
@@ -545,7 +553,7 @@ undo               remove the last step
 reset              remove all steps of this goal
 save PATH          save progress to a new file
 export PATH        write a replayed certificate for all goals
-quit               leave the session"""
+quit               leave proof mode or stop the batch without saving"""
 
 
 # !SECTION
@@ -601,7 +609,7 @@ def describe(
 def execute(
     session: ProofSession,
     line: str,
-) -> None:
+) -> bool:
     """
     Apply an interactive command to the current proof session.
 
@@ -612,22 +620,32 @@ def execute(
     line : str
         Input line to interpret.
 
+    Returns
+    -------
+    bool
+        False for quit, True to continue the session.
+
     Raises
     ------
     ValueError
-        If the requested proof command is unknown.
+        If the command or its arguments are invalid.
     """
-    op, _, arg = line.strip().partition(' ')
-    arg = arg.strip()
+    parts = line.strip().split(maxsplit=1)
+    if not parts:
+        return True
+    op = parts[0]
+    arg = parts[1] if len(parts) > 1 else ''
     if op in ('help', ':help'):
         from .repl_help import lookup
 
         print(lookup(arg, HELP) if arg else HELP)
-        return
+        return True
     if op in ('apply', 'focus', 'save', 'export'):
         require(arg, 'expected an argument for ' + op)
     else:
         require(not arg, 'unexpected argument')
+    if op == 'quit':
+        return False
     if op == 'context':
         for row in session.context():
             print(row['row'], row['statement'], '·', row['source'])
@@ -666,6 +684,7 @@ def execute(
         print('Exported', arg)
     else:
         raise ValueError('unknown command, type :help')
+    return True
 
 
 def command(
@@ -693,12 +712,17 @@ def command(
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument('file', type=Path)
-    parser.add_argument('--resume', type=Path, metavar='SESSION')
+    parser.add_argument(
+        '--resume',
+        type=Path,
+        metavar='SESSION',
+        help='replay a saved draft',
+    )
     parser.add_argument(
         '--do',
         action='append',
         metavar='COMMAND',
-        help='run a command in batch mode, repeatable',
+        help='run one proof command per option, in order, until quit or an error',
     )
     parser.add_argument(
         '--check',
@@ -726,16 +750,14 @@ def command(
         show(session)
         if args.do:
             for line in args.do:
-                execute(session, line)
+                if not execute(session, line):
+                    break
         else:
             print('Type :help for commands. Use context, choices or hint to begin.')
             while True:
                 try:
-                    line = input('proof> ').strip()
-                    if line == 'quit':
+                    if not execute(session, input('proof> ')):
                         break
-                    if line:
-                        execute(session, line)
                 except (EOFError, KeyboardInterrupt):
                     break
                 except (ValueError, OSError) as e:

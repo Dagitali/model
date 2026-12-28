@@ -28,6 +28,7 @@ from .source_syntax import atom as atom
 from .source_syntax import atoms as atoms
 from .source_syntax import document_level as document_level
 from .source_syntax import fields as fields
+from .source_syntax import normalize_newlines
 from .source_syntax import parse_atom as parse_atom
 from .source_syntax import read_atom as read_atom
 from .source_syntax import source_header as source_header
@@ -547,6 +548,7 @@ def parse(
     OSError
         If an imported file cannot be read.
     """
+    source = normalize_newlines(source)
     if document_level(source) >= 3:
         from .modules import link
 

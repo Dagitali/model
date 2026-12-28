@@ -16,7 +16,7 @@ from .declarations import Module, bind
 from .diagnostics import SourceError
 from .logic.horn import ID
 from .module_syntax import split
-from .source_syntax import CURRENT_HEADERS, Node, tree
+from .source_syntax import CURRENT_HEADERS, Node, normalize_newlines, tree
 
 # SECTION: CONSTANTS
 
@@ -77,7 +77,11 @@ def _read_import(
         buffered is not None or dest.is_file(),
         f'missing module {rel}',
     )
-    imported = buffered if buffered is not None else dest.read_text(encoding='utf8')
+    imported = (
+        normalize_newlines(buffered)
+        if buffered is not None
+        else dest.read_text(encoding='utf8')
+    )
     # Keep the original standard-library source and proof hashes for
     # callers using compatibility headers.
     if rel.startswith('std.') and not editable and version not in CURRENT_HEADERS:
@@ -247,7 +251,7 @@ def read_buffer(
         Source text, including an intentionally empty editor buffer.
     """
     text = BUFFERS.get().get(path.resolve())
-    return path.read_text(encoding='utf8') if text is None else text
+    return path.read_text(encoding='utf8') if text is None else normalize_newlines(text)
 
 
 # !SECTION

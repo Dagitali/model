@@ -32,6 +32,25 @@ CURRENT_HEADERS = (SOURCE_VERSION, '0.1.0')
 # SECTION: FUNCTIONS (1 of 2)
 
 
+def normalize_newlines(
+    source: str,
+) -> str:
+    """
+    Match the universal newline handling of UTF-8 source files.
+
+    Parameters
+    ----------
+    source : str
+        Text supplied by an editor or Python caller.
+
+    Returns
+    -------
+    str
+        Source with CRLF and CR converted to LF, preserving final newlines.
+    """
+    return source.replace('\r\n', '\n').replace('\r', '\n')
+
+
 def source_level(
     version: str | None,
 ) -> int:

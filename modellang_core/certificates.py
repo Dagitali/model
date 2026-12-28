@@ -207,7 +207,7 @@ def pack(
     dict
         Envelope containing the payload and digest.
     """
-    doc = json.loads(
+    doc: dict[str, Any] = json.loads(
         json.dumps(
             dict(format='MODEL-Horn/1', payload=payload, sha256=digest(payload)),
         ),
