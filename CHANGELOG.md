@@ -36,6 +36,7 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Keep the same propositional counterexample when switching `model explain` to formal output.
 - Keep truth-table labels independent of import order when several aliases refer to the same
   proposition.  Reject noninteger row and term limits in Python, including booleans and NaN.
 - Read shared module dependencies once per load.  Locate cycles, excessive import depth, and

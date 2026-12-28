@@ -83,10 +83,17 @@ for P while `model explain` calls the argument `INVALID`.
 
 Each numbered deduction cites its supporting steps.  A truth-table check covers conclusions outside
 the named rules.  MODEL checks each claim independently against the axioms, including imported
-axioms.  A proposed lemma is never assumed.  Inconsistent premises are rejected.  Use
-`--level formal` for qualified names and `--max-rows N` to change the default limit of 1,024
-assignments per argument.  The limit counts all distinct propositions in the axioms and the current
-conclusion before filtering assignments.
+axioms.  A proposed lemma is never assumed.  Inconsistent premises are rejected.
+
+MODEL orders propositions by their beginner labels, then tries false before true with the rightmost
+input changing fastest.  Imported names use the declaring namespace.  For example, if `lib` refers
+to namespace `Base` and there are no axioms, the first counterexample to `A iff lib.P` is
+`A = false, Base.P = true`.  With `--level formal`, a local `A` in namespace `Local` appears as
+`Local.A`.  The assignment stays the same.
+
+Use `--max-rows N` with a positive integer to change the default limit of 1,024 assignments per
+argument.  The limit counts all distinct propositions in the axioms and the current conclusion
+before filtering assignments.
 
 A completed explanation returns exit code 0 even when it shows a counterexample.  Invalid input or
 an exceeded limit returns 2.  Propositional explanations use text output.  LaTeX explanations and
