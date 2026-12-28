@@ -185,7 +185,7 @@ class TestLearning(ReplSuite):
         """Handle unsupported theories."""
         self.shell = Repl(EXAMPLES / 'analogy/ecology.model')
         self.send('Is every organism a tree?')
-        self.assert_rejected(':learn', 'positive Horn')
+        self.assert_rejected(':learn', 'signed Horn')
 
     @pytest.mark.parametrize(
         'change',

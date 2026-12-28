@@ -253,7 +253,7 @@ class TestConstructionFiles(FileSuite):
         assert session.current == 2
         assert session.hint() is None
         output = cli_output('construct', path, '--do', 'hint', expected=1)
-        assert 'No proof in positive Horn closure' in output
+        assert 'No proof in signed Horn closure' in output
 
 
 # !SECTION

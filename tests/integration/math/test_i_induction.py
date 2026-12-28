@@ -180,7 +180,7 @@ class TestInduction:
 
     def test_no_horn_certificate(self: Self) -> None:
         """Prevent Horn export for induction evidence."""
-        with pytest.raises(ValueError, match='positive Horn goals only'):
+        with pytest.raises(ValueError, match='signed Horn goals only'):
             certificate(parse(TRIANGULAR))
 
     def test_prove_exit(self: Self) -> None:
