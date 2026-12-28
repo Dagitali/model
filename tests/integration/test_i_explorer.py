@@ -8,6 +8,7 @@ Notes
 Cover proof references, unresolved goals, and escaping in exported views.
 """
 
+import json
 from collections.abc import Mapping
 from typing import Any, Self
 from unittest.mock import patch
@@ -134,6 +135,7 @@ class TestExplorer:
         g = view('search/logic', 'Proofs')
         assert ('bird_animal', 'nonanimal') in pairs(g)
         assert 'step 1' in g['nodes'][0]['detail']
+        assert 'assumption 1 (class:Logic.Bird(?x))' in g['nodes'][0]['detail']
 
     def test_mappings(self: Self) -> None:
         """Display theory mappings."""
@@ -152,6 +154,22 @@ class TestExplorer:
             ('Plant', 'grows_in'),
             ('grows_in', 'Habitat'),
         } <= links
+
+    def test_propositions(self: Self) -> None:
+        """Show proposition declarations without inventing truth values."""
+        source = 'ontology: Signals\nversion: 1\npropositions:\n  - Ready\n'
+        data = explore('signals.model', source=source)
+        (ontology,) = checked_field(data, 'views', list)
+        assert ontology['title'] == 'Ontology'
+        (node,) = ontology['nodes']
+        assert node['kind'] == 'Proposition'
+        assert node['detail'] == 'Signals.Ready'
+        assert not node['status']
+        assert not ontology['edges']
+        assert (
+            view('logic/affirming-the-consequent', 'Proofs')['nodes'][0]['status']
+            == 'UNKNOWN'
+        )
 
     def test_references(self: Self) -> None:
         """Resolve graph references."""
@@ -175,6 +193,30 @@ class TestExplorer:
         source = path.read_text(encoding='utf-8') + 'proofs:\n' + goal
         single = explore(path, source=source)
         assert explore(path, source=source + goal) == single
+
+    @pytest.mark.parametrize(
+        'source',
+        ['search/geometry', 'analogy/transfer', 'analogy/partial'],
+    )
+    def test_snapshot_facts(
+        self: Self,
+        source: str,
+    ) -> None:
+        """
+        Check saved fact locations independently of solver proof choices.
+
+        Parameters
+        ----------
+        source : str
+            Example path without its extension.
+        """
+        graph = view(source, 'Inferences')
+        snapshot = EXAMPLES / 'explorer' / (source.split('/')[-1] + '.html')
+        html = snapshot.read_text(encoding='utf8')
+        facts = [node['detail'] for node in graph['nodes'] if node['kind'] == 'Fact']
+        assert facts
+        for detail in facts:
+            assert json.dumps(detail) in html
 
     def test_transfer(self: Self) -> None:
         """Inspect transferred relationships."""
