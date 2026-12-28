@@ -10,7 +10,7 @@ from collections import deque
 from collections.abc import Iterable, Iterator
 from graphlib import CycleError, TopologicalSorter
 from importlib import import_module
-from importlib.util import resolve_name
+from importlib.util import find_spec, resolve_name
 from pathlib import Path
 from typing import Self
 
@@ -50,6 +50,7 @@ DOMAINS = {
         'horn': 'close',
         'inference': 'extend',
         'modal': 'Checker',
+        'proofs': None,
         'revision': 'Snapshot',
         'truth_tables': 'truth_table',
     },
@@ -458,59 +459,76 @@ class TestArchitecture:
         check_boundaries(root)
 
     @pytest.mark.parametrize(
-        ('domain', 'module', 'symbol'),
+        ('qualified', 'symbol'),
         [
-            (domain, module, symbol)
+            (f'{domain}.{module}', symbol)
             for domain, modules in DOMAINS.items()
             for module, symbol in modules.items()
-        ],
+        ]
+        + [('science', None), ('modal_language', 'encode')],
     )
     def test_domain_contract(
         self: Self,
-        domain: str,
-        module: str,
-        symbol: str,
+        qualified: str,
+        symbol: str | None,
     ) -> None:
         """
-        Require canonical domain imports and mirrored behavioral suites.
+        Require canonical imports and mirrored suites at their current paths.
 
         Parameters
         ----------
-        domain : str
-            Domain subpackage.
-        module : str
-            Existing public import stem.
-        symbol : str
-            Representative class, function, or shared table.
+        qualified : str
+            Module or package path relative to modellang_core.
+        symbol : str or None
+            Representative export, or None for a namespace without exports.
         """
-        core = ROOT / 'modellang_core'
-        relative = Path(*domain.split('.'))
-        qualified = f'{domain}.{module}'
-        package = qualified in DOMAINS
-        source = relative / module
-        expected = source / '__init__.py' if package else source.with_suffix('.py')
+        domain, _, module = qualified.rpartition('.')
         name = f'modellang_core.{qualified}'
+        relative = Path(*qualified.split('.'))
+        package = qualified in DOMAINS
+        source = ROOT / 'modellang_core' / relative
+        expected = source / '__init__.py' if package else source.with_suffix('.py')
         imported = import_module(name)
-        assert imported.__file__ == str(core / expected)
-        assert hasattr(imported, symbol), name
-        previous = relative.parents if domain != 'math.expressions' else ()
-        for parent in previous:
-            assert not (core / parent / f'{module}.py').exists()
+        assert imported.__file__ == str(expected), name
+        if package:
+            assert not source.with_suffix('.py').exists()
+        if symbol is not None:
+            assert hasattr(imported, symbol), name
+        if qualified == 'math.expressions':
+            assert imported.Expression is import_module(f'{name}.parser').Expression
+
+        # Only moved modules have former paths. Expression components and
+        # the proofs namespace were introduced in place.
+        former = {
+            'science': [Path('physical_sciences')],
+            'modal_language': [Path('logic/modal_language')],
+            'math.expressions': [Path('mathematics')],
+        }.get(qualified, [])
+        if domain and domain != 'math.expressions' and qualified != 'logic.proofs':
+            former.extend(parent / module for parent in relative.parent.parents)
+
+        for old in former:
+            obsolete = '.'.join(('modellang_core', *old.parts))
+            assert find_spec(obsolete) is None, obsolete
+
         for layer, prefix in (('unit', 'u'), ('integration', 'i')):
-            # Expression implementations share their package's integration suite.
+            root = ROOT / 'tests' / layer
+            for old in former:
+                suite = root / old.with_name(f'test_{prefix}_{old.name}.py')
+                assert not suite.exists(), suite
+
+            # Expressions share one integration suite. Proofs have one per engine.
             if layer == 'integration' and (
-                qualified == 'math.algebra' or domain == 'math.expressions'
+                qualified in {'math.algebra', 'logic.proofs', 'science'}
+                or domain == 'math.expressions'
             ):
                 continue
-            tests = ROOT / 'tests' / layer
-            suite = relative / f'test_{prefix}_{module}.py'
+            suite = root / relative.with_name(f'test_{prefix}_{module}.py')
             if package and layer == 'unit':
-                assert not (tests / suite).exists()
-                suite = source / 'test_u_init.py'
-            assert (tests / suite.parent / '__init__.py').is_file()
-            assert (tests / suite).is_file(), suite
-            for parent in previous:
-                assert not (tests / parent / f'test_{prefix}_{module}.py').exists()
+                assert not suite.exists(), suite
+                suite = root / relative / 'test_u_init.py'
+            assert (suite.parent / '__init__.py').is_file()
+            assert suite.is_file(), suite
 
     @pytest.mark.parametrize(
         ('sources', 'expected'),
