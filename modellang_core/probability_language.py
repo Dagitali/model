@@ -17,7 +17,6 @@ from pathlib import Path
 
 from .kernel import require
 from .lexical import ID
-from .math.probability import engine
 from .numeric_syntax import NUMBER, number
 from .syntax import parse
 
@@ -246,6 +245,8 @@ def command(
     result: str | dict[str, object]
     try:
         if args.action == 'explain':
+            from .math.probability import engine
+
             _, facts, _, _ = parse(args.file.read_text(encoding='utf8'), args.file)
             schema = getattr(facts, 'schema', {})
             scope = schema.get('namespace', '')
