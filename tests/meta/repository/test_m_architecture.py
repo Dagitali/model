@@ -43,6 +43,7 @@ DOMAINS = {
         'arguments': 'explain_arguments',
         'contexts': 'evaluate',
         'formulas': 'Parser',
+        'frames': 'validate_frame',
         'fuzzy': 'grade',
         'horn': 'close',
         'inference': 'extend',
@@ -229,6 +230,11 @@ def check_boundaries(root: Path) -> None:
         for name, deps in graph.items()
         if name == logic or name.startswith(logic + '.')
     }
+    for route in dependency_paths(eager | internal, [f'{logic}.frames']):
+        if route[-1] in {evaluator, adapter}:
+            raise AssertionError(
+                'Frame construction imports modal evaluation: ' + ' -> '.join(route),
+            )
     output = {f'{root.name}.execution', f'{root.name}.presentation'}
     for route in dependency_paths(internal, [f'{logic}.search']):
         if route[-1] in output:
@@ -509,6 +515,16 @@ class TestArchitecture:
             (
                 {
                     'logic/__init__': '',
+                    'logic/frames': 'from . import helper',
+                    'logic/helper': 'def run():\n    from .modal import Checker',
+                    'logic/modal': '',
+                },
+                'Frame construction imports modal evaluation: modellang_core.logic.frames -> '
+                'modellang_core.logic.helper -> modellang_core.logic.modal',
+            ),
+            (
+                {
+                    'logic/__init__': '',
                     'logic/modal': 'from .helper import describe',
                     'logic/helper': 'def describe():\n    from .modal_language import decode',
                     'logic/modal_language': 'from .modal import parse_formula',
@@ -713,6 +729,7 @@ class TestArchitecture:
         ids=[
             'cycle',
             'indirect-editor',
+            'indirect-frame-evaluator',
             'indirect-modal-adapter',
             'indirect-proof-search',
             'indirect-symbolic-prover',
