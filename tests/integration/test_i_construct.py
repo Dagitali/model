@@ -48,6 +48,12 @@ class TestConstruction:
         program = checked(GEOMETRY.read_text(encoding='utf-8'), GEOMETRY)
         assert doc != certificate(program)
         ProofSession(GEOMETRY).verify(doc)
+        assert 'certificate does not match source' in cli_error(
+            'verify',
+            PROOF,
+            '--against',
+            GEOMETRY,
+        )
 
     def test_ambiguous(self: Self) -> None:
         """Require a unique step selection."""
