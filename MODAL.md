@@ -67,6 +67,12 @@ Otherwise MODEL uses Actual if present, then the first declared world.  Omitted 
 accessibility have no outgoing edges.  The listed graph is fixed and edges are never added to repair
 a frame.
 
+Use `model lint FILE --json` to locate a frame error.  For example, changing the second
+accessibility row above to `Alternative: [Alternative, Missing]` reports an unknown world on that
+row.  MODEL checks that targets exist before testing symmetry or transitivity.  For a missing edge,
+the diagnostic points to the row that needs the edge, or to the world declaration if the row is
+absent.  If the frame comes from an imported module, lint reports that module’s path and line.
+
 ## Valuations and Results
 
 The default **open** valuation admits every assignment consistent with the premises.  A world may
@@ -159,12 +165,14 @@ certificates.
 
 ## Context, Time, and Mathematics
 
-- [structures.model] uses context to import local assumptions and all their ancestors into one
+- [structures.model] uses `context` to import local assumptions and all their ancestors into one
   world.  Sibling assumptions remain isolated.  A context and world must have different names.  The
   numeric angle-sum claims here are assumptions.  No geometry laws are built in.
-- [history.model] uses at with a Gregorian date to load local, positive class memberships from the
+- [history.model] uses `at` with a Gregorian date to load local, positive class memberships from the
   corresponding timeline snapshot, including inherited memberships.  Other predicates and unrelated
-  global facts do not enter a world automatically.  Dates do not create accessibility edges.
+  global facts do not enter a world automatically.  Dates do not create accessibility edges.  A
+  world needs a dated timeline to use `at`.  An invalid date such as `at: 2024-02-30` produces
+  `E001` on that field.
 - [shapes.model] declares a finite domain under modal.  Inclusion means that every listed member
   satisfying the left class satisfies the right class at the same world.  Inclusion requires a
   nonempty domain.  Membership names must lie in that domain if one is specified.  An individual has

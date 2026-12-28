@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Locate modal frame errors at the relevant option, world field, or accessibility row.  Report
+  unknown destinations before checking symmetry and transitivity.
 - Locate invalid context parents, inheritance cycles, malformed assumptions, and mistyped goals at
   the offending declaration.  Clarify which context fields are required.
 - Check for conflicting intersections and disjointness only when both predicates are declared under
