@@ -9,6 +9,8 @@ Include claims that match the samples but fail beyond them.
 """
 
 import json
+import subprocess
+import sys
 from typing import Any, Self
 
 import pytest
@@ -110,6 +112,14 @@ class TestInduction:
         assert record['status'] == 'REFUTED'
         assert record['counterexample']['n'] == 0
 
+    def test_base_conflicts_with_sample(self: Self) -> None:
+        """Locate a mismatch between the base and first observation."""
+        with pytest.raises(
+            ValueError,
+            match='line 8: recurrence conflicts with triangular at index 1',
+        ):
+            parse(TRIANGULAR.replace('base: 1', 'base: 2'))
+
     def test_closed_form(self: Self) -> None:
         """Check a proposed closed form."""
         assert proof(SQUARES)['status'] == 'PROVED'
@@ -190,6 +200,14 @@ class TestInduction:
         assert not success
         assert 'Counterexample' in output
 
+    def test_sampled_cubes(self: Self) -> None:
+        """Prove a cubic candidate with an independently supplied step."""
+        cubes = TRIANGULAR.replace('[1, 3, 6, 10, 15, 21, 28]', '[1, 8, 27, 64, 125]')
+        cubes = cubes.replace('previous + n + 1', 'previous + 3*n^2 + 3*n + 1')
+        record = proof(cubes.replace('triangular', 'cubes'))
+        assert record['status'] == 'PROVED'
+        assert record['statement'] == 'a(n) = n**3 for n >= 1'
+
     def test_shared_structure(self: Self) -> None:
         """Keep proof outcomes independent when claims share equations."""
         source = LIST_SOURCE + (
@@ -207,6 +225,38 @@ class TestInduction:
         }
         assert json.loads(json.dumps(result)) == result
 
+    def test_standalone_imports(self: Self) -> None:
+        """Prove recurrences and trees before loading database clients."""
+        subprocess.run(
+            [
+                sys.executable,
+                '-c',
+                """
+import sys
+import modellang_core as model
+
+for source in sys.argv[1:]:
+    _, facts, _, _ = model.parse(source)
+    record = facts.schema['induction'][facts.schema['namespace']]
+    assert record['proofs'][0]['status'] == 'PROVED'
+    assert 'modellang_core.database' not in sys.modules
+    assert 'modellang_core.query' not in sys.modules
+    if 'sequences:' not in source:
+        assert 'modellang_core.discovery' not in sys.modules
+
+from modellang_core.database import Database
+from modellang_core.discovery import analyze
+
+assert model.Database is Database
+assert model.discover is analyze
+""",
+                SQUARES,
+                TREES,
+                TRIANGULAR,
+            ],
+            check=True,
+        )
+
     def test_standalone_structure(self: Self) -> None:
         """Validate measure equations even without an induction claim."""
         source = LIST_SOURCE.partition('induction:')[0]
@@ -221,6 +271,17 @@ class TestInduction:
         """Check the initial constructor case."""
         invalid = TREES.replace('leaves = branches + 1', 'leaves = branches + 2')
         assert proof(invalid)['counterexample']['constructor'] == 'Leaf'
+
+    def test_structure_invalid_leaf(self: Self) -> None:
+        """Refute an invalid leaf even when the branch step holds."""
+        record = proof(TREES.replace('Leaf: 1', 'Leaf: 2'))
+        assert record['status'] == 'REFUTED'
+        assert record['counterexample'] == {
+            'constructor': 'Leaf',
+            'actual': '2',
+            'claimed': '1',
+        }
+        assert [case['status'] for case in record['cases']] == ['OPEN', 'PROVED']
 
     def test_tree(self: Self) -> None:
         """Prove a tree invariant."""
