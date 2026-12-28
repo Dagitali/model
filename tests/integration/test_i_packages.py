@@ -67,6 +67,19 @@ class TestPackages:
         self.manifest = self.root / MANIFEST
         self.main = self.app / 'src/main.model'
 
+    def generate_docs(self: Self) -> str:
+        """
+        Lock the local lesson and generate its package documentation.
+
+        Returns
+        -------
+        str
+            Markdown for the current entry source and dependencies.
+        """
+        cli_output('lock', self.app, '--offline')
+        cli_output('docs', self.app)
+        return (self.app / 'dist/ontology.md').read_text(encoding='utf8')
+
     def test_cycle(self: Self) -> None:
         """Reject dependency cycles."""
         with (self.base / 'model.toml').open('a') as f:
@@ -90,9 +103,7 @@ class TestPackages:
         """List qualified propositions without claiming a proof succeeded."""
         example = ROOT / 'examples/logic/affirming-the-consequent.model'
         shutil.copyfile(example, self.main)
-        cli_output('lock', self.app, '--offline')
-        cli_output('docs', self.app)
-        docs = (self.app / 'dist/ontology.md').read_text(encoding='utf8')
+        docs = self.generate_docs()
         assert (
             '## Propositions\n\n- `AffirmingTheConsequent.P`\n'
             '- `AffirmingTheConsequent.Q`' in docs
@@ -100,6 +111,37 @@ class TestPackages:
         assert '`theorem AffirmingTheConsequent.converse`' in docs
         assert 'PROVED' not in docs
         assert 'UNKNOWN' in cli_output('test', self.app, expected=1)
+
+    def test_docs_requests(self: Self) -> None:
+        """Preserve query labels, linked conditions, and evaluation names."""
+        with self.main.open('a', encoding='utf8') as source:
+            source.write("""
+queries:
+  polygons:
+    select: ?shape
+    where:
+      - ?shape is_a g.Square
+      - ?shape is_a b.Polygon
+evaluate:
+  quarter: 1 / 4
+""")
+        docs = self.generate_docs()
+        assert (
+            '- `polygons: select ?shape where ?shape is_a Geometry.Square'
+            ' ∧ ?shape is_a Foundation.Polygon`' in docs
+        )
+        assert '- `evaluate quarter`' in docs
+        assert '1/4' not in docs
+        assert 'Lesson.S' in cli_output('test', self.app)
+
+    def test_docs_uncertain(self: Self) -> None:
+        """Identify tentative memberships by their qualified claim labels."""
+        shutil.copyfile(ROOT / 'examples/advanced/socrates.model', self.main)
+        docs = self.generate_docs()
+        assert (
+            '`Example.uncertain_1: possible Example.Socrates is_a Example.Musician`'
+            in docs
+        )
 
     def test_frozen_recovery(self: Self) -> None:
         """Recover dependencies from a frozen lock."""
