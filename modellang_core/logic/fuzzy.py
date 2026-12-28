@@ -11,16 +11,19 @@ import re
 from collections.abc import Sequence
 from fractions import Fraction
 from itertools import pairwise
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ..commands import file_operations, run_report
 from ..contracts import Evaluation
 from ..kernel import require
+from ..lexical import ID
 from ..numeric_syntax import NUMBER, OPS, comparison, number
 from ..routing import is_fuzzy as relevant
 from ..routing import is_probabilistic as probabilistic
-from ..syntax import Node
-from .horn import ID, Program
+from ..source_syntax import Node
+
+if TYPE_CHECKING:
+    from .horn import Program
 
 # SECTION: CONSTANTS
 

@@ -15,6 +15,7 @@ from collections.abc import Collection, Hashable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from typing import Literal
 
+from ..lexical import HORN_TERM
 from ..lexical import ID as ID
 
 # SECTION: TYPE ALIASES (1 OF 2)
@@ -32,8 +33,6 @@ Proof = dict[Atom, Step]
 
 # SECTION: CONSTANTS
 
-
-TERM = rf'(?:\??{ID}|0|[1-9][0-9]*)'
 
 SCIENCE_VERBS = {
     'StdCategory.object_of': ('is an object of', 'is not an object of'),
@@ -500,7 +499,7 @@ def opposite(
 def parse_atom(
     s: str,
     identifier: str = ID,
-    term: str = TERM,
+    term: str = HORN_TERM,
 ) -> Atom:
     """
     Parse one legacy classification or property statement.

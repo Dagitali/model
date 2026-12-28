@@ -9,9 +9,9 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any, Self
 
+from ..lexical import ID, REF, SOURCE_TERM, VARIABLE
 from ..parsing import LOGICAL_ALIASES, TreeParser
-from ..syntax import REF, Node
-from .horn import ID
+from ..source_syntax import Node
 
 if TYPE_CHECKING:
     from ..modules import Module, Signature
@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
 OPERATORS = {**LOGICAL_ALIASES, 'xor': '⊕', 'XOR': '⊕'}
 SECTIONS = {'propositions', 'axioms', 'definitions', 'lemmas', 'theorems'}
-TOKEN = re.compile(rf'<=>|<->|=>|->|!=|[≡∀∃¬∧∨⊕⇒⇔↔→≠=(),.]|\?{ID}|{REF}|0|[1-9][0-9]*')
+TOKEN = re.compile(rf'<=>|<->|=>|->|!=|[≡∀∃¬∧∨⊕⇒⇔↔→≠=(),.]|{SOURCE_TERM}')
 
 
 # !SECTION
@@ -357,7 +357,7 @@ def prepare(
     if 'definitions' not in blocks:
         return
     for key, value, node in blocks['definitions'].mapping():
-        match = re.fullmatch(rf'({ID})\((\?{ID})\)', key)
+        match = re.fullmatch(rf'({ID})\(({VARIABLE})\)', key)
         if not match or not value:
             node.fail('expected NewClass(?x): formula')
         name, var = match.groups()
