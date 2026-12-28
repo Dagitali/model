@@ -150,10 +150,11 @@ probabilitySection = "random_variables", block, variableTable, {variableTable}, 
     | "causal", block, causalGraph, {causalGraph}, DEDENT
     | "bayesian", block, bayesModel, {bayesModel}, DEDENT
     | "claims", block, quotedClaim, {quotedClaim}, DEDENT ;
-exactNumber = ["-"], (decimal | numeral, "/", numeral) ;
-variableTable = id, block, "distribution[", numeral, "]{value,probability}", block,
+(* A denominator must be nonzero. Leading zeros do not change the value. *)
+exactNumber = ["-"], digits, [("." | "/"), digits] ;
+variableTable = id, block, "distribution[", digits, "]{value,probability}", block,
     outcomeRow, {outcomeRow}, DEDENT, DEDENT ;
-jointTable = id, block, "distribution[", numeral, "]{", id, ",", id, ",probability}", block,
+jointTable = id, block, "distribution[", digits, "]{", id, ",", id, ",probability}", block,
     jointRow, {jointRow}, DEDENT, DEDENT ;
 jointRow = exactNumber, ",", exactNumber, ",", exactNumber, NL ;
 outcomeRow = exactNumber, ",", exactNumber, NL ;
@@ -176,9 +177,15 @@ priorRow = id, ":", exactNumber, NL ;
 likelihood = id, block, (priorRow, "not", priorRow | "not", priorRow, priorRow), DEDENT ;
 observation = "-", ["not"], id, NL ;
 quotedClaim = id, ":", ? canonical expression from the probability translator ?, NL ;
-probEvent = ? Boolean fragment of modalFormula without modal operators ?,
-    [ "given", ? Boolean event ? ] ;
-informationInput = id | ? Boolean event over weighted worlds ? ;
+(* Event connectives have the same aliases and precedence as in modalFormula. *)
+eventFormula = eventImplication, {"⇔", eventImplication} ;
+eventImplication = eventDisjunction, ["⇒", eventImplication] ;
+eventDisjunction = eventConjunction, {"∨", eventConjunction} ;
+eventConjunction = eventUnary, {"∧", eventUnary} ;
+eventUnary = "¬", eventUnary | "(", eventFormula, ")" | id, ["(", id, ")"] ;
+probEvent = eventFormula, ["given", eventFormula] ;
+(* A bare name selects a declared variable before a weighted event. *)
+informationInput = eventFormula ;
 probCall = "probability", "(", probEvent, ")"
     | "entropy", "(", informationInput, ")"
     | ("joint_entropy" | "mutual_information"), "(", informationInput, ",", informationInput, ")"
@@ -190,7 +197,7 @@ probCall = "probability", "(", probEvent, ")"
 probTerm = probCall | exactNumber | "(", probExpr, ")" ;
 probProduct = probTerm, {"*", probTerm} ;
 probExpr = probProduct, {("+" | "-"), probProduct} ;
-independence = "independent", "(", ? Boolean event ?, ",", ? Boolean event ?, ")" ;
+independence = "independent", "(", eventFormula, ",", eventFormula, ")" ;
 probGoal = independence | probExpr, comparisonOperator, probExpr ;
 modal = "modal", block, modalField, {modalField}, DEDENT ;
 modalField = "actual", ":", id, NL
