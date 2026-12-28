@@ -6,6 +6,7 @@ Test exact probability values and isolation between calculations.
 
 from fractions import Fraction
 from typing import Self
+from unittest.mock import patch
 
 import pytest
 
@@ -31,6 +32,30 @@ class TestProbabilityValues:
             dict(weights={}, variables={'Coin': {'0': '1/2', '1': '1/2'}}, bayesian={}),
             None,
         )
+
+    def test_inconclusive_event(self: Self) -> None:
+        """Preserve solver uncertainty and retry without a cached mass."""
+        engine = probability.Engine(
+            dict(weights={'A': '1'}, variables={}, bayesian={}),
+            dict(
+                worlds={'A': []},
+                actual='A',
+                valuation='complete',
+                domain=[],
+                edges={'A': []},
+            ),
+        )
+        assert engine.checker is not None
+        with (
+            patch.object(
+                engine.checker,
+                'check',
+                return_value={'status': 'UNKNOWN', 'reason': 'timeout'},
+            ),
+            pytest.raises(ValueError, match='inconclusive at A: timeout'),
+        ):
+            engine.value('probability(Raining)')
+        assert engine.value('probability(Raining)') == 0
 
     @pytest.mark.parametrize(
         ('expression', 'proof', 'diagnostic'),
