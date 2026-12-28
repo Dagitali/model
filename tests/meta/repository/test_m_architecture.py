@@ -48,7 +48,6 @@ DOMAINS = {
         'horn': 'close',
         'inference': 'extend',
         'modal': 'Checker',
-        'modal_language': 'encode',
         'prover': 'Prover',
         'revision': 'Snapshot',
         'search': 'search_proofs',
@@ -215,7 +214,7 @@ def check_boundaries(root: Path) -> None:
                 )
 
     evaluator = f'{root.name}.logic.modal'
-    adapter = f'{root.name}.logic.modal_language'
+    adapter = f'{root.name}.modal_language'
     for route in dependency_paths(graph, [evaluator]):
         if route[-1] == adapter:
             raise AssertionError(
@@ -526,11 +525,11 @@ class TestArchitecture:
                 {
                     'logic/__init__': '',
                     'logic/modal': 'from .helper import describe',
-                    'logic/helper': 'def describe():\n    from .modal_language import decode',
-                    'logic/modal_language': 'from .modal import parse_formula',
+                    'logic/helper': 'def describe():\n    from ..modal_language import decode',
+                    'modal_language': 'from .logic.modal import parse_formula',
                 },
                 'Modal evaluator imports adapter: modellang_core.logic.modal -> '
-                'modellang_core.logic.helper -> modellang_core.logic.modal_language',
+                'modellang_core.logic.helper -> modellang_core.modal_language',
             ),
             (
                 {

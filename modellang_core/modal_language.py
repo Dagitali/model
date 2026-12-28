@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.logic.modal_language` module.
+:mod:`modellang_core.modal_language` module.
 
 Controlled English for modal formula fragments, without inventing a frame.
 """
@@ -13,14 +13,14 @@ from collections import deque
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from ..commands import run_report
-from ..kernel import require
-from ..lexical import ID
-from ..syntax import parse
-from .frames import agent_snapshot
+from .commands import run_report
+from .kernel import require
+from .lexical import ID
+from .logic.frames import agent_snapshot
+from .syntax import parse
 
 if TYPE_CHECKING:
-    from .horn import Program
+    from .logic.horn import Program
 
 # SECTION: CONSTANTS
 
@@ -94,7 +94,7 @@ def encode(
         If the sentence does not match the supported grammar.
     """
 
-    from .modal import parse_formula
+    from .logic.modal import parse_formula
 
     # Each prefix or conditional consumes its own comma before its caller
     # reads the next clause.
@@ -182,7 +182,7 @@ def decode(
     ValueError
         If no supported wording preserves the expression.
     """
-    from .modal import parse_formula
+    from .logic.modal import parse_formula
 
     def clause(
         t: tuple[Any, ...],
@@ -281,7 +281,7 @@ def inspect_frame(
     require(frame, 'expected a modal frame')
     if args == ['agents']:
         return agent_snapshot(frame)
-    from .modal import query
+    from .logic.modal import query
 
     require(len(args) >= 3 and args[0] == 'ask', 'expected agents or ask WORLD FORMULA')
     return query(frame, args[1], ' '.join(args[2:]))

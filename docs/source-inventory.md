@@ -56,6 +56,7 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 | Link declarations | [Module loading] resolves imports. [Declaration binding] binds symbols and invokes domain handlers. [Module preparation] registers induction and probability declarations. |
 | Resolve ontology packages | [resolver.py] selects dependency versions. [package_storage.py] reads locks and stores snapshots. [packages.py] handles project commands, documentation, and archives. |
 | Render signed atoms | [rendering.py] supplies domain vocabulary and positive and negated wording for Horn explanations and evidence. |
+| Translate modal English | [modal_language.py] supplies `encode_modal`, `decode_modal`, the `modal` CLI command, and REPL frame inspection. It uses [modal.py] for formula parsing and queries. |
 | Run interactive sessions | [repl.py] handles commands and edits. [conversation.py] translates controlled English. [repl_help.py] supplies command help and examples. |
 | Search for proofs | [search.py] uses [prover.py] and replays evidence. [search_cli.py] handles arguments, JSON, and exit codes. It shares [presentation.py] with [execution.py] for terminal output. |
 | Construct proofs | [construct.py] manages signed Horn drafts, hints, and replay for the proof prompt, batch commands, and editor [workbench.py]. |
@@ -75,7 +76,7 @@ For math and logic together, run
 
 | Package | Implementation files |
 | --- | --- |
-| [`modellang_core.logic`][logic package] | [arguments.py], [contexts.py], [formulas.py], [frames.py], [fuzzy.py], [horn.py], [inference.py], [modal.py], [modal_language.py], [prover.py], [revision.py], [search.py], [solver.py], [strategies.py], [truth_tables.py] |
+| [`modellang_core.logic`][logic package] | [arguments.py], [contexts.py], [formulas.py], [frames.py], [fuzzy.py], [horn.py], [inference.py], [modal.py], [prover.py], [revision.py], [search.py], [solver.py], [strategies.py], [truth_tables.py] |
 | [`modellang_core.math`][math package] | [algebra.py], [category.py], [induction.py], [information.py], [integers.py], [probability.py], [sequences.py], [symbolic.py] |
 | [`modellang_core.math.expressions`][math.expressions package] | [evaluation.py][math.expressions.evaluation.py], [parser.py][math.expressions.parser.py], [structures.py][math.expressions.structures.py], [validation.py][math.expressions.validation.py] |
 | [`modellang_core.science`][science package] | [astronomy.py], [biology.py], [chemistry.py], [geology.py], [meteorology.py], [physics.py] |
@@ -166,7 +167,6 @@ built archives and test installed clients separately.
 [horn.py]: ../modellang_core/logic/horn.py
 [inference.py]: ../modellang_core/logic/inference.py
 [modal.py]: ../modellang_core/logic/modal.py
-[modal_language.py]: ../modellang_core/logic/modal_language.py
 [prover.py]: ../modellang_core/logic/prover.py
 [revision.py]: ../modellang_core/logic/revision.py
 [search.py]: ../modellang_core/logic/search.py
@@ -187,6 +187,7 @@ built archives and test installed clients separately.
 [probability.py]: ../modellang_core/math/probability.py
 [sequences.py]: ../modellang_core/math/sequences.py
 [symbolic.py]: ../modellang_core/math/symbolic.py
+[modal_language.py]: ../modellang_core/modal_language.py
 [Module loading]: ../modellang_core/module_loading.py
 [Module preparation]: ../modellang_core/modules.py
 [numeric_syntax.py]: ../modellang_core/numeric_syntax.py

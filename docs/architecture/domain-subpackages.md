@@ -93,15 +93,15 @@ package loads `Database` and `discover` on first access.  Both appear in `dir(mo
 before they are cached in the package dictionary.
 
 The logic package groups Horn inference, formulas, truth tables, argument explanations, proof
-strategies, and search with context, modal, and fuzzy reasoning.  The modal language adapter calls
-the frame evaluator.  Probability and fuzzy logic share exact numeric parsing in
-`numeric_syntax.py`.  List readers use `source_syntax.bullets` without importing the context
-evaluator.  `execution.prove` selects a proof plan and reports its outcome.  Search uses the prover
-without a reverse import.  Both `execution.prove` and `search_cli.command` use
-`presentation.format_search` to render reports.  The public `search_proofs` function returns
-evidence without printing it.  Search charges the fresh solver replay to the same per-goal budget
-for proofs and refutations.  Exhaustion before replay leaves the status `UNKNOWN` and the steps and
-selected premises empty.
+strategies, and search with context, modal, and fuzzy reasoning.  The top-level `modal_language`
+adapter calls `logic.modal` for parsing and evaluation.  The evaluator has no dependency on the
+adapter.  Probability and fuzzy logic share exact numeric parsing in `numeric_syntax.py`.  List
+readers use `source_syntax.bullets` without importing the context evaluator.  `execution.prove`
+selects a proof plan and reports its outcome.  Search uses the prover without a reverse import.
+Both `execution.prove` and `search_cli.command` use `presentation.format_search` to render reports.
+The public `search_proofs` function returns evidence without printing it.  Search charges the fresh
+solver replay to the same per-goal budget for proofs and refutations.  Exhaustion before replay
+leaves the status `UNKNOWN` and the steps and selected premises empty.
 
 Horn snapshot comparisons moved from `modellang_core/revision.py` to
 `modellang_core/logic/revision.py`.  Each logic module has a matching suite under both
@@ -128,7 +128,7 @@ imports.  The CLI registry and resource files require separate checks.
 | `modellang_core.logic.horn` | `close` | `lexical`, `rendering` | Package exports, domain modules, and shared engines |
 | `modellang_core.logic.inference` | `extend` | `horn` | `database`, `migration` |
 | `modellang_core.logic.modal` | `Checker` | `frames`, `kernel`, `lexical`, `parsing`, `solver` | `database`, `modal_language`, `modules`, `probability`, `reasoning` |
-| `modellang_core.logic.modal_language` | `encode` | `commands`, `frames`, `horn`, `kernel`, `lexical`, `modal`, `syntax` | Package exports, `repl`, CLI registry |
+| `modellang_core.modal_language` | `encode` | `commands`, `frames`, `horn`, `kernel`, `lexical`, `modal`, `syntax` | Package exports, `repl`, CLI registry |
 | `modellang_core.logic.prover` | `Prover` | `expressions.evaluation`, `horn`, `rendering`, `solver`, `source_syntax`, `strategies`, `symbolic`, `syntax` | Validation, execution, and proof consumers |
 | `modellang_core.logic.revision` | `Snapshot` | `horn`, `kernel`, `learning`, `search`, `syntax`, `validation` | `repl` |
 | `modellang_core.logic.search` | `search_proofs` | `horn`, `prover`, `rendering`, `strategies`, `validation` | Package exports, `analogy`, `conversation`, `database`, `execution`, `explorer`, `revision`, `search_cli` |
@@ -220,7 +220,7 @@ integration suite.
 | Share proof certificates and presentation across domains. The kernel must still run as a standalone file. | `certificates`, `construct`, `kernel`, `lean`, `presentation`, `rendering` | `certificates`, `construct`, `lean` |
 | The package entry points, public SDK contracts, and request execution must stay importable by every client. | `__init__`, `__main__`, `client_requests`, `contracts`, `evidence`, `execution`, `protocol`, `reasoning`, `routing`, `v1` | `reasoning` |
 | Command dispatch, editor services, and interactive sessions span domains. | `cli`, `commands`, `dbcli`, `editor`, `repl`, `repl_help`, `search_cli`, `server`, `workbench` | `editor`, `repl`, `workbench` |
-| Controlled language, document review, and vocabulary services share text and source locations. | `advanced`, `conversation`, `discourse`, `document`, `language`, `semantics`, `vocabulary` | `advanced`, `conversation`, `discourse`, `document`, `language`, `semantics` |
+| Controlled language, document review, and vocabulary services share text and source locations. | `advanced`, `conversation`, `discourse`, `document`, `language`, `modal_language`, `semantics`, `vocabulary` | `advanced`, `conversation`, `discourse`, `document`, `language`, `modal_language`, `semantics` |
 | Learning, discovery, and analogy operate on programs from multiple subjects. | `analogy`, `discovery`, `learning` | `analogy`, `discovery`, `learning` |
 | Persistence, graph exchange, and package management use shared storage and provenance contracts. | `database`, `exchange`, `explorer`, `graphview`, `migration`, `package_storage`, `packages`, `provenance`, `query`, `resolver` | `database`, `explorer`, `migration`, `packages` |
 | The CLI and language server share the runtime version reader. Release tools load it before installation. | `version` | — |

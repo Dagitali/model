@@ -14,7 +14,7 @@ import pytest
 
 from modellang_core import Database, decode_modal, encode_modal, syntax
 from modellang_core.logic.modal import parse_formula, query
-from modellang_core.logic.modal_language import inspect_frame
+from modellang_core.modal_language import inspect_frame
 from tests import EXAMPLES
 from tests.support import checked_field
 from tests.support.cli import cli_error, cli_output, invoke_json
