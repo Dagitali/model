@@ -83,8 +83,10 @@ Python source archive must also carry the matching project version, lockfile, an
 Both archives must contain one matching copy of each Python module, including nested package
 initializers, the `py.typed` marker, standard ontologies, `vocabulary.model`, `elements.csv`, and
 `explorer.html`.  The [release verifier] and [installation tests] share the [Python archive checks].
-These checks compare the files byte for byte with the checkout and verify the selected
-[worked examples] and saved certificates in the source archive before installation.
+These checks compare the files byte for byte with the checkout and reject extra Python modules in
+either archive.  The release verifier matches Python test files in the source archive by their full
+paths, so suites in separate packages can share a filename.  The archive checks also verify the
+selected [worked examples] and saved certificates before installation.
 
 Each distribution gets its own temporary environment outside the checkout.  The [typed client]
 checks [domain imports], validates the chemistry example, and asks SDK v1 about a conjunction and an
