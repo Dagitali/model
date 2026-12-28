@@ -54,6 +54,8 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | Entry point | Calls and responsibilities |
 | --- | --- |
 | `model prove` | `cli.main` calls `execution.run`, also exported as `cli.run`. The CLI translates outcomes into output and process status. |
+| `model truth-table` | `logic.truth_tables.command` validates the ontology and enumerates assignments for the requested formulas independently of the axioms. |
+| `model explain` | `certificates.dispatch` routes propositional claims to `logic.arguments.explain_arguments`, which checks each conclusion against the axioms. Horn explanations use certificate derivations. |
 | `model sdk` | `protocol.serve` reads JSON Lines. `protocol.dispatch` calls the corresponding `v1` operation and preserves the request ID in the response. |
 | Python SDK | `v1.check` uses `validation.checked`. `v1.ask` and `v1.select` use `reasoning._logic` and `execution.bind`. `v1.infer` passes a `Request` to `reasoning.execute`. |
 | Editor | `server` delegates to `editor`. The editor supplies unsaved text through `module_loading.BUFFERS` so imports see open documents before disk contents. |
@@ -147,10 +149,11 @@ For `v1.infer`, trace the request through three steps.
 3. `evidence` adapts the native answer without running inference.  `Result.export` copies the SDK
    payload, preserving empty projections.  `render` formats that payload for terminal clients.
 
-An interrupted logical search returns `INCONCLUSIVE` and its reason.  A modal solver can return
-`UNKNOWN` with a timeout reason.  Preserve both the engine's status and the reason.  The CLI returns
-status 1 for either unproved claim.  Displayed evidence is separate from the portable Horn
-certificate verified by the standalone kernel.
+When the logical solver cannot decide a necessary check, it returns `INCONCLUSIVE` with a reason.  A
+modal timeout can produce `UNKNOWN` with a reason.  The separate `model search` command also reports
+`UNKNOWN` when it exhausts its solver budget before replay.  Preserve both the status and the
+reason.  An unresolved proof request exits with status 1.  Displayed evidence is separate from the
+portable Horn certificate verified by the standalone kernel.
 
 ### Validation and Replay
 
