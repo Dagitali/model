@@ -348,9 +348,11 @@ def from_toon(
             raise ValueError('invalid TOON table ' + name)
         for _ in range(int(m[1])):
             line = next(lines, '')
-            if not line.startswith('  '):
+            if not line:
                 raise ValueError('missing TOON row')
-            yield json.loads('[' + line.strip() + ']')
+            if not line.startswith('  ') or line[2:3].isspace():
+                raise ValueError('expected exactly two spaces before a TOON row')
+            yield json.loads('[' + line[2:] + ']')
 
     terms: list[U | BNode | L] = []
     g = Graph()
