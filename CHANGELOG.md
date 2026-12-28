@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Preserve modal prefix scope and nested implications when translating controlled English.  Specify
+  modal operator precedence and associativity in the grammar.
 - Locate modal frame errors at the relevant option, world field, or accessibility row.  Report
   unknown destinations before checking symmetry and transitivity.
 - Locate invalid context parents, inheritance cycles, malformed assumptions, and mistyped goals at

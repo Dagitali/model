@@ -132,6 +132,7 @@ Inspect the vocabulary and the statements before treating a translation as knowl
 | Write rules, compact tables, or typed modules | [Native grammar] and [modules] |
 | Understand syntax, scope, precedence, and results | [Language reference] and [EBNF] |
 | Explain a deduction or find a counterexample | [Propositional logic] |
+| Translate necessity, possibility, and conditional statements | [Modal English] |
 | Compare numeric, modal, and logical claims | [Unified reasoning] |
 | Check containment, adjacency, or intersection | [Spatial rules] |
 | Explore measurements or a scientific ontology | [SI] and [science examples] |
@@ -152,6 +153,7 @@ variable bindings, and import paths.  Use a file for imports so the resolver has
 [Native grammar]: LANGUAGE.md
 [Lean]: LEAN.md
 [Propositional logic]: LOGIC.md#explaining-arguments
+[Modal English]: MODAL.md#controlled-english
 [modules]: MODULES.md
 [controlled language]: NATURAL_LANGUAGE.md
 [Proofs]: PROOFS.md

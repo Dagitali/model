@@ -130,11 +130,12 @@ is an input error because Bob is outside the declared domain.  Class inclusion s
 nonempty domain, and agent names must be declared even inside a nested formula that reaches no
 worlds.
 
-Prefix operators bind most tightly, followed by ∧, ∨, ⇒, ⇔.  Implication associates to the right.
-Use parentheses to make nesting clear.  ASCII forms include not, and, or, implies, iff, !, &, |, ->,
-and <->.  Atoms are Boolean names, unary membership such as Teacher(Alice), class inclusion such as
-Square ⊆ Rectangle, or comparisons between a named integer and a literal.  Use subset_of for ASCII
-inclusion.  Names are case-sensitive.
+Prefix operators bind most tightly, followed by `∧`, `∨`, `⇒`, and `⇔`.  Implication associates to
+the right.  The other binary connectives associate to the left.  For example, `P ⇒ Q ⇒ R` means
+`P ⇒ (Q ⇒ R)`.  ASCII forms include `not`, `and`, `or`, `implies`, `iff`, `!`, `&`, `|`, `->`, `=>`,
+`<->`, and `<=>`.  Atoms are Boolean names, unary membership such as `Teacher(Alice)`, class
+inclusion such as `Square ⊆ Rectangle`, or comparisons between a named integer and a literal.  Use
+`subset_of` for ASCII inclusion.  Names are case-sensitive.
 
 ## Frame Validity and Countermodels
 
@@ -202,6 +203,17 @@ uv run model modal encode 'Necessarily, every square is a rectangle.'
 uv run model modal decode '¬◇Student(Alice)'
 uv run model modal roundtrip 'If it rains, the ground must be wet.'
 ```
+
+The position of a modal prefix determines its scope.  Compare these two round trips.
+
+```sh
+uv run model modal roundtrip 'If necessarily, P, then Q.'
+uv run model modal roundtrip 'Necessarily, if P, then Q.'
+```
+
+The first sentence gives `(□P ⇒ Q)`.  Only the premise is necessary.  The second gives
+`□(P ⇒ Q)`.  The entire implication is necessary.  In a nested conditional, each `then` completes
+the innermost unfinished `if`.  For example, “If P, then if Q, then R.” gives `(P ⇒ (Q ⇒ R))`.
 
 These commands translate one formula fragment.  Supply the frame and domain in the ontology where
 the formula is used.  The round trip verifies the normalized syntax tree.  In Python use
