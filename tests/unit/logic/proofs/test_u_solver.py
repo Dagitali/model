@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.logic.test_u_solver` module.
+:mod:`tests.unit.logic.proofs.test_u_solver` module.
 
 Test solver scopes, support labels, and inconclusive claim checks.
 """
@@ -10,7 +10,7 @@ from unittest.mock import patch
 import pytest
 import z3  # type: ignore[import-untyped]
 
-from modellang_core.logic.solver import check_claim
+from modellang_core.logic.proofs.solver import check_claim
 
 # SECTION: TESTS
 

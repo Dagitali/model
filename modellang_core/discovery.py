@@ -25,7 +25,7 @@ from .syntax import Facts
 if TYPE_CHECKING:
     from .database import Database
     from .logic.horn import Proof, Rule
-    from .logic.prover import Prover
+    from .logic.proofs.prover import Prover
     from .modules import Module
 
 # SECTION: CONSTANTS
@@ -455,7 +455,7 @@ def discover(
             raise ValueError('name at least two classes')
     rows = []
     if prove:
-        from .logic.prover import Prover
+        from .logic.proofs.prover import Prover
 
         prover = Prover(facts, rules)
         prover.consistent()
@@ -617,7 +617,7 @@ def analyze(
         raise ValueError('discovery requires a typed ontology')
     base, _ = validated_closure(facts, rules)
     if not prove and not question:
-        from .logic.prover import Prover
+        from .logic.proofs.prover import Prover
 
         Prover(facts, rules).consistent()
     return discover(facts, rules, base, prove or bool(question), question)

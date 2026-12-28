@@ -151,9 +151,9 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [execution]: modellang_core/execution.py
 [kernel]: modellang_core/kernel.py
 [logic]: modellang_core/logic/horn.py
-[prover]: modellang_core/logic/prover.py
-[proof search]: modellang_core/logic/search.py
-[strategies]: modellang_core/logic/strategies.py
+[prover]: modellang_core/logic/proofs/prover.py
+[proof search]: modellang_core/logic/proofs/search.py
+[strategies]: modellang_core/logic/proofs/strategies.py
 [module loading]: modellang_core/module_loading.py
 [module syntax]: modellang_core/module_syntax.py
 [modules]: modellang_core/modules.py

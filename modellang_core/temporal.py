@@ -14,7 +14,7 @@ from itertools import pairwise
 from typing import TYPE_CHECKING
 
 from .lexical import ID
-from .logic.solver import check_claim, core_labels
+from .logic.proofs.solver import check_claim, core_labels
 from .source_syntax import Node, bullets
 
 if TYPE_CHECKING:
@@ -380,7 +380,7 @@ def link(
     if not events:
         return
     from .logic.horn import close, verify
-    from .logic.prover import Prover
+    from .logic.proofs.prover import Prover
     from .modules import validate
 
     cuts = sorted({1, END} | {i for bounds, _, _ in events for i in bounds})

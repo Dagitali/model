@@ -64,6 +64,10 @@ package's unit tests, including `test_u_init.py`, and its dedicated integration 
 | `science` | Astronomy, biology, chemistry, geology, meteorology, and physics | `python -m pytest tests/unit/science tests/integration/science` |
 | `tech` | Computer science search contracts | `python -m pytest tests/unit/tech tests/integration/tech` |
 
+Run `python -m pytest tests/unit/logic/proofs tests/integration/logic/proofs` for the prover,
+bounded search, solver operations, and proof strategies.  The parent logic suites also cover Horn
+closure, formula parsing, and truth tables.
+
 For one module, pair the matching filenames from the [move inventory].  For example, run
 `python -m pytest tests/unit/science/test_u_physics.py tests/integration/science/test_i_physics.py`.
 Expression unit tests mirror the package under `tests/unit/math/expressions/`.  CLI and SDK call

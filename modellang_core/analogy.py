@@ -24,7 +24,7 @@ from .syntax import Facts
 if TYPE_CHECKING:
     import z3
 
-    from .logic.prover import Prover
+    from .logic.proofs.prover import Prover
 
 # SECTION: TYPE ALIASES
 
@@ -231,7 +231,7 @@ class Theory:
             file=self.path.name,
             sha256=hashlib.sha256(text.encode()).hexdigest(),
         )
-        from .logic.prover import Prover
+        from .logic.proofs.prover import Prover
 
         self.prover = Prover(facts, rules)
         self.types = {k: 'class' for k in self.prover.classes}
@@ -533,7 +533,7 @@ def check(
     dict
         Verdict and selected proof metadata.
     """
-    from .logic.search import solve
+    from .logic.proofs.search import solve
 
     row = solve(prover, 'obligation', '', expr)
     return {k: row[k] for k in ('status', 'method', 'selected', 'reason')}
@@ -923,7 +923,7 @@ def transfer_analogy(
     ValueError
         If verification fails or the plan transfers no goals.
     """
-    from .logic.search import run_search
+    from .logic.proofs.search import run_search
     from .validation import checked
 
     report, target = read_plan(plan)

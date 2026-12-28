@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.logic.prover` module.
+:mod:`modellang_core.logic.proofs.prover` module.
 
 Classical first-order entailment for MODEL using the Z3 Python bindings.
 """
@@ -11,16 +11,16 @@ from itertools import product
 from math import prod
 from typing import TYPE_CHECKING, Any, Literal, Self, cast
 
-from ..math import symbolic
-from ..rendering import render
-from ..source_syntax import source_level
-from .horn import Atom, Rule, variables
+from ...math import symbolic
+from ...rendering import render
+from ...source_syntax import source_level
+from ..horn import Atom, Rule, variables
 from .solver import core_labels
 
 if TYPE_CHECKING:
     import z3  # type: ignore[import-untyped]
 
-    from ..syntax import Facts
+    from ...syntax import Facts
     from .strategies import Plan
 
 # SECTION: CLASSES
@@ -53,7 +53,8 @@ class Prover:
             import z3
         except ImportError:
             raise ValueError(
-                'First-order reasoning requires Z3. Install with python3 -m pip install z3-solver',
+                'First-order reasoning requires Z3. '
+                'Install with python3 -m pip install z3-solver',
             ) from None
         self.z = z3
         self.has_math = hasattr(facts, 'math_values')
@@ -279,7 +280,7 @@ class Prover:
         if op == 'symbolic':
             return symbolic.formula(t, z)
         if op == 'math':
-            from ..math.expressions.evaluation import evaluate
+            from ...math.expressions.evaluation import evaluate
 
             result = evaluate(t[1], self.math_values, z=z)
             if isinstance(result, bool):

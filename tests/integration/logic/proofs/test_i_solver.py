@@ -1,5 +1,5 @@
 """
-:mod:`tests.integration.logic.test_i_solver` module.
+:mod:`tests.integration.logic.proofs.test_i_solver` module.
 
 Check source labels in proofs from independent solver clients.
 """

@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self, TypedDict, TypeGuard
 
 from .lexical import ID, NATURAL
-from .logic.prover import Prover
+from .logic.proofs.prover import Prover
 from .source_syntax import CURRENT_HEADERS, tree
 from .source_syntax import Node as Node
 from .syntax import Facts, append_section, parse, serialize

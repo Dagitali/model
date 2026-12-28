@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.logic.solver` module.
+:mod:`modellang_core.logic.proofs.solver` module.
 
 Check signed claims and recover premise labels from a caller's Z3 solver.
 """

@@ -35,12 +35,15 @@ from modellang_core.logic import (
     horn,
     inference,
     modal,
-    prover,
     revision,
-    strategies,
     truth_tables,
 )
-from modellang_core.logic import (
+from modellang_core.logic.proofs import (
+    prover,
+    solver,
+    strategies,
+)
+from modellang_core.logic.proofs import (
     search as proof_search,
 )
 from modellang_core.logic.truth_tables import truth_table
@@ -96,6 +99,9 @@ assert encode_modal('Alice might be a teacher.') == '◇Teacher(Alice)'
 assert encode_modal(decode_modal('◇Teacher(Alice)')) == '◇Teacher(Alice)'
 assert encode_modal is modal_language.encode and decode_modal is modal_language.decode
 assert search_proofs is proof_search.search_proofs
+assert callable(solver.check_claim)
+for stem in ('prover', 'search', 'solver', 'strategies'):
+    assert find_spec(f'modellang_core.logic.{stem}') is None
 assert truth_table is truth_tables.truth_table
 assert Expression is expressions.Expression is parser.Expression
 assert callable(evaluation.evaluate) and callable(validation.setup)

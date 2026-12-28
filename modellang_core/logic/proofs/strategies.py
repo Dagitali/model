@@ -1,22 +1,22 @@
 """
-:mod:`modellang_core.logic.strategies` module.
+:mod:`modellang_core.logic.proofs.strategies` module.
 
 Compile proof plans and verify local obligations against the linked theory.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from types import ModuleType
+from typing import TYPE_CHECKING, Any, Protocol, Self
 
-from ..kernel import require
-from ..math.expressions import Expression
-from ..syntax import Node
+from ...kernel import require
+from ...math.expressions import Expression
+from ...syntax import Node
 
 if TYPE_CHECKING:
-    import z3
+    import z3  # type: ignore[import-untyped]
 
-    from ..modules import Module
-    from .prover import Prover
+    from ...modules import Module
 
 # SECTION: TYPE ALIASES
 
@@ -36,6 +36,56 @@ type Plan = tuple[
 
 
 METHODS = {'direct', 'contradiction', 'contraposition', 'induction'}
+
+
+# !SECTION
+
+
+# SECTION: PROTOCOLS
+
+
+class ProofContext(Protocol):
+    """Expose the solver state and premise operations needed by strategies."""
+
+    z: ModuleType
+    solver: z3.Solver
+    math_values: dict[str, Any]
+
+    def add(
+        self: Self,
+        label: str,
+        expr: z3.BoolRef,
+    ) -> None:
+        """
+        Register a proved lemma as a tracked premise.
+
+        Parameters
+        ----------
+        label : str
+            Source label for the premise.
+        expr : z3.BoolRef
+            Proved formula.
+        """
+        ...
+
+    def try_unsat(
+        self: Self,
+        expr: z3.BoolRef,
+    ) -> tuple[bool | None, str]:
+        """
+        Check an obligation in a temporary solver scope.
+
+        Parameters
+        ----------
+        expr : z3.BoolRef
+            Constraint to test against the premises.
+
+        Returns
+        -------
+        tuple
+            Verdict and explanation, with None for solver uncertainty.
+        """
+        ...
 
 
 # !SECTION
@@ -134,7 +184,7 @@ def collect(
 
 
 def build(
-    prover: Prover,
+    prover: ProofContext,
     tree: tuple[Any, ...],
     goal: z3.BoolRef,
     plan: dict[str, Any],
@@ -144,7 +194,7 @@ def build(
 
     Parameters
     ----------
-    prover : Prover
+    prover : ProofContext
         Reasoning context with the current premises.
     tree : object
         Parsed expression to traverse.
@@ -158,7 +208,7 @@ def build(
     tuple
         Method, initial context, assumptions, and obligations.
     """
-    from ..math.expressions.evaluation import evaluate
+    from ...math.expressions.evaluation import evaluate
 
     z = prover.z
     method = plan['method']
@@ -213,7 +263,8 @@ def build(
         elif method == 'structural_induction':
             y = z.FreshInt('right')
             intro.append(
-                'Construct a binary tree from two subtrees of arbitrary nonnegative sizes.',
+                'Construct a binary tree from two subtrees of '
+                'arbitrary nonnegative sizes.',
             )
             assumptions.extend([y >= 0, claim, formula(predicate, {v: y})])
             claim = formula(predicate, {v: x + y + 1})
@@ -247,7 +298,7 @@ def build(
 
 
 def verify(
-    prover: Prover,
+    prover: ProofContext,
     kind: str,
     label: str,
     goal: z3.BoolRef,
@@ -258,7 +309,7 @@ def verify(
 
     Parameters
     ----------
-    prover : Prover
+    prover : ProofContext
         Reasoning context with the current premises.
     kind : str
         Category of declaration or operation.
@@ -391,7 +442,8 @@ def verify(
             return False
         if method == 'induction':
             line(
-                'The base and successor cases establish the claim for every natural number.',
+                'The base and successor cases establish the claim for '
+                'every natural number.',
             )
         if method == 'contradiction':
             line('The negated claim is inconsistent with the premises.')

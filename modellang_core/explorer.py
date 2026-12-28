@@ -16,7 +16,7 @@ from typing import Any, Self
 
 from .analogy import formula, local
 from .logic.horn import Atom, Program, close
-from .logic.search import run_search
+from .logic.proofs.search import run_search
 from .module_loading import read_buffer
 from .rendering import render
 from .syntax import tree

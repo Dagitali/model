@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .logic.horn import Atom, Index, Program, Proof, Rule, close, verify
-from .logic.prover import Prover
+from .logic.proofs.prover import Prover
 from .modules import validate
 from .source_syntax import normalize_newlines
 from .syntax import Facts, parse
