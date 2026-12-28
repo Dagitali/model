@@ -130,6 +130,74 @@ class _ModalParser(TreeParser):
 # !SECTION
 
 
+# SECTION: PROTECTED FUNCTIONS
+
+
+def _formulas(
+    node: Node,
+    locations: list[tuple[Node, str, bool]],
+    *,
+    inline: str = '',
+    complete: bool = False,
+) -> list[str]:
+    """
+    Collect formulas with their source rows and valuation restrictions.
+
+    Parameters
+    ----------
+    node : Node
+        Declaration containing a list of formulas.
+    locations : list
+        Source rows to check once all agents have been collected.
+    inline : str, optional
+        Bracketed names in a world's facts field.
+    complete : bool, optional
+        Restrict world premises to signed atoms and memberships.
+
+    Returns
+    -------
+    list of str
+        Original expressions for the frame and its evidence.
+    """
+    if inline:
+        with node.locate_errors():
+            texts = array(inline)
+        rows = [node] * len(texts)
+    else:
+        texts = list(bullets(node))
+        rows = node.children
+    for row, text in zip(rows, texts, strict=True):
+        locations.append((row, text, complete))
+    return texts
+
+
+def _signed_atom(
+    tree: tuple[Any, ...],
+) -> tuple[Any, ...]:
+    """
+    Check a complete valuation premise and strip its optional negation.
+
+    Parameters
+    ----------
+    tree : tuple
+        Parsed world premise.
+
+    Returns
+    -------
+    tuple
+        Boolean atom or membership for the explicit valuation.
+    """
+    atom = tree[1] if tree[0] == '¬' else tree
+    require(
+        atom[0] in ('atom', 'member'),
+        'complete worlds accept only signed Boolean facts',
+    )
+    return atom
+
+
+# !SECTION
+
+
 # SECTION: FUNCTIONS (1 of 2)
 
 
@@ -246,6 +314,7 @@ def collect(
                 )
             options[key] = value
             option_nodes[key] = row
+    locations: list[tuple[Node, str, bool]] = []
     worlds = {}
     rows = {}
     allowed = {'facts', 'context', 'at'}
@@ -263,11 +332,12 @@ def collect(
         premises: list[list[str]] = []
         if 'facts' in data:
             value, row = data['facts']
-            if value:
-                with row.locate_errors():
-                    items = array(value)
-            else:
-                items = list(bullets(row))
+            items = _formulas(
+                row,
+                locations,
+                inline=value,
+                complete=options.get('valuation') == 'complete',
+            )
             premises.extend([name + ' fact', item] for item in items)
         if 'context' in data:
             ctx, row = data['context']
@@ -328,9 +398,9 @@ def collect(
             if w in module.contexts:
                 continue
             node.check(w in worlds and node.children, 'unknown proof world ' + w)
-            frame['goals'].extend([w, s] for s in bullets(node))
+            frame['goals'].extend([w, s] for s in _formulas(node, locations))
     if 'laws' in blocks:
-        frame['laws'] = list(bullets(blocks['laws']))
+        frame['laws'] = _formulas(blocks['laws'], locations)
     if 'counterfactuals' in blocks:
         for label, _, node in blocks['counterfactuals'].mapping():
             node.check(re.fullmatch(ID, label), 'invalid scenario name')
@@ -342,9 +412,11 @@ def collect(
                 'expected assuming and infer',
             )
             base = d['from'][0] if 'from' in d else actual
-            node.check(base in worlds, 'unknown scenario origin')
+            if 'from' in d:
+                d['from'][1].check(base in worlds, 'unknown scenario origin')
             policy = d['select'][0] if 'select' in d else None
-            node.check(
+            selection = d['select'][1] if 'select' in d else node
+            selection.check(
                 policy == 'accessible' or (policy is None and 'rules' in d),
                 'declare select: accessible or local rules',
             )
@@ -353,9 +425,24 @@ def collect(
                 select=policy,
             )
             for k in ('assuming', 'infer', 'rules'):
-                scenario[k] = list(bullets(d[k][1])) if k in d else []
-                node.check(k not in d or scenario[k], 'expected nonempty ' + k)
+                if k in d:
+                    row = d[k][1]
+                    row.check(row.children, 'expected nonempty ' + k)
+                    scenario[k] = _formulas(row, locations)
+                else:
+                    scenario[k] = []
             frame['scenarios'][label] = scenario
+    # References depend on the complete frame. Independent goals and laws
+    # may assign different sorts to a name. Evaluation checks shared scopes.
+    if locations:
+        checker = Checker(frame, law=True)
+        for row, text, complete in locations:
+            checker.sorts.clear()
+            with row.locate_errors():
+                tree = parse_formula(text)
+                if complete:
+                    _signed_atom(tree)
+                checker.validate_references(tree)
     return frame
 
 
@@ -534,12 +621,7 @@ class Checker:
                 for label, text in items:
                     tree = parse_formula(text)
                     if frame['valuation'] == 'complete':
-                        atom = tree[1] if tree[0] == '¬' else tree
-                        require(
-                            atom[0] in ('atom', 'member'),
-                            'complete worlds accept only signed Boolean facts',
-                        )
-                        self.explicit.add((w, self.key(atom)))
+                        self.explicit.add((w, self.key(_signed_atom(tree))))
                     self.premises.append(
                         (f'{w} / {label} / {text}', self.eval(w, tree)),
                     )
@@ -606,16 +688,19 @@ class Checker:
 
         Returns
         -------
-        object
-            Relation governing the current modal operator.
+        dict
+            Accessible worlds indexed by the starting world.
         """
         kind = 'knowledge' if t[0] == 'knows' else 'belief'
-        agents = self.frame.get('agents', {})
+        agents: dict[str, dict[str, dict[str, list[str]]]] = self.frame.get(
+            'agents',
+            {},
+        )
         require(t[1] in agents, 'unknown agent ' + t[1])
         require(kind in agents[t[1]], f'{t[1]} has no {kind} relation')
         return agents[t[1]][kind]
 
-    def _validate_references(
+    def validate_references(
         self: Self,
         t: tuple[Any, ...],
     ) -> None:
@@ -645,7 +730,7 @@ class Checker:
             )
         for child in t[1:]:
             if isinstance(child, tuple):
-                self._validate_references(child)
+                self.validate_references(child)
 
     def eval(
         self: Self,
@@ -667,7 +752,7 @@ class Checker:
         z3.ExprRef
             Constraint for the formula in this world.
         """
-        self._validate_references(t)
+        self.validate_references(t)
         return self._translate(w, t)
 
     def _translate(
