@@ -261,10 +261,17 @@ variable    = "?", identifier ;
 name        = identifier, [ ".", identifier ] ;
 ```
 
-Identifiers, imports, numeric syntax, and relationship declarations follow MODULES.md.  Quantified
-variables range over individuals.  Compare like sorts.  Attribute values can be literal Booleans or
-numerals.  General scalar quantifiers, arithmetic expressions, and functions are outside this
-version.
+Identifiers, imports, numeric syntax, and relationship declarations follow [MODULES.md].  In this
+grammar, quantified variables range over individuals.  Compare like sorts.  Attribute values can be
+literal Booleans or numerals.
+
+For example, with class `A` declared, `∀ ?x. ∃ ?x. A(?x)` reuses a bound variable.  MODEL reports
+`expected fresh bound variable, found ?x`.  Use a distinct name for the inner variable, as in
+`∀ ?x. ∃ ?y. A(?y)`.
+
+Single-line axioms, lemmas, and theorems also accept [mathematical expressions].  The domain in
+`∀ ?x: Natural. ?x = ?x` selects numeric quantification.  Use `∀ ?x ∈ {1, 2}. ?x = ?x` to quantify
+over a finite set.
 
 ## Meaning of a Result
 
@@ -336,3 +343,6 @@ existentially quantified.
 - Exit status 0 means success.  Status 1 indicates unproved obligations.  Status 2 indicates an
   input, schema, dependency, consistency, or query error.  Basic controlled English covers a subset
   of MODEL.
+
+[mathematical expressions]: MATHEMATICS.md#arithmetic-and-quantification
+[MODULES.md]: MODULES.md
