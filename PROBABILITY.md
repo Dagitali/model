@@ -90,7 +90,9 @@ assumed in this mode.  Conditional probabilities require concrete weights.
 [Dice] declares a table under `random_variables` with the header
 `distribution[6]{value,probability}:`.  The row count must match, numeric outcomes must be distinct,
 and probabilities must form a distribution.  Outcomes can be negative.  Each table is a separate
-marginal distribution.
+marginal distribution.  MODEL compares outcomes by exact value, so `1/2` and `0.5` count as
+duplicates.  A malformed number points to its row.  If the probabilities do not sum to one,
+`model lint FILE --json` reports the exact total at the table header.
 
 | Expression | Definition | Fair die |
 | --- | --- | --- |
@@ -106,16 +108,27 @@ that trigger an alarm, the probability of a defect is 0.019 / 0.068 = 19/68.
 
 ```sh
 uv run model probability explain examples/probability/manufacturing.model 'posterior(Manufacturing)' --digits 6
+uv run model probability explain examples/probability/manufacturing.model '1 - posterior(Manufacturing)'
 ```
+
+The first command gives the exact posterior `19/68` and its six-digit approximation `0.279412`.  The
+second gives the probability that the item is good **given the same alarm**, `49/68`.  Both reports
+identify the method as `exact Bayes` and show the same update.
 
 Each named Bayesian model declares one binary hypothesis in `priors` and repeats its name under
 `infer`.  Supply likelihoods for both branches for each observation.  List observed events under
-`evidence`.  A negative observation such as `- not Alarm` uses complementary likelihoods.  Multiple
-distinct observations require `conditionally_independent: true`, an explicit assumption of
-conditional independence within each branch.  Duplicate or contradictory evidence and zero total
-likelihood are rejected.  The optional inline `source` records the origin of the inputs.  The
-calculation trace preserves the exact inputs and updates.  With `--digits 6`, the command displays
-`0.279412` alongside the exact value `19/68`.  Both values share one update trace.
+`evidence`.  Replacing `- Alarm` with `- not Alarm` changes the evidence.  MODEL uses complementary
+likelihoods and computes a defect probability of `1/932` when the alarm stays silent.  To verify
+this variation with `model prove`, also change the expected value under `prove` from `19/68` to
+`1/932`.
+
+Multiple distinct observations require `conditionally_independent: true`, an explicit assumption of
+conditional independence within each branch.  Duplicate or contradictory evidence and observations
+with zero probability are rejected.  The optional inline `source` records the origin of the inputs.
+Lint diagnostics identify the offending prior, likelihood, observation, or inference target.
+
+In Python, the distribution and Bayesian steps returned in a calculation trace are snapshots.
+Editing them leaves the model and subsequent calculations unchanged.
 
 ## English and Historical Queries
 

@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Keep edits to returned distributions and Bayesian traces from changing later calculations.
+  Identify Bayesian updates in compound expressions and locate invalid inputs at their source.
 - Locate world weight errors in the declaring module and report the exact total for an invalid
   distribution.  Distinguish inconclusive solver checks from events left open by the facts.
 - Isolate returned modal alternatives, agent relations, and countermodels so editing a Python result
