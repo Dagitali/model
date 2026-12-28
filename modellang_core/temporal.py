@@ -280,7 +280,7 @@ def temporal_theory(
         Returns
         -------
         tuple
-            Verdict and available supporting labels.
+            Verdict and supporting labels or the reason for uncertainty.
 
         Raises
         ------
