@@ -10,10 +10,12 @@ import re
 from collections.abc import Generator, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Never, Self
+from typing import TYPE_CHECKING, Never, Self
 
-from .logic.horn import ID, Atom
-from .logic.horn import parse_atom as read_atom
+from .lexical import ID
+
+if TYPE_CHECKING:
+    from .logic.horn import Atom
 
 # SECTION: CONSTANTS
 
@@ -135,6 +137,8 @@ def parse_atom(
     tuple
         Predicate, subject, and object.
     """
+    from .logic.horn import parse_atom as read_atom
+
     return read_atom(text, REF, TERM)
 
 
