@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any
 from ..lexical import ID
 from ..parsing import COMPARISONS
 from ..source_syntax import Node, bullets
+from .solver import check_claim, core_labels
 
 if TYPE_CHECKING:
     import z3
@@ -96,8 +97,6 @@ def evaluate(
         If inheritance, assumptions, or proof requests are invalid.
     """
     import z3 as z
-
-    from .prover import check_claim, core_labels
 
     results = []
     if locations is None:
