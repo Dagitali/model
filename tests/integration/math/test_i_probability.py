@@ -160,6 +160,20 @@ class TestProbability:
         assert engine.value('variance(Die)') == F(35, 12)
         assert engine.value('standard_deviation(Die)') ** 2 == F(35, 12)
 
+    def test_distribution_snapshot(self: Self) -> None:
+        """Keep returned distributions separate from the outcome table."""
+        engine = probability_engine(DICE)
+        result = engine.result('expectation(Die)')
+        checked_field(result['trace'][0], 'distribution', dict).clear()
+        assert engine.value('expectation(Die)') == F(7, 2)
+
+    def test_distribution_total(self: Self) -> None:
+        """Locate the exact mass discrepancy on the distribution header."""
+        source = DICE.replace('3, 1/6', '3, 0')
+        (error,) = invoke_json(list, 'lint', '-', '--json', source=source, expected=2)
+        assert error['source'].strip() == 'distribution[6]{value,probability}:'
+        assert 'sum to 1, found 5/6' in error['message']
+
     def test_english(self: Self) -> None:
         """Translate probability statements."""
         samples = [
@@ -266,6 +280,41 @@ prove:
             with pytest.raises(ValueError, match='expected probability'):
                 db.query(query, plan=plan)
 
+    @pytest.mark.parametrize(
+        ('example', 'original', 'replacement'),
+        [
+            (DICE, '1, 1/6', '1, 1/0'),
+            (DICE, '2, 1/6', 'bad, 1/6'),
+            (FACTORY, 'Defective: 0.02', 'Defective: 1.1'),
+            (FACTORY, 'not Defective: 0.05', 'not Defective: -1'),
+            (FACTORY, '- Alarm', '- Missing'),
+            (FACTORY, '- Defective', '- Other'),
+        ],
+        ids=['mass', 'outcome', 'prior', 'likelihood', 'evidence', 'infer'],
+    )
+    def test_model_diagnostics(
+        self: Self,
+        example: str,
+        original: str,
+        replacement: str,
+    ) -> None:
+        """
+        Identify the rejected table row or Bayesian input.
+
+        Parameters
+        ----------
+        example : str
+            Valid probability model.
+        original : str
+            Declaration to replace.
+        replacement : str
+            Invalid declaration to locate.
+        """
+        source = example.replace(original, replacement, 1)
+        (error,) = invoke_json(list, 'lint', '-', '--json', source=source, expected=2)
+        assert error['code'] == 'E001'
+        assert source.splitlines()[error['line'] - 1].strip() == replacement
+
     def test_multiple_evidence(self: Self) -> None:
         """Combine multiple observations."""
         s = FACTORY.replace(
@@ -304,6 +353,41 @@ prove:
         assert trace['source'] == 'Illustrative inspection model'
         steps = checked_field(trace, 'steps', list)
         assert steps[0]['normalizer'] == '17/250'
+
+    @pytest.mark.parametrize(
+        ('expression', 'expected'),
+        [
+            ('(posterior(Manufacturing))', '19/68'),
+            ('1 - posterior(Manufacturing)', '49/68'),
+        ],
+    )
+    def test_posterior_method(
+        self: Self,
+        expression: str,
+        expected: str,
+    ) -> None:
+        """
+        Recognize Bayesian updates anywhere in a calculation.
+
+        Parameters
+        ----------
+        expression : str
+            Calculation involving the manufacturing posterior.
+        expected : str
+            Exact result of the calculation.
+        """
+        result = probability_engine(FACTORY).result(expression)
+        assert result['value'] == expected
+        assert result['method'] == 'exact Bayes'
+
+    def test_posterior_snapshot(self: Self) -> None:
+        """Preserve Bayesian updates across edits to a returned trace."""
+        engine = probability_engine(FACTORY)
+        expression = 'posterior(Manufacturing)'
+        first = engine.result(expression)
+        checked_field(first['trace'][0], 'steps', list)[0]['prior'] = '0'
+        second = engine.result(expression)
+        assert checked_field(second['trace'][0], 'steps', list)[0]['prior'] == '1/50'
 
     def test_probability_cli(self: Self) -> None:
         """Preserve exact fractions across all three translation commands."""
