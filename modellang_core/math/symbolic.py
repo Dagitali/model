@@ -6,25 +6,23 @@ Typed open mathematical constraints and propositions in MODEL.
 
 from __future__ import annotations
 
-import re
+from collections.abc import Iterator
 from types import ModuleType
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
-from ..logic.horn import ID
-from ..syntax import Node
+from ..lexical import ID
 
 if TYPE_CHECKING:
-    import z3
-
-    from ..modules import Module
+    import z3  # type: ignore[import-untyped]
 
 # SECTION: CONSTANTS
 
 
-INT = rf'(?:{ID}|-?(?:0|[1-9][0-9]*))'
+POSITIVE = r'[1-9][0-9]*'
+INT = rf'(?:{ID}|-?(?:0|{POSITIVE}))'
 PATTERNS = {
     'gt': (rf'({INT}) > ({INT})', 'ii'),
-    'divides': (rf'([1-9][0-9]*) ∣ ({INT})', 'ii'),
+    'divides': (rf'({POSITIVE}) ∣ ({INT})', 'ii'),
     'member': (rf'({INT}) ∈ ({ID})', 'is'),
     'subset': (rf'({ID}) ⊆ ({ID})', 'ss'),
     'even': (rf'Even\(({INT})\)', 'i'),
@@ -41,59 +39,8 @@ PATTERNS = {
 # SECTION: FUNCTIONS
 
 
-def collect(
-    module: Module,
-    blocks: dict[str, Node],
-) -> None:
-    """
-    Collect symbolic declarations and validate their constraints.
-
-    Parameters
-    ----------
-    module : Module
-        Module whose declarations are in scope.
-    blocks : dict
-        Source sections indexed by header.
-
-    Raises
-    ------
-    ValueError
-        If a constraint is unsupported or ill-typed.
-    """
-    types: dict[str, str] = {}
-    labels = {r[1] for r in module.formulas} | {
-        module.namespace + '.' + r.name for r in module.program[2]
-    }
-    for section, kind in (('constraints', 'axiom'), ('goals', 'theorem')):
-        if section not in blocks:
-            continue
-        for key, expr, node in blocks[section].mapping():
-            label = module.namespace + '.' + key
-            node.check(
-                re.fullmatch(ID, key) and label not in labels,
-                'invalid or duplicate formula name',
-            )
-            labels.add(label)
-            for op, (pattern, sorts) in PATTERNS.items():
-                if m := re.fullmatch(pattern, expr):
-                    terms = []
-                    for t, sort in zip(m.groups(), sorts, strict=False):
-                        if re.fullmatch(ID, t):
-                            node.check(
-                                t not in module.symbols
-                                and types.setdefault(t, sort) == sort,
-                                f'conflicting type for {t}',
-                            )
-                            t = module.namespace + '.' + t
-                        terms.append(t)
-                    module.formulas.append((kind, label, ('symbolic', op, *terms)))
-                    break
-            else:
-                raise ValueError(f'line {node.line}: unsupported constraint {expr}')
-
-
 def formula(
-    tree: tuple[Any, ...],
+    tree: tuple[str, ...],
     z: ModuleType,
 ) -> z3.BoolRef:
     """
@@ -108,10 +55,10 @@ def formula(
 
     Returns
     -------
-    z3.ExprRef
+    z3.BoolRef
         Constraint for the requested relation.
     """
-    _, op, *names = tree
+    op = tree[1]
 
     def term(
         t: str,
@@ -122,9 +69,9 @@ def formula(
 
         Parameters
         ----------
-        t : object
+        t : str
             Term or expression subtree being processed.
-        sort : object
+        sort : str
             Expected symbolic type of the term.
 
         Returns
@@ -140,7 +87,7 @@ def formula(
             'b': z.Bool,
         }[sort]('symbol:' + t)
 
-    args = [term(t, s) for t, s in zip(names, PATTERNS[op][1], strict=False)]
+    args = [term(t, s) for t, s in operands(tree)]
     a = args[0]
     if op == 'prop':
         return a
@@ -163,6 +110,25 @@ def formula(
         '⊕': lambda: z.Xor(a, b),
         '∧': lambda: z.And(a, b),
     }[op]()
+
+
+def operands(
+    tree: tuple[str, ...],
+) -> Iterator[tuple[str, str]]:
+    """
+    Pair each bound operand with its declared solver sort.
+
+    Parameters
+    ----------
+    tree : tuple of str
+        Symbolic tag, operator, and qualified names or integer literals.
+
+    Returns
+    -------
+    iterator of tuple
+        Operand and sort pairs in source order.
+    """
+    return zip(tree[2:], PATTERNS[tree[1]][1], strict=True)
 
 
 # !SECTION
