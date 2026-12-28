@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+#
+# docs.yml
+# MODEL
+#
+# Copyright © 2026 Dagitali LLC. All rights reserved.
+#
+# Validate documentation against the proposed merge.
+#
+# Maintainer Notes
+# - Keep all PR targets and paths eligible. Code changes can invalidate examples.
+# - Run the same documentation checks that contributors use locally.
+
+name: Documentation
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+  merge_group:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    name: Check documentation and examples
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the proposed merge
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # Pinned v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: ./.github/actions/setup-python-project
+        with:
+          python-version: '3.13'
+          install: 'false'
+
+      - name: Install and verify locked quality tools
+        run: make setup
+
+      - name: Check guides and run complete MODEL examples
+        run: make docs
