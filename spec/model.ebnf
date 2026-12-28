@@ -193,7 +193,10 @@ probExpr = probProduct, {("+" | "-"), probProduct} ;
 independence = "independent", "(", ? Boolean event ?, ",", ? Boolean event ?, ")" ;
 probGoal = independence | probExpr, comparisonOperator, probExpr ;
 modal = "modal", block, modalField, {modalField}, DEDENT ;
-modalField = ("actual" | "system" | "valuation"), ":", id, NL | "domain", ":", modalList, NL ;
+modalField = "actual", ":", id, NL
+           | "system", ":", ("K" | "D" | "T" | "B" | "S4" | "S5"), NL
+           | "valuation", ":", ("open" | "complete"), NL
+           | "domain", ":", modalList, NL ;
 modalList = "[", [id, {",", id}], "]" ;
 worlds = "worlds", block, world, {world}, DEDENT ;
 world = id, block, worldField, {worldField}, DEDENT ;
@@ -209,7 +212,9 @@ agentAlternatives = "[", id, {",", id}, "]" ;
 successors = id, ":", modalList, NL ;
 counterfactuals = "counterfactuals", block, scenario, {scenario}, DEDENT ;
 scenario = id, block, scenarioField, {scenarioField}, DEDENT ;
-scenarioField = ("from" | "select"), ":", id, NL | ("assuming" | "rules" | "infer"), modalBody ;
+(* Each scenario needs assuming and infer, plus rules or select or both. *)
+scenarioField = "from", ":", id, NL | "select", ":", "accessible", NL
+              | ("assuming" | "rules" | "infer"), modalBody ;
 laws = "laws", modalBody ;
 modalBody = block, modalBullet, {modalBullet}, DEDENT ;
 modalBullet = "-", modalFormula, NL ;
