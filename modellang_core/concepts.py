@@ -10,8 +10,9 @@ import re
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
-from .logic.horn import ID, Atom, Proof, Rule, trace
-from .syntax import REF, Facts, Node, fields
+from .lexical import ID, NATURAL, REF
+from .logic.horn import Atom, Proof, Rule, trace
+from .syntax import Facts, Node, fields
 
 if TYPE_CHECKING:
     from .modules import Module
@@ -114,7 +115,7 @@ def definition(
                 facts.slots[key] = (owner, val)
             else:
                 n.check(
-                    re.fullmatch(r'true|false|0|[1-9][0-9]*', val),
+                    re.fullmatch(rf'true|false|{NATURAL}', val),
                     'expected Boolean or natural number',
                 )
                 facts.fixed.append((owner, key, val))

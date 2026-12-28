@@ -9,8 +9,8 @@ from __future__ import annotations
 import re
 
 from .declarations import Module
+from .lexical import ID
 from .logic.formulas import SECTIONS
-from .logic.horn import ID
 from .math import expressions
 from .routing import is_fuzzy, is_probabilistic
 from .source_syntax import CURRENT_HEADERS, Node, source_header, source_level, tree

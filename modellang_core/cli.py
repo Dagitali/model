@@ -23,7 +23,8 @@ from pathlib import Path
 from .diagnostics import error, lint
 from .execution import execute_commands as execute_commands
 from .execution import run as run
-from .logic.horn import ID, TERM, Atom
+from .lexical import HORN_TERM, ID
+from .logic.horn import Atom
 from .syntax import (
     CURRENT_HEADERS,
     document_level,
@@ -71,14 +72,17 @@ def encode(
         if m := re.fullmatch(rf'Every ({ID}) is (?:a|an) ({ID})\.', s):
             a, b = m.groups()
             out = f'rule english_{n}: if ?x is a {a} then ?x is a {b}.'
-        elif m := re.fullmatch(rf'Every ({ID}) has ({ID}) ({TERM})\.', s):
+        elif m := re.fullmatch(rf'Every ({ID}) has ({ID}) ({HORN_TERM})\.', s):
             a, p, y = m.groups()
             out = f'rule english_{n}: if ?x is a {a} then ?x has {p} {y}.'
-        elif m := re.fullmatch(rf'Is ({TERM}) (?:a|an) ({ID})\?', s):
+        elif m := re.fullmatch(rf'Is ({HORN_TERM}) (?:a|an) ({ID})\?', s):
             out = f'prove {m[1]} is a {m[2]}.'
-        elif m := re.fullmatch(rf'Does ({TERM}) have ({ID}) ({TERM})\?', s):
+        elif m := re.fullmatch(rf'Does ({HORN_TERM}) have ({ID}) ({HORN_TERM})\?', s):
             out = f'prove {m[1]} has {m[2]} {m[3]}.'
-        elif re.fullmatch(rf'{TERM} (?:is (?:a|an) {ID}|has {ID} {TERM})\.', s):
+        elif re.fullmatch(
+            rf'{HORN_TERM} (?:is (?:a|an) {ID}|has {ID} {HORN_TERM})\.',
+            s,
+        ):
             out = s.replace(' is an ', ' is a ')
         else:
             raise ValueError(f'line {n}: unsupported English sentence')

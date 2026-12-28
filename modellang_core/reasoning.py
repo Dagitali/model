@@ -22,9 +22,9 @@ from .conversation import answer
 from .evidence import Result as Result
 from .evidence import render as render
 from .execution import bind, project
+from .lexical import ID as ID
 from .logic import fuzzy, modal
 from .logic.formulas import Parser
-from .logic.horn import ID as ID
 from .math import probability
 from .routing import ENGINES as ENGINES
 from .routing import MEASURES as MEASURES

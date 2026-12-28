@@ -13,13 +13,16 @@ from collections.abc import Iterator
 from fractions import Fraction
 from graphlib import CycleError, TopologicalSorter
 from itertools import product
-from typing import Any, TypedDict
+from typing import TYPE_CHECKING, Any, TypedDict
 
 from .commands import file_operations, run_report
 from .kernel import require
-from .logic.horn import ID, Program
+from .lexical import ID
 from .numeric_syntax import number
-from .syntax import Node
+from .source_syntax import Node
+
+if TYPE_CHECKING:
+    from .logic.horn import Program
 
 # SECTION: CLASSES
 

@@ -10,13 +10,16 @@ import re
 from collections.abc import Collection
 from dataclasses import dataclass, field
 from functools import partial
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 from .advanced import concept
 from .conversation import translate
 from .kernel import require
 from .language import NUMBERS, key
-from .logic.horn import ID, Program
+from .lexical import ID
+
+if TYPE_CHECKING:
+    from .logic.horn import Program
 
 # SECTION: TYPE ALIASES
 

@@ -12,16 +12,14 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Never, Self
 
-from .lexical import ID
+from .lexical import ID as ID
+from .lexical import REF as REF
+from .lexical import SOURCE_TERM
 
 if TYPE_CHECKING:
     from .logic.horn import Atom
 
 # SECTION: CONSTANTS
-
-
-REF = rf'{ID}(?:\.{ID})?'
-TERM = rf'(?:\?{ID}|{REF}|0|[1-9][0-9]*)'
 
 
 SOURCE_VERSION = '1'
@@ -139,7 +137,7 @@ def parse_atom(
     """
     from .logic.horn import parse_atom as read_atom
 
-    return read_atom(text, REF, TERM)
+    return read_atom(text, REF, SOURCE_TERM)
 
 
 # !SECTION
@@ -392,11 +390,11 @@ def atom(
         if body.startswith(('¬', 'not ')):
             raise ValueError('expected one negation per literal')
         return opposite(atom(body))
-    if m := re.fullmatch(rf'({TERM}) is_a ({REF})', text):
+    if m := re.fullmatch(rf'({SOURCE_TERM}) is_a ({REF})', text):
         return 'isa', m[1], m[2]
-    if m := re.fullmatch(rf'({TERM}) has_a ({REF}) ({TERM})', text):
+    if m := re.fullmatch(rf'({SOURCE_TERM}) has_a ({REF}) ({SOURCE_TERM})', text):
         return parse_atom(f'{m[1]} has {m[2]} {m[3]}')
-    if m := re.fullmatch(rf'({TERM}) ({REF}|⊆|∈) ({TERM})', text):
+    if m := re.fullmatch(rf'({SOURCE_TERM}) ({REF}|⊆|∈) ({SOURCE_TERM})', text):
         x, p, y = m.groups()
         if p not in {'isa', 'has_a', 'is_a', 'has', 'is'}:
             return ({'⊆': 'subset_of', '∈': 'member_of'}.get(p, p), x, y)

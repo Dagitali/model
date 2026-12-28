@@ -12,8 +12,9 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from .kernel import require
-from .logic.horn import ID, trace
-from .syntax import REF, TERM, source_level
+from .lexical import ID, REF, SOURCE_TERM, VARIABLE
+from .logic.horn import trace
+from .source_syntax import source_level
 
 if TYPE_CHECKING:
     from .database import Database
@@ -21,14 +22,14 @@ if TYPE_CHECKING:
 # SECTION: CONSTANTS
 
 
-PATTERN = re.compile(rf'({TERM}) (?:has_a )?({REF})([+]?) ({TERM})')
+PATTERN = re.compile(rf'({SOURCE_TERM}) (?:has_a )?({REF})([+]?) ({SOURCE_TERM})')
 JOINED = re.compile(rf'{PATTERN.pattern}(?P<join> (?i:AND) | *∧ *)')
 SELECT = re.compile(
     rf'SELECT (.+?) FROM ({ID})(?: AS OF ([0-9]+))? WHERE (.+)',
     re.I | re.ASCII,
 )
 CLAUSES = re.compile(
-    rf'(?: ORDER BY (\?{ID})(?: (ASC|DESC))?)?(?: LIMIT ([0-9]+))?$',
+    rf'(?: ORDER BY ({VARIABLE})(?: (ASC|DESC))?)?(?: LIMIT ([0-9]+))?$',
     re.I | re.ASCII,
 )
 

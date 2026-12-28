@@ -9,13 +9,14 @@ from functools import partial
 
 from .advanced import concept, statement
 from .certificates import certificate
-from .logic.horn import ID, Command, Program
+from .lexical import ID, NATURAL
+from .logic.horn import Command, Program
 from .presentation import explain
 
 # SECTION: CONSTANTS
 
 
-VALUE = rf'(?:{ID}|0|[1-9][0-9]*)'
+VALUE = rf'(?:{ID}|{NATURAL})'
 ENGLISH_HELP = """# Add class and property rules, facts, and explicit denials.
 Every square is a rectangle.
 Every rectangle has 4 sides.
@@ -67,11 +68,11 @@ def translate(
 
     if m := match(rf'How many ({ID}) does ({ID}) have\?'):
         return 'select', f'?value where {m[2]} has_a {m[1]} ?value'
-    if m := match(rf'Does ({ID}) have (0|[1-9][0-9]*) ({ID})\?'):
+    if m := match(rf'Does ({ID}) have ({NATURAL}) ({ID})\?'):
         return 'prove', f'{m[1]} has_a {m[3]} {m[2]}'
-    if m := match(rf'(?:Every|Each) ({ID}) has (0|[1-9][0-9]*) ({ID})\.'):
+    if m := match(rf'(?:Every|Each) ({ID}) has ({NATURAL}) ({ID})\.'):
         return 'rule', f'?x is_a {concept(m[1])} ⇒ ?x has_a {m[3]} {m[2]}'
-    if m := match(rf'({ID}) has (0|[1-9][0-9]*) ({ID})\.'):
+    if m := match(rf'({ID}) has ({NATURAL}) ({ID})\.'):
         return 'fact', f'{m[1]} has_a {m[3]} {m[2]}'
     if match(r'.* (?:have|has) (?:a|an|no|not) .+'):
         raise ValueError('Give an explicit property and value.')
