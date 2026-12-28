@@ -62,7 +62,7 @@ class Parser(TreeParser):
         ValueError
             If the text contains an unexpected token.
         """
-        self.propositional = False
+        self.prefer_logic_error = False
         self.proposition_names: dict[str, str] = {}
         self.module = module
         self.signatures = signatures
@@ -168,6 +168,8 @@ class Parser(TreeParser):
         if op == '¬':
             return ('¬', self.primary())
         if op in ('∀', '∃'):
+            if self.peek(1) in ('.', ','):
+                self.prefer_logic_error = True
             names = []
             while True:
                 v = self.take()
@@ -199,7 +201,7 @@ class Parser(TreeParser):
                 return ('bool', t == 'true')
             if not re.fullmatch(REF, t):
                 raise ValueError(f'expected proposition, found {t}')
-            self.propositional = True
+            self.prefer_logic_error = True
             name = self.module.resolve(t, 'proposition')
             self.proposition_names[name] = min(t, self.proposition_names.get(name, t))
             return ('proposition', name)
@@ -215,6 +217,22 @@ class Parser(TreeParser):
         if p == 'has_a':
             p = self.take()
         return self.predicate(p, [t, self.take()])
+
+    def references_logic(self: Self) -> bool:
+        """
+        Identify logical declarations in an ambiguous statement.
+
+        Returns
+        -------
+        bool
+            Whether the tokens refer to local or imported logical symbols.
+        """
+        for token in self.tokens:
+            alias, dot, key = token.rpartition('.')
+            owner = self.module.imports.get(alias) if dot else self.module
+            if owner and owner.symbols.get(key) in ('class', 'individual', 'predicate'):
+                return True
+        return False
 
 
 # !SECTION
@@ -278,7 +296,7 @@ def parse_statement(
     signatures: dict[str, Signature],
 ) -> tuple[Any, ...]:
     """
-    Try closed logic before math, retaining errors for bare propositions.
+    Try closed logic before math, retaining errors for logical statements.
 
     Parameters
     ----------
@@ -311,7 +329,7 @@ def parse_statement(
         try:
             return ('math', Expression(value, module).parse())
         except ValueError:
-            if parser and parser.propositional:
+            if parser and (parser.prefer_logic_error or parser.references_logic()):
                 raise error from None
             raise
 
