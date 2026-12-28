@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Reject proposition declarations in strict RDF export, graph generation, and comparison.  Report
+  omitted proposition names when exporting or viewing a partial graph with `--project`.
 - Show declared propositions and the contents of local proof assumptions in the graph explorer.
   Refresh source line references in the three offline examples.
 - Render named queries with their projections and conditions in `model docs`.  Include evaluation

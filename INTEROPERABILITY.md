@@ -121,10 +121,32 @@ disabled.
 
 Export links typed modules into one graph.  Import returns a flat MODEL document.  Comments, module
 layout, original rule names, proof requests, queries, theorem goals, and computation commands are
-source features.  Keep the original .model files for these.  General rules, first-order axioms,
-definitions, and mathematical data exceed the graph profile.  Export and graph reject them by
-default.  Use `--project` on those commands to omit unsupported premises with a warning on standard
-error.  A projected graph can entail fewer conclusions.
+source features.  Keep the original `.model` files for these.
+
+The RDF profile excludes proposition declarations, general rules, axioms, definitions, mathematical
+data, and tentative memberships.  By default, `model export` and `model graph` reject these inputs.
+Use `--project` to omit unsupported declarations and premises with a warning on standard error.
+Explicit negative facts and negative literals in Horn rules still prevent RDF export and graph
+generation, even with `--project`.
+
+For example, add this section to a copy of [geometry.model] named `signals.model`.
+
+```yaml
+propositions:
+  - Ready
+```
+
+```sh
+uv run model export signals.model --project > projected.ttl
+uv run model import projected.ttl > projected.model
+uv run model diff examples/interop/geometry.model projected.model
+```
+
+The warning names `Geometry.Ready`.  The comparison reports the original geometry graph as
+equivalent to the projection.  The proposition is absent from the restored source.  A projection can
+entail fewer conclusions.  If only the ontology header remains, the graph lacks the class, property,
+or individual required for import.  To inspect propositions directly, use `model explore` on the
+original source.
 
 ### TOON Layout
 
@@ -143,8 +165,9 @@ properties, inherited memberships, and shared property values.  It includes sign
 validation bounds.  It ignores local names, declaration order, and redundant consequences.  The
 added and removed arrays describe changes in this closure.  Metadata arrays track labels and
 evidence separately.  A source-only change leaves equivalent true.  This finite comparison covers
-the graph profile only.  It does not decide arbitrary first-order or OWL equivalence.  Diff rejects
-unsupported premises.  Exit code zero indicates successful comparison even if the sets differ.
+the graph profile only.  It does not decide arbitrary first-order or OWL equivalence.  `model diff`
+rejects unsupported declarations and premises in either input and has no `--project` option.  Exit
+code zero indicates successful comparison even if the sets differ.
 
 ### Format References
 
