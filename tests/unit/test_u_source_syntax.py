@@ -29,6 +29,15 @@ class TestSourceSyntax:
         with pytest.raises(ValueError, match='line 4: use two spaces'):
             source_syntax.tree('classes:\n# comment\n\n   - Tile\n')
 
+    def test_nested_diagnostic(self: Self) -> None:
+        """Keep the child's location when validating a whole declaration."""
+        (section,) = source_syntax.tree('items:\n  - First\n').children
+        with (
+            pytest.raises(ValueError, match='^line 2: invalid item$'),
+            section.locate_errors(),
+        ):
+            section.children[0].fail('invalid item')
+
     def test_tree(self: Self) -> None:
         """Keep a URI fragment while stripping a trailing comment."""
         assert syntax.Node is source_syntax.Node
