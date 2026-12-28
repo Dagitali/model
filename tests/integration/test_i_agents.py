@@ -17,6 +17,7 @@ import pytest
 from modellang_core import Database, decode_modal, encode_modal, syntax
 from modellang_core.logic import modal
 from modellang_core.logic.modal import parse_formula, query
+from modellang_core.logic.modal_language import inspect_frame
 from tests import EXAMPLES
 from tests.support import checked_field
 from tests.support.cli import cli_error, cli_output, invoke_json
@@ -114,6 +115,22 @@ class TestAgent(SubtestSuite, FileSuite):
         cli_output('modal', 'agents', '--help')
         cli_error('modal', 'ask', FILE, 'Actual', 'Eve knows P')
 
+    def test_countermodel_snapshot(self: Self) -> None:
+        """Keep edits to a countermodel out of the frame and its trace."""
+        frame = modal_frame(BASE.replace('modal:', 'modal:\n  domain: [Alice]'))
+        result = query(frame, 'Actual', 'Bob knows Raining')
+        assert result['status'] == 'REFUTED'
+        witness = checked_field(result, 'countermodel', dict)
+        witness['accessibility']['Actual'].append('Dry')
+        witness['domain'].clear()
+        witness['agents']['Bob']['knowledge']['Actual'].remove('Dry')
+        assert frame['edges']['Actual'] == []
+        assert frame['domain'] == ['Alice']
+        assert witness['agents']['Bob']['knowledge']['Dry'] == ['Actual', 'Dry']
+        steps = checked_field(result, 'alternatives', list)
+        assert steps[0]['worlds'] == ['Actual', 'Dry']
+        assert query(frame, 'Actual', 'Bob knows Raining')['status'] == 'REFUTED'
+
     def test_english(self: Self) -> None:
         """Translate statements about agents."""
         assert (
@@ -146,6 +163,15 @@ class TestAgent(SubtestSuite, FileSuite):
             )
             with self.subtests.test(edges=edges), expectation:
                 collect_agents(tree(src), edges)
+
+    def test_inspection_snapshot(self: Self) -> None:
+        """Editing a uniform belief row must not affect any other row."""
+        program = syntax.parse(BASE)
+        agents = inspect_frame(program, ['agents'])
+        belief = agents['Bob']['belief']
+        belief['Actual'].clear()
+        assert belief['Dry'] == ['Dry']
+        assert inspect_frame(program, ['agents'])['Bob']['belief']['Actual'] == ['Dry']
 
     def test_laws(self: Self) -> None:
         """Check modal laws for agents."""
@@ -224,6 +250,15 @@ class TestAgent(SubtestSuite, FileSuite):
         assert query(modal_frame(src), 'Dry', 'Raining')['status'] == 'PROVED'
         with pytest.raises(ValueError, match='inconsistent'):
             modal_frame(src.replace('facts: [Cloudy]', 'facts:\n      - not Raining'))
+
+    def test_query_snapshot(self: Self) -> None:
+        """Editing one trace must not change a later knowledge verdict."""
+        frame = modal_frame(BASE)
+        result = query(frame, 'Actual', 'Bob knows Raining')
+        assert result['status'] == 'REFUTED'
+        steps = checked_field(result, 'alternatives', list)
+        steps[0]['worlds'].remove('Dry')
+        assert query(frame, 'Actual', 'Bob knows Raining')['status'] == 'REFUTED'
 
     def test_repl(self: Self) -> None:
         """Query beliefs in an interactive session."""
