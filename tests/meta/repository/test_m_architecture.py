@@ -149,6 +149,16 @@ def check_boundaries(root: Path) -> None:
         if CLIENTS.intersection(route[-1].split('.')[1:]):
             raise AssertionError('Reasoning imports client: ' + ' -> '.join(route))
 
+    translator = f'{root.name}.math.symbolic'
+    orchestration = {
+        f'{root.name}.logic.{name}' for name in ('prover', 'search', 'strategies')
+    }
+    for route in dependency_paths(graph, [translator]):
+        if route[-1] in orchestration:
+            raise AssertionError(
+                'Symbolic translation imports proof engine: ' + ' -> '.join(route),
+            )
+
     evaluator = f'{root.name}.logic.modal'
     adapter = f'{root.name}.logic.modal_language'
     for route in dependency_paths(graph, [evaluator]):
@@ -446,6 +456,17 @@ class TestArchitecture:
                 'modellang_core.logic.strategies -> modellang_core.logic.search',
             ),
             (
+                {
+                    'math/__init__': '',
+                    'math/symbolic': 'from . import helper',
+                    'math/helper': 'def run():\n    from ..logic.prover import Prover',
+                    'logic/__init__': '',
+                    'logic/prover': '',
+                },
+                'Symbolic translation imports proof engine: modellang_core.math.symbolic -> '
+                'modellang_core.math.helper -> modellang_core.logic.prover',
+            ),
+            (
                 {'prover': 'from .cli import main', 'cli': ''},
                 'Reasoning imports client: modellang_core.prover -> modellang_core.cli',
             ),
@@ -545,6 +566,7 @@ class TestArchitecture:
             'indirect-editor',
             'indirect-modal-adapter',
             'indirect-proof-search',
+            'indirect-symbolic-prover',
             'cli',
             'kernel-core',
             'kernel-third-party',
