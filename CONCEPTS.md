@@ -73,7 +73,7 @@ class block accepts the following fields.  List entries are conjunctive.  Each f
 | Form | Meaning |
 | --- | --- |
 | `is: [A, B]` | Every member belongs to both A and B. This is multiple inheritance. |
-| `has: ` followed by typed slots | Each slot is an optional, single-valued attribute on this class. Supported ranges are Natural, PositiveInteger, and Boolean. |
+| `has: ` followed by typed slots | Each slot is an optional, single-valued attribute on this class. Use `Natural` for integers starting at 0, `PositiveInteger` for integers starting at 1, and `Boolean` for truth values. |
 | `where:` followed by values | Membership entails all the stated attribute values. A child cannot override an inherited value. |
 | `iff: true` | All conditions from is and where together also imply membership. At least one condition is required. |
 | `implies: B` | Membership entails B. This consequence stays outside the reverse test. |

@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Import `SOURCE_TERM` from `modellang_core.lexical` in place of `syntax.TERM` or
+  `source_syntax.TERM`.  Use `HORN_TERM` from the same module in place of `logic.horn.TERM`.
 - Share exact polynomial fits between discovery and induction.  Load the package exports `Database`
   and `discover` on first access so standalone induction avoids database and query code.
 - Clarify when proof verification requires identical steps and how to check alternative proofs.  Run
