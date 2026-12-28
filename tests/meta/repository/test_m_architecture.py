@@ -66,6 +66,12 @@ DOMAINS = {
         'sequences': 'patterns',
         'symbolic': 'formula',
     },
+    'math.expressions': {
+        'evaluation': 'evaluate',
+        'parser': 'Expression',
+        'structures': 'Table',
+        'validation': 'setup',
+    },
     'science': {
         'astronomy': 'BODIES',
         'biology': 'PHRASES',
@@ -457,19 +463,32 @@ class TestArchitecture:
             Representative class, function, or shared table.
         """
         core = ROOT / 'modellang_core'
-        relative = Path(domain)
-        expected = core / relative / f'{module}.py'
-        assert sorted(core.rglob(f'{module}.py')) == [expected]
-        name = f'modellang_core.{domain}.{module}'
-        assert hasattr(import_module(name), symbol), name
+        relative = Path(*domain.split('.'))
+        qualified = f'{domain}.{module}'
+        package = qualified in DOMAINS
+        source = relative / module
+        expected = source / '__init__.py' if package else source.with_suffix('.py')
+        name = f'modellang_core.{qualified}'
+        imported = import_module(name)
+        assert imported.__file__ == str(core / expected)
+        assert hasattr(imported, symbol), name
+        if relative.parent == Path('.'):
+            assert not (core / f'{module}.py').exists()
         for layer, prefix in (('unit', 'u'), ('integration', 'i')):
-            # Algebra and expressions share cross-domain integration tests.
-            if layer == 'integration' and module in {'algebra', 'expressions'}:
+            # Nested implementations share their package's integration suite.
+            if layer == 'integration' and (
+                qualified == 'math.algebra' or '.' in domain
+            ):
                 continue
             tests = ROOT / 'tests' / layer
-            suite = f'test_{prefix}_{module}.py'
-            assert (tests / relative / '__init__.py').is_file()
-            assert sorted(tests.rglob(suite)) == [tests / relative / suite]
+            suite = relative / f'test_{prefix}_{module}.py'
+            if package and layer == 'unit':
+                assert not (tests / suite).exists()
+                suite = source / 'test_u_init.py'
+            assert (tests / suite.parent / '__init__.py').is_file()
+            assert (tests / suite).is_file(), suite
+            if relative.parent == Path('.'):
+                assert not (tests / f'test_{prefix}_{module}.py').exists()
 
     @pytest.mark.parametrize(
         ('sources', 'expected'),

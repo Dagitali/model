@@ -279,7 +279,7 @@ class Prover:
         if op == 'symbolic':
             return symbolic.formula(t, z)
         if op == 'math':
-            from ..math.expressions import evaluate
+            from ..math.expressions.evaluation import evaluate
 
             result = evaluate(t[1], self.math_values, z=z)
             if isinstance(result, bool):

@@ -140,7 +140,8 @@ class TestDelivery(SubtestSuite):
         'member, replacement',
         [
             ('science/__init__.py', None),
-            ('math/expressions.py', b'# stale module'),
+            ('math/expressions/__init__.py', None),
+            ('math/expressions/parser.py', b'# stale module'),
             ('tech/computer_science.py', None),
             ('py.typed', None),
             ('stdlib/category.model', b'# stale ontology'),

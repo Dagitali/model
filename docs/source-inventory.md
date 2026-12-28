@@ -76,7 +76,8 @@ For math and logic together, run
 | Package | Implementation files |
 | --- | --- |
 | [`modellang_core.logic`][logic package] | [arguments.py], [contexts.py], [formulas.py], [fuzzy.py], [horn.py], [inference.py], [modal.py], [modal_language.py], [prover.py], [revision.py], [search.py], [solver.py], [strategies.py], [truth_tables.py] |
-| [`modellang_core.math`][math package] | [algebra.py], [category.py], [expressions.py], [induction.py], [information.py], [integers.py], [probability.py], [sequences.py], [symbolic.py] |
+| [`modellang_core.math`][math package] | [algebra.py], [category.py], [induction.py], [information.py], [integers.py], [probability.py], [sequences.py], [symbolic.py] |
+| [`modellang_core.math.expressions`][math.expressions package] | [evaluation.py][math.expressions.evaluation.py], [parser.py][math.expressions.parser.py], [structures.py][math.expressions.structures.py], [validation.py][math.expressions.validation.py] |
 | [`modellang_core.science`][science package] | [astronomy.py], [biology.py], [chemistry.py], [geology.py], [meteorology.py], [physics.py] |
 | [`modellang_core.tech`][tech package] | [computer_science.py] |
 
@@ -174,7 +175,11 @@ built archives and test installed clients separately.
 [math package]: ../modellang_core/math/__init__.py
 [algebra.py]: ../modellang_core/math/algebra.py
 [category.py]: ../modellang_core/math/category.py
-[expressions.py]: ../modellang_core/math/expressions.py
+[math.expressions package]: ../modellang_core/math/expressions/__init__.py
+[math.expressions.evaluation.py]: ../modellang_core/math/expressions/evaluation.py
+[math.expressions.parser.py]: ../modellang_core/math/expressions/parser.py
+[math.expressions.structures.py]: ../modellang_core/math/expressions/structures.py
+[math.expressions.validation.py]: ../modellang_core/math/expressions/validation.py
 [induction.py]: ../modellang_core/math/induction.py
 [information.py]: ../modellang_core/math/information.py
 [integers.py]: ../modellang_core/math/integers.py

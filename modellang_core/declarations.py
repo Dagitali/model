@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any, Self
 from .lexical import ID
 from .logic.formulas import OPERATORS, collect
 from .logic.horn import Program
-from .math import expressions, symbolic
+from .math import symbolic
 from .source_syntax import SOURCE_VERSION, Node, source_level
 from .syntax import DomainResults, serialize, typed_facts
 from .vocabulary import read_labels
@@ -480,7 +480,9 @@ def bind(
         if 'spatial' in blocks:
             spatial.install(module, blocks['spatial'])
     if module.minor >= 5:
-        expressions.setup(module, blocks)
+        from .math.expressions.validation import setup as setup_expressions
+
+        setup_expressions(module, blocks)
     if module.minor >= 6:
         from .math import algebra
 
