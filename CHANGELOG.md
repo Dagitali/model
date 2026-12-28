@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Document the Python package exports and explain how SDK checks count compiled facts and rules.
+  Have `make docs` compare the export table with the package and validate complete MODEL examples.
 - Keep edits to returned distributions and Bayesian traces from changing later calculations.
   Identify Bayesian updates in compound expressions and locate invalid inputs at their source.
 - Locate world weight errors in the declaring module and report the exact total for an invalid

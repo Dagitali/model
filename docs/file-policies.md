@@ -136,6 +136,12 @@ and Markdown style.  MODEL's tests check the file headers and contents labels.
 | Local links and anchors | `*.md` files under the repository root, including untracked guides. Popo skips directories such as `build/`, `dist/`, and `.venv/`. |
 | Title Case, reference order, and footer placement | Git-tracked `*.md` files |
 | Contents labels and file headers | Git-tracked `*.md` files, with the four exceptions below applying only to headers |
+| MODEL examples | Git-tracked `*.md` files with code fences labeled `model` |
+| Python package exports | The Package Exports table in `docs/api/README.md` against `modellang_core.__all__` |
+
+Use a `model` fence for a complete ontology and `text` for a fragment.  Each complete example is
+checked independently with `v1.check` in a temporary directory.  Standard library imports work
+there.  Run proof commands and check expected output separately.
 
 For a new guide, repeat `make docs` once Git tracks the file.  Use the [repository tutorial] to
 practice fixing a broken anchor in a temporary directory.

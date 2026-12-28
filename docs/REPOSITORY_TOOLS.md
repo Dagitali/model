@@ -118,7 +118,7 @@ and formatting targets.  [python.mk] manages the Python environment and runs too
 | `make test-meta` | Check repository structure, automation, and API contracts |
 | `make coverage` | Measure the source suites with [branch coverage] |
 | `make docs-markdown` | Run the shared Popo Markdown checks |
-| `make docs` | Check headers, links, contents labels, release indexes, module inventories, and Title Case, including GitHub-generated headings |
+| `make docs` | Check headers, links, contents labels, release indexes, module inventories, Python exports, MODEL examples, and Title Case, including GitHub-generated headings |
 | `make workflows` | Check GitHub Actions with an installed actionlint |
 
 ## Explicit Operations
