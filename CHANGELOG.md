@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Report `INCONCLUSIVE` with the solver reason for undecided context and interval goals.  Reserve
+  `UNKNOWN` for claims where both alternatives are possible.
 - Report first-order errors for invalid quantifiers, predicate calls, and comparisons when the
   mathematical parser also rejects the statement.
 - Keep the same propositional counterexample when switching `model explain` to formal output.

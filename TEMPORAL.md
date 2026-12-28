@@ -125,10 +125,24 @@ to this reasoning system, separate from global ontology predicates and symbolic 
 scoped prove mapping assigns lists of obligations to contexts.  Use proofs for additional ordinary
 ground claims.
 
-The solver checks for cycles, missing parents, and inconsistent premises.  PROVED means the
-assumptions entail the claim.  REFUTED means they entail its negation.  UNKNOWN means neither
-direction was established.  Proof output includes the supporting premises and their owning contexts.
-A solver support set need not be unique or minimal.  Only the entry module runs its goals.
+MODEL rejects cycles, missing parents, and inconsistent premises.  Only the entry module runs its
+goals.  Support for a contextual proof or refutation identifies assumptions and their owning
+contexts.  A solver support set need not be unique or minimal.
+
+Context and interval goals use the same verdicts.  Each solver check has a three-second limit.
+
+| Verdict | Meaning |
+| --- | --- |
+| `PROVED` | The premises entail the claim. |
+| `REFUTED` | The premises entail its negation. |
+| `UNKNOWN` | Both the claim and its negation are consistent with the premises. |
+| `INCONCLUSIVE` | A necessary check was undecided.  MODEL prints the solver reason. |
+
+For example, two undated intervals without ordering constraints can occur in either order.  Asking
+whether one precedes the other gives `UNKNOWN`.  If a timeout prevents a decision, the output
+instead reads `INCONCLUSIVE goal … (timeout)`.  An unproved goal gives `model prove` exit status 1.
+If the solver cannot establish premise consistency, MODEL stops with exit status 2 before reporting
+goal verdicts.
 
 ## Spatial Rules
 
