@@ -100,14 +100,18 @@ def check(
     ValueError
         If the spatial closure contains a prohibited cycle or conflict.
     """
-    for p in facts.schema.get('spatial', []):
+    predicates = facts.schema.get('spatial', [])
+    for p in predicates:
         ns, key = p.split('.')
+        intersects = f'{ns}.intersects'
+        if key == 'disjoint_from' and intersects not in predicates:
+            continue
         for op, x, y in proof:
             if op != p:
                 continue
             if key in (*PAIRS, 'adjacent_to') and x == y:
                 raise ValueError(f'spatial cycle: {x} {p} {y}')
-            if key == 'disjoint_from' and (ns + '.intersects', x, y) in proof:
+            if key == 'disjoint_from' and (intersects, x, y) in proof:
                 raise ValueError(
                     f'spatial contradiction: {x} and {y} intersect and are disjoint',
                 )
