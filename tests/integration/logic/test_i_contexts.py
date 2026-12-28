@@ -34,6 +34,12 @@ class TestContexts:
     @pytest.mark.parametrize(
         ('original', 'replacement', 'reason'),
         [
+            ('- ParallelPostulate', 'ParallelPostulate', 'expected a list item'),
+            (
+                '- TriangleAngleSum = 180',
+                'TriangleAngleSum = 180',
+                'expected a list item',
+            ),
             ('extends: Geometry', 'extends: Missing', 'unknown parent context'),
             ('extends: Geometry', 'extends: Euclidean', 'cyclic context'),
             ('extends: Geometry', 'extends: A B', 'expected one parent'),
@@ -125,6 +131,35 @@ prove:
         assert 'Guest [Invited]' in out
         assert 'UNKNOWN goal Team / Invited' in out
         assert 'UNKNOWN goal Base / Admitted' in out
+
+    def test_sibling_local_types(self: Self) -> None:
+        """Allow siblings to give a fresh name different local types."""
+        source = """ontology: Access
+version: 1
+contexts:
+  Base:
+    assumes:
+      - Member
+  Flag:
+    extends: Base
+    assumes:
+      - Active
+  Count:
+    extends: Base
+    assumes:
+      - Active = 2
+prove:
+  Flag:
+    - Active
+  Count:
+    - Active > 1
+  Base:
+    - Active
+"""
+        report = cli_output('prove', '-', source=source, expected=1)
+        assert 'PROVED goal Flag / Active' in report
+        assert 'PROVED goal Count / Active > 1' in report
+        assert 'UNKNOWN goal Base / Active' in report
 
     def test_sibling_isolation(self: Self) -> None:
         """Isolate sibling contexts."""
