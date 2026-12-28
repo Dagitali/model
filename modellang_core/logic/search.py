@@ -15,7 +15,8 @@ from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, Any, NotRequired, Self, TypedDict
 
-from .horn import Program, render, required_steps
+from ..rendering import render
+from .horn import Program, required_steps
 from .prover import Prover
 
 if TYPE_CHECKING:

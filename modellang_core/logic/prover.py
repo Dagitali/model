@@ -12,8 +12,9 @@ from math import prod
 from typing import TYPE_CHECKING, Any, Literal, Self, cast
 
 from ..math import symbolic
+from ..rendering import render
 from ..source_syntax import source_level
-from .horn import Atom, Rule, render, variables
+from .horn import Atom, Rule, variables
 
 if TYPE_CHECKING:
     import z3  # type: ignore[import-untyped]
