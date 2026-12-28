@@ -117,6 +117,26 @@ class TestReasoning:
         assert 'PROVED [information, probability]' in out
         assert ':infer select' in out
 
+    def test_independence(self: Self) -> None:
+        """Distinguish a false evaluation from a refuted proof request."""
+        expression = 'independent(Sunny, Sunny)'
+        result = v1.infer('evaluate', expression, source=SRC)
+        assert result['status'] == 'EVALUATED'
+        assert result['value'] == 'False'
+        proof = invoke_json(
+            dict,
+            'infer',
+            'prove',
+            FILE,
+            expression,
+            '--json',
+            expected=1,
+        )
+        assert proof['status'] == 'REFUTED'
+        assert 'value' not in proof
+        assert proof['evidence'] == result['evidence']
+        assert proof['evidence'][-1] == dict(left='1/2', operator='=', right='1/4')
+
     def test_interfaces(self: Self) -> None:
         """Compare results across client interfaces."""
         expected = v1.infer('prove', MIX, file=FILE)
