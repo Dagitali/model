@@ -101,19 +101,6 @@ test_paths = {
     path.relative_to(root).as_posix() for path in (root / 'tests').rglob('*.py')
 }
 
-# Accept a moved suite only alongside its corresponding nested implementation.
-moved_suites: dict[str, str] = {}
-for path in sorted((root / 'modellang_core').glob('*/**/*.py')):
-    if path.name == '__init__.py':
-        continue
-    domain = path.parent.relative_to(root / 'modellang_core')
-    filename = f'test_i_{path.name}'
-    nested = (Path('tests/integration') / domain / filename).as_posix()
-    if nested in test_paths:
-        old = f'tests/integration/{filename}'
-        assert old not in moved_suites and old not in test_paths, old
-        moved_suites[old] = nested
-
 with ZipFile(wheel) as whl:
     prefix = f'modellang_core-{version}.dist-info/'
     assert 'modellang_core/py.typed' in whl.namelist()
@@ -255,8 +242,14 @@ with tarfile.open(source) as archive:
         for item in archive.getnames()
         if item.startswith(prefix)
     }
-    missing = test_paths - members
+    # A namesake elsewhere in the tree cannot substitute for a moved suite.
+    archived_tests = {
+        name for name in members if name.startswith('tests/') and name.endswith('.py')
+    }
+    missing = test_paths - archived_tests
+    unexpected = archived_tests - test_paths
     assert not missing, f'Missing Python sources: {sorted(missing)}'
+    assert not unexpected, f'Unexpected test sources: {sorted(unexpected)}'
     package = json.loads(
         read_member(archive, f'modellang_core-{version}/sdk/node/package.json'),
     )
@@ -451,6 +444,7 @@ with tarfile.open(source) as archive:
         'examples/lean/counting.lean',
         'examples/lean/counting.model',
         'SEARCH.md',
+        'tests/integration/math/test_i_expressions.py',
         'tests/integration/logic/proofs/__init__.py',
         'tests/integration/logic/proofs/test_i_prover.py',
         'tests/integration/logic/proofs/test_i_search.py',
@@ -520,7 +514,7 @@ with tarfile.open(source) as archive:
         'tests/integration/test_i_release.py',
         'editors/vscode/package.json',
     ]:
-        assert archive.getmember(prefix + moved_suites.get(name, name))
+        assert archive.getmember(prefix + name)
     if read_member(archive, f'modellang_core-{version}/ROADMAP.md') != roadmap:
         raise SystemExit('Stale ROADMAP.md in source archive')
 with ZipFile(editor) as vsix:
