@@ -117,10 +117,14 @@ start with all values false.  The rightmost input changes fastest.  A constant h
 input columns.  Add `--json` for `variables`, `rows`, and `classification`.  Each row ends with the
 formula result after the input values.
 
+If `a` and `z` import the same module, `z.P` alone keeps the label `z.P`.  The expression
+`z.P xor a.P` is a contradiction with one input column and two rows.  MODEL uses the lexically first
+spelling in the expression (`a.P` here), regardless of import order.
+
 Each additional proposition doubles the row count.  The default limit of 1,024 rows allows ten
-distinct propositions.  Use `--max-rows N` to set a positive limit for one command.  If the table
-would exceed it, MODEL reports the required size and limit before generating any rows.  Reduce the
-number of inputs or raise the limit if you have enough memory for the full table.
+distinct propositions.  Use `--max-rows N` to set a positive integer limit.  If the table would
+exceed it, MODEL reports the required size and limit before generating any rows.  Reduce the number
+of inputs or raise the limit if you have enough memory for the full table.
 
 ### Validity, Satisfiability, and Equivalence
 
@@ -137,7 +141,8 @@ model truth-table examples/logic/propositions.model 'P → Q' --equivalent-to '�
 The second command reports `{"valid": false, "satisfiable": true, "equivalent": true}`.  The first
 two fields describe the input formula.  Both expressions are false only when P is true and Q is
 false.  Comparing with `Q → P` instead returns `equivalent: false` and the first counterexample in
-row order, `{"P": false, "Q": true}`.
+row order, `{"P": false, "Q": true}`.  Counterexample labels use spellings from both formulas.
+Normal forms use only spellings from the first formula.
 
 ### Normal Forms
 
@@ -157,7 +162,7 @@ DNF: (¬P ∧ ¬Q) ∨ (¬P ∧ Q) ∨ (P ∧ Q)
 
 Each false row contributes one CNF clause.  Each true row contributes one DNF term.  Tautologies and
 contradictions reduce to `true` and `false`.  Other formulas can have shorter equivalent forms.  The
-default limit is 256 clauses or terms per form.  Set a positive `--max-terms N` to adjust it.  For
+default limit is 256 clauses or terms per form.  Set `--max-terms N` to a positive integer.  For
 example, `--max-terms 2` rejects the DNF above and reports that three terms are required.  An
 exceeded limit returns exit code 2 without a partial report.  A completed analysis returns exit code
 0 even if the formula is unsatisfiable or the comparison finds a counterexample.

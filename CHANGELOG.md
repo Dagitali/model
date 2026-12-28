@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Keep truth-table labels independent of import order when several aliases refer to the same
+  proposition.  Reject noninteger row and term limits in Python, including booleans and NaN.
 - Read shared module dependencies once per load.  Locate cycles, excessive import depth, and
   incompatible language versions at the import declaration that triggered the error.
 - Clarify support for explicit negation in Horn certificates, interactive proofs, and learning.
