@@ -149,8 +149,9 @@ Select ALL, CONJECTURES (explicitly named claims), IMPLICATIONS, EQUIVALENCES, I
 SYMMETRY, or TRANSITIVITY.  Optional clauses in order are AS OF revision, WHERE confidence >=
 decimal, ORDER BY support or confidence with ASC or DESC, and LIMIT count.  Both planning and
 execution accept limits from 1 to 1,000,000.  For example, `LIMIT 2` requests at most two
-discoveries.  A confidence threshold excludes undefined values.  A threshold of 0.95 can still
-return UNKNOWN claims.
+discoveries.  Ordering defaults to ascending.  Rows with an undefined sort key come last in either
+direction.  A confidence threshold excludes undefined confidence values.  A threshold of 0.95 can
+still return UNKNOWN claims.
 
 [second revision]: examples/discovery/geometry.model
 [first revision]: examples/discovery/initial.model

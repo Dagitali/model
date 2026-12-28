@@ -39,8 +39,11 @@ membership unknown.  The `why` command identifies the source, applicable interva
 time of recording.
 
 **Transaction time** selects which recorded state to read.  Use `AS OF` with a revision number, or
-`--at` with a revision number or an ISO timestamp carrying a UTC offset.  The latest revision is the
-default.  **Valid time** selects the days being described.  Combine the two as shown above.
+`--at` with a revision number or an ISO timestamp carrying a UTC offset.  A timestamp includes a
+revision recorded at that exact instant.  See [revision selection] for an example across time zones.
+The latest revision is the default.
+
+**Valid time** selects the days being described.  Combine the two as shown above.
 
 AT selects one civil day.  DURING selects any match occurring on at least one day in the half-open
 window.  All joined patterns and every step of a recursive path must hold together.  Results and
@@ -230,6 +233,7 @@ contextual assumptions in their respective inputs.  Decode and roundtrip cover p
 the temporal translator.  In Python use `compile_time(text, name, today="2026-12-21")` and
 `decode_time(source)`.
 
+[revision selection]: DATABASE.md#select-a-revision
 [correction]: examples/temporal/education.model
 [example database]: examples/temporal/education.modeldb
 [geometry example]: examples/temporal/geometry.model

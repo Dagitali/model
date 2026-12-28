@@ -36,6 +36,9 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Reject malformed UTC offsets and out-of-range instants before selecting or reverting database
+  revisions.  Apply revision and row limits even to long decimal inputs.  Document timestamp
+  boundaries and distinguish graph, probability, and discovery plans.
 - Preserve the declaring file for imported domain errors and locate malformed quoted claims.
   Identify invalid joint distribution rows and report exact totals at the table header.
 - Require ASCII row counts in joint tables and integer display precision from 1 through 100 for

@@ -18,6 +18,7 @@ validation and proof checking.
 
 - [Follow a Deduction Across Revisions](#follow-a-deduction-across-revisions)
 - [Build and Recover a Database](#build-and-recover-a-database)
+- [Select a Revision](#select-a-revision)
 - [Query Syntax](#query-syntax)
 - [Python Transactions](#python-transactions)
 - [Upgrade a Database](#upgrade-a-database)
@@ -74,22 +75,47 @@ uv run model db revert copy.modeldb Routes --at 1
 Each import supplies a complete replacement for its scope.  Import multiple paths in one command for
 an atomic batch.  An error rolls back the batch.  A dry run computes the proposed changes and rolls
 them back.  Reverting creates a new revision, so version 2 remains available in the copy as well.
-Use the per-scope version from history for AS OF or --at.  The global id can differ.  The --at
-option also accepts a timestamp with an offset, such as 2026-12-21T04:00:00+00:00, selecting the
-latest qualifying revision.  Revisions start at 1.  For example, `--at 0` reports a missing
-revision.  Values above 9,223,372,036,854,775,807 exceed SQLite's signed integer range.
 
 The default export returns the original root source.  Keep its dependencies available when importing
 that file.  Use --format ir for linked intermediate representation or --format json for an
 inspection snapshot with module sources and proof dependencies.  To transport every scope and
 revision use backup and restore.  Import accepts MODEL source.
 
+## Select a Revision
+
+Use the per-scope `version` from `model db history`.  The global database `id` can differ.
+Revisions start at 1.  A lookup for `--at 0` finds no revision.  The largest revision number SQLite
+can store is 9,223,372,036,854,775,807.
+
+For `query` and `plan`, choose either `AS OF N` in the statement or `--at` on the command line.
+Omitting both selects the latest revision.  Only `--at` also accepts a timestamp.  In Python,
+pass the version number or timestamp as `at` to `db.query` or `db.revision`.
+
+A timestamp selects the highest version recorded at or before that instant.  Use `Z` for UTC or
+supply a numeric offset.  The two timestamps below represent the same instant.  In the supplied
+database, both queries select revision 1 and return `Routes.B` and `Routes.C`.
+
+```sh
+db=examples/database/shared.modeldb
+uv run model db query "$db" 'SELECT ?end FROM Routes WHERE A direct+ ?end' --at 2026-12-21T03:17:27.440636Z
+uv run model db query "$db" 'SELECT ?end FROM Routes WHERE A direct+ ?end' --at 2026-12-20T22:17:27.440636-05:00
+```
+
+Revision 2 becomes visible at `2026-12-21T03:17:27.444381Z`.  An instant before the first revision
+returns a lookup error.  An invalid offset such as `+01:90` or a date outside years 1 through 9999
+after conversion to UTC is rejected.  These rules also apply to `revert`, which requires `--at`.
+
 ## Query Syntax
 
 Use `model db query DATABASE STATEMENT` to execute a request or `model db plan DATABASE STATEMENT`
 to inspect its plan.  Both support the graph patterns below, [probability queries], and
-[discovery queries].  Choose a revision with either `AS OF N` in the statement or `--at` on the
-command line.  Omit both to use the latest revision.
+[discovery queries].  The plan depends on the query type.
+
+| Query | What `plan` returns |
+| --- | --- |
+| Graph `SELECT` | Ordered patterns, parameterized SQL, and the SQLite access plan |
+| Probability `SELECT` | Candidate events and calculation steps, without evaluating their probabilities |
+| `DISCOVER` | A description of how stored discoveries are filtered for the selected revision |
 
 ```ebnf
 query = "SELECT", projection, "FROM", name, [ "AS OF", integer ],
@@ -135,9 +161,8 @@ columns break ties in ascending order.  `COUNT(*)` counts distinct complete bind
 and does not accept `ORDER BY`.
 
 A graph query covers one linked scope and up to 32 patterns.  An explicit `LIMIT` must be between 1
-and 1,000,000.  The planner considers bound terms, recursion, and predicate counts.  For graph
-queries, `plan` exposes the parameterized statement and SQLite access plan.  Indexes support both
-subject and object lookups within a revision and predicate.
+and 1,000,000 for all three query types.  The graph planner considers bound terms, recursion, and
+predicate counts.  Indexes support both subject and object lookups within a revision and predicate.
 
 ## Python Transactions
 
