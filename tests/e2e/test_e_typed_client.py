@@ -47,7 +47,13 @@ from modellang_core.math import (
     sequences,
     symbolic,
 )
-from modellang_core.math.expressions import Expression
+from modellang_core.math.expressions import (
+    Expression,
+    evaluation,
+    parser,
+    structures,
+    validation,
+)
 from modellang_core.science import (
     astronomy,
     biology,
@@ -79,7 +85,9 @@ assert callable(contexts.evaluate) and callable(fuzzy.grade) and callable(modal.
 assert encode_modal is modal_language.encode and decode_modal is modal_language.decode
 assert search_proofs is proof_search.search_proofs
 assert truth_table is truth_tables.truth_table
-assert Expression is expressions.Expression
+assert Expression is expressions.Expression is parser.Expression
+assert callable(evaluation.evaluate) and callable(validation.setup)
+assert callable(structures.Table.lookup)
 assert Quantity is physics.Quantity
 assert search is computer_science.search
 for domain in (
@@ -126,7 +134,6 @@ for standard in (
 
 assert computer_science.search([2, 3, 5], 3, 'BinarySearch', 'Primes').result == 1
 assert callable(algebra.polynomial)
-assert callable(expressions.Expression)
 assert callable(revision.Snapshot)
 assert callable(information.entropy) and callable(probability.Engine)
 assert callable(induction.collect) and callable(integers.compute)

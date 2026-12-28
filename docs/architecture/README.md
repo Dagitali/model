@@ -170,7 +170,7 @@ flowchart TD
     Split --> Compile["syntax.compile_native"]
     Load --> Declarations["declarations.bind"]
     Declarations --> Logic["logic.formulas.collect and logic.contexts.collect"]
-    Declarations --> Math["math.expressions.setup and math.algebra.setup"]
+    Declarations --> Math["math.expressions.validation.setup and math.algebra.setup"]
     Declarations --> Category["math.category.read_block"]
     Declarations --> Science["science subject readers"]
     Declarations --> Tech["tech.computer_science.read_block"]

@@ -20,7 +20,7 @@ from ..kernel import require
 from ..lexical import ID
 from ..parsing import COMPARISONS
 from ..source_syntax import Node
-from .expressions import BUILTINS, DOMAINS, OPS, TYPES, Expression
+from .expressions.parser import BUILTINS, DOMAINS, OPS, TYPES, Expression
 
 if TYPE_CHECKING:
     import sympy as sp

@@ -30,7 +30,7 @@ one Python import path.  The tables compare this layout with revision
 ## Move Inventory
 
 The first ten implementations moved with their dedicated suites.  Counts refer to baseline pytest
-cases.  Algebra and expressions share integration scenarios at the integration root.
+cases.  Algebra and expressions shared integration scenarios at the integration root.
 
 | Original path | Destination | Cases |
 | --- | --- | ---: |
@@ -57,8 +57,8 @@ cases.  Algebra and expressions share integration scenarios at the integration r
 | `modellang_core/category.py` | `modellang_core/math/category.py` | — |
 | `tests/unit/test_u_category.py` | `tests/unit/math/test_u_category.py` | 1 |
 | `tests/integration/test_i_category.py` | `tests/integration/math/test_i_category.py` | 21 |
-| `modellang_core/mathematics.py` | `modellang_core/math/expressions.py` | — |
-| `tests/unit/test_u_mathematics.py` | `tests/unit/math/test_u_expressions.py` | 63 |
+| `modellang_core/mathematics.py` | `modellang_core/math/expressions/` | — |
+| `tests/unit/test_u_mathematics.py` | `tests/unit/math/expressions/` | 63 |
 | `modellang_core/computer_science.py` | `modellang_core/tech/computer_science.py` | — |
 | `tests/unit/test_u_computer_science.py` | `tests/unit/tech/test_u_computer_science.py` | 1 |
 | `tests/integration/test_i_computer_science.py` | `tests/integration/tech/test_i_computer_science.py` | 26 |
@@ -76,7 +76,14 @@ tests cover polynomial translation separately.
 | `modellang_core/probability.py` | `modellang_core/math/probability.py` | Exact event weights, conditional probabilities, and modal queries |
 | Sequence patterns in `modellang_core/discovery.py` | `modellang_core/math/sequences.py` | Exact predictions, finite support, and degree limits |
 
-Each math row has a matching `tests/unit/math/test_u_<stem>.py` and
+The expressions package exposes `Expression` from `parser.py`.  Parsing checks names, precedence,
+and natural-function calls without loading evaluation.  `structures.py` represents functions and
+relations and checks table lookups.  `evaluation.py` evaluates trees over exact values or solver
+terms.  `validation.py` registers declarations and attaches source locations to errors.  Run
+`python -m pytest tests/unit/math/expressions tests/integration/math/test_i_expressions.py` for the
+package and its CLI and SDK diagnostics.
+
+Each math row in the preceding table has a matching `tests/unit/math/test_u_<stem>.py` and
 `tests/integration/math/test_i_<stem>.py`.  Discovery and induction use
 `math.sequences.fit_polynomial` to fit exact polynomials.  Discovery formats predictions for
 readers.  Induction checks the recurrence against the observations and proves the base and successor
@@ -121,18 +128,22 @@ imports.  The CLI registry and resource files require separate checks.
 | `modellang_core.logic.inference` | `extend` | `horn` | `database`, `migration` |
 | `modellang_core.logic.modal` | `Checker` | `kernel`, `lexical`, `modules`, `parsing`, `solver`, `source_syntax`, `syntax`, `temporal` | `database`, `modal_language`, `module_syntax`, `modules`, `probability`, `reasoning` |
 | `modellang_core.logic.modal_language` | `encode` | `commands`, `horn`, `kernel`, `lexical`, `modal`, `syntax` | Package exports, `repl`, CLI registry |
-| `modellang_core.logic.prover` | `Prover` | `expressions`, `horn`, `rendering`, `solver`, `source_syntax`, `strategies`, `symbolic`, `syntax` | Validation, execution, and proof consumers |
+| `modellang_core.logic.prover` | `Prover` | `expressions.evaluation`, `horn`, `rendering`, `solver`, `source_syntax`, `strategies`, `symbolic`, `syntax` | Validation, execution, and proof consumers |
 | `modellang_core.logic.revision` | `Snapshot` | `horn`, `kernel`, `learning`, `search`, `syntax`, `validation` | `repl` |
 | `modellang_core.logic.search` | `search_proofs` | `horn`, `prover`, `rendering`, `strategies`, `validation` | Package exports, `analogy`, `conversation`, `database`, `execution`, `explorer`, `revision`, `search_cli` |
 | `modellang_core.logic.solver` | `check_claim` | None | `contexts`, `modal`, `prover`, `temporal` |
-| `modellang_core.logic.strategies` | `build` | `expressions`, `kernel`, `modules`, `prover`, `syntax` | `declarations`, `execution`, `prover`, `search` |
+| `modellang_core.logic.strategies` | `build` | `expressions`, `expressions.evaluation`, `kernel`, `modules`, `prover`, `syntax` | `declarations`, `execution`, `prover`, `search` |
 | `modellang_core.logic.truth_tables` | `truth_table` | `commands`, `formulas`, `syntax`, `validation` | `arguments`, `certificates`, CLI registry |
-| `modellang_core.math.algebra` | `polynomial` | `expressions`, `kernel`, `lexical`, `modules`, `parsing`, `source_syntax` | `declarations` |
+| `modellang_core.math.algebra` | `polynomial` | `expressions.parser`, `kernel`, `lexical`, `modules`, `parsing`, `source_syntax` | `declarations` |
 | `modellang_core.math.category` | `check_table` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `source_syntax`, `validation` | `declarations`, `syntax` |
-| `modellang_core.math.expressions` | `Expression` | `integers`, `kernel`, `lexical`, `modules`, `parsing`, `routing`, `source_syntax` | `algebra`, `declarations`, `formulas`, `module_syntax`, `prover`, `strategies` |
+| `modellang_core.math.expressions` | `Expression` | `expressions.parser` | `formulas`, `strategies` |
+| `modellang_core.math.expressions.evaluation` | `evaluate` | `expressions.parser`, `expressions.structures`, `integers`, `kernel`, `parsing` | `expressions.validation`, `prover`, `strategies` |
+| `modellang_core.math.expressions.parser` | `Expression` | `integers`, `kernel`, `lexical`, `modules`, `parsing` | `algebra`, `expressions`, `expressions.evaluation`, `expressions.validation`, `module_syntax` |
+| `modellang_core.math.expressions.structures` | `Table` | `kernel` | `expressions.evaluation`, `expressions.validation` |
+| `modellang_core.math.expressions.validation` | `setup` | `expressions.evaluation`, `expressions.parser`, `expressions.structures`, `integers`, `kernel`, `lexical`, `modules`, `routing`, `source_syntax` | `declarations` |
 | `modellang_core.math.induction` | `collect` | `kernel`, `lexical`, `sequences` | `modules` |
 | `modellang_core.math.information` | `entropy` | `commands`, `horn`, `kernel`, `lexical`, `numeric_syntax`, `probability`, `routing`, `source_syntax`, `validation` | `probability` |
-| `modellang_core.math.integers` | `compute` | No internal imports | `expressions` |
+| `modellang_core.math.integers` | `compute` | No internal imports | `expressions.evaluation`, `expressions.parser`, `expressions.validation` |
 | `modellang_core.math.probability` | `Engine` | `causal`, `contracts`, `information`, `kernel`, `lexical`, `modal`, `modules`, `numeric_syntax`, `probability_language`, `routing`, `source_syntax` | `database`, `editor`, `information`, `modules`, `probability_language`, `query`, `reasoning` |
 | `modellang_core.math.sequences` | `patterns` | No internal imports | `discovery`, `induction` |
 | `modellang_core.math.symbolic` | `formula` | `lexical` | `advanced`, `declarations`, `prover` |
@@ -146,7 +157,7 @@ imports.  The CLI registry and resource files require separate checks.
 | `modellang_core.si` | `parse_unit` | `commands` | `astronomy`, `chemistry`, `geology`, `meteorology`, `physics`, `repl`, `selftest` |
 
 Update direct imports to use the qualified package names.  The pilot's `physical_sciences` directory
-is now `science`, and the former `mathematics.py` is `math/expressions.py`.  Use `import math` for
+is now `science`, and the former `mathematics.py` is `math/expressions/`.  Use `import math` for
 Python's standard library.
 
 ```python

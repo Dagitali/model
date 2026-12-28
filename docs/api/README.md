@@ -125,8 +125,9 @@ budgets, replay, and the difference between REFUTED and UNKNOWN.
 ### Domain Imports
 
 Code that imports domain implementations directly must use the nested paths.  For example, the
-former `mathematics` module is now `math.expressions`.  Use the [move inventory] to translate older
-imports and the [domain implementations] to find current modules.
+former `mathematics` module is now the `math.expressions` package.  The package exports `Expression`
+without loading the evaluator.  Use the [move inventory] to translate older imports and the
+[domain implementations] to find current modules.
 
 ```python
 from modellang_core.logic.horn import Rule

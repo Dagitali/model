@@ -11,7 +11,7 @@ import re
 from .declarations import Module
 from .lexical import ID
 from .logic.formulas import SECTIONS
-from .math import expressions
+from .math.expressions.parser import SECTIONS as MATH_SECTIONS
 from .routing import is_fuzzy, is_probabilistic
 from .source_syntax import CURRENT_HEADERS, Node, source_header, source_level, tree
 from .syntax import compile_native
@@ -23,7 +23,7 @@ from .syntax import compile_native
 SECTION_LEVELS = {
     0: {'namespace', 'imports', 'individuals', 'attributes', 'relations'},
     4: SECTIONS,
-    5: expressions.SECTIONS,
+    5: MATH_SECTIONS,
     6: {'algebra', 'symbols', 'strategies'},
     8: {'vocabulary'},
     9: {'base_uri', 'uris', 'equivalent', 'provenance'},

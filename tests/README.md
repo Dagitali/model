@@ -66,8 +66,10 @@ package's unit tests, including `test_u_init.py`, and its dedicated integration 
 
 For one module, pair the matching filenames from the [move inventory].  For example, run
 `python -m pytest tests/unit/science/test_u_physics.py tests/integration/science/test_i_physics.py`.
-Algebra and expressions have dedicated unit tests and share integration scenarios at the suite root.
-Run `make test-integration` to include those scenarios and other cross-domain checks.
+Expression unit tests mirror the package under `tests/unit/math/expressions/`.  CLI and SDK call
+diagnostics are covered by `tests/integration/math/test_i_expressions.py`.  Algebra and expressions
+also share integration scenarios at the suite root.  Run `make test-integration` to include those
+scenarios and other cross-domain checks.
 
 ## Dependency Prerequisites
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from ..kernel import require
-from ..math.expressions import Expression, evaluate
+from ..math.expressions import Expression
 from ..syntax import Node
 
 if TYPE_CHECKING:
@@ -158,6 +158,8 @@ def build(
     tuple
         Method, initial context, assumptions, and obligations.
     """
+    from ..math.expressions.evaluation import evaluate
+
     z = prover.z
     method = plan['method']
     assumptions = []
