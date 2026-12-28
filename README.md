@@ -25,9 +25,12 @@ Maintainer Notes
 
 **Mathematical Ontology Decoder/Encoder Language**
 
-MODEL lets you describe relationships and ask what follows from them.  Give it two rules about
-shapes and one fact about a tile.  It can show you why the tile has to be a quadrilateral and which
-questions the rules leave open.
+MODEL is a declarative programming language for representing knowledge, deriving conclusions, and
+explaining the reasoning behind them.  It combines human-readable mathematical expression with
+machine-executable semantics.
+
+Give MODEL two rules about shapes and one fact about a tile.  Ask whether the tile is a
+quadrilateral, then enter `Why?` to see how the rules connect the fact to the conclusion.
 
 - [Getting Started](#getting-started)
 - [At a Glance](#at-a-glance)
@@ -71,6 +74,7 @@ start with [Development](#development) and the [contributing guide].
 
 | Goal | Where to begin |
 | --- | --- |
+| Compare MODEL with Prolog, SQL, and Lean | Try the same problem in [four languages]. |
 | Trace the rules behind an answer | Enter `Why?` after a question in the [REPL][REPL guide]. |
 | Distinguish a disproved claim from an unknown one | Follow the [first ontology tutorial]. |
 | Check declarations and prove five claims | Run the commands in [Worked Examples](#worked-examples). |
@@ -372,6 +376,7 @@ discussions and report security concerns [privately].
 [file policies]: docs/file-policies.md
 [repository guardrails]: docs/guardrails.md
 [hosted settings checklist]: docs/hosted-audit.md
+[four languages]: docs/language-comparison.md
 [adoption playbook]: docs/playbooks/adopt-popo.md
 [PyPI publication guide]: docs/publishing.md
 [TestPyPI rehearsal]: docs/publishing.md#rehearse-on-testpypi
