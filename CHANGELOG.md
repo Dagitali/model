@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Show supporting facts as Fact nodes in explorer proofs, label numeric property values correctly,
+  and preserve domain wording in short inference labels.  Refresh the offline geometry snapshot.
 - Clear stale explanations and learning proposals when a new `:infer` request starts in the REPL.
   Help still preserves the current question.  Explain the difference between UNKNOWN and
   INCONCLUSIVE in `:help negation`.

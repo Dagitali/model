@@ -39,6 +39,8 @@ uv run model explore examples/search/logic.model -o logic.html
 uv run model explore examples/logic/affirming-the-consequent.model -o converse.html
 uv run model explore examples/analogy/transfer.model -o comparison.html
 uv run model explore examples/search/geometry.model --json -o geometry.json
+uv run model explore examples/negation.model -o negation.html
+uv run model explore examples/math/category.model -o category.html
 ```
 
 Without `-o` the command writes to standard output.  Exit code 0 means the snapshot was generated
@@ -71,10 +73,19 @@ In `logic.html`, select `bird_animal` in Proofs.  The first step cites assumptio
 assumed claim that the object is a bird.  Assumption numbers are local to each proof step.  They do
 not refer to approved premises in an interactive learning session.
 
+In the [Geometry] snapshot, trace upstream from `tile_shape` in Proofs.  Select the Fact node to see
+the declaring namespace, source line, and qualified statement.  The namespace identifies where the
+fact came from.  Its kind stays Fact even when the ontology is named `rule`.
+
+In `negation.html`, select `3` in Ontology.  It is the numeric value in the negative assertion about
+Tile's side count.  In `category.html`, search Inferences for `A is an object of Chain`.  The short
+label uses the domain's wording.  The inspector retains the qualified names.
+
 Repeated requests for the same goal share one proof node and one set of steps.  For example, listing
 `Tile is_a Polygon` twice under `proofs` in the geometry example shows one goal in the Proofs view.
 
-Empty views are omitted.  The explorer covers object relationships, named propositions, Horn
+Empty views are omitted.  If every view is empty, `explore` raises `ValueError` and the CLI
+returns 2.  The explorer covers object relationships, named propositions, Horn
 closure, proof-search goals, and analogy plans.  It does not visualize every specialized solver or
 enumerate alternative proofs.  The layout is intended for small and medium graphs.  Cycles and dense
 graphs can have overlapping links.  Use the inspector for every labeled connection.
@@ -101,9 +112,10 @@ proof statuses for an ordinary ontology.
 
 ## Verification
 
-Run `python -m pytest tests/integration/test_i_explorer.py` in the project environment.  To test the
-controls with jsdom 21 installed, run `node tools/test_explorer.cjs examples/explorer/transfer.html`
-and repeat for partial.html.  The test executes the supplied HTML, so use only trusted examples.
+Run `python -m pytest tests/unit/test_u_explorer.py tests/integration/test_i_explorer.py` in the
+project environment.  To test the controls with jsdom 21 installed, run
+`node tools/test_explorer.cjs examples/explorer/transfer.html` and repeat for partial.html.  The
+test executes the supplied HTML, so use only trusted examples.
 
 [Geometry]: examples/explorer/geometry.html
 [Blocked comparison]: examples/explorer/partial.html
