@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Show declared propositions and the contents of local proof assumptions in the graph explorer.
+  Refresh source line references in the three offline examples.
 - Render named queries with their projections and conditions in `model docs`.  Include evaluation
   names and preserve qualified labels for tentative memberships.
 - Allow graph queries to use predicates named `and` and `limit` without misreading them as joins or

@@ -36,14 +36,15 @@ From the MODEL project root, choose a new output filename.
 ```sh
 uv sync
 uv run model explore examples/search/logic.model -o logic.html
+uv run model explore examples/logic/affirming-the-consequent.model -o converse.html
 uv run model explore examples/analogy/transfer.model -o comparison.html
 uv run model explore examples/search/geometry.model --json -o geometry.json
 ```
 
-Without -o the command writes to standard output.  Exit code 0 means the snapshot was generated
-successfully.  A blocked comparison remains explorable.  Use model analogy verify or model prove for
-a pass/fail gate.  Invalid input and file errors return 2.  The command never overwrites a file
-supplied with -o.
+Without `-o` the command writes to standard output.  Exit code 0 means the snapshot was generated
+successfully.  A blocked comparison remains explorable.  Use `model analogy verify` or `model prove`
+for a pass/fail gate.  Invalid input and file errors return 2.  The command never overwrites a file
+supplied with `-o`.
 
 ## Reading the Graph
 
@@ -57,21 +58,29 @@ the wheel or zoom buttons for detail.  Fit recenters the visible graph and Reset
 
 | View | Meaning |
 | --- | --- |
-| Ontology | Class inclusion, membership, explicit facts, and domain → predicate → range for declared signatures. General rules can appear in the reasoning views. |
+| Ontology | Named propositions, class inclusion, membership, explicit facts, and domain → predicate → range for declared signatures. General rules can appear in the reasoning views. |
 | Inferences | Assertions and their forward-chaining consequences. Each derived fact displays the first replayed derivation. All parents of one rule application are needed together. |
-| Proofs | First-order proof search with selected supports, including prior lemmas when used. Steps appear in the inspector when available. Open or refuted goals have no incoming proof supports. In comparison plans, the original and translated checks feed a transfer decision. Its two incoming arrows are checks, even when the transfer is blocked. |
+| Proofs | Propositional and first-order proof search with selected supports, including prior lemmas when used. Steps appear in the inspector when available. Open or refuted goals have no incoming proof supports. In comparison plans, the original and translated checks feed a transfer decision. Its two incoming arrows are checks, even when the transfer is blocked. |
 | Analogies | Correspondences from a plan and their target obligations. The status on a mapped symbol describes the entire mapping. A checked-in link identifies a symbol mentioned in the obligation. Inspect the obligation for the selected evidence. |
+
+Open `converse.html` and select `P` in Ontology.  The inspector shows the qualified name
+`AffirmingTheConsequent.P`.  Declaring a proposition leaves its truth value open.  In Proofs,
+`converse` remains UNKNOWN because `Q` and `P → Q` do not establish `P`.
+
+In `logic.html`, select `bird_animal` in Proofs.  The first step cites assumption 1 and shows the
+assumed claim that the object is a bird.  Assumption numbers are local to each proof step.  They do
+not refer to approved premises in an interactive learning session.
 
 Repeated requests for the same goal share one proof node and one set of steps.  For example, listing
 `Tile is_a Polygon` twice under `proofs` in the geometry example shows one goal in the Proofs view.
 
-Empty views are omitted.  The explorer covers object relationships, Horn closure, proof-search
-goals, and analogy plans.  It does not visualize every specialized solver or enumerate alternative
-proofs.  The layout is intended for small and medium graphs.  Cycles and dense graphs can have
-overlapping links.  Use the inspector for every labeled connection.
+Empty views are omitted.  The explorer covers object relationships, named propositions, Horn
+closure, proof-search goals, and analogy plans.  It does not visualize every specialized solver or
+enumerate alternative proofs.  The layout is intended for small and medium graphs.  Cycles and dense
+graphs can have overlapping links.  Use the inspector for every labeled connection.
 
 Snapshots embed ontology names, statements, and proof details.  Regenerate after edits and review
-before sharing.  The older model graph command remains available for RDF and provenance browsing.
+before sharing.  The older `model graph` command remains available for RDF and provenance browsing.
 The explorer reads the source header when loading an ontology.
 
 ## Python and Graph Data
