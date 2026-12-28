@@ -75,7 +75,7 @@ For math and logic together, run
 
 | Package | Implementation files |
 | --- | --- |
-| [`modellang_core.logic`][logic package] | [arguments.py], [contexts.py], [formulas.py], [fuzzy.py], [horn.py], [inference.py], [modal.py], [modal_language.py], [prover.py], [revision.py], [search.py], [solver.py], [strategies.py], [truth_tables.py] |
+| [`modellang_core.logic`][logic package] | [arguments.py], [contexts.py], [formulas.py], [frames.py], [fuzzy.py], [horn.py], [inference.py], [modal.py], [modal_language.py], [prover.py], [revision.py], [search.py], [solver.py], [strategies.py], [truth_tables.py] |
 | [`modellang_core.math`][math package] | [algebra.py], [category.py], [induction.py], [information.py], [integers.py], [probability.py], [sequences.py], [symbolic.py] |
 | [`modellang_core.math.expressions`][math.expressions package] | [evaluation.py][math.expressions.evaluation.py], [parser.py][math.expressions.parser.py], [structures.py][math.expressions.structures.py], [validation.py][math.expressions.validation.py] |
 | [`modellang_core.science`][science package] | [astronomy.py], [biology.py], [chemistry.py], [geology.py], [meteorology.py], [physics.py] |
@@ -161,6 +161,7 @@ built archives and test installed clients separately.
 [arguments.py]: ../modellang_core/logic/arguments.py
 [contexts.py]: ../modellang_core/logic/contexts.py
 [formulas.py]: ../modellang_core/logic/formulas.py
+[frames.py]: ../modellang_core/logic/frames.py
 [fuzzy.py]: ../modellang_core/logic/fuzzy.py
 [horn.py]: ../modellang_core/logic/horn.py
 [inference.py]: ../modellang_core/logic/inference.py
