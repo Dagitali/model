@@ -56,8 +56,9 @@ changes and the versioned notes for compatibility, validation, and rollback guid
 
 ## Reading the Records
 
-Run `model --version` and select the matching note above.  Each note includes installation and
-rollback guidance.  The [version boundaries] explain how ontology headers and SDK versions are
+Use `model --version` to find the note for an installed package.  When reviewing a Git tag, use the
+tag's entry instead.  For example, [MODEL v0.2.1] updated workflows while its package manifests
+still specified 0.2.0.  The [version boundaries] explain how ontology headers and SDK versions are
 maintained independently.
 
 ### Evidence Boundaries
@@ -111,7 +112,11 @@ headings and order below.
    milestone rows to locate entries.  It can remove identical generated duplicates.  Resolve
    conflicting dates and ambiguous entries manually.  The tool never writes the notes or infers
    validation or publication status.
-5. Complete the [documentation audit] and run `make records` to check version consistency.  Run
+5. Stage the dated note, the four generated indexes, and the updated manifests and lockfile
+   together.  Review `git diff --cached`.  Run `pre-commit run make-docs` in the activated
+   environment before committing.  This checks the staged project version against the newest note
+   and includes the new file in the Markdown style checks.
+6. Complete the [documentation audit] and run `make records` to check version consistency.  Run
    `make check` and `make check-release` in a clean checkout.  Check the SDK and editor tests.
    Review the [PyPI publication guide] separately before any tag or publication.
 

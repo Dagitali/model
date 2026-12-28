@@ -170,8 +170,11 @@ read-only Popo profile alone.
 | `make hooks` | Install the optional local pre-commit and pre-push hooks |
 
 Hook installation is optional.  Neither `make setup` nor `popo check-all` installs hooks.  MODEL
-uses `make hooks` to install the [local hooks] through Pre-Commit.  To exercise the commit and push
-stages without installing hooks, run these commands on a feature branch in the activated environment.
+uses `make hooks` to install the pre-commit and pre-push stages explicitly.  Run
+`pre-commit install` in the activated environment to install all three stages listed in the
+[local hooks], including Commitizen at `commit-msg`.  The following commands exercise only the
+pre-commit and pre-push stages on a feature branch.  Some hooks rewrite files, so review the
+resulting diff.
 
 ```sh
 pre-commit run --all-files
@@ -184,10 +187,16 @@ validate a protected branch checkout and follow the [branch routing guide] for c
 
 The commit stage runs `make guardrails` and reports mixed line endings without rewriting files.
 Markdown changes trigger `make docs` to check links, headers, contents labels, and release indexes.
-Keep the release headings and versioned links intact.  When changing a dated note, review the output
-of `python tools/release_policy.py sync-records` before applying it with `--write`.  Include the
-note and its generated changes in the same commit.  Python source and stub changes trigger
-`make check-pre-commit` for lint, formatting, and type checks.  The pre-push hook runs
+When changing a dated note, preview `python tools/release_policy.py sync-records` before adding
+`--write`.  Include the note and the updated indexes in the same commit.
+
+To reproduce the check on staged Markdown, run `pre-commit run make-docs` without `--all-files` or
+`--files`.  Those options leave unstaged edits visible.  See the [file policies] for which checks
+include new files.
+
+Python source and stub changes trigger `make check-pre-commit` for locked lint, formatting, and type
+checks.  The separate mypy mirror runs only on request with
+`pre-commit run mypy --hook-stage manual --all-files`.  The pre-push hook runs
 `make check-pre-push`, which delegates to `make check`.
 
 Use a fresh output directory for release testing.  The default is `dist/`.  To keep existing
