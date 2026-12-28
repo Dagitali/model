@@ -206,7 +206,7 @@ class Node:
     @contextmanager
     def locate_errors(self: Self) -> Generator[None]:
         """
-        Attach this declaration's line to an evaluator diagnostic.
+        Attach this declaration’s line unless a child already supplied one.
 
         Yields
         ------
@@ -221,6 +221,8 @@ class Node:
         try:
             yield
         except ValueError as exc:
+            if re.match(r'line [0-9]+:', str(exc)):
+                raise
             self.fail(str(exc))
 
     def mapping(self: Self) -> Iterator[tuple[str, str, Node]]:

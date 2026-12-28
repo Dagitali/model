@@ -13,7 +13,8 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Generator, Iterable
+from contextlib import contextmanager
 from dataclasses import asdict
 from pathlib import Path
 from typing import cast
@@ -43,31 +44,121 @@ from .syntax import Facts, Selection
 from .syntax import compile_native as compile_native
 from .syntax import serialize as serialize
 
-# SECTION: FUNCTIONS
+# SECTION: PROTECTED FUNCTIONS
 
 
-def scalar(
-    value: str,
-    target: str,
-) -> bool:
+@contextmanager
+def _module_errors(
+    module: Module,
+) -> Generator[None]:
     """
-    Check whether a literal belongs to the requested scalar type.
+    Keep diagnostics attached to the module that declares the input.
 
     Parameters
     ----------
-    value : str
-        Literal or identifier from the source.
-    target : str
-        Required type for the term.
+    module : Module
+        Source being linked, including its path and original text.
 
-    Returns
-    -------
-    bool
-        Whether the literal satisfies the scalar type.
+    Yields
+    ------
+    None
+        Control while the module's declarations are checked.
+
+    Raises
+    ------
+    SourceError
+        If a declaration fails validation.
     """
-    if target == 'Boolean':
-        return value in ('true', 'false')
-    return value.isdecimal() and (target != 'PositiveInteger' or value != '0')
+    try:
+        yield
+    except SourceError:
+        raise
+    except ValueError as exc:
+        raise SourceError(module.path, module.source, str(exc)) from None
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
+def check_heads(
+    rules: list[Rule],
+    signatures: dict[str, Signature],
+) -> None:
+    """
+    Check rule variables even when the current facts yield no matches.
+
+    Parameters
+    ----------
+    rules : sequence
+        Horn clauses available for inference.
+    signatures : dict
+        Predicate declarations available to the parser.
+
+    Raises
+    ------
+    ValueError
+        If the premises do not establish the required variable types.
+    """
+    parents = {'PositiveInteger': {'Natural'}}
+    for r in rules:
+        p, x, cls = r.head
+        if p == 'isa' and len(r.body) == 1 and x.startswith('?'):
+            op, subject, child = r.body[0]
+            if op == 'isa' and subject == x:
+                parents.setdefault(child, set()).add(cls)
+
+    def covered(
+        types: set[str],
+        expected: str,
+    ) -> bool:
+        """
+        Check whether the available types cover the required type.
+
+        Parameters
+        ----------
+        types : set of str
+            Type declarations in the current scope.
+        expected : object
+            Value required by the caller.
+
+        Returns
+        -------
+        bool
+            Whether the expected type is established.
+        """
+        todo = list(types)
+        seen = set()
+        while todo:
+            t = todo.pop()
+            if t == expected:
+                return True
+            if t not in seen:
+                seen.add(t)
+                todo.extend(parents.get(t, ()))
+        return False
+
+    for r in rules:
+        p, x, y = r.head
+        if p.removeprefix('¬') == 'isa':
+            continue
+        known: defaultdict[str, set[str]] = defaultdict(set)
+        for op, a, b in r.body:
+            if op.startswith('¬'):
+                continue
+            if op == 'isa':
+                known[a].add(b)
+            else:
+                known[a].add(signatures[op].domain)
+                known[b].add(signatures[op].range)
+        sig = signatures[p.removeprefix('¬')]
+        for token, expected in [(x, sig.domain), (y, sig.range)]:
+            if token.startswith('?') and not covered(known[token], expected):
+                raise ValueError(
+                    f'{r.name}: body does not establish {expected} for {token}',
+                )
 
 
 def link(
@@ -309,20 +400,21 @@ def link(
         for m in modules:
             block = m.graph_blocks.get('uncertain')
             if block:
-                for k, value, node in block.mapping():
-                    match = re.fullmatch(
-                        rf'(possible|likely) ({ID}) is_a ({ID})',
-                        value,
-                    )
-                    if not match or not re.fullmatch(ID, k):
-                        node.fail(
-                            'expected possible or likely followed by a named membership',
+                with _module_errors(m):
+                    for k, value, node in block.mapping():
+                        match = re.fullmatch(
+                            rf'(possible|likely) ({ID}) is_a ({ID})',
+                            value,
                         )
-                    pending[m.namespace + '.' + k] = (
-                        match[1],
-                        m.resolve(match[2], 'individual'),
-                        m.resolve(match[3], 'class'),
-                    )
+                        if not match or not re.fullmatch(ID, k):
+                            node.fail(
+                                'expected possible or likely followed by a named membership',
+                            )
+                        pending[m.namespace + '.' + k] = (
+                            match[1],
+                            m.resolve(match[2], 'individual'),
+                            m.resolve(match[3], 'class'),
+                        )
         facts.schema['uncertain'] = pending
     check_heads(rules, signatures)
     if entry.minor >= 19:
@@ -335,11 +427,9 @@ def link(
         frames = {}
         for m in modules:
             if modal.SECTIONS.intersection(m.graph_blocks):
-                try:
+                with _module_errors(m):
                     frame = modal.collect(m, facts)
                     results = modal.evaluate(frame)
-                except ValueError as exc:
-                    raise SourceError(m.path, m.source, str(exc)) from None
                 frames[m.namespace] = frame
                 if m is entry:
                     facts.modal_results = results
@@ -350,10 +440,8 @@ def link(
 
             for m in modules:
                 if m.minor >= 21:
-                    try:
+                    with _module_errors(m):
                         data = probabilities(m, frames.get(m.namespace))
-                    except ValueError as exc:
-                        raise SourceError(m.path, m.source, str(exc)) from None
                     if any(data.values()):
                         facts.schema.setdefault('probability', {})[m.namespace] = data
     if entry.minor >= 27:
@@ -361,10 +449,11 @@ def link(
 
         for m in modules:
             if 'fuzzy' in m.graph_blocks:
-                facts.schema.setdefault('fuzzy', {})[m.namespace] = collect_fuzzy(
-                    m.graph_blocks,
-                    m.fuzzy_proofs,
-                )
+                with _module_errors(m):
+                    facts.schema.setdefault('fuzzy', {})[m.namespace] = collect_fuzzy(
+                        m.graph_blocks,
+                        m.fuzzy_proofs,
+                    )
     if entry.minor >= 22:
         from .discovery import prepare
 
@@ -373,29 +462,32 @@ def link(
                 m.minor >= 22
                 and {'discover', 'sequences', 'conjectures'} & m.graph_blocks.keys()
             ):
-                facts.schema.setdefault('discovery', {})[m.namespace] = prepare(
-                    m,
-                    facts,
-                    rules,
-                )
+                with _module_errors(m):
+                    facts.schema.setdefault('discovery', {})[m.namespace] = prepare(
+                        m,
+                        facts,
+                        rules,
+                    )
     if entry.minor >= 23:
         from .math.induction import collect as induct
 
         for m in modules:
             if m.minor >= 23 and {'structures', 'induction'} & m.graph_blocks.keys():
                 plan = facts.schema.get('discovery', {}).get(m.namespace, {})
-                facts.schema.setdefault('induction', {})[m.namespace] = induct(
-                    m.graph_blocks,
-                    plan,
-                )
+                with _module_errors(m):
+                    facts.schema.setdefault('induction', {})[m.namespace] = induct(
+                        m.graph_blocks,
+                        plan,
+                    )
     if entry.minor >= 26:
         from .document import citations
 
         for m in modules:
             if 'citations' in m.graph_blocks:
-                facts.schema.setdefault('citations', {})[m.namespace] = citations(
-                    m.source,
-                )
+                with _module_errors(m):
+                    facts.schema.setdefault('citations', {})[m.namespace] = citations(
+                        m.source,
+                    )
     if 'analogy' in entry.graph_blocks:
         from .analogy import evaluate_plan
 
@@ -406,82 +498,28 @@ def link(
     return entry.program[0], facts, rules, commands
 
 
-def check_heads(
-    rules: list[Rule],
-    signatures: dict[str, Signature],
-) -> None:
+def scalar(
+    value: str,
+    target: str,
+) -> bool:
     """
-    Check rule variables even when the current facts yield no matches.
+    Check whether a literal belongs to the requested scalar type.
 
     Parameters
     ----------
-    rules : sequence
-        Horn clauses available for inference.
-    signatures : dict
-        Predicate declarations available to the parser.
+    value : str
+        Literal or identifier from the source.
+    target : str
+        Required type for the term.
 
-    Raises
-    ------
-    ValueError
-        If the premises do not establish the required variable types.
+    Returns
+    -------
+    bool
+        Whether the literal satisfies the scalar type.
     """
-    parents = {'PositiveInteger': {'Natural'}}
-    for r in rules:
-        p, x, cls = r.head
-        if p == 'isa' and len(r.body) == 1 and x.startswith('?'):
-            op, subject, child = r.body[0]
-            if op == 'isa' and subject == x:
-                parents.setdefault(child, set()).add(cls)
-
-    def covered(
-        types: set[str],
-        expected: str,
-    ) -> bool:
-        """
-        Check whether the available types cover the required type.
-
-        Parameters
-        ----------
-        types : set of str
-            Type declarations in the current scope.
-        expected : object
-            Value required by the caller.
-
-        Returns
-        -------
-        bool
-            Whether the expected type is established.
-        """
-        todo = list(types)
-        seen = set()
-        while todo:
-            t = todo.pop()
-            if t == expected:
-                return True
-            if t not in seen:
-                seen.add(t)
-                todo.extend(parents.get(t, ()))
-        return False
-
-    for r in rules:
-        p, x, y = r.head
-        if p.removeprefix('¬') == 'isa':
-            continue
-        known: defaultdict[str, set[str]] = defaultdict(set)
-        for op, a, b in r.body:
-            if op.startswith('¬'):
-                continue
-            if op == 'isa':
-                known[a].add(b)
-            else:
-                known[a].add(signatures[op].domain)
-                known[b].add(signatures[op].range)
-        sig = signatures[p.removeprefix('¬')]
-        for token, expected in [(x, sig.domain), (y, sig.range)]:
-            if token.startswith('?') and not covered(known[token], expected):
-                raise ValueError(
-                    f'{r.name}: body does not establish {expected} for {token}',
-                )
+    if target == 'Boolean':
+        return value in ('true', 'false')
+    return value.isdecimal() and (target != 'PositiveInteger' or value != '0')
 
 
 def validate(
