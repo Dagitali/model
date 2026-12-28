@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Reject nested dates under `undated` instead of silently discarding them.  Clarify timeline
+  references and interval field order in the temporal grammar.
 - Report `INCONCLUSIVE` with the solver reason for undecided context and interval goals.  Reserve
   `UNKNOWN` for claims where both alternatives are possible.
 - Report first-order errors for invalid quantifiers, predicate calls, and comparisons when the

@@ -68,8 +68,8 @@ A timeline introduces the named individual and role class if needed.  A role can
 ordinary inheritance and Horn rules.  Each individual and role has one contiguous interval.  Dates
 have Gregorian day precision.  A start is inclusive, an end exclusive.  The marker present denotes
 an ongoing interval with no specified end.  Its projection continues into future queries until a
-revision changes it.  Use at for a single day.  Timeless assertions apply every day.  Avoid
-asserting a dated role again as a timeless fact.
+revision changes it.  Write `from` and `until` in either order, or use `at` alone for a single day.
+Timeless assertions apply every day.  Avoid asserting a dated role again as a timeless fact.
 
 Use `model lint FILE --json` to locate invalid dates.  For example, changing the enrollment date
 above to `2018-02-29` reports `E001` on the `from` field.  An empty or reversed interval points to
@@ -99,12 +99,17 @@ definitions are directional.
 | X finishes Y | c < a and b = d |
 | X equals Y | a = c and b = d |
 
-The lowercase during relation means strict containment.  The database DURING clause tests for a
-nonempty intersection.  The intervals section names independent intervals.  Timeline entries are
-referenced as Individual.Role.  A role can instead contain the single line undated.  The ordering
-section accepts a list of before premises between timeline entries.  Unknown endpoints are integer
-day boundaries constrained by those premises.  MODEL checks consistency and uses entailment for
-temporal goals.  An undated entry supplies no dated membership rows.
+The lowercase `during` relation means strict containment.  The database `DURING` clause tests for a
+nonempty intersection.  A `temporal` goal can compare a named interval from `intervals` with a
+timeline entry.  For example, `Alice.Student equals Term` checks both boundaries.  The `ordering`
+section accepts only `before` premises between timeline entries, such as
+`Alice.Student before Alice.Teacher`.
+
+When the dates are unknown, write `undated` alone under the role.  A date indented beneath
+`undated` is an error.  Replace the marker with `at: 2024-02-29` to record a single day.
+Unknown endpoints are integer day boundaries constrained by the ordering premises.  MODEL checks
+consistency and uses entailment for temporal goals.  An undated entry supplies no dated membership
+rows.
 
 ## Isolate Assumptions
 
