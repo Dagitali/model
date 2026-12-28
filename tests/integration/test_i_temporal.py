@@ -11,8 +11,10 @@ Check interval boundaries, provenance, and conflicting observations.
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Self
+from unittest.mock import patch
 
 import pytest
+import z3  # type: ignore[import-untyped]
 
 from modellang_core import Database, compile_time, decode_time, parse
 from tests import EXAMPLES
@@ -371,6 +373,47 @@ class TestTemporalExamples(SubtestSuite):
             assert compile_time(decode_time(s))['model'] == s
             if 'currently' in text:
                 assert '2026-12-21' in s
+
+    @pytest.mark.parametrize('example', ['geometry', 'intervals'])
+    def test_timeout(
+        self: Self,
+        example: str,
+    ) -> None:
+        """
+        Report interrupted interval and context goals without proof support.
+
+        Parameters
+        ----------
+        example : str
+            Example with scoped proof requests.
+        """
+        check = z3.Solver.check
+
+        def interrupt_goal(solver: z3.Solver) -> z3.CheckSatResult:
+            """
+            Keep premise checks real and interrupt temporary claims.
+
+            Parameters
+            ----------
+            solver : z3.Solver
+                Solver checking the premises or a scoped goal.
+
+            Returns
+            -------
+            z3.CheckSatResult
+                Actual consistency result or simulated interruption.
+            """
+            return z3.unknown if solver.num_scopes() else check(solver)
+
+        with (
+            patch.object(z3.Solver, 'check', interrupt_goal),
+            patch.object(z3.Solver, 'reason_unknown', return_value='timeout'),
+        ):
+            output = cli_output('prove', ROOT / f'{example}.model', expected=1)
+        assert 'INCONCLUSIVE goal ' in output
+        assert '(timeout)' in output
+        assert 'UNKNOWN goal' not in output
+        assert 'support:' not in output
 
     def test_undated_chain(self: Self) -> None:
         """Handle a chain of undated facts."""
