@@ -455,13 +455,13 @@ def link(
                         m.fuzzy_proofs,
                     )
     if entry.minor >= 22:
-        from .discovery import prepare
-
         for m in modules:
             if (
                 m.minor >= 22
                 and {'discover', 'sequences', 'conjectures'} & m.graph_blocks.keys()
             ):
+                from .discovery import prepare
+
                 with _module_errors(m):
                     facts.schema.setdefault('discovery', {})[m.namespace] = prepare(
                         m,
