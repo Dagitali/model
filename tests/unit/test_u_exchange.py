@@ -52,6 +52,10 @@ class TestGraphImport:
             ('ttl', 'not Turtle', 'invalid ttl graph'),
             ('toon', '', 'invalid TOON table terms'),
             ('toon', header, 'missing TOON row'),
+            ('toon', header + '   "uri","urn:x","",""', 'exactly two spaces'),
+            ('toon', header + '  \t"uri","urn:x","",""', 'exactly two spaces'),
+            ('toon', triples + '  \u20280,0,0', 'exactly two spaces'),
+            ('toon', triples + ' 0,0,0', 'exactly two spaces'),
             ('toon', header + '  "unknown","x","",""', 'invalid TOON term'),
             ('toon', header + '  "blank","","",""', 'invalid TOON term metadata'),
             (
@@ -66,7 +70,8 @@ class TestGraphImport:
         ],
         ids=(
             'doctype entity remote-context import graph included turtle '
-            'missing-table missing-row unknown-kind blank-id literal-metadata '
+            'missing-table missing-row extra-space tab unicode-indent short-indent '
+            'unknown-kind blank-id literal-metadata '
             'index-range boolean-index literal-subject trailing-data'
         ).split(),
     )
