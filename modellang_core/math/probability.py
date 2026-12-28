@@ -642,7 +642,7 @@ class Engine:
         proof : bool, optional
             Whether to check a claim instead of computing a value.
         digits : int, optional
-            Significant digits for a display approximation of a calculation.
+            Integer from 1 to 100 for a display approximation of a calculation.
 
         Returns
         -------
@@ -688,7 +688,10 @@ class Engine:
                 'UNKNOWN' if value is None else 'PROVED' if value else 'REFUTED'
             )
         elif digits is not None:
-            require(1 <= digits <= 100, 'choose 1..100 significant digits')
+            require(
+                type(digits) is int and 1 <= digits <= 100,
+                'choose 1..100 significant digits',
+            )
             require(not assertion, 'use independent as a standalone proposition')
             from sympy import N
 
@@ -738,8 +741,10 @@ def collect(
         data['claims'] = {}
         for k, v, node in blocks['claims'].mapping():
             node.check(re.fullmatch(ID, k) and v, 'expected a labeled claim')
-            english = decode(v)
-            node.check(encode(english) == v, 'use the canonical claim expression')
+            with node.locate_errors():
+                english = decode(v)
+                canonical = encode(english)
+            node.check(canonical == v, 'use the canonical claim expression')
             data['claims'][k] = dict(expression=v, english=english, asserted=False)
     if 'worlds' in blocks:
         block = blocks['worlds']

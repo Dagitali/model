@@ -54,13 +54,13 @@ def collect(
         )
         header, _, table = entries[0]
         match = re.fullmatch(
-            rf'distribution\[(\d+)\]\{{({ID}),({ID}),probability\}}',
+            rf'distribution\[([0-9]+)\]\{{({ID}),({ID}),probability\}}',
             header,
         )
         if not match or not table.children or int(match[1]) != len(table.children):
             table.fail('expected distribution[N]{X,Y,probability} with N rows')
         a, b = match[2], match[3]
-        node.check(
+        table.check(
             a != b and all(k not in data['variables'] for k in (a, b)),
             'joint variables require distinct unused names',
         )
@@ -70,12 +70,15 @@ def collect(
         for row in table.children:
             cols = row.leaf().split(',')
             row.check(len(cols) == 3, 'expected two numeric outcomes and a probability')
-            x, y, p = (number(c.strip(), i == 2) for i, c in enumerate(cols))
+            with row.locate_errors():
+                x, y, p = (number(c.strip(), i == 2) for i, c in enumerate(cols))
             row.check((x, y) not in rows, 'duplicate joint outcome')
             rows[x, y] = p
             left[x] += p
             right[y] += p
-        table.check(sum(rows.values()) == 1, 'joint probabilities must sum to 1')
+        total = sum(rows.values())
+        if total != 1:
+            table.fail(f'joint probabilities must sum to 1, found {total}')
         pairs[name] = dict(
             names=[a, b],
             rows=[[str(x), str(y), str(p)] for (x, y), p in rows.items()],
