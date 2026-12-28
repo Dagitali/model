@@ -40,10 +40,16 @@ uv run model diff examples/interop/geometry.model restored.model
 uv run model graph restored.model > graph.html
 ```
 
-The comparison should return `equivalent: true` with all four change lists empty.  Open graph.html
-locally, select S to see the worksheet evidence, then follow RegularQuadrilateral to Square and
-Rectangle.  Search for sides to see its range and the fixed value.  The bundled [explorer] works
-offline.
+The comparison should return `"equivalent": true` with all four change lists empty.  Open
+`graph.html` locally, select S to see the worksheet evidence, then follow RegularQuadrilateral to
+Square and Rectangle.  Search for sides to see its range and the fixed value.  The bundled
+[worksheet viewer] works offline.
+
+The viewer shows direct links and evidence.  It identifies properties by URI, even when two modules
+use the same local name.  For example, rename `sides` to `equivalent` throughout a copy of
+[geometry.model] and regenerate the page.  The property still points from Quadrilateral to 4 with a
+one-way arrow.  The class alignment between Square and RegularQuadrilateral uses a two-way arrow.
+Use [the reasoning explorer] to trace derived facts and proof steps.
 
 ## Identity and Alignment
 
@@ -87,8 +93,13 @@ verified.
 
 ## Exchange Profile
 
-The commands write UTF-8 to standard output.  Export defaults to Turtle.  Import infers its format
-from the extension, or uses Turtle for standard input.  Set `--format` explicitly for other inputs.
+Export defaults to Turtle.  Import infers its format from the file extension and defaults to
+Turtle for standard input (`-`).  Supply `--format` for an unrecognized extension or a different
+input format.  For example, this pipeline imports TOON from standard input.
+
+```sh
+uv run model export examples/interop/geometry.model --format toon | uv run model import - --format toon
+```
 
 | Option | Representation |
 | --- | --- |
@@ -153,8 +164,9 @@ original source.
 The first table uses `terms[N]{kind,value,datatype,language}` with four JSON-quoted string cells per
 row.  Kind is uri, blank, or literal.  Unused cells are empty strings.  The second uses
 `triples[M]{s,p,o}` with zero-based integer references into terms.  Blank nodes are canonicalized
-before sorting.  Repeated identifiers are stored once.  The reader expects this exact table layout,
-including counts, column order, and two-space row indentation.  LF, CRLF, and CR delimit rows.
+before sorting.  Repeated identifiers are stored once.  The reader checks the table counts and
+column order.  Begin each data row with exactly two spaces.  A tab or third space before the
+first cell is invalid.  LF, CRLF, and CR delimit rows.
 Unicode separators such as U+2028 inside quoted cells remain part of the text.  Savings depend on
 the graph and tokenizer.
 
@@ -173,8 +185,9 @@ code zero indicates successful comparison even if the sets differ.
 
 [OWL 2 mapping to RDF] · [JSON-LD 1.1] · [TOON specification]
 
+[the reasoning explorer]: EXPLORER.md
 [public SDK]: SDK.md
-[explorer]: examples/interop/geometry.html
+[worksheet viewer]: examples/interop/geometry.html
 [geometry.model]: examples/interop/geometry.model
 [TOON specification]: https://github.com/toon-format/spec/blob/main/SPEC.md
 [JSON-LD 1.1]: https://www.w3.org/TR/json-ld11/

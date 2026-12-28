@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Match RDF viewer links by property identity so that shared names and built-in labels do not mix
+  unrelated statements.  Require exactly two spaces before each TOON data row.
 - Show supporting facts as Fact nodes in explorer proofs, label numeric property values correctly,
   and preserve domain wording in short inference labels.  Refresh the offline geometry snapshot.
 - Clear stale explanations and learning proposals when a new `:infer` request starts in the REPL.
