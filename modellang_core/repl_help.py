@@ -11,28 +11,28 @@ from .conversation import ENGLISH_HELP
 
 COMMANDS = """:help [TOPIC]  list commands or explain a topic, e.g. :help retract
 :modal OPERATION  inspect agents and evaluate formulas at a world
-:infer OPERATION  prove, select or evaluate with shared evidence
+:infer OPERATION  prove, select, or evaluate with evidence, clearing prior proposals
 :information OPERATION  calculate entropy and information in bits
 :fuzzy OPERATION  evaluate graded membership and alpha cuts
-:causal OPERATION  compare observations, interventions and adjusted effects
+:causal OPERATION  compare observations, interventions, and adjusted effects
 :category OPERATION  check finite categories and compose morphisms
 :computer-science OPERATION  inspect search traces and probe bounds
 :astronomy OPERATION  inspect orbits and convert distances
 :meteorology OPERATION  inspect and compare weather readings
 :geology OPERATION  compare ages and inspect strata
 :biology OPERATION  explore taxonomic lineage and anatomical parts
-:chemistry OPERATION  count atoms, balance equations and convert quantities
+:chemistry OPERATION  count atoms, balance equations, and convert quantities
 :physics OPERATION  check dimensions and scalar/vector types, e.g. :physics check F = m*a
 :si OPERATION  calculate with SI units, e.g. :si convert 1 km to m
 :help propositions  check Boolean formulas and compare proof outcomes
-:help negation  explain negative facts and the three answers
+:help negation  explain negative facts and proof outcomes
 :help english  show examples of controlled English
 :context  show subjects and aliases
 :alias PHRASE = ClassName  add a session synonym, e.g. :alias quadrangle = Quadrilateral
 :choose N  resolve a pending question by number
 :cancel  discard a clarification or an unfinished block
-:why  repeat the last explanation
-:learn  investigate an UNKNOWN answer
+:why  repeat the explanation for an English yes/no question or :ask
+:learn  investigate an UNKNOWN answer from a supported Horn question
 :propose FACT_OR_RULE  test a premise without committing it
 :approve N  add one tested assumption, e.g. :approve 1
 :reject  dismiss proposed assumptions
@@ -76,7 +76,8 @@ Why?
 # DISPROVED establishes its opposite.
 :ask Tile is_a Circle
 # UNKNOWN means neither side follows.
-:ask Tile is_a Square""",
+:ask Tile is_a Square
+# INCONCLUSIVE means a solver could not decide, for example after a timeout.""",
     'modal': """:load examples/modal/agents.model
 :modal agents
 :modal ask Actual Alice knows Raining

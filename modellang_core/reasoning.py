@@ -9,7 +9,7 @@ import json
 import re
 import sys
 from pathlib import Path
-from typing import NoReturn, Protocol
+from typing import NoReturn, Protocol, Self
 
 from . import evidence
 from .client_requests import resolve_input, sdk_errors
@@ -37,10 +37,14 @@ from .validation import checked, prepare
 
 
 class _Session(Protocol):
-    """Supply the in-memory source and its location for inference."""
+    """Start a new inference request against the in-memory ontology."""
 
     source: str
     path: Path | None
+
+    def clear_answer(self: Self) -> None:
+        """Discard the previous explanation and pending learning proposals."""
+        ...
 
 
 # !SECTION
@@ -293,6 +297,9 @@ def command(
             help='write a structured result or diagnostic',
         )
     args = parse_arguments(parser, argv)
+    if session is not None and args != 0:
+        # Only help exits successfully without starting a new question.
+        session.clear_answer()
     if isinstance(args, int):
         return args
     try:
