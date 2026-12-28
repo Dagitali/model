@@ -117,13 +117,13 @@ imports.  The CLI registry and resource files require separate checks.
 | `modellang_core.logic.contexts` | `evaluate` | `lexical`, `parsing`, `prover`, `source_syntax` | `declarations` |
 | `modellang_core.logic.formulas` | `Parser` | `expressions`, `lexical`, `modules`, `parsing`, `source_syntax` | `declarations`, `discovery`, `module_syntax`, `modules`, `reasoning`, `truth_tables` |
 | `modellang_core.logic.fuzzy` | `grade` | `commands`, `contracts`, `horn`, `kernel`, `lexical`, `numeric_syntax`, `routing`, `source_syntax`, `validation` | `modules`, `reasoning`, CLI registry |
-| `modellang_core.logic.horn` | `close` | `lexical`, `biology` (local import) | Package exports, domain modules, and shared engines |
+| `modellang_core.logic.horn` | `close` | `lexical`, `rendering` | Package exports, domain modules, and shared engines |
 | `modellang_core.logic.inference` | `extend` | `horn` | `database`, `migration` |
 | `modellang_core.logic.modal` | `Checker` | `kernel`, `lexical`, `modules`, `parsing`, `prover`, `source_syntax`, `syntax`, `temporal` | `database`, `modal_language`, `module_syntax`, `modules`, `probability`, `reasoning` |
 | `modellang_core.logic.modal_language` | `encode` | `commands`, `horn`, `kernel`, `lexical`, `modal`, `syntax` | Package exports, `repl`, CLI registry |
-| `modellang_core.logic.prover` | `Prover` | `expressions`, `horn`, `source_syntax`, `strategies`, `symbolic`, `syntax` | Validation, execution, and proof consumers |
+| `modellang_core.logic.prover` | `Prover` | `expressions`, `horn`, `rendering`, `source_syntax`, `strategies`, `symbolic`, `syntax` | Validation, execution, and proof consumers |
 | `modellang_core.logic.revision` | `Snapshot` | `horn`, `kernel`, `learning`, `search`, `syntax`, `validation` | `repl` |
-| `modellang_core.logic.search` | `search_proofs` | `horn`, `prover`, `strategies`, `validation` | Package exports, `analogy`, `conversation`, `database`, `execution`, `explorer`, `revision`, `search_cli` |
+| `modellang_core.logic.search` | `search_proofs` | `horn`, `prover`, `rendering`, `strategies`, `validation` | Package exports, `analogy`, `conversation`, `database`, `execution`, `explorer`, `revision`, `search_cli` |
 | `modellang_core.logic.strategies` | `build` | `expressions`, `kernel`, `modules`, `prover`, `syntax` | `declarations`, `execution`, `prover`, `search` |
 | `modellang_core.logic.truth_tables` | `truth_table` | `commands`, `formulas`, `syntax`, `validation` | `arguments`, `certificates`, CLI registry |
 | `modellang_core.math.algebra` | `polynomial` | `expressions`, `kernel`, `lexical`, `modules`, `parsing`, `source_syntax` | `declarations` |
@@ -141,7 +141,7 @@ imports.  The CLI registry and resource files require separate checks.
 | `modellang_core.science.geology` | `KINDS` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `si`, `syntax`, `validation` | `declarations`, `modules` |
 | `modellang_core.science.meteorology` | `Reading` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `si`, `source_syntax`, `validation` | `declarations`, `syntax` |
 | `modellang_core.tech.computer_science` | `search` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `source_syntax`, `validation` | `declarations`, `syntax` |
-| `modellang_core.science.biology` | `PHRASES` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `syntax`, `validation` | `declarations`, `discourse`, `horn`, `modules`, `repl` |
+| `modellang_core.science.biology` | `PHRASES` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `rendering`, `syntax`, `validation` | `declarations`, `discourse`, `modules`, `repl` |
 | `modellang_core.si` | `parse_unit` | `commands` | `astronomy`, `chemistry`, `geology`, `meteorology`, `physics`, `repl`, `selftest` |
 
 Update direct imports to use the qualified package names.  The pilot's `physical_sciences` directory
@@ -204,7 +204,7 @@ integration suite.
 | Spatial and temporal predicates, identity, and concepts participate in shared declaration and query handling. | `concept_language`, `concepts`, `identity`, `spatial`, `temporal`, `time_language` | `concepts`, `temporal` |
 | Causal models and controlled language interface with the probability engine. | `causal`, `probability_language` | `causal` |
 | Shared parsing, import resolution, validation, and diagnostics apply to every subject. | `declarations`, `diagnostics`, `lexical`, `module_loading`, `module_syntax`, `modules`, `numeric_syntax`, `parsing`, `source_syntax`, `syntax`, `validation` | — |
-| Share proof certificates and presentation across domains. The kernel must still run as a standalone file. | `certificates`, `construct`, `kernel`, `lean`, `presentation` | `certificates`, `construct`, `lean` |
+| Share proof certificates and presentation across domains. The kernel must still run as a standalone file. | `certificates`, `construct`, `kernel`, `lean`, `presentation`, `rendering` | `certificates`, `construct`, `lean` |
 | The package entry points, public SDK contracts, and request execution must stay importable by every client. | `__init__`, `__main__`, `client_requests`, `contracts`, `evidence`, `execution`, `protocol`, `reasoning`, `routing`, `v1` | `reasoning` |
 | Command dispatch, editor services, and interactive sessions span domains. | `cli`, `commands`, `dbcli`, `editor`, `repl`, `repl_help`, `search_cli`, `server`, `workbench` | `editor`, `repl`, `workbench` |
 | Controlled language, document review, and vocabulary services share text and source locations. | `advanced`, `conversation`, `discourse`, `document`, `language`, `semantics`, `vocabulary` | `advanced`, `conversation`, `discourse`, `document`, `language`, `semantics` |

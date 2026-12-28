@@ -158,6 +158,10 @@ def check_boundaries(root: Path) -> None:
         if CLIENTS.intersection(route[-1].split('.')[1:]):
             raise AssertionError('Reasoning imports client: ' + ' -> '.join(route))
 
+    for route in dependency_paths(graph, [f'{root.name}.logic.horn']):
+        if route[-1] == f'{root.name}.science.biology':
+            raise AssertionError('Horn imports biology: ' + ' -> '.join(route))
+
     syntax = f'{root.name}.source_syntax'
     readers = (
         f'{root.name}.{module}'
@@ -551,6 +555,17 @@ class TestArchitecture:
             (
                 {
                     'logic/__init__': '',
+                    'logic/horn': 'from ..rendering import render',
+                    'rendering': 'def render():\n    from .science.biology import sentence',
+                    'science/__init__': '',
+                    'science/biology': '',
+                },
+                'Horn imports biology: modellang_core.logic.horn -> '
+                'modellang_core.rendering -> modellang_core.science.biology',
+            ),
+            (
+                {
+                    'logic/__init__': '',
                     'logic/search': 'from . import helper',
                     'logic/helper': 'def show():\n    from ..presentation import format_search',
                     'presentation': '',
@@ -673,6 +688,7 @@ class TestArchitecture:
             'induction-query',
             'list-reader-contexts',
             'source-syntax-horn',
+            'indirect-horn-biology',
             'indirect-search-output',
             'horn-token-alias',
             'cli',

@@ -23,12 +23,12 @@ from .logic.horn import (
     explain,
     matches,
     opposite,
-    render,
     substitute,
     variables,
     verify,
 )
 from .presentation import format_search
+from .rendering import render
 from .source_syntax import tree
 from .validation import Prepared, prepare
 

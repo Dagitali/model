@@ -10,6 +10,8 @@ import re
 from collections.abc import Sequence
 from typing import Any
 
+from .rendering import DOMAIN_PREFIXES, render
+
 # SECTION: FUNCTIONS
 
 
@@ -72,18 +74,8 @@ def explain(
         """
         p, x, y = a
         if level != 'formal' and p.removeprefix('¬').startswith(
-            (
-                'StdBiology.',
-                'StdGeology.',
-                'StdMeteorology.',
-                'StdAstronomy.',
-                'StdComputerScience.',
-                'StdCategory.',
-                'StdChemistry.containsElement',
-            ),
+            DOMAIN_PREFIXES,
         ):
-            from .logic.horn import render
-
             return render(
                 (
                     p,

@@ -15,7 +15,8 @@ from typing import Any, Self
 
 from .certificates import ProofStep, completion, horn_payload, pack
 from .kernel import replay, require
-from .logic.horn import Atom, predicate_index, render
+from .logic.horn import Atom, predicate_index
+from .rendering import render
 from .validation import checked
 
 # SECTION: FUNCTIONS (1 of 3)

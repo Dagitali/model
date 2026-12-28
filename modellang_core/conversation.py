@@ -12,6 +12,7 @@ from .certificates import certificate
 from .lexical import ID, NATURAL
 from .logic.horn import Command, Program
 from .presentation import explain
+from .rendering import render
 
 # SECTION: CONSTANTS
 
@@ -123,7 +124,7 @@ def answer(
     ValueError
         If the request selects rows instead of asking for a proof.
     """
-    from .logic.horn import close, counterexample, opposite, render
+    from .logic.horn import close, counterexample, opposite
     from .logic.prover import Prover
     from .logic.search import solve
 
