@@ -21,6 +21,7 @@ from ..lexical import ID
 from ..parsing import COMPARISONS, CONNECTIVES, TreeParser
 from ..source_syntax import Node, bullets, fields
 from ..temporal import day
+from .solver import core_labels
 
 if TYPE_CHECKING:
     import z3
@@ -870,8 +871,6 @@ class Checker:
         ValueError
             If the modal premises are inconsistent.
         """
-        from .prover import core_labels
-
         z = self.z
         solver, labels = self.solver(extra)
 
