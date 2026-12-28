@@ -51,7 +51,7 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 | Responsibility | Sources and consumers |
 | --- | --- |
 | Identify the running version | The CLI and language server use [version.py] to identify the checkout or installed distribution. |
-| Read source text | [source_syntax.py] reads headers, indentation, and lists for loaders and domain readers. [parsing.py] supplies expression parsing and precedence rules. |
+| Read source text | [lexical.py] defines unqualified identifiers. [source_syntax.py] reads headers, indentation, and lists for loaders and domain readers. [parsing.py] supplies expression parsing and precedence rules. |
 | Parse exact values | [numeric_syntax.py] handles rational values and comparisons shared by fuzzy logic and probability. |
 | Link declarations | [Module loading] resolves imports. [Declaration binding] binds symbols and invokes domain handlers. [Module preparation] registers induction and probability declarations. |
 | Resolve ontology packages | [resolver.py] selects dependency versions. [package_storage.py] reads locks and stores snapshots. [packages.py] handles project commands, documentation, and archives. |
@@ -152,6 +152,7 @@ built archives and test installed clients separately.
 [graphview.py]: ../modellang_core/graphview.py
 [identity.py]: ../modellang_core/identity.py
 [Proof kernel]: ../modellang_core/kernel.py
+[lexical.py]: ../modellang_core/lexical.py
 [logic package]: ../modellang_core/logic/__init__.py
 [arguments.py]: ../modellang_core/logic/arguments.py
 [contexts.py]: ../modellang_core/logic/contexts.py

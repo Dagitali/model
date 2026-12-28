@@ -77,8 +77,13 @@ tests cover polynomial translation separately.
 | Sequence patterns in `modellang_core/discovery.py` | `modellang_core/math/sequences.py` | Exact predictions, finite support, and degree limits |
 
 Each math row has a matching `tests/unit/math/test_u_<stem>.py` and
-`tests/integration/math/test_i_<stem>.py`.  Discovery and induction share candidate generation.
-Induction checks the base and successor independently of the observed terms.
+`tests/integration/math/test_i_<stem>.py`.  Discovery and induction use
+`math.sequences.fit_polynomial` to fit exact polynomials.  Discovery formats predictions for
+readers.  Induction checks the recurrence against the observations and proves the base and successor
+cases separately.  Architecture tests keep both math modules independent of discovery, database, and
+query code.  The loader prepares discovery plans only for modules with discovery inputs.  The root
+package loads `Database` and `discover` on first access.  Both appear in `dir(modellang_core)`
+before they are cached in the package dictionary.
 
 The logic package groups Horn inference, formulas, truth tables, argument explanations, proof
 strategies, and search with context, modal, and fuzzy reasoning.  The modal language adapter calls
@@ -108,7 +113,7 @@ imports.  The CLI registry and resource files require separate checks.
 | `modellang_core.logic.contexts` | `evaluate` | `horn`, `parsing`, `prover`, `source_syntax` | `declarations` |
 | `modellang_core.logic.formulas` | `Parser` | `expressions`, `horn`, `modules`, `parsing`, `syntax` | `declarations`, `discovery`, `module_syntax`, `modules`, `reasoning`, `truth_tables` |
 | `modellang_core.logic.fuzzy` | `grade` | `commands`, `contracts`, `horn`, `kernel`, `numeric_syntax`, `routing`, `syntax`, `validation` | `modules`, `reasoning`, CLI registry |
-| `modellang_core.logic.horn` | `close` | `biology` (local import) | Package exports, domain modules, and shared engines |
+| `modellang_core.logic.horn` | `close` | `lexical`, `biology` (local import) | Package exports, domain modules, and shared engines |
 | `modellang_core.logic.inference` | `extend` | `horn` | `database`, `migration` |
 | `modellang_core.logic.modal` | `Checker` | `horn`, `kernel`, `modules`, `parsing`, `prover`, `source_syntax`, `syntax`, `temporal` | `database`, `modal_language`, `module_syntax`, `modules`, `probability`, `reasoning` |
 | `modellang_core.logic.modal_language` | `encode` | `commands`, `horn`, `kernel`, `modal`, `syntax` | Package exports, `repl`, CLI registry |
@@ -120,12 +125,12 @@ imports.  The CLI registry and resource files require separate checks.
 | `modellang_core.math.algebra` | `polynomial` | `expressions`, `kernel`, `horn`, `modules`, `parsing`, `syntax` | `declarations` |
 | `modellang_core.math.category` | `check_table` | `commands`, `kernel`, `horn`, `modules`, `syntax`, `validation` | `declarations`, `syntax` |
 | `modellang_core.math.expressions` | `Expression` | `integers`, `kernel`, `horn`, `modules`, `parsing`, `routing`, `syntax` | `algebra`, `declarations`, `formulas`, `module_syntax`, `prover`, `strategies` |
-| `modellang_core.math.induction` | `collect` | `horn`, `kernel`, `sequences`, `syntax` | `modules` |
+| `modellang_core.math.induction` | `collect` | `kernel`, `lexical`, `sequences` | `modules` |
 | `modellang_core.math.information` | `entropy` | `commands`, `horn`, `kernel`, `numeric_syntax`, `probability`, `routing`, `syntax`, `validation` | `probability` |
 | `modellang_core.math.integers` | `compute` | No internal imports | `expressions` |
 | `modellang_core.math.probability` | `Engine` | `causal`, `contracts`, `horn`, `information`, `kernel`, `modal`, `modules`, `numeric_syntax`, `probability_language`, `routing`, `source_syntax`, `syntax` | `database`, `editor`, `information`, `modules`, `probability_language`, `query`, `reasoning` |
 | `modellang_core.math.sequences` | `patterns` | No internal imports | `discovery`, `induction` |
-| `modellang_core.math.symbolic` | `formula` | `horn`, `modules`, `syntax` | `advanced`, `declarations`, `prover` |
+| `modellang_core.math.symbolic` | `formula` | `lexical` | `advanced`, `declarations`, `prover` |
 | `modellang_core.science.physics` | `SYMBOLS` | `commands`, `si`, `syntax` | `declarations`, `repl`, `syntax` |
 | `modellang_core.science.chemistry` | `ELEMENTS` | `commands`, `modules`, `si`, `syntax` | `declarations`, `repl` |
 | `modellang_core.science.astronomy` | `BODIES` | `commands`, `kernel`, `horn`, `modules`, `si`, `syntax`, `validation` | `declarations` |
@@ -194,7 +199,7 @@ integration suite.
 | SI dimensions and conversions serve both physical and Earth sciences. | `si` | `si` |
 | Spatial and temporal predicates, identity, and concepts participate in shared declaration and query handling. | `concept_language`, `concepts`, `identity`, `spatial`, `temporal`, `time_language` | `concepts`, `temporal` |
 | Causal models and controlled language interface with the probability engine. | `causal`, `probability_language` | `causal` |
-| Shared parsing, import resolution, validation, and diagnostics apply to every subject. | `declarations`, `diagnostics`, `module_loading`, `module_syntax`, `modules`, `numeric_syntax`, `parsing`, `source_syntax`, `syntax`, `validation` | — |
+| Shared parsing, import resolution, validation, and diagnostics apply to every subject. | `declarations`, `diagnostics`, `lexical`, `module_loading`, `module_syntax`, `modules`, `numeric_syntax`, `parsing`, `source_syntax`, `syntax`, `validation` | — |
 | Share proof certificates and presentation across domains. The kernel must still run as a standalone file. | `certificates`, `construct`, `kernel`, `lean`, `presentation` | `certificates`, `construct`, `lean` |
 | The package entry points, public SDK contracts, and request execution must stay importable by every client. | `__init__`, `__main__`, `client_requests`, `contracts`, `evidence`, `execution`, `protocol`, `reasoning`, `routing`, `v1` | `reasoning` |
 | Command dispatch, editor services, and interactive sessions span domains. | `cli`, `commands`, `dbcli`, `editor`, `repl`, `repl_help`, `search_cli`, `server`, `workbench` | `editor`, `repl`, `workbench` |

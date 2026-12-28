@@ -82,7 +82,10 @@ class TestPackageAPI:
     def test_public_exports(self: Self) -> None:
         """Expose each public name exactly once at the package root."""
         assert len(model.__all__) == len(set(model.__all__))
-        assert set(model.__all__) <= vars(model).keys()
+        assert set(model.__all__) <= set(dir(model))
+        for name in model.__all__:
+            assert getattr(model, name) is vars(model)[name]
+        assert not hasattr(model, 'missing_export')
 
     def test_reject_english(self: Self) -> None:
         """Reject unsupported English input."""

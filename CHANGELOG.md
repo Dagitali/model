@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Share exact polynomial fits between discovery and induction.  Load the package exports `Database`
+  and `discover` on first access so standalone induction avoids database and query code.
 - Clarify when proof verification requires identical steps and how to check alternative proofs.  Run
   complete guide ontologies and check code samples and command names during `make docs`.
 - Normalize LF, CRLF, and CR line endings in buffered sources and imports so drafts resume against

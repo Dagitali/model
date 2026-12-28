@@ -62,6 +62,12 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | Reasoning | `validation.prepare` parses the source and calls `validation.validate_theory`. Its `validated_closure` helper calls `logic.horn.close`, `logic.horn.verify`, and `modules.validate` in that order. Programs with formulas also run `Prover.consistent`. |
 | Certificate replay | `certificates` uses `kernel.replay` to verify a serialized Horn proof. The standalone kernel imports only the Python standard library. |
 
+`lexical.ID` defines unqualified identifiers.  `advanced` translates controlled English into
+constraints, and `declarations` binds their names and checks operand types across premises and
+goals.  `math.symbolic` supplies the patterns and translates bound constraints into solver terms.
+`logic.prover` owns solver checks and verdicts.  The architecture tests reject imports from the
+translator back into proof orchestration, including indirect and deferred imports.
+
 `parsing.ExpressionParser` scans tokens and groups operators by precedence and associativity.  The
 formula, mathematics, and modal parsers use `TreeParser` to build tuples.  The Lean reader renders
 grouped MODEL text and rejects chained comparisons.  Each grammar supplies its own operand rules and
