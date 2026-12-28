@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Self
 
 from ..kernel import require
-from ..learning import assumptions
+from ..learning import assumptions, labeled_assumptions
 from ..syntax import compact, tree
 from .horn import Atom, Program, Proof, close, counterexample, verdict
 
@@ -89,11 +89,10 @@ def affected(
     _, facts, rules, _ = program
     prefix = getattr(facts, 'schema', {}).get('namespace', '')
     source = getattr(facts, 'original', '')
-    line = next(i for i, n, _ in assumptions(source) if n == number)
-    touched = {
-        a for a, label in facts.items() if label == f'{prefix} fact line {line}'.strip()
-    }
-    label = (prefix + '.' if prefix else '') + f'assumption_{number}'
+    label = next(
+        key for _, n, _, key in labeled_assumptions(source, prefix) if n == number
+    )
+    touched = {atom for atom, origin in facts.items() if origin == label}
     _, index = close(facts, rules)
     edges: defaultdict[Atom, set[Atom]] = defaultdict(set)
     for rule in rules:
