@@ -212,6 +212,39 @@ class TestDatabase(routes.RouteStoreSuite, SubtestSuite):
             self.db.load(EXTENDED)
         assert len(self.db.history()) == 1
 
+    def test_keyword_predicates(self: Self) -> None:
+        """Parse joins and row limits only after complete patterns."""
+        self.db.load("""ontology: Map
+version: 1
+classes:
+  - Place
+attributes:
+  limit:
+    domain: Place
+    range: Natural
+relations:
+  and:
+    domain: Place
+    range: Place
+instances:
+  Place: [A, B]
+properties:
+  A:
+    limit: 2
+    and: B
+  B:
+    limit: 2
+""")
+        query = 'SELECT ?x FROM Map WHERE ?x has_a limit 2'
+        assert self.db.query(query)['rows'] == [['Map.A'], ['Map.B']]
+        assert self.db.query(query + ' ORDER BY ?x DESC LIMIT 1')['rows'] == [['Map.B']]
+        joined = 'SELECT ?x FROM Map WHERE ?x and ?y AND ?y limit 2'
+        assert self.db.query(joined)['rows'] == [['Map.A']]
+        assert self.db.query(joined.replace(' AND ', '∧'))['rows'] == [['Map.A']]
+        plan = self.db.query(joined, plan=True)
+        assert len(checked_field(plan, 'patterns', list)) == 2
+        assert 'cap' not in checked_field(plan, 'parameters', dict)
+
     def test_other_writer(self: Self) -> None:
         """Observe updates from another connection."""
         with Database(self.file) as other:
@@ -219,6 +252,14 @@ class TestDatabase(routes.RouteStoreSuite, SubtestSuite):
         self.db.load(EXTENDED)
         assert self.db.storage('Routes')['shared_edges'] == 13
         assert len(checked_field(self.db.query(ROUTE_QUERY), 'rows', list)) == 3
+
+    def test_pattern_limit(self: Self) -> None:
+        """Count the final pattern toward the join limit."""
+        pattern = 'A direct ?end'
+        query = 'SELECT ?end FROM Routes WHERE ' + ' AND '.join([pattern] * 32)
+        assert self.db.query(query)['rows'] == [['Routes.B']]
+        with pytest.raises(ValueError, match='at most 32 joined patterns'):
+            self.db.query(query + ' AND ' + pattern, plan=True)
 
     def test_persistent(self: Self) -> None:
         """Reopen stored ontology snapshots."""
