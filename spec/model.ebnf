@@ -212,7 +212,10 @@ scenarioField = ("from" | "select"), ":", id, NL | ("assuming" | "rules" | "infe
 laws = "laws", modalBody ;
 modalBody = block, modalBullet, {modalBullet}, DEDENT ;
 modalBullet = "-", modalFormula, NL ;
-modalFormula = modalUnary, { ("⇔" | "⇒" | "∨" | "∧"), modalUnary } ;
+modalFormula = modalImplication, { "⇔", modalImplication } ;
+modalImplication = modalDisjunction, [ "⇒", modalImplication ] ;
+modalDisjunction = modalConjunction, { "∨", modalConjunction } ;
+modalConjunction = modalUnary, { "∧", modalUnary } ;
 modalUnary = id, ("knows" | "believes"), modalUnary
            | ("□" | "◇" | "@" | "¬" | "contingently" | "impossibly"), modalUnary
            | "(", modalFormula, ")" | condition | id, "(", id, ")" | id, "⊆", id ;
