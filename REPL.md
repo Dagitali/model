@@ -171,8 +171,8 @@ free-form prose.  For additional language forms see `model understand --help` an
 
 ## Review Missing Premises
 
-For a standalone Horn question that returns UNKNOWN, use `:learn` to request possible premises.  You
-can also test your own with `:propose ?x is_a Rectangle ⇒ ?x is_a Polygon`.  Review the exact
+For a standalone Horn question in English or `:ask` that returns UNKNOWN, use `:learn` to request
+possible premises.  Test your own with `:propose ?x is_a Rectangle ⇒ ?x is_a Polygon`.  Review the
 proposed fact or rule before typing `:approve N`.  Use `:reject` to discard all suggestions or
 `:assumptions` to inspect approved entries.  See [Interactive learning] for limits, examples, and
 how proof dependencies are displayed.
@@ -200,6 +200,11 @@ Use `:ask` for a ground atom and `:infer prove` for a Boolean formula.  Enter th
 shell quotes.  In `:help propositions`, the first two requests return PROVED for `Q` and DISPROVED
 for `P xor Q` because both propositions follow.  The second file gives only `Q` and `P → Q`, so
 `P` can be true or false.  The final request returns UNKNOWN.
+
+Each `:infer` request prints its own evidence and clears the previous explanation and pending
+learning proposals, even if the request fails.  To revisit a question with `:why` or `:learn`, ask
+it again in English or with `:ask`.  Help commands such as `:infer prove --help` preserve the
+current question.
 
 See [Unified reasoning] for result fields, status, and engine selection.
 

@@ -54,7 +54,8 @@ model repl examples/reasoning.model < examples/repl/reasoning.repl
 ```
 
 After `:load examples/reasoning.model`, enter `:infer prove Sunny --world Overcast` to see the
-countermodel.  Omit the shell quotes in the REPL.
+countermodel.  Omit the shell quotes in the REPL.  Read the evidence in the inference result.
+Starting an inference request clears the earlier question used by `:why` and `:learn`.
 
 ## Select an Engine
 

@@ -105,7 +105,11 @@ equal-side count returns the rhombus answer to UNKNOWN.  The polygon answer rema
 | `:undo` | Revert the last committed edit, including an approval. |
 | `:save learned.model` | Write a new source file. The original file remains unchanged. |
 
-A new question, accepted edit, alias change, source load, or undo invalidates outstanding approvals.
+A new question, accepted edit, alias change, source load, or undo clears pending proposals.  For
+example, after `:learn` in the square example, `:infer prove Tile is_a Square` clears the rhombus
+proposal.  To review it again, ask `Is every square a rhombus?` and run `:learn`.  Previously
+approved assumptions remain in the source until you edit or retract them.
+
 The number in `:approve N` selects a proposal in the current list.  For `:impact N` and
 `:retract N`, use the number printed by `:assumptions`.  An ordinary assertion or `:rule` is an
 explicit source edit.  Learning suggestions always require approval, including in redirected

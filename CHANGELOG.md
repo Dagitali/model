@@ -36,6 +36,9 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Clear stale explanations and learning proposals when a new `:infer` request starts in the REPL.
+  Help still preserves the current question.  Explain the difference between UNKNOWN and
+  INCONCLUSIVE in `:help negation`.
 - Include domain evaluations and proof requests in `model docs` without publishing verdicts or
   dependency requests.  Distinguish missing HTTPS snapshots from offline tag resolution and reject
   empty project names or a blocked source directory before writing the starter manifest.
