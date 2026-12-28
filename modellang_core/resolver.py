@@ -371,19 +371,30 @@ class Resolver:
         source : tuple[str, str]
             Source kind and repository or directory location.
         pin : str, optional
-            Locked revision or constraint to honor.
+            Commit recorded in the lock for a Git snapshot.
 
         Yields
         ------
         Package
             One available package snapshot.
+
+        Raises
+        ------
+        ValueError
+            If the repository or pin is invalid, or offline resolution
+            would require fetching tags or a locked snapshot over HTTPS.
         """
         kind, url = source
         if kind == 'path':
             yield local(Path(url))
             return
         if url.startswith('https://'):
-            require(not self.offline, 'offline resolution needs a cached lock')
+            if self.offline:
+                if pin:
+                    raise ValueError(
+                        'missing locked snapshot, cannot fetch HTTPS Git source offline',
+                    )
+                raise ValueError('cannot resolve HTTPS Git tags offline')
         else:
             require(Path(url).is_dir(), 'missing Git repository ' + url)
         if url not in self.repos:
