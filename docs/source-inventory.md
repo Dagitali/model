@@ -56,6 +56,7 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 | Link declarations | [Module loading] resolves imports. [Declaration binding] binds symbols and invokes domain handlers. [Module preparation] registers induction and probability declarations. |
 | Resolve ontology packages | [resolver.py] selects dependency versions. [package_storage.py] reads locks and stores snapshots. [packages.py] handles project commands, documentation, and archives. |
 | Run interactive sessions | [repl.py] handles commands and edits. [conversation.py] translates controlled English. [repl_help.py] supplies command help and examples. |
+| Explore reasoning graphs | [explorer.py] builds graph views for `model explore`, `:graph`, and Python callers. [explorer.html] supplies the offline viewer. |
 | Validate and route requests | [validation.py] checks programs and derived facts. [routing.py] selects an engine for [reasoning.py] to invoke. |
 | Verify evidence | [certificates.py] assembles certificates and calls the [Proof kernel] to replay them. The kernel also runs independently with the command above. |
 
@@ -142,6 +143,8 @@ built archives and test installed clients separately.
 [Declaration binding]: ../modellang_core/declarations.py
 [Discovery]: ../modellang_core/discovery.py
 [element data]: ../modellang_core/elements.csv
+[explorer.html]: ../modellang_core/explorer.html
+[explorer.py]: ../modellang_core/explorer.py
 [Proof kernel]: ../modellang_core/kernel.py
 [logic package]: ../modellang_core/logic/__init__.py
 [arguments.py]: ../modellang_core/logic/arguments.py
