@@ -49,6 +49,8 @@ These milestones track implementation.  See the [release record checklist] for p
 | 0.1.3 | Domain subpackages, mirrored test suites, updated documentation, and installed distribution checks. | [MODEL v0.1.3] |
 | 0.1.4 | Consistent runtime versions, automated release preparation, and checks for drift across documentation and packages. | [MODEL v0.1.4] |
 | 0.2.0 | Named propositions, deterministic truth tables, and explanations with inference steps or counterexamples. | [MODEL v0.2.0] |
+| 0.2.1 | Updated GitHub Actions for Node.js setup, Python setup, and Python package publishing. | [MODEL v0.2.1] |
+| 0.2.2 | Updated Commitizen, Ruff, and mypy pre-commit hooks and synchronized package versions. | [MODEL v0.2.2] |
 
 ### Capability Guide
 
@@ -159,5 +161,7 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [MODEL v0.1.3]: docs/releases/v0.1.3.md
 [MODEL v0.1.4]: docs/releases/v0.1.4.md
 [MODEL v0.2.0]: docs/releases/v0.2.0.md
+[MODEL v0.2.1]: docs/releases/v0.2.1.md
+[MODEL v0.2.2]: docs/releases/v0.2.2.md
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md
 [Semantics]: spec/SPEC.md#explicit-negation-and-three-outcomes

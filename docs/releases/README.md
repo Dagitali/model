@@ -29,6 +29,10 @@ changes and the versioned notes for compatibility, validation, and rollback guid
 
 ## 0.2 Series
 
+- [MODEL v0.2.2] — 2026-12-28.  Updated Commitizen, Ruff, and mypy pre-commit hooks and synchronized
+  package versions.  See [changes for v0.2.2].
+- [MODEL v0.2.1] — 2026-12-28.  Updated GitHub Actions for Node.js setup, Python setup, and Python
+  package publishing.  See [changes for v0.2.1].
 - [MODEL v0.2.0] — 2026-12-28.  Named propositions, deterministic truth tables, and explanations
   with inference steps or counterexamples.  See [changes for v0.2.0].
 
@@ -52,8 +56,9 @@ changes and the versioned notes for compatibility, validation, and rollback guid
 
 ## Reading the Records
 
-Run `model --version` and select the matching note above.  Each note includes installation and
-rollback guidance.  The [version boundaries] explain how ontology headers and SDK versions are
+Use `model --version` to find the note for an installed package.  When reviewing a Git tag, use the
+tag's entry instead.  For example, [MODEL v0.2.1] updated workflows while its package manifests
+still specified 0.2.0.  The [version boundaries] explain how ontology headers and SDK versions are
 maintained independently.
 
 ### Evidence Boundaries
@@ -107,7 +112,11 @@ headings and order below.
    milestone rows to locate entries.  It can remove identical generated duplicates.  Resolve
    conflicting dates and ambiguous entries manually.  The tool never writes the notes or infers
    validation or publication status.
-5. Complete the [documentation audit] and run `make records` to check version consistency.  Run
+5. Stage the dated note, the four generated indexes, and the updated manifests and lockfile
+   together.  Review `git diff --cached`.  Run `pre-commit run make-docs` in the activated
+   environment before committing.  This checks the staged project version against the newest note
+   and includes the new file in the Markdown style checks.
+6. Complete the [documentation audit] and run `make records` to check version consistency.  Run
    `make check` and `make check-release` in a clean checkout.  Check the SDK and editor tests.
    Review the [PyPI publication guide] separately before any tag or publication.
 
@@ -120,6 +129,8 @@ headings and order below.
 [changes for v0.1.3]: ../../CHANGELOG.md#013---2026-12-26
 [changes for v0.1.4]: ../../CHANGELOG.md#014---2026-12-26
 [changes for v0.2.0]: ../../CHANGELOG.md#020---2026-12-28
+[changes for v0.2.1]: ../../CHANGELOG.md#021---2026-12-28
+[changes for v0.2.2]: ../../CHANGELOG.md#022---2026-12-28
 [Unreleased]: ../../CHANGELOG.md#unreleased
 [version boundaries]: ../../COMPATIBILITY.md#version-boundaries
 [release policy]: ../../CONTRIBUTING.md#release-policy
@@ -139,3 +150,5 @@ headings and order below.
 [MODEL v0.1.3]: v0.1.3.md
 [MODEL v0.1.4]: v0.1.4.md
 [MODEL v0.2.0]: v0.2.0.md
+[MODEL v0.2.1]: v0.2.1.md
+[MODEL v0.2.2]: v0.2.2.md

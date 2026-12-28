@@ -35,6 +35,22 @@ compare the profile and diagnostics with the [recorded baseline].
 | Python policy failure | The workflow matrix, interpreter file, and tool targets |
 | Release record mismatch | The project version, changelog, roadmap, and [release records] |
 
+If `make docs` passes but the commit hook fails, compare the working tree with the proposed commit.
+Pre-commit temporarily hides unstaged changes to tracked files.  Run these commands in the activated
+environment with the Markdown changes staged.
+
+```sh
+git status --short
+git diff --cached --stat
+git diff -- pyproject.toml uv.lock sdk/node/package.json editors/vscode/package.json
+pre-commit run make-docs
+```
+
+If the release check names an older version, compare `git show :pyproject.toml` with the newest
+dated note.  Stage the release files together as described in the [release checklist].  If the
+failure concerns reference order, sort by destination first, then by label, both case-sensitive.
+Stage the corrected definitions before repeating the hook.
+
 Rerun the focused check, then `make check`.  Confirm the affected job passes on the corrected
 revision before closing the incident.
 
