@@ -9,8 +9,12 @@ Compare contents labels with visible headings and account for duplicate
 anchors.
 """
 
+import ast
+import json
 import re
+import shutil
 import subprocess
+import tomllib
 from collections.abc import Iterable
 from importlib.util import find_spec
 from pathlib import Path
@@ -20,7 +24,8 @@ from urllib.parse import unquote
 import pytest
 
 import modellang_core
-from modellang_core import v1
+from modellang_core import cli, packages, v1
+from tests.support.cli import cli_output
 from tests.support.subtests import SubtestSuite
 from tools.release_policy import read_version
 from tools.release_records import render_records
@@ -179,6 +184,36 @@ class TestDocumentation(SubtestSuite):
     """Check navigation, release records, examples, and package inventories."""
 
     @pytest.mark.skipif(
+        not (ROOT / '.git').exists(),
+        reason='Tracked documents require a Git checkout',
+    )
+    def test_code_examples(self: Self) -> None:
+        """Parse code samples and check direct MODEL command names safely."""
+        from markdown_it import MarkdownIt
+
+        parser = MarkdownIt('commonmark')
+        commands = {*cli.HELP_TOPICS, *cli.SUBCOMMANDS, *packages.COMMANDS}
+        invocation = re.compile(
+            r'^(?:uv run )?(?:model|python3? model\.py) ([a-z][\w-]*)\b',
+            re.MULTILINE,
+        )
+        for name in tracked_markdown():
+            for token in parser.parse((ROOT / name).read_text(encoding='utf8')):
+                if token.type != 'fence':
+                    continue
+                assert token.map is not None
+                with self.subtests.test(file=name, line=token.map[0] + 1):
+                    match token.info.strip():
+                        case 'python':
+                            ast.parse(token.content, filename=str(name))
+                        case 'json':
+                            json.loads(token.content)
+                        case 'toml':
+                            tomllib.loads(token.content)
+                        case 'sh' | 'bash':
+                            assert set(invocation.findall(token.content)) <= commands
+
+    @pytest.mark.skipif(
         not ((ROOT / '.git').exists()),
         reason='Tracked documents require a Git checkout',
     )
@@ -314,14 +349,47 @@ class TestDocumentation(SubtestSuite):
         from markdown_it import MarkdownIt
 
         parser = MarkdownIt('commonmark')
-        example = tmp_path / 'example.model'
         for name in tracked_markdown():
-            for token in parser.parse((ROOT / name).read_text(encoding='utf8')):
-                if token.type == 'fence' and token.info.strip() == 'model':
-                    assert token.map is not None
-                    with self.subtests.test(file=name, line=token.map[0] + 1):
-                        example.write_text(token.content, encoding='utf8')
-                        assert v1.check(file=example)['valid']
+            tokens = parser.parse((ROOT / name).read_text(encoding='utf8'))
+            for token in tokens:
+                if token.type != 'fence':
+                    continue
+                if token.info.strip() != 'model' and not re.search(
+                    r'^ontology:',
+                    token.content,
+                    re.MULTILINE,
+                ):
+                    continue
+                assert token.map is not None
+                line = token.map[0] + 1
+                with self.subtests.test(file=name, line=line):
+                    assert token.info.strip() == 'model'
+                    directory = tmp_path / name / str(line)
+                    directory.mkdir(parents=True)
+                    example = directory / 'example.model'
+                    if name == Path('ANALOGY.md'):
+                        for source in ('ecology.model', 'education.model'):
+                            shutil.copy(ROOT / 'examples/analogy' / source, directory)
+                    elif name == Path('PACKAGES.md'):
+                        for project in ('base', 'geometry'):
+                            path = Path('projects') / project
+                            shutil.copytree(ROOT / path, directory / path)
+                        workshop = directory / 'workshop'
+                        example = workshop / 'src/main.model'
+                        example.parent.mkdir(parents=True)
+                        manifest = next(
+                            item.content
+                            for item in tokens
+                            if item.type == 'fence'
+                            and item.info.strip() == 'toml'
+                            and item.content.startswith('[package]')
+                        )
+                        (workshop / 'model.toml').write_text(manifest, encoding='utf8')
+                    example.write_text(token.content, encoding='utf8')
+                    if name == Path('PACKAGES.md'):
+                        cli_output('lock', directory / 'workshop', '--offline')
+                    assert v1.check(file=example)['valid']
+                    cli_output('run', example)
 
     def test_nested_domain_inventory(
         self: Self,
