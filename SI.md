@@ -66,9 +66,9 @@ prove:
 
 Run `model run examples/sciences/si.model` to check six claims and list the seven base units.  The
 module contains all seven base units and 22 named derived units.  The [physics example] shows a
-typed relation to si.Unit.  Existing projects that pin standard modules may need
-`model lock DIR --offline` after upgrading.  Review the lock diff because this command resolves the
-project dependencies too.
+typed relation to si.Unit.  After upgrading MODEL, projects that pin standard modules may need
+`model lock DIR`.  Add `--offline` when all dependencies are local.  Review the lock diff because
+relocking also resolves the project dependencies.
 
 ## Semantics and Scope
 

@@ -36,6 +36,9 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Include domain evaluations and proof requests in `model docs` without publishing verdicts or
+  dependency requests.  Distinguish missing HTTPS snapshots from offline tag resolution and reject
+  empty project names or a blocked source directory before writing the starter manifest.
 - Reject malformed UTC offsets and out-of-range instants before selecting or reverting database
   revisions.  Apply revision and row limits even to long decimal inputs.  Document timestamp
   boundaries and distinguish graph, probability, and discovery plans.

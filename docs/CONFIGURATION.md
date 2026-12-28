@@ -112,8 +112,11 @@ The ontology's version header controls parsing and validation.  The project mani
 ontology package release.  The Python distribution has its own implementation version.  Changing the
 Python environment leaves the ontology's language header in place.
 
-Use [the package guide] for dependency constraints and lock updates.  Run `make setup` again after a
-runtime-only sync to restore developer tools.
+Use [the package guide] for dependency constraints and lock updates.  A frozen ontology sync
+requires `model.lock`.  To work offline with HTTPS Git dependencies, first populate the snapshots
+under `.model/packages/` using `model sync --frozen` with network access.
+
+Run `make setup` again after a runtime-only Python environment sync to restore developer tools.
 
 ## Python-Policy Settings
 
