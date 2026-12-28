@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Render named queries with their projections and conditions in `model docs`.  Include evaluation
+  names and preserve qualified labels for tentative memberships.
 - Allow graph queries to use predicates named `and` and `limit` without misreading them as joins or
   row limits during planning or execution.
 - Keep proof explanations and retraction previews from attributing an unrelated rule named

@@ -89,14 +89,28 @@ instances:
   S: g.Square
 proofs:
   - S is_a b.Polygon
+queries:
+  polygons:
+    select: ?shape
+    where:
+      - ?shape is_a g.Square
+      - ?shape is_a b.Polygon
+evaluate:
+  quarter: 1 / 4
 ```
 
-Refresh the lock after editing either file, then check the proof.
+Refresh the lock after editing either file, then generate the documentation and run the requests.
 
 ```sh
 uv run model lock workshop --offline
+uv run model docs workshop
 uv run model test workshop
 ```
+
+The Requests section of `workshop/dist/ontology.md` lists the proof, the `polygons` query with both
+conditions, and `evaluate quarter`.  MODEL resolves the aliases `g` and `b` to `Geometry` and
+`Foundation` in the query.  The test command proves the membership, returns `Workshop.S` for
+`?shape`, and evaluates `quarter` to `1/4`.
 
 A dependency key must match the dependency's declared package name.
 Use lowercase ASCII letters, digits, underscores, and hyphens, starting with a letter, up to 63
@@ -158,8 +172,9 @@ root manifest or source changes, even an ordinary `sync` rejects the stale lock.
 
 After synchronization, use the ordinary file commands on `src/main.model`.  For example,
 `model prove DIR/src/main.model --certificate` works for the portable proof fragment.  The generated
-documentation lists declarations and requests without reporting proof outcomes.  Run
-`model test DIR` separately for each package whose obligations you want to check.
+documentation lists declarations and requests without reporting proof outcomes.  Tentative
+memberships appear separately from facts with their qualified claim labels.  Run `model test DIR`
+separately for each package whose obligations you want to check.
 
 ## Integrity and Distribution
 
