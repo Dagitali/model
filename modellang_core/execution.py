@@ -216,8 +216,10 @@ def display_search(
         Outcome and steps for one search goal.
     """
     print(f'{row['status']} {row['kind']} {row['name']}')
+    checks = row['checks']
+    unit = 'check' if checks == 1 else 'checks'
     print(
-        f'  Search — {row['method']}, {row['checks']} solver checks, '
+        f'  Search — {row['method']}, {checks} solver {unit}, '
         f'{len(row['selected'])} of {row['available']} premises used',
     )
     if row['reason']:
