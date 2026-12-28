@@ -245,6 +245,29 @@ properties:
         assert len(checked_field(plan, 'patterns', list)) == 2
         assert 'cap' not in checked_field(plan, 'parameters', dict)
 
+    @pytest.mark.parametrize('plan', [False, True], ids=['query', 'plan'])
+    def test_long_decimal_clauses(
+        self: Self,
+        plan: bool,
+    ) -> None:
+        """
+        Apply numeric bounds independently of Python's integer digit cap.
+
+        Parameters
+        ----------
+        plan : bool
+            Inspect a plan or execute the graph query.
+        """
+        padded = '0' * 5000 + '1'
+        query = ROUTE_QUERY.replace(' WHERE', f' AS OF {padded} WHERE')
+        assert self.db.query(f'{query} LIMIT {padded}', plan=plan) == self.db.query(
+            ROUTE_QUERY + ' LIMIT 1',
+            at=1,
+            plan=plan,
+        )
+        with pytest.raises(ValueError, match='LIMIT must be 1..1000000'):
+            self.db.query(ROUTE_QUERY + ' LIMIT ' + '9' * 5000, plan=plan)
+
     def test_other_writer(self: Self) -> None:
         """Observe updates from another connection."""
         with Database(self.file) as other:
@@ -320,6 +343,20 @@ properties:
             self.db.load(EXTENDED)
         assert len(self.db.history()) == 1
 
+    def test_rollback_invalid_offset(self: Self) -> None:
+        """Reject a malformed historical selector before appending a revert."""
+        before = self.db.history()
+        message = cli_error(
+            'db',
+            'revert',
+            self.file,
+            'Routes',
+            '--at',
+            '9998-01-01T12:00:00+01:90',
+        )
+        assert 'invalid UTC offset' in message
+        assert self.db.history() == before
+
     def test_rule_change(self: Self) -> None:
         """Recompute consequences after changing a rule."""
         src = ROUTES.replace('  onward:', '  # onward:')
@@ -356,6 +393,31 @@ properties:
         assert isinstance(exported, dict)
         assert isinstance(exported['edges'], list)
         assert len(exported['edges']) == 13
+
+    @pytest.mark.parametrize('action', ['query', 'plan'])
+    def test_timestamp_selection(
+        self: Self,
+        action: str,
+    ) -> None:
+        """
+        Match the documented history boundary across equivalent offsets.
+
+        Parameters
+        ----------
+        action : str
+            Database command to run against a copy of the published example.
+        """
+        self.out.write_bytes((EXAMPLES / 'database/shared.modeldb').read_bytes())
+        args = ('db', action, self.out, ROUTE_QUERY, '--at')
+        first = invoke_json(dict, *args, '1')
+        assert invoke_json(dict, *args, '2026-12-21T03:17:27.440636Z') == first
+        assert invoke_json(dict, *args, '2026-12-20T22:17:27.440636-05:00') == first
+        assert invoke_json(dict, *args, '2026-12-21T03:17:27.444380Z') == first
+        assert invoke_json(dict, *args, '2026-12-21T03:17:27.444381Z')['version'] == 2
+        assert 'unknown ontology or revision' in cli_error(
+            *args,
+            '2026-12-21T03:17:27.440635Z',
+        )
 
     def test_uncertainty(self: Self) -> None:
         """Retain uncertainty in stored results."""
