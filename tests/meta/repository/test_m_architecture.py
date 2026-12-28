@@ -118,6 +118,15 @@ def check_boundaries(root: Path) -> None:
         tree = ast.parse(path.read_bytes(), filename=str(path))
         for node, immediate in imports(tree, loaders(tree)):
             dependencies = targets(node, package, modules)
+            if (
+                isinstance(node, ast.ImportFrom)
+                and f'{root.name}.logic.horn' in dependencies
+            ):
+                for alias in node.names:
+                    if alias.name in {'ID', 'TERM'}:
+                        raise AssertionError(
+                            f'Import tokens from lexical: {name} -> {root.name}.logic.horn.{alias.name}',
+                        )
             # Entering a new package executes its initializer, even for an
             # explicit leaf import. Already active ancestors are not reloaded.
             initializers = {
@@ -532,7 +541,7 @@ class TestArchitecture:
             ),
             (
                 {
-                    'source_syntax': 'from .logic.horn import ID',
+                    'source_syntax': 'from .logic.horn import parse_atom',
                     'logic/__init__': '',
                     'logic/horn': '',
                 },
@@ -548,6 +557,15 @@ class TestArchitecture:
                 },
                 'Search imports output: modellang_core.logic.search -> '
                 'modellang_core.logic.helper -> modellang_core.presentation',
+            ),
+            (
+                {
+                    'logic/__init__': '',
+                    'logic/horn': '',
+                    'logic/formulas': 'from .horn import ID as identifier',
+                },
+                'Import tokens from lexical: modellang_core.logic.formulas -> '
+                'modellang_core.logic.horn.ID',
             ),
             (
                 {'prover': 'from .cli import main', 'cli': ''},
@@ -656,6 +674,7 @@ class TestArchitecture:
             'list-reader-contexts',
             'source-syntax-horn',
             'indirect-search-output',
+            'horn-token-alias',
             'cli',
             'kernel-core',
             'kernel-third-party',
