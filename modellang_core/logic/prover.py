@@ -11,11 +11,12 @@ from itertools import product
 from math import prod
 from typing import TYPE_CHECKING, Any, Literal, Self, cast
 
+from ..math import symbolic
 from ..source_syntax import source_level
 from .horn import Atom, Rule, render, variables
 
 if TYPE_CHECKING:
-    import z3
+    import z3  # type: ignore[import-untyped]
 
     from ..syntax import Facts
     from .strategies import Plan
@@ -339,9 +340,7 @@ class Prover:
         z = self.z
         op = t[0]
         if op == 'symbolic':
-            from ..math.symbolic import formula
-
-            return formula(t, z)
+            return symbolic.formula(t, z)
         if op == 'math':
             from ..math.expressions import evaluate
 

@@ -15,6 +15,8 @@ from collections.abc import Collection, Hashable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from typing import Literal
 
+from ..lexical import ID as ID
+
 # SECTION: TYPE ALIASES (1 OF 2)
 
 
@@ -31,7 +33,6 @@ Proof = dict[Atom, Step]
 # SECTION: CONSTANTS
 
 
-ID = r'[A-Za-z_][A-Za-z_0-9]*'
 TERM = rf'(?:\??{ID}|0|[1-9][0-9]*)'
 
 SCIENCE_VERBS = {
