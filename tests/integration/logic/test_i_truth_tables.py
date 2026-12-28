@@ -24,6 +24,47 @@ EXAMPLE = EXAMPLES / 'logic/propositions.model'
 class TestTruthTableCommand:
     """Exercise truth tables through the CLI."""
 
+    def test_aliases(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Keep formula labels independent of import order.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Project importing one module under two aliases.
+        """
+        (tmp_path / 'lib.model').write_text(
+            'ontology: Lib\nversion: 1\npropositions:\n  - P\n  - Q\n',
+            encoding='utf8',
+        )
+        path = tmp_path / 'root.model'
+        args = ('truth-table', path)
+        for first, second in [('a', 'z'), ('z', 'a')]:
+            path.write_text(
+                'ontology: Root\nversion: 1\nimports:\n'
+                f'  {first}: lib.model\n  {second}: lib.model\n',
+                encoding='utf8',
+            )
+            table = invoke_json(dict, *args, 'z.P xor a.P', '--json', '--max-rows', '2')
+            assert table['variables'] == ['a.P']
+            assert table['rows'] == [[False, False], [True, False]]
+            assert table['classification'] == 'contradiction'
+            report = invoke_json(
+                dict,
+                *args,
+                'z.P',
+                '--equivalent-to',
+                'a.Q',
+                '--cnf',
+                '--dnf',
+                '--json',
+            )
+            assert report['counterexample'] == {'a.Q': False, 'z.P': True}
+            assert report['cnf'] == report['dnf'] == 'z.P'
+
     def test_default_limit(self: Self) -> None:
         """Reject eleven variables before allocating a single assignment."""
         names = [f'P{i}' for i in range(11)]
