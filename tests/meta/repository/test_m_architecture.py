@@ -149,6 +149,14 @@ def check_boundaries(root: Path) -> None:
         if CLIENTS.intersection(route[-1].split('.')[1:]):
             raise AssertionError('Reasoning imports client: ' + ' -> '.join(route))
 
+    recurrence = [f'{root.name}.math.{name}' for name in ('induction', 'sequences')]
+    consumers = {f'{root.name}.{name}' for name in ('database', 'discovery', 'query')}
+    for route in dependency_paths(graph, recurrence):
+        if route[-1] in consumers:
+            raise AssertionError(
+                'Recurrence imports consumer: ' + ' -> '.join(route),
+            )
+
     translator = f'{root.name}.math.symbolic'
     orchestration = {
         f'{root.name}.logic.{name}' for name in ('prover', 'search', 'strategies')
@@ -467,6 +475,26 @@ class TestArchitecture:
                 'modellang_core.math.helper -> modellang_core.logic.prover',
             ),
             (
+                {
+                    'math/__init__': '',
+                    'math/induction': 'from .helper import fit',
+                    'math/helper': 'def fit():\n    from ..discovery import prepare',
+                    'discovery': '',
+                },
+                'Recurrence imports consumer: modellang_core.math.induction -> '
+                'modellang_core.math.helper -> modellang_core.discovery',
+            ),
+            (
+                {'math/sequences': 'from ..database import Database', 'database': ''},
+                'Recurrence imports consumer: modellang_core.math.sequences -> '
+                'modellang_core.database',
+            ),
+            (
+                {'math/induction': 'from ..query import select', 'query': ''},
+                'Recurrence imports consumer: modellang_core.math.induction -> '
+                'modellang_core.query',
+            ),
+            (
                 {'prover': 'from .cli import main', 'cli': ''},
                 'Reasoning imports client: modellang_core.prover -> modellang_core.cli',
             ),
@@ -567,6 +595,9 @@ class TestArchitecture:
             'indirect-modal-adapter',
             'indirect-proof-search',
             'indirect-symbolic-prover',
+            'indirect-induction-discovery',
+            'sequence-database',
+            'induction-query',
             'cli',
             'kernel-core',
             'kernel-third-party',
