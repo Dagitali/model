@@ -17,7 +17,7 @@ from ..commands import run_report
 from ..kernel import require
 from ..syntax import parse
 from .horn import ID, Program
-from .modal import parse_formula, query
+from .modal import agent_snapshot, parse_formula, query
 
 # SECTION: CONSTANTS
 
@@ -274,7 +274,7 @@ def inspect_frame(
     frame = schema.get('modal', {}).get(schema.get('namespace'))
     require(frame, 'expected a modal frame')
     if args == ['agents']:
-        return frame.get('agents', {})
+        return agent_snapshot(frame)
     require(len(args) >= 3 and args[0] == 'ask', 'expected agents or ask WORLD FORMULA')
     return query(frame, args[1], ' '.join(args[2:]))
 
