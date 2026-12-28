@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Read shared module dependencies once per load.  Locate cycles, excessive import depth, and
+  incompatible language versions at the import declaration that triggered the error.
 - Clarify support for explicit negation in Horn certificates, interactive proofs, and learning.
   Distinguish standalone proof replay from source and module lock verification.
 - Reject proposition declarations in strict RDF export, graph generation, and comparison.  Report

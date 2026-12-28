@@ -89,27 +89,31 @@ flowchart TD
     B -->|g| C
 ```
 
-Use geo.Square to reference the exported Square class.  Use cat.Sample cat.contains S to link an
-imported individual to a local one.  Every declared class, individual, attribute, and relation is
-exported.  Only direct imports are addressable.  No implicit search across imports takes place.
-Names without a prefix are local.  A reference contains at most one dot.  Rule names and query
-labels are local to a module.
+Use `geo.Square` to reference the exported Square class.  Use `cat.Sample cat.contains S` to link an
+imported individual to a local one.  Modules export declared classes, individuals, attributes,
+relations, and propositions.  Only direct imports are addressable.  Names without a prefix are
+local.  MODEL does not search imports for unqualified names.  A reference contains at most one dot.
+Rule names and query labels are local to a module.
 
 Use a [standard import] such as `geo: std.geometry` for a bundled ontology or a [package import] for
 an installed dependency.  Both use the same alias syntax as a local file.  Imports require strict
 declarations, so omit `declarations: implicit`.
 
-These examples use UTF-8 `.model` files with `version: 1`.  Local paths are relative to the importing
-file.  The entry file's directory bounds the entire project, including resolved symlinks.  Absolute
-paths, network imports, missing files, cycles, more than 64 active modules, and distinct files
-claiming the same namespace are rejected.  A shared dependency loads once per resolved path.  Use a
-filename when imports are present.  In Python pass the corresponding file path to parse(source,
-path) or run(source, path).
+These examples use UTF-8 `.model` files with `version: 1`.  Local paths are relative to the
+importing file.  Local imports must stay within the entry file's directory after resolving symlinks.
+MODEL rejects absolute paths, network imports, missing files, cycles, and distinct files claiming
+the same namespace.  The depth limit of 64 counts the entry module and its active chain of imports.
+It does not limit the total number of files across independent branches.
+
+Each load reads and links a shared dependency once per resolved path.  Every importer still checks
+language version compatibility.  If `lib/catalog.model` imports `../gallery.model` in the example
+above, MODEL reports the cycle at that import in Catalog.  Use a filename when imports are present.
+In Python, pass the entry path to `parse(source, path)` or `run(source, path)`.
 
 Imported facts and rules participate in a single closure.  Imported commands are linked and checked
 for valid references, but only the entry file's queries and proof requests run.  For example,
-gallery.model imports geometry directly and through catalog.  Its five facts yield ten more facts
-and the query returns Gallery.R and Gallery.S with four sides each.
+`gallery.model` imports Geometry directly and through Catalog.  Its five facts yield ten more facts
+and the query returns `Gallery.R` and `Gallery.S` with four sides each.
 
 ## Types and Declarations
 
