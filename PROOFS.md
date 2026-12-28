@@ -64,10 +64,24 @@ tree for checking the intended assumptions.
 
 ## Logical Contract
 
-The portable fragment is positive, function-free Horn logic.  An atom is a triple of predicate,
+The portable fragment is signed, function-free Horn logic.  An atom is a triple of predicate,
 subject, and object.  Class membership uses isa as its predicate and the class name as its last
-component.  Ground facts contain no variables.  Rules have a nonempty conjunction of atoms as
+component.  Ground facts contain no variables.  Rules have a nonempty conjunction of literals as
 premises and one conclusion.  Every variable in the conclusion must occur in the premises.
+
+A literal is an atom or its explicit negation.  The certificate encodes the sign in the predicate,
+so `isa` and `¬isa` require different evidence.  Missing evidence for a positive claim never proves
+its negation.  The kernel rejects a claim if its replay contains both signs of the same atom.
+
+In [negation.model], the rule `exclude` derives that Tile is not a circle.  The rule `record` uses
+that negative premise together with Tile's membership in Square.  The two proof requests produce two
+claims.  The query is outside the certificate.
+
+```sh
+uv run model prove examples/negation.model --certificate
+uv run model verify examples/negation.modelproof --against examples/negation.model
+python3 -IS modellang_core/kernel.py examples/negation.modelproof
+```
 
 For a rule with premises B₁ … Bₙ and conclusion H, a step supplies an earlier row for each premise.
 The checker requires one simultaneous substitution σ such that every supplied row is exactly σ(Bᵢ).
@@ -89,12 +103,13 @@ The formatter keeps scripted theorems hierarchical even with --table.  Theorems 
 | check | Well-formed input, script validation, and the applicable consistency checks |
 | prove | The requested obligations succeeded using the native engine and, for typed formulas, Z3 |
 | explain | MODEL completed a Horn explanation or a propositional argument check. Read the verdict to see whether the argument is valid. |
-| prove --certificate | Each goal has a replayable positive Horn derivation |
+| prove --certificate | Each goal has a replayable signed Horn derivation |
 | verify | The embedded claims follow from the embedded premises |
-| verify --against | In addition, the regenerated source manifest, premises, claims, and derivations match |
+| verify PROOF --against SOURCE | The certificate matches the regenerated manifest digest, premises, claims, and derivations |
+| verify LOCK --against SOURCE | The module manifest matches the source and its imports. No proof is replayed. |
 | compile | The source passed input checks and MODEL wrote an inspection IR and module manifest |
 
-For a supported positive Horn proof, choose the check according to the evidence available.  A
+For a supported signed Horn proof, choose the check according to the evidence available.  A
 certificate alone can establish a derivation.  Checking that it belongs to a particular source also
 requires the source file.
 
@@ -121,7 +136,7 @@ each conclusion against the axioms and prints a deduction or a counterexample.  
 explanation exits with code 0 even when the argument is `INVALID`.  Keep these requests separate
 from Horn proof requests.  Only Horn explanations support `--format latex`.
 
-Portable certificates require positive Horn derivations.  Queries, numeric computations, type
+Portable certificates require signed Horn derivations.  Queries, numeric computations, type
 constraints, and solver checks are outside replay.  A failed generation can leave artifacts from an
 earlier run, so check the exit status before using them.  The [Lean guide] describes the separate
 export and verification workflow.
@@ -210,6 +225,7 @@ section for ontology alignment.  The original divides(a,b) function remains avai
 
 [Lean guide]: LEAN.md
 [propositional arguments]: LOGIC.md#explaining-arguments
+[negation.model]: examples/negation.model
 [generated theorem]: examples/proofs/squares.lean
 [squares.model]: examples/proofs/squares.model
 [certificate]: examples/proofs/squares.modelproof

@@ -36,6 +36,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Clarify support for explicit negation in Horn certificates, interactive proofs, and learning.
+  Distinguish standalone proof replay from source and module lock verification.
 - Reject proposition declarations in strict RDF export, graph generation, and comparison.  Report
   omitted proposition names when exporting or viewing a partial graph with `--project`.
 - Show declared propositions and the contents of local proof assumptions in the graph explorer.

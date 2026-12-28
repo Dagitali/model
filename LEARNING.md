@@ -113,7 +113,7 @@ scripts.
 
 ## Search Behavior and Limits
 
-- Learning targets standalone positive Horn ontologies.  General quantified formulas, induction, and
+- Learning targets standalone signed Horn ontologies.  General quantified formulas, induction, and
   cross-module inference are outside this search.  An undeclared symbol in a typed ontology must be
   declared before it can be queried.
 - MODEL works backward through matching rules and tries to fill one missing premise at a time,

@@ -438,7 +438,7 @@ proof session and return to the unchanged ontology.  See [proof construction] fo
 | :show, :undo | Print the current source or restore the previous accepted version. |
 | :new, :load FILE, :reload | Start a scratch ontology, load a file, or reread the last loaded path. |
 | :save FILE.model, :graph FILE.html | Write a new source copy or a standalone graph. Existing files are protected. |
-| :proof | Start a fresh positive Horn proof session. |
+| :proof | Start a fresh signed Horn proof session. |
 | :help [TOPIC], :quit | List commands or leave without automatic saving. |
 
 ## Design and Limits

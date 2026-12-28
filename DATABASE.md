@@ -201,7 +201,7 @@ compatibility example.  MODEL reads and writes schema 1 files using full snapsho
 Backup and restore preserve the schema.  Use `migrate` to upgrade a copy.  Clients that support
 only schema 1 cannot open schema 2 databases.
 
-The database stores assertions and their positive Horn closure.  Tentative statements and arbitrary
+The database stores assertions and their signed Horn closure.  Tentative statements and arbitrary
 solver consequences remain outside that closure.  When rules, prior assertions, and their support
 labels remain unchanged, each new fact triggers inference.  Removing facts, changing rules, moving
 premise labels, or promoting conclusions to assertions can trigger a rebuild.  Use --rebuild to

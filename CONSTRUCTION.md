@@ -137,7 +137,7 @@ session.verify(proof)
 
 ## Scope
 
-Construction uses the [portable positive Horn fragment].  Start with explicit structured theorems or
+Construction uses the [portable signed Horn fragment].  Start with explicit structured theorems or
 ground proof requests.  MODEL validates source scripts on load.  Construction starts fresh,
 including for scripted claims.  The session uses only explicit Horn rules and initial rows.  Each
 applied step is replayed before acceptance.  A hint is one verified path, with no guarantee of
@@ -145,4 +145,4 @@ minimal length.  Full closure can be expensive on large ontologies.  An unreacha
 This does not establish its negation.  For quantified formulas, induction, and specialized solvers,
 use model prove.
 
-[portable positive Horn fragment]: PROOFS.md
+[portable signed Horn fragment]: PROOFS.md

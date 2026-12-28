@@ -44,7 +44,7 @@ Palette.
 1. **MODEL: Construct Proof** lists goals, numbered context rows, and applicable rules.  Choose
    as_rhombus and then Suggest a verified step.  Accept or decline the suggestion, undo a step, or
    select another goal.  Finish both goals to export a new .modelproof file.  The [proof guide]
-   covers the positive Horn fragment and source verification.
+   covers the signed Horn fragment and source verification.
 2. **MODEL: Open Knowledge Graph** opens the [explorer] beside the file.  The graph reflects open
    editor buffers and refreshes after MODEL text edits.  Each refresh resets the explored view.  Try
    [transfer.model] for the analogy view.
