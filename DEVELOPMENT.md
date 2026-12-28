@@ -46,11 +46,14 @@ model self-test
 Make selects the managed environment for its own recipes.  Activate it for direct CLI commands.  See
 the [tool reference] for Windows and custom environments.
 
-Use `make hooks` to opt into pre-commit checks and pre-push validation.  A runtime-only sync can
-remove these tools.  Run `make setup` again to restore them.  Local and hosted checks use Ruff
-from `uv.lock`.  Keep autopep8 and Ruff at 88 columns and target Python 3.13 in pyupgrade and Ruff.
-Review formatter changes separately when upgrading.  See the [tool reference] and
-[guardrails] for detailed commands and scope.
+Use `make hooks` for pre-commit and pre-push checks.  To include Commitizen's commit-message check,
+run `pre-commit install` in the activated environment.  If a runtime-only sync removes the quality
+tools, run `make setup` again.
+
+Make and CI use the Ruff version in `uv.lock`.  Pre-commit also runs Ruff in separate hook
+environments configured in `.pre-commit-config.yaml`.  Keep autopep8 and Ruff at 88 columns and
+target Python 3.13 in pyupgrade and Ruff.  Review formatter changes separately when upgrading.
+See the [tool reference] and [guardrails] for detailed commands and scope.
 
 For the VS Code grammar, use Node.js 22+ and install the two test dependencies locally.
 
