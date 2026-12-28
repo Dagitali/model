@@ -24,8 +24,10 @@ type Premises = list[tuple[str, Formula]]
 def _argument(
     premises: Premises,
     goal: Formula,
-    prefix: str,
+    local_prefix: str,
     max_rows: int,
+    *,
+    formal: bool,
 ) -> list[str]:
     """
     Check one conclusion against only the assignments satisfying its premises.
@@ -36,10 +38,12 @@ def _argument(
         Named axioms in declaration order.
     goal : Formula
         Resolved propositional conclusion.
-    prefix : str
-        Local namespace prefix to omit from output.
+    local_prefix : str
+        Namespace prefix to omit when ordering propositions.
     max_rows : int
         Maximum number of assignments before filtering.
+    formal : bool
+        Retain local qualifiers when displaying the result.
 
     Returns
     -------
@@ -49,12 +53,13 @@ def _argument(
     Raises
     ------
     ValueError
-        If no assignment satisfies the premises.
+        If premises are inconsistent or the row limit is invalid or exceeded.
     """
     names: set[str] = set()
     tests = [compile_predicate(tree, names) for _, tree in premises]
     conclusion = compile_predicate(goal, names)
-    keys = sorted(names, key=lambda key: key.removeprefix(prefix))
+    keys = sorted(names, key=lambda key: key.removeprefix(local_prefix))
+    prefix = '' if formal else local_prefix
     lines = [
         f'{i}. {_show(tree, prefix)} (axiom {name.removeprefix(prefix)})'
         for i, (name, tree) in enumerate(premises, 1)
@@ -211,18 +216,19 @@ def explain_arguments(
     Raises
     ------
     ValueError
-        If there is no conclusion or the theory is outside the fragment.
+        If a conclusion is missing, the theory is inconsistent or outside
+        the propositional fragment, or the row limit is invalid or exceeded.
     """
     formulas = facts.schema['formulas']
     premises = [(name, tree) for kind, name, tree in formulas if kind == 'axiom']
-    prefix = '' if formal else facts.module.namespace + '.'
+    local_prefix = facts.module.namespace + '.'
     reports = []
     for kind, name, tree in formulas:
         if kind == 'axiom':
             continue
         if kind not in ('lemma', 'theorem'):
             raise ValueError('explain requires propositional axioms and conclusions')
-        lines = _argument(premises, tree, prefix, max_rows)
+        lines = _argument(premises, tree, local_prefix, max_rows, formal=formal)
         reports.append('\n'.join([f'{kind.title()} {name}', *lines]))
     if not reports:
         raise ValueError('explain requires a lemma or theorem')
