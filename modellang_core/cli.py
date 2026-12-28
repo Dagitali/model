@@ -271,7 +271,7 @@ COMMAND_MODULES = {
     'conjecture': '.discovery',
     'refute': '.discovery',
     'probability': '.probability_language',
-    'modal': '.logic.modal_language',
+    'modal': '.modal_language',
     'understand': '.advanced',
     'equivalent': '.advanced',
     'db': '.dbcli',

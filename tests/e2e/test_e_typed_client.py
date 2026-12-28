@@ -16,7 +16,15 @@ from importlib.resources import files
 from importlib.util import find_spec
 from pathlib import Path
 
-from modellang_core import close, decode_modal, encode_modal, search_proofs, v1, verify
+from modellang_core import (
+    close,
+    decode_modal,
+    encode_modal,
+    modal_language,
+    search_proofs,
+    v1,
+    verify,
+)
 from modellang_core.contracts import AskResult, CheckResult, InferResult, SelectResult
 from modellang_core.logic import (
     arguments,
@@ -27,7 +35,6 @@ from modellang_core.logic import (
     horn,
     inference,
     modal,
-    modal_language,
     prover,
     revision,
     strategies,
@@ -84,6 +91,9 @@ assert callable(formulas.Parser) and callable(prover.Prover)
 assert callable(inference.extend) and callable(strategies.build)
 frames.validate_frame({'system': 'K', 'edges': {'Here': []}})
 assert callable(contexts.evaluate) and callable(fuzzy.grade) and callable(modal.Checker)
+assert find_spec('modellang_core.logic.modal_language') is None
+assert encode_modal('Alice might be a teacher.') == '◇Teacher(Alice)'
+assert encode_modal(decode_modal('◇Teacher(Alice)')) == '◇Teacher(Alice)'
 assert encode_modal is modal_language.encode and decode_modal is modal_language.decode
 assert search_proofs is proof_search.search_proofs
 assert truth_table is truth_tables.truth_table
@@ -115,7 +125,6 @@ for domain in (
     'contexts',
     'fuzzy',
     'modal',
-    'modal_language',
     'search',
     'formulas',
     'inference',

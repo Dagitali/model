@@ -31,9 +31,9 @@ from .language import compile_text, render_text, suggest, translate
 from .lean import export_lean, import_lean, verify_lean
 from .lean import roundtrip as lean_roundtrip
 from .logic.horn import close, verify
-from .logic.modal_language import decode as decode_modal
-from .logic.modal_language import encode as encode_modal
 from .logic.search import search_proofs
+from .modal_language import decode as decode_modal
+from .modal_language import encode as encode_modal
 from .probability_language import (
     decode as decode_probability,
 )
