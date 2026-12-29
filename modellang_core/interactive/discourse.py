@@ -14,10 +14,10 @@ from typing import TYPE_CHECKING, Self
 
 from ..conversation import translate
 from ..kernel import require
-from ..lexical import ID
+from ..lexical import ID, REF
 from ..natural_language.lexicon import NUMBERS
 from ..natural_language.passages import ADJECTIVE, concept
-from ..vocabulary import key
+from ..vocabulary import dictionary_terms, key
 
 if TYPE_CHECKING:
     from ..logic.horn import Program
@@ -186,6 +186,39 @@ def resolve(
             return bindings[slot]
         raise Clarify(slot, options)
 
+    def lookup(
+        label: str,
+        kind: str,
+    ) -> str:
+        """
+        Normalize a spelling while preserving the import alias.
+
+        Parameters
+        ----------
+        label : str
+            Qualified or unqualified spelling.
+        kind : str
+            Declaration category.
+
+        Returns
+        -------
+        str
+            Key for the active vocabulary.
+        """
+        prefix, dot, local = label.rpartition('.')
+        return prefix + dot + key(local, 'en', kind)
+
+    if text.startswith(':term '):
+        term = text.removeprefix(':term ')
+        matches = {
+            (kind, symbol)
+            for kind in ('class', 'individual', 'predicate', 'formula predicate')
+            for symbol in words.get((kind, lookup(term, kind)), ())
+        }
+        require(matches, f'Unknown dictionary term {term!r}')
+        kind, symbol = choose(term, matches)
+        return 'term', f'{kind} {symbol}', ()
+
     def name(
         label: str,
         kind: str = 'class',
@@ -212,7 +245,7 @@ def resolve(
             modifier := re.fullmatch(rf'({ADJECTIVE}) things?', label, flags)
         ):
             label = modifier[1]
-        normalized = key(label, 'en', kind)
+        normalized = lookup(label, kind)
         candidates = set(words.get((kind, normalized), ()))
         if kind == 'class':
             candidates.update(context.aliases.get(normalized, ()))
@@ -301,7 +334,7 @@ def resolve(
                 f'{a} has_a {alias}.{role} {b}',
                 (('individual', a),),
             )
-    phrase = rf'{ID}(?: {ID})*'
+    phrase = rf'{REF}(?: {ID})*'
     # Keep one capture for the label, whether or not it needs an article.
     complement = rf'(?:an? |(?={ADJECTIVE}[.?]$))({phrase})'
     # Resolve class subjects before individual names, including negated claims.
@@ -324,8 +357,8 @@ def resolve(
             f'?x is_a {a} ⇒ {sign}?x is_a {b}',
             (('class', a),),
         )
-    if m := match(rf'({ID}) is (not )?{complement}\.') or match(
-        rf'Is ({ID}) (not )?{complement}\?',
+    if m := match(rf'({REF}) is (not )?{complement}\.') or match(
+        rf'Is ({REF}) (not )?{complement}\?',
     ):
         a = name(m[1], 'individual')
         sign = '¬' if m[2] else ''
@@ -339,7 +372,7 @@ def resolve(
         return (operation, '¬' + statement, focus)
     if m := match(rf'Which objects are ({phrase})\?'):
         return 'select', f'?x where ?x is_a {name(m[1], plural=True)}', ()
-    if m := match(rf'({ID}) and ({ID}) are ({phrase})\.'):
+    if m := match(rf'({REF}) and ({REF}) are ({phrase})\.'):
         a, b = name(m[1], 'individual'), name(m[2], 'individual')
         cls = name(m[3], plural=True)
         require(a != b, 'Name two distinct individuals.')
@@ -382,7 +415,7 @@ def vocabulary(
     program: Program,
 ) -> Vocabulary:
     """
-    Index local English labels in the active namespace.
+    Index local English labels and directly imported dictionary terms.
 
     Parameters
     ----------
@@ -409,11 +442,19 @@ def vocabulary(
         )
         for cls in classes:
             words.setdefault(('class', cls.casefold()), set()).add(cls)
-    for name, kind in getattr(module, 'symbols', {}).items():
-        if kind not in ('class', 'individual'):
-            continue
-        for label in [name, *getattr(module, 'labels', {}).get(name, {}).get('en', [])]:
-            words.setdefault((kind, key(label, 'en', kind)), set()).add(name)
+    if module is not None:
+        labels = getattr(module, 'labels', {})
+        for name, kind in module.symbols.items():
+            if kind not in ('class', 'individual') and name not in labels:
+                continue
+            for label in (name, *labels.get(name, {}).get('en', ())):
+                spelling = key(label, 'en', kind)
+                words.setdefault((kind, spelling), set()).add(name)
+                if module.namespace not in module.imports:
+                    qualified = f'{module.namespace}.{spelling}'
+                    words.setdefault((kind, qualified), set()).add(name)
+        for kind, spelling, reference in dictionary_terms(module.imports):
+            words.setdefault((kind, spelling), set()).add(reference)
     if module is not None and getattr(program[1], 'has_biology', False):
         from ..science.biology import STANDARD
 
