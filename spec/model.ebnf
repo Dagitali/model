@@ -280,8 +280,15 @@ record = id, block, evidenceField, {evidenceField}, DEDENT ;
 evidenceField = "statement", ":", atom, NL | "source", ":", address, NL
               | "citation", ":", ? one line of text ?, NL | "confidence", ":", decimal, NL ;
 vocabulary = "vocabulary", block, concept, {concept}, DEDENT ;
-concept = id, block, labels, {labels}, DEDENT ;
-labels = languageCode, ":", label, {"|", label}, NL ;
+concept = id, block, termField, {termField}, DEDENT ;
+termField = labels | "source", ":", ? inline attribution ?, NL ;
+labels = languageCode, ":", labelList, NL
+       | languageCode, block, localizedField, {localizedField}, DEDENT ;
+localizedField = "label", ":", label, NL
+               | "aliases", ":", labelList, NL
+               | "inflections", block, inflection, {inflection}, DEDENT ;
+inflection = id, ":", label, NL ;
+labelList = label, {"|", label} ;
 languageCode = ? two or three lowercase ASCII letters ? ;
 label = ? Unicode word, optionally followed by words, spaces, apostrophes and hyphens ? ;
 imports = "imports", block, import, { import }, DEDENT ;
