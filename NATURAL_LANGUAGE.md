@@ -82,6 +82,10 @@ examples/language/people.en.txt.
 
 ## Normalization and Ambiguity
 
+- The bundled English vocabulary maps “mouse” and “mice” to `Mouse` and “small” to `Small`.  Try
+  “All mice are small.”, “Jerry is a mouse.”, and “Is Jerry small?” on separate lines.  The
+  adjective has an English label only.  Relation verbs in this mode require dictionary entries and
+  the declared domain and range.  See ADVANCED.md for passage-based verb handling.
 - Vocabulary matching uses NFC Unicode normalization, whitespace folding, and case folding.
   Articles on class labels are normalized.  Plurals and synonyms must be declared.  Number words
   zero through twelve map to digits.  Natural values and Boolean literals true and false are

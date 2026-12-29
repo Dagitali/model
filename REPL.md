@@ -94,7 +94,24 @@ the forward direction.  MODEL reports UNKNOWN even though Tile belongs to both c
 Write one supported sentence per line.  End statements with a period and questions with a question
 mark.  Class words get an initial capital.  Object and property identifiers retain their spelling.
 Use single identifiers such as RightTriangle for multiword names.  Singular class names are the
-safest choice.  Plural handling uses the existing English inflection rules.
+safest choice.  Plural handling includes irregular forms such as mice, geese, and children.
+
+Try the following turns in a fresh session.
+
+```text
+All mice are small.
+Jerry is a mouse.
+Is Jerry small?
+Why?
+Is every small thing a mouse?
+Tom chases Jerry.
+Does Tom chase Jerry?
+```
+
+The explanation ends with “Therefore Jerry is small.” The converse remains `UNKNOWN`.  Relational
+verbs preserve direction.  “Does Jerry chase Tom?” also remains `UNKNOWN` unless another statement
+settles it.  Use “Tom does not chase Jerry.” for an explicit denial in a separate session.  See
+ADVANCED.md for the controlled adjective and verb lists.
 
 | Example | Formal meaning |
 | --- | --- |

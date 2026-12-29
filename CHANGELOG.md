@@ -40,6 +40,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Recognize adjective questions, irregular plurals, and directed relational verbs in controlled
+  English.  Explanations now say “Jerry is small” and preserve the direction of “Tom chases Jerry.”
 - Restrict universal and existential quantifiers to a class.  Use `∃!` or `exists!` to prove that
   exactly one individual satisfies a formula.
 - Declare fixed-arity predicates with ordered argument types in first-order formulas.  MODEL checks
