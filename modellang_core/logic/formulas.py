@@ -19,9 +19,9 @@ if TYPE_CHECKING:
 # SECTION: CONSTANTS
 
 
-OPERATORS = {**LOGICAL_ALIASES, 'xor': '⊕', 'XOR': '⊕'}
+OPERATORS = {**LOGICAL_ALIASES, 'exists!': '∃!', 'xor': '⊕', 'XOR': '⊕'}
 SECTIONS = {'predicates', 'propositions', 'axioms', 'definitions', 'lemmas', 'theorems'}
-TOKEN = re.compile(rf'<=>|<->|=>|->|!=|[≡∀∃¬∧∨⊕⇒⇔↔→≠=(),.]|{SOURCE_TERM}')
+TOKEN = re.compile(rf'exists!|∃!|<=>|<->|=>|->|!=|[≡∀∃¬∧∨⊕⇒⇔↔→≠=(),.:∈]|{SOURCE_TERM}')
 
 
 # !SECTION
@@ -180,23 +180,8 @@ class Parser(TreeParser):
             return a
         if op == '¬':
             return ('¬', self.primary())
-        if op in ('∀', '∃'):
-            if self.peek(1) in ('.', ','):
-                self.prefer_logic_error = True
-            names = []
-            while True:
-                v = self.take()
-                if not v.startswith('?') or v in self.bound:
-                    raise ValueError(f'expected fresh bound variable, found {v}')
-                self.bound.add(v)
-                names.append(v)
-                if self.peek() != ',':
-                    break
-                self.take()
-            self.take('.')
-            body = self.expr()
-            self.bound.difference_update(names)
-            return (op, tuple(names), body)
+        if op in ('∀', '∃', '∃!'):
+            return self.quantified(op)
         if self.peek() == '(':
             self.take()
             args = []
@@ -235,6 +220,72 @@ class Parser(TreeParser):
             p = self.take()
             self.module.resolve(p, 'predicate')
         return self.predicate(p, [t, self.take()])
+
+    def quantified(
+        self: Self,
+        op: str,
+    ) -> tuple[Any, ...]:
+        """
+        Lower class restrictions and unique existence to ordinary logic.
+
+        Parameters
+        ----------
+        op : str
+            Universal, existential, or unique-existence operator.
+
+        Returns
+        -------
+        tuple
+            Formula using individual binders, connectives, and equality.
+
+        Raises
+        ------
+        ValueError
+            If a binder, class restriction, or body is invalid.
+        """
+        if op == '∃!' or self.peek(1) in ('.', ','):
+            self.prefer_logic_error = True
+        names: list[str] = []
+        while True:
+            name = self.take()
+            if not name.startswith('?') or name in self.bound or name in names:
+                raise ValueError(f'expected fresh bound variable, found {name}')
+            names.append(name)
+            if self.peek() != ',':
+                break
+            if op == '∃!':
+                raise ValueError('unique existence requires exactly one variable')
+            self.take()
+        domain = None
+        if self.peek() in (':', '∈', 'in', 'element_of'):
+            self.take()
+            target = self.take()
+            if (
+                target not in ('Natural', 'Integer', 'Rational', 'Real')
+                and self.module.symbols.get(target) != 'math'
+            ):
+                self.prefer_logic_error = True
+            domain = self.module.resolve(target, 'class')
+        self.take('.')
+        binder_position = self.pos
+        self.bound.update(names)
+        try:
+            body = self.expr()
+        finally:
+            self.bound.difference_update(names)
+        if domain:
+            connective = '⇒' if op == '∀' else '∧'
+            for name in reversed(names):
+                body = (connective, ('atom', 'isa', name, domain), body)
+        if op == '∃!':
+            # Exactly one match means ∃w. ∀x. F(x) ⇔ x = w. Keep F intact
+            # so nested binders retain their scope and occur only once.
+            witness = f'?witness{binder_position}'
+            while witness in self.tokens:
+                witness += '_'
+            exact = ('⇔', body, ('=', names[0], witness))
+            return ('∃', (witness,), ('∀', tuple(names), exact))
+        return (op, tuple(names), body)
 
     def references_logic(self: Self) -> bool:
         """
