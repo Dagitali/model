@@ -30,6 +30,7 @@ virtual environment at the repository root.  Run the commands below from that di
 - [Operators](#operators)
   - [Compact Grammar](#compact-grammar)
 - [Meaning of a Result](#meaning-of-a-result)
+  - [Universal Instantiation and Countermodels](#universal-instantiation-and-countermodels)
 - [Try a Missing Premise](#try-a-missing-premise)
 - [Interaction with Existing Features](#interaction-with-existing-features)
 
@@ -385,20 +386,21 @@ tests T ∧ ¬G and, if needed, T ∧ G.
 | UNKNOWN | There are models of the premises on both sides of the question. |
 | INCONCLUSIVE | The solver could not settle at least one necessary check. |
 
-For a first-order theorem G with consistent premises T, MODEL first looks for a counterexample.
-Even if Z3 cannot settle that check, the second check can still refute G.  **UNKNOWN** requires
-models on both sides.  **INCONCLUSIVE** means a necessary check remains unsettled.
+For a first-order theorem G with consistent premises T, MODEL first looks for a counterexample.  If
+that check times out, MODEL returns **INCONCLUSIVE**.  **UNKNOWN** requires a model on each side.
+Proving the opposite requires showing that the premises and the goal cannot both hold.  A proved
+opposite is reported as `REFUTED` for named theorems and lemmas and `DISPROVED` for ground
+questions.
 
 ```mermaid
 flowchart TD
     A{"Can T and ¬G both hold?"}
     A -->|No| P["PROVED"]
-    A -->|Yes or undecided| B{"Can T and G both hold?"}
+    A -->|Undecided| I["INCONCLUSIVE"]
+    A -->|Yes| B{"Can T and G both hold?"}
     B -->|No| R["REFUTED"]
-    B -->|Undecided| I["INCONCLUSIVE"]
-    B -->|Yes| C{"Was a counterexample found?"}
-    C -->|Yes| U["UNKNOWN"]
-    C -->|No decision| I
+    B -->|Undecided| I
+    B -->|Yes| U["UNKNOWN"]
 ```
 
 An inconsistent theory stops execution before any goal is reported as proved.  The support printed
@@ -406,6 +408,27 @@ after a proof or refutation is a solver-reported subset of supporting premises. 
 runs and need not be minimal.  It is not an independently checked proof certificate.  The solver has
 a five-second budget per satisfiability call.  Unrestricted first-order reasoning is undecidable.
 The consistency check may itself be inconclusive.
+
+### Universal Instantiation and Countermodels
+
+Run `model prove examples/logic/counterexamples.model`.  The file contains three theorems and
+intentionally exits with status 1 because only the first follows.
+
+- **PROVED** — Every mouse is small.  Substitute Jerry for `?x` in the universal rule to obtain
+  `Mouse(Jerry) ⇒ Small(Jerry)`.  This step is universal instantiation.  The premise
+  `Mouse(Jerry)` then lets us conclude `Small(Jerry)` by modus ponens.
+- **UNKNOWN** — Does every small individual have to be a mouse?  One model includes a small
+  individual `@1` for which `Mouse(@1)` is false.  Another model can have just Jerry, with both
+  properties true.  The first model shows why the converse fails to follow.  The second shows
+  why its negation also fails to follow.
+- **REFUTED** — The explicit premise `¬Cat(Jerry)` rules out `Cat(Jerry)` in every model.
+  Ask `model infer prove examples/logic/counterexamples.model 'Cat(Jerry)'` to see the
+  corresponding ground verdict, `DISPROVED`.
+
+A countermodel report shows up to 12 observations from one interpretation.  Labels such as `@1`
+identify individuals within that interpretation and may refer to unnamed objects.  Neither the
+labels nor the observations become facts.  The display can vary between runs.  When the solver
+cannot settle a required check, MODEL withholds the countermodel.
 
 ## Try a Missing Premise
 

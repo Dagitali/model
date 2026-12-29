@@ -144,9 +144,8 @@ def explain(
                     )
                     text = (
                         reason
-                        + '. Applying this to step '
-                        + ids[refs[0]]
-                        + ', '
+                        + f'. Substitute {a[1].split('.')[-1]} for {head[1]} (universal instantiation). '
+                        + f'From step {ids[refs[0]]}, '
                         + show(a)
                     )
                 else:
@@ -198,6 +197,8 @@ def format_search(
     ]
     if row['reason']:
         lines.append('  ' + row['reason'])
+    if row.get('explanation'):
+        lines.append('  ' + row['explanation'])
 
     def readable(
         text: str,

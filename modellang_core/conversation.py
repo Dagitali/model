@@ -172,6 +172,22 @@ def answer(
             details = explain(doc['payload'], 'beginner', False)
             status = 'PROVED' if evidence == [request] else 'DISPROVED'
             return status, '\n'.join([*support(facts, doc['payload']), details])
+        # With only positive Horn clauses, the least model extended by
+        # the assumed class supplies a witness. Making every class true
+        # supplies a second model in which the implication holds.
+        if (
+            not schema
+            and len(given) == 1
+            and given[0][:2] == goal[:2]
+            and goal[0] == 'isa'
+            and goal[1].startswith('?')
+            and all(p == 'isa' for p, _, _ in facts)
+            and all(p == 'isa' for rule in rules for p, _, _ in (*rule.body, rule.head))
+        ):
+            return 'UNKNOWN', (
+                f'Countermodel: {given[0][2]}(@1) = true, {goal[2]}(@1) = false. '
+                'The rule can also hold. The opposite has not been proved either.'
+            )
     if 'formulas' in schema:
         prover = Prover(facts, rules)
         expr = (
@@ -180,14 +196,17 @@ def answer(
             else prover.atom(goal, {})
         )
         result = solve(prover, request[0], '', expr)
+        explanation = result.get('explanation', '')
         if result['status'] in ('PROVED', 'REFUTED'):
-            return (
-                'DISPROVED' if result['status'] == 'REFUTED' else 'PROVED'
-            ), 'Solver evidence · ' + result['method'] + '\n' + '\n'.join(
-                result['selected'],
-            )
+            status = 'DISPROVED' if result['status'] == 'REFUTED' else 'PROVED'
+            lines = ['Solver evidence · ' + result['method'], *result['selected']]
+            if explanation:
+                lines.append(explanation)
+            return status, '\n'.join(lines)
         if result['reason'] != 'neither side entailed':
             return 'INCONCLUSIVE', result['reason']
+        if explanation:
+            return 'UNKNOWN', explanation
     condition = f' given {render(given[0])}' if given else ''
     return (
         'UNKNOWN',
