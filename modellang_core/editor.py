@@ -22,6 +22,7 @@ from .lexical import ID
 from .module_loading import BUFFERS
 from .syntax import document_level, parse
 from .validation import Prepared, prepare
+from .vocabulary import dictionary_terms, validate_dictionary
 
 # SECTION: CONSTANTS
 
@@ -126,6 +127,71 @@ EDITABLE = {'classes', 'individuals', 'instances', 'attributes', 'relations'}
 # SECTION: FUNCTIONS
 
 
+def code(
+    line: str,
+) -> str:
+    """
+    Mask comments and URI literals while preserving offsets.
+
+    Parameters
+    ----------
+    line : str
+        Input line to interpret.
+
+    Returns
+    -------
+    str
+        Line with non-code regions replaced by spaces.
+    """
+    return re.sub(r'<[^<>\s]+>|#.*', lambda m: ' ' * len(m[0]), line).rstrip()
+
+
+def offset(
+    line: str,
+    units: int,
+) -> int:
+    """
+    Convert a UTF-16 column to a Python string index.
+
+    Parameters
+    ----------
+    line : str
+        Input line to interpret.
+    units : int
+        Position measured in UTF-16 code units.
+
+    Returns
+    -------
+    int
+        Character offset in the original line.
+    """
+    return len(line.encode('utf-16-le')[: 2 * units].decode('utf-16-le', 'ignore'))
+
+
+@contextmanager
+def overlay(
+    sources: dict[Path, str],
+) -> Generator[None]:
+    """
+    Apply unsaved source buffers for the duration of a request.
+
+    Parameters
+    ----------
+    sources : dict
+        In-memory text indexed by source path.
+
+    Yields
+    ------
+    None
+        Control while the temporary buffers are visible.
+    """
+    token = BUFFERS.set(sources)
+    try:
+        yield
+    finally:
+        BUFFERS.reset(token)
+
+
 def path_of(
     uri: str,
 ) -> Path:
@@ -175,6 +241,25 @@ def point(
     return {'line': n, 'character': len(s.encode('utf-16-le')) // 2}
 
 
+def protected(
+    p: Path,
+) -> bool:
+    """
+    Identify standard library and installed package files.
+
+    Parameters
+    ----------
+    p : Path
+        File being considered for editing.
+
+    Returns
+    -------
+    bool
+        Whether editing the file is prohibited.
+    """
+    return p.is_relative_to(STD) or '.model' in p.parts
+
+
 def span(
     n: int,
     line: str,
@@ -201,90 +286,6 @@ def span(
         Start and end positions in UTF-16 units.
     """
     return {'start': point(n, line[:a]), 'end': point(n, line[:b])}
-
-
-def offset(
-    line: str,
-    units: int,
-) -> int:
-    """
-    Convert a UTF-16 column to a Python string index.
-
-    Parameters
-    ----------
-    line : str
-        Input line to interpret.
-    units : int
-        Position measured in UTF-16 code units.
-
-    Returns
-    -------
-    int
-        Character offset in the original line.
-    """
-    return len(line.encode('utf-16-le')[: 2 * units].decode('utf-16-le', 'ignore'))
-
-
-def protected(
-    p: Path,
-) -> bool:
-    """
-    Identify standard library and installed package files.
-
-    Parameters
-    ----------
-    p : Path
-        File being considered for editing.
-
-    Returns
-    -------
-    bool
-        Whether editing the file is prohibited.
-    """
-    return p.is_relative_to(STD) or '.model' in p.parts
-
-
-@contextmanager
-def overlay(
-    sources: dict[Path, str],
-) -> Generator[None]:
-    """
-    Apply unsaved source buffers for the duration of a request.
-
-    Parameters
-    ----------
-    sources : dict
-        In-memory text indexed by source path.
-
-    Yields
-    ------
-    None
-        Control while the temporary buffers are visible.
-    """
-    token = BUFFERS.set(sources)
-    try:
-        yield
-    finally:
-        BUFFERS.reset(token)
-
-
-def code(
-    line: str,
-) -> str:
-    """
-    Mask comments and URI literals while preserving offsets.
-
-    Parameters
-    ----------
-    line : str
-        Input line to interpret.
-
-    Returns
-    -------
-    str
-        Line with non-code regions replaced by spaces.
-    """
-    return re.sub(r'<[^<>\s]+>|#.*', lambda m: ' ' * len(m[0]), line).rstrip()
 
 
 # !SECTION
@@ -439,34 +440,6 @@ class Doc:
             and not protected(self.path)
         )
 
-    def loc(
-        self: Self,
-        i: int,
-        a: int,
-        b: int,
-    ) -> dict[str, Any]:
-        """
-        Build a location for a span in this document.
-
-        Parameters
-        ----------
-        i : int
-            Zero-based index in the current sequence.
-        a : int
-            Starting character offset.
-        b : int
-            Exclusive end offset.
-
-        Returns
-        -------
-        dict
-            Document URI and source range.
-        """
-        return dict(
-            uri=self.uri or self.path.as_uri(),
-            range=span(i, self.lines[i], a, b),
-        )
-
     def declaration(
         self: Self,
         name: str,
@@ -485,88 +458,6 @@ class Doc:
             Location of the named declaration.
         """
         return self.loc(*self.symbols[name][1:])
-
-    def position(
-        self: Self,
-        pos: dict[str, int],
-    ) -> tuple[int, str, int]:
-        """
-        Resolve a protocol position to its line and offset.
-
-        Parameters
-        ----------
-        pos : dict
-            Zero-based line and UTF-16 character position.
-
-        Returns
-        -------
-        tuple
-            Line index, text, and character offset.
-        """
-        i = pos['line']
-        line = self.lines[i]
-        return i, line, offset(line, pos['character'])
-
-    def word(
-        self: Self,
-        pos: dict[str, int],
-    ) -> tuple[str | None, str | None]:
-        """
-        Identify the import alias and word at the cursor.
-
-        Parameters
-        ----------
-        pos : dict
-            Zero-based line and UTF-16 character position.
-
-        Returns
-        -------
-        tuple
-            Alias and identifier, with None for absent parts.
-        """
-        i, line, col = self.position(pos)
-        for m in re.finditer(ID, code(line)):
-            if m.start() <= col <= m.end():
-                if m.start() and line[m.start() - 1] == '?':
-                    return None, None
-                prev = re.search(rf'({ID})\.$', line[: m.start()])
-                return prev[1] if prev else None, m[0]
-        return None, None
-
-    def target(
-        self: Self,
-        alias: str,
-    ) -> Path | None:
-        """
-        Locate the file associated with an import.
-
-        Parameters
-        ----------
-        alias : str
-            Import prefix used to qualify names.
-
-        Returns
-        -------
-        Path or None
-            Resolved path, or None for an unknown alias.
-        """
-        rel = self.imports.get(alias, '')
-        if not rel:
-            return None
-        if rel.endswith('.model'):
-            dest = (self.path.parent / rel).resolve()
-            if dest.is_relative_to(self.path.parent):
-                return dest
-        elif re.fullmatch(r'std\.[a-z_]+', rel):
-            return STD / (rel[4:] + '.model')
-        elif rel.startswith('pkg.'):
-            from .packages import installed
-
-            try:
-                return installed(self.path.parent.parent).resolve(self.path, rel[4:])
-            except (OSError, ValueError):
-                pass
-        return None
 
     def diagnostics(self: Self) -> list[dict[str, Any]]:
         """
@@ -646,6 +537,55 @@ class Doc:
                 )
         return result
 
+    def loc(
+        self: Self,
+        i: int,
+        a: int,
+        b: int,
+    ) -> dict[str, Any]:
+        """
+        Build a location for a span in this document.
+
+        Parameters
+        ----------
+        i : int
+            Zero-based index in the current sequence.
+        a : int
+            Starting character offset.
+        b : int
+            Exclusive end offset.
+
+        Returns
+        -------
+        dict
+            Document URI and source range.
+        """
+        return dict(
+            uri=self.uri or self.path.as_uri(),
+            range=span(i, self.lines[i], a, b),
+        )
+
+    def position(
+        self: Self,
+        pos: dict[str, int],
+    ) -> tuple[int, str, int]:
+        """
+        Resolve a protocol position to its line and offset.
+
+        Parameters
+        ----------
+        pos : dict
+            Zero-based line and UTF-16 character position.
+
+        Returns
+        -------
+        tuple
+            Line index, text, and character offset.
+        """
+        i = pos['line']
+        line = self.lines[i]
+        return i, line, offset(line, pos['character'])
+
     def proofs(self: Self) -> list[dict[str, Any]]:
         """
         Order proof results by source location.
@@ -662,6 +602,67 @@ class Doc:
         except (ValueError, OSError, RecursionError):
             return []
         return self._proofs(prepared)
+
+    def target(
+        self: Self,
+        alias: str,
+    ) -> Path | None:
+        """
+        Locate the file associated with an import.
+
+        Parameters
+        ----------
+        alias : str
+            Import prefix used to qualify names.
+
+        Returns
+        -------
+        Path or None
+            Resolved path, or None for an unknown alias.
+        """
+        rel = self.imports.get(alias, '')
+        if not rel:
+            return None
+        if rel.endswith('.model'):
+            dest = (self.path.parent / rel).resolve()
+            if dest.is_relative_to(self.path.parent):
+                return dest
+        elif re.fullmatch(r'std\.[a-z_]+', rel):
+            return STD / (rel[4:] + '.model')
+        elif rel.startswith('pkg.'):
+            from .packages import installed
+
+            try:
+                return installed(self.path.parent.parent).resolve(self.path, rel[4:])
+            except (OSError, ValueError):
+                pass
+        return None
+
+    def word(
+        self: Self,
+        pos: dict[str, int],
+    ) -> tuple[str | None, str | None]:
+        """
+        Identify the import alias and word at the cursor.
+
+        Parameters
+        ----------
+        pos : dict
+            Zero-based line and UTF-16 character position.
+
+        Returns
+        -------
+        tuple
+            Alias and identifier, with None for absent parts.
+        """
+        i, line, col = self.position(pos)
+        for m in re.finditer(ID, code(line)):
+            if m.start() <= col <= m.end():
+                if m.start() and line[m.start() - 1] == '?':
+                    return None, None
+                prev = re.search(rf'({ID})\.$', line[: m.start()])
+                return prev[1] if prev else None, m[0]
+        return None, None
 
     def _proofs(
         self: Self,
@@ -760,6 +761,236 @@ class Workspace:
         self.versions: dict[Path, int] = {}
         self.uris: dict[Path, str] = {}
 
+    def complete(
+        self: Self,
+        doc: Doc,
+        pos: dict[str, int],
+    ) -> list[dict[str, Any]]:
+        """
+        Suggest completions in the current syntactic context.
+
+        Parameters
+        ----------
+        doc : Doc
+            Source buffer and its symbol index.
+        pos : dict
+            Zero-based line and UTF-16 character position.
+
+        Returns
+        -------
+        list
+            Distinct completion items for the current cursor.
+        """
+        i, line, col = doc.position(pos)
+        head = line[:col]
+        section = doc.sections[i]
+        options = {}
+
+        def add(
+            label: str,
+            kind: int = 6,
+            desc: str = 'MODEL symbol',
+            value: str | None = None,
+        ) -> None:
+            """
+            Register a completion item and its replacement text.
+
+            Parameters
+            ----------
+            label : str
+                Name used to identify the statement in reports.
+            kind : int, optional
+                Language server completion item code.
+            desc : str, optional
+                Description shown by the editor.
+            value : str, optional
+                Replacement text for the completion.
+            """
+            options[label] = dict(
+                label=label,
+                kind=kind,
+                detail=desc,
+                insertText=value or label,
+            )
+
+        math = re.search(r'\\([a-z]*)$', head)
+        if math:
+            return [
+                dict(
+                    label='\\' + k,
+                    kind=24,
+                    detail=v,
+                    textEdit=dict(range=span(i, line, math.start(), col), newText=v),
+                )
+                for k, v in MATH.items()
+                if k.startswith(math[1])
+            ]
+        alias = re.search(rf'({ID})\.{ID}?$', head) or re.search(rf'({ID})\.$', head)
+        if section == 'imports' and head.startswith(' '):
+            if 'pkg.' not in head and 'std.' not in head:
+                for path in sorted(doc.path.parent.glob('*.model')):
+                    if path != doc.path and not path.is_symlink():
+                        add(path.name, 17, 'Local ontology')
+                for path in sorted(doc.path.parent.glob('*/*.model')):
+                    if path.resolve().is_relative_to(doc.path.parent):
+                        add(
+                            path.relative_to(doc.path.parent).as_posix(),
+                            17,
+                            'Local ontology',
+                        )
+            for p in STD.glob('*.model') if 'pkg.' not in head else []:
+                add(
+                    p.stem if 'std.' in head else 'std.' + p.stem,
+                    9,
+                    'Standard ontology',
+                )
+            if doc.path.parent.name == 'src' and 'std.' not in head:
+                from .packages import installed
+
+                try:
+                    project = installed(doc.path.parent.parent)
+                    for n in project.main.deps:
+                        add(n if 'pkg.' in head else 'pkg.' + n, 9, 'Locked package')
+                except (OSError, ValueError):
+                    pass
+        elif not head.startswith(' '):
+            for k in SECTIONS:
+                add(k, 14, 'MODEL section', k + ': ')
+        else:
+            owner = doc
+            if alias:
+                target = doc.target(alias[1])
+                if not target or not (target.exists() or target in self.buffers):
+                    return []
+                owner = self.doc(target)
+            else:
+                if match := re.search(
+                    r'(?:\b(?:is_a|instance_of)|^\s+(?:domain|range):)\s+(\w*)$'
+                    if section not in ('instances', 'instance_of')
+                    else r':\s+(\w*)$',
+                    head,
+                ):
+                    end = col
+                    while end < len(line) and (line[end].isalnum() or line[end] == '_'):
+                        end += 1
+                    for ref, word in self.dictionary_classes(doc, match[1]).items():
+                        add(ref, 7, 'Dictionary class')
+                        options[ref]['filterText'] = word
+                        options[ref]['textEdit'] = dict(
+                            range=span(i, line, match.start(1), end),
+                            newText=ref,
+                        )
+                if section == 'classes' and head.startswith('    ') and doc.level >= 17:
+                    from .concepts import KEYS as CLASS_FIELDS
+
+                    for k in sorted(CLASS_FIELDS):
+                        add(k, 14, 'Class definition', k + ': ')
+                if (
+                    section
+                    in (
+                        'proofs',
+                        'prove',
+                        'worlds',
+                        'laws',
+                        'counterfactuals',
+                    )
+                    and doc.level >= 20
+                ):
+                    for word in (
+                        'knows',
+                        'believes',
+                        'necessarily',
+                        'possibly',
+                        'impossibly',
+                        'contingently',
+                        'actually',
+                    ):
+                        add(word, 14, 'Modal operator', word + ' ')
+                if section == 'strategies' and doc.level >= 24:
+                    add('automatic', 14, KEYS['automatic'])
+                if section in ('proofs', 'evaluate') and doc.level >= 21:
+                    from .math.probability import FUNCTIONS
+
+                    if section in ('proofs', 'evaluate') and re.search(
+                        r'(?m)^fuzzy *:',
+                        doc.text,
+                    ):
+                        add('degree', 3, 'Fuzzy membership', 'degree(')
+                    for word in FUNCTIONS.split('|'):
+                        add(word, 3, 'Exact probability', word + '(')
+                for a in doc.imports:
+                    add(a, 9, 'Module alias')
+                if section in ('rules', 'theorems', 'proofs', 'facts'):
+                    for k in (
+                        'is_a',
+                        'instance_of',
+                        'has_a',
+                        'given',
+                        'prove',
+                        'apply',
+                        'qed',
+                    ):
+                        add(k, 14, KEYS[k])
+            for name, (kind, *_) in owner.symbols.items():
+                if re.search(r'(?:is_a|domain:)\s+\S*$', head) and kind != 'classes':
+                    continue
+                if 'has_a ' in head and kind not in ('attributes', 'relations'):
+                    continue
+                if 'apply:' in head and kind != 'rules':
+                    continue
+                add(name, 7 if kind == 'classes' else 6, kind + ' · ' + owner.path.name)
+        return list(options.values())
+
+    def dictionary_classes(
+        self: Self,
+        doc: Doc,
+        prefix: str,
+    ) -> dict[str, str]:
+        """
+        Find qualified class completions even in an unfinished parent file.
+
+        Parameters
+        ----------
+        doc : Doc
+            Importing document.
+        prefix : str
+            Partial identifier at the cursor.
+
+        Returns
+        -------
+        dict
+            Qualified replacements mapped to matching English spellings.
+        """
+        dictionaries = {}
+        for alias, rel in doc.imports.items():
+            target = doc.target(alias)
+            if target is None:
+                continue
+            try:
+                if rel.endswith('.model') and target in self.buffers:
+                    text = self.buffers[target]
+                elif target.is_file():
+                    text = target.read_text(encoding='utf8')
+                else:
+                    continue
+                if 'vocabulary' not in text:
+                    continue
+                validate_dictionary(text)
+                module = getattr(parse(text)[1], 'module', None)
+                if module is not None:
+                    dictionaries[alias] = module
+            except (OSError, ValueError, RecursionError):
+                continue  # Import diagnostics remain available while editing.
+        matches: dict[str, str] = {}
+        for kind, word, reference in dictionary_terms(dictionaries):
+            if (
+                kind == 'class'
+                and '.' not in word
+                and word.startswith(prefix.casefold())
+            ):
+                matches.setdefault(reference, word)
+        return matches
+
     def doc(
         self: Self,
         path: Path,
@@ -827,42 +1058,6 @@ class Workspace:
                             'Open a smaller workspace for references and rename (500 MODEL files maximum)',
                         )
         return sorted(paths)
-
-    def target(
-        self: Self,
-        doc: Doc,
-        pos: dict[str, int],
-    ) -> tuple[Doc | None, str | None]:
-        """
-        Resolve a reference to its owner and declared name.
-
-        Parameters
-        ----------
-        doc : Doc
-            Source buffer and its symbol index.
-        pos : dict
-            Zero-based line and UTF-16 character position.
-
-        Returns
-        -------
-        tuple
-            Owning document and symbol, or two None values.
-        """
-        alias, name = doc.word(pos)
-        i, line, col = doc.position(pos)
-        if doc.sections[i] == 'vocabulary' and len(line) - len(line.lstrip()) > 2:
-            return None, None
-        if doc.sections[i] == 'provenance' and not line.strip().startswith(
-            'statement:',
-        ):
-            return None, None
-        if not alias and name in doc.imports:
-            return doc, name
-        path = doc.target(alias) if alias else doc.path
-        if not path or not (path in self.buffers or path.is_file()):
-            return None, None
-        dest = self.doc(path)
-        return (dest, name) if name in dest.symbols else (None, None)
 
     def occurrences(
         self: Self,
@@ -975,13 +1170,13 @@ class Workspace:
                 parse(updated[path], path)
         return {'changes': edits}
 
-    def complete(
+    def target(
         self: Self,
         doc: Doc,
         pos: dict[str, int],
-    ) -> list[dict[str, Any]]:
+    ) -> tuple[Doc | None, str | None]:
         """
-        Suggest completions in the current syntactic context.
+        Resolve a reference to its owner and declared name.
 
         Parameters
         ----------
@@ -992,152 +1187,24 @@ class Workspace:
 
         Returns
         -------
-        list
-            Distinct completion items for the current cursor.
+        tuple
+            Owning document and symbol, or two None values.
         """
+        alias, name = doc.word(pos)
         i, line, col = doc.position(pos)
-        head = line[:col]
-        section = doc.sections[i]
-        options = {}
-
-        def add(
-            label: str,
-            kind: int = 6,
-            desc: str = 'MODEL symbol',
-            value: str | None = None,
-        ) -> None:
-            """
-            Register a completion item and its replacement text.
-
-            Parameters
-            ----------
-            label : str
-                Name used to identify the statement in reports.
-            kind : int, optional
-                Language server completion item code.
-            desc : str, optional
-                Description shown by the editor.
-            value : str, optional
-                Replacement text for the completion.
-            """
-            options[label] = dict(
-                label=label,
-                kind=kind,
-                detail=desc,
-                insertText=value or label,
-            )
-
-        math = re.search(r'\\([a-z]*)$', head)
-        if math:
-            return [
-                dict(
-                    label='\\' + k,
-                    kind=24,
-                    detail=v,
-                    textEdit=dict(range=span(i, line, math.start(), col), newText=v),
-                )
-                for k, v in MATH.items()
-                if k.startswith(math[1])
-            ]
-        alias = re.search(rf'({ID})\.{ID}?$', head) or re.search(rf'({ID})\.$', head)
-        if section == 'imports' and head.startswith(' '):
-            if 'pkg.' not in head and 'std.' not in head:
-                for path in sorted(doc.path.parent.glob('*.model')):
-                    if path != doc.path and not path.is_symlink():
-                        add(path.name, 17, 'Local ontology')
-                for path in sorted(doc.path.parent.glob('*/*.model')):
-                    if path.resolve().is_relative_to(doc.path.parent):
-                        add(
-                            path.relative_to(doc.path.parent).as_posix(),
-                            17,
-                            'Local ontology',
-                        )
-            for p in STD.glob('*.model') if 'pkg.' not in head else []:
-                add(
-                    p.stem if 'std.' in head else 'std.' + p.stem,
-                    9,
-                    'Standard ontology',
-                )
-            if doc.path.parent.name == 'src' and 'std.' not in head:
-                from .packages import installed
-
-                try:
-                    project = installed(doc.path.parent.parent)
-                    for n in project.main.deps:
-                        add(n if 'pkg.' in head else 'pkg.' + n, 9, 'Locked package')
-                except (OSError, ValueError):
-                    pass
-        elif not head.startswith(' '):
-            for k in SECTIONS:
-                add(k, 14, 'MODEL section', k + ': ')
-        else:
-            owner = doc
-            if alias:
-                target = doc.target(alias[1])
-                if not target or not (target.exists() or target in self.buffers):
-                    return []
-                owner = self.doc(target)
-            else:
-                if section == 'classes' and head.startswith('    ') and doc.level >= 17:
-                    from .concepts import KEYS as CLASS_FIELDS
-
-                    for k in sorted(CLASS_FIELDS):
-                        add(k, 14, 'Class definition', k + ': ')
-                if (
-                    section
-                    in (
-                        'proofs',
-                        'prove',
-                        'worlds',
-                        'laws',
-                        'counterfactuals',
-                    )
-                    and doc.level >= 20
-                ):
-                    for word in (
-                        'knows',
-                        'believes',
-                        'necessarily',
-                        'possibly',
-                        'impossibly',
-                        'contingently',
-                        'actually',
-                    ):
-                        add(word, 14, 'Modal operator', word + ' ')
-                if section == 'strategies' and doc.level >= 24:
-                    add('automatic', 14, KEYS['automatic'])
-                if section in ('proofs', 'evaluate') and doc.level >= 21:
-                    from .math.probability import FUNCTIONS
-
-                    if section in ('proofs', 'evaluate') and re.search(
-                        r'(?m)^fuzzy *:',
-                        doc.text,
-                    ):
-                        add('degree', 3, 'Fuzzy membership', 'degree(')
-                    for word in FUNCTIONS.split('|'):
-                        add(word, 3, 'Exact probability', word + '(')
-                for a in doc.imports:
-                    add(a, 9, 'Module alias')
-                if section in ('rules', 'theorems', 'proofs', 'facts'):
-                    for k in (
-                        'is_a',
-                        'instance_of',
-                        'has_a',
-                        'given',
-                        'prove',
-                        'apply',
-                        'qed',
-                    ):
-                        add(k, 14, KEYS[k])
-            for name, (kind, *_) in owner.symbols.items():
-                if re.search(r'(?:is_a|domain:)\s+\S*$', head) and kind != 'classes':
-                    continue
-                if 'has_a ' in head and kind not in ('attributes', 'relations'):
-                    continue
-                if 'apply:' in head and kind != 'rules':
-                    continue
-                add(name, 7 if kind == 'classes' else 6, kind + ' · ' + owner.path.name)
-        return list(options.values())
+        if doc.sections[i] == 'vocabulary' and len(line) - len(line.lstrip()) > 2:
+            return None, None
+        if doc.sections[i] == 'provenance' and not line.strip().startswith(
+            'statement:',
+        ):
+            return None, None
+        if not alias and name in doc.imports:
+            return doc, name
+        path = doc.target(alias) if alias else doc.path
+        if not path or not (path in self.buffers or path.is_file()):
+            return None, None
+        dest = self.doc(path)
+        return (dest, name) if name in dest.symbols else (None, None)
 
 
 # !SECTION
