@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence, and rollb
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.3.1\] - 2026-12-29](#031---2026-12-29)
 - [\[0.3.0\] - 2026-12-29](#030---2026-12-29)
 - [\[0.2.3\] - 2026-12-29](#023---2026-12-29)
 - [\[0.2.2\] - 2026-12-28](#022---2026-12-28)
@@ -41,12 +42,10 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
-- Moved the shell, help topics, discourse resolution, and guided proof construction into
-  `modellang_core.interactive`.  The public `Repl` and `ProofSession` imports are unchanged.
-- Grouped advanced English passage processing and the concept, modal, probability, and time adapters
-  under `modellang_core.natural_language`.  Public imports and CLI commands are unchanged.
-- Moved the internal `language` and `semantics` modules into `modellang_core.natural_language`.
-  Public translation, comparison, and review functions keep their package-root imports.
+## [0.3.1] - 2026-12-29
+
+[MODEL v0.3.1] — Grouped controlled-language translation and interactive tools into separate Python
+subpackages.  Public imports, CLI commands, and saved proofs remain compatible.
 
 ## [0.3.0] - 2026-12-29
 
@@ -391,4 +390,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.2.2]: docs/releases/v0.2.2.md
 [MODEL v0.2.3]: docs/releases/v0.2.3.md
 [MODEL v0.3.0]: docs/releases/v0.3.0.md
+[MODEL v0.3.1]: docs/releases/v0.3.1.md
 [tests overview]: tests/README.md
