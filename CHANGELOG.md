@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence, and rollb
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.3.0\] - 2026-12-29](#030---2026-12-29)
 - [\[0.2.3\] - 2026-12-29](#023---2026-12-29)
 - [\[0.2.2\] - 2026-12-28](#022---2026-12-28)
 - [\[0.2.1\] - 2026-12-28](#021---2026-12-28)
@@ -40,14 +41,10 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
-- Explain universal instantiation and show countermodels for open first-order claims.  Preserve
-  the distinction between an unproved claim, a proved opposite, and an inconclusive solver check.
-- Recognize adjective questions, irregular plurals, and directed relational verbs in controlled
-  English.  Explanations now say “Jerry is small” and preserve the direction of “Tom chases Jerry.”
-- Restrict universal and existential quantifiers to a class.  Use `∃!` or `exists!` to prove that
-  exactly one individual satisfies a formula.
-- Declare fixed-arity predicates with ordered argument types in first-order formulas.  MODEL checks
-  each argument and locates calls with the wrong argument count.
+## [0.3.0] - 2026-12-29
+
+[MODEL v0.3.0] — Added typed predicate signatures, restricted quantifiers, unique existence, and
+countermodels.  Controlled English now recognizes adjectives, irregular plurals, and directed verbs.
 
 ## [0.2.3] - 2026-12-29
 
@@ -386,4 +383,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.2.1]: docs/releases/v0.2.1.md
 [MODEL v0.2.2]: docs/releases/v0.2.2.md
 [MODEL v0.2.3]: docs/releases/v0.2.3.md
+[MODEL v0.3.0]: docs/releases/v0.3.0.md
 [tests overview]: tests/README.md

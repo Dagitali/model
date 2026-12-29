@@ -18,6 +18,7 @@ Maintainer Notes
 This archive lists releases and candidates newest first.  Use the [changelog] for a summary of
 changes and the versioned notes for compatibility, validation, and rollback guidance.
 
+- [0.3 Series](#03-series)
 - [0.2 Series](#02-series)
 - [0.1 Series](#01-series)
 - [0.0 Series](#00-series)
@@ -26,6 +27,12 @@ changes and the versioned notes for compatibility, validation, and rollback guid
   - [Release Operations](#release-operations)
 - [Maintaining the Archive](#maintaining-the-archive)
   - [Release Checklist](#release-checklist)
+
+## 0.3 Series
+
+- [MODEL v0.3.0] — 2026-12-29.  Added typed predicate signatures, restricted quantifiers, unique
+  existence, and countermodels.  Controlled English now recognizes adjectives, irregular plurals,
+  and directed verbs.  See [changes for v0.3.0].
 
 ## 0.2 Series
 
@@ -134,6 +141,7 @@ headings and order below.
 [changes for v0.2.1]: ../../CHANGELOG.md#021---2026-12-28
 [changes for v0.2.2]: ../../CHANGELOG.md#022---2026-12-28
 [changes for v0.2.3]: ../../CHANGELOG.md#023---2026-12-29
+[changes for v0.3.0]: ../../CHANGELOG.md#030---2026-12-29
 [Unreleased]: ../../CHANGELOG.md#unreleased
 [version boundaries]: ../../COMPATIBILITY.md#version-boundaries
 [release policy]: ../../CONTRIBUTING.md#release-policy
@@ -156,3 +164,4 @@ headings and order below.
 [MODEL v0.2.1]: v0.2.1.md
 [MODEL v0.2.2]: v0.2.2.md
 [MODEL v0.2.3]: v0.2.3.md
+[MODEL v0.3.0]: v0.3.0.md

@@ -120,8 +120,8 @@ normalized meanings are specified in NATURAL_LANGUAGE.md.
    one substitution.  For projection, keep satisfying substitutions, remove duplicate projected
    tuples, and return SDK rows in lexical token order.
 4. A positive ground claim requires supporting evidence.  Failure to derive it MUST NOT imply its
-   negation.  Apply the explicit negative and solver rules below.  In particular a countermodel to
-   an open modal claim need not establish its opposite.
+   negation.  Apply the explicit negative and solver rules below.  A countermodel to a first-order
+   or modal claim shows that the premises allow the claim to be false.
 5. Use `check` for declaration and consistency checks.  `prove` additionally checks obligations.  An
    implementation MUST preserve a negative or undetermined result through the shared interface.  A
    rounded approximation MUST NOT establish symbolic equality.
@@ -238,9 +238,15 @@ atom in facts, rule bodies and heads, queries, and proof requests.  The writer e
 writer preserves the source header.
 
 A signed Horn condition requires a derivation with exactly that sign.  Missing information carries
-no sign.  Reject a closure containing both signs of one atom.  A universal claim needs a
-counterexample satisfying its premises and the opposite conclusion to be disproved.  First-order
-reasoning can establish the existence of a counterexample logically.
+no sign.  Reject a closure containing both signs of one atom.
+
+For a first-order goal with consistent premises, a single countermodel rules out entailment.  To
+establish the opposite, the solver must show that the premises and the goal cannot hold together.
+For a universal goal, this means every model of the premises contains a counterexample, which may be
+unnamed.  If models exist on both sides, the verdict is `UNKNOWN`.  If a required entailment check
+times out, the verdict is `INCONCLUSIVE`.
+
+Ground questions use the following verdicts when the checks complete.
 
 | Evidence | Outcome |
 | --- | --- |
@@ -248,8 +254,8 @@ reasoning can establish the existence of a counterexample logically.
 | Complement established | DISPROVED |
 | Neither established | UNKNOWN |
 
-The REPL and native ground claims use these outcomes.  Solver exhaustion can yield INCONCLUSIVE.
-Specialized search reports and named first-order theorem checks retain REFUTED.  Batch proof
+Named first-order theorems and lemmas use `REFUTED` for a proved opposite.  Proof search also uses
+`REFUTED` for a proved opposite, but reports `UNKNOWN` when its budget runs out.  Batch proof
 requests exit with 0 when proved, 1 for an unmet obligation, and 2 for invalid input.
 
 Signed Horn certificates require a checker that supports explicit negation.  RDF graph exchange

@@ -38,7 +38,7 @@ examples.  Check the [compatibility policy] before changing an ontology header.
 | Learn by doing | [Tutorials], [worked examples], [Examples] |
 | Configure an ontology project or editor | [Configuration reference] |
 | Write an ontology | [Language], [specification][language specification], [modules], [packages] |
-| Check an argument or generate a truth table | [Logic], [worked examples] |
+| Check an argument, generate a truth table, or prove a quantified claim | [Logic], [worked examples] |
 | Interpret a result | [Semantics], [proofs], [reasoning], [search] |
 | Explore a domain | [Mathematics], [sciences], [database], [documents] |
 | Integrate MODEL | [SDK], [editor], [interoperability] |

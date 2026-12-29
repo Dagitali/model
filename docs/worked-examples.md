@@ -325,9 +325,24 @@ python3 model.py run examples/logic/geometry.model
 python3 model.py run examples/logic/mentors.model
 ```
 
-[LOGIC.md] explains quantifiers, equality, connectives, definitions, axioms, lemmas, theorems, and
-solver outcomes.  Try removing one axiom from the geometry example and see which conclusions still
-follow.  The first-order examples use Z3 locally.
+The first-order examples use Z3 locally.  Try removing one axiom from a copy of the geometry example
+and see which conclusions still follow.  Then compare these two ways to reason about mice.
+
+```sh
+uv run model understand examples/advanced/mice.txt --report
+uv run model prove examples/advanced/mice.model
+uv run model prove examples/logic/quantifiers.model
+```
+
+The English question “Is Jerry small?” becomes a goal.  The first proof applies the rule for all
+mice to Jerry.  The quantified example goes further by proving that exactly one mouse is small.
+Remove `at_most_one` from a copy and run it again.  Jerry still establishes existence, but a second
+small mouse is possible, so `exactly_one` becomes `UNKNOWN` and the command exits with status 1.
+
+Run `uv run model prove examples/logic/counterexamples.model` to compare an open question with a
+refuted claim.  A small individual could be something other than a mouse, so the converse is
+`UNKNOWN`.  The explicit premise `¬Cat(Jerry)` makes `Cat(Jerry)` impossible, so that theorem is
+`REFUTED`.  Expect exit status 1.  See [LOGIC.md] for the solver checks behind these verdicts.
 
 #### Construct a Proof Interactively
 
