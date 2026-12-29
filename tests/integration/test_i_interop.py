@@ -146,6 +146,15 @@ class TestExchange:
         assert invoke_json(dict, 'diff', FILE, FILE)['equivalent']
         assert 'Geometry worksheet' in cli_output('graph', FILE)
 
+    def test_dictionary_projection(self: Self) -> None:
+        """Require consent before losing attribution and inflection tags."""
+        source = (EXAMPLES / 'language/mice.model').read_text(encoding='utf8')
+        with pytest.raises(ValueError, match='Animals.Mouse dictionary metadata'):
+            build(source)
+        graph, omitted = exchange.build(source, project=True)
+        assert 'Animals.Mouse dictionary metadata' in omitted
+        assert 'mice' in encode(graph, 'ttl')
+
     def test_escape(self: Self) -> None:
         """Escape graph data in rendered output."""
         graph, _ = build(SRC.replace('Geometry worksheet', '</script>'))
