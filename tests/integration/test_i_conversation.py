@@ -60,7 +60,9 @@ class TestConversation(ReplSuite):
         assert 'PROVED' in self.send('Is every square a quadrilateral?')
         assert 'Assume x is a square' in self.send('Why?')
         assert 'UNKNOWN' in self.send('Is every rectangle a square?')
-        assert 'opposite has not been proved' in self.send('Why?')
+        explanation = self.send('Why?')
+        assert 'Rectangle(@1) = true, Square(@1) = false' in explanation
+        assert 'opposite has not been proved' in explanation
 
     def test_plural(self: Self) -> None:
         """Handle plural class labels."""
