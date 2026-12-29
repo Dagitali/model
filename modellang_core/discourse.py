@@ -15,8 +15,9 @@ from typing import TYPE_CHECKING, Self
 from .advanced import ADJECTIVE, concept
 from .conversation import translate
 from .kernel import require
-from .language import NUMBERS, key
 from .lexical import ID
+from .natural_language.lexicon import NUMBERS
+from .vocabulary import key
 
 if TYPE_CHECKING:
     from .logic.horn import Program

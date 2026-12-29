@@ -1,42 +1,34 @@
 """
-:mod:`modellang_core.language` module.
+:mod:`modellang_core.natural_language.translation` module.
 
-Controlled natural language with a shared, typed statement representation.
+Compile, render, compare, and review controlled passages.
 """
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Self, TypedDict, TypeGuard
+from typing import TYPE_CHECKING, TypedDict, TypeGuard
 
-from .lexical import ID, NATURAL
-from .logic.proofs.prover import Prover
-from .rendering import complement
-from .source_syntax import CURRENT_HEADERS, tree
-from .source_syntax import Node as Node
-from .syntax import Facts, append_section, parse, serialize
-from .validation import validated_closure
-from .vocabulary import Labels as Labels
-from .vocabulary import clean as clean
-from .vocabulary import key as key
-from .vocabulary import read_labels as read_labels
-from .vocabulary import validate_dictionary
+from ..lexical import ID
+from ..logic.proofs.prover import Prover
+from ..source_syntax import CURRENT_HEADERS, tree
+from ..syntax import Facts, append_section, parse, serialize
+from ..validation import validated_closure
+from ..vocabulary import clean
+from .lexicon import LANGS, Lexicon, Statement, dictionary, local_name
+from .semantics import canonical, check_proposal, parse_sentence, read, say
 
 if TYPE_CHECKING:
-    from .declarations import Module
-    from .logic.horn import Program
+    from ..declarations import Module
+    from ..logic.horn import Program
 
 # SECTION: CONSTANTS
 
 
-type Statement = tuple[str, str, str, str]
-
-
-DEFAULT = Path(__file__).with_name('vocabulary.model')
-LANGS = ('en', 'es')
 _TEMPLATES = {
     'en': (
         'Every square is a rectangle.',
@@ -65,34 +57,26 @@ _SEMANTIC_TEMPLATES = {
         'A ocurre antes de B.',
     ),
 }
-PRONOUNS = {
-    'it',
-    'he',
-    'she',
-    'they',
-    'we',
-    'you',
-    'this',
-    'that',
-    'these',
-    'those',
-    'él',
-    'ella',
-    'ellos',
-    'ellas',
-    'eso',
-    'esto',
-}
-NUMBERS = {
-    'en': 'zero one two three four five six seven eight nine ten eleven twelve'.split(),
-    'es': 'cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce'.split(),
-}
 
 
 # !SECTION
 
 
-# SECTION: FUNCTIONS (1 of 2)
+# SECTION: CLASSES
+
+
+class _Proposal(TypedDict):
+    """Keep the original wording beside its checked interpretation."""
+
+    original: str
+    proposal: str
+    normalized: list[str]
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
 
 
 def is_sentence_line(
@@ -114,399 +98,6 @@ def is_sentence_line(
     return (
         isinstance(value, str) and bool(value.strip()) and value.splitlines() == [value]
     )
-
-
-# !SECTION
-
-
-# SECTION: CLASSES
-
-
-class _Proposal(TypedDict):
-    """Keep the original wording beside its checked interpretation."""
-
-    original: str
-    proposal: str
-    normalized: list[str]
-
-
-class AmbiguousLabelError(ValueError):
-    """A label has several meanings and needs an explicit choice."""
-
-
-class Lexicon:
-    """Resolve multilingual labels and render statements for one module."""
-
-    def __init__(
-        self: Self,
-        module: Module,
-        lang: str,
-    ) -> None:
-        """
-        Index names and translations for a module and language.
-
-        Parameters
-        ----------
-        module : Module
-            Module whose declarations are in scope.
-        lang : str
-            Language code for the selected vocabulary.
-
-        Raises
-        ------
-        ValueError
-            If the grammar or vocabulary is unsupported.
-        """
-        if lang not in LANGS:
-            raise ValueError('supported grammars: en, es')
-        self.lang = lang
-        self.module = module
-        self.index: dict[tuple[str, str], set[str]] = {}
-        self.kinds: dict[str, str] = {}
-        for symbol, entry in module.labels.items():
-            kind = module.symbols[symbol]
-            if kind == 'predicate':
-                kind = module.signatures[module.namespace + '.' + symbol].kind
-            self.kinds[symbol] = kind
-            for label in entry.get(lang, []):
-                lookup = kind, key(label, lang, kind)
-                self.index.setdefault(lookup, set()).add(symbol)
-
-    def resolve(
-        self: Self,
-        text: str,
-        kind: str,
-    ) -> str:
-        """
-        Resolve a localized label of the required kind.
-
-        Parameters
-        ----------
-        text : str
-            Source text to interpret.
-        kind : str
-            Category of declaration or operation.
-
-        Returns
-        -------
-        str
-            Matching symbol in the active vocabulary.
-
-        Raises
-        ------
-        ValueError
-            If the label has no unique matching symbol.
-        """
-        hint = re.fullmatch(rf'(.+?)\s*\[({ID})\]', text)
-        phrase = hint[1] if hint else text
-        found = self.index.get((kind, key(phrase, self.lang, kind)), ())
-        if hint:
-            if hint[2] not in found:
-                raise ValueError(f'{hint[2]} is not a meaning of {phrase!r}')
-            return hint[2]
-        if len(found) > 1:
-            options = ' or '.join(f'{text} [{v}]' for v in sorted(found))
-            raise AmbiguousLabelError(f'ambiguous {kind} {text!r}, specify {options}')
-        if found:
-            return next(iter(found))
-        if (
-            kind == 'individual'
-            and text.casefold() not in PRONOUNS
-            and re.fullmatch(r'[A-Z][A-Za-z0-9_]*', text)
-            and self.module.symbols.get(text) in (None, 'individual')
-        ):
-            return text
-        raise ValueError(f'unknown {self.lang} {kind} {text!r}')
-
-    def label(
-        self: Self,
-        symbol: str,
-        kind: str,
-    ) -> str:
-        """
-        Select an unambiguous label for a declared symbol.
-
-        Parameters
-        ----------
-        symbol : str
-            Declared identifier or unit symbol.
-        kind : str
-            Category of declaration or operation.
-
-        Returns
-        -------
-        str
-            Display label for the resolved symbol.
-
-        Raises
-        ------
-        ValueError
-            If no usable translation exists.
-        """
-        choices = self.module.labels.get(symbol, {}).get(self.lang, [])
-        if not choices:
-            if (
-                kind == 'individual'
-                and symbol.casefold() not in PRONOUNS
-                and re.fullmatch(r'[A-Z][A-Za-z0-9_]*', symbol)
-            ):
-                return symbol
-            raise ValueError(f'missing {self.lang} label for {symbol}')
-        text = choices[0]
-        if len(self.index.get((kind, key(text, self.lang, kind)), ())) > 1:
-            text += f' [{symbol}]'
-        return text
-
-    def sentence(
-        self: Self,
-        text: str,
-    ) -> Statement:
-        """
-        Parse a sentence into a typed statement.
-
-        Parameters
-        ----------
-        text : str
-            Source text to interpret.
-
-        Returns
-        -------
-        tuple
-            Statement kind and resolved operands.
-
-        Raises
-        ------
-        ValueError
-            If the text does not contain one supported statement or question.
-        """
-        es = self.lang == 'es'
-        text = clean(text)
-        if not text.endswith(('.', '?')) or any(c in text[:-1] for c in '?.!'):
-            raise ValueError('expected one statement or question per line')
-        ask = text.endswith('?')
-        body = text[:-1].removeprefix('¿' if es else '').strip()
-        mode = 'ask' if ask else 'fact'
-        if ask:
-            quantified = re.fullmatch(
-                r'es cada (.+?) (un(?:a)? .+)'
-                if es
-                else r'is every (.+?) (an? .+|\S+)',
-                body,
-                re.I,
-            )
-            if quantified:
-                return (
-                    'ask_all',
-                    self.resolve(quantified[1], 'class'),
-                    'isa',
-                    self.resolve(quantified[2], 'class'),
-                )
-        if not ask:
-            match = re.fullmatch(
-                r'(cada|todo|toda|todos los|todas las|ningún|ninguna|algún|alguna|algunos|algunas) (.+)'
-                if es
-                else r'(every|each|all|no|some) (.+)',
-                body,
-                re.I,
-            )
-            if match:
-                determiner = match[1].casefold()
-                if determiner in ('no', 'ningún', 'ninguna'):
-                    mode = 'none'
-                elif determiner in ('some', 'algún', 'alguna', 'algunos', 'algunas'):
-                    mode = 'some'
-                else:
-                    mode = 'all'
-                body = match[2]
-
-        subject = partial(
-            self.resolve,
-            kind='class' if mode in ('all', 'none', 'some') else 'individual',
-        )
-        if ask:
-            q = re.fullmatch(
-                r'es (.+?) (un(?:a)? .+)' if es else r'is (.+?) (an? .+)',
-                body,
-                re.I,
-            )
-            if not q:
-                q = re.fullmatch(
-                    r'es (\S+) (.+)' if es else r'is (\S+) (.+)',
-                    body,
-                    re.I,
-                )
-            if q:
-                return mode, subject(q[1]), 'isa', self.resolve(q[2], 'class')
-            q = re.fullmatch(
-                r'tiene (\S+) (.+)' if es else r'does (.+?) have (.+)',
-                body,
-                re.I,
-            )
-            if q:
-                body = q[1] + (' tiene ' if es else ' has ') + q[2]
-            elif not es and body.casefold().startswith('does '):
-                body = body[5:]
-        if not ask:
-            m = re.fullmatch(
-                r'(.+?) (no )?(?:es|son) (.+)'
-                if es
-                else r'(.+?) (?:is|are) (not )?(.+)',
-                body,
-                re.I,
-            )
-            if m:
-                if m[2] and mode != 'fact':
-                    raise ValueError('use No or Ningún for a negative universal')
-                return (
-                    ('deny' if m[2] else mode),
-                    subject(m[1]),
-                    'isa',
-                    self.resolve(m[3], 'class'),
-                )
-        if mode in ('none', 'some'):
-            raise ValueError('expected a class membership statement')
-        m = re.fullmatch(
-            r'(.+?) (?:tiene|tienen) (\S+) (.+)'
-            if es
-            else r'(.+?) (?:has|have) (\S+) (.+)',
-            body,
-            re.I,
-        )
-        if m:
-            value = m[2].casefold()
-            if value in NUMBERS[self.lang]:
-                value = str(NUMBERS[self.lang].index(value))
-            if not re.fullmatch(rf'{NATURAL}|true|false', value):
-                raise ValueError('expected an integer or Boolean value')
-            return mode, subject(m[1]), self.resolve(m[3], 'attribute'), value
-        if mode in ('fact', 'ask'):
-            rel = re.fullmatch(r'(\S+) (.+) (\S+)', body)
-            if rel:
-                return (
-                    mode,
-                    subject(rel[1]),
-                    self.resolve(rel[2], 'relation'),
-                    self.resolve(rel[3], 'individual'),
-                )
-        raise ValueError('unsupported sentence')
-
-    def say(
-        self: Self,
-        statement: Statement,
-    ) -> str:
-        """
-        Render a typed statement in the selected language.
-
-        Parameters
-        ----------
-        statement : tuple
-            Statement kind and resolved arguments.
-
-        Returns
-        -------
-        str
-            Localized statement or question.
-        """
-        mode, x, p, y = statement
-        es = self.lang == 'es'
-        universal = mode in ('all', 'none', 'some', 'ask_all')
-        if universal:
-            label = self.label(x, 'class')
-            art = ('Ninguna' if label.startswith('una ') else 'Ningún') if es else 'No'
-            if mode == 'all':
-                art = 'Cada' if es else 'Every'
-            if mode == 'some':
-                art = (
-                    ('Alguna' if label.startswith('una ') else 'Algún')
-                    if es
-                    else 'Some'
-                )
-            if mode == 'ask_all':
-                art = '¿Es cada' if es else 'Is every'
-            a = art + ' ' + key(label, self.lang, 'class')
-        else:
-            a = self.label(x, 'individual')
-        ask = mode == 'ask'
-        if p == 'isa':
-            b = self.label(y, 'class')
-            if not re.match(r'^(?:un|una) ' if es else r'^(?:a|an) ', b, re.I):
-                b = 'un ' + b if es else complement(b)
-            if mode == 'ask_all':
-                return a + ' ' + b + '?'
-            if ask:
-                return ('¿Es ' if es else 'Is ') + a + ' ' + b + '?'
-            verb = (
-                (' no es ' if es else ' is not ')
-                if mode == 'deny'
-                else (' es ' if es else ' is ')
-            )
-            return a + verb + b + '.'
-        if self.kinds.get(p) == 'attribute':
-            tail = y + ' ' + self.label(p, 'attribute')
-            if ask:
-                return (
-                    ('¿Tiene ' + a + ' ' if es else 'Does ' + a + ' have ') + tail + '?'
-                )
-            return a + (' tiene ' if es else ' has ') + tail + '.'
-        verb = self.label(p, 'relation')
-        if (
-            ask
-            and not es
-            and verb.endswith('s')
-            and verb[:-1] in self.module.labels[p]['en']
-        ):
-            return (
-                'Does ' + a + ' ' + verb[:-1] + ' ' + self.label(y, 'individual') + '?'
-            )
-        return (
-            ('¿' if es and ask else '')
-            + a
-            + ' '
-            + verb
-            + ' '
-            + self.label(y, 'individual')
-            + ('?' if ask else '.')
-        )
-
-
-# !SECTION
-
-
-# SECTION: FUNCTIONS (2 of 2)
-
-
-def dictionary(
-    path: str | Path | None,
-    lang: str,
-) -> Lexicon:
-    """
-    Load a vocabulary from a declaration file.
-
-    Parameters
-    ----------
-    path : str or Path, optional
-        Vocabulary file. Omit to use the bundled vocabulary.
-    lang : str
-        Language code for the selected vocabulary.
-
-    Returns
-    -------
-    Lexicon
-        Verified vocabulary for translation.
-
-    Raises
-    ------
-    ValueError
-        If the file does not contain a valid vocabulary.
-    """
-    path = Path(path) if path else DEFAULT
-    source = path.read_text(encoding='utf-8')
-    validate_dictionary(source)
-    facts = parse(source, path)[1]
-    module = getattr(facts, 'module', None)
-    if module is None or not getattr(module, 'labels', None):
-        raise ValueError('expected a vocabulary file')
-    return Lexicon(module, lang)
 
 
 def statements(
@@ -609,25 +200,6 @@ def compile_text(
     return ontology
 
 
-def local_name(
-    s: str,
-) -> str:
-    """
-    Extract the local part of a qualified symbol.
-
-    Parameters
-    ----------
-    s : str
-        Source text to interpret.
-
-    Returns
-    -------
-    str
-        Final component of the identifier.
-    """
-    return s.rpartition('.')[2]
-
-
 def compile_passage(
     source: str,
     lex: Lexicon,
@@ -662,8 +234,6 @@ def compile_passage(
     ValueError
         If the name, passage, or generated ontology is invalid.
     """
-    from .semantics import read
-
     if not re.fullmatch(ID, name):
         raise ValueError('invalid ontology name')
     items = read(source, lex) if semantic else statements(source, lex)
@@ -707,7 +277,8 @@ def compile_passage(
             excluded = mode.split(':')[1]
             people.add(excluded)
             axioms.append(
-                f'exception_{len(axioms) + 1}: ∀ ?x. ({x}(?x) ∧ ?x ≠ {excluded}) ⇒ {y}(?x)',
+                f'exception_{len(axioms) + 1}: ∀ ?x. '
+                f'({x}(?x) ∧ ?x ≠ {excluded}) ⇒ {y}(?x)',
             )
         elif mode == 'deny_rel':
             axioms.append(f'denial_{len(axioms) + 1}: ¬{p}({x},{y})')
@@ -767,7 +338,7 @@ def compile_passage(
         formatted = serialize(parse(formatted), table)
         validate_program(parse(formatted))
     except ValueError as exc:
-        from .diagnostics import SourceError
+        from ..diagnostics import SourceError
 
         raise SourceError('<generated>', formatted, str(exc)) from None
     return formatted, items
@@ -859,10 +430,10 @@ def recover(
         ):
             raise ValueError('universal relations exceed the translation subset')
         items.add(('all', r.body[0][2], p, y))
-    for kind, a in commands:
-        if kind != 'prove':
+    for command in commands:
+        if command[0] != 'prove':
             raise ValueError('only ground questions can be translated')
-        p, x, y = a
+        p, x, y = command[1]
         items.add(('ask', x, p, y))
 
     for mode, x, y in facts.schema.get('uncertain', {}).values():
@@ -968,8 +539,6 @@ def render_text(
         module.version not in CURRENT_HEADERS
         or any(mode not in ranks or pred == 'before' for mode, _, pred, _ in items)
     ):
-        from .semantics import canonical, read, say
-
         expected = {canonical(t) for t in items}
         result = '\n'.join(
             say(t, lex)
@@ -1068,8 +637,6 @@ def suggest(
     ValueError
         If the provider response has an invalid shape.
     """
-    from .semantics import check_proposal, parse_sentence
-
     lex = dictionary(vocab, lang)
     original = [clean(line) for line in source.splitlines() if line.strip()]
     if not original:
@@ -1080,7 +647,12 @@ def suggest(
     request: dict[str, object] = {
         'language': lang,
         'sentences': original.copy(),
-        'instruction': 'Return only a JSON object with a sentences array of controlled sentences, one per input. Preserve names, polarity, questions, numbers and meaning. Do not invent facts. Use null for any uncertain item.',
+        'instruction': (
+            'Return only a JSON object with a sentences array of controlled '
+            'sentences, one per input. Preserve names, polarity, questions, '
+            'numbers and meaning. Do not invent facts. Use null for any '
+            'uncertain item.'
+        ),
         'templates': templates,
         'vocabulary': {
             k: {'kind': lex.kinds[k], 'labels': list(v.get(lang, ()))}
@@ -1116,7 +688,7 @@ def suggest(
 
 def adapter(
     path: Path,
-) -> Callable[[dict[str, Any]], dict[str, Any]]:
+) -> Callable[[dict[str, object]], object]:
     """
     Prepare an external translation adapter for JSON requests.
 
@@ -1135,7 +707,6 @@ def adapter(
     ValueError
         If the path does not identify a trusted adapter.
     """
-    import json
     import subprocess
     import sys
 
@@ -1144,8 +715,8 @@ def adapter(
         raise ValueError('expected a trusted adapter file')
 
     def send(
-        payload: dict[str, Any],
-    ) -> dict[str, Any]:
+        payload: dict[str, object],
+    ) -> object:
         """
         Send one JSON request and decode the adapter response.
 
@@ -1156,8 +727,8 @@ def adapter(
 
         Returns
         -------
-        dict
-            Decoded JSON reply.
+        object
+            Decoded JSON reply for validation by the caller.
 
         Raises
         ------
@@ -1183,6 +754,145 @@ def adapter(
         return json.loads(proc.stdout)
 
     return send
+
+
+def normalize(
+    source: str,
+    lang: str = 'en',
+    vocab: str | Path | None = None,
+) -> list[list[str]]:
+    """
+    Resolve discourse and validate a controlled passage.
+
+    Parameters
+    ----------
+    source : str
+        Text to normalize.
+    lang : str
+        Language code for the input vocabulary.
+    vocab : str or Path, optional
+        Vocabulary file. Omit to use the bundled vocabulary.
+
+    Returns
+    -------
+    list[list[str]]
+        Normalized statement tokens.
+
+    Raises
+    ------
+    ValueError
+        If discourse or vocabulary resolution fails.
+    """
+    _, items = compile_passage(source, dictionary(vocab, lang), semantic=True)
+    return [list(t) for t in items]
+
+
+def compare(
+    left: str,
+    right: str,
+    lang: str = 'en',
+    to: str | None = None,
+    vocab: str | Path | None = None,
+) -> dict[str, object]:
+    """
+    Compare normalized statement sets across languages.
+
+    Parameters
+    ----------
+    left : str
+        First passage.
+    right : str
+        Second passage.
+    lang : str
+        Language code for the input vocabulary.
+    to : str, optional
+        Language of the second passage. Defaults to lang.
+    vocab : str or Path, optional
+        Vocabulary file. Omit to use the bundled vocabulary.
+
+    Returns
+    -------
+    dict[str, object]
+        Equivalence flag and statements unique to either side.
+
+    Raises
+    ------
+    ValueError
+        If either passage cannot be normalized.
+    """
+    lex = dictionary(vocab, lang)
+    _, first = compile_passage(left, lex, semantic=True)
+    other = Lexicon(lex.module, to) if to and to != lang else lex
+    _, second = compile_passage(right, other, semantic=True)
+    a, b = set(first), set(second)
+    return dict(equivalent=a == b, only_left=sorted(a - b), only_right=sorted(b - a))
+
+
+def review(
+    src: str,
+    accept: str,
+    name: str,
+    vocab: str | Path | None = None,
+) -> str:
+    """
+    Compile explicitly accepted proposal numbers.
+
+    Parameters
+    ----------
+    src : str
+        JSON proposal document.
+    accept : str
+        Comma-separated one-based numbers.
+    name : str
+        Ontology identifier.
+    vocab : str or Path, optional
+        Vocabulary file. Omit to use the bundled vocabulary.
+
+    Returns
+    -------
+    str
+        Checked MODEL source for the selected sentences.
+
+    Raises
+    ------
+    ValueError
+        If the proposal document or selection is invalid.
+    """
+    doc = json.loads(src)
+    if (
+        not isinstance(doc, dict)
+        or doc.get('status') != 'review_required'
+        or doc.get('language') not in LANGS
+        or not isinstance(doc.get('items'), list)
+    ):
+        raise ValueError('expected a review_required proposal')
+    if not re.fullmatch(r'[1-9][0-9]*(?:,[1-9][0-9]*)*', accept):
+        raise ValueError('select proposal numbers with --accept 1,2')
+    picks = list(map(int, accept.split(',')))
+    if max(picks) > len(doc['items']) or len(set(picks)) != len(picks):
+        raise ValueError('invalid selection')
+    lang = doc['language']
+    lex = dictionary(vocab, lang)
+    selected = []
+    for line, n in enumerate(sorted(picks), 1):
+        row = doc['items'][n - 1]
+        if not isinstance(row, dict) or not is_sentence_line(row.get('original')):
+            raise ValueError('invalid review row')
+        original, proposal = row['original'], row.get('proposal')
+        if not isinstance(proposal, str):
+            raise ValueError('invalid review row')
+        if not is_sentence_line(proposal):
+            raise ValueError('proposal meaning changed')
+        parsed = parse_sentence(proposal, lex)
+        if list(parsed) != row.get('normalized'):
+            raise ValueError('proposal meaning changed')
+        try:
+            check_proposal(clean(original), proposal, parsed, lex)
+        except ValueError as exc:
+            raise ValueError(f'line {line}: {exc}') from None
+        selected.append(proposal)
+    ontology, _ = compile_passage('\n'.join(selected), lex, name, semantic=True)
+    return ontology
 
 
 # !SECTION

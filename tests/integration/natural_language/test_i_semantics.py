@@ -1,5 +1,5 @@
 """
-:mod:`tests.integration.test_i_semantics` module.
+:mod:`tests.integration.natural_language.test_i_semantics` module.
 
 Test meaning across controlled language inputs.
 
@@ -15,15 +15,16 @@ from typing import Self
 import pytest
 
 from modellang_core import (
+    compare,
     compile_text,
     dump_ir,
     parse,
     render_text,
+    review,
     serialize,
     suggest,
     translate,
 )
-from modellang_core.semantics import compare, review
 from tests import EXAMPLES
 from tests.support import checked_field
 from tests.support.cli import cli_error, cli_output, invoke, invoke_json

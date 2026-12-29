@@ -10,9 +10,9 @@ import re
 from pathlib import Path
 
 from .concepts import describe, names
-from .language import validate_program
 from .lexical import ID, NATURAL
 from .logic.horn import trace
+from .natural_language.translation import validate_program
 from .syntax import (
     CURRENT_HEADERS,
     compact,

@@ -119,6 +119,13 @@ for the public Horn operations.  Import implementation types directly, for examp
 Each package initializer has a mirrored `test_u_init.py`.  See the [domain suites] for commands that
 run the destination paths together.  Shared helpers remain in `tests/support`.
 
+The controlled-language implementation moved from `language.py` and `semantics.py` into
+`modellang_core/natural_language/`.  Use `lexicon.py` for dictionaries and statement types,
+`semantics.py` for discourse resolution, and `translation.py` for compilation, rendering,
+normalization, comparison, and review.  Both test layers mirror those filenames.  The public
+translation functions remain available from `modellang_core`.  Its `compile_passage` still refers to
+the advanced English compiler in `advanced.py`.
+
 ## Dependencies and Compatibility
 
 The first column records current imports.  The second gives a representative name used by a
@@ -155,6 +162,9 @@ imports.  The CLI registry and resource files require separate checks.
 | `modellang_core.math.probability` | `Engine` | `causal`, `contracts`, `information`, `kernel`, `lexical`, `modal`, `modules`, `numeric_syntax`, `probability_language`, `routing`, `source_syntax` | `database`, `editor`, `information`, `modules`, `probability_language`, `query`, `reasoning` |
 | `modellang_core.math.sequences` | `patterns` | No internal imports | `discovery`, `induction` |
 | `modellang_core.math.symbolic` | `formula` | `lexical` | `advanced`, `declarations`, `prover` |
+| `modellang_core.natural_language.lexicon` | `Lexicon` | `declarations`, `lexical`, `rendering`, `syntax`, `vocabulary` | `discourse`, `semantics`, `translation` |
+| `modellang_core.natural_language.semantics` | `read` | `lexicon`, `vocabulary` | `translation` |
+| `modellang_core.natural_language.translation` | `compile_text` | `declarations`, `diagnostics`, `horn`, `lexical`, `lexicon`, `prover`, `semantics`, `source_syntax`, `syntax`, `validation`, `vocabulary` | Package exports, `cli`, `concept_language` |
 | `modellang_core.science.physics` | `SYMBOLS` | `commands`, `si`, `syntax` | `declarations`, `repl`, `syntax` |
 | `modellang_core.science.chemistry` | `ELEMENTS` | `commands`, `lexical`, `modules`, `si`, `source_syntax` | `declarations`, `repl` |
 | `modellang_core.science.astronomy` | `BODIES` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `si`, `syntax`, `validation` | `declarations` |
@@ -227,7 +237,7 @@ integration suite.
 | Share proof certificates and presentation across domains. The kernel must still run as a standalone file. | `certificates`, `construct`, `kernel`, `lean`, `presentation`, `rendering` | `certificates`, `construct`, `lean` |
 | The package entry points, public SDK contracts, and request execution must stay importable by every client. | `__init__`, `__main__`, `client_requests`, `contracts`, `evidence`, `execution`, `protocol`, `reasoning`, `routing`, `v1` | `reasoning` |
 | Command dispatch, editor services, and interactive sessions span domains. | `cli`, `commands`, `dbcli`, `editor`, `repl`, `repl_help`, `search_cli`, `server`, `workbench` | `editor`, `repl`, `workbench` |
-| Controlled language, document review, and vocabulary services share text and source locations. | `advanced`, `conversation`, `discourse`, `document`, `language`, `modal_language`, `semantics`, `vocabulary` | `advanced`, `conversation`, `discourse`, `document`, `language`, `modal_language`, `semantics` |
+| Controlled language, document review, and vocabulary services share text and source locations. | `advanced`, `conversation`, `discourse`, `document`, `modal_language`, `vocabulary` | `advanced`, `conversation`, `discourse`, `document`, `modal_language` |
 | Learning, discovery, and analogy operate on programs from multiple subjects. | `analogy`, `discovery`, `learning` | `analogy`, `discovery`, `learning` |
 | Persistence, graph exchange, and package management use shared storage and provenance contracts. | `database`, `exchange`, `explorer`, `graphview`, `migration`, `package_storage`, `packages`, `provenance`, `query`, `resolver` | `database`, `explorer`, `migration`, `packages` |
 | The CLI and language server share the runtime version reader. Release tools load it before installation. | `version` | — |

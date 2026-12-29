@@ -112,8 +112,14 @@ in an `evaluate` block.
 `module_loading.load` resolves relative, standard, and package imports.  A nested `SourceError`
 keeps the dependency's path and text as it travels back to the caller.  `declarations.bind`
 registers domain symbols, checks schema declarations against resolved imports, and validates labels
-through `vocabulary.read_labels`.  Controlled-language translation uses the same label
-normalization.  Existing imports from `syntax`, `modules`, and `language` remain available.
+through `vocabulary.read_labels`.  The controlled-language lexicon uses the same label
+normalization.
+
+Within `natural_language/`, `translation` compiles and renders passages and handles normalization,
+comparison, and review.  It calls `semantics` to resolve references and `lexicon` to load a
+dictionary.  The semantic reader uses the lexicon's statement type and label lookup.  Neither lower
+layer imports the compiler, even inside a function.  The default dictionary remains
+`modellang_core/vocabulary.model` in both source and installed packages.
 
 The CLI loads specialized commands from the fixed `_COMMAND_MODULES` registry in `cli.py`.
 Discovery and advanced language commands receive the original verb.  Other registered handlers

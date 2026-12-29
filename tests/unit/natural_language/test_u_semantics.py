@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_semantics` module.
+:mod:`tests.unit.natural_language.test_u_semantics` module.
 
 Test directionality in normalized class relationships.
 """
@@ -7,7 +7,7 @@ Test directionality in normalized class relationships.
 from collections.abc import Callable
 from typing import Self
 
-from modellang_core import semantics
+from modellang_core.natural_language import semantics
 
 # SECTION: TESTS
 

@@ -77,6 +77,11 @@ DOMAINS = {
         'structures': 'Table',
         'validation': 'setup',
     },
+    'natural_language': {
+        'lexicon': 'Lexicon',
+        'semantics': 'read',
+        'translation': 'compile_text',
+    },
     'science': {
         'astronomy': 'BODIES',
         'biology': 'PHRASES',
@@ -220,6 +225,15 @@ def check_boundaries(root: Path) -> None:
             if route[-1] in orchestration:
                 raise AssertionError(
                     f'{label} imports proof engine: ' + ' -> '.join(route),
+                )
+
+    language = f'{root.name}.natural_language'
+    layers = [f'{language}.{name}' for name in ('lexicon', 'semantics', 'translation')]
+    for index, layer in enumerate(layers[:-1]):
+        for route in dependency_paths(graph, [layer]):
+            if route[-1] in layers[index + 1 :]:
+                raise AssertionError(
+                    'Reversed language dependency: ' + ' -> '.join(route),
                 )
 
     evaluator = f'{root.name}.logic.modal'
@@ -497,14 +511,19 @@ class TestArchitecture:
         if qualified == 'math.expressions':
             assert imported.Expression is import_module(f'{name}.parser').Expression
 
-        # Only moved modules have former paths. Expression components and
-        # the proofs namespace were introduced in place.
+        # New and split modules do not necessarily share their former stem.
         former = {
             'science': [Path('physical_sciences')],
             'modal_language': [Path('logic/modal_language')],
+            'natural_language.semantics': [Path('semantics')],
+            'natural_language.translation': [Path('language')],
             'math.expressions': [Path('mathematics')],
         }.get(qualified, [])
-        if domain and domain != 'math.expressions' and qualified != 'logic.proofs':
+        if (
+            domain
+            and domain not in {'math.expressions', 'natural_language'}
+            and qualified != 'logic.proofs'
+        ):
             former.extend(parent / module for parent in relative.parent.parents)
 
         for old in former:
@@ -533,6 +552,15 @@ class TestArchitecture:
     @pytest.mark.parametrize(
         ('sources', 'expected'),
         [
+            (
+                {
+                    'natural_language/__init__': '',
+                    'natural_language/semantics': 'def read():\n    from .translation import compile_passage',
+                    'natural_language/translation': '',
+                },
+                'Reversed language dependency: modellang_core.natural_language.semantics -> '
+                'modellang_core.natural_language.translation',
+            ),
             (
                 {'a': 'from .b import run', 'b': 'import modellang_core.a as a'},
                 'Import cycle: modellang_core.a -> modellang_core.b -> modellang_core.a',
@@ -782,6 +810,7 @@ class TestArchitecture:
             ),
         ],
         ids=[
+            'deferred-language-translation',
             'cycle',
             'indirect-editor',
             'indirect-frame-evaluator',
