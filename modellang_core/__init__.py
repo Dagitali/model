@@ -27,13 +27,21 @@ from .concept_language import (
 from .construct import ProofSession
 from .document import build_document, review_document, trace_document
 from .explorer import explore, explorer_html
-from .language import compile_text, render_text, suggest, translate
 from .lean import export_lean, import_lean, verify_lean
 from .lean import roundtrip as lean_roundtrip
 from .logic.horn import close, verify
 from .logic.proofs.search import search_proofs
 from .modal_language import decode as decode_modal
 from .modal_language import encode as encode_modal
+from .natural_language.translation import (
+    compare,
+    compile_text,
+    normalize,
+    render_text,
+    review,
+    suggest,
+    translate,
+)
 from .probability_language import (
     decode as decode_probability,
 )
@@ -41,7 +49,6 @@ from .probability_language import (
     encode as encode_probability,
 )
 from .repl import Repl
-from .semantics import compare, normalize, review
 from .syntax import dump_ir, parse, serialize
 from .time_language import compile_time, decode_time
 

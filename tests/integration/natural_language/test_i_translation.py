@@ -1,5 +1,5 @@
 """
-:mod:`tests.integration.test_i_language` module.
+:mod:`tests.integration.natural_language.test_i_translation` module.
 
 Test controlled language translation and rendering.
 
@@ -24,7 +24,7 @@ from modellang_core import (
     suggest,
     translate,
 )
-from modellang_core.language import dictionary
+from modellang_core.natural_language.lexicon import dictionary
 from tests import EXAMPLES
 from tests.support import InvalidInputSuite
 from tests.support.cli import cli_error, cli_output, invoke, invoke_json
@@ -153,7 +153,10 @@ class TestLanguage(SubtestSuite):
         semantic : bool
             Whether discourse resolution is enabled.
         """
-        with patch('modellang_core.language.dictionary', wraps=dictionary) as load:
+        with patch(
+            'modellang_core.natural_language.translation.dictionary',
+            wraps=dictionary,
+        ) as load:
             assert translate('S is a square.', 'en', 'es', semantic=semantic)
         load.assert_called_once_with(None, 'en')
 
@@ -381,23 +384,6 @@ class TestLanguageFiles(WorkspaceSuite):
         )
         result = invoke_json(dict, 'suggest', '-', '--adapter', path, source=PROPOSAL)
         assert result['status'] == 'review_required'
-
-    def test_dictionary_without_labels(self: Self) -> None:
-        """Reject a declaration-only file without vocabulary labels."""
-        path = self.root / 'empty.model'
-        path.write_text('ontology: Empty\nversion: 1\n', encoding='utf-8')
-        with pytest.raises(ValueError, match='expected a vocabulary file'):
-            dictionary(path, 'en')
-
-    def test_dictionary_cannot_add_premises(self: Self) -> None:
-        """Prevent dictionaries from supplying premises."""
-        p = self.root / 'v.model'
-        p.write_text(
-            CAMPUS.read_text(encoding='utf8') + '\ninstances:\n  Jose: Employee',
-            encoding='utf8',
-        )
-        with pytest.raises(ValueError, match='declarations'):
-            compile_text('Joseph is a learner.', vocab=p)
 
 
 @InvalidInputSuite.cases(

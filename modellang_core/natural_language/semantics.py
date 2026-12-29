@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.semantics` module.
+:mod:`modellang_core.natural_language.semantics` module.
 
 Resolve references in controlled discourse.
 
@@ -10,22 +10,16 @@ Resolution precedes deduplication and sorting.
 
 from __future__ import annotations
 
-import json
 import re
 from collections import defaultdict
 from copy import copy
 from functools import partial
-from pathlib import Path
 
-from .language import (
+from ..vocabulary import clean, key
+from .lexicon import (
     AmbiguousLabelError,
     Lexicon,
     Statement,
-    clean,
-    compile_passage,
-    dictionary,
-    is_sentence_line,
-    key,
     local_name,
 )
 
@@ -442,78 +436,6 @@ def say(
     return lex.say(item)
 
 
-def normalize(
-    source: str,
-    lang: str = 'en',
-    vocab: str | Path | None = None,
-) -> list[list[str]]:
-    """
-    Resolve discourse and validate a controlled passage.
-
-    Parameters
-    ----------
-    source : str
-        Text to normalize.
-    lang : str
-        Language code for the input vocabulary.
-    vocab : str or Path, optional
-        Vocabulary file. Omit to use the bundled vocabulary.
-
-    Returns
-    -------
-    list[list[str]]
-        Normalized statement tokens.
-
-    Raises
-    ------
-    ValueError
-        If discourse or vocabulary resolution fails.
-    """
-    _, items = compile_passage(source, dictionary(vocab, lang), semantic=True)
-    return [list(t) for t in items]
-
-
-def compare(
-    left: str,
-    right: str,
-    lang: str = 'en',
-    to: str | None = None,
-    vocab: str | Path | None = None,
-) -> dict[str, object]:
-    """
-    Compare normalized statement sets across languages.
-
-    Parameters
-    ----------
-    left : str
-        First passage.
-    right : str
-        Second passage.
-    lang : str
-        Language code for the input vocabulary.
-    to : str, optional
-        Language of the second passage. Defaults to lang.
-    vocab : str or Path, optional
-        Vocabulary file. Omit to use the bundled vocabulary.
-
-    Returns
-    -------
-    dict[str, object]
-        Equivalence flag and statements unique to either side.
-
-    Raises
-    ------
-    ValueError
-        If either passage cannot be normalized.
-    """
-    lex = dictionary(vocab, lang)
-    _, first = compile_passage(left, lex, semantic=True)
-    other = Lexicon(lex.module, to) if to and to != lang else lex
-    _, second = compile_passage(right, other, semantic=True)
-    a, b = set(first), set(second)
-    return dict(equivalent=a == b, only_left=sorted(a - b), only_right=sorted(b - a))
-
-
 def check_proposal(
     old: str,
     new: str,
@@ -554,7 +476,8 @@ def check_proposal(
     ) and parsed[0] not in ('none', 'deny', 'some_not', 'deny_rel'):
         raise ValueError('lost explicit negation')
     if re.search(
-        r'\b(may|might|possibly|probably|perhaps|maybe|could|podría|posiblemente|probablemente|quizás|tal vez)\b',
+        r'\b(may|might|possibly|probably|perhaps|maybe|could|'
+        r'podría|posiblemente|probablemente|quizás|tal vez)\b',
         old,
         re.I,
     ) and parsed[0] not in ('possible', 'likely'):
@@ -568,73 +491,6 @@ def check_proposal(
     numbers = re.findall(r'\b[0-9]+\b', old)
     if numbers and numbers != re.findall(r'\b[0-9]+\b', new):
         raise ValueError('changed explicit numeric literals')
-
-
-def review(
-    src: str,
-    accept: str,
-    name: str,
-    vocab: str | Path | None = None,
-) -> str:
-    """
-    Compile explicitly accepted proposal numbers.
-
-    Parameters
-    ----------
-    src : str
-        JSON proposal document.
-    accept : str
-        Comma-separated one-based numbers.
-    name : str
-        Ontology identifier.
-    vocab : str or Path, optional
-        Vocabulary file. Omit to use the bundled vocabulary.
-
-    Returns
-    -------
-    str
-        Checked MODEL source for the selected sentences.
-
-    Raises
-    ------
-    ValueError
-        If the proposal document or selection is invalid.
-    """
-    doc = json.loads(src)
-    if (
-        not isinstance(doc, dict)
-        or doc.get('status') != 'review_required'
-        or doc.get('language') not in ('en', 'es')
-        or not isinstance(doc.get('items'), list)
-    ):
-        raise ValueError('expected a review_required proposal')
-    if not re.fullmatch(r'[1-9][0-9]*(?:,[1-9][0-9]*)*', accept):
-        raise ValueError('select proposal numbers with --accept 1,2')
-    picks = list(map(int, accept.split(',')))
-    if max(picks) > len(doc['items']) or len(set(picks)) != len(picks):
-        raise ValueError('invalid selection')
-    lang = doc['language']
-    lex = dictionary(vocab, lang)
-    selected = []
-    for line, n in enumerate(sorted(picks), 1):
-        row = doc['items'][n - 1]
-        if not isinstance(row, dict) or not is_sentence_line(row.get('original')):
-            raise ValueError('invalid review row')
-        original, proposal = row['original'], row.get('proposal')
-        if not isinstance(proposal, str):
-            raise ValueError('invalid review row')
-        if not is_sentence_line(proposal):
-            raise ValueError('proposal meaning changed')
-        parsed = parse_sentence(proposal, lex)
-        if list(parsed) != row.get('normalized'):
-            raise ValueError('proposal meaning changed')
-        try:
-            check_proposal(clean(original), proposal, parsed, lex)
-        except ValueError as exc:
-            raise ValueError(f'line {line}: {exc}') from None
-        selected.append(proposal)
-    ontology, _ = compile_passage('\n'.join(selected), lex, name, semantic=True)
-    return ontology
 
 
 # !SECTION

@@ -615,7 +615,7 @@ Project commands
                 print(exchange.encode(graph, fmt))
             return 0
         if args.action in ('normalize', 'compare', 'review'):
-            from .semantics import compare, normalize, review
+            from .natural_language.translation import compare, normalize, review
 
             if args.action == 'review':
                 print(review(src, args.accept, args.name, args.vocab))
@@ -640,7 +640,13 @@ Project commands
             or args.vocab
             or (args.action == 'decode' and level >= 8)
         ):
-            from .language import adapter, compile_text, render_text, suggest, translate
+            from .natural_language.translation import (
+                adapter,
+                compile_text,
+                render_text,
+                suggest,
+                translate,
+            )
 
             lang = args.lang or 'en'
             if args.action == 'translate':

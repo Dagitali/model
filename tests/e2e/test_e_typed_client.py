@@ -65,6 +65,7 @@ from modellang_core.math.expressions import (
     structures,
     validation,
 )
+from modellang_core.natural_language import lexicon, translation
 from modellang_core.science import (
     astronomy,
     biology,
@@ -88,6 +89,8 @@ assert response['serverInfo'] == {'name': 'MODEL', 'version': sys.argv[2]}
 package = Path(str(files('modellang_core'))).resolve()
 assert package.is_relative_to(Path(sys.prefix).resolve())
 assert (package / 'py.typed').is_file()
+assert lexicon.DEFAULT == package / 'vocabulary.model'
+assert translation.compare('S is a square.', 'S es un cuadrado.', to='es')['equivalent']
 assert close is horn.close and verify is horn.verify
 assert callable(arguments.explain_arguments)
 assert callable(formulas.Parser) and callable(prover.Prover)

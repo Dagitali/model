@@ -41,6 +41,9 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Moved the internal `language` and `semantics` modules into `modellang_core.natural_language`.
+  Public translation, comparison, and review functions keep their package-root imports.
+
 ## [0.3.0] - 2026-12-29
 
 [MODEL v0.3.0] — Added typed predicate signatures, restricted quantifiers, unique existence, and
