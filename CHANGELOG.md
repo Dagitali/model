@@ -41,6 +41,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Moved the shell, help topics, discourse resolution, and guided proof construction into
+  `modellang_core.interactive`.  The public `Repl` and `ProofSession` imports are unchanged.
 - Grouped advanced English passage processing and the concept, modal, probability, and time adapters
   under `modellang_core.natural_language`.  Public imports and CLI commands are unchanged.
 - Moved the internal `language` and `semantics` modules into `modellang_core.natural_language`.

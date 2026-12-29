@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.discourse` module.
+:mod:`modellang_core.interactive.discourse` module.
 
 Resolve controlled-English references before compiling a REPL turn.
 """
@@ -12,15 +12,15 @@ from dataclasses import dataclass, field
 from functools import partial
 from typing import TYPE_CHECKING, Self
 
-from .conversation import translate
-from .kernel import require
-from .lexical import ID
-from .natural_language.lexicon import NUMBERS
-from .natural_language.passages import ADJECTIVE, concept
-from .vocabulary import key
+from ..conversation import translate
+from ..kernel import require
+from ..lexical import ID
+from ..natural_language.lexicon import NUMBERS
+from ..natural_language.passages import ADJECTIVE, concept
+from ..vocabulary import key
 
 if TYPE_CHECKING:
-    from .logic.horn import Program
+    from ..logic.horn import Program
 
 # SECTION: TYPE ALIASES
 
@@ -86,13 +86,6 @@ class Context:
     focus: tuple[Referent, ...] = ()
     aliases: dict[str, set[str]] = field(default_factory=dict)
 
-    def describe(self: Self) -> None:
-        """Print the current discourse focus."""
-        active = ', '.join(f'{k} {v}' for k, v in self.focus) or 'none'
-        print('Current subject · ' + active)
-        for label, names in sorted(self.aliases.items()):
-            print(label + ' → ' + ', '.join(sorted(names)))
-
     def alias(
         self: Self,
         arg: str,
@@ -116,64 +109,18 @@ class Context:
         label, name = m[1].casefold(), m[2]
         self.aliases.setdefault(label, set()).add(name)
 
+    def describe(self: Self) -> None:
+        """Print the current discourse focus."""
+        active = ', '.join(f'{k} {v}' for k, v in self.focus) or 'none'
+        print('Current subject · ' + active)
+        for label, names in sorted(self.aliases.items()):
+            print(label + ' → ' + ', '.join(sorted(names)))
+
 
 # !SECTION
 
 
 # SECTION: FUNCTIONS
-
-
-def vocabulary(
-    program: Program,
-) -> Vocabulary:
-    """
-    Index local English labels in the active namespace.
-
-    Parameters
-    ----------
-    program : Program
-        Parsed ontology, facts, rules, and commands.
-
-    Returns
-    -------
-    dict
-        English labels and their candidate identifiers.
-    """
-    module = getattr(program[1], 'module', None)
-    words: Vocabulary = {}
-    if module is None:
-        # Scratch sources infer class names from uses as well as declarations.
-        _, facts, rules, _ = program
-        classes = set(getattr(facts, 'declared', ()))
-        classes.update(y for p, _, y in facts if p.removeprefix('¬') == 'isa')
-        classes.update(
-            y
-            for rule in rules
-            for p, _, y in (*rule.body, rule.head)
-            if p.removeprefix('¬') == 'isa'
-        )
-        for cls in classes:
-            words.setdefault(('class', cls.casefold()), set()).add(cls)
-    for name, kind in getattr(module, 'symbols', {}).items():
-        if kind not in ('class', 'individual'):
-            continue
-        for label in [name, *getattr(module, 'labels', {}).get(name, {}).get('en', [])]:
-            words.setdefault((kind, key(label, 'en', kind)), set()).add(name)
-    if module is not None and getattr(program[1], 'has_biology', False):
-        from .science.biology import STANDARD
-
-        for alias, dep in module.imports.items():
-            if dep.path != STANDARD:
-                continue
-            words[('namespace', 'biology')] = {alias}
-            for cls, kind in dep.symbols.items():
-                if kind == 'class':
-                    for label in (cls, re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', cls)):
-                        words.setdefault(('class', label.casefold()), set()).add(
-                            alias + '.' + cls,
-                        )
-            break
-    return words
 
 
 def resolve(
@@ -429,6 +376,59 @@ def resolve(
             if parts[-1] != parts[i]:
                 focus += (('individual', parts[-1]),)
     return op, sign + ' '.join(parts), focus
+
+
+def vocabulary(
+    program: Program,
+) -> Vocabulary:
+    """
+    Index local English labels in the active namespace.
+
+    Parameters
+    ----------
+    program : Program
+        Parsed ontology, facts, rules, and commands.
+
+    Returns
+    -------
+    dict
+        English labels and their candidate identifiers.
+    """
+    module = getattr(program[1], 'module', None)
+    words: Vocabulary = {}
+    if module is None:
+        # Scratch sources infer class names from uses as well as declarations.
+        _, facts, rules, _ = program
+        classes = set(getattr(facts, 'declared', ()))
+        classes.update(y for p, _, y in facts if p.removeprefix('¬') == 'isa')
+        classes.update(
+            y
+            for rule in rules
+            for p, _, y in (*rule.body, rule.head)
+            if p.removeprefix('¬') == 'isa'
+        )
+        for cls in classes:
+            words.setdefault(('class', cls.casefold()), set()).add(cls)
+    for name, kind in getattr(module, 'symbols', {}).items():
+        if kind not in ('class', 'individual'):
+            continue
+        for label in [name, *getattr(module, 'labels', {}).get(name, {}).get('en', [])]:
+            words.setdefault((kind, key(label, 'en', kind)), set()).add(name)
+    if module is not None and getattr(program[1], 'has_biology', False):
+        from ..science.biology import STANDARD
+
+        for alias, dep in module.imports.items():
+            if dep.path != STANDARD:
+                continue
+            words[('namespace', 'biology')] = {alias}
+            for cls, kind in dep.symbols.items():
+                if kind == 'class':
+                    for label in (cls, re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', cls)):
+                        words.setdefault(('class', label.casefold()), set()).add(
+                            alias + '.' + cls,
+                        )
+            break
+    return words
 
 
 # !SECTION

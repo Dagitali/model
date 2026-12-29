@@ -59,6 +59,7 @@ package's unit tests, including `test_u_init.py`, and its dedicated integration 
 
 | Package | Dedicated integration coverage | Command |
 | --- | --- | --- |
+| `interactive` | Shell scripts, help examples, discourse resolution, undo, and proof construction | `python -m pytest tests/unit/interactive tests/integration/interactive` |
 | `logic` | Horn inference, formulas, truth tables, argument explanations, proof strategies, search, theory revision, contexts, modal logic, and fuzzy grades | `python -m pytest tests/unit/logic tests/integration/logic` |
 | `math` | Algebra, expressions, integers, symbolic constraints, probability, information theory, sequences, induction, and finite categories | `python -m pytest tests/unit/math tests/integration/math` |
 | `natural_language` | Bilingual translation, semantic review, advanced English, concepts, modality, probability, and time | `python -m pytest tests/unit/natural_language tests/integration/natural_language` |

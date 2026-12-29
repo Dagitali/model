@@ -17,6 +17,8 @@ from importlib.util import find_spec
 from pathlib import Path
 
 from modellang_core import (
+    ProofSession,
+    Repl,
     close,
     compile_passage,
     decode_modal,
@@ -26,6 +28,7 @@ from modellang_core import (
     verify,
 )
 from modellang_core.contracts import AskResult, CheckResult, InferResult, SelectResult
+from modellang_core.interactive import construct, repl
 from modellang_core.logic import (
     arguments,
     contexts,
@@ -90,6 +93,8 @@ assert response['serverInfo'] == {'name': 'MODEL', 'version': sys.argv[2]}
 package = Path(str(files('modellang_core'))).resolve()
 assert package.is_relative_to(Path(sys.prefix).resolve())
 assert (package / 'py.typed').is_file()
+assert Repl is repl.Repl
+assert ProofSession is construct.ProofSession
 assert compile_passage is passages.compile_passage
 passage = compile_passage('All mice are small. Jerry is a mouse. Is Jerry small?')
 assert isinstance(passage['model'], str)

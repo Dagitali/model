@@ -130,6 +130,12 @@ in that package as `concepts`, `modal`, `probability`, and `time`.  Use the same
 and integration suites.  Cross-domain scenarios remain in `test_i_concepts.py`,
 `math/test_i_probability.py`, and `test_i_temporal.py` under `tests/integration/`.
 
+The interactive tools moved from the package root to `modellang_core/interactive/` with their
+filenames unchanged.  The unit and integration suites mirror the move.  Use
+`from modellang_core import Repl, ProofSession` for the public classes.  The editor workbench uses
+`interactive.construct` directly.  Proof construction can look up help without importing the shell
+event loop.  Conversation parsing and learning stay at the root for shared clients.
+
 ## Dependencies and Compatibility
 
 The first column records current imports.  The second gives a representative name used by a
@@ -138,6 +144,10 @@ imports.  The CLI registry and resource files require separate checks.
 
 | Existing import | Example name | Imports | Imported by |
 | --- | --- | --- | --- |
+| `modellang_core.interactive.construct` | `ProofSession` | `certificates`, `horn`, `kernel`, `rendering`, `repl_help`, `validation` | Package exports, CLI registry, `repl`, `workbench` |
+| `modellang_core.interactive.discourse` | `Context` | `biology`, `conversation`, `horn`, `kernel`, `lexical`, `lexicon`, `passages`, `vocabulary` | `repl` |
+| `modellang_core.interactive.repl` | `Repl` | `biology`, `chemistry`, `cli`, `construct`, `conversation`, `discourse`, `execution`, `explorer`, `horn`, `kernel`, `learning`, `natural_language.modal`, `physics`, `reasoning`, `repl_help`, `revision`, `si`, `syntax`, `validation` | Package exports, CLI registry |
+| `modellang_core.interactive.repl_help` | `lookup` | `conversation` | `construct`, `repl` |
 | `modellang_core.logic.arguments` | `explain_arguments` | `syntax`, `truth_tables` | `certificates` |
 | `modellang_core.logic.contexts` | `evaluate` | `lexical`, `parsing`, `solver`, `source_syntax` | `declarations` |
 | `modellang_core.logic.formulas` | `Parser` | `expressions`, `lexical`, `modules`, `parsing`, `source_syntax` | `analogy`, `declarations`, `discovery`, `module_syntax`, `modules`, `reasoning`, `truth_tables` |
@@ -242,10 +252,10 @@ integration suite.
 | Spatial and temporal predicates, identity, and concepts participate in shared declaration and query handling. | `concepts`, `identity`, `spatial`, `temporal` | `concepts`, `temporal` |
 | Causal models use the probability engine. | `causal` | `causal` |
 | Shared parsing, import resolution, validation, and diagnostics apply to every subject. | `declarations`, `diagnostics`, `lexical`, `module_loading`, `module_syntax`, `modules`, `numeric_syntax`, `parsing`, `source_syntax`, `syntax`, `validation` | — |
-| Share proof certificates and presentation across domains. The kernel must still run as a standalone file. | `certificates`, `construct`, `kernel`, `lean`, `presentation`, `rendering` | `certificates`, `construct`, `lean` |
+| Share proof certificates and presentation across domains. The kernel must still run as a standalone file. | `certificates`, `kernel`, `lean`, `presentation`, `rendering` | `certificates`, `lean` |
 | The package entry points, public SDK contracts, and request execution must stay importable by every client. | `__init__`, `__main__`, `client_requests`, `contracts`, `evidence`, `execution`, `protocol`, `reasoning`, `routing`, `v1` | `reasoning` |
-| Command dispatch, editor services, and interactive sessions span domains. | `cli`, `commands`, `dbcli`, `editor`, `repl`, `repl_help`, `search_cli`, `server`, `workbench` | `editor`, `repl`, `workbench` |
-| Controlled language, document review, and vocabulary services share text and source locations. | `conversation`, `discourse`, `document`, `vocabulary` | `conversation`, `discourse`, `document` |
+| Command dispatch and editor services span domains. | `cli`, `commands`, `dbcli`, `editor`, `search_cli`, `server`, `workbench` | `editor`, `workbench` |
+| Controlled language, document review, and vocabulary services share text and source locations. | `conversation`, `document`, `vocabulary` | `conversation`, `document` |
 | Learning, discovery, and analogy operate on programs from multiple subjects. | `analogy`, `discovery`, `learning` | `analogy`, `discovery`, `learning` |
 | Persistence, graph exchange, and package management use shared storage and provenance contracts. | `database`, `exchange`, `explorer`, `graphview`, `migration`, `package_storage`, `packages`, `provenance`, `query`, `resolver` | `database`, `explorer`, `migration`, `packages` |
 | The CLI and language server share the runtime version reader. Release tools load it before installation. | `version` | — |

@@ -58,7 +58,7 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 | Render signed atoms | [rendering.py] supplies domain vocabulary and positive and negated wording for Horn explanations and evidence. |
 | Translate controlled passages | [lexicon.py][natural_language.lexicon.py] loads dictionaries. [semantics.py][natural_language.semantics.py] resolves references. [translation.py][natural_language.translation.py] handles bilingual compilation and review. [passages.py][natural_language.passages.py] supplies the public `compile_passage` and `equivalent` functions. |
 | Translate modal English | [modal.py][natural_language.modal.py] supplies `encode_modal`, `decode_modal`, the `modal` CLI command, and REPL frame inspection. It uses [modal.py] for formula parsing and queries. |
-| Run interactive sessions | [repl.py] handles commands and edits. [conversation.py] translates controlled English. [repl_help.py] supplies command help and examples. |
+| Run interactive sessions | [repl.py] handles commands and edits. [discourse.py] resolves pronouns and asks for clarification. [conversation.py] translates controlled English. [repl_help.py] supplies command help and examples. |
 | Search for proofs | [search.py][logic.proofs.search.py] uses [prover.py][logic.proofs.prover.py] and replays evidence. [search_cli.py] handles arguments, JSON, and exit codes. It shares [presentation.py] with [execution.py] for terminal output. |
 | Construct proofs | [construct.py] manages signed Horn drafts, hints, and replay for the proof prompt, batch commands, and editor [workbench.py]. |
 | Explore reasoning graphs | [explorer.py] builds graph views for `model explore`, `:graph`, and Python callers. [explorer.html] supplies the offline viewer. |
@@ -77,6 +77,7 @@ For math and logic together, run
 
 | Package | Implementation files |
 | --- | --- |
+| [`modellang_core.interactive`][interactive package] | [construct.py], [discourse.py], [repl.py], [repl_help.py] |
 | [`modellang_core.logic`][logic package] | [arguments.py], [contexts.py], [formulas.py], [frames.py], [fuzzy.py], [horn.py], [inference.py], [modal.py], [revision.py], [truth_tables.py] |
 | [`modellang_core.logic.proofs`][logic.proofs package] | [prover.py][logic.proofs.prover.py], [search.py][logic.proofs.search.py], [solver.py][logic.proofs.solver.py], [strategies.py][logic.proofs.strategies.py] |
 | [`modellang_core.math`][math package] | [algebra.py], [category.py], [induction.py], [information.py], [integers.py], [probability.py], [sequences.py], [symbolic.py] |
@@ -148,7 +149,6 @@ built archives and test installed clients separately.
 [Editor]: ../editors/vscode/README.md
 [Package exports]: ../modellang_core/__init__.py
 [certificates.py]: ../modellang_core/certificates.py
-[construct.py]: ../modellang_core/construct.py
 [conversation.py]: ../modellang_core/conversation.py
 [Declaration binding]: ../modellang_core/declarations.py
 [Discovery]: ../modellang_core/discovery.py
@@ -159,6 +159,11 @@ built archives and test installed clients separately.
 [explorer.py]: ../modellang_core/explorer.py
 [graphview.py]: ../modellang_core/graphview.py
 [identity.py]: ../modellang_core/identity.py
+[interactive package]: ../modellang_core/interactive/__init__.py
+[construct.py]: ../modellang_core/interactive/construct.py
+[discourse.py]: ../modellang_core/interactive/discourse.py
+[repl.py]: ../modellang_core/interactive/repl.py
+[repl_help.py]: ../modellang_core/interactive/repl_help.py
 [Proof kernel]: ../modellang_core/kernel.py
 [lexical.py]: ../modellang_core/lexical.py
 [logic package]: ../modellang_core/logic/__init__.py
@@ -211,8 +216,6 @@ built archives and test installed clients separately.
 [typing marker]: ../modellang_core/py.typed
 [reasoning.py]: ../modellang_core/reasoning.py
 [rendering.py]: ../modellang_core/rendering.py
-[repl.py]: ../modellang_core/repl.py
-[repl_help.py]: ../modellang_core/repl_help.py
 [resolver.py]: ../modellang_core/resolver.py
 [routing.py]: ../modellang_core/routing.py
 [science package]: ../modellang_core/science/__init__.py

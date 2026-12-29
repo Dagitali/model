@@ -1,5 +1,5 @@
 """
-:mod:`tests.integration.test_i_construct` module.
+:mod:`tests.integration.interactive.test_i_construct` module.
 
 Test interactive Horn proof construction.
 

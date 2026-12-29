@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_repl` module.
+:mod:`tests.unit.interactive.test_u_repl` module.
 
 Test restrictions on incremental workspace changes.
 """
@@ -9,7 +9,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core import repl
+from modellang_core.interactive import repl
 
 # SECTION: TESTS
 
