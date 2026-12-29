@@ -35,6 +35,10 @@ supporting rules.  The [worked examples] walk through interactive sessions and l
 | --- | --- | --- |
 | [Modus tollens] | `model explain examples/logic/modus-tollens.model` | Derive ¬P from ¬Q and P → Q |
 | [Affirming the consequent] | `model explain examples/logic/affirming-the-consequent.model` | P can be false while Q and P → Q are true |
+| [Controlled English] | `model prove examples/advanced/mice.model` | Jerry is small and Tom chases Jerry |
+| [First-order countermodels] | `model prove examples/logic/counterexamples.model` | PROVED, UNKNOWN, and REFUTED in order (exit status 1) |
+| [Restricted quantifiers] | `model prove examples/logic/quantifiers.model` | Existence and uniqueness of a small mouse |
+| [Fixed-arity predicates] | `model prove examples/logic/between.model` | Endpoint symmetry and class membership |
 | [Modus ponens] | `model prove examples/logic/propositions.model` | Five proofs, including Q from P and P → Q |
 | [Explicit negation] | `model prove examples/negation.model` | Two proofs, including the claim that Tile is not a circle |
 | [Local imports] | `model run examples/modules/gallery.model` | Three proofs using imported declarations |
@@ -64,10 +68,14 @@ open whether `R` is a square.  Expect two `UNKNOWN` results and exit status 1.  
 [installation guide]: ../README.md#installation
 [worked examples]: ../README.md#worked-examples
 [science guides]: ../SCIENCES.md
+[Controlled English]: advanced/mice.model
 [counterexample]: legacy/unknown.model
 [Affirming the consequent]: logic/affirming-the-consequent.model
+[Fixed-arity predicates]: logic/between.model
+[First-order countermodels]: logic/counterexamples.model
 [Modus tollens]: logic/modus-tollens.model
 [Modus ponens]: logic/propositions.model
+[Restricted quantifiers]: logic/quantifiers.model
 [Local imports]: modules/gallery.model
 [Explicit negation]: negation.model
 [Finite probability]: probability/dice.model

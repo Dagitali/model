@@ -1,0 +1,19 @@
+ontology: Mice
+version: 1
+
+classes:
+  - Mouse
+  - Small
+  - Cat
+individuals:
+  - Jerry
+
+axioms:
+  size: ∀ ?x: Mouse. Small(?x)
+  mouse: Mouse(Jerry)
+  not_cat: ¬Cat(Jerry)
+
+theorems:
+  instance: Small(Jerry)
+  converse: ∀ ?x: Small. Mouse(?x)
+  impossible: Cat(Jerry)

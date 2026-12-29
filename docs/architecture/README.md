@@ -197,8 +197,9 @@ Parsing returns the ontology name, facts, rules, and commands.  Resolution must 
 each declaration so an error in an import points to that file.  The CLI keeps the verified proof,
 index, and optional prover for command execution.  The SDK check builds its summary from the
 validated program.  For ground questions, `reasoning._logic` calls `conversation.answer`.  For
-propositional questions that the ground binder cannot parse, it parses the formula and asks the
-prover for a verdict.  Selections project query bindings.
+quantified questions, it parses the formula and asks the prover for a verdict.  The parser expands
+restricted quantifiers and unique existence into ordinary binders, connectives, and equality.  The
+same fallback handles propositions and declared predicate calls.  Selections project query bindings.
 
 `logic.horn.verify` checks the in-memory derivation against facts and rules.  `kernel.replay` checks
 serialized evidence both when the package creates a certificate and when a client verifies one.

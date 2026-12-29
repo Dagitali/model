@@ -76,6 +76,13 @@ class TestAdvanced(SubtestSuite):
             assert (code, out) == (2, '')
             assert 'clarification required' in err
 
+    def test_basic_grammar(self: Self) -> None:
+        """Check the same positive claims in the basic line encoder."""
+        model = cli_output('encode', ROOT / 'mice.txt')
+        result = cli_output('prove', '-', source=model)
+        assert 'PROVED Jerry is small' in result
+        assert 'PROVED Tom chases Jerry' in result
+
     def test_canonical(self: Self) -> None:
         """Check canonical rendering of English claims."""
         statements = [
@@ -157,9 +164,23 @@ class TestAdvanced(SubtestSuite):
             ):
                 decode_passage(model)
 
+    def test_questions(self: Self) -> None:
+        """Keep questions out of premises and respect relation direction."""
+        text = (
+            'Jerry is a mouse. Is Jerry small? Tom chases Jerry. Does Jerry chase Tom?'
+        )
+        model = source(text)
+        result = cli_output('prove', '-', source=model, expected=1)
+        assert 'UNKNOWN goal Example.Jerry is small' in result
+        assert 'UNKNOWN goal Example.Jerry chases Example.Tom' in result
+        assert source(decode_passage(model)) == model
+
     def test_roundtrip(self: Self) -> None:
         """Round-trip controlled statements through MODEL."""
         for sample in [
+            'All mice are small. Jerry is a mouse. Is Jerry small?',
+            'Tom teaches Jerry. Does Tom teach Jerry?',
+            'Tom does not chase Jerry. Does Tom not chase Jerry?',
             'Something is a human if and only if it is a person.',
             'Ada is either a poet or a pilot, but not both.',
             'Ada is not a poet. Ada might be a pilot.',
@@ -201,10 +222,10 @@ class TestAdvanced(SubtestSuite):
     def test_universal_instantiation(self: Self) -> None:
         """Infer a property of one mouse without asserting it as a fact."""
         model = source(
-            'All mice are small. Jerry is a mouse. Prove that Jerry is small.',
+            'All mice are small. Jerry is a mouse. Is Jerry small?',
         )
         assert ('isa', 'Example.Jerry', 'Example.Small') not in parse(model)[1]
-        assert 'PROVED goal Example.Jerry is a Example.Small' in cli_output(
+        assert 'PROVED goal Example.Jerry is small' in cli_output(
             'prove',
             '-',
             source=model,
@@ -285,6 +306,8 @@ class TestAdvanced(SubtestSuite):
         ('x belongs to A. A is a prime number.', 'conflicting type for A'),
         ('x is divisible by 0.', 'unsupported English statement'),
         ('9 is a prime number.', 'inconsistent premises'),
+        ('Does Jerry chases Tom?', 'unsupported English question'),
+        ('Tom chases him.', 'name the object explicitly'),
         ('Ada is human', 'end each statement with a period'),
         ('Prove that Ada may be a poet.', 'tentative claims cannot be goals'),
     ],

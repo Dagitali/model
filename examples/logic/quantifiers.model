@@ -1,0 +1,18 @@
+ontology: Mice
+version: 1
+
+classes:
+  - Mouse
+  - Small
+individuals:
+  - Jerry
+
+axioms:
+  size: ∀ ?x: Mouse. Small(?x)
+  witness: Mouse(Jerry)
+  at_most_one: ∀ ?x, ?y: Mouse. ?x = ?y
+
+theorems:
+  instance: Small(Jerry)
+  some: ∃ ?x: Mouse. Small(?x)
+  exactly_one: ∃! ?x: Mouse. Small(?x)

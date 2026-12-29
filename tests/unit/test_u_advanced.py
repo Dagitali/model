@@ -35,6 +35,11 @@ class TestAdvancedExpressions:
             ('parties', 'Party'),
             ('boxes', 'Box'),
             ('fish', 'Fish'),
+            ('mice', 'Mouse'),
+            ('children', 'Child'),
+            ('geese', 'Goose'),
+            ('teeth', 'Tooth'),
+            ('curious', 'Curious'),
         ]:
             assert concept(plural, True) == expected
         with pytest.raises(ValueError, match='empty class name'):

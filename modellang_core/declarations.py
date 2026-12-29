@@ -116,6 +116,8 @@ class Module(_ModuleState):
         Declaration kind for each local name.
     signatures : dict
         Type and cardinality requirements by predicate.
+    predicate_types : dict
+        Ordered argument types of first-order predicates by qualified name.
     fuzzy_proofs, probability_proofs : list of Node
         Normalized claims in source order with their original bullet lines.
     """
@@ -128,6 +130,10 @@ class Module(_ModuleState):
     imports: dict[str, Module] = field(default_factory=dict)
     symbols: dict[str, str] = field(default_factory=dict)
     signatures: dict[str, Signature] = field(default_factory=dict)
+    predicate_types: dict[str, tuple[str, ...]] = field(
+        default_factory=dict,
+        kw_only=True,
+    )
     fuzzy_proofs: list[Node] = field(
         default_factory=list,
         repr=False,
@@ -310,6 +316,22 @@ class Module(_ModuleState):
         for p, x, _ in facts:
             if p.removeprefix('¬') == 'isa' and '.' not in x:
                 self.declare(x, 'individual')
+        if 'predicates' in blocks:
+            for key, value, node in blocks['predicates'].mapping():
+                with node.locate_errors():
+                    node.check(
+                        key not in OPERATORS and key != 'instance_of',
+                        f'reserved predicate name {key}',
+                    )
+                    self.declare(key, 'formula predicate')
+                    types = [part.strip() for part in value[1:-1].split(',')]
+                    node.check(
+                        value.startswith('[') and value.endswith(']') and all(types),
+                        f'{key} requires a nonempty list of argument types',
+                    )
+                    self.predicate_types[f'{self.namespace}.{key}'] = tuple(
+                        t if t in SCALARS else self.resolve(t, 'class') for t in types
+                    )
         for section in ('attributes', 'relations'):
             if section not in blocks:
                 continue

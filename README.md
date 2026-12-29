@@ -84,8 +84,9 @@ start with [Development](#development) and the [contributing guide].
 
 ## Release Status
 
-[MODEL v0.2.3] — 2026-12-29.  Rebuilt the editor extension with the updated language client and
-raised the minimum supported VS Code version to 1.91.
+[MODEL v0.3.0] — 2026-12-29.  Added typed predicate signatures, restricted quantifiers, unique
+existence, and countermodels.  Controlled English now recognizes adjectives, irregular plurals, and
+directed verbs.
 
 MODEL is in Alpha.  The release badge identifies the release documented in this checkout.  Run
 `model --version` and select the matching entry in the [release notes archive] for exact
@@ -99,6 +100,7 @@ The [changelog] lists changes by release.  See the [release report] for reproduc
 
 - Write facts and rules in controlled English or in `.model` files.
 - Check [propositional arguments] with truth tables, named inference steps, and counterexamples.
+- Check [first-order claims] with typed predicates and quantifiers, and inspect countermodels.
 - Trace a conclusion to its premises and replay supported proof certificates.
 - Query a knowledge graph, solve equations, and check physical units.  Browse the [worked examples].
 - Use the CLI, [Python and Node.js SDKs][SDK guide], or [VS Code extension][VS Code setup].
@@ -354,6 +356,7 @@ discussions and report security concerns [privately].
 [VS Code guide]: EDITOR.md
 [MIT License]: LICENSE
 [propositional arguments]: LOGIC.md#explaining-arguments
+[first-order claims]: LOGIC.md#fixed-arity-predicates
 [user manual]: MANUAL.md
 [installation guide]: MANUAL.md#install-model
 [Ontology packages]: PACKAGES.md
@@ -382,7 +385,7 @@ discussions and report security concerns [privately].
 [TestPyPI rehearsal]: docs/publishing.md#rehearse-on-testpypi
 [release contracts]: docs/release-contracts.md
 [release notes archive]: docs/releases/README.md
-[MODEL v0.2.3]: docs/releases/v0.2.3.md
+[MODEL v0.3.0]: docs/releases/v0.3.0.md
 [repository safety]: docs/repository-safety.md
 [source inventory]: docs/source-inventory.md
 [first ontology tutorial]: docs/tutorials/first-ontology.md
@@ -399,6 +402,6 @@ discussions and report security concerns [privately].
 [PR gates badge]: https://img.shields.io/badge/PR%20Gates-workflow-2088FF.svg?logo=github
 [license badge]: https://img.shields.io/badge/license-MIT-green.svg
 [Python badge]: https://img.shields.io/badge/python-3.13%2B-blue.svg
-[release badge]: https://img.shields.io/badge/release-0.2.3-blue.svg
+[release badge]: https://img.shields.io/badge/release-0.3.0-blue.svg
 [language reference]: spec/SPEC.md
 [test layout]: tests/README.md

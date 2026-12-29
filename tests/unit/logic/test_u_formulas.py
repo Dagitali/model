@@ -44,6 +44,239 @@ run_logic = partial(execute, header=BASE)
 # SECTION: TESTS
 
 
+class TestFirstOrderLogic:
+    """Exercise first-order entailment and counterexamples."""
+
+    def test_bound_variable_scope(self: Self) -> None:
+        """Distinguish binder references while allowing sibling name reuse."""
+        left = ('∀', ('?x',), ('atom', 'isa', '?x', 'A'))
+        right = ('∀', ('?y',), ('atom', 'isa', '?y', 'A'))
+        assert normalized(('∧', left, left)) == normalized(('∧', left, right))
+        same = ('∀', ('?x', '?y'), ('atom', 'edge', '?x', '?x'))
+        distinct = ('∀', ('?x', '?y'), ('atom', 'edge', '?x', '?y'))
+        assert normalized(same) != normalized(distinct)
+
+    def test_contradiction(self: Self) -> None:
+        """Reject contradictory premises."""
+        for check in (True, False):
+            with pytest.raises(ValueError, match='inconsistent premises'):
+                run_logic('axioms:\n  pos: A(a)\n  neg: not A(a)', check=check)
+
+    def test_defined_query(self: Self) -> None:
+        """Query a defined predicate."""
+        ok, out = run_logic("""definitions:
+  D(?x): A(?x) ∨ B(?x)
+  E(?x): D(?x) ∧ ¬B(?x)
+axioms:
+  premise: A(a) ∧ ¬B(a)
+queries:
+  named:
+    select: ?x
+    where: ?x is_a E
+""")
+        assert ok
+        assert 'Logic.a\n(1 rows)' in out
+
+    def test_equality_substitution(self: Self) -> None:
+        """Substitute equals in formulas."""
+        ok, _ = run_logic(
+            'axioms:\n  same: a = b\n  info: A(a)\ntheorems:\n  replace: A(b)',
+        )
+        assert ok
+        ok, out = run_logic('theorems:\n  distinct: a != b')
+        assert not ok
+        assert 'UNKNOWN' in out
+
+    def test_ground_proof_and_attributes(self: Self) -> None:
+        """Check ground proofs with attributes."""
+        source = f"""{BASE}attributes:
+  size:
+    domain: A
+    range: PositiveInteger
+axioms:
+  value: size(a, 7)
+proofs:
+  - a is_a A
+  - a has_a size 7
+theorems:
+  membership: a is_a A
+  measurement: a has_a size 7
+"""
+        ok, out = execute(source)
+        assert ok
+        assert out.count('PROVED') == 4
+        legacy = source.replace('version: 1', compatibility_header(4))
+        invalid = legacy.replace(
+            'measurement: a has_a size 7',
+            'measurement: a has_a size 0',
+        )
+        with pytest.raises(ValueError, match='expected PositiveInteger, found 0'):
+            parse(invalid)
+
+    def test_no_domain_closure(self: Self) -> None:
+        """Avoid closing the domain over named individuals."""
+        ok, out = run_logic(
+            'axioms:\n  all_named: A(a) ∧ A(b)\ntheorems:\n  everyone: ∀ ?x. A(?x)',
+        )
+        assert not ok
+        assert 'UNKNOWN theorem' in out
+
+    def test_outcomes_and_failed_lemma(self: Self) -> None:
+        """Preserve verdicts when a lemma fails."""
+        ok, out = run_logic("""axioms:
+  no: ¬A(a)
+lemmas:
+  unsupported: B(a)
+theorems:
+  no_leak: B(a)
+  bad: A(a)
+  good: ¬A(a)
+""")
+        assert not ok
+        assert 'UNKNOWN theorem Logic.no_leak' in out
+        assert 'REFUTED theorem Logic.bad' in out
+        assert 'PROVED theorem Logic.good' in out
+
+    def test_precedence_and_aliases(self: Self) -> None:
+        """Check operator precedence and aliases."""
+        ok, _ = run_logic("""theorems:
+  scope: forall ?x. (A(?x) implies B(?x)) iff (not A(?x) or B(?x))
+  precedence: (A(a) or B(a) and A(a)) <=> A(a)
+  right_assoc: A(a) -> B(a) -> A(a)
+  duality: (¬∃ ?x. A(?x)) ↔ (∀ ?x. ¬A(?x))
+  neq: (a ≠ b) ⇔ ¬(a = b)
+""")
+        assert ok
+
+    def test_validation_mode(self: Self) -> None:
+        """Separate validation from proving."""
+        ok, out = run_logic('theorems:\n  missing: A(a)', check=True)
+        assert ok
+        assert 'PROVED' not in out
+
+    @serialization_layouts
+    def test_old_style(
+        self: Self,
+        table_layout: bool,
+    ) -> None:
+        """
+        Read earlier formula syntax.
+
+        Parameters
+        ----------
+        table_layout : bool
+            Serialize tables when true and blocks otherwise.
+        """
+        src = f"""{BASE}is_a:
+  A: B
+theorems:
+  old:
+    given: ?x is_a A
+    prove: ?x is_a B
+"""
+        original = parse(src)
+        formatted = serialize(original, table_layout)
+        assert dump_ir(original) == dump_ir(parse(formatted))
+        assert execute(formatted)[0]
+
+
+class TestPredicates:
+    """Check fixed arity, positional sorts, and first-order entailment."""
+
+    @pytest.mark.parametrize(
+        ('call', 'error'),
+        [
+            ('R()', 'expects 3 arguments, got 0'),
+            ('R(a, true)', 'expects 3 arguments, got 2'),
+            ('R(a, true, 1, b)', 'expects 3 arguments, got 4'),
+            ('R(false, true, 1)', 'argument 1: expected Logic.A'),
+            ('R(a, b, 1)', 'argument 2: expected Boolean'),
+            ('R(a, false, 0)', 'argument 3: expected PositiveInteger'),
+            ('R(a, true, ?x)', 'argument 3: free variable'),
+            ('R(missing, true, 1)', 'argument 1: missing: expected individual'),
+        ],
+    )
+    def test_arguments(
+        self: Self,
+        call: str,
+        error: str,
+    ) -> None:
+        """
+        Reject an invalid argument list before solver translation.
+
+        Parameters
+        ----------
+        call : str
+            Invalid predicate application.
+        error : str
+            Expected diagnostic fragment.
+        """
+        with pytest.raises(ValueError, match='line 12: R ' + error):
+            parse(
+                BASE + 'predicates:\n  R: [A, Boolean, PositiveInteger]\n'
+                f'axioms:\n  bad: {call}',
+            )
+
+    @pytest.mark.parametrize(
+        ('declaration', 'error'),
+        [
+            ('R: []', 'nonempty list'),
+            ('R: [A,]', 'nonempty list'),
+            ('R: [Missing]', 'expected class'),
+            ('A: [B]', 'already denotes'),
+            ('xor: [B]', 'reserved predicate'),
+        ],
+    )
+    def test_declaration(
+        self: Self,
+        declaration: str,
+        error: str,
+    ) -> None:
+        """
+        Locate invalid signatures at the declaration.
+
+        Parameters
+        ----------
+        declaration : str
+            Invalid predicate declaration.
+        error : str
+            Expected diagnostic fragment.
+        """
+        with pytest.raises(ValueError, match='line 10: .*' + error):
+            parse(BASE + 'predicates:\n  ' + declaration)
+
+    def test_class_constraint(self: Self) -> None:
+        """A true predicate cannot contradict its argument's class."""
+        with pytest.raises(ValueError, match='inconsistent premises'):
+            run_logic("""predicates:
+  Marked: [A]
+axioms:
+  mark: Marked(a)
+  exclude: not A(a)
+""")
+
+    def test_mixed_sorts(self: Self) -> None:
+        """Preserve ordered arguments across serialization and proof."""
+        source = (
+            BASE
+            + """predicates:
+  Flag: [Boolean]
+  Reading: [A, Natural, Boolean, B]
+axioms:
+  flag: Flag(true)
+  reading: Reading(a, 0, true, b)
+theorems:
+  endpoints: A(a) and B(b)
+  witness: ∃ ?x. Reading(?x, 0, true, b) and Flag(true)
+"""
+        )
+        restored = serialize(parse(source))
+        assert dump_ir(parse(restored)) == dump_ir(parse(source))
+        ok, out = execute(restored)
+        assert ok, out
+        assert 'signature Logic.Reading' in out
+
+
 class TestPropositions:
     """Exercise Boolean entailment without introducing any individuals."""
 
@@ -197,140 +430,74 @@ theorems:
         assert ok, out
 
 
-class TestFirstOrderLogic:
-    """Exercise first-order entailment and counterexamples."""
+class TestQuantifiers:
+    """Distinguish exactly one match from existence and at most one."""
 
-    def test_bound_variable_scope(self: Self) -> None:
-        """Distinguish binder references while allowing sibling name reuse."""
-        left = ('∀', ('?x',), ('atom', 'isa', '?x', 'A'))
-        right = ('∀', ('?y',), ('atom', 'isa', '?y', 'A'))
-        assert normalized(('∧', left, left)) == normalized(('∧', left, right))
-        same = ('∀', ('?x', '?y'), ('atom', 'edge', '?x', '?x'))
-        distinct = ('∀', ('?x', '?y'), ('atom', 'edge', '?x', '?y'))
-        assert normalized(same) != normalized(distinct)
-
-    def test_contradiction(self: Self) -> None:
-        """Reject contradictory premises."""
-        for check in (True, False):
-            with pytest.raises(ValueError, match='inconsistent premises'):
-                run_logic('axioms:\n  pos: A(a)\n  neg: not A(a)', check=check)
-
-    def test_defined_query(self: Self) -> None:
-        """Query a defined predicate."""
-        ok, out = run_logic("""definitions:
-  D(?x): A(?x) ∨ B(?x)
-  E(?x): D(?x) ∧ ¬B(?x)
-axioms:
-  premise: A(a) ∧ ¬B(a)
-queries:
-  named:
-    select: ?x
-    where: ?x is_a E
-""")
-        assert ok
-        assert 'Logic.a\n(1 rows)' in out
-
-    def test_equality_substitution(self: Self) -> None:
-        """Substitute equals in formulas."""
-        ok, _ = run_logic(
-            'axioms:\n  same: a = b\n  info: A(a)\ntheorems:\n  replace: A(b)',
-        )
-        assert ok
-        ok, out = run_logic('theorems:\n  distinct: a != b')
-        assert not ok
-        assert 'UNKNOWN' in out
-
-    def test_ground_proof_and_attributes(self: Self) -> None:
-        """Check ground proofs with attributes."""
-        source = f"""{BASE}attributes:
-  size:
-    domain: A
-    range: PositiveInteger
-axioms:
-  value: size(a, 7)
-proofs:
-  - a is_a A
-  - a has_a size 7
-theorems:
-  membership: a is_a A
-  measurement: a has_a size 7
-"""
-        ok, out = execute(source)
-        assert ok
-        assert out.count('PROVED') == 4
-        legacy = source.replace('version: 1', compatibility_header(4))
-        invalid = legacy.replace(
-            'measurement: a has_a size 7',
-            'measurement: a has_a size 0',
-        )
-        with pytest.raises(ValueError, match='expected PositiveInteger, found 0'):
-            parse(invalid)
-
-    def test_no_domain_closure(self: Self) -> None:
-        """Avoid closing the domain over named individuals."""
-        ok, out = run_logic(
-            'axioms:\n  all_named: A(a) ∧ A(b)\ntheorems:\n  everyone: ∀ ?x. A(?x)',
-        )
-        assert not ok
-        assert 'UNKNOWN theorem' in out
-
-    def test_outcomes_and_failed_lemma(self: Self) -> None:
-        """Preserve verdicts when a lemma fails."""
-        ok, out = run_logic("""axioms:
-  no: ¬A(a)
-lemmas:
-  unsupported: B(a)
-theorems:
-  no_leak: B(a)
-  bad: A(a)
-  good: ¬A(a)
-""")
-        assert not ok
-        assert 'UNKNOWN theorem Logic.no_leak' in out
-        assert 'REFUTED theorem Logic.bad' in out
-        assert 'PROVED theorem Logic.good' in out
-
-    def test_precedence_and_aliases(self: Self) -> None:
-        """Check operator precedence and aliases."""
-        ok, _ = run_logic("""theorems:
-  scope: forall ?x. (A(?x) implies B(?x)) iff (not A(?x) or B(?x))
-  precedence: (A(a) or B(a) and A(a)) <=> A(a)
-  right_assoc: A(a) -> B(a) -> A(a)
-  duality: (¬∃ ?x. A(?x)) ↔ (∀ ?x. ¬A(?x))
-  neq: (a ≠ b) ⇔ ¬(a = b)
-""")
-        assert ok
-
-    def test_validation_mode(self: Self) -> None:
-        """Separate validation from proving."""
-        ok, out = run_logic('theorems:\n  missing: A(a)', check=True)
-        assert ok
-        assert 'PROVED' not in out
-
-    @serialization_layouts
-    def test_old_style(
+    @pytest.mark.parametrize(
+        ('premises', 'status'),
+        [
+            ('A(a)', 'UNKNOWN'),
+            ('∀ ?x, ?y: A. ?x = ?y', 'UNKNOWN'),
+            ('A(a) and A(b)', 'UNKNOWN'),
+            ('A(a) and A(b) and a ≠ b', 'REFUTED'),
+            ('∀ ?x. not A(?x)', 'REFUTED'),
+            ('A(a) and (∀ ?x: A. ?x = a)', 'PROVED'),
+            ('(∃ ?x. A(?x)) and (∀ ?x, ?y: A. ?x = ?y)', 'PROVED'),
+        ],
+    )
+    def test_exactly_one(
         self: Self,
-        table_layout: bool,
+        premises: str,
+        status: str,
     ) -> None:
         """
-        Read earlier formula syntax.
+        Check existence and equality independently under open-world semantics.
 
         Parameters
         ----------
-        table_layout : bool
-            Serialize tables when true and blocks otherwise.
+        premises : str
+            Constraints on the possible witnesses.
+        status : str
+            Expected verdict for both spellings.
         """
-        src = f"""{BASE}is_a:
-  A: B
+        _, out = run_logic(f"""axioms:
+  premise: {premises}
 theorems:
-  old:
-    given: ?x is_a A
-    prove: ?x is_a B
+  ordinary: ∃! ?x. A(?x)
+  restricted: exists! ?x in A. true
+""")
+        for label in ('ordinary', 'restricted'):
+            assert f'{status} theorem Logic.{label}' in out
+
+    def test_restrictions(self: Self) -> None:
+        """Compare empty domains and nested restrictions with their guards."""
+        source = (
+            BASE
+            + """axioms:
+  empty: ∀ ?x. ¬A(?x)
+theorems:
+  vacuous: forall ?x in A. false
+  absent: ¬(∃ ?x ∈ A. true)
+  scoped: ∀ ?x. ∃! ?y. ?y = ?x
+  nested: ∃! ?x. ?x = a ∧ (∃! ?y. ?y = ?x)
+  filtered: (∃! ?x: B. ?x = a) ⇔ B(a)
+  duality: (∀ ?x: B. A(?x)) ⇔ ¬(∃ ?y: B. ¬A(?y))
 """
-        original = parse(src)
-        formatted = serialize(original, table_layout)
-        assert dump_ir(original) == dump_ir(parse(formatted))
-        assert execute(formatted)[0]
+        )
+        restored = serialize(parse(source))
+        assert dump_ir(parse(restored)) == dump_ir(parse(source))
+        ok, out = execute(restored)
+        assert ok, out
+
+    def test_unique_premise(self: Self) -> None:
+        """Recover existence and equality from a unique-existence axiom."""
+        ok, out = run_logic("""axioms:
+  unique: ∃! ?x: A. B(?x)
+theorems:
+  witness: ∃ ?x: A. B(?x)
+  equal: ∀ ?x, ?y: A. (B(?x) and B(?y)) ⇒ ?x = ?y
+""")
+        assert ok, out
 
 
 @InvalidInputSuite.cases(
@@ -356,6 +523,10 @@ class TestInvalidDefinitions(InvalidInputSuite):
             '∀ ?x. Missing(?x)',
             'line 10: Missing: expected class, found undeclared name',
         ),
+        ('∃! ?x, ?y. true', 'line 10: unique existence requires exactly one variable'),
+        ('∀ ?x: Missing. true', 'line 10: Missing: expected class'),
+        ('∃ ?x: a. true', 'line 10: a: expected class, found individual'),
+        ('∃! ?x: A. B(?y)', 'line 10: free variable ?y'),
         ('∀ ?x. ?x = ?y', 'line 10: free variable ?y'),
         ('∀ ?x. ?x = 0', 'line 10: equality requires matching sorts'),
         ('a = true', 'line 10: equality requires matching sorts'),

@@ -33,7 +33,7 @@ paths.  For the request and response format, see the [local protocol].
 | Operation | Required input beyond source or file | Successful result |
 | --- | --- | --- |
 | `v1.check` | None | `CheckResult` with validity and compiled fact and rule counts |
-| `v1.ask` | One ground atom or propositional formula | `AskResult` with status and explanation |
+| `v1.ask` | One ground atom, propositional formula, or closed first-order formula | `AskResult` with status and explanation |
 | `v1.select` | A projection and a `where` clause | `SelectResult` with columns and sorted rows |
 | `v1.infer` | `prove`, `select`, or `evaluate` and an expression | `InferResult` with engine evidence and optional values or rows |
 

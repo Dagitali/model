@@ -28,7 +28,7 @@ from .validation import Prepared, prepare
 
 STD = Path(__file__).parent.resolve() / 'stdlib'
 SECTIONS = """
-ontology version declarations namespace imports classes individuals propositions
+ontology version declarations namespace imports classes individuals propositions predicates
 attributes relations is_a has_a properties instances instance_of facts rules
 proofs prove theorems queries definitions axioms lemmas strategies vocabulary
 sets numbers tuples binary_relations functions evaluate symbols algebra base_uri
@@ -80,6 +80,7 @@ KEYS = {
     'contexts': 'Independent assumption sets with optional parent inheritance.',
     'spatial': 'Opt-in inverse, symmetric and transitive spatial relations.',
     'instance_of': 'Class membership in typed facts and proofs, a relation in implicit mode.',
+    'predicates': 'Declare first-order predicates with ordered argument types.',
     'propositions': 'Declare Boolean names without assigning truth values.',
     'equivalent_to': 'Mutual class inclusion.',
     'disjoint_with': 'No individual may belong to both classes.',
@@ -99,6 +100,7 @@ TYPES = {
     'classes': 5,
     'individuals': 13,
     'propositions': 17,
+    'predicates': 12,
     'instances': 13,
     'attributes': 7,
     'relations': 7,
@@ -393,6 +395,7 @@ class Doc:
                 if section in (
                     'attributes',
                     'relations',
+                    'predicates',
                     'functions',
                     'binary_relations',
                     'rules',

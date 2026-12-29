@@ -60,7 +60,7 @@ def _logic(
     arg: str,
 ) -> AskResult | SelectResult:
     """
-    Evaluate a ground question, propositional formula, or projection.
+    Evaluate a ground question, logical formula, or projection.
 
     Parameters
     ----------
@@ -99,8 +99,10 @@ def _logic(
         prover = prepared.prover
         if not prover or not isinstance(facts, Facts):
             raise
-        if 'propositions' not in facts.schema and not re.search(
-            r'\b(true|false)\b',
+        if not (
+            'propositions' in facts.schema or 'predicate_types' in facts.schema
+        ) and not re.search(
+            r'[∀∃(=≠]|\b(?:true|false|forall|exists)\b',
             arg,
         ):
             raise

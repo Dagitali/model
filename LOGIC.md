@@ -25,9 +25,12 @@ virtual environment at the repository root.  Run the commands below from that di
   - [Validity, Satisfiability, and Equivalence](#validity-satisfiability-and-equivalence)
   - [Normal Forms](#normal-forms)
 - [Four Kinds of Statement](#four-kinds-of-statement)
+- [Fixed-Arity Predicates](#fixed-arity-predicates)
+- [Restricted Quantifiers and Unique Existence](#restricted-quantifiers-and-unique-existence)
 - [Operators](#operators)
   - [Compact Grammar](#compact-grammar)
 - [Meaning of a Result](#meaning-of-a-result)
+  - [Universal Instantiation and Countermodels](#universal-instantiation-and-countermodels)
 - [Try a Missing Premise](#try-a-missing-premise)
 - [Interaction with Existing Features](#interaction-with-existing-features)
 
@@ -219,12 +222,94 @@ cannot refer to themselves.  Axioms, lemmas, and theorems require closed formula
 variables.  Give each statement one line.  The order of evaluation is definitions, axioms, lemmas,
 and then theorems, regardless of section order.
 
+## Fixed-Arity Predicates
+
+Declare one type per argument, in order.  In this example the second point lies between the other
+two.  The symmetry axiom exchanges the endpoints and keeps the middle point fixed.
+
+```model
+ontology: Geometry
+version: 1
+
+classes:
+  - Point
+individuals:
+  - A
+  - B
+  - C
+predicates:
+  Between: [Point, Point, Point]
+
+axioms:
+  given: Between(A, B, C)
+  symmetry: ∀ ?x, ?y, ?z. Between(?x, ?y, ?z) ⇒ Between(?z, ?y, ?x)
+
+theorems:
+  reverse: Between(C, B, A)
+  middle: Point(B)
+```
+
+Run `model prove examples/logic/between.model`.  The symmetry axiom proves `reverse`.  The signature
+proves `middle` because every true call implies class membership for its arguments.  Try
+`model infer prove examples/logic/between.model 'Between(A, C, B)'` to see why changing the middle
+point gives `UNKNOWN`.
+
+Replace `Between(C, B, A)` with `Between(C, B)` in the theorem.  MODEL points to that call and
+reports `Between expects 3 arguments, got 2`.  A class position accepts a declared individual or a
+bound variable.  Scalar positions require literals, as in `Reading: [Point, Natural, Boolean]` and
+`Reading(A, 0, true)`.  Use `PositiveInteger` to exclude zero.
+
+Use these predicates in first-order formulas.  Keep using `relations` and `attributes` for binary
+Horn facts, rules, and queries.  Use `propositions` for names with no arguments.
+
+## Restricted Quantifiers and Unique Existence
+
+Run `model prove examples/logic/quantifiers.model` to prove that Jerry is small and that exactly one
+mouse is small.
+
+```model
+ontology: Mice
+version: 1
+
+classes:
+  - Mouse
+  - Small
+individuals:
+  - Jerry
+
+axioms:
+  size: ∀ ?x: Mouse. Small(?x)
+  witness: Mouse(Jerry)
+  at_most_one: ∀ ?x, ?y: Mouse. ?x = ?y
+
+theorems:
+  instance: Small(Jerry)
+  some: ∃ ?x: Mouse. Small(?x)
+  exactly_one: ∃! ?x: Mouse. Small(?x)
+```
+
+A universal restriction means “if this individual is a mouse, then it is small.” An existential
+restriction requires an individual that is both a mouse and small.  With no mice, the universal
+statement holds and the existential statement fails.
+
+The restriction after a list applies to every variable in that list.  Here `at_most_one` says that
+any two mice are equal.  Together with `witness` and `size`, this proves `exactly_one`.  Remove
+either `witness` or `at_most_one` and the result becomes `UNKNOWN`.  Jerry could be the only named
+mouse while another mouse remains unnamed.  Two names alone also need not denote different
+individuals.
+
+Use `∃! ?x. Mouse(?x)` for exactly one mouse or `∃! ?x: Mouse. Small(?x)` for exactly one small
+mouse.  The latter allows other mice that are not small.  Unique existence binds one variable.  Nest
+quantifiers to express a separate uniqueness requirement for each individual.
+
 ## Operators
 
 | Meaning | Symbol | Alternatives |
 | --- | --- | --- |
 | Universal | ∀ ?x. | forall ?x. |
 | Existential | ∃ ?x. | exists ?x. |
+| Unique existence | ∃! ?x. | exists! ?x. |
+| Class restriction | ?x: C | ?x ∈ C, ?x in C, ?x element_of C |
 | Equal | = | |
 | Unequal | ≠ | != |
 | Negation | ¬ | not |
@@ -256,9 +341,11 @@ disjunction = exclusive, { "∨", exclusive } ;
 exclusive   = conjunction, { "⊕", conjunction } ;
 conjunction = primary, { "∧", primary } ;
 primary     = atom | "(", formula, ")" | "¬", primary
-            | ("∀" | "∃"), variable, { ",", variable }, ".", formula ;
+            | ("∀" | "∃"), variable, { ",", variable }, [ restriction ], ".", formula
+            | "∃!", variable, [ restriction ], ".", formula ;
+restriction = (":" | "∈" | "in" | "element_of"), name ;
 atom        = name | "true" | "false"
-            | name, "(", term, [ ",", term ], ")"
+            | name, "(", term, { ",", term }, ")"
             | term, ("=" | "≠"), term
             | term, "is_a", name | term, [ "has_a" ], name, term ;
 term        = variable | name | numeral | "true" | "false" ;
@@ -299,20 +386,21 @@ tests T ∧ ¬G and, if needed, T ∧ G.
 | UNKNOWN | There are models of the premises on both sides of the question. |
 | INCONCLUSIVE | The solver could not settle at least one necessary check. |
 
-For a first-order theorem G with consistent premises T, MODEL first looks for a counterexample.
-Even if Z3 cannot settle that check, the second check can still refute G.  **UNKNOWN** requires
-models on both sides.  **INCONCLUSIVE** means a necessary check remains unsettled.
+For a first-order theorem G with consistent premises T, MODEL first looks for a counterexample.  If
+that check times out, MODEL returns **INCONCLUSIVE**.  **UNKNOWN** requires a model on each side.
+Proving the opposite requires showing that the premises and the goal cannot both hold.  A proved
+opposite is reported as `REFUTED` for named theorems and lemmas and `DISPROVED` for ground
+questions.
 
 ```mermaid
 flowchart TD
     A{"Can T and ¬G both hold?"}
     A -->|No| P["PROVED"]
-    A -->|Yes or undecided| B{"Can T and G both hold?"}
+    A -->|Undecided| I["INCONCLUSIVE"]
+    A -->|Yes| B{"Can T and G both hold?"}
     B -->|No| R["REFUTED"]
-    B -->|Undecided| I["INCONCLUSIVE"]
-    B -->|Yes| C{"Was a counterexample found?"}
-    C -->|Yes| U["UNKNOWN"]
-    C -->|No decision| I
+    B -->|Undecided| I
+    B -->|Yes| U["UNKNOWN"]
 ```
 
 An inconsistent theory stops execution before any goal is reported as proved.  The support printed
@@ -320,6 +408,27 @@ after a proof or refutation is a solver-reported subset of supporting premises. 
 runs and need not be minimal.  It is not an independently checked proof certificate.  The solver has
 a five-second budget per satisfiability call.  Unrestricted first-order reasoning is undecidable.
 The consistency check may itself be inconclusive.
+
+### Universal Instantiation and Countermodels
+
+Run `model prove examples/logic/counterexamples.model`.  The file contains three theorems and
+intentionally exits with status 1 because only the first follows.
+
+- **PROVED** — Every mouse is small.  Substitute Jerry for `?x` in the universal rule to obtain
+  `Mouse(Jerry) ⇒ Small(Jerry)`.  This step is universal instantiation.  The premise
+  `Mouse(Jerry)` then lets us conclude `Small(Jerry)` by modus ponens.
+- **UNKNOWN** — Does every small individual have to be a mouse?  One model includes a small
+  individual `@1` for which `Mouse(@1)` is false.  Another model can have just Jerry, with both
+  properties true.  The first model shows why the converse fails to follow.  The second shows
+  why its negation also fails to follow.
+- **REFUTED** — The explicit premise `¬Cat(Jerry)` rules out `Cat(Jerry)` in every model.
+  Ask `model infer prove examples/logic/counterexamples.model 'Cat(Jerry)'` to see the
+  corresponding ground verdict, `DISPROVED`.
+
+A countermodel report shows up to 12 observations from one interpretation.  Labels such as `@1`
+identify individuals within that interpretation and may refer to unnamed objects.  Neither the
+labels nor the observations become facts.  The display can vary between runs.  When the solver
+cannot settle a required check, MODEL withholds the countermodel.
 
 ## Try a Missing Premise
 

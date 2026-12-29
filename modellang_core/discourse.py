@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from functools import partial
 from typing import TYPE_CHECKING, Self
 
-from .advanced import concept
+from .advanced import ADJECTIVE, concept
 from .conversation import translate
 from .kernel import require
 from .language import NUMBERS, key
@@ -260,6 +260,10 @@ def resolve(
         str
             Resolved identifier for the noun phrase.
         """
+        if kind == 'class' and (
+            modifier := re.fullmatch(rf'({ADJECTIVE}) things?', label, flags)
+        ):
+            label = modifier[1]
         normalized = key(label, 'en', kind)
         candidates = set(words.get((kind, normalized), ()))
         if kind == 'class':
@@ -350,18 +354,20 @@ def resolve(
                 (('individual', a),),
             )
     phrase = rf'{ID}(?: {ID})*'
+    # Keep one capture for the label, whether or not it needs an article.
+    complement = rf'(?:an? |(?={ADJECTIVE}[.?]$))({phrase})'
     # Resolve class subjects before individual names, including negated claims.
     negative = (
-        match(rf'No ({phrase}) is an? ({phrase})\.')
-        or match(rf'(?:Every|Each|An?) ({phrase}) is not an? ({phrase})\.')
-        or match(rf'Is every ({phrase}) not an? ({phrase})\?')
+        match(rf'No ({phrase}) is {complement}\.')
+        or match(rf'(?:Every|Each|An?) ({phrase}) is not {complement}\.')
+        or match(rf'Is every ({phrase}) not {complement}\?')
     )
     plural = match(rf'All ({phrase}) are ({phrase})\.')
     if (
         m := negative
         or plural
-        or match(rf'(?:Every|Each|An?) ({phrase}) is an? ({phrase})\.')
-        or match(rf'Is every ({phrase}) an? ({phrase})\?')
+        or match(rf'(?:Every|Each|An?) ({phrase}) is {complement}\.')
+        or match(rf'Is every ({phrase}) {complement}\?')
     ):
         a, b = (name(label, plural=bool(plural)) for label in m.groups())
         sign = '¬' if negative else ''
@@ -370,8 +376,8 @@ def resolve(
             f'?x is_a {a} ⇒ {sign}?x is_a {b}',
             (('class', a),),
         )
-    if m := match(rf'({ID}) is (not )?an? ({phrase})\.') or match(
-        rf'Is ({ID}) (not )?an? ({phrase})\?',
+    if m := match(rf'({ID}) is (not )?{complement}\.') or match(
+        rf'Is ({ID}) (not )?{complement}\?',
     ):
         a = name(m[1], 'individual')
         sign = '¬' if m[2] else ''
@@ -400,7 +406,9 @@ def resolve(
         return 'theorem', arg, (('class', a),)
     op, arg = translate(text)
     parts = arg.split()
-    if op == 'rule':
+    sign = '¬' if arg.startswith('¬') else ''
+    parts[0] = parts[0].removeprefix('¬')
+    if op in ('rule', 'theorem'):
         parts[2] = name(parts[2])
         focus = (('class', parts[2]),)
     else:
@@ -419,7 +427,7 @@ def resolve(
             parts[-1] = name(parts[-1], 'individual')
             if parts[-1] != parts[i]:
                 focus += (('individual', parts[-1]),)
-    return op, ' '.join(parts), focus
+    return op, sign + ' '.join(parts), focus
 
 
 # !SECTION

@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any, NotRequired, Self, TypedDict
 from ...rendering import render
 from ..horn import Program, required_steps
 from .prover import Prover
+from .solver import countermodel, flatten, instantiate, open_universal
 
 if TYPE_CHECKING:
     import z3  # type: ignore[import-untyped]
@@ -32,81 +33,6 @@ MAX_BUDGET = 512
 
 
 # SECTION: FUNCTIONS (1 of 2)
-
-
-def flatten(
-    z: ModuleType,
-    expr: z3.BoolRef,
-) -> list[z3.BoolRef]:
-    """
-    Flatten nested conjunctions into individual obligations.
-
-    Parameters
-    ----------
-    z : module
-        Solver bindings for symbolic operations.
-    expr : z3.ExprRef
-        Solver expression being examined.
-
-    Returns
-    -------
-    list
-        Conjuncts in traversal order.
-    """
-    if z.is_and(expr):
-        return [a for child in expr.children() for a in flatten(z, child)]
-    return [expr]
-
-
-def instantiate(
-    z: ModuleType,
-    rule: z3.BoolRef,
-    target: z3.BoolRef,
-) -> list[z3.BoolRef] | None:
-    """
-    Match a quantified head and instantiate the remaining premises.
-
-    Parameters
-    ----------
-    z : module
-        Solver bindings for symbolic operations.
-    rule : z3.ExprRef
-        Quantified solver expression to instantiate.
-    target : z3.ExprRef
-        Solver expression being examined.
-
-    Returns
-    -------
-    list or None
-        Instantiated premises, or None if matching failed.
-    """
-    if not (z.is_quantifier(rule) and rule.is_forall()):
-        return None
-    body = rule.body()
-    if not z.is_implies(body):
-        return None
-    head = body.arg(1)
-    if not (
-        z.is_app(head)
-        and z.is_app(target)
-        and head.decl() == target.decl()
-        and head.decl().kind() == z.Z3_OP_UNINTERPRETED
-    ):
-        return None
-    values: dict[int, z3.ExprRef] = {}
-    for a, b in zip(head.children(), target.children(), strict=False):
-        if z.is_var(a):
-            idx = z.get_var_index(a)
-            if not values.setdefault(idx, b).eq(b):
-                return None
-        elif not a.eq(b):
-            return None
-    if len(values) != rule.num_vars():
-        return None
-    return flatten(
-        z,
-        z.substitute_vars(body.arg(0), *(values[i] for i in range(len(values)))),
-    )
 
 
 def symbols(
@@ -213,6 +139,7 @@ class Search:
                 wanted.update(syms)
         self.relevant.sort(key=lambda p: not p[0].startswith(('lemma ', 'theorem ')))
         self.unknown = False
+        self.countermodel = ''
 
     def check(
         self: Self,
@@ -266,9 +193,16 @@ class Search:
             tag = z.FreshBool('premise')
             tags.append(tag)
             s.assert_and_track(expr, tag)
-        s.add(z.Not(claim))
+
+        # Only a check of the whole goal against all premises can supply
+        # a countermodel. Failed subgoals may omit relevant constraints.
+        complete = role == 'conclusion' and len(items) == len(self.all)
+        tested = open_universal(claim) if complete else claim
+        s.add(z.Not(tested))
         status = s.check()
         if status != z.unsat:
+            if complete and status == z.sat:
+                self.countermodel = countermodel(s.model(), tested)
             if status == z.unknown:
                 self.unknown = True
             return None
@@ -561,6 +495,8 @@ def solve(
                 steps = [step]
         if steps:
             status = 'PROVED'
+        elif search.unknown:
+            reason = 'inconclusive solver check'
         else:
             search.attempts.append('refutation')
             step = search.check(search.all, z.Not(goal), 'refutation')
@@ -600,7 +536,14 @@ def solve(
         step['claim'] = describe(step['claim'])
         step['assumptions'] = [describe(a) for a in step.get('assumptions', [])]
     used = {name for step in steps for name in step['using']}
+    selected = [name for name, _ in search.all if name in used]
+    explanation = ''
+    if reason == 'neither side entailed':
+        explanation = search.countermodel
+    elif status == 'PROVED':
+        explanation = prover.instantiation(goal, selected)
     return dict(
+        **({'explanation': explanation} if explanation else {}),
         kind=kind,
         name=label,
         status=status,
@@ -609,7 +552,7 @@ def solve(
         reason=reason,
         checks=search.calls,
         available=len(search.all),
-        selected=[name for name, _ in search.all if name in used],
+        selected=selected,
         steps=steps,
     )
 

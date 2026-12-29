@@ -7,7 +7,7 @@ One controlled-English sentence per turn, compiled into native MODEL.
 import re
 from functools import partial
 
-from .advanced import concept, statement
+from .advanced import ADJECTIVE, concept, question, statement
 from .certificates import certificate
 from .lexical import ID, NATURAL
 from .logic.horn import Command, Program
@@ -97,6 +97,24 @@ def translate(
             return 'rule', f'?x is_a {a} ⇒ ?x is_a {b}'
         if kind == 'fact':
             return 'fact', f'{a} is_a {b}'
+    if m := match(rf'Is every ({ID}) ({ADJECTIVE})\?'):
+        return 'theorem', f'?x is_a {concept(m[1])} ⇒ ?x is_a {concept(m[2])}'
+    if m := match(rf'(?:Every|Each) ({ID}) is ({ADJECTIVE})\.'):
+        return 'rule', f'?x is_a {concept(m[1])} ⇒ ?x is_a {concept(m[2])}'
+    adjective = match(
+        rf'(?:Is {ID} (?:not )?{ADJECTIVE}\?|{ID} is (?:not )?{ADJECTIVE}\.)',
+    )
+    if adjective or match(
+        rf'(?:Does {ID} (?:not )?{ID} {ID}\?|{ID} (?:does not )?{ID} {ID}\.)',
+    ):
+        asking = text.endswith('?')
+        action = 'prove' if asking else 'fact'
+        kind, a, b = statement(question(text[:-1]) if asking else text[:-1])
+        sign = '¬' if kind in ('negative', 'deny_relation') else ''
+        if kind in ('relation', 'deny_relation'):
+            return action, f'{sign}{a} has_a {b[0]} {b[1]}'
+        if adjective and kind in ('fact', 'negative'):
+            return action, f'{sign}{a} is_a {b}'
     raise ValueError('Unsupported sentence. Use :help for controlled-English examples.')
 
 
@@ -154,6 +172,22 @@ def answer(
             details = explain(doc['payload'], 'beginner', False)
             status = 'PROVED' if evidence == [request] else 'DISPROVED'
             return status, '\n'.join([*support(facts, doc['payload']), details])
+        # With only positive Horn clauses, the least model extended by
+        # the assumed class supplies a witness. Making every class true
+        # supplies a second model in which the implication holds.
+        if (
+            not schema
+            and len(given) == 1
+            and given[0][:2] == goal[:2]
+            and goal[0] == 'isa'
+            and goal[1].startswith('?')
+            and all(p == 'isa' for p, _, _ in facts)
+            and all(p == 'isa' for rule in rules for p, _, _ in (*rule.body, rule.head))
+        ):
+            return 'UNKNOWN', (
+                f'Countermodel: {given[0][2]}(@1) = true, {goal[2]}(@1) = false. '
+                'The rule can also hold. The opposite has not been proved either.'
+            )
     if 'formulas' in schema:
         prover = Prover(facts, rules)
         expr = (
@@ -162,14 +196,17 @@ def answer(
             else prover.atom(goal, {})
         )
         result = solve(prover, request[0], '', expr)
+        explanation = result.get('explanation', '')
         if result['status'] in ('PROVED', 'REFUTED'):
-            return (
-                'DISPROVED' if result['status'] == 'REFUTED' else 'PROVED'
-            ), 'Solver evidence · ' + result['method'] + '\n' + '\n'.join(
-                result['selected'],
-            )
+            status = 'DISPROVED' if result['status'] == 'REFUTED' else 'PROVED'
+            lines = ['Solver evidence · ' + result['method'], *result['selected']]
+            if explanation:
+                lines.append(explanation)
+            return status, '\n'.join(lines)
         if result['reason'] != 'neither side entailed':
             return 'INCONCLUSIVE', result['reason']
+        if explanation:
+            return 'UNKNOWN', explanation
     condition = f' given {render(given[0])}' if given else ''
     return (
         'UNKNOWN',

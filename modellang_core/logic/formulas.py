@@ -19,9 +19,9 @@ if TYPE_CHECKING:
 # SECTION: CONSTANTS
 
 
-OPERATORS = {**LOGICAL_ALIASES, 'xor': '⊕', 'XOR': '⊕'}
-SECTIONS = {'propositions', 'axioms', 'definitions', 'lemmas', 'theorems'}
-TOKEN = re.compile(rf'<=>|<->|=>|->|!=|[≡∀∃¬∧∨⊕⇒⇔↔→≠=(),.]|{SOURCE_TERM}')
+OPERATORS = {**LOGICAL_ALIASES, 'exists!': '∃!', 'xor': '⊕', 'XOR': '⊕'}
+SECTIONS = {'predicates', 'propositions', 'axioms', 'definitions', 'lemmas', 'theorems'}
+TOKEN = re.compile(rf'exists!|∃!|<=>|<->|=>|->|!=|[≡∀∃¬∧∨⊕⇒⇔↔→≠=(),.:∈]|{SOURCE_TERM}')
 
 
 # !SECTION
@@ -69,6 +69,245 @@ class Parser(TreeParser):
         self.bound: set[str] = set()
         super().__init__(text)
 
+    def predicate(
+        self: Self,
+        name: str,
+        args: list[str],
+    ) -> tuple[Any, ...]:
+        """
+        Check argument types and construct a predicate application.
+
+        Parameters
+        ----------
+        name : str
+            Identifier to look up or declare.
+        args : sequence
+            Operands in the order supplied by the caller.
+
+        Returns
+        -------
+        tuple
+            Typed atom with checked arguments.
+
+        Raises
+        ------
+        ValueError
+            If the arguments violate the predicate signature.
+        """
+        alias, dot, key = name.rpartition('.')
+        owner = self.module.imports.get(alias) if dot else self.module
+        kind = owner.symbols.get(key) if owner else None
+        if owner and kind == 'formula predicate':
+            qualified = self.module.resolve(name, kind)
+            types = owner.predicate_types[qualified]
+            self.check_arity(name, args, len(types))
+            terms = []
+            for index, (token, target) in enumerate(zip(args, types, strict=True), 1):
+                try:
+                    terms.append(self.checked_term(token, target))
+                except ValueError as error:
+                    raise ValueError(f'{name} argument {index}: {error}') from None
+            return ('predicate', qualified, *terms)
+        if kind == 'predicate':
+            self.check_arity(name, args, 2)
+        elif len(args) not in (1, 2):
+            self.module.resolve(name, 'class')
+            self.check_arity(name, args, 1)
+        x, kind = self.term(args[0])
+        if kind != 'individual':
+            raise ValueError('expected individual subject')
+        if len(args) == 1:
+            return ('atom', 'isa', x, self.module.resolve(name, 'class'))
+        p = self.module.resolve(name, 'predicate')
+        return ('atom', p, x, self.checked_term(args[1], self.signatures[p].range))
+
+    def checked_term(
+        self: Self,
+        token: str,
+        target: str,
+    ) -> str:
+        """
+        Resolve a term and check its sort and numeric bounds.
+
+        Parameters
+        ----------
+        token : str
+            Argument as written in the formula.
+        target : str
+            Scalar type or qualified class at this position.
+
+        Returns
+        -------
+        str
+            Qualified individual, bound variable, or literal.
+
+        Raises
+        ------
+        ValueError
+            If the term is undeclared, free, or incompatible with the type.
+        """
+        y, kind = self.term(token)
+        expected = (
+            'Boolean'
+            if target == 'Boolean'
+            else 'number'
+            if target in ('Natural', 'PositiveInteger')
+            else 'individual'
+        )
+        if kind != expected or (target == 'PositiveInteger' and not y.strip('0')):
+            raise ValueError(f'expected {target}, found {y}')
+        return y
+
+    def primary(self: Self) -> tuple[Any, ...]:
+        """
+        Parse an atomic formula, binder, or parenthesized expression.
+
+        Returns
+        -------
+        tuple
+            Expression tree for one operand.
+
+        Raises
+        ------
+        ValueError
+            If a binder or operand is invalid.
+        """
+        t = self.take()
+        op = self.operators.get(t, t)
+        if t == '(':
+            a = self.expr()
+            self.take(')')
+            return a
+        if op == '¬':
+            return ('¬', self.primary())
+        if op in ('∀', '∃', '∃!'):
+            return self.quantified(op)
+        if self.peek() == '(':
+            self.take()
+            args = []
+            if self.peek() != ')':
+                args.append(self.take())
+                while self.peek() == ',':
+                    self.take()
+                    args.append(self.take())
+            self.take(')')
+            return self.predicate(t, args)
+        following = self.peek()
+        if (
+            following in ('', ')')
+            or self.operators.get(following, following) in self.precedence
+        ):
+            if t in ('true', 'false'):
+                return ('bool', t == 'true')
+            if not re.fullmatch(REF, t):
+                raise ValueError(f'expected proposition, found {t}')
+            self.prefer_logic_error = True
+            name = self.module.resolve(t, 'proposition')
+            self.proposition_names[name] = min(t, self.proposition_names.get(name, t))
+            return ('proposition', name)
+        p = self.take()
+        if p in ('=', '≠', '!='):
+            x, left_sort = self.term(t)
+            y, right_sort = self.term(self.take())
+            if left_sort != right_sort:
+                raise ValueError('equality requires matching sorts')
+            return ('=' if p == '=' else '≠', x, y)
+        if p == 'is_a':
+            name = self.take()
+            self.module.resolve(name, 'class')
+            return self.predicate(name, [t])
+        if p == 'has_a':
+            p = self.take()
+            self.module.resolve(p, 'predicate')
+        return self.predicate(p, [t, self.take()])
+
+    def quantified(
+        self: Self,
+        op: str,
+    ) -> tuple[Any, ...]:
+        """
+        Lower class restrictions and unique existence to ordinary logic.
+
+        Parameters
+        ----------
+        op : str
+            Universal, existential, or unique-existence operator.
+
+        Returns
+        -------
+        tuple
+            Formula using individual binders, connectives, and equality.
+
+        Raises
+        ------
+        ValueError
+            If a binder, class restriction, or body is invalid.
+        """
+        if op == '∃!' or self.peek(1) in ('.', ','):
+            self.prefer_logic_error = True
+        names: list[str] = []
+        while True:
+            name = self.take()
+            if not name.startswith('?') or name in self.bound or name in names:
+                raise ValueError(f'expected fresh bound variable, found {name}')
+            names.append(name)
+            if self.peek() != ',':
+                break
+            if op == '∃!':
+                raise ValueError('unique existence requires exactly one variable')
+            self.take()
+        domain = None
+        if self.peek() in (':', '∈', 'in', 'element_of'):
+            self.take()
+            target = self.take()
+            if (
+                target not in ('Natural', 'Integer', 'Rational', 'Real')
+                and self.module.symbols.get(target) != 'math'
+            ):
+                self.prefer_logic_error = True
+            domain = self.module.resolve(target, 'class')
+        self.take('.')
+        binder_position = self.pos
+        self.bound.update(names)
+        try:
+            body = self.expr()
+        finally:
+            self.bound.difference_update(names)
+        if domain:
+            connective = '⇒' if op == '∀' else '∧'
+            for name in reversed(names):
+                body = (connective, ('atom', 'isa', name, domain), body)
+        if op == '∃!':
+            # Exactly one match means ∃w. ∀x. F(x) ⇔ x = w. Keep F intact
+            # so nested binders retain their scope and occur only once.
+            witness = f'?witness{binder_position}'
+            while witness in self.tokens:
+                witness += '_'
+            exact = ('⇔', body, ('=', names[0], witness))
+            return ('∃', (witness,), ('∀', tuple(names), exact))
+        return (op, tuple(names), body)
+
+    def references_logic(self: Self) -> bool:
+        """
+        Identify logical declarations in an ambiguous statement.
+
+        Returns
+        -------
+        bool
+            Whether the tokens refer to local or imported logical symbols.
+        """
+        for token in self.tokens:
+            alias, dot, key = token.rpartition('.')
+            owner = self.module.imports.get(alias) if dot else self.module
+            if owner and owner.symbols.get(key) in (
+                'class',
+                'individual',
+                'predicate',
+                'formula predicate',
+            ):
+                return True
+        return False
+
     def term(
         self: Self,
         token: str,
@@ -101,138 +340,32 @@ class Parser(TreeParser):
             return token, 'Boolean'
         return self.module.resolve(token, 'individual'), 'individual'
 
-    def predicate(
-        self: Self,
+    @staticmethod
+    def check_arity(
         name: str,
         args: list[str],
-    ) -> tuple[Any, ...]:
+        expected: int,
+    ) -> None:
         """
-        Check argument types and construct a predicate application.
+        Compare the supplied argument count with the signature.
 
         Parameters
         ----------
         name : str
-            Identifier to look up or declare.
-        args : sequence
-            Operands in the order supplied by the caller.
-
-        Returns
-        -------
-        tuple
-            Typed atom with checked arguments.
+            Predicate spelling at the call site.
+        args : list of str
+            Supplied argument tokens.
+        expected : int
+            Declared arity.
 
         Raises
         ------
         ValueError
-            If the arguments violate the predicate signature.
+            If the call has too few or too many arguments.
         """
-        x, kind = self.term(args[0])
-        if kind != 'individual':
-            raise ValueError('expected individual subject')
-        if len(args) == 1:
-            return ('atom', 'isa', x, self.module.resolve(name, 'class'))
-        p = self.module.resolve(name, 'predicate')
-        y, kind = self.term(args[1])
-        target = self.signatures[p].range
-        expected = (
-            'Boolean'
-            if target == 'Boolean'
-            else 'number'
-            if target in ('Natural', 'PositiveInteger')
-            else 'individual'
-        )
-        if kind != expected or (target == 'PositiveInteger' and y == '0'):
-            raise ValueError(f'expected {target}, found {y}')
-        return ('atom', p, x, y)
-
-    def primary(self: Self) -> tuple[Any, ...]:
-        """
-        Parse an atomic formula, binder, or parenthesized expression.
-
-        Returns
-        -------
-        tuple
-            Expression tree for one operand.
-
-        Raises
-        ------
-        ValueError
-            If a binder or operand is invalid.
-        """
-        t = self.take()
-        op = self.operators.get(t, t)
-        if t == '(':
-            a = self.expr()
-            self.take(')')
-            return a
-        if op == '¬':
-            return ('¬', self.primary())
-        if op in ('∀', '∃'):
-            if self.peek(1) in ('.', ','):
-                self.prefer_logic_error = True
-            names = []
-            while True:
-                v = self.take()
-                if not v.startswith('?') or v in self.bound:
-                    raise ValueError(f'expected fresh bound variable, found {v}')
-                self.bound.add(v)
-                names.append(v)
-                if self.peek() != ',':
-                    break
-                self.take()
-            self.take('.')
-            body = self.expr()
-            self.bound.difference_update(names)
-            return (op, tuple(names), body)
-        if self.peek() == '(':
-            self.take()
-            args = [self.take()]
-            if self.peek() == ',':
-                self.take()
-                args.append(self.take())
-            self.take(')')
-            return self.predicate(t, args)
-        following = self.peek()
-        if (
-            following in ('', ')')
-            or self.operators.get(following, following) in self.precedence
-        ):
-            if t in ('true', 'false'):
-                return ('bool', t == 'true')
-            if not re.fullmatch(REF, t):
-                raise ValueError(f'expected proposition, found {t}')
-            self.prefer_logic_error = True
-            name = self.module.resolve(t, 'proposition')
-            self.proposition_names[name] = min(t, self.proposition_names.get(name, t))
-            return ('proposition', name)
-        p = self.take()
-        if p in ('=', '≠', '!='):
-            x, left_sort = self.term(t)
-            y, right_sort = self.term(self.take())
-            if left_sort != right_sort:
-                raise ValueError('equality requires matching sorts')
-            return ('=' if p == '=' else '≠', x, y)
-        if p == 'is_a':
-            return self.predicate(self.take(), [t])
-        if p == 'has_a':
-            p = self.take()
-        return self.predicate(p, [t, self.take()])
-
-    def references_logic(self: Self) -> bool:
-        """
-        Identify logical declarations in an ambiguous statement.
-
-        Returns
-        -------
-        bool
-            Whether the tokens refer to local or imported logical symbols.
-        """
-        for token in self.tokens:
-            alias, dot, key = token.rpartition('.')
-            owner = self.module.imports.get(alias) if dot else self.module
-            if owner and owner.symbols.get(key) in ('class', 'individual', 'predicate'):
-                return True
-        return False
+        if len(args) != expected:
+            noun = 'argument' if expected == 1 else 'arguments'
+            raise ValueError(f'{name} expects {expected} {noun}, got {len(args)}')
 
 
 # !SECTION

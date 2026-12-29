@@ -461,6 +461,10 @@ def docs(
         ],
         'Facts': list(map(compact, sorted(facts))),
         'Individuals': sorted(schema['individuals']),
+        'Predicates': [
+            f'{name}({', '.join(types)})'
+            for name, types in sorted(schema.get('predicate_types', {}).items())
+        ],
         'Propositions': schema.get('propositions', []),
         'Tentative Memberships': [
             f'{label}: {mode} {x} is_a {y}'

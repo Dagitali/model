@@ -15,7 +15,7 @@ from ...math import symbolic
 from ...rendering import render
 from ...source_syntax import source_level
 from ..horn import Atom, Rule, variables
-from .solver import core_labels
+from .solver import core_labels, countermodel, instantiate, open_universal
 
 if TYPE_CHECKING:
     import z3  # type: ignore[import-untyped]
@@ -77,23 +77,28 @@ class Prover:
         }
         self.roles = {}
         self.attributes = {}
-        for name, sig in self.signatures.items():
-            target = self.sort(sig.range)
-            x, y = z3.Const('subject', self.obj), z3.Const('object', target)
-            requirements = [self.classes[sig.domain](x)]
-            if sig.range in ('Natural', 'PositiveInteger'):
-                requirements.append(y >= (1 if sig.range == 'PositiveInteger' else 0))
-            elif sig.range != 'Boolean':
-                requirements.append(self.classes[sig.range](y))
+        signatures = {k: (v.domain, v.range) for k, v in self.signatures.items()}
+        signatures.update(facts.schema.get('predicate_types', {}))
+        for name, types in signatures.items():
+            args = [z3.Const(f'arg{i}', self.sort(t)) for i, t in enumerate(types)]
+            requirements = []
+            for arg, typ in zip(args, types, strict=True):
+                if typ in ('Natural', 'PositiveInteger'):
+                    requirements.append(arg >= (1 if typ == 'PositiveInteger' else 0))
+                elif typ != 'Boolean':
+                    requirements.append(self.classes[typ](arg))
+            sig = self.signatures.get(name)
             if (
-                source_level(facts.schema.get('version')) >= 17
+                sig is not None
+                and source_level(facts.schema.get('version')) >= 17
                 and sig.kind == 'attribute'
                 and sig.maximum == 1
             ):
+                x, y = args
                 # Encode a partial function directly. An unasserted value is
                 # unconstrained, and two distinct values cannot both hold.
                 defined = z3.Function('defined:' + name, self.obj, z3.BoolSort())
-                value = z3.Function('value:' + name, self.obj, target)
+                value = z3.Function('value:' + name, self.obj, y.sort())
                 self.attributes[name] = (defined, value)
                 spec = z3.substitute(z3.And(*requirements), (y, value(x)))
                 self.add(
@@ -101,12 +106,17 @@ class Prover:
                     z3.ForAll([x], z3.Implies(defined(x), spec)),
                 )
                 continue
-            pred = z3.Function('predicate:' + name, self.obj, target, z3.BoolSort())
-            self.roles[name] = pred
-            self.add(
-                'signature ' + name,
-                z3.ForAll([x, y], z3.Implies(pred(x, y), z3.And(*requirements))),
+            pred = z3.Function(
+                'predicate:' + name,
+                *(a.sort() for a in args),
+                z3.BoolSort(),
             )
+            self.roles[name] = pred
+            if requirements:
+                self.add(
+                    'signature ' + name,
+                    z3.ForAll(args, z3.Implies(pred(*args), z3.And(*requirements))),
+                )
         for a, label in facts.items():
             self.add(label + ' ' + render(a), self.atom(a, {}))
         for r in rules:
@@ -292,6 +302,8 @@ class Prover:
             return z.Bool('proposition:' + t[1])
         if op == 'bool':
             return z.BoolVal(t[1])
+        if op == 'predicate':
+            return self.roles[t[1]](*(self.term(v, env) for v in t[2:]))
         if op == 'atom':
             return self.atom(t[1:], env)
         if op in ('=', '≠'):
@@ -334,6 +346,49 @@ class Prover:
         self.names[key] = label
         self.premises.append(expr)
         self.solver.assert_and_track(expr, key)
+
+    def instantiation(
+        self: Self,
+        goal: z3.BoolRef,
+        labels: list[str],
+    ) -> str:
+        """
+        Explain a supported universal implication at a ground conclusion.
+
+        Parameters
+        ----------
+        goal : z3.BoolRef
+            Established conclusion.
+        labels : list of str
+            Premises selected by the solver or replayed proof.
+
+        Returns
+        -------
+        str
+            Ground instance if its antecedents are present in the support.
+        """
+        selected = set(labels)
+        premises = {
+            name: expr
+            for name, expr in zip(self.names.values(), self.premises, strict=True)
+            if name in selected
+        }
+        for name, rule in premises.items():
+            bindings: dict[str, str] = {}
+            needs = instantiate(self.z, rule, goal, bindings=bindings)
+            if needs is None or not all(
+                any(item.eq(required) for item in premises.values())
+                for required in needs
+            ):
+                continue
+            substitutions = ', '.join(f'{k} = {v}' for k, v in bindings.items())
+            instance = ' ⇒ '.join(
+                filter(None, (' ∧ '.join(map(str, needs)), str(goal))),
+            )
+            for prefix in ('individual:', 'class:', 'predicate:'):
+                instance = instance.replace(prefix, '')
+            return f'Universal instantiation of {name} ({substitutions}): {instance}.'
+        return ''
 
     def support(self: Self) -> str:
         """
@@ -458,6 +513,8 @@ class Prover:
     def try_unsat(
         self: Self,
         expr: z3.BoolRef,
+        *,
+        negate: bool = False,
     ) -> tuple[bool | None, str]:
         """
         Check unsatisfiability and collect available support.
@@ -466,20 +523,29 @@ class Prover:
         ----------
         expr : z3.ExprRef
             Solver expression for the current obligation.
+        negate : bool, optional
+            Check the negated goal and collect explanatory evidence.
 
         Returns
         -------
         tuple
-            Unsatisfiability flag and supporting labels.
+            Unsatisfiability flag and support, countermodel, or reason.
         """
+        tested = open_universal(expr) if negate else expr
         with self.solver:
-            self.solver.add(expr)
+            self.solver.add(self.z.Not(tested) if negate else tested)
             result = self.solver.check()
             if result == self.z.unsat:
-                return True, self.support()
+                support = self.support()
+                if negate and self.z.is_app(expr):
+                    labels = core_labels(self.solver, self.names)
+                    if step := self.instantiation(expr, labels):
+                        support += '\n  ' + step
+                return True, support
             if result == self.z.unknown:
                 return None, self.solver.reason_unknown()
-            return False, ''
+            detail = countermodel(self.solver.model(), tested) if negate else ''
+            return False, detail
 
     def verdict(
         self: Self,
@@ -498,15 +564,17 @@ class Prover:
         tuple of str
             Verdict and supporting labels or reason for uncertainty.
         """
-        proved, why = self.try_unsat(self.z.Not(expr))
+        proved, why = self.try_unsat(expr, negate=True)
+        if proved is None:
+            return 'INCONCLUSIVE', why
         if proved:
             return 'PROVED', why
         refuted, other = self.try_unsat(expr)
         if refuted:
             return 'REFUTED', other
-        if proved is None or refuted is None:
-            return 'INCONCLUSIVE', why or other
-        return 'UNKNOWN', 'Neither the claim nor its negation follows.'
+        if refuted is None:
+            return 'INCONCLUSIVE', other
+        return 'UNKNOWN', why or 'Neither the claim nor its negation follows.'
 
 
 # !SECTION

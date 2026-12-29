@@ -1,0 +1,19 @@
+ontology: Geometry
+version: 1
+
+classes:
+  - Point
+individuals:
+  - A
+  - B
+  - C
+predicates:
+  Between: [Point, Point, Point]
+
+axioms:
+  given: Between(A, B, C)
+  symmetry: ∀ ?x, ?y, ?z. Between(?x, ?y, ?z) ⇒ Between(?z, ?y, ?x)
+
+theorems:
+  reverse: Between(C, B, A)
+  middle: Point(B)
