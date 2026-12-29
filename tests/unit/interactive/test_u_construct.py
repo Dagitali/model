@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_construct` module.
+:mod:`tests.unit.interactive.test_u_construct` module.
 
 Test name resolution in interactive proof construction.
 """
@@ -9,7 +9,7 @@ from typing import Self, cast
 
 import pytest
 
-from modellang_core import construct
+from modellang_core.interactive import construct
 
 # SECTION: TESTS
 

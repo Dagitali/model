@@ -1,5 +1,5 @@
 """
-:mod:`tests.integration.test_i_discourse` module.
+:mod:`tests.integration.interactive.test_i_discourse` module.
 
 Test reference resolution across REPL turns.
 

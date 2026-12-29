@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_repl_help` module.
+:mod:`tests.unit.interactive.test_u_repl_help` module.
 
 Test normalization of interactive help topics.
 """
@@ -7,7 +7,7 @@ Test normalization of interactive help topics.
 from collections.abc import Callable
 from typing import Self
 
-from modellang_core import repl_help
+from modellang_core.interactive import repl_help
 
 # SECTION: TESTS
 

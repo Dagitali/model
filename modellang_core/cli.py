@@ -19,6 +19,7 @@ from dataclasses import asdict
 from functools import partial
 from importlib import import_module
 from pathlib import Path
+from types import ModuleType
 
 from .diagnostics import error, lint
 from .execution import execute_commands as execute_commands
@@ -274,7 +275,7 @@ HELP_TOPICS.update(
 
 # Only import registered modules. Most handlers consume the command name here.
 COMMAND_MODULES = {
-    'repl': '.repl',
+    'repl': '.interactive.repl',
     'si': '.si',
     'physics': '.science.physics',
     'chemistry': '.science.chemistry',
@@ -291,7 +292,7 @@ COMMAND_MODULES = {
     'truth-table': '.logic.truth_tables',
     'sdk': '.protocol',
     'self-test': '.selftest',
-    'construct': '.construct',
+    'construct': '.interactive.construct',
     'explore': '.explorer',
     'analogy': '.analogy',
     'document': '.document',
@@ -313,6 +314,25 @@ SUBCOMMANDS = list(COMMAND_MODULES)
 
 
 # SECTION: FUNCTIONS (2 of 2)
+
+
+def command_module(
+    action: str,
+) -> ModuleType:
+    """
+    Resolve a registered CLI or shell command from the package root.
+
+    Parameters
+    ----------
+    action : str
+        Command name without the shell's leading colon.
+
+    Returns
+    -------
+    ModuleType
+        Lazily imported implementation of the registered command.
+    """
+    return import_module(COMMAND_MODULES[action], __package__)
 
 
 def main(
@@ -383,8 +403,8 @@ Project commands
         return 0
 
     action = argv[0]
-    if module_name := COMMAND_MODULES.get(action):
-        handler = import_module(module_name, __package__).command
+    if action in COMMAND_MODULES:
+        handler = command_module(action).command
         # Multi-command handlers use the original verb to select an operation.
         if action in {'understand', 'equivalent', 'discover', 'conjecture', 'refute'}:
             return handler(argv)

@@ -13,9 +13,10 @@ from typing import TYPE_CHECKING
 
 from .analogy import suggest_analogies, transfer_analogy, verify_analogy
 from .cli import decode, encode, run
-from .construct import ProofSession
 from .document import build_document, review_document, trace_document
 from .explorer import explore, explorer_html
+from .interactive.construct import ProofSession
+from .interactive.repl import Repl
 from .lean import export_lean, import_lean, verify_lean
 from .lean import roundtrip as lean_roundtrip
 from .logic.horn import close, verify
@@ -49,7 +50,6 @@ from .natural_language.translation import (
     suggest,
     translate,
 )
-from .repl import Repl
 from .syntax import dump_ir, parse, serialize
 
 if TYPE_CHECKING:

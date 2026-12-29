@@ -27,7 +27,7 @@ CLIENTS = {
     'search_cli',
     'editor',
     'server',
-    'repl',
+    'interactive',
     'workbench',
     'v1',
     'protocol',
@@ -41,6 +41,12 @@ ENGINES = {
     'execution',
 }
 DOMAINS = {
+    'interactive': {
+        'construct': 'ProofSession',
+        'discourse': 'Context',
+        'repl': 'Repl',
+        'repl_help': 'lookup',
+    },
     'logic': {
         'arguments': 'explain_arguments',
         'contexts': 'evaluate',
@@ -170,15 +176,24 @@ def check_boundaries(root: Path) -> None:
                         eager[name].add(target)
 
     engines = ENGINES.union(DOMAINS['logic'], DOMAINS['logic.proofs'])
+    reasoning_packages = DOMAINS.keys() - CLIENTS
     reasoning = (
         name
         for name in sorted(modules)
         if name.rpartition('.')[2] in engines
-        or name.removeprefix(root.name + '.').partition('.')[0] in DOMAINS
+        or name.removeprefix(root.name + '.').partition('.')[0] in reasoning_packages
     )
     for route in dependency_paths(graph, reasoning):
         if CLIENTS.intersection(route[-1].split('.')[1:]):
             raise AssertionError('Reasoning imports client: ' + ' -> '.join(route))
+
+    interactive = f'{root.name}.interactive'
+    assert not eager.get(interactive), (
+        'The interactive initializer must stay lightweight'
+    )
+    for route in dependency_paths(graph, [f'{interactive}.construct']):
+        if route[-1] == f'{interactive}.repl':
+            raise AssertionError('Proof session imports REPL: ' + ' -> '.join(route))
 
     for route in dependency_paths(graph, [f'{root.name}.logic.horn']):
         if route[-1] == f'{root.name}.science.biology':
@@ -568,6 +583,24 @@ class TestArchitecture:
         [
             (
                 {
+                    'interactive/__init__': '',
+                    'interactive/construct': 'from .repl_help import lookup',
+                    'interactive/repl_help': 'def lookup():\n    from .repl import Repl',
+                    'interactive/repl': '',
+                },
+                'Proof session imports REPL: modellang_core.interactive.construct -> '
+                'modellang_core.interactive.repl_help -> modellang_core.interactive.repl',
+            ),
+            (
+                {
+                    'logic/horn': 'from ..interactive.construct import ProofSession',
+                    'interactive/construct': '',
+                },
+                'Reasoning imports client: modellang_core.logic.horn -> '
+                'modellang_core.interactive.construct',
+            ),
+            (
+                {
                     'natural_language/__init__': '',
                     'natural_language/semantics': 'def read():\n    from .translation import compile_passage',
                     'natural_language/translation': '',
@@ -832,6 +865,8 @@ class TestArchitecture:
             ),
         ],
         ids=[
+            'proof-session-repl',
+            'engine-interactive-client',
             'deferred-language-translation',
             'cycle',
             'indirect-editor',

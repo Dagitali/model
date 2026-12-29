@@ -1,10 +1,10 @@
 """
-:mod:`modellang_core.repl_help` module.
+:mod:`modellang_core.interactive.repl_help` module.
 
 Use the same command entries for the overview and topic lookup.
 """
 
-from .conversation import ENGLISH_HELP
+from ..conversation import ENGLISH_HELP
 
 # SECTION: CONSTANTS
 

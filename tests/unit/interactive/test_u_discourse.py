@@ -1,12 +1,12 @@
 """
-:mod:`tests.unit.test_u_discourse` module.
+:mod:`tests.unit.interactive.test_u_discourse` module.
 
 Test ordering of choices in clarification prompts.
 """
 
 from typing import Self
 
-from modellang_core.discourse import Clarify
+from modellang_core.interactive.discourse import Clarify
 
 # SECTION: TESTS
 
