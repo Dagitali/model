@@ -91,9 +91,11 @@ flowchart TD
 
 Use `geo.Square` to reference the exported Square class.  Use `cat.Sample cat.contains S` to link an
 imported individual to a local one.  Modules export declared classes, individuals, attributes,
-relations, and propositions.  Only direct imports are addressable.  Names without a prefix are
-local.  MODEL does not search imports for unqualified names.  A reference contains at most one dot.
-Rule names and query labels are local to a module.
+relations, propositions, and fixed-arity predicates.  For example, importing
+`examples/logic/between.model` as `g` makes `g.Between(g.A, g.B, g.C)` available in formulas.  Only
+direct imports are addressable.  Names without a prefix are local.  MODEL does not search imports
+for unqualified names.  A reference contains at most one dot.  Rule names and query labels are local
+to a module.
 
 Use a [standard import] such as `geo: std.geometry` for a bundled ontology or a [package import] for
 an installed dependency.  Both use the same alias syntax as a local file.  Imports require strict
@@ -129,7 +131,9 @@ Python callers can inspect `v1.SDKError.details` for the same location.
 | instances | A local membership assertion also declares its subject as an individual. |
 | attributes | Named predicates from an individual of a domain class to a scalar. |
 | relations | Named predicates from an individual of a domain class to an individual of a range class. |
-| properties / facts | Assert individual values or links using declared predicates. |
+| propositions | Boolean names used without arguments in formulas. |
+| predicates | [Fixed-arity predicates] with ordered class or scalar argument types for formulas. |
+| properties / facts | Assert individual values or links using declared attributes and relations. |
 | has_a | Assert a fixed value or link for every member of a class. |
 
 Names are case-sensitive.  The same local symbol cannot be a class, individual, and predicate.
@@ -146,9 +150,10 @@ individuals:
   - Sample
 ```
 
-A relation never silently asserts the type of an endpoint.  Domain and range memberships must be
-independently established by facts or inference.  Overlapping class memberships are legal.  There is
-no implicit disjointness.
+For a Horn fact using a declared relation, establish domain and range memberships independently by
+facts or inference.  A true formula predicate application instead implies membership in each class
+listed for its arguments.  For example, given `Between: [Point, Point, Point]`, the axiom
+`Between(A, B, C)` entails `Point(B)`.  Overlapping class memberships are legal.
 
 ## When Checks Happen
 
@@ -197,5 +202,6 @@ obligation, including a disproved or unknown goal, gives 1.  Invalid input or sc
 2.  The implementation is for small trusted files.  It does not perform general theorem proving
 about schema consistency.
 
+[Fixed-arity predicates]: LOGIC.md#fixed-arity-predicates
 [package import]: PACKAGES.md
 [standard import]: spec/SPEC.md#linking-and-standard-vocabulary

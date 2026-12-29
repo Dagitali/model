@@ -128,8 +128,9 @@ transitive dependency cannot be addressed by alias unless declared directly.
 
 Run `model docs` after locking the project.  The generated guide lists packages and linked
 declarations, then describes the entry ontology’s requests.  It omits calculated values, proof
-verdicts, and requests belonging only to dependencies.  Named lemmas and theorems appear under Named
-Formulas.
+verdicts, and requests belonging only to dependencies.  The Predicates section lists qualified names
+and argument types in declaration order within each signature.  Attributes and relations appear
+under Properties.  Named lemmas and theorems appear under Named Formulas.
 
 For example, copy the [forecast ontology] into a fresh project to document a mix of information,
 probability, and fuzzy membership requests.
@@ -196,7 +197,7 @@ The directory defaults to the current working directory.
 | `model sync DIR [--frozen] [--offline]` | Restore missing snapshots from the lock. Without a lock, resolve and create one unless `--frozen` is set. |
 | `model tree DIR` | Print each package, its selected version, and immediate dependencies. |
 | `model test DIR` | Run the entry ontology’s proofs, evaluations, and queries. Linking also validates imported declarations and can evaluate domain requests in dependencies. |
-| `model docs DIR` | Write `dist/ontology.md` with dependencies, declarations, qualified propositions, named formulas, facts, rules, and requests. Empty sections are omitted. |
+| `model docs DIR` | Write `dist/ontology.md` with dependencies, declarations, qualified propositions, predicate signatures, named formulas, facts, rules, and requests. Empty sections are omitted. |
 | `model build DIR` | Validate the locked project and write dist/NAME-VERSION.modelpkg. Prints the archive SHA-256. Run test separately to check proof results. |
 | `model install FILE --target DIR [--sha256 HEX]` | Verify and install the archive into a new directory. No remote resolution or install scripts run. |
 

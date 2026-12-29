@@ -134,11 +134,11 @@ Export links typed modules into one graph.  Import returns a flat MODEL document
 layout, original rule names, proof requests, queries, theorem goals, and computation commands are
 source features.  Keep the original `.model` files for these.
 
-The RDF profile excludes proposition declarations, general rules, axioms, definitions, mathematical
-data, and tentative memberships.  By default, `model export` and `model graph` reject these inputs.
-Use `--project` to omit unsupported declarations and premises with a warning on standard error.
-Explicit negative facts and negative literals in Horn rules still prevent RDF export and graph
-generation, even with `--project`.
+The RDF profile excludes propositions, fixed-arity declarations under `predicates`, general rules,
+axioms, definitions, mathematical data, and tentative memberships.  By default, `model export` and
+`model graph` reject these inputs.  Use `--project` to omit unsupported declarations and premises
+with a warning on standard error.  Explicit negative facts and negative literals in Horn rules still
+prevent RDF export and graph generation, even with `--project`.
 
 For example, add this section to a copy of [geometry.model] named `signals.model`.
 

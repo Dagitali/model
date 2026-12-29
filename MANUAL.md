@@ -132,6 +132,7 @@ Inspect the vocabulary and the statements before treating a translation as knowl
 | Write rules, compact tables, or typed modules | [Native grammar] and [modules] |
 | Understand syntax, scope, precedence, and results | [Language reference] and [EBNF] |
 | Explain a deduction or find a counterexample | [Propositional logic] |
+| Check a quantified claim or inspect a countermodel | [First-order claims] |
 | Query what an agent knows or believes | [Knowledge and belief] |
 | Translate necessity, possibility, and conditional statements | [Modal English] |
 | Calculate conditional probabilities across weighted worlds | [Probability] |
@@ -156,6 +157,7 @@ variable bindings, and import paths.  Use a file for imports so the resolver has
 [Native grammar]: LANGUAGE.md
 [Lean]: LEAN.md
 [Propositional logic]: LOGIC.md#explaining-arguments
+[First-order claims]: LOGIC.md#fixed-arity-predicates
 [Modal English]: MODAL.md#controlled-english
 [modules]: MODULES.md
 [controlled language]: NATURAL_LANGUAGE.md
