@@ -348,7 +348,9 @@ conjunction = primary, { "∧", primary } ;
 primary = ref | "true" | "false" | term, ("=" | "≠"), term | ref, "(", term, {",", term}, ")"
         | term, "is_a", ref | term, ["has_a"], ref, term
         | "(", formula, ")" | "¬", primary
-        | quantifier, variable, {",",variable}, ".", formula ;
+        | quantifier, variable, {",",variable}, [classRestriction], ".", formula
+        | "∃!", variable, [classRestriction], ".", formula ;
+classRestriction = (":" | "∈" | "in" | "element_of"), ref ;
 quantifier = "∀" | "∃" ;
 values = ("numbers" | "sets" | "tuples"), block, binding, {binding}, DEDENT
        | "evaluate", block, evaluation, {evaluation}, DEDENT ;
