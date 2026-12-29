@@ -40,6 +40,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Explain universal instantiation and show countermodels for open first-order claims.  Preserve
+  the distinction between an unproved claim, a proved opposite, and an inconclusive solver check.
 - Recognize adjective questions, irregular plurals, and directed relational verbs in controlled
   English.  Explanations now say “Jerry is small” and preserve the direction of “Tom chases Jerry.”
 - Restrict universal and existential quantifiers to a class.  Use `∃!` or `exists!` to prove that

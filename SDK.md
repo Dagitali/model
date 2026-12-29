@@ -113,6 +113,12 @@ For a predicate with three arguments, try
 To ask whether exactly one mouse is small, use
 `v1.ask("exists! ?x: Mouse. Small(?x)", file="examples/logic/quantifiers.model")`.
 
+For a first-order countermodel, ask
+`v1.ask("∀ ?x: Small. Mouse(?x)", file="examples/logic/counterexamples.model")`.  The status is
+`UNKNOWN`.  The `explanation` field can show an individual that is small and fails to be a mouse in
+one interpretation.  Use the status field for program decisions.  Witness labels and supporting
+premises may vary.
+
 For `ask`, `PROVED` means the goal follows, `DISPROVED` means its opposite follows, and `UNKNOWN`
 means neither follows.  The solver returns `INCONCLUSIVE` when it cannot decide.  All four are
 successful responses.  Query rows contain string tokens in projection order, with duplicates removed

@@ -80,8 +80,9 @@ PROVED Tile is_a Quadrilateral
 model> Why?
 Goal — Tile is a quadrilateral
 1. Given Tile is a square.
-2. Every square is a rectangle. Applying this to step 1, Tile is a rectangle.
-3. Every rectangle is a quadrilateral. Applying this to step 2, Tile is a quadrilateral.
+2. Every square is a rectangle.  Substitute Tile for ?x (universal instantiation).  From step 1,
+   Tile is a rectangle.
+3. Every rectangle is a quadrilateral. Substitute Tile for ?x (universal instantiation). From step 2, Tile is a quadrilateral.
 Therefore Tile is a quadrilateral.
 ```
 
@@ -104,14 +105,16 @@ Jerry is a mouse.
 Is Jerry small?
 Why?
 Is every small thing a mouse?
+Why?
 Tom chases Jerry.
 Does Tom chase Jerry?
 ```
 
-The explanation ends with “Therefore Jerry is small.” The converse remains `UNKNOWN`.  Relational
-verbs preserve direction.  “Does Jerry chase Tom?” also remains `UNKNOWN` unless another statement
-settles it.  Use “Tom does not chase Jerry.” for an explicit denial in a separate session.  See
-ADVANCED.md for the controlled adjective and verb lists.
+The first explanation ends with “Therefore Jerry is small.” The second shows a countermodel.  A
+small individual could fail to be a mouse.  Its label `@1` is local to that explanation.  The
+converse remains `UNKNOWN`.  Relational verbs preserve direction.  “Does Jerry chase Tom?” also
+remains `UNKNOWN` unless another statement settles it.  Use “Tom does not chase Jerry.” for an
+explicit denial in a separate session.  See ADVANCED.md for the controlled adjective and verb lists.
 
 | Example | Formal meaning |
 | --- | --- |

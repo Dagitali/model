@@ -142,6 +142,11 @@ the remaining budget.  A refutation requires the premises to entail the negation
 runs out before replay completes, the goal stays UNKNOWN.  The geometry search with `--budget 1`
 exercises this case.
 
+For a direct first-order claim, the optional `explanation` field can show a ground instance of a
+supporting universal rule or observations from a countermodel.  Only a check against the full
+premises can supply a countermodel.  A failed intermediate step cannot establish one.  A timeout or
+exhausted budget supplies a reason and leaves the search unresolved.
+
 | Result | Interpretation |
 | --- | --- |
 | PROVED | The strategy discharged every required obligation. |
