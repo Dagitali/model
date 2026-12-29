@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.concept_language` module.
+:mod:`modellang_core.natural_language.concepts` module.
 
 A reversible controlled-English fragment for local class descriptions.
 """
@@ -9,11 +9,10 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from .concepts import describe, names
-from .lexical import ID, NATURAL
-from .logic.horn import trace
-from .natural_language.translation import validate_program
-from .syntax import (
+from ..concepts import describe, names
+from ..lexical import ID, NATURAL
+from ..logic.horn import trace
+from ..syntax import (
     CURRENT_HEADERS,
     compact,
     dump_ir,
@@ -22,7 +21,8 @@ from .syntax import (
     tree,
     typed_facts,
 )
-from .validation import validate_theory
+from ..validation import validate_theory
+from .translation import validate_program
 
 # SECTION: CONSTANTS
 
@@ -49,6 +49,97 @@ type _Declaration = dict[str, str | list[str] | dict[str, str]]
 
 
 # SECTION: FUNCTIONS
+
+
+def decode(
+    source: str,
+    path: Path | None = None,
+) -> str:
+    """
+    Recover controlled English for a concept hierarchy.
+
+    Parameters
+    ----------
+    source : str
+        MODEL ontology text including its language header.
+    path : Path, optional
+        Location of the source for resolving imports.
+
+    Returns
+    -------
+    str
+        English text for the supported fragment.
+
+    Raises
+    ------
+    ValueError
+        If the source cannot be rendered without loss.
+    """
+    program = parse(source, path)
+    header = getattr(program[1], 'schema', {}).get('version')
+    if header not in CURRENT_HEADERS and source_level(header) != 17:
+        raise ValueError('concept English requires a typed ontology')
+    validate_program(program)
+    name, facts, _, _ = program
+    module = typed_facts(facts, 'concept English requires a typed ontology').module
+    lines = []
+    for key, _, block in tree(source).mapping():
+        if key in {
+            'version',
+            'ontology',
+            'facts',
+            'prove',
+            'proofs',
+            'instances',
+            'instance_of',
+        }:
+            continue
+        if key == 'relations':
+            for pred, _, node in block.mapping():
+                fields = {k: v for k, v, _ in node.mapping()}
+                if pred not in ('part_of', 'depends_on') or set(fields) != {
+                    'domain',
+                    'range',
+                }:
+                    raise ValueError('outside concept English: relation signature')
+                lines.append(
+                    f'Relation {pred} links {fields['domain']} to {fields['range']}.',
+                )
+            continue
+        if key != 'classes':
+            raise ValueError(f'outside concept English: {key}')
+        for node in block.children:
+            c = node.text.removeprefix('- ').removesuffix(':')
+            lines.append(f'{c} is a class.')
+            if not node.children:
+                continue
+            for k, v, n in node.mapping():
+                if k in PHRASES:
+                    lines.extend(
+                        f'Every {c} {PHRASES[k]} {other}.' for other in names(v, n)
+                    )
+                elif k == 'iff':
+                    lines.append(f'Membership in {c} is defined by its conditions.')
+                elif k in ('has', 'where'):
+                    for attr, val, _ in n.mapping():
+                        lines.append(
+                            f'Every {c} can have {attr} of type {val}.'
+                            if k == 'has'
+                            else f'Every {c} has {attr} {val}.',
+                        )
+                else:
+                    raise ValueError(f'outside concept English: {k}')
+    _, local, _, requests = module.program
+    lines.extend(describe(a) + '.' for a in local)
+    lines.extend(
+        'Prove that ' + describe(request[1]) + '.'
+        for request in requests
+        if request[0] == 'prove'
+    )
+    result = '\n'.join(lines)
+    if dump_ir(parse(encode(result, name))) != dump_ir(program):
+        raise ValueError("concept English cannot preserve this program's meaning")
+    return result
 
 
 def encode(
@@ -181,93 +272,6 @@ def encode(
             lines.extend('  - ' + item for item in items)
     result = '\n'.join(lines)
     validate_program(parse(result))
-    return result
-
-
-def decode(
-    source: str,
-    path: Path | None = None,
-) -> str:
-    """
-    Recover controlled English for a concept hierarchy.
-
-    Parameters
-    ----------
-    source : str
-        MODEL ontology text including its language header.
-    path : Path, optional
-        Location of the source for resolving imports.
-
-    Returns
-    -------
-    str
-        English text for the supported fragment.
-
-    Raises
-    ------
-    ValueError
-        If the source cannot be rendered without loss.
-    """
-    program = parse(source, path)
-    header = getattr(program[1], 'schema', {}).get('version')
-    if header not in CURRENT_HEADERS and source_level(header) != 17:
-        raise ValueError('concept English requires a typed ontology')
-    validate_program(program)
-    name, facts, _, _ = program
-    module = typed_facts(facts, 'concept English requires a typed ontology').module
-    lines = []
-    for key, _, block in tree(source).mapping():
-        if key in {
-            'version',
-            'ontology',
-            'facts',
-            'prove',
-            'proofs',
-            'instances',
-            'instance_of',
-        }:
-            continue
-        if key == 'relations':
-            for pred, _, node in block.mapping():
-                fields = {k: v for k, v, _ in node.mapping()}
-                if pred not in ('part_of', 'depends_on') or set(fields) != {
-                    'domain',
-                    'range',
-                }:
-                    raise ValueError('outside concept English: relation signature')
-                lines.append(
-                    f'Relation {pred} links {fields['domain']} to {fields['range']}.',
-                )
-            continue
-        if key != 'classes':
-            raise ValueError(f'outside concept English: {key}')
-        for node in block.children:
-            c = node.text.removeprefix('- ').removesuffix(':')
-            lines.append(f'{c} is a class.')
-            if not node.children:
-                continue
-            for k, v, n in node.mapping():
-                if k in PHRASES:
-                    lines.extend(
-                        f'Every {c} {PHRASES[k]} {other}.' for other in names(v, n)
-                    )
-                elif k == 'iff':
-                    lines.append(f'Membership in {c} is defined by its conditions.')
-                elif k in ('has', 'where'):
-                    for attr, val, _ in n.mapping():
-                        lines.append(
-                            f'Every {c} can have {attr} of type {val}.'
-                            if k == 'has'
-                            else f'Every {c} has {attr} {val}.',
-                        )
-                else:
-                    raise ValueError(f'outside concept English: {k}')
-    _, local, _, requests = module.program
-    lines.extend(describe(a) + '.' for a in local)
-    lines.extend('Prove that ' + describe(a) + '.' for k, a in requests if k == 'prove')
-    result = '\n'.join(lines)
-    if dump_ir(parse(encode(result, name))) != dump_ir(program):
-        raise ValueError("concept English cannot preserve this program's meaning")
     return result
 
 

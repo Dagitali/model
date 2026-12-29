@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_time_language` module.
+:mod:`tests.unit.natural_language.test_u_time` module.
 
 Test temporal sentence validation and interval normalization.
 """
@@ -11,8 +11,8 @@ from typing import Self
 
 import pytest
 
-from modellang_core import time_language
-from modellang_core.time_language import compile_time
+from modellang_core.natural_language import time
+from modellang_core.natural_language.time import compile_time
 from tests.support import InvalidInputSuite, checked_field
 
 # SECTION: TESTS
@@ -31,7 +31,7 @@ class TestTimeBoundaries:
 
     def test_bare_year(self: Self) -> None:
         """Interpret a bare year as the first day of January."""
-        boundary: Callable[[str], int] = time_language.boundary
+        boundary: Callable[[str], int] = time.boundary
         assert (
             boundary('2026') == boundary('2026-01-01') == date(2026, 1, 1).toordinal()
         )

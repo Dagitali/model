@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_concept_language` module.
+:mod:`tests.unit.natural_language.test_u_concepts` module.
 
 Test concept English grammar and conflicting declarations.
 """
@@ -8,7 +8,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core.concept_language import encode
+from modellang_core.natural_language.concepts import encode
 from tests.support import InvalidInputSuite
 
 # SECTION: TESTS

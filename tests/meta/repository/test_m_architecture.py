@@ -78,8 +78,13 @@ DOMAINS = {
         'validation': 'setup',
     },
     'natural_language': {
+        'concepts': 'encode',
         'lexicon': 'Lexicon',
+        'modal': 'encode',
+        'passages': 'compile_passage',
+        'probability': 'encode',
         'semantics': 'read',
+        'time': 'compile_time',
         'translation': 'compile_text',
     },
     'science': {
@@ -188,7 +193,7 @@ def check_boundaries(root: Path) -> None:
             'logic.modal',
             'math.probability',
             'temporal',
-            'time_language',
+            'natural_language.time',
         )
     )
     for route in dependency_paths(eager, readers):
@@ -237,12 +242,14 @@ def check_boundaries(root: Path) -> None:
                 )
 
     evaluator = f'{root.name}.logic.modal'
-    adapter = f'{root.name}.modal_language'
-    for route in dependency_paths(graph, [evaluator]):
-        if route[-1] == adapter:
-            raise AssertionError(
-                'Modal evaluator imports adapter: ' + ' -> '.join(route),
-            )
+    # Linking coordinates claims and calculations. Follow deferred imports
+    # through engine helpers, stopping at the shared module linker.
+    engine_graph = graph.copy()
+    engine_graph.pop(f'{root.name}.modules', None)
+    for engine in ('concepts', 'logic.modal', 'math.probability', 'temporal'):
+        for route in dependency_paths(engine_graph, [f'{root.name}.{engine}']):
+            if route[-1].startswith(language + '.'):
+                raise AssertionError('Engine imports adapter: ' + ' -> '.join(route))
 
     # Follow even deferred imports within logic. Outside it, the ontology
     # loader legitimately reaches search through analogy declarations.
@@ -254,7 +261,7 @@ def check_boundaries(root: Path) -> None:
         if name == logic or name.startswith(logic + '.')
     }
     for route in dependency_paths(eager | internal, [f'{logic}.frames']):
-        if route[-1] in {evaluator, adapter}:
+        if route[-1] in {evaluator, f'{language}.modal'}:
             raise AssertionError(
                 'Frame construction imports modal evaluation: ' + ' -> '.join(route),
             )
@@ -479,7 +486,7 @@ class TestArchitecture:
             for domain, modules in DOMAINS.items()
             for module, symbol in modules.items()
         ]
-        + [('science', None), ('modal_language', 'encode')],
+        + [('science', None)],
     )
     def test_domain_contract(
         self: Self,
@@ -514,7 +521,14 @@ class TestArchitecture:
         # New and split modules do not necessarily share their former stem.
         former = {
             'science': [Path('physical_sciences')],
-            'modal_language': [Path('logic/modal_language')],
+            'natural_language.concepts': [Path('concept_language')],
+            'natural_language.modal': [
+                Path('modal_language'),
+                Path('logic/modal_language'),
+            ],
+            'natural_language.passages': [Path('advanced')],
+            'natural_language.probability': [Path('probability_language')],
+            'natural_language.time': [Path('time_language')],
             'natural_language.semantics': [Path('semantics')],
             'natural_language.translation': [Path('language')],
             'math.expressions': [Path('mathematics')],
@@ -586,13 +600,21 @@ class TestArchitecture:
             ),
             (
                 {
+                    'math/probability': 'def collect():\n    from ..natural_language.probability import encode',
+                    'natural_language/probability': '',
+                },
+                'Engine imports adapter: modellang_core.math.probability -> '
+                'modellang_core.natural_language.probability',
+            ),
+            (
+                {
                     'logic/__init__': '',
                     'logic/modal': 'from .helper import describe',
-                    'logic/helper': 'def describe():\n    from ..modal_language import decode',
-                    'modal_language': 'from .logic.modal import parse_formula',
+                    'logic/helper': 'def describe():\n    from ..natural_language.modal import decode',
+                    'natural_language/modal': 'from ..logic.modal import parse_formula',
                 },
-                'Modal evaluator imports adapter: modellang_core.logic.modal -> '
-                'modellang_core.logic.helper -> modellang_core.modal_language',
+                'Engine imports adapter: modellang_core.logic.modal -> '
+                'modellang_core.logic.helper -> modellang_core.natural_language.modal',
             ),
             (
                 {
@@ -814,6 +836,7 @@ class TestArchitecture:
             'cycle',
             'indirect-editor',
             'indirect-frame-evaluator',
+            'deferred-probability-adapter',
             'indirect-modal-adapter',
             'indirect-proof-search',
             'deferred-proof-cycle',

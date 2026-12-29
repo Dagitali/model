@@ -41,6 +41,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Grouped advanced English passage processing and the concept, modal, probability, and time adapters
+  under `modellang_core.natural_language`.  Public imports and CLI commands are unchanged.
 - Moved the internal `language` and `semantics` modules into `modellang_core.natural_language`.
   Public translation, comparison, and review functions keep their package-root imports.
 

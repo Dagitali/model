@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_advanced` module.
+:mod:`tests.unit.natural_language.test_u_passages` module.
 
 Test controlled English expressions and inconclusive comparisons.
 """
@@ -9,7 +9,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core import advanced
+from modellang_core.natural_language import passages
 
 # SECTION: TESTS
 
@@ -19,18 +19,18 @@ class TestAdvancedExpressions:
 
     def test_exclusive_choice(self: Self) -> None:
         """Exclude the joint case when translating an exclusive choice."""
-        expression: Callable[[str, str, tuple[str, str]], str] = advanced.expression
+        expression: Callable[[str, str, tuple[str, str]], str] = passages.expression
         actual = expression('xor', 'Ada', ('A', 'B'))
         assert actual == '(A(Ada) ∨ B(Ada)) ∧ ¬(A(Ada) ∧ B(Ada))'
 
     def test_invalid_name(self: Self) -> None:
         """Reject a malformed ontology name before rendering the passage."""
         with pytest.raises(ValueError, match='invalid ontology name'):
-            advanced.compile_passage('A.', name='two words')
+            passages.compile_passage('A.', name='two words')
 
     def test_plural_classes(self: Self) -> None:
         """Normalize plural endings while preserving invariant nouns."""
-        concept: Callable[[str, bool], str] = advanced.concept
+        concept: Callable[[str, bool], str] = passages.concept
         for plural, expected in [
             ('parties', 'Party'),
             ('boxes', 'Box'),
@@ -48,7 +48,7 @@ class TestAdvancedExpressions:
     @pytest.mark.usefixtures('solver_timeout')
     def test_timeout(self: Self) -> None:
         """Return the solver's reason and stop before claiming equivalence."""
-        report = advanced.equivalent('A.', 'B.')
+        report = passages.equivalent('A.', 'B.')
         assert report == {
             'result': 'UNKNOWN',
             'reason': 'timeout',

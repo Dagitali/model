@@ -12,11 +12,11 @@ from dataclasses import dataclass, field
 from functools import partial
 from typing import TYPE_CHECKING, Self
 
-from .advanced import ADJECTIVE, concept
 from .conversation import translate
 from .kernel import require
 from .lexical import ID
 from .natural_language.lexicon import NUMBERS
+from .natural_language.passages import ADJECTIVE, concept
 from .vocabulary import key
 
 if TYPE_CHECKING:

@@ -1,5 +1,5 @@
 """
-:mod:`tests.integration.test_i_advanced` module.
+:mod:`tests.integration.natural_language.test_i_passages` module.
 
 Test controlled English translation and entailment.
 

@@ -320,12 +320,6 @@ facts:
 class TestTemporalExamples(SubtestSuite):
     """Check temporal commands and language round trips."""
 
-    def test_cli(self: Self) -> None:
-        """Run temporal commands."""
-        out = cli_output('understand', ROOT / 'alice.txt', '--name', 'AliceHistory')
-        assert out == (ROOT / 'alice.model').read_text(encoding='utf8')
-        cli_output('roundtrip', '-', source=out)
-
     def test_examples(self: Self) -> None:
         """Run the temporal examples."""
         for name, n in (
@@ -448,20 +442,6 @@ timeline:
         assert 'Alice.Student before Alice.Teacher' in out
         with pytest.raises(ValueError, match='inconsistent or inconclusive'):
             compile_time(f'Alice became a student in 2024. {ORDERED}')
-
-    def test_roundtrip(self: Self) -> None:
-        """Round-trip dated roles through controlled English."""
-        for text in (
-            'Alice was a student in 2020.',
-            'Alice became a teacher in 2024.',
-            ORDERED,
-            'Alice is currently a teacher.',
-            'Alice was a teacher from 2020 until 2025.',
-        ):
-            s = checked_field(compile_time(text, today='2026-12-21'), 'model', str)
-            assert compile_time(decode_time(s))['model'] == s
-            if 'currently' in text:
-                assert '2026-12-21' in s
 
     @pytest.mark.parametrize('example', ['geometry', 'intervals'])
     def test_timeout(

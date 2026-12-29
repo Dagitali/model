@@ -56,8 +56,8 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 | Link declarations | [Module loading] resolves imports. [Declaration binding] binds symbols and invokes domain handlers. [Module preparation] registers induction and probability declarations. |
 | Resolve ontology packages | [resolver.py] selects dependency versions. [package_storage.py] reads locks and stores snapshots. [packages.py] handles project commands, documentation, and archives. |
 | Render signed atoms | [rendering.py] supplies domain vocabulary and positive and negated wording for Horn explanations and evidence. |
-| Translate controlled passages | [lexicon.py] loads labels and dictionaries. [semantics.py] resolves references. [translation.py] compiles, renders, compares, and reviews passages. |
-| Translate modal English | [modal_language.py] supplies `encode_modal`, `decode_modal`, the `modal` CLI command, and REPL frame inspection. It uses [modal.py] for formula parsing and queries. |
+| Translate controlled passages | [lexicon.py][natural_language.lexicon.py] loads dictionaries. [semantics.py][natural_language.semantics.py] resolves references. [translation.py][natural_language.translation.py] handles bilingual compilation and review. [passages.py][natural_language.passages.py] supplies the public `compile_passage` and `equivalent` functions. |
+| Translate modal English | [modal.py][natural_language.modal.py] supplies `encode_modal`, `decode_modal`, the `modal` CLI command, and REPL frame inspection. It uses [modal.py] for formula parsing and queries. |
 | Run interactive sessions | [repl.py] handles commands and edits. [conversation.py] translates controlled English. [repl_help.py] supplies command help and examples. |
 | Search for proofs | [search.py][logic.proofs.search.py] uses [prover.py][logic.proofs.prover.py] and replays evidence. [search_cli.py] handles arguments, JSON, and exit codes. It shares [presentation.py] with [execution.py] for terminal output. |
 | Construct proofs | [construct.py] manages signed Horn drafts, hints, and replay for the proof prompt, batch commands, and editor [workbench.py]. |
@@ -81,12 +81,12 @@ For math and logic together, run
 | [`modellang_core.logic.proofs`][logic.proofs package] | [prover.py][logic.proofs.prover.py], [search.py][logic.proofs.search.py], [solver.py][logic.proofs.solver.py], [strategies.py][logic.proofs.strategies.py] |
 | [`modellang_core.math`][math package] | [algebra.py], [category.py], [induction.py], [information.py], [integers.py], [probability.py], [sequences.py], [symbolic.py] |
 | [`modellang_core.math.expressions`][math.expressions package] | [evaluation.py][math.expressions.evaluation.py], [parser.py][math.expressions.parser.py], [structures.py][math.expressions.structures.py], [validation.py][math.expressions.validation.py] |
-| [`modellang_core.natural_language`][natural_language package] | [lexicon.py], [semantics.py], [translation.py] |
+| [`modellang_core.natural_language`][natural_language package] | [concepts.py][natural_language.concepts.py], [lexicon.py][natural_language.lexicon.py], [modal.py][natural_language.modal.py], [passages.py][natural_language.passages.py], [probability.py][natural_language.probability.py], [semantics.py][natural_language.semantics.py], [time.py][natural_language.time.py], [translation.py][natural_language.translation.py] |
 | [`modellang_core.science`][science package] | [astronomy.py], [biology.py], [chemistry.py], [geology.py], [meteorology.py], [physics.py] |
 | [`modellang_core.tech`][tech package] | [computer_science.py] |
 
 List each package once in alphabetical order and link its initializer.  Sort direct implementations
-by filename.  For deeper packages, use a qualified label such as
+by filename.  For nested packages and language adapters, use a qualified label such as
 `[parser.py][math.expressions.parser.py]` to distinguish repeated filenames.  Use an em dash for a
 package with only an initializer.
 
@@ -191,13 +191,17 @@ built archives and test installed clients separately.
 [probability.py]: ../modellang_core/math/probability.py
 [sequences.py]: ../modellang_core/math/sequences.py
 [symbolic.py]: ../modellang_core/math/symbolic.py
-[modal_language.py]: ../modellang_core/modal_language.py
 [Module loading]: ../modellang_core/module_loading.py
 [Module preparation]: ../modellang_core/modules.py
 [natural_language package]: ../modellang_core/natural_language/__init__.py
-[lexicon.py]: ../modellang_core/natural_language/lexicon.py
-[semantics.py]: ../modellang_core/natural_language/semantics.py
-[translation.py]: ../modellang_core/natural_language/translation.py
+[natural_language.concepts.py]: ../modellang_core/natural_language/concepts.py
+[natural_language.lexicon.py]: ../modellang_core/natural_language/lexicon.py
+[natural_language.modal.py]: ../modellang_core/natural_language/modal.py
+[natural_language.passages.py]: ../modellang_core/natural_language/passages.py
+[natural_language.probability.py]: ../modellang_core/natural_language/probability.py
+[natural_language.semantics.py]: ../modellang_core/natural_language/semantics.py
+[natural_language.time.py]: ../modellang_core/natural_language/time.py
+[natural_language.translation.py]: ../modellang_core/natural_language/translation.py
 [numeric_syntax.py]: ../modellang_core/numeric_syntax.py
 [package_storage.py]: ../modellang_core/package_storage.py
 [packages.py]: ../modellang_core/packages.py

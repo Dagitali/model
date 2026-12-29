@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_probability_language` module.
+:mod:`tests.unit.natural_language.test_u_probability` module.
 
 Test English rendering of probability events.
 """
@@ -7,7 +7,7 @@ Test English rendering of probability events.
 from collections.abc import Callable
 from typing import Self
 
-from modellang_core import probability_language
+from modellang_core.natural_language import probability
 
 # SECTION: TESTS
 
@@ -17,7 +17,7 @@ class TestProbabilityEnglish:
 
     def test_event_membership(self: Self) -> None:
         """Render an event predicate with its subject first."""
-        say: Callable[[str], str] = probability_language.say
+        say: Callable[[str], str] = probability.say
         assert say('Student(Ada)') == 'Ada is a Student'
 
 

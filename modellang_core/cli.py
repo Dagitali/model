@@ -65,7 +65,7 @@ def encode(
     """
     if not re.fullmatch(ID, name):
         raise ValueError('invalid ontology name')
-    from .advanced import ADJECTIVE, THIRD_PERSON, concept
+    from .natural_language.passages import ADJECTIVE, THIRD_PERSON, concept
 
     lines = [f'ontology {name}.', 'version: 1']
     for n, raw in enumerate(source.splitlines(), 1):
@@ -300,10 +300,10 @@ COMMAND_MODULES = {
     'discover': '.discovery',
     'conjecture': '.discovery',
     'refute': '.discovery',
-    'probability': '.probability_language',
-    'modal': '.modal_language',
-    'understand': '.advanced',
-    'equivalent': '.advanced',
+    'probability': '.natural_language.probability',
+    'modal': '.natural_language.modal',
+    'understand': '.natural_language.passages',
+    'equivalent': '.natural_language.passages',
     'db': '.dbcli',
 }
 SUBCOMMANDS = list(COMMAND_MODULES)
@@ -386,7 +386,9 @@ Project commands
     if module_name := COMMAND_MODULES.get(action):
         handler = import_module(module_name, __package__).command
         # Multi-command handlers use the original verb to select an operation.
-        return handler(argv if module_name in ('.advanced', '.discovery') else argv[1:])
+        if action in {'understand', 'equivalent', 'discover', 'conjecture', 'refute'}:
+            return handler(argv)
+        return handler(argv[1:])
     if argv == ['lsp']:
         from .server import serve
 
@@ -522,17 +524,17 @@ Project commands
         level = document_level(src)
         public = header in CURRENT_HEADERS and level >= 3
         if args.action == 'encode' and args.advanced:
-            from .advanced import compile_passage
+            from .natural_language.passages import compile_passage
 
             print(compile_passage(src, args.name)['model'])
             return 0
         if args.action == 'encode' and args.concepts:
-            from .concept_language import encode as encode_concepts
+            from .natural_language.concepts import encode as encode_concepts
 
             print(encode_concepts(src, args.name))
             return 0
         if args.action == 'reason':
-            from .concept_language import reasons
+            from .natural_language.concepts import reasons
 
             print(reasons(src, path))
             return 0
@@ -541,9 +543,9 @@ Project commands
             implicit = public and not re.search(r'(?m)^vocabulary *:', src)
             decoder: Callable[[str, Path | None], str] | None = None
             if level == 19 or public and re.search(r'(?m)^timeline *:', src):
-                from . import time_language
+                from .natural_language import time
 
-                decoder = time_language.decode_time
+                decoder = time.decode_time
             elif (
                 args.advanced
                 or plain
@@ -556,18 +558,18 @@ Project commands
                     )
                 )
             ):
-                from . import advanced
+                from .natural_language import passages
 
-                decoder = advanced.decode
+                decoder = passages.decode
             elif (
                 args.concepts
                 or args.action == 'roundtrip'
                 or plain
                 and (level == 17 or implicit and re.search(r'(?m)^classes *:', src))
             ):
-                from . import concept_language
+                from .natural_language import concepts
 
-                decoder = concept_language.decode
+                decoder = concepts.decode
             if decoder is not None:
                 english = decoder(src, path)
                 print(
