@@ -1,5 +1,5 @@
 """
-:mod:`tests.integration.test_i_modal_language` module.
+:mod:`tests.integration.natural_language.test_i_modal` module.
 
 Check controlled modal English through the public API and CLI.
 """

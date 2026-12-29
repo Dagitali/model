@@ -93,7 +93,7 @@ package loads `Database` and `discover` on first access.  Both appear in `dir(mo
 before they are cached in the package dictionary.
 
 The logic package groups Horn inference, formulas, truth tables, argument explanations, proof
-strategies, and search with context, modal, and fuzzy reasoning.  The top-level `modal_language`
+strategies, and search with context, modal, and fuzzy reasoning.  The `natural_language.modal`
 adapter calls `logic.modal` for parsing and evaluation.  The evaluator has no dependency on the
 adapter.  Probability and fuzzy logic share exact numeric parsing in `numeric_syntax.py`.  List
 readers use `source_syntax.bullets` without importing the context evaluator.  `execution.prove`
@@ -124,7 +124,11 @@ The controlled-language implementation moved from `language.py` and `semantics.p
 `semantics.py` for discourse resolution, and `translation.py` for compilation, rendering,
 normalization, comparison, and review.  Both test layers mirror those filenames.  The public
 translation functions remain available from `modellang_core`.  Its `compile_passage` still refers to
-the advanced English compiler in `advanced.py`.
+the advanced English compiler, now in `natural_language/passages.py`.  The former
+`concept_language`, `modal_language`, `probability_language`, and `time_language` adapters now live
+in that package as `concepts`, `modal`, `probability`, and `time`.  Use the same paths in the unit
+and integration suites.  Cross-domain scenarios remain in `test_i_concepts.py`,
+`math/test_i_probability.py`, and `test_i_temporal.py` under `tests/integration/`.
 
 ## Dependencies and Compatibility
 
@@ -137,12 +141,11 @@ imports.  The CLI registry and resource files require separate checks.
 | `modellang_core.logic.arguments` | `explain_arguments` | `syntax`, `truth_tables` | `certificates` |
 | `modellang_core.logic.contexts` | `evaluate` | `lexical`, `parsing`, `solver`, `source_syntax` | `declarations` |
 | `modellang_core.logic.formulas` | `Parser` | `expressions`, `lexical`, `modules`, `parsing`, `source_syntax` | `analogy`, `declarations`, `discovery`, `module_syntax`, `modules`, `reasoning`, `truth_tables` |
-| `modellang_core.logic.frames` | `validate_frame` | `kernel`, `lexical`, `modules`, `parsing`, `source_syntax`, `syntax`, `temporal` | `modal`, `modal_language`, `module_syntax`, `modules` |
+| `modellang_core.logic.frames` | `validate_frame` | `kernel`, `lexical`, `modules`, `parsing`, `source_syntax`, `syntax`, `temporal` | `modal`, `natural_language.modal`, `module_syntax`, `modules` |
 | `modellang_core.logic.fuzzy` | `grade` | `commands`, `contracts`, `horn`, `kernel`, `lexical`, `numeric_syntax`, `routing`, `source_syntax`, `validation` | `modules`, `reasoning`, CLI registry |
 | `modellang_core.logic.horn` | `close` | `lexical`, `rendering` | Package exports, domain modules, and shared engines |
 | `modellang_core.logic.inference` | `extend` | `horn` | `database`, `migration` |
-| `modellang_core.logic.modal` | `Checker` | `frames`, `kernel`, `lexical`, `parsing`, `solver` | `database`, `modal_language`, `modules`, `probability`, `reasoning` |
-| `modellang_core.modal_language` | `encode` | `commands`, `frames`, `horn`, `kernel`, `lexical`, `modal`, `syntax` | Package exports, `repl`, CLI registry |
+| `modellang_core.logic.modal` | `Checker` | `frames`, `kernel`, `lexical`, `parsing`, `solver` | `database`, `natural_language.modal`, `modules`, `probability`, `reasoning` |
 | `modellang_core.logic.proofs.prover` | `Prover` | `expressions.evaluation`, `horn`, `rendering`, `solver`, `source_syntax`, `strategies`, `symbolic`, `syntax` | Validation, execution, and proof consumers |
 | `modellang_core.logic.revision` | `Snapshot` | `horn`, `kernel`, `learning`, `search`, `syntax`, `validation` | `repl` |
 | `modellang_core.logic.proofs.search` | `search_proofs` | `horn`, `prover`, `rendering`, `strategies`, `validation` | Package exports, `analogy`, `conversation`, `database`, `execution`, `explorer`, `revision`, `search_cli` |
@@ -159,12 +162,17 @@ imports.  The CLI registry and resource files require separate checks.
 | `modellang_core.math.induction` | `collect` | `kernel`, `lexical`, `sequences` | `modules` |
 | `modellang_core.math.information` | `entropy` | `commands`, `horn`, `kernel`, `lexical`, `numeric_syntax`, `probability`, `routing`, `source_syntax`, `validation` | `probability` |
 | `modellang_core.math.integers` | `compute` | No internal imports | `expressions.evaluation`, `expressions.parser`, `expressions.validation` |
-| `modellang_core.math.probability` | `Engine` | `causal`, `contracts`, `information`, `kernel`, `lexical`, `modal`, `modules`, `numeric_syntax`, `probability_language`, `routing`, `source_syntax` | `database`, `editor`, `information`, `modules`, `probability_language`, `query`, `reasoning` |
+| `modellang_core.math.probability` | `Engine` | `causal`, `contracts`, `information`, `kernel`, `lexical`, `modal`, `modules`, `numeric_syntax`, `routing`, `source_syntax` | `database`, `editor`, `information`, `modules`, `natural_language.probability`, `query`, `reasoning` |
 | `modellang_core.math.sequences` | `patterns` | No internal imports | `discovery`, `induction` |
-| `modellang_core.math.symbolic` | `formula` | `lexical` | `advanced`, `declarations`, `prover` |
+| `modellang_core.math.symbolic` | `formula` | `lexical` | `declarations`, `passages`, `prover` |
+| `modellang_core.natural_language.concepts` | `encode` | `concepts`, `horn`, `lexical`, `syntax`, `translation`, `validation` | Package exports, `cli` |
 | `modellang_core.natural_language.lexicon` | `Lexicon` | `declarations`, `lexical`, `rendering`, `syntax`, `vocabulary` | `discourse`, `semantics`, `translation` |
+| `modellang_core.natural_language.modal` | `encode` | `commands`, `frames`, `horn`, `kernel`, `lexical`, `logic.modal`, `syntax` | Package exports, `repl`, CLI registry |
+| `modellang_core.natural_language.passages` | `compile_passage` | `lexical`, `prover`, `rendering`, `symbolic`, `syntax`, `time`, `validation` | Package exports, `cli`, `conversation`, `discourse`, `document` |
+| `modellang_core.natural_language.probability` | `encode` | `kernel`, `lexical`, `math.probability`, `numeric_syntax`, `source_syntax`, `syntax` | Package exports, `modules`, CLI registry |
 | `modellang_core.natural_language.semantics` | `read` | `lexicon`, `vocabulary` | `translation` |
-| `modellang_core.natural_language.translation` | `compile_text` | `declarations`, `diagnostics`, `horn`, `lexical`, `lexicon`, `prover`, `semantics`, `source_syntax`, `syntax`, `validation`, `vocabulary` | Package exports, `cli`, `concept_language` |
+| `modellang_core.natural_language.time` | `compile_time` | `lexical`, `source_syntax`, `syntax`, `temporal` | Package exports, `cli`, `passages` |
+| `modellang_core.natural_language.translation` | `compile_text` | `declarations`, `diagnostics`, `horn`, `lexical`, `lexicon`, `prover`, `semantics`, `source_syntax`, `syntax`, `validation`, `vocabulary` | Package exports, `cli`, `natural_language.concepts` |
 | `modellang_core.science.physics` | `SYMBOLS` | `commands`, `si`, `syntax` | `declarations`, `repl`, `syntax` |
 | `modellang_core.science.chemistry` | `ELEMENTS` | `commands`, `lexical`, `modules`, `si`, `source_syntax` | `declarations`, `repl` |
 | `modellang_core.science.astronomy` | `BODIES` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `si`, `syntax`, `validation` | `declarations` |
@@ -231,13 +239,13 @@ integration suite.
 | Reason to retain the group | Module stems | Integration suite suffixes |
 | --- | --- | --- |
 | SI dimensions and conversions serve both physical and Earth sciences. | `si` | `si` |
-| Spatial and temporal predicates, identity, and concepts participate in shared declaration and query handling. | `concept_language`, `concepts`, `identity`, `spatial`, `temporal`, `time_language` | `concepts`, `temporal` |
-| Causal models and controlled language interface with the probability engine. | `causal`, `probability_language` | `causal` |
+| Spatial and temporal predicates, identity, and concepts participate in shared declaration and query handling. | `concepts`, `identity`, `spatial`, `temporal` | `concepts`, `temporal` |
+| Causal models use the probability engine. | `causal` | `causal` |
 | Shared parsing, import resolution, validation, and diagnostics apply to every subject. | `declarations`, `diagnostics`, `lexical`, `module_loading`, `module_syntax`, `modules`, `numeric_syntax`, `parsing`, `source_syntax`, `syntax`, `validation` | — |
 | Share proof certificates and presentation across domains. The kernel must still run as a standalone file. | `certificates`, `construct`, `kernel`, `lean`, `presentation`, `rendering` | `certificates`, `construct`, `lean` |
 | The package entry points, public SDK contracts, and request execution must stay importable by every client. | `__init__`, `__main__`, `client_requests`, `contracts`, `evidence`, `execution`, `protocol`, `reasoning`, `routing`, `v1` | `reasoning` |
 | Command dispatch, editor services, and interactive sessions span domains. | `cli`, `commands`, `dbcli`, `editor`, `repl`, `repl_help`, `search_cli`, `server`, `workbench` | `editor`, `repl`, `workbench` |
-| Controlled language, document review, and vocabulary services share text and source locations. | `advanced`, `conversation`, `discourse`, `document`, `modal_language`, `vocabulary` | `advanced`, `conversation`, `discourse`, `document`, `modal_language` |
+| Controlled language, document review, and vocabulary services share text and source locations. | `conversation`, `discourse`, `document`, `vocabulary` | `conversation`, `discourse`, `document` |
 | Learning, discovery, and analogy operate on programs from multiple subjects. | `analogy`, `discovery`, `learning` | `analogy`, `discovery`, `learning` |
 | Persistence, graph exchange, and package management use shared storage and provenance contracts. | `database`, `exchange`, `explorer`, `graphview`, `migration`, `package_storage`, `packages`, `provenance`, `query`, `resolver` | `database`, `explorer`, `migration`, `packages` |
 | The CLI and language server share the runtime version reader. Release tools load it before installation. | `version` | — |

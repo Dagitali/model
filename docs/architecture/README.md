@@ -121,12 +121,18 @@ dictionary.  The semantic reader uses the lexicon's statement type and label loo
 layer imports the compiler, even inside a function.  The default dictionary remains
 `modellang_core/vocabulary.model` in both source and installed packages.
 
-The CLI loads specialized commands from the fixed `_COMMAND_MODULES` registry in `cli.py`.
-Discovery and advanced language commands receive the original verb.  Other registered handlers
-receive the remaining arguments.  `commands.parse_arguments` returns parsed arguments or an exit
-status for commands that handle help and usage errors in process.  `commands.run_report` routes
-results to standard output and diagnostics to standard error.  Physics and chemistry use status 1
-for calculation errors and status 2 for usage errors.
+The document reader, conversation parser, and discourse resolver use `natural_language.passages` for
+advanced English.  The package root exports its `compile_passage` function.  Concept, modal,
+probability, and time adapters translate wording for the respective engines.  The module linker asks
+the probability adapter to validate quoted claims before calculating distributions.  These claims
+remain unasserted.
+
+The CLI loads specialized commands from the fixed `COMMAND_MODULES` registry in `cli.py`.  Discovery
+commands, `understand`, and `equivalent` receive the original verb.  Other handlers receive the
+remaining arguments.  `commands.parse_arguments` returns parsed arguments or an exit status for
+commands that handle help and usage errors in process.  `commands.run_report` routes results to
+standard output and diagnostics to standard error.  Physics and chemistry use status 1 for
+calculation errors and status 2 for usage errors.
 
 `commands.file_operations` registers subcommands that take an ontology path first.  Each command
 declares its remaining operands in evaluation order and uses `validation.checked_file` to load the

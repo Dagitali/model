@@ -235,6 +235,7 @@ def link(
 
     for m in modules:
         _, local, clauses, requests = m.program
+        assert isinstance(local, Facts)
         facts.declared.update(m.resolve(c, 'class') for c in local.declared)
 
         def bind(
@@ -340,13 +341,18 @@ def link(
                 facts.setdefault(bind([a])[0], f'{m.namespace} {label}')
             rules.extend(rule(r) for r in clauses)
             command: Command
-            for kind, arg in requests:
-                if kind == 'theorem':
-                    command = ('theorem', rule(arg))
-                elif kind == 'prove':
-                    command = ('prove', bind([arg])[0])
+            for request in requests:
+                if request[0] == 'theorem':
+                    command = ('theorem', rule(request[1]))
+                elif request[0] == 'prove':
+                    command = ('prove', bind([request[1]])[0])
                 else:
-                    command = ('select', Selection(arg[0], bind(arg[1]), arg.label))
+                    selection = request[1]
+                    assert isinstance(selection, Selection)
+                    command = (
+                        'select',
+                        Selection(selection[0], bind(selection[1]), selection.label),
+                    )
                 if m is entry:
                     commands.append(command)
         except ValueError as exc:
@@ -382,6 +388,7 @@ def link(
 
         align(entry, modules, facts, rules)
     if entry.minor >= 10:
+        assert isinstance(entry.program[1], Facts)
         scripts = {
             entry.namespace + '.' + k: v for k, v in entry.program[1].scripts.items()
         }
@@ -448,7 +455,14 @@ def link(
             for m in modules:
                 if m.minor >= 21:
                     with _module_errors(m):
+                        claims = None
+                        if 'claims' in m.graph_blocks:
+                            from .natural_language.probability import collect_claims
+
+                            claims = collect_claims(m.graph_blocks['claims'])
                         data = probabilities(m, frames.get(m.namespace))
+                        if claims is not None:
+                            data['claims'] = claims
                     if any(data.values()):
                         facts.schema.setdefault('probability', {})[m.namespace] = data
     if entry.minor >= 27:

@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.time_language` module.
+:mod:`modellang_core.natural_language.time` module.
 
 Translate controlled English about dated roles.
 
@@ -15,10 +15,10 @@ from datetime import date
 from functools import partial
 from pathlib import Path
 
-from .lexical import ID
-from .source_syntax import bullets
-from .syntax import CURRENT_HEADERS, dump_ir, parse, typed_facts
-from .temporal import END, day, iso
+from ..lexical import ID
+from ..source_syntax import bullets
+from ..syntax import CURRENT_HEADERS, dump_ir, parse, typed_facts
+from ..temporal import END, day, iso
 
 # SECTION: CONSTANTS
 

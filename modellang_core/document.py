@@ -20,9 +20,9 @@ from typing import Any, TypedDict
 from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 
-from .advanced import concept
 from .kernel import require
 from .lexical import ID
+from .natural_language.passages import concept
 from .syntax import tree
 
 # SECTION: CONSTANTS

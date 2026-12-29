@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_modal_language` module.
+:mod:`tests.unit.natural_language.test_u_modal` module.
 
 Test controlled English for modal propositions.
 """
@@ -9,7 +9,7 @@ from typing import Self
 import pytest
 
 from modellang_core.logic.modal import parse_formula
-from modellang_core.modal_language import decode, encode
+from modellang_core.natural_language.modal import decode, encode
 
 # SECTION: TESTS
 

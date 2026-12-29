@@ -16,8 +16,6 @@ import pytest
 
 from modellang_core import (
     Database,
-    decode_probability,
-    encode_probability,
     parse,
     serialize,
 )
@@ -173,23 +171,6 @@ class TestProbability:
         (error,) = invoke_json(list, 'lint', '-', '--json', source=source, expected=2)
         assert error['source'].strip() == 'distribution[6]{value,probability}:'
         assert 'sum to 1, found 5/6' in error['message']
-
-    def test_english(self: Self) -> None:
-        """Translate probability statements."""
-        samples = [
-            'There is a 30% chance of rain.',
-            'Rain is more likely than snow.',
-            'A and B are independent.',
-            'Given that it is cloudy, rain is likely.',
-            'The expected value of X is five.',
-            'A is twice as likely as B.',
-        ]
-        for s in samples:
-            f = encode_probability(s)
-            assert encode_probability(decode_probability(f)) == f
-        assert encode_probability(samples[0]) == 'probability(Raining) = 3/10'
-        with pytest.raises(ValueError, match='percentage outside'):
-            encode_probability('There is a 101% chance of rain.')
 
     def test_examples(self: Self) -> None:
         """Run the probability examples."""
@@ -388,18 +369,6 @@ prove:
         checked_field(first['trace'][0], 'steps', list)[0]['prior'] = '0'
         second = engine.result(expression)
         assert checked_field(second['trace'][0], 'steps', list)[0]['prior'] == '1/50'
-
-    def test_probability_cli(self: Self) -> None:
-        """Preserve exact fractions across all three translation commands."""
-        sentence = 'There is a 30% chance of rain.'
-        formula = 'probability(Raining) = 3/10'
-        english = 'The probability of rain is 3/10.'
-        assert cli_output('probability', 'encode', sentence).strip() == formula
-        assert cli_output('probability', 'decode', formula).strip() == english
-        report = invoke_json(dict, 'probability', 'roundtrip', sentence)
-        assert report == dict(formula=formula, english=english, verified=True)
-        assert 'outside controlled' in cli_error('probability', 'encode', 'unknown()')
-        assert 'outside reversible' in cli_error('probability', 'decode', 'unknown()')
 
     def test_probability_outside_condition(self: Self) -> None:
         """Allow an open event where the conditioning evidence is false."""

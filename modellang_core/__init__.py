@@ -11,19 +11,8 @@ The package exports the parser, reasoning tools, and proof sessions. Use
 
 from typing import TYPE_CHECKING
 
-from .advanced import compile_passage, equivalent
-from .advanced import decode as decode_passage
 from .analogy import suggest_analogies, transfer_analogy, verify_analogy
 from .cli import decode, encode, run
-from .concept_language import (
-    decode as decode_concepts,
-)
-from .concept_language import (
-    encode as encode_concepts,
-)
-from .concept_language import (
-    reasons,
-)
 from .construct import ProofSession
 from .document import build_document, review_document, trace_document
 from .explorer import explore, explorer_html
@@ -31,8 +20,26 @@ from .lean import export_lean, import_lean, verify_lean
 from .lean import roundtrip as lean_roundtrip
 from .logic.horn import close, verify
 from .logic.proofs.search import search_proofs
-from .modal_language import decode as decode_modal
-from .modal_language import encode as encode_modal
+from .natural_language.concepts import (
+    decode as decode_concepts,
+)
+from .natural_language.concepts import (
+    encode as encode_concepts,
+)
+from .natural_language.concepts import (
+    reasons,
+)
+from .natural_language.modal import decode as decode_modal
+from .natural_language.modal import encode as encode_modal
+from .natural_language.passages import compile_passage, equivalent
+from .natural_language.passages import decode as decode_passage
+from .natural_language.probability import (
+    decode as decode_probability,
+)
+from .natural_language.probability import (
+    encode as encode_probability,
+)
+from .natural_language.time import compile_time, decode_time
 from .natural_language.translation import (
     compare,
     compile_text,
@@ -42,15 +49,8 @@ from .natural_language.translation import (
     suggest,
     translate,
 )
-from .probability_language import (
-    decode as decode_probability,
-)
-from .probability_language import (
-    encode as encode_probability,
-)
 from .repl import Repl
 from .syntax import dump_ir, parse, serialize
-from .time_language import compile_time, decode_time
 
 if TYPE_CHECKING:
     from .database import Database

@@ -734,17 +734,6 @@ def collect(
         bayesian={},
         evaluations={},
     )
-    if 'claims' in blocks:
-        from ..probability_language import decode, encode
-
-        data['claims'] = {}
-        for k, v, node in blocks['claims'].mapping():
-            node.check(re.fullmatch(ID, k) and v, 'expected a labeled claim')
-            with node.locate_errors():
-                english = decode(v)
-                canonical = encode(english)
-            node.check(canonical == v, 'use the canonical claim expression')
-            data['claims'][k] = dict(expression=v, english=english, asserted=False)
     if 'worlds' in blocks:
         block = blocks['worlds']
         worlds = {name: row for name, _, row in block.mapping()}
