@@ -85,8 +85,10 @@ The shared installation test reads the wheel's `METADATA` and the source archive
 must declare `modellang-core` and the version in the build's `pyproject.toml`.  Each installation
 must report the expected version and run `--help` through both `model` and
 `python -m modellang_core`.  The Linux artifact job also tests typed clients against both formats.
-CI exercises the desktop VS Code extension and Node.js clients, then uploads the Python packages,
-SDK, VSIX, and roadmap.
+The macOS desktop job packages the checked-in extension and tests it in VS Code.  The Linux artifact
+job installs the locked npm dependencies, regenerates the bundle and notices, and runs the in-memory
+editor and Node.js SDK tests.  It uploads the Python packages, SDK, rebuilt VSIX, and roadmap.
+Stable delivery packages the checked-in editor files.
 
 ## Security and Inventory
 

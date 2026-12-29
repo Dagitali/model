@@ -21,8 +21,9 @@ Maintainer Notes
 
 ## Set Up the Tools
 
-Follow the [installation guide] to install the CLI and Python language server from source or a
-release wheel.  Run `model --version` to confirm the installation.
+Check the [extension requirements] before installing.  The current extension requires VS Code 1.91
+or later in the 1.x series.  Follow the [installation guide] to install the CLI and Python language
+server from source or a release wheel.  Run `model --version` to confirm the installation.
 
 Select the [GitHub release] matching your CLI version and download its VSIX.  The [release archive]
 lists installation instructions by version.  For a checkout, extract the `MODEL-distributions`
@@ -187,6 +188,7 @@ workspace.
 [installation guide]: MANUAL.md#install-model
 [interactive shell]: REPL.md
 [release archive]: docs/releases/README.md
+[extension requirements]: editors/vscode/README.md#requirements
 [transfer.model]: examples/analogy/transfer.model
 [geometry.model]: examples/construct/geometry.model
 [propositions.model]: examples/logic/propositions.model

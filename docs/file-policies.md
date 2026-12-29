@@ -168,6 +168,10 @@ artifacts.  Keep byte-sensitive examples, source offsets, and ontology headers s
 blanket whitespace rewrite across fixtures.  Update the source before rebuilding any
 [generated client].
 
+The editor build writes [Client licenses] from the installed language client and its dependencies.
+It wraps each license in a fenced text block so headings inside a license stay out of the document
+outline.  Preserve the generated line breaks.  Exclude this file from manual paragraph reflow.
+
 ## Commands and Adoption
 
 Run these checks from the repository root after `make setup`.
@@ -187,7 +191,7 @@ against the existing tests.
 [Git attributes]: ../.gitattributes
 [Pull request template]: ../.github/PULL_REQUEST_TEMPLATE.md
 [Mermaid instructions]: ../.github/instructions/mermaid.instructions.md
-[generated client]: ../DEVELOPMENT.md
+[generated client]: ../DEVELOPMENT.md#language-server-and-client
 [Client licenses]: ../editors/vscode/THIRD_PARTY.md
 [Geometry input]: ../examples/documents/geometry.md
 [Lesson ontology]: ../projects/artifacts/ontology.md
