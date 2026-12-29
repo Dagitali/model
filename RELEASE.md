@@ -32,12 +32,18 @@ make setup
 make docs
 make check
 make coverage
+(cd tools/client && npm ci --ignore-scripts)
+node tools/client/build.cjs
+git diff --exit-code HEAD -- editors/vscode/extension.js editors/vscode/THIRD_PARTY.md
 export PYTHON_DIST_DIR="$(mktemp -d)"
 make check-release
 uv run --no-sync node sdk/node/test.mjs
-(cd tools/client && npm ci --ignore-scripts)
 uv run --no-sync node tools/client/test.cjs
 ```
+
+The editor build rewrites the bundle and license notices.  If the diff reports changes, stop and
+reconcile them with the release commit before packaging.  A clean diff confirms that rebuilding with
+the locked dependencies reproduced both checked-in files.
 
 `make check-release` builds and verifies all four packages and exercises both Python installations.
 The Node.js tests use the checkout CLI on the managed environment's PATH.  The editor test needs the

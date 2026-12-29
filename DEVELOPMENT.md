@@ -141,8 +141,11 @@ The stdio server lives in `modellang_core/server.py`.  The document index, compl
 analysis are in `modellang_core/editor.py`.  Run
 `python -m pytest tests/integration/test_i_editor.py` to exercise the server.
 
-The VSIX includes a checked-in JavaScript bundle.  Use Node.js 22 or later to rebuild after editing
-`editors/vscode/client.js`.  Work from the source root with the CLI installed and on PATH.
+Rebuild the editor bundle after changing `editors/vscode/client.js` or updating dependencies in
+`tools/client/`.  Use Node.js 22 or later and npm.  Work from the source root with the CLI on PATH.
+The build checks that `engines.vscode` in `editors/vscode/package.json` matches the installed
+`vscode-languageclient` requirement.  If it changes, update the extension's requirements and
+document the compatibility change in the release notes.
 
 ```sh
 (cd tools/client && npm ci --ignore-scripts)
@@ -151,11 +154,14 @@ node tools/client/test.cjs
 python tools/build_vsix.py
 ```
 
-The client test connects a real JSON-RPC stream to `model lsp` and supplies in-memory VS Code UI
-functions.  The optional `tools/test_editor.cjs` script is for the desktop VS Code extension test
-host.  Give that host an isolated profile and a disposable workspace containing a copy of
-`examples/proofs/squares.model`.  It edits a test buffer, reverts it, and writes `result.txt`.  Keep
-the generated `node_modules` out of the release archive.
+Review both generated files, `editors/vscode/extension.js` and `editors/vscode/THIRD_PARTY.md`, and
+commit changes to them with their inputs.  The VSIX packager reads those files directly.
+
+The in-memory test loads `client.js`, supplies a test language client and VS Code UI, and connects
+to a real `model lsp` process over JSON-RPC.  To exercise the packaged bundle, use the optional
+`tools/test_editor.cjs` desktop test.  Give the host an isolated profile and a workspace with a copy
+of `examples/proofs/squares.model`.  It edits a test buffer, reverts it, and writes `result.txt`.
+Keep the generated `node_modules` out of the release archive.
 
 ## Distribution Readiness
 

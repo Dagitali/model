@@ -2,11 +2,11 @@
   "name": "model-language",
   "displayName": "MODEL Language",
   "description": "MODEL live proof diagnostics, guided construction, interactive knowledge graphs and REPL.",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "license": "MIT",
   "publisher": "dagitali",
   "engines": {
-    "vscode": "^1.85.0"
+    "vscode": "^1.91.0"
   },
   "categories": [
     "Programming Languages",

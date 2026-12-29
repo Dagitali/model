@@ -29,6 +29,8 @@ changes and the versioned notes for compatibility, validation, and rollback guid
 
 ## 0.2 Series
 
+- [MODEL v0.2.3] — 2026-12-29.  Rebuilt the editor extension with the updated language client and
+  raised the minimum supported VS Code version to 1.91.  See [changes for v0.2.3].
 - [MODEL v0.2.2] — 2026-12-28.  Updated Commitizen, Ruff, and mypy pre-commit hooks and synchronized
   package versions.  See [changes for v0.2.2].
 - [MODEL v0.2.1] — 2026-12-28.  Updated GitHub Actions for Node.js setup, Python setup, and Python
@@ -131,6 +133,7 @@ headings and order below.
 [changes for v0.2.0]: ../../CHANGELOG.md#020---2026-12-28
 [changes for v0.2.1]: ../../CHANGELOG.md#021---2026-12-28
 [changes for v0.2.2]: ../../CHANGELOG.md#022---2026-12-28
+[changes for v0.2.3]: ../../CHANGELOG.md#023---2026-12-29
 [Unreleased]: ../../CHANGELOG.md#unreleased
 [version boundaries]: ../../COMPATIBILITY.md#version-boundaries
 [release policy]: ../../CONTRIBUTING.md#release-policy
@@ -152,3 +155,4 @@ headings and order below.
 [MODEL v0.2.0]: v0.2.0.md
 [MODEL v0.2.1]: v0.2.1.md
 [MODEL v0.2.2]: v0.2.2.md
+[MODEL v0.2.3]: v0.2.3.md
