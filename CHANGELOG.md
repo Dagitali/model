@@ -42,6 +42,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Added `:term` and turn-by-turn clarification for imported dictionary terms in the shell.  The
+  editor suggests qualified class names when dictionaries share a spelling.
 - Added structured dictionary labels, aliases, named inflections, and term attribution.  Custom
   dictionaries now accept namespaces, stable URIs, and fixed-arity predicate signatures.
 

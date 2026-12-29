@@ -131,6 +131,13 @@ premises, but such a file cannot serve as a dictionary.
   labels.  A reader MUST treat it as metadata.  It supplies no evidence for a logical claim and does
   not initiate a download.
 
+Only directly imported dictionaries participate in interactive lookup.  A spelling may have several
+meanings.  An interactive reader MUST request a choice before applying an ambiguous edit.  A choice
+applies to that turn alone.  Repeating an import under another alias does not create a new meaning.
+An ordinary ontology with premises does not contribute implicit dictionary labels.  Native
+references to imported declarations MUST use the direct import alias and symbol.  A missing local
+name can produce qualified suggestions without changing name binding.
+
 See [Natural language] for examples, normalization, and translation behavior.
 
 ## Validation and Execution Order

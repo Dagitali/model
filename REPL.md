@@ -21,6 +21,7 @@ command and VS Code use the same shell.
   - [Controlled English](#controlled-english)
 - [Context, Pronouns, and Synonyms](#context-pronouns-and-synonyms)
   - [Resolve Ambiguity Before Committing](#resolve-ambiguity-before-committing)
+  - [Choose a Dictionary Term](#choose-a-dictionary-term)
 - [Review Missing Premises](#review-missing-premises)
 - [Unified Reasoning](#unified-reasoning)
 - [Information Theory](#information-theory)
@@ -188,6 +189,31 @@ clears session aliases.  Undo restores the preceding source, subject, and aliase
 become assumptions.  The controlled grammar does not infer arbitrary omitted premises or interpret
 free-form prose.  For additional language forms see `model understand --help` and
 `model document --help`.
+
+### Choose a Dictionary Term
+
+Run `model repl examples/language/cells/workspace.model` from the repository root.  The
+[cell workspace] imports two dictionaries with the same class name.  Try these turns.
+
+```text
+:term Cell
+:choose 2
+Sample is a Cell.
+:choose 1
+Is it a Biology.Cell?
+Is it a Spreadsheet.Cell?
+```
+
+The first lookup offers `Biology.Cell` and `Spreadsheet.Cell` in that order.  Choosing the
+spreadsheet class displays the term without adding a fact.  The assertion asks again.  Choosing the
+biology class records `Sample is_a Biology.Cell`.  The two questions return `PROVED` and `UNKNOWN`,
+respectively.  Use `:cancel` to abandon a choice or `:undo` to reverse a completed edit.
+
+Use `:term living cell` or `:term grid cell` for a unique English alias.  Import prefixes preserve
+case.  If an import uses a short alias, the shell also accepts the dictionary namespace unless an
+import alias already uses it.  Saved assertions use the import alias.  Native commands such as
+`:ask Sample is_a Biology.Cell` follow the file's explicit qualification rules.  Run
+`:help dictionaries` for a replayable example.
 
 ## Review Missing Premises
 
@@ -504,6 +530,7 @@ shell.  See [proof construction] for resume and replay.
 [mechanics guide]: PHYSICS.md
 [Unified reasoning]: REASONING.md
 [SI guide]: SI.md
+[cell workspace]: examples/language/cells/workspace.model
 [context.repl]: examples/repl/context.repl
 [conversation script]: examples/repl/conversation.repl
 [fuzzy session]: examples/repl/fuzzy.repl

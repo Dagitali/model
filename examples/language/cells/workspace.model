@@ -1,0 +1,10 @@
+ontology: Workspace
+version: 1
+imports:
+  Biology: biology.model
+  Spreadsheet: spreadsheet.model
+individuals:
+  - Sample
+instances:
+  Neuron: Biology.Cell
+  A1: Spreadsheet.Cell

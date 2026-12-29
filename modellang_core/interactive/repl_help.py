@@ -27,6 +27,8 @@ COMMANDS = """:help [TOPIC]  list commands or explain a topic, e.g. :help retrac
 :help propositions  check Boolean formulas and compare proof outcomes
 :help negation  explain negative facts and proof outcomes
 :help english  show examples of controlled English
+:help dictionaries  distinguish terms from different dictionaries
+:term NAME  look up a term without asserting a fact
 :context  show subjects and aliases
 :alias PHRASE = ClassName  add a session synonym, e.g. :alias quadrangle = Quadrilateral
 :choose N  resolve a pending question by number
@@ -64,6 +66,11 @@ COMMANDS = """:help [TOPIC]  list commands or explain a topic, e.g. :help retrac
 :quit  exit without automatic saving"""
 
 TOPICS = {
+    'dictionaries': """:load examples/language/cells/workspace.model
+:term Cell
+:choose 2
+Sample is a Biology.Cell.
+Is Sample a Spreadsheet.Cell?""",
     'propositions': """:load examples/logic/propositions.model
 :infer prove Q
 :infer prove P xor Q

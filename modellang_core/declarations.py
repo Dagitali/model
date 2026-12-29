@@ -18,7 +18,8 @@ from .logic.horn import Program
 from .math import symbolic
 from .source_syntax import SOURCE_VERSION, Node, source_level
 from .syntax import DomainResults, serialize, typed_facts
-from .vocabulary import TermMetadata, read_labels
+from .vocabulary import TermMetadata, dictionary_terms, read_labels
+from .vocabulary import key as label_key
 
 if TYPE_CHECKING:
     import sympy as sp  # type: ignore[import-untyped]
@@ -277,6 +278,20 @@ class Module(_ModuleState):
         else:
             key = token
         actual = module.symbols.get(key)
+        if actual is None and '.' not in token and self.imports:
+            spelling = label_key(token, 'en', kind)
+            matches = sorted(
+                {
+                    reference
+                    for category, word, reference in dictionary_terms(self.imports)
+                    if category == kind and word == spelling
+                },
+            )
+            if matches:
+                reason = 'ambiguous' if len(matches) > 1 else 'unqualified'
+                raise ValueError(
+                    f"{reason} {kind} '{token}'; use {' or '.join(matches)}",
+                )
         if actual != kind:
             raise ValueError(
                 f'{token}: expected {kind}, found {actual or 'undeclared name'}',

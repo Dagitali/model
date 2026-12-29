@@ -22,6 +22,38 @@
     }
   },
   {
+    "name": "dictionary-ambiguity",
+    "method": "ask",
+    "params": {
+      "file": "examples/language/cells/workspace.model",
+      "goal": "Neuron is_a Cell"
+    },
+    "error": "MODEL_ERROR",
+    "contains": "ambiguous class 'Cell'; use Biology.Cell or Spreadsheet.Cell"
+  },
+  {
+    "name": "dictionary-qualified",
+    "method": "ask",
+    "params": {
+      "file": "examples/language/cells/workspace.model",
+      "goal": "Neuron is_a Biology.Cell"
+    },
+    "expected": {
+      "status": "PROVED"
+    }
+  },
+  {
+    "name": "dictionary-isolation",
+    "method": "ask",
+    "params": {
+      "file": "examples/language/cells/workspace.model",
+      "goal": "Neuron is_a Spreadsheet.Cell"
+    },
+    "expected": {
+      "status": "UNKNOWN"
+    }
+  },
+  {
     "name": "legacy",
     "method": "check",
     "params": {

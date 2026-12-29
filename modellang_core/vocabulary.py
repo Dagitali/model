@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Iterator
 from typing import TYPE_CHECKING, TypedDict
 
 from .lexical import ID
@@ -58,6 +59,45 @@ def clean(
         Text with normalized spacing.
     """
     return ' '.join(unicodedata.normalize('NFC', text).split())
+
+
+def dictionary_terms(
+    imports: dict[str, Module],
+) -> Iterator[tuple[str, str, str]]:
+    """
+    Yield English lookup keys and writable references for direct dictionaries.
+
+    Parameters
+    ----------
+    imports : dict
+        Direct modules keyed by the aliases in the current source.
+
+    Yields
+    ------
+    tuple
+        Declaration kind, normalized spelling, and alias-qualified symbol.
+        Repeated imports of one namespace contribute one set of choices.
+    """
+    seen: set[str] = set()
+    for alias, module in sorted(imports.items()):
+        if not getattr(module, 'labels', None):
+            continue
+        try:
+            validate_dictionary(module.source)
+        except ValueError:
+            continue  # A general ontology can also contain vocabulary.
+        primary = module.namespace not in seen
+        seen.add(module.namespace)
+        for symbol, labels in module.labels.items():
+            kind = module.symbols[symbol]
+            reference = f'{alias}.{symbol}'
+            for word in (symbol, *labels.get('en', ())):
+                spelling = key(word, 'en', kind)
+                yield kind, f'{alias}.{spelling}', reference
+                if primary:
+                    yield kind, spelling, reference
+                    if module.namespace not in imports:
+                        yield kind, f'{module.namespace}.{spelling}', reference
 
 
 def key(

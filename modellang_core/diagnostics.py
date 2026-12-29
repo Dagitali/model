@@ -135,7 +135,7 @@ def error(
         r'([\w.]+): expected (?:individual|class|predicate|math), found',
         r'invalid or reserved (?:individual|class|predicate|math) name ([\w.]+)',
         r'(?:unknown standard module|invalid cardinality|reversed cardinality) (\S+)',
-        r"(?:ambiguous \w+|unknown \w+ \w+) '([^']+)'",
+        r"(?:(?:ambiguous|unqualified) (?:formula )?\w+|unknown \w+ \w+) '([^']+)'",
         r"invalid atom '([^']+)'",
         r'missing module (\S+)',
     ):
