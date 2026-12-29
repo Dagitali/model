@@ -21,6 +21,7 @@ installed model command.  In a source checkout, prefix it with uv run.
 - [Supported Sentence Families](#supported-sentence-families)
 - [Normalization and Ambiguity](#normalization-and-ambiguity)
 - [Custom Vocabulary](#custom-vocabulary)
+  - [Ontology Dictionaries](#ontology-dictionaries)
 - [Validation and Review](#validation-and-review)
   - [Optional Local Language-Model Adapter](#optional-local-language-model-adapter)
 - [Python Interface](#python-interface)
@@ -129,16 +130,48 @@ vocabulary:
 
 The first label is preferred for output.  Supply a Spanish article for noun gender.  Use the English
 article explicitly if the initial-letter heuristic is wrong.  Labels may be shared across concepts,
-but input then requires an explicit choice within the expected kind.  The optional --vocab file
-replaces the bundled dictionary.  It may contain only a name, version, flat classes, individuals,
-attributes, relations, and vocabulary.  Premises or imports in dictionary files are rejected.  This
-prevents a vocabulary file from silently asserting facts.
+but input then requires an explicit choice within the expected kind.  Use `--vocab` to replace the
+bundled `modellang_core/vocabulary.model` dictionary.
 
-The bundled dictionary is modellang_core/vocabulary.model.  Encoded files include the selected
-declarations, relevant labels, and role signatures.  The decoder renders statements and questions,
-not metadata, unused declarations, or constraints.  Retain the original dictionary when re-encoding.
-Decoding rejects unsupported formulas, queries, imports, and computations instead of silently
-omitting their meaning.  Omit language options for basic English input.
+### Ontology Dictionaries
+
+The [animal dictionary] gives `Animals.Mouse` the stable URI `urn:example:animals:001`.  It uses the
+following entry under `vocabulary`.
+
+```yaml
+Mouse:
+  source: MODEL animal vocabulary, entry 001
+  en:
+    label: mouse
+    aliases: house mouse
+    inflections:
+      plural: mice
+  es: un ratón | ratones
+```
+
+“Mouse,” “house mouse,” and “mice” identify one class.  The dictionary also declares `Small` and the
+signature `Chases: [Cat, Mouse]`.  Neither declaration says anything about Jerry.  Run this example
+from the repository root.
+
+```python
+from modellang_core import compile_text, v1
+
+path = 'examples/language/mice.model'
+question = 'Jerry is a mouse.\nIs Jerry small?'
+for rule in ('', 'All mice are small.\n'):
+    source = compile_text(rule + question, vocab=path)
+    print(v1.ask('Jerry is_a Small', source=source)['status'])
+```
+
+The first answer is `UNKNOWN`.  Only the second passage supplies the rule that makes the answer
+`PROVED`.  See the [dictionary specification] for permitted declarations and identity rules.
+
+The compiled dictionary stores preferred labels, aliases, and inflected spellings in `vocabulary`.
+The optional `term_metadata` map retains sources and named inflections by qualified term key.
+Encoding a passage copies selected declarations, relevant spellings, and role signatures into the
+new ontology.  Keep the original dictionary for its identifiers, attribution, and form tags.
+Decoding renders statements and questions and rejects unsupported formulas, queries, imports, and
+computations.
 
 ## Validation and Review
 
@@ -199,3 +232,6 @@ request dictionary and returning the response dictionary.  It applies the same c
 The provider receives copies of the sentences and labels.  For example, if the input is
 `S is a square.`, changing the request in place to `S is a rectangle.` still fails the meaning
 check.  Translation and comparison read the vocabulary once per request.
+
+[animal dictionary]: examples/language/mice.model
+[dictionary specification]: spec/SPEC.md#ontology-dictionaries

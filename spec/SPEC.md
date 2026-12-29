@@ -14,6 +14,7 @@ Maintainer Notes
 
 - [Normative Contract](#normative-contract)
 - [Source and Compatibility](#source-and-compatibility)
+  - [Ontology Dictionaries](#ontology-dictionaries)
 - [Validation and Execution Order](#validation-and-execution-order)
 - [Static Requirements](#static-requirements)
 - [Linking and Standard Vocabulary](#linking-and-standard-vocabulary)
@@ -102,11 +103,35 @@ Use the following references for syntax, validation rules, and worked examples.
 | [Analogies] | Structural suggestions, verified one-way ontology mappings, and theorem transfer. |
 
 See [Period-terminated statements] for basic controlled English input.  Encoding without language
-options produces indented blocks.  Vocabulary entries label declared classes, individuals,
-attributes, and relations.
-Labels do not assert facts.  The first label per language is preferred and later entries are
-aliases.  A collision within one kind requires disambiguation when used.  The statement grammar and
-normalized meanings are specified in NATURAL_LANGUAGE.md.
+options produces indented blocks.
+
+### Ontology Dictionaries
+
+A dictionary is a declaration-only MODEL file supplied as `--vocab`.  It MUST contain at least one
+localized vocabulary entry.  It MAY declare flat classes, individuals, attributes, relations, and
+fixed-arity predicates.  The loader MUST reject imports, class hierarchies, facts, rules, axioms,
+and other executable or assertion sections.  An ordinary ontology may combine vocabulary with
+premises, but such a file cannot serve as a dictionary.
+
+- **Identity.** The case-sensitive term key is `namespace.symbol`.  The namespace defaults to the
+  ontology name.  Keep both identifiers stable across spelling changes.  The default URI for a
+  labeled term is `urn:model:namespace:symbol`.  A `base_uri` replaces the prefix.  Append `#`
+  before the symbol unless the base ends in `#`, `/`, or `:`.  An explicit `uris` entry overrides
+  that URI.  Preserve the URI when renaming a symbol and never reuse it for a different meaning.
+- **Vocabulary.** Each key names a local declaration.  A language code has two or three lowercase
+  ASCII letters.  A compact entry lists the preferred label followed by aliases separated by
+  vertical bars.  A structured entry requires one `label` and permits `aliases` and `inflections`.
+  Each inflection maps an identifier such as `plural` to one spelling.  Tags describe supplied
+  forms and do not generate additional spellings.  Normalized spellings MUST be distinct within
+  a term and language.  A collision across terms of the same kind requires disambiguation at use.
+- **Signatures.** The ordered, nonempty type list in `predicates` fixes arity and argument types.
+  Attributes and relations retain their domain and range declarations.  A predicate label neither
+  asserts an application nor adds a sentence pattern to the controlled grammar.
+- **Attribution.** An optional per-term `source` is a single line of citation text shared by all its
+  labels.  A reader MUST treat it as metadata.  It supplies no evidence for a logical claim and does
+  not initiate a download.
+
+See [Natural language] for examples, normalization, and translation behavior.
 
 ## Validation and Execution Order
 
