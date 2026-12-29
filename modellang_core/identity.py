@@ -116,7 +116,9 @@ def align(
         )
         base[m.namespace] = root
         for k, kind in m.symbols.items():
-            if kind in {'class', 'predicate', 'individual'}:
+            if kind in {'class', 'predicate', 'individual'} or (
+                kind == 'formula predicate' and k in getattr(m, 'labels', {})
+            ):
                 ids[prefix + k] = (
                     root + ('' if root.endswith(('#', ':', '/')) else '#') + k
                 )
