@@ -256,6 +256,8 @@ def prove(
         print(f'INCONCLUSIVE {kind} {label} ({detail})')
     else:
         print(f'UNKNOWN {kind} {label}')
+        if detail.startswith('Countermodel:'):
+            print('  ' + detail)
     return status == 'PROVED'
 
 
