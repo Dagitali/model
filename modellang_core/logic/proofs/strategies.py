@@ -329,6 +329,7 @@ def verify(
     method, base, intro, assumptions, steps, claim = plan
     print(f'{method.upper()} {label}')
     number = 0
+    interrupted = False
 
     def line(
         msg: str,
@@ -364,7 +365,9 @@ def verify(
         bool
             Whether the current context proves the claim.
         """
+        nonlocal interrupted
         ok, why = prover.try_unsat(z.Not(expression))
+        interrupted = ok is None
         if ok:
             line(f'{description} [checked by Z3]')
             return True
@@ -457,9 +460,14 @@ def verify(
         print(f'PROVED {kind} {label}')
         if kind == 'lemma':
             prover.add('lemma ' + label, goal)
+    elif interrupted:
+        print(f'INCONCLUSIVE {kind} {label}')
     else:
-        refuted, _ = prover.try_unsat(goal)
-        print(('REFUTED' if refuted else 'UNPROVED') + f' {kind} {label}')
+        refuted, reason = prover.try_unsat(goal)
+        if refuted is None:
+            print(f'INCONCLUSIVE {kind} {label} ({reason})')
+        else:
+            print(('REFUTED' if refuted else 'UNPROVED') + f' {kind} {label}')
     return success
 
 
