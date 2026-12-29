@@ -96,7 +96,7 @@ structured result.  See [Unified reasoning] for the operation contract.
 | --- | --- | --- |
 | `infer` | `operation` and `expression`, optional `engine` and `world` | `ontology`, `operation`, `expression`, `engines`, `method`, `status`, `evidence`, and operation-specific fields |
 | `check` | None | `ontology`, `valid: true`, counts of compiled `facts` and `rules` |
-| `ask` | `goal`, one ground atom, propositional formula, or declared predicate call | `ontology`, `status`, `explanation` |
+| `ask` | `goal`, one ground atom, propositional formula, or closed first-order formula | `ontology`, `status`, `explanation` |
 | `select` | `query`, projected variables followed by `where` and a condition | `ontology`, `columns`, `rows` |
 
 Checking validates the declarations and premise consistency.  Use `model prove FILE` to discharge
@@ -109,6 +109,9 @@ The same question in `examples/logic/propositions.model` is `PROVED` because `P`
 
 For a predicate with three arguments, try
 `v1.ask("Between(C, B, A)", file="examples/logic/between.model")`.  The result is `PROVED`.
+
+To ask whether exactly one mouse is small, use
+`v1.ask("exists! ?x: Mouse. Small(?x)", file="examples/logic/quantifiers.model")`.
 
 For `ask`, `PROVED` means the goal follows, `DISPROVED` means its opposite follows, and `UNKNOWN`
 means neither follows.  The solver returns `INCONCLUSIVE` when it cannot decide.  All four are
