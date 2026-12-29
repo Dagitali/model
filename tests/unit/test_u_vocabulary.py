@@ -8,7 +8,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core import language, vocabulary
+from modellang_core import vocabulary
 
 # SECTION: TESTS
 
@@ -25,7 +25,7 @@ class TestVocabulary:
 
     def test_normalization(self: Self) -> None:
         """Normalize accents and strip articles only for class labels."""
-        assert language.read_labels is vocabulary.read_labels
+        assert vocabulary.clean('  cafe\u0301\t con\nleche ') == 'café con leche'
         label = '  UN   tria\u0301ngulo '
         assert vocabulary.key(label, 'es', 'class') == 'triángulo'
         assert vocabulary.key(label, 'es', 'individual') == 'un triángulo'

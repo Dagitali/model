@@ -53,6 +53,7 @@ These milestones track implementation.  See the [release record checklist] for p
 | 0.2.2 | Updated Commitizen, Ruff, and mypy pre-commit hooks and synchronized package versions. | [MODEL v0.2.2] |
 | 0.2.3 | Rebuilt the editor extension with the updated language client and raised the minimum supported VS Code version to 1.91. | [MODEL v0.2.3] |
 | 0.3.0 | Added typed predicate signatures, restricted quantifiers, unique existence, and countermodels.  Controlled English now recognizes adjectives, irregular plurals, and directed verbs. | [MODEL v0.3.0] |
+| 0.3.1 | Grouped controlled-language translation and interactive tools into separate Python subpackages.  Public imports, CLI commands, and saved proofs remain compatible. | [MODEL v0.3.1] |
 
 ### Capability Guide
 
@@ -169,5 +170,6 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [MODEL v0.2.2]: docs/releases/v0.2.2.md
 [MODEL v0.2.3]: docs/releases/v0.2.3.md
 [MODEL v0.3.0]: docs/releases/v0.3.0.md
+[MODEL v0.3.1]: docs/releases/v0.3.1.md
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md
 [Semantics]: spec/SPEC.md#explicit-negation-and-three-outcomes

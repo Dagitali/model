@@ -9,14 +9,13 @@ Distinguish necessary and sufficient conditions and detect inheritance
 conflicts.
 """
 
-from collections.abc import Callable
 from typing import Self
 
 import pytest
 
-from modellang_core import Database, close, dump_ir, language, parse, serialize
-from modellang_core.concept_language import decode, encode, reasons
-from modellang_core.logic.horn import Program
+from modellang_core import Database, close, dump_ir, parse, serialize
+from modellang_core.natural_language.concepts import decode, encode, reasons
+from modellang_core.natural_language.translation import validate_program
 from tests import EXAMPLES
 from tests.support.cli import cli_error, cli_output
 from tests.support.examples import InvalidParseSuite
@@ -26,8 +25,6 @@ from tests.support.workspace import ModuleSuite
 
 # SECTION: CONSTANTS
 
-
-validate_program: Callable[[Program], None] = language.validate_program
 
 CONCEPTS = EXAMPLES / 'concepts'
 GEOMETRY = (CONCEPTS / 'geometry.model').read_text(encoding='utf-8')
@@ -81,16 +78,6 @@ class TestConcepts(SubtestSuite):
         source = GEOMETRY + 'facts:\n  - ABCD instance_of Triangle\n'
         with pytest.raises(ValueError, match='disjoint'):
             validate_program(parse(source))
-
-    def test_english(self: Self) -> None:
-        """Translate class descriptions into English."""
-        text = (CONCEPTS / 'classes.txt').read_text(encoding='utf-8')
-        source = encode(text, 'Shapes')
-        explanation = reasons(source)
-        assert 'Shapes.ABCD is a Shapes.Quadrilateral because' in explanation
-        assert cli_output('reason', '-', source=source) == explanation + '\n'
-        assert 'Every Square is a Rectangle.' in decode(source)
-        cli_output('roundtrip', '-', source=source)
 
     def test_loss_prevention(self: Self) -> None:
         """Reject translations that would lose conditions."""

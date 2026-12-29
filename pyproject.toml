@@ -39,7 +39,7 @@ build-backend = "uv_build"
 [project]
 # Package identity and description
 name = "modellang-core"
-version = "0.3.0"
+version = "0.3.1"
 description = "Mathematical Ontology Decoder/Encoder Language"
 readme = {file = "docs/PYPI.md", content-type = "text/markdown"}
 
@@ -178,6 +178,10 @@ files = [
   "modellang_core/math/expressions/parser.py",
   "modellang_core/math/expressions/structures.py",
   "modellang_core/math/expressions/validation.py",
+  "modellang_core/natural_language/__init__.py",
+  "modellang_core/natural_language/lexicon.py",
+  "modellang_core/natural_language/semantics.py",
+  "modellang_core/natural_language/translation.py",
   "modellang_core/protocol.py",
   "modellang_core/reasoning.py",
   "modellang_core/rendering.py",
@@ -360,6 +364,10 @@ include = [
   "modellang_core/math/expressions/parser.py",
   "modellang_core/math/expressions/structures.py",
   "modellang_core/math/expressions/validation.py",
+  "modellang_core/natural_language/__init__.py",
+  "modellang_core/natural_language/lexicon.py",
+  "modellang_core/natural_language/semantics.py",
+  "modellang_core/natural_language/translation.py",
   "modellang_core/protocol.py",
   "modellang_core/reasoning.py",
   "modellang_core/rendering.py",

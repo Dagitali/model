@@ -7,10 +7,10 @@ One controlled-English sentence per turn, compiled into native MODEL.
 import re
 from functools import partial
 
-from .advanced import ADJECTIVE, concept, question, statement
 from .certificates import certificate
 from .lexical import ID, NATURAL
 from .logic.horn import Command, Program
+from .natural_language.passages import ADJECTIVE, concept, question, statement
 from .presentation import explain
 from .rendering import render
 

@@ -71,7 +71,11 @@ def check_domain_inventory(
                 continue
             name = module.name
             # Qualify nested labels so sibling packages can reuse filenames.
-            key = f'{domain}.{name}' if len(relative.parts) > 1 else name
+            key = (
+                f'{domain}.{name}'
+                if len(relative.parts) > 1 or domain == 'natural_language'
+                else name
+            )
             links.append(f'[{name}][{key}]' if key != name else f'[{name}]')
             expected.append((key, f'{prefix}/{name}'))
         files = ', '.join(links) or '—'
@@ -278,6 +282,58 @@ class TestDocumentation(SubtestSuite):
                     with self.subtests.test(file=name, target=target):
                         assert anchor in headings
                         assert visible(token) == headings[anchor]
+
+    def test_domain_dependencies(self: Self) -> None:
+        """Match documented dependencies to imports, including local ones."""
+        from .test_m_architecture import targets
+
+        files = {
+            '.'.join(path.relative_to(ROOT).with_suffix('').parts).removesuffix(
+                '.__init__',
+            ): path
+            for path in (ROOT / 'modellang_core').rglob('*.py')
+        }
+        modules = set(files)
+        dependencies = {}
+        for name, path in files.items():
+            package = name if path.stem == '__init__' else name.rpartition('.')[0]
+            dependencies[name] = {
+                target
+                for node in ast.walk(ast.parse(path.read_bytes()))
+                if isinstance(node, (ast.Import, ast.ImportFrom))
+                for target in targets(node, package, modules) & modules
+            }
+
+        guide = ROOT / 'docs/architecture/domain-subpackages.md'
+        text = guide.read_text(encoding='utf8')
+        table = text.partition('## Dependencies and Compatibility')[2]
+        rows = table.partition('\n### ')[0].splitlines()
+        entries = [
+            row.split('|') for row in rows if row.startswith('| `modellang_core.')
+        ]
+        assert entries
+        for _, module, _, direct, reverse, _ in entries:
+            name = module.strip(' `')
+            consumers = {
+                source
+                for source, imports in dependencies.items()
+                if name in imports and source != 'modellang_core'
+            }
+            for cell, expected in ((direct, dependencies[name]), (reverse, consumers)):
+                if cell == reverse and name in {
+                    'modellang_core.logic.horn',
+                    'modellang_core.logic.proofs.prover',
+                }:
+                    continue  # High-fan-in engines summarize consumers in prose.
+                with self.subtests.test(module=name, column=cell):
+                    documented = set()
+                    for label in re.findall(r'`([\w.]+)`', cell):
+                        matches = {m for m in modules if m.endswith('.' + label)}
+                        if f'modellang_core.{label}' in matches:
+                            matches = {f'modellang_core.{label}'}
+                        assert len(matches) == 1, (label, matches)
+                        documented.update(matches)
+                    assert documented == expected
 
     def test_domain_inventory(self: Self) -> None:
         """Match each domain row and its links to the sorted package files."""

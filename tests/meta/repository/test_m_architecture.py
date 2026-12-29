@@ -27,7 +27,7 @@ CLIENTS = {
     'search_cli',
     'editor',
     'server',
-    'repl',
+    'interactive',
     'workbench',
     'v1',
     'protocol',
@@ -41,6 +41,12 @@ ENGINES = {
     'execution',
 }
 DOMAINS = {
+    'interactive': {
+        'construct': 'ProofSession',
+        'discourse': 'Context',
+        'repl': 'Repl',
+        'repl_help': 'lookup',
+    },
     'logic': {
         'arguments': 'explain_arguments',
         'contexts': 'evaluate',
@@ -76,6 +82,16 @@ DOMAINS = {
         'parser': 'Expression',
         'structures': 'Table',
         'validation': 'setup',
+    },
+    'natural_language': {
+        'concepts': 'encode',
+        'lexicon': 'Lexicon',
+        'modal': 'encode',
+        'passages': 'compile_passage',
+        'probability': 'encode',
+        'semantics': 'read',
+        'time': 'compile_time',
+        'translation': 'compile_text',
     },
     'science': {
         'astronomy': 'BODIES',
@@ -160,15 +176,24 @@ def check_boundaries(root: Path) -> None:
                         eager[name].add(target)
 
     engines = ENGINES.union(DOMAINS['logic'], DOMAINS['logic.proofs'])
+    reasoning_packages = DOMAINS.keys() - CLIENTS
     reasoning = (
         name
         for name in sorted(modules)
         if name.rpartition('.')[2] in engines
-        or name.removeprefix(root.name + '.').partition('.')[0] in DOMAINS
+        or name.removeprefix(root.name + '.').partition('.')[0] in reasoning_packages
     )
     for route in dependency_paths(graph, reasoning):
         if CLIENTS.intersection(route[-1].split('.')[1:]):
             raise AssertionError('Reasoning imports client: ' + ' -> '.join(route))
+
+    interactive = f'{root.name}.interactive'
+    assert not eager.get(interactive), (
+        'The interactive initializer must stay lightweight'
+    )
+    for route in dependency_paths(graph, [f'{interactive}.construct']):
+        if route[-1] == f'{interactive}.repl':
+            raise AssertionError('Proof session imports REPL: ' + ' -> '.join(route))
 
     for route in dependency_paths(graph, [f'{root.name}.logic.horn']):
         if route[-1] == f'{root.name}.science.biology':
@@ -183,7 +208,7 @@ def check_boundaries(root: Path) -> None:
             'logic.modal',
             'math.probability',
             'temporal',
-            'time_language',
+            'natural_language.time',
         )
     )
     for route in dependency_paths(eager, readers):
@@ -222,13 +247,24 @@ def check_boundaries(root: Path) -> None:
                     f'{label} imports proof engine: ' + ' -> '.join(route),
                 )
 
+    language = f'{root.name}.natural_language'
+    layers = [f'{language}.{name}' for name in ('lexicon', 'semantics', 'translation')]
+    for index, layer in enumerate(layers[:-1]):
+        for route in dependency_paths(graph, [layer]):
+            if route[-1] in layers[index + 1 :]:
+                raise AssertionError(
+                    'Reversed language dependency: ' + ' -> '.join(route),
+                )
+
     evaluator = f'{root.name}.logic.modal'
-    adapter = f'{root.name}.modal_language'
-    for route in dependency_paths(graph, [evaluator]):
-        if route[-1] == adapter:
-            raise AssertionError(
-                'Modal evaluator imports adapter: ' + ' -> '.join(route),
-            )
+    # Linking coordinates claims and calculations. Follow deferred imports
+    # through engine helpers, stopping at the shared module linker.
+    engine_graph = graph.copy()
+    engine_graph.pop(f'{root.name}.modules', None)
+    for engine in ('concepts', 'logic.modal', 'math.probability', 'temporal'):
+        for route in dependency_paths(engine_graph, [f'{root.name}.{engine}']):
+            if route[-1].startswith(language + '.'):
+                raise AssertionError('Engine imports adapter: ' + ' -> '.join(route))
 
     # Follow even deferred imports within logic. Outside it, the ontology
     # loader legitimately reaches search through analogy declarations.
@@ -240,7 +276,7 @@ def check_boundaries(root: Path) -> None:
         if name == logic or name.startswith(logic + '.')
     }
     for route in dependency_paths(eager | internal, [f'{logic}.frames']):
-        if route[-1] in {evaluator, adapter}:
+        if route[-1] in {evaluator, f'{language}.modal'}:
             raise AssertionError(
                 'Frame construction imports modal evaluation: ' + ' -> '.join(route),
             )
@@ -465,7 +501,7 @@ class TestArchitecture:
             for domain, modules in DOMAINS.items()
             for module, symbol in modules.items()
         ]
-        + [('science', None), ('modal_language', 'encode')],
+        + [('science', None)],
     )
     def test_domain_contract(
         self: Self,
@@ -497,14 +533,26 @@ class TestArchitecture:
         if qualified == 'math.expressions':
             assert imported.Expression is import_module(f'{name}.parser').Expression
 
-        # Only moved modules have former paths. Expression components and
-        # the proofs namespace were introduced in place.
+        # New and split modules do not necessarily share their former stem.
         former = {
             'science': [Path('physical_sciences')],
-            'modal_language': [Path('logic/modal_language')],
+            'natural_language.concepts': [Path('concept_language')],
+            'natural_language.modal': [
+                Path('modal_language'),
+                Path('logic/modal_language'),
+            ],
+            'natural_language.passages': [Path('advanced')],
+            'natural_language.probability': [Path('probability_language')],
+            'natural_language.time': [Path('time_language')],
+            'natural_language.semantics': [Path('semantics')],
+            'natural_language.translation': [Path('language')],
             'math.expressions': [Path('mathematics')],
         }.get(qualified, [])
-        if domain and domain != 'math.expressions' and qualified != 'logic.proofs':
+        if (
+            domain
+            and domain not in {'math.expressions', 'natural_language'}
+            and qualified != 'logic.proofs'
+        ):
             former.extend(parent / module for parent in relative.parent.parents)
 
         for old in former:
@@ -534,6 +582,33 @@ class TestArchitecture:
         ('sources', 'expected'),
         [
             (
+                {
+                    'interactive/__init__': '',
+                    'interactive/construct': 'from .repl_help import lookup',
+                    'interactive/repl_help': 'def lookup():\n    from .repl import Repl',
+                    'interactive/repl': '',
+                },
+                'Proof session imports REPL: modellang_core.interactive.construct -> '
+                'modellang_core.interactive.repl_help -> modellang_core.interactive.repl',
+            ),
+            (
+                {
+                    'logic/horn': 'from ..interactive.construct import ProofSession',
+                    'interactive/construct': '',
+                },
+                'Reasoning imports client: modellang_core.logic.horn -> '
+                'modellang_core.interactive.construct',
+            ),
+            (
+                {
+                    'natural_language/__init__': '',
+                    'natural_language/semantics': 'def read():\n    from .translation import compile_passage',
+                    'natural_language/translation': '',
+                },
+                'Reversed language dependency: modellang_core.natural_language.semantics -> '
+                'modellang_core.natural_language.translation',
+            ),
+            (
                 {'a': 'from .b import run', 'b': 'import modellang_core.a as a'},
                 'Import cycle: modellang_core.a -> modellang_core.b -> modellang_core.a',
             ),
@@ -558,13 +633,21 @@ class TestArchitecture:
             ),
             (
                 {
+                    'math/probability': 'def collect():\n    from ..natural_language.probability import encode',
+                    'natural_language/probability': '',
+                },
+                'Engine imports adapter: modellang_core.math.probability -> '
+                'modellang_core.natural_language.probability',
+            ),
+            (
+                {
                     'logic/__init__': '',
                     'logic/modal': 'from .helper import describe',
-                    'logic/helper': 'def describe():\n    from ..modal_language import decode',
-                    'modal_language': 'from .logic.modal import parse_formula',
+                    'logic/helper': 'def describe():\n    from ..natural_language.modal import decode',
+                    'natural_language/modal': 'from ..logic.modal import parse_formula',
                 },
-                'Modal evaluator imports adapter: modellang_core.logic.modal -> '
-                'modellang_core.logic.helper -> modellang_core.modal_language',
+                'Engine imports adapter: modellang_core.logic.modal -> '
+                'modellang_core.logic.helper -> modellang_core.natural_language.modal',
             ),
             (
                 {
@@ -782,9 +865,13 @@ class TestArchitecture:
             ),
         ],
         ids=[
+            'proof-session-repl',
+            'engine-interactive-client',
+            'deferred-language-translation',
             'cycle',
             'indirect-editor',
             'indirect-frame-evaluator',
+            'deferred-probability-adapter',
             'indirect-modal-adapter',
             'indirect-proof-search',
             'deferred-proof-cycle',

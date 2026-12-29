@@ -30,6 +30,9 @@ changes and the versioned notes for compatibility, validation, and rollback guid
 
 ## 0.3 Series
 
+- [MODEL v0.3.1] — 2026-12-29.  Grouped controlled-language translation and interactive tools into
+  separate Python subpackages.  Public imports, CLI commands, and saved proofs remain compatible.
+  See [changes for v0.3.1].
 - [MODEL v0.3.0] — 2026-12-29.  Added typed predicate signatures, restricted quantifiers, unique
   existence, and countermodels.  Controlled English now recognizes adjectives, irregular plurals,
   and directed verbs.  See [changes for v0.3.0].
@@ -142,6 +145,7 @@ headings and order below.
 [changes for v0.2.2]: ../../CHANGELOG.md#022---2026-12-28
 [changes for v0.2.3]: ../../CHANGELOG.md#023---2026-12-29
 [changes for v0.3.0]: ../../CHANGELOG.md#030---2026-12-29
+[changes for v0.3.1]: ../../CHANGELOG.md#031---2026-12-29
 [Unreleased]: ../../CHANGELOG.md#unreleased
 [version boundaries]: ../../COMPATIBILITY.md#version-boundaries
 [release policy]: ../../CONTRIBUTING.md#release-policy
@@ -165,3 +169,4 @@ headings and order below.
 [MODEL v0.2.2]: v0.2.2.md
 [MODEL v0.2.3]: v0.2.3.md
 [MODEL v0.3.0]: v0.3.0.md
+[MODEL v0.3.1]: v0.3.1.md

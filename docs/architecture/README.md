@@ -53,13 +53,15 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 
 | Entry point | Calls and responsibilities |
 | --- | --- |
+| `model` or `model repl` | `interactive.repl.Repl` handles workspace edits, delegates reference resolution to `interactive.discourse`, and reads help from `interactive.repl_help`. |
+| `model construct` | `interactive.construct.ProofSession` manages proof steps and undo. The shell and editor workbench use the same class. Neither batch construction nor editor requests enter the REPL loop. |
 | `model prove` | `cli.main` calls `execution.run`, also exported as `cli.run`. The CLI translates outcomes into output and process status. |
 | `model truth-table` | `logic.truth_tables.command` validates the ontology and enumerates assignments for the requested formulas independently of the axioms. |
 | `model explain` | `certificates.dispatch` routes propositional claims to `logic.arguments.explain_arguments`, which checks each conclusion against the axioms. Horn explanations use certificate derivations. |
 | `model sdk` | `protocol.serve` reads JSON Lines. `protocol.dispatch` calls the corresponding `v1` operation and preserves the request ID in the response. |
 | Python SDK | `v1.check` uses `validation.checked`. `v1.ask` and `v1.select` use `reasoning._logic` and `execution.bind`. `v1.infer` passes a `Request` to `reasoning.execute`. |
 | Editor | `server` delegates to `editor`. The editor supplies unsaved text through `module_loading.BUFFERS` so imports see open documents before disk contents. |
-| Parsing | `syntax.parse` selects the legacy parser, `compile_native`, or `modules.link` based on the source. Controlled-language input goes through `language.compile_text`. |
+| Parsing | `syntax.parse` selects the legacy parser, `compile_native`, or `modules.link` based on the source. Controlled-language input goes through `natural_language.translation.compile_text`. |
 | Resolution | `modules.link` calls `module_loading.load` to traverse imports. The loader parses each source with `module_syntax.split` and calls `declarations.bind` after visiting its dependencies. |
 | Reasoning | `validation.prepare` parses the source and calls `validation.validate_theory`. Its `validated_closure` helper calls `logic.horn.close`, `logic.horn.verify`, and `modules.validate` in that order. Programs with formulas also run `Prover.consistent`. |
 | Certificate replay | `certificates` uses `kernel.replay` to verify a serialized Horn proof. The standalone kernel imports only the Python standard library. |
@@ -81,9 +83,10 @@ tokens.  The standalone kernel keeps its own validation rules.
 checks operand types across premises and goals.  `math.symbolic` supplies the patterns and
 translates bound constraints into solver terms.  `logic.proofs.solver` checks both polarities of
 context and temporal claims and recovers sorted support labels for those checks, the first-order
-prover, and the modal checker.  The latter two retain their own countermodel handling.  Architecture
-tests reject direct, indirect, and deferred imports from the translator or solver helpers into proof
-orchestration.
+prover, and the modal checker.  The prover and proof search share `instantiate`, `open_universal`,
+and `countermodel` to explain rule applications and show counterexamples.  The modal checker builds
+its own witnesses from the frame.  Architecture tests reject direct, indirect, and deferred imports
+from the translator or solver helpers into proof orchestration.
 
 `parsing.ExpressionParser` scans tokens and groups operators by precedence and associativity.  The
 formula, mathematics, and modal parsers use `TreeParser` to build tuples.  The Lean reader renders
@@ -112,15 +115,28 @@ in an `evaluate` block.
 `module_loading.load` resolves relative, standard, and package imports.  A nested `SourceError`
 keeps the dependency's path and text as it travels back to the caller.  `declarations.bind`
 registers domain symbols, checks schema declarations against resolved imports, and validates labels
-through `vocabulary.read_labels`.  Controlled-language translation uses the same label
-normalization.  Existing imports from `syntax`, `modules`, and `language` remain available.
+through `vocabulary.read_labels`.  The controlled-language lexicon uses the same label
+normalization.
 
-The CLI loads specialized commands from the fixed `_COMMAND_MODULES` registry in `cli.py`.
-Discovery and advanced language commands receive the original verb.  Other registered handlers
-receive the remaining arguments.  `commands.parse_arguments` returns parsed arguments or an exit
-status for commands that handle help and usage errors in process.  `commands.run_report` routes
-results to standard output and diagnostics to standard error.  Physics and chemistry use status 1
-for calculation errors and status 2 for usage errors.
+Within `natural_language/`, `translation` compiles and renders passages and handles normalization,
+comparison, and review.  It calls `semantics` to resolve references and `lexicon` to load a
+dictionary.  The semantic reader uses the lexicon's statement type and label lookup.  Neither lower
+layer imports the compiler, even inside a function.  The default dictionary remains
+`modellang_core/vocabulary.model` in both source and installed packages.
+
+The document reader, conversation parser, and discourse resolver use `natural_language.passages` for
+advanced English.  The package root exports its `compile_passage` function.  Concept, modal,
+probability, and time adapters translate wording for the respective engines.  The module linker asks
+the probability adapter to validate quoted claims before calculating distributions.  These claims
+remain unasserted.
+
+The CLI and shell use `cli.command_module` to load registered commands relative to `modellang_core`.
+The `COMMAND_MODULES` registry in `cli.py` limits dispatch to known names.  Discovery commands,
+`understand`, and `equivalent` receive the original verb.  Other handlers receive the remaining
+arguments.  `commands.parse_arguments` returns parsed arguments or an exit status for commands that
+handle help and usage errors in process.  `commands.run_report` routes results to standard output
+and diagnostics to standard error.  Physics and chemistry use status 1 for calculation errors and
+status 2 for usage errors.
 
 `commands.file_operations` registers subcommands that take an ontology path first.  Each command
 declares its remaining operands in evaluation order and uses `validation.checked_file` to load the

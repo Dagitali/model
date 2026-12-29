@@ -9,8 +9,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self
 
-from .construct import ProofSession
 from .explorer import explore, explorer_html
+from .interactive.construct import ProofSession
 from .kernel import require
 
 if TYPE_CHECKING:

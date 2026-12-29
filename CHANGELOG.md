@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence, and rollb
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.3.1\] - 2026-12-29](#031---2026-12-29)
 - [\[0.3.0\] - 2026-12-29](#030---2026-12-29)
 - [\[0.2.3\] - 2026-12-29](#023---2026-12-29)
 - [\[0.2.2\] - 2026-12-28](#022---2026-12-28)
@@ -40,6 +41,11 @@ Use the [reading guide] to check the evidence for a particular release.
   - [Developer Tools](#developer-tools)
 
 ## Unreleased
+
+## [0.3.1] - 2026-12-29
+
+[MODEL v0.3.1] — Grouped controlled-language translation and interactive tools into separate Python
+subpackages.  Public imports, CLI commands, and saved proofs remain compatible.
 
 ## [0.3.0] - 2026-12-29
 
@@ -384,4 +390,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.2.2]: docs/releases/v0.2.2.md
 [MODEL v0.2.3]: docs/releases/v0.2.3.md
 [MODEL v0.3.0]: docs/releases/v0.3.0.md
+[MODEL v0.3.1]: docs/releases/v0.3.1.md
 [tests overview]: tests/README.md
