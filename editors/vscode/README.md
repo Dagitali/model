@@ -20,7 +20,7 @@ Maintainer Notes
 
 ## Requirements
 
-Use VS Code 1.85 or later in the 1.x series and Python 3.13 or later.  The VSIX includes the
+Use VS Code 1.91 or later in the 1.x series and Python 3.13 or later.  The VSIX includes the
 JavaScript client.  It does not install a Python interpreter or fetch ontology packages.
 
 ## Installation
@@ -60,8 +60,10 @@ workspace, install the CLI on the host running the extension.
 
 ## Documentation
 
-Read `EDITOR.md` in the release archive for the full tutorial, supported refactorings, and
-limitations.  `THIRD_PARTY.md` contains the bundled client licenses.
+See the [editor guide] for the full tutorial, supported refactorings, and limitations.  The Python
+source archive includes `EDITOR.md` for that release.  The VSIX includes the bundled client licenses
+in `THIRD_PARTY.md`.
 
+[editor guide]: https://github.com/Dagitali/model/blob/main/EDITOR.md
 [release archive]: https://github.com/Dagitali/model/blob/main/docs/releases/README.md
 [GitHub release]: https://github.com/Dagitali/model/releases

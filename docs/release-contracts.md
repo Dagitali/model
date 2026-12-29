@@ -108,8 +108,9 @@ python -IS modellang_core/kernel.py examples/proofs/squares.modelproof
 The [release verifier] and [installation tests] require both Python archives to declare
 `License-Expression: MIT` and `License-File: LICENSE`.  Each archive must contain one copy of the
 [MIT License] at its expected path, byte-for-byte identical to the checkout.  The release verifier
-also compares the VSIX notices with the [bundled client licenses].  Review the source notices when
-dependencies change.
+compares the packaged JavaScript and [bundled client licenses] byte for byte with the checkout.
+That comparison can pass when the checked-in files are stale.  Follow the [reproduction steps] to
+rebuild both files from the npm lockfile and compare them with the release commit.
 
 ## Delivery Verification
 
@@ -139,6 +140,7 @@ differs, follow the [retry instructions] before attempting another upload.
 [delivery workflow]: ../.github/workflows/cd.yml
 [release record gate]: ../CONTRIBUTING.md#release-record-gate
 [MIT License]: ../LICENSE
+[reproduction steps]: ../RELEASE.md#how-to-reproduce-the-checks
 [bundled client licenses]: ../editors/vscode/THIRD_PARTY.md
 [typed client]: ../tests/e2e/test_e_typed_client.py
 [release policy]: ../tools/release_policy.py
