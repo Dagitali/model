@@ -96,7 +96,7 @@ structured result.  See [Unified reasoning] for the operation contract.
 | --- | --- | --- |
 | `infer` | `operation` and `expression`, optional `engine` and `world` | `ontology`, `operation`, `expression`, `engines`, `method`, `status`, `evidence`, and operation-specific fields |
 | `check` | None | `ontology`, `valid: true`, counts of compiled `facts` and `rules` |
-| `ask` | `goal`, one ground atom or propositional formula | `ontology`, `status`, `explanation` |
+| `ask` | `goal`, one ground atom, propositional formula, or declared predicate call | `ontology`, `status`, `explanation` |
 | `select` | `query`, projected variables followed by `where` and a condition | `ontology`, `columns`, `rows` |
 
 Checking validates the declarations and premise consistency.  Use `model prove FILE` to discharge
@@ -106,6 +106,9 @@ comments.  The temporary command affects only its request.
 For example, `v1.ask("P and Q", file="examples/logic/affirming-the-consequent.model")` returns
 `UNKNOWN` in its `status` field.  The axioms establish `Q` and `P → Q`, but leave `P` open.
 The same question in `examples/logic/propositions.model` is `PROVED` because `P` is an axiom.
+
+For a predicate with three arguments, try
+`v1.ask("Between(C, B, A)", file="examples/logic/between.model")`.  The result is `PROVED`.
 
 For `ask`, `PROVED` means the goal follows, `DISPROVED` means its opposite follows, and `UNKNOWN`
 means neither follows.  The solver returns `INCONCLUSIVE` when it cannot decide.  All four are

@@ -40,6 +40,9 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Declare fixed-arity predicates with ordered argument types in first-order formulas.  MODEL checks
+  each argument and locates calls with the wrong argument count.
+
 ## [0.2.3] - 2026-12-29
 
 [MODEL v0.2.3] — Rebuilt the editor extension with the updated language client and raised the
