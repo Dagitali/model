@@ -11,6 +11,17 @@
     }
   },
   {
+    "name": "dictionary-labels-are-not-premises",
+    "method": "ask",
+    "params": {
+      "file": "examples/language/mice.model",
+      "goal": "∀ ?x. Mouse(?x) ⇒ Small(?x)"
+    },
+    "expected": {
+      "status": "UNKNOWN"
+    }
+  },
+  {
     "name": "legacy",
     "method": "check",
     "params": {

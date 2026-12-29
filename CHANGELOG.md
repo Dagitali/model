@@ -42,6 +42,9 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Added structured dictionary labels, aliases, named inflections, and term attribution.  Custom
+  dictionaries now accept namespaces, stable URIs, and fixed-arity predicate signatures.
+
 ## [0.3.1] - 2026-12-29
 
 [MODEL v0.3.1] — Grouped controlled-language translation and interactive tools into separate Python

@@ -18,11 +18,13 @@ import pytest
 
 from modellang_core import (
     compile_text,
+    dump_ir,
     parse,
     render_text,
     serialize,
     suggest,
     translate,
+    v1,
 )
 from modellang_core.natural_language.lexicon import dictionary
 from tests import EXAMPLES
@@ -139,6 +141,65 @@ class TestLanguage(SubtestSuite):
         basic = cli_output('encode', '-', source='S is a Square.')
         assert 'version: 1' in basic
         assert ('isa', 'S', 'Square') in parse(basic)[1]
+
+    def test_dictionary_identity(self: Self) -> None:
+        """Preserve term IDs, sources, and argument order on round trips."""
+        path = HERE / 'mice.model'
+        lex = dictionary(path, 'en')
+        for word in ('mouse', 'house mouse', 'MICE'):
+            assert lex.resolve(word, 'class') == 'Mouse'
+        assert lex.label('Mouse', 'class') == 'mouse'
+        assert lex.resolve('chases', 'formula predicate') == 'Chases'
+        source = path.read_text(encoding='utf8')
+        program = parse(source)
+        data = json.loads(dump_ir(program))
+        assert dump_ir(parse(serialize(program))) == dump_ir(program)
+        assert data['term_metadata']['Animals.Mouse'] == {
+            'source': 'MODEL animal vocabulary, entry 001',
+            'inflections': {'en': {'plural': 'mice'}},
+        }
+        assert data['predicate_types']['Animals.Chases'] == [
+            'Animals.Cat',
+            'Animals.Mouse',
+        ]
+        assert data['uris']['Animals.Chases'] == 'urn:example:animals:Chases'
+        renamed = source.replace('label: mouse', 'label: field mouse')
+        assert json.loads(dump_ir(parse(renamed)))['uris'] == data['uris']
+        assert data['uris']['Animals.Mouse'] == 'urn:example:animals:001'
+        assert not any(data[key] for key in ('facts', 'rules', 'formulas'))
+
+    @pytest.mark.parametrize(
+        ('premise', 'expected'),
+        [('', 'UNKNOWN'), ('All mice are small.\n', 'PROVED')],
+    )
+    def test_dictionary_premises(
+        self: Self,
+        premise: str,
+        expected: str,
+    ) -> None:
+        """
+        Require a stated rule before inferring that Jerry is small.
+
+        Parameters
+        ----------
+        premise : str
+            Optional universal assertion supplied by the speaker.
+        expected : str
+            Ground query result after compiling the passage.
+        """
+        passage = premise + 'Jerry is a mouse.\nIs Jerry small?'
+        path = HERE / 'mice.model'
+        source = cli_output(
+            'encode',
+            '-',
+            '--lang',
+            'en',
+            '--vocab',
+            str(path),
+            source=passage,
+        )
+        assert source == compile_text(passage, vocab=path) + '\n'
+        assert v1.ask('Jerry is_a Small', source=source)['status'] == expected
 
     @pytest.mark.parametrize('semantic', [False, True])
     def test_dictionary_snapshot(

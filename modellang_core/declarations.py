@@ -18,7 +18,7 @@ from .logic.horn import Program
 from .math import symbolic
 from .source_syntax import SOURCE_VERSION, Node, source_level
 from .syntax import DomainResults, serialize, typed_facts
-from .vocabulary import read_labels
+from .vocabulary import TermMetadata, read_labels
 
 if TYPE_CHECKING:
     import sympy as sp  # type: ignore[import-untyped]
@@ -47,6 +47,7 @@ class _ModuleState(DomainResults):
     source: str
     graph_blocks: dict[str, Node]
     labels: dict[str, dict[str, list[str]]]
+    term_metadata: dict[str, TermMetadata]
     plans: dict[str, dict[str, Any]]
     values: dict[str, Any]
     display: list[tuple[str, str]]

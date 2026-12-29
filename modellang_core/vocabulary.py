@@ -8,8 +8,9 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypedDict
 
+from .lexical import ID
 from .source_syntax import Node, tree
 
 if TYPE_CHECKING:
@@ -19,6 +20,19 @@ if TYPE_CHECKING:
 
 
 type Labels = dict[str, dict[str, list[str]]]
+
+
+# !SECTION
+
+
+# SECTION: CLASSES
+
+
+class TermMetadata(TypedDict, total=False):
+    """Keep the attribution and named forms separate from logical claims."""
+
+    source: str
+    inflections: dict[str, dict[str, str]]
 
 
 # !SECTION
@@ -74,6 +88,57 @@ def key(
     return text
 
 
+def localized_forms(
+    node: Node,
+    value: str,
+    locale: str,
+    metadata: TermMetadata,
+) -> list[str]:
+    """
+    Read compact synonyms or a preferred label with explicit variants.
+
+    Parameters
+    ----------
+    node : Node
+        Language entry in the vocabulary.
+    value : str
+        Inline labels, empty for a structured entry.
+    locale : str
+        Language of the forms.
+    metadata : TermMetadata
+        Record named inflections for this term.
+
+    Returns
+    -------
+    list of str
+        Preferred label, aliases, and inflected spellings in lookup order.
+    """
+    if value:
+        return [clean(word) for word in value.split('|')]
+    label = ''
+    aliases: list[str] = []
+    forms: dict[str, str] = {}
+    for field, text, child in node.mapping():
+        match field:
+            case 'label':
+                child.leaf()
+                label = clean(text)
+            case 'aliases':
+                child.leaf()
+                aliases = [clean(word) for word in text.split('|')]
+            case 'inflections':
+                for tag, word, form in child.mapping():
+                    form.leaf()
+                    form.check(re.fullmatch(ID, tag), 'invalid inflection name')
+                    forms[tag] = clean(word)
+            case _:
+                child.fail(f'unknown vocabulary field {field}')
+    node.check(label, 'expected a preferred label')
+    if forms:
+        metadata.setdefault('inflections', {})[locale] = forms
+    return [label, *aliases, *forms.values()]
+
+
 def read_labels(
     module: Module,
     block: Node | None,
@@ -94,20 +159,27 @@ def read_labels(
         Localized labels indexed by symbol.
     """
     labels: Labels = {}
+    module.term_metadata = {}
     if block is None:
         return labels
     for symbol, _, node in block.mapping():
         node.check(
-            module.symbols.get(symbol) in ('class', 'predicate', 'individual'),
+            module.symbols.get(symbol)
+            in ('class', 'predicate', 'individual', 'formula predicate'),
             f'undeclared vocabulary symbol {symbol}',
         )
         entries = {}
+        metadata: TermMetadata = {}
         for locale, value, child in node.mapping():
+            if locale == 'source':
+                child.leaf()
+                metadata['source'] = value
+                continue
             child.check(
                 re.fullmatch('[a-z]{2,3}', locale),
                 'expected a lowercase language code',
             )
-            items = [clean(s) for s in value.split('|')]
+            items = localized_forms(child, value, locale, metadata)
             child.check(
                 all(re.fullmatch(r"[\wÀ-ž][\wÀ-ž ’'\-]*", s) for s in items),
                 'invalid or empty label',
@@ -115,6 +187,9 @@ def read_labels(
             normalized = [key(s, locale, module.symbols[symbol]) for s in items]
             child.check(len(set(normalized)) == len(items), 'duplicate synonym')
             entries[locale] = items
+        node.check(entries, 'expected at least one language label')
+        if metadata:
+            module.term_metadata[symbol] = metadata
         labels[symbol] = entries
     return labels
 
@@ -132,6 +207,10 @@ def validate_dictionary(
     """
     allowed = {
         'ontology',
+        'namespace',
+        'base_uri',
+        'uris',
+        'predicates',
         'version',
         'classes',
         'attributes',

@@ -35,6 +35,7 @@ supporting rules.  The [worked examples] walk through interactive sessions and l
 | --- | --- | --- |
 | [Modus tollens] | `model explain examples/logic/modus-tollens.model` | Derive ¬P from ¬Q and P → Q |
 | [Affirming the consequent] | `model explain examples/logic/affirming-the-consequent.model` | P can be false while Q and P → Q are true |
+| [Ontology dictionary] | `model check examples/language/mice.model` | Animal vocabulary with zero facts and zero rules |
 | [Controlled English] | `model prove examples/advanced/mice.model` | Jerry is small and Tom chases Jerry |
 | [First-order countermodels] | `model prove examples/logic/counterexamples.model` | PROVED, UNKNOWN, and REFUTED in order (exit status 1) |
 | [Restricted quantifiers] | `model prove examples/logic/quantifiers.model` | Existence and uniqueness of a small mouse |
@@ -69,6 +70,7 @@ open whether `R` is a square.  Expect two `UNKNOWN` results and exit status 1.  
 [worked examples]: ../README.md#worked-examples
 [science guides]: ../SCIENCES.md
 [Controlled English]: advanced/mice.model
+[Ontology dictionary]: language/mice.model
 [counterexample]: legacy/unknown.model
 [Affirming the consequent]: logic/affirming-the-consequent.model
 [Fixed-arity predicates]: logic/between.model
