@@ -77,23 +77,28 @@ class Prover:
         }
         self.roles = {}
         self.attributes = {}
-        for name, sig in self.signatures.items():
-            target = self.sort(sig.range)
-            x, y = z3.Const('subject', self.obj), z3.Const('object', target)
-            requirements = [self.classes[sig.domain](x)]
-            if sig.range in ('Natural', 'PositiveInteger'):
-                requirements.append(y >= (1 if sig.range == 'PositiveInteger' else 0))
-            elif sig.range != 'Boolean':
-                requirements.append(self.classes[sig.range](y))
+        signatures = {k: (v.domain, v.range) for k, v in self.signatures.items()}
+        signatures.update(facts.schema.get('predicate_types', {}))
+        for name, types in signatures.items():
+            args = [z3.Const(f'arg{i}', self.sort(t)) for i, t in enumerate(types)]
+            requirements = []
+            for arg, typ in zip(args, types, strict=True):
+                if typ in ('Natural', 'PositiveInteger'):
+                    requirements.append(arg >= (1 if typ == 'PositiveInteger' else 0))
+                elif typ != 'Boolean':
+                    requirements.append(self.classes[typ](arg))
+            sig = self.signatures.get(name)
             if (
-                source_level(facts.schema.get('version')) >= 17
+                sig is not None
+                and source_level(facts.schema.get('version')) >= 17
                 and sig.kind == 'attribute'
                 and sig.maximum == 1
             ):
+                x, y = args
                 # Encode a partial function directly. An unasserted value is
                 # unconstrained, and two distinct values cannot both hold.
                 defined = z3.Function('defined:' + name, self.obj, z3.BoolSort())
-                value = z3.Function('value:' + name, self.obj, target)
+                value = z3.Function('value:' + name, self.obj, y.sort())
                 self.attributes[name] = (defined, value)
                 spec = z3.substitute(z3.And(*requirements), (y, value(x)))
                 self.add(
@@ -101,12 +106,17 @@ class Prover:
                     z3.ForAll([x], z3.Implies(defined(x), spec)),
                 )
                 continue
-            pred = z3.Function('predicate:' + name, self.obj, target, z3.BoolSort())
-            self.roles[name] = pred
-            self.add(
-                'signature ' + name,
-                z3.ForAll([x, y], z3.Implies(pred(x, y), z3.And(*requirements))),
+            pred = z3.Function(
+                'predicate:' + name,
+                *(a.sort() for a in args),
+                z3.BoolSort(),
             )
+            self.roles[name] = pred
+            if requirements:
+                self.add(
+                    'signature ' + name,
+                    z3.ForAll(args, z3.Implies(pred(*args), z3.And(*requirements))),
+                )
         for a, label in facts.items():
             self.add(label + ' ' + render(a), self.atom(a, {}))
         for r in rules:
@@ -292,6 +302,8 @@ class Prover:
             return z.Bool('proposition:' + t[1])
         if op == 'bool':
             return z.BoolVal(t[1])
+        if op == 'predicate':
+            return self.roles[t[1]](*(self.term(v, env) for v in t[2:]))
         if op == 'atom':
             return self.atom(t[1:], env)
         if op in ('=', '≠'):

@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
 
 OPERATORS = {**LOGICAL_ALIASES, 'xor': '⊕', 'XOR': '⊕'}
-SECTIONS = {'propositions', 'axioms', 'definitions', 'lemmas', 'theorems'}
+SECTIONS = {'predicates', 'propositions', 'axioms', 'definitions', 'lemmas', 'theorems'}
 TOKEN = re.compile(rf'<=>|<->|=>|->|!=|[≡∀∃¬∧∨⊕⇒⇔↔→≠=(),.]|{SOURCE_TERM}')
 
 
@@ -69,38 +69,6 @@ class Parser(TreeParser):
         self.bound: set[str] = set()
         super().__init__(text)
 
-    def term(
-        self: Self,
-        token: str,
-    ) -> tuple[str, str]:
-        """
-        Resolve a term and its type.
-
-        Parameters
-        ----------
-        token : str
-            Source token to interpret.
-
-        Returns
-        -------
-        tuple
-            Resolved term and its type.
-
-        Raises
-        ------
-        ValueError
-            If a variable is free or the token has no valid type.
-        """
-        if token.startswith('?'):
-            if token not in self.bound:
-                raise ValueError(f'free variable {token}')
-            return token, 'individual'
-        if token.isdecimal():
-            return token, 'number'
-        if token in ('true', 'false'):
-            return token, 'Boolean'
-        return self.module.resolve(token, 'individual'), 'individual'
-
     def predicate(
         self: Self,
         name: str,
@@ -126,14 +94,59 @@ class Parser(TreeParser):
         ValueError
             If the arguments violate the predicate signature.
         """
+        alias, dot, key = name.rpartition('.')
+        owner = self.module.imports.get(alias) if dot else self.module
+        kind = owner.symbols.get(key) if owner else None
+        if owner and kind == 'formula predicate':
+            qualified = self.module.resolve(name, kind)
+            types = owner.predicate_types[qualified]
+            self.check_arity(name, args, len(types))
+            terms = []
+            for index, (token, target) in enumerate(zip(args, types, strict=True), 1):
+                try:
+                    terms.append(self.checked_term(token, target))
+                except ValueError as error:
+                    raise ValueError(f'{name} argument {index}: {error}') from None
+            return ('predicate', qualified, *terms)
+        if kind == 'predicate':
+            self.check_arity(name, args, 2)
+        elif len(args) not in (1, 2):
+            self.module.resolve(name, 'class')
+            self.check_arity(name, args, 1)
         x, kind = self.term(args[0])
         if kind != 'individual':
             raise ValueError('expected individual subject')
         if len(args) == 1:
             return ('atom', 'isa', x, self.module.resolve(name, 'class'))
         p = self.module.resolve(name, 'predicate')
-        y, kind = self.term(args[1])
-        target = self.signatures[p].range
+        return ('atom', p, x, self.checked_term(args[1], self.signatures[p].range))
+
+    def checked_term(
+        self: Self,
+        token: str,
+        target: str,
+    ) -> str:
+        """
+        Resolve a term and check its sort and numeric bounds.
+
+        Parameters
+        ----------
+        token : str
+            Argument as written in the formula.
+        target : str
+            Scalar type or qualified class at this position.
+
+        Returns
+        -------
+        str
+            Qualified individual, bound variable, or literal.
+
+        Raises
+        ------
+        ValueError
+            If the term is undeclared, free, or incompatible with the type.
+        """
+        y, kind = self.term(token)
         expected = (
             'Boolean'
             if target == 'Boolean'
@@ -141,9 +154,9 @@ class Parser(TreeParser):
             if target in ('Natural', 'PositiveInteger')
             else 'individual'
         )
-        if kind != expected or (target == 'PositiveInteger' and y == '0'):
+        if kind != expected or (target == 'PositiveInteger' and not y.strip('0')):
             raise ValueError(f'expected {target}, found {y}')
-        return ('atom', p, x, y)
+        return y
 
     def primary(self: Self) -> tuple[Any, ...]:
         """
@@ -186,10 +199,12 @@ class Parser(TreeParser):
             return (op, tuple(names), body)
         if self.peek() == '(':
             self.take()
-            args = [self.take()]
-            if self.peek() == ',':
-                self.take()
+            args = []
+            if self.peek() != ')':
                 args.append(self.take())
+                while self.peek() == ',':
+                    self.take()
+                    args.append(self.take())
             self.take(')')
             return self.predicate(t, args)
         following = self.peek()
@@ -213,9 +228,12 @@ class Parser(TreeParser):
                 raise ValueError('equality requires matching sorts')
             return ('=' if p == '=' else '≠', x, y)
         if p == 'is_a':
-            return self.predicate(self.take(), [t])
+            name = self.take()
+            self.module.resolve(name, 'class')
+            return self.predicate(name, [t])
         if p == 'has_a':
             p = self.take()
+            self.module.resolve(p, 'predicate')
         return self.predicate(p, [t, self.take()])
 
     def references_logic(self: Self) -> bool:
@@ -230,9 +248,73 @@ class Parser(TreeParser):
         for token in self.tokens:
             alias, dot, key = token.rpartition('.')
             owner = self.module.imports.get(alias) if dot else self.module
-            if owner and owner.symbols.get(key) in ('class', 'individual', 'predicate'):
+            if owner and owner.symbols.get(key) in (
+                'class',
+                'individual',
+                'predicate',
+                'formula predicate',
+            ):
                 return True
         return False
+
+    def term(
+        self: Self,
+        token: str,
+    ) -> tuple[str, str]:
+        """
+        Resolve a term and its type.
+
+        Parameters
+        ----------
+        token : str
+            Source token to interpret.
+
+        Returns
+        -------
+        tuple
+            Resolved term and its type.
+
+        Raises
+        ------
+        ValueError
+            If a variable is free or the token has no valid type.
+        """
+        if token.startswith('?'):
+            if token not in self.bound:
+                raise ValueError(f'free variable {token}')
+            return token, 'individual'
+        if token.isdecimal():
+            return token, 'number'
+        if token in ('true', 'false'):
+            return token, 'Boolean'
+        return self.module.resolve(token, 'individual'), 'individual'
+
+    @staticmethod
+    def check_arity(
+        name: str,
+        args: list[str],
+        expected: int,
+    ) -> None:
+        """
+        Compare the supplied argument count with the signature.
+
+        Parameters
+        ----------
+        name : str
+            Predicate spelling at the call site.
+        args : list of str
+            Supplied argument tokens.
+        expected : int
+            Declared arity.
+
+        Raises
+        ------
+        ValueError
+            If the call has too few or too many arguments.
+        """
+        if len(args) != expected:
+            noun = 'argument' if expected == 1 else 'arguments'
+            raise ValueError(f'{name} expects {expected} {noun}, got {len(args)}')
 
 
 # !SECTION
