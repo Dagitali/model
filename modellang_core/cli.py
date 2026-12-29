@@ -25,6 +25,7 @@ from .execution import execute_commands as execute_commands
 from .execution import run as run
 from .lexical import HORN_TERM, ID
 from .logic.horn import Atom
+from .rendering import ADJECTIVES, RELATIONAL_VERBS, complement
 from .syntax import (
     CURRENT_HEADERS,
     document_level,
@@ -64,6 +65,8 @@ def encode(
     """
     if not re.fullmatch(ID, name):
         raise ValueError('invalid ontology name')
+    from .advanced import ADJECTIVE, THIRD_PERSON, concept
+
     lines = [f'ontology {name}.', 'version: 1']
     for n, raw in enumerate(source.splitlines(), 1):
         s = ' '.join(raw.split())
@@ -84,6 +87,27 @@ def encode(
             s,
         ):
             out = s.replace(' is an ', ' is a ')
+        elif m := re.fullmatch(rf'All ({ID}) are ({ID})\.', s):
+            a, b = (concept(word, True) for word in m.groups())
+            if m[1].islower():
+                a = a.lower()
+            if m[2].islower():
+                b = b.lower()
+            out = f'rule english_{n}: if ?x is a {a} then ?x is a {b}.'
+        elif m := re.fullmatch(rf'Every ({ID}) is ({ADJECTIVE})\.', s, re.I):
+            out = f'rule english_{n}: if ?x is a {m[1]} then ?x is a {m[2]}.'
+        elif m := re.fullmatch(rf'Is ({ID}) ({ADJECTIVE})\?', s, re.I):
+            out = f'prove {m[1]} is a {m[2]}.'
+        elif m := re.fullmatch(rf'({ID}) is ({ADJECTIVE})\.', s, re.I):
+            out = f'{m[1]} is a {m[2]}.'
+        elif (m := re.fullmatch(rf'({ID}) ({ID}) ({ID})\.', s)) and m[
+            2
+        ] in RELATIONAL_VERBS:
+            out = f'{m[1]} has {m[2]} {m[3]}.'
+        elif (m := re.fullmatch(rf'Does ({ID}) ({ID}) ({ID})\?', s)) and m[
+            2
+        ] in THIRD_PERSON:
+            out = f'prove {m[1]} has {THIRD_PERSON[m[2]]} {m[3]}.'
         else:
             raise ValueError(f'line {n}: unsupported English sentence')
         if '?' in s.rstrip('?'):
@@ -140,8 +164,11 @@ def decode(
             Text suitable for inclusion in a sentence.
         """
         p, x, y = atom
-        article = 'an' if y[0].lower() in 'aeiou' else 'a'
-        return f'is {article} {y}' if p == 'isa' else f'has {p} {y}'
+        if p == 'isa' and y.lower() in ADJECTIVES:
+            return f'is {y}'
+        if p in RELATIONAL_VERBS:
+            return f'{p} {y}'
+        return f'is {complement(y)}' if p == 'isa' else f'has {p} {y}'
 
     lines = [f'{a[1]} {phrase(a)}.' for a in facts]
     for r in rules:
@@ -160,6 +187,9 @@ def decode(
             raise ValueError('only ground questions have English translations')
         a = command[1]
         p, x, y = a
+        if p in RELATIONAL_VERBS:
+            lines.append(f'Does {x} {RELATIONAL_VERBS[p]} {y}?')
+            continue
         lines.append(
             f'Is {x} {phrase(a)[3:]}?' if p == 'isa' else f'Does {x} have {p} {y}?',
         )

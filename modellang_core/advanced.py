@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 from .lexical import ID, POSITIVE
 from .logic.proofs.prover import Prover
 from .math.symbolic import INT, operands
+from .rendering import ADJECTIVES, RELATIONAL_VERBS, complement
 from .syntax import CURRENT_HEADERS, dump_ir, parse, source_level, typed_facts
 from .validation import validated_closure
 
@@ -24,7 +25,9 @@ if TYPE_CHECKING:
 # SECTION: CONSTANTS
 
 
-ART = r'(?:(?:a|an) )?'
+ADJECTIVE = '(?:' + '|'.join(sorted(ADJECTIVES)) + ')'
+THIRD_PERSON = {base: verb for verb, base in RELATIONAL_VERBS.items()}
+ARTICLE = r'(?:(?:a|an) )?'
 WORDS = {'only if': '⇒', 'if': '⇒', 'if and only if': '⇔', 'or': '∨', 'and': '∧'}
 MATH = [
     (rf'({INT}) is greater than ({INT})', '{} > {}'),
@@ -69,13 +72,20 @@ def concept(
     ValueError
         If the word has no valid class name.
     """
-    if plural:
+    if plural and word.lower() not in ADJECTIVES:
         special = {
             'people': 'person',
             'children': 'child',
             'men': 'man',
             'women': 'woman',
             'mice': 'mouse',
+            'geese': 'goose',
+            'teeth': 'tooth',
+            'feet': 'foot',
+            'oxen': 'ox',
+            'wolves': 'wolf',
+            'leaves': 'leaf',
+            'knives': 'knife',
         }
         if word.lower() in special:
             word = special[word.lower()]
@@ -88,6 +98,42 @@ def concept(
     if not word:
         raise ValueError('empty class name')
     return word[0].upper() + word[1:]
+
+
+def question(
+    text: str,
+) -> str:
+    """
+    Convert a supported question to declarative word order.
+
+    Parameters
+    ----------
+    text : str
+        Question without its final question mark.
+
+    Returns
+    -------
+    str
+        Assertion for the statement parser.
+
+    Raises
+    ------
+    ValueError
+        If the question has no supported reading.
+    """
+    match = partial(re.fullmatch, string=text, flags=re.I | re.ASCII)
+    if m := match(rf'Is every ({ADJECTIVE}) thing an? ({ID})'):
+        return f'Every {m[1]} is a {m[2]}'
+    if m := match(rf'Is every ({ID}) (an? {ID}|{ADJECTIVE})'):
+        return f'Every {m[1]} is {m[2]}'
+    if m := match(rf'Is ({ID}) ((?:not )?(?:an? {ID}|{ADJECTIVE}))'):
+        return f'{m[1]} is {m[2]}'
+    if m := match(rf'Does ({ID}) (not )?({ID}) ({ID})'):
+        base = m[3].lower()
+        if base in THIRD_PERSON:
+            verb = 'does not ' + base if m[2] else THIRD_PERSON[base]
+            return f'{m[1]} {verb} {m[4]}'
+    raise ValueError('unsupported English question')
 
 
 def statement(
@@ -117,22 +163,22 @@ def statement(
     for pattern, template in MATH:
         if m := match(pattern):
             return 'symbolic', template.format(*m.groups()), ''
-    if m := match(rf'(?:Every|Each) ({ID}) is {ART}({ID})'):
+    if m := match(rf'(?:Every|Each) ({ID}) is {ARTICLE}({ID})'):
         return 'all', concept(m[1]), concept(m[2])
     if m := match(rf'All ({ID}) are ({ID})'):
         return 'all', concept(m[1], True), concept(m[2], True)
-    if m := match(rf'An? ({ID}) is a kind of {ART}({ID})'):
+    if m := match(rf'An? ({ID}) is a kind of {ARTICLE}({ID})'):
         return 'all', concept(m[1]), concept(m[2])
-    if m := match(rf'If something is {ART}({ID}),? then it is {ART}({ID})'):
+    if m := match(rf'If something is {ARTICLE}({ID}),? then it is {ARTICLE}({ID})'):
         return 'all', concept(m[1]), concept(m[2])
-    if m := match(rf'(Some|No|Not every) ({ID}) (is|are) {ART}({ID})'):
+    if m := match(rf'(Some|No|Not every) ({ID}) (is|are) {ARTICLE}({ID})'):
         op = {'some': 'some', 'no': 'none', 'not every': 'exception'}[m[1].lower()]
         a, b = (concept(m[i], m[3].lower() == 'are') for i in (2, 4))
         if op != 'exception':
             a, b = sorted((a, b))
         return op, a, b
     if m := match(
-        rf'Something is {ART}({ID}) (only if|if|if and only if) it is {ART}({ID})',
+        rf'Something is {ARTICLE}({ID}) (only if|if|if and only if) it is {ARTICLE}({ID})',
     ):
         a, b = concept(m[1]), concept(m[3])
         if m[2].lower() == 'if':
@@ -142,12 +188,12 @@ def statement(
             return 'iff', left, right
         return 'all', a, b
     if m := match(
-        rf'({ID}) (?:is|has been) (?:either )?{ART}({ID}) or {ART}({ID})(,? but not both)?',
+        rf'({ID}) (?:is|has been) (?:either )?{ARTICLE}({ID}) or {ARTICLE}({ID})(,? but not both)?',
     ):
         a, b = sorted((concept(m[2]), concept(m[3])))
         return 'xor' if m[4] else 'or', m[1], (a, b)
     if m := match(
-        rf'({ID}) (may be|might be|is possibly|is probably|is not|is) {ART}({ID})',
+        rf'({ID}) (may be|might be|is possibly|is probably|is not|is) {ARTICLE}({ID})',
     ):
         op = {'is': 'fact', 'is not': 'negative', 'is probably': 'likely'}.get(
             m[2].lower(),
@@ -166,6 +212,14 @@ def statement(
         return 'symbolic', f'{a} {WORDS[op]} {b}', ''
     if m := match(rf'Not ({ID})'):
         return 'symbolic', '¬' + m[1], ''
+    if m := match(rf'({ID}) (does not )?({ID}) ({ID})'):
+        verb = m[3].lower()
+        if m[4].lower() in {'he', 'she', 'it', 'they', 'him', 'her', 'them'}:
+            raise ValueError('name the object explicitly')
+        if m[2] and verb in THIRD_PERSON:
+            return 'deny_relation', m[1], (THIRD_PERSON[verb], m[4])
+        if not m[2] and verb in RELATIONAL_VERBS:
+            return 'relation', m[1], (verb, m[4])
     if re.fullmatch('[A-Z]', s):
         return 'symbolic', s, ''
     raise ValueError('unsupported English statement')
@@ -192,14 +246,19 @@ def analyze(
     ValueError
         If a statement lacks a terminator or cannot be interpreted.
     """
-    if not text.strip().endswith('.'):
+    if not text.strip().endswith(('.', '?')):
         raise ValueError('end each statement with a period')
     named: set[str] = set()
     records = []
-    for number, raw in enumerate(text.strip()[:-1].split('.'), 1):
-        s = ' '.join(raw.split())
-        goal = s.lower().startswith('prove that ')
-        if goal:
+    for number, raw in enumerate(re.findall(r'[^.?]*[.?]', text), 1):
+        s = ' '.join(raw[:-1].split())
+        goal = raw.endswith('?') or s.lower().startswith('prove that ')
+        if raw.endswith('?'):
+            try:
+                s = question(s)
+            except ValueError as exc:
+                raise ValueError(f'sentence {number}: {exc}: {s}') from None
+        elif goal:
             s = s[11:]
         ref = None
         if m := re.match(r'(he|she|it|they)\b', s, re.I):
@@ -218,6 +277,8 @@ def analyze(
             raise ValueError('tentative claims cannot be goals')
         if op in (
             'fact',
+            'relation',
+            'deny_relation',
             'negative',
             'xor',
             'or',
@@ -244,10 +305,12 @@ def analyze(
             )
         if not goal and op in ('fact', 'negative', 'xor', 'or', 'possible', 'likely'):
             named.add(a)
+        if not goal and op in ('relation', 'deny_relation'):
+            named.update((a, b[1]))
         records.append(
             dict(
                 sentence=number,
-                text=raw.strip() + '.',
+                text=raw.strip(),
                 status='goal'
                 if goal
                 else 'tentative'
@@ -329,10 +392,23 @@ def render(
         raise ValueError('invalid ontology name')
     parents: defaultdict[str, set[str]] = defaultdict(set)
     individuals = set()
+    relations: set[str] = set()
     blocks = defaultdict(list)
     for goal, (op, a, b) in sorted(
         {(r['status'] == 'goal', r['statement']) for r in records},
     ):
+        if op in ('relation', 'deny_relation'):
+            verb, obj = b
+            relations.add(verb)
+            individuals.update((a, obj))
+            sign = '¬' if op == 'deny_relation' else ''
+            if goal and not sign:
+                blocks['prove'].append(f'- {a} has_a {verb} {obj}')
+            else:
+                section = 'theorems' if goal else 'axioms'
+                label = f'{section}_{len(blocks[section]) + 1}'
+                blocks[section].append(f'{label}: {sign}{verb}({a}, {obj})')
+            continue
         if op in ('fact', 'negative', 'likely', 'possible', 'or', 'xor'):
             individuals.add(a)
             for c in b if isinstance(b, tuple) else (b,):
@@ -356,6 +432,10 @@ def render(
                 value = expression(op, a, b)
             blocks[section].append(f'{section}_{len(blocks[section]) + 1}: {value}')
     lines = [f'ontology: {name}', 'version: 1', '']
+    if relations:
+        if 'EnglishEntity' in parents or 'EnglishEntity' in individuals:
+            raise ValueError('EnglishEntity is reserved for relational verbs')
+        parents['EnglishEntity']
     if parents:
         lines.append('classes:')
         for c, ps in sorted(parents.items()):
@@ -373,6 +453,12 @@ def render(
                         ),
                     ],
                 )
+    if relations:
+        lines.append('relations:')
+        for verb in sorted(relations):
+            lines.extend(
+                [f'  {verb}:', '    domain: EnglishEntity', '    range: EnglishEntity'],
+            )
     if individuals:
         blocks['individuals'] = ['- ' + n for n in sorted(individuals)]
     for key in (
@@ -603,23 +689,31 @@ def say(
             '∧': '{} and {}',
         }[op].format(*map(short, args))
     match tree:
+        case ('atom', p, x, y) if short(p) in RELATIONAL_VERBS:
+            return f'{short(x)} {short(p)} {short(y)}'
+        case ('¬', ('atom', p, x, y)) if short(p) in RELATIONAL_VERBS:
+            return f'{short(x)} does not {RELATIONAL_VERBS[short(p)]} {short(y)}'
         case ('¬', ('atom', 'isa', x, c)):
-            return f'{short(x)} is not a {short(c)}'
+            return f'{short(x)} is not {complement(short(c))}'
         case (q, ('?x',), (link, ('atom', 'isa', '?x', x), right)) if q in ('∀', '∃'):
             neg = right[0] == '¬'
             y = short((right[1] if neg else right)[3])
             x = short(x)
             if link == '⇔':
-                return f'Something is a {x} if and only if it is a {y}'
+                return (
+                    f'Something is {complement(x)} if and only if it is {complement(y)}'
+                )
             prefix = {
                 ('∀', False): 'Every',
                 ('∀', True): 'No',
                 ('∃', False): 'Some',
                 ('∃', True): 'Not every',
             }[q, neg]
-            return f'{prefix} {x} is a {y}'
+            return f'{prefix} {x} is {complement(y)}'
         case ('∨', ('atom', 'isa', a, x), ('atom', 'isa', _, y)):
-            return f'{short(a)} is either a {short(x)} or a {short(y)}'
+            return (
+                f'{short(a)} is either {complement(short(x))} or {complement(short(y))}'
+            )
         case ('∧', ('∨', _, _) as clause, _):
             return say(clause) + ', but not both'
     raise ValueError('unsupported formula in advanced English')
@@ -659,14 +753,14 @@ def decode(
     for r in rules:
         if not r.name.startswith(name + '.is_a('):
             raise ValueError('unsupported advanced rule')
-        lines.append(f'Every {short(r.body[0][2])} is a {short(r.head[2])}')
+        lines.append(f'Every {short(r.body[0][2])} is {complement(short(r.head[2]))}')
     for p, x, y in facts:
         if p != 'isa':
             raise ValueError('unsupported advanced predicate')
-        lines.append(f'{short(x)} is a {short(y)}')
+        lines.append(f'{short(x)} is {complement(short(y))}')
     for level, x, y in facts.schema['uncertain'].values():
         lines.append(
-            f'{short(x)} {'may be' if level == 'possible' else 'is probably'} a {short(y)}',
+            f'{short(x)} {'may be' if level == 'possible' else 'is probably'} {complement(short(y))}',
         )
     for kind, _, expr in facts.schema['formulas']:
         try:
@@ -675,10 +769,13 @@ def decode(
             raise ValueError('outside advanced English') from None
         lines.append(('Prove that ' if kind == 'theorem' else '') + line)
     for cmd in commands:
+        if cmd[0] == 'prove' and short(cmd[1][0]) in RELATIONAL_VERBS:
+            lines.append('Prove that ' + say(('atom', *cmd[1])))
+            continue
         if cmd[0] != 'prove' or cmd[1][0] != 'isa':
             raise ValueError('unsupported proof request')
         _, subject, concept = cmd[1]
-        lines.append(f'Prove that {short(subject)} is a {short(concept)}')
+        lines.append(f'Prove that {short(subject)} is {complement(short(concept))}')
     english = '\n'.join(re.sub(r'\ba (?=[AEIOU])', 'an ', s) + '.' for s in lines)
     model = compile_passage(english, name)['model']
     if not isinstance(model, str) or dump_ir(parse(model)) != dump_ir(program):

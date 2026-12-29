@@ -6,6 +6,15 @@ Describe signed atoms without loading inference or domain compilers.
 
 # SECTION: CONSTANTS
 
+ADJECTIVES = frozenset(
+    'big small large tiny tall short young old fast slow happy hungry curious '
+    'famous mortal alive dead smart kind brave strong weak quiet loud'.split(),
+)
+RELATIONAL_VERBS = {
+    verb + 's': verb
+    for verb in 'admire chase follow help know like love own see visit'.split()
+} | {'teaches': 'teach', 'watches': 'watch'}
+
 BIOLOGY_PREFIX = 'StdBiology.'
 BIOLOGY_PHRASES = {
     'parent_taxon': 'has parent taxon',
@@ -151,6 +160,27 @@ def biology_sentence(
     return f'{x} {phrase} {y}'
 
 
+def complement(
+    label: str,
+) -> str:
+    """
+    Render a class label after a form of "to be".
+
+    Parameters
+    ----------
+    label : str
+        Class label without an article.
+
+    Returns
+    -------
+    str
+        Bare adjective or noun phrase with an indefinite article.
+    """
+    if label.casefold() in ADJECTIVES:
+        return label.lower()
+    return ('an ' if label[0].lower() in 'aeiou' else 'a ') + label
+
+
 def render(
     atom: tuple[str, str, str],
 ) -> str:
@@ -177,6 +207,13 @@ def render(
         and predicate.removeprefix(BIOLOGY_PREFIX) in BIOLOGY_PHRASES
     ):
         return biology_sentence(predicate, subject, obj, negative)
+    verb = predicate.rsplit('.', 1)[-1]
+    if verb in RELATIONAL_VERBS:
+        phrase = 'does not ' + RELATIONAL_VERBS[verb] if negative else verb
+        return f'{subject} {phrase} {obj}'
+    adjective = obj.rsplit('.', 1)[-1].lower()
+    if predicate == 'isa' and adjective in ADJECTIVES:
+        return f'{subject} is {'not ' if negative else ''}{adjective}'
     if negative:
         return '¬' + render((predicate, subject, obj))
     if predicate == 'isa':

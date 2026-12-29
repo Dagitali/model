@@ -7,7 +7,7 @@ One controlled-English sentence per turn, compiled into native MODEL.
 import re
 from functools import partial
 
-from .advanced import concept, statement
+from .advanced import ADJECTIVE, concept, question, statement
 from .certificates import certificate
 from .lexical import ID, NATURAL
 from .logic.horn import Command, Program
@@ -97,6 +97,24 @@ def translate(
             return 'rule', f'?x is_a {a} ⇒ ?x is_a {b}'
         if kind == 'fact':
             return 'fact', f'{a} is_a {b}'
+    if m := match(rf'Is every ({ID}) ({ADJECTIVE})\?'):
+        return 'theorem', f'?x is_a {concept(m[1])} ⇒ ?x is_a {concept(m[2])}'
+    if m := match(rf'(?:Every|Each) ({ID}) is ({ADJECTIVE})\.'):
+        return 'rule', f'?x is_a {concept(m[1])} ⇒ ?x is_a {concept(m[2])}'
+    adjective = match(
+        rf'(?:Is {ID} (?:not )?{ADJECTIVE}\?|{ID} is (?:not )?{ADJECTIVE}\.)',
+    )
+    if adjective or match(
+        rf'(?:Does {ID} (?:not )?{ID} {ID}\?|{ID} (?:does not )?{ID} {ID}\.)',
+    ):
+        asking = text.endswith('?')
+        action = 'prove' if asking else 'fact'
+        kind, a, b = statement(question(text[:-1]) if asking else text[:-1])
+        sign = '¬' if kind in ('negative', 'deny_relation') else ''
+        if kind in ('relation', 'deny_relation'):
+            return action, f'{sign}{a} has_a {b[0]} {b[1]}'
+        if adjective and kind in ('fact', 'negative'):
+            return action, f'{sign}{a} is_a {b}'
     raise ValueError('Unsupported sentence. Use :help for controlled-English examples.')
 
 
