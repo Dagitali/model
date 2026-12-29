@@ -8,7 +8,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core import vocabulary
+from modellang_core import parse, vocabulary
 
 # SECTION: TESTS
 
@@ -16,12 +16,65 @@ from modellang_core import vocabulary
 class TestVocabulary:
     """Keep localized lookup and validation consistent."""
 
-    def test_dictionary(self: Self) -> None:
-        """Reject non-declaration blocks before attempting to load imports."""
+    @pytest.mark.parametrize(
+        'section',
+        [
+            'imports:\n  a: x.model',
+            'facts:\n  - Jerry is_a Mouse',
+            'rules:\n  size: ?x is_a Mouse ⇒ ?x is_a Small',
+            'axioms:\n  size: ∀ ?x. Mouse(?x) ⇒ Small(?x)',
+        ],
+    )
+    def test_dictionary(
+        self: Self,
+        section: str,
+    ) -> None:
+        """
+        Reject premises and imports before linking the dictionary.
+
+        Parameters
+        ----------
+        section : str
+            Forbidden section following the two header lines.
+        """
         with pytest.raises(ValueError, match='line 3: dictionary files contain'):
-            vocabulary.validate_dictionary(
-                'ontology: T\nversion: 1\nimports:\n  a: x.model',
-            )
+            vocabulary.validate_dictionary('ontology: T\nversion: 1\n' + section)
+
+    @pytest.mark.parametrize(
+        ('entry', 'reason'),
+        [
+            ('source: Worksheet', 'at least one language'),
+            ('en:\n      aliases: rodent', 'preferred label'),
+            ('en:\n      label: mouse\n      rule: small', 'unknown vocabulary field'),
+            ('en:\n      label: mouse\n      aliases: Mouse', 'duplicate synonym'),
+            (
+                'en:\n      label: mouse\n      inflections:\n        bad tag: mice',
+                'invalid inflection name',
+            ),
+            (
+                'en:\n      label: mouse\n      inflections:\n        plural: MOUSE',
+                'duplicate synonym',
+            ),
+        ],
+    )
+    def test_invalid_term(
+        self: Self,
+        entry: str,
+        reason: str,
+    ) -> None:
+        """
+        Reject malformed term metadata before indexing spellings.
+
+        Parameters
+        ----------
+        entry : str
+            Fields for a declared class.
+        reason : str
+            Expected diagnostic fragment.
+        """
+        source = 'ontology: Test\nversion: 1\nclasses:\n  - Mouse\nvocabulary:\n  Mouse:\n    '
+        with pytest.raises(ValueError, match=reason):
+            parse(source + entry)
 
     def test_normalization(self: Self) -> None:
         """Normalize accents and strip articles only for class labels."""
