@@ -153,6 +153,11 @@ normalized meanings are specified in NATURAL_LANGUAGE.md.
   `true` and `false`.  From highest to lowest precedence, the connectives are `¬`, `∧`, `⊕` (exactly
   one operand is true), `∨`, `⇒`, and `⇔`.  Implication associates right.  Other binary connectives
   associate left.  See [Logic] for alternative spellings.
+- Each entry in `predicates` declares a first-order predicate with a nonempty, ordered list of
+  argument types.  Calls must match the declared count.  Class positions take individuals or bound
+  variables.  A true application implies membership in each corresponding class.  Scalar positions
+  take literals of type `Boolean`, `Natural` (including zero), or `PositiveInteger`.  Use
+  `propositions` for names without arguments.  Horn facts and rules retain their existing forms.
 - A formula block uses a closed expression per entry.  A single-line theorem is a formula
   with explicit binders.  Use a structured or tabular theorem for implicit Horn variables.  A
   definition binds its parameter and introduces a fresh class.  Qualified references have one direct

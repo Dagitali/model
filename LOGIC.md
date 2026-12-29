@@ -25,6 +25,7 @@ virtual environment at the repository root.  Run the commands below from that di
   - [Validity, Satisfiability, and Equivalence](#validity-satisfiability-and-equivalence)
   - [Normal Forms](#normal-forms)
 - [Four Kinds of Statement](#four-kinds-of-statement)
+- [Fixed-Arity Predicates](#fixed-arity-predicates)
 - [Operators](#operators)
   - [Compact Grammar](#compact-grammar)
 - [Meaning of a Result](#meaning-of-a-result)
@@ -219,6 +220,46 @@ cannot refer to themselves.  Axioms, lemmas, and theorems require closed formula
 variables.  Give each statement one line.  The order of evaluation is definitions, axioms, lemmas,
 and then theorems, regardless of section order.
 
+## Fixed-Arity Predicates
+
+Declare one type per argument, in order.  In this example the second point lies between the other
+two.  The symmetry axiom exchanges the endpoints and keeps the middle point fixed.
+
+```model
+ontology: Geometry
+version: 1
+
+classes:
+  - Point
+individuals:
+  - A
+  - B
+  - C
+predicates:
+  Between: [Point, Point, Point]
+
+axioms:
+  given: Between(A, B, C)
+  symmetry: ∀ ?x, ?y, ?z. Between(?x, ?y, ?z) ⇒ Between(?z, ?y, ?x)
+
+theorems:
+  reverse: Between(C, B, A)
+  middle: Point(B)
+```
+
+Run `model prove examples/logic/between.model`.  The symmetry axiom proves `reverse`.  The signature
+proves `middle` because every true call implies class membership for its arguments.  Try
+`model infer prove examples/logic/between.model 'Between(A, C, B)'` to see why changing the middle
+point gives `UNKNOWN`.
+
+Replace `Between(C, B, A)` with `Between(C, B)` in the theorem.  MODEL points to that call and
+reports `Between expects 3 arguments, got 2`.  A class position accepts a declared individual or a
+bound variable.  Scalar positions require literals, as in `Reading: [Point, Natural, Boolean]` and
+`Reading(A, 0, true)`.  Use `PositiveInteger` to exclude zero.
+
+Use these predicates in first-order formulas.  Keep using `relations` and `attributes` for binary
+Horn facts, rules, and queries.  Use `propositions` for names with no arguments.
+
 ## Operators
 
 | Meaning | Symbol | Alternatives |
@@ -258,7 +299,7 @@ conjunction = primary, { "∧", primary } ;
 primary     = atom | "(", formula, ")" | "¬", primary
             | ("∀" | "∃"), variable, { ",", variable }, ".", formula ;
 atom        = name | "true" | "false"
-            | name, "(", term, [ ",", term ], ")"
+            | name, "(", term, { ",", term }, ")"
             | term, ("=" | "≠"), term
             | term, "is_a", name | term, [ "has_a" ], name, term ;
 term        = variable | name | numeral | "true" | "false" ;

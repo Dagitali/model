@@ -44,6 +44,103 @@ run_logic = partial(execute, header=BASE)
 # SECTION: TESTS
 
 
+class TestPredicates:
+    """Check fixed arity, positional sorts, and first-order entailment."""
+
+    @pytest.mark.parametrize(
+        ('call', 'error'),
+        [
+            ('R()', 'expects 3 arguments, got 0'),
+            ('R(a, true)', 'expects 3 arguments, got 2'),
+            ('R(a, true, 1, b)', 'expects 3 arguments, got 4'),
+            ('R(false, true, 1)', 'argument 1: expected Logic.A'),
+            ('R(a, b, 1)', 'argument 2: expected Boolean'),
+            ('R(a, false, 0)', 'argument 3: expected PositiveInteger'),
+            ('R(a, true, ?x)', 'argument 3: free variable'),
+            ('R(missing, true, 1)', 'argument 1: missing: expected individual'),
+        ],
+    )
+    def test_arguments(
+        self: Self,
+        call: str,
+        error: str,
+    ) -> None:
+        """
+        Reject an invalid argument list before solver translation.
+
+        Parameters
+        ----------
+        call : str
+            Invalid predicate application.
+        error : str
+            Expected diagnostic fragment.
+        """
+        with pytest.raises(ValueError, match='line 12: R ' + error):
+            parse(
+                BASE + 'predicates:\n  R: [A, Boolean, PositiveInteger]\n'
+                f'axioms:\n  bad: {call}',
+            )
+
+    @pytest.mark.parametrize(
+        ('declaration', 'error'),
+        [
+            ('R: []', 'nonempty list'),
+            ('R: [A,]', 'nonempty list'),
+            ('R: [Missing]', 'expected class'),
+            ('A: [B]', 'already denotes'),
+            ('xor: [B]', 'reserved predicate'),
+        ],
+    )
+    def test_declaration(
+        self: Self,
+        declaration: str,
+        error: str,
+    ) -> None:
+        """
+        Locate invalid signatures at the declaration.
+
+        Parameters
+        ----------
+        declaration : str
+            Invalid predicate declaration.
+        error : str
+            Expected diagnostic fragment.
+        """
+        with pytest.raises(ValueError, match='line 10: .*' + error):
+            parse(BASE + 'predicates:\n  ' + declaration)
+
+    def test_class_constraint(self: Self) -> None:
+        """A true predicate cannot contradict its argument's class."""
+        with pytest.raises(ValueError, match='inconsistent premises'):
+            run_logic("""predicates:
+  Marked: [A]
+axioms:
+  mark: Marked(a)
+  exclude: not A(a)
+""")
+
+    def test_mixed_sorts(self: Self) -> None:
+        """Preserve ordered arguments across serialization and proof."""
+        source = (
+            BASE
+            + """predicates:
+  Flag: [Boolean]
+  Reading: [A, Natural, Boolean, B]
+axioms:
+  flag: Flag(true)
+  reading: Reading(a, 0, true, b)
+theorems:
+  endpoints: A(a) and B(b)
+  witness: ∃ ?x. Reading(?x, 0, true, b) and Flag(true)
+"""
+        )
+        restored = serialize(parse(source))
+        assert dump_ir(parse(restored)) == dump_ir(parse(source))
+        ok, out = execute(restored)
+        assert ok, out
+        assert 'signature Logic.Reading' in out
+
+
 class TestPropositions:
     """Exercise Boolean entailment without introducing any individuals."""
 

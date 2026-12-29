@@ -10,7 +10,7 @@ analogyPlan = "ontology", ":", id, NL, "version", ":", version, NL,
               "map", block, correspondence, { correspondence }, DEDENT,
               [ "theorems", block, "-", id, NL, { "-", id, NL }, DEDENT ], DEDENT ;
 correspondence = id, ":", id, NL ;
-section = header | imports | classes | individuals | propositions | signatures | hierarchy
+section = header | imports | classes | individuals | propositions | predicates | signatures | hierarchy
         | properties | assertions | implications | queries | table | formulas
         | values | finiteMap | symbols | algebra | strategies | vocabulary | identity | provenance | uncertain | symbolic
         | timeline | intervals | ordering | temporal | contexts | scopedProofs | spatial
@@ -302,6 +302,8 @@ slot = id, ":", ("Natural" | "PositiveInteger" | "Boolean"), NL ;
 fixedValue = id, ":", ("true" | "false" | digits), NL ;
 propositions = "propositions", block, proposition, { proposition }, DEDENT ;
 proposition = "-", id, NL ;
+predicates = "predicates", block, predicate, { predicate }, DEDENT ;
+predicate = id, ":", "[", ref, { ",", ref }, "]", NL ;
 individuals = "individuals", block, individual, { individual }, DEDENT ;
 individual = "-", id, NL ;
 signatures = ("attributes" | "relations"), block, signature, {signature}, DEDENT ;
@@ -343,7 +345,7 @@ implication = disjunction, [ "⇒", implication ] ;
 disjunction = exclusive, { "∨", exclusive } ;
 exclusive = conjunction, { "⊕", conjunction } ;
 conjunction = primary, { "∧", primary } ;
-primary = ref | "true" | "false" | term, ("=" | "≠"), term | ref, "(", term, [",", term], ")"
+primary = ref | "true" | "false" | term, ("=" | "≠"), term | ref, "(", term, {",", term}, ")"
         | term, "is_a", ref | term, ["has_a"], ref, term
         | "(", formula, ")" | "¬", primary
         | quantifier, variable, {",",variable}, ".", formula ;
