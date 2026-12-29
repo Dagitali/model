@@ -147,6 +147,18 @@ local declaration.  Local imports see open, unsaved buffers.  Definitions, refer
 edits use the URI the editor supplied for each open file, even when the path contains a symbolic
 link.  Standard modules and locked package sources are resolved from disk.
 
+Open the [cell workspace] and append the following block.
+
+```text
+facts:
+  - Sample is_a Cell
+```
+
+The Problems panel flags `Cell` and lists `Biology.Cell` and `Spreadsheet.Cell`.  Request completion
+at `Cell` and choose the intended class.  The replacement qualifies the reference.  Go to Definition
+then opens that dictionary's declaration.  Changes to open local dictionaries update the choices
+before saving.  Native source still requires the prefix even when only one import matches.
+
 For the project example, run `model sync projects/lesson --frozen --offline` from the source root
 before opening `projects/lesson/src/main.model`.  Use `model lock projects/lesson` after intentional
 edits to the lesson.  The server does not change locks, fetch packages, or invoke AI adapters.
@@ -191,6 +203,7 @@ workspace.
 [extension requirements]: editors/vscode/README.md#requirements
 [transfer.model]: examples/analogy/transfer.model
 [geometry.model]: examples/construct/geometry.model
+[cell workspace]: examples/language/cells/workspace.model
 [propositions.model]: examples/logic/propositions.model
 [gallery.model]: examples/modules/gallery.model
 [negation.model]: examples/negation.model

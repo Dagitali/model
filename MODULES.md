@@ -93,8 +93,9 @@ Use `geo.Square` to reference the exported Square class.  Use `cat.Sample cat.co
 imported individual to a local one.  Modules export declared classes, individuals, attributes,
 relations, propositions, and fixed-arity predicates.  For example, importing
 `examples/logic/between.model` as `g` makes `g.Between(g.A, g.B, g.C)` available in formulas.  Only
-direct imports are addressable.  Names without a prefix are local.  MODEL does not search imports
-for unqualified names.  A reference contains at most one dot.  Rule names and query labels are local
+direct imports are addressable.  Names without a prefix bind only to local declarations.  If a name
+is missing, MODEL can suggest qualified terms from directly imported dictionaries.  It never selects
+an import implicitly.  A reference contains at most one dot.  Rule names and query labels are local
 to a module.
 
 Use a [standard import] such as `geo: std.geometry` for a bundled ontology or a [package import] for
