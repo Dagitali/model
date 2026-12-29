@@ -70,6 +70,30 @@ class TestRepl(ReplSuite, FileSuite):
         assert 'UNKNOWN' in result
         assert 'PROVED' not in result
 
+    def test_grammatical_predicates(self: Self) -> None:
+        """Explain adjective rules and preserve the direction of verbs."""
+        self.send('Jerry is a mouse.')
+        assert 'UNKNOWN' in self.send('Is Jerry small?')
+        self.send('All mice are small.')
+        result = self.send('Is Jerry small?', 'Why?')
+        assert 'PROVED' in result
+        assert 'Every mouse is small.' in result
+        assert 'Therefore Jerry is small.' in result
+        assert 'a small' not in result
+        assert 'UNKNOWN' in self.send('Is every small thing a mouse?')
+        self.send('No mouse is large.')
+        assert 'Therefore Jerry is not large.' in self.send('Is Jerry large?', 'Why?')
+        self.send('Tom chases Jerry.')
+        assert 'Therefore Tom chases Jerry.' in self.send(
+            'Does Tom chase Jerry?',
+            'Why?',
+        )
+        assert 'UNKNOWN' in self.send('Does Jerry chase Tom?')
+        self.send('Tom does not teach Jerry.')
+        result = self.send('Does Tom teach Jerry?', 'Why?')
+        assert 'DISPROVED' in result
+        assert 'Therefore Tom does not teach Jerry.' in result
+
     def test_graph(self: Self) -> None:
         """Display the current graph."""
         out = self.path.with_suffix('.html')

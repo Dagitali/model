@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, Self, TypedDict, TypeGuard
 
 from .lexical import ID, NATURAL
 from .logic.proofs.prover import Prover
+from .rendering import complement
 from .source_syntax import CURRENT_HEADERS, tree
 from .source_syntax import Node as Node
 from .syntax import Facts, append_section, parse, serialize
@@ -287,7 +288,9 @@ class Lexicon:
         mode = 'ask' if ask else 'fact'
         if ask:
             quantified = re.fullmatch(
-                r'es cada (.+?) (un(?:a)? .+)' if es else r'is every (.+?) (an? .+)',
+                r'es cada (.+?) (un(?:a)? .+)'
+                if es
+                else r'is every (.+?) (an? .+|\S+)',
                 body,
                 re.I,
             )
@@ -427,7 +430,7 @@ class Lexicon:
         if p == 'isa':
             b = self.label(y, 'class')
             if not re.match(r'^(?:un|una) ' if es else r'^(?:a|an) ', b, re.I):
-                b = ('un ' if es else 'an ' if b[0].casefold() in 'aeiou' else 'a ') + b
+                b = 'un ' + b if es else complement(b)
             if mode == 'ask_all':
                 return a + ' ' + b + '?'
             if ask:

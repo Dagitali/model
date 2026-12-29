@@ -1,0 +1,5 @@
+All mice are small.
+Jerry is a mouse.
+Is Jerry small?
+Tom chases Jerry.
+Does Tom chase Jerry?

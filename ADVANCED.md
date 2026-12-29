@@ -44,10 +44,36 @@ and the class-description grammar.
 
 ## Writing Statements
 
-End each sentence with a period.  Names use single identifiers.  The grammar accepts multiple
-sentences per line.  It capitalizes the first letter of class names and preserves individual names.
-Use ordinary singular nouns for predictable spelling.  Plurals use simple suffix rules and a small
-list of irregular forms including people and children.  Check specialized vocabulary with --report.
+End assertions with a period and questions with a question mark.  Names use single identifiers.  The
+grammar accepts multiple sentences per line.  It capitalizes the first letter of class names and
+preserves individual names.  Use ordinary singular nouns for predictable spelling.  Plurals use
+simple suffix rules and a small list of irregular forms including mice, geese, people, children,
+men, women, teeth, feet, and oxen.  Check specialized vocabulary with `--report`.
+
+Try `model understand examples/advanced/mice.txt --report` to inspect the source sentences and
+`model prove examples/advanced/mice.model` to check the two goals.
+
+```text
+All mice are small.
+Jerry is a mouse.
+Is Jerry small?
+Tom chases Jerry.
+Does Tom chase Jerry?
+```
+
+The first question asks whether `Small(Jerry)` follows.  It adds no assertion.  Removing the first
+sentence leaves the answer unknown.  The second question preserves the order of the arguments.  “Tom
+chases Jerry” gives no evidence that Jerry chases Tom.
+
+The controlled adjectives are big, small, large, tiny, tall, short, young, old, fast, slow, happy,
+hungry, curious, famous, mortal, alive, dead, smart, kind, brave, strong, weak, quiet, and loud.
+They denote classes and appear without an article after “is.”
+
+Use admire, chase, follow, help, know, like, love, own, see, teach, visit, or watch after “does” or
+“does not.” Use the third-person form in assertions, as in “Tom watches Jerry.” The passage compiler
+declares a directed relation with `EnglishEntity` as its domain and range and records the assertion
+as an axiom.  It reserves this class name in passages that use relational verbs.  Name the object
+explicitly.  Decoding may express a question as a “Prove that” goal.
 
 Each of these sentences produces the same program when the ontology name is held fixed.
 

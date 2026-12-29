@@ -15,6 +15,8 @@ classes:
   - Teacher
   - Event
   - Object
+  - Mouse
+  - Small
 
 attributes:
   sides:
@@ -37,6 +39,11 @@ relations:
     range: Student
 
 vocabulary:
+  Mouse:
+    en: mouse | mice
+    es: un ratón | ratones
+  Small:
+    en: small
   Square:
     en: square | squares | regular quadrilateral | regular quadrilaterals
     es: un cuadrado | cuadrados | cuadrilátero regular | cuadriláteros regulares

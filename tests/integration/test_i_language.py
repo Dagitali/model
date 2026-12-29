@@ -94,6 +94,16 @@ class TestLanguage(SubtestSuite):
         with pytest.raises(ValueError, match='changed an already understood'):
             suggest('S is a square.', 'en', overwrite)
 
+    def test_adjectives(self: Self) -> None:
+        """Render the irregular plural and adjective through the dictionary."""
+        text = 'All mice are small.\nJerry is a mouse.\nIs Jerry small?'
+        model = compile_text(text)
+        english = render_text(model, 'en')
+        assert 'Every mouse is small.' in english
+        assert 'Is Jerry small?' in english
+        assert compile_text(english) == model
+        assert 'PROVED' in cli_output('prove', '-', source=model)
+
     def test_aliases_and_order(self: Self) -> None:
         """Resolve aliases independently of declaration order."""
         assert compile_text(

@@ -10,7 +10,7 @@ import re
 from collections.abc import Sequence
 from typing import Any
 
-from .rendering import DOMAIN_PREFIXES, render
+from .rendering import DOMAIN_PREFIXES, RELATIONAL_VERBS, complement, render
 
 # SECTION: FUNCTIONS
 
@@ -38,24 +38,6 @@ def explain(
         Explanation in the selected format.
     """
 
-    def article(
-        noun: str,
-    ) -> str:
-        """
-        Prefix a noun with the appropriate indefinite article.
-
-        Parameters
-        ----------
-        noun : str
-            Noun requiring an indefinite article.
-
-        Returns
-        -------
-        str
-            Noun with its article.
-        """
-        return ('an ' if noun[0] in 'aeiou' else 'a ') + noun
-
     def show(
         a: Sequence[str],
     ) -> str:
@@ -73,8 +55,10 @@ def explain(
             Readable relationship or membership.
         """
         p, x, y = a
-        if level != 'formal' and p.removeprefix('¬').startswith(
-            DOMAIN_PREFIXES,
+        predicate = p.removeprefix('¬')
+        if level != 'formal' and (
+            predicate.startswith(DOMAIN_PREFIXES)
+            or predicate.rsplit('.', 1)[-1] in RELATIONAL_VERBS
         ):
             return render(
                 (
@@ -119,7 +103,7 @@ def explain(
 
         if p == 'isa':
             noun = word(y).lower()
-            return f'{word(x)} is ' + article(noun)
+            return f'{word(x)} is ' + complement(noun)
         return f'{word(x)} has {word(p)} {word(y)}'
 
     out = []

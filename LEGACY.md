@@ -61,6 +61,11 @@ names, and P denotes a role.  Use a or an for the article.
 | Accepted template | Output form |
 | --- | --- |
 | X is a C. | X is a C. |
+| All mice are small. | rule english_N: if ?x is a mouse then ?x is a small. |
+| Jerry is small. | Jerry is a small. |
+| Is Jerry small? | prove Jerry is a small. |
+| Tom chases Jerry. | Tom has chases Jerry. |
+| Does Tom chase Jerry? | prove Tom has chases Jerry. |
 | X has P Y. | X has P Y. |
 | Every C is a D. | rule english_N: if ?x is a C then ?x is a D. |
 | Every C has P Y. | rule english_N: if ?x is a C then ?x has P Y. |
@@ -72,7 +77,7 @@ universal property sentence Y is the same named value for every member of C.  Us
 multiword symbols.  Keep class spelling consistent across sentences.
 
 Decoding preserves the logical content of this subset.  It groups facts, rules, and questions, drops
-labels, comments, and the header, and chooses an article by initial vowel letter.  It rejects
+labels, comments, and the header, and omits the article for recognized adjectives.  It rejects
 unsupported structures including SELECT and theorem.  Encoding rejects unsupported sentence forms.
 A syntactically valid symbol carries only the meaning assigned by the ontology.  No pronoun
 resolution, synonym inference, unit conversion, or word sense disambiguation is performed.
