@@ -102,7 +102,7 @@ def _logic(
         if not (
             'propositions' in facts.schema or 'predicate_types' in facts.schema
         ) and not re.search(
-            r'\b(true|false)\b',
+            r'[∀∃(=≠]|\b(?:true|false|forall|exists)\b',
             arg,
         ):
             raise

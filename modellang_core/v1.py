@@ -145,7 +145,7 @@ def ask(
     Parameters
     ----------
     goal : str
-        One ground atom, propositional formula, or declared predicate call
+        One ground atom, propositional formula, or closed first-order formula
         on a single line without comments.
     source : str, optional
         Ontology text. Supply exactly one of source and file.
