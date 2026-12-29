@@ -1,0 +1,22 @@
+ontology: Example
+version: 1
+
+classes:
+  - EnglishEntity
+  Mouse:
+    is: Small
+  - Small
+relations:
+  chases:
+    domain: EnglishEntity
+    range: EnglishEntity
+individuals:
+  - Jerry
+  - Tom
+facts:
+  - Jerry instance_of Mouse
+axioms:
+  axioms_1: chases(Tom, Jerry)
+prove:
+  - Jerry instance_of Small
+  - Tom has_a chases Jerry
