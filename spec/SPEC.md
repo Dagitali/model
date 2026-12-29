@@ -162,6 +162,11 @@ normalized meanings are specified in NATURAL_LANGUAGE.md.
   with explicit binders.  Use a structured or tabular theorem for implicit Horn variables.  A
   definition binds its parameter and introduces a fresh class.  Qualified references have one direct
   import prefix.  Rule labels and formula labels must be distinct.
+- A class restriction applies to every variable in its binder.  Interpret `∀ ?x: C. F` as
+  `∀ ?x. C(?x) ⇒ F` and `∃ ?x: C. F` as `∃ ?x. C(?x) ∧ F`.  The class may be imported.  Unique
+  existence (`∃!` or `exists!`) binds one variable.  It requires a witness satisfying the body and
+  any restriction, and every such witness must equal it.  These quantifiers range over individuals,
+  including unnamed ones.
 - The parser tries first-order syntax, then mathematical syntax where supported.  Use one fragment
   per expression.  The usual ASCII aliases are given in the logic and mathematics references.  Use
   parentheses instead of chained comparisons.  Mathematical binders scope to the right.

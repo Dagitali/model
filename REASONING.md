@@ -82,7 +82,7 @@ flowchart TD
 
 | Engine | Operation | Example expression |
 | --- | --- | --- |
-| `logic` | prove a ground claim, predicate call, or propositional formula, or select rows | `Tile is_a Square`, `P and Q`, or `?x where ?x is_a Square` |
+| `logic` | prove a ground claim, quantified formula, predicate call, or propositional formula, or select rows | `Tile is_a Square`, `P and Q`, or `?x where ?x is_a Square` |
 | `modal` | prove at a world, including agent knowledge and belief | `Bob knows Raining` |
 | `probability` | prove or evaluate probabilities and distribution statistics | `probability(Sunny)` |
 | `information` | prove or evaluate information measures | `entropy(Sunny)` |

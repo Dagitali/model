@@ -117,5 +117,20 @@ theorems:
         assert ok, out
         assert 'PROVED theorem Root.distinct' in out
 
+    def test_quantified_imports(self: Self) -> None:
+        """Ask about imported classes with and without an equality premise."""
+        example = (EXAMPLES / 'logic/quantifiers.model').read_text(encoding='utf8')
+        library = self.root / 'mice.model'
+        library.write_text(example, encoding='utf8')
+        self.path.write_text(
+            'ontology: Root\nversion: 1\nimports:\n  m: mice.model\n',
+            encoding='utf8',
+        )
+        assert v1.ask('m.Small(m.Jerry)', file=self.path)['status'] == 'PROVED'
+        goal = 'exists! ?x: m.Mouse. m.Small(?x)'
+        assert v1.ask(goal, file=self.path)['status'] == 'PROVED'
+        library.write_text(example.partition('  at_most_one:')[0], encoding='utf8')
+        assert v1.ask(goal, file=self.path)['status'] == 'UNKNOWN'
+
 
 # !SECTION

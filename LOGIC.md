@@ -26,6 +26,7 @@ virtual environment at the repository root.  Run the commands below from that di
   - [Normal Forms](#normal-forms)
 - [Four Kinds of Statement](#four-kinds-of-statement)
 - [Fixed-Arity Predicates](#fixed-arity-predicates)
+- [Restricted Quantifiers and Unique Existence](#restricted-quantifiers-and-unique-existence)
 - [Operators](#operators)
   - [Compact Grammar](#compact-grammar)
 - [Meaning of a Result](#meaning-of-a-result)
@@ -260,12 +261,54 @@ bound variable.  Scalar positions require literals, as in `Reading: [Point, Natu
 Use these predicates in first-order formulas.  Keep using `relations` and `attributes` for binary
 Horn facts, rules, and queries.  Use `propositions` for names with no arguments.
 
+## Restricted Quantifiers and Unique Existence
+
+Run `model prove examples/logic/quantifiers.model` to prove that Jerry is small and that exactly one
+mouse is small.
+
+```model
+ontology: Mice
+version: 1
+
+classes:
+  - Mouse
+  - Small
+individuals:
+  - Jerry
+
+axioms:
+  size: ∀ ?x: Mouse. Small(?x)
+  witness: Mouse(Jerry)
+  at_most_one: ∀ ?x, ?y: Mouse. ?x = ?y
+
+theorems:
+  instance: Small(Jerry)
+  some: ∃ ?x: Mouse. Small(?x)
+  exactly_one: ∃! ?x: Mouse. Small(?x)
+```
+
+A universal restriction means “if this individual is a mouse, then it is small.” An existential
+restriction requires an individual that is both a mouse and small.  With no mice, the universal
+statement holds and the existential statement fails.
+
+The restriction after a list applies to every variable in that list.  Here `at_most_one` says that
+any two mice are equal.  Together with `witness` and `size`, this proves `exactly_one`.  Remove
+either `witness` or `at_most_one` and the result becomes `UNKNOWN`.  Jerry could be the only named
+mouse while another mouse remains unnamed.  Two names alone also need not denote different
+individuals.
+
+Use `∃! ?x. Mouse(?x)` for exactly one mouse or `∃! ?x: Mouse. Small(?x)` for exactly one small
+mouse.  The latter allows other mice that are not small.  Unique existence binds one variable.  Nest
+quantifiers to express a separate uniqueness requirement for each individual.
+
 ## Operators
 
 | Meaning | Symbol | Alternatives |
 | --- | --- | --- |
 | Universal | ∀ ?x. | forall ?x. |
 | Existential | ∃ ?x. | exists ?x. |
+| Unique existence | ∃! ?x. | exists! ?x. |
+| Class restriction | ?x: C | ?x ∈ C, ?x in C, ?x element_of C |
 | Equal | = | |
 | Unequal | ≠ | != |
 | Negation | ¬ | not |
@@ -297,7 +340,9 @@ disjunction = exclusive, { "∨", exclusive } ;
 exclusive   = conjunction, { "⊕", conjunction } ;
 conjunction = primary, { "∧", primary } ;
 primary     = atom | "(", formula, ")" | "¬", primary
-            | ("∀" | "∃"), variable, { ",", variable }, ".", formula ;
+            | ("∀" | "∃"), variable, { ",", variable }, [ restriction ], ".", formula
+            | "∃!", variable, [ restriction ], ".", formula ;
+restriction = (":" | "∈" | "in" | "element_of"), name ;
 atom        = name | "true" | "false"
             | name, "(", term, { ",", term }, ")"
             | term, ("=" | "≠"), term

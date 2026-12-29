@@ -40,6 +40,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Restrict universal and existential quantifiers to a class.  Use `∃!` or `exists!` to prove that
+  exactly one individual satisfies a formula.
 - Declare fixed-arity predicates with ordered argument types in first-order formulas.  MODEL checks
   each argument and locates calls with the wrong argument count.
 
