@@ -157,6 +157,14 @@ def error(
         )
     raw = lines[number - 1] if 1 <= number <= len(lines) else ''
     offset = raw.find(token) if token else -1
+    if arity := re.search(r'([\w.]+) expects \d+ arguments?, got (\d+)', msg):
+        # A formula may contain a valid call before the offending one.
+        pattern = rf'(?<![\w.]){re.escape(arity[1])}\s*\(([^()]*)\)'
+        for call in re.finditer(pattern, raw):
+            count = call[1].count(',') + 1 if call[1].strip() else 0
+            if count == int(arity[2]):
+                offset = call.start()
+                break
     if '\t' in raw and 'two spaces' in msg:
         offset = raw.index('\t')
     if offset < 0:

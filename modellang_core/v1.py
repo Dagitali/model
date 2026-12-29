@@ -140,13 +140,13 @@ def ask(
     file: str | Path | None = None,
 ) -> AskResult:
     """
-    Check whether a ground atom or propositional formula follows.
+    Check whether an atom or logical formula follows.
 
     Parameters
     ----------
     goal : str
-        One ground atom or propositional formula on a single line without
-        comments.
+        One ground atom, propositional formula, or declared predicate call
+        on a single line without comments.
     source : str, optional
         Ontology text. Supply exactly one of source and file.
     file : str or Path, optional

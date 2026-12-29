@@ -116,6 +116,7 @@ def build(
         n for kind, n, _ in meta.get('formulas', []) if kind in ('axiom', 'definition')
     )
     unsupported.extend(meta.get('propositions', ()))
+    unsupported.extend(meta.get('predicate_types', ()))
     unsupported.extend(meta.get('mathematics', {}))
     unsupported.extend(meta.get('uncertain', {}))
     if unsupported and not project:

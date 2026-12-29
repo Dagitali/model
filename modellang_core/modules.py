@@ -220,6 +220,10 @@ def link(
         ),
     )
 
+    predicate_types = {k: v for m in modules for k, v in m.predicate_types.items()}
+    if predicate_types:
+        facts.schema['predicate_types'] = predicate_types
+
     propositions = sorted(
         f'{m.namespace}.{key}'
         for m in modules
