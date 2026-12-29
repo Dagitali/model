@@ -1,0 +1,11 @@
+ontology: Biology
+version: 1
+classes:
+  - Cell
+vocabulary:
+  Cell:
+    en:
+      label: cell
+      aliases: living cell
+      inflections:
+        plural: cells
