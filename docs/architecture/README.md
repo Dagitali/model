@@ -83,9 +83,10 @@ tokens.  The standalone kernel keeps its own validation rules.
 checks operand types across premises and goals.  `math.symbolic` supplies the patterns and
 translates bound constraints into solver terms.  `logic.proofs.solver` checks both polarities of
 context and temporal claims and recovers sorted support labels for those checks, the first-order
-prover, and the modal checker.  The latter two retain their own countermodel handling.  Architecture
-tests reject direct, indirect, and deferred imports from the translator or solver helpers into proof
-orchestration.
+prover, and the modal checker.  The prover and proof search share `instantiate`, `open_universal`,
+and `countermodel` to explain rule applications and show counterexamples.  The modal checker builds
+its own witnesses from the frame.  Architecture tests reject direct, indirect, and deferred imports
+from the translator or solver helpers into proof orchestration.
 
 `parsing.ExpressionParser` scans tokens and groups operators by precedence and associativity.  The
 formula, mathematics, and modal parsers use `TreeParser` to build tuples.  The Lean reader renders

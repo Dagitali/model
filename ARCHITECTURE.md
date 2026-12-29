@@ -53,12 +53,14 @@ flowchart LR
 | Package storage | Validate dependency locks and write project-local files | [package storage] |
 | Validation | Replay derived facts, enforce schema constraints, and check premise consistency | [validation] |
 | Engine selection | Validate requests and select compatible engines | [routing] |
-| Reasoning | Execute requests and evaluate proof obligations | [reasoning], [logic], [prover], [proof search], [strategies] |
+| Reasoning | Execute requests and evaluate proof obligations | [reasoning], [logic], [prover], [proof search], [solver helpers], [strategies] |
 | Propositional logic | Enumerate assignments, compare formulas, and explain arguments | [truth tables], [arguments] |
 | Evidence | Render signed atoms and adapt engine results for the SDK, CLI, and REPL | [atom rendering], [evidence] |
 | Proof verification | Encode certificates and independently check supported proofs | [certificates], [kernel] |
 | Request handling | Validate client inputs, bind questions, and execute checked programs | [client requests], [execution] |
 | Public interfaces | Dispatch commands and expose versioned results | [CLI], [Python v1], [Node SDK] |
+| Controlled language | Load vocabulary, translate statements, and compile passages | [lexicon], [translation], [passages] |
+| Interactive tools | Resolve references, explain commands, and construct proofs in the shell and editor | [shell], [shell help], [discourse], [proof sessions], [workbench] |
 | Editing | Track open documents and answer language service requests | [server], [editor], [extension] |
 
 ## Execution Flow
@@ -150,17 +152,25 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [editor]: modellang_core/editor.py
 [evidence]: modellang_core/evidence.py
 [execution]: modellang_core/execution.py
+[proof sessions]: modellang_core/interactive/construct.py
+[discourse]: modellang_core/interactive/discourse.py
+[shell]: modellang_core/interactive/repl.py
+[shell help]: modellang_core/interactive/repl_help.py
 [kernel]: modellang_core/kernel.py
 [token patterns]: modellang_core/lexical.py
 [arguments]: modellang_core/logic/arguments.py
 [logic]: modellang_core/logic/horn.py
 [prover]: modellang_core/logic/proofs/prover.py
 [proof search]: modellang_core/logic/proofs/search.py
+[solver helpers]: modellang_core/logic/proofs/solver.py
 [strategies]: modellang_core/logic/proofs/strategies.py
 [truth tables]: modellang_core/logic/truth_tables.py
 [module loading]: modellang_core/module_loading.py
 [module syntax]: modellang_core/module_syntax.py
 [modules]: modellang_core/modules.py
+[lexicon]: modellang_core/natural_language/lexicon.py
+[passages]: modellang_core/natural_language/passages.py
+[translation]: modellang_core/natural_language/translation.py
 [package storage]: modellang_core/package_storage.py
 [packages]: modellang_core/packages.py
 [protocol]: modellang_core/protocol.py
@@ -174,6 +184,7 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [Python v1]: modellang_core/v1.py
 [validation]: modellang_core/validation.py
 [vocabulary]: modellang_core/vocabulary.py
+[workbench]: modellang_core/workbench.py
 [Node SDK]: sdk/node/README.md
 [specification]: spec/SPEC.md
 [test layout]: tests/README.md

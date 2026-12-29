@@ -63,9 +63,9 @@ cases.  Algebra and expressions shared integration scenarios at the integration 
 | `tests/unit/test_u_computer_science.py` | `tests/unit/tech/test_u_computer_science.py` | 1 |
 | `tests/integration/test_i_computer_science.py` | `tests/integration/tech/test_i_computer_science.py` | 26 |
 
-The next math moves preserve the root exports.  The existing induction suite exercises parsing,
-proof reports, storage, and the CLI, so its 44 cases now run as integration tests.  Focused unit
-tests cover polynomial translation separately.
+The subsequent math moves preserved the root exports.  The existing induction suite exercises
+parsing, proof reports, storage, and the CLI, so its 44 cases now run as integration tests.  Focused
+unit tests cover polynomial translation separately.
 
 | Original path | Destination | Test coverage |
 | --- | --- | --- |
@@ -104,10 +104,10 @@ solver replay to the same per-goal budget for proofs and refutations.  Exhaustio
 leaves the status `UNKNOWN` and the steps and selected premises empty.
 
 The four proof implementations and their matching unit and integration suites moved from `logic/`
-into `logic/proofs/`.  The initializer loads no engines.  Search calls the prover and builds
-strategies.  The prover uses solver helpers and strategy plans.  Strategies depend on the
-`ProofContext` protocol for solver state, premise tracking, and obligation checks.  Horn closure,
-formula parsing, and truth tables remain directly under `logic/`.  Use
+into `logic/proofs/`.  The initializer loads no engines.  Search and the prover share solver helpers
+for universal instantiation and countermodel evidence.  Both use strategy plans.  Strategies depend
+on the `ProofContext` protocol for solver state, premise tracking, and obligation checks.  Horn
+closure, formula parsing, and truth tables remain directly under `logic/`.  Use
 `from modellang_core import search_proofs` for bounded search.
 
 Horn snapshot comparisons moved from `modellang_core/revision.py` to
@@ -140,7 +140,9 @@ event loop.  Conversation parsing and learning stay at the root for shared clien
 
 The first column records current imports.  The second gives a representative name used by a
 consumer.  Direct internal dependencies and reverse imports include function-local and type-only
-imports.  The CLI registry and resource files require separate checks.
+imports.  The table summarizes consumers of Horn logic and the prover.  Qualified names distinguish
+adapters from engines and expression helpers from shared modules.  The CLI registry and resource
+files require separate checks.
 
 | Existing import | Example name | Imports | Imported by |
 | --- | --- | --- | --- |
@@ -151,15 +153,15 @@ imports.  The CLI registry and resource files require separate checks.
 | `modellang_core.logic.arguments` | `explain_arguments` | `syntax`, `truth_tables` | `certificates` |
 | `modellang_core.logic.contexts` | `evaluate` | `lexical`, `parsing`, `solver`, `source_syntax` | `declarations` |
 | `modellang_core.logic.formulas` | `Parser` | `expressions`, `lexical`, `modules`, `parsing`, `source_syntax` | `analogy`, `declarations`, `discovery`, `module_syntax`, `modules`, `reasoning`, `truth_tables` |
-| `modellang_core.logic.frames` | `validate_frame` | `kernel`, `lexical`, `modules`, `parsing`, `source_syntax`, `syntax`, `temporal` | `modal`, `natural_language.modal`, `module_syntax`, `modules` |
+| `modellang_core.logic.frames` | `validate_frame` | `kernel`, `lexical`, `modules`, `parsing`, `source_syntax`, `syntax`, `temporal` | `logic.modal`, `natural_language.modal`, `module_syntax`, `modules` |
 | `modellang_core.logic.fuzzy` | `grade` | `commands`, `contracts`, `horn`, `kernel`, `lexical`, `numeric_syntax`, `routing`, `source_syntax`, `validation` | `modules`, `reasoning`, CLI registry |
 | `modellang_core.logic.horn` | `close` | `lexical`, `rendering` | Package exports, domain modules, and shared engines |
 | `modellang_core.logic.inference` | `extend` | `horn` | `database`, `migration` |
-| `modellang_core.logic.modal` | `Checker` | `frames`, `kernel`, `lexical`, `parsing`, `solver` | `database`, `natural_language.modal`, `modules`, `probability`, `reasoning` |
+| `modellang_core.logic.modal` | `Checker` | `frames`, `kernel`, `lexical`, `parsing`, `solver` | `database`, `natural_language.modal`, `modules`, `math.probability`, `reasoning` |
 | `modellang_core.logic.proofs.prover` | `Prover` | `expressions.evaluation`, `horn`, `rendering`, `solver`, `source_syntax`, `strategies`, `symbolic`, `syntax` | Validation, execution, and proof consumers |
 | `modellang_core.logic.revision` | `Snapshot` | `horn`, `kernel`, `learning`, `search`, `syntax`, `validation` | `repl` |
-| `modellang_core.logic.proofs.search` | `search_proofs` | `horn`, `prover`, `rendering`, `strategies`, `validation` | Package exports, `analogy`, `conversation`, `database`, `execution`, `explorer`, `revision`, `search_cli` |
-| `modellang_core.logic.proofs.solver` | `check_claim` | None | `contexts`, `modal`, `prover`, `temporal` |
+| `modellang_core.logic.proofs.search` | `search_proofs` | `horn`, `prover`, `rendering`, `solver`, `strategies`, `validation` | Package exports, `analogy`, `conversation`, `database`, `execution`, `explorer`, `revision`, `search_cli` |
+| `modellang_core.logic.proofs.solver` | `check_claim` | None | `contexts`, `logic.modal`, `prover`, `search`, `temporal` |
 | `modellang_core.logic.proofs.strategies` | `build` | `expressions`, `expressions.evaluation`, `kernel`, `modules`, `syntax` | `declarations`, `execution`, `prover`, `search` |
 | `modellang_core.logic.truth_tables` | `truth_table` | `commands`, `formulas`, `syntax`, `validation` | `arguments`, `certificates`, CLI registry |
 | `modellang_core.math.algebra` | `polynomial` | `expressions.parser`, `kernel`, `lexical`, `modules`, `parsing`, `source_syntax` | `declarations` |
@@ -170,9 +172,9 @@ imports.  The CLI registry and resource files require separate checks.
 | `modellang_core.math.expressions.structures` | `Table` | `kernel` | `expressions.evaluation`, `expressions.validation` |
 | `modellang_core.math.expressions.validation` | `setup` | `expressions.evaluation`, `expressions.parser`, `expressions.structures`, `integers`, `kernel`, `lexical`, `modules`, `routing`, `source_syntax` | `declarations` |
 | `modellang_core.math.induction` | `collect` | `kernel`, `lexical`, `sequences` | `modules` |
-| `modellang_core.math.information` | `entropy` | `commands`, `horn`, `kernel`, `lexical`, `numeric_syntax`, `probability`, `routing`, `source_syntax`, `validation` | `probability` |
+| `modellang_core.math.information` | `entropy` | `commands`, `horn`, `kernel`, `lexical`, `numeric_syntax`, `math.probability`, `routing`, `source_syntax`, `validation` | `math.probability` |
 | `modellang_core.math.integers` | `compute` | No internal imports | `expressions.evaluation`, `expressions.parser`, `expressions.validation` |
-| `modellang_core.math.probability` | `Engine` | `causal`, `contracts`, `information`, `kernel`, `lexical`, `modal`, `modules`, `numeric_syntax`, `routing`, `source_syntax` | `database`, `editor`, `information`, `modules`, `natural_language.probability`, `query`, `reasoning` |
+| `modellang_core.math.probability` | `Engine` | `causal`, `contracts`, `information`, `kernel`, `lexical`, `logic.modal`, `modules`, `numeric_syntax`, `routing`, `source_syntax` | `database`, `editor`, `information`, `modules`, `natural_language.probability`, `query`, `reasoning` |
 | `modellang_core.math.sequences` | `patterns` | No internal imports | `discovery`, `induction` |
 | `modellang_core.math.symbolic` | `formula` | `lexical` | `declarations`, `passages`, `prover` |
 | `modellang_core.natural_language.concepts` | `encode` | `concepts`, `horn`, `lexical`, `syntax`, `translation`, `validation` | Package exports, `cli` |
