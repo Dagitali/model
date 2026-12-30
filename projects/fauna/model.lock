@@ -1,0 +1,16 @@
+{
+  "format": "MODEL-packages/1",
+  "packages": {
+    "fauna": {
+      "commit": "",
+      "dependencies": {},
+      "kind": "dictionary",
+      "namespace": "Fauna",
+      "publisher": "nature-museum",
+      "sha256": "dbe6e653ebc9e9f74c8b88c9265d2eaad128c9801e99c2ebd1b93126a35f1c86",
+      "version": "1.0.0"
+    }
+  },
+  "root": "fauna",
+  "standard": {}
+}
