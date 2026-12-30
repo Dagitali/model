@@ -89,7 +89,9 @@ class Package:
         require(
             set(data) <= {'package', 'dependencies'}
             and isinstance(info, dict)
-            and set(info)
+            and (
+                set(info) - {'license', 'attribution'} if 'kind' in info else set(info)
+            )
             in (
                 {'name', 'version'},
                 {'name', 'version', 'kind', 'publisher'},
@@ -97,6 +99,18 @@ class Package:
             'expected [package] name and version',
         )
         self.publisher: str | None = info.get('publisher')
+        self.license: str | None = info.get('license')
+        self.attribution: str | None = info.get('attribution')
+        for key in ('license', 'attribution'):
+            if key in info:
+                value = info[key]
+                require(
+                    isinstance(value, str)
+                    and value.strip() == value
+                    and value
+                    and value.isprintable(),
+                    f'invalid dictionary {key}',
+                )
         if 'kind' in info:
             require(
                 info['kind'] == 'dictionary'
@@ -198,6 +212,10 @@ class Package:
                 publisher=self.publisher,
                 source={kind: location},
             )
+            if self.license:
+                record['license'] = self.license
+            if self.attribution:
+                record['attribution'] = self.attribution
         return record
 
 
