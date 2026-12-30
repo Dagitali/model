@@ -1,0 +1,9 @@
+ontology: Fauna
+version: 1
+classes:
+  - Animal
+vocabulary:
+  Animal:
+    source: Nature Museum glossary
+    en: animal | animals
+    es: animal | animales

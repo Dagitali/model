@@ -1,0 +1,12 @@
+ontology: Lesson
+version: 1
+imports:
+  r: pkg.rodents
+  f: pkg.fauna
+instances:
+  Jerry: r.Mouse
+rules:
+  mouse_mammal: ?x is_a r.Mouse ⇒ ?x is_a r.Mammal
+  mammal_animal: ?x is_a r.Mammal ⇒ ?x is_a f.Animal
+proofs:
+  - Jerry is_a f.Animal
