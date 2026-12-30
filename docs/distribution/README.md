@@ -60,6 +60,9 @@ flowchart TD
 
 ## Start a Project
 
+Run these commands from the repository root or the root of the extracted source archive.  Keep
+`workshop/` next to `projects/` so the manifest below can resolve both local dependencies.
+
 ```sh
 uv run model init workshop
 uv run model lock workshop

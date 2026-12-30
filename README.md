@@ -317,7 +317,7 @@ automation and record user-visible changes in the [changelog].
 ### User Documentation
 
 - Start with the [user manual] for everyday commands or browse the [documentation index].
-- Find [domain and subsystem guides] for logic, mathematics, science, and interactive tools.
+- Use the [domain and subsystem guides] index to replace old bookmarks to root-level guides.
 - Follow the [REPL guide] for interactive sessions.
 - Check the [language reference] for syntax and validation rules.
 - Use the [configuration reference] for project, editor, and automation settings.
