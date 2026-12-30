@@ -108,7 +108,7 @@ with ZipFile(wheel) as whl:
     scripts = whl.read(prefix + 'entry_points.txt').decode().replace(' ', '')
     for script in (
         'model=modellang_core.cli:main',
-        'model-lsp=modellang_core.server:serve',
+        'model-lsp=modellang_core.editor.server:serve',
     ):
         assert script in scripts.splitlines(), script
     assert not any(path.startswith('model_lang/') for path in whl.namelist())
@@ -162,6 +162,12 @@ with ZipFile(wheel) as whl:
         'distribution/packages',
         'distribution/resolver',
         'distribution/storage',
+        'editor/__init__',
+        'editor/document',
+        'editor/positions',
+        'editor/server',
+        'editor/workbench',
+        'editor/workspace',
         'interactive/__init__',
         'interactive/construct',
         'interactive/discourse',
@@ -180,7 +186,6 @@ with ZipFile(wheel) as whl:
         'ontology/identity',
         'ontology/standard_library',
         'ontology/vocabulary',
-        'server',
         'database',
         'concepts',
         'temporal',
@@ -214,7 +219,6 @@ with ZipFile(wheel) as whl:
         'math/probability',
         'math/sequences',
         'math/symbolic',
-        'workbench',
         'spatial',
         'migration',
         'logic/__init__',
@@ -237,7 +241,6 @@ with ZipFile(wheel) as whl:
         'dbcli',
         'benchmark',
         'selftest',
-        'editor',
     ):
         assert whl.read(f'modellang_core/{part}.py')
     assert b'/*DATA*/' in whl.read('modellang_core/explorer.html')
@@ -420,7 +423,7 @@ with tarfile.open(source) as archive:
         'examples/repl/conversation.repl',
         'tests/integration/interactive/test_i_repl.py',
         'tests/integration/interactive/test_i_repl_help.py',
-        'tests/integration/test_i_workbench.py',
+        'tests/integration/editor/test_i_workbench.py',
         'examples/repl/geometry.repl',
         'tests/integration/interactive/test_i_construct.py',
         'examples/construct/geometry.model',
@@ -509,7 +512,7 @@ with tarfile.open(source) as archive:
         'tests/integration/test_i_migration.py',
         'tools/client/build.cjs',
         'tools/client/test.cjs',
-        'tests/integration/test_i_editor.py',
+        'tests/integration/editor/test_i_workspace.py',
         'projects/lesson/model.toml',
         'projects/lesson/model.lock',
         'projects/artifacts/lesson-1.0.0.modelpkg',

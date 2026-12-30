@@ -60,6 +60,7 @@ package's unit tests, including `test_u_init.py`, and its dedicated integration 
 | Package | Dedicated integration coverage | Command |
 | --- | --- | --- |
 | `distribution` | Local and Git packages, frozen locks, standard-library hashes, and archive integrity | `python -m pytest tests/unit/distribution tests/integration/distribution` |
+| `editor` | Buffer positions, diagnostics, cross-file edits, language server, and workbench | `python -m pytest tests/unit/editor tests/integration/editor` |
 | `interactive` | Shell scripts, help examples, discourse resolution, undo, and proof construction | `python -m pytest tests/unit/interactive tests/integration/interactive` |
 | `logic` | Horn inference, formulas, truth tables, argument explanations, proof strategies, search, theory revision, contexts, modal logic, and fuzzy grades | `python -m pytest tests/unit/logic tests/integration/logic` |
 | `math` | Algebra, expressions, integers, symbolic constraints, probability, information theory, sequences, induction, and finite categories | `python -m pytest tests/unit/math tests/integration/math` |

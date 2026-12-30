@@ -462,7 +462,7 @@ Project commands
             return handler(argv)
         return handler(argv[1:])
     if argv == ['lsp']:
-        from .server import serve
+        from .editor.server import serve
 
         return serve()
     if action in COMMANDS:

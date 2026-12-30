@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.server` module.
+:mod:`modellang_core.editor.server` module.
 
 Handle Language Server Protocol requests for MODEL.
 
@@ -14,19 +14,12 @@ import sys
 from collections.abc import Callable
 from typing import Any, BinaryIO, Self
 
-from .editor import (
-    KEYS,
-    TYPES,
-    Doc,
-    Workspace,
-    overlay,
-    path_of,
-    protected,
-    span,
-)
-from .lexical import ID
-from .version import runtime_version
+from ..lexical import ID
+from ..version import runtime_version
+from .document import TYPES, Doc, overlay
+from .positions import path_of, protected, span
 from .workbench import Workbench
+from .workspace import KEYS, Workspace
 
 # SECTION: CONSTANTS
 
@@ -48,44 +41,17 @@ CAPS = {
 # !SECTION
 
 
-# SECTION: FUNCTIONS (1 of 2)
+# SECTION: PROTECTED ERRORS
 
 
-def format_edits(
-    doc: Doc,
-) -> list[dict[str, object]]:
-    """
-    Normalize whitespace without moving declarations or comments.
-
-    Parameters
-    ----------
-    doc : Doc
-        Open editor document.
-
-    Returns
-    -------
-    list of dict
-        Replacement text with UTF-16 ranges for changed lines.
-    """
-    result: list[dict[str, object]] = []
-    for i, raw in enumerate(doc.lines):
-        line = raw.removesuffix('\r')
-        clean = line.rstrip()
-        clean = re.sub(rf'^( *)({ID}) *: *(?=\S)', r'\1\2: ', clean)
-        clean = re.sub(rf'^( *)({ID}) +:$', r'\1\2:', clean)
-        if clean != line:
-            result.append(dict(range=span(i, line, 0, len(line)), newText=clean))
-    return result
+class _InvalidRequest(ValueError):
+    """Distinguish a non-object JSON payload from a malformed frame."""
 
 
 # !SECTION
 
 
 # SECTION: CLASSES
-
-
-class _InvalidRequest(ValueError):
-    """Distinguish a non-object JSON payload from a malformed frame."""
 
 
 class Server(Workspace):
@@ -107,24 +73,6 @@ class Server(Workspace):
         self.send = send
         self.stopping = False
         self.workbench = Workbench()
-
-    def publish(self: Self) -> None:
-        """Publish diagnostics for the current in-memory versions."""
-        with overlay(self.buffers):
-            for path in self.buffers:
-                try:
-                    findings = self.doc(path).diagnostics()
-                except Exception as exc:
-                    start = span(0, '', 0, 0)
-                    findings = [
-                        dict(range=start, severity=1, source='MODEL', message=str(exc)),
-                    ]
-                params = dict(
-                    uri=self.uris[path],
-                    version=self.versions[path],
-                    diagnostics=findings,
-                )
-                self.send(dict(method='textDocument/publishDiagnostics', params=params))
 
     def handle(
         self: Self,
@@ -282,11 +230,56 @@ class Server(Workspace):
                 return self.rename(owner, name, p['newName'])
         raise NotImplementedError(method)
 
+    def publish(self: Self) -> None:
+        """Publish diagnostics for the current in-memory versions."""
+        with overlay(self.buffers):
+            for path in self.buffers:
+                try:
+                    findings = self.doc(path).diagnostics()
+                except Exception as exc:
+                    start = span(0, '', 0, 0)
+                    findings = [
+                        dict(range=start, severity=1, source='MODEL', message=str(exc)),
+                    ]
+                params = dict(
+                    uri=self.uris[path],
+                    version=self.versions[path],
+                    diagnostics=findings,
+                )
+                self.send(dict(method='textDocument/publishDiagnostics', params=params))
+
 
 # !SECTION
 
 
-# SECTION: FUNCTIONS (2 of 2)
+# SECTION: FUNCTIONS
+
+
+def format_edits(
+    doc: Doc,
+) -> list[dict[str, object]]:
+    """
+    Normalize whitespace without moving declarations or comments.
+
+    Parameters
+    ----------
+    doc : Doc
+        Open editor document.
+
+    Returns
+    -------
+    list of dict
+        Replacement text with UTF-16 ranges for changed lines.
+    """
+    result: list[dict[str, object]] = []
+    for i, raw in enumerate(doc.lines):
+        line = raw.removesuffix('\r')
+        clean = line.rstrip()
+        clean = re.sub(rf'^( *)({ID}) *: *(?=\S)', r'\1\2: ', clean)
+        clean = re.sub(rf'^( *)({ID}) +:$', r'\1\2:', clean)
+        if clean != line:
+            result.append(dict(range=span(i, line, 0, len(line)), newText=clean))
+    return result
 
 
 def receive(

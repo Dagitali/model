@@ -28,6 +28,7 @@ from modellang_core import (
     verify,
 )
 from modellang_core.contracts import AskResult, CheckResult, InferResult, SelectResult
+from modellang_core.editor.server import Server
 from modellang_core.interactive import construct, repl
 from modellang_core.logic import (
     arguments,
@@ -80,7 +81,6 @@ from modellang_core.science import (
     physics,
 )
 from modellang_core.science.physics import Quantity
-from modellang_core.server import Server
 from modellang_core.tech import computer_science
 from modellang_core.tech.computer_science import search
 
@@ -167,6 +167,8 @@ for domain in (
     'prover',
     'strategies',
     'truth_tables',
+    'server',
+    'workbench',
     'package_storage',
     'packages',
     'resolver',

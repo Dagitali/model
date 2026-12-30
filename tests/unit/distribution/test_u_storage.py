@@ -35,6 +35,29 @@ class TestPackageStorage:
             assert getattr(packages, name) is getattr(storage, name)
 
     @pytest.mark.parametrize(
+        'contents',
+        [b'[]', b'{}', b'{"format":"MODEL-packages/1","packages":[]}'],
+    )
+    def test_invalid_lock(
+        self: Self,
+        tmp_path: Path,
+        contents: bytes,
+    ) -> None:
+        """
+        Reject invalid lock structures before looking up dependencies.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated package root.
+        contents : bytes
+            JSON with a missing or malformed lock field.
+        """
+        write(tmp_path, 'model.lock', contents)
+        with pytest.raises(ValueError, match=r'^invalid model\.lock$'):
+            read_lock(tmp_path)
+
+    @pytest.mark.parametrize(
         ('field', 'value', 'message'),
         [
             ('commit', 'main', 'invalid lock record'),

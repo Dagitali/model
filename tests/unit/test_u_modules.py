@@ -14,7 +14,7 @@ from typing import Self
 import pytest
 
 from modellang_core import v1
-from modellang_core.editor import overlay
+from modellang_core.editor.document import overlay
 from modellang_core.modules import read_buffer, split
 from modellang_core.syntax import Node, dump_ir, parse, serialize
 from tests import EXAMPLES
