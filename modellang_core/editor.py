@@ -975,10 +975,7 @@ class Workspace:
                     continue
                 if 'vocabulary' not in text:
                     continue
-                validate_dictionary(text)
-                module = getattr(parse(text)[1], 'module', None)
-                if module is not None:
-                    dictionaries[alias] = module
+                dictionaries[alias] = validate_dictionary(text, target)
             except (OSError, ValueError, RecursionError):
                 continue  # Import diagnostics remain available while editing.
         matches: dict[str, str] = {}

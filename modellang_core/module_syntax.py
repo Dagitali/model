@@ -174,6 +174,11 @@ def split(
         fuzzy_proofs=fuzzy_proofs,
         probability_proofs=probability_proofs,
     )
+    module.namespace_line = next(
+        node.line
+        for key, _, node in entries
+        if key == ('namespace' if 'namespace' in blocks else 'ontology')
+    )
     module.source = original
     module.graph_blocks = blocks
     return module, blocks

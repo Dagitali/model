@@ -9,10 +9,13 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections.abc import Iterator
+from pathlib import Path
 from typing import TYPE_CHECKING, TypedDict
 
+from .diagnostics import SourceError
 from .lexical import ID
 from .source_syntax import Node, tree
+from .syntax import parse, typed_facts
 
 if TYPE_CHECKING:
     from .declarations import Module
@@ -34,6 +37,48 @@ class TermMetadata(TypedDict, total=False):
 
     source: str
     inflections: dict[str, dict[str, str]]
+
+
+# !SECTION
+
+
+# SECTION: PROTECTED FUNCTIONS
+
+
+def _check_sections(
+    source: str,
+) -> None:
+    """
+    Restrict dictionary input to flat declarations before linking it.
+
+    Parameters
+    ----------
+    source : str
+        Vocabulary document with original line breaks.
+    """
+    allowed = {
+        'ontology',
+        'namespace',
+        'base_uri',
+        'uris',
+        'predicates',
+        'version',
+        'classes',
+        'attributes',
+        'relations',
+        'individuals',
+        'vocabulary',
+    }
+    for k, _, node in tree(source).mapping():
+        node.check(
+            k in allowed,
+            'dictionary files contain declarations and labels only',
+        )
+        if k == 'classes':
+            node.check(
+                all(not c.children for c in node.children),
+                'dictionary classes must be flat',
+            )
 
 
 # !SECTION
@@ -83,7 +128,7 @@ def dictionary_terms(
         if not getattr(module, 'labels', None):
             continue
         try:
-            validate_dictionary(module.source)
+            _check_sections(module.source)
         except ValueError:
             continue  # A general ontology can also contain vocabulary.
         primary = module.namespace not in seen
@@ -133,6 +178,7 @@ def localized_forms(
     value: str,
     locale: str,
     metadata: TermMetadata,
+    kind: str,
 ) -> list[str]:
     """
     Read compact synonyms or a preferred label with explicit variants.
@@ -147,14 +193,50 @@ def localized_forms(
         Language of the forms.
     metadata : TermMetadata
         Record named inflections for this term.
+    kind : str
+        Declaration category for label normalization.
 
     Returns
     -------
     list of str
         Preferred label, aliases, and inflected spellings in lookup order.
     """
+    seen: dict[str, int] = {}
+
+    def spelling(
+        word: str,
+        location: Node,
+    ) -> str:
+        """
+        Validate a spelling at its original source field.
+
+        Parameters
+        ----------
+        word : str
+            One supplied spelling.
+        location : Node
+            Field containing the spelling.
+
+        Returns
+        -------
+        str
+            Cleaned spelling for display.
+        """
+        text = clean(word)
+        location.check(
+            re.fullmatch(r"[\wÀ-ž][\wÀ-ž ’'\-]*", text),
+            'invalid or empty label',
+        )
+        normalized = key(text, locale, kind)
+        if normalized in seen:
+            location.fail(
+                f'duplicate synonym {text!r} (first declared on line {seen[normalized]})',
+            )
+        seen[normalized] = location.line
+        return text
+
     if value:
-        return [clean(word) for word in value.split('|')]
+        return [spelling(word, node) for word in value.split('|')]
     label = ''
     aliases: list[str] = []
     forms: dict[str, str] = {}
@@ -162,15 +244,15 @@ def localized_forms(
         match field:
             case 'label':
                 child.leaf()
-                label = clean(text)
+                label = spelling(text, child)
             case 'aliases':
                 child.leaf()
-                aliases = [clean(word) for word in text.split('|')]
+                aliases = [spelling(word, child) for word in text.split('|')]
             case 'inflections':
                 for tag, word, form in child.mapping():
                     form.leaf()
                     form.check(re.fullmatch(ID, tag), 'invalid inflection name')
-                    forms[tag] = clean(word)
+                    forms[tag] = spelling(word, form)
             case _:
                 child.fail(f'unknown vocabulary field {field}')
     node.check(label, 'expected a preferred label')
@@ -219,14 +301,13 @@ def read_labels(
                 re.fullmatch('[a-z]{2,3}', locale),
                 'expected a lowercase language code',
             )
-            items = localized_forms(child, value, locale, metadata)
-            child.check(
-                all(re.fullmatch(r"[\wÀ-ž][\wÀ-ž ’'\-]*", s) for s in items),
-                'invalid or empty label',
+            entries[locale] = localized_forms(
+                child,
+                value,
+                locale,
+                metadata,
+                module.symbols[symbol],
             )
-            normalized = [key(s, locale, module.symbols[symbol]) for s in items]
-            child.check(len(set(normalized)) == len(items), 'duplicate synonym')
-            entries[locale] = items
         node.check(entries, 'expected at least one language label')
         if metadata:
             module.term_metadata[symbol] = metadata
@@ -236,38 +317,39 @@ def read_labels(
 
 def validate_dictionary(
     source: str,
-) -> None:
+    path: Path | None = None,
+) -> Module:
     """
-    Restrict dictionary input to flat declarations before linking it.
+    Validate and bind a standalone dictionary before indexing its terms.
 
     Parameters
     ----------
     source : str
-        Vocabulary document with original line breaks.
+        Original dictionary text.
+    path : Path, optional
+        File to identify in diagnostics.
+
+    Returns
+    -------
+    Module
+        Checked declarations, identifiers, and localized labels.
+
+    Raises
+    ------
+    SourceError
+        If the input is invalid or contains no vocabulary.
     """
-    allowed = {
-        'ontology',
-        'namespace',
-        'base_uri',
-        'uris',
-        'predicates',
-        'version',
-        'classes',
-        'attributes',
-        'relations',
-        'individuals',
-        'vocabulary',
-    }
-    for k, _, node in tree(source).mapping():
-        node.check(
-            k in allowed,
-            'dictionary files contain declarations and labels only',
-        )
-        if k == 'classes':
-            node.check(
-                all(not c.children for c in node.children),
-                'dictionary classes must be flat',
-            )
+    try:
+        _check_sections(source)
+        facts = parse(source, path)[1]
+        module = typed_facts(facts, 'expected a vocabulary file').module
+        if not getattr(module, 'labels', None):
+            raise ValueError('expected a vocabulary file')
+        return module
+    except SourceError:
+        raise
+    except ValueError as exc:
+        raise SourceError(path, source, str(exc)) from None
 
 
 # !SECTION

@@ -47,6 +47,8 @@ class _ModuleState(DomainResults):
     path: Path | None
     source: str
     graph_blocks: dict[str, Node]
+    namespace_line: int
+    declaration_lines: dict[str, int]
     labels: dict[str, dict[str, list[str]]]
     term_metadata: dict[str, TermMetadata]
     plans: dict[str, dict[str, Any]]
@@ -311,9 +313,41 @@ class Module(_ModuleState):
             Source sections indexed by header.
         """
         _, facts, _, _ = self.program
-        for key in sorted(
-            typed_facts(facts, 'expected declared classes', 'declared').declared,
-        ):
+        schema = typed_facts(facts, 'expected declared classes', 'declared')
+        self.declaration_lines = schema.class_lines.copy()
+
+        def register(
+            key: str,
+            kind: str,
+            node: Node,
+        ) -> None:
+            """
+            Reject repeated declarations while allowing repeated fact uses.
+
+            Parameters
+            ----------
+            key, kind : str
+                Local name and declaration category.
+            node : Node
+                Explicit declaration in this module.
+            """
+            with node.locate_errors():
+                if key in self.declaration_lines:
+                    previous = self.symbols[key]
+                    reason = ''
+                    if {previous, kind} <= {'formula predicate', 'predicate'}:
+                        reason = ': incompatible signatures'
+                    elif previous != kind:
+                        article = 'an' if previous == 'individual' else 'a'
+                        reason = f': already denotes {article} {previous}, cannot declare {kind}'
+                    node.fail(
+                        f'duplicate declaration {key}{reason}'
+                        f' (first declared on line {self.declaration_lines[key]})',
+                    )
+                self.declare(key, kind)
+                self.declaration_lines[key] = node.line
+
+        for key in sorted(schema.declared):
             self.declare(key, 'class')
         if 'propositions' in blocks:
             for node in blocks['propositions'].children:
@@ -328,7 +362,7 @@ class Module(_ModuleState):
         if 'individuals' in blocks:
             for node in blocks['individuals'].children:
                 node.check(node.leaf().startswith('- '), 'use - Name for individuals')
-                self.declare(node.text[2:], 'individual')
+                register(node.text[2:], 'individual', node)
         for p, x, _ in facts:
             if p.removeprefix('¬') == 'isa' and '.' not in x:
                 self.declare(x, 'individual')
@@ -339,7 +373,8 @@ class Module(_ModuleState):
                         key not in OPERATORS and key != 'instance_of',
                         f'reserved predicate name {key}',
                     )
-                    self.declare(key, 'formula predicate')
+                    register(key, 'formula predicate', node)
+                    node.leaf()
                     types = [part.strip() for part in value[1:-1].split(',')]
                     node.check(
                         value.startswith('[') and value.endswith(']') and all(types),
@@ -356,21 +391,26 @@ class Module(_ModuleState):
                     self.minor < 17 or key != 'instance_of',
                     'reserved membership predicate',
                 )
-                self.declare(key, 'predicate')
-                spec = {k: v for k, v, _ in node.mapping()}
+                register(key, 'predicate', node)
+                fields = {
+                    k: (v, child) for k, v, child in node.mapping() if child.leaf()
+                }
                 node.check(
                     {'domain', 'range'}
-                    <= spec.keys()
+                    <= fields.keys()
                     <= {'domain', 'range', 'cardinality'},
                     f'{key} requires domain, range and optional cardinality',
                 )
-                domain = self.resolve(spec['domain'], 'class')
-                target = spec['range']
+                domain, location = fields['domain']
+                with location.locate_errors():
+                    domain = self.resolve(domain, 'class')
+                target, location = fields['range']
                 if section == 'attributes':
-                    node.check(target in SCALARS, f'unknown scalar type {target}')
+                    location.check(target in SCALARS, f'unknown scalar type {target}')
                 else:
-                    target = self.resolve(target, 'class')
-                bounds = spec.get('cardinality', '0..*')
+                    with location.locate_errors():
+                        target = self.resolve(target, 'class')
+                bounds, _ = fields.get('cardinality', ('0..*', node))
                 m = re.fullmatch(r'([0-9]+)(?:\.\.([0-9]+|\*))?', bounds)
                 if not m:
                     node.fail(f'invalid cardinality {bounds}')
