@@ -90,8 +90,14 @@ selected [worked examples] and saved certificates before installation.
 
 Each distribution gets its own temporary environment outside the checkout.  The [typed client]
 checks [domain imports], validates the chemistry example, and asks SDK v1 about a conjunction and an
-exclusive disjunction.  The installed CLI runs logic, math, science, and tech examples from the
-source archive, including modus ponens and modus tollens.
+exclusive disjunction.  It also checks the language server version, English and Spanish vocabulary,
+the declaration and line for `StdGeometry.Square`, and both alternatives for ambiguous `square`.
+
+The [installation tests] resolve every name in `modellang_core.__all__` and
+`modellang_core.v1.__all__` and compare the exported names with the checkout.  The installed CLI
+runs logic, math, science, and tech examples from the source archive, including modus ponens and
+modus tollens.  It also locks a temporary chemistry project offline, runs `sync --frozen --offline`,
+and tests the project.  The lock must remain byte-for-byte unchanged.
 
 `make check-release` also runs strict mypy on the client against each installation.  To repeat the
 same installed-client checks without rebuilding, run `python tools/test_dist.py dist --check-types`
