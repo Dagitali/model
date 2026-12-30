@@ -193,6 +193,7 @@ flowchart TD
     Link --> Load["module_loading.load"]
     Load --> Packages["distribution.packages.installed"] --> Locks["distribution.storage.read_lock"]
     Packages --> Resolver["distribution.resolver.local"]
+    Packages --> Trust["distribution.trust.verify_publishers"]
     Load --> Split["module_syntax.split"]
     Split --> Compile["syntax.compile_native"]
     Load --> Declarations["declarations.bind"]

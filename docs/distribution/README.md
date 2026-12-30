@@ -23,6 +23,7 @@ installs an ontology project for use with those tools.
   - [Publish a Dictionary](#publish-a-dictionary)
   - [Choose Sources and Replay Offline](#choose-sources-and-replay-offline)
   - [Share a Dictionary Across Dependencies](#share-a-dictionary-across-dependencies)
+  - [Verify Dictionary Provenance](#verify-dictionary-provenance)
 - [Sources and Version Constraints](#sources-and-version-constraints)
 - [Commands and Workflow](#commands-and-workflow)
 - [Integrity and Distribution](#integrity-and-distribution)
@@ -263,6 +264,61 @@ dictionary uses `path = "."` for its own root.  Regenerate older dictionary lock
 `model lock DIR` and rebuild their archives before distributing them.  Frozen sync checks the pins
 without updating them.  Ordinary packages retain their existing lock format.
 
+### Verify Dictionary Provenance
+
+Use a policy controlled by the consumer.  The [tutorial policy] approves two specific example
+snapshots.  In a real project, obtain digests or public keys independently and keep the policy
+outside the publisher's checkout and archive.  MODEL never discovers trust settings from a package.
+
+```sh
+uv run model sync projects/jerry --frozen --offline
+uv run model verify-dictionaries projects/jerry --trust projects/jerry/trust.toml
+uv run model build projects/jerry
+uv run model verify-dictionaries projects/jerry/dist/jerry-1.0.0.modelpkg --trust projects/jerry/trust.toml
+```
+
+Verification reads the locked graph, including transitive dictionaries, without running project
+proofs, queries, or package commands.  It checks snapshot integrity, publisher authorization, the
+exact license identifier, and a nonempty attribution in each dictionary's `[package]` table.  For
+example, the Field Club declares `license = "MIT"` and `attribution = "Field Club glossary"`.  The
+output gives the verification method, digest, license, and credit for each dictionary.  Use
+`--sha256 HEX` with an independently obtained digest to cover the entire archive, including its
+container and any ordinary packages.  Dictionary approval covers dictionary content only.
+
+Each `[publishers.ID]` table has a `licenses` array and exactly one of these policies.
+
+- **Reviewed snapshots.** List the approved lowercase SHA-256 values in `digests`.
+- **Required signatures.** Set `public_key` to the trusted 32-byte Ed25519 public key in hex.  In
+  `signatures`, map each lowercase digest to the publisher's detached 64-byte signature in hex.  The
+  publisher signs the 32 raw digest bytes, obtained with `bytes.fromhex(digest)`.  A missing or
+  invalid signature fails verification.  Combining a signing key with a digest allowlist also fails.
+
+The digest covers the original manifest bytes, a zero byte, and the original ontology bytes.  For a
+signed release, replace the placeholders below with independently verified key material and the
+detached signature.  Private signing keys stay with the publisher.
+
+```toml
+[publishers.field-club]
+licenses = ["MIT"]
+public_key = "<64 hexadecimal digits>"
+
+[publishers.field-club.signatures]
+"<dictionary SHA-256>" = "<128 hexadecimal digits>"
+```
+
+Set `MODEL_TRUST_FILE` to enforce the policy on subsequent package operations and proofs.  Without a
+policy, ordinary commands retain their integrity checks and do not authenticate publisher claims.
+The explicit verification command requires a policy.  A standalone proof can replay without access
+to any policy.  To check the proof against authenticated imports, verify it against the source with
+the policy active.
+
+```sh
+export MODEL_TRUST_FILE="$PWD/projects/jerry/trust.toml"
+uv run model prove projects/jerry/src/main.model --certificate
+uv run model verify projects/jerry/src/main.modelproof --against projects/jerry/src/main.model
+unset MODEL_TRUST_FILE
+```
+
 ## Sources and Version Constraints
 
 Each dependency has a version string and one source key.  Local paths resolve from the declaring
@@ -303,6 +359,7 @@ The directory defaults to the current working directory.
 | `model init DIR [--name NAME]` | Create the manifest and starter ontology, preserving existing project files. |
 | `model lock DIR [--offline]` | Resolve current sources and write a new lock after validation. Use this after edits or to intentionally update dependencies. |
 | `model sync DIR [--frozen] [--offline]` | Restore missing snapshots from the lock. Without a lock, resolve and create one unless `--frozen` is set. |
+| `model verify-dictionaries DIR_OR_ARCHIVE --trust POLICY` | Check dictionary publishers and content offline. Add `--sha256 HEX` to check the full archive. |
 | `model tree DIR` | Print each package, its selected version, and immediate dependencies. |
 | `model test DIR` | Run the entry ontology’s proofs, evaluations, and queries. Linking also validates imported declarations and can evaluate domain requests in dependencies. |
 | `model docs DIR` | Write `dist/ontology.md` with dependencies, declarations, qualified propositions, predicate signatures, named formulas, facts, rules, and requests. Empty sections are omitted. |
@@ -374,6 +431,7 @@ uv run model install projects/lesson/dist/lesson-1.0.0.modelpkg \
 [Nature Museum dictionary]: ../../projects/fauna/src/main.model
 [Jerry manifest]: ../../projects/jerry/model.toml
 [Jerry project]: ../../projects/jerry/src/main.model
+[tutorial policy]: ../../projects/jerry/trust.toml
 [lock]: ../../projects/lesson/model.lock
 [manifest]: ../../projects/lesson/model.toml
 [Field Club dictionary]: ../../projects/rodents/src/main.model

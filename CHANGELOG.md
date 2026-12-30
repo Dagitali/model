@@ -45,6 +45,8 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Verify dictionary publishers, licenses, attribution, and optional required Ed25519 signatures
+  against an independent policy.  Trace Horn proof steps to package digests and source premises.
 - Pin dictionary sources alongside publishers, namespaces, versions, and digests.  Let rules
   packages request the project's dictionary source and reject source changes during version
   selection and frozen replay.

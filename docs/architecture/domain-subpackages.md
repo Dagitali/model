@@ -160,9 +160,10 @@ files require separate checks.
 
 | Existing import | Example name | Imports | Imported by |
 | --- | --- | --- | --- |
-| `modellang_core.distribution.packages` | `Project` | `declarations`, `execution`, `horn`, `kernel`, `ontology`, `resolver`, `standard_library`, `storage`, `syntax`, `validation`, `vocabulary` | `cli`, `editor.document`, `editor.workspace`, `module_loading` |
-| `modellang_core.distribution.resolver` | `Resolver` | `kernel`, `module_syntax` | `packages`, `storage` |
+| `modellang_core.distribution.packages` | `Project` | `declarations`, `execution`, `horn`, `kernel`, `ontology`, `resolver`, `standard_library`, `storage`, `syntax`, `trust`, `validation`, `vocabulary` | `cli`, `editor.document`, `editor.workspace`, `module_loading` |
+| `modellang_core.distribution.resolver` | `Resolver` | `kernel`, `module_syntax` | `packages`, `storage`, `trust` |
 | `modellang_core.distribution.storage` | `read_lock` | `kernel`, `resolver` | `packages` |
+| `modellang_core.distribution.trust` | `verify_publishers` | `kernel`, `resolver` | `packages` |
 | `modellang_core.editor.document` | `Doc` | `certificates`, `diagnostics`, `distribution.packages`, `editor.positions`, `execution`, `lexical`, `module_loading`, `ontology`, `standard_library`, `presentation`, `syntax`, `validation` | `server`, `workbench`, `workspace` |
 | `modellang_core.editor.positions` | `span` | `ontology` | `editor.document`, `server`, `workspace` |
 | `modellang_core.editor.server` | `serve` | `editor.document`, `positions`, `workbench`, `workspace`, `lexical`, `version` | `cli` |
