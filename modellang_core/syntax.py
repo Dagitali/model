@@ -83,6 +83,7 @@ class Facts(dict[Atom, str], DomainResults):
         """Initialize the fact mapping and its source metadata."""
         super().__init__()
         self.declared: set[str] = set()
+        self.class_lines: dict[str, int] = {}
 
 
 class Selection(tuple[tuple[str, ...], tuple[Atom, ...]]):
@@ -124,6 +125,51 @@ class Selection(tuple[tuple[str, ...], tuple[Atom, ...]]):
 # SECTION: FUNCTIONS
 
 
+def append_section(
+    out: list[str],
+    title: str,
+    rows: list[str],
+) -> None:
+    """
+    Append a section and its indented rows.
+
+    Parameters
+    ----------
+    out : list of str
+        Source lines accumulated so far.
+    title : str
+        Heading to display.
+    rows : sequence
+        Records in the order in which they are processed.
+    """
+    if rows:
+        out.extend(['', title + ':', *('  ' + row for row in rows)])
+
+
+def compact(
+    a: Atom,
+) -> str:
+    """
+    Render an atom in compact MODEL syntax.
+
+    Parameters
+    ----------
+    a : tuple
+        Predicate, subject, and object of the assertion.
+
+    Returns
+    -------
+    str
+        Inline spelling of the signed atom.
+    """
+    if a[0].startswith('¬'):
+        from .logic.horn import opposite
+
+        return '¬' + compact(opposite(a))
+    p, x, y = a
+    return f'{x} is_a {y}' if p == 'isa' else f'{x} has_a {p} {y}'
+
+
 def compile_native(
     source: str,
     *,
@@ -162,19 +208,44 @@ def compile_native(
     facts.slots, facts.fixed, facts.exclusions = {}, [], []
     name = None
 
-    def fact(
-        a: Atom,
+    def classes(
+        node: Node,
+        parent: str | None = None,
     ) -> None:
         """
-        Register a ground assertion at the current source line.
+        Compile nested class declarations and their relationships.
 
         Parameters
         ----------
-        a : tuple
-            Predicate, subject, and object of the assertion.
+        node : Node
+            Parsed declaration with its source location.
+        parent : str, optional
+            Name of the enclosing class.
         """
-        n.check(not variables([a]), 'expected a ground fact')
-        facts.setdefault(a, f'fact line {n.line}')
+        nonlocal n
+        for n in node.children:
+            key = n.text.removeprefix('- ').removesuffix(':')
+            n.check(
+                re.fullmatch(ID, key) and (not n.children or n.text.endswith(':')),
+                'expected class name',
+            )
+            if key in facts.declared:
+                n.fail(
+                    f'duplicate class {key}, use is_a for multiple parents'
+                    f' (first declared on line {facts.class_lines[key]})',
+                )
+            facts.class_lines[key] = n.line
+            facts.declared.add(key)
+            if parent:
+                inheritance(key, parent)
+            if concepts and any(
+                c.text.partition(':')[0] in concept.KEYS
+                or c.text.partition(':')[2].strip()
+                for c in n.children
+            ):
+                concept.definition(key, n, facts, inheritance, clause)
+            else:
+                classes(n, key)
 
     def clause(
         label: str,
@@ -208,6 +279,20 @@ def compile_native(
         else:
             rules.append(r)
 
+    def fact(
+        a: Atom,
+    ) -> None:
+        """
+        Register a ground assertion at the current source line.
+
+        Parameters
+        ----------
+        a : tuple
+            Predicate, subject, and object of the assertion.
+        """
+        n.check(not variables([a]), 'expected a ground fact')
+        facts.setdefault(a, f'fact line {n.line}')
+
     def inheritance(
         child: str,
         parent: str,
@@ -226,6 +311,36 @@ def compile_native(
         label = f'is_a({child},{parent})'
         if label not in labels:
             clause(label, (('isa', '?x', child),), ('isa', '?x', parent))
+
+    def named(
+        label: str,
+        body: tuple[Atom, ...],
+        heads: tuple[Atom, ...],
+    ) -> None:
+        """
+        Expand a named declaration with multiple conclusions.
+
+        Parameters
+        ----------
+        label : str
+            Name used to identify the statement in reports.
+        body : tuple
+            Premise atoms in declaration order.
+        heads : sequence
+            Conclusions sharing the same premises.
+        """
+        n.check(re.fullmatch(ID, label), 'invalid label')
+        n.check(
+            section != 'theorems' or len(heads) == 1,
+            'one theorem conclusion required',
+        )
+        for i, head in enumerate(heads):
+            clause(
+                label if not i else f'{label}({i + 1})',
+                body,
+                head,
+                section == 'theorems',
+            )
 
     def prop(
         owner: str,
@@ -258,73 +373,6 @@ def compile_native(
                 )
         else:
             fact(parse_atom(f'{owner} has {key} {value}'))
-
-    def named(
-        label: str,
-        body: tuple[Atom, ...],
-        heads: tuple[Atom, ...],
-    ) -> None:
-        """
-        Expand a named declaration with multiple conclusions.
-
-        Parameters
-        ----------
-        label : str
-            Name used to identify the statement in reports.
-        body : tuple
-            Premise atoms in declaration order.
-        heads : sequence
-            Conclusions sharing the same premises.
-        """
-        n.check(re.fullmatch(ID, label), 'invalid label')
-        n.check(
-            section != 'theorems' or len(heads) == 1,
-            'one theorem conclusion required',
-        )
-        for i, head in enumerate(heads):
-            clause(
-                label if not i else f'{label}({i + 1})',
-                body,
-                head,
-                section == 'theorems',
-            )
-
-    def classes(
-        node: Node,
-        parent: str | None = None,
-    ) -> None:
-        """
-        Compile nested class declarations and their relationships.
-
-        Parameters
-        ----------
-        node : Node
-            Parsed declaration with its source location.
-        parent : str, optional
-            Name of the enclosing class.
-        """
-        nonlocal n
-        for n in node.children:
-            key = n.text.removeprefix('- ').removesuffix(':')
-            n.check(
-                re.fullmatch(ID, key) and (not n.children or n.text.endswith(':')),
-                'expected class name',
-            )
-            n.check(
-                key not in facts.declared,
-                f'duplicate class {key}, use is_a for multiple parents',
-            )
-            facts.declared.add(key)
-            if parent:
-                inheritance(key, parent)
-            if concepts and any(
-                c.text.partition(':')[0] in concept.KEYS
-                or c.text.partition(':')[2].strip()
-                for c in n.children
-            ):
-                concept.definition(key, n, facts, inheritance, clause)
-            else:
-                classes(n, key)
 
     if concepts:
         from . import concepts as concept
@@ -492,84 +540,6 @@ def compile_native(
     return name, facts, rules, commands
 
 
-def typed_facts(
-    facts: dict[Atom, str],
-    message: str,
-    attribute: str = 'module',
-) -> Facts:
-    """
-    Require parsed facts with the metadata needed by a command.
-
-    Parameters
-    ----------
-    facts : dict
-        Ground facts from a parsed program.
-    message : str
-        Diagnostic for a program missing the required metadata.
-    attribute : str, optional
-        Metadata field required by the caller.
-
-    Returns
-    -------
-    Facts
-        Original facts with the required field.
-
-    Raises
-    ------
-    ValueError
-        If the program lacks the required metadata.
-    """
-    if not isinstance(facts, Facts) or not hasattr(facts, attribute):
-        raise ValueError(message)
-    return facts
-
-
-def parse(
-    source: str,
-    path: Path | None = None,
-) -> Program:
-    """
-    Parse a MODEL ontology using its source header.
-
-    Parameters
-    ----------
-    source : str
-        Ontology text including its header.
-    path : Path, optional
-        Source location for resolving relative imports.
-
-    Returns
-    -------
-    Program
-        Name, ground facts, rules, and pending commands.
-
-    Raises
-    ------
-    ValueError
-        If syntax or linking fails.
-    OSError
-        If an imported file cannot be read.
-    """
-    source = normalize_newlines(source)
-    if document_level(source) >= 3:
-        from .modules import link
-
-        return link(source, path)
-    first = next(
-        (
-            s.strip()
-            for raw in source.splitlines()
-            if (s := raw.partition('#')[0].strip())
-        ),
-        '',
-    )
-    return (
-        legacy(source)
-        if re.match(r'ontology\s+\w+\s*\.', first)
-        else compile_native(source)
-    )
-
-
 def dump_ir(
     program: Program,
 ) -> str:
@@ -621,49 +591,50 @@ def dump_ir(
     )
 
 
-def compact(
-    a: Atom,
-) -> str:
+def parse(
+    source: str,
+    path: Path | None = None,
+) -> Program:
     """
-    Render an atom in compact MODEL syntax.
+    Parse a MODEL ontology using its source header.
 
     Parameters
     ----------
-    a : tuple
-        Predicate, subject, and object of the assertion.
+    source : str
+        Ontology text including its header.
+    path : Path, optional
+        Source location for resolving relative imports.
 
     Returns
     -------
-    str
-        Inline spelling of the signed atom.
+    Program
+        Name, ground facts, rules, and pending commands.
+
+    Raises
+    ------
+    ValueError
+        If syntax or linking fails.
+    OSError
+        If an imported file cannot be read.
     """
-    if a[0].startswith('¬'):
-        from .logic.horn import opposite
+    source = normalize_newlines(source)
+    if document_level(source) >= 3:
+        from .modules import link
 
-        return '¬' + compact(opposite(a))
-    p, x, y = a
-    return f'{x} is_a {y}' if p == 'isa' else f'{x} has_a {p} {y}'
-
-
-def append_section(
-    out: list[str],
-    title: str,
-    rows: list[str],
-) -> None:
-    """
-    Append a section and its indented rows.
-
-    Parameters
-    ----------
-    out : list of str
-        Source lines accumulated so far.
-    title : str
-        Heading to display.
-    rows : sequence
-        Records in the order in which they are processed.
-    """
-    if rows:
-        out.extend(['', title + ':', *('  ' + row for row in rows)])
+        return link(source, path)
+    first = next(
+        (
+            s.strip()
+            for raw in source.splitlines()
+            if (s := raw.partition('#')[0].strip())
+        ),
+        '',
+    )
+    return (
+        legacy(source)
+        if re.match(r'ontology\s+\w+\s*\.', first)
+        else compile_native(source)
+    )
 
 
 def serialize(
@@ -850,6 +821,38 @@ def serialize(
     result = '\n'.join(out)
     compile_native(result, scripts=True)
     return result
+
+
+def typed_facts(
+    facts: dict[Atom, str],
+    message: str,
+    attribute: str = 'module',
+) -> Facts:
+    """
+    Require parsed facts with the metadata needed by a command.
+
+    Parameters
+    ----------
+    facts : dict
+        Ground facts from a parsed program.
+    message : str
+        Diagnostic for a program missing the required metadata.
+    attribute : str, optional
+        Metadata field required by the caller.
+
+    Returns
+    -------
+    Facts
+        Original facts with the required field.
+
+    Raises
+    ------
+    ValueError
+        If the program lacks the required metadata.
+    """
+    if not isinstance(facts, Facts) or not hasattr(facts, attribute):
+        raise ValueError(message)
+    return facts
 
 
 # !SECTION

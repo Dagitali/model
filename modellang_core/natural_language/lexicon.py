@@ -13,7 +13,6 @@ from typing import TYPE_CHECKING, Self
 
 from ..lexical import ID, NATURAL
 from ..rendering import complement
-from ..syntax import parse
 from ..vocabulary import clean, key, validate_dictionary
 
 if TYPE_CHECKING:
@@ -105,6 +104,45 @@ class Lexicon:
                 lookup = kind, key(label, lang, kind)
                 self.index.setdefault(lookup, set()).add(symbol)
 
+    def label(
+        self: Self,
+        symbol: str,
+        kind: str,
+    ) -> str:
+        """
+        Select an unambiguous label for a declared symbol.
+
+        Parameters
+        ----------
+        symbol : str
+            Declared identifier or unit symbol.
+        kind : str
+            Category of declaration or operation.
+
+        Returns
+        -------
+        str
+            Display label for the resolved symbol.
+
+        Raises
+        ------
+        ValueError
+            If no usable translation exists.
+        """
+        choices = self.module.labels.get(symbol, {}).get(self.lang, [])
+        if not choices:
+            if (
+                kind == 'individual'
+                and symbol.casefold() not in PRONOUNS
+                and re.fullmatch(r'[A-Z][A-Za-z0-9_]*', symbol)
+            ):
+                return symbol
+            raise ValueError(f'missing {self.lang} label for {symbol}')
+        text = choices[0]
+        if len(self.index.get((kind, key(text, self.lang, kind)), ())) > 1:
+            text += f' [{symbol}]'
+        return text
+
     def resolve(
         self: Self,
         text: str,
@@ -151,44 +189,83 @@ class Lexicon:
             return text
         raise ValueError(f'unknown {self.lang} {kind} {text!r}')
 
-    def label(
+    def say(
         self: Self,
-        symbol: str,
-        kind: str,
+        statement: Statement,
     ) -> str:
         """
-        Select an unambiguous label for a declared symbol.
+        Render a typed statement in the selected language.
 
         Parameters
         ----------
-        symbol : str
-            Declared identifier or unit symbol.
-        kind : str
-            Category of declaration or operation.
+        statement : tuple
+            Statement kind and resolved arguments.
 
         Returns
         -------
         str
-            Display label for the resolved symbol.
-
-        Raises
-        ------
-        ValueError
-            If no usable translation exists.
+            Localized statement or question.
         """
-        choices = self.module.labels.get(symbol, {}).get(self.lang, [])
-        if not choices:
-            if (
-                kind == 'individual'
-                and symbol.casefold() not in PRONOUNS
-                and re.fullmatch(r'[A-Z][A-Za-z0-9_]*', symbol)
-            ):
-                return symbol
-            raise ValueError(f'missing {self.lang} label for {symbol}')
-        text = choices[0]
-        if len(self.index.get((kind, key(text, self.lang, kind)), ())) > 1:
-            text += f' [{symbol}]'
-        return text
+        mode, x, p, y = statement
+        es = self.lang == 'es'
+        universal = mode in ('all', 'none', 'some', 'ask_all')
+        if universal:
+            label = self.label(x, 'class')
+            art = ('Ninguna' if label.startswith('una ') else 'Ningún') if es else 'No'
+            if mode == 'all':
+                art = 'Cada' if es else 'Every'
+            if mode == 'some':
+                art = (
+                    ('Alguna' if label.startswith('una ') else 'Algún')
+                    if es
+                    else 'Some'
+                )
+            if mode == 'ask_all':
+                art = '¿Es cada' if es else 'Is every'
+            a = art + ' ' + key(label, self.lang, 'class')
+        else:
+            a = self.label(x, 'individual')
+        ask = mode == 'ask'
+        if p == 'isa':
+            b = self.label(y, 'class')
+            if not re.match(r'^(?:un|una) ' if es else r'^(?:a|an) ', b, re.I):
+                b = 'un ' + b if es else complement(b)
+            if mode == 'ask_all':
+                return a + ' ' + b + '?'
+            if ask:
+                return ('¿Es ' if es else 'Is ') + a + ' ' + b + '?'
+            verb = (
+                (' no es ' if es else ' is not ')
+                if mode == 'deny'
+                else (' es ' if es else ' is ')
+            )
+            return a + verb + b + '.'
+        if self.kinds.get(p) == 'attribute':
+            tail = y + ' ' + self.label(p, 'attribute')
+            if ask:
+                return (
+                    ('¿Tiene ' + a + ' ' if es else 'Does ' + a + ' have ') + tail + '?'
+                )
+            return a + (' tiene ' if es else ' has ') + tail + '.'
+        verb = self.label(p, 'relation')
+        if (
+            ask
+            and not es
+            and verb.endswith('s')
+            and verb[:-1] in self.module.labels[p]['en']
+        ):
+            return (
+                'Does ' + a + ' ' + verb[:-1] + ' ' + self.label(y, 'individual') + '?'
+            )
+        return (
+            ('¿' if es and ask else '')
+            + a
+            + ' '
+            + verb
+            + ' '
+            + self.label(y, 'individual')
+            + ('?' if ask else '.')
+        )
 
     def sentence(
         self: Self,
@@ -324,84 +401,6 @@ class Lexicon:
                 )
         raise ValueError('unsupported sentence')
 
-    def say(
-        self: Self,
-        statement: Statement,
-    ) -> str:
-        """
-        Render a typed statement in the selected language.
-
-        Parameters
-        ----------
-        statement : tuple
-            Statement kind and resolved arguments.
-
-        Returns
-        -------
-        str
-            Localized statement or question.
-        """
-        mode, x, p, y = statement
-        es = self.lang == 'es'
-        universal = mode in ('all', 'none', 'some', 'ask_all')
-        if universal:
-            label = self.label(x, 'class')
-            art = ('Ninguna' if label.startswith('una ') else 'Ningún') if es else 'No'
-            if mode == 'all':
-                art = 'Cada' if es else 'Every'
-            if mode == 'some':
-                art = (
-                    ('Alguna' if label.startswith('una ') else 'Algún')
-                    if es
-                    else 'Some'
-                )
-            if mode == 'ask_all':
-                art = '¿Es cada' if es else 'Is every'
-            a = art + ' ' + key(label, self.lang, 'class')
-        else:
-            a = self.label(x, 'individual')
-        ask = mode == 'ask'
-        if p == 'isa':
-            b = self.label(y, 'class')
-            if not re.match(r'^(?:un|una) ' if es else r'^(?:a|an) ', b, re.I):
-                b = 'un ' + b if es else complement(b)
-            if mode == 'ask_all':
-                return a + ' ' + b + '?'
-            if ask:
-                return ('¿Es ' if es else 'Is ') + a + ' ' + b + '?'
-            verb = (
-                (' no es ' if es else ' is not ')
-                if mode == 'deny'
-                else (' es ' if es else ' is ')
-            )
-            return a + verb + b + '.'
-        if self.kinds.get(p) == 'attribute':
-            tail = y + ' ' + self.label(p, 'attribute')
-            if ask:
-                return (
-                    ('¿Tiene ' + a + ' ' if es else 'Does ' + a + ' have ') + tail + '?'
-                )
-            return a + (' tiene ' if es else ' has ') + tail + '.'
-        verb = self.label(p, 'relation')
-        if (
-            ask
-            and not es
-            and verb.endswith('s')
-            and verb[:-1] in self.module.labels[p]['en']
-        ):
-            return (
-                'Does ' + a + ' ' + verb[:-1] + ' ' + self.label(y, 'individual') + '?'
-            )
-        return (
-            ('¿' if es and ask else '')
-            + a
-            + ' '
-            + verb
-            + ' '
-            + self.label(y, 'individual')
-            + ('?' if ask else '.')
-        )
-
 
 # !SECTION
 
@@ -435,12 +434,7 @@ def dictionary(
     """
     path = Path(path) if path else DEFAULT
     source = path.read_text(encoding='utf-8')
-    validate_dictionary(source)
-    facts = parse(source, path)[1]
-    module = getattr(facts, 'module', None)
-    if module is None or not getattr(module, 'labels', None):
-        raise ValueError('expected a vocabulary file')
-    return Lexicon(module, lang)
+    return Lexicon(validate_dictionary(source, path), lang)
 
 
 def local_name(

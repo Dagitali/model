@@ -120,7 +120,7 @@ def load(
         Entry module and all loaded modules.
     """
     cache: dict[Path | None, Module] = {}
-    namespaces: dict[str, Path | None] = {}
+    namespaces: dict[str, Module] = {}
     active: list[Path | None] = []
     root = path.parent if path else None
     project = None
@@ -165,8 +165,12 @@ def load(
                 )
             ns = module.namespace
             if ns in namespaces:
-                raise ValueError(f'duplicate namespace {ns}')
-            namespaces[ns] = file
+                first = namespaces[ns]
+                raise ValueError(
+                    f'line {module.namespace_line}: duplicate namespace {ns}'
+                    f' (first declared at {first.path or '<input>'}:{first.namespace_line})',
+                )
+            namespaces[ns] = module
             if 'imports' in blocks:
                 if file is None or root is None:
                     raise ValueError('imports require an input file path')

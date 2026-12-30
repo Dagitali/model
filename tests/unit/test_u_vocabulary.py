@@ -41,6 +41,72 @@ class TestVocabulary:
         with pytest.raises(ValueError, match='line 3: dictionary files contain'):
             vocabulary.validate_dictionary('ontology: T\nversion: 1\n' + section)
 
+    @pytest.mark.parametrize(
+        ('body', 'reason'),
+        [
+            ('  - Mouse', 'line 5: duplicate class Mouse.*line 4'),
+            (
+                'individuals:\n  - Jerry\n  - Jerry',
+                'line 7: duplicate declaration Jerry.*line 6',
+            ),
+            (
+                'predicates:\n  P: [Mouse]\n  P: [Mouse, Mouse]',
+                'line 7: duplicate key P.*line 6',
+            ),
+            ('predicates:\n  P: [Missing]', 'line 6: Missing: expected class'),
+            ('predicates:\n  P: []', 'line 6: P requires a nonempty list'),
+            ('uris:\n  Missing: urn:x', 'line 6: unknown URI symbol Missing'),
+            ('uris:\n  Mouse: broken', 'line 6: invalid absolute URI'),
+            (
+                'uris:\n  Mouse: urn:x\n  Mouse: urn:y',
+                'line 7: duplicate key Mouse.*line 6',
+            ),
+            (
+                'relations:\n  P:\n    domain: Mouse\n    range: Missing',
+                'line 8: Missing: expected class',
+            ),
+            (
+                'attributes:\n  P:\n    domain: Missing\n    range: Natural',
+                'line 7: Missing: expected class',
+            ),
+            (
+                'attributes:\n  P:\n    domain: Mouse\n    range: Natural\n'
+                'relations:\n  P:\n    domain: Mouse\n    range: Mouse',
+                'line 10: duplicate declaration P: incompatible signatures.*line 6',
+            ),
+            (
+                'vocabulary:\n  Missing:\n    en: mouse',
+                'line 6: undeclared vocabulary symbol Missing',
+            ),
+            (
+                'vocabulary:\n  Mouse:\n    en:\n      label: mouse\n      aliases: a mouse',
+                'line 9: duplicate synonym.*line 8',
+            ),
+            (
+                'vocabulary:\n  Mouse:\n    en:\n      label: mouse\n      inflections:\n        plural: ??',
+                'line 10: invalid or empty label',
+            ),
+        ],
+    )
+    def test_dictionary_errors(
+        self: Self,
+        body: str,
+        reason: str,
+    ) -> None:
+        """
+        Locate invalid declarations before building a lookup index.
+
+        Parameters
+        ----------
+        body : str
+            Invalid continuation of a dictionary declaring Mouse.
+        reason : str
+            Expected location and description.
+        """
+        source = 'ontology: Animals\nversion: 1\nclasses:\n  - Mouse\n'
+        with pytest.raises(ValueError, match=reason):
+            vocabulary.validate_dictionary(source + body)
+
     def test_dictionary_scope(self: Self) -> None:
         """Collapse repeated imports and exclude ordinary assertion files."""
         source = (
