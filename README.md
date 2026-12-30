@@ -85,9 +85,9 @@ start with [Development](#development) and the [contributing guide].
 
 ## Release Status
 
-[MODEL v0.4.0] — 2026-12-30.  Added ontology dictionaries with stable term IDs, multilingual labels,
-and conflict diagnostics.  Search standard terms and open their original declarations from the CLI
-or shell.
+[MODEL v0.4.1] — 2026-12-30.  Reorganized ontology, package management, and editor services into
+separate Python subpackages.  Public Python exports, CLI commands, and package locks remain
+compatible.
 
 MODEL is in Alpha.  The release badge identifies the release documented in this checkout.  Run
 `model --version` and select the matching entry in the [release notes archive] for exact
@@ -388,7 +388,7 @@ discussions and report security concerns [privately].
 [TestPyPI rehearsal]: docs/publishing.md#rehearse-on-testpypi
 [release contracts]: docs/release-contracts.md
 [release notes archive]: docs/releases/README.md
-[MODEL v0.4.0]: docs/releases/v0.4.0.md
+[MODEL v0.4.1]: docs/releases/v0.4.1.md
 [repository safety]: docs/repository-safety.md
 [source inventory]: docs/source-inventory.md
 [first ontology tutorial]: docs/tutorials/first-ontology.md
@@ -405,6 +405,6 @@ discussions and report security concerns [privately].
 [PR gates badge]: https://img.shields.io/badge/PR%20Gates-workflow-2088FF.svg?logo=github
 [license badge]: https://img.shields.io/badge/license-MIT-green.svg
 [Python badge]: https://img.shields.io/badge/python-3.13%2B-blue.svg
-[release badge]: https://img.shields.io/badge/release-0.4.0-blue.svg
+[release badge]: https://img.shields.io/badge/release-0.4.1-blue.svg
 [language reference]: spec/SPEC.md
 [test layout]: tests/README.md
