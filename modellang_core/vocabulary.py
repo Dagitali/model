@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, TypedDict
 from .diagnostics import SourceError
 from .lexical import ID
 from .source_syntax import Node, tree
+from .standard_library import STD, standard_terms
 from .syntax import parse, typed_facts
 
 if TYPE_CHECKING:
@@ -125,18 +126,25 @@ def dictionary_terms(
     """
     seen: set[str] = set()
     for alias, module in sorted(imports.items()):
-        if not getattr(module, 'labels', None):
-            continue
-        try:
-            _check_sections(module.source)
-        except ValueError:
-            continue  # A general ontology can also contain vocabulary.
+        if module.path and module.path.parent == STD:
+            labels_by_symbol = {
+                term.symbol: {'en': [term.label]}
+                for term in standard_terms(module.path, module.source)
+            }
+        else:
+            if not getattr(module, 'labels', None):
+                continue
+            try:
+                _check_sections(module.source)
+            except ValueError:
+                continue  # A general ontology can also contain vocabulary.
+            labels_by_symbol = module.labels
         primary = module.namespace not in seen
         seen.add(module.namespace)
-        for symbol, labels in module.labels.items():
+        for symbol, labels in labels_by_symbol.items():
             kind = module.symbols[symbol]
             reference = f'{alias}.{symbol}'
-            for word in (symbol, *labels.get('en', ())):
+            for word in dict.fromkeys((symbol, *labels.get('en', ()))):
                 spelling = key(word, 'en', kind)
                 yield kind, f'{alias}.{spelling}', reference
                 if primary:

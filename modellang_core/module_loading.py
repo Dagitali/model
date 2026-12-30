@@ -17,23 +17,12 @@ from .diagnostics import SourceError
 from .lexical import ID
 from .module_syntax import split
 from .source_syntax import CURRENT_HEADERS, Node, normalize_newlines, tree
+from .standard_library import STANDARD_LEVELS as STANDARD_LEVELS
+from .standard_library import STD
 
 # SECTION: CONSTANTS
 
 
-# Original parser level of each bundled module for compatibility imports.
-STANDARD_LEVELS = {
-    f'std.{name}': level
-    for level, names in {
-        7: 'logic sets numbers algebra geometry',
-        10: 'functions relations statistics probability number_theory',
-        27: (
-            'si physics chemistry biology geology meteorology '
-            'astronomy computer_science category'
-        ),
-    }.items()
-    for name in names.split()
-}
 BUFFERS: ContextVar[Mapping[Path, str]] = ContextVar(
     'editor_buffers',
     default=MappingProxyType({}),
@@ -194,11 +183,7 @@ def load(
                             module.minor >= 7 and rel in STANDARD_LEVELS,
                             f'unknown standard module {rel}',
                         )
-                        dest = (
-                            Path(__file__).resolve().parent
-                            / 'stdlib'
-                            / (rel[4:] + '.model')
-                        )
+                        dest = STD / (rel[4:] + '.model')
                     else:
                         node.check(
                             rel.endswith('.model') and not Path(rel).is_absolute(),
