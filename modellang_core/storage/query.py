@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.query` module.
+:mod:`modellang_core.storage.query` module.
 
 Compile the MODEL SELECT fragment into parameterized SQLite statements.
 """
@@ -9,15 +9,16 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NotRequired, TypedDict
 
-from .kernel import require
-from .lexical import ID, REF, SOURCE_TERM, VARIABLE
-from .logic.horn import trace
-from .source_syntax import source_level
+from ..kernel import require
+from ..lexical import ID, REF, SOURCE_TERM, VARIABLE
+from ..logic.horn import trace
+from ..source_syntax import source_level
+from .limits import row_limit
 
 if TYPE_CHECKING:
-    from .database import Database
+    from .revision import RevisionStore
 
 # SECTION: CONSTANTS
 
@@ -37,11 +38,27 @@ CLAUSES = re.compile(
 # !SECTION
 
 
+# SECTION: CLASSES
+
+
+class QueryBindings(TypedDict):
+    """Describe stored query metadata shared by both snapshot schemas."""
+
+    counts: dict[str, int]
+    root: NotRequired[str]
+    aliases: NotRequired[dict[str, str]]
+    relations: NotRequired[list[str]]
+    version: NotRequired[str]
+
+
+# !SECTION
+
+
 # SECTION: FUNCTIONS
 
 
 def bindings(
-    config: dict[str, Any],
+    config: QueryBindings,
 ) -> tuple[Callable[[str], tuple[str, str, str, bool]], dict[str, int]]:
     """
     Prepare the predicate binder and cardinality estimates.
@@ -56,34 +73,6 @@ def bindings(
     tuple
         Pattern compiler and stored cardinalities.
     """
-
-    def qualify(
-        term: str,
-    ) -> str:
-        """
-        Resolve a term against the root ontology.
-
-        Parameters
-        ----------
-        term : str
-            Identifier or literal in a query pattern.
-
-        Returns
-        -------
-        str
-            Qualified identifier or unchanged literal.
-        """
-        if (
-            'root' not in config
-            or term.startswith('?')
-            or term.isdecimal()
-            or term in ('true', 'false')
-        ):
-            return term
-        if '.' in term:
-            alias, name = term.split('.', 1)
-            return config['aliases'].get(alias, alias) + '.' + name
-        return config['root'] + '.' + term
 
     def pattern(
         text: str,
@@ -125,93 +114,39 @@ def bindings(
         )
         return pred, qualify(x), qualify(y), bool(plus)
 
+    def qualify(
+        term: str,
+    ) -> str:
+        """
+        Resolve a term against the root ontology.
+
+        Parameters
+        ----------
+        term : str
+            Identifier or literal in a query pattern.
+
+        Returns
+        -------
+        str
+            Qualified identifier or unchanged literal.
+        """
+        if (
+            'root' not in config
+            or term.startswith('?')
+            or term.isdecimal()
+            or term in ('true', 'false')
+        ):
+            return term
+        if '.' in term:
+            alias, name = term.split('.', 1)
+            return config['aliases'].get(alias, alias) + '.' + name
+        return config['root'] + '.' + term
+
     return pattern, config['counts']
 
 
-def window(
-    text: str,
-) -> tuple[str, tuple[int, int] | None]:
-    """
-    Split a query into its text and optional time range.
-
-    Parameters
-    ----------
-    text : str
-        Source text to interpret.
-
-    Returns
-    -------
-    tuple
-        Query body and optional date bounds.
-    """
-    from .temporal import day
-
-    match = re.fullmatch(r'(.+?) (?:AT ([^ ]+)|DURING ([^ ]+) TO ([^ ]+))', text, re.I)
-
-    # A complete pattern such as "A at ?place" already has an object.
-    # Only a trailing clause outside that pattern can specify a date.
-    if not match or PATTERN.fullmatch(text):
-        return text, None
-    start = day(match[2] or match[3])
-    end = start + 1 if match[2] else day(match[4])
-    require(start < end, 'empty or reversed query window')
-    return match[1], (start, end)
-
-
-def row_limit(
-    value: str | None,
-) -> int | None:
-    """
-    Validate the optional row cap for both planning and execution.
-
-    Parameters
-    ----------
-    value : str, optional
-        Decimal digits from the query.
-
-    Returns
-    -------
-    int or None
-        Validated cap, or no limit when the clause is absent.
-    """
-    if value is None:
-        return None
-    digits = value.lstrip('0')
-    message = 'LIMIT must be 1..1000000'
-    require(1 <= len(digits) <= 7 and digits.isdecimal(), message)
-    limit = int(digits)
-    require(1 <= limit <= 1_000_000, message)
-    return limit
-
-
-def snapshots(
-    ir: dict[str, Any],
-    span: tuple[int, int],
-) -> list[dict[str, Any]]:
-    """
-    Select revision slices overlapping the requested interval.
-
-    Parameters
-    ----------
-    ir : dict
-        Stored intermediate representation for the selected revision.
-    span : tuple
-        Start and end bounds for temporal filtering.
-
-    Returns
-    -------
-    list
-        Stored slices within the time window.
-    """
-    return [
-        row
-        for row in ir.get('slices', [])
-        if row['start'] < span[1] and span[0] < row['end']
-    ]
-
-
 def execute(
-    db: Database,
+    db: RevisionStore,
     text: str,
     *,
     plan: bool = False,
@@ -222,7 +157,7 @@ def execute(
 
     Parameters
     ----------
-    db : Database
+    db : RevisionStore
         Open database containing the requested revision.
     text : str
         Source text to interpret.
@@ -243,7 +178,7 @@ def execute(
     """
     normalized = ' '.join(text.strip().removesuffix(';').split())
     if normalized.upper().startswith('DISCOVER '):
-        from .discovery import select as discover
+        from ..discovery import select as discover
 
         return discover(db, normalized, at, plan)
     m = SELECT.fullmatch(normalized)
@@ -267,7 +202,7 @@ def execute(
         limit = row_limit(cap)
         body = body[: suffix.start()]
     if not parts and body.lower().startswith('probability('):
-        from .math.probability import select
+        from ..math.probability import select
 
         metadata, ir = db._report(scope, revision)
         return select(metadata, ir, fields, body, order, limit, plan)
@@ -334,7 +269,8 @@ def execute(
         source = 'dated'
         args['snapshots'] = json.dumps([s['proof'] for s in slices])
         ctes.append("""dated(epoch,revision,p,x,y) AS (
-          SELECT s.key,:rev,json_extract(f.value,'$[0]'),json_extract(f.value,'$[1]'),json_extract(f.value,'$[2]')
+          SELECT s.key,:rev,json_extract(f.value,'$[0]'),
+                 json_extract(f.value,'$[1]'),json_extract(f.value,'$[2]')
           FROM json_each(:snapshots) s JOIN json_each(s.value) f)""")
     for i, (p, x, y, recursive) in enumerate(selected):
         alias = f't{i}'
@@ -390,7 +326,7 @@ def execute(
         sql += ' LIMIT :cap'
     result = {'scope': scope, 'version': rev['version']}
     if span:
-        from .temporal import iso
+        from ..temporal import iso
 
         result.update(
             recorded=rev['created'],
@@ -413,8 +349,34 @@ def execute(
     return result
 
 
+def snapshots(
+    ir: dict[str, Any],
+    span: tuple[int, int],
+) -> list[dict[str, Any]]:
+    """
+    Select revision slices overlapping the requested interval.
+
+    Parameters
+    ----------
+    ir : dict
+        Stored intermediate representation for the selected revision.
+    span : tuple
+        Start and end bounds for temporal filtering.
+
+    Returns
+    -------
+    list
+        Stored slices within the time window.
+    """
+    return [
+        row
+        for row in ir.get('slices', [])
+        if row['start'] < span[1] and span[0] < row['end']
+    ]
+
+
 def why(
-    db: Database,
+    db: RevisionStore,
     scope: str,
     statement: str,
     at: int | str | None = None,
@@ -424,7 +386,7 @@ def why(
 
     Parameters
     ----------
-    db : Database
+    db : RevisionStore
         Open database containing the requested revision.
     scope : str
         Namespace or context that limits the operation.
@@ -448,7 +410,7 @@ def why(
     )
     metadata = json.loads(rev['ir'])
     if span:
-        from .temporal import iso
+        from ..temporal import iso
 
         slices = snapshots(metadata, span)
         if slices:
@@ -478,7 +440,8 @@ def why(
         if a in seen:
             continue
         row = db.conn.execute(
-            'SELECT ordinal,reason,parents,asserted FROM visible_edges WHERE revision=? AND p=? AND x=? AND y=?',
+            'SELECT ordinal,reason,parents,asserted FROM visible_edges'
+            ' WHERE revision=? AND p=? AND x=? AND y=?',
             (rev['id'], *a),
         ).fetchone()
         require(row, 'fact is not in the stored closure')
@@ -529,6 +492,36 @@ def why(
                     passages=by_target[target],
                 )
     return sorted(seen.values(), key=lambda row: row['ordinal'])
+
+
+def window(
+    text: str,
+) -> tuple[str, tuple[int, int] | None]:
+    """
+    Split a query into its text and optional time range.
+
+    Parameters
+    ----------
+    text : str
+        Source text to interpret.
+
+    Returns
+    -------
+    tuple
+        Query body and optional date bounds.
+    """
+    from ..temporal import day
+
+    match = re.fullmatch(r'(.+?) (?:AT ([^ ]+)|DURING ([^ ]+) TO ([^ ]+))', text, re.I)
+
+    # A complete pattern such as "A at ?place" already has an object.
+    # Only a trailing clause outside that pattern can specify a date.
+    if not match or PATTERN.fullmatch(text):
+        return text, None
+    start = day(match[2] or match[3])
+    end = start + 1 if match[2] else day(match[4])
+    require(start < end, 'empty or reversed query window')
+    return match[1], (start, end)
 
 
 # !SECTION

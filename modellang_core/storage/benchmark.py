@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.benchmark` module.
+:mod:`modellang_core.storage.benchmark` module.
 
 Repeatable file-backed benchmark with closure and query cross-checks.
 """
@@ -15,8 +15,8 @@ from tempfile import TemporaryDirectory
 from time import perf_counter_ns
 from typing import Any
 
+from ..kernel import require
 from .database import Database
-from .kernel import require
 
 # SECTION: FUNCTIONS
 

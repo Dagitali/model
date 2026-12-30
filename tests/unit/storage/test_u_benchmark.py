@@ -1,12 +1,12 @@
 """
-:mod:`tests.unit.test_u_benchmark` module.
+:mod:`tests.unit.storage.test_u_benchmark` module.
 
 Test the chain generator used by the database benchmark.
 """
 
 from typing import Self
 
-from modellang_core.benchmark import chain
+from modellang_core.storage.benchmark import chain
 
 # SECTION: TESTS
 

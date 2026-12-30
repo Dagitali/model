@@ -61,6 +61,7 @@ Run checkout commands from the repository root.  Each row pairs a Python subpack
 | `natural_language` | [Controlled language], [Advanced English], [Semantics] |
 | `ontology` | [Classes and properties] |
 | `science` | [Sciences], [Astronomy], [Biology], [Chemistry], [Geology], [Meteorology], [Physics], [SI units] |
+| `storage` | [Database] |
 | `tech` | [Computer science] |
 
 ## Validate Documentation
@@ -129,7 +130,6 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [Code of Conduct]: ../CODE_OF_CONDUCT.md
 [compatibility policy]: ../COMPATIBILITY.md
 [Contributing]: ../CONTRIBUTING.md
-[database]: ../DATABASE.md
 [Design decisions]: ../DESIGN.md
 [development]: ../DEVELOPMENT.md
 [documents]: ../DOCUMENTS.md
@@ -214,6 +214,7 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [SI units]: science/si.md
 [source inventory]: source-inventory.md
 [Inventory commands]: source-inventory.md#invocation
+[database]: storage/README.md
 [Computer science]: tech/computer-science.md
 [Tutorials]: tutorials/README.md
 [first repository tutorial]: tutorials/check-first-repository.md

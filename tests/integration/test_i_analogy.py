@@ -20,7 +20,7 @@ from modellang_core.analogy import (
     transfer_analogy,
     verify_analogy,
 )
-from modellang_core.database import Database
+from modellang_core.storage.database import Database
 from modellang_core.syntax import parse
 from tests import EXAMPLES
 from tests.support import checked_field

@@ -1,5 +1,5 @@
 """
-:mod:`tests.integration.test_i_migration` module.
+:mod:`tests.integration.storage.test_i_migration` module.
 
 Test database migration and failure recovery.
 
@@ -8,6 +8,7 @@ Notes
 Verify history and proofs and protect existing destination files.
 """
 
+from pathlib import Path
 from typing import Self
 from unittest.mock import patch
 
@@ -55,6 +56,48 @@ def proof_steps(
 
 
 # SECTION: TESTS
+
+
+class TestBundledSnapshots:
+    """Check migration across the shipped schema versions and domains."""
+
+    @pytest.mark.parametrize(
+        'snapshot',
+        sorted(EXAMPLES.rglob('*.modeldb')),
+        ids=lambda path: str(path.relative_to(EXAMPLES)),
+    )
+    def test_preserve_revisions(
+        self: Self,
+        snapshot: Path,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Preserve every revision, exported payload, and ordered proof.
+
+        Parameters
+        ----------
+        snapshot : Path
+            Bundled SQLite database.
+        tmp_path : Path
+            Isolated directory for the migrated database.
+        """
+        destination = tmp_path / snapshot.name
+        with Database(snapshot) as source:
+            history = source.history()
+            report = source.migrate(destination, keep_order=True)
+            assert report['revisions'] == len(history)
+            with Database(destination) as target:
+                assert target.history() == history
+                for row in history:
+                    scope, version = row['scope'], row['version']
+                    assert target.export(scope, version, 'json') == source.export(
+                        scope,
+                        version,
+                        'json',
+                    )
+                    assert list(target.proof(row['id']).items()) == list(
+                        source.proof(row['id']).items(),
+                    )
 
 
 class TestMigration(routes.RouteStoreSuite):
@@ -166,7 +209,7 @@ class TestMigration(routes.RouteStoreSuite):
         """Isolate failures during final publication."""
         with (
             patch(
-                'modellang_core.migration.os.link',
+                'modellang_core.storage.migration.os.link',
                 side_effect=OSError('failed'),
             ) as link,
             pytest.raises(OSError, match='failed'),

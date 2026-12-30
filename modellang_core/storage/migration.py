@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.migration` module.
+:mod:`modellang_core.storage.migration` module.
 
 Repack a consistent read snapshot into a checked, new schema-2 file.
 """
@@ -14,23 +14,23 @@ from sqlite3 import Row
 from tempfile import TemporaryDirectory
 from typing import Any
 
-from .database import Database
-from .kernel import require
-from .logic.horn import Atom, Proof, Rule, verify
-from .logic.inference import extend
+from ..kernel import require
+from ..logic.horn import Atom, Proof, Rule, verify
+from ..logic.inference import extend
+from .revision import RevisionStore
 
 # SECTION: FUNCTIONS
 
 
 def integrity(
-    db: Database,
+    db: RevisionStore,
 ) -> None:
     """
     Check SQLite integrity before accepting the database.
 
     Parameters
     ----------
-    db : Database
+    db : RevisionStore
         Open database containing the requested revision.
     """
     require(
@@ -41,7 +41,7 @@ def integrity(
 
 
 def checked_proof(
-    db: Database,
+    db: RevisionStore,
     row: Row,
 ) -> Proof:
     """
@@ -49,7 +49,7 @@ def checked_proof(
 
     Parameters
     ----------
-    db : Database
+    db : RevisionStore
         Open database containing the requested revision.
     row : sqlite3.Row
         Stored revision to verify or copy.
@@ -68,7 +68,8 @@ def checked_proof(
     ]
     proof = db.proof(row['id'])
     rows = db.conn.execute(
-        'SELECT ordinal,p,x,y,asserted FROM visible_edges WHERE revision=? ORDER BY ordinal',
+        'SELECT ordinal,p,x,y,asserted FROM visible_edges'
+        ' WHERE revision=? ORDER BY ordinal',
         (row['id'],),
     )
     count = 0
@@ -100,7 +101,7 @@ def checked_proof(
 
 
 def copy_revision(
-    target: Database,
+    target: RevisionStore,
     row: Row,
     proof: Proof,
     base: int | None,
@@ -111,7 +112,7 @@ def copy_revision(
 
     Parameters
     ----------
-    target : Database
+    target : RevisionStore
         Open destination database.
     row : sqlite3.Row
         Stored revision to verify or copy.
@@ -164,7 +165,7 @@ def copy_revision(
 
 
 def migrate(
-    source: Database,
+    source: RevisionStore,
     destination: Path | str,
     *,
     keep_order: bool = False,
@@ -174,9 +175,9 @@ def migrate(
 
     Parameters
     ----------
-    source : Path
+    source : RevisionStore
         Database snapshot to migrate.
-    destination : Path
+    destination : Path or str
         New database file to create.
     keep_order : bool, optional
         Whether to retain the original proof step order.
@@ -191,7 +192,7 @@ def migrate(
     FileExistsError
         If the destination already exists.
     ValueError
-        If the destination already exists.
+        If a transaction is active or snapshot validation fails.
     """
     require(not source.conn.in_transaction, 'finish transaction before migration')
     dest = Path(destination).absolute()
@@ -206,7 +207,7 @@ def migrate(
         try:
             integrity(source)
             before = source.conn.execute('SELECT count(*) FROM edges').fetchone()[0]
-            with Database(file, create=True) as target:
+            with RevisionStore(file, create=True) as target:
                 with target.transaction():
                     for row in source.conn.execute(
                         'SELECT * FROM revisions ORDER BY id',

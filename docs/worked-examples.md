@@ -749,7 +749,6 @@ size limits.
 
 [the analogy guide]: ../ANALOGY.md
 [causal inference guide]: ../CAUSAL.md
-[database guide]: ../DATABASE.md
 [standalone verifier]: ../DESIGN.md#keep-verification-independent
 [development setup]: ../DEVELOPMENT.md
 [Conjecture discovery]: ../DISCOVERY.md
@@ -800,4 +799,5 @@ size limits.
 [physics guide]: science/physics.md
 [SI guide]: science/si.md
 [new command grammar]: science/si.md#measurement-grammar
+[database guide]: storage/README.md
 [computer science guide]: tech/computer-science.md

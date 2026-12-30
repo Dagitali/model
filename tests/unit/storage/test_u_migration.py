@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_migration` module.
+:mod:`tests.unit.storage.test_u_migration` module.
 
 Test integrity checks before accepting a migrated database.
 """
@@ -8,8 +8,8 @@ from typing import Self
 
 import pytest
 
-from modellang_core.database import Database
-from modellang_core.migration import integrity
+from modellang_core.storage.database import Database
+from modellang_core.storage.migration import integrity
 
 # SECTION: TESTS
 

@@ -54,6 +54,7 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 | Read source text | [lexical.py] defines identifiers, variables, numbers, references, and the distinct Horn and source term patterns. [source_syntax.py] reads headers, indentation, and lists for loaders and domain readers. [parsing.py] supplies expression parsing and precedence rules. |
 | Parse exact values | [numeric_syntax.py] handles rational values and comparisons shared by fuzzy logic and probability. |
 | Link declarations | [Module loading] resolves imports. [Declaration binding] binds symbols and invokes domain handlers. [Module preparation] registers induction and probability declarations. |
+| Store and query revisions | [database.py][storage.database.py] adds inference to [revision.py][storage.revision.py]. [migration.py][storage.migration.py] copies checked snapshots. [query.py][storage.query.py] and discovery share [limits.py][storage.limits.py]. |
 | Resolve ontology packages | [resolver.py] selects dependency versions and reads archives. [storage.py] reads locks and stores snapshots. [trust.py] verifies dictionary publishers and licenses. [packages.py] validates dictionaries, searches locked terms, and handles project commands. |
 | Render signed atoms | [rendering.py] supplies domain vocabulary and positive and negated wording for Horn explanations and evidence. |
 | Translate controlled passages | [lexicon.py][natural_language.lexicon.py] loads dictionaries. [semantics.py][natural_language.semantics.py] resolves references. [translation.py][natural_language.translation.py] handles bilingual compilation and review. [passages.py][natural_language.passages.py] supplies the public `compile_passage` and `equivalent` functions. |
@@ -88,6 +89,7 @@ For math and logic together, run
 | [`modellang_core.natural_language`][natural_language package] | [concepts.py][natural_language.concepts.py], [lexicon.py][natural_language.lexicon.py], [modal.py][natural_language.modal.py], [passages.py][natural_language.passages.py], [probability.py][natural_language.probability.py], [semantics.py][natural_language.semantics.py], [time.py][natural_language.time.py], [translation.py][natural_language.translation.py] |
 | [`modellang_core.ontology`][ontology package] | [identity.py], [standard_library.py], [vocabulary.py] |
 | [`modellang_core.science`][science package] | [astronomy.py], [biology.py], [chemistry.py], [geology.py], [meteorology.py], [physics.py] |
+| [`modellang_core.storage`][storage package] | [benchmark.py][storage.benchmark.py], [database.py][storage.database.py], [limits.py][storage.limits.py], [migration.py][storage.migration.py], [query.py][storage.query.py], [revision.py][storage.revision.py] |
 | [`modellang_core.tech`][tech package] | [computer_science.py] |
 
 List each package once in alphabetical order and link its initializer.  Sort direct implementations
@@ -245,6 +247,13 @@ built archives and test installed clients separately.
 [SI conversions]: ../modellang_core/si.py
 [source_syntax.py]: ../modellang_core/source_syntax.py
 [standard ontologies]: ../modellang_core/stdlib
+[storage package]: ../modellang_core/storage/__init__.py
+[storage.benchmark.py]: ../modellang_core/storage/benchmark.py
+[storage.database.py]: ../modellang_core/storage/database.py
+[storage.limits.py]: ../modellang_core/storage/limits.py
+[storage.migration.py]: ../modellang_core/storage/migration.py
+[storage.query.py]: ../modellang_core/storage/query.py
+[storage.revision.py]: ../modellang_core/storage/revision.py
 [tech package]: ../modellang_core/tech/__init__.py
 [computer_science.py]: ../modellang_core/tech/computer_science.py
 [SDK]: ../modellang_core/v1.py

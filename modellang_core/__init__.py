@@ -53,8 +53,8 @@ from .natural_language.translation import (
 from .syntax import dump_ir, parse, serialize
 
 if TYPE_CHECKING:
-    from .database import Database
     from .discovery import analyze as discover
+    from .storage.database import Database
 
 # SECTION: EXPORTS / PACKAGE API
 
@@ -143,7 +143,7 @@ if not TYPE_CHECKING:
             If the name is not a deferred export.
         """
         if name == 'Database':
-            from .database import Database
+            from .storage.database import Database
 
             globals()[name] = Database
             return Database

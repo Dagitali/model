@@ -239,12 +239,12 @@ for source in sys.argv[1:]:
     _, facts, _, _ = model.parse(source)
     record = facts.schema['induction'][facts.schema['namespace']]
     assert record['proofs'][0]['status'] == 'PROVED'
-    assert 'modellang_core.database' not in sys.modules
-    assert 'modellang_core.query' not in sys.modules
+    assert 'modellang_core.storage.database' not in sys.modules
+    assert 'modellang_core.storage.query' not in sys.modules
     if 'sequences:' not in source:
         assert 'modellang_core.discovery' not in sys.modules
 
-from modellang_core.database import Database
+from modellang_core.storage.database import Database
 from modellang_core.discovery import analyze
 
 assert model.Database is Database

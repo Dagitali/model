@@ -10,7 +10,7 @@ from typing import Self
 
 from modellang_core import provenance
 from modellang_core.certificates import manifest
-from modellang_core.database import sources
+from modellang_core.provenance import sources
 from modellang_core.validation import checked, checked_file
 
 # SECTION: TESTS

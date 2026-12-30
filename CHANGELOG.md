@@ -46,6 +46,10 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Grouped SQLite revisions, migrations, queries, and benchmarks under `modellang_core.storage`.  The
+  public `Database` and `discover` imports are unchanged.  SELECT and DISCOVER share row-limit
+  validation.  See the [database guide].
+
 ## [0.5.0] - 2026-12-30
 
 [MODEL v0.5.0] — Added distributed ontology dictionaries, publisher verification, and offline proof
@@ -420,4 +424,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.4.1]: docs/releases/v0.4.1.md
 [MODEL v0.4.2]: docs/releases/v0.4.2.md
 [MODEL v0.5.0]: docs/releases/v0.5.0.md
+[database guide]: docs/storage/README.md
 [tests overview]: tests/README.md

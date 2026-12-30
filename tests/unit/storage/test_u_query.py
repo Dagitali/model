@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_query` module.
+:mod:`tests.unit.storage.test_u_query` module.
 
 Test date bounds for temporal database queries.
 """
@@ -9,7 +9,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core import query
+from modellang_core.storage import query
 
 # SECTION: TESTS
 
