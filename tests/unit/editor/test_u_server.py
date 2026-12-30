@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_server` module.
+:mod:`tests.unit.editor.test_u_server` module.
 
 Test byte framing for language server messages.
 """
@@ -11,7 +11,7 @@ from unittest.mock import patch
 import pytest
 
 from modellang_core.cli import main
-from modellang_core.server import receive, serve
+from modellang_core.editor.server import receive, serve
 from tests.support.editor import frame
 
 # SECTION: TESTS

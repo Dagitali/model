@@ -91,16 +91,21 @@ def read_lock(
     -------
     dict
         Parsed lock data.
+
+    Raises
+    ------
+    ValueError
+        If the lock is missing, malformed, or contains an invalid record.
     """
     path = safe(root, 'model.lock')
     require(path.is_file(), 'missing model.lock, run model lock')
     doc = json.loads(path.read_bytes())
-    require(
-        isinstance(doc, dict)
-        and doc.get('format') == FORMAT
-        and isinstance(doc.get('packages'), dict),
-        'invalid model.lock',
-    )
+    if (
+        not isinstance(doc, dict)
+        or doc.get('format') != FORMAT
+        or not isinstance(doc.get('packages'), dict)
+    ):
+        raise ValueError('invalid model.lock')
     for name, item in doc['packages'].items():
         require(
             re.fullmatch(NAME, name)

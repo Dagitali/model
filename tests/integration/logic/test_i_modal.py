@@ -15,7 +15,8 @@ from typing import Self
 import pytest
 
 from modellang_core import Database, parse, v1
-from modellang_core.editor import Doc, Workspace
+from modellang_core.editor.document import Doc
+from modellang_core.editor.workspace import Workspace
 from modellang_core.logic.modal import Checker, parse_formula, query
 from tests import EXAMPLES
 from tests.support.cli import cli_output, invoke_json

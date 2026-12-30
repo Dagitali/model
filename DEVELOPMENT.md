@@ -137,9 +137,9 @@ regenerate the Markdown in `projects/artifacts`.  Run
 
 ## Language Server and Client
 
-The stdio server lives in `modellang_core/server.py`.  The document index, completion, and proof
-analysis are in `modellang_core/editor.py`.  Run
-`python -m pytest tests/integration/test_i_editor.py` to exercise the server.
+The stdio server lives in `modellang_core/editor/server.py`.  Within that package, `document.py`
+indexes buffers and analyzes proofs, and `workspace.py` handles completion and cross-file edits.
+Run `python -m pytest tests/unit/editor tests/integration/editor` to exercise these services.
 
 Rebuild the editor bundle after changing `editors/vscode/client.js` or updating dependencies in
 `tools/client/`.  Use Node.js 22 or later and npm.  Work from the source root with the CLI on PATH.

@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.workbench` module.
+:mod:`modellang_core.editor.workbench` module.
 
 Versioned editor requests for the same checked sessions used by the CLI.
 """
@@ -9,12 +9,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self
 
-from .explorer import explore, explorer_html
-from .interactive.construct import ProofSession
-from .kernel import require
+from ..explorer import explore, explorer_html
+from ..interactive.construct import ProofSession
+from ..kernel import require
 
 if TYPE_CHECKING:
-    from .editor import Doc
+    from .document import Doc
 
 # SECTION: CLASSES
 

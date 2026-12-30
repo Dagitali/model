@@ -11,10 +11,26 @@ from typing import Any, Protocol, Self, TypedDict
 
 import pytest
 
-from modellang_core.editor import Doc
-from modellang_core.server import Server
+from modellang_core.editor.document import Doc
+from modellang_core.editor.server import Server
+from tests import EXAMPLES
 from tests.support import checked_field
 from tests.support.workspace import FileSuite
+
+# SECTION: CONSTANTS
+
+
+SOURCE = (EXAMPLES / 'proofs/squares.model').read_text(encoding='utf-8')
+ATTRIBUTES = 'attributes:\n  sides:\n    domain: Square\n    range: Natural\n'
+LINES = SOURCE.splitlines()
+SQUARE_LINE = LINES.index('      - ?x is_a Square')
+SQUARE = (SQUARE_LINE, LINES[SQUARE_LINE].index('Square'))
+IMPORT = 'ontology: App\nversion: 1\nimports:\n  g: lib.model'
+LIBRARY = 'ontology: Geo\nversion: 1\nclasses:\n  - Box'
+
+
+# !SECTION
+
 
 # SECTION: TYPES
 

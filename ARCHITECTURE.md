@@ -37,7 +37,9 @@ flowchart LR
     node["Node.js SDK"] --> protocol["model sdk"] --> api["Python SDK v1"]
     python["Python client"] --> api
     api --> engine
-    extension["VS Code extension"] --> server["model lsp"] --> engine
+    extension["VS Code extension"] --> server["editor.server"] --> workspace["editor.workspace"]
+    workspace --> doc["editor.document"] --> engine
+    server --> workbench["editor.workbench"] --> proof["interactive.construct"]
 ```
 
 ## Repository Architecture
@@ -72,6 +74,9 @@ receives.  The inspection file from `compile` is optional when running `prove` o
 ```mermaid
 flowchart TD
     A["MODEL source"] --> B["Parse declarations and resolve imports"]
+    B --> P["distribution.packages for pkg imports"]
+    B --> S["ontology.standard_library for std imports"]
+    K --> V["ontology.vocabulary and ontology.identity"]
     B --> K["Bind declarations with logic, math, science, and tech as needed"]
     K --> C["Resolve names and check types"]
     C --> D["Linked program"]
@@ -152,7 +157,9 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [diagnostics]: modellang_core/diagnostics.py
 [packages]: modellang_core/distribution/packages.py
 [package storage]: modellang_core/distribution/storage.py
-[editor]: modellang_core/editor.py
+[editor]: modellang_core/editor/document.py
+[server]: modellang_core/editor/server.py
+[workbench]: modellang_core/editor/workbench.py
 [evidence]: modellang_core/evidence.py
 [execution]: modellang_core/execution.py
 [proof sessions]: modellang_core/interactive/construct.py
@@ -181,12 +188,10 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [reasoning]: modellang_core/reasoning.py
 [atom rendering]: modellang_core/rendering.py
 [routing]: modellang_core/routing.py
-[server]: modellang_core/server.py
 [source syntax]: modellang_core/source_syntax.py
 [syntax]: modellang_core/syntax.py
 [Python v1]: modellang_core/v1.py
 [validation]: modellang_core/validation.py
-[workbench]: modellang_core/workbench.py
 [Node SDK]: sdk/node/README.md
 [specification]: spec/SPEC.md
 [test layout]: tests/README.md

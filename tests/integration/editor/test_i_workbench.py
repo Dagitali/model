@@ -1,5 +1,5 @@
 """
-:mod:`tests.integration.test_i_workbench` module.
+:mod:`tests.integration.editor.test_i_workbench` module.
 
 Test editor sessions for interactive proofs.
 

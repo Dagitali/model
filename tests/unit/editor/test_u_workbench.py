@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_workbench` module.
+:mod:`tests.unit.editor.test_u_workbench` module.
 
 Test revision checks for interactive editor actions.
 """
@@ -10,7 +10,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from modellang_core.workbench import Workbench
+from modellang_core.editor.workbench import Workbench
 
 # SECTION: TESTS
 

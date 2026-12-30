@@ -43,6 +43,11 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Moved editor internals to `modellang_core.editor`.  Import `Doc` from `editor.document` and
+  `Workspace` from `editor.workspace` within the package.  The `model-lsp` command is unchanged.
+- Added dependency checks for ontology, distribution, and editor services and verified installed
+  Python exports against the source package.
+
 - Grouped ontology package commands, dependency resolution, and lock storage under
   `modellang_core.distribution`.  The internal `package_storage` module is now
   `distribution.storage`.

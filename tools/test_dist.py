@@ -50,6 +50,17 @@ def smoke(
     client_source = (
         Path(__file__).resolve().parents[1] / 'tests/e2e/test_e_typed_client.py'
     ).read_bytes()
+    # Resolve every public name, including lazily loaded exports.
+    export_probe = """
+import modellang_core
+from modellang_core import v1
+
+for module in (modellang_core, v1):
+    for name in sorted(module.__all__):
+        getattr(module, name)
+        print(module.__name__, name)
+"""
+    exports = subprocess.check_output([sys.executable, '-c', export_probe])
     prefix = f'modellang_core-{version}'
     wheel = verify_distributions.release_artifact(
         folder,
@@ -108,6 +119,13 @@ def smoke(
                 run(python, '-I', client, version, public)
             except subprocess.CalledProcessError as error:
                 raise ValueError(f'{package.name}: installed client failed') from error
+            installed = subprocess.check_output(
+                [python, '-I', '-c', export_probe],
+                cwd=root,
+                env=environment,
+            )
+            if installed != exports:
+                raise ValueError(f'{package.name}: public exports differ from checkout')
             if check_types:
                 run(
                     sys.executable,
