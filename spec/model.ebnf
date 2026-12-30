@@ -40,7 +40,7 @@ astroPart = "bodies", block, astroBody, {astroBody}, DEDENT
           | ("mean_distances" | "periods"), block, astroMeasure, {astroMeasure}, DEDENT ;
 astroBody = id, ":", id, ["orbiting", id], NL ;
 astroMeasure = id, ":", astroNumber, astroUnit, NL ;
-astroNumber = ? positive integer, decimal, rational or scientific numeral as in SI.md ? ;
+astroNumber = ? positive integer, decimal, rational or scientific numeral as in docs/science/si.md ? ;
 astroUnit = ? SI length, au or ly for distance, s, min, h, d or a for period ? ;
 meteorology = "meteorology", block, weatherReport, {weatherReport}, DEDENT ;
 weatherReport = id, block, weatherField, weatherField, weatherField, weatherField, DEDENT ;
@@ -48,15 +48,15 @@ weatherField = ("at" | "from"), ":", id, NL | "time", ":", weatherTime, NL
              | "readings", block, weatherReading, {weatherReading}, DEDENT ;
 weatherReading = id, ":", id, weatherNumber, weatherUnit, ["over", weatherNumber, ("s" | "min" | "h")], NL ;
 weatherTime = ? YYYY-MM-DDThh:mm with optional seconds and mandatory Z or signed hh:mm offset ? ;
-weatherNumber = ? signed integer, decimal, rational or scientific numeral as in SI.md ? ;
-weatherUnit = ? quantity-specific symbol listed in METEOROLOGY.md ? ;
+weatherNumber = ? signed integer, decimal, rational or scientific numeral as in docs/science/si.md ? ;
+weatherUnit = ? quantity-specific symbol listed in docs/science/meteorology.md ? ;
 geology = "geology", block, geoPart, {geoPart}, DEDENT ;
 geoPart = "rocks", block, geoRock, {geoRock}, DEDENT
         | ("ages" | "thicknesses"), block, geoMeasure, {geoMeasure}, DEDENT
         | "sections", block, geoSection, {geoSection}, DEDENT ;
 geoRock = id, ":", id, ["containing", id, {",", id}], NL ;
 geoMeasure = id, ":", geoNumber, [("±" | "+/-"), geoNumber], geoUnit, NL ;
-geoNumber = ? nonnegative integer, decimal, scientific numeral or rational as in SI.md ? ;
+geoNumber = ? nonnegative integer, decimal, scientific numeral or rational as in docs/science/si.md ? ;
 geoUnit = ? a, ka, Ma, Ga for ages or an SI length unit for thicknesses ? ;
 geoSection = id, ":", ("upright" | "overturned" | "unknown"), "[", id, ",", id, {",", id}, "]", NL ;
 biology = "biology", block, biologyPart, {biologyPart}, DEDENT ;
@@ -68,12 +68,12 @@ organisms = "organisms", block, organism, {organism}, DEDENT ;
 organism = id, ":", ref, NL ;
 anatomy = "anatomy", block, structure, {structure}, DEDENT ;
 structure = id, ":", id, [ "part_of", ref ], NL ;
-(* BIOLOGY.md lists the anatomy classes and describes the direct-edge shorthand. *)
+(* docs/science/biology.md lists the anatomy classes and describes the direct-edge shorthand. *)
 chemistry = "chemistry", block, chemistryPart, {chemistryPart}, DEDENT ;
 chemistryPart = ("formulas" | "equations" | "calculations"), block,
                 chemistryRow, {chemistryRow}, DEDENT ;
 chemistryRow = id, ":", chemistryValue, NL ;
-chemistryValue = ? section-specific formula, balanced equation or calculation per CHEMISTRY.md ? ;
+chemistryValue = ? section-specific formula, balanced equation or calculation per docs/science/chemistry.md ? ;
 physics = "physics", block, [ quantities ], equations, DEDENT ;
 quantities = "quantities", block, quantity, {quantity}, DEDENT ;
 quantity = id, ":", ("scalar" | "vector"), unitExpression, NL ;
@@ -81,7 +81,7 @@ equations = "equations", block, equation, {equation}, DEDENT ;
 equation = id, ":", mechanicsExpression, "=", mechanicsExpression, NL ;
 unitExpression = unitFactor, {("*" | "·" | "/"), unitFactor} ;
 unitFactor = ("1" | unitSymbol | "(", unitExpression, ")"), ["^", signedExponent] ;
-unitSymbol = ? SI unit symbol with optional permitted prefix per SI.md ? ;
+unitSymbol = ? SI unit symbol with optional permitted prefix per docs/science/si.md ? ;
 signedExponent = ? signed or unsigned decimal integer between -12 and 12 ? ;
 mechanicsExpression = mechanicsProduct, {("+" | "-"), mechanicsProduct} ;
 mechanicsProduct = mechanicsPower, {("*" | "/"), mechanicsPower} ;
@@ -117,7 +117,7 @@ inductiveGoal = id, block, (naturalPlan | structurePlan), DEDENT ;
 naturalPlan = "start", ":", digits, NL, "base", ":", inductionExpr, NL,
     "step", ":", inductionExpr, NL, ("formula", ":", inductionExpr | "sequence", ":", id), NL ;
 structurePlan = "structure", ":", id, NL, "claim", ":", inductionExpr, "=", inductionExpr, NL ;
-inductionExpr = ? exact polynomial syntax and bounds in INDUCTION.md ? ;
+inductionExpr = ? exact polynomial syntax and bounds in docs/math/induction.md ? ;
 discoverySection = "sequences", block, sampleSeries, {sampleSeries}, DEDENT
     | "conjectures", block, namedConjecture, {namedConjecture}, DEDENT
     | "discover", block, discoveryField, {discoveryField}, DEDENT ;
@@ -232,7 +232,7 @@ modalConjunction = modalUnary, { "∧", modalUnary } ;
 modalUnary = id, ("knows" | "believes"), modalUnary
            | ("□" | "◇" | "@" | "¬" | "contingently" | "impossibly"), modalUnary
            | "(", modalFormula, ")" | condition | id, "(", id, ")" | id, "⊆", id ;
-(* Precedence, aliases, frame requirements and scoped resolution are in MODAL.md. *)
+(* Precedence, aliases, frame requirements and scoped resolution are in docs/logic/modal.md. *)
 timeline = "timeline", block, subjectHistory, {subjectHistory}, DEDENT ;
 subjectHistory = id, block, datedRole, {datedRole}, DEDENT ;
 datedRole = id, block, (bounds | "undated", NL), DEDENT ;

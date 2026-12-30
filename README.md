@@ -317,6 +317,7 @@ automation and record user-visible changes in the [changelog].
 ### User Documentation
 
 - Start with the [user manual] for everyday commands or browse the [documentation index].
+- Use the [domain and subsystem guides] index to replace old bookmarks to root-level guides.
 - Follow the [REPL guide] for interactive sessions.
 - Check the [language reference] for syntax and validation rules.
 - Use the [configuration reference] for project, editor, and automation settings.
@@ -355,34 +356,34 @@ discussions and report security concerns [privately].
 [standalone verifier]: DESIGN.md#keep-verification-independent
 [development setup]: DEVELOPMENT.md
 [distribution readiness]: DEVELOPMENT.md#distribution-readiness
-[VS Code guide]: EDITOR.md
 [MIT License]: LICENSE
-[propositional arguments]: LOGIC.md#explaining-arguments
-[first-order claims]: LOGIC.md#fixed-arity-predicates
 [user manual]: MANUAL.md
 [installation guide]: MANUAL.md#install-model
-[ontology dictionaries]: NATURAL_LANGUAGE.md#ontology-dictionaries
-[Ontology packages]: PACKAGES.md
 [release report]: RELEASE.md
-[REPL guide]: REPL.md
 [roadmap]: ROADMAP.md
-[scientific ontology previews]: SCIENCES.md
 [SDK guide]: SDK.md
 [privately]: SECURITY.md
 [what to include]: SUPPORT.md#what-to-include
 [configuration reference]: docs/CONFIGURATION.md
 [Python setup inputs]: docs/CONFIGURATION.md#automation-settings
 [documentation index]: docs/README.md
+[domain and subsystem guides]: docs/README.md#domain-and-subsystem-guides
 [repository tools]: docs/REPOSITORY_TOOLS.md
 [API reference]: docs/api/README.md
 [package diagram]: docs/architecture/README.md#project-names
 [change impact map]: docs/architecture/change-impact-map.md
 [coverage summaries]: docs/coverage-summaries.md
+[Ontology packages]: docs/distribution/README.md
+[VS Code guide]: docs/editor/README.md
 [engineering guidance]: docs/engineering.md
 [file policies]: docs/file-policies.md
 [repository guardrails]: docs/guardrails.md
 [hosted settings checklist]: docs/hosted-audit.md
+[REPL guide]: docs/interactive/repl.md
 [four languages]: docs/language-comparison.md
+[propositional arguments]: docs/logic/README.md#explaining-arguments
+[first-order claims]: docs/logic/README.md#fixed-arity-predicates
+[ontology dictionaries]: docs/natural-language/README.md#ontology-dictionaries
 [adoption playbook]: docs/playbooks/adopt-popo.md
 [PyPI publication guide]: docs/publishing.md
 [TestPyPI rehearsal]: docs/publishing.md#rehearse-on-testpypi
@@ -390,6 +391,7 @@ discussions and report security concerns [privately].
 [release notes archive]: docs/releases/README.md
 [MODEL v0.4.1]: docs/releases/v0.4.1.md
 [repository safety]: docs/repository-safety.md
+[scientific ontology previews]: docs/science/README.md
 [source inventory]: docs/source-inventory.md
 [first ontology tutorial]: docs/tutorials/first-ontology.md
 [worked examples]: docs/worked-examples.md

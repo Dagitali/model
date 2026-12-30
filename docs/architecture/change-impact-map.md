@@ -106,12 +106,8 @@ rebuilding the bundle.  Preserve existing ontology headers during migration test
 [testing guide]: ../../CONTRIBUTING.md#testing
 [design]: ../../DESIGN.md
 [client checks]: ../../DEVELOPMENT.md#language-server-and-client
-[Editor]: ../../EDITOR.md
 [Explorer controls and snapshots]: ../../EXPLORER.md
 [Graph exchange]: ../../INTEROPERABILITY.md
-[Dictionary lookup]: ../../NATURAL_LANGUAGE.md#search-the-standard-library
-[Packages]: ../../PACKAGES.md
-[Proofs]: ../../PROOFS.md
 [Command reference]: ../../README.md#command-reference
 [CLI quickstart]: ../../README.md#quickstart
 [SDK]: ../../SDK.md
@@ -124,10 +120,14 @@ rebuilding the bundle.  Preserve existing ontology headers during migration test
 [quality environment]: ../REPOSITORY_TOOLS.md
 [API guide]: ../api/README.md
 [Domain imports]: ../api/README.md#domain-imports
+[Packages]: ../distribution/README.md
+[Editor]: ../editor/README.md
 [shared procedures]: ../engineering.md#shared-procedures
 [File policies]: ../file-policies.md
 [guardrails guide]: ../guardrails.md
 [hosted settings audit]: ../hosted-audit.md
+[Proofs]: ../logic/proofs.md
+[Dictionary lookup]: ../natural-language/README.md#search-the-standard-library
 [Dependency playbook]: ../playbooks/README.md#update-a-runtime-dependency
 [publishing]: ../publishing.md
 [Python style]: ../python-style.md

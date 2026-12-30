@@ -34,12 +34,12 @@ link between files, then verify both repairs with `popo check-docs`.  The checke
 unchanged.  See [Markdown Discovery] for the additional checks that apply once Git tracks a guide in
 MODEL.
 
-[Construct a Proof]: ../../CONSTRUCTION.md
-[Try the Three-Package Lesson]: ../../PACKAGES.md#try-the-three-package-lesson
 [installation instructions]: ../../README.md#installation
 [CLI quickstart]: ../../README.md#quickstart
 [MODEL SDK v1]: ../../SDK.md
 [configuration reference]: ../CONFIGURATION.md
+[Try the Three-Package Lesson]: ../distribution/README.md#try-the-three-package-lesson
 [Markdown Discovery]: ../file-policies.md#markdown-discovery
+[Construct a Proof]: ../interactive/construction.md
 [Check a First Repository]: check-first-repository.md
 [Prove Your First Ontology]: first-ontology.md

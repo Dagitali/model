@@ -165,8 +165,8 @@ truncated factorization and adjustment.
 
 [Probability] · [Roadmap]
 
-[Probability]: PROBABILITY.md
 [Roadmap]: ROADMAP.md
+[Probability]: docs/math/probability.md
 [full example]: examples/probability/causal.model
 [REPL example]: examples/repl/causal.repl
 [Judea Pearl]: https://ftp.cs.ucla.edu/pub/stat_ser/r350.pdf

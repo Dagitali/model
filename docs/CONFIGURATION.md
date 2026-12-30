@@ -199,7 +199,6 @@ link and style checks.
 [.python-version]: ../.python-version
 [configurable PR routing]: ../CONTRIBUTING.md#configurable-pr-routing
 [Makefile]: ../Makefile
-[the package guide]: ../PACKAGES.md
 [configuration overview]: ../README.md#configuration
 [extension settings]: ../editors/vscode/package.json
 [model.lock]: ../projects/lesson/model.lock
@@ -207,6 +206,7 @@ link and style checks.
 [pyproject.toml]: ../pyproject.toml
 [uv.lock]: ../uv.lock
 [quality environment]: REPOSITORY_TOOLS.md
+[the package guide]: distribution/README.md
 [file policies]: file-policies.md
 [Markdown discovery]: file-policies.md#markdown-discovery
 [guardrail guide]: guardrails.md

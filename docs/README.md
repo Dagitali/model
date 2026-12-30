@@ -19,6 +19,7 @@ under `.github/` so contributors and GitHub can find it in the usual locations.
 
 - [Document Scope](#document-scope)
 - [Start Here](#start-here)
+- [Domain and Subsystem Guides](#domain-and-subsystem-guides)
 - [Validate Documentation](#validate-documentation)
 - [Guides](#guides)
 - [Topic Indexes](#topic-indexes)
@@ -45,6 +46,22 @@ examples.  Check the [compatibility policy] before changing an ontology header.
 | Integrate MODEL | [SDK], [editor], [interoperability] |
 | Use the Python package | [Public API], [source inventory] |
 | Get help | [Support], [security] |
+
+## Domain and Subsystem Guides
+
+Run checkout commands from the repository root.  Each row pairs a Python subpackage with its guides.
+
+| Python subpackage | Guides |
+| --- | --- |
+| `distribution` | [Packages] |
+| `editor` | [Editor] |
+| `interactive` | [REPL], [Proof construction] |
+| `logic` | [Logic], [Knowledge and belief], [Fuzzy logic], [Modal logic], [Proofs] |
+| `math` | [Mathematics], [Algebra], [Category theory], [Induction], [Information theory], [Probability] |
+| `natural_language` | [Controlled language], [Advanced English], [Semantics] |
+| `ontology` | [Classes and properties] |
+| `science` | [Sciences], [Astronomy], [Biology], [Chemistry], [Geology], [Meteorology], [Physics], [SI units] |
+| `tech` | [Computer science] |
 
 ## Validate Documentation
 
@@ -115,28 +132,18 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [Design decisions]: ../DESIGN.md
 [development]: ../DEVELOPMENT.md
 [documents]: ../DOCUMENTS.md
-[editor]: ../EDITOR.md
 [interoperability]: ../INTEROPERABILITY.md
 [Language]: ../LANGUAGE.md
 [MIT License]: ../LICENSE
-[Logic]: ../LOGIC.md
 [manual]: ../MANUAL.md
-[Mathematics]: ../MATHEMATICS.md
 [modules]: ../MODULES.md
-[Ontology dictionaries]: ../NATURAL_LANGUAGE.md#ontology-dictionaries
-[standard dictionary lookup]: ../NATURAL_LANGUAGE.md#search-the-standard-library
-[packages]: ../PACKAGES.md
-[proofs]: ../PROOFS.md
 [Quickstart]: ../README.md#quickstart
 [reasoning]: ../REASONING.md
 [release report]: ../RELEASE.md
-[REPL]: ../REPL.md
 [roadmap]: ../ROADMAP.md
-[sciences]: ../SCIENCES.md
 [SDK]: ../SDK.md
 [search]: ../SEARCH.md
 [security]: ../SECURITY.md
-[Semantics]: ../SEMANTICS.md
 [Support]: ../SUPPORT.md
 [Examples]: ../examples/README.md
 [language specification]: ../spec/SPEC.md
@@ -147,6 +154,8 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [Architecture]: architecture/README.md
 [Change-impact map]: architecture/change-impact-map.md
 [coverage]: coverage-summaries.md
+[packages]: distribution/README.md
+[editor]: editor/README.md
 [engineering guidance]: engineering.md
 [file policies]: file-policies.md
 [guardrails]: guardrails.md
@@ -162,7 +171,26 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [task templates]: https://github.com/Dagitali/engineering/blob/main/templates/development-task.md
 [Evidence inventory template]: https://github.com/Dagitali/engineering/blob/main/templates/evidence-inventory.md
 [Testing guide]: https://github.com/Dagitali/engineering/blob/main/testing/python.md
+[Proof construction]: interactive/construction.md
+[REPL]: interactive/repl.md
 [Prolog, SQL, Lean, and MODEL]: language-comparison.md
+[Logic]: logic/README.md
+[Knowledge and belief]: logic/agents.md
+[Fuzzy logic]: logic/fuzzy.md
+[Modal logic]: logic/modal.md
+[proofs]: logic/proofs.md
+[Mathematics]: math/README.md
+[Algebra]: math/algebra.md
+[Category theory]: math/category.md
+[Induction]: math/induction.md
+[Information theory]: math/information.md
+[Probability]: math/probability.md
+[Controlled language]: natural-language/README.md
+[Ontology dictionaries]: natural-language/README.md#ontology-dictionaries
+[standard dictionary lookup]: natural-language/README.md#search-the-standard-library
+[Advanced English]: natural-language/advanced.md
+[Semantics]: natural-language/semantics.md
+[Classes and properties]: ontology/concepts.md
 [playbooks]: playbooks/README.md
 [Adoption playbook]: playbooks/adopt-popo.md
 [PyPI publication guide]: publishing.md
@@ -175,8 +203,17 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [runbooks]: runbooks/README.md
 [Publication runbook]: runbooks/README.md#a-publication-fails
 [Required-check runbook]: runbooks/README.md#a-required-check-is-missing
+[sciences]: science/README.md
+[Astronomy]: science/astronomy.md
+[Biology]: science/biology.md
+[Chemistry]: science/chemistry.md
+[Geology]: science/geology.md
+[Meteorology]: science/meteorology.md
+[Physics]: science/physics.md
+[SI units]: science/si.md
 [source inventory]: source-inventory.md
 [Inventory commands]: source-inventory.md#invocation
+[Computer science]: tech/computer-science.md
 [Tutorials]: tutorials/README.md
 [first repository tutorial]: tutorials/check-first-repository.md
 [worked examples]: worked-examples.md

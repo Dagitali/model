@@ -97,6 +97,6 @@ file and repeat the last Python command.  The answer becomes `PROVED`.
 Explore more questions in the [REPL] or try the [worked examples].
 
 [Python environment]: ../../MANUAL.md#install-model
-[REPL]: ../../REPL.md
 [negation example]: ../../examples/negation.model
+[REPL]: ../interactive/repl.md
 [worked examples]: ../worked-examples.md

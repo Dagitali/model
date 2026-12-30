@@ -61,9 +61,13 @@ workspace, install the CLI on the host running the extension.
 ## Documentation
 
 See the [editor guide] for the full tutorial, supported refactorings, and limitations.  The Python
-source archive includes `EDITOR.md` for that release.  The VSIX includes the bundled client licenses
-in `THIRD_PARTY.md`.
+source archive includes `docs/editor/README.md` for that release.  The VSIX includes the bundled
+client licenses in `THIRD_PARTY.md`.
 
-[editor guide]: https://github.com/Dagitali/model/blob/main/EDITOR.md
+If you bookmarked a guide at the repository root, find its new location in the
+[domain and subsystem guides] index.
+
+[domain and subsystem guides]: https://github.com/Dagitali/model/blob/main/docs/README.md#domain-and-subsystem-guides
+[editor guide]: https://github.com/Dagitali/model/blob/main/docs/editor/README.md
 [release archive]: https://github.com/Dagitali/model/blob/main/docs/releases/README.md
 [GitHub release]: https://github.com/Dagitali/model/releases

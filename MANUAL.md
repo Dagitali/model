@@ -152,25 +152,25 @@ For help use `model --help`, `model prove --help`, or `:help` inside the REPL.  
 fails, inspect the reported source line first.  Check indentation, header version, spelling,
 variable bindings, and import paths.  Use a file for imports so the resolver has a base directory.
 
-[Knowledge and belief]: AGENTS_LOGIC.md
 [Compatibility and migration]: COMPATIBILITY.md
 [document review]: DOCUMENTS.md
-[editor]: EDITOR.md
 [Native grammar]: LANGUAGE.md
 [Lean]: LEAN.md
-[Propositional logic]: LOGIC.md#explaining-arguments
-[First-order claims]: LOGIC.md#fixed-arity-predicates
-[Modal English]: MODAL.md#controlled-english
 [modules]: MODULES.md
-[controlled language]: NATURAL_LANGUAGE.md
-[Standard dictionary lookup]: NATURAL_LANGUAGE.md#search-the-standard-library
-[Probability]: PROBABILITY.md#which-worlds-count
-[Proofs]: PROOFS.md
 [Unified reasoning]: REASONING.md
-[science examples]: SCIENCES.md
 [SDK]: SDK.md
-[SI]: SI.md
 [Spatial rules]: TEMPORAL.md#spatial-rules
+[editor]: docs/editor/README.md
+[Propositional logic]: docs/logic/README.md#explaining-arguments
+[First-order claims]: docs/logic/README.md#fixed-arity-predicates
+[Knowledge and belief]: docs/logic/agents.md
+[Modal English]: docs/logic/modal.md#controlled-english
+[Proofs]: docs/logic/proofs.md
+[Probability]: docs/math/probability.md#which-worlds-count
+[controlled language]: docs/natural-language/README.md
+[Standard dictionary lookup]: docs/natural-language/README.md#search-the-standard-library
 [release archive]: docs/releases/README.md
+[science examples]: docs/science/README.md
+[SI]: docs/science/si.md
 [Language reference]: spec/SPEC.md
 [EBNF]: spec/model.ebnf

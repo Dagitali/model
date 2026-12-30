@@ -30,6 +30,7 @@ from tests.support.cli import cli_output
 from tests.support.subtests import SubtestSuite
 from tools.release_policy import read_version
 from tools.release_records import render_records
+from tools.verify_distributions import GUIDES
 
 from . import ROOT
 
@@ -336,6 +337,35 @@ class TestDocumentation(SubtestSuite):
                         documented.update(matches)
                     assert documented == expected
 
+    def test_domain_guides(self: Self) -> None:
+        """Index every guide once under its matching Python subpackage."""
+        docs = ROOT / 'docs'
+        index = (docs / 'README.md').read_text(encoding='utf8')
+        section = index.partition('## Domain and Subsystem Guides\n')[2]
+        table = section.partition('\n## ')[0]
+        rows = re.findall(r'^\| `(\w+)` \| (.+) \|$', table, re.MULTILINE)
+        packages = (ROOT / 'modellang_core').glob('*/__init__.py')
+        assert sorted(name for name, _ in rows) == sorted(
+            path.parent.name for path in packages
+        )
+        links = {
+            label.casefold(): docs / target
+            for label, target in re.findall(
+                r'^\[([^\]]+)\]: (\S+)$',
+                index,
+                re.MULTILINE,
+            )
+        }
+        indexed: list[str] = []
+        for name, cell in rows:
+            folder = docs / name.replace('_', '-')
+            guides = sorted(folder.rglob('*.md'))
+            assert guides, folder
+            labels = re.findall(r'\[([^\]]+)\]', cell)
+            assert sorted(links[label.casefold()] for label in labels) == guides
+            indexed.extend(path.relative_to(ROOT).as_posix() for path in guides)
+        assert sorted(indexed) == sorted(GUIDES)
+
     def test_domain_inventory(self: Self) -> None:
         """Match each domain row and its links to the sorted package files."""
         check_domain_inventory(
@@ -427,7 +457,7 @@ class TestDocumentation(SubtestSuite):
                     if name == Path('ANALOGY.md'):
                         for source in ('ecology.model', 'education.model'):
                             shutil.copy(ROOT / 'examples/analogy' / source, directory)
-                    elif name == Path('PACKAGES.md'):
+                    elif name == Path('docs/distribution/README.md'):
                         for project in ('base', 'geometry'):
                             path = Path('projects') / project
                             shutil.copytree(ROOT / path, directory / path)
@@ -443,7 +473,7 @@ class TestDocumentation(SubtestSuite):
                         )
                         (workshop / 'model.toml').write_text(manifest, encoding='utf8')
                     example.write_text(token.content, encoding='utf8')
-                    if name == Path('PACKAGES.md'):
+                    if name == Path('docs/distribution/README.md'):
                         cli_output('lock', directory / 'workshop', '--offline')
                     assert v1.check(file=example)['valid']
                     cli_output('run', example)

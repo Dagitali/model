@@ -91,12 +91,12 @@ to update affected examples, tests, and release notes.
 [Architecture]: ARCHITECTURE.md
 [compatibility]: COMPATIBILITY.md
 [documentation synchronization guide]: CONTRIBUTING.md#documentation-synchronization
-[proofs]: PROOFS.md
 [the versioned contract]: SDK.md
-[semantics]: SEMANTICS.md
 [configuration reference]: docs/CONFIGURATION.md
 [API guide]: docs/api/README.md
 [change-impact map]: docs/architecture/change-impact-map.md
+[proofs]: docs/logic/proofs.md
+[semantics]: docs/natural-language/semantics.md
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md
 [Python and repository tooling lessons]: https://github.com/Dagitali/engineering/blob/main/learnings/python-and-repository-tooling.md
 [Python testing guide]: https://github.com/Dagitali/engineering/blob/main/testing/python.md

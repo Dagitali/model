@@ -5,7 +5,7 @@ Calculate exact SI quantities and check physical dimensions.
 
 Notes
 -----
-See ``SI.md`` for unit conventions and sources.
+See ``docs/science/si.md`` for unit conventions and sources.
 """
 
 from __future__ import annotations
