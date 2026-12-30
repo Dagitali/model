@@ -11,6 +11,7 @@ from collections.abc import Callable
 from functools import partial
 from typing import Self
 from unittest.mock import patch
+from zipfile import ZipFile
 
 import pytest
 
@@ -39,6 +40,165 @@ class TestResolver(PackageWorkspace):
         with (self.base / 'model.toml').open('a') as f:
             f.write('\n[dependencies]\ngeometry = {path="../geometry",version="*"}\n')
         assert 'cycle' in cli_error('lock', self.app)
+
+    def test_dictionary_archive(self: Self) -> None:
+        """Resolve a portable dictionary and replay without its archive."""
+        publisher = self.root / 'rodents'
+        app = self.root / 'jerry'
+        manifest = app / 'model.toml'
+        cli_output('lock', publisher, '--offline')
+        cli_output('build', publisher)
+        archive = publisher / 'dist/rodents-1.0.0.modelpkg'
+        manifest.write_text(
+            manifest.read_text().replace(
+                'path = "../rodents"',
+                'archive = "../rodents/dist/rodents-1.0.0.modelpkg"',
+            ),
+        )
+        original = archive.read_bytes()
+        with ZipFile(archive) as package:
+            files = {name: package.read(name) for name in package.namelist()}
+        files['src/main.model'] = files['src/main.model'].replace(b'mice', b'rats')
+        with ZipFile(archive, 'w') as package:
+            for name, data in files.items():
+                package.writestr(name, data)
+        assert 'dictionary archive lock mismatch' in cli_error('lock', app, '--offline')
+        assert not (app / 'model.lock').exists()
+        archive.write_bytes(original)
+        (publisher / 'src/main.model').unlink()
+        cli_output('lock', app, '--offline')
+        archive.unlink()
+        cli_output('sync', app, '--offline', '--frozen')
+        assert 'PROVED' in cli_output('test', app)
+        cli_output('build', app)
+        copy = self.root / 'installed'
+        cli_output('install', app / 'dist/jerry-1.0.0.modelpkg', '--target', copy)
+        assert 'Rodents.Mouse' in cli_output(
+            'dictionary',
+            '--project',
+            copy,
+            '--define',
+            'ratones',
+        )
+        assert 'PROVED' in cli_output('test', copy)
+
+    def test_dictionary_conflicts(self: Self) -> None:
+        """Reject publisher substitutions and disambiguate shared labels."""
+        app = self.root / 'jerry'
+        manifest = app / 'model.toml'
+        original = manifest.read_text()
+        manifest.write_text(original.replace('field-club', 'other'))
+        assert 'publisher' in cli_error('lock', app, '--offline')
+        assert not (app / 'model.lock').exists()
+        manifest.write_text(original)
+        fauna = self.root / 'fauna/src/main.model'
+        fauna.write_text(fauna.read_text().replace('animal | animals', 'animal | mice'))
+        cli_output('lock', app, '--offline')
+        args = ('dictionary', '--project', app, '--define', 'mice')
+        error = cli_error(*args)
+        assert (
+            'ambiguous' in error
+            and 'Fauna.Animal' in error
+            and 'Rodents.Mouse' in error
+        )
+        assert 'Fauna.Animal' in cli_output(*args, '--module', 'pkg.fauna')
+        assert 'unknown project dictionary' in cli_error(*args, '--module', 'pkg.other')
+
+    def test_dictionary_premises(self: Self) -> None:
+        """Reject executable content before locking the consuming project."""
+        source = self.root / 'rodents/src/main.model'
+        source.write_text(source.read_text() + 'instances:\n  Tom: Mouse\n')
+        app = self.root / 'jerry'
+        assert (
+            'line 16: dictionary files contain declarations and labels only'
+            in cli_error('lock', app, '--offline')
+        )
+        assert not (app / 'model.lock').exists()
+
+    @pytest.mark.skipif(not shutil.which('git'), reason='needs Git')
+    @pytest.mark.parametrize('https', [False, True], ids=['local', 'public-private'])
+    def test_dictionary_publishers(
+        self: Self,
+        git: Callable[..., str],
+        https: bool,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """
+        Replay a proof after both independent publishers go offline.
+
+        Parameters
+        ----------
+        git : Callable
+            Git runner isolated from the user's configuration.
+        https : bool
+            Route distinct HTTPS origins to isolated local repositories.
+        monkeypatch : pytest.MonkeyPatch
+            Scope Git URL rewrites to this test.
+        """
+        app = self.root / 'jerry'
+        manifest = app / 'model.toml'
+        text = manifest.read_text().replace('path =', 'git =')
+        commits = {}
+        origins = {'rodents': 'public', 'fauna': 'private'}
+        for name in origins:
+            repository = partial(git, '-C', str(self.root / name))
+            repository('init', '-q')
+            repository('add', 'model.toml', 'src/main.model')
+            repository('commit', '-qm', name)
+            repository('tag', 'v1.0.0')
+            commits[name] = repository('rev-parse', 'HEAD')
+
+        if https:
+            monkeypatch.setenv('GIT_CONFIG_COUNT', str(len(origins)))
+            for index, (name, host) in enumerate(origins.items()):
+                url = f'https://{host}.example/{name}.git'
+                text = text.replace(f'../{name}', url)
+                local = (self.root / name).as_uri()
+                monkeypatch.setenv(f'GIT_CONFIG_KEY_{index}', f'url.{local}.insteadOf')
+                monkeypatch.setenv(f'GIT_CONFIG_VALUE_{index}', url)
+        manifest.write_text(text)
+        if https:
+            assert 'offline' in cli_error('lock', app, '--offline')
+            cli_output('lock', app)
+        else:
+            cli_output('lock', app, '--offline')
+        lock = app / 'model.lock'
+        before = lock.read_bytes()
+        records = json.loads(before)['packages']
+        for name, commit in commits.items():
+            assert records[name]['commit'] == commit
+            assert records[name]['kind'] == 'dictionary'
+            (self.root / name).rename(self.root / f'away-{name}')
+        assert records['fauna']['publisher'] == 'nature-museum'
+        source = app / 'src/main.model'
+        assert 'PROVED' in cli_output('prove', source, '--certificate')
+        with patch('modellang_core.distribution.resolver.git') as fetch:
+            cli_output('sync', app, '--frozen', '--offline')
+            (term,) = json.loads(
+                cli_output(
+                    'dictionary',
+                    '--project',
+                    app,
+                    '--define',
+                    'mice',
+                    '--json',
+                ),
+            )
+            assert term['publisher'] == 'field-club'
+            assert term['name'] == 'Rodents.Mouse'
+            assert term['source'] == 'Field Club glossary'
+            assert 'VERIFIED' in cli_output(
+                'verify',
+                source.with_suffix('.modelproof'),
+                '--against',
+                source,
+            )
+            snapshot = app / '.model/packages' / records['fauna']['sha256']
+            snapshot.rename(app / 'unavailable')
+            assert 'missing package fauna' in cli_error('prove', source)
+            assert 'missing package fauna' in cli_error('dictionary', '--project', app)
+            fetch.assert_not_called()
+        assert lock.read_bytes() == before
 
     @pytest.mark.skipif(not shutil.which('git'), reason='needs Git')
     def test_equivalent_locks(
