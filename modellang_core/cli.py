@@ -406,7 +406,7 @@ def main(
     ValueError
         Handled internally when the requested format is unknown.
     """
-    from .packages import COMMANDS
+    from .distribution.packages import COMMANDS
 
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv:
@@ -466,7 +466,7 @@ Project commands
 
         return serve()
     if action in COMMANDS:
-        from .packages import command
+        from .distribution.packages import command
 
         return command(argv)
 

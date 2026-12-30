@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.package_storage` module.
+:mod:`modellang_core.distribution.storage` module.
 
 Read dependency locks and store package files beneath a project root.
 
@@ -17,7 +17,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from .kernel import require
+from ..kernel import require
 from .resolver import COMMIT, NAME
 
 # SECTION: CONSTANTS
@@ -51,61 +51,6 @@ def encoded(
     return (
         json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=False) + '\n'
     ).encode()
-
-
-def safe(
-    root: Path,
-    relative: str,
-) -> Path:
-    """
-    Resolve a relative path within the package root.
-
-    Parameters
-    ----------
-    root : Path
-        Project or package directory.
-    relative : str
-        Path relative to the package directory.
-
-    Returns
-    -------
-    Path
-        Validated path inside the project.
-    """
-    p = root
-    for part in Path(relative).parts:
-        require(part not in ('..', '.') and not Path(part).is_absolute(), 'unsafe path')
-        p = p / part
-        require(not p.is_symlink(), f'refusing symlink {p}')
-    return p
-
-
-def write(
-    root: Path,
-    relative: str,
-    data: bytes,
-) -> None:
-    """
-    Write package data beneath a validated root.
-
-    Parameters
-    ----------
-    root : Path
-        Project or package directory.
-    relative : str
-        Path relative to the package directory.
-    data : bytes
-        File contents to write.
-    """
-    p = safe(root, relative)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=p.parent, delete=False) as f:
-        tmp = Path(f.name)
-        f.write(data)
-    try:
-        tmp.replace(p)
-    finally:
-        tmp.unlink(missing_ok=True)
 
 
 def folder(
@@ -166,6 +111,61 @@ def read_lock(
         )
         folder(item.get('sha256'))
     return doc
+
+
+def safe(
+    root: Path,
+    relative: str,
+) -> Path:
+    """
+    Resolve a relative path within the package root.
+
+    Parameters
+    ----------
+    root : Path
+        Project or package directory.
+    relative : str
+        Path relative to the package directory.
+
+    Returns
+    -------
+    Path
+        Validated path inside the project.
+    """
+    p = root
+    for part in Path(relative).parts:
+        require(part not in ('..', '.') and not Path(part).is_absolute(), 'unsafe path')
+        p = p / part
+        require(not p.is_symlink(), f'refusing symlink {p}')
+    return p
+
+
+def write(
+    root: Path,
+    relative: str,
+    data: bytes,
+) -> None:
+    """
+    Write package data beneath a validated root.
+
+    Parameters
+    ----------
+    root : Path
+        Project or package directory.
+    relative : str
+        Path relative to the package directory.
+    data : bytes
+        File contents to write.
+    """
+    p = safe(root, relative)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=p.parent, delete=False) as f:
+        tmp = Path(f.name)
+        f.write(data)
+    try:
+        tmp.replace(p)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 # !SECTION

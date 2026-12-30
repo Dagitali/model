@@ -229,6 +229,9 @@ tentative memberships appear separately from facts with their qualified claim la
   SHA-256 digests.  Each package digest covers the manifest bytes, a zero byte, and the source
   bytes.  If a package imports a standard ontology, the lock also pins the bundled standard library
   by file content.
+- A local directory and a Git checkout with identical manifest and source bytes have the same
+  package digest.  Switching a dependency from `path` to `git` changes the importing manifest's
+  digest and records a Git commit in the lock.  The bundled module hashes stay the same.
 - The root source is pinned too.  After changing it run lock.  Edits to an upstream local directory
   leave the installed snapshot unchanged until relocking.  Missing snapshots can be restored only
   when the original pinned inputs remain available.  A changed snapshot is an error.  Keep a copy

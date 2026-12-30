@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.resolver` module.
+:mod:`modellang_core.distribution.resolver` module.
 
 Stable release constraints and backtracking resolution of immutable source
 snapshots.
@@ -20,14 +20,23 @@ from pathlib import Path
 from typing import Any, Self
 from urllib.parse import urlsplit
 
-from .kernel import require
+from ..kernel import require
 
 # SECTION: CONSTANTS
 
 
+COMMIT = re.compile(r'[a-f0-9]{40}|[a-f0-9]{64}')
+FILES = ('model.toml', 'src/main.model')
 NAME = r'[a-z][a-z0-9_-]{0,62}'
 VERSION = r'(?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)'
-_CONSTRAINT = re.compile(rf'(>=|<=|>|<|=|\^|~)?\s*({VERSION})')
+
+
+# !SECTION
+
+
+# SECTION: PROTECTED CONSTANTS
+
+
 _COMPARE = {
     '=': operator.eq,
     '<': operator.lt,
@@ -35,81 +44,7 @@ _COMPARE = {
     '>=': operator.ge,
     '<=': operator.le,
 }
-COMMIT = re.compile(r'[a-f0-9]{40}|[a-f0-9]{64}')
-FILES = ('model.toml', 'src/main.model')
-
-
-# !SECTION
-
-
-# SECTION: FUNCTIONS (1 of 2)
-
-
-def version(
-    s: str,
-) -> tuple[int, int, int]:
-    """
-    Parse the numeric components of a package version.
-
-    Parameters
-    ----------
-    s : str
-        Source text to interpret.
-
-    Returns
-    -------
-    tuple
-        Numeric version components.
-    """
-    require(
-        isinstance(s, str) and re.fullmatch(VERSION, s),
-        f'expected stable MAJOR.MINOR.PATCH, got {s!r}',
-    )
-    major, minor, patch = map(int, s.split('.'))
-    return major, minor, patch
-
-
-def matches(
-    v: str,
-    spec: str,
-) -> bool:
-    """
-    Check a candidate version against the supplied constraints.
-
-    Parameters
-    ----------
-    v : str
-        Version under consideration.
-    spec : str
-        Definition or constraint to apply.
-
-    Returns
-    -------
-    bool
-        Whether the version satisfies the constraints.
-
-    Raises
-    ------
-    ValueError
-        If the version or any constraint is malformed.
-    """
-    candidate = version(v)
-    if spec == '*':
-        return True
-    # Validate every clause even after a mismatch.
-    ok = True
-    for part in spec.split(','):
-        if not (match := _CONSTRAINT.fullmatch(part.strip())):
-            raise ValueError(f'invalid constraint {spec!r}')
-        op, bound = match[1] or '=', version(match[2])
-        if op in ('^', '~'):
-            width = 2
-            if op == '^':
-                width = next((i for i, value in enumerate(bound, 1) if value), 3)
-            ok &= candidate >= bound and candidate[:width] == bound[:width]
-        else:
-            ok &= _COMPARE[op](candidate, bound)
-    return ok
+_CONSTRAINT = re.compile(rf'(>=|<=|>|<|=|\^|~)?\s*({VERSION})')
 
 
 # !SECTION
@@ -142,7 +77,7 @@ class Package:
 
     def __post_init__(self: Self) -> None:
         """Validate the package manifest and index its metadata."""
-        from .module_syntax import split
+        from ..module_syntax import split
 
         data = tomllib.loads(self.manifest.decode())
         info = data.get('package', {})
@@ -214,119 +149,6 @@ class Package:
             commit=self.commit,
             dependencies=self.deps,
         )
-
-
-# !SECTION
-
-
-# SECTION: FUNCTIONS (2 of 2)
-
-
-def local(
-    folder: Path,
-    commit: str = '',
-) -> Package:
-    """
-    Read a package snapshot from a local directory.
-
-    Parameters
-    ----------
-    folder : Path
-        Directory containing a local package.
-    commit : str, optional
-        Revision identifying the package contents.
-
-    Returns
-    -------
-    Package
-        Snapshot with the original file contents.
-
-    Raises
-    ------
-    OSError
-        If the manifest or source file cannot be read.
-    """
-    paths = [folder / f for f in FILES]
-    require(
-        not (folder / 'src').is_symlink()
-        and all(p.is_file() and not p.is_symlink() for p in paths),
-        f'incomplete or linked package at {folder}',
-    )
-    manifest, source = (path.read_bytes() for path in paths)
-    return Package(manifest, source, folder, commit)
-
-
-def git(
-    repo: Path,
-    *args: str,
-) -> bytes:
-    """
-    Run Git in the selected repository and capture its output.
-
-    Parameters
-    ----------
-    repo : Path
-        Working directory for the Git command.
-    *args : str
-        Operands in the order supplied by the caller.
-
-    Returns
-    -------
-    bytes
-        Standard output from Git.
-
-    Raises
-    ------
-    ValueError
-        If Git times out or the command fails.
-    """
-    env = dict(os.environ, GIT_TERMINAL_PROMPT='0', GIT_ALLOW_PROTOCOL='https:file')
-    try:
-        proc = subprocess.run(
-            ['git', '-C', str(repo), '-c', 'core.hooksPath=' + os.devnull, *args],
-            env=env,
-            capture_output=True,
-            timeout=90,
-        )
-    except subprocess.TimeoutExpired:
-        raise ValueError('Git request timed out') from None
-    require(
-        proc.returncode == 0,
-        'Git failed: ' + proc.stderr.decode(errors='replace')[:400],
-    )
-    return proc.stdout
-
-
-def origin(
-    parent: Package,
-    dep: dict[str, str],
-) -> tuple[str, str]:
-    """
-    Resolve a dependency to its source kind and location.
-
-    Parameters
-    ----------
-    parent : Package
-        Package declaring the dependency.
-    dep : dict
-        Dependency declaration from the manifest.
-
-    Returns
-    -------
-    tuple
-        Source kind and repository location.
-
-    Raises
-    ------
-    ValueError
-        If a local dependency has no parent directory.
-    """
-    if 'git' in dep and dep['git'].startswith('https://'):
-        return ('git', dep['git'])
-    if parent.location is None:
-        raise ValueError(f'{parent.name}: missing local package directory')
-    kind = 'git' if 'git' in dep else 'path'
-    return kind, str((parent.location / dep[kind]).resolve())
 
 
 # !SECTION
@@ -511,6 +333,186 @@ class Resolver:
         if result is None:
             raise ValueError('no compatible package set: ' + ' / '.join(self.errors))
         return result
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
+def git(
+    repo: Path,
+    *args: str,
+) -> bytes:
+    """
+    Run Git in the selected repository and capture its output.
+
+    Parameters
+    ----------
+    repo : Path
+        Working directory for the Git command.
+    *args : str
+        Operands in the order supplied by the caller.
+
+    Returns
+    -------
+    bytes
+        Standard output from Git.
+
+    Raises
+    ------
+    ValueError
+        If Git times out or the command fails.
+    """
+    env = dict(os.environ, GIT_TERMINAL_PROMPT='0', GIT_ALLOW_PROTOCOL='https:file')
+    try:
+        proc = subprocess.run(
+            ['git', '-C', str(repo), '-c', 'core.hooksPath=' + os.devnull, *args],
+            env=env,
+            capture_output=True,
+            timeout=90,
+        )
+    except subprocess.TimeoutExpired:
+        raise ValueError('Git request timed out') from None
+    require(
+        proc.returncode == 0,
+        'Git failed: ' + proc.stderr.decode(errors='replace')[:400],
+    )
+    return proc.stdout
+
+
+def local(
+    folder: Path,
+    commit: str = '',
+) -> Package:
+    """
+    Read a package snapshot from a local directory.
+
+    Parameters
+    ----------
+    folder : Path
+        Directory containing a local package.
+    commit : str, optional
+        Revision identifying the package contents.
+
+    Returns
+    -------
+    Package
+        Snapshot with the original file contents.
+
+    Raises
+    ------
+    OSError
+        If the manifest or source file cannot be read.
+    """
+    paths = [folder / f for f in FILES]
+    require(
+        not (folder / 'src').is_symlink()
+        and all(p.is_file() and not p.is_symlink() for p in paths),
+        f'incomplete or linked package at {folder}',
+    )
+    manifest, source = (path.read_bytes() for path in paths)
+    return Package(manifest, source, folder, commit)
+
+
+def matches(
+    v: str,
+    spec: str,
+) -> bool:
+    """
+    Check a candidate version against the supplied constraints.
+
+    Parameters
+    ----------
+    v : str
+        Version under consideration.
+    spec : str
+        Definition or constraint to apply.
+
+    Returns
+    -------
+    bool
+        Whether the version satisfies the constraints.
+
+    Raises
+    ------
+    ValueError
+        If the version or any constraint is malformed.
+    """
+    candidate = version(v)
+    if spec == '*':
+        return True
+    # Validate every clause even after a mismatch.
+    ok = True
+    for part in spec.split(','):
+        if not (match := _CONSTRAINT.fullmatch(part.strip())):
+            raise ValueError(f'invalid constraint {spec!r}')
+        op, bound = match[1] or '=', version(match[2])
+        if op in ('^', '~'):
+            width = 2
+            if op == '^':
+                width = next((i for i, value in enumerate(bound, 1) if value), 3)
+            ok &= candidate >= bound and candidate[:width] == bound[:width]
+        else:
+            ok &= _COMPARE[op](candidate, bound)
+    return ok
+
+
+def origin(
+    parent: Package,
+    dep: dict[str, str],
+) -> tuple[str, str]:
+    """
+    Resolve a dependency to its source kind and location.
+
+    Parameters
+    ----------
+    parent : Package
+        Package declaring the dependency.
+    dep : dict
+        Dependency declaration from the manifest.
+
+    Returns
+    -------
+    tuple
+        Source kind and repository location.
+
+    Raises
+    ------
+    ValueError
+        If a local dependency has no parent directory.
+    """
+    if 'git' in dep and dep['git'].startswith('https://'):
+        return ('git', dep['git'])
+    if parent.location is None:
+        raise ValueError(f'{parent.name}: missing local package directory')
+    kind = 'git' if 'git' in dep else 'path'
+    return kind, str((parent.location / dep[kind]).resolve())
+
+
+def version(
+    s: str,
+) -> tuple[int, int, int]:
+    """
+    Parse the numeric components of a package version.
+
+    Parameters
+    ----------
+    s : str
+        Source text to interpret.
+
+    Returns
+    -------
+    tuple
+        Numeric version components.
+    """
+    require(
+        isinstance(s, str) and re.fullmatch(VERSION, s),
+        f'expected stable MAJOR.MINOR.PATCH, got {s!r}',
+    )
+    major, minor, patch = map(int, s.split('.'))
+    return major, minor, patch
 
 
 # !SECTION

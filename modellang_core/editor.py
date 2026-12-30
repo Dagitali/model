@@ -647,7 +647,7 @@ class Doc:
         elif re.fullmatch(r'std\.[a-z_]+', rel):
             return STD / (rel[4:] + '.model')
         elif rel.startswith('pkg.'):
-            from .packages import installed
+            from .distribution.packages import installed
 
             try:
                 return installed(self.path.parent.parent).resolve(self.path, rel[4:])
@@ -862,7 +862,7 @@ class Workspace:
                     'Standard ontology',
                 )
             if doc.path.parent.name == 'src' and 'std.' not in head:
-                from .packages import installed
+                from .distribution.packages import installed
 
                 try:
                     project = installed(doc.path.parent.parent)

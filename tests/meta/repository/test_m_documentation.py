@@ -24,7 +24,8 @@ from urllib.parse import unquote
 import pytest
 
 import modellang_core
-from modellang_core import cli, packages, v1
+from modellang_core import cli, v1
+from modellang_core.distribution import packages
 from tests.support.cli import cli_output
 from tests.support.subtests import SubtestSuite
 from tools.release_policy import read_version

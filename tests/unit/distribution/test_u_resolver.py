@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_resolver` module.
+:mod:`tests.unit.distribution.test_u_resolver` module.
 
 Test package version ranges and Git dependency policies.
 """
@@ -10,7 +10,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core import resolver
+from modellang_core.distribution import resolver
 from tests.support.subtests import SubtestSuite
 
 # SECTION: TESTS

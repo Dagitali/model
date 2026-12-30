@@ -54,7 +54,7 @@ and `make test-meta` for the [architecture checks] and [unit suite inventory].
 | Read source text | [lexical.py] defines identifiers, variables, numbers, references, and the distinct Horn and source term patterns. [source_syntax.py] reads headers, indentation, and lists for loaders and domain readers. [parsing.py] supplies expression parsing and precedence rules. |
 | Parse exact values | [numeric_syntax.py] handles rational values and comparisons shared by fuzzy logic and probability. |
 | Link declarations | [Module loading] resolves imports. [Declaration binding] binds symbols and invokes domain handlers. [Module preparation] registers induction and probability declarations. |
-| Resolve ontology packages | [resolver.py] selects dependency versions. [package_storage.py] reads locks and stores snapshots. [packages.py] handles project commands, documentation, and archives. |
+| Resolve ontology packages | [resolver.py] selects dependency versions. [storage.py] reads locks and stores snapshots. [packages.py] handles project commands, documentation, and archives. |
 | Render signed atoms | [rendering.py] supplies domain vocabulary and positive and negated wording for Horn explanations and evidence. |
 | Translate controlled passages | [lexicon.py][natural_language.lexicon.py] loads dictionaries. [semantics.py][natural_language.semantics.py] resolves references. [translation.py][natural_language.translation.py] handles bilingual compilation and review. [passages.py][natural_language.passages.py] supplies the public `compile_passage` and `equivalent` functions. |
 | Translate modal English | [modal.py][natural_language.modal.py] supplies `encode_modal`, `decode_modal`, the `modal` CLI command, and REPL frame inspection. It uses [modal.py] for formula parsing and queries. |
@@ -77,6 +77,7 @@ For math and logic together, run
 
 | Package | Implementation files |
 | --- | --- |
+| [`modellang_core.distribution`][distribution package] | [packages.py], [resolver.py], [storage.py] |
 | [`modellang_core.interactive`][interactive package] | [construct.py], [discourse.py], [repl.py], [repl_help.py] |
 | [`modellang_core.logic`][logic package] | [arguments.py], [contexts.py], [formulas.py], [frames.py], [fuzzy.py], [horn.py], [inference.py], [modal.py], [revision.py], [truth_tables.py] |
 | [`modellang_core.logic.proofs`][logic.proofs package] | [prover.py][logic.proofs.prover.py], [search.py][logic.proofs.search.py], [solver.py][logic.proofs.solver.py], [strategies.py][logic.proofs.strategies.py] |
@@ -154,6 +155,10 @@ built archives and test installed clients separately.
 [conversation.py]: ../modellang_core/conversation.py
 [Declaration binding]: ../modellang_core/declarations.py
 [Discovery]: ../modellang_core/discovery.py
+[distribution package]: ../modellang_core/distribution/__init__.py
+[packages.py]: ../modellang_core/distribution/packages.py
+[resolver.py]: ../modellang_core/distribution/resolver.py
+[storage.py]: ../modellang_core/distribution/storage.py
 [element data]: ../modellang_core/elements.csv
 [exchange.py]: ../modellang_core/exchange.py
 [execution.py]: ../modellang_core/execution.py
@@ -213,15 +218,12 @@ built archives and test installed clients separately.
 [identity.py]: ../modellang_core/ontology/identity.py
 [standard_library.py]: ../modellang_core/ontology/standard_library.py
 [vocabulary.py]: ../modellang_core/ontology/vocabulary.py
-[package_storage.py]: ../modellang_core/package_storage.py
-[packages.py]: ../modellang_core/packages.py
 [parsing.py]: ../modellang_core/parsing.py
 [presentation.py]: ../modellang_core/presentation.py
 [wire protocol]: ../modellang_core/protocol.py
 [typing marker]: ../modellang_core/py.typed
 [reasoning.py]: ../modellang_core/reasoning.py
 [rendering.py]: ../modellang_core/rendering.py
-[resolver.py]: ../modellang_core/resolver.py
 [routing.py]: ../modellang_core/routing.py
 [science package]: ../modellang_core/science/__init__.py
 [astronomy.py]: ../modellang_core/science/astronomy.py

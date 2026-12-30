@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_package_storage` module.
+:mod:`tests.unit.distribution.test_u_storage` module.
 
 Check stable lock bytes, storage paths, and invalid package metadata.
 """
@@ -9,8 +9,15 @@ from typing import Self
 
 import pytest
 
-from modellang_core import package_storage, packages
-from modellang_core.packages import FORMAT, encoded, folder, read_lock, safe, write
+from modellang_core.distribution import packages, storage
+from modellang_core.distribution.packages import (
+    FORMAT,
+    encoded,
+    folder,
+    read_lock,
+    safe,
+    write,
+)
 
 # SECTION: TESTS
 
@@ -25,7 +32,7 @@ class TestPackageStorage:
     def test_imports(self: Self) -> None:
         """Keep the original names bound to the storage implementation."""
         for name in ('FORMAT', 'encoded', 'folder', 'read_lock', 'safe', 'write'):
-            assert getattr(packages, name) is getattr(package_storage, name)
+            assert getattr(packages, name) is getattr(storage, name)
 
     @pytest.mark.parametrize(
         ('field', 'value', 'message'),

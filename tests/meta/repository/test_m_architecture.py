@@ -41,6 +41,11 @@ ENGINES = {
     'execution',
 }
 DOMAINS = {
+    'distribution': {
+        'packages': 'Project',
+        'resolver': 'Resolver',
+        'storage': 'read_lock',
+    },
     'interactive': {
         'construct': 'ProofSession',
         'discourse': 'Context',
@@ -540,6 +545,7 @@ class TestArchitecture:
 
         # New and split modules do not necessarily share their former stem.
         former = {
+            'distribution.storage': [Path('package_storage')],
             'science': [Path('physical_sciences')],
             'natural_language.concepts': [Path('concept_language')],
             'natural_language.modal': [

@@ -150,6 +150,8 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [client requests]: modellang_core/client_requests.py
 [declarations]: modellang_core/declarations.py
 [diagnostics]: modellang_core/diagnostics.py
+[packages]: modellang_core/distribution/packages.py
+[package storage]: modellang_core/distribution/storage.py
 [editor]: modellang_core/editor.py
 [evidence]: modellang_core/evidence.py
 [execution]: modellang_core/execution.py
@@ -174,8 +176,6 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [translation]: modellang_core/natural_language/translation.py
 [standard library]: modellang_core/ontology/standard_library.py
 [vocabulary]: modellang_core/ontology/vocabulary.py
-[package storage]: modellang_core/package_storage.py
-[packages]: modellang_core/packages.py
 [protocol]: modellang_core/protocol.py
 [provenance]: modellang_core/provenance.py
 [reasoning]: modellang_core/reasoning.py
