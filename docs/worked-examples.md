@@ -754,8 +754,6 @@ size limits.
 [Conjecture discovery]: ../DISCOVERY.md
 [Document processing]: ../DOCUMENTS.md
 [explorer guide]: ../EXPLORER.md
-[Graph exchange]: ../INTEROPERABILITY.md
-[Lean interchange]: ../LEAN.md
 [guided example]: ../LEARNING.md
 [MODULES.md]: ../MODULES.md
 [quickstart]: ../README.md#quickstart
@@ -776,6 +774,8 @@ size limits.
 [Python and repository tooling lessons]: https://github.com/Dagitali/engineering/blob/main/learnings/python-and-repository-tooling.md
 [guided proof tutorial]: interactive/construction.md
 [Revising assumptions]: interactive/repl.md#revising-assumptions
+[Graph exchange]: interop/README.md
+[Lean interchange]: interop/lean.md
 [logic guide]: logic/README.md
 [knowledge and belief guide]: logic/agents.md
 [fuzzy logic guide]: logic/fuzzy.md

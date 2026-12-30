@@ -1,5 +1,5 @@
 """
-:mod:`tests.integration.test_i_lean` module.
+:mod:`tests.integration.interop.test_i_lean` module.
 
 Test interchange between MODEL and Lean 4.
 
@@ -72,7 +72,7 @@ class TestInterchange:
             "'Counting.triple_value' does not depend on any axioms\n"
             "'Counting.larger' depends on axioms: [A, B]"
         )
-        with patch('modellang_core.lean.subprocess.run') as run:
+        with patch('modellang_core.interop.lean.subprocess.run') as run:
             run.return_value = subprocess.CompletedProcess([], 0, log, '')
             report = invoke_json(dict, 'lean', 'roundtrip', COUNTING_PATH)
             run.assert_called_once()
@@ -107,7 +107,7 @@ class TestInterchange:
 
     def test_import_not_trusted(self: Self) -> None:
         """Check imported claims independently."""
-        with patch('modellang_core.lean.subprocess.run') as exe:
+        with patch('modellang_core.interop.lean.subprocess.run') as exe:
             source = import_lean('theorem wrong (n : Nat) : n + 1 = n := by rfl')
             exe.assert_not_called()
         assert 'theorems:' in source
@@ -141,7 +141,7 @@ class TestInterchange:
 
     def test_lean_precedence(self: Self) -> None:
         """Preserve Lean operator precedence."""
-        from modellang_core.lean import Reader
+        from modellang_core.interop.lean import Reader
 
         reader: Callable[[str, set[str], set[str], list[str]], Reader] = Reader
         read: Callable[[Reader], str] = Reader.read
@@ -172,7 +172,7 @@ class TestInterchange:
 
     def test_reject_missing_audit(self: Self) -> None:
         """Require the expected verification audit."""
-        with patch('modellang_core.lean.subprocess.run') as run:
+        with patch('modellang_core.interop.lean.subprocess.run') as run:
             for text, reason in [
                 ('', 'missing Lean axiom audit'),
                 ("warning: uses 'sorry'", 'verification failed'),
@@ -187,7 +187,7 @@ class TestInterchange:
 
     def test_reject_unavailable_lean(self: Self) -> None:
         """Report a missing Lean installation."""
-        with patch('modellang_core.lean.subprocess.run') as run:
+        with patch('modellang_core.interop.lean.subprocess.run') as run:
             run.side_effect = FileNotFoundError
             with pytest.raises(ValueError, match='not found'):
                 verify_lean(ARITHMETIC)

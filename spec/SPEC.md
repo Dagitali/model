@@ -491,9 +491,7 @@ rules.  Routing never retries a failed proof under another semantics.
 [causal guide]: ../CAUSAL.md
 [Discovery]: ../DISCOVERY.md
 [Documents]: ../DOCUMENTS.md
-[Graph exchange]: ../INTEROPERABILITY.md
 [Native grammar]: ../LANGUAGE.md
-[Lean interchange]: ../LEAN.md
 [Period-terminated statements]: ../LEGACY.md
 [Modules]: ../MODULES.md
 [routing and evidence contract]: ../REASONING.md
@@ -502,6 +500,8 @@ rules.  Routing never retries a failed proof under another semantics.
 [Time and context]: ../TEMPORAL.md
 [Packages]: ../docs/distribution/README.md
 [Editing]: ../docs/editor/README.md
+[Graph exchange]: ../docs/interop/README.md
+[Lean interchange]: ../docs/interop/lean.md
 [Logic]: ../docs/logic/README.md
 [agent guide]: ../docs/logic/agents.md
 [Fuzzy logic]: ../docs/logic/fuzzy.md

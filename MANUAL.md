@@ -155,12 +155,12 @@ variable bindings, and import paths.  Use a file for imports so the resolver has
 [Compatibility and migration]: COMPATIBILITY.md
 [document review]: DOCUMENTS.md
 [Native grammar]: LANGUAGE.md
-[Lean]: LEAN.md
 [modules]: MODULES.md
 [Unified reasoning]: REASONING.md
 [SDK]: SDK.md
 [Spatial rules]: TEMPORAL.md#spatial-rules
 [editor]: docs/editor/README.md
+[Lean]: docs/interop/lean.md
 [Propositional logic]: docs/logic/README.md#explaining-arguments
 [First-order claims]: docs/logic/README.md#fixed-arity-predicates
 [Knowledge and belief]: docs/logic/agents.md

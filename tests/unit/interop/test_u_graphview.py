@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_graphview` module.
+:mod:`tests.unit.interop.test_u_graphview` module.
 
 Test semantic graph comparison for equivalent properties.
 """
@@ -10,7 +10,7 @@ from typing import Self
 import pytest
 from rdflib import OWL, RDF, RDFS, BNode, Graph, URIRef
 
-from modellang_core import graphview
+from modellang_core.interop import graphview
 
 # SECTION: TESTS
 

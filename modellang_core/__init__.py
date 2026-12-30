@@ -17,8 +17,8 @@ from .document import build_document, review_document, trace_document
 from .explorer import explore, explorer_html
 from .interactive.construct import ProofSession
 from .interactive.repl import Repl
-from .lean import export_lean, import_lean, verify_lean
-from .lean import roundtrip as lean_roundtrip
+from .interop.lean import export_lean, import_lean, verify_lean
+from .interop.lean import roundtrip as lean_roundtrip
 from .logic.horn import close, verify
 from .logic.proofs.search import search_proofs
 from .natural_language.concepts import (

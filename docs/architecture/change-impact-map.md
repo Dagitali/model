@@ -54,7 +54,7 @@ in `integration/test_i_release.py`.
 | CLI commands and flags | `modellang_core/cli.py`, `tests/integration/test_i_release.py` | `python -m pytest tests/integration/test_i_release.py` | [Command reference] and [CLI quickstart] |
 | Shell and proof construction | `interactive/`, `cli.py`, and `editor/workbench.py` | `python -m pytest tests/unit/interactive tests/integration/interactive tests/integration/editor/test_i_workbench.py` | Replay help, pronoun clarification, undo, editor proof sessions, and saved certificates |
 | Offline graph views | `modellang_core/explorer.py`, `modellang_core/explorer.html`, and `examples/explorer/` | `python -m pytest tests/unit/test_u_explorer.py tests/integration/test_i_explorer.py` | [Explorer controls and snapshots] |
-| RDF exchange, semantic comparison, and provenance viewer | `ontology/identity.py`, `exchange.py`, `graphview.py`, and `examples/interop/` | `python -m pytest tests/unit/ontology tests/integration/ontology/test_u_identity.py tests/unit/test_u_exchange.py tests/unit/test_u_graphview.py tests/integration/test_i_interop.py` | [Graph exchange] |
+| RDF, TOON, graph comparison, and Lean interchange | `ontology/identity.py`, `interop/`, `examples/interop/`, and `examples/lean/` | `python -m pytest tests/unit/ontology tests/integration/ontology/test_i_identity.py tests/unit/interop tests/integration/interop` | [Graph exchange] and [Lean interchange] |
 | Parsing and diagnostics | `modellang_core/syntax.py`, `modellang_core/diagnostics.py` | `python -m pytest tests/integration/test_i_release.py tests/unit/test_u_syntax.py` | [Specification] and grammar fixtures |
 | Mathematical domains | `modellang_core/math/`, `discovery.py`, `logic/proofs/prover.py`, and `natural_language/passages.py` | [Math suites][domain suites] and `make test-integration` for shared scenarios | [Domain imports] |
 | Natural sciences | `modellang_core/science/`, `si.py`, and `elements.csv` at the package root | [Science suites][domain suites] and `python -m pytest tests/unit/test_u_si.py tests/integration/test_i_si.py` for conversions | [Domain implementations] |
@@ -109,7 +109,6 @@ rebuilding the bundle.  Preserve existing ontology headers during migration test
 [design]: ../../DESIGN.md
 [client checks]: ../../DEVELOPMENT.md#language-server-and-client
 [Explorer controls and snapshots]: ../../EXPLORER.md
-[Graph exchange]: ../../INTEROPERABILITY.md
 [Command reference]: ../../README.md#command-reference
 [CLI quickstart]: ../../README.md#quickstart
 [SDK]: ../../SDK.md
@@ -128,6 +127,8 @@ rebuilding the bundle.  Preserve existing ontology headers during migration test
 [File policies]: ../file-policies.md
 [guardrails guide]: ../guardrails.md
 [hosted settings audit]: ../hosted-audit.md
+[Graph exchange]: ../interop/README.md
+[Lean interchange]: ../interop/lean.md
 [Proofs]: ../logic/proofs.md
 [Dictionary lookup]: ../natural-language/README.md#search-the-standard-library
 [Dependency playbook]: ../playbooks/README.md#update-a-runtime-dependency

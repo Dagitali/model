@@ -38,7 +38,7 @@ ENGINES = {
     'math',
     'execution',
 }
-SERVICES = ('distribution', 'editor', 'ontology', 'storage')
+SERVICES = ('distribution', 'editor', 'interop', 'ontology', 'storage')
 DOMAINS = {
     'distribution': {
         'packages': 'Project',
@@ -58,6 +58,12 @@ DOMAINS = {
         'discourse': 'Context',
         'repl': 'Repl',
         'repl_help': 'lookup',
+    },
+    'interop': {
+        'exchange': 'build',
+        'graphview': 'diff',
+        'lean': 'export_lean',
+        'toon': 'from_toon',
     },
     'logic': {
         'arguments': 'explain_arguments',
@@ -212,6 +218,9 @@ def check_boundaries(root: Path) -> None:
     package_services = graph.copy()
     package_services.pop(f'{root.name}.module_syntax', None)
     for source, forbidden in (
+        ('interop.lean', {'interop.exchange', 'interop.graphview', 'interop.toon'}),
+        ('interop.toon', {'interop.exchange', 'interop.graphview'}),
+        ('interop.exchange', {'interop.graphview'}),
         ('storage.limits', {'storage.query', 'discovery'}),
         (
             'storage.revision',
@@ -692,6 +701,15 @@ class TestArchitecture:
         [
             (
                 {
+                    'interop/__init__': '',
+                    'interop/lean': 'def emit():\n    from .exchange import build',
+                    'interop/exchange': '',
+                },
+                'Reversed service dependency: modellang_core.interop.lean -> '
+                'modellang_core.interop.exchange',
+            ),
+            (
+                {
                     'storage/__init__': '',
                     'storage/migration': 'def copy():\n    from .database import Database',
                     'storage/database': '',
@@ -1027,6 +1045,7 @@ class TestArchitecture:
             ),
         ],
         ids=[
+            'lean-rdf',
             'migration-database',
             'discovery-query',
             'resolver-command',

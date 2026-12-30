@@ -46,6 +46,9 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Grouped RDF exchange, graph views, TOON serialization, and Lean translation under
+  `modellang_core.interop`.  The public Lean functions retain their root imports and work without
+  loading RDFLib.
 - Grouped SQLite revisions, migrations, queries, and benchmarks under `modellang_core.storage`.  The
   public `Database` and `discover` imports are unchanged.  SELECT and DISCOVER share row-limit
   validation.  See the [database guide].

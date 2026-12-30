@@ -130,7 +130,6 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [Discovery]: DISCOVERY.md
 [Documents]: DOCUMENTS.md
 [Explorer]: EXPLORER.md
-[Lean]: LEAN.md
 [Learning]: LEARNING.md
 [release status]: README.md#release-status
 [Unified reasoning]: REASONING.md
@@ -142,6 +141,7 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [Construction]: docs/interactive/construction.md
 [REPL]: docs/interactive/repl.md
 [Revision]: docs/interactive/repl.md#revising-assumptions
+[Lean]: docs/interop/lean.md
 [First-order logic]: docs/logic/README.md#fixed-arity-predicates
 [Propositional logic]: docs/logic/README.md#named-propositions
 [Knowledge and belief]: docs/logic/agents.md

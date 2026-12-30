@@ -35,6 +35,8 @@ GUIDES = (
     'docs/editor/README.md',
     'docs/interactive/construction.md',
     'docs/interactive/repl.md',
+    'docs/interop/README.md',
+    'docs/interop/lean.md',
     'docs/logic/README.md',
     'docs/logic/agents.md',
     'docs/logic/fuzzy.md',

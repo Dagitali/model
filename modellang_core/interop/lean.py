@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.lean` module.
+:mod:`modellang_core.interop.lean` module.
 
 Translate a typed subset of MODEL to and from Lean 4.
 
@@ -21,11 +21,11 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, Self
 
-from .kernel import require
-from .lexical import ID
-from .parsing import ExpressionParser
-from .syntax import Facts, tree
-from .validation import checked
+from ..kernel import require
+from ..lexical import ID
+from ..parsing import ExpressionParser
+from ..syntax import Facts, tree
+from ..validation import checked
 
 # SECTION: CONSTANTS
 
@@ -60,110 +60,229 @@ LEAN_OPERATORS = {MODEL_OPERATORS.get(op, op): op for op in LEVEL}
 # !SECTION
 
 
-# SECTION: FUNCTIONS (1 of 2)
+# SECTION: CLASSES
 
 
-def ident(
-    name: str,
-) -> str:
-    """
-    Validate an identifier for Lean output.
+class Reader(ExpressionParser[str]):
+    """Translate the supported subset of Lean expressions into MODEL."""
 
-    Parameters
-    ----------
-    name : str
-        Identifier to look up or declare.
+    pattern = TOKEN
+    invalid_token = 'unsupported Lean syntax near {rest:.30}'
+    trailing_token = 'trailing Lean tokens near {token}'
+    token_aliases = ALIASES
+    precedence = LEVEL
+    right_associative = frozenset({'→', '∧', '∨', '^'})
 
-    Returns
-    -------
-    str
-        Validated Lean name.
-    """
-    require(
-        re.fullmatch(ID, name) and name not in RESERVED,
-        'invalid or reserved Lean name ' + name,
-    )
-    return name
+    def __init__(
+        self: Self,
+        text: str,
+        functions: set[str],
+        individuals: set[str],
+        variables: Iterable[str],
+    ) -> None:
+        """
+        Initialize the token stream and declarations in scope.
 
+        Parameters
+        ----------
+        text : str
+            Source text to interpret.
+        functions : set of str
+            Function symbols available to the reader.
+        individuals : set of str
+            Individual constants in scope.
+        variables : iterable of str
+            Variable names or declarations available in this scope.
+        """
+        super().__init__(text)
+        self.functions = functions
+        self.individuals = individuals
+        self.bound = set(variables)
 
-def short(
-    name: str,
-) -> str:
-    """
-    Convert a qualified MODEL name to a Lean identifier.
+    def combine(
+        self: Self,
+        op: str,
+        left: str,
+        right: str,
+    ) -> str:
+        """
+        Render an explicitly grouped MODEL expression.
 
-    Parameters
-    ----------
-    name : str
-        Identifier to look up or declare.
+        Parameters
+        ----------
+        op : str
+            Lean operator spelling.
+        left, right : str
+            Translated operands.
 
-    Returns
-    -------
-    str
-        Local identifier suitable for Lean output.
-    """
-    return ident(name.rpartition('.')[2].removeprefix('?'))
+        Returns
+        -------
+        str
+            MODEL expression with unambiguous grouping.
 
-
-def render(
-    tree: str | tuple[Any, ...],
-) -> str:
-    """
-    Render a bound expression in the supported Lean syntax.
-
-    Parameters
-    ----------
-    tree : str or tuple
-        Expression or proposition to translate.
-
-    Returns
-    -------
-    str
-        Lean expression with explicit grouping.
-    """
-    if isinstance(tree, str):
-        return short(tree)
-    op, *args = tree
-    if op == 'math':
-        return render(args[0])
-    if op == 'literal':
-        require(args[0].isdigit(), 'only natural literals are supported')
-        return args[0]
-    if op == 'var':
-        return short(args[0])
-    if op == 'atom':
-        require(args[0] == 'isa', 'only unary class predicates are supported')
-        return f'({short(args[2])} {short(args[1])})'
-    if op == 'apply':
-        require(len(args) == 2, 'expected unary function')
-        return f'({short(args[0])} {render(args[1])})'
-    if op in ('∀', '∃'):
-        if len(args) == 2:
-            names, body = args
-            domain = 'Entity'
-        else:
-            name, typ, body = args
+        Raises
+        ------
+        ValueError
+            If a comparison or equivalence is chained without grouping.
+        """
+        level = LEVEL[op]
+        if level in (1, 5):
             require(
-                typ in (('type', 'Natural'), ('type', 'Integer')),
-                'expected Natural or Integer',
+                LEVEL.get(self.peek()) != level,
+                'parenthesize chained comparisons or equivalences',
             )
-            domain = 'Nat' if typ[1] == 'Natural' else 'Int'
-            names = [name]
-        result = render(body)
-        for name in reversed(names):
-            result = f'({op} {short(name)} : {domain}, {result})'
-        return result
-    if op == '¬':
-        return f'(¬ {render(args[0])})'
-    require(op in LEAN_OPERATORS and len(args) == 2, 'unsupported Lean operator ' + op)
-    if op == '^':
-        require(args[1][0] == 'literal', 'expected literal exponent')
-    if op == '∣':
-        require(
-            args[0][0] == 'literal' and args[0][1].isdigit() and int(args[0][1]) > 0,
-            'expected positive literal divisor',
-        )
-    return f'({render(args[0])} {LEAN_OPERATORS[op]} {render(args[1])})'
+        symbol = MODEL_OPERATORS.get(op, op)
+        return f'({left} {symbol} {right})'
+
+    def primary(self: Self) -> str:
+        """
+        Translate a Lean operand or application to MODEL.
+
+        Returns
+        -------
+        str
+            MODEL spelling of the operand.
+        """
+        t = self.take()
+        if t == '(':
+            body = self.expr()
+            self.take(')')
+            return body
+        if t in ('∀', '∃'):
+            v = ident(self.take())
+            require(v not in self.bound, 'shadowed variable ' + v)
+            self.take(':')
+            typ = self.take()
+            require(typ in DOMAINS, 'unsupported Lean type ' + typ)
+            self.take(',')
+            self.bound.add(v)
+            body = self.expr()
+            self.bound.remove(v)
+            return f'({t} ?{v}{DOMAINS[typ]}. {body})'
+        if t == '¬':
+            return f'(¬{self.expr(5)})'
+        if t.isdigit():
+            return t
+        if t in self.bound:
+            return '?' + t
+        if t in self.individuals:
+            return t
+        require(t in self.functions, 'unknown or unsupported Lean expression ' + t)
+        return f'{t}({self.primary()})'
+
+    read = ExpressionParser.parse
+
+
+# !SECTION
+
+
+# SECTION: PROTECTED FUNCTIONS
+
+
+def _declarations(
+    source: str,
+) -> list[tuple[int, list[str]]]:
+    """
+    Group proof continuations with their declaration's original line number.
+
+    Parameters
+    ----------
+    source : str
+        Lean module text.
+
+    Returns
+    -------
+    list
+        Numbered declaration headers and their continuation lines.
+
+    Raises
+    ------
+    ValueError
+        If a proof placeholder or misplaced declaration is encountered.
+    """
+    rows: list[tuple[int, list[str]]] = []
+    in_proof = False
+    for i, raw in enumerate(source.splitlines(), 1):
+        line = raw.partition('--')[0].rstrip()
+        if not line:
+            continue
+        if re.search(r'\b(sorry|admit|sorryAx)\b', line):
+            raise ValueError(f'line {i}: proof placeholder')
+        keyword = line.split(maxsplit=1)[0]
+        if line[0].isspace():
+            if not in_proof or keyword in ('axiom', 'def', 'theorem', 'lemma'):
+                raise ValueError(f'line {i}: unexpected indentation')
+            rows[-1][1].append(line.lstrip())
+        else:
+            in_proof = keyword in ('theorem', 'lemma') and ':=' in line
+            rows.append((i, [line]))
+    return rows
+
+
+# !SECTION
+
+
+# SECTION: FUNCTIONS
+
+
+def command(
+    argv: list[str],
+) -> int:
+    """
+    Run the Lean command.
+
+    Parameters
+    ----------
+    argv : list[str]
+        Command-line arguments following the command name.
+
+    Returns
+    -------
+    int
+        Process exit status, with zero indicating success.
+
+    Raises
+    ------
+    ValueError
+        Handled internally if the input does not match the selected translation
+        direction.
+    """
+    parser = argparse.ArgumentParser(
+        prog='model lean',
+        description=(
+            'Small, typed MODEL ↔ Lean 4 interchange language. Only '
+            'generated Lean is run.'
+        ),
+    )
+    parser.add_argument('action', choices=['export', 'import', 'verify', 'roundtrip'])
+    parser.add_argument('file', type=Path)
+    parser.add_argument('-o', '--output', type=Path, help='create a new output file')
+    args = parser.parse_args(argv)
+    try:
+        text = args.file.read_text(encoding='utf8')
+        if args.action in ('verify', 'export') and args.file.suffix == '.lean':
+            raise ValueError(
+                'expected MODEL source. Use roundtrip for a Lean input and regenerated proofs.',
+            )
+        if args.action == 'import':
+            out = import_lean(text)
+        elif args.action == 'export':
+            out = export_lean(text, args.file)
+        else:
+            result = (verify_lean if args.action == 'verify' else roundtrip)(
+                text,
+                args.file,
+            )
+            out = json.dumps(result, indent=2, ensure_ascii=False) + '\n'
+        if args.output:
+            with args.output.open('x', encoding='utf8') as file:
+                file.write(out)
+        else:
+            sys.stdout.write(out)
+        return 0
+    except (OSError, ValueError, RecursionError) as e:
+        print(str(e), file=sys.stderr)
+        return 1
 
 
 def export_lean(
@@ -317,166 +436,27 @@ def export_lean(
     return '\n'.join([*lines, f'end {ns}', ''])
 
 
-# !SECTION
-
-
-# SECTION: CLASSES
-
-
-class Reader(ExpressionParser[str]):
-    """Translate the supported subset of Lean expressions into MODEL."""
-
-    pattern = TOKEN
-    invalid_token = 'unsupported Lean syntax near {rest:.30}'
-    trailing_token = 'trailing Lean tokens near {token}'
-    token_aliases = ALIASES
-    precedence = LEVEL
-    right_associative = frozenset({'→', '∧', '∨', '^'})
-
-    def __init__(
-        self: Self,
-        text: str,
-        functions: set[str],
-        individuals: set[str],
-        variables: Iterable[str],
-    ) -> None:
-        """
-        Initialize the token stream and declarations in scope.
-
-        Parameters
-        ----------
-        text : str
-            Source text to interpret.
-        functions : set of str
-            Function symbols available to the reader.
-        individuals : set of str
-            Individual constants in scope.
-        variables : iterable of str
-            Variable names or declarations available in this scope.
-        """
-        super().__init__(text)
-        self.functions = functions
-        self.individuals = individuals
-        self.bound = set(variables)
-
-    def primary(self: Self) -> str:
-        """
-        Translate a Lean operand or application to MODEL.
-
-        Returns
-        -------
-        str
-            MODEL spelling of the operand.
-        """
-        t = self.take()
-        if t == '(':
-            body = self.expr()
-            self.take(')')
-            return body
-        if t in ('∀', '∃'):
-            v = ident(self.take())
-            require(v not in self.bound, 'shadowed variable ' + v)
-            self.take(':')
-            typ = self.take()
-            require(typ in DOMAINS, 'unsupported Lean type ' + typ)
-            self.take(',')
-            self.bound.add(v)
-            body = self.expr()
-            self.bound.remove(v)
-            return f'({t} ?{v}{DOMAINS[typ]}. {body})'
-        if t == '¬':
-            return f'(¬{self.expr(5)})'
-        if t.isdigit():
-            return t
-        if t in self.bound:
-            return '?' + t
-        if t in self.individuals:
-            return t
-        require(t in self.functions, 'unknown or unsupported Lean expression ' + t)
-        return f'{t}({self.primary()})'
-
-    def combine(
-        self: Self,
-        op: str,
-        left: str,
-        right: str,
-    ) -> str:
-        """
-        Render an explicitly grouped MODEL expression.
-
-        Parameters
-        ----------
-        op : str
-            Lean operator spelling.
-        left, right : str
-            Translated operands.
-
-        Returns
-        -------
-        str
-            MODEL expression with unambiguous grouping.
-
-        Raises
-        ------
-        ValueError
-            If a comparison or equivalence is chained without grouping.
-        """
-        level = LEVEL[op]
-        if level in (1, 5):
-            require(
-                LEVEL.get(self.peek()) != level,
-                'parenthesize chained comparisons or equivalences',
-            )
-        symbol = MODEL_OPERATORS.get(op, op)
-        return f'({left} {symbol} {right})'
-
-    read = ExpressionParser.parse
-
-
-# !SECTION
-
-
-# SECTION: FUNCTIONS (2 of 2)
-
-
-def _declarations(
-    source: str,
-) -> list[tuple[int, list[str]]]:
+def ident(
+    name: str,
+) -> str:
     """
-    Group proof continuations with their declaration's original line number.
+    Validate an identifier for Lean output.
 
     Parameters
     ----------
-    source : str
-        Lean module text.
+    name : str
+        Identifier to look up or declare.
 
     Returns
     -------
-    list
-        Numbered declaration headers and their continuation lines.
-
-    Raises
-    ------
-    ValueError
-        If a proof placeholder or misplaced declaration is encountered.
+    str
+        Validated Lean name.
     """
-    rows: list[tuple[int, list[str]]] = []
-    in_proof = False
-    for i, raw in enumerate(source.splitlines(), 1):
-        line = raw.partition('--')[0].rstrip()
-        if not line:
-            continue
-        if re.search(r'\b(sorry|admit|sorryAx)\b', line):
-            raise ValueError(f'line {i}: proof placeholder')
-        keyword = line.split(maxsplit=1)[0]
-        if line[0].isspace():
-            if not in_proof or keyword in ('axiom', 'def', 'theorem', 'lemma'):
-                raise ValueError(f'line {i}: unexpected indentation')
-            rows[-1][1].append(line.lstrip())
-        else:
-            in_proof = keyword in ('theorem', 'lemma') and ':=' in line
-            rows.append((i, [line]))
-    return rows
+    require(
+        re.fullmatch(ID, name) and name not in RESERVED,
+        'invalid or reserved Lean name ' + name,
+    )
+    return name
 
 
 def import_lean(
@@ -622,6 +602,123 @@ def import_lean(
     return model
 
 
+def render(
+    tree: str | tuple[Any, ...],
+) -> str:
+    """
+    Render a bound expression in the supported Lean syntax.
+
+    Parameters
+    ----------
+    tree : str or tuple
+        Expression or proposition to translate.
+
+    Returns
+    -------
+    str
+        Lean expression with explicit grouping.
+    """
+    if isinstance(tree, str):
+        return short(tree)
+    op, *args = tree
+    if op == 'math':
+        return render(args[0])
+    if op == 'literal':
+        literal: str = args[0]
+        require(literal.isdigit(), 'only natural literals are supported')
+        return literal
+    if op == 'var':
+        return short(args[0])
+    if op == 'atom':
+        require(args[0] == 'isa', 'only unary class predicates are supported')
+        return f'({short(args[2])} {short(args[1])})'
+    if op == 'apply':
+        require(len(args) == 2, 'expected unary function')
+        return f'({short(args[0])} {render(args[1])})'
+    if op in ('∀', '∃'):
+        if len(args) == 2:
+            names, body = args
+            domain = 'Entity'
+        else:
+            name, typ, body = args
+            require(
+                typ in (('type', 'Natural'), ('type', 'Integer')),
+                'expected Natural or Integer',
+            )
+            domain = 'Nat' if typ[1] == 'Natural' else 'Int'
+            names = [name]
+        result = render(body)
+        for name in reversed(names):
+            result = f'({op} {short(name)} : {domain}, {result})'
+        return result
+    if op == '¬':
+        return f'(¬ {render(args[0])})'
+    require(op in LEAN_OPERATORS and len(args) == 2, 'unsupported Lean operator ' + op)
+    if op == '^':
+        require(args[1][0] == 'literal', 'expected literal exponent')
+    if op == '∣':
+        require(
+            args[0][0] == 'literal' and args[0][1].isdigit() and int(args[0][1]) > 0,
+            'expected positive literal divisor',
+        )
+    return f'({render(args[0])} {LEAN_OPERATORS[op]} {render(args[1])})'
+
+
+def roundtrip(
+    source: str,
+    path: Path | None = None,
+) -> dict[str, object]:
+    """
+    Check recovery of the translated ontology and run Lean.
+
+    Parameters
+    ----------
+    source : str
+        MODEL ontology text including its language header.
+    path : Path, optional
+        Location of the source for resolving imports.
+
+    Returns
+    -------
+    dict[str, object]
+        Round-trip confirmation and verification evidence.
+
+    Raises
+    ------
+    ValueError
+        If the translation changes meaning or verification fails.
+    """
+    if path is not None and Path(path).suffix == '.lean':
+        source = import_lean(source)
+        path = None
+    original = export_lean(source, path)
+    back = import_lean(original)
+    require(
+        export_lean(back) == original,
+        'canonical declarations changed during round trip',
+    )
+    return dict(roundtrip=True, **verify_lean(source, path))
+
+
+def short(
+    name: str,
+) -> str:
+    """
+    Convert a qualified MODEL name to a Lean identifier.
+
+    Parameters
+    ----------
+    name : str
+        Identifier to look up or declare.
+
+    Returns
+    -------
+    str
+        Local identifier suitable for Lean output.
+    """
+    return ident(name.rpartition('.')[2].removeprefix('?'))
+
+
 def verify_lean(
     source: str,
     path: Path | None = None,
@@ -688,102 +785,6 @@ def verify_lean(
         verified=names,
         dependencies=axioms,
     )
-
-
-def roundtrip(
-    source: str,
-    path: Path | None = None,
-) -> dict[str, object]:
-    """
-    Check recovery of the translated ontology and run Lean.
-
-    Parameters
-    ----------
-    source : str
-        MODEL ontology text including its language header.
-    path : Path, optional
-        Location of the source for resolving imports.
-
-    Returns
-    -------
-    dict[str, object]
-        Round-trip confirmation and verification evidence.
-
-    Raises
-    ------
-    ValueError
-        If the translation changes meaning or verification fails.
-    """
-    if path is not None and Path(path).suffix == '.lean':
-        source = import_lean(source)
-        path = None
-    original = export_lean(source, path)
-    back = import_lean(original)
-    require(
-        export_lean(back) == original,
-        'canonical declarations changed during round trip',
-    )
-    return dict(roundtrip=True, **verify_lean(source, path))
-
-
-def command(
-    argv: list[str],
-) -> int:
-    """
-    Run the Lean command.
-
-    Parameters
-    ----------
-    argv : list[str]
-        Command-line arguments following the command name.
-
-    Returns
-    -------
-    int
-        Process exit status, with zero indicating success.
-
-    Raises
-    ------
-    ValueError
-        Handled internally if the input does not match the selected translation
-        direction.
-    """
-    parser = argparse.ArgumentParser(
-        prog='model lean',
-        description=(
-            'Small, typed MODEL ↔ Lean 4 interchange language. Only '
-            'generated Lean is run.'
-        ),
-    )
-    parser.add_argument('action', choices=['export', 'import', 'verify', 'roundtrip'])
-    parser.add_argument('file', type=Path)
-    parser.add_argument('-o', '--output', type=Path, help='create a new output file')
-    args = parser.parse_args(argv)
-    try:
-        text = args.file.read_text(encoding='utf8')
-        if args.action in ('verify', 'export') and args.file.suffix == '.lean':
-            raise ValueError(
-                'expected MODEL source. Use roundtrip for a Lean input and regenerated proofs.',
-            )
-        if args.action == 'import':
-            out = import_lean(text)
-        elif args.action == 'export':
-            out = export_lean(text, args.file)
-        else:
-            result = (verify_lean if args.action == 'verify' else roundtrip)(
-                text,
-                args.file,
-            )
-            out = json.dumps(result, indent=2, ensure_ascii=False) + '\n'
-        if args.output:
-            with args.output.open('x', encoding='utf8') as file:
-                file.write(out)
-        else:
-            sys.stdout.write(out)
-        return 0
-    except (OSError, ValueError, RecursionError) as e:
-        print(str(e), file=sys.stderr)
-        return 1
 
 
 # !SECTION

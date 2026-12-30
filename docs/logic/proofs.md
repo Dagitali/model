@@ -236,11 +236,11 @@ pairs normalize to the same operator.
 Here ≡ means logical equivalence.  Use congruent(a,b,m) for modular congruence and the equivalent
 section for ontology alignment.  The original divides(a,b) function remains available.
 
-[Lean guide]: ../../LEAN.md
 [negation.model]: ../../examples/negation.model
 [generated theorem]: ../../examples/proofs/squares.lean
 [squares.model]: ../../examples/proofs/squares.model
 [certificate]: ../../examples/proofs/squares.modelproof
 [module inventory]: ../../spec/SPEC.md
 [proof construction]: ../interactive/construction.md#resume-and-verify
+[Lean guide]: ../interop/lean.md
 [propositional arguments]: README.md#explaining-arguments

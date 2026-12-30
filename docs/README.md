@@ -56,6 +56,7 @@ Run checkout commands from the repository root.  Each row pairs a Python subpack
 | `distribution` | [Packages] |
 | `editor` | [Editor] |
 | `interactive` | [REPL], [Proof construction] |
+| `interop` | [Interoperability], [Lean interchange] |
 | `logic` | [Logic], [Knowledge and belief], [Fuzzy logic], [Modal logic], [Proofs] |
 | `math` | [Mathematics], [Algebra], [Category theory], [Induction], [Information theory], [Probability] |
 | `natural_language` | [Controlled language], [Advanced English], [Semantics] |
@@ -133,7 +134,6 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [Design decisions]: ../DESIGN.md
 [development]: ../DEVELOPMENT.md
 [documents]: ../DOCUMENTS.md
-[interoperability]: ../INTEROPERABILITY.md
 [Language]: ../LANGUAGE.md
 [MIT License]: ../LICENSE
 [manual]: ../MANUAL.md
@@ -174,6 +174,8 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [Testing guide]: https://github.com/Dagitali/engineering/blob/main/testing/python.md
 [Proof construction]: interactive/construction.md
 [REPL]: interactive/repl.md
+[interoperability]: interop/README.md
+[Lean interchange]: interop/lean.md
 [Prolog, SQL, Lean, and MODEL]: language-comparison.md
 [Logic]: logic/README.md
 [Knowledge and belief]: logic/agents.md

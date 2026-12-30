@@ -140,13 +140,13 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [compatibility policy]: COMPATIBILITY.md
 [contribution guide]: CONTRIBUTING.md#documentation-synchronization
 [design guidance]: DESIGN.md
-[Lean interchange]: LEAN.md
 [security policy]: SECURITY.md
 [configuration reference]: docs/CONFIGURATION.md#check-selection
 [architecture guide]: docs/architecture/README.md
 [change-impact map]: docs/architecture/change-impact-map.md
 [publisher policy]: docs/distribution/README.md#verify-dictionary-provenance
 [shared guardrails]: docs/guardrails.md
+[Lean interchange]: docs/interop/lean.md
 [adoption playbook]: docs/playbooks/adopt-popo.md
 [release contracts]: docs/release-contracts.md
 [source inventory]: docs/source-inventory.md
