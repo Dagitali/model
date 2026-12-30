@@ -39,6 +39,7 @@ examples.  Check the [compatibility policy] before changing an ontology header.
 | Configure an ontology project or editor | [Configuration reference] |
 | Write an ontology | [Language], [specification][language specification], [modules], [packages] |
 | Check an argument, generate a truth table, or prove a quantified claim | [Logic], [worked examples] |
+| Define terms or find a standard declaration | [Ontology dictionaries], [standard dictionary lookup], [REPL] |
 | Interpret a result | [Semantics], [proofs], [reasoning], [search] |
 | Explore a domain | [Mathematics], [sciences], [database], [documents] |
 | Integrate MODEL | [SDK], [editor], [interoperability] |
@@ -122,6 +123,8 @@ The [engineering guidance] index pairs shared Dagitali procedures with MODEL’s
 [manual]: ../MANUAL.md
 [Mathematics]: ../MATHEMATICS.md
 [modules]: ../MODULES.md
+[Ontology dictionaries]: ../NATURAL_LANGUAGE.md#ontology-dictionaries
+[standard dictionary lookup]: ../NATURAL_LANGUAGE.md#search-the-standard-library
 [packages]: ../PACKAGES.md
 [proofs]: ../PROOFS.md
 [Quickstart]: ../README.md#quickstart

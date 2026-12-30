@@ -69,6 +69,67 @@ class TestDiscourse(ReplSuite):
         assert 'PROVED' in self.send('Does it have four equal sides?')
         assert 'It is_a' not in self.shell.source
 
+    def test_dictionary_choices(self: Self) -> None:
+        """Keep a choice local to its turn and qualify saved assertions."""
+        self.shell = Repl(EXAMPLES / 'language/cells/workspace.model')
+        original = self.shell.source
+        prompt = self.send(':term Cell')
+        assert '1. class Biology.Cell, 2. class Spreadsheet.Cell' in prompt
+        assert self.send(':choose 2').strip() == 'class Spreadsheet.Cell'
+        assert self.shell.source == original
+        assert ':choose' in self.send('Sample is a Cell.')
+        self.send(':cancel')
+        assert self.shell.source == original
+        assert ':choose' in self.send('Sample is a cell.')
+        assert 'Accepted Sample is_a Biology.Cell' in self.send(':choose 1')
+        assert 'PROVED' in self.send('Is Sample a living cell?')
+        assert 'UNKNOWN' in self.send('Is it a Spreadsheet.Cell?')
+        assert ':choose' in self.send('Which objects are cells?')
+        self.send(':cancel', ':undo')
+        assert self.shell.source == original
+
+    def test_dictionary_lookup(self: Self) -> None:
+        """Resolve names and labels without changing the current proof."""
+        self.shell = Repl(EXAMPLES / 'language/cells/workspace.model')
+        self.send('Sample is a Spreadsheet.Cell.', 'Is Sample a cell?', ':choose 2')
+        explanation = self.send('Why?')
+        assert 'class Biology.Cell' in self.send(':term Biology.Cell')
+        assert 'class Spreadsheet.Cell' in self.send(':term grid cell')
+        assert self.send('Why?') == explanation
+        self.assert_rejected(':term Missing.Cell', 'Unknown dictionary term')
+        self.send(':new')
+        self.assert_rejected(':term Cell', 'Unknown dictionary term')
+
+    def test_dictionary_namespace(self: Self) -> None:
+        """Look up local labels, inflections, and fixed-arity predicates."""
+        self.shell = Repl(EXAMPLES / 'language/mice.model')
+        assert self.send(':term Animals.mice').strip() == 'class Mouse'
+        assert self.send(':term chases').strip() == 'formula predicate Chases'
+        self.send('Jerry is a mouse.')
+        assert 'UNKNOWN' in self.send('Is Jerry small?')
+
+    def test_dictionary_qualified_case(self: Self) -> None:
+        """Distinguish the Identity class from the identity relation."""
+        self.shell = Repl(EXAMPLES / 'math/category.model')
+        assert self.send(':term cat.Identity').strip() == 'class cat.Identity'
+        assert self.send(':term cat.identity').strip() == 'predicate cat.identity'
+        assert 'StdCategory.Identity (class' in self.send(':define cat.Identity')
+        assert 'StdCategory.identity (predicate' in self.send(':define cat.identity')
+
+    def test_dictionary_standard(self: Self) -> None:
+        """Search without imports and resolve only directly imported names."""
+        before = self.shell.source
+        matches = self.send(':dictionary square')
+        assert 'StdGeometry.Square' in matches and 'StdAlgebra.square' in matches
+        self.assert_rejected(':define square', 'ambiguous standard term')
+        assert 'geometry.model:' in self.send(':define StdGeometry.Square')
+        assert self.shell.source == before
+        self.assert_rejected(':term StdGeometry.Square', 'Unknown dictionary term')
+        self.shell = Repl(EXAMPLES / 'standard.model')
+        assert self.send(':term geo.Square').strip() == 'class geo.Square'
+        assert self.send(':term alg.square').strip() == 'math alg.square'
+        assert self.send(':term natural number').strip() == 'class num.NaturalNumber'
+
     def test_eof(self: Self) -> None:
         """Handle end of input while resolving a reference."""
         source = 'Ada has mentor Eve.\nIs she a student?\n'

@@ -14,13 +14,16 @@ Maintainer Notes
 
 The translator maps English and Spanish statements to one typed program.  It recognizes a bounded
 vocabulary and sentence grammar.  Its deterministic path uses no external service.  Use one sentence
-per line, a period for statements, and a question mark for questions.  The examples below assume the
-installed model command.  In a source checkout, prefix it with uv run.
+per line, a period for statements, and a question mark for questions.  Run file-based examples from
+a checkout or extracted source distribution.  In a checkout, use `uv run model` if the project
+environment is inactive.
 
 - [Verify the Bilingual Example](#verify-the-bilingual-example)
 - [Supported Sentence Families](#supported-sentence-families)
 - [Normalization and Ambiguity](#normalization-and-ambiguity)
 - [Custom Vocabulary](#custom-vocabulary)
+  - [Ontology Dictionaries](#ontology-dictionaries)
+- [Search the Standard Library](#search-the-standard-library)
 - [Validation and Review](#validation-and-review)
   - [Optional Local Language-Model Adapter](#optional-local-language-model-adapter)
 - [Python Interface](#python-interface)
@@ -129,21 +132,97 @@ vocabulary:
 
 The first label is preferred for output.  Supply a Spanish article for noun gender.  Use the English
 article explicitly if the initial-letter heuristic is wrong.  Labels may be shared across concepts,
-but input then requires an explicit choice within the expected kind.  The optional --vocab file
-replaces the bundled dictionary.  It may contain only a name, version, flat classes, individuals,
-attributes, relations, and vocabulary.  Premises or imports in dictionary files are rejected.  This
-prevents a vocabulary file from silently asserting facts.
+but input then requires an explicit choice within the expected kind.  Use `--vocab` to replace the
+bundled `modellang_core/vocabulary.model` dictionary.
 
-The bundled dictionary is modellang_core/vocabulary.model.  Encoded files include the selected
-declarations, relevant labels, and role signatures.  The decoder renders statements and questions,
-not metadata, unused declarations, or constraints.  Retain the original dictionary when re-encoding.
-Decoding rejects unsupported formulas, queries, imports, and computations instead of silently
-omitting their meaning.  Omit language options for basic English input.
+### Ontology Dictionaries
+
+The [animal dictionary] gives `Animals.Mouse` the stable URI `urn:example:animals:001`.  It uses the
+following entry under `vocabulary`.
+
+```yaml
+Mouse:
+  source: MODEL animal vocabulary, entry 001
+  en:
+    label: mouse
+    aliases: house mouse
+    inflections:
+      plural: mice
+  es: un ratón | ratones
+```
+
+“Mouse,” “house mouse,” and “mice” identify one class.  The dictionary also declares `Small` and the
+signature `Chases: [Cat, Mouse]`.  Neither declaration says anything about Jerry.  Run this example
+from the repository root.
+
+```python
+from modellang_core import compile_text, v1
+
+path = 'examples/language/mice.model'
+question = 'Jerry is a mouse.\nIs Jerry small?'
+for rule in ('', 'All mice are small.\n'):
+    source = compile_text(rule + question, vocab=path)
+    print(v1.ask('Jerry is_a Small', source=source)['status'])
+```
+
+The first answer is `UNKNOWN`.  Only the second passage supplies the rule that makes the answer
+`PROVED`.  See the [dictionary specification] for permitted declarations and identity rules.
+
+To check names and signatures across dictionaries, run
+`model check examples/language/cells/workspace.model`.  Both dictionaries declare `Cell`.  Their
+namespaces keep the terms distinct.  For an example of a conflict, add the following top-level block
+to a copy of the spreadsheet dictionary alongside the other example files and import that copy in
+place of the original.
+
+```yaml
+uris:
+  Cell: urn:model:Biology:Cell
+```
+
+The checker identifies the spreadsheet URI binding and the biology class declaration that supplies
+the same ID.  Remove the override to restore the spreadsheet term’s own ID.
+
+The compiled dictionary stores preferred labels, aliases, and inflected spellings in `vocabulary`.
+The optional `term_metadata` map retains sources and named inflections by qualified term key.
+Encoding a passage copies selected declarations, relevant spellings, and role signatures into the
+new ontology.  Keep the original dictionary for its identifiers, attribution, and form tags.
+Decoding renders statements and questions and rejects unsupported formulas, queries, imports, and
+computations.
+
+## Search the Standard Library
+
+The installed CLI can search the bundled ontologies from any directory.  These commands do not add
+any premises to your workspace.
+
+```sh
+model dictionary square
+model dictionary --define StdGeometry.Square
+model dictionary --module std.algebra --define square --json
+model dictionary "cardiac muscle"
+```
+
+The first search finds both the geometry class and the algebra function.  Search ignores case and
+matches parts of names and generated labels.  For example, `cardiac muscle` matches
+`CardiacMuscleCell`, and `part of` matches `part_of`.  Omit the query to list all terms.  A search
+with no matches succeeds with an empty result.
+
+With `--define`, MODEL requires one full match.  An exact qualified ID takes precedence, so
+`StdCategory.Identity` (class) and `StdCategory.identity` (relation) lead to different lines.  A
+missing or ambiguous definition exits with status 2.  For example,
+`model dictionary --define square` lists both candidates on standard error and exits.  Rerun it with
+a qualified name or restrict the module as shown above.
+
+Add `--json` for an array, even for a single definition.  Each entry includes the import name
+(`module`), qualified ID (`name`), namespace, symbol, label, kind, section, source path, one-based
+line, and original declaration text.  The path points into the installation running the command.
+
+These views come from the bundled source files.  An import still loads the module's rules and facts.
+The declaration-only restriction for custom `--vocab` files remains in effect.
 
 ## Validation and Review
 
 The encoder parses and links generated MODEL, checks types, replays Horn inferences, checks
-cardinalities, and tests premise consistency with Z3 before writing output.  Use model prove to
+cardinalities, and tests premise consistency with Z3 before writing output.  Use `model prove` to
 answer the questions.  Satisfiable input is not necessarily true in the world.  Translation checks
 that the target text returns to the same normalized statements under the same dictionary.
 
@@ -199,3 +278,6 @@ request dictionary and returning the response dictionary.  It applies the same c
 The provider receives copies of the sentences and labels.  For example, if the input is
 `S is a square.`, changing the request in place to `S is a rectangle.` still fails the meaning
 check.  Translation and comparison read the vocabulary once per request.
+
+[animal dictionary]: examples/language/mice.model
+[dictionary specification]: spec/SPEC.md#ontology-dictionaries

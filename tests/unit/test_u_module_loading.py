@@ -50,6 +50,34 @@ class TestModuleLoading:
             module_loading.load(source, root / 'entry.model')
         assert exc.value.path == older
 
+    def test_duplicate_namespace(
+        self: Self,
+        tmp_path: Path,
+    ) -> None:
+        """
+        Identify the implicit namespace and the conflicting explicit one.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Temporary dictionary workspace.
+        """
+        first = tmp_path.resolve() / 'first.model'
+        second = tmp_path.resolve() / 'second.model'
+        first.write_text('ontology: Shared\nversion: 1\n', encoding='utf8')
+        second.write_text(
+            'ontology: Other\nversion: 1\nnamespace: Shared\n',
+            encoding='utf8',
+        )
+        source = 'ontology: Entry\nversion: 1\nimports:\n  a: first.model\n  b: second.model\n'
+        with pytest.raises(
+            SourceError,
+            match='line 3: duplicate namespace Shared',
+        ) as failure:
+            module_loading.load(source, first.parent / 'entry.model')
+        assert failure.value.path == second
+        assert f'{first}:1' in str(failure.value)
+
     @pytest.mark.parametrize(
         ('body', 'line', 'column', 'message'),
         [

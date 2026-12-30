@@ -363,6 +363,13 @@ def link(
             for m in modules
             for k, v in getattr(m, 'labels', {}).items()
         }
+        metadata = {
+            f'{m.namespace}.{symbol}': record
+            for m in modules
+            for symbol, record in getattr(m, 'term_metadata', {}).items()
+        }
+        if metadata:
+            facts.schema['term_metadata'] = metadata
     if entry.minor >= 5:
         facts.math_values = entry.values
         facts.schema['mathematics'] = {

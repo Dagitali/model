@@ -19,6 +19,7 @@ import pytest
 
 from modellang_core.module_syntax import SECTION_LEVELS
 from modellang_core.server import receive
+from modellang_core.standard_library import STD
 from tests import EXAMPLES, ROOT
 from tests.support.cli import cli_output
 from tests.support.editor import EditorSuite, frame
@@ -114,6 +115,51 @@ class TestEditor(EditorSuite):
         (error,) = self.diagnostics
         assert (error['code'], error['severity']) == ('proof-disproved', 1)
         assert error['range']['start']['line'] == line
+
+    def test_dictionary_choices(self: Self) -> None:
+        """Offer both imports and replace only the ambiguous class name."""
+        folder = EXAMPLES / 'language/cells'
+        for filename in ('biology.model', 'spreadsheet.model'):
+            shutil.copyfile(folder / filename, self.root / filename)
+        source = (folder / 'workspace.model').read_text(encoding='utf8')
+        row = len(source.splitlines()) + 1
+        source += 'facts:\n  - Sample is_a Cell'
+        self.change(source)
+        (finding,) = self.diagnostics
+        assert "ambiguous class 'Cell'" in finding['message']
+        assert 'Biology.Cell or Spreadsheet.Cell' in finding['message']
+        start = finding['range']['start']
+        assert start == {'line': row, 'character': 16}
+        choices = {
+            item['label']: item['textEdit']
+            for item in self.request('completion', row, 18)
+            if item['label'].endswith('.Cell')
+        }
+        assert set(choices) == {'Biology.Cell', 'Spreadsheet.Cell'}
+        for label, edit in choices.items():
+            assert edit == {'range': finding['range'], 'newText': label}
+            self.change(source.removesuffix('Cell') + label)
+            assert self.diagnostics == []
+            target = self.request('definition', row, 16 + len(label))
+            assert (
+                target['uri']
+                == (self.root / (label.split('.')[0].lower() + '.model')).as_uri()
+            )
+
+        self.change(source.replace('Neuron: Biology.Cell', 'Neuron: Spreadsheet.Cell'))
+        biology = self.root / 'biology.model'
+        self.open(
+            biology.read_text(encoding='utf8')
+            .replace('Cell', 'Tissue')
+            .replace('cell', 'tissue'),
+            biology,
+        )
+        (finding,) = self.diagnostics
+        assert 'Spreadsheet.Cell' in finding['message']
+        assert 'Biology.Cell' not in finding['message']
+        assert 'Biology.Cell' not in {
+            item['label'] for item in self.request('completion', row, 20)
+        }
 
     def test_format(self: Self) -> None:
         """Format source without moving comments."""
@@ -347,6 +393,25 @@ class TestEditor(EditorSuite):
         items = self.request('completion', 0, 0)
         names = {item['label'] for item in items}
         assert set.union(*SECTION_LEVELS.values()) <= names
+
+    def test_standard_dictionary(self: Self) -> None:
+        """Complete imported classes and navigate implicit individuals."""
+        source = IMPORT.replace('lib.model', 'std.si')
+        self.change(source + '\ninstances:\n  S: Base')
+        options = self.request('completion', 5, 9)
+        assert 'g.BaseUnit' in {opt['label'] for opt in options}
+        self.change(source + '\nproofs:\n  - g.Meter is_a g.Unit')
+        target = self.request('definition', 5, 7)
+        path = STD / 'si.model'
+        assert target['uri'] == path.as_uri()
+        row = target['range']['start']['line']
+        assert (
+            path.read_text(encoding='utf8')
+            .splitlines()[row]
+            .strip()
+            .startswith('- Meter is_a BaseUnit')
+        )
+        assert self.request('prepareRename', 5, 7) is None
 
     def test_std(self: Self) -> None:
         """Protect standard library definitions."""

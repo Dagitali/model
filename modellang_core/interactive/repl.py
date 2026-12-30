@@ -43,6 +43,8 @@ EVALUATE = {':category', ':computer-science', ':astronomy', ':meteorology', ':ge
 class Repl:
     """Interactive ontology session with checked edits and undo history."""
 
+    explanation: str | None
+
     def __init__(
         self: Self,
         path: str | Path | None = None,
@@ -179,7 +181,7 @@ class Repl:
         """
         Forget the previous explanation and learning proposals.
         """
-        self.explanation: str | None = None
+        self.explanation = None
         self.unresolved: tuple[str, str] | None = None
         self.proposals: list[Proposal] = []
 
@@ -414,6 +416,26 @@ class Repl:
                 'Choose a listed number or use :cancel.',
             )
             self.sentence(original, bindings | {slot: selected})
+            return None
+        if op in {':dictionary', ':define'}:
+            from ..standard_library import STD, search
+
+            require(arg, f'Use {op} NAME')
+            alias, dot, symbol = arg.partition('.')
+            if dot and '.' not in symbol:
+                owner = getattr(self.snapshot.program[1], 'module', None)
+                dependency = owner.imports.get(alias) if owner else None
+                if dependency and dependency.path and dependency.path.parent == STD:
+                    arg = f'{dependency.namespace}.{symbol}'
+            matches = search(arg, define=op == ':define')
+            for term in matches:
+                print(term.describe() if op == ':define' else term.summary())
+            if not matches:
+                print('No matching standard terms.')
+            return None
+        if op == ':term':
+            require(arg, 'Use :term NAME')
+            self.sentence(':term ' + arg)
             return None
         if op == ':alias' and arg:
             new = deepcopy(self.context)
@@ -763,7 +785,8 @@ class Repl:
         ValueError
             If interpretation or validation fails.
         """
-        self.clear_answer()
+        if not line.startswith(':term '):
+            self.clear_answer()
         bindings = bindings or {}
         self.pending = None
         try:
@@ -771,6 +794,9 @@ class Repl:
         except discourse.Clarify as question:
             self.pending = (line, bindings, question.slot, question.options)
             print(question)
+            return
+        if op == 'term':
+            print(arg)
             return
         if isinstance(arg, str) and op in ('prove', 'theorem', 'select'):
             self.question(op, arg, english=True)

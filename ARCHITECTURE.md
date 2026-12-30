@@ -46,6 +46,7 @@ flowchart LR
 | --- | --- | --- |
 | Input | Read source positions and compile native syntax | [token patterns], [source syntax], [syntax], [diagnostics] |
 | Module parsing | Separate native source from extension blocks | [module syntax] |
+| Standard dictionaries | Index bundled declarations and source lines without loading premises | [standard library] |
 | Declarations | Bind symbols, signatures, and localized labels | [declarations], [vocabulary] |
 | Domain declarations | Interpret logical formulas, mathematical expressions, scientific observations, and search runs | [domain implementations] |
 | Linking | Resolve names, imports, types, and project dependencies | [module loading], [modules], [packages] |
@@ -180,6 +181,7 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [routing]: modellang_core/routing.py
 [server]: modellang_core/server.py
 [source syntax]: modellang_core/source_syntax.py
+[standard library]: modellang_core/standard_library.py
 [syntax]: modellang_core/syntax.py
 [Python v1]: modellang_core/v1.py
 [validation]: modellang_core/validation.py

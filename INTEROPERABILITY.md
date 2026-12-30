@@ -134,6 +134,10 @@ Export links typed modules into one graph.  Import returns a flat MODEL document
 layout, original rule names, proof requests, queries, theorem goals, and computation commands are
 source features.  Keep the original `.model` files for these.
 
+The RDF profile preserves labels for supported terms but omits dictionary source citations and
+inflection tags.  Use `--project` to accept that loss.  Inflected spellings become alternative
+labels.  Keep the dictionary for full attribution.
+
 The RDF profile excludes propositions, fixed-arity declarations under `predicates`, general rules,
 axioms, definitions, mathematical data, and tentative memberships.  By default, `model export` and
 `model graph` reject these inputs.  Use `--project` to omit unsupported declarations and premises

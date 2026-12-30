@@ -78,14 +78,16 @@ start with [Development](#development) and the [contributing guide].
 | Trace the rules behind an answer | Enter `Why?` after a question in the [REPL][REPL guide]. |
 | Distinguish a disproved claim from an unknown one | Follow the [first ontology tutorial]. |
 | Check declarations and prove five claims | Run the commands in [Worked Examples](#worked-examples). |
+| Find a standard term and its declaration | Try `model dictionary square` and `model dictionary --define StdGeometry.Square`. |
 | Explore a subject area | Browse the [scientific ontology previews]. |
 | Query a file from Python | Try the [Python SDK](#python-sdk) example. |
 | Inspect proofs in the editor | Set up [VS Code Integration](#vs-code-integration). |
 
 ## Release Status
 
-[MODEL v0.3.1] — 2026-12-29.  Grouped controlled-language translation and interactive tools into
-separate Python subpackages.  Public imports, CLI commands, and saved proofs remain compatible.
+[MODEL v0.4.0] — 2026-12-30.  Added ontology dictionaries with stable term IDs, multilingual labels,
+and conflict diagnostics.  Search standard terms and open their original declarations from the CLI
+or shell.
 
 MODEL is in Alpha.  The release badge identifies the release documented in this checkout.  Run
 `model --version` and select the matching entry in the [release notes archive] for exact
@@ -98,6 +100,7 @@ The [changelog] lists changes by release.  See the [release report] for reproduc
 ## Features
 
 - Write facts and rules in controlled English or in `.model` files.
+- Use [ontology dictionaries] to give terms stable IDs, localized labels, and inflections.
 - Check [propositional arguments] with truth tables, named inference steps, and counterexamples.
 - Check [first-order claims] with typed predicates and quantifiers, and inspect countermodels.
 - Trace a conclusion to its premises and replay supported proof certificates.
@@ -358,6 +361,7 @@ discussions and report security concerns [privately].
 [first-order claims]: LOGIC.md#fixed-arity-predicates
 [user manual]: MANUAL.md
 [installation guide]: MANUAL.md#install-model
+[ontology dictionaries]: NATURAL_LANGUAGE.md#ontology-dictionaries
 [Ontology packages]: PACKAGES.md
 [release report]: RELEASE.md
 [REPL guide]: REPL.md
@@ -384,7 +388,7 @@ discussions and report security concerns [privately].
 [TestPyPI rehearsal]: docs/publishing.md#rehearse-on-testpypi
 [release contracts]: docs/release-contracts.md
 [release notes archive]: docs/releases/README.md
-[MODEL v0.3.1]: docs/releases/v0.3.1.md
+[MODEL v0.4.0]: docs/releases/v0.4.0.md
 [repository safety]: docs/repository-safety.md
 [source inventory]: docs/source-inventory.md
 [first ontology tutorial]: docs/tutorials/first-ontology.md
@@ -401,6 +405,6 @@ discussions and report security concerns [privately].
 [PR gates badge]: https://img.shields.io/badge/PR%20Gates-workflow-2088FF.svg?logo=github
 [license badge]: https://img.shields.io/badge/license-MIT-green.svg
 [Python badge]: https://img.shields.io/badge/python-3.13%2B-blue.svg
-[release badge]: https://img.shields.io/badge/release-0.3.1-blue.svg
+[release badge]: https://img.shields.io/badge/release-0.4.0-blue.svg
 [language reference]: spec/SPEC.md
 [test layout]: tests/README.md

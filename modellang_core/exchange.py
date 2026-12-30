@@ -117,6 +117,9 @@ def build(
     )
     unsupported.extend(meta.get('propositions', ()))
     unsupported.extend(meta.get('predicate_types', ()))
+    unsupported.extend(
+        f'{term} dictionary metadata' for term in meta.get('term_metadata', {})
+    )
     unsupported.extend(meta.get('mathematics', {}))
     unsupported.extend(meta.get('uncertain', {}))
     if unsupported and not project:

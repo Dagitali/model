@@ -14,6 +14,7 @@ Maintainer Notes
 
 - [Normative Contract](#normative-contract)
 - [Source and Compatibility](#source-and-compatibility)
+  - [Ontology Dictionaries](#ontology-dictionaries)
 - [Validation and Execution Order](#validation-and-execution-order)
 - [Static Requirements](#static-requirements)
 - [Linking and Standard Vocabulary](#linking-and-standard-vocabulary)
@@ -102,11 +103,53 @@ Use the following references for syntax, validation rules, and worked examples.
 | [Analogies] | Structural suggestions, verified one-way ontology mappings, and theorem transfer. |
 
 See [Period-terminated statements] for basic controlled English input.  Encoding without language
-options produces indented blocks.  Vocabulary entries label declared classes, individuals,
-attributes, and relations.
-Labels do not assert facts.  The first label per language is preferred and later entries are
-aliases.  A collision within one kind requires disambiguation when used.  The statement grammar and
-normalized meanings are specified in NATURAL_LANGUAGE.md.
+options produces indented blocks.
+
+### Ontology Dictionaries
+
+A dictionary is a declaration-only MODEL file supplied as `--vocab`.  It MUST contain at least one
+localized vocabulary entry.  It MAY declare flat classes, individuals, attributes, relations, and
+fixed-arity predicates.  The loader MUST reject imports, class hierarchies, facts, rules, axioms,
+and other executable or assertion sections.  An ordinary ontology may combine vocabulary with
+premises, but such a file cannot serve as a dictionary.
+
+- **Identity.** The case-sensitive term key is `namespace.symbol`.  The namespace defaults to the
+  ontology name.  Keep both identifiers stable across spelling changes.  The default URI for a
+  labeled term is `urn:model:namespace:symbol`.  A `base_uri` replaces the prefix.  Append `#`
+  before the symbol unless the base ends in `#`, `/`, or `:`.  An explicit `uris` entry overrides
+  that URI.  Preserve the URI when renaming a symbol and never reuse it for a different meaning.
+- **Vocabulary.** Each key names a local declaration.  A language code has two or three lowercase
+  ASCII letters.  A compact entry lists the preferred label followed by aliases separated by
+  vertical bars.  A structured entry requires one `label` and permits `aliases` and `inflections`.
+  Each inflection maps an identifier such as `plural` to one spelling.  Tags describe supplied
+  forms and do not generate additional spellings.  Normalized spellings MUST be distinct within
+  a term and language.  A collision across terms of the same kind requires disambiguation at use.
+- **Signatures.** The ordered, nonempty type list in `predicates` fixes arity and argument types.
+  Attributes and relations retain their domain and range declarations.  A predicate label neither
+  asserts an application nor adds a sentence pattern to the controlled grammar.
+- **Attribution.** An optional per-term `source` is a single line of citation text shared by all its
+  labels.  A reader MUST treat it as metadata.  It supplies no evidence for a logical claim and does
+  not initiate a download.
+
+Validate dictionary declarations before indexing their labels.  Every vocabulary key and URI binding
+MUST resolve locally.  Signature types MUST resolve to classes or permitted scalar types.  A term
+cannot have multiple declarations, even across attribute and relation sections.  Distinct modules
+MUST have distinct namespaces.  After applying URI overrides, namespace bases and term URIs MUST be
+unique across the import graph.  Reject a reused URI even when signatures match.  For a conflict,
+report both source locations and identify incompatible signatures.  Distinct qualified terms may
+share a local name or spelling.
+
+The shell resolves `:term` against local names and labels, directly imported dictionaries, and
+direct standard imports.  Transitive imports do not add choices.  An ordinary imported ontology with
+premises does not contribute implicit dictionary labels.  Repeating an import under another alias
+does not create a new meaning.  An interactive reader MUST request a choice before applying an
+ambiguous edit.  A choice applies to that turn alone.
+
+Standard library searches with `:dictionary` and `:define` work without imports.  These lookups
+do not bind names.  Native references to imported declarations MUST use the direct import alias
+and symbol.  A missing local name can produce qualified suggestions without changing name binding.
+
+See [Natural language] for examples, normalization, and translation behavior.
 
 ## Validation and Execution Order
 
@@ -181,19 +224,28 @@ normalized meanings are specified in NATURAL_LANGUAGE.md.
 Use file input for imports.  Resolve relative .model paths beneath the entry directory, reject
 cycles, and share dependencies by resolved path.
 The namespace defaults to the ontology name.  No two files may declare the same namespace.  No
-network lookup occurs.  Only the following exact standard names resolve to bundled data.
+network lookup occurs.
+
+Standard dictionary views derive each local term from its bundled declaration.  They MUST preserve
+the namespace, symbol, declaration kind, file, and one-based line.  A class points to its
+declaration in the hierarchy.  An individual introduced by membership points to its first membership
+statement.  A view excludes imported terms, rules, and proof goals.  Searching a view MUST NOT
+import premises into the active ontology.  Direct standard imports expose their own terms to
+dictionary lookup.  Generated labels do not change the identifiers required in native MODEL source.
+
+Only the following exact standard names resolve to bundled data.
 
 | Import | Namespace | Exports and semantics |
 | --- | --- | --- |
 | std.logic | StdLogic | Proposition, TrueStatement, and FalseStatement. Classical bivalence and exclusion apply to these classes. |
 | std.sets | StdSets | Set, Element, member_of, and subset_of. Includes reflexivity, transitivity, and membership transfer. No extensionality axiom. |
 | std.numbers | StdNumbers | Integer, NaturalNumber, PositiveWhole, Even, Odd, and the finite Digits, EvenDigits, and OddDigits sets. Named classes do not automatically classify numeric literals. |
-| std.algebra | StdAlgebra | Group, AbelianGroup, Ring, CommutativeRing, Field, Inputs, Outputs, and the finite square function over −2 through 2. |
+| std.algebra | StdAlgebra | AlgebraicStructure, Group, AbelianGroup, Ring, CommutativeRing, Field, Inputs, Outputs, and the finite square function over −2 through 2. |
 | std.geometry | StdGeometry | Polygon, Quadrilateral, Rectangle, Rhombus, Square, and the sides attribute. A square inherits both parent classes. |
 | std.relations | StdRelations | Digit ordering le and parity equivalence |
-| std.functions | StdFunctions | Successor and predecessor modulo ten |
+| std.functions | StdFunctions | `successor` and `predecessor` modulo ten |
 | std.number_theory | StdNumberTheory | PrimeDigits, CompositeDigits, and divisor relation |
-| std.probability | StdProbability | Fair die and even event |
+| std.probability | StdProbability | `Outcomes`, the event `Even`, and the fair probability mass function `die` |
 | std.category | StdCategory | Finite categories, objects, morphisms, composition, laws, and isomorphisms. See [Category theory]. |
 | std.computer_science | StdComputerScience | Algorithms, data structures, and verified search runs. See [Computer science]. |
 | std.astronomy | StdAstronomy | Celestial bodies, primary orbits, system membership, distance, and period. See [Astronomy]. |
@@ -206,7 +258,8 @@ network lookup occurs.  Only the following exact standard names resolve to bundl
 | std.statistics | StdStatistics | Sample tuple and exact moments for a die and tuple |
 
 The standard files are small, inspectable ontologies.  Importing a module contributes its premises
-even if no alias occurs in the entry body.  Imported proof requests do not run.  See
+even if no alias occurs in the entry body.  Only the entry file supplies commands for the main run.
+Linking still validates dependencies and can evaluate domain requests in them.  See
 [the integrated example].
 
 ## Execution and Results

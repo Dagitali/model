@@ -148,7 +148,7 @@ files require separate checks.
 | --- | --- | --- | --- |
 | `modellang_core.interactive.construct` | `ProofSession` | `certificates`, `horn`, `kernel`, `rendering`, `repl_help`, `validation` | Package exports, CLI registry, `repl`, `workbench` |
 | `modellang_core.interactive.discourse` | `Context` | `biology`, `conversation`, `horn`, `kernel`, `lexical`, `lexicon`, `passages`, `vocabulary` | `repl` |
-| `modellang_core.interactive.repl` | `Repl` | `biology`, `chemistry`, `cli`, `construct`, `conversation`, `discourse`, `execution`, `explorer`, `horn`, `kernel`, `learning`, `natural_language.modal`, `physics`, `reasoning`, `repl_help`, `revision`, `si`, `syntax`, `validation` | Package exports, CLI registry |
+| `modellang_core.interactive.repl` | `Repl` | `biology`, `chemistry`, `cli`, `construct`, `conversation`, `discourse`, `execution`, `explorer`, `horn`, `kernel`, `learning`, `natural_language.modal`, `physics`, `reasoning`, `repl_help`, `revision`, `si`, `standard_library`, `syntax`, `validation` | Package exports, CLI registry |
 | `modellang_core.interactive.repl_help` | `lookup` | `conversation` | `construct`, `repl` |
 | `modellang_core.logic.arguments` | `explain_arguments` | `syntax`, `truth_tables` | `certificates` |
 | `modellang_core.logic.contexts` | `evaluate` | `lexical`, `parsing`, `solver`, `source_syntax` | `declarations` |
@@ -178,7 +178,7 @@ files require separate checks.
 | `modellang_core.math.sequences` | `patterns` | No internal imports | `discovery`, `induction` |
 | `modellang_core.math.symbolic` | `formula` | `lexical` | `declarations`, `passages`, `prover` |
 | `modellang_core.natural_language.concepts` | `encode` | `concepts`, `horn`, `lexical`, `syntax`, `translation`, `validation` | Package exports, `cli` |
-| `modellang_core.natural_language.lexicon` | `Lexicon` | `declarations`, `lexical`, `rendering`, `syntax`, `vocabulary` | `discourse`, `semantics`, `translation` |
+| `modellang_core.natural_language.lexicon` | `Lexicon` | `declarations`, `lexical`, `rendering`, `vocabulary` | `discourse`, `semantics`, `translation` |
 | `modellang_core.natural_language.modal` | `encode` | `commands`, `frames`, `horn`, `kernel`, `lexical`, `logic.modal`, `syntax` | Package exports, `repl`, CLI registry |
 | `modellang_core.natural_language.passages` | `compile_passage` | `lexical`, `prover`, `rendering`, `symbolic`, `syntax`, `time`, `validation` | Package exports, `cli`, `conversation`, `discourse`, `document` |
 | `modellang_core.natural_language.probability` | `encode` | `kernel`, `lexical`, `math.probability`, `numeric_syntax`, `source_syntax`, `syntax` | Package exports, `modules`, CLI registry |
@@ -253,7 +253,7 @@ integration suite.
 | SI dimensions and conversions serve both physical and Earth sciences. | `si` | `si` |
 | Spatial and temporal predicates, identity, and concepts participate in shared declaration and query handling. | `concepts`, `identity`, `spatial`, `temporal` | `concepts`, `temporal` |
 | Causal models use the probability engine. | `causal` | `causal` |
-| Shared parsing, import resolution, validation, and diagnostics apply to every subject. | `declarations`, `diagnostics`, `lexical`, `module_loading`, `module_syntax`, `modules`, `numeric_syntax`, `parsing`, `source_syntax`, `syntax`, `validation` | — |
+| Shared parsing, import resolution, validation, and diagnostics apply to every subject. | `declarations`, `diagnostics`, `lexical`, `module_loading`, `module_syntax`, `modules`, `numeric_syntax`, `parsing`, `source_syntax`, `standard_library`, `syntax`, `validation` | — |
 | Share proof certificates and presentation across domains. The kernel must still run as a standalone file. | `certificates`, `kernel`, `lean`, `presentation`, `rendering` | `certificates`, `lean` |
 | The package entry points, public SDK contracts, and request execution must stay importable by every client. | `__init__`, `__main__`, `client_requests`, `contracts`, `evidence`, `execution`, `protocol`, `reasoning`, `routing`, `v1` | `reasoning` |
 | Command dispatch and editor services span domains. | `cli`, `commands`, `dbcli`, `editor`, `search_cli`, `server`, `workbench` | `editor`, `workbench` |

@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence, and rollb
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.4.0\] - 2026-12-30](#040---2026-12-30)
 - [\[0.3.1\] - 2026-12-29](#031---2026-12-29)
 - [\[0.3.0\] - 2026-12-29](#030---2026-12-29)
 - [\[0.2.3\] - 2026-12-29](#023---2026-12-29)
@@ -41,6 +42,11 @@ Use the [reading guide] to check the evidence for a particular release.
   - [Developer Tools](#developer-tools)
 
 ## Unreleased
+
+## [0.4.0] - 2026-12-30
+
+[MODEL v0.4.0] — Added ontology dictionaries with stable term IDs, multilingual labels, and conflict
+diagnostics.  Search standard terms and open their original declarations from the CLI or shell.
 
 ## [0.3.1] - 2026-12-29
 
@@ -391,4 +397,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.2.3]: docs/releases/v0.2.3.md
 [MODEL v0.3.0]: docs/releases/v0.3.0.md
 [MODEL v0.3.1]: docs/releases/v0.3.1.md
+[MODEL v0.4.0]: docs/releases/v0.4.0.md
 [tests overview]: tests/README.md

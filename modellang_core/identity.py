@@ -11,73 +11,110 @@ import re
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
+from .diagnostics import SourceError
 from .lexical import ID
 from .logic.horn import Atom, Rule
 from .syntax import Facts, atom
 
 if TYPE_CHECKING:
+    from .declarations import Signature
     from .modules import Module
 
-# SECTION: FUNCTIONS
+# SECTION: PROTECTED FUNCTIONS
 
 
-def uri(
-    value: str,
-) -> str:
+def _identifiers(
+    modules: list[Module],
+) -> tuple[dict[str, str], dict[str, str]]:
     """
-    Validate a resource identifier for graph exchange.
+    Resolve URI overrides before comparing identifiers across dictionaries.
 
     Parameters
     ----------
-    value : str
-        Candidate absolute identifier.
+    modules : list of Module
+        Linked modules in dependency order.
 
     Returns
     -------
-    str
-        Validated absolute identifier.
+    tuple
+        Term identifiers and namespace bases.
 
     Raises
     ------
-    ValueError
-        If the value is not an absolute URI.
+    SourceError
+        If a URI is invalid, unresolved, or assigned more than once.
     """
-    if value.startswith('<') and value.endswith('>'):
-        value = value[1:-1]
-    if not re.fullmatch(
-        r'[A-Za-z][A-Za-z0-9+.\-]*:[^\s<>"{}|\\^\x60]+',
-        value,
-    ) or re.search(r'%(?![\da-fA-F]{2})', value):
-        raise ValueError(f'invalid absolute URI {value!r}')
-    parts = urlsplit(value)
-    if parts.scheme in ('https', 'http') and not parts.hostname:
-        raise ValueError('missing URI host')
-    return value
+    ids: dict[str, str] = {}
+    bases: dict[str, str] = {}
+    type Shape = str | Signature | tuple[str, ...]
+    owners: dict[str, tuple[str, str, Shape]] = {}
+    for module in modules:
+        blocks = module.graph_blocks
+        namespace = module.namespace
+        line = module.namespace_line
+        root = f'urn:model:{namespace}:'
+        overrides: dict[str, tuple[str, int]] = {}
+        try:
+            if base := blocks.get('base_uri'):
+                line = base.line
+                with base.locate_errors():
+                    root = uri(base.text.partition(':')[2].strip())
+            terms = {
+                key: kind
+                for key, kind in module.symbols.items()
+                if kind in {'class', 'predicate', 'individual'}
+                or (
+                    kind == 'formula predicate' and key in getattr(module, 'labels', {})
+                )
+            }
+            if explicit := blocks.get('uris'):
+                for key, value, node in explicit.mapping():
+                    node.check(key in terms, f'unknown URI symbol {key}')
+                    node.leaf()
+                    with node.locate_errors():
+                        overrides[key] = uri(value), node.line
+        except ValueError as exc:
+            raise SourceError(module.path, module.source, str(exc)) from None
+
+        bases[namespace] = root
+        prefix = root if root.endswith(('#', ':', '/')) else root + '#'
+        entries: dict[str, tuple[str, int, Shape]] = {
+            namespace: (root, line, 'namespace'),
+        }
+        for key, kind in terms.items():
+            name = f'{namespace}.{key}'
+            identifier, number = overrides.get(
+                key,
+                (prefix + key, module.declaration_lines.get(key, line)),
+            )
+            ids[name] = identifier
+            signature = (
+                module.predicate_types.get(name) or module.signatures.get(name) or kind
+            )
+            entries[name] = identifier, number, signature
+        for name, (identifier, number, signature) in entries.items():
+            location = f'{module.path or '<stdin>'}:{number}'
+            if identifier in owners:
+                other, origin, previous = owners[identifier]
+                detail = (
+                    f'; incompatible signatures {previous} and {signature}'
+                    if previous != signature
+                    else ''
+                )
+                raise SourceError(
+                    module.path,
+                    module.source,
+                    f'line {number}: duplicate URI {identifier} for {name} at {location}'
+                    f' and {other} at {origin}{detail}',
+                )
+            owners[identifier] = name, location, signature
+    return ids, bases
 
 
-def edge(
-    rule: Rule,
-) -> Atom | None:
-    """
-    Recognize a rule encoding a relationship between symbols.
+# !SECTION
 
-    Parameters
-    ----------
-    rule : Rule
-        Candidate identity rule.
 
-    Returns
-    -------
-    tuple or None
-        Relationship triple, or None for a different rule.
-    """
-    if len(rule.body) != 1:
-        return None
-    p, x, c = rule.body[0]
-    q, y, d = rule.head
-    if p == 'isa' and x == y and x.startswith('?') and not d.startswith('?'):
-        return (q, c, d)
-    return None
+# SECTION: FUNCTIONS
 
 
 def align(
@@ -105,26 +142,33 @@ def align(
     ValueError
         If identifiers collide or an equivalence is invalid.
     """
-    ids, base, equivs, evidence = {}, {}, set(), {}
+    by_namespace = {module.namespace: module for module in modules}
+
+    def origin(
+        name: str,
+    ) -> str:
+        """
+        Locate the declaration behind a qualified property.
+
+        Parameters
+        ----------
+        name : str
+            Resolved property name.
+
+        Returns
+        -------
+        str
+            Qualified name, file, and declaration line.
+        """
+        namespace, key = name.split('.', 1)
+        owner = by_namespace[namespace]
+        line = owner.declaration_lines.get(key, owner.namespace_line)
+        return f'{name} at {owner.path or '<stdin>'}:{line}'
+
+    ids, base = _identifiers(modules)
+    equivs, evidence = set(), {}
     for m in modules:
         blocks = m.graph_blocks
-        prefix = m.namespace + '.'
-        root = (
-            uri(blocks['base_uri'].text.partition(':')[2].strip())
-            if 'base_uri' in blocks
-            else 'urn:model:' + m.namespace + ':'
-        )
-        base[m.namespace] = root
-        for k, kind in m.symbols.items():
-            if kind in {'class', 'predicate', 'individual'}:
-                ids[prefix + k] = (
-                    root + ('' if root.endswith(('#', ':', '/')) else '#') + k
-                )
-        if 'uris' in blocks:
-            for k, v, node in blocks['uris'].mapping():
-                node.check(prefix + k in ids, f'unknown URI symbol {k}')
-                node.leaf()
-                ids[prefix + k] = uri(v)
         if 'equivalent' in blocks:
             for left, right, node in blocks['equivalent'].mapping():
                 node.leaf()
@@ -144,21 +188,20 @@ def align(
                         )
                         kind = 'property'
                         sa, sb = facts.signatures[a], facts.signatures[b]
-                        node.check(
-                            (sa.kind, sa.domain, sa.range)
-                            == (sb.kind, sb.domain, sb.range),
-                            'equivalent properties require matching signatures',
-                        )
+                        if (sa.kind, sa.domain, sa.range) != (
+                            sb.kind,
+                            sb.domain,
+                            sb.range,
+                        ):
+                            raise SourceError(
+                                m.path,
+                                m.source,
+                                f'line {node.line}: equivalent properties require matching signatures: '
+                                f'{origin(a)} ({sa.kind}, {sa.domain}, {sa.range}) and '
+                                f'{origin(b)} ({sb.kind}, {sb.domain}, {sb.range})',
+                            ) from None
                     node.check(a != b, 'self equivalence')
                     equivs.add((kind, *sorted((a, b))))
-    if (
-        len(set(ids.values())) != len(ids)
-        or set(base.values()) & set(ids.values())
-        or len(set(base.values())) != len(base)
-    ):
-        raise ValueError(
-            'duplicate URI; use distinct identifiers and explicit equivalence',
-        )
     assertions = set(facts)
     assertions.update(
         ('subclass', e[1], e[2]) for r in rules if (e := edge(r)) and e[0] == 'isa'
@@ -219,6 +262,65 @@ def align(
         equivalent=sorted(equivs),
         provenance=evidence,
     )
+
+
+def edge(
+    rule: Rule,
+) -> Atom | None:
+    """
+    Recognize a rule encoding a relationship between symbols.
+
+    Parameters
+    ----------
+    rule : Rule
+        Candidate identity rule.
+
+    Returns
+    -------
+    tuple or None
+        Relationship triple, or None for a different rule.
+    """
+    if len(rule.body) != 1:
+        return None
+    p, x, c = rule.body[0]
+    q, y, d = rule.head
+    if p == 'isa' and x == y and x.startswith('?') and not d.startswith('?'):
+        return (q, c, d)
+    return None
+
+
+def uri(
+    value: str,
+) -> str:
+    """
+    Validate a resource identifier for graph exchange.
+
+    Parameters
+    ----------
+    value : str
+        Candidate absolute identifier.
+
+    Returns
+    -------
+    str
+        Validated absolute identifier.
+
+    Raises
+    ------
+    ValueError
+        If the value is not an absolute URI.
+    """
+    if value.startswith('<') and value.endswith('>'):
+        value = value[1:-1]
+    if not re.fullmatch(
+        r'[A-Za-z][A-Za-z0-9+.\-]*:[^\s<>"{}|\\^\x60]+',
+        value,
+    ) or re.search(r'%(?![\da-fA-F]{2})', value):
+        raise ValueError(f'invalid absolute URI {value!r}')
+    parts = urlsplit(value)
+    if parts.scheme in ('https', 'http') and not parts.hostname:
+        raise ValueError('missing URI host')
+    return value
 
 
 # !SECTION

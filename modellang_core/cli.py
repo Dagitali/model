@@ -307,7 +307,7 @@ COMMAND_MODULES = {
     'equivalent': '.natural_language.passages',
     'db': '.dbcli',
 }
-SUBCOMMANDS = list(COMMAND_MODULES)
+SUBCOMMANDS = [*COMMAND_MODULES, 'dictionary']
 
 
 # !SECTION
@@ -333,6 +333,56 @@ def command_module(
         Lazily imported implementation of the registered command.
     """
     return import_module(COMMAND_MODULES[action], __package__)
+
+
+def dictionary_command(
+    argv: list[str],
+) -> int:
+    """
+    Search bundled terms or display a unique canonical declaration.
+
+    Parameters
+    ----------
+    argv : list of str
+        Arguments after the dictionary command.
+
+    Returns
+    -------
+    int
+        Zero for a completed lookup or two for a diagnostic.
+    """
+    from .standard_library import search
+
+    parser = argparse.ArgumentParser(
+        prog='model dictionary',
+        description='Search bundled declarations without importing their premises.',
+    )
+    parser.add_argument(
+        'query',
+        nargs='?',
+        default='',
+        help='name, phrase, or qualified ID',
+    )
+    parser.add_argument('--module', help='restrict to one import such as std.geometry')
+    parser.add_argument('--define', action='store_true', help='require one exact match')
+    parser.add_argument('--json', action='store_true', help='print a JSON array')
+    args = parser.parse_args(argv)
+    try:
+        matches = search(args.query, module=args.module, define=args.define)
+    except (ValueError, OSError) as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    if args.json:
+        print(
+            json.dumps(
+                [asdict(term) | {'name': term.name} for term in matches],
+                ensure_ascii=False,
+            ),
+        )
+    else:
+        for term in matches:
+            print(term.describe() if args.define else term.summary())
+    return 0
 
 
 def main(
@@ -384,7 +434,7 @@ Proofs and exploration
 Language and data
   si  physics  chemistry  biology  geology  meteorology  astronomy  computer-science
   category  causal  fuzzy  information  infer  sdk  self-test
-  document  understand  equivalent  probability  modal  db  lean  lsp
+  dictionary  document  understand  equivalent  probability  modal  db  lean  lsp
 File commands
   prove  run  check  lint  verify  explain  compile  format  ir
   encode  decode  translate  suggest  normalize  compare  review
@@ -403,6 +453,8 @@ Project commands
         return 0
 
     action = argv[0]
+    if action == 'dictionary':
+        return dictionary_command(argv[1:])
     if action in COMMAND_MODULES:
         handler = command_module(action).command
         # Multi-command handlers use the original verb to select an operation.

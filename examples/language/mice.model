@@ -1,0 +1,31 @@
+ontology: AnimalWords
+version: 1
+namespace: Animals
+base_uri: <urn:example:animals:>
+
+classes:
+  - Cat
+  - Mouse
+  - Small
+individuals:
+  - Jerry
+predicates:
+  Chases: [Cat, Mouse]
+uris:
+  Mouse: <urn:example:animals:001>
+
+vocabulary:
+  Cat:
+    en: cat | cats
+  Mouse:
+    source: MODEL animal vocabulary, entry 001
+    en:
+      label: mouse
+      aliases: house mouse
+      inflections:
+        plural: mice
+    es: un ratón | ratones
+  Small:
+    en: small
+  Chases:
+    en: chases
