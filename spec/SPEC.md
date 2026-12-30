@@ -221,7 +221,16 @@ See [Natural language] for examples, normalization, and translation behavior.
 Use file input for imports.  Resolve relative .model paths beneath the entry directory, reject
 cycles, and share dependencies by resolved path.
 The namespace defaults to the ontology name.  No two files may declare the same namespace.  No
-network lookup occurs.  Only the following exact standard names resolve to bundled data.
+network lookup occurs.
+
+Standard dictionary views derive each local term from its bundled declaration.  They MUST preserve
+the namespace, symbol, declaration kind, file, and one-based line.  A class points to its
+declaration in the hierarchy.  An individual introduced by membership points to its first membership
+statement.  A view excludes imported terms, rules, and proof goals.  Searching a view MUST NOT
+import premises into the active ontology.  Direct standard imports expose their own terms to
+dictionary lookup.  Generated labels do not change the identifiers required in native MODEL source.
+
+Only the following exact standard names resolve to bundled data.
 
 | Import | Namespace | Exports and semantics |
 | --- | --- | --- |

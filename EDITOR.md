@@ -159,6 +159,10 @@ at `Cell` and choose the intended class.  The replacement qualifies the referenc
 then opens that dictionary's declaration.  Changes to open local dictionaries update the choices
 before saving.  Native source still requires the prefix even when only one import matches.
 
+For a direct standard import, class completion also offers qualified names.  With `si: std.si`, Go
+to Definition on `si.Meter` opens the first membership declaration in the bundled `si.model`.
+Standard definitions remain read-only.
+
 For the project example, run `model sync projects/lesson --frozen --offline` from the source root
 before opening `projects/lesson/src/main.model`.  Use `model lock projects/lesson` after intentional
 edits to the lesson.  The server does not change locks, fetch packages, or invoke AI adapters.

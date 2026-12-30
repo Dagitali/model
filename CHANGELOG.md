@@ -42,6 +42,9 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Search bundled ontology declarations with `model dictionary` or `:dictionary`.  Use `--define` or
+  `:define` to see the original declaration, file, and line.  Editor navigation now includes
+  standard individuals introduced by membership facts.
 - Dictionary validation now reports both locations for duplicate identifiers and conflicting
   signatures.  Invalid spellings and unresolved references point to the offending fields.
 - Added `:term` and turn-by-turn clarification for imported dictionary terms in the shell.  The

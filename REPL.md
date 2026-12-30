@@ -192,6 +192,20 @@ free-form prose.  For additional language forms see `model understand --help` an
 
 ### Choose a Dictionary Term
 
+Search the standard library from any session.  The following lookups leave the current ontology and
+undo history unchanged.
+
+```text
+:dictionary square
+:define StdGeometry.Square
+:define StdAlgebra.square
+```
+
+The two definitions show the original class and function declarations with their file locations.
+Use `:term` for names in the active ontology and its direct imports.  For example, run
+`model repl examples/standard.model` and try `:term geo.Square`, `:term alg.square`, and
+`:define alg.square`.
+
 Run `model repl examples/language/cells/workspace.model` from the repository root.  The
 [cell workspace] imports two dictionaries with the same class name.  Try these turns.
 
