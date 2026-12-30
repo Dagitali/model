@@ -1,0 +1,9 @@
+# Example consumer policy for the two reviewed tutorial snapshots.
+
+[publishers.nature-museum]
+licenses = ["MIT"]
+digests = ["833479050385ea989c335ed2295f8ec942e7ad5ec786fc7cbb9e1f9835c875fb"]
+
+[publishers.field-club]
+licenses = ["MIT"]
+digests = ["4e60103229136bab5c79d992fcf35c5dd8574c54f0e8f6f24c1fe93485f38b18"]
