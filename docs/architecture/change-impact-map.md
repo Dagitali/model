@@ -75,6 +75,7 @@ in `integration/test_i_release.py`.
 | Make targets and test selection | `Makefile`, `tests/`, `.github/workflows/` | Run the affected test target and compare with `make test` | [Tests overview] and [testing guide] |
 | Guardrail configuration | `pyproject.toml`, `.pre-commit-config.yaml`, `Makefile`, `.github/workflows/ci.yml` | `popo explain --profile guardrails` and `make guardrails` | [Configuration reference] and [guardrails guide] |
 | Markdown guides and examples | `tests/meta/repository/test_m_documentation.py`, `pyproject.toml` | `make docs` and the affected example commands | [File policies] and [documentation index] |
+| Adding, moving, or removing a subpackage guide | `docs/README.md`, `GUIDES` in `tools/verify_distributions.py`, and inbound links | `make docs` and `make check-release` | [File policies] and [documentation index] |
 | GitHub automation | `.github/workflows/`, `.github/actions/`, `tests/meta/repository/test_m_workflows.py` | `make workflows` and `make test-meta` | [Workflow guide] and job permissions |
 
 ## Review Lenses
