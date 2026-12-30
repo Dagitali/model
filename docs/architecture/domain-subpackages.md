@@ -144,16 +144,21 @@ The editor now lives in `modellang_core/editor/`.  Use `editor.document.Doc` for
 and `editor.workspace.Workspace` for operations across open files.  The `model-lsp` entry point
 calls `editor.server.serve`.  The server uses the workbench for proof sessions.
 
+Graph exchange and Lean translation live in `modellang_core.interop`.  Only the graph adapters load
+RDFLib.  The Lean command and root exports use `interop.lean` directly.  Graph exchange delegates
+table encoding and decoding to `interop.toon`, which uses the shared URI validator.
+
 SQLite persistence lives in `modellang_core.storage`.  The root `Database` export still points to
 `storage.database.Database`.  Use `storage.revision` for database history and `logic.revision` for
 Horn theory comparisons.  The shared discovery engine reads stored reports without importing the
 query compiler.  The database CLI stays alongside the other command adapters.
 
-The architecture checks restrict eager imports in the `distribution`, `editor`, `ontology`, and
-`storage` initializers to the Python standard library.  They also trace deferred imports.  The
-resolver must stay independent of storage and project commands, and the standard index must stay
-independent of identity binding and vocabulary validation.  Position helpers cannot load document
-analysis.  The workspace and workbench can use documents independently of the language server.
+The architecture checks restrict eager imports in the `distribution`, `editor`, `interop`,
+`ontology`, and `storage` initializers to the Python standard library.  They also trace deferred
+imports.  The resolver must stay independent of storage and project commands, and the standard index
+must stay independent of identity binding and vocabulary validation.  Position helpers cannot load
+document analysis.  The workspace and workbench can use documents independently of the language
+server.
 
 ## Dependencies and Compatibility
 
@@ -178,6 +183,10 @@ files require separate checks.
 | `modellang_core.interactive.discourse` | `Context` | `biology`, `conversation`, `horn`, `kernel`, `lexical`, `lexicon`, `passages`, `vocabulary` | `repl` |
 | `modellang_core.interactive.repl` | `Repl` | `biology`, `chemistry`, `cli`, `construct`, `conversation`, `discourse`, `execution`, `explorer`, `horn`, `kernel`, `learning`, `natural_language.modal`, `ontology`, `physics`, `reasoning`, `repl_help`, `logic.revision`, `si`, `standard_library`, `syntax`, `validation` | Package exports, CLI registry |
 | `modellang_core.interactive.repl_help` | `lookup` | `conversation` | `construct`, `repl` |
+| `modellang_core.interop.exchange` | `build` | `interop.toon`, `logic.horn`, `ontology.identity`, `syntax`, `validation` | `cli`, `interop.graphview` |
+| `modellang_core.interop.graphview` | `diff` | `interop.exchange` | `cli` |
+| `modellang_core.interop.lean` | `export_lean` | `kernel`, `lexical`, `parsing`, `syntax`, `validation` | `certificates` |
+| `modellang_core.interop.toon` | `from_toon` | `ontology.identity` | `interop.exchange` |
 | `modellang_core.logic.arguments` | `explain_arguments` | `syntax`, `truth_tables` | `certificates` |
 | `modellang_core.logic.contexts` | `evaluate` | `lexical`, `parsing`, `solver`, `source_syntax` | `declarations` |
 | `modellang_core.logic.formulas` | `Parser` | `expressions`, `lexical`, `modules`, `parsing`, `source_syntax` | `analogy`, `declarations`, `discovery`, `module_syntax`, `modules`, `reasoning`, `truth_tables` |
@@ -213,7 +222,7 @@ files require separate checks.
 | `modellang_core.natural_language.semantics` | `read` | `lexicon`, `vocabulary` | `translation` |
 | `modellang_core.natural_language.time` | `compile_time` | `lexical`, `source_syntax`, `syntax`, `temporal` | Package exports, `cli`, `passages` |
 | `modellang_core.natural_language.translation` | `compile_text` | `declarations`, `diagnostics`, `horn`, `lexical`, `lexicon`, `prover`, `semantics`, `source_syntax`, `syntax`, `validation`, `vocabulary` | Package exports, `cli`, `natural_language.concepts` |
-| `modellang_core.ontology.identity` | `align` | `declarations`, `diagnostics`, `horn`, `lexical`, `modules`, `syntax` | `distribution.packages`, `exchange`, `modules` |
+| `modellang_core.ontology.identity` | `align` | `declarations`, `diagnostics`, `horn`, `lexical`, `modules`, `syntax` | `distribution.packages`, `interop.exchange`, `interop.toon`, `modules` |
 | `modellang_core.ontology.standard_library` | `search` | `lexical`, `ontology`, `source_syntax` | `cli`, `distribution.packages`, `editor.document`, `editor.workspace`, `module_loading`, `repl`, `vocabulary` |
 | `modellang_core.ontology.vocabulary` | `validate_dictionary` | `declarations`, `diagnostics`, `lexical`, `ontology`, `source_syntax`, `standard_library`, `syntax` | `declarations`, `discourse`, `distribution.packages`, `editor.workspace`, `lexicon`, `semantics`, `translation` |
 | `modellang_core.science.physics` | `SYMBOLS` | `commands`, `si`, `syntax` | `declarations`, `repl`, `syntax` |
@@ -254,8 +263,8 @@ The root package exports, SDK v1 calls, CLI commands, and ontology syntax remain
   Resolve standard ontologies from the package root.  Check resource access from both installed
   archives outside the checkout.
 - Run the [architecture checks] after each move.  They verify one import path per domain, check a
-  representative symbol, and require mirrored suites for each dedicated test layer.
-  The [unit suite inventory] also checks package initializers.
+  representative symbol, and require mirrored suites for each dedicated test layer.  The
+  [unit suite inventory] also checks package initializers.
 
 ### Tool Discovery
 
@@ -279,11 +288,10 @@ mypy --config-file=/dev/null --explicit-package-bases --ignore-missing-imports \
 
 ## Modules That Stay at the Top Level
 
-The following groups account for the shared modules at the top level.  Each has
-a direct import path under `modellang_core` and its `tests/unit/test_u_<name>.py` suite.  Use
-`init` and `main` for the two special filenames.  The last column identifies existing
-`tests/integration/test_i_<name>.py` suites by suffix.  A dash means there is no same-name
-integration suite.
+The following groups account for the shared modules at the top level.  Each has a direct import path
+under `modellang_core` and its `tests/unit/test_u_<name>.py` suite.  Use `init` and `main` for the
+two special filenames.  The last column identifies existing `tests/integration/test_i_<name>.py`
+suites by suffix.  A dash means there is no same-name integration suite.
 
 | Reason to retain the group | Module stems | Integration suite suffixes |
 | --- | --- | --- |
@@ -291,17 +299,17 @@ integration suite.
 | Spatial and temporal predicates and concepts participate in shared declaration and query handling. | `concepts`, `spatial`, `temporal` | `concepts`, `temporal` |
 | Causal models use the probability engine. | `causal` | `causal` |
 | Shared parsing, import resolution, validation, and diagnostics apply to every subject. | `declarations`, `diagnostics`, `lexical`, `module_loading`, `module_syntax`, `modules`, `numeric_syntax`, `parsing`, `source_syntax`, `syntax`, `validation` | — |
-| Share proof certificates and presentation across domains. The kernel must still run as a standalone file. | `certificates`, `kernel`, `lean`, `presentation`, `rendering` | `certificates`, `lean` |
+| Share proof certificates and presentation across domains. The kernel must still run as a standalone file. | `certificates`, `kernel`, `presentation`, `rendering` | `certificates` |
 | The package entry points, public SDK contracts, and request execution must stay importable by every client. | `__init__`, `__main__`, `client_requests`, `contracts`, `evidence`, `execution`, `protocol`, `reasoning`, `routing`, `v1` | `reasoning` |
 | Command dispatch spans domains. | `cli`, `commands`, `dbcli`, `search_cli` | — |
 | Controlled language and document review share text and source locations. | `conversation`, `document` | `conversation`, `document` |
 | Learning, discovery, and analogy operate on programs from multiple subjects. | `analogy`, `discovery`, `learning` | `analogy`, `discovery`, `learning` |
-| Persistence and graph exchange use shared storage and provenance contracts. | `exchange`, `explorer`, `graphview`, `provenance` | `explorer` |
+| Exploration and provenance span multiple domains. | `explorer`, `provenance` | `explorer` |
 | The CLI and language server share the runtime version reader. Release tools load it before installation. | `version` | — |
 | Installation checks exercise the whole distribution. | `selftest` | — |
 
-Keep the seven additional integration suites at the integration root.  `agents` covers modal agents,
-`interop` covers exchange, and `sdk` and `sdk_transport` exercise clients.  `invariants`,
+Keep the six additional integration suites at the integration root.  `agents` covers modal agents,
+and `sdk` and `sdk_transport` exercise clients.  `invariants`,
 `negation`, and `release` cover multiple domains.  In particular, keep science negation, CLI help,
 and the unit suite's syntax round trips in their shared suites.
 

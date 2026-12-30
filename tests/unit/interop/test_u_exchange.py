@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_exchange` module.
+:mod:`tests.unit.interop.test_u_exchange` module.
 
 Test graph decoding, identifier recovery, and RDF profile validation.
 """
@@ -10,7 +10,7 @@ from typing import Self
 import pytest
 from rdflib import Graph
 
-from modellang_core import exchange
+from modellang_core.interop import exchange
 
 # SECTION: CONSTANTS
 
@@ -36,9 +36,13 @@ BOOLEAN = ATTRIBUTE + '<http://www.w3.org/2001/XMLSchema#boolean>'
 class TestGraphImport:
     """Exercise graph import without consulting remote resources."""
 
-    header = 'terms[1]{kind,value,datatype,language}:\n'
-    terms = header + '  "literal","text","",""\n'
-    triples = terms + 'triples[1]{s,p,o}:\n'
+    def test_toon_diagnostic(self: Self) -> None:
+        """Preserve the exchange format prefix on TOON decoding failures."""
+        with pytest.raises(
+            ValueError,
+            match='^invalid TOON: invalid TOON table terms$',
+        ):
+            read_graph('', 'toon')
 
     @pytest.mark.parametrize(
         ('rdf_format', 'source', 'diagnostic'),
@@ -50,30 +54,8 @@ class TestGraphImport:
             ('jsonld', '[{"@graph":[]}]', 'single expanded'),
             ('jsonld', '{"@included":[]}', 'single expanded'),
             ('ttl', 'not Turtle', 'invalid ttl graph'),
-            ('toon', '', 'invalid TOON table terms'),
-            ('toon', header, 'missing TOON row'),
-            ('toon', header + '   "uri","urn:x","",""', 'exactly two spaces'),
-            ('toon', header + '  \t"uri","urn:x","",""', 'exactly two spaces'),
-            ('toon', triples + '  \u20280,0,0', 'exactly two spaces'),
-            ('toon', triples + ' 0,0,0', 'exactly two spaces'),
-            ('toon', header + '  "unknown","x","",""', 'invalid TOON term'),
-            ('toon', header + '  "blank","","",""', 'invalid TOON term metadata'),
-            (
-                'toon',
-                header + '  "literal","x","urn:type","en"',
-                'invalid TOON term metadata',
-            ),
-            ('toon', triples + '  0,1,2', 'invalid TOON term reference'),
-            ('toon', triples + '  0,true,0', 'invalid TOON term reference'),
-            ('toon', triples + '  0,0,0', 'invalid RDF triple'),
-            ('toon', terms + 'triples[0]{s,p,o}:\nextra', 'extra TOON data'),
         ],
-        ids=(
-            'doctype entity remote-context import graph included turtle '
-            'missing-table missing-row extra-space tab unicode-indent short-indent '
-            'unknown-kind blank-id literal-metadata '
-            'index-range boolean-index literal-subject trailing-data'
-        ).split(),
+        ids=('doctype entity remote-context import graph included turtle ').split(),
     )
     def test_invalid_serialization(
         self: Self,
@@ -83,8 +65,6 @@ class TestGraphImport:
     ) -> None:
         """
         Reject malformed Turtle, XML declarations, and nested JSON-LD.
-
-        Check TOON table structure, term metadata, and triple references.
 
         Parameters
         ----------

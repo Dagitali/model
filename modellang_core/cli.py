@@ -296,7 +296,7 @@ COMMAND_MODULES = {
     'explore': '.explorer',
     'analogy': '.analogy',
     'document': '.document',
-    'lean': '.lean',
+    'lean': '.interop.lean',
     'search': '.search_cli',
     'discover': '.discovery',
     'conjecture': '.discovery',
@@ -667,7 +667,7 @@ Project commands
             dispatch(args, src, path)
             return 0
         if args.action in ('import', 'export', 'graph', 'diff'):
-            from . import exchange, graphview
+            from .interop import exchange, graphview
 
             fmt = args.fmt or (
                 path.suffix[1:].lower() if args.action == 'import' and path else 'ttl'

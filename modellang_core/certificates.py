@@ -378,7 +378,7 @@ def dispatch(
             or 'natural_functions' in program[1].module.graph_blocks
         )
     ):
-        from .lean import export_lean
+        from .interop.lean import export_lean
 
         print(export_lean(src, path), end='')
         return

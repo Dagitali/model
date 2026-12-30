@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_lean` module.
+:mod:`tests.unit.interop.test_u_lean` module.
 
 Test Lean identifiers and expression rendering.
 """
@@ -9,7 +9,7 @@ from typing import Self
 
 import pytest
 
-from modellang_core import lean
+from modellang_core.interop import lean
 
 # SECTION: TESTS
 
