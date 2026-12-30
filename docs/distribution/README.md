@@ -319,6 +319,12 @@ uv run model verify projects/jerry/src/main.modelproof --against projects/jerry/
 unset MODEL_TRUST_FILE
 ```
 
+Before accepting a lock, MODEL compares term identifiers across every selected dictionary, including
+dependencies the entry file does not import.  A shared spelling is allowed.  A reused URI reports
+both declarations and any incompatible signatures.  Only imported modules contribute assumptions.
+Run `model check DIR/src/main.model` to see which classes must be empty.  An inconsistency prevents
+a new lock from replacing the previous one.
+
 ## Sources and Version Constraints
 
 Each dependency has a version string and one source key.  Local paths resolve from the declaring

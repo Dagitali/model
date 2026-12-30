@@ -45,6 +45,9 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Check term identities across locked dictionaries and report the source of each conflicting
+  assumption.  Distinguish classes that must be empty from inconsistent premises in `model check`.
+
 - Verify dictionary publishers, licenses, attribution, and optional required Ed25519 signatures
   against an independent policy.  Trace Horn proof steps to package digests and source premises.
 - Pin dictionary sources alongside publishers, namespaces, versions, and digests.  Let rules

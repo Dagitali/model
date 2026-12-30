@@ -150,7 +150,13 @@ cannot have multiple declarations, even across attribute and relation sections. 
 MUST have distinct namespaces.  After applying URI overrides, namespace bases and term URIs MUST be
 unique across the import graph.  Reject a reused URI even when signatures match.  For a conflict,
 report both source locations and identify incompatible signatures.  Distinct qualified terms may
-share a local name or spelling.
+share a local name or spelling.  A package lock MUST enforce these identity checks across all
+selected dictionaries, including those outside the entry module’s import graph.
+
+Universal inclusions and exclusions do not imply existence.  If every X is a Y and no X is a Y, then
+X MUST be empty.  An assertion that an X exists makes those premises inconsistent.  Report the
+supporting assumptions and their sources.  A missing assertion or an inconclusive solver result MUST
+NOT be treated as evidence of emptiness.
 
 The shell resolves `:term` against local names and labels, directly imported dictionaries, and
 direct standard imports.  Transitive imports do not add choices.  An ordinary imported ontology with
