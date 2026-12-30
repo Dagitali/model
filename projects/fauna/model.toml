@@ -1,0 +1,5 @@
+[package]
+name = "fauna"
+version = "1.0.0"
+kind = "dictionary"
+publisher = "nature-museum"
