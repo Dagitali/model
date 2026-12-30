@@ -8,7 +8,7 @@ from collections.abc import Iterator
 
 import pytest
 
-from modellang_core.database import Database
+from modellang_core.storage.database import Database
 
 # SECTION: FIXTURES
 

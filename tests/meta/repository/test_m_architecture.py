@@ -38,7 +38,7 @@ ENGINES = {
     'math',
     'execution',
 }
-SERVICES = ('distribution', 'editor', 'ontology')
+SERVICES = ('distribution', 'editor', 'ontology', 'storage')
 DOMAINS = {
     'distribution': {
         'packages': 'Project',
@@ -117,6 +117,14 @@ DOMAINS = {
         'geology': 'KINDS',
         'meteorology': 'Reading',
         'physics': 'Quantity',
+    },
+    'storage': {
+        'benchmark': 'measure',
+        'database': 'Database',
+        'limits': 'row_limit',
+        'migration': 'migrate',
+        'query': 'execute',
+        'revision': 'RevisionStore',
     },
     'tech': {'computer_science': 'search'},
 }
@@ -204,6 +212,13 @@ def check_boundaries(root: Path) -> None:
     package_services = graph.copy()
     package_services.pop(f'{root.name}.module_syntax', None)
     for source, forbidden in (
+        ('storage.limits', {'storage.query', 'discovery'}),
+        (
+            'storage.revision',
+            {'storage.database', 'storage.migration', 'storage.query'},
+        ),
+        ('storage.migration', {'storage.database'}),
+        ('discovery', {'storage.query', 'storage.database'}),
         ('distribution.resolver', {'distribution.storage', 'distribution.packages'}),
         ('distribution.storage', {'distribution.packages'}),
         ('distribution.trust', {'distribution.packages'}),
@@ -279,7 +294,10 @@ def check_boundaries(root: Path) -> None:
             )
 
     recurrence = [f'{root.name}.math.{name}' for name in ('induction', 'sequences')]
-    consumers = {f'{root.name}.{name}' for name in ('database', 'discovery', 'query')}
+    consumers = {
+        f'{root.name}.{name}'
+        for name in ('storage.database', 'discovery', 'storage.query')
+    }
     for route in dependency_paths(graph, recurrence):
         if route[-1] in consumers:
             raise AssertionError(
@@ -638,7 +656,8 @@ class TestArchitecture:
         if (
             domain
             and domain not in {'math.expressions', 'natural_language'}
-            and qualified not in {'editor.document', 'logic.proofs'}
+            and qualified
+            not in {'distribution.storage', 'editor.document', 'logic.proofs'}
         ):
             former.extend(parent / module for parent in relative.parent.parents)
 
@@ -671,6 +690,24 @@ class TestArchitecture:
     @pytest.mark.parametrize(
         ('sources', 'expected'),
         [
+            (
+                {
+                    'storage/__init__': '',
+                    'storage/migration': 'def copy():\n    from .database import Database',
+                    'storage/database': '',
+                },
+                'Reversed service dependency: modellang_core.storage.migration -> '
+                'modellang_core.storage.database',
+            ),
+            (
+                {
+                    'storage/__init__': '',
+                    'discovery': 'def select():\n    from .storage.query import row_limit',
+                    'storage/query': '',
+                },
+                'Reversed service dependency: modellang_core.discovery -> '
+                'modellang_core.storage.query',
+            ),
             (
                 {
                     'distribution/__init__': '',
@@ -831,14 +868,20 @@ class TestArchitecture:
                 'modellang_core.math.helper -> modellang_core.discovery',
             ),
             (
-                {'math/sequences': 'from ..database import Database', 'database': ''},
+                {
+                    'math/sequences': 'from ..storage.database import Database',
+                    'storage/database': '',
+                },
                 'Recurrence imports consumer: modellang_core.math.sequences -> '
-                'modellang_core.database',
+                'modellang_core.storage.database',
             ),
             (
-                {'math/induction': 'from ..query import select', 'query': ''},
+                {
+                    'math/induction': 'from ..storage.query import select',
+                    'storage/query': '',
+                },
                 'Recurrence imports consumer: modellang_core.math.induction -> '
-                'modellang_core.query',
+                'modellang_core.storage.query',
             ),
             (
                 {
@@ -984,6 +1027,8 @@ class TestArchitecture:
             ),
         ],
         ids=[
+            'migration-database',
+            'discovery-query',
             'resolver-command',
             'standard-vocabulary',
             'document-server',
