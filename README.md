@@ -78,6 +78,7 @@ start with [Development](#development) and the [contributing guide].
 | Trace the rules behind an answer | Enter `Why?` after a question in the [REPL][REPL guide]. |
 | Distinguish a disproved claim from an unknown one | Follow the [first ontology tutorial]. |
 | Check declarations and prove five claims | Run the commands in [Worked Examples](#worked-examples). |
+| Find a standard term and its declaration | Try `model dictionary square` and `model dictionary --define StdGeometry.Square`. |
 | Explore a subject area | Browse the [scientific ontology previews]. |
 | Query a file from Python | Try the [Python SDK](#python-sdk) example. |
 | Inspect proofs in the editor | Set up [VS Code Integration](#vs-code-integration). |
@@ -99,6 +100,7 @@ The [changelog] lists changes by release.  See the [release report] for reproduc
 ## Features
 
 - Write facts and rules in controlled English or in `.model` files.
+- Use [ontology dictionaries] to give terms stable IDs, localized labels, and inflections.
 - Check [propositional arguments] with truth tables, named inference steps, and counterexamples.
 - Check [first-order claims] with typed predicates and quantifiers, and inspect countermodels.
 - Trace a conclusion to its premises and replay supported proof certificates.
@@ -359,6 +361,7 @@ discussions and report security concerns [privately].
 [first-order claims]: LOGIC.md#fixed-arity-predicates
 [user manual]: MANUAL.md
 [installation guide]: MANUAL.md#install-model
+[ontology dictionaries]: NATURAL_LANGUAGE.md#ontology-dictionaries
 [Ontology packages]: PACKAGES.md
 [release report]: RELEASE.md
 [REPL guide]: REPL.md

@@ -121,14 +121,16 @@ contradiction.
 
 ## Translate Controlled English
 
-Try `model translate examples/language/shapes.en.txt --lang en --to es` from the release directory.
-Inspect the vocabulary and the statements before treating a translation as knowledge.  See
-[controlled language] and [document review] for disambiguation and citations.
+From a checkout or extracted source archive, run
+`model translate examples/language/shapes.en.txt --lang en --to es`.  Inspect the vocabulary and the
+statements before treating a translation as knowledge.  See [controlled language] and
+[document review] for disambiguation and citations.
 
 ## Choose a Reference
 
 | Task | Reference |
 | --- | --- |
+| Search bundled terms without importing them | [Standard dictionary lookup] |
 | Write rules, compact tables, or typed modules | [Native grammar] and [modules] |
 | Understand syntax, scope, precedence, and results | [Language reference] and [EBNF] |
 | Explain a deduction or find a counterexample | [Propositional logic] |
@@ -161,6 +163,7 @@ variable bindings, and import paths.  Use a file for imports so the resolver has
 [Modal English]: MODAL.md#controlled-english
 [modules]: MODULES.md
 [controlled language]: NATURAL_LANGUAGE.md
+[Standard dictionary lookup]: NATURAL_LANGUAGE.md#search-the-standard-library
 [Probability]: PROBABILITY.md#which-worlds-count
 [Proofs]: PROOFS.md
 [Unified reasoning]: REASONING.md

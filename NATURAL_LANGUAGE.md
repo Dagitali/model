@@ -14,14 +14,16 @@ Maintainer Notes
 
 The translator maps English and Spanish statements to one typed program.  It recognizes a bounded
 vocabulary and sentence grammar.  Its deterministic path uses no external service.  Use one sentence
-per line, a period for statements, and a question mark for questions.  The examples below assume the
-installed model command.  In a source checkout, prefix it with uv run.
+per line, a period for statements, and a question mark for questions.  Run file-based examples from
+a checkout or extracted source distribution.  In a checkout, use `uv run model` if the project
+environment is inactive.
 
 - [Verify the Bilingual Example](#verify-the-bilingual-example)
 - [Supported Sentence Families](#supported-sentence-families)
 - [Normalization and Ambiguity](#normalization-and-ambiguity)
 - [Custom Vocabulary](#custom-vocabulary)
   - [Ontology Dictionaries](#ontology-dictionaries)
+- [Search the Standard Library](#search-the-standard-library)
 - [Validation and Review](#validation-and-review)
   - [Optional Local Language-Model Adapter](#optional-local-language-model-adapter)
 - [Python Interface](#python-interface)
@@ -187,7 +189,10 @@ new ontology.  Keep the original dictionary for its identifiers, attribution, an
 Decoding renders statements and questions and rejects unsupported formulas, queries, imports, and
 computations.
 
-You can search the bundled ontologies without loading them into a workspace.
+## Search the Standard Library
+
+The installed CLI can search the bundled ontologies from any directory.  These commands do not add
+any premises to your workspace.
 
 ```sh
 model dictionary square
@@ -196,14 +201,20 @@ model dictionary --module std.algebra --define square --json
 model dictionary "cardiac muscle"
 ```
 
-The first search finds both the geometry class and the algebra function.  An exact lookup of
-`square` asks for a choice.  Qualify the name or restrict the module to see one declaration.  Search
-ignores case and matches parts of identifiers and labels.  For definitions, an exact qualified ID
-takes precedence so `StdCategory.Identity` (class) and `StdCategory.identity` (relation) lead to
-different lines.  Spaces in generated labels separate words in names such as `CardiacMuscleCell` and
-`part_of`.  Omit the search text to list all terms.  Add `--json` for an array with the namespace,
-symbol, kind, section, source path, one-based line, and declaration text.  An empty search result is
-valid.  A missing or ambiguous definition exits with status 2.
+The first search finds both the geometry class and the algebra function.  Search ignores case and
+matches parts of names and generated labels.  For example, `cardiac muscle` matches
+`CardiacMuscleCell`, and `part of` matches `part_of`.  Omit the query to list all terms.  A search
+with no matches succeeds with an empty result.
+
+With `--define`, MODEL requires one full match.  An exact qualified ID takes precedence, so
+`StdCategory.Identity` (class) and `StdCategory.identity` (relation) lead to different lines.  A
+missing or ambiguous definition exits with status 2.  For example,
+`model dictionary --define square` lists both candidates on standard error and exits.  Rerun it with
+a qualified name or restrict the module as shown above.
+
+Add `--json` for an array, even for a single definition.  Each entry includes the import name
+(`module`), qualified ID (`name`), namespace, symbol, label, kind, section, source path, one-based
+line, and original declaration text.  The path points into the installation running the command.
 
 These views come from the bundled source files.  An import still loads the module's rules and facts.
 The declaration-only restriction for custom `--vocab` files remains in effect.
@@ -211,7 +222,7 @@ The declaration-only restriction for custom `--vocab` files remains in effect.
 ## Validation and Review
 
 The encoder parses and links generated MODEL, checks types, replays Horn inferences, checks
-cardinalities, and tests premise consistency with Z3 before writing output.  Use model prove to
+cardinalities, and tests premise consistency with Z3 before writing output.  Use `model prove` to
 answer the questions.  Satisfiable input is not necessarily true in the world.  Translation checks
 that the target text returns to the same normalized statements under the same dictionary.
 
