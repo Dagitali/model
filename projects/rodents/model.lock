@@ -2,12 +2,14 @@
   "format": "MODEL-packages/1",
   "packages": {
     "rodents": {
+      "attribution": "Field Club glossary",
       "commit": "",
       "dependencies": {},
       "kind": "dictionary",
+      "license": "MIT",
       "namespace": "Rodents",
       "publisher": "field-club",
-      "sha256": "670ccc5beb2986493fa9a9769f9ae74d0e64dfd1b4e443689a587f2f0501d65c",
+      "sha256": "4e60103229136bab5c79d992fcf35c5dd8574c54f0e8f6f24c1fe93485f38b18",
       "source": {
         "path": "."
       },
