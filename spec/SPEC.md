@@ -131,6 +131,14 @@ premises, but such a file cannot serve as a dictionary.
   labels.  A reader MUST treat it as metadata.  It supplies no evidence for a logical claim and does
   not initiate a download.
 
+Validate dictionary declarations before indexing their labels.  Every vocabulary key and URI binding
+MUST resolve locally.  Signature types MUST resolve to classes or permitted scalar types.  A term
+cannot have multiple declarations, even across attribute and relation sections.  Distinct modules
+MUST have distinct namespaces.  After applying URI overrides, namespace bases and term URIs MUST be
+unique across the import graph.  Reject a reused URI even when signatures match.  For a conflict,
+report both source locations and identify incompatible signatures.  Distinct qualified terms may
+share a local name or spelling.
+
 Only directly imported dictionaries participate in interactive lookup.  A spelling may have several
 meanings.  An interactive reader MUST request a choice before applying an ambiguous edit.  A choice
 applies to that turn alone.  Repeating an import under another alias does not create a new meaning.

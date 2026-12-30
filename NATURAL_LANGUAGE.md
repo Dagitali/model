@@ -166,6 +166,20 @@ for rule in ('', 'All mice are small.\n'):
 The first answer is `UNKNOWN`.  Only the second passage supplies the rule that makes the answer
 `PROVED`.  See the [dictionary specification] for permitted declarations and identity rules.
 
+To check names and signatures across dictionaries, run
+`model check examples/language/cells/workspace.model`.  Both dictionaries declare `Cell`.  Their
+namespaces keep the terms distinct.  For an example of a conflict, add the following top-level block
+to a copy of the spreadsheet dictionary alongside the other example files and import that copy in
+place of the original.
+
+```yaml
+uris:
+  Cell: urn:model:Biology:Cell
+```
+
+The checker identifies the spreadsheet URI binding and the biology class declaration that supplies
+the same ID.  Remove the override to restore the spreadsheet term’s own ID.
+
 The compiled dictionary stores preferred labels, aliases, and inflected spellings in `vocabulary`.
 The optional `term_metadata` map retains sources and named inflections by qualified term key.
 Encoding a passage copies selected declarations, relevant spellings, and role signatures into the

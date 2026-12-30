@@ -178,7 +178,7 @@ files require separate checks.
 | `modellang_core.math.sequences` | `patterns` | No internal imports | `discovery`, `induction` |
 | `modellang_core.math.symbolic` | `formula` | `lexical` | `declarations`, `passages`, `prover` |
 | `modellang_core.natural_language.concepts` | `encode` | `concepts`, `horn`, `lexical`, `syntax`, `translation`, `validation` | Package exports, `cli` |
-| `modellang_core.natural_language.lexicon` | `Lexicon` | `declarations`, `lexical`, `rendering`, `syntax`, `vocabulary` | `discourse`, `semantics`, `translation` |
+| `modellang_core.natural_language.lexicon` | `Lexicon` | `declarations`, `lexical`, `rendering`, `vocabulary` | `discourse`, `semantics`, `translation` |
 | `modellang_core.natural_language.modal` | `encode` | `commands`, `frames`, `horn`, `kernel`, `lexical`, `logic.modal`, `syntax` | Package exports, `repl`, CLI registry |
 | `modellang_core.natural_language.passages` | `compile_passage` | `lexical`, `prover`, `rendering`, `symbolic`, `syntax`, `time`, `validation` | Package exports, `cli`, `conversation`, `discourse`, `document` |
 | `modellang_core.natural_language.probability` | `encode` | `kernel`, `lexical`, `math.probability`, `numeric_syntax`, `source_syntax`, `syntax` | Package exports, `modules`, CLI registry |
