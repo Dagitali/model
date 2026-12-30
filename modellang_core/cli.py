@@ -339,7 +339,7 @@ def dictionary_command(
     argv: list[str],
 ) -> int:
     """
-    Search bundled terms or display a unique canonical declaration.
+    Search bundled or locked project terms and locate definitions.
 
     Parameters
     ----------
@@ -355,7 +355,7 @@ def dictionary_command(
 
     parser = argparse.ArgumentParser(
         prog='model dictionary',
-        description='Search bundled declarations without importing their premises.',
+        description='Search bundled or locked project dictionaries without inference.',
     )
     parser.add_argument(
         'query',
@@ -363,12 +363,19 @@ def dictionary_command(
         default='',
         help='name, phrase, or qualified ID',
     )
-    parser.add_argument('--module', help='restrict to one import such as std.geometry')
+    parser.add_argument('--project', type=Path, help='search a locked project offline')
+    parser.add_argument('--module', help='restrict to one std.NAME or pkg.NAME import')
     parser.add_argument('--define', action='store_true', help='require one exact match')
     parser.add_argument('--json', action='store_true', help='print a JSON array')
     args = parser.parse_args(argv)
     try:
-        matches = search(args.query, module=args.module, define=args.define)
+        if args.project is None:
+            matches = search(args.query, module=args.module, define=args.define)
+        else:
+            from .distribution.packages import installed
+
+            project = installed(args.project.resolve())
+            matches = project.dictionary(args.query, args.module, args.define)
     except (ValueError, OSError) as exc:
         print(exc, file=sys.stderr)
         return 2
