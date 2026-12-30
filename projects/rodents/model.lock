@@ -8,6 +8,9 @@
       "namespace": "Rodents",
       "publisher": "field-club",
       "sha256": "670ccc5beb2986493fa9a9769f9ae74d0e64dfd1b4e443689a587f2f0501d65c",
+      "source": {
+        "path": "."
+      },
       "version": "1.0.0"
     }
   },
