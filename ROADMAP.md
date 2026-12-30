@@ -56,6 +56,7 @@ These milestones track implementation.  See the [release record checklist] for p
 | 0.3.1 | Grouped controlled-language translation and interactive tools into separate Python subpackages.  Public imports, CLI commands, and saved proofs remain compatible. | [MODEL v0.3.1] |
 | 0.4.0 | Added ontology dictionaries with stable term IDs, multilingual labels, and conflict diagnostics.  Search standard terms and open their original declarations from the CLI or shell. | [MODEL v0.4.0] |
 | 0.4.1 | Reorganized ontology, package management, and editor services into separate Python subpackages.  Public Python exports, CLI commands, and package locks remain compatible. | [MODEL v0.4.1] |
+| 0.4.2 | Organized 28 guides by Python subpackage and added a single index for finding them.  Release checks now verify each guide’s location and contents in the source archive. | [MODEL v0.4.2] |
 
 ### Capability Guide
 
@@ -120,44 +121,35 @@ and tests before assigning a target version.  Review the [design guidance] and [
 for compatibility constraints.  For changes to shared repository checks, follow the
 [adoption playbook] for Popo.
 
-[Knowledge and belief]: AGENTS_LOGIC.md
 [Analogy]: ANALOGY.md
-[Astronomy]: ASTRONOMY.md
-[Biology]: BIOLOGY.md
-[Category theory]: CATEGORY.md
 [Causal inference]: CAUSAL.md
-[Chemistry]: CHEMISTRY.md
 [compatibility contract]: COMPATIBILITY.md#compatibility-contract
-[Computer science]: COMPUTER_SCIENCE.md
-[Construction]: CONSTRUCTION.md
 [release policy]: CONTRIBUTING.md#release-policy
 [design guidance]: DESIGN.md
 [Discovery]: DISCOVERY.md
 [Documents]: DOCUMENTS.md
 [Explorer]: EXPLORER.md
-[Fuzzy logic]: FUZZY.md
-[Geology]: GEOLOGY.md
-[Induction]: INDUCTION.md
-[Information theory]: INFORMATION.md
 [Lean]: LEAN.md
 [Learning]: LEARNING.md
-[First-order logic]: LOGIC.md#fixed-arity-predicates
-[Propositional logic]: LOGIC.md#named-propositions
-[Meteorology]: METEOROLOGY.md
-[Modal logic]: MODAL.md
-[Physics]: PHYSICS.md
-[Probability]: PROBABILITY.md
 [release status]: README.md#release-status
 [Unified reasoning]: REASONING.md
 [Release report]: RELEASE.md
-[REPL]: REPL.md
-[Revision]: REPL.md#revising-assumptions
-[science previews]: SCIENCES.md
 [SDK]: SDK.md
 [Search]: SEARCH.md
-[SI]: SI.md
 [change impact map]: docs/architecture/change-impact-map.md
 [hosted settings]: docs/hosted-audit.md
+[Construction]: docs/interactive/construction.md
+[REPL]: docs/interactive/repl.md
+[Revision]: docs/interactive/repl.md#revising-assumptions
+[First-order logic]: docs/logic/README.md#fixed-arity-predicates
+[Propositional logic]: docs/logic/README.md#named-propositions
+[Knowledge and belief]: docs/logic/agents.md
+[Fuzzy logic]: docs/logic/fuzzy.md
+[Modal logic]: docs/logic/modal.md
+[Category theory]: docs/math/category.md
+[Induction]: docs/math/induction.md
+[Information theory]: docs/math/information.md
+[Probability]: docs/math/probability.md
 [adoption playbook]: docs/playbooks/adopt-popo.md
 [release checks]: docs/release-contracts.md
 [release record checklist]: docs/releases/README.md
@@ -175,5 +167,15 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [MODEL v0.3.1]: docs/releases/v0.3.1.md
 [MODEL v0.4.0]: docs/releases/v0.4.0.md
 [MODEL v0.4.1]: docs/releases/v0.4.1.md
+[MODEL v0.4.2]: docs/releases/v0.4.2.md
+[science previews]: docs/science/README.md
+[Astronomy]: docs/science/astronomy.md
+[Biology]: docs/science/biology.md
+[Chemistry]: docs/science/chemistry.md
+[Geology]: docs/science/geology.md
+[Meteorology]: docs/science/meteorology.md
+[Physics]: docs/science/physics.md
+[SI]: docs/science/si.md
+[Computer science]: docs/tech/computer-science.md
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md
 [Semantics]: spec/SPEC.md#explicit-negation-and-three-outcomes

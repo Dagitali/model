@@ -99,7 +99,9 @@ def read_notes(
             raise ValueError(f'Duplicate or invalid release version in {path.name}')
         version = titles[0]
         intro = text.partition(f'# MODEL v{version}')[2].strip().split('\n\n', 1)[0]
-        intro = ' '.join(intro.splitlines())
+
+        # Restore sentence spacing at hard wraps without changing inline prose.
+        intro = re.sub(r'(?<=[.!?])\n', '  ', intro).replace('\n', ' ')
         legacy = re.match(
             rf'(?:Released on|Initial release · Tagged on) ({DAY})\.',
             intro,

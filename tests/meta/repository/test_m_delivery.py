@@ -30,6 +30,7 @@ from tools.prepare_release import prepare
 from tools.release_policy import development_version, main, records, select
 from tools.release_version import CLIENTS
 from tools.verify_distributions import (
+    GUIDES,
     verify_client_version,
     verify_metadata,
     verify_payload,
@@ -42,6 +43,59 @@ from . import ROOT
 
 class TestDelivery(SubtestSuite):
     """Exercise GitFlow delivery and distribution metadata."""
+
+    @pytest.mark.parametrize(
+        ('destination', 'copies', 'stale'),
+        [
+            pytest.param('docs/editor/README.md', 0, False, id='missing'),
+            pytest.param('docs/other/README.md', 1, False, id='misplaced'),
+            pytest.param('docs/editor/README.md', 2, False, id='duplicate'),
+            pytest.param('docs/editor/README.md', 1, True, id='stale'),
+        ],
+    )
+    def test_archive_guide(
+        self: Self,
+        tmp_path: Path,
+        destination: str,
+        copies: int,
+        stale: bool,
+    ) -> None:
+        """
+        Require one matching guide at its full source archive path.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Temporary checkout and archive directory.
+        destination : str
+            Archive path for the editor guide.
+        copies : int
+            Number of copies to include.
+        stale : bool
+            Substitute the index for the guide content.
+        """
+        guide = 'docs/editor/README.md'
+        marker = 'modellang_core/py.typed'
+        wheel = tmp_path / 'test.whl'
+        source = tmp_path / 'test.tar.gz'
+        with ZipFile(wheel, 'w') as whl:
+            whl.write(ROOT / marker, marker)
+        with tarfile.open(source, 'w:gz') as archive:
+            for name in (marker, 'docs/README.md', *GUIDES):
+                path = tmp_path / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / name, path)
+                if name != guide:
+                    archive.add(path, f'modellang_core-1/{name}')
+            content = ROOT / ('docs/README.md' if stale else guide)
+            for _ in range(copies):
+                archive.add(content, f'modellang_core-1/{destination}')
+        with (
+            patch('tools.verify_distributions.ROOT', tmp_path),
+            patch.dict('tools.verify_distributions.EXAMPLES', clear=True),
+            pytest.raises(ValueError, match=re.escape(guide)),
+        ):
+            verify_payload(wheel, source, '1')
 
     @pytest.mark.parametrize(
         ('target', 'original', 'replacement', 'error'),

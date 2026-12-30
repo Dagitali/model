@@ -5,7 +5,7 @@ imports:
   astro: std.astronomy
   ph: std.physics
   si: std.si
-# Rounded teaching values. See ASTRONOMY.md for sources.
+# Rounded teaching values. See docs/science/astronomy.md for sources.
 astronomy:
   bodies:
     Sun: Star

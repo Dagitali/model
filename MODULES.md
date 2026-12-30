@@ -203,6 +203,6 @@ obligation, including a disproved or unknown goal, gives 1.  Invalid input or sc
 2.  The implementation is for small trusted files.  It does not perform general theorem proving
 about schema consistency.
 
-[Fixed-arity predicates]: LOGIC.md#fixed-arity-predicates
-[package import]: PACKAGES.md
+[package import]: docs/distribution/README.md
+[Fixed-arity predicates]: docs/logic/README.md#fixed-arity-predicates
 [standard import]: spec/SPEC.md#linking-and-standard-vocabulary

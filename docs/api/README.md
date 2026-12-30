@@ -141,7 +141,6 @@ Use `computer-science` on the command line and `std.computer_science` in ontolog
 
 [compatibility]: ../../COMPATIBILITY.md
 [public API guidance]: ../../CONTRIBUTING.md#public-api-and-type-checking
-[proofs]: ../../PROOFS.md
 [installation guide]: ../../README.md#installation
 [CLI quickstart]: ../../README.md#quickstart
 [JSON Lines]: ../../SDK.md
@@ -154,6 +153,7 @@ Use `computer-science` on the command line and `std.computer_science` in ontolog
 [configuration reference]: ../CONFIGURATION.md
 [dependency settings]: ../CONFIGURATION.md#dependency-settings
 [move inventory]: ../architecture/domain-subpackages.md#move-inventory
+[proofs]: ../logic/proofs.md
 [Python policy]: ../python-style.md
 [domain implementations]: ../source-inventory.md#domain-implementations
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md

@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence, and rollb
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.4.2\] - 2026-12-30](#042---2026-12-30)
 - [\[0.4.1\] - 2026-12-30](#041---2026-12-30)
 - [\[0.4.0\] - 2026-12-30](#040---2026-12-30)
 - [\[0.3.1\] - 2026-12-29](#031---2026-12-29)
@@ -43,6 +44,11 @@ Use the [reading guide] to check the evidence for a particular release.
   - [Developer Tools](#developer-tools)
 
 ## Unreleased
+
+## [0.4.2] - 2026-12-30
+
+[MODEL v0.4.2] — Organized 28 guides by Python subpackage and added a single index for finding them.
+Release checks now verify each guide’s location and contents in the source archive.
 
 ## [0.4.1] - 2026-12-30
 
@@ -405,4 +411,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.3.1]: docs/releases/v0.3.1.md
 [MODEL v0.4.0]: docs/releases/v0.4.0.md
 [MODEL v0.4.1]: docs/releases/v0.4.1.md
+[MODEL v0.4.2]: docs/releases/v0.4.2.md
 [tests overview]: tests/README.md

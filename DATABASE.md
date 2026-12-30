@@ -261,6 +261,6 @@ The append wrote 64 of 2,079 proof rows and reused 2,015.  Timings exclude proce
 opening the connection.  Results depend on graph shape, hardware, and cache state.
 
 [discovery queries]: DISCOVERY.md#query-historical-discoveries
-[probability queries]: PROBABILITY.md#english-and-historical-queries
 [Time and context]: TEMPORAL.md
+[probability queries]: docs/math/probability.md#english-and-historical-queries
 [recorded run]: examples/database/benchmark.json

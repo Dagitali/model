@@ -75,6 +75,7 @@ in `integration/test_i_release.py`.
 | Make targets and test selection | `Makefile`, `tests/`, `.github/workflows/` | Run the affected test target and compare with `make test` | [Tests overview] and [testing guide] |
 | Guardrail configuration | `pyproject.toml`, `.pre-commit-config.yaml`, `Makefile`, `.github/workflows/ci.yml` | `popo explain --profile guardrails` and `make guardrails` | [Configuration reference] and [guardrails guide] |
 | Markdown guides and examples | `tests/meta/repository/test_m_documentation.py`, `pyproject.toml` | `make docs` and the affected example commands | [File policies] and [documentation index] |
+| Adding, moving, or removing a subpackage guide | `docs/README.md`, `GUIDES` in `tools/verify_distributions.py`, and inbound links | `make docs` and `make check-release` | [File policies] and [documentation index] |
 | GitHub automation | `.github/workflows/`, `.github/actions/`, `tests/meta/repository/test_m_workflows.py` | `make workflows` and `make test-meta` | [Workflow guide] and job permissions |
 
 ## Review Lenses
@@ -106,12 +107,8 @@ rebuilding the bundle.  Preserve existing ontology headers during migration test
 [testing guide]: ../../CONTRIBUTING.md#testing
 [design]: ../../DESIGN.md
 [client checks]: ../../DEVELOPMENT.md#language-server-and-client
-[Editor]: ../../EDITOR.md
 [Explorer controls and snapshots]: ../../EXPLORER.md
 [Graph exchange]: ../../INTEROPERABILITY.md
-[Dictionary lookup]: ../../NATURAL_LANGUAGE.md#search-the-standard-library
-[Packages]: ../../PACKAGES.md
-[Proofs]: ../../PROOFS.md
 [Command reference]: ../../README.md#command-reference
 [CLI quickstart]: ../../README.md#quickstart
 [SDK]: ../../SDK.md
@@ -124,10 +121,14 @@ rebuilding the bundle.  Preserve existing ontology headers during migration test
 [quality environment]: ../REPOSITORY_TOOLS.md
 [API guide]: ../api/README.md
 [Domain imports]: ../api/README.md#domain-imports
+[Packages]: ../distribution/README.md
+[Editor]: ../editor/README.md
 [shared procedures]: ../engineering.md#shared-procedures
 [File policies]: ../file-policies.md
 [guardrails guide]: ../guardrails.md
 [hosted settings audit]: ../hosted-audit.md
+[Proofs]: ../logic/proofs.md
+[Dictionary lookup]: ../natural-language/README.md#search-the-standard-library
 [Dependency playbook]: ../playbooks/README.md#update-a-runtime-dependency
 [publishing]: ../publishing.md
 [Python style]: ../python-style.md

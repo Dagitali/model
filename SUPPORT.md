@@ -81,7 +81,6 @@ Review the [release policy] for the steps between validation and publication.  S
 [version boundaries]: COMPATIBILITY.md#version-boundaries
 [release policy]: CONTRIBUTING.md#release-policy
 [ways to contribute]: CONTRIBUTING.md#ways-to-contribute
-[editor settings]: EDITOR.md#set-up-the-tools
 [manual]: MANUAL.md
 [README]: README.md
 [SDK guide]: SDK.md#interface-guarantees
@@ -90,6 +89,7 @@ Review the [release policy] for the steps between validation and publication.  S
 [configuration reference]: docs/CONFIGURATION.md#configuration-sources
 [documentation index]: docs/README.md
 [API guide]: docs/api/README.md
+[editor settings]: docs/editor/README.md#set-up-the-tools
 [release archive]: docs/releases/README.md
 [Python and repository tooling lessons]: https://github.com/Dagitali/engineering/blob/main/learnings/python-and-repository-tooling.md
 [issue forms]: https://github.com/Dagitali/model/issues/new/choose

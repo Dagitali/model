@@ -68,7 +68,7 @@ open whether `R` is a square.  Expect two `UNKNOWN` results and exit status 1.  
 
 [installation guide]: ../README.md#installation
 [worked examples]: ../README.md#worked-examples
-[science guides]: ../SCIENCES.md
+[science guides]: ../docs/science/README.md
 [Controlled English]: advanced/mice.model
 [Ontology dictionary]: language/mice.model
 [counterexample]: legacy/unknown.model

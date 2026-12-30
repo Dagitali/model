@@ -55,7 +55,7 @@ def checkout(tmp_path: Path) -> Path:
         shutil.copyfile(ROOT / name, tmp_path / name)
     (tmp_path / 'pyproject.toml').write_text('[project]\nversion = "9.3.0rc2"\n')
     (tmp_path / 'docs/releases/v9.3.0-rc.2.md').write_text(
-        '# MODEL v9.3.0-rc.2\n\n2030-02-03 — Improve\nnavigation.\n\n'
+        '# MODEL v9.3.0-rc.2\n\n2030-02-03 — Improve\nnavigation.\nAdd links.\n\n'
         '## Highlights\n\nNew navigation.\n\n'
         '## Compatibility and Configuration\n\nNo migration.\n\n'
         '## Validation\n\nPending hosted checks.\n\n'
@@ -354,7 +354,7 @@ class TestReleaseRecords:
         assert capsys.readouterr().out == preview
         for path, original in before.items():
             if path.as_posix() in (ARCHIVE, README, ROADMAP, CHANGELOG):
-                assert b'Improve navigation.' in path.read_bytes()
+                assert b'Improve navigation.  Add links.' in path.read_bytes()
                 assert b'v9.3.0-rc.2.md' in path.read_bytes()
             else:
                 assert path.read_bytes() == original
