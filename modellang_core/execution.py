@@ -314,6 +314,9 @@ def report(
     for label, result in getattr(facts, 'physics_results', {}).items():
         print(f'MATCH {label} · {result}')
     if check_only:
+        if prover:
+            for message in prover.class_conflicts():
+                print(message)
         print('VALID')
         return True
     scoped = getattr(getattr(facts, 'module', None), 'context_results', []) + getattr(

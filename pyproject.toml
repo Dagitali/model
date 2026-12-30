@@ -39,7 +39,7 @@ build-backend = "uv_build"
 [project]
 # Package identity and description
 name = "modellang-core"
-version = "0.4.2"
+version = "0.5.0"
 description = "Mathematical Ontology Decoder/Encoder Language"
 readme = {file = "docs/PYPI.md", content-type = "text/markdown"}
 
@@ -79,9 +79,10 @@ classifiers = [
 
 # Runtime dependencies in the same order as requirements.txt
 dependencies = [
-  "z3-solver>=4.12",
-  "sympy>=1.13",
+  "cryptography>=46",
   "rdflib>=7.1,<8",
+  "sympy>=1.13",
+  "z3-solver>=4.12",
 ]
 
 [dependency-groups]
@@ -511,6 +512,7 @@ source-include = [
 
   # Examples and ontology packages
   "examples/**/*",
+  "projects/jerry/trust.toml",
   "projects/*/model.lock",
   "projects/*/model.toml",
   "projects/*/src/main.model",

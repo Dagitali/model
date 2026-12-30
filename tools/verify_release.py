@@ -162,6 +162,7 @@ with ZipFile(wheel) as whl:
         'distribution/packages',
         'distribution/resolver',
         'distribution/storage',
+        'distribution/trust',
         'editor/__init__',
         'editor/document',
         'editor/positions',
@@ -489,6 +490,12 @@ with tarfile.open(source) as archive:
         'tools/client/build.cjs',
         'tools/client/test.cjs',
         'tests/integration/editor/test_i_workspace.py',
+        *(
+            f'projects/{name}/{file}'
+            for name in ('fauna', 'jerry', 'rodents')
+            for file in ('model.toml', 'model.lock', 'src/main.model')
+        ),
+        'projects/jerry/trust.toml',
         'projects/lesson/model.toml',
         'projects/lesson/model.lock',
         'projects/artifacts/lesson-1.0.0.modelpkg',

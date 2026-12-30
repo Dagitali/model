@@ -1,0 +1,21 @@
+{
+  "format": "MODEL-packages/1",
+  "packages": {
+    "fauna": {
+      "attribution": "Nature Museum glossary",
+      "commit": "",
+      "dependencies": {},
+      "kind": "dictionary",
+      "license": "MIT",
+      "namespace": "Fauna",
+      "publisher": "nature-museum",
+      "sha256": "833479050385ea989c335ed2295f8ec942e7ad5ec786fc7cbb9e1f9835c875fb",
+      "source": {
+        "path": "."
+      },
+      "version": "1.0.0"
+    }
+  },
+  "root": "fauna",
+  "standard": {}
+}

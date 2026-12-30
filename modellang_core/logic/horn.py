@@ -193,9 +193,19 @@ def close(
         if len(proof) == size:
             for a in proof:
                 if a[0].startswith('¬') and opposite(a) in proof:
-                    raise ValueError(
-                        f'CONTRADICTION — {render(opposite(a))} and {render(a)}',
-                    )
+                    message = f'CONTRADICTION — {render(opposite(a))} and {render(a)}'
+                    locations = getattr(facts, 'premise_locations', {})
+                    if locations:
+                        support = dict.fromkeys(
+                            proof[row][0] for row in trace(proof, [opposite(a), a])
+                        )
+                        message += '\n' + '\n'.join(
+                            f'{label} at {locations[label]}'
+                            if label in locations
+                            else label
+                            for label in support
+                        )
+                    raise ValueError(message)
             return proof, index
 
 

@@ -64,7 +64,7 @@ def definition(
     owner: str,
     node: Node,
     facts: Facts,
-    inherit: Callable[[str, str], None],
+    inherit: Callable[[str, str, int], None],
     clause: Callable[..., None],
 ) -> None:
     """
@@ -93,13 +93,13 @@ def definition(
             continue
         for other in names(*data[k]):
             if k == 'disjoint_with':
-                facts.exclusions.append((owner, other))
+                facts.exclusions.append((owner, other, data[k][1].line))
                 continue
-            inherit(owner, other)
+            inherit(owner, other, data[k][1].line)
             if k == 'is':
                 body.append(('isa', '?x', other))
             if k == 'equivalent_to':
-                inherit(other, owner)
+                inherit(other, owner, data[k][1].line)
     for k in ('has', 'where'):
         if k not in data:
             continue
@@ -147,6 +147,7 @@ def signatures(
     from .declarations import Signature
 
     local = module.program[1]
+    assert isinstance(local, Facts)
     prefix = module.namespace + '.'
     for key, (owner, kind) in local.slots.items():
         if prefix + key in module.signatures:
@@ -203,7 +204,9 @@ def exclusions(
     ValueError
         If a disjointness declaration is inconsistent.
     """
-    for a, b in module.program[1].exclusions:
+    local = module.program[1]
+    assert isinstance(local, Facts)
+    for a, b, line in local.exclusions:
         x, y = sorted([module.resolve(a, 'class'), module.resolve(b, 'class')])
         if x == y:
             raise ValueError(f'{x} cannot be declared disjoint with itself')
@@ -212,8 +215,10 @@ def exclusions(
             ('?x',),
             ('¬', ('∧', ('atom', 'isa', '?x', x), ('atom', 'isa', '?x', y))),
         )
-        item = ('axiom', module.namespace + f'.disjoint_with({x},{y})', expr)
+        label = f'disjoint_with({x},{y})'
+        item = ('axiom', f'{module.namespace}.{label}', expr)
         if item not in module.formulas:
+            local.premise_lines[label] = line
             module.formulas.append(item)
 
 
@@ -247,6 +252,7 @@ def conflict(
     proof: Proof,
     goals: list[Atom],
     title: str,
+    locations: dict[str, str] | None = None,
 ) -> str:
     """
     Explain the premises behind a class conflict.
@@ -259,6 +265,8 @@ def conflict(
         Conclusions whose supporting facts are needed.
     title : str
         Heading to display.
+    locations : dict, optional
+        Locations of the assertions and rules behind the conflict.
 
     Returns
     -------
@@ -268,6 +276,8 @@ def conflict(
     lines = ['CONTRADICTION — ' + title]
     for a in trace(proof, goals):
         reason, parents = proof[a]
+        if locations and reason in locations:
+            reason = f'{reason} at {locations[reason]}'
         lines.append(
             f'{describe(a)} [{reason}]'
             if parents
@@ -302,8 +312,11 @@ def check(
             for a in proof:
                 b = ('isa', a[1], y)
                 if a[0] == 'isa' and a[2] == x and b in proof:
+                    title = f'{x} and {y} are disjoint'
+                    if location := facts.premise_locations.get(label):
+                        title += f' at {location}'
                     raise ValueError(
-                        conflict(proof, [a, b], f'{x} and {y} are disjoint'),
+                        conflict(proof, [a, b], title, facts.premise_locations),
                     )
 
 

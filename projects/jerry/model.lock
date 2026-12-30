@@ -1,0 +1,53 @@
+{
+  "format": "MODEL-packages/1",
+  "packages": {
+    "fauna": {
+      "attribution": "Nature Museum glossary",
+      "commit": "",
+      "dependencies": {},
+      "kind": "dictionary",
+      "license": "MIT",
+      "namespace": "Fauna",
+      "publisher": "nature-museum",
+      "sha256": "833479050385ea989c335ed2295f8ec942e7ad5ec786fc7cbb9e1f9835c875fb",
+      "source": {
+        "path": "../fauna"
+      },
+      "version": "1.0.0"
+    },
+    "jerry": {
+      "commit": "",
+      "dependencies": {
+        "fauna": {
+          "path": "../fauna",
+          "publisher": "nature-museum",
+          "version": "^1.0.0"
+        },
+        "rodents": {
+          "path": "../rodents",
+          "publisher": "field-club",
+          "version": "^1.0.0"
+        }
+      },
+      "namespace": "Lesson",
+      "sha256": "59ae17714a276fdf026295b199c2c63971c164a96695d9d270a806a616ea9598",
+      "version": "1.0.0"
+    },
+    "rodents": {
+      "attribution": "Field Club glossary",
+      "commit": "",
+      "dependencies": {},
+      "kind": "dictionary",
+      "license": "MIT",
+      "namespace": "Rodents",
+      "publisher": "field-club",
+      "sha256": "4e60103229136bab5c79d992fcf35c5dd8574c54f0e8f6f24c1fe93485f38b18",
+      "source": {
+        "path": "../rodents"
+      },
+      "version": "1.0.0"
+    }
+  },
+  "root": "jerry",
+  "standard": {}
+}

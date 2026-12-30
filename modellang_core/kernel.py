@@ -11,7 +11,7 @@ The standalone verifier depends only on the Python standard library.
 import hashlib
 import json
 import re
-from typing import TypedDict, cast
+from typing import Any, NotRequired, TypedDict, cast
 
 # SECTION: TYPED DICTIONARIES
 
@@ -30,67 +30,21 @@ class Payload(TypedDict):
         Proof obligations and their replay steps.
     lock : str
         Digest of the source manifest.
+    provenance : dict, optional
+        Package identities and dictionary references by premise.
     """
 
     rules: dict[str, list[object]]
     facts: list[list[str]]
     claims: list[dict[str, object]]
     lock: str
+    provenance: NotRequired[dict[str, object]]
 
 
 # !SECTION
 
 
 # SECTION: FUNCTIONS
-
-
-def digest(
-    obj: object,
-) -> str:
-    """
-    Compute a stable digest of the compact sorted JSON encoding.
-
-    Parameters
-    ----------
-    obj : object
-        JSON-compatible payload.
-
-    Returns
-    -------
-    str
-        Hexadecimal SHA-256 digest.
-
-    Raises
-    ------
-    TypeError
-        If a value cannot be serialized.
-    """
-    return hashlib.sha256(
-        json.dumps(obj, sort_keys=True, separators=(',', ':')).encode(),
-    ).hexdigest()
-
-
-def require(
-    ok: object,
-    why: str = 'malformed certificate',
-) -> None:
-    """
-    Reject a failed validation condition.
-
-    Parameters
-    ----------
-    ok : object
-        Condition tested for truth.
-    why : str, optional
-        Diagnostic shown for a false condition.
-
-    Raises
-    ------
-    ValueError
-        If the condition fails.
-    """
-    if not ok:
-        raise ValueError(why)
 
 
 def atom(
@@ -165,6 +119,62 @@ def clause(
     require(atom(head) <= bound, 'unbound variable')
 
 
+def dictionary_refs(
+    atoms: list[list[str]],
+    namespaces: set[str],
+) -> list[str]:
+    """
+    Identify the dictionaries referenced by qualified Horn terms.
+
+    Parameters
+    ----------
+    atoms : list
+        Premises and conclusions of one rule or fact.
+    namespaces : set
+        Dictionary namespaces in the source manifest.
+
+    Returns
+    -------
+    list of str
+        Distinct dictionary namespaces in lexical order.
+    """
+    return sorted(
+        {
+            ns
+            for atom in atoms
+            for term in atom
+            if (ns := term.removeprefix('¬').partition('.')[0]) in namespaces
+            and '.' in term
+        },
+    )
+
+
+def digest(
+    obj: object,
+) -> str:
+    """
+    Compute a stable digest of the compact sorted JSON encoding.
+
+    Parameters
+    ----------
+    obj : object
+        JSON-compatible payload.
+
+    Returns
+    -------
+    str
+        Hexadecimal SHA-256 digest.
+
+    Raises
+    ------
+    TypeError
+        If a value cannot be serialized.
+    """
+    return hashlib.sha256(
+        json.dumps(obj, sort_keys=True, separators=(',', ':')).encode(),
+    ).hexdigest()
+
+
 def replay(
     doc: object,
 ) -> Payload:
@@ -193,7 +203,10 @@ def replay(
     )
     d = doc['payload']
     require(digest(d) == doc['sha256'], 'certificate checksum mismatch')
-    require(type(d) is dict and set(d) == {'rules', 'facts', 'claims', 'lock'})
+    require(
+        type(d) is dict
+        and set(d) - {'provenance'} == {'rules', 'facts', 'claims', 'lock'},
+    )
     require(type(d['lock']) is str and re.fullmatch('[a-f0-9]{64}', d['lock']))
     facts, rules, claims = d['facts'], d['rules'], d['claims']
     require(
@@ -204,6 +217,9 @@ def replay(
     for rule in rules.values():
         require(type(rule) is list and len(rule) == 2 and rule[0])
         clause(*rule)
+    if 'provenance' in d:
+        require(type(d['provenance']) is dict, 'invalid provenance')
+        validate_provenance(d['provenance'], d['lock'], facts, rules)
     for item in claims:
         require(
             type(item) is dict
@@ -241,6 +257,94 @@ def replay(
                 require((p[1:], x, y) not in literals, 'contradictory proof rows')
         require(item['goal'] in seen, 'goal was not derived')
     return cast(Payload, d)
+
+
+def require(
+    ok: object,
+    why: str = 'malformed certificate',
+) -> None:
+    """
+    Reject a failed validation condition.
+
+    Parameters
+    ----------
+    ok : object
+        Condition tested for truth.
+    why : str, optional
+        Diagnostic shown for a false condition.
+
+    Raises
+    ------
+    ValueError
+        If the condition fails.
+    """
+    if not ok:
+        raise ValueError(why)
+
+
+def validate_provenance(
+    data: dict[str, object],
+    lock: str,
+    facts: list[list[str]],
+    rules: dict[str, list[Any]],
+) -> None:
+    """
+    Check source bindings independently of publisher authentication.
+
+    Parameters
+    ----------
+    data : dict
+        Evidence supplied alongside Horn premises.
+    lock : str
+        Expected source manifest digest.
+    facts, rules : list, dict
+        Validated Horn premises and named clauses.
+
+    Raises
+    ------
+    ValueError
+        If the evidence disagrees with the manifest or premise references.
+    """
+    manifest = data.get('manifest')
+    if not isinstance(manifest, dict) or digest(manifest) != lock:
+        raise ValueError('provenance manifest mismatch')
+    modules = manifest.get('modules')
+    if not isinstance(modules, dict):
+        raise ValueError('invalid provenance modules')
+    namespaces = set()
+    for ns, module in modules.items():
+        if not isinstance(module, dict):
+            raise ValueError('invalid provenance module')
+        package = module.get('package')
+        if isinstance(package, dict) and package.get('kind') == 'dictionary':
+            require(
+                package.get('namespace') == ns
+                and all(
+                    isinstance(package.get(k), str) and package[k]
+                    for k in ('publisher', 'name', 'version', 'sha256')
+                )
+                and re.fullmatch('[a-f0-9]{64}', package['sha256']),
+                'invalid dictionary provenance',
+            )
+            namespaces.add(ns)
+    origins = data.get('facts')
+    if not namespaces or not isinstance(origins, list) or len(origins) != len(facts):
+        raise ValueError('invalid premise provenance')
+    for origin, fact in zip(origins, facts, strict=True):
+        require(
+            isinstance(origin, dict)
+            and isinstance(origin.get('premise'), str)
+            and origin.get('dictionaries') == dictionary_refs([fact], namespaces),
+            'invalid fact provenance',
+        )
+    require(
+        data.get('rules')
+        == {
+            name: dictionary_refs([*body, head], namespaces)
+            for name, (body, head) in rules.items()
+        },
+        'invalid rule provenance',
+    )
 
 
 # !SECTION

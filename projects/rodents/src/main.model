@@ -1,0 +1,15 @@
+ontology: Rodents
+version: 1
+classes:
+  - Mouse
+  - Mammal
+vocabulary:
+  Mouse:
+    source: Field Club glossary
+    en:
+      label: mouse
+      inflections:
+        plural: mice
+    es: ratón | ratones
+  Mammal:
+    en: mammal | mammals

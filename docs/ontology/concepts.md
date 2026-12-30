@@ -16,6 +16,7 @@ Maintainer Notes
 - [Define Properties Once](#define-properties-once)
 - [Necessary and Sufficient Conditions](#necessary-and-sufficient-conditions)
 - [Parts and Dependencies](#parts-and-dependencies)
+- [Distinguish an Empty Class from a Contradiction](#distinguish-an-empty-class-from-a-contradiction)
 - [Diagnose a Contradiction](#diagnose-a-contradiction)
 - [Controlled English and Round Trips](#controlled-english-and-round-trips)
 
@@ -116,6 +117,31 @@ depends_on edge is directed and has no automatic composition or symmetry.  Add a
 stronger application-specific interpretation.  Neither relation transfers class properties from the
 object to the subject.
 
+## Distinguish an Empty Class from a Contradiction
+
+The [combined example] imports a shared dictionary and two independent assumptions.  The
+[inclusion rule] says every X is a Y.  The [exclusion axiom] says no X is a Y.  Together they force
+X to be empty.  Neither statement asserts that an X exists.
+
+```sh
+uv run model check examples/language/conflicts/empty.model
+```
+
+The check reports `EMPTY Terms.X` with both source locations and finishes with `VALID`.  Y has no
+asserted members either, but a Y could exist.  MODEL checks whether a hypothetical member would
+contradict the premises.  A solver timeout is inconclusive.
+
+To see a contradiction, copy the example alongside its imports and append the following.
+
+```yaml
+instances:
+  Sample: t.X
+```
+
+Checking the copy now fails.  The diagnostic identifies Sample, the inclusion rule, and the
+exclusion axiom.  An existential assertion that some X exists also makes the premises inconsistent,
+even without a name for the individual.
+
 ## Diagnose a Contradiction
 
 Append the following to a copy of geometry.model and run `uv run model check copy.model`.
@@ -166,3 +192,6 @@ requested.
 [classification.model]: ../../examples/concepts/classification.model
 [components.model]: ../../examples/concepts/components.model
 [complete geometry example]: ../../examples/concepts/geometry.model
+[combined example]: ../../examples/language/conflicts/empty.model
+[exclusion axiom]: ../../examples/language/conflicts/exclusion.model
+[inclusion rule]: ../../examples/language/conflicts/inclusion.model

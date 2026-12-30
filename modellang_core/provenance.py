@@ -94,6 +94,14 @@ def manifest(
         }
         for module, aliases in _walk(entry)
     }
+    records = {
+        module.namespace: module.package_record
+        for module, _ in _walk(entry)
+        if hasattr(module, 'package_record')
+    }
+    if any(record.get('kind') == 'dictionary' for record in records.values()):
+        for namespace, record in records.items():
+            modules[namespace]['package'] = record
     return dict(format='MODEL-lock/1', entry=entry.namespace, modules=modules)
 
 

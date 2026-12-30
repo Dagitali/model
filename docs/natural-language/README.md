@@ -168,6 +168,9 @@ for rule in ('', 'All mice are small.\n'):
 The first answer is `UNKNOWN`.  Only the second passage supplies the rule that makes the answer
 `PROVED`.  See the [dictionary specification] for permitted declarations and identity rules.
 
+For dictionaries maintained by separate publishers, see [distribute ontology dictionaries].  Use
+`model dictionary --project projects/jerry --define mice` after syncing the project.
+
 To check names and signatures across dictionaries, run
 `model check examples/language/cells/workspace.model`.  Both dictionaries declare `Cell`.  Their
 namespaces keep the terms distinct.  For an example of a conflict, add the following top-level block
@@ -281,4 +284,5 @@ check.  Translation and comparison read the vocabulary once per request.
 
 [animal dictionary]: ../../examples/language/mice.model
 [dictionary specification]: ../../spec/SPEC.md#ontology-dictionaries
+[distribute ontology dictionaries]: ../distribution/README.md#distribute-ontology-dictionaries
 [advanced English]: advanced.md

@@ -168,6 +168,7 @@ def load(
                         re.fullmatch(ID, alias) and rel,
                         'expected alias: relative/path.model',
                     )
+                    package = None
                     if rel.startswith('pkg.') and not rel.endswith('.model'):
                         from .distribution.packages import installed
 
@@ -178,6 +179,7 @@ def load(
                         if project is None:
                             project = installed(root.parent)
                         dest = project.resolve(file, rel[4:])
+                        package = project.packages[rel[4:]]
                     elif rel.startswith('std.') and not rel.endswith('.model'):
                         node.check(
                             module.minor >= 7 and rel in STANDARD_LEVELS,
@@ -202,8 +204,18 @@ def load(
                             chain = ' -> '.join(p.name for p in (*active, dest) if p)
                             node.fail('import cycle: ' + chain)
                         node.check(len(active) < 64, 'import depth exceeds 64')
-                        imported = _read_import(dest, rel, module.version, node)
+
+                        # Bind the exact snapshot checked by the package loader.
+                        imported = (
+                            normalize_newlines(package.source.decode())
+                            if package is not None
+                            else _read_import(dest, rel, module.version, node)
+                        )
                         dependency = visit(imported, dest)
+                        if package is not None and project is not None:
+                            record = package.record(project.bindings[package.name])
+                            record.pop('dependencies')
+                            dependency.package_record = dict(record, name=package.name)
                     node.check(
                         dependency.minor <= module.minor,
                         'cannot import a newer language version',

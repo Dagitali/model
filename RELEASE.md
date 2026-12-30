@@ -61,8 +61,12 @@ They do not authenticate the publisher.
 Review the exact release candidate in a clean checkout.  Keep a checklist of tracked guides from
 `git ls-files '*.md'` and record the revision and results in the dated note.
 
-1. Run `make docs`.  Review the release summary, badge, installation instructions, and migration
-   guidance against the candidate artifacts.  Check external destinations separately.
+1. Stage the dated note, version files, and synchronized indexes together before the final
+   `make docs` run.  The index check reads untracked notes, while Popo checks reference order only
+   in Git-tracked Markdown.  Sort by destination, then label, using case-sensitive order.  See
+   [Markdown discovery] for the file sets each check uses.  Review the release summary, badge,
+   installation instructions, and migration guidance against the candidate artifacts.  Check
+   external destinations separately.
 2. Compare the CLI reference, language specification, SDK contracts, and editor guide with the
    implementation and public tests.  Check contributor commands against Make and the workflows.
 3. Follow tutorials in order in disposable directories.  Use the installed clients for user
@@ -97,6 +101,7 @@ compatibility results, and artifact digests with the review.  For a partial uplo
 mismatch, follow the [delivery runbook].
 
 [development]: DEVELOPMENT.md
+[Markdown discovery]: docs/file-policies.md#markdown-discovery
 [release checklist]: docs/releases/README.md
 [delivery runbook]: docs/runbooks/README.md
 [compatibility baseline]: spec/compatibility-baseline.json

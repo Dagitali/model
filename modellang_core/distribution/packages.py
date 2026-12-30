@@ -9,48 +9,97 @@ from __future__ import annotations
 import argparse
 import hashlib
 import io
+import os
 import re
 import sys
 import tempfile
 import zipfile
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self
 
 from ..kernel import require
 from ..logic.horn import Program
 from ..ontology import STD
+from ..ontology.standard_library import StandardTerm, declaration_terms, select_terms
+from .resolver import (
+    ARCHIVE_LIMIT,
+    FILES,
+    NAME,
+    Package,
+    Resolver,
+    bind_source,
+    local,
+    matches,
+    origin,
+    read_archive,
+)
 from .resolver import COMMIT as COMMIT
-from .resolver import FILES, NAME, Package, Resolver, local, matches, origin
 from .storage import FORMAT as FORMAT
 from .storage import encoded as encoded
 from .storage import folder as folder
 from .storage import read_lock as read_lock
 from .storage import safe as safe
 from .storage import write as write
+from .trust import verify_publishers
 
 if TYPE_CHECKING:
+    from ..declarations import Module
     from ..syntax import Facts
-
-# SECTION: CPROTECTED ONSTANTS
-
-
-_ARCHIVE_LIMIT = 32 * 1024 * 1024
-
-
-# !SECTION
-
 
 # SECTION: CONSTANTS
 
 
-COMMANDS = ('init', 'lock', 'sync', 'tree', 'test', 'build', 'install', 'docs')
+COMMANDS = (
+    'verify-dictionaries',
+    'init',
+    'lock',
+    'sync',
+    'tree',
+    'test',
+    'build',
+    'install',
+    'docs',
+)
 
 
 # !SECTION
 
 
 # SECTION: CLASSES
+
+
+@dataclass(frozen=True, slots=True)
+class DictionaryTerm(StandardTerm):
+    """Describe a locked declaration with publisher and localized spellings."""
+
+    publisher: str
+    version: str
+    labels: dict[str, list[str]]
+    source: str | None
+
+    def spellings(self: Self) -> Iterable[str]:
+        """
+        Supply labels, aliases, and inflections in all declared languages.
+
+        Returns
+        -------
+        iterable of str
+            Searchable spellings in declaration order.
+        """
+        return (word for forms in self.labels.values() for word in forms)
+
+    def summary(self: Self) -> str:
+        """
+        Identify the publisher and package version alongside the term.
+
+        Returns
+        -------
+        str
+            Term location and declared publisher.
+        """
+        return f'{StandardTerm.summary(self)} [{self.publisher} {self.version}]'
 
 
 class Project:
@@ -74,13 +123,19 @@ class Project:
         packages : dict
             Dependencies available to the project.
         """
+        policy = os.environ.get('MODEL_TRUST_FILE')
+        self.verification = (
+            verify_publishers(packages, Path(policy)) if policy is not None else {}
+        )
         self.root = root
         self.main = main
         self.packages = packages
+        self.bindings = {main.name: ('path', '.')}
         self.paths = {
             n: (root if n == main.name else safe(root, folder(p.digest))) / FILES[1]
             for n, p in packages.items()
         }
+        self.dictionaries: dict[str, tuple[str, Module]] = {}
         names: dict[str, str] = {}
         seen = set()
 
@@ -110,21 +165,41 @@ class Project:
                 f'duplicate namespace {p.namespace} in {names.get(p.namespace)} and {name}',
             )
             names[p.namespace] = name
+            if p.publisher:
+                from ..ontology.vocabulary import validate_dictionary
+
+                dictionary = validate_dictionary(
+                    p.source.decode(),
+                    self.paths[name],
+                )
+                self.dictionaries[name] = p.publisher, dictionary
             for child, dep in sorted(p.deps.items()):
                 require(
                     child in packages
                     and matches(packages[child].version, dep['version']),
                     f'unsatisfied dependency {child}',
                 )
+                kind, _ = bind_source(main, p, child, self.bindings)
                 require(
-                    bool(packages[child].commit) == ('git' in dep),
+                    bool(packages[child].commit) == (kind == 'git'),
                     'dependency source mismatch',
                 )
+                if kind == 'archive':
+                    require(packages[child].publisher, 'expected a dictionary archive')
+                if 'publisher' in dep:
+                    require(
+                        packages[child].publisher == dep['publisher'],
+                        f'{child}: dictionary publisher mismatch',
+                    )
                 visit(child, stack + [name])
             seen.add(name)
 
         visit(main.name, [])
         require(seen == set(packages), 'unreachable packages in lock')
+        if len(self.dictionaries) > 1:
+            from ..ontology.identity import identifiers
+
+            identifiers([module for _, module in self.dictionaries.values()])
 
     def check(self: Self) -> Program:
         """
@@ -143,6 +218,67 @@ class Project:
         from ..validation import checked
 
         return checked(self.main.source.decode(), self.paths[self.main.name])
+
+    def dictionary(
+        self: Self,
+        query: str,
+        module: str | None,
+        define: bool,
+    ) -> list[StandardTerm]:
+        """
+        Search the locked root and direct dictionaries without inference.
+
+        Parameters
+        ----------
+        query : str
+            Spelling or qualified term ID.
+        module : str or None
+            Optional pkg.NAME restriction.
+        define : bool
+            Require one exact match.
+
+        Returns
+        -------
+        list of StandardTerm
+            Packaged terms in stable package and symbol order.
+
+        Raises
+        ------
+        ValueError
+            If the requested dictionary is unavailable.
+        """
+        visible = self.dictionaries.keys() & {self.main.name, *self.main.deps}
+        if module is not None and module not in {f'pkg.{n}' for n in visible}:
+            raise ValueError(f'unknown project dictionary {module}')
+        terms = []
+        for name in sorted(visible):
+            ref = f'pkg.{name}'
+            if module is not None and module != ref:
+                continue
+            package = self.packages[name]
+            publisher, dictionary = self.dictionaries[name]
+            for term in declaration_terms(
+                ref,
+                self.paths[name],
+                package.source.decode(),
+            ):
+                labels = dictionary.labels.get(term.symbol)
+                if not labels:
+                    continue
+                fields = asdict(term)
+                fields['label'] = labels.get('en', next(iter(labels.values())))[0]
+                terms.append(
+                    DictionaryTerm(
+                        **fields,
+                        publisher=publisher,
+                        version=package.version,
+                        labels=labels,
+                        source=dictionary.term_metadata.get(term.symbol, {}).get(
+                            'source',
+                        ),
+                    ),
+                )
+        return select_terms(terms, query, define, 'project')
 
     def files(self: Self) -> Iterator[tuple[str, bytes]]:
         """
@@ -178,7 +314,7 @@ class Project:
             standard=standard,
             format=FORMAT,
             root=self.main.name,
-            packages={n: p.record() for n, p in self.packages.items()},
+            packages={n: p.record(self.bindings[n]) for n, p in self.packages.items()},
         )
 
     def resolve(
@@ -254,7 +390,7 @@ def build(
             archive.writestr(info, data)
     name = f'dist/{project.main.name}-{project.main.version}.modelpkg'
     blob = stream.getvalue()
-    require(len(blob) <= _ARCHIVE_LIMIT, 'archive exceeds 32 MiB')
+    require(len(blob) <= ARCHIVE_LIMIT, 'archive exceeds 32 MiB')
     write(project.root, name, blob)
     print(name, hashlib.sha256(blob).hexdigest())
 
@@ -280,47 +416,10 @@ def install(
         not target.exists() and not target.is_symlink(),
         'install target already exists',
     )
-    if expected is not None:
-        require(
-            re.fullmatch(r'[0-9a-fA-F]{64}', expected),
-            'expected 64 hexadecimal digits for --sha256',
-        )
-    # Unpack exactly the bytes checked, even if the archive path changes.
-    with archive.open('rb') as stream:
-        blob = stream.read(_ARCHIVE_LIMIT + 1)
-    require(len(blob) <= _ARCHIVE_LIMIT, 'archive exceeds 32 MiB')
-    if expected is not None:
-        require(
-            hashlib.sha256(blob).hexdigest() == expected.lower(),
-            'archive digest mismatch',
-        )
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=target.parent) as temp:
         root = Path(temp) / 'project'
-        with zipfile.ZipFile(io.BytesIO(blob)) as z:
-            seen = set()
-            require(
-                sum(i.file_size for i in z.infolist()) <= _ARCHIVE_LIMIT,
-                'expanded package exceeds 32 MiB',
-            )
-            for i in z.infolist():
-                key = i.filename
-                require(
-                    key not in seen
-                    and re.fullmatch(
-                        r'model[.]lock|(?:[.]model/packages/[0-9a-f]{64}/)?(?:model[.]toml|src/main[.]model)',
-                        key,
-                    ),
-                    'unexpected archive entry ' + key,
-                )
-                require(
-                    i.compress_type == zipfile.ZIP_STORED and not i.flag_bits & 1,
-                    'unsupported archive encoding',
-                )
-                seen.add(key)
-                write(root, key, z.read(i))
-        project = installed(root)
-        require(seen == {k for k, _ in project.files()}, 'unexpected package contents')
+        project = unpack(archive, root, expected)
         project.check()
         root.rename(target)
     print('Installed', target)
@@ -364,30 +463,39 @@ def installed(
         'project changed, run model lock',
     )
     packages = {main.name: main}
+    bindings = {main.name: ('path', '.')}
+
+    # Bind direct sources before restoring any transitive snapshots.
+    for name in main.deps:
+        bind_source(main, main, name, bindings)
 
     # Preserve depth-first manifest order when restoring shared dependencies.
     pending = [(main, name) for name in reversed(main.deps)]
     while pending:
         parent, name = pending.pop()
-        dep = parent.deps[name]
+        kind, location = bind_source(main, parent, name, bindings)
         if name in packages:
             continue
         require(name in records, 'missing lock record ' + name)
         record = records[name]
+        if record.get('kind') == 'dictionary' or 'publisher' in parent.deps[name]:
+            require(
+                record.get('source') == {kind: location},
+                f'{name}: dictionary source mismatch, run model lock',
+            )
+        require(bool(record['commit']) == (kind == 'git'), 'dependency source mismatch')
         path = safe(root, folder(record['sha256']))
         pkg: Package | None
         if path.exists():
             pkg = local(path, record['commit'])
-            if restore and 'path' in dep:
-                pkg.location = Path(origin(parent, dep)[1])
         else:
             if restore is None:
                 raise ValueError(f'missing package {name}, run model sync')
             pkg = next(
-                restore.candidates(origin(parent, dep), record['commit']),
+                restore.candidates(origin(main, {kind: location}), record['commit']),
                 None,
             )
-        if pkg is None or pkg.name != name or pkg.record() != record:
+        if pkg is None or pkg.name != name or pkg.record(bindings[name]) != record:
             raise ValueError(f'integrity mismatch for {name}')
         packages[name] = pkg
         pending.extend((pkg, child) for child in reversed(pkg.deps))
@@ -442,6 +550,39 @@ def sync(
         if update:
             write(root, *lock)
     return installed(root)
+
+
+def unpack(
+    archive: Path,
+    root: Path,
+    expected: str | None = None,
+) -> Project:
+    """
+    Inspect a package in an isolated directory without running its program.
+
+    Parameters
+    ----------
+    archive : Path
+        Package archive.
+    root : Path
+        Fresh temporary extraction directory.
+    expected : str, optional
+        Expected digest of the complete archive.
+
+    Returns
+    -------
+    Project
+        Checked package inventory and locked snapshots.
+    """
+    files = read_archive(archive, expected)
+    for key, content in files.items():
+        write(root, key, content)
+    project = installed(root)
+    require(
+        files.keys() == {k for k, _ in project.files()},
+        'unexpected package contents',
+    )
+    return project
 
 
 # !SECTION
@@ -606,17 +747,24 @@ def command(
     if action == 'install':
         cli.add_argument('archive', type=Path)
         cli.add_argument('--target', type=Path, required=True)
+    else:
+        cli.add_argument('directory', nargs='?', type=Path, default=Path.cwd())
+    if action in ('install', 'verify-dictionaries'):
         cli.add_argument(
             '--sha256',
             metavar='HEX',
             help='require the archive SHA-256 digest to match 64 hexadecimal digits',
         )
-    else:
-        cli.add_argument('directory', nargs='?', type=Path, default=Path.cwd())
     if action == 'init':
         cli.add_argument(
             '--name',
             help='package name (defaults to the directory name in lowercase)',
+        )
+    if action == 'verify-dictionaries':
+        cli.add_argument(
+            '--trust',
+            type=Path,
+            help='independent publisher policy TOML file',
         )
     if action in ('sync', 'lock'):
         cli.add_argument(
@@ -668,6 +816,24 @@ def command(
             )
             project = sync(root, update, a.offline)
             print('Verified', len(project.packages), 'package(s)')
+        elif action == 'verify-dictionaries':
+            require(a.sha256 is None or root.is_file(), '--sha256 requires an archive')
+            with tempfile.TemporaryDirectory() as temp:
+                project = (
+                    unpack(root, Path(temp) / 'project', a.sha256)
+                    if root.is_file()
+                    else installed(root)
+                )
+                require(project.dictionaries, 'no dictionaries in locked project')
+                methods = project.verification
+                if a.trust is not None:
+                    methods = verify_publishers(project.packages, a.trust)
+                require(methods, 'supply --trust or set MODEL_TRUST_FILE')
+                for name, method in methods.items():
+                    p = project.packages[name]
+                    print(
+                        f'VERIFIED {name} {p.version} {p.namespace} {p.publisher} {method} {p.digest} {p.license} {p.attribution}',
+                    )
         else:
             project = installed(root)
             if action == 'build':

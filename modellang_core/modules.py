@@ -237,6 +237,18 @@ def link(
         _, local, clauses, requests = m.program
         assert isinstance(local, Facts)
         facts.declared.update(m.resolve(c, 'class') for c in local.declared)
+        origin = str(m.path or '<stdin>')
+        if hasattr(m, 'package_record'):
+            origin = f'pkg.{m.package_record['name']}/src/main.model'
+        for label, line in local.premise_lines.items():
+            facts.premise_locations[f'{m.namespace}.{label}'] = f'{origin}:{line}'
+        for section in ('axioms', 'definitions'):
+            if block := m.graph_blocks.get(section):
+                for key, _, node in block.mapping():
+                    label = key.partition('(')[0].strip()
+                    facts.premise_locations[f'{m.namespace}.{label}'] = (
+                        f'{origin}:{node.line}'
+                    )
 
         def bind(
             group: Iterable[Atom],
@@ -338,7 +350,9 @@ def link(
 
         try:
             for a, label in local.items():
-                facts.setdefault(bind([a])[0], f'{m.namespace} {label}')
+                reason = f'{m.namespace} {label}'
+                facts.setdefault(bind([a])[0], reason)
+                facts.premise_locations[reason] = origin
             rules.extend(rule(r) for r in clauses)
             command: Command
             for request in requests:

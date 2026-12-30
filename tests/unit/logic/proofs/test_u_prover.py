@@ -20,6 +20,21 @@ from modellang_core.syntax import parse
 class TestPremiseConsistency:
     """Exercise premise consistency."""
 
+    def test_empty_class_timeout(self: Self) -> None:
+        """Treat an undecided witness probe as inconclusive and pop it."""
+        _, facts, rules, _ = parse('ontology: T\nversion: 1\nclasses:\n  - X\n')
+        prover = Prover(facts, rules)
+        prover.consistent()
+        with (
+            patch.object(prover.solver, 'check', return_value=z3.unknown),
+            patch.object(prover.solver, 'reason_unknown', return_value='timeout'),
+        ):
+            assert prover.class_conflicts() == [
+                'INCONCLUSIVE checking T.X for emptiness: timeout',
+            ]
+        assert prover.solver.num_scopes() == 0
+        assert prover.class_conflicts() == []
+
     @pytest.mark.parametrize('first', [True, False])
     def test_timeout(
         self: Self,

@@ -107,11 +107,24 @@ options produces indented blocks.
 
 ### Ontology Dictionaries
 
-A dictionary is a declaration-only MODEL file supplied as `--vocab`.  It MUST contain at least one
-localized vocabulary entry.  It MAY declare flat classes, individuals, attributes, relations, and
-fixed-arity predicates.  The loader MUST reject imports, class hierarchies, facts, rules, axioms,
-and other executable or assertion sections.  An ordinary ontology may combine vocabulary with
-premises, but such a file cannot serve as a dictionary.
+A dictionary is a declaration-only MODEL file.  It can be supplied as `--vocab` or as the entry of a
+package with `kind = "dictionary"`, a publisher ID, and no dependencies.  A project MUST resolve and
+validate imported dictionaries before inference.  A dictionary MUST contain at least one localized
+vocabulary entry.  It MAY declare flat classes, individuals, attributes, relations, and fixed-arity
+predicates.  The loader MUST reject imports, class hierarchies, facts, rules, axioms, and other
+executable or assertion sections.  An ordinary ontology may combine vocabulary with premises, but
+such a file cannot serve as a dictionary.
+
+A locked dictionary MUST retain its publisher, namespace, exact version, source, content digest, and
+Git commit when applicable.  A transitive `source = "project"` requirement MUST match a direct
+project dependency with the same name and publisher.  All version constraints apply.  A resolver
+MUST reject conflicting sources and MUST NOT substitute another repository for a missing source.
+
+With a consumer trust policy, every dictionary MUST have an approved publisher, an allowed
+`license`, and nonempty `attribution`.  The consumer MUST verify the dictionary digest against an
+independent allowlist or require a valid Ed25519 signature over the raw digest bytes.  A signature
+requirement MUST NOT fall back to digest-only approval.  Package contents cannot grant publisher
+trust.  Dictionary verification MUST NOT run imported programs.
 
 - **Identity.** The case-sensitive term key is `namespace.symbol`.  The namespace defaults to the
   ontology name.  Keep both identifiers stable across spelling changes.  The default URI for a
@@ -137,7 +150,13 @@ cannot have multiple declarations, even across attribute and relation sections. 
 MUST have distinct namespaces.  After applying URI overrides, namespace bases and term URIs MUST be
 unique across the import graph.  Reject a reused URI even when signatures match.  For a conflict,
 report both source locations and identify incompatible signatures.  Distinct qualified terms may
-share a local name or spelling.
+share a local name or spelling.  A package lock MUST enforce these identity checks across all
+selected dictionaries, including those outside the entry module’s import graph.
+
+Universal inclusions and exclusions do not imply existence.  If every X is a Y and no X is a Y, then
+X MUST be empty.  An assertion that an X exists makes those premises inconsistent.  Report the
+supporting assumptions and their sources.  A missing assertion or an inconclusive solver result MUST
+NOT be treated as evidence of emptiness.
 
 The shell resolves `:term` against local names and labels, directly imported dictionaries, and
 direct standard imports.  Transitive imports do not add choices.  An ordinary imported ontology with

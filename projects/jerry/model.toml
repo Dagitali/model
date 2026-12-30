@@ -1,0 +1,7 @@
+[package]
+name = "jerry"
+version = "1.0.0"
+
+[dependencies]
+rodents = { path = "../rodents", version = "^1.0.0", publisher = "field-club" }
+fauna = { path = "../fauna", version = "^1.0.0", publisher = "nature-museum" }

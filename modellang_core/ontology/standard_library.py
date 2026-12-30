@@ -7,7 +7,7 @@ Index declarations directly from bundled MODEL sources without executing them.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Self
@@ -90,6 +90,17 @@ class StandardTerm:
         """
         return f'{self.summary()}\n{self.declaration}'
 
+    def spellings(self: Self) -> Iterable[str]:
+        """
+        Supply searchable forms for the declaration.
+
+        Returns
+        -------
+        iterable of str
+            Human-readable labels.
+        """
+        return (self.label,)
+
     def summary(self: Self) -> str:
         """
         Show the searchable name and the location of the definition.
@@ -144,6 +155,62 @@ def _declarations(
 # SECTION: FUNCTIONS
 
 
+def declaration_terms(
+    module: str,
+    path: Path,
+    source: str,
+) -> list[StandardTerm]:
+    """
+    Index a dictionary source using its original declaration locations.
+
+    Parameters
+    ----------
+    module : str
+        Standard or package import reference.
+    path : Path
+        Source file used for diagnostics.
+    source : str
+        Original text of the module.
+
+    Returns
+    -------
+    list of StandardTerm
+        Local declarations sorted by symbol.
+
+    Raises
+    ------
+    ValueError
+        If the module lacks an ontology name.
+    """
+    sections = list(tree(source).mapping())
+    headers = {k: v for k, v, _ in sections if k in {'ontology', 'namespace'}}
+    namespace = headers.get('namespace') or headers.get('ontology')
+    if not namespace:
+        raise ValueError(f'missing ontology name in {path}')
+    lines = source.splitlines()
+    terms: dict[str, StandardTerm] = {}
+    for section, _, block in sections:
+        for symbol, node in _declarations(section, block):
+            if symbol in terms:
+                continue
+            last = node.line
+            if node.children and section != 'classes':
+                last = node.children[-1].line
+            label = re.sub(r'(?<=[a-z0-9])(?=[A-Z])', ' ', symbol.replace('_', ' '))
+            terms[symbol] = StandardTerm(
+                module,
+                namespace,
+                symbol,
+                label,
+                KINDS.get(section, 'individual'),
+                section,
+                str(path),
+                node.line,
+                '\n'.join(lines[node.line - 1 : last]),
+            )
+    return [terms[key] for key in sorted(terms)]
+
+
 def search(
     query: str = '',
     *,
@@ -174,29 +241,65 @@ def search(
     """
     if module is not None and module not in STANDARD_LEVELS:
         raise ValueError(f'unknown standard module {module}')
+    names = sorted(STANDARD_LEVELS) if module is None else [module]
+    paths = (STD / (name[4:] + '.model') for name in names)
+    terms = (
+        term
+        for path in paths
+        for term in standard_terms(path, path.read_text(encoding='utf8'))
+    )
+    return select_terms(terms, query, define, 'standard')
+
+
+def select_terms(
+    terms: Iterable[StandardTerm],
+    query: str,
+    define: bool,
+    scope: str,
+) -> list[StandardTerm]:
+    """
+    Match labels or qualified names without choosing ambiguous definitions.
+
+    Parameters
+    ----------
+    terms : iterable of StandardTerm
+        Declarations in deterministic display order.
+    query : str
+        Term spelling or qualified name.
+    define : bool
+        Require a unique exact match.
+    scope : str
+        Dictionary family for diagnostics.
+
+    Returns
+    -------
+    list of StandardTerm
+        Matching declarations.
+
+    Raises
+    ------
+    ValueError
+        If a definition is missing or ambiguous.
+    """
     needle = ' '.join(query.split()).casefold()
     if define and not needle:
         raise ValueError('supply a term to define')
     matches = []
-    names = sorted(STANDARD_LEVELS) if module is None else [module]
-    for name in names:
-        path = STD / (name[4:] + '.model')
-        for term in standard_terms(path, path.read_text(encoding='utf8')):
-            qualified = (term.name, f'{name}.{term.symbol}')
-            if define and query.strip() in qualified:
-                return [term]
-            keys = (term.symbol, term.label, *qualified)
-            if any(
-                needle == k.casefold() if define else needle in k.casefold()
-                for k in keys
-            ):
-                matches.append(term)
+    for term in terms:
+        qualified = (term.name, f'{term.module}.{term.symbol}')
+        if define and query.strip() in qualified:
+            return [term]
+        keys = (term.symbol, *term.spellings(), *qualified)
+        if any(
+            needle == k.casefold() if define else needle in k.casefold() for k in keys
+        ):
+            matches.append(term)
     if define:
         if not matches:
-            raise ValueError(f'unknown standard term {query!r}')
+            raise ValueError(f'unknown {scope} term {query!r}')
         if len(matches) > 1:
             choices = ', '.join(t.name for t in matches)
-            raise ValueError(f'ambiguous standard term {query!r}; use {choices}')
+            raise ValueError(f'ambiguous {scope} term {query!r}; use {choices}')
     return matches
 
 
@@ -227,33 +330,7 @@ def standard_terms(
     module = 'std.' + path.stem
     if path.parent != STD or module not in STANDARD_LEVELS or path.suffix != '.model':
         return []
-    sections = list(tree(source).mapping())
-    headers = {k: v for k, v, _ in sections if k in {'ontology', 'namespace'}}
-    namespace = headers.get('namespace') or headers.get('ontology')
-    if not namespace:
-        raise ValueError(f'missing ontology name in {path}')
-    lines = source.splitlines()
-    terms: dict[str, StandardTerm] = {}
-    for section, _, block in sections:
-        for symbol, node in _declarations(section, block):
-            if symbol in terms:
-                continue
-            last = node.line
-            if node.children and section != 'classes':
-                last = node.children[-1].line
-            label = re.sub(r'(?<=[a-z0-9])(?=[A-Z])', ' ', symbol.replace('_', ' '))
-            terms[symbol] = StandardTerm(
-                module,
-                namespace,
-                symbol,
-                label,
-                KINDS.get(section, 'individual'),
-                section,
-                str(path),
-                node.line,
-                '\n'.join(lines[node.line - 1 : last]),
-            )
-    return [terms[key] for key in sorted(terms)]
+    return declaration_terms(module, path, source)
 
 
 # !SECTION
