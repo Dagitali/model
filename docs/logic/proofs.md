@@ -159,6 +159,18 @@ facts first, then this claim's assumptions, then its derived rows.  A rule value
 array with its head.  The checksum covers compact Python JSON with sorted keys, ASCII escapes, and
 no separator whitespace.  See the bundled [certificate].
 
+For proofs using packaged dictionaries, `payload.provenance.manifest.modules` records the package
+behind each imported namespace, including its digest.  Use a step’s rule key to look up the exact
+implication in `payload.rules` and its dictionary namespaces in `payload.provenance.rules`.  For
+example, Jerry’s `Lesson.mammal_animal` rule uses both `Rodents` and `Fauna`.  Follow its premise
+index back to the earlier derivation.  For a global fact, use the same zero-based index in
+`payload.provenance.facts` to find the source label and referenced dictionaries.
+
+The standalone kernel checks the embedded derivation, manifest digest, and dictionary references.  A
+checksum alone cannot establish who authored a premise.  Use `verify --against` with
+`MODEL_TRUST_FILE` to compare the evidence with the locked sources and check dictionary publishers.
+Regenerate earlier dictionary certificates to include these source bindings.
+
 ## Lean 4
 
 ```sh

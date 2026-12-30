@@ -45,6 +45,7 @@ class _ModuleState(DomainResults):
     """
 
     path: Path | None
+    package_record: dict[str, Any]
     source: str
     graph_blocks: dict[str, Node]
     namespace_line: int

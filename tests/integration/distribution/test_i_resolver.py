@@ -525,6 +525,19 @@ class TestResolver(PackageWorkspace):
         assert 'PROVED' in cli_output('prove', source, '--certificate')
         certificate = source.with_suffix('.modelproof')
         proof = certificate.read_bytes()
+        payload = json.loads(proof)['payload']
+        evidence = payload['provenance']
+        modules = evidence['manifest']['modules']
+        records = json.loads(before)['packages']
+        assert (
+            modules['Classification']['package']['sha256']
+            == records['classification']['sha256']
+        )
+        first, second = payload['claims'][0]['steps']
+        assert first[:2] == ['Classification.mouse_mammal', [0]]
+        assert second[:2] == ['Classification.mammal_animal', [1]]
+        assert evidence['rules'][first[0]] == ['Rodents']
+        assert evidence['rules'][second[0]] == ['Fauna', 'Rodents']
         for folder in (rules, self.root / 'rodents', self.root / 'fauna'):
             folder.rename(self.root / f'away-{folder.name}')
         with patch.object(Resolver, 'candidates') as fetch:

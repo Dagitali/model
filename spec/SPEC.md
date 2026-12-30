@@ -120,6 +120,12 @@ Git commit when applicable.  A transitive `source = "project"` requirement MUST 
 project dependency with the same name and publisher.  All version constraints apply.  A resolver
 MUST reject conflicting sources and MUST NOT substitute another repository for a missing source.
 
+With a consumer trust policy, every dictionary MUST have an approved publisher, an allowed
+`license`, and nonempty `attribution`.  The consumer MUST verify the dictionary digest against an
+independent allowlist or require a valid Ed25519 signature over the raw digest bytes.  A signature
+requirement MUST NOT fall back to digest-only approval.  Package contents cannot grant publisher
+trust.  Dictionary verification MUST NOT run imported programs.
+
 - **Identity.** The case-sensitive term key is `namespace.symbol`.  The namespace defaults to the
   ontology name.  Keep both identifiers stable across spelling changes.  The default URI for a
   labeled term is `urn:model:namespace:symbol`.  A `base_uri` replaces the prefix.  Append `#`

@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import io
+import os
 import re
 import sys
 import tempfile
@@ -41,6 +42,7 @@ from .storage import folder as folder
 from .storage import read_lock as read_lock
 from .storage import safe as safe
 from .storage import write as write
+from .trust import verify_publishers
 
 if TYPE_CHECKING:
     from ..declarations import Module
@@ -49,7 +51,17 @@ if TYPE_CHECKING:
 # SECTION: CONSTANTS
 
 
-COMMANDS = ('init', 'lock', 'sync', 'tree', 'test', 'build', 'install', 'docs')
+COMMANDS = (
+    'verify-dictionaries',
+    'init',
+    'lock',
+    'sync',
+    'tree',
+    'test',
+    'build',
+    'install',
+    'docs',
+)
 
 
 # !SECTION
@@ -111,6 +123,10 @@ class Project:
         packages : dict
             Dependencies available to the project.
         """
+        policy = os.environ.get('MODEL_TRUST_FILE')
+        self.verification = (
+            verify_publishers(packages, Path(policy)) if policy is not None else {}
+        )
         self.root = root
         self.main = main
         self.packages = packages
@@ -396,17 +412,10 @@ def install(
         not target.exists() and not target.is_symlink(),
         'install target already exists',
     )
-    files = read_archive(archive, expected)
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=target.parent) as temp:
         root = Path(temp) / 'project'
-        for key, content in files.items():
-            write(root, key, content)
-        project = installed(root)
-        require(
-            files.keys() == {k for k, _ in project.files()},
-            'unexpected package contents',
-        )
+        project = unpack(archive, root, expected)
         project.check()
         root.rename(target)
     print('Installed', target)
@@ -537,6 +546,39 @@ def sync(
         if update:
             write(root, *lock)
     return installed(root)
+
+
+def unpack(
+    archive: Path,
+    root: Path,
+    expected: str | None = None,
+) -> Project:
+    """
+    Inspect a package in an isolated directory without running its program.
+
+    Parameters
+    ----------
+    archive : Path
+        Package archive.
+    root : Path
+        Fresh temporary extraction directory.
+    expected : str, optional
+        Expected digest of the complete archive.
+
+    Returns
+    -------
+    Project
+        Checked package inventory and locked snapshots.
+    """
+    files = read_archive(archive, expected)
+    for key, content in files.items():
+        write(root, key, content)
+    project = installed(root)
+    require(
+        files.keys() == {k for k, _ in project.files()},
+        'unexpected package contents',
+    )
+    return project
 
 
 # !SECTION
@@ -701,17 +743,24 @@ def command(
     if action == 'install':
         cli.add_argument('archive', type=Path)
         cli.add_argument('--target', type=Path, required=True)
+    else:
+        cli.add_argument('directory', nargs='?', type=Path, default=Path.cwd())
+    if action in ('install', 'verify-dictionaries'):
         cli.add_argument(
             '--sha256',
             metavar='HEX',
             help='require the archive SHA-256 digest to match 64 hexadecimal digits',
         )
-    else:
-        cli.add_argument('directory', nargs='?', type=Path, default=Path.cwd())
     if action == 'init':
         cli.add_argument(
             '--name',
             help='package name (defaults to the directory name in lowercase)',
+        )
+    if action == 'verify-dictionaries':
+        cli.add_argument(
+            '--trust',
+            type=Path,
+            help='independent publisher policy TOML file',
         )
     if action in ('sync', 'lock'):
         cli.add_argument(
@@ -763,6 +812,24 @@ def command(
             )
             project = sync(root, update, a.offline)
             print('Verified', len(project.packages), 'package(s)')
+        elif action == 'verify-dictionaries':
+            require(a.sha256 is None or root.is_file(), '--sha256 requires an archive')
+            with tempfile.TemporaryDirectory() as temp:
+                project = (
+                    unpack(root, Path(temp) / 'project', a.sha256)
+                    if root.is_file()
+                    else installed(root)
+                )
+                require(project.dictionaries, 'no dictionaries in locked project')
+                methods = project.verification
+                if a.trust is not None:
+                    methods = verify_publishers(project.packages, a.trust)
+                require(methods, 'supply --trust or set MODEL_TRUST_FILE')
+                for name, method in methods.items():
+                    p = project.packages[name]
+                    print(
+                        f'VERIFIED {name} {p.version} {p.namespace} {p.publisher} {method} {p.digest} {p.license} {p.attribution}',
+                    )
         else:
             project = installed(root)
             if action == 'build':

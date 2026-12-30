@@ -11,7 +11,7 @@ from argparse import Namespace
 from pathlib import Path
 from typing import Any, TypedDict
 
-from .kernel import digest, replay, require
+from .kernel import dictionary_refs, digest, replay, require
 from .logic.horn import Atom, Program, Rule, close, predicate_index, trace
 from .provenance import manifest as manifest
 from .syntax import SOURCE_VERSION as SOURCE_VERSION
@@ -183,12 +183,36 @@ def horn_payload(
             name, given, goal = f'goal_{len(claims) + 1}', (), cmd[1]
         claims.append(_Claim(name=name, given=given, goal=goal, steps=[]))
     require(claims, 'no proof obligations')
-    return dict(
+    payload: dict[str, Any] = dict(
         lock=digest(lock),
         facts=sorted(facts),
         rules={r.name: [r.body, r.head] for r in rules},
         claims=claims,
     )
+    namespaces = {
+        ns
+        for ns, module in lock['modules'].items()
+        if module.get('package', {}).get('kind') == 'dictionary'
+    }
+    if namespaces:
+        payload['provenance'] = {
+            'manifest': lock,
+            'facts': [
+                dict(
+                    premise=facts[atom],
+                    dictionaries=dictionary_refs([list(atom)], namespaces),
+                )
+                for atom in sorted(facts)
+            ],
+            'rules': {
+                rule.name: dictionary_refs(
+                    [list(a) for a in (*rule.body, rule.head)],
+                    namespaces,
+                )
+                for rule in rules
+            },
+        }
+    return payload
 
 
 def pack(

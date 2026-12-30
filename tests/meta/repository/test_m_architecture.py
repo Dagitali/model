@@ -44,6 +44,7 @@ DOMAINS = {
         'packages': 'Project',
         'resolver': 'Resolver',
         'storage': 'read_lock',
+        'trust': 'verify_publishers',
     },
     'editor': {
         'document': 'Doc',
@@ -205,6 +206,7 @@ def check_boundaries(root: Path) -> None:
     for source, forbidden in (
         ('distribution.resolver', {'distribution.storage', 'distribution.packages'}),
         ('distribution.storage', {'distribution.packages'}),
+        ('distribution.trust', {'distribution.packages'}),
         ('ontology.standard_library', {'ontology.identity', 'ontology.vocabulary'}),
         (
             'editor.positions',
