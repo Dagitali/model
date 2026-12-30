@@ -107,11 +107,13 @@ options produces indented blocks.
 
 ### Ontology Dictionaries
 
-A dictionary is a declaration-only MODEL file supplied as `--vocab`.  It MUST contain at least one
-localized vocabulary entry.  It MAY declare flat classes, individuals, attributes, relations, and
-fixed-arity predicates.  The loader MUST reject imports, class hierarchies, facts, rules, axioms,
-and other executable or assertion sections.  An ordinary ontology may combine vocabulary with
-premises, but such a file cannot serve as a dictionary.
+A dictionary is a declaration-only MODEL file.  It can be supplied as `--vocab` or as the entry of a
+package with `kind = "dictionary"`, a publisher ID, and no dependencies.  A project MUST resolve and
+validate imported dictionaries before inference.  A dictionary MUST contain at least one localized
+vocabulary entry.  It MAY declare flat classes, individuals, attributes, relations, and fixed-arity
+predicates.  The loader MUST reject imports, class hierarchies, facts, rules, axioms, and other
+executable or assertion sections.  An ordinary ontology may combine vocabulary with premises, but
+such a file cannot serve as a dictionary.
 
 - **Identity.** The case-sensitive term key is `namespace.symbol`.  The namespace defaults to the
   ontology name.  Keep both identifiers stable across spelling changes.  The default URI for a

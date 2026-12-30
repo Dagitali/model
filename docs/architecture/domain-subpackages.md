@@ -160,7 +160,7 @@ files require separate checks.
 
 | Existing import | Example name | Imports | Imported by |
 | --- | --- | --- | --- |
-| `modellang_core.distribution.packages` | `Project` | `execution`, `horn`, `kernel`, `ontology`, `resolver`, `storage`, `syntax`, `validation` | `cli`, `editor.document`, `editor.workspace`, `module_loading` |
+| `modellang_core.distribution.packages` | `Project` | `declarations`, `execution`, `horn`, `kernel`, `ontology`, `resolver`, `standard_library`, `storage`, `syntax`, `validation`, `vocabulary` | `cli`, `editor.document`, `editor.workspace`, `module_loading` |
 | `modellang_core.distribution.resolver` | `Resolver` | `kernel`, `module_syntax` | `packages`, `storage` |
 | `modellang_core.distribution.storage` | `read_lock` | `kernel`, `resolver` | `packages` |
 | `modellang_core.editor.document` | `Doc` | `certificates`, `diagnostics`, `distribution.packages`, `editor.positions`, `execution`, `lexical`, `module_loading`, `ontology`, `standard_library`, `presentation`, `syntax`, `validation` | `server`, `workbench`, `workspace` |
@@ -208,8 +208,8 @@ files require separate checks.
 | `modellang_core.natural_language.time` | `compile_time` | `lexical`, `source_syntax`, `syntax`, `temporal` | Package exports, `cli`, `passages` |
 | `modellang_core.natural_language.translation` | `compile_text` | `declarations`, `diagnostics`, `horn`, `lexical`, `lexicon`, `prover`, `semantics`, `source_syntax`, `syntax`, `validation`, `vocabulary` | Package exports, `cli`, `natural_language.concepts` |
 | `modellang_core.ontology.identity` | `align` | `declarations`, `diagnostics`, `horn`, `lexical`, `modules`, `syntax` | `exchange`, `modules` |
-| `modellang_core.ontology.standard_library` | `search` | `lexical`, `ontology`, `source_syntax` | `cli`, `editor.document`, `editor.workspace`, `module_loading`, `repl`, `vocabulary` |
-| `modellang_core.ontology.vocabulary` | `validate_dictionary` | `declarations`, `diagnostics`, `lexical`, `ontology`, `source_syntax`, `standard_library`, `syntax` | `declarations`, `discourse`, `editor.workspace`, `lexicon`, `semantics`, `translation` |
+| `modellang_core.ontology.standard_library` | `search` | `lexical`, `ontology`, `source_syntax` | `cli`, `distribution.packages`, `editor.document`, `editor.workspace`, `module_loading`, `repl`, `vocabulary` |
+| `modellang_core.ontology.vocabulary` | `validate_dictionary` | `declarations`, `diagnostics`, `lexical`, `ontology`, `source_syntax`, `standard_library`, `syntax` | `declarations`, `discourse`, `distribution.packages`, `editor.workspace`, `lexicon`, `semantics`, `translation` |
 | `modellang_core.science.physics` | `SYMBOLS` | `commands`, `si`, `syntax` | `declarations`, `repl`, `syntax` |
 | `modellang_core.science.chemistry` | `ELEMENTS` | `commands`, `lexical`, `modules`, `ontology`, `si`, `source_syntax` | `declarations`, `repl` |
 | `modellang_core.science.astronomy` | `BODIES` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `ontology`, `si`, `syntax`, `validation` | `declarations` |

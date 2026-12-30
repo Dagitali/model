@@ -19,6 +19,9 @@ installs an ontology project for use with those tools.
 - [Try the Three-Package Lesson](#try-the-three-package-lesson)
 - [Start a Project](#start-a-project)
 - [Document Entry Requests](#document-entry-requests)
+- [Distribute Ontology Dictionaries](#distribute-ontology-dictionaries)
+  - [Publish a Dictionary](#publish-a-dictionary)
+  - [Choose Sources and Replay Offline](#choose-sources-and-replay-offline)
 - [Sources and Version Constraints](#sources-and-version-constraints)
 - [Commands and Workflow](#commands-and-workflow)
 - [Integrity and Distribution](#integrity-and-distribution)
@@ -158,6 +161,77 @@ For scoped proofs the guide includes the context or world.  It also identifies m
 counterfactual scenarios, interval comparisons, Bayesian inference targets, and induction proofs.
 Use `model test` to see the results.
 
+## Distribute Ontology Dictionaries
+
+The [Field Club dictionary] names mice and mammals.  The [Nature Museum dictionary] names animals.
+Each publisher can maintain its own repository.  The [Jerry project] imports both dictionaries and
+supplies the instance and the two rules that prove Jerry is an animal.  Neither publisher supplies a
+premise.
+
+Run these commands from the repository root.  The example uses sibling directories so the initial
+sync works offline.  The proof and lookup commands read the locked snapshots.
+
+```sh
+uv run model sync projects/jerry --frozen --offline
+uv run model dictionary --project projects/jerry --define mice --json
+uv run model dictionary --project projects/jerry --module pkg.fauna animal
+uv run model prove projects/jerry/src/main.model --certificate
+uv run model verify projects/jerry/src/main.modelproof --against projects/jerry/src/main.model
+```
+
+The first lookup returns `Rodents.Mouse`, its original declaration, localized forms, and
+attribution.  Search covers the project itself if it is a dictionary and its direct dictionary
+dependencies.  Use `--define Rodents.Mouse` or restrict the module when a spelling is ambiguous.
+Without `--project`, discovery searches the bundled standard library.
+
+### Publish a Dictionary
+
+Use a standalone `src/main.model` containing declarations and localized vocabulary.  Add
+`kind = "dictionary"` and a `publisher` ID to the usual name and version in `[package]`.  Publisher
+IDs follow package naming rules.  Start with a lowercase ASCII letter and use up to 63 lowercase
+letters, digits, underscores, or hyphens in total.  Dictionaries cannot declare dependencies, import
+modules, or supply facts or rules.  Run `model lock` after editing a package.
+
+```sh
+uv run model sync projects/rodents --frozen --offline
+uv run model build projects/rodents
+```
+
+Share the resulting `projects/rodents/dist/rodents-1.0.0.modelpkg` or tag the package repository at
+`v1.0.0`.  A publisher ID records the author's claim.  Verify the source and any independently
+provided digest before trusting a package.
+
+### Choose Sources and Replay Offline
+
+Declare each source explicitly in the consumer's `[dependencies]`.  To use the archive instead of
+the directory, replace the rodents entry in `projects/jerry/model.toml` with this line.
+
+```toml
+rodents = { archive = "../rodents/dist/rodents-1.0.0.modelpkg", version = "^1.0.0", publisher = "field-club" }
+```
+
+Use `path` for a local directory, `archive` for a standalone dictionary package, or `git` for a
+tagged repository.  For example, two publishers could give you these independent locations.  Replace
+the illustrative URLs with the actual repository URLs.
+
+```toml
+[dependencies]
+rodents = { git = "https://public.example/club/rodents.git", version = "^1.0.0", publisher = "field-club" }
+fauna = { git = "https://private.example/museum/fauna.git", version = "^1.0.0", publisher = "nature-museum" }
+```
+
+Public and private repositories use the same HTTPS syntax.  Configure noninteractive access through
+Git's credential helper for private sources.  Keep secrets out of URLs and manifests.  MODEL does
+not search registries or fall back to another publisher.  An optional `publisher` constraint
+requires a dictionary with that ID.
+
+After changing sources, run `uv run model lock projects/jerry` while the sources are available.
+Review the selected versions, publishers, content digests, and Git commits in `model.lock`.  Keep
+the snapshots under `.model/packages/` for offline replay.  A lock alone cannot restore missing
+remote contents offline.  To transfer the entire project, build and install its `.modelpkg` in a
+fresh directory.  The archive includes both dictionaries, so share it only with recipients
+authorized to receive all of its contents.
+
 ## Sources and Version Constraints
 
 Each dependency has a version string and one source key.  Local paths resolve from the declaring
@@ -266,5 +340,8 @@ uv run model install projects/lesson/dist/lesson-1.0.0.modelpkg \
 [forecast ontology]: ../../examples/reasoning.model
 [portable package]: ../../projects/artifacts/lesson-1.0.0.modelpkg
 [generated documentation]: ../../projects/artifacts/ontology.md
+[Nature Museum dictionary]: ../../projects/fauna/src/main.model
+[Jerry project]: ../../projects/jerry/src/main.model
 [lock]: ../../projects/lesson/model.lock
 [manifest]: ../../projects/lesson/model.toml
+[Field Club dictionary]: ../../projects/rodents/src/main.model
