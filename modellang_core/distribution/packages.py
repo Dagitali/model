@@ -196,6 +196,10 @@ class Project:
 
         visit(main.name, [])
         require(seen == set(packages), 'unreachable packages in lock')
+        if len(self.dictionaries) > 1:
+            from ..ontology.identity import identifiers
+
+            identifiers([module for _, module in self.dictionaries.values()])
 
     def check(self: Self) -> Program:
         """

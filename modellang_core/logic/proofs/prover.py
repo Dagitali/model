@@ -63,6 +63,7 @@ class Prover:
         self.solver.set(timeout=5000)
         self.obj = z3.DeclareSort('Individual')
         self.names: dict[str, str] = {}
+        self.origins: dict[str, str] = {}
         self.premises: list[z3.BoolRef] = []
         # Linked programs carry schema metadata beyond the plain Horn mapping.
         facts = cast('Facts', facts)
@@ -117,10 +118,11 @@ class Prover:
                     'signature ' + name,
                     z3.ForAll(args, z3.Implies(pred(*args), z3.And(*requirements))),
                 )
+        locations = getattr(facts, 'premise_locations', {})
         for a, label in facts.items():
-            self.add(label + ' ' + render(a), self.atom(a, {}))
+            self.add(label + ' ' + render(a), self.atom(a, {}), locations.get(label))
         for r in rules:
-            self.add('rule ' + r.name, self.rule(r))
+            self.add('rule ' + r.name, self.rule(r), locations.get(r.name))
         self.numerals = {v for a in facts for v in a if v.isdecimal()}
         for r in rules:
             self.numerals.update(
@@ -132,7 +134,7 @@ class Prover:
         for kind, name, tree in facts.schema['formulas']:
             expr = self.formula(tree, {})
             if kind in ('axiom', 'definition'):
-                self.add(kind + ' ' + name, expr)
+                self.add(kind + ' ' + name, expr, locations.get(name))
             else:
                 self.goals.append((kind, name, expr))
                 self.trees[name] = tree
@@ -331,6 +333,7 @@ class Prover:
         self: Self,
         label: str,
         expr: z3.BoolRef,
+        origin: str | None = None,
     ) -> None:
         """
         Assert a premise with a label for proof explanations.
@@ -341,9 +344,12 @@ class Prover:
             Name used to identify the statement in reports.
         expr : z3.ExprRef
             Solver expression for the current obligation.
+        origin : str, optional
+            Source location for conflict diagnostics.
         """
         key = f'track_{len(self.names)}'
         self.names[key] = label
+        self.origins[key] = f'{label} at {origin}' if origin else label
         self.premises.append(expr)
         self.solver.assert_and_track(expr, key)
 
@@ -414,11 +420,38 @@ class Prover:
         """
         result = self.solver.check()
         if result == self.z.unsat:
-            raise ValueError('inconsistent premises: ' + self.support())
+            support = core_labels(self.solver, self.origins)
+            raise ValueError('inconsistent premises: ' + ', '.join(support))
         if result == self.z.unknown:
             raise ValueError(
                 'premise consistency inconclusive: ' + self.solver.reason_unknown(),
             )
+
+    def class_conflicts(self: Self) -> list[str]:
+        """
+        Test whether a consistent theory permits each class to have a member.
+
+        Returns
+        -------
+        list of str
+            Forced emptiness with supporting premises, or an inconclusive
+            diagnostic if the solver cannot decide a membership probe.
+        """
+        messages = []
+        for name, predicate in sorted(self.classes.items()):
+            with self.solver:
+                self.solver.add(predicate(self.z.FreshConst(self.obj)))
+                result = self.solver.check()
+                if result == self.z.unsat:
+                    support = ', '.join(core_labels(self.solver, self.origins))
+                    messages.append(f'EMPTY {name}: {support}')
+                elif result == self.z.unknown:
+                    messages.append(
+                        f'INCONCLUSIVE checking {name} for emptiness: '
+                        f'{self.solver.reason_unknown()}',
+                    )
+                    break
+        return messages
 
     def query(
         self: Self,

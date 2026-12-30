@@ -73,7 +73,7 @@ class Facts(dict[Atom, str], DomainResults):
     scripts: dict[str, list[str]]
     slots: dict[str, tuple[str, str]]
     fixed: list[tuple[str, str, str]]
-    exclusions: list[tuple[str, str]]
+    exclusions: list[tuple[str, str, int]]
     has_biology: bool
     math_values: dict[str, Any]
     temporal_results: list[tuple[str, str, list[str]]]
@@ -84,6 +84,8 @@ class Facts(dict[Atom, str], DomainResults):
         super().__init__()
         self.declared: set[str] = set()
         self.class_lines: dict[str, int] = {}
+        self.premise_lines: dict[str, int] = {}
+        self.premise_locations: dict[str, str] = {}
 
 
 class Selection(tuple[tuple[str, ...], tuple[Atom, ...]]):
@@ -277,6 +279,7 @@ def compile_native(
         if theorem:
             commands.append(('theorem', r))
         else:
+            facts.premise_lines[label] = n.line
             rules.append(r)
 
     def fact(
@@ -296,6 +299,7 @@ def compile_native(
     def inheritance(
         child: str,
         parent: str,
+        line: int | None = None,
     ) -> None:
         """
         Record a subclass relationship.
@@ -306,11 +310,15 @@ def compile_native(
             Name of the subclass.
         parent : str
             Name of the enclosing class.
+        line : int, optional
+            Source row for the validated relationship in conflict reports.
         """
         n.check(re.fullmatch(REF, child) and re.fullmatch(REF, parent), 'invalid class')
         label = f'is_a({child},{parent})'
         if label not in labels:
             clause(label, (('isa', '?x', child),), ('isa', '?x', parent))
+            if line is not None:
+                facts.premise_lines[label] = line
 
     def named(
         label: str,
@@ -435,7 +443,7 @@ def compile_native(
                     row = fields(n.leaf())
                     n.check(len(row) == len(cols) and all(row), 'invalid table row')
                     if section == 'is_a':
-                        inheritance(*row)
+                        inheritance(row[0], row[1])
                     elif section in ('instances', 'facts'):
                         fact(parse_atom(f'{row[0]} is a {row[1]}'))
                     elif section in ('rules', 'theorems'):
@@ -467,11 +475,11 @@ def compile_native(
                     else:
                         commands.append(('prove', a))
             elif section in ('instances', 'is_a'):
-                for key, val, _n in block.mapping():
+                for key, val, row_node in block.mapping():
                     grouped = val.startswith('[') and val.endswith(']')
                     for item in fields(val[1:-1]) if grouped else [val]:
                         if section == 'is_a':
-                            inheritance(key, item)
+                            inheritance(key, item, row_node.line)
                         else:
                             x, cls = (item, key) if grouped else (key, item)
                             fact(parse_atom(f'{x} is a {cls}'))
@@ -664,7 +672,7 @@ def serialize(
         Native MODEL source.
     """
     name, facts, rules, commands = program
-    if hasattr(facts, 'module'):
+    if isinstance(facts, Facts) and hasattr(facts, 'module'):
         return facts.module.format(table)
     out = [f'ontology: {name}']
     if implicit:

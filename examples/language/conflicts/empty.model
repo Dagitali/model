@@ -1,0 +1,6 @@
+ontology: Combined
+version: 1
+imports:
+  t: terms.model
+  positive: inclusion.model
+  negative: exclusion.model

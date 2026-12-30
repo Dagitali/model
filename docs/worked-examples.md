@@ -706,7 +706,7 @@ uv run --group test python -m pytest -v
 | `model dictionary [QUERY] [--module std.NAME] [--json]` | Search standard terms by name or label. Omit the query to list entries. |
 | `model dictionary --define NAME [--module std.NAME] [--json]` | Show one declaration and its source location. A missing or ambiguous name exits with status 2. |
 | `model dictionary --project DIR [QUERY] [--module pkg.NAME] [--define] [--json]` | Search locked dictionary labels, aliases, and inflections offline. Use `--define` for a single exact match. |
-| `model check FILE` | Check the snapshot and premise consistency without attempting requested proofs. |
+| `model check FILE` | Check premise consistency and report classes forced to be empty without attempting requested proofs. |
 | `model lint FILE [--json]` | Parse, link, and check declarations. Report the first input error or all entry-file style warnings. Does not run solver checks. Finite calculations may be evaluated during compilation. |
 | `model format FILE [--table]` | Emit normalized source to stdout. Use a different output filename. |
 | `model ir FILE` | Print the linked intermediate representation as JSON. |

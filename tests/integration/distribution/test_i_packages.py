@@ -34,6 +34,40 @@ class TestPackages(PackageWorkspace):
         cli_output('docs', self.app)
         return (self.app / 'dist/ontology.md').read_text(encoding='utf8')
 
+    def test_conflicting_assumptions(self: Self) -> None:
+        """Leave the previous lock intact when a witness breaks consistency."""
+        app = self.root / 'jerry'
+        source = app / 'src/main.model'
+        cli_output('lock', app, '--offline')
+        lock = app / 'model.lock'
+        before = lock.read_bytes()
+        with source.open('a', encoding='utf8') as stream:
+            stream.write(
+                'axioms:\n  exclusion: forall ?x. r.Mouse(?x) implies not r.Mammal(?x)\n',
+            )
+        error = cli_error('lock', app, '--offline')
+        assert 'Lesson.mouse_mammal' in error and 'Lesson.exclusion' in error
+        assert lock.read_bytes() == before
+
+    def test_conflicting_dictionaries(self: Self) -> None:
+        """Reject conflicting term kinds even in unused dependencies."""
+        app = self.root / 'jerry'
+        (app / 'src/main.model').write_text(
+            'ontology: Client\nversion: 1\n',
+            encoding='utf8',
+        )
+        source = self.root / 'fauna/src/main.model'
+        text = source.read_text(encoding='utf8').replace('classes:', 'individuals:')
+        source.write_text(
+            text + 'uris:\n  Animal: urn:model:Rodents:Mouse\n',
+            encoding='utf8',
+        )
+        error = cli_error('lock', app, '--offline')
+        assert 'incompatible signatures' in error
+        assert 'Fauna.Animal' in error and 'Rodents.Mouse' in error
+        assert not (app / 'model.lock').exists()
+        assert not (app / '.model').exists()
+
     def test_diamond(self: Self) -> None:
         """Resolve a diamond dependency graph."""
         cli_output('lock', self.app)
