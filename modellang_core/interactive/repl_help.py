@@ -28,6 +28,8 @@ COMMANDS = """:help [TOPIC]  list commands or explain a topic, e.g. :help retrac
 :help negation  explain negative facts and proof outcomes
 :help english  show examples of controlled English
 :help dictionaries  distinguish terms from different dictionaries
+:dictionary TEXT  search standard names and labels
+:define NAME  show a standard declaration and its location
 :term NAME  look up a term without asserting a fact
 :context  show subjects and aliases
 :alias PHRASE = ClassName  add a session synonym, e.g. :alias quadrangle = Quadrilateral
@@ -66,7 +68,9 @@ COMMANDS = """:help [TOPIC]  list commands or explain a topic, e.g. :help retrac
 :quit  exit without automatic saving"""
 
 TOPICS = {
-    'dictionaries': """:load examples/language/cells/workspace.model
+    'dictionaries': """:dictionary square
+:define StdGeometry.Square
+:load examples/language/cells/workspace.model
 :term Cell
 :choose 2
 Sample is a Biology.Cell.

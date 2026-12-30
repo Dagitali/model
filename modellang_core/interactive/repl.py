@@ -417,6 +417,22 @@ class Repl:
             )
             self.sentence(original, bindings | {slot: selected})
             return None
+        if op in {':dictionary', ':define'}:
+            from ..standard_library import STD, search
+
+            require(arg, f'Use {op} NAME')
+            alias, dot, symbol = arg.partition('.')
+            if dot and '.' not in symbol:
+                owner = getattr(self.snapshot.program[1], 'module', None)
+                dependency = owner.imports.get(alias) if owner else None
+                if dependency and dependency.path and dependency.path.parent == STD:
+                    arg = f'{dependency.namespace}.{symbol}'
+            matches = search(arg, define=op == ':define')
+            for term in matches:
+                print(term.describe() if op == ':define' else term.summary())
+            if not matches:
+                print('No matching standard terms.')
+            return None
         if op == ':term':
             require(arg, 'Use :term NAME')
             self.sentence(':term ' + arg)
