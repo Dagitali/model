@@ -19,6 +19,7 @@ import pytest
 
 from modellang_core.module_syntax import SECTION_LEVELS
 from modellang_core.server import receive
+from modellang_core.standard_library import STD
 from tests import EXAMPLES, ROOT
 from tests.support.cli import cli_output
 from tests.support.editor import EditorSuite, frame
@@ -392,6 +393,25 @@ class TestEditor(EditorSuite):
         items = self.request('completion', 0, 0)
         names = {item['label'] for item in items}
         assert set.union(*SECTION_LEVELS.values()) <= names
+
+    def test_standard_dictionary(self: Self) -> None:
+        """Complete imported classes and navigate implicit individuals."""
+        source = IMPORT.replace('lib.model', 'std.si')
+        self.change(source + '\ninstances:\n  S: Base')
+        options = self.request('completion', 5, 9)
+        assert 'g.BaseUnit' in {opt['label'] for opt in options}
+        self.change(source + '\nproofs:\n  - g.Meter is_a g.Unit')
+        target = self.request('definition', 5, 7)
+        path = STD / 'si.model'
+        assert target['uri'] == path.as_uri()
+        row = target['range']['start']['line']
+        assert (
+            path.read_text(encoding='utf8')
+            .splitlines()[row]
+            .strip()
+            .startswith('- Meter is_a BaseUnit')
+        )
+        assert self.request('prepareRename', 5, 7) is None
 
     def test_std(self: Self) -> None:
         """Protect standard library definitions."""
