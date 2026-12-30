@@ -1,0 +1,10 @@
+ontology: Terms
+version: 1
+classes:
+  - X
+  - Y
+vocabulary:
+  X:
+    en: square
+  Y:
+    en: circle
