@@ -93,7 +93,8 @@ package with only an initializer.
 
 Shared [SI conversions] and [element data] remain at the package root.  The [standard ontologies]
 live in `modellang_core/stdlib/`.  The [standard vocabulary] lists their import names and
-namespaces.
+namespaces.  `modellang_core/standard_library.py` derives searchable terms and definition locations
+from those files.  Run `model dictionary --module std.geometry` to inspect one module.
 
 ## Invocation
 

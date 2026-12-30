@@ -187,6 +187,27 @@ new ontology.  Keep the original dictionary for its identifiers, attribution, an
 Decoding renders statements and questions and rejects unsupported formulas, queries, imports, and
 computations.
 
+You can search the bundled ontologies without loading them into a workspace.
+
+```sh
+model dictionary square
+model dictionary --define StdGeometry.Square
+model dictionary --module std.algebra --define square --json
+model dictionary "cardiac muscle"
+```
+
+The first search finds both the geometry class and the algebra function.  An exact lookup of
+`square` asks for a choice.  Qualify the name or restrict the module to see one declaration.  Search
+ignores case and matches parts of identifiers and labels.  For definitions, an exact qualified ID
+takes precedence so `StdCategory.Identity` (class) and `StdCategory.identity` (relation) lead to
+different lines.  Spaces in generated labels separate words in names such as `CardiacMuscleCell` and
+`part_of`.  Omit the search text to list all terms.  Add `--json` for an array with the namespace,
+symbol, kind, section, source path, one-based line, and declaration text.  An empty search result is
+valid.  A missing or ambiguous definition exits with status 2.
+
+These views come from the bundled source files.  An import still loads the module's rules and facts.
+The declaration-only restriction for custom `--vocab` files remains in effect.
+
 ## Validation and Review
 
 The encoder parses and links generated MODEL, checks types, replays Horn inferences, checks

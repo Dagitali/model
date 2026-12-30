@@ -20,6 +20,7 @@ from .diagnostics import error, lint
 from .execution import report
 from .lexical import ID
 from .module_loading import BUFFERS
+from .standard_library import STD, standard_terms
 from .syntax import document_level, parse
 from .validation import Prepared, prepare
 from .vocabulary import dictionary_terms, validate_dictionary
@@ -27,7 +28,6 @@ from .vocabulary import dictionary_terms, validate_dictionary
 # SECTION: CONSTANTS
 
 
-STD = Path(__file__).parent.resolve() / 'stdlib'
 SECTIONS = """
 ontology version declarations namespace imports classes individuals propositions predicates
 attributes relations is_a has_a properties instances instance_of facts rules
@@ -416,6 +416,22 @@ class Doc:
                 ) and s[t.end() :].startswith(':'):
                     continue
                 self.tokens.append((t[1], t[2], i, t.start(2), t.end(2)))
+
+        if path.parent == STD:
+            try:
+                terms = standard_terms(path, text)
+            except ValueError:
+                return  # Keep the partial symbol index for incomplete buffers.
+            for term in terms:
+                if term.section == 'facts':
+                    row = term.line - 1
+                    start = self.lines[row].index(term.symbol)
+                    self.symbols[term.symbol] = (
+                        'individuals',
+                        row,
+                        start,
+                        start + len(term.symbol),
+                    )
 
     def can_rename(
         self: Self,
@@ -962,7 +978,8 @@ class Workspace:
             Qualified replacements mapped to matching English spellings.
         """
         dictionaries = {}
-        for alias, rel in doc.imports.items():
+        matches: dict[str, str] = {}
+        for alias, rel in sorted(doc.imports.items()):
             target = doc.target(alias)
             if target is None:
                 continue
@@ -973,12 +990,18 @@ class Workspace:
                     text = target.read_text(encoding='utf8')
                 else:
                     continue
+                if target.parent == STD:
+                    for term in standard_terms(target, text):
+                        if term.kind == 'class' and term.symbol.casefold().startswith(
+                            prefix.casefold(),
+                        ):
+                            matches[f'{alias}.{term.symbol}'] = term.symbol
+                    continue
                 if 'vocabulary' not in text:
                     continue
                 dictionaries[alias] = validate_dictionary(text, target)
             except (OSError, ValueError, RecursionError):
                 continue  # Import diagnostics remain available while editing.
-        matches: dict[str, str] = {}
         for kind, word, reference in dictionary_terms(dictionaries):
             if (
                 kind == 'class'

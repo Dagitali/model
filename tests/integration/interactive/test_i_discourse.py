@@ -108,6 +108,28 @@ class TestDiscourse(ReplSuite):
         self.send('Jerry is a mouse.')
         assert 'UNKNOWN' in self.send('Is Jerry small?')
 
+    def test_dictionary_qualified_case(self: Self) -> None:
+        """Distinguish the Identity class from the identity relation."""
+        self.shell = Repl(EXAMPLES / 'math/category.model')
+        assert self.send(':term cat.Identity').strip() == 'class cat.Identity'
+        assert self.send(':term cat.identity').strip() == 'predicate cat.identity'
+        assert 'StdCategory.Identity (class' in self.send(':define cat.Identity')
+        assert 'StdCategory.identity (predicate' in self.send(':define cat.identity')
+
+    def test_dictionary_standard(self: Self) -> None:
+        """Search without imports and resolve only directly imported names."""
+        before = self.shell.source
+        matches = self.send(':dictionary square')
+        assert 'StdGeometry.Square' in matches and 'StdAlgebra.square' in matches
+        self.assert_rejected(':define square', 'ambiguous standard term')
+        assert 'geometry.model:' in self.send(':define StdGeometry.Square')
+        assert self.shell.source == before
+        self.assert_rejected(':term StdGeometry.Square', 'Unknown dictionary term')
+        self.shell = Repl(EXAMPLES / 'standard.model')
+        assert self.send(':term geo.Square').strip() == 'class geo.Square'
+        assert self.send(':term alg.square').strip() == 'math alg.square'
+        assert self.send(':term natural number').strip() == 'class num.NaturalNumber'
+
     def test_eof(self: Self) -> None:
         """Handle end of input while resolving a reference."""
         source = 'Ada has mentor Eve.\nIs she a student?\n'

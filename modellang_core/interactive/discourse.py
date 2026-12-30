@@ -212,10 +212,20 @@ def resolve(
         term = text.removeprefix(':term ')
         matches = {
             (kind, symbol)
-            for kind in ('class', 'individual', 'predicate', 'formula predicate')
+            for kind in (
+                'class',
+                'individual',
+                'predicate',
+                'formula predicate',
+                'math',
+            )
             for symbol in words.get((kind, lookup(term, kind)), ())
         }
         require(matches, f'Unknown dictionary term {term!r}')
+        if '.' in term:
+            local = term.rpartition('.')[2]
+            exact = {item for item in matches if item[1].rpartition('.')[2] == local}
+            matches = exact or matches
         kind, symbol = choose(term, matches)
         return 'term', f'{kind} {symbol}', ()
 
@@ -462,12 +472,6 @@ def vocabulary(
             if dep.path != STANDARD:
                 continue
             words[('namespace', 'biology')] = {alias}
-            for cls, kind in dep.symbols.items():
-                if kind == 'class':
-                    for label in (cls, re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', cls)):
-                        words.setdefault(('class', label.casefold()), set()).add(
-                            alias + '.' + cls,
-                        )
             break
     return words
 
