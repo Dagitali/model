@@ -18,6 +18,7 @@ Maintainer Notes
 This archive lists releases and candidates newest first.  Use the [changelog] for a summary of
 changes and the versioned notes for compatibility, validation, and rollback guidance.
 
+- [0.5 Series](#05-series)
 - [0.4 Series](#04-series)
 - [0.3 Series](#03-series)
 - [0.2 Series](#02-series)
@@ -28,6 +29,12 @@ changes and the versioned notes for compatibility, validation, and rollback guid
   - [Release Operations](#release-operations)
 - [Maintaining the Archive](#maintaining-the-archive)
   - [Release Checklist](#release-checklist)
+
+## 0.5 Series
+
+- [MODEL v0.5.0] — 2026-12-30.  Added distributed ontology dictionaries, publisher verification, and
+  offline proof replay across independent sources.  Conflict reports distinguish empty classes from
+  inconsistent premises.  See [changes for v0.5.0].
 
 ## 0.4 Series
 
@@ -168,6 +175,7 @@ headings and order below.
 [changes for v0.4.0]: ../../CHANGELOG.md#040---2026-12-30
 [changes for v0.4.1]: ../../CHANGELOG.md#041---2026-12-30
 [changes for v0.4.2]: ../../CHANGELOG.md#042---2026-12-30
+[changes for v0.5.0]: ../../CHANGELOG.md#050---2026-12-30
 [Unreleased]: ../../CHANGELOG.md#unreleased
 [version boundaries]: ../../COMPATIBILITY.md#version-boundaries
 [release policy]: ../../CONTRIBUTING.md#release-policy
@@ -195,3 +203,4 @@ headings and order below.
 [MODEL v0.4.0]: v0.4.0.md
 [MODEL v0.4.1]: v0.4.1.md
 [MODEL v0.4.2]: v0.4.2.md
+[MODEL v0.5.0]: v0.5.0.md

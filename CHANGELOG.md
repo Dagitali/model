@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence, and rollb
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.5.0\] - 2026-12-30](#050---2026-12-30)
 - [\[0.4.2\] - 2026-12-30](#042---2026-12-30)
 - [\[0.4.1\] - 2026-12-30](#041---2026-12-30)
 - [\[0.4.0\] - 2026-12-30](#040---2026-12-30)
@@ -45,17 +46,11 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
-- Check term identities across locked dictionaries and report the source of each conflicting
-  assumption.  Distinguish classes that must be empty from inconsistent premises in `model check`.
+## [0.5.0] - 2026-12-30
 
-- Verify dictionary publishers, licenses, attribution, and optional required Ed25519 signatures
-  against an independent policy.  Trace Horn proof steps to package digests and source premises.
-- Pin dictionary sources alongside publishers, namespaces, versions, and digests.  Let rules
-  packages request the project's dictionary source and reject source changes during version
-  selection and frozen replay.
-- Distribute declaration-only ontology dictionaries through local directories, tagged Git
-  repositories, and standalone `.modelpkg` archives.  Search locked terms with
-  `model dictionary --project` and replay proofs offline using the resolved snapshots.
+[MODEL v0.5.0] — Added distributed ontology dictionaries, publisher verification, and offline proof
+replay across independent sources.  Conflict reports distinguish empty classes from inconsistent
+premises.
 
 ## [0.4.2] - 2026-12-30
 
@@ -424,4 +419,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.4.0]: docs/releases/v0.4.0.md
 [MODEL v0.4.1]: docs/releases/v0.4.1.md
 [MODEL v0.4.2]: docs/releases/v0.4.2.md
+[MODEL v0.5.0]: docs/releases/v0.5.0.md
 [tests overview]: tests/README.md
