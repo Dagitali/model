@@ -29,6 +29,38 @@ else:
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# Required repository-relative paths shared with the guide index check.
+GUIDES = (
+    'docs/distribution/README.md',
+    'docs/editor/README.md',
+    'docs/interactive/construction.md',
+    'docs/interactive/repl.md',
+    'docs/logic/README.md',
+    'docs/logic/agents.md',
+    'docs/logic/fuzzy.md',
+    'docs/logic/modal.md',
+    'docs/logic/proofs.md',
+    'docs/math/README.md',
+    'docs/math/algebra.md',
+    'docs/math/category.md',
+    'docs/math/induction.md',
+    'docs/math/information.md',
+    'docs/math/probability.md',
+    'docs/natural-language/README.md',
+    'docs/natural-language/advanced.md',
+    'docs/natural-language/semantics.md',
+    'docs/ontology/concepts.md',
+    'docs/science/README.md',
+    'docs/science/astronomy.md',
+    'docs/science/biology.md',
+    'docs/science/chemistry.md',
+    'docs/science/geology.md',
+    'docs/science/meteorology.md',
+    'docs/science/physics.md',
+    'docs/science/si.md',
+    'docs/tech/computer-science.md',
+)
+
 # Each fragment identifies a result, beyond a successful parse or exit.
 EXAMPLES = {
     'advanced/mathematics': 'PROVED theorem Example.goals_1',
@@ -266,7 +298,14 @@ def verify_payload(
                     and name not in paths
                 ):
                     raise ValueError(f'{artifact.name}: unexpected module {member}')
-        for name in [*sorted(paths | fixtures), 'pyproject.toml', 'uv.lock', *CLIENTS]:
+        for name in (
+            *sorted(paths | fixtures),
+            'docs/README.md',
+            *GUIDES,
+            'pyproject.toml',
+            'uv.lock',
+            *CLIENTS,
+        ):
             expected = (ROOT / name).read_bytes()
             if name in paths and (
                 wheel_counts[name] != 1 or whl.read(name) != expected
