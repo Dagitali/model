@@ -703,6 +703,7 @@ uv run --group test python -m pytest -v
 | `model truth-table FILE EXPRESSION [--max-rows N] [--json]` | List every assignment and classify a quoted propositional formula. The default limit is 1,024 rows. |
 | `model truth-table FILE EXPRESSION --analyze [--equivalent-to FORMULA]` | Check validity, satisfiability, and optional equivalence. Show a counterexample if the formulas disagree. |
 | `model truth-table FILE EXPRESSION [--cnf] [--dnf] [--max-terms N]` | Choose one or both normal forms. Each implies analysis and defaults to a limit of 256 clauses or terms per form. |
+| `model verify-dictionaries DIR_OR_ARCHIVE [--trust POLICY] [--sha256 HEX]` | Verify locked dictionaries offline using a policy from `--trust` or `MODEL_TRUST_FILE`. Use `--sha256` only with an archive. |
 | `model dictionary [QUERY] [--module std.NAME] [--json]` | Search standard terms by name or label. Omit the query to list entries. |
 | `model dictionary --define NAME [--module std.NAME] [--json]` | Show one declaration and its source location. A missing or ambiguous name exits with status 2. |
 | `model dictionary --project DIR [QUERY] [--module pkg.NAME] [--define] [--json]` | Search locked dictionary labels, aliases, and inflections offline. Use `--define` for a single exact match. |

@@ -49,6 +49,11 @@ Treat third-party projects, adapters, solver inputs, and editor workspaces as un
 dependencies before installation.  Run unfamiliar inputs with limited permissions and resource
 limits.
 
+For third-party dictionaries, obtain approved digests or publisher keys independently.  Keep your
+[dictionary policy] outside the project you are checking.  Set `MODEL_TRUST_FILE` before
+synchronizing dependencies or verifying a certificate against source.  A successful standalone
+replay checks the derivation under its embedded premises and leaves publisher identity unchecked.
+
 ## Maintenance and Disclosure
 
 Coordinate disclosure and mitigation with maintainers.  Follow the [community standards] when
@@ -61,5 +66,6 @@ reporting issues.  See [compatibility] for interface guarantees and the [release
 [community standards]: CONTRIBUTING.md#community-standards
 [release policy]: CONTRIBUTING.md#release-policy
 [support guide]: SUPPORT.md
+[dictionary policy]: docs/distribution/README.md#verify-dictionary-provenance
 [publication controls]: docs/publishing.md
 [private reporting form]: https://github.com/Dagitali/model/security/advisories/new

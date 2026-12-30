@@ -85,8 +85,9 @@ start with [Development](#development) and the [contributing guide].
 
 ## Release Status
 
-[MODEL v0.4.2] — 2026-12-30.  Organized 28 guides by Python subpackage and added a single index for
-finding them.  Release checks now verify each guide’s location and contents in the source archive.
+[MODEL v0.5.0] — 2026-12-30.  Added distributed ontology dictionaries, publisher verification, and
+offline proof replay across independent sources.  Conflict reports distinguish empty classes from
+inconsistent premises.
 
 MODEL is in Alpha.  The release badge identifies the release documented in this checkout.  Run
 `model --version` and select the matching entry in the [release notes archive] for exact
@@ -238,6 +239,7 @@ See the [command reference] for validation, conversion, diagnostics, and exit co
 | To change | Where to look |
 | --- | --- |
 | Syntax and validation for an ontology | Its `version` header and the [migration policy] |
+| Dictionary publishers and licenses | Set `MODEL_TRUST_FILE` to the path of your [dictionary trust policy]. |
 | An ontology project's dependencies | `model.toml` and the resolved versions in `model.lock`. See [Ontology packages]. |
 | The executable VS Code starts | `model.serverPath` in User Settings. See [VS Code setup]. |
 
@@ -373,6 +375,7 @@ discussions and report security concerns [privately].
 [change impact map]: docs/architecture/change-impact-map.md
 [coverage summaries]: docs/coverage-summaries.md
 [Ontology packages]: docs/distribution/README.md
+[dictionary trust policy]: docs/distribution/README.md#verify-dictionary-provenance
 [VS Code guide]: docs/editor/README.md
 [engineering guidance]: docs/engineering.md
 [file policies]: docs/file-policies.md
@@ -388,7 +391,7 @@ discussions and report security concerns [privately].
 [TestPyPI rehearsal]: docs/publishing.md#rehearse-on-testpypi
 [release contracts]: docs/release-contracts.md
 [release notes archive]: docs/releases/README.md
-[MODEL v0.4.2]: docs/releases/v0.4.2.md
+[MODEL v0.5.0]: docs/releases/v0.5.0.md
 [repository safety]: docs/repository-safety.md
 [scientific ontology previews]: docs/science/README.md
 [source inventory]: docs/source-inventory.md
@@ -406,6 +409,6 @@ discussions and report security concerns [privately].
 [PR gates badge]: https://img.shields.io/badge/PR%20Gates-workflow-2088FF.svg?logo=github
 [license badge]: https://img.shields.io/badge/license-MIT-green.svg
 [Python badge]: https://img.shields.io/badge/python-3.13%2B-blue.svg
-[release badge]: https://img.shields.io/badge/release-0.4.2-blue.svg
+[release badge]: https://img.shields.io/badge/release-0.5.0-blue.svg
 [language reference]: spec/SPEC.md
 [test layout]: tests/README.md

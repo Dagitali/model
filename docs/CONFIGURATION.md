@@ -44,6 +44,7 @@ In that file, `[profiles.guardrails]` corresponds to `[tool.popo.profiles.guardr
 | Resolved development environment | [uv.lock] and the quality group | `make setup` |
 | Ontology package and dependency requirements | [model.toml] | `model sync projects/lesson --frozen --offline` |
 | Resolved ontology dependencies | [model.lock] | After synchronization, run `model tree projects/lesson`. |
+| Dictionary publisher approvals | `MODEL_TRUST_FILE` points to a consumer-controlled [trust policy]. | After syncing the tutorial, run `model verify-dictionaries projects/jerry --trust projects/jerry/trust.toml`. |
 | VS Code command path | `model.serverPath` in the [extension settings] | Check the editor output and `model --version` |
 | Source policies and quality gates | [Makefile] and [guardrail guide] | `make check` |
 
@@ -207,6 +208,7 @@ link and style checks.
 [uv.lock]: ../uv.lock
 [quality environment]: REPOSITORY_TOOLS.md
 [the package guide]: distribution/README.md
+[trust policy]: distribution/README.md#verify-dictionary-provenance
 [file policies]: file-policies.md
 [Markdown discovery]: file-policies.md#markdown-discovery
 [guardrail guide]: guardrails.md

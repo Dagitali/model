@@ -57,6 +57,7 @@ These milestones track implementation.  See the [release record checklist] for p
 | 0.4.0 | Added ontology dictionaries with stable term IDs, multilingual labels, and conflict diagnostics.  Search standard terms and open their original declarations from the CLI or shell. | [MODEL v0.4.0] |
 | 0.4.1 | Reorganized ontology, package management, and editor services into separate Python subpackages.  Public Python exports, CLI commands, and package locks remain compatible. | [MODEL v0.4.1] |
 | 0.4.2 | Organized 28 guides by Python subpackage and added a single index for finding them.  Release checks now verify each guide’s location and contents in the source archive. | [MODEL v0.4.2] |
+| 0.5.0 | Added distributed ontology dictionaries, publisher verification, and offline proof replay across independent sources.  Conflict reports distinguish empty classes from inconsistent premises. | [MODEL v0.5.0] |
 
 ### Capability Guide
 
@@ -168,6 +169,7 @@ for compatibility constraints.  For changes to shared repository checks, follow 
 [MODEL v0.4.0]: docs/releases/v0.4.0.md
 [MODEL v0.4.1]: docs/releases/v0.4.1.md
 [MODEL v0.4.2]: docs/releases/v0.4.2.md
+[MODEL v0.5.0]: docs/releases/v0.5.0.md
 [science previews]: docs/science/README.md
 [Astronomy]: docs/science/astronomy.md
 [Biology]: docs/science/biology.md

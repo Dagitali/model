@@ -124,8 +124,11 @@ The delivery workflow passes the validated wheel and source archive to the uploa
 ## Trust Boundaries
 
 The [standalone kernel][kernel] checks supported proof certificates independently of the installed
-package.  See the [design guidance] for how MODEL handles uncertainty and the [security policy] for
-the risks of processing files and invoking external adapters.
+package.  It checks derivations under embedded premises.  For dictionary-backed proofs, use
+`model verify PROOF --against SOURCE` with `MODEL_TRUST_FILE` set to check the locked dictionaries
+against the consumer’s [publisher policy].  See the [design guidance] for how MODEL handles
+uncertainty and the [security policy] for the risks of processing files and invoking external
+adapters.
 
 ## Change Impact and Sources of Truth
 
@@ -142,6 +145,7 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [configuration reference]: docs/CONFIGURATION.md#check-selection
 [architecture guide]: docs/architecture/README.md
 [change-impact map]: docs/architecture/change-impact-map.md
+[publisher policy]: docs/distribution/README.md#verify-dictionary-provenance
 [shared guardrails]: docs/guardrails.md
 [adoption playbook]: docs/playbooks/adopt-popo.md
 [release contracts]: docs/release-contracts.md
