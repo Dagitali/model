@@ -115,6 +115,11 @@ predicates.  The loader MUST reject imports, class hierarchies, facts, rules, ax
 executable or assertion sections.  An ordinary ontology may combine vocabulary with premises, but
 such a file cannot serve as a dictionary.
 
+A locked dictionary MUST retain its publisher, namespace, exact version, source, content digest, and
+Git commit when applicable.  A transitive `source = "project"` requirement MUST match a direct
+project dependency with the same name and publisher.  All version constraints apply.  A resolver
+MUST reject conflicting sources and MUST NOT substitute another repository for a missing source.
+
 - **Identity.** The case-sensitive term key is `namespace.symbol`.  The namespace defaults to the
   ontology name.  Keep both identifiers stable across spelling changes.  The default URI for a
   labeled term is `urn:model:namespace:symbol`.  A `base_uri` replaces the prefix.  Append `#`
