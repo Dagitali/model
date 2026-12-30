@@ -1,0 +1,6 @@
+ontology: Exclusion
+version: 1
+imports:
+  t: terms.model
+axioms:
+  no_x_is_y: forall ?x. t.X(?x) implies not t.Y(?x)
