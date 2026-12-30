@@ -28,6 +28,7 @@ from .resolver import (
     NAME,
     Package,
     Resolver,
+    bind_source,
     local,
     matches,
     origin,
@@ -113,6 +114,7 @@ class Project:
         self.root = root
         self.main = main
         self.packages = packages
+        self.bindings = {main.name: ('path', '.')}
         self.paths = {
             n: (root if n == main.name else safe(root, folder(p.digest))) / FILES[1]
             for n, p in packages.items()
@@ -161,11 +163,12 @@ class Project:
                     and matches(packages[child].version, dep['version']),
                     f'unsatisfied dependency {child}',
                 )
+                kind, _ = bind_source(main, p, child, self.bindings)
                 require(
-                    bool(packages[child].commit) == ('git' in dep),
+                    bool(packages[child].commit) == (kind == 'git'),
                     'dependency source mismatch',
                 )
-                if 'archive' in dep:
+                if kind == 'archive':
                     require(packages[child].publisher, 'expected a dictionary archive')
                 if 'publisher' in dep:
                     require(
@@ -291,7 +294,7 @@ class Project:
             standard=standard,
             format=FORMAT,
             root=self.main.name,
-            packages={n: p.record() for n, p in self.packages.items()},
+            packages={n: p.record(self.bindings[n]) for n, p in self.packages.items()},
         )
 
     def resolve(
@@ -447,30 +450,39 @@ def installed(
         'project changed, run model lock',
     )
     packages = {main.name: main}
+    bindings = {main.name: ('path', '.')}
+
+    # Bind direct sources before restoring any transitive snapshots.
+    for name in main.deps:
+        bind_source(main, main, name, bindings)
 
     # Preserve depth-first manifest order when restoring shared dependencies.
     pending = [(main, name) for name in reversed(main.deps)]
     while pending:
         parent, name = pending.pop()
-        dep = parent.deps[name]
+        kind, location = bind_source(main, parent, name, bindings)
         if name in packages:
             continue
         require(name in records, 'missing lock record ' + name)
         record = records[name]
+        if record.get('kind') == 'dictionary' or 'publisher' in parent.deps[name]:
+            require(
+                record.get('source') == {kind: location},
+                f'{name}: dictionary source mismatch, run model lock',
+            )
+        require(bool(record['commit']) == (kind == 'git'), 'dependency source mismatch')
         path = safe(root, folder(record['sha256']))
         pkg: Package | None
         if path.exists():
             pkg = local(path, record['commit'])
-            if restore and 'path' in dep:
-                pkg.location = Path(origin(parent, dep)[1])
         else:
             if restore is None:
                 raise ValueError(f'missing package {name}, run model sync')
             pkg = next(
-                restore.candidates(origin(parent, dep), record['commit']),
+                restore.candidates(origin(main, {kind: location}), record['commit']),
                 None,
             )
-        if pkg is None or pkg.name != name or pkg.record() != record:
+        if pkg is None or pkg.name != name or pkg.record(bindings[name]) != record:
             raise ValueError(f'integrity mismatch for {name}')
         packages[name] = pkg
         pending.extend((pkg, child) for child in reversed(pkg.deps))
