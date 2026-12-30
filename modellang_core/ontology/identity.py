@@ -20,100 +20,6 @@ if TYPE_CHECKING:
     from ..declarations import Signature
     from ..modules import Module
 
-# SECTION: PROTECTED FUNCTIONS
-
-
-def _identifiers(
-    modules: list[Module],
-) -> tuple[dict[str, str], dict[str, str]]:
-    """
-    Resolve URI overrides before comparing identifiers across dictionaries.
-
-    Parameters
-    ----------
-    modules : list of Module
-        Linked modules in dependency order.
-
-    Returns
-    -------
-    tuple
-        Term identifiers and namespace bases.
-
-    Raises
-    ------
-    SourceError
-        If a URI is invalid, unresolved, or assigned more than once.
-    """
-    ids: dict[str, str] = {}
-    bases: dict[str, str] = {}
-    type Shape = str | Signature | tuple[str, ...]
-    owners: dict[str, tuple[str, str, Shape]] = {}
-    for module in modules:
-        blocks = module.graph_blocks
-        namespace = module.namespace
-        line = module.namespace_line
-        root = f'urn:model:{namespace}:'
-        overrides: dict[str, tuple[str, int]] = {}
-        try:
-            if base := blocks.get('base_uri'):
-                line = base.line
-                with base.locate_errors():
-                    root = uri(base.text.partition(':')[2].strip())
-            terms = {
-                key: kind
-                for key, kind in module.symbols.items()
-                if kind in {'class', 'predicate', 'individual'}
-                or (
-                    kind == 'formula predicate' and key in getattr(module, 'labels', {})
-                )
-            }
-            if explicit := blocks.get('uris'):
-                for key, value, node in explicit.mapping():
-                    node.check(key in terms, f'unknown URI symbol {key}')
-                    node.leaf()
-                    with node.locate_errors():
-                        overrides[key] = uri(value), node.line
-        except ValueError as exc:
-            raise SourceError(module.path, module.source, str(exc)) from None
-
-        bases[namespace] = root
-        prefix = root if root.endswith(('#', ':', '/')) else root + '#'
-        entries: dict[str, tuple[str, int, Shape]] = {
-            namespace: (root, line, 'namespace'),
-        }
-        for key, kind in terms.items():
-            name = f'{namespace}.{key}'
-            identifier, number = overrides.get(
-                key,
-                (prefix + key, module.declaration_lines.get(key, line)),
-            )
-            ids[name] = identifier
-            signature = (
-                module.predicate_types.get(name) or module.signatures.get(name) or kind
-            )
-            entries[name] = identifier, number, signature
-        for name, (identifier, number, signature) in entries.items():
-            location = f'{module.path or '<stdin>'}:{number}'
-            if identifier in owners:
-                other, origin, previous = owners[identifier]
-                detail = (
-                    f'; incompatible signatures {previous} and {signature}'
-                    if previous != signature
-                    else ''
-                )
-                raise SourceError(
-                    module.path,
-                    module.source,
-                    f'line {number}: duplicate URI {identifier} for {name} at {location}'
-                    f' and {other} at {origin}{detail}',
-                )
-            owners[identifier] = name, location, signature
-    return ids, bases
-
-
-# !SECTION
-
-
 # SECTION: FUNCTIONS
 
 
@@ -165,7 +71,7 @@ def align(
         line = owner.declaration_lines.get(key, owner.namespace_line)
         return f'{name} at {owner.path or '<stdin>'}:{line}'
 
-    ids, base = _identifiers(modules)
+    ids, base = identifiers(modules)
     equivs, evidence = set(), {}
     for m in modules:
         blocks = m.graph_blocks
@@ -287,6 +193,94 @@ def edge(
     if p == 'isa' and x == y and x.startswith('?') and not d.startswith('?'):
         return (q, c, d)
     return None
+
+
+def identifiers(
+    modules: list[Module],
+) -> tuple[dict[str, str], dict[str, str]]:
+    """
+    Resolve URI overrides before comparing identifiers across dictionaries.
+
+    Parameters
+    ----------
+    modules : list of Module
+        Linked modules in dependency order.
+
+    Returns
+    -------
+    tuple
+        Term identifiers and namespace bases.
+
+    Raises
+    ------
+    SourceError
+        If a URI is invalid, unresolved, or assigned more than once.
+    """
+    ids: dict[str, str] = {}
+    bases: dict[str, str] = {}
+    type Shape = str | Signature | tuple[str, ...]
+    owners: dict[str, tuple[str, str, Shape]] = {}
+    for module in modules:
+        blocks = module.graph_blocks
+        namespace = module.namespace
+        line = module.namespace_line
+        root = f'urn:model:{namespace}:'
+        overrides: dict[str, tuple[str, int]] = {}
+        try:
+            if base := blocks.get('base_uri'):
+                line = base.line
+                with base.locate_errors():
+                    root = uri(base.text.partition(':')[2].strip())
+            terms = {
+                key: kind
+                for key, kind in module.symbols.items()
+                if kind in {'class', 'predicate', 'individual'}
+                or (
+                    kind == 'formula predicate' and key in getattr(module, 'labels', {})
+                )
+            }
+            if explicit := blocks.get('uris'):
+                for key, value, node in explicit.mapping():
+                    node.check(key in terms, f'unknown URI symbol {key}')
+                    node.leaf()
+                    with node.locate_errors():
+                        overrides[key] = uri(value), node.line
+        except ValueError as exc:
+            raise SourceError(module.path, module.source, str(exc)) from None
+
+        bases[namespace] = root
+        prefix = root if root.endswith(('#', ':', '/')) else root + '#'
+        entries: dict[str, tuple[str, int, Shape]] = {
+            namespace: (root, line, 'namespace'),
+        }
+        for key, kind in terms.items():
+            name = f'{namespace}.{key}'
+            identifier, number = overrides.get(
+                key,
+                (prefix + key, module.declaration_lines.get(key, line)),
+            )
+            ids[name] = identifier
+            signature = (
+                module.predicate_types.get(name) or module.signatures.get(name) or kind
+            )
+            entries[name] = identifier, number, signature
+        for name, (identifier, number, signature) in entries.items():
+            location = f'{module.path or '<stdin>'}:{number}'
+            if identifier in owners:
+                other, origin, previous = owners[identifier]
+                detail = (
+                    f'; incompatible signatures {previous} and {signature}'
+                    if previous != signature
+                    else ''
+                )
+                raise SourceError(
+                    module.path,
+                    module.source,
+                    f'line {number}: duplicate URI {identifier} for {name} at {location}'
+                    f' and {other} at {origin}{detail}',
+                )
+            owners[identifier] = name, location, signature
+    return ids, bases
 
 
 def uri(
