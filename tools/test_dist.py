@@ -120,6 +120,7 @@ def smoke(
                     client,
                 )
             run(cli, 'self-test', '--json')
+            run(cli, 'dictionary', '--define', 'StdGeometry.Square', '--json')
             for stem, fragment in verify_distributions.EXAMPLES.items():
                 example = f'examples/{stem}.model'
                 output = subprocess.check_output(
