@@ -22,6 +22,7 @@ installs an ontology project for use with those tools.
 - [Distribute Ontology Dictionaries](#distribute-ontology-dictionaries)
   - [Publish a Dictionary](#publish-a-dictionary)
   - [Choose Sources and Replay Offline](#choose-sources-and-replay-offline)
+  - [Share a Dictionary Across Dependencies](#share-a-dictionary-across-dependencies)
 - [Sources and Version Constraints](#sources-and-version-constraints)
 - [Commands and Workflow](#commands-and-workflow)
 - [Integrity and Distribution](#integrity-and-distribution)
@@ -232,14 +233,44 @@ remote contents offline.  To transfer the entire project, build and install its 
 fresh directory.  The archive includes both dictionaries, so share it only with recipients
 authorized to receive all of its contents.
 
+### Share a Dictionary Across Dependencies
+
+A rules package can let its consumer choose where to obtain a dictionary.  For example, a
+classification package that imports `pkg.rodents` can declare this requirement in its own
+`model.toml` without publishing the location of the consumer's private repository.
+
+```toml
+[dependencies]
+rodents = { source = "project", publisher = "field-club", version = "~1.0.0" }
+```
+
+The consuming project must declare `rodents` directly with the same publisher and an explicit
+`path`, `archive`, or `git` source.  The [Jerry manifest] already supplies such a path.  Its
+`^1.0.0` constraint and the rules package's `~1.0.0` constraint together select a compatible 1.0.x
+release.  A missing declaration, different publisher, or incompatible version fails resolution.  A
+package that delegates a source this way must be resolved through a consuming project.  A dictionary
+itself remains a declaration-only leaf.
+
+All explicit references to one package must agree on the source.  MODEL resolves relative paths from
+the declaring manifest and records them relative to the project root.  HTTPS URLs retain their exact
+spelling.  Once a source is selected, trying another version cannot redirect the lookup to a
+different repository.  If a private dependency is unavailable, restore access to the original source
+or supply the locked snapshots.
+
+Each dictionary record in `model.lock` pins the publisher, namespace, exact version, source, and
+SHA-256 digest of the manifest and ontology.  Git records also pin the commit.  A standalone
+dictionary uses `path = "."` for its own root.  Regenerate older dictionary locks with
+`model lock DIR` and rebuild their archives before distributing them.  Frozen sync checks the pins
+without updating them.  Ordinary packages retain their existing lock format.
+
 ## Sources and Version Constraints
 
 Each dependency has a version string and one source key.  Local paths resolve from the declaring
 manifest's directory.  A git value accepts a local repository path or a credential-free HTTPS URL.
 For example, a local repository declared as
 `geometry = { git = "../geometry-repo", version = "^1.2.0" }` must have a tagged commit containing
-model.toml and src/main.model at its root.  Git packages can reference other repositories through
-HTTPS.  They cannot depend on local paths or local Git repositories.
+model.toml and src/main.model at its root.  Git packages can name only HTTPS repositories directly.
+They may also delegate a dictionary source to the consuming project with `source = "project"`.
 
 | Constraint | Accepted stable releases |
 | --- | --- |
@@ -341,6 +372,7 @@ uv run model install projects/lesson/dist/lesson-1.0.0.modelpkg \
 [portable package]: ../../projects/artifacts/lesson-1.0.0.modelpkg
 [generated documentation]: ../../projects/artifacts/ontology.md
 [Nature Museum dictionary]: ../../projects/fauna/src/main.model
+[Jerry manifest]: ../../projects/jerry/model.toml
 [Jerry project]: ../../projects/jerry/src/main.model
 [lock]: ../../projects/lesson/model.lock
 [manifest]: ../../projects/lesson/model.toml

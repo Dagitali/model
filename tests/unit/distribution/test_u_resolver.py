@@ -35,6 +35,8 @@ class TestResolution:
             'publisher = "club"',
             'kind = "dictionary"\npublisher = "Bad ID"',
             'kind = "dictionary"\npublisher = "club"\n[dependencies]\nx = {path="../x", version="*"}',
+            '[dependencies]\nx = {source="project", version="*"}',
+            '[dependencies]\nx = {source="other", publisher="club", version="*"}',
             '[dependencies]\nx = {archive="x.modelpkg", path="../x", version="*"}',
             '[dependencies]\nx = {git="https://user@example.org/x", version="*"}',
         ],

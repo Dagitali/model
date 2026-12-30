@@ -8,6 +8,9 @@
       "namespace": "Fauna",
       "publisher": "nature-museum",
       "sha256": "dbe6e653ebc9e9f74c8b88c9265d2eaad128c9801e99c2ebd1b93126a35f1c86",
+      "source": {
+        "path": "."
+      },
       "version": "1.0.0"
     }
   },

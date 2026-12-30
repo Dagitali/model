@@ -121,10 +121,17 @@ class Package:
             require(
                 re.fullmatch(NAME, name)
                 and isinstance(d, dict)
-                and set(d) - {'publisher'}
-                in ({'version', 'path'}, {'version', 'git'}, {'version', 'archive'})
+                and (
+                    set(d) - {'publisher'}
+                    in ({'version', 'path'}, {'version', 'git'}, {'version', 'archive'})
+                    or (
+                        set(d) == {'version', 'source', 'publisher'}
+                        and d['source'] == 'project'
+                    )
+                )
                 and all(isinstance(x, str) and x.strip() for x in d.values()),
-                f'{name}: expected version and one path, git, or archive source',
+                f'{name}: expected version and one path, git, or archive source '
+                'or source = "project" with a publisher',
             )
             if 'publisher' in d:
                 require(
@@ -142,7 +149,7 @@ class Package:
                     and not url.fragment,
                     'use a credential-free HTTPS Git URL',
                 )
-            if self.commit:
+            if self.commit and 'source' not in d:
                 require(
                     'git' in d and d['git'].startswith('https://'),
                     'Git packages may depend only on HTTPS Git sources',
@@ -160,9 +167,17 @@ class Package:
                 )
         self.digest = hashlib.sha256(self.manifest + b'\0' + self.source).hexdigest()
 
-    def record(self: Self) -> dict[str, Any]:
+    def record(
+        self: Self,
+        reference: tuple[str, str] = ('path', '.'),
+    ) -> dict[str, Any]:
         """
         Summarize the package identity for the lock file.
+
+        Parameters
+        ----------
+        reference : tuple, optional
+            Selected source relative to the project, defaulting to its root.
 
         Returns
         -------
@@ -177,7 +192,12 @@ class Package:
             dependencies=self.deps,
         )
         if self.publisher:
-            record.update(kind='dictionary', publisher=self.publisher)
+            kind, location = reference
+            record.update(
+                kind='dictionary',
+                publisher=self.publisher,
+                source={kind: location},
+            )
         return record
 
 
@@ -322,9 +342,11 @@ class Resolver:
             If no compatible package set exists.
         """
 
+        # Backtrack over versions, never over repositories.
+        bindings = {root.name: ('path', '.')}
+
         def search(
             chosen: dict[str, Package],
-            origins: dict[str, tuple[str, str]],
             edges: list[tuple[Package, str]],
         ) -> dict[str, Package] | None:
             """
@@ -334,8 +356,6 @@ class Resolver:
             ----------
             chosen : dict
                 Candidate packages selected so far.
-            origins : dict
-                Known locations for each dependency.
             edges : list
                 Relationships in the dependency or ordering graph.
 
@@ -348,11 +368,10 @@ class Resolver:
                 return chosen
             parent, name = edges[0]
             dep = parent.deps[name]
-            source = origin(parent, dep)
+            kind, location = bind_source(root, parent, name, bindings)
+            source = origin(root, {kind: location})
             candidates = [chosen[name]] if name in chosen else self.candidates(source)
             for p in candidates:
-                if name in origins and source != origins[name]:
-                    continue
                 if 'publisher' in dep and p.publisher != dep['publisher']:
                     self.errors.append(
                         f'{name}: expected dictionary publisher {dep['publisher']}',
@@ -361,12 +380,11 @@ class Resolver:
                 if name != p.name or not matches(p.version, dep['version']):
                     continue
                 if name in chosen:
-                    return search(chosen, origins, edges[1:])
+                    return search(chosen, edges[1:])
                 new = [(p, child) for child in sorted(p.deps)]
                 try:
                     result = search(
                         chosen | {name: p},
-                        origins | {name: source},
                         edges[1:] + new,
                     )
                 except ValueError as exc:
@@ -382,7 +400,6 @@ class Resolver:
         self.errors.clear()
         result = search(
             {root.name: root},
-            {root.name: ('path', str(root.location))},
             [(root, name) for name in sorted(root.deps)],
         )
         if result is None:
@@ -394,6 +411,61 @@ class Resolver:
 
 
 # SECTION: FUNCTIONS
+
+
+def bind_source(
+    root: Package,
+    parent: Package,
+    name: str,
+    bindings: dict[str, tuple[str, str]],
+) -> tuple[str, str]:
+    """
+    Bind a dependency to one portable source across all incoming edges.
+
+    Parameters
+    ----------
+    root : Package
+        Project that supplies explicit project-level dictionary sources.
+    parent : Package
+        Manifest declaring this requirement.
+    name : str
+        Dependency name.
+    bindings : dict
+        Sources already selected for this resolution, relative to the root.
+
+    Returns
+    -------
+    tuple
+        Source kind and root-relative path or exact HTTPS URL.
+
+    Raises
+    ------
+    ValueError
+        If a source is missing or conflicts with an earlier selection.
+    """
+    dep = parent.deps[name]
+    if 'source' in dep:
+        direct = root.deps.get(name)
+        if (
+            not direct
+            or 'source' in direct
+            or direct.get('publisher') != dep['publisher']
+        ):
+            raise ValueError(
+                f'{parent.name} requires {name} from an explicit project source '
+                f'for publisher {dep['publisher']}',
+            )
+        dep = direct
+        parent = root
+    kind = next(k for k in ('git', 'archive', 'path') if k in dep)
+    location = dep[kind]
+    if not (kind == 'git' and location.startswith('https://')):
+        base = bindings[parent.name][1]
+        location = Path(os.path.normpath(Path(base) / location)).as_posix()
+    reference = kind, location
+    if bindings.setdefault(name, reference) != reference:
+        raise ValueError(f'{parent.name} requires {name} from a conflicting source')
+    return reference
 
 
 def git(

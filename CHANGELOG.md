@@ -45,6 +45,9 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Pin dictionary sources alongside publishers, namespaces, versions, and digests.  Let rules
+  packages request the project's dictionary source and reject source changes during version
+  selection and frozen replay.
 - Distribute declaration-only ontology dictionaries through local directories, tagged Git
   repositories, and standalone `.modelpkg` archives.  Search locked terms with
   `model dictionary --project` and replay proofs offline using the resolved snapshots.
