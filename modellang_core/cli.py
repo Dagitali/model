@@ -351,7 +351,7 @@ def dictionary_command(
     int
         Zero for a completed lookup or two for a diagnostic.
     """
-    from .standard_library import search
+    from .ontology.standard_library import search
 
     parser = argparse.ArgumentParser(
         prog='model dictionary',

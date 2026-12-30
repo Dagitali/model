@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.vocabulary` module.
+:mod:`modellang_core.ontology.vocabulary` module.
 
 Normalize controlled language labels and validate vocabulary declarations.
 """
@@ -12,14 +12,15 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING, TypedDict
 
-from .diagnostics import SourceError
-from .lexical import ID
-from .source_syntax import Node, tree
-from .standard_library import STD, standard_terms
-from .syntax import parse, typed_facts
+from ..diagnostics import SourceError
+from ..lexical import ID
+from ..source_syntax import Node, tree
+from ..syntax import parse, typed_facts
+from . import STD
+from .standard_library import standard_terms
 
 if TYPE_CHECKING:
-    from .declarations import Module
+    from ..declarations import Module
 
 # SECTION: TYPES
 

@@ -418,7 +418,8 @@ class Repl:
             self.sentence(original, bindings | {slot: selected})
             return None
         if op in {':dictionary', ':define'}:
-            from ..standard_library import STD, search
+            from ..ontology import STD
+            from ..ontology.standard_library import search
 
             require(arg, f'Use {op} NAME')
             alias, dot, symbol = arg.partition('.')

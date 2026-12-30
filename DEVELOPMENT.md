@@ -111,7 +111,7 @@ relative to `modellang_core/` unless a different directory is shown.
 | Mathematical domains | `math/`, including probability and information theory |
 | Horn inference, propositional analysis, and proof search | `logic/` |
 | Computer science | `tech/computer_science.py` |
-| Controlled-language translation | `natural_language/`, `vocabulary.py`, and `vocabulary.model` |
+| Controlled-language translation | `natural_language/`, `ontology/vocabulary.py`, and `vocabulary.model` |
 | Diagnostics and standard ontologies | `diagnostics.py` and `stdlib/` |
 | Optional local chat adapter | `tools/local_chat_adapter.py` |
 | Regression tests and runnable examples | `tests/` and `examples/` |

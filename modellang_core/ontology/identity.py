@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.identity` module.
+:mod:`modellang_core.ontology.identity` module.
 
 Bind persistent identities, explicit class/property equivalences, and
 evidence.
@@ -11,14 +11,14 @@ import re
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
-from .diagnostics import SourceError
-from .lexical import ID
-from .logic.horn import Atom, Rule
-from .syntax import Facts, atom
+from ..diagnostics import SourceError
+from ..lexical import ID
+from ..logic.horn import Atom, Rule
+from ..syntax import Facts, atom
 
 if TYPE_CHECKING:
-    from .declarations import Signature
-    from .modules import Module
+    from ..declarations import Signature
+    from ..modules import Module
 
 # SECTION: PROTECTED FUNCTIONS
 

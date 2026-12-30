@@ -93,6 +93,11 @@ DOMAINS = {
         'time': 'compile_time',
         'translation': 'compile_text',
     },
+    'ontology': {
+        'identity': 'align',
+        'standard_library': 'search',
+        'vocabulary': 'validate_dictionary',
+    },
     'science': {
         'astronomy': 'BODIES',
         'biology': 'PHRASES',

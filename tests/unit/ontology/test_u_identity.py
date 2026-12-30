@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_identity` module.
+:mod:`tests.unit.ontology.test_u_identity` module.
 
 Test validation of absolute resource identifiers.
 """
@@ -9,7 +9,8 @@ from typing import Self
 
 import pytest
 
-from modellang_core import identity, parse
+from modellang_core import parse
+from modellang_core.ontology import identity
 
 # SECTION: TESTS
 

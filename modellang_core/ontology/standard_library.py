@@ -1,5 +1,5 @@
 """
-:mod:`modellang_core.standard_library` module.
+:mod:`modellang_core.ontology.standard_library` module.
 
 Index declarations directly from bundled MODEL sources without executing them.
 """
@@ -12,13 +12,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Self
 
-from .lexical import ID
-from .source_syntax import Node, tree
+from ..lexical import ID
+from ..source_syntax import Node, tree
+from . import STD
 
 # SECTION: CONSTANTS
 
-
-STD = Path(__file__).resolve().parent / 'stdlib'
 
 # Original parser level of each bundled module for compatibility imports.
 STANDARD_LEVELS = {

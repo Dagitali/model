@@ -18,8 +18,8 @@ from unittest.mock import patch
 import pytest
 
 from modellang_core.module_syntax import SECTION_LEVELS
+from modellang_core.ontology import STD
 from modellang_core.server import receive
-from modellang_core.standard_library import STD
 from tests import EXAMPLES, ROOT
 from tests.support.cli import cli_output
 from tests.support.editor import EditorSuite, frame

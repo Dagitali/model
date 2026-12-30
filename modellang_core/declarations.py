@@ -16,10 +16,10 @@ from .lexical import ID
 from .logic.formulas import OPERATORS, collect
 from .logic.horn import Program
 from .math import symbolic
+from .ontology.vocabulary import TermMetadata, dictionary_terms, read_labels
+from .ontology.vocabulary import key as label_key
 from .source_syntax import SOURCE_VERSION, Node, source_level
 from .syntax import DomainResults, serialize, typed_facts
-from .vocabulary import TermMetadata, dictionary_terms, read_labels
-from .vocabulary import key as label_key
 
 if TYPE_CHECKING:
     import sympy as sp  # type: ignore[import-untyped]

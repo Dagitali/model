@@ -18,6 +18,7 @@ from ..commands import run_report
 from ..kernel import require
 from ..lexical import ID
 from ..logic.horn import Program, close
+from ..ontology import STD
 from ..si import _number, convert, display
 from ..syntax import Node, typed_facts
 
@@ -27,7 +28,7 @@ if TYPE_CHECKING:
 # SECTION: CONSTANTS
 
 
-STANDARD = Path(__file__).resolve().parents[1] / 'stdlib' / 'astronomy.model'
+STANDARD = STD / 'astronomy.model'
 NS = 'StdAstronomy.'
 
 # JPL Astrodynamic Parameters. A light-year here uses a Julian year.

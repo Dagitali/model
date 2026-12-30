@@ -116,6 +116,10 @@ Horn snapshot comparisons moved from `modellang_core/revision.py` to
 for the public Horn operations.  Import implementation types directly, for example
 `from modellang_core.logic.horn import Rule`.
 
+Ontology services live in `modellang_core.ontology`.  Its initializer resolves `STD` and
+`DEFAULT_VOCABULARY` from the package root without importing the parser.  The dictionary index,
+domain modules, package manager, and lexicon share these paths in source and installed builds.
+
 Each package initializer has a mirrored `test_u_init.py`.  See the [domain suites] for commands that
 run the destination paths together.  Shared helpers remain in `tests/support`.
 
@@ -148,7 +152,7 @@ files require separate checks.
 | --- | --- | --- | --- |
 | `modellang_core.interactive.construct` | `ProofSession` | `certificates`, `horn`, `kernel`, `rendering`, `repl_help`, `validation` | Package exports, CLI registry, `repl`, `workbench` |
 | `modellang_core.interactive.discourse` | `Context` | `biology`, `conversation`, `horn`, `kernel`, `lexical`, `lexicon`, `passages`, `vocabulary` | `repl` |
-| `modellang_core.interactive.repl` | `Repl` | `biology`, `chemistry`, `cli`, `construct`, `conversation`, `discourse`, `execution`, `explorer`, `horn`, `kernel`, `learning`, `natural_language.modal`, `physics`, `reasoning`, `repl_help`, `revision`, `si`, `standard_library`, `syntax`, `validation` | Package exports, CLI registry |
+| `modellang_core.interactive.repl` | `Repl` | `biology`, `chemistry`, `cli`, `construct`, `conversation`, `discourse`, `execution`, `explorer`, `horn`, `kernel`, `learning`, `natural_language.modal`, `ontology`, `physics`, `reasoning`, `repl_help`, `revision`, `si`, `standard_library`, `syntax`, `validation` | Package exports, CLI registry |
 | `modellang_core.interactive.repl_help` | `lookup` | `conversation` | `construct`, `repl` |
 | `modellang_core.logic.arguments` | `explain_arguments` | `syntax`, `truth_tables` | `certificates` |
 | `modellang_core.logic.contexts` | `evaluate` | `lexical`, `parsing`, `solver`, `source_syntax` | `declarations` |
@@ -165,7 +169,7 @@ files require separate checks.
 | `modellang_core.logic.proofs.strategies` | `build` | `expressions`, `expressions.evaluation`, `kernel`, `modules`, `syntax` | `declarations`, `execution`, `prover`, `search` |
 | `modellang_core.logic.truth_tables` | `truth_table` | `commands`, `formulas`, `syntax`, `validation` | `arguments`, `certificates`, CLI registry |
 | `modellang_core.math.algebra` | `polynomial` | `expressions.parser`, `kernel`, `lexical`, `modules`, `parsing`, `source_syntax` | `declarations` |
-| `modellang_core.math.category` | `check_table` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `source_syntax`, `validation` | `declarations`, `syntax` |
+| `modellang_core.math.category` | `check_table` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `ontology`, `source_syntax`, `validation` | `declarations`, `syntax` |
 | `modellang_core.math.expressions` | `Expression` | `expressions.parser` | `formulas`, `strategies` |
 | `modellang_core.math.expressions.evaluation` | `evaluate` | `expressions.parser`, `expressions.structures`, `integers`, `kernel`, `parsing` | `expressions.validation`, `prover`, `strategies` |
 | `modellang_core.math.expressions.parser` | `Expression` | `integers`, `kernel`, `lexical`, `modules`, `parsing` | `algebra`, `expressions`, `expressions.evaluation`, `expressions.validation`, `module_syntax` |
@@ -178,20 +182,23 @@ files require separate checks.
 | `modellang_core.math.sequences` | `patterns` | No internal imports | `discovery`, `induction` |
 | `modellang_core.math.symbolic` | `formula` | `lexical` | `declarations`, `passages`, `prover` |
 | `modellang_core.natural_language.concepts` | `encode` | `concepts`, `horn`, `lexical`, `syntax`, `translation`, `validation` | Package exports, `cli` |
-| `modellang_core.natural_language.lexicon` | `Lexicon` | `declarations`, `lexical`, `rendering`, `vocabulary` | `discourse`, `semantics`, `translation` |
+| `modellang_core.natural_language.lexicon` | `Lexicon` | `declarations`, `lexical`, `ontology`, `rendering`, `vocabulary` | `discourse`, `semantics`, `translation` |
 | `modellang_core.natural_language.modal` | `encode` | `commands`, `frames`, `horn`, `kernel`, `lexical`, `logic.modal`, `syntax` | Package exports, `repl`, CLI registry |
 | `modellang_core.natural_language.passages` | `compile_passage` | `lexical`, `prover`, `rendering`, `symbolic`, `syntax`, `time`, `validation` | Package exports, `cli`, `conversation`, `discourse`, `document` |
 | `modellang_core.natural_language.probability` | `encode` | `kernel`, `lexical`, `math.probability`, `numeric_syntax`, `source_syntax`, `syntax` | Package exports, `modules`, CLI registry |
 | `modellang_core.natural_language.semantics` | `read` | `lexicon`, `vocabulary` | `translation` |
 | `modellang_core.natural_language.time` | `compile_time` | `lexical`, `source_syntax`, `syntax`, `temporal` | Package exports, `cli`, `passages` |
 | `modellang_core.natural_language.translation` | `compile_text` | `declarations`, `diagnostics`, `horn`, `lexical`, `lexicon`, `prover`, `semantics`, `source_syntax`, `syntax`, `validation`, `vocabulary` | Package exports, `cli`, `natural_language.concepts` |
+| `modellang_core.ontology.identity` | `align` | `declarations`, `diagnostics`, `horn`, `lexical`, `modules`, `syntax` | `exchange`, `modules` |
+| `modellang_core.ontology.standard_library` | `search` | `lexical`, `ontology`, `source_syntax` | `cli`, `editor`, `module_loading`, `repl`, `vocabulary` |
+| `modellang_core.ontology.vocabulary` | `validate_dictionary` | `declarations`, `diagnostics`, `lexical`, `ontology`, `source_syntax`, `standard_library`, `syntax` | `declarations`, `discourse`, `editor`, `lexicon`, `semantics`, `translation` |
 | `modellang_core.science.physics` | `SYMBOLS` | `commands`, `si`, `syntax` | `declarations`, `repl`, `syntax` |
-| `modellang_core.science.chemistry` | `ELEMENTS` | `commands`, `lexical`, `modules`, `si`, `source_syntax` | `declarations`, `repl` |
-| `modellang_core.science.astronomy` | `BODIES` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `si`, `syntax`, `validation` | `declarations` |
-| `modellang_core.science.geology` | `KINDS` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `si`, `syntax`, `validation` | `declarations`, `modules` |
-| `modellang_core.science.meteorology` | `Reading` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `si`, `source_syntax`, `validation` | `declarations`, `syntax` |
-| `modellang_core.tech.computer_science` | `search` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `source_syntax`, `validation` | `declarations`, `syntax` |
-| `modellang_core.science.biology` | `PHRASES` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `rendering`, `syntax`, `validation` | `declarations`, `discourse`, `modules`, `repl` |
+| `modellang_core.science.chemistry` | `ELEMENTS` | `commands`, `lexical`, `modules`, `ontology`, `si`, `source_syntax` | `declarations`, `repl` |
+| `modellang_core.science.astronomy` | `BODIES` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `ontology`, `si`, `syntax`, `validation` | `declarations` |
+| `modellang_core.science.geology` | `KINDS` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `ontology`, `si`, `syntax`, `validation` | `declarations`, `modules` |
+| `modellang_core.science.meteorology` | `Reading` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `ontology`, `si`, `source_syntax`, `validation` | `declarations`, `syntax` |
+| `modellang_core.tech.computer_science` | `search` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `ontology`, `source_syntax`, `validation` | `declarations`, `syntax` |
+| `modellang_core.science.biology` | `PHRASES` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `ontology`, `rendering`, `syntax`, `validation` | `declarations`, `discourse`, `modules`, `repl` |
 | `modellang_core.si` | `parse_unit` | `commands` | `astronomy`, `chemistry`, `geology`, `meteorology`, `physics`, `repl`, `selftest` |
 
 Update direct imports to use the qualified package names.  The pilot's `physical_sciences` directory
@@ -251,13 +258,13 @@ integration suite.
 | Reason to retain the group | Module stems | Integration suite suffixes |
 | --- | --- | --- |
 | SI dimensions and conversions serve both physical and Earth sciences. | `si` | `si` |
-| Spatial and temporal predicates, identity, and concepts participate in shared declaration and query handling. | `concepts`, `identity`, `spatial`, `temporal` | `concepts`, `temporal` |
+| Spatial and temporal predicates and concepts participate in shared declaration and query handling. | `concepts`, `spatial`, `temporal` | `concepts`, `temporal` |
 | Causal models use the probability engine. | `causal` | `causal` |
-| Shared parsing, import resolution, validation, and diagnostics apply to every subject. | `declarations`, `diagnostics`, `lexical`, `module_loading`, `module_syntax`, `modules`, `numeric_syntax`, `parsing`, `source_syntax`, `standard_library`, `syntax`, `validation` | — |
+| Shared parsing, import resolution, validation, and diagnostics apply to every subject. | `declarations`, `diagnostics`, `lexical`, `module_loading`, `module_syntax`, `modules`, `numeric_syntax`, `parsing`, `source_syntax`, `syntax`, `validation` | — |
 | Share proof certificates and presentation across domains. The kernel must still run as a standalone file. | `certificates`, `kernel`, `lean`, `presentation`, `rendering` | `certificates`, `lean` |
 | The package entry points, public SDK contracts, and request execution must stay importable by every client. | `__init__`, `__main__`, `client_requests`, `contracts`, `evidence`, `execution`, `protocol`, `reasoning`, `routing`, `v1` | `reasoning` |
 | Command dispatch and editor services span domains. | `cli`, `commands`, `dbcli`, `editor`, `search_cli`, `server`, `workbench` | `editor`, `workbench` |
-| Controlled language, document review, and vocabulary services share text and source locations. | `conversation`, `document`, `vocabulary` | `conversation`, `document` |
+| Controlled language and document review share text and source locations. | `conversation`, `document` | `conversation`, `document` |
 | Learning, discovery, and analogy operate on programs from multiple subjects. | `analogy`, `discovery`, `learning` | `analogy`, `discovery`, `learning` |
 | Persistence, graph exchange, and package management use shared storage and provenance contracts. | `database`, `exchange`, `explorer`, `graphview`, `migration`, `package_storage`, `packages`, `provenance`, `query`, `resolver` | `database`, `explorer`, `migration`, `packages` |
 | The CLI and language server share the runtime version reader. Release tools load it before installation. | `version` | — |
