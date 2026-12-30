@@ -144,11 +144,16 @@ The editor now lives in `modellang_core/editor/`.  Use `editor.document.Doc` for
 and `editor.workspace.Workspace` for operations across open files.  The `model-lsp` entry point
 calls `editor.server.serve`.  The server uses the workbench for proof sessions.
 
-The architecture checks restrict eager imports in the `distribution`, `editor`, and `ontology`
-initializers to the Python standard library.  They also trace deferred imports.  The resolver must
-stay independent of storage and project commands, and the standard index must stay independent of
-identity binding and vocabulary validation.  Position helpers cannot load document analysis.  The
-workspace and workbench can use documents independently of the language server.
+SQLite persistence lives in `modellang_core.storage`.  The root `Database` export still points to
+`storage.database.Database`.  Use `storage.revision` for database history and `logic.revision` for
+Horn theory comparisons.  The shared discovery engine reads stored reports without importing the
+query compiler.  The database CLI stays alongside the other command adapters.
+
+The architecture checks restrict eager imports in the `distribution`, `editor`, `ontology`, and
+`storage` initializers to the Python standard library.  They also trace deferred imports.  The
+resolver must stay independent of storage and project commands, and the standard index must stay
+independent of identity binding and vocabulary validation.  Position helpers cannot load document
+analysis.  The workspace and workbench can use documents independently of the language server.
 
 ## Dependencies and Compatibility
 
@@ -160,8 +165,8 @@ files require separate checks.
 
 | Existing import | Example name | Imports | Imported by |
 | --- | --- | --- | --- |
-| `modellang_core.distribution.packages` | `Project` | `declarations`, `execution`, `horn`, `identity`, `kernel`, `ontology`, `resolver`, `standard_library`, `storage`, `syntax`, `trust`, `validation`, `vocabulary` | `cli`, `editor.document`, `editor.workspace`, `module_loading` |
-| `modellang_core.distribution.resolver` | `Resolver` | `kernel`, `module_syntax` | `packages`, `storage`, `trust` |
+| `modellang_core.distribution.packages` | `Project` | `declarations`, `execution`, `horn`, `identity`, `kernel`, `ontology`, `resolver`, `standard_library`, `distribution.storage`, `syntax`, `trust`, `validation`, `vocabulary` | `cli`, `editor.document`, `editor.workspace`, `module_loading` |
+| `modellang_core.distribution.resolver` | `Resolver` | `kernel`, `module_syntax` | `packages`, `distribution.storage`, `trust` |
 | `modellang_core.distribution.storage` | `read_lock` | `kernel`, `resolver` | `packages` |
 | `modellang_core.distribution.trust` | `verify_publishers` | `kernel`, `resolver` | `packages` |
 | `modellang_core.editor.document` | `Doc` | `certificates`, `diagnostics`, `distribution.packages`, `editor.positions`, `execution`, `lexical`, `module_loading`, `ontology`, `standard_library`, `presentation`, `syntax`, `validation` | `server`, `workbench`, `workspace` |
@@ -171,7 +176,7 @@ files require separate checks.
 | `modellang_core.editor.workspace` | `Workspace` | `concepts`, `distribution.packages`, `editor.document`, `positions`, `lexical`, `math.probability`, `ontology`, `standard_library`, `vocabulary`, `syntax` | `server` |
 | `modellang_core.interactive.construct` | `ProofSession` | `certificates`, `horn`, `kernel`, `rendering`, `repl_help`, `validation` | Package exports, CLI registry, `repl`, `workbench` |
 | `modellang_core.interactive.discourse` | `Context` | `biology`, `conversation`, `horn`, `kernel`, `lexical`, `lexicon`, `passages`, `vocabulary` | `repl` |
-| `modellang_core.interactive.repl` | `Repl` | `biology`, `chemistry`, `cli`, `construct`, `conversation`, `discourse`, `execution`, `explorer`, `horn`, `kernel`, `learning`, `natural_language.modal`, `ontology`, `physics`, `reasoning`, `repl_help`, `revision`, `si`, `standard_library`, `syntax`, `validation` | Package exports, CLI registry |
+| `modellang_core.interactive.repl` | `Repl` | `biology`, `chemistry`, `cli`, `construct`, `conversation`, `discourse`, `execution`, `explorer`, `horn`, `kernel`, `learning`, `natural_language.modal`, `ontology`, `physics`, `reasoning`, `repl_help`, `logic.revision`, `si`, `standard_library`, `syntax`, `validation` | Package exports, CLI registry |
 | `modellang_core.interactive.repl_help` | `lookup` | `conversation` | `construct`, `repl` |
 | `modellang_core.logic.arguments` | `explain_arguments` | `syntax`, `truth_tables` | `certificates` |
 | `modellang_core.logic.contexts` | `evaluate` | `lexical`, `parsing`, `solver`, `source_syntax` | `declarations` |
@@ -183,7 +188,7 @@ files require separate checks.
 | `modellang_core.logic.modal` | `Checker` | `frames`, `kernel`, `lexical`, `parsing`, `solver` | `database`, `natural_language.modal`, `modules`, `math.probability`, `reasoning` |
 | `modellang_core.logic.proofs.prover` | `Prover` | `expressions.evaluation`, `horn`, `rendering`, `solver`, `source_syntax`, `strategies`, `symbolic`, `syntax` | Validation, execution, and proof consumers |
 | `modellang_core.logic.revision` | `Snapshot` | `horn`, `kernel`, `learning`, `search`, `syntax`, `validation` | `repl` |
-| `modellang_core.logic.proofs.search` | `search_proofs` | `horn`, `prover`, `rendering`, `solver`, `strategies`, `validation` | Package exports, `analogy`, `conversation`, `database`, `execution`, `explorer`, `revision`, `search_cli` |
+| `modellang_core.logic.proofs.search` | `search_proofs` | `horn`, `prover`, `rendering`, `solver`, `strategies`, `validation` | Package exports, `analogy`, `conversation`, `database`, `execution`, `explorer`, `logic.revision`, `search_cli` |
 | `modellang_core.logic.proofs.solver` | `check_claim` | None | `contexts`, `logic.modal`, `prover`, `search`, `temporal` |
 | `modellang_core.logic.proofs.strategies` | `build` | `expressions`, `expressions.evaluation`, `kernel`, `modules`, `syntax` | `declarations`, `execution`, `prover`, `search` |
 | `modellang_core.logic.truth_tables` | `truth_table` | `commands`, `formulas`, `syntax`, `validation` | `arguments`, `certificates`, CLI registry |
@@ -216,6 +221,12 @@ files require separate checks.
 | `modellang_core.science.astronomy` | `BODIES` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `ontology`, `si`, `syntax`, `validation` | `declarations` |
 | `modellang_core.science.geology` | `KINDS` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `ontology`, `si`, `syntax`, `validation` | `declarations`, `modules` |
 | `modellang_core.science.meteorology` | `Reading` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `ontology`, `si`, `source_syntax`, `validation` | `declarations`, `syntax` |
+| `modellang_core.storage.benchmark` | `measure` | `kernel`, `storage.database` | `dbcli` |
+| `modellang_core.storage.database` | `Database` | `discovery`, `kernel`, `logic.horn`, `logic.inference`, `logic.modal`, `logic.proofs.prover`, `logic.proofs.search`, `math.probability`, `modules`, `provenance`, `storage.migration`, `storage.query`, `storage.revision`, `syntax` | `dbcli`, `storage.benchmark` |
+| `modellang_core.storage.limits` | `row_limit` | `kernel` | `discovery`, `storage.query` |
+| `modellang_core.storage.migration` | `migrate` | `kernel`, `logic.horn`, `logic.inference`, `storage.revision` | `storage.database` |
+| `modellang_core.storage.query` | `execute` | `discovery`, `kernel`, `lexical`, `logic.horn`, `math.probability`, `source_syntax`, `storage.limits`, `storage.revision`, `temporal` | `storage.database` |
+| `modellang_core.storage.revision` | `RevisionStore` | `kernel`, `logic.horn` | `discovery`, `storage.database`, `storage.migration`, `storage.query` |
 | `modellang_core.tech.computer_science` | `search` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `ontology`, `source_syntax`, `validation` | `declarations`, `syntax` |
 | `modellang_core.science.biology` | `PHRASES` | `commands`, `horn`, `kernel`, `lexical`, `modules`, `ontology`, `rendering`, `syntax`, `validation` | `declarations`, `discourse`, `modules`, `repl` |
 | `modellang_core.si` | `parse_unit` | `commands` | `astronomy`, `chemistry`, `geology`, `meteorology`, `physics`, `repl`, `selftest` |
@@ -285,9 +296,9 @@ integration suite.
 | Command dispatch spans domains. | `cli`, `commands`, `dbcli`, `search_cli` | — |
 | Controlled language and document review share text and source locations. | `conversation`, `document` | `conversation`, `document` |
 | Learning, discovery, and analogy operate on programs from multiple subjects. | `analogy`, `discovery`, `learning` | `analogy`, `discovery`, `learning` |
-| Persistence and graph exchange use shared storage and provenance contracts. | `database`, `exchange`, `explorer`, `graphview`, `migration`, `provenance`, `query` | `database`, `explorer`, `migration` |
+| Persistence and graph exchange use shared storage and provenance contracts. | `exchange`, `explorer`, `graphview`, `provenance` | `explorer` |
 | The CLI and language server share the runtime version reader. Release tools load it before installation. | `version` | — |
-| Installation checks and benchmarks exercise the whole distribution. | `benchmark`, `selftest` | — |
+| Installation checks exercise the whole distribution. | `selftest` | — |
 
 Keep the seven additional integration suites at the integration root.  `agents` covers modal agents,
 `interop` covers exchange, and `sdk` and `sdk_transport` exercise clients.  `invariants`,

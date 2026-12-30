@@ -66,6 +66,7 @@ in `integration/test_i_release.py`.
 | Modal English and frame inspection | `modellang_core/natural_language/modal.py`, `cli.py`, `interactive/repl.py`, `__init__.py` | `python -m pytest tests/unit/natural_language/test_u_modal.py tests/integration/natural_language/test_i_modal.py tests/integration/test_i_agents.py` | Preserve round trips, unsupported-language diagnostics, and agent queries |
 | Context inheritance, modal frames, fuzzy grades, theory revision, and proof search | `modellang_core/logic/`, `numeric_syntax.py`, `execution.py`, `search_cli.py` | `python -m pytest tests/unit/logic tests/integration/logic tests/integration/test_i_agents.py tests/integration/math/test_i_probability.py` | Preserve exact grades, countermodels, and inconclusive outcomes |
 | Proofs and verdicts | `modellang_core/logic/horn.py`, `modellang_core/logic/proofs/`, `modellang_core/kernel.py` | `model prove examples/standard.model` and the standalone kernel command in [design] | [Proofs] and regression cases |
+| SQLite snapshots, migrations, and queries | `modellang_core/storage/`, `dbcli.py`, and `discovery.py` | `python -m pytest tests/unit/storage tests/integration/storage tests/unit/test_u_discovery.py tests/integration/test_i_discovery.py` | [Database guide], historical results, and proof steps |
 | Import and package resolution | `modellang_core/module_loading.py`, `modellang_core/modules.py`, `modellang_core/distribution/` | `python -m pytest tests/unit/distribution tests/integration/distribution` and `model sync projects/lesson --frozen --offline` | [Packages] and lesson locks |
 | SDK v1 | `modellang_core/v1.py`, `modellang_core/protocol.py`, `modellang_core/contracts.py`, `spec/sdk-v1.json` | [SDK interoperability checks] and `python tools/conformance.py` | [SDK] and `spec/sdk-v1-cases.json` |
 | Editor and language server | `modellang_core/editor/`, `editors/vscode/client.js` | `python -m pytest tests/integration/editor` and the [client checks] | [Editor] and generated bundle |
@@ -134,6 +135,7 @@ rebuilding the bundle.  Preserve existing ontology headers during migration test
 [Python style]: ../python-style.md
 [Release records]: ../releases/README.md
 [Domain implementations]: ../source-inventory.md#domain-implementations
+[Database guide]: ../storage/README.md
 [interface checklist]: https://github.com/Dagitali/engineering/blob/main/interfaces/evolution-checklist.md
 [Release playbook]: https://github.com/Dagitali/engineering/blob/main/playbooks/release.md
 [Python testing guide]: https://github.com/Dagitali/engineering/blob/main/testing/python.md

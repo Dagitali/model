@@ -231,21 +231,25 @@ Keep parsing, name resolution, and proof search outside the standalone kernel.  
 
 Two kinds of locks serve different consumers.  Keep their dependencies separate.
 
-- `certificates.manifest` and `database.sources` re-export functions from `provenance`.  Both read
-  the linked module graph in depth-first declaration order, recording each namespace once and
-  retaining aliases on every parent.  The certificate lock (`MODEL-lock/1`) records versions and
+- `certificates.manifest` and `storage.database.sources` re-export functions from `provenance`.
+  Both read the linked module graph in depth-first declaration order, recording each namespace once
+  and retaining aliases on every parent.  The certificate lock (`MODEL-lock/1`) records versions and
   source hashes.  Database snapshots retain the source text.  Neither operation reopens files.
-- `distribution.packages` delegates file access and lock validation to `distribution.storage`. The storage
-  module uses name and commit patterns from `distribution.resolver` and checks `MODEL-packages/1` records without
-  constructing a project.  The original storage helpers remain available from `packages`.  Archive
-  handling and project commands stay in `packages`.
+- `distribution.packages` delegates file access and lock validation to `distribution.storage`.  The
+  storage module uses name and commit patterns from `distribution.resolver` and checks
+  `MODEL-packages/1` records without constructing a project.  The original storage helpers remain
+  available from `packages`.  Archive handling and project commands stay in `packages`.
+- `storage.revision.RevisionStore` manages SQLite transactions and revision history.
+  `storage.database.Database` extends it with inference, queries, and migration.  The migration
+  service copies proof rows through the revision store without importing the database facade.
+  Both `storage.query` and the shared `discovery` module use `storage.limits.row_limit`.
 
-Run the focused tests after changing either boundary.
+Run the focused tests after changing these boundaries.
 
 ```sh
-python -m pytest tests/unit/test_u_provenance.py tests/unit/distribution \
-    tests/integration/test_i_certificates.py tests/integration/test_i_database.py \
-tests/integration/distribution
+python -m pytest tests/unit/test_u_provenance.py tests/unit/distribution tests/unit/storage \
+    tests/integration/test_i_certificates.py tests/integration/storage \
+    tests/integration/distribution
 ```
 
 ### Import Cycles

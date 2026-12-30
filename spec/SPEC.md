@@ -489,9 +489,6 @@ rules.  Routing never retries a failed proof under another semantics.
 
 [Analogies]: ../ANALOGY.md
 [causal guide]: ../CAUSAL.md
-[Databases]: ../DATABASE.md
-[Migration]: ../DATABASE.md
-[Storage]: ../DATABASE.md
 [Discovery]: ../DISCOVERY.md
 [Documents]: ../DOCUMENTS.md
 [Graph exchange]: ../INTEROPERABILITY.md
@@ -534,6 +531,9 @@ rules.  Routing never retries a failed proof under another semantics.
 [Physics]: ../docs/science/physics.md
 [physics guide]: ../docs/science/physics.md
 [SI]: ../docs/science/si.md
+[Databases]: ../docs/storage/README.md
+[Migration]: ../docs/storage/README.md
+[Storage]: ../docs/storage/README.md
 [Computer science]: ../docs/tech/computer-science.md
 [computer science guide]: ../docs/tech/computer-science.md
 [command reference]: ../docs/worked-examples.md#command-reference
