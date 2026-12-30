@@ -28,6 +28,7 @@ from modellang_core import (
     verify,
 )
 from modellang_core.contracts import AskResult, CheckResult, InferResult, SelectResult
+from modellang_core.editor.server import Server
 from modellang_core.interactive import construct, repl
 from modellang_core.logic import (
     arguments,
@@ -70,6 +71,7 @@ from modellang_core.math.expressions import (
 )
 from modellang_core.natural_language import lexicon, passages, translation
 from modellang_core.natural_language import modal as modal_language
+from modellang_core.ontology import standard_library
 from modellang_core.science import (
     astronomy,
     biology,
@@ -79,7 +81,6 @@ from modellang_core.science import (
     physics,
 )
 from modellang_core.science.physics import Quantity
-from modellang_core.server import Server
 from modellang_core.tech import computer_science
 from modellang_core.tech.computer_science import search
 
@@ -101,6 +102,22 @@ assert isinstance(passage['model'], str)
 assert 'Jerry instance_of Small' in passage['model']
 assert lexicon.DEFAULT == package / 'vocabulary.model'
 assert translation.compare('S is a square.', 'S es un cuadrado.', to='es')['equivalent']
+(square,) = standard_library.search('StdGeometry.Square', define=True)
+geometry = package / 'stdlib' / 'geometry.model'
+assert Path(square.path) == geometry
+assert (
+    geometry.read_text(encoding='utf8').splitlines()[square.line - 1]
+    == square.declaration
+)
+ambiguous = subprocess.run(
+    [sys.executable, '-I', '-m', 'modellang_core', 'dictionary', '--define', 'square'],
+    capture_output=True,
+    encoding='utf8',
+)
+assert ambiguous.returncode == 2
+assert (
+    'StdGeometry.Square' in ambiguous.stderr and 'StdAlgebra.square' in ambiguous.stderr
+)
 assert close is horn.close and verify is horn.verify
 assert callable(arguments.explain_arguments)
 assert callable(formulas.Parser) and callable(prover.Prover)
@@ -150,6 +167,14 @@ for domain in (
     'prover',
     'strategies',
     'truth_tables',
+    'server',
+    'workbench',
+    'package_storage',
+    'packages',
+    'resolver',
+    'identity',
+    'standard_library',
+    'vocabulary',
 ):
     assert find_spec(f'modellang_core.{domain}') is None
 for standard in (

@@ -12,12 +12,12 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from fractions import Fraction
 from itertools import combinations
-from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
 from ..commands import file_operations, run_report
 from ..kernel import require
 from ..lexical import ID
+from ..ontology import STD
 from ..si import _number, convert, display
 from ..source_syntax import Node
 
@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 # SECTION: CONSTANTS (1 of 2)
 
 
-STANDARD = Path(__file__).resolve().parents[1] / 'stdlib' / 'meteorology.model'
+STANDARD = STD / 'meteorology.model'
 # Class, canonical symbol, and supported input units.
 KINDS = {
     'pressure': ('StationPressure', 'Pa', ('Pa', 'hPa', 'kPa')),

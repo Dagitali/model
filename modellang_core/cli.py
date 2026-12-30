@@ -351,7 +351,7 @@ def dictionary_command(
     int
         Zero for a completed lookup or two for a diagnostic.
     """
-    from .standard_library import search
+    from .ontology.standard_library import search
 
     parser = argparse.ArgumentParser(
         prog='model dictionary',
@@ -406,7 +406,7 @@ def main(
     ValueError
         Handled internally when the requested format is unknown.
     """
-    from .packages import COMMANDS
+    from .distribution.packages import COMMANDS
 
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv:
@@ -462,11 +462,11 @@ Project commands
             return handler(argv)
         return handler(argv[1:])
     if argv == ['lsp']:
-        from .server import serve
+        from .editor.server import serve
 
         return serve()
     if action in COMMANDS:
-        from .packages import command
+        from .distribution.packages import command
 
         return command(argv)
 

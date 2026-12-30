@@ -26,9 +26,7 @@ CLIENTS = {
     'dbcli',
     'search_cli',
     'editor',
-    'server',
     'interactive',
-    'workbench',
     'v1',
     'protocol',
 }
@@ -40,7 +38,20 @@ ENGINES = {
     'math',
     'execution',
 }
+SERVICES = ('distribution', 'editor', 'ontology')
 DOMAINS = {
+    'distribution': {
+        'packages': 'Project',
+        'resolver': 'Resolver',
+        'storage': 'read_lock',
+    },
+    'editor': {
+        'document': 'Doc',
+        'positions': 'span',
+        'server': 'serve',
+        'workbench': 'Workbench',
+        'workspace': 'Workspace',
+    },
     'interactive': {
         'construct': 'ProofSession',
         'discourse': 'Context',
@@ -93,6 +104,11 @@ DOMAINS = {
         'time': 'compile_time',
         'translation': 'compile_text',
     },
+    'ontology': {
+        'identity': 'align',
+        'standard_library': 'search',
+        'vocabulary': 'validate_dictionary',
+    },
     'science': {
         'astronomy': 'BODIES',
         'biology': 'PHRASES',
@@ -126,6 +142,7 @@ def check_boundaries(root: Path) -> None:
     AssertionError
         A forbidden dependency path or a cycle in importer-first order.
     """
+    initializers_to_check = {f'{root.name}.{service}' for service in SERVICES}
     files: dict[str, Path] = {}
     for path in sorted(root.rglob('*.py')):
         relative = path.relative_to(root.parent)
@@ -166,6 +183,12 @@ def check_boundaries(root: Path) -> None:
                 and not name.startswith(parent + '.')
             }
             for target in sorted(dependencies | initializers):
+                if (
+                    immediate
+                    and name in initializers_to_check
+                    and target.partition('.')[0] not in sys.stdlib_module_names
+                ):
+                    raise AssertionError(f'Heavy initializer: {name} -> {target}')
                 if name == f'{root.name}.kernel':
                     assert target.partition('.')[0] in sys.stdlib_module_names, (
                         f'Kernel isolation: {name} -> {target}'
@@ -174,6 +197,34 @@ def check_boundaries(root: Path) -> None:
                     graph[name].add(target)
                     if immediate:
                         eager[name].add(target)
+
+    # The syntax reader can reach package commands through the shared linker.
+    # Stop there when following back edges from lower-level package services.
+    package_services = graph.copy()
+    package_services.pop(f'{root.name}.module_syntax', None)
+    for source, forbidden in (
+        ('distribution.resolver', {'distribution.storage', 'distribution.packages'}),
+        ('distribution.storage', {'distribution.packages'}),
+        ('ontology.standard_library', {'ontology.identity', 'ontology.vocabulary'}),
+        (
+            'editor.positions',
+            {
+                'editor.document',
+                'editor.workspace',
+                'editor.workbench',
+                'editor.server',
+            },
+        ),
+        ('editor.document', {'editor.workspace', 'editor.workbench', 'editor.server'}),
+        ('editor.workspace', {'editor.server', 'editor.workbench'}),
+        ('editor.workbench', {'editor.server', 'editor.workspace'}),
+    ):
+        edges = package_services if source.startswith('distribution.') else graph
+        for route in dependency_paths(edges, [f'{root.name}.{source}']):
+            if route[-1].removeprefix(root.name + '.') in forbidden:
+                raise AssertionError(
+                    'Reversed service dependency: ' + ' -> '.join(route),
+                )
 
     engines = ENGINES.union(DOMAINS['logic'], DOMAINS['logic.proofs'])
     reasoning_packages = DOMAINS.keys() - CLIENTS
@@ -483,9 +534,42 @@ class TestArchitecture:
         (root / 'si.py').write_text('class Quantity: pass', encoding='utf-8')
         check_boundaries(root)
 
+    @pytest.mark.parametrize('service', SERVICES)
+    def test_initializer(
+        self: Self,
+        tmp_path: Path,
+        service: str,
+    ) -> None:
+        """
+        Reject a re-export that loads a service during initialization.
+
+        Parameters
+        ----------
+        tmp_path : Path
+            Isolated package tree.
+        service : str
+            Namespace that must stay lightweight.
+        """
+        root = tmp_path / 'modellang_core'
+        package = root / service
+        package.mkdir(parents=True)
+        (package / '__init__.py').write_text('from .helper import run')
+        (package / 'helper.py').touch()
+        with pytest.raises(AssertionError) as caught:
+            check_boundaries(root)
+        name = f'{root.name}.{service}'
+        assert str(caught.value) == f'Heavy initializer: {name} -> {name}.helper'
+
     def test_core(self: Self) -> None:
         """Enforce the boundaries on the actual package."""
         root = ROOT / 'modellang_core'
+        for service in SERVICES:
+            implementations = {
+                path.stem
+                for path in (root / service).glob('*.py')
+                if path.stem != '__init__'
+            }
+            assert implementations == DOMAINS[service].keys(), service
         for module in ENGINES | CLIENTS | {'kernel'}:
             if module in DOMAINS:
                 assert (root / module / '__init__.py').is_file(), module
@@ -501,7 +585,7 @@ class TestArchitecture:
             for domain, modules in DOMAINS.items()
             for module, symbol in modules.items()
         ]
-        + [('science', None)],
+        + [(name, None) for name in (*SERVICES, 'science')],
     )
     def test_domain_contract(
         self: Self,
@@ -535,6 +619,7 @@ class TestArchitecture:
 
         # New and split modules do not necessarily share their former stem.
         former = {
+            'distribution.storage': [Path('package_storage')],
             'science': [Path('physical_sciences')],
             'natural_language.concepts': [Path('concept_language')],
             'natural_language.modal': [
@@ -551,7 +636,7 @@ class TestArchitecture:
         if (
             domain
             and domain not in {'math.expressions', 'natural_language'}
-            and qualified != 'logic.proofs'
+            and qualified not in {'editor.document', 'logic.proofs'}
         ):
             former.extend(parent / module for parent in relative.parent.parents)
 
@@ -561,13 +646,16 @@ class TestArchitecture:
 
         for layer, prefix in (('unit', 'u'), ('integration', 'i')):
             root = ROOT / 'tests' / layer
+            if qualified == 'editor':
+                assert not (root / f'test_{prefix}_editor.py').exists()
             for old in former:
                 suite = root / old.with_name(f'test_{prefix}_{old.name}.py')
                 assert not suite.exists(), suite
 
             # Expressions share one integration suite. Proofs have one per engine.
             if layer == 'integration' and (
-                qualified in {'math.algebra', 'logic.proofs', 'science'}
+                (package and qualified != 'math.expressions')
+                or qualified == 'math.algebra'
                 or domain == 'math.expressions'
             ):
                 continue
@@ -581,6 +669,35 @@ class TestArchitecture:
     @pytest.mark.parametrize(
         ('sources', 'expected'),
         [
+            (
+                {
+                    'distribution/__init__': '',
+                    'distribution/resolver': 'from . import helper',
+                    'distribution/helper': 'def read():\n    from .packages import Project',
+                    'distribution/packages': '',
+                },
+                'Reversed service dependency: modellang_core.distribution.resolver -> '
+                'modellang_core.distribution.helper -> modellang_core.distribution.packages',
+            ),
+            (
+                {
+                    'ontology/__init__': '',
+                    'ontology/standard_library': 'from .vocabulary import clean',
+                    'ontology/vocabulary': '',
+                },
+                'Reversed service dependency: modellang_core.ontology.standard_library -> '
+                'modellang_core.ontology.vocabulary',
+            ),
+            (
+                {
+                    'editor/__init__': '',
+                    'editor/document': 'from . import helper',
+                    'editor/helper': 'from .server import Server',
+                    'editor/server': '',
+                },
+                'Reversed service dependency: modellang_core.editor.document -> '
+                'modellang_core.editor.helper -> modellang_core.editor.server',
+            ),
             (
                 {
                     'interactive/__init__': '',
@@ -865,6 +982,9 @@ class TestArchitecture:
             ),
         ],
         ids=[
+            'resolver-command',
+            'standard-vocabulary',
+            'document-server',
             'proof-session-repl',
             'engine-interactive-client',
             'deferred-language-translation',

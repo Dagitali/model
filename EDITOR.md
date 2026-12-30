@@ -185,18 +185,24 @@ The versioned request `model/graph` returns a standalone graph document.  `model
 open, focus, hint, apply, undo, reset, and export actions.  Send textDocument with uri and version.
 Subsequent actions require the latest returned revision and numbered choices use one-based indices.
 For `focus` and `apply`, pass a number such as `1` or an unambiguous name in the `number` field.  A
-missing, null, or boolean choice leaves the current revision available for a retry.
+missing, null, or boolean choice leaves the current revision available for a retry.  Use the
+revision returned by `hint` even when no proof step changed.  Once the proof is complete, `export`
+returns the certificate and leaves the revision unchanged.  Reopen the session after a change to the
+linked proof sources, including unsaved imports.
 
 The server counts UTF-8 bytes in each message body.  For example, a frame that declares three bytes
 but ends after `{}` is truncated and returns a parse error (`-32700`).  A complete `null` body
 returns an invalid request error (`-32600`) and the server continues reading requests.
 
 The index targets native hierarchical syntax.  Period-terminated statements, table rows, and
-implicit declarations have limited navigation.  References operate on open documents and up to 500
-.model files under relevant workspace folders, skipping hidden folders, virtual environments, and
-generated directories.  Analysis runs serially, so large ontologies and slow proof searches can
-delay feedback.  The server has no background package installer.  Choose a trusted interpreter and
-workspace.
+implicit declarations have limited navigation.  References and rename share a limit of 500 distinct
+paths, including the target and all open buffers.  The server scans workspace folders containing the
+target for additional `.model` files.  It skips symbolic links, hidden directories, and directories
+named `node_modules`, `dist`, `build`, or `venv`.  If the scan exceeds the limit, the request fails.
+Close unrelated documents or open a smaller workspace and retry.
+
+Analysis runs serially, so large ontologies and slow proof searches can delay feedback.  The server
+has no background package installer.  Choose a trusted interpreter and workspace.
 
 [proof guide]: CONSTRUCTION.md
 [build the distributions]: DEVELOPMENT.md#build-the-distributions

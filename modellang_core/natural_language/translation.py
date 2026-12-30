@@ -15,10 +15,10 @@ from typing import TYPE_CHECKING, TypedDict, TypeGuard
 
 from ..lexical import ID
 from ..logic.proofs.prover import Prover
+from ..ontology.vocabulary import clean
 from ..source_syntax import CURRENT_HEADERS, tree
 from ..syntax import Facts, append_section, parse, serialize
 from ..validation import validated_closure
-from ..vocabulary import clean
 from .lexicon import LANGS, Lexicon, Statement, dictionary, local_name
 from .semantics import canonical, check_proposal, parse_sentence, read, say
 

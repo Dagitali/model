@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence, and rollb
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.4.1\] - 2026-12-30](#041---2026-12-30)
 - [\[0.4.0\] - 2026-12-30](#040---2026-12-30)
 - [\[0.3.1\] - 2026-12-29](#031---2026-12-29)
 - [\[0.3.0\] - 2026-12-29](#030---2026-12-29)
@@ -42,6 +43,11 @@ Use the [reading guide] to check the evidence for a particular release.
   - [Developer Tools](#developer-tools)
 
 ## Unreleased
+
+## [0.4.1] - 2026-12-30
+
+[MODEL v0.4.1] — Reorganized ontology, package management, and editor services into separate Python
+subpackages.  Public Python exports, CLI commands, and package locks remain compatible.
 
 ## [0.4.0] - 2026-12-30
 
@@ -398,4 +404,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.3.0]: docs/releases/v0.3.0.md
 [MODEL v0.3.1]: docs/releases/v0.3.1.md
 [MODEL v0.4.0]: docs/releases/v0.4.0.md
+[MODEL v0.4.1]: docs/releases/v0.4.1.md
 [tests overview]: tests/README.md

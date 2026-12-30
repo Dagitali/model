@@ -39,7 +39,7 @@ build-backend = "uv_build"
 [project]
 # Package identity and description
 name = "modellang-core"
-version = "0.4.0"
+version = "0.4.1"
 description = "Mathematical Ontology Decoder/Encoder Language"
 readme = {file = "docs/PYPI.md", content-type = "text/markdown"}
 
@@ -115,7 +115,7 @@ test = [
 [project.scripts]
 # Keep the installed commands aligned with the CLI and LSP entry points.
 model = "modellang_core.cli:main"
-model-lsp = "modellang_core.server:serve"
+model-lsp = "modellang_core.editor.server:serve"
 
 [project.urls]
 Changelog = "https://github.com/Dagitali/model/blob/main/CHANGELOG.md"

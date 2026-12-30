@@ -16,9 +16,9 @@ from .declarations import Module, bind
 from .diagnostics import SourceError
 from .lexical import ID
 from .module_syntax import split
+from .ontology import STD
+from .ontology.standard_library import STANDARD_LEVELS as STANDARD_LEVELS
 from .source_syntax import CURRENT_HEADERS, Node, normalize_newlines, tree
-from .standard_library import STANDARD_LEVELS as STANDARD_LEVELS
-from .standard_library import STD
 
 # SECTION: CONSTANTS
 
@@ -169,7 +169,7 @@ def load(
                         'expected alias: relative/path.model',
                     )
                     if rel.startswith('pkg.') and not rel.endswith('.model'):
-                        from .packages import installed
+                        from .distribution.packages import installed
 
                         node.check(
                             module.minor >= 12 and root.name == 'src',

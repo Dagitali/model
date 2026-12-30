@@ -11,12 +11,12 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import pairwise
-from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
 from ..commands import file_operations, run_report
 from ..kernel import require
 from ..lexical import ID, NATURAL
+from ..ontology import STD
 from ..source_syntax import Node
 
 if TYPE_CHECKING:
@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 # SECTION: CONSTANTS
 
 
-STANDARD = Path(__file__).resolve().parents[1] / 'stdlib' / 'computer_science.model'
+STANDARD = STD / 'computer_science.model'
 INTEGER = r'[+-]?[0-9]+'
 
 

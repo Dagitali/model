@@ -8,7 +8,7 @@ from typing import Self
 from unittest.mock import patch
 
 from modellang_core import cli, execution, run, v1, validation
-from modellang_core.editor import Doc
+from modellang_core.editor.document import Doc
 from tests import EXAMPLES
 
 # SECTION: TESTS

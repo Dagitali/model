@@ -28,6 +28,7 @@ from typing import Any, Literal
 
 from modellang_core import kernel, v1
 from modellang_core.contracts import Operation
+from modellang_core.ontology import STD
 
 # SECTION: CONSTANTS
 
@@ -239,7 +240,7 @@ def measure(
         ('Shapes', 2, 2),
     )
     path = examples / 'math/category.model'
-    library = Path(v1.__file__).parent / 'stdlib/category.model'
+    library = STD / 'category.model'
     inputs['stdlib/category.model'] = hashlib.sha256(library.read_bytes()).hexdigest()
     record(
         'imports',

@@ -50,6 +50,17 @@ def smoke(
     client_source = (
         Path(__file__).resolve().parents[1] / 'tests/e2e/test_e_typed_client.py'
     ).read_bytes()
+    # Resolve every public name, including lazily loaded exports.
+    export_probe = """
+import modellang_core
+from modellang_core import v1
+
+for module in (modellang_core, v1):
+    for name in sorted(module.__all__):
+        getattr(module, name)
+        print(module.__name__, name)
+"""
+    exports = subprocess.check_output([sys.executable, '-c', export_probe])
     prefix = f'modellang_core-{version}'
     wheel = verify_distributions.release_artifact(
         folder,
@@ -108,6 +119,13 @@ def smoke(
                 run(python, '-I', client, version, public)
             except subprocess.CalledProcessError as error:
                 raise ValueError(f'{package.name}: installed client failed') from error
+            installed = subprocess.check_output(
+                [python, '-I', '-c', export_probe],
+                cwd=root,
+                env=environment,
+            )
+            if installed != exports:
+                raise ValueError(f'{package.name}: public exports differ from checkout')
             if check_types:
                 run(
                     sys.executable,
@@ -121,6 +139,19 @@ def smoke(
                 )
             run(cli, 'self-test', '--json')
             run(cli, 'dictionary', '--define', 'StdGeometry.Square', '--json')
+            # Exercise the installed resolver and bundled ontology paths.
+            project = root / 'lesson'
+            run(cli, 'init', project)
+            (project / 'src/main.model').write_bytes(
+                (root / 'examples/sciences/chemistry.model').read_bytes(),
+            )
+            run(cli, 'lock', project, '--offline')
+            lock = project / 'model.lock'
+            original = lock.read_bytes()
+            run(cli, 'sync', project, '--frozen', '--offline')
+            run(cli, 'test', project)
+            if lock.read_bytes() != original:
+                raise ValueError(f'{package.name}: frozen replay changed model.lock')
             for stem, fragment in verify_distributions.EXAMPLES.items():
                 example = f'examples/{stem}.model'
                 output = subprocess.check_output(

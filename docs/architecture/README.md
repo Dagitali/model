@@ -43,7 +43,7 @@ on disk still defines `Box`.  The importing document's diagnostic clears and Go 
 `Tile` without a save.  Run the test from the repository root in the [quality environment].
 
 ```sh
-python -m pytest tests/integration/test_i_editor.py::TestEditor::test_import_buffers
+python -m pytest tests/integration/editor/test_i_workspace.py::TestWorkspace::test_import_buffers
 ```
 
 ## Core Dependencies
@@ -54,14 +54,14 @@ The CLI and SDK share parsing and proof operations, but they enter them through 
 | Entry point | Calls and responsibilities |
 | --- | --- |
 | `model` or `model repl` | `interactive.repl.Repl` handles workspace edits, delegates reference resolution to `interactive.discourse`, and reads help from `interactive.repl_help`. |
-| `model dictionary` | `cli.dictionary_command` calls `standard_library.search`. The shell uses the same search. `standard_terms` reads the source tree directly, preserving declaration lines without running the ontology. |
+| `model dictionary` | `cli.dictionary_command` calls `ontology.standard_library.search`. The shell uses the same search. `standard_terms` reads the source tree directly, preserving declaration lines without running the ontology. |
 | `model construct` | `interactive.construct.ProofSession` manages proof steps and undo. The shell and editor workbench use the same class. Neither batch construction nor editor requests enter the REPL loop. |
 | `model prove` | `cli.main` calls `execution.run`, also exported as `cli.run`. The CLI translates outcomes into output and process status. |
 | `model truth-table` | `logic.truth_tables.command` validates the ontology and enumerates assignments for the requested formulas independently of the axioms. |
 | `model explain` | `certificates.dispatch` routes propositional claims to `logic.arguments.explain_arguments`, which checks each conclusion against the axioms. Horn explanations use certificate derivations. |
 | `model sdk` | `protocol.serve` reads JSON Lines. `protocol.dispatch` calls the corresponding `v1` operation and preserves the request ID in the response. |
 | Python SDK | `v1.check` uses `validation.checked`. `v1.ask` and `v1.select` use `reasoning._logic` and `execution.bind`. `v1.infer` passes a `Request` to `reasoning.execute`. |
-| Editor | `server` delegates to `editor`. The editor supplies unsaved text through `module_loading.BUFFERS` so imports see open documents before disk contents. |
+| Editor | `editor.server` delegates to `editor.workspace` and `editor.document`. The editor supplies unsaved text through `module_loading.BUFFERS` so imports see open documents before disk contents. |
 | Parsing | `syntax.parse` selects the legacy parser, `compile_native`, or `modules.link` based on the source. Controlled-language input goes through `natural_language.translation.compile_text`. |
 | Resolution | `modules.link` calls `module_loading.load` to traverse imports. The loader parses each source with `module_syntax.split` and calls `declarations.bind` after visiting its dependencies. |
 | Reasoning | `validation.prepare` parses the source and calls `validation.validate_theory`. Its `validated_closure` helper calls `logic.horn.close`, `logic.horn.verify`, and `modules.validate` in that order. Programs with formulas also run `Prover.consistent`. |
@@ -191,6 +191,8 @@ flowchart TD
     Prepare --> Parse["syntax.parse"]
     Parse --> Link["modules.link"]
     Link --> Load["module_loading.load"]
+    Load --> Packages["distribution.packages.installed"] --> Locks["distribution.storage.read_lock"]
+    Packages --> Resolver["distribution.resolver.local"]
     Load --> Split["module_syntax.split"]
     Split --> Compile["syntax.compile_native"]
     Load --> Declarations["declarations.bind"]
@@ -199,7 +201,7 @@ flowchart TD
     Declarations --> Category["math.category.read_block"]
     Declarations --> Science["science subject readers"]
     Declarations --> Tech["tech.computer_science.read_block"]
-    Declarations --> Labels["vocabulary.read_labels"]
+    Declarations --> Labels["ontology.vocabulary.read_labels"]
     Prepare --> Theory["validation.validate_theory"]
     Theory --> Closure["validation.validated_closure"]
     Closure --> Close["1. logic.horn.close"]
@@ -231,17 +233,17 @@ Two kinds of locks serve different consumers.  Keep their dependencies separate.
   the linked module graph in depth-first declaration order, recording each namespace once and
   retaining aliases on every parent.  The certificate lock (`MODEL-lock/1`) records versions and
   source hashes.  Database snapshots retain the source text.  Neither operation reopens files.
-- `packages` delegates file access and dependency lock validation to `package_storage`.  The storage
-  module uses name and commit patterns from `resolver` and checks `MODEL-packages/1` records without
+- `distribution.packages` delegates file access and lock validation to `distribution.storage`. The storage
+  module uses name and commit patterns from `distribution.resolver` and checks `MODEL-packages/1` records without
   constructing a project.  The original storage helpers remain available from `packages`.  Archive
   handling and project commands stay in `packages`.
 
 Run the focused tests after changing either boundary.
 
 ```sh
-python -m pytest tests/unit/test_u_provenance.py tests/unit/test_u_package_storage.py \
+python -m pytest tests/unit/test_u_provenance.py tests/unit/distribution \
     tests/integration/test_i_certificates.py tests/integration/test_i_database.py \
-    tests/integration/test_i_packages.py
+tests/integration/distribution
 ```
 
 ### Import Cycles
@@ -288,7 +290,7 @@ neither path is exercised by an SDK response alone.
 
 ```sh
 make conformance
-python -m pytest tests/integration/test_i_sdk.py tests/integration/test_i_editor.py \
+python -m pytest tests/integration/test_i_sdk.py tests/integration/editor \
     tests/unit/test_u_certificates.py tests/unit/test_u_kernel.py
 ```
 
@@ -307,16 +309,17 @@ flowchart TD
     D --> L["model-lsp"]
     D --> P["import modellang_core"]
     M --> C["cli.main"]
-    L --> S["server.serve"]
+    L --> S["editor.server.serve"]
     C --> R["REPL with no arguments"]
     C --> A["Requested subcommand"]
-    S --> E["Language server"]
+    S --> E["editor.workspace.Workspace"] --> Doc["editor.document.Doc"]
+    Doc --> Positions["editor.positions"]
+    S --> W["editor.workbench.Workbench"] --> Proof["interactive.construct.ProofSession"]
     P --> V["Python SDK v1"]
 ```
 
-The [domain subpackage map] covers `modellang_core.logic`, `modellang_core.math`,
-`modellang_core.science`, and `modellang_core.tech`.  It lists current imports and test locations
-alongside the original coverage baseline.
+The [domain subpackage map] lists current imports and test locations for the domain engines,
+ontology dictionaries, package management, and interactive and editor services.
 
 ### Possible Future Package Structure
 
@@ -336,12 +339,12 @@ package is built today.  The command names remain `model` and `model-lsp`.
 [component map]: ../../ARCHITECTURE.md
 [design decisions]: ../../DESIGN.md
 [architecture overview]: ../../README.md#architecture
-[document index]: ../../modellang_core/editor.py
+[document index]: ../../modellang_core/editor/document.py
+[server]: ../../modellang_core/editor/server.py
 [module resolver]: ../../modellang_core/module_loading.py
-[server]: ../../modellang_core/server.py
 [compatibility baseline]: ../../spec/compatibility-baseline.json
 [shared cases]: ../../spec/sdk-v1-cases.json
-[import buffer test]: ../../tests/integration/test_i_editor.py
+[import buffer test]: ../../tests/integration/editor/test_i_workspace.py
 [SDK tests]: ../../tests/integration/test_i_sdk.py
 [conformance runner]: ../../tools/conformance.py
 [quality environment]: ../REPOSITORY_TOOLS.md
