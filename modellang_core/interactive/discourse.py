@@ -17,7 +17,7 @@ from ..kernel import require
 from ..lexical import ID, REF
 from ..natural_language.lexicon import NUMBERS
 from ..natural_language.passages import ADJECTIVE, concept
-from ..vocabulary import dictionary_terms, key
+from ..ontology.vocabulary import dictionary_terms, key
 
 if TYPE_CHECKING:
     from ..logic.horn import Program

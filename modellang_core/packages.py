@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Any, Self
 
 from .kernel import require
 from .logic.horn import Program
+from .ontology import STD
 from .package_storage import FORMAT as FORMAT
 from .package_storage import encoded as encoded
 from .package_storage import folder as folder
@@ -130,7 +131,7 @@ class Project:
         if any(p.uses_std for p in self.packages.values()):
             standard = {
                 p.stem: hashlib.sha256(p.read_bytes()).hexdigest()
-                for p in Path(__file__).with_name('stdlib').glob('*.model')
+                for p in STD.glob('*.model')
             }
         return dict(
             standard=standard,

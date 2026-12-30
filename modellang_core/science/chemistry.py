@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING
 from .. import si
 from ..commands import run_report
 from ..lexical import ID
+from ..ontology import STD
 from ..source_syntax import Node
 
 if TYPE_CHECKING:
@@ -712,7 +713,7 @@ def read_block(
         Named formulas and calculation records.
     """
     results = {}
-    standard = Path(__file__).resolve().parents[1] / 'stdlib' / 'chemistry.model'
+    standard = STD / 'chemistry.model'
     alias = next(
         (name for name, dep in module.imports.items() if dep.path == standard),
         None,

@@ -19,6 +19,7 @@ from ..commands import run_report
 from ..kernel import require
 from ..lexical import ID
 from ..logic.horn import Program, Proof, close
+from ..ontology import STD
 from ..si import _number, convert, display
 from ..syntax import Node, typed_facts
 
@@ -28,7 +29,7 @@ if TYPE_CHECKING:
 # SECTION: CONSTANTS
 
 
-STANDARD = Path(__file__).resolve().parents[1] / 'stdlib' / 'geology.model'
+STANDARD = STD / 'geology.model'
 # ICS 2024/12. Each entry gives the older boundary and its quoted error in Ma.
 BOUNDS = {
     'Eon': 'Phanerozoic:538.8:0.6 Proterozoic:2500 Archean:4031:3 Hadean:4567',

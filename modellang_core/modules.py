@@ -391,7 +391,7 @@ def link(
             name for kind, name, _ in formulas if kind == 'definition'
         )
     if entry.minor >= 9:
-        from .identity import align
+        from .ontology.identity import align
 
         align(entry, modules, facts, rules)
     if entry.minor >= 10:

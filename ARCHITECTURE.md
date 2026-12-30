@@ -172,6 +172,8 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [lexicon]: modellang_core/natural_language/lexicon.py
 [passages]: modellang_core/natural_language/passages.py
 [translation]: modellang_core/natural_language/translation.py
+[standard library]: modellang_core/ontology/standard_library.py
+[vocabulary]: modellang_core/ontology/vocabulary.py
 [package storage]: modellang_core/package_storage.py
 [packages]: modellang_core/packages.py
 [protocol]: modellang_core/protocol.py
@@ -181,11 +183,9 @@ suite and its fixtures.  Follow the [contribution guide] to update the affected 
 [routing]: modellang_core/routing.py
 [server]: modellang_core/server.py
 [source syntax]: modellang_core/source_syntax.py
-[standard library]: modellang_core/standard_library.py
 [syntax]: modellang_core/syntax.py
 [Python v1]: modellang_core/v1.py
 [validation]: modellang_core/validation.py
-[vocabulary]: modellang_core/vocabulary.py
 [workbench]: modellang_core/workbench.py
 [Node SDK]: sdk/node/README.md
 [specification]: spec/SPEC.md

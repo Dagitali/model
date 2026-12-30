@@ -12,8 +12,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
 from ..lexical import ID, NATURAL
+from ..ontology import DEFAULT_VOCABULARY
+from ..ontology.vocabulary import clean, key, validate_dictionary
 from ..rendering import complement
-from ..vocabulary import clean, key, validate_dictionary
 
 if TYPE_CHECKING:
     from ..declarations import Module
@@ -30,7 +31,7 @@ type Statement = tuple[str, str, str, str]
 # SECTION: CONSTANTS
 
 
-DEFAULT = Path(__file__).resolve().parents[1] / 'vocabulary.model'
+DEFAULT = DEFAULT_VOCABULARY
 LANGS = ('en', 'es')
 PRONOUNS = {
     'it',

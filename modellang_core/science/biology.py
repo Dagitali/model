@@ -17,6 +17,7 @@ from ..commands import run_report
 from ..kernel import require
 from ..lexical import ID, REF
 from ..logic.horn import Program, Proof, close
+from ..ontology import STD
 from ..syntax import Node, typed_facts
 
 if TYPE_CHECKING:
@@ -25,7 +26,7 @@ if TYPE_CHECKING:
 # SECTION: CONSTANTS
 
 
-STANDARD = Path(__file__).resolve().parents[1] / 'stdlib' / 'biology.model'
+STANDARD = STD / 'biology.model'
 NS = rendering.BIOLOGY_PREFIX
 # Preserve the original vocabulary and sentence imports.
 PHRASES = rendering.BIOLOGY_PHRASES

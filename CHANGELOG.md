@@ -43,6 +43,9 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Moved the internal `identity`, `standard_library`, and `vocabulary` modules into
+  `modellang_core.ontology`.  The bundled dictionaries and vocabulary retain their original paths.
+
 ## [0.4.0] - 2026-12-30
 
 [MODEL v0.4.0] — Added ontology dictionaries with stable term IDs, multilingual labels, and conflict

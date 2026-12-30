@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_standard_library` module.
+:mod:`tests.unit.ontology.test_u_standard_library` module.
 
 Compare dictionary views with the actual symbols bound by standard imports.
 """
@@ -9,7 +9,12 @@ from typing import Self
 import pytest
 
 from modellang_core.module_loading import load
-from modellang_core.standard_library import STANDARD_LEVELS, STD, search, standard_terms
+from modellang_core.ontology import STD
+from modellang_core.ontology.standard_library import (
+    STANDARD_LEVELS,
+    search,
+    standard_terms,
+)
 
 # SECTION: TESTS
 

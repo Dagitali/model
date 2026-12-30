@@ -20,10 +20,11 @@ from .diagnostics import error, lint
 from .execution import report
 from .lexical import ID
 from .module_loading import BUFFERS
-from .standard_library import STD, standard_terms
+from .ontology import STD
+from .ontology.standard_library import standard_terms
+from .ontology.vocabulary import dictionary_terms, validate_dictionary
 from .syntax import document_level, parse
 from .validation import Prepared, prepare
-from .vocabulary import dictionary_terms, validate_dictionary
 
 # SECTION: CONSTANTS
 
