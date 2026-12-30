@@ -121,6 +121,19 @@ def smoke(
                 )
             run(cli, 'self-test', '--json')
             run(cli, 'dictionary', '--define', 'StdGeometry.Square', '--json')
+            # Exercise the installed resolver and bundled ontology paths.
+            project = root / 'lesson'
+            run(cli, 'init', project)
+            (project / 'src/main.model').write_bytes(
+                (root / 'examples/sciences/chemistry.model').read_bytes(),
+            )
+            run(cli, 'lock', project, '--offline')
+            lock = project / 'model.lock'
+            original = lock.read_bytes()
+            run(cli, 'sync', project, '--frozen', '--offline')
+            run(cli, 'test', project)
+            if lock.read_bytes() != original:
+                raise ValueError(f'{package.name}: frozen replay changed model.lock')
             for stem, fragment in verify_distributions.EXAMPLES.items():
                 example = f'examples/{stem}.model'
                 output = subprocess.check_output(

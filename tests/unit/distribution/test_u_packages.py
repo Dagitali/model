@@ -1,5 +1,5 @@
 """
-:mod:`tests.unit.test_u_packages` module.
+:mod:`tests.unit.distribution.test_u_packages` module.
 
 Test package documentation and project-local path containment.
 """
@@ -11,7 +11,7 @@ from unittest.mock import create_autospec
 
 import pytest
 
-from modellang_core import packages
+from modellang_core.distribution import packages
 from tests.support.workspace import WorkspaceSuite
 
 # SECTION: TESTS

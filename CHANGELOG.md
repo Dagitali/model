@@ -43,6 +43,9 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Grouped ontology package commands, dependency resolution, and lock storage under
+  `modellang_core.distribution`.  The internal `package_storage` module is now
+  `distribution.storage`.
 - Moved the internal `identity`, `standard_library`, and `vocabulary` modules into
   `modellang_core.ontology`.  The bundled dictionaries and vocabulary retain their original paths.
 

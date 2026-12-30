@@ -169,7 +169,7 @@ def load(
                         'expected alias: relative/path.model',
                     )
                     if rel.startswith('pkg.') and not rel.endswith('.model'):
-                        from .packages import installed
+                        from .distribution.packages import installed
 
                         node.check(
                             module.minor >= 12 and root.name == 'src',

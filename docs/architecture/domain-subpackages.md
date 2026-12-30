@@ -150,6 +150,9 @@ files require separate checks.
 
 | Existing import | Example name | Imports | Imported by |
 | --- | --- | --- | --- |
+| `modellang_core.distribution.packages` | `Project` | `execution`, `horn`, `kernel`, `ontology`, `resolver`, `storage`, `syntax`, `validation` | `cli`, `editor`, `module_loading` |
+| `modellang_core.distribution.resolver` | `Resolver` | `kernel`, `module_syntax` | `packages`, `storage` |
+| `modellang_core.distribution.storage` | `read_lock` | `kernel`, `resolver` | `packages` |
 | `modellang_core.interactive.construct` | `ProofSession` | `certificates`, `horn`, `kernel`, `rendering`, `repl_help`, `validation` | Package exports, CLI registry, `repl`, `workbench` |
 | `modellang_core.interactive.discourse` | `Context` | `biology`, `conversation`, `horn`, `kernel`, `lexical`, `lexicon`, `passages`, `vocabulary` | `repl` |
 | `modellang_core.interactive.repl` | `Repl` | `biology`, `chemistry`, `cli`, `construct`, `conversation`, `discourse`, `execution`, `explorer`, `horn`, `kernel`, `learning`, `natural_language.modal`, `ontology`, `physics`, `reasoning`, `repl_help`, `revision`, `si`, `standard_library`, `syntax`, `validation` | Package exports, CLI registry |
@@ -266,7 +269,7 @@ integration suite.
 | Command dispatch and editor services span domains. | `cli`, `commands`, `dbcli`, `editor`, `search_cli`, `server`, `workbench` | `editor`, `workbench` |
 | Controlled language and document review share text and source locations. | `conversation`, `document` | `conversation`, `document` |
 | Learning, discovery, and analogy operate on programs from multiple subjects. | `analogy`, `discovery`, `learning` | `analogy`, `discovery`, `learning` |
-| Persistence, graph exchange, and package management use shared storage and provenance contracts. | `database`, `exchange`, `explorer`, `graphview`, `migration`, `package_storage`, `packages`, `provenance`, `query`, `resolver` | `database`, `explorer`, `migration`, `packages` |
+| Persistence and graph exchange use shared storage and provenance contracts. | `database`, `exchange`, `explorer`, `graphview`, `migration`, `provenance`, `query` | `database`, `explorer`, `migration` |
 | The CLI and language server share the runtime version reader. Release tools load it before installation. | `version` | — |
 | Installation checks and benchmarks exercise the whole distribution. | `benchmark`, `selftest` | — |
 
