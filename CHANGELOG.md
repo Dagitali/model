@@ -20,6 +20,7 @@ links each version to its compatibility guidance, validation evidence, and rollb
 Use the [reading guide] to check the evidence for a particular release.
 
 - [Unreleased](#unreleased)
+- [\[0.4.1\] - 2026-12-30](#041---2026-12-30)
 - [\[0.4.0\] - 2026-12-30](#040---2026-12-30)
 - [\[0.3.1\] - 2026-12-29](#031---2026-12-29)
 - [\[0.3.0\] - 2026-12-29](#030---2026-12-29)
@@ -43,16 +44,10 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
-- Moved editor internals to `modellang_core.editor`.  Import `Doc` from `editor.document` and
-  `Workspace` from `editor.workspace` within the package.  The `model-lsp` command is unchanged.
-- Added dependency checks for ontology, distribution, and editor services and verified installed
-  Python exports against the source package.
+## [0.4.1] - 2026-12-30
 
-- Grouped ontology package commands, dependency resolution, and lock storage under
-  `modellang_core.distribution`.  The internal `package_storage` module is now
-  `distribution.storage`.
-- Moved the internal `identity`, `standard_library`, and `vocabulary` modules into
-  `modellang_core.ontology`.  The bundled dictionaries and vocabulary retain their original paths.
+[MODEL v0.4.1] — Reorganized ontology, package management, and editor services into separate Python
+subpackages.  Public Python exports, CLI commands, and package locks remain compatible.
 
 ## [0.4.0] - 2026-12-30
 
@@ -409,4 +404,5 @@ Readers accept earlier version headers.  The CLI commands and SDK v1 protocol re
 [MODEL v0.3.0]: docs/releases/v0.3.0.md
 [MODEL v0.3.1]: docs/releases/v0.3.1.md
 [MODEL v0.4.0]: docs/releases/v0.4.0.md
+[MODEL v0.4.1]: docs/releases/v0.4.1.md
 [tests overview]: tests/README.md

@@ -31,6 +31,9 @@ changes and the versioned notes for compatibility, validation, and rollback guid
 
 ## 0.4 Series
 
+- [MODEL v0.4.1] — 2026-12-30.  Reorganized ontology, package management, and editor services into
+  separate Python subpackages.  Public Python exports, CLI commands, and package locks remain
+  compatible.  See [changes for v0.4.1].
 - [MODEL v0.4.0] — 2026-12-30.  Added ontology dictionaries with stable term IDs, multilingual
   labels, and conflict diagnostics.  Search standard terms and open their original declarations from
   the CLI or shell.  See [changes for v0.4.0].
@@ -154,6 +157,7 @@ headings and order below.
 [changes for v0.3.0]: ../../CHANGELOG.md#030---2026-12-29
 [changes for v0.3.1]: ../../CHANGELOG.md#031---2026-12-29
 [changes for v0.4.0]: ../../CHANGELOG.md#040---2026-12-30
+[changes for v0.4.1]: ../../CHANGELOG.md#041---2026-12-30
 [Unreleased]: ../../CHANGELOG.md#unreleased
 [version boundaries]: ../../COMPATIBILITY.md#version-boundaries
 [release policy]: ../../CONTRIBUTING.md#release-policy
@@ -179,3 +183,4 @@ headings and order below.
 [MODEL v0.3.0]: v0.3.0.md
 [MODEL v0.3.1]: v0.3.1.md
 [MODEL v0.4.0]: v0.4.0.md
+[MODEL v0.4.1]: v0.4.1.md
