@@ -22,6 +22,15 @@
     }
   },
   {
+    "name": "dictionary-duplicate-uri",
+    "method": "check",
+    "params": {
+      "source": "ontology: Animals\nversion: 1\nclasses:\n  - Cat\n  - Mouse\nuris:\n  Mouse: urn:model:Animals:Cat\nvocabulary:\n  Mouse:\n    en: mouse\n"
+    },
+    "error": "MODEL_ERROR",
+    "contains": "duplicate URI urn:model:Animals:Cat"
+  },
+  {
     "name": "dictionary-ambiguity",
     "method": "ask",
     "params": {
