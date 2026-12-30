@@ -1,0 +1,6 @@
+ontology: Inclusion
+version: 1
+imports:
+  t: terms.model
+rules:
+  every_x_is_y: ?x is_a t.X ⇒ ?x is_a t.Y
