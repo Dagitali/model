@@ -18,6 +18,7 @@ Maintainer Notes
 This archive lists releases and candidates newest first.  Use the [changelog] for a summary of
 changes and the versioned notes for compatibility, validation, and rollback guidance.
 
+- [0.4 Series](#04-series)
 - [0.3 Series](#03-series)
 - [0.2 Series](#02-series)
 - [0.1 Series](#01-series)
@@ -27,6 +28,12 @@ changes and the versioned notes for compatibility, validation, and rollback guid
   - [Release Operations](#release-operations)
 - [Maintaining the Archive](#maintaining-the-archive)
   - [Release Checklist](#release-checklist)
+
+## 0.4 Series
+
+- [MODEL v0.4.0] — 2026-12-30.  Added ontology dictionaries with stable term IDs, multilingual
+  labels, and conflict diagnostics.  Search standard terms and open their original declarations from
+  the CLI or shell.  See [changes for v0.4.0].
 
 ## 0.3 Series
 
@@ -146,6 +153,7 @@ headings and order below.
 [changes for v0.2.3]: ../../CHANGELOG.md#023---2026-12-29
 [changes for v0.3.0]: ../../CHANGELOG.md#030---2026-12-29
 [changes for v0.3.1]: ../../CHANGELOG.md#031---2026-12-29
+[changes for v0.4.0]: ../../CHANGELOG.md#040---2026-12-30
 [Unreleased]: ../../CHANGELOG.md#unreleased
 [version boundaries]: ../../COMPATIBILITY.md#version-boundaries
 [release policy]: ../../CONTRIBUTING.md#release-policy
@@ -170,3 +178,4 @@ headings and order below.
 [MODEL v0.2.3]: v0.2.3.md
 [MODEL v0.3.0]: v0.3.0.md
 [MODEL v0.3.1]: v0.3.1.md
+[MODEL v0.4.0]: v0.4.0.md

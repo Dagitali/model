@@ -201,10 +201,14 @@ undo history unchanged.
 :define StdAlgebra.square
 ```
 
-The two definitions show the original class and function declarations with their file locations.
-Use `:term` for names in the active ontology and its direct imports.  For example, run
-`model repl examples/standard.model` and try `:term geo.Square`, `:term alg.square`, and
-`:define alg.square`.
+The two definitions show the original class and function declarations with their file locations.  If
+`:define square` reports ambiguity, repeat the command with one of the listed names.  Use `:choose`
+only when the shell prompts you to select a numbered option.
+
+Use `:term` to resolve a local name or label, a labeled term from a directly imported dictionary, or
+a term from a direct standard import.  Run `model repl examples/standard.model` and try
+`:term geo.Square`, `:term alg.square`, and `:define alg.square`.  The first two commands show the
+kind and usable reference.  The third follows the standard import alias to the function source.
 
 Run `model repl examples/language/cells/workspace.model` from the repository root.  The
 [cell workspace] imports two dictionaries with the same class name.  Try these turns.

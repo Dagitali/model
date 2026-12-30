@@ -139,12 +139,15 @@ unique across the import graph.  Reject a reused URI even when signatures match.
 report both source locations and identify incompatible signatures.  Distinct qualified terms may
 share a local name or spelling.
 
-Only directly imported dictionaries participate in interactive lookup.  A spelling may have several
-meanings.  An interactive reader MUST request a choice before applying an ambiguous edit.  A choice
-applies to that turn alone.  Repeating an import under another alias does not create a new meaning.
-An ordinary ontology with premises does not contribute implicit dictionary labels.  Native
-references to imported declarations MUST use the direct import alias and symbol.  A missing local
-name can produce qualified suggestions without changing name binding.
+The shell resolves `:term` against local names and labels, directly imported dictionaries, and
+direct standard imports.  Transitive imports do not add choices.  An ordinary imported ontology with
+premises does not contribute implicit dictionary labels.  Repeating an import under another alias
+does not create a new meaning.  An interactive reader MUST request a choice before applying an
+ambiguous edit.  A choice applies to that turn alone.
+
+Standard library searches with `:dictionary` and `:define` work without imports.  These lookups
+do not bind names.  Native references to imported declarations MUST use the direct import alias
+and symbol.  A missing local name can produce qualified suggestions without changing name binding.
 
 See [Natural language] for examples, normalization, and translation behavior.
 
@@ -237,12 +240,12 @@ Only the following exact standard names resolve to bundled data.
 | std.logic | StdLogic | Proposition, TrueStatement, and FalseStatement. Classical bivalence and exclusion apply to these classes. |
 | std.sets | StdSets | Set, Element, member_of, and subset_of. Includes reflexivity, transitivity, and membership transfer. No extensionality axiom. |
 | std.numbers | StdNumbers | Integer, NaturalNumber, PositiveWhole, Even, Odd, and the finite Digits, EvenDigits, and OddDigits sets. Named classes do not automatically classify numeric literals. |
-| std.algebra | StdAlgebra | Group, AbelianGroup, Ring, CommutativeRing, Field, Inputs, Outputs, and the finite square function over −2 through 2. |
+| std.algebra | StdAlgebra | AlgebraicStructure, Group, AbelianGroup, Ring, CommutativeRing, Field, Inputs, Outputs, and the finite square function over −2 through 2. |
 | std.geometry | StdGeometry | Polygon, Quadrilateral, Rectangle, Rhombus, Square, and the sides attribute. A square inherits both parent classes. |
 | std.relations | StdRelations | Digit ordering le and parity equivalence |
-| std.functions | StdFunctions | Successor and predecessor modulo ten |
+| std.functions | StdFunctions | `successor` and `predecessor` modulo ten |
 | std.number_theory | StdNumberTheory | PrimeDigits, CompositeDigits, and divisor relation |
-| std.probability | StdProbability | Fair die and even event |
+| std.probability | StdProbability | `Outcomes`, the event `Even`, and the fair probability mass function `die` |
 | std.category | StdCategory | Finite categories, objects, morphisms, composition, laws, and isomorphisms. See [Category theory]. |
 | std.computer_science | StdComputerScience | Algorithms, data structures, and verified search runs. See [Computer science]. |
 | std.astronomy | StdAstronomy | Celestial bodies, primary orbits, system membership, distance, and period. See [Astronomy]. |
@@ -255,7 +258,8 @@ Only the following exact standard names resolve to bundled data.
 | std.statistics | StdStatistics | Sample tuple and exact moments for a die and tuple |
 
 The standard files are small, inspectable ontologies.  Importing a module contributes its premises
-even if no alias occurs in the entry body.  Imported proof requests do not run.  See
+even if no alias occurs in the entry body.  Only the entry file supplies commands for the main run.
+Linking still validates dependencies and can evaluate domain requests in them.  See
 [the integrated example].
 
 ## Execution and Results
