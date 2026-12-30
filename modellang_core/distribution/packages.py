@@ -13,15 +13,27 @@ import re
 import sys
 import tempfile
 import zipfile
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self
 
 from ..kernel import require
 from ..logic.horn import Program
 from ..ontology import STD
+from ..ontology.standard_library import StandardTerm, declaration_terms, select_terms
+from .resolver import (
+    ARCHIVE_LIMIT,
+    FILES,
+    NAME,
+    Package,
+    Resolver,
+    local,
+    matches,
+    origin,
+    read_archive,
+)
 from .resolver import COMMIT as COMMIT
-from .resolver import FILES, NAME, Package, Resolver, local, matches, origin
 from .storage import FORMAT as FORMAT
 from .storage import encoded as encoded
 from .storage import folder as folder
@@ -30,16 +42,8 @@ from .storage import safe as safe
 from .storage import write as write
 
 if TYPE_CHECKING:
+    from ..declarations import Module
     from ..syntax import Facts
-
-# SECTION: CPROTECTED ONSTANTS
-
-
-_ARCHIVE_LIMIT = 32 * 1024 * 1024
-
-
-# !SECTION
-
 
 # SECTION: CONSTANTS
 
@@ -51,6 +55,38 @@ COMMANDS = ('init', 'lock', 'sync', 'tree', 'test', 'build', 'install', 'docs')
 
 
 # SECTION: CLASSES
+
+
+@dataclass(frozen=True, slots=True)
+class DictionaryTerm(StandardTerm):
+    """Describe a locked declaration with publisher and localized spellings."""
+
+    publisher: str
+    version: str
+    labels: dict[str, list[str]]
+    source: str | None
+
+    def spellings(self: Self) -> Iterable[str]:
+        """
+        Supply labels, aliases, and inflections in all declared languages.
+
+        Returns
+        -------
+        iterable of str
+            Searchable spellings in declaration order.
+        """
+        return (word for forms in self.labels.values() for word in forms)
+
+    def summary(self: Self) -> str:
+        """
+        Identify the publisher and package version alongside the term.
+
+        Returns
+        -------
+        str
+            Term location and declared publisher.
+        """
+        return f'{StandardTerm.summary(self)} [{self.publisher} {self.version}]'
 
 
 class Project:
@@ -81,6 +117,7 @@ class Project:
             n: (root if n == main.name else safe(root, folder(p.digest))) / FILES[1]
             for n, p in packages.items()
         }
+        self.dictionaries: dict[str, tuple[str, Module]] = {}
         names: dict[str, str] = {}
         seen = set()
 
@@ -110,6 +147,14 @@ class Project:
                 f'duplicate namespace {p.namespace} in {names.get(p.namespace)} and {name}',
             )
             names[p.namespace] = name
+            if p.publisher:
+                from ..ontology.vocabulary import validate_dictionary
+
+                dictionary = validate_dictionary(
+                    p.source.decode(),
+                    self.paths[name],
+                )
+                self.dictionaries[name] = p.publisher, dictionary
             for child, dep in sorted(p.deps.items()):
                 require(
                     child in packages
@@ -120,6 +165,13 @@ class Project:
                     bool(packages[child].commit) == ('git' in dep),
                     'dependency source mismatch',
                 )
+                if 'archive' in dep:
+                    require(packages[child].publisher, 'expected a dictionary archive')
+                if 'publisher' in dep:
+                    require(
+                        packages[child].publisher == dep['publisher'],
+                        f'{child}: dictionary publisher mismatch',
+                    )
                 visit(child, stack + [name])
             seen.add(name)
 
@@ -143,6 +195,67 @@ class Project:
         from ..validation import checked
 
         return checked(self.main.source.decode(), self.paths[self.main.name])
+
+    def dictionary(
+        self: Self,
+        query: str,
+        module: str | None,
+        define: bool,
+    ) -> list[StandardTerm]:
+        """
+        Search the locked root and direct dictionaries without inference.
+
+        Parameters
+        ----------
+        query : str
+            Spelling or qualified term ID.
+        module : str or None
+            Optional pkg.NAME restriction.
+        define : bool
+            Require one exact match.
+
+        Returns
+        -------
+        list of StandardTerm
+            Packaged terms in stable package and symbol order.
+
+        Raises
+        ------
+        ValueError
+            If the requested dictionary is unavailable.
+        """
+        visible = self.dictionaries.keys() & {self.main.name, *self.main.deps}
+        if module is not None and module not in {f'pkg.{n}' for n in visible}:
+            raise ValueError(f'unknown project dictionary {module}')
+        terms = []
+        for name in sorted(visible):
+            ref = f'pkg.{name}'
+            if module is not None and module != ref:
+                continue
+            package = self.packages[name]
+            publisher, dictionary = self.dictionaries[name]
+            for term in declaration_terms(
+                ref,
+                self.paths[name],
+                package.source.decode(),
+            ):
+                labels = dictionary.labels.get(term.symbol)
+                if not labels:
+                    continue
+                fields = asdict(term)
+                fields['label'] = labels.get('en', next(iter(labels.values())))[0]
+                terms.append(
+                    DictionaryTerm(
+                        **fields,
+                        publisher=publisher,
+                        version=package.version,
+                        labels=labels,
+                        source=dictionary.term_metadata.get(term.symbol, {}).get(
+                            'source',
+                        ),
+                    ),
+                )
+        return select_terms(terms, query, define, 'project')
 
     def files(self: Self) -> Iterator[tuple[str, bytes]]:
         """
@@ -254,7 +367,7 @@ def build(
             archive.writestr(info, data)
     name = f'dist/{project.main.name}-{project.main.version}.modelpkg'
     blob = stream.getvalue()
-    require(len(blob) <= _ARCHIVE_LIMIT, 'archive exceeds 32 MiB')
+    require(len(blob) <= ARCHIVE_LIMIT, 'archive exceeds 32 MiB')
     write(project.root, name, blob)
     print(name, hashlib.sha256(blob).hexdigest())
 
@@ -280,47 +393,17 @@ def install(
         not target.exists() and not target.is_symlink(),
         'install target already exists',
     )
-    if expected is not None:
-        require(
-            re.fullmatch(r'[0-9a-fA-F]{64}', expected),
-            'expected 64 hexadecimal digits for --sha256',
-        )
-    # Unpack exactly the bytes checked, even if the archive path changes.
-    with archive.open('rb') as stream:
-        blob = stream.read(_ARCHIVE_LIMIT + 1)
-    require(len(blob) <= _ARCHIVE_LIMIT, 'archive exceeds 32 MiB')
-    if expected is not None:
-        require(
-            hashlib.sha256(blob).hexdigest() == expected.lower(),
-            'archive digest mismatch',
-        )
+    files = read_archive(archive, expected)
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=target.parent) as temp:
         root = Path(temp) / 'project'
-        with zipfile.ZipFile(io.BytesIO(blob)) as z:
-            seen = set()
-            require(
-                sum(i.file_size for i in z.infolist()) <= _ARCHIVE_LIMIT,
-                'expanded package exceeds 32 MiB',
-            )
-            for i in z.infolist():
-                key = i.filename
-                require(
-                    key not in seen
-                    and re.fullmatch(
-                        r'model[.]lock|(?:[.]model/packages/[0-9a-f]{64}/)?(?:model[.]toml|src/main[.]model)',
-                        key,
-                    ),
-                    'unexpected archive entry ' + key,
-                )
-                require(
-                    i.compress_type == zipfile.ZIP_STORED and not i.flag_bits & 1,
-                    'unsupported archive encoding',
-                )
-                seen.add(key)
-                write(root, key, z.read(i))
+        for key, content in files.items():
+            write(root, key, content)
         project = installed(root)
-        require(seen == {k for k, _ in project.files()}, 'unexpected package contents')
+        require(
+            files.keys() == {k for k, _ in project.files()},
+            'unexpected package contents',
+        )
         project.check()
         root.rename(target)
     print('Installed', target)

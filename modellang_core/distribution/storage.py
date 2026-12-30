@@ -19,15 +19,7 @@ from typing import Any
 
 from ..kernel import require
 from .resolver import COMMIT, NAME
-
-# SECTION: CONSTANTS
-
-
-FORMAT = 'MODEL-packages/1'
-
-
-# !SECTION
-
+from .resolver import FORMAT as FORMAT
 
 # SECTION: FUNCTIONS
 

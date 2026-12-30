@@ -8,11 +8,14 @@ snapshots.
 from __future__ import annotations
 
 import hashlib
+import io
+import json
 import operator
 import os
 import re
 import subprocess
 import tomllib
+import zipfile
 from collections import deque
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -25,6 +28,8 @@ from ..kernel import require
 # SECTION: CONSTANTS
 
 
+ARCHIVE_LIMIT = 32 * 1024 * 1024
+FORMAT = 'MODEL-packages/1'
 COMMIT = re.compile(r'[a-f0-9]{40}|[a-f0-9]{64}')
 FILES = ('model.toml', 'src/main.model')
 NAME = r'[a-z][a-z0-9_-]{0,62}'
@@ -84,9 +89,21 @@ class Package:
         require(
             set(data) <= {'package', 'dependencies'}
             and isinstance(info, dict)
-            and set(info) == {'name', 'version'},
+            and set(info)
+            in (
+                {'name', 'version'},
+                {'name', 'version', 'kind', 'publisher'},
+            ),
             'expected [package] name and version',
         )
+        self.publisher: str | None = info.get('publisher')
+        if 'kind' in info:
+            require(
+                info['kind'] == 'dictionary'
+                and isinstance(self.publisher, str)
+                and re.fullmatch(NAME, self.publisher),
+                'expected kind = "dictionary" and a lowercase publisher ID',
+            )
         self.name = info['name']
         require(
             isinstance(self.name, str) and re.fullmatch(NAME, self.name),
@@ -96,14 +113,24 @@ class Package:
         version(self.version)
         self.deps: dict[str, dict[str, str]] = data.get('dependencies', {})
         require(isinstance(self.deps, dict), 'expected [dependencies]')
+        require(
+            not self.publisher or not self.deps,
+            'dictionaries cannot have dependencies',
+        )
         for name, d in self.deps.items():
             require(
                 re.fullmatch(NAME, name)
                 and isinstance(d, dict)
-                and set(d) in ({'version', 'path'}, {'version', 'git'})
+                and set(d) - {'publisher'}
+                in ({'version', 'path'}, {'version', 'git'}, {'version', 'archive'})
                 and all(isinstance(x, str) and x.strip() for x in d.values()),
-                f'{name}: expected version and one path or git source',
+                f'{name}: expected version and one path, git, or archive source',
             )
+            if 'publisher' in d:
+                require(
+                    re.fullmatch(NAME, d['publisher']),
+                    f'{name}: invalid publisher ID',
+                )
             matches('0.0.0', d['version'])
             if 'git' in d and '://' in d['git']:
                 url = urlsplit(d['git'])
@@ -142,13 +169,16 @@ class Package:
         dict
             Version, identity, and origin metadata.
         """
-        return dict(
+        record = dict(
             version=self.version,
             namespace=self.namespace,
             sha256=self.digest,
             commit=self.commit,
             dependencies=self.deps,
         )
+        if self.publisher:
+            record.update(kind='dictionary', publisher=self.publisher)
+        return record
 
 
 # !SECTION
@@ -207,6 +237,26 @@ class Resolver:
             would require fetching tags or a locked snapshot over HTTPS.
         """
         kind, url = source
+        if kind == 'archive':
+            files = read_archive(Path(url))
+            require(
+                set(files) == {*FILES, 'model.lock'},
+                'expected a standalone dictionary archive',
+            )
+            package = Package(files[FILES[0]], files[FILES[1]])
+            require(package.publisher, 'expected a dictionary archive')
+            require(
+                json.loads(files['model.lock'])
+                == {
+                    'format': FORMAT,
+                    'root': package.name,
+                    'standard': {},
+                    'packages': {package.name: package.record()},
+                },
+                'dictionary archive lock mismatch',
+            )
+            yield package
+            return
         if kind == 'path':
             yield local(Path(url))
             return
@@ -302,6 +352,11 @@ class Resolver:
             candidates = [chosen[name]] if name in chosen else self.candidates(source)
             for p in candidates:
                 if name in origins and source != origins[name]:
+                    continue
+                if 'publisher' in dep and p.publisher != dep['publisher']:
+                    self.errors.append(
+                        f'{name}: expected dictionary publisher {dep['publisher']}',
+                    )
                     continue
                 if name != p.name or not matches(p.version, dep['version']):
                     continue
@@ -487,8 +542,65 @@ def origin(
         return ('git', dep['git'])
     if parent.location is None:
         raise ValueError(f'{parent.name}: missing local package directory')
-    kind = 'git' if 'git' in dep else 'path'
+    kind = next(k for k in ('git', 'archive', 'path') if k in dep)
     return kind, str((parent.location / dep[kind]).resolve())
+
+
+def read_archive(
+    archive: Path,
+    expected: str | None = None,
+) -> dict[str, bytes]:
+    """
+    Read a bounded package once and validate its members before use.
+
+    Parameters
+    ----------
+    archive : Path
+        Local MODEL package.
+    expected : str, optional
+        Independently supplied SHA-256 digest.
+
+    Returns
+    -------
+    dict
+        Unique package paths and their original contents.
+    """
+    if expected is not None:
+        require(
+            re.fullmatch(r'[0-9a-fA-F]{64}', expected),
+            'expected 64 hexadecimal digits for --sha256',
+        )
+    # Unpack exactly the bytes checked, even if the archive path changes.
+    with archive.open('rb') as stream:
+        blob = stream.read(ARCHIVE_LIMIT + 1)
+    require(len(blob) <= ARCHIVE_LIMIT, 'archive exceeds 32 MiB')
+    if expected is not None:
+        require(
+            hashlib.sha256(blob).hexdigest() == expected.lower(),
+            'archive digest mismatch',
+        )
+    files: dict[str, bytes] = {}
+    with zipfile.ZipFile(io.BytesIO(blob)) as z:
+        require(
+            sum(i.file_size for i in z.infolist()) <= ARCHIVE_LIMIT,
+            'expanded package exceeds 32 MiB',
+        )
+        for i in z.infolist():
+            key = i.filename
+            require(
+                key not in files
+                and re.fullmatch(
+                    r'model[.]lock|(?:[.]model/packages/[0-9a-f]{64}/)?(?:model[.]toml|src/main[.]model)',
+                    key,
+                ),
+                'unexpected archive entry ' + key,
+            )
+            require(
+                i.compress_type == zipfile.ZIP_STORED and not i.flag_bits & 1,
+                'unsupported archive encoding',
+            )
+            files[key] = z.read(i)
+    return files
 
 
 def version(
