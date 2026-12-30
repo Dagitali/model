@@ -11,7 +11,7 @@ from unittest.mock import patch
 import pytest
 
 from modellang_core.cli import main
-from tests.support.cli import cli_output, invoke
+from tests.support.cli import cli_error, cli_output, invoke, invoke_json
 
 # SECTION: TESTS
 
@@ -26,6 +26,30 @@ class TestCommandLine:
         assert '--lang' in output
         assert '--concepts' in output and '--advanced' in output
         assert '--semantic' not in output and '--vocab' not in output
+
+    def test_dictionary(self: Self) -> None:
+        """Search across modules and drill down to a source definition."""
+        matches = cli_output('dictionary', 'square')
+        assert 'StdAlgebra.square' in matches and 'StdGeometry.Square' in matches
+        assert 'ambiguous' in cli_error('dictionary', '--define', 'square')
+        assert 'geometry.model:' in cli_output(
+            'dictionary',
+            '--define',
+            'StdGeometry.Square',
+        )
+        rows = invoke_json(
+            list,
+            'dictionary',
+            '--module',
+            'std.algebra',
+            '--define',
+            'square',
+            '--json',
+        )
+        assert len(rows) == 1
+        assert rows[0]['name'] == 'StdAlgebra.square'
+        assert 'rule: ?x ↦ ?x^2' in rows[0]['declaration']
+        assert invoke_json(list, 'dictionary', 'no such term', '--json') == []
 
     def test_explain_help(self: Self) -> None:
         """Distinguish the two explanation modes and their exit semantics."""
