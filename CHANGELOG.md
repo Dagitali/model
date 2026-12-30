@@ -44,6 +44,9 @@ Use the [reading guide] to check the evidence for a particular release.
 
 ## Unreleased
 
+- Moved domain and subsystem guides from the repository root into `docs/`.  Update bookmarks using
+  the [guide index](docs/README.md#domain-and-subsystem-guides).
+
 ## [0.4.1] - 2026-12-30
 
 [MODEL v0.4.1] — Reorganized ontology, package management, and editor services into separate Python

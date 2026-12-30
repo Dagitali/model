@@ -468,55 +468,55 @@ SDK v1 `infer` accepts a single-line expression and one operation from `prove`, 
 engine selection, result shapes, and errors.  Requests preserve the file's source header and proof
 rules.  Routing never retries a failed proof under another semantics.
 
-[Advanced English]: ../ADVANCED.md
-[agent guide]: ../AGENTS_LOGIC.md
-[Algebra]: ../ALGEBRA.md
 [Analogies]: ../ANALOGY.md
-[Astronomy]: ../ASTRONOMY.md
-[astronomy guide]: ../ASTRONOMY.md
-[Biology]: ../BIOLOGY.md
-[biology guide]: ../BIOLOGY.md
-[Category theory]: ../CATEGORY.md
-[category guide]: ../CATEGORY.md
 [causal guide]: ../CAUSAL.md
-[Chemistry]: ../CHEMISTRY.md
-[chemistry command grammar]: ../CHEMISTRY.md
-[Computer science]: ../COMPUTER_SCIENCE.md
-[computer science guide]: ../COMPUTER_SCIENCE.md
-[Semantic rules and English]: ../CONCEPTS.md
 [Databases]: ../DATABASE.md
 [Migration]: ../DATABASE.md
 [Storage]: ../DATABASE.md
 [Discovery]: ../DISCOVERY.md
 [Documents]: ../DOCUMENTS.md
-[Editing]: ../EDITOR.md
-[Fuzzy logic]: ../FUZZY.md
-[Geology]: ../GEOLOGY.md
-[geology guide]: ../GEOLOGY.md
-[Induction]: ../INDUCTION.md
-[Information theory]: ../INFORMATION.md
 [Graph exchange]: ../INTEROPERABILITY.md
 [Native grammar]: ../LANGUAGE.md
 [Lean interchange]: ../LEAN.md
 [Period-terminated statements]: ../LEGACY.md
-[Logic]: ../LOGIC.md
-[Mathematics]: ../MATHEMATICS.md
-[Meteorology]: ../METEOROLOGY.md
-[meteorology guide]: ../METEOROLOGY.md
-[Modal semantics]: ../MODAL.md
 [Modules]: ../MODULES.md
-[Natural language]: ../NATURAL_LANGUAGE.md
-[Packages]: ../PACKAGES.md
-[Physics]: ../PHYSICS.md
-[physics guide]: ../PHYSICS.md
-[Probability semantics]: ../PROBABILITY.md
-[Proofs]: ../PROOFS.md
 [routing and evidence contract]: ../REASONING.md
 [SDK v1]: ../SDK.md
 [Proof search]: ../SEARCH.md
-[Semantic normalization]: ../SEMANTICS.md
-[SI]: ../SI.md
 [Time and context]: ../TEMPORAL.md
+[Packages]: ../docs/distribution/README.md
+[Editing]: ../docs/editor/README.md
+[Logic]: ../docs/logic/README.md
+[agent guide]: ../docs/logic/agents.md
+[Fuzzy logic]: ../docs/logic/fuzzy.md
+[Modal semantics]: ../docs/logic/modal.md
+[Proofs]: ../docs/logic/proofs.md
+[Mathematics]: ../docs/math/README.md
+[Algebra]: ../docs/math/algebra.md
+[Category theory]: ../docs/math/category.md
+[category guide]: ../docs/math/category.md
+[Induction]: ../docs/math/induction.md
+[Information theory]: ../docs/math/information.md
+[Probability semantics]: ../docs/math/probability.md
+[Natural language]: ../docs/natural-language/README.md
+[Advanced English]: ../docs/natural-language/advanced.md
+[Semantic normalization]: ../docs/natural-language/semantics.md
+[Semantic rules and English]: ../docs/ontology/concepts.md
+[Astronomy]: ../docs/science/astronomy.md
+[astronomy guide]: ../docs/science/astronomy.md
+[Biology]: ../docs/science/biology.md
+[biology guide]: ../docs/science/biology.md
+[Chemistry]: ../docs/science/chemistry.md
+[chemistry command grammar]: ../docs/science/chemistry.md
+[Geology]: ../docs/science/geology.md
+[geology guide]: ../docs/science/geology.md
+[Meteorology]: ../docs/science/meteorology.md
+[meteorology guide]: ../docs/science/meteorology.md
+[Physics]: ../docs/science/physics.md
+[physics guide]: ../docs/science/physics.md
+[SI]: ../docs/science/si.md
+[Computer science]: ../docs/tech/computer-science.md
+[computer science guide]: ../docs/tech/computer-science.md
 [command reference]: ../docs/worked-examples.md#command-reference
 [negation.model]: ../examples/negation.model
 [the integrated example]: ../examples/standard.model

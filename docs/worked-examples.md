@@ -267,7 +267,7 @@ python3 model.py run examples/algebra/divisibility.model
 python3 model.py run examples/algebra/induction.model
 ```
 
-[ALGEBRA.md] covers symbolic calculations, exact solution sets, integer operations, four proof
+[The algebra guide] covers symbolic calculations, exact solution sets, integer operations, four proof
 methods, and examples of unsuccessful proofs.  Try changing the induction example to a false
 assertion.  Use run to test each proof.  The check command checks inputs and consistency only.
 
@@ -296,7 +296,7 @@ python3 model.py run examples/math/relations.model
 python3 model.py run examples/math/numbers.model
 ```
 
-[MATHEMATICS.md] covers mathematical expressions.  Use evaluate for calculated values and theorems
+[The mathematics guide] covers mathematical expressions.  Use evaluate for calculated values and theorems
 for claims.  The finite evaluator uses exact fractions.  Numeric quantifiers over infinite domains
 go to Z3.  Use check for consistency and run to test the claims.
 
@@ -315,7 +315,7 @@ The first explanation derives `Q` by modus ponens.  The second shows why `P` doe
 `P` to false and `Q` to true.  Both premises hold, but the proposed conclusion is false.
 
 The truth table includes all four assignments, even those excluded by the axioms.  The implication
-is false only when `P` is true and `Q` is false.  See [LOGIC.md] for equivalence and normal forms.
+is false only when `P` is true and `Q` is false.  See [logic guide] for equivalence and normal forms.
 
 #### First-Order Logic
 
@@ -342,7 +342,7 @@ small mouse is possible, so `exactly_one` becomes `UNKNOWN` and the command exit
 Run `uv run model prove examples/logic/counterexamples.model` to compare an open question with a
 refuted claim.  A small individual could be something other than a mouse, so the converse is
 `UNKNOWN`.  The explicit premise `¬Cat(Jerry)` makes `Cat(Jerry)` impossible, so that theorem is
-`REFUTED`.  Expect exit status 1.  See [LOGIC.md] for the solver checks behind these verdicts.
+`REFUTED`.  Expect exit status 1.  See [logic guide] for the solver checks behind these verdicts.
 
 #### Construct a Proof Interactively
 
@@ -745,51 +745,23 @@ size limits.
 - [Testing and release validation][development setup]
 - [Engineering references] and [Python and repository tooling lessons]
 
-[advanced English guide]: ../ADVANCED.md
-[knowledge and belief guide]: ../AGENTS_LOGIC.md
-[ALGEBRA.md]: ../ALGEBRA.md
 [the analogy guide]: ../ANALOGY.md
-[astronomy guide]: ../ASTRONOMY.md
-[Biology]: ../BIOLOGY.md
-[category theory guide]: ../CATEGORY.md
 [causal inference guide]: ../CAUSAL.md
-[chemistry guide]: ../CHEMISTRY.md
-[computer science guide]: ../COMPUTER_SCIENCE.md
-[class definitions and controlled English]: ../CONCEPTS.md
-[guided proof tutorial]: ../CONSTRUCTION.md
 [database guide]: ../DATABASE.md
 [standalone verifier]: ../DESIGN.md#keep-verification-independent
 [development setup]: ../DEVELOPMENT.md
 [Conjecture discovery]: ../DISCOVERY.md
 [Document processing]: ../DOCUMENTS.md
-[VS Code guide]: ../EDITOR.md
 [explorer guide]: ../EXPLORER.md
-[fuzzy logic guide]: ../FUZZY.md
-[geology guide]: ../GEOLOGY.md
-[Inductive reasoning]: ../INDUCTION.md
-[information theory guide]: ../INFORMATION.md
 [Graph exchange]: ../INTEROPERABILITY.md
 [Lean interchange]: ../LEAN.md
 [guided example]: ../LEARNING.md
-[LOGIC.md]: ../LOGIC.md
-[MATHEMATICS.md]: ../MATHEMATICS.md
-[meteorology guide]: ../METEOROLOGY.md
-[Modal logic]: ../MODAL.md
 [MODULES.md]: ../MODULES.md
-[Natural language]: ../NATURAL_LANGUAGE.md
-[Ontology packages]: ../PACKAGES.md
-[physics guide]: ../PHYSICS.md
-[Probability reasoning]: ../PROBABILITY.md
-[Proof construction and replay]: ../PROOFS.md
 [quickstart]: ../README.md#quickstart
 [Unified reasoning]: ../REASONING.md
-[Revising assumptions]: ../REPL.md#revising-assumptions
 [roadmap]: ../ROADMAP.md
 [SDK guide]: ../SDK.md
 [Proof search]: ../SEARCH.md
-[From controlled language to meaning]: ../SEMANTICS.md
-[SI guide]: ../SI.md
-[new command grammar]: ../SI.md#measurement-grammar
 [timelines, spatial relations and local assumptions]: ../TEMPORAL.md
 [VS Code setup]: ../editors/vscode/README.md
 [example index]: ../examples/README.md
@@ -797,5 +769,33 @@ size limits.
 [interactive geometry example]: ../examples/interop/geometry.html
 [language reference]: ../spec/SPEC.md
 [consolidated grammar]: ../spec/model.ebnf
+[Ontology packages]: distribution/README.md
+[VS Code guide]: editor/README.md
 [Engineering references]: https://github.com/Dagitali/engineering/blob/main/REFERENCES.md
 [Python and repository tooling lessons]: https://github.com/Dagitali/engineering/blob/main/learnings/python-and-repository-tooling.md
+[guided proof tutorial]: interactive/construction.md
+[Revising assumptions]: interactive/repl.md#revising-assumptions
+[logic guide]: logic/README.md
+[knowledge and belief guide]: logic/agents.md
+[fuzzy logic guide]: logic/fuzzy.md
+[Modal logic]: logic/modal.md
+[Proof construction and replay]: logic/proofs.md
+[The mathematics guide]: math/README.md
+[The algebra guide]: math/algebra.md
+[category theory guide]: math/category.md
+[Inductive reasoning]: math/induction.md
+[information theory guide]: math/information.md
+[Probability reasoning]: math/probability.md
+[Natural language]: natural-language/README.md
+[advanced English guide]: natural-language/advanced.md
+[From controlled language to meaning]: natural-language/semantics.md
+[class definitions and controlled English]: ontology/concepts.md
+[astronomy guide]: science/astronomy.md
+[Biology]: science/biology.md
+[chemistry guide]: science/chemistry.md
+[geology guide]: science/geology.md
+[meteorology guide]: science/meteorology.md
+[physics guide]: science/physics.md
+[SI guide]: science/si.md
+[new command grammar]: science/si.md#measurement-grammar
+[computer science guide]: tech/computer-science.md

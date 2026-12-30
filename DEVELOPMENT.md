@@ -198,9 +198,9 @@ validation with actionlint and the full source suite.
 [CI and delivery]: CI-CD-WORKFLOWS.md
 [Lean interchange]: LEAN.md
 [MIT License]: LICENSE
-[package guide]: PACKAGES.md#try-the-three-package-lesson
 [tool reference]: docs/REPOSITORY_TOOLS.md
 [coverage summaries]: docs/coverage-summaries.md
+[package guide]: docs/distribution/README.md#try-the-three-package-lesson
 [guardrails]: docs/guardrails.md
 [Trusted Publishing]: docs/publishing.md
 [Python guide]: docs/python-style.md
