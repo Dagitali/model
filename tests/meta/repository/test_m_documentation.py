@@ -30,6 +30,7 @@ from tests.support.cli import cli_output
 from tests.support.subtests import SubtestSuite
 from tools.release_policy import read_version
 from tools.release_records import render_records
+from tools.verify_distributions import GUIDES
 
 from . import ROOT
 
@@ -355,12 +356,15 @@ class TestDocumentation(SubtestSuite):
                 re.MULTILINE,
             )
         }
+        indexed: list[str] = []
         for name, cell in rows:
             folder = docs / name.replace('_', '-')
             guides = sorted(folder.rglob('*.md'))
             assert guides, folder
             labels = re.findall(r'\[([^\]]+)\]', cell)
             assert sorted(links[label.casefold()] for label in labels) == guides
+            indexed.extend(path.relative_to(ROOT).as_posix() for path in guides)
+        assert sorted(indexed) == sorted(GUIDES)
 
     def test_domain_inventory(self: Self) -> None:
         """Match each domain row and its links to the sorted package files."""
