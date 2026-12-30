@@ -308,9 +308,13 @@ public_key = "<64 hexadecimal digits>"
 
 Set `MODEL_TRUST_FILE` to enforce the policy on subsequent package operations and proofs.  Without a
 policy, ordinary commands retain their integrity checks and do not authenticate publisher claims.
-The explicit verification command requires a policy.  A standalone proof can replay without access
-to any policy.  To check the proof against authenticated imports, verify it against the source with
-the policy active.
+For `verify-dictionaries`, supply `--trust POLICY` or set `MODEL_TRUST_FILE`.  If you use both, the
+project must pass the environment policy before MODEL checks the command-line policy.  The command
+reports the verification method from the command-line policy.  The flag applies only to this
+invocation.
+
+A standalone proof can replay without access to any policy.  To check the proof against
+authenticated imports, verify it against the source with the policy active.
 
 ```sh
 export MODEL_TRUST_FILE="$PWD/projects/jerry/trust.toml"
@@ -365,7 +369,7 @@ The directory defaults to the current working directory.
 | `model init DIR [--name NAME]` | Create the manifest and starter ontology, preserving existing project files. |
 | `model lock DIR [--offline]` | Resolve current sources and write a new lock after validation. Use this after edits or to intentionally update dependencies. |
 | `model sync DIR [--frozen] [--offline]` | Restore missing snapshots from the lock. Without a lock, resolve and create one unless `--frozen` is set. |
-| `model verify-dictionaries DIR_OR_ARCHIVE --trust POLICY` | Check dictionary publishers and content offline. Add `--sha256 HEX` to check the full archive. |
+| `model verify-dictionaries DIR_OR_ARCHIVE [--trust POLICY] [--sha256 HEX]` | Check dictionaries offline. Omitting `--trust` requires `MODEL_TRUST_FILE`. Only archives accept `--sha256`. |
 | `model tree DIR` | Print each package, its selected version, and immediate dependencies. |
 | `model test DIR` | Run the entry ontology’s proofs, evaluations, and queries. Linking also validates imported declarations and can evaluate domain requests in dependencies. |
 | `model docs DIR` | Write `dist/ontology.md` with dependencies, declarations, qualified propositions, predicate signatures, named formulas, facts, rules, and requests. Empty sections are omitted. |

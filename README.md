@@ -239,6 +239,7 @@ See the [command reference] for validation, conversion, diagnostics, and exit co
 | To change | Where to look |
 | --- | --- |
 | Syntax and validation for an ontology | Its `version` header and the [migration policy] |
+| Dictionary publishers and licenses | Set `MODEL_TRUST_FILE` to the path of your [dictionary trust policy]. |
 | An ontology project's dependencies | `model.toml` and the resolved versions in `model.lock`. See [Ontology packages]. |
 | The executable VS Code starts | `model.serverPath` in User Settings. See [VS Code setup]. |
 
@@ -374,6 +375,7 @@ discussions and report security concerns [privately].
 [change impact map]: docs/architecture/change-impact-map.md
 [coverage summaries]: docs/coverage-summaries.md
 [Ontology packages]: docs/distribution/README.md
+[dictionary trust policy]: docs/distribution/README.md#verify-dictionary-provenance
 [VS Code guide]: docs/editor/README.md
 [engineering guidance]: docs/engineering.md
 [file policies]: docs/file-policies.md
