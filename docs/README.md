@@ -73,8 +73,9 @@ make docs
 ```
 
 `make docs-markdown` runs Popo's Markdown checks, including local links and anchors.  `make docs`
-also checks file headers, Title Case, contents labels, release indexes, and the module inventories.
-Review external links and verify examples separately.  See [file policies] for header conventions
+also checks file headers, Title Case, contents labels, release indexes, and the module and guide
+inventories.  It runs complete MODEL examples and checks Python, JSON, and TOML syntax.  Verify
+external links, shell commands, and expected output separately.  See [file policies] for conventions
 and [guardrails] for the checks MODEL adds to Popo.  The [first repository tutorial] shows how to
 reproduce and fix a broken anchor in a temporary guide.
 

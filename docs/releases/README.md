@@ -137,6 +137,12 @@ headings and order below.
    milestone rows to locate entries.  It can remove identical generated duplicates.  Resolve
    conflicting dates and ambiguous entries manually.  The tool never writes the notes or infers
    validation or publication status.
+
+   Keep the summary in the dated note.  The generator joins wrapped lines with one space, or two
+   after a period, question mark, or exclamation point.  It preserves spacing within a line.  If a
+   check reports a stale index, inspect the preview for spacing differences before editing the note
+   or regenerating the indexes.
+
 5. Stage the dated note, the four generated indexes, and the updated manifests and lockfile
    together.  Review `git diff --cached`.  Run `pre-commit run make-docs` in the activated
    environment before committing.  This checks the staged project version against the newest note
